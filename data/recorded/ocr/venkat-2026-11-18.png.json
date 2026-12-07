@@ -1,0 +1,320 @@
+{
+ "meta": {
+  "patient": "Venkat Rao",
+  "report_date": "2026-11-18",
+  "lab": "MedBridge Demo Diagnostics (fictional lab)",
+  "synthetic": true
+ },
+ "values": [
+  {
+   "raw_name": "Total Cholesterol",
+   "test_id": "total_cholesterol",
+   "name": "Total cholesterol",
+   "value": 176.0,
+   "value_text": "176",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 200.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 200"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Total Cholesterol 176 mg/dL < 200",
+   "page": 1
+  },
+  {
+   "raw_name": "LDL Cholesterol",
+   "test_id": "ldl",
+   "name": "LDL cholesterol",
+   "value": 94.0,
+   "value_text": "94",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 100.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 100"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "LDL Cholesterol 94 mg/dL < 100",
+   "page": 1
+  },
+  {
+   "raw_name": "HDL Cholesterol",
+   "test_id": "hdl",
+   "name": "HDL cholesterol",
+   "value": 43.0,
+   "value_text": "43",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 40.0,
+    "high": null,
+    "low_inclusive": false,
+    "high_inclusive": true,
+    "text": "> 40"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "HDL Cholesterol 43 mg/dL >40",
+   "page": 1
+  },
+  {
+   "raw_name": "Triglycerides",
+   "test_id": "triglycerides",
+   "name": "Triglycerides",
+   "value": 141.0,
+   "value_text": "141",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 150.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 150"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Triglycerides 141 mg/dL < 150",
+   "page": 1
+  },
+  {
+   "raw_name": "Serum Creatinine",
+   "test_id": "creatinine",
+   "name": "Creatinine",
+   "value": 1.4,
+   "value_text": "1.4",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 0.7,
+    "high": 1.3,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "0.7 - 1.3"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "Serum Creatinine 1.4 H mg/dL 0.7 - 1.3",
+   "page": 1
+  },
+  {
+   "raw_name": "eGFR",
+   "test_id": "egfr",
+   "name": "eGFR",
+   "value": 54.0,
+   "value_text": "54",
+   "comparator": null,
+   "unit": "mL/min/1.73m2",
+   "ref": {
+    "low": 60.0,
+    "high": null,
+    "low_inclusive": false,
+    "high_inclusive": true,
+    "text": "> 60"
+   },
+   "printed_flag": "L",
+   "flag": "low",
+   "line": "eGFR 54 L mL/min/1.73m2 > 60",
+   "page": 1
+  },
+  {
+   "raw_name": "Potassium",
+   "test_id": "potassium",
+   "name": "Potassium",
+   "value": 5.3,
+   "value_text": "5.3",
+   "comparator": null,
+   "unit": "mmol/L",
+   "ref": {
+    "low": 3.5,
+    "high": 5.1,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "3.5 - 5.1"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "Potassium 5.3 H mmol/L 3.5-5.1",
+   "page": 1
+  },
+  {
+   "raw_name": "ALT (SGPT)",
+   "test_id": "alt",
+   "name": "ALT",
+   "value": 38.0,
+   "value_text": "38",
+   "comparator": null,
+   "unit": "U/L",
+   "ref": {
+    "low": 7.0,
+    "high": 56.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "7 - 56"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "ALT (SGPT) 38 U/L 7-56",
+   "page": 1
+  },
+  {
+   "raw_name": "AST (SGOT)",
+   "test_id": "ast",
+   "name": "AST",
+   "value": 30.0,
+   "value_text": "30",
+   "comparator": null,
+   "unit": "U/L",
+   "ref": {
+    "low": 10.0,
+    "high": 40.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "10 - 40"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "AST (SGOT) 30 U/L 10 - 40",
+   "page": 1
+  },
+  {
+   "raw_name": "Fasting Blood Sugar",
+   "test_id": "glucose_fasting",
+   "name": "Fasting blood glucose",
+   "value": 104.0,
+   "value_text": "104",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 70.0,
+    "high": 99.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "70 - 99"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "Fasting Blood Sugar 104 H mg/dL 70 - 99",
+   "page": 1
+  },
+  {
+   "raw_name": "Uric Acid",
+   "test_id": "uric_acid",
+   "name": "Uric acid",
+   "value": 7.9,
+   "value_text": "7.9",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 3.4,
+    "high": 7.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "3.4 - 7.0"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "Uric Acid 7.9 H mg/dL 3.4-7.0",
+   "page": 1
+  }
+ ],
+ "issues": [],
+ "explanations": [
+  {
+   "test": "Total cholesterol",
+   "flag": "normal",
+   "text": "Your Total cholesterol result is 176 mg/dL. The range printed on your report is < 200. This is within the range on your report.",
+   "about": "Total cholesterol is the overall amount of cholesterol, a waxy fat-like substance, in your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "LDL cholesterol",
+   "flag": "normal",
+   "text": "Your LDL cholesterol result is 94 mg/dL. The range printed on your report is < 100. This is within the range on your report.",
+   "about": "LDL is often called \"bad\" cholesterol because too much of it can build up as plaque in your arteries.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "HDL cholesterol",
+   "flag": "normal",
+   "text": "Your HDL cholesterol result is 43 mg/dL. The range printed on your report is > 40. This is within the range on your report.",
+   "about": "HDL is often called \"good\" cholesterol because it helps carry extra cholesterol to the liver to be removed.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "Triglycerides",
+   "flag": "normal",
+   "text": "Your Triglycerides result is 141 mg/dL. The range printed on your report is < 150. This is within the range on your report.",
+   "about": "Triglycerides are a type of fat in your blood that your body uses for energy.",
+   "source_url": "https://medlineplus.gov/lab-tests/triglycerides-test/"
+  },
+  {
+   "test": "Creatinine",
+   "flag": "high",
+   "text": "Your Creatinine result is 1.4 mg/dL. The range printed on your report is 0.7 - 1.3. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "Creatinine is a waste product from your muscles. Your kidneys filter it out of your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/creatinine-test/"
+  },
+  {
+   "test": "eGFR",
+   "flag": "low",
+   "text": "Your eGFR result is 54 mL/min/1.73m2. The range printed on your report is > 60. This is below the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "eGFR is an estimate of how well your kidneys filter waste from your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/"
+  },
+  {
+   "test": "Potassium",
+   "flag": "high",
+   "text": "Your Potassium result is 5.3 mmol/L. The range printed on your report is 3.5 - 5.1. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "Potassium is a mineral that helps your nerves and muscles, including your heart, work properly.",
+   "source_url": "https://medlineplus.gov/lab-tests/potassium-blood-test/"
+  },
+  {
+   "test": "ALT",
+   "flag": "normal",
+   "text": "Your ALT result is 38 U/L. The range printed on your report is 7 - 56. This is within the range on your report.",
+   "about": "ALT is an enzyme found mostly in the liver. The test helps check how the liver is doing.",
+   "source_url": "https://medlineplus.gov/lab-tests/alt-blood-test/"
+  },
+  {
+   "test": "AST",
+   "flag": "normal",
+   "text": "Your AST result is 30 U/L. The range printed on your report is 10 - 40. This is within the range on your report.",
+   "about": "AST is an enzyme found mainly in the liver and muscles. It is often checked with ALT.",
+   "source_url": "https://medlineplus.gov/lab-tests/ast-test/"
+  },
+  {
+   "test": "Fasting blood glucose",
+   "flag": "high",
+   "text": "Your Fasting blood glucose result is 104 mg/dL. The range printed on your report is 70 - 99. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "This measures the sugar (glucose) in your blood after not eating for at least eight hours.",
+   "source_url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+  },
+  {
+   "test": "Uric acid",
+   "flag": "high",
+   "text": "Your Uric acid result is 7.9 mg/dL. The range printed on your report is 3.4 - 7.0. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "Uric acid is a waste product made when your body breaks down substances called purines.",
+   "source_url": "https://medlineplus.gov/lab-tests/uric-acid-test/"
+  }
+ ],
+ "method": "ocr",
+ "lang": "en",
+ "machine_translated": false,
+ "summary": {
+  "low": 1,
+  "normal": 6,
+  "high": 4,
+  "unknown": 0
+ },
+ "ocr_confidence": 90.9
+}

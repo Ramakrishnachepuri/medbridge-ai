@@ -1,0 +1,1278 @@
+{
+ "answers": {
+  "en|what does hba1c measure": {
+   "question": "What does HbA1c measure?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "sentences": [
+    {
+     "text": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+     "title": "Hemoglobin A1C (HbA1c) Test",
+     "section": "What is a hemoglobin A1C (HbA1C) test?",
+     "excerpt": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months.\nGlucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase.\nGlucose in your blood sticks to hemoglobin, a protein in your red blood cells. As your blood g"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: HbA1c",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Hemoglobin A1C (HbA1c) Test (0.62), Hemoglobin A1C (HbA1c) Test (0.60), Hemoglobin A1C (HbA1c) Test (0.59)",
+     "ms": 446
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 5
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 28157 ms, 31 tokens",
+     "ms": 28157
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "en|what is ldl cholesterol and why is it called bad": {
+   "question": "What is LDL cholesterol and why is it called bad?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood leads to the buildup of cholesterol in your arteries. [1]",
+   "sentences": [
+    {
+     "text": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood leads to the buildup of cholesterol in your arteries.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.938
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/ldlthebadcholesterol.html",
+     "title": "LDL: The \"Bad\" Cholesterol",
+     "section": "What are LDL and HDL?",
+     "excerpt": "LDL and HDL are two types of lipoproteins. They are a combination of fat (lipid) and protein. The lipids need to be attached to the proteins so they can move through the blood. LDL and HDL have different purposes:\nLDL stands for low-density lipoproteins. It is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries.\nHDL stands for high-density lipoproteins. It is sometimes called the \"good\" cholesterol because it carries cholesterol from other parts of your body back to your liver. Your liver then removes the cholesterol from your body"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: LDL cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "LDL: The \"Bad\" Cholesterol (0.73), LDL: The \"Bad\" Cholesterol (0.72), LDL: The \"Bad\" Cholesterol (0.67)",
+     "ms": 76
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 18234 ms, 43 tokens",
+     "ms": 18238
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "en|what does a tsh test check": {
+   "question": "What does a TSH test check?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "It can tell if you have too much thyroid hormone or too little thyroid hormone in your blood. [1]",
+   "sentences": [
+    {
+     "text": "It can tell if you have too much thyroid hormone or too little thyroid hormone in your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+     "title": "TSH (Thyroid-stimulating hormone) Test",
+     "section": "What is it used for?",
+     "excerpt": "A TSH test is used to find out how well your thyroid is working. It can tell if you have hyperthyroidism (too much thyroid hormone) or hypothyroidism (too little thyroid hormone) in your blood. But a TSH test can't show what is causing a thyroid problem.\nIf you take prescription thyroid hormone medicine because of hypothyroidism or because you had your thyroid removed, you'll have regular TSH tests to check your thyroid hormone levels. This testing is done to check that you are taking the right dose of the medicine. TSH tests are also used to monitor your thyroid hormone levels after treatment"
+    }
+   ],
+   "removed": [
+    {
+     "text": "A TSH test checks how well your thyroid is working.",
+     "citations": [],
+     "supported": false,
+     "support_score": null
+    }
+   ],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: TSH",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "TSH (Thyroid-stimulating hormone) Test (0.76), TSH (Thyroid-stimulating hormone) Test (0.75), TSH (Thyroid-stimulating hormone) Test (0.72)",
+     "ms": 87
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 14572 ms, 34 tokens",
+     "ms": 14572
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 2 sentences kept; removed: no_citation",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "en|what does egfr tell me about my kidneys": {
+   "question": "What does eGFR tell me about my kidneys?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "[eGFR] Estimated Glomerular Filtration Rate (eGFR) tells you how well your kidneys are filtering waste from your blood. [1] It's a number that shows how much blood your kidneys filter per minute. [1] Your eGFR result can help your doctor understand if your kidneys are working as they should. [1] If your eGFR is in the normal range, it means your kidneys are probably filtering waste at a healthy rate. [1] If your eGFR is lower than normal, it might mean your kidneys are having trouble filtering waste, which could be a sign of kidney disease. [1]",
+   "sentences": [
+    {
+     "text": "[eGFR] Estimated Glomerular Filtration Rate (eGFR) tells you how well your kidneys are filtering waste from your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.824
+    },
+    {
+     "text": "It's a number that shows how much blood your kidneys filter per minute.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    },
+    {
+     "text": "Your eGFR result can help your doctor understand if your kidneys are working as they should.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.714
+    },
+    {
+     "text": "If your eGFR is in the normal range, it means your kidneys are probably filtering waste at a healthy rate.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.6
+    },
+    {
+     "text": "If your eGFR is lower than normal, it might mean your kidneys are having trouble filtering waste, which could be a sign of kidney disease.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.727
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+     "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+     "section": "What do the results mean?",
+     "excerpt": "Your eGFR results may be reported as a number that shows how much blood your kidneys filter per minute. Your test results may also show your creatinine or cystatin C level.\nAsk your provider to explain what your eGFR says about your kidney health. An eGFR isn't a perfect test and may not always reflect kidney damage. It's also possible to have an abnormal result even if you don't have kidney damage. Because eGFR can vary from person to person based on factors like age, body size, and other health conditions, your provider can help you understand how these general ranges apply to you.\nIn genera"
+    }
+   ],
+   "removed": [
+    {
+     "text": "Your doctor can use eGFR results to decide if you need further tests or treatments to help your kidneys work better.",
+     "citations": [],
+     "supported": false,
+     "support_score": null
+    }
+   ],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: eGFR",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.86), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.84), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.80)",
+     "ms": 72
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 38484 ms, 158 tokens",
+     "ms": 38484
+    },
+    {
+     "node": "verify",
+     "detail": "5 of 6 sentences kept; removed: no_citation",
+     "ms": 1254
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "en|how should i prepare for a cholesterol test": {
+   "question": "How should I prepare for a cholesterol test?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "You may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "sentences": [
+    {
+     "text": "You may need to fast for 9 to 12 hours before your blood cholesterol test.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+     "title": "Cholesterol Levels",
+     "section": "Will I need to do anything to prepare for the test?",
+     "excerpt": "You may need to fast (not eat or drink) for 9 to 12 hours before your blood cholesterol test. That's why the tests are often done in the morning. Your provider will let you know if you need to fast and if there are any other special instructions."
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Total cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Cholesterol Levels (0.57), Cholesterol Levels (0.57), Cholesterol Levels (0.51)",
+     "ms": 79
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 22542 ms, 23 tokens",
+     "ms": 22542
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "en|what is ferritin": {
+   "question": "What is ferritin?",
+   "lang": "en",
+   "kind": "answer",
+   "answer": "Ferritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in the blood. [1]",
+   "sentences": [
+    {
+     "text": "Ferritin is a protein that stores iron in your body.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    },
+    {
+     "text": "Serum ferritin refers to ferritin measured in the blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.6
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+     "title": "Ferritin Blood Test",
+     "section": "What is a ferritin blood test?",
+     "excerpt": "A ferritin blood test measures the level of ferritin in your blood. Ferritin is a protein that binds to iron and stores it in your body. You need iron to make healthy red blood cells. Red blood cells carry oxygen from your lungs to the rest of your body. Iron is also important for healthy muscles, bone marrow, and organs, including brain development in children.\nYou get iron from eating food or taking supplements. There are iron-only supplements, but many multivitamin/mineral supplements also contain iron.\nToo little or too much iron in your body can cause serious health problems if not treate"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Ferritin",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Ferritin Blood Test (0.70), Ferritin Blood Test (0.60), Ferritin Blood Test (0.59)",
+     "ms": 68
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 17190 ms, 30 tokens",
+     "ms": 17190
+    },
+    {
+     "node": "verify",
+     "detail": "2 of 2 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "English, no translation needed",
+     "ms": 0
+    }
+   ]
+  },
+  "te|what does hba1c measure": {
+   "question": "What does HbA1c measure?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nHemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "sentences": [
+    {
+     "text": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+     "title": "Hemoglobin A1C (HbA1c) Test",
+     "section": "What is a hemoglobin A1C (HbA1C) test?",
+     "excerpt": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months.\nGlucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase.\nGlucose in your blood sticks to hemoglobin, a protein in your red blood cells. As your blood g"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: HbA1c",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Hemoglobin A1C (HbA1c) Test (0.62), Hemoglobin A1C (HbA1c) Test (0.60), Hemoglobin A1C (HbA1c) Test (0.59)",
+     "ms": 84
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2410 ms, 31 tokens",
+     "ms": 2410
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translated to te by qwen2.5:3b; checks passed (script 89%, round trip 0.783); rejected on manual read-through (meaning was wrong), showing English",
+     "ms": 17065
+    }
+   ],
+   "rejected_translation": "HbA1c (HbA1c) మీ హేమోబైన్ యొక్క ప్రతిందింపును గుండుతున్న ప్రత్యేకం ప్రమేయించుతుంది [1]"
+  },
+  "te|what is ldl cholesterol and why is it called bad": {
+   "question": "What is LDL cholesterol and why is it called bad?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nLDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "sentences": [
+    {
+     "text": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.938
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/ldlthebadcholesterol.html",
+     "title": "LDL: The \"Bad\" Cholesterol",
+     "section": "What are LDL and HDL?",
+     "excerpt": "LDL and HDL are two types of lipoproteins. They are a combination of fat (lipid) and protein. The lipids need to be attached to the proteins so they can move through the blood. LDL and HDL have different purposes:\nLDL stands for low-density lipoproteins. It is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries.\nHDL stands for high-density lipoproteins. It is sometimes called the \"good\" cholesterol because it carries cholesterol from other parts of your body back to your liver. Your liver then removes the cholesterol from your body"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: LDL cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "LDL: The \"Bad\" Cholesterol (0.73), LDL: The \"Bad\" Cholesterol (0.72), LDL: The \"Bad\" Cholesterol (0.67)",
+     "ms": 72
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 3187 ms, 44 tokens",
+     "ms": 3187
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 99%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "ms": 64504
+    }
+   ]
+  },
+  "te|what does a tsh test check": {
+   "question": "What does a TSH test check?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nA TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "sentences": [
+    {
+     "text": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.818
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+     "title": "TSH (Thyroid-stimulating hormone) Test",
+     "section": "What is it used for?",
+     "excerpt": "A TSH test is used to find out how well your thyroid is working. It can tell if you have hyperthyroidism (too much thyroid hormone) or hypothyroidism (too little thyroid hormone) in your blood. But a TSH test can't show what is causing a thyroid problem.\nIf you take prescription thyroid hormone medicine because of hypothyroidism or because you had your thyroid removed, you'll have regular TSH tests to check your thyroid hormone levels. This testing is done to check that you are taking the right dose of the medicine. TSH tests are also used to monitor your thyroid hormone levels after treatment"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: TSH",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "TSH (Thyroid-stimulating hormone) Test (0.76), TSH (Thyroid-stimulating hormone) Test (0.75), TSH (Thyroid-stimulating hormone) Test (0.72)",
+     "ms": 71
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2013 ms, 28 tokens",
+     "ms": 2013
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 99%, other script chars 0, round trip 0.365, markers True, numbers True); showing English",
+     "ms": 87490
+    }
+   ]
+  },
+  "te|what does egfr tell me about my kidneys": {
+   "question": "What does eGFR tell me about my kidneys?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\n[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "sentences": [
+    {
+     "text": "[eGFR] tells you how well your kidneys are filtering your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.667
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+     "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+     "section": "What do the results mean?",
+     "excerpt": "Your eGFR results may be reported as a number that shows how much blood your kidneys filter per minute. Your test results may also show your creatinine or cystatin C level.\nAsk your provider to explain what your eGFR says about your kidney health. An eGFR isn't a perfect test and may not always reflect kidney damage. It's also possible to have an abnormal result even if you don't have kidney damage. Because eGFR can vary from person to person based on factors like age, body size, and other health conditions, your provider can help you understand how these general ranges apply to you.\nIn genera"
+    }
+   ],
+   "removed": [
+    {
+     "text": "It compares to general ranges that show if your kidneys are working well, mildly or severely, or not at all.",
+     "citations": [
+      3
+     ],
+     "supported": false,
+     "support_score": 0.0
+    },
+    {
+     "text": "It helps doctors decide if you need more tests or treatments.",
+     "citations": [
+      4
+     ],
+     "supported": false,
+     "support_score": 0.333
+    },
+    {
+     "text": "It can also show if you have kidney disease early, before you have symptoms.",
+     "citations": [],
+     "supported": false,
+     "support_score": null
+    }
+   ],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: eGFR",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.86), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.84), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.80)",
+     "ms": 76
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 6182 ms, 76 tokens",
+     "ms": 6182
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 4 sentences kept; removed: unsupported, unsupported, no_citation",
+     "ms": 490
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 96%, other script chars 0, round trip 0.249, markers True, numbers True); showing English",
+     "ms": 20844
+    }
+   ]
+  },
+  "te|how should i prepare for a cholesterol test": {
+   "question": "How should I prepare for a cholesterol test?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nYou may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "sentences": [
+    {
+     "text": "You may need to fast for 9 to 12 hours before your blood cholesterol test.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+     "title": "Cholesterol Levels",
+     "section": "Will I need to do anything to prepare for the test?",
+     "excerpt": "You may need to fast (not eat or drink) for 9 to 12 hours before your blood cholesterol test. That's why the tests are often done in the morning. Your provider will let you know if you need to fast and if there are any other special instructions."
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Total cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Cholesterol Levels (0.57), Cholesterol Levels (0.57), Cholesterol Levels (0.51)",
+     "ms": 82
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 1771 ms, 23 tokens",
+     "ms": 1771
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.045, markers True, numbers True); showing English",
+     "ms": 18679
+    }
+   ]
+  },
+  "te|what is ferritin": {
+   "question": "What is ferritin?",
+   "lang": "te",
+   "kind": "answer",
+   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nFerritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "sentences": [
+    {
+     "text": "Ferritin is a protein that stores iron in your body.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    },
+    {
+     "text": "Serum ferritin refers to ferritin measured in your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.6
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+     "title": "Ferritin Blood Test",
+     "section": "What is a ferritin blood test?",
+     "excerpt": "A ferritin blood test measures the level of ferritin in your blood. Ferritin is a protein that binds to iron and stores it in your body. You need iron to make healthy red blood cells. Red blood cells carry oxygen from your lungs to the rest of your body. Iron is also important for healthy muscles, bone marrow, and organs, including brain development in children.\nYou get iron from eating food or taking supplements. There are iron-only supplements, but many multivitamin/mineral supplements also contain iron.\nToo little or too much iron in your body can cause serious health problems if not treate"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Ferritin",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Ferritin Blood Test (0.70), Ferritin Blood Test (0.60), Ferritin Blood Test (0.59)",
+     "ms": 72
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2226 ms, 30 tokens",
+     "ms": 2226
+    },
+    {
+     "node": "verify",
+     "detail": "2 of 2 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 98%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "ms": 64749
+    }
+   ]
+  },
+  "hi|what does hba1c measure": {
+   "question": "What does HbA1c measure?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nHemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "sentences": [
+    {
+     "text": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+     "title": "Hemoglobin A1C (HbA1c) Test",
+     "section": "What is a hemoglobin A1C (HbA1C) test?",
+     "excerpt": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months.\nGlucose is a type of sugar in your blood that comes from the foods you eat. Your cells use glucose for energy. A hormone called insulin helps glucose get into your cells. If you have diabetes your body doesn't make enough insulin, or your cells don't use it well. As a result, glucose can't get into your cells, so your blood glucose levels increase.\nGlucose in your blood sticks to hemoglobin, a protein in your red blood cells. As your blood g"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: HbA1c",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Hemoglobin A1C (HbA1c) Test (0.62), Hemoglobin A1C (HbA1c) Test (0.60), Hemoglobin A1C (HbA1c) Test (0.59)",
+     "ms": 96
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2414 ms, 31 tokens",
+     "ms": 2414
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translated to hi by qwen2.5:3b; checks passed (script 88%, round trip 0.789); rejected on manual read-through (meaning was wrong), showing English",
+     "ms": 12666
+    }
+   ],
+   "rejected_translation": "HbA1c (HbA1c) मापने जीनोलोजी का प्रतिशत जीन को ग्ल्यूकोज़ से गुजरने की प्रतिशत देता है। [1]"
+  },
+  "hi|what is ldl cholesterol and why is it called bad": {
+   "question": "What is LDL cholesterol and why is it called bad?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nLDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "sentences": [
+    {
+     "text": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.938
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/ldlthebadcholesterol.html",
+     "title": "LDL: The \"Bad\" Cholesterol",
+     "section": "What are LDL and HDL?",
+     "excerpt": "LDL and HDL are two types of lipoproteins. They are a combination of fat (lipid) and protein. The lipids need to be attached to the proteins so they can move through the blood. LDL and HDL have different purposes:\nLDL stands for low-density lipoproteins. It is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries.\nHDL stands for high-density lipoproteins. It is sometimes called the \"good\" cholesterol because it carries cholesterol from other parts of your body back to your liver. Your liver then removes the cholesterol from your body"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: LDL cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "LDL: The \"Bad\" Cholesterol (0.73), LDL: The \"Bad\" Cholesterol (0.72), LDL: The \"Bad\" Cholesterol (0.67)",
+     "ms": 69
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 3240 ms, 44 tokens",
+     "ms": 3240
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 98%, other script chars 0, round trip 0.654, markers True, numbers True); showing English",
+     "ms": 22626
+    }
+   ]
+  },
+  "hi|what does a tsh test check": {
+   "question": "What does a TSH test check?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nA TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "sentences": [
+    {
+     "text": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.818
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+     "title": "TSH (Thyroid-stimulating hormone) Test",
+     "section": "What is it used for?",
+     "excerpt": "A TSH test is used to find out how well your thyroid is working. It can tell if you have hyperthyroidism (too much thyroid hormone) or hypothyroidism (too little thyroid hormone) in your blood. But a TSH test can't show what is causing a thyroid problem.\nIf you take prescription thyroid hormone medicine because of hypothyroidism or because you had your thyroid removed, you'll have regular TSH tests to check your thyroid hormone levels. This testing is done to check that you are taking the right dose of the medicine. TSH tests are also used to monitor your thyroid hormone levels after treatment"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: TSH",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "TSH (Thyroid-stimulating hormone) Test (0.76), TSH (Thyroid-stimulating hormone) Test (0.75), TSH (Thyroid-stimulating hormone) Test (0.72)",
+     "ms": 71
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2046 ms, 28 tokens",
+     "ms": 2046
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "ms": 63259
+    }
+   ]
+  },
+  "hi|what does egfr tell me about my kidneys": {
+   "question": "What does eGFR tell me about my kidneys?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\n[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "sentences": [
+    {
+     "text": "[eGFR] tells you how well your kidneys are filtering your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.667
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+     "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+     "section": "What do the results mean?",
+     "excerpt": "Your eGFR results may be reported as a number that shows how much blood your kidneys filter per minute. Your test results may also show your creatinine or cystatin C level.\nAsk your provider to explain what your eGFR says about your kidney health. An eGFR isn't a perfect test and may not always reflect kidney damage. It's also possible to have an abnormal result even if you don't have kidney damage. Because eGFR can vary from person to person based on factors like age, body size, and other health conditions, your provider can help you understand how these general ranges apply to you.\nIn genera"
+    }
+   ],
+   "removed": [
+    {
+     "text": "It compares to general ranges that show if your kidneys are working well, mildly or severely, or not at all.",
+     "citations": [
+      3
+     ],
+     "supported": false,
+     "support_score": 0.0
+    },
+    {
+     "text": "It helps doctors decide if you need more tests or treatments.",
+     "citations": [
+      4
+     ],
+     "supported": false,
+     "support_score": 0.333
+    },
+    {
+     "text": "It can also show if you have kidney disease early, before you have symptoms.",
+     "citations": [],
+     "supported": false,
+     "support_score": null
+    }
+   ],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: eGFR",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.86), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.84), Estimated Glomerular Filtration Rate (eGFR) and GFR Tests (0.80)",
+     "ms": 94
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 6175 ms, 76 tokens",
+     "ms": 6175
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 4 sentences kept; removed: unsupported, unsupported, no_citation",
+     "ms": 475
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 93%, other script chars 0, round trip 0.746, markers True, numbers True); showing English",
+     "ms": 11416
+    }
+   ]
+  },
+  "hi|how should i prepare for a cholesterol test": {
+   "question": "How should I prepare for a cholesterol test?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nYou may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "sentences": [
+    {
+     "text": "You may need to fast for 9 to 12 hours before your blood cholesterol test.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+     "title": "Cholesterol Levels",
+     "section": "Will I need to do anything to prepare for the test?",
+     "excerpt": "You may need to fast (not eat or drink) for 9 to 12 hours before your blood cholesterol test. That's why the tests are often done in the morning. Your provider will let you know if you need to fast and if there are any other special instructions."
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Total cholesterol",
+     "ms": 1
+    },
+    {
+     "node": "retrieve",
+     "detail": "Cholesterol Levels (0.57), Cholesterol Levels (0.57), Cholesterol Levels (0.51)",
+     "ms": 69
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 1823 ms, 23 tokens",
+     "ms": 1823
+    },
+    {
+     "node": "verify",
+     "detail": "1 of 1 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "ms": 65131
+    }
+   ]
+  },
+  "hi|what is ferritin": {
+   "question": "What is ferritin?",
+   "lang": "hi",
+   "kind": "answer",
+   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nFerritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "sentences": [
+    {
+     "text": "Ferritin is a protein that stores iron in your body.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 1.0
+    },
+    {
+     "text": "Serum ferritin refers to ferritin measured in your blood.",
+     "citations": [
+      1
+     ],
+     "supported": true,
+     "support_score": 0.6
+    }
+   ],
+   "citations": [
+    {
+     "n": 1,
+     "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+     "title": "Ferritin Blood Test",
+     "section": "What is a ferritin blood test?",
+     "excerpt": "A ferritin blood test measures the level of ferritin in your blood. Ferritin is a protein that binds to iron and stores it in your body. You need iron to make healthy red blood cells. Red blood cells carry oxygen from your lungs to the rest of your body. Iron is also important for healthy muscles, bone marrow, and organs, including brain development in children.\nYou get iron from eating food or taking supplements. There are iron-only supplements, but many multivitamin/mineral supplements also contain iron.\nToo little or too much iron in your body can cause serious health problems if not treate"
+    }
+   ],
+   "removed": [],
+   "emergency": null,
+   "safety_reason": null,
+   "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
+   "machine_translated": false,
+   "provider": "ollama",
+   "model": "qwen2.5:3b",
+   "steps": [
+    {
+     "node": "extract",
+     "detail": "English question; tests: Ferritin",
+     "ms": 0
+    },
+    {
+     "node": "retrieve",
+     "detail": "Ferritin Blood Test (0.70), Ferritin Blood Test (0.60), Ferritin Blood Test (0.59)",
+     "ms": 69
+    },
+    {
+     "node": "safety",
+     "detail": "ok",
+     "ms": 0
+    },
+    {
+     "node": "generate",
+     "detail": "qwen2.5:3b, 2218 ms, 30 tokens",
+     "ms": 2218
+    },
+    {
+     "node": "verify",
+     "detail": "2 of 2 sentences kept",
+     "ms": 0
+    },
+    {
+     "node": "translate",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.559, markers True, numbers True); showing English",
+     "ms": 19097
+    }
+   ]
+  }
+ },
+ "recorded_at": "2026-12-07T05:47:21Z",
+ "provider": "ollama",
+ "model": "qwen2.5:3b",
+ "review_notes": "Two answers (te and hi for 'What does HbA1c measure?') passed the automatic translation checks (script share and back-translation similarity) but a read-through showed the meaning was wrong. They were replaced with the English fallback the agent uses when checks fail; the model's text is kept in 'rejected_translation'. The other 10 Telugu/Hindi answers failed the automatic checks and fell back to English on their own. No translation here was reviewed by a medical translator."
+}

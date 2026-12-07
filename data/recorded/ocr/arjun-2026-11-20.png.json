@@ -1,0 +1,347 @@
+{
+ "meta": {
+  "patient": "Arjun Rao",
+  "report_date": "2026-11-20",
+  "lab": "MedBridge Demo Diagnostics (fictional lab)",
+  "synthetic": true
+ },
+ "values": [
+  {
+   "raw_name": "Hemoglobin",
+   "test_id": "hemoglobin",
+   "name": "Hemoglobin",
+   "value": 15.1,
+   "value_text": "15.1",
+   "comparator": null,
+   "unit": "g/dL",
+   "ref": {
+    "low": 13.0,
+    "high": 17.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "13.0 - 17.0"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Hemoglobin 15.1 g/dL 13.0 - 17.0",
+   "page": 1
+  },
+  {
+   "raw_name": "WBC Count",
+   "test_id": "wbc",
+   "name": "White blood cell count",
+   "value": 6.8,
+   "value_text": "6.8",
+   "comparator": null,
+   "unit": "x10^3/uL",
+   "ref": {
+    "low": 4.0,
+    "high": 11.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "4.0 - 11.0"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "WBC Count 6.8 x1043/uL 4.0- 11.0",
+   "page": 1
+  },
+  {
+   "raw_name": "Platelet Count",
+   "test_id": "platelets",
+   "name": "Platelet count",
+   "value": 254.0,
+   "value_text": "254",
+   "comparator": null,
+   "unit": "x10^3/uL",
+   "ref": {
+    "low": 150.0,
+    "high": 410.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "150 - 410"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Platelet Count 254 x1043/uL 150 - 410",
+   "page": 1
+  },
+  {
+   "raw_name": "Total Cholesterol",
+   "test_id": "total_cholesterol",
+   "name": "Total cholesterol",
+   "value": 192.0,
+   "value_text": "192",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 200.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 200"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Total Cholesterol 192 mg/dL < 200",
+   "page": 1
+  },
+  {
+   "raw_name": "LDL Cholesterol",
+   "test_id": "ldl",
+   "name": "LDL cholesterol",
+   "value": 122.0,
+   "value_text": "122",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 130.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 130"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "LDL Cholesterol 122 mg/dL < 130",
+   "page": 1
+  },
+  {
+   "raw_name": "HDL Cholesterol",
+   "test_id": "hdl",
+   "name": "HDL cholesterol",
+   "value": 46.0,
+   "value_text": "46",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 40.0,
+    "high": null,
+    "low_inclusive": false,
+    "high_inclusive": true,
+    "text": "> 40"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "HDL Cholesterol 46 mg/dL > 40",
+   "page": 1
+  },
+  {
+   "raw_name": "Triglycerides",
+   "test_id": "triglycerides",
+   "name": "Triglycerides",
+   "value": 139.0,
+   "value_text": "139",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 150.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 150"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Triglycerides 139 mg/dL < 150",
+   "page": 1
+  },
+  {
+   "raw_name": "Fasting Blood Sugar",
+   "test_id": "glucose_fasting",
+   "name": "Fasting blood glucose",
+   "value": 97.0,
+   "value_text": "97",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 70.0,
+    "high": 99.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "70 - 99"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Fasting Blood Sugar 97 mg/dL 70 - 99",
+   "page": 1
+  },
+  {
+   "raw_name": "HbA1c",
+   "test_id": "hba1c",
+   "name": "HbA1c",
+   "value": 5.6,
+   "value_text": "5.6",
+   "comparator": null,
+   "unit": "%",
+   "ref": {
+    "low": 4.0,
+    "high": 5.6,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "4.0 - 5.6"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "HbA1c 5.6 % 4.0-5.6",
+   "page": 1
+  },
+  {
+   "raw_name": "Vitamin D (25-OH)",
+   "test_id": "vitamin_d",
+   "name": "Vitamin D (25-OH)",
+   "value": 33.5,
+   "value_text": "33.5",
+   "comparator": null,
+   "unit": "ng/mL",
+   "ref": {
+    "low": 30.0,
+    "high": 100.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "30 - 100"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Vitamin D (25-OH) 33.5 ng/mL 30 - 100",
+   "page": 1
+  },
+  {
+   "raw_name": "Vitamin B12",
+   "test_id": "vitamin_b12",
+   "name": "Vitamin B12",
+   "value": 298.0,
+   "value_text": "298",
+   "comparator": null,
+   "unit": "pg/mL",
+   "ref": {
+    "low": 211.0,
+    "high": 911.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "211 - 911"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Vitamin B12 298 pg/mL 211-911",
+   "page": 1
+  },
+  {
+   "raw_name": "TSH",
+   "test_id": "tsh",
+   "name": "TSH",
+   "value": 2.4,
+   "value_text": "2.4",
+   "comparator": null,
+   "unit": "mIU/L",
+   "ref": {
+    "low": 0.4,
+    "high": 4.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "0.4 - 4.0"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "TSH 2.4 mlU/L 0.4 - 4.0",
+   "page": 1
+  }
+ ],
+ "issues": [],
+ "explanations": [
+  {
+   "test": "Hemoglobin",
+   "flag": "normal",
+   "text": "Your Hemoglobin result is 15.1 g/dL. The range printed on your report is 13.0 - 17.0. This is within the range on your report.",
+   "about": "Hemoglobin is the protein in red blood cells that carries oxygen from your lungs to the rest of your body.",
+   "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-test/"
+  },
+  {
+   "test": "White blood cell count",
+   "flag": "normal",
+   "text": "Your White blood cell count result is 6.8 x10^3/uL. The range printed on your report is 4.0 - 11.0. This is within the range on your report.",
+   "about": "This counts the white blood cells, which help your body fight infections.",
+   "source_url": "https://medlineplus.gov/lab-tests/white-blood-count-wbc/"
+  },
+  {
+   "test": "Platelet count",
+   "flag": "normal",
+   "text": "Your Platelet count result is 254 x10^3/uL. The range printed on your report is 150 - 410. This is within the range on your report.",
+   "about": "Platelets are small cells that help your blood clot when you are injured.",
+   "source_url": "https://medlineplus.gov/lab-tests/platelet-tests/"
+  },
+  {
+   "test": "Total cholesterol",
+   "flag": "normal",
+   "text": "Your Total cholesterol result is 192 mg/dL. The range printed on your report is < 200. This is within the range on your report.",
+   "about": "Total cholesterol is the overall amount of cholesterol, a waxy fat-like substance, in your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "LDL cholesterol",
+   "flag": "normal",
+   "text": "Your LDL cholesterol result is 122 mg/dL. The range printed on your report is < 130. This is within the range on your report.",
+   "about": "LDL is often called \"bad\" cholesterol because too much of it can build up as plaque in your arteries.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "HDL cholesterol",
+   "flag": "normal",
+   "text": "Your HDL cholesterol result is 46 mg/dL. The range printed on your report is > 40. This is within the range on your report.",
+   "about": "HDL is often called \"good\" cholesterol because it helps carry extra cholesterol to the liver to be removed.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "Triglycerides",
+   "flag": "normal",
+   "text": "Your Triglycerides result is 139 mg/dL. The range printed on your report is < 150. This is within the range on your report.",
+   "about": "Triglycerides are a type of fat in your blood that your body uses for energy.",
+   "source_url": "https://medlineplus.gov/lab-tests/triglycerides-test/"
+  },
+  {
+   "test": "Fasting blood glucose",
+   "flag": "normal",
+   "text": "Your Fasting blood glucose result is 97 mg/dL. The range printed on your report is 70 - 99. This is within the range on your report.",
+   "about": "This measures the sugar (glucose) in your blood after not eating for at least eight hours.",
+   "source_url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+  },
+  {
+   "test": "HbA1c",
+   "flag": "normal",
+   "text": "Your HbA1c result is 5.6 %. The range printed on your report is 4.0 - 5.6. This is within the range on your report.",
+   "about": "HbA1c shows your average blood sugar level over roughly the past three months.",
+   "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "test": "Vitamin D (25-OH)",
+   "flag": "normal",
+   "text": "Your Vitamin D (25-OH) result is 33.5 ng/mL. The range printed on your report is 30 - 100. This is within the range on your report.",
+   "about": "This measures vitamin D, which helps your body use calcium to keep bones healthy.",
+   "source_url": "https://medlineplus.gov/lab-tests/vitamin-d-test/"
+  },
+  {
+   "test": "Vitamin B12",
+   "flag": "normal",
+   "text": "Your Vitamin B12 result is 298 pg/mL. The range printed on your report is 211 - 911. This is within the range on your report.",
+   "about": "Vitamin B12 helps your body make red blood cells and keeps your nerves healthy.",
+   "source_url": "https://medlineplus.gov/lab-tests/vitamin-b-test/"
+  },
+  {
+   "test": "TSH",
+   "flag": "normal",
+   "text": "Your TSH result is 2.4 mIU/L. The range printed on your report is 0.4 - 4.0. This is within the range on your report.",
+   "about": "TSH is a hormone from the pituitary gland that tells your thyroid how much thyroid hormone to make.",
+   "source_url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  }
+ ],
+ "method": "ocr",
+ "lang": "en",
+ "machine_translated": false,
+ "summary": {
+  "low": 0,
+  "normal": 12,
+  "high": 0,
+  "unknown": 0
+ },
+ "ocr_confidence": 92.0
+}

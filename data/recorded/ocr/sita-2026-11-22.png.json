@@ -1,0 +1,266 @@
+{
+ "meta": {
+  "patient": "Sita Rao",
+  "report_date": "2026-11-22",
+  "lab": "MedBridge Demo Diagnostics (fictional lab)",
+  "synthetic": true
+ },
+ "values": [
+  {
+   "raw_name": "Haemoglobin",
+   "test_id": "hemoglobin",
+   "name": "Hemoglobin",
+   "value": 11.9,
+   "value_text": "11.9",
+   "comparator": null,
+   "unit": "g/dL",
+   "ref": {
+    "low": 12.0,
+    "high": 15.5,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "12.0 - 15.5"
+   },
+   "printed_flag": "L",
+   "flag": "low",
+   "line": "Haemoglobin 11.9 L g/dL 12.0 - 15.5",
+   "page": 1
+  },
+  {
+   "raw_name": "Hematocrit",
+   "test_id": "hematocrit",
+   "name": "Hematocrit",
+   "value": 35.6,
+   "value_text": "35.6",
+   "comparator": null,
+   "unit": "%",
+   "ref": {
+    "low": 36.0,
+    "high": 46.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "36.0 - 46.0"
+   },
+   "printed_flag": "L",
+   "flag": "low",
+   "line": "Hematocrit 35.6 L % 36.0 - 46.0",
+   "page": 1
+  },
+  {
+   "raw_name": "Fasting Blood Sugar",
+   "test_id": "glucose_fasting",
+   "name": "Fasting blood glucose",
+   "value": 108.0,
+   "value_text": "108",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 70.0,
+    "high": 99.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "70 - 99"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "Fasting Blood Sugar 108 H mg/dL 70-99",
+   "page": 1
+  },
+  {
+   "raw_name": "HbA1c",
+   "test_id": "hba1c",
+   "name": "HbA1c",
+   "value": 6.4,
+   "value_text": "6.4",
+   "comparator": null,
+   "unit": "%",
+   "ref": {
+    "low": 4.0,
+    "high": 5.6,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "4.0 - 5.6"
+   },
+   "printed_flag": "H",
+   "flag": "high",
+   "line": "HbA1c 6.4 H % 4.0-5.6",
+   "page": 1
+  },
+  {
+   "raw_name": "TSH",
+   "test_id": "tsh",
+   "name": "TSH",
+   "value": 2.6,
+   "value_text": "2.6",
+   "comparator": null,
+   "unit": "mIU/L",
+   "ref": {
+    "low": 0.4,
+    "high": 4.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "0.4 - 4.0"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "TSH 2.6 mlU/L 0.4 - 4.0",
+   "page": 1
+  },
+  {
+   "raw_name": "Total Cholesterol",
+   "test_id": "total_cholesterol",
+   "name": "Total cholesterol",
+   "value": 181.0,
+   "value_text": "181",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": null,
+    "high": 200.0,
+    "low_inclusive": true,
+    "high_inclusive": false,
+    "text": "< 200"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Total Cholesterol 181 mg/dL < 200",
+   "page": 1
+  },
+  {
+   "raw_name": "Serum Creatinine",
+   "test_id": "creatinine",
+   "name": "Creatinine",
+   "value": 0.9,
+   "value_text": "0.9",
+   "comparator": null,
+   "unit": "mg/dL",
+   "ref": {
+    "low": 0.6,
+    "high": 1.1,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "0.6 - 1.1"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Serum Creatinine 0.9 mg/dL 0.6 - 1.1",
+   "page": 1
+  },
+  {
+   "raw_name": "Vitamin B12",
+   "test_id": "vitamin_b12",
+   "name": "Vitamin B12",
+   "value": 342.0,
+   "value_text": "342",
+   "comparator": null,
+   "unit": "pg/mL",
+   "ref": {
+    "low": 211.0,
+    "high": 911.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "211 - 911"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Vitamin B12 342 pg/mL 211-911",
+   "page": 1
+  },
+  {
+   "raw_name": "Ferritin",
+   "test_id": "ferritin",
+   "name": "Ferritin",
+   "value": 19.0,
+   "value_text": "19",
+   "comparator": null,
+   "unit": "ng/mL",
+   "ref": {
+    "low": 15.0,
+    "high": 150.0,
+    "low_inclusive": true,
+    "high_inclusive": true,
+    "text": "15 - 150"
+   },
+   "printed_flag": null,
+   "flag": "normal",
+   "line": "Ferritin 19 ng/mL 15 - 150",
+   "page": 1
+  }
+ ],
+ "issues": [],
+ "explanations": [
+  {
+   "test": "Hemoglobin",
+   "flag": "low",
+   "text": "Your Hemoglobin result is 11.9 g/dL. The range printed on your report is 12.0 - 15.5. This is below the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "Hemoglobin is the protein in red blood cells that carries oxygen from your lungs to the rest of your body.",
+   "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-test/"
+  },
+  {
+   "test": "Hematocrit",
+   "flag": "low",
+   "text": "Your Hematocrit result is 35.6 %. The range printed on your report is 36.0 - 46.0. This is below the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "Hematocrit is the share of your blood that is made up of red blood cells.",
+   "source_url": "https://medlineplus.gov/lab-tests/hematocrit-test/"
+  },
+  {
+   "test": "Fasting blood glucose",
+   "flag": "high",
+   "text": "Your Fasting blood glucose result is 108 mg/dL. The range printed on your report is 70 - 99. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "This measures the sugar (glucose) in your blood after not eating for at least eight hours.",
+   "source_url": "https://medlineplus.gov/lab-tests/blood-glucose-test/"
+  },
+  {
+   "test": "HbA1c",
+   "flag": "high",
+   "text": "Your HbA1c result is 6.4 %. The range printed on your report is 4.0 - 5.6. This is above the range on your report. A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+   "about": "HbA1c shows your average blood sugar level over roughly the past three months.",
+   "source_url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "test": "TSH",
+   "flag": "normal",
+   "text": "Your TSH result is 2.6 mIU/L. The range printed on your report is 0.4 - 4.0. This is within the range on your report.",
+   "about": "TSH is a hormone from the pituitary gland that tells your thyroid how much thyroid hormone to make.",
+   "source_url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  },
+  {
+   "test": "Total cholesterol",
+   "flag": "normal",
+   "text": "Your Total cholesterol result is 181 mg/dL. The range printed on your report is < 200. This is within the range on your report.",
+   "about": "Total cholesterol is the overall amount of cholesterol, a waxy fat-like substance, in your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/cholesterol-levels/"
+  },
+  {
+   "test": "Creatinine",
+   "flag": "normal",
+   "text": "Your Creatinine result is 0.9 mg/dL. The range printed on your report is 0.6 - 1.1. This is within the range on your report.",
+   "about": "Creatinine is a waste product from your muscles. Your kidneys filter it out of your blood.",
+   "source_url": "https://medlineplus.gov/lab-tests/creatinine-test/"
+  },
+  {
+   "test": "Vitamin B12",
+   "flag": "normal",
+   "text": "Your Vitamin B12 result is 342 pg/mL. The range printed on your report is 211 - 911. This is within the range on your report.",
+   "about": "Vitamin B12 helps your body make red blood cells and keeps your nerves healthy.",
+   "source_url": "https://medlineplus.gov/lab-tests/vitamin-b-test/"
+  },
+  {
+   "test": "Ferritin",
+   "flag": "normal",
+   "text": "Your Ferritin result is 19 ng/mL. The range printed on your report is 15 - 150. This is within the range on your report.",
+   "about": "Ferritin is a protein that stores iron. It shows how much iron your body has in reserve.",
+   "source_url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/"
+  }
+ ],
+ "method": "ocr",
+ "lang": "en",
+ "machine_translated": false,
+ "summary": {
+  "low": 2,
+  "normal": 5,
+  "high": 2,
+  "unknown": 0
+ },
+ "ocr_confidence": 91.7
+}
