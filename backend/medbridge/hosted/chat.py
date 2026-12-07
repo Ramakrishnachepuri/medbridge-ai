@@ -137,6 +137,27 @@ class ChatService:
         return ChatResponse(answer=text, sections=Sections(general=text), language=lang, mode="refusal", notice=notice("education", lang))
 
     # ── main entry ────────────────────────────────────────────────────────
+    def answer_safe(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
+        """answer(), but an unexpected error gives a retrieval-only answer instead of a 500."""
+        trace = trace or Trace()
+        try:
+            return self.answer(req, trace)
+        except Exception as exc:
+            log.error("chat pipeline error, answering from retrieval only: %s", exc.__class__.__name__)
+            trace.notes.append(f"pipeline error {exc.__class__.__name__}")
+            lang = req.language
+            try:
+                rag = self.rag_factory()
+                q = scrub(req.question.strip())
+                q = offline_english_query(q) if needs_translation(q, lang) else q
+                hits = rag.search(q)
+                if hits and hits[0].score >= NOT_FOUND_SCORE:
+                    return self._fallback(lang, q, req.question, hits, None, rag, trace, notice("fallback", lang), False)
+            except Exception as exc2:
+                log.error("retrieval fallback failed too: %s", exc2.__class__.__name__)
+            trace.mode = "fallback"
+            return self._finish(lang, t("not_in_sources", lang), [], None, "fallback", None, f"{notice('fallback', lang)} {notice('education', lang)}", False)
+
     def answer(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
         trace = trace or Trace()
         lang = req.language
@@ -191,14 +212,17 @@ class ChatService:
             data_txt = self._data_summary(ctx, question + " " + query, lang) if ctx else None
             return self._finish(lang, general, [], data_txt, "fallback", None, notice("education", lang), topic_note)
 
-        if not self.pool.lane(private):
-            key = "private_lane_down" if private and self.pool.available else "fallback"
-            return self._fallback(lang, query, question, hits, ctx, rag, trace, notice(key, lang), topic_note)
         data_block = context_block(ctx) if ctx else None
-        trace.llm_calls += 1
+        if self.pool.lane(private):
+            trace.llm_calls += 1
         r, fails, why = self.pool.generate(system_prompt(lang, bool(data_block)), build_messages(q_clean, history, hits, data_block), private=private, json_mode=True)
         if r is None:
-            key = "private_lane_down" if private else ("cap" if why == "budget" else "fallback")
+            if why == "quota":
+                key = "resting"  # free-tier limits: say so, in the user's language
+            elif private and self.pool.available:
+                key = "private_lane_down"
+            else:
+                key = "fallback"
             trace.notes.extend(fails)
             return self._fallback(lang, query, question, hits, ctx, rag, trace, notice(key, lang), topic_note)
 

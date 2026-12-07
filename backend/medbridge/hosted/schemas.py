@@ -82,5 +82,7 @@ class Health(BaseModel):
     min_age: int = 18
     budgets: list[dict] = Field(default_factory=list)  # remaining free-tier budget per provider (no secrets)
     counters_note: str = "Budgets and rate limits are counted in memory and reset when the server restarts."
+    counters: dict = Field(default_factory=dict)  # which counter store is active, degraded or not (no secrets)
+    conservative_limits: bool = False  # limits scaled down because counters are not durable right now
     passages: int | None = None
     pages: int | None = None

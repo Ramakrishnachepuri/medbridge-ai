@@ -41,7 +41,17 @@ def grounded_reply(system, messages, json_mode=True):
 
 
 def settings(**kw) -> HostedSettings:
-    base = dict(gemini_api_key="", groq_api_key="", warmup_on_start=False, rate_per_min=1000, rate_per_day=100000, cache_ttl_s=0)
+    base = dict(
+        gemini_api_key="",
+        groq_api_key="",
+        warmup_on_start=False,
+        rate_per_min=1000,
+        rate_per_day=100000,
+        cache_ttl_s=0,
+        memory_budget_factor=1.0,
+        upstash_redis_rest_url="",
+        upstash_redis_rest_token="",
+    )
     base.update(kw)
     return HostedSettings(**base)
 

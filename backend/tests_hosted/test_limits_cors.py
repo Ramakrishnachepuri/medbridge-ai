@@ -25,13 +25,15 @@ def test_default_limits_are_10_per_min_100_per_day():
 
 def test_daily_limit_with_fake_clock():
     now = [0.0]
-    rl = RateLimiter(per_min=10, per_day=100, clock=lambda: now[0])
+    day = ["2026-12-07"]
+    rl = RateLimiter(per_min=10, per_day=100, clock=lambda: now[0], today=lambda: day[0])
     for _ in range(100):
         assert rl.check("ip") is None
         now[0] += 61 / 10  # stay under the minute limit
     wait = rl.check("ip")
     assert wait is not None and wait > 60
-    now[0] += 86400
+    day[0] = "2026-12-08"  # the per-IP day resets at midnight America/Los_Angeles
+    now[0] += 61
     assert rl.check("ip") is None
 
 
@@ -75,3 +77,12 @@ def test_cors_allows_pages_and_localhost_only():
         assert r.headers.get("access-control-allow-origin") is None, bad
     r = c.get("/api/v1/health", headers={"Origin": "https://evil.example.com"})
     assert "access-control-allow-origin" not in r.headers
+
+
+def test_cloudflare_client_ip_beats_forgeable_x_forwarded_for():
+    c = client(rate_per_min=2)
+    hdr = lambda i: {"CF-Connecting-IP": "198.51.100.20", "X-Forwarded-For": f"10.0.0.{i}, 198.51.100.20, 104.22.17.40"}  # noqa: E731
+    codes = [c.post("/api/v1/chat", json=Q, headers=hdr(i)).status_code for i in range(3)]
+    assert codes == [200, 200, 429]  # a new forged XFF value per request does not reset the limit
+    tci = [c.post("/api/v1/chat", json=Q, headers={"True-Client-IP": "198.51.100.21", "X-Forwarded-For": f"10.1.0.{i}"}).status_code for i in range(3)]
+    assert tci == [200, 200, 429]

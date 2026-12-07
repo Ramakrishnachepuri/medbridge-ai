@@ -61,6 +61,16 @@ class HostedSettings(BaseSettings):
     groq_rpd_budget: int = 900
     groq_tpm_budget: int = 7000
     groq_tpd_budget: int = 180000
+    # Durable counters (optional): Upstash Redis REST. Empty = memory only (conservative limits).
+    upstash_redis_rest_url: str = ""
+    upstash_redis_rest_token: SecretStr = SecretStr("")
+    upstash_timeout_s: float = 0.3
+    upstash_retry_s: float = 30.0  # after an Upstash failure, use memory for this long, then retry
+    upstash_daily_command_budget: int = 15000  # stay inside the 500K commands/month free tier
+    # Limits are multiplied by this while counters are not durable (no Upstash, or Upstash down).
+    memory_budget_factor: float = 0.5
+    # HMAC key for hashing client IPs. Render generates it (render.yaml generateValue: true).
+    ip_hash_secret: SecretStr = SecretStr("")
     trust_proxy_headers: bool = True  # Render sits behind a proxy that sets X-Forwarded-For
     cache_ttl_s: int = 600
     cache_max_entries: int = 256

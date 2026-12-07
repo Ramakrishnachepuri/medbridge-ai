@@ -149,6 +149,11 @@ NOTICES = {
         "te": "ఈ డెమోకి ఈరోజు ఉచిత AI పరిమితి పూర్తయింది, కాబట్టి ఈ సమాధానం నేరుగా MedlinePlus పేజీల నుండి తీసుకున్నది.",
         "hi": "इस डेमो की आज की मुफ़्त AI सीमा पूरी हो गई है, इसलिए यह जवाब सीधे MedlinePlus पेजों से लिया गया है।",
     },
+    "resting": {
+        "en": "The AI is resting due to free usage limits; here is information from MedlinePlus.",
+        "te": "ఉచిత వినియోగ పరిమితి పూర్తవడంతో AI ప్రస్తుతం విశ్రాంతి తీసుకుంటోంది; ఇదిగో MedlinePlus నుండి సమాచారం.",
+        "hi": "मुफ़्त उपयोग की सीमा के कारण AI अभी आराम कर रहा है; यहाँ MedlinePlus से जानकारी है।",
+    },
     "private_lane_down": {
         "en": "Your report details are only sent to an AI service that does not keep data, and it is busy right now. So this answer is taken from MedlinePlus pages and your own values, without AI.",
         "te": "మీ రిపోర్టు వివరాలను డేటా నిల్వ చేయని AI సేవకు మాత్రమే పంపుతాం, అది ప్రస్తుతం అందుబాటులో లేదు. కాబట్టి ఈ సమాధానం AI లేకుండా MedlinePlus పేజీలు, మీ విలువల నుండి తీసుకున్నది.",

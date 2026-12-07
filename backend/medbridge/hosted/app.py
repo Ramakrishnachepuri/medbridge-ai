@@ -7,6 +7,8 @@ Endpoints: GET /api/v1/health, POST /api/v1/chat. Nothing is stored; request bod
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import threading
 import time
@@ -21,11 +23,12 @@ from fastapi.responses import JSONResponse
 from .. import __version__
 from .chat import ChatService, Trace
 from .lang import notice
-from .limits import RateLimiter, TTLCache
+from .limits import Conservative, IpHasher, RateLimiter, TTLCache
 from .providers import ProviderPool, build_pool
 from .rag import get_rag, rag_ready
 from .schemas import ChatRequest, ChatResponse, Health
 from .settings import HostedSettings, get_settings, redact
+from .store import build_store
 
 API_VERSION = f"{__version__}-v1"
 log = logging.getLogger("medbridge.hosted")
@@ -48,26 +51,70 @@ def _setup_logging() -> None:
         h.addFilter(f)
 
 
+def ip_hash_secret(s: HostedSettings) -> tuple[str, str]:
+    """IP_HASH_SECRET if set; else a key derived from the Upstash token (stable across restarts, still
+    secret); else "" (IpHasher then makes a random per-process secret and logs a warning)."""
+    own = s.ip_hash_secret.get_secret_value().strip()
+    if own:
+        return own, "env"
+    tok = s.upstash_redis_rest_token.get_secret_value().strip()
+    if tok:
+        log.warning("IP_HASH_SECRET is not set; deriving the IP hash key from the Upstash token")
+        return hmac.new(tok.encode(), b"medbridge-ip-hash-v1", hashlib.sha256).hexdigest(), "derived"
+    return "", "ephemeral"
+
+
+def _counters_note(st: dict, conservative: bool, factor: float) -> str:
+    if st.get("store") == "upstash" and not st.get("degraded"):
+        return "Rate limits, budgets and cooldowns are stored in Upstash Redis (counters only) and survive restarts."
+    base = (
+        "Upstash is unreachable, so counters are kept in memory for now."
+        if st.get("store") == "upstash"
+        else "Budgets and rate limits are counted in memory and reset when the server restarts."
+    )
+    return f"{base} Limits are reduced to {int(factor * 100)}% while counters are not durable." if conservative else base
+
+
 def client_ip(request: Request, trust_proxy: bool) -> str:
+    """The caller's IP, used only as input to the per-IP HMAC.
+
+    Render's edge is Cloudflare, which sets CF-Connecting-IP / True-Client-IP itself (a client that
+    sends CF-Connecting-IP is rejected by Cloudflare). X-Forwarded-For is NOT trusted first: Render
+    appends to whatever the client sent, so its leftmost entry can be forged to dodge rate limits.
+    The leftmost X-Forwarded-For is only a last resort for local development and tests.
+    """
     if trust_proxy:
+        for h in ("cf-connecting-ip", "true-client-ip"):
+            v = request.headers.get(h, "").strip()
+            if v:
+                return v[:64]
         xff = request.headers.get("x-forwarded-for", "")
         if xff:
             return xff.split(",")[0].strip()[:64]
     return request.client.host if request.client else "unknown"
 
 
-def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None = None, rag_factory=get_rag) -> FastAPI:
+def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None = None, rag_factory=get_rag, store=None) -> FastAPI:
     s = settings or get_settings()
     _setup_logging()
-    pool = pool if pool is not None else build_pool(s)
-    limiter = RateLimiter(s.rate_per_min, s.rate_per_day)
+    store = store if store is not None else build_store(s)
+    conservative = Conservative(store, s.memory_budget_factor)
+    pool = pool if pool is not None else build_pool(s, store=store, conservative=conservative)
+    ip_secret, ip_secret_source = ip_hash_secret(s)
+    limiter = RateLimiter(s.rate_per_min, s.rate_per_day, store=store, hasher=IpHasher(ip_secret), conservative=conservative)
     cache = TTLCache(s.cache_ttl_s, s.cache_max_entries)
     service = ChatService(pool, rag_factory)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        def _warm():
+            for b in pool.budgets.values():  # read persisted counters/cooldowns once after a restart
+                b.hydrate()
+            if rag_ready():
+                rag_factory().warmup()
+
         if s.warmup_on_start:
-            threading.Thread(target=lambda: rag_ready() and rag_factory().warmup(), daemon=True).start()
+            threading.Thread(target=_warm, daemon=True).start()
         yield
 
     app = FastAPI(
@@ -79,7 +126,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         openapi_url="/api/v1/openapi.json",
         redoc_url=None,
     )
-    app.state.service, app.state.limiter, app.state.cache, app.state.pool = service, limiter, cache, pool
+    app.state.service, app.state.limiter, app.state.cache, app.state.pool, app.state.store = service, limiter, cache, pool, store
     app.add_middleware(
         CORSMiddleware,
         allow_origins=s.origins,
@@ -107,6 +154,9 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             llm_provider=pool.primary_name(),
             llm_available=pool.has_budget(False),
             budgets=pool.status(),
+            counters={**store.status(), "ip_hash_secret": ip_secret_source},
+            conservative_limits=conservative.active(),
+            counters_note=_counters_note(store.status(), conservative.active(), s.memory_budget_factor),
             rag_ready=ready,
             version=API_VERSION,
             notice=notice("education", "en"),
@@ -130,7 +180,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         if not rag_ready():
             return JSONResponse(status_code=503, content={"error": "llm_unavailable", "answer": None, "detail": "knowledge index not loaded"})
         trace = Trace()
-        resp = service.answer(req, trace)
+        resp = service.answer_safe(req, trace)
         out = resp.model_dump()
         if key and resp.mode in ("llm", "emergency", "refusal") or (key and resp.mode == "fallback" and not pool.lane(False)):
             cache.put(key, out)

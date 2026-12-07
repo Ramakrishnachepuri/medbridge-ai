@@ -36,6 +36,16 @@ services:
         value: "600"
       - key: WARMUP_ON_START
         value: "true"
+      - key: MEMORY_BUDGET_FACTOR # limits x0.5 while counters are not durable (no/unreachable Upstash)
+        value: "0.5"
+      # HMAC key for hashing client IPs before they are counted. Render generates a random value.
+      - key: IP_HASH_SECRET
+        generateValue: true
+      # Optional durable counters (Upstash Redis free tier). Paste both values in the Dashboard.
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
