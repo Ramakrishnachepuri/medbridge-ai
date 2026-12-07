@@ -91,7 +91,9 @@ test("sample report PDF loads (pdf worker served) and values are flagged", async
 test("live metformin lookup returns real results", async ({ page }) => {
   await page.goto(LIVE_URL!);
   await page.getByTestId("tab-medicines").click();
+  await expect(page.getByTestId("med-placeholder")).toBeVisible();
   await page.getByRole("button", { name: "Remove levothyroxine" }).click();
+  await expect(page.getByTestId("lookup")).toHaveText("Look up 1 medicine");
   await page.getByTestId("lookup").click();
   const card = page.getByTestId("medicine-card");
   await expect(card).toHaveCount(1, { timeout: 30_000 });

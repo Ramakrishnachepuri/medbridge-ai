@@ -46,7 +46,6 @@ const S = {
   med_title: { en: "Look up medicines", te: "మందుల సమాచారం చూడండి", hi: "दवाओं की जानकारी देखें" },
   med_placeholder: { en: "Medicine name, for example metformin", te: "మందు పేరు, ఉదా. metformin", hi: "दवा का नाम, जैसे metformin" },
   add: { en: "Add", te: "జోడించండి", hi: "जोड़ें" },
-  look_up: { en: "Look up", te: "వెతకండి", hi: "खोजें" },
   remove: { en: "Remove", te: "తీసివేయండి", hi: "हटाएँ" },
   ingredients: { en: "Ingredients", te: "పదార్థాలు", hi: "घटक" },
   uses: { en: "Common uses", te: "సాధారణ ఉపయోగాలు", hi: "आम उपयोग" },
@@ -101,8 +100,8 @@ const S = {
   med_cached: { en: "Saved copy from {date}", te: "{date} నాటి సేవ్ చేసిన కాపీ", hi: "{date} की सहेजी गई कॉपी" },
   med_cached_note: {
     en: "The live medicine databases did not answer, so this shows a saved copy for: {names}. You can press Look up to try again.",
-    te: "లైవ్ మందుల డేటాబేస్‌లు స్పందించలేదు, అందుకే వీటికి సేవ్ చేసిన కాపీ చూపిస్తున్నాను: {names}. మళ్ళీ ప్రయత్నించడానికి వెతకండి నొక్కండి.",
-    hi: "लाइव दवा डेटाबेस ने जवाब नहीं दिया, इसलिए इनकी सहेजी गई कॉपी दिखा रहा हूँ: {names}। फिर से कोशिश करने के लिए खोजें दबाएँ।",
+    te: "లైవ్ మందుల డేటాబేస్‌లు స్పందించలేదు, అందుకే వీటికి సేవ్ చేసిన కాపీ చూపిస్తున్నాను: {names}. మళ్ళీ ప్రయత్నించడానికి \"సమాచారం చూడండి\" నొక్కండి.",
+    hi: "लाइव दवा डेटाबेस ने जवाब नहीं दिया, इसलिए इनकी सहेजी गई कॉपी दिखा रहा हूँ: {names}। फिर से कोशिश करने के लिए \"जानकारी देखें\" दबाएँ।",
   },
   med_missing: {
     en: "Could not reach the medicine databases, and this medicine is not in the demo's saved copy.",
@@ -142,6 +141,21 @@ const S = {
   fda_english: { en: "", te: "FDA లేబుల్ పాఠం, ఆంగ్లంలోనే", hi: "FDA लेबल का पाठ, अंग्रेज़ी में ही" },
   demo_mode: { en: "Browser demo: synthetic data only, nothing is uploaded.", te: "బ్రౌజర్ డెమో: నమూనా డేటా మాత్రమే, ఏదీ అప్‌లోడ్ అవ్వదు.", hi: "ब्राउज़र डेमो: सिर्फ़ नमूना डेटा, कुछ भी अपलोड नहीं होता।" },
   selected_medicines: { en: "Selected medicines", te: "ఎంచుకున్న మందులు", hi: "चुनी गई दवाएँ" },
+  med_step1: { en: "1. Choose your medicines", te: "1. మీ మందులను ఎంచుకోండి", hi: "1. अपनी दवाएँ चुनें" },
+  med_step2: { en: "2. See what they do", te: "2. అవి దేనికో చూడండి", hi: "2. देखें कि ये किस लिए हैं" },
+  med_common: { en: "Common medicines", te: "సాధారణంగా వాడే మందులు", hi: "आम दवाएँ" },
+  med_your_list: { en: "Your list ({n})", te: "మీ జాబితా ({n})", hi: "आपकी सूची ({n})" },
+  med_list_empty: { en: "No medicines chosen yet.", te: "ఇంకా ఏ మందునూ ఎంచుకోలేదు.", hi: "अभी कोई दवा नहीं चुनी गई है।" },
+  look_up_one: { en: "Look up 1 medicine", te: "1 మందు సమాచారం చూడండి", hi: "1 दवा की जानकारी देखें" },
+  look_up_n: { en: "Look up {n} medicines", te: "{n} మందుల సమాచారం చూడండి", hi: "{n} दवाओं की जानकारी देखें" },
+  med_choose_one: { en: "Choose at least one medicine", te: "కనీసం ఒక మందును ఎంచుకోండి", hi: "कम से कम एक दवा चुनें" },
+  med_full: { en: "You can look up {n} medicines at a time.", te: "ఒకేసారి {n} మందుల వరకు చూడవచ్చు.", hi: "एक बार में {n} दवाओं तक देख सकते हैं।" },
+  med_results_placeholder: {
+    en: "Press Look up to see what each medicine is for, common side effects and what the label says about the others.",
+    te: "ప్రతి మందు దేనికి వాడతారు, సాధారణ దుష్ప్రభావాలు, ఇతర మందుల గురించి లేబుల్ ఏమి చెబుతుందో చూడటానికి \"సమాచారం చూడండి\" బటన్ నొక్కండి.",
+    hi: "हर दवा किस लिए है, आम साइड इफेक्ट्स क्या हैं, और लेबल दूसरी दवाओं के बारे में क्या कहता है, यह देखने के लिए \"जानकारी देखें\" बटन दबाएँ।",
+  },
+  med_stale: { en: "Your list changed. Press Look up again.", te: "మీ జాబితా మారింది. మళ్ళీ \"సమాచారం చూడండి\" నొక్కండి.", hi: "आपकी सूची बदल गई है। फिर से \"जानकारी देखें\" दबाएँ।" },
 } as const;
 
 export type UiKey = keyof typeof S;

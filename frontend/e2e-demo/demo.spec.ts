@@ -211,6 +211,79 @@ test("medicines: when the APIs fail, a clear note and the saved copy are shown",
   await expect(card).toContainText("RxNorm 6809");
 });
 
+test("medicines: two clear steps, a count on the button, a placeholder, and a hint when nothing is chosen", async ({ page }) => {
+  await page.getByTestId("tab-medicines").click();
+  await expect(page.getByTestId("med-step-1")).toContainText("1. Choose your medicines");
+  await expect(page.getByTestId("med-step-1")).toContainText("Common medicines");
+  await expect(page.getByTestId("med-step-2")).toContainText("2. See what they do");
+  await expect(page.getByTestId("med-list-label")).toHaveText("Your list (2)");
+  const lookup = page.getByTestId("lookup");
+  await expect(lookup).toHaveText("Look up 2 medicines");
+  await expect(lookup).toBeEnabled();
+  await expect(page.getByTestId("med-placeholder")).toHaveText(
+    "Press Look up to see what each medicine is for, common side effects and what the label says about the others.",
+  );
+  // The selected medicines are not repeated among the suggestions.
+  await expect(page.getByTestId("med-suggestions").getByRole("button", { name: "Add metformin" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Remove metformin" }).click();
+  await expect(lookup).toHaveText("Look up 1 medicine");
+  await page.getByRole("button", { name: "Remove levothyroxine" }).click();
+  await expect(page.getByTestId("med-list-label")).toHaveText("Your list (0)");
+  await expect(lookup).toBeDisabled();
+  await expect(page.getByTestId("med-choose-hint")).toHaveText("Choose at least one medicine");
+  await expect(lookup).toHaveAttribute("aria-describedby", "med-choose-hint");
+
+  // Add is off until something is typed, and Enter adds.
+  const addBtn = page.getByTestId("medicine-add");
+  await expect(addBtn).toBeDisabled();
+  await page.getByTestId("medicine-input").fill("Losartan");
+  await expect(addBtn).toBeEnabled();
+  await expect(lookup).toHaveText("Look up 1 medicine");
+  await page.getByTestId("medicine-input").press("Enter");
+  await expect(page.getByTestId("medicine-input")).toHaveValue("");
+  await expect(page.getByTestId("med-selected").getByRole("button", { name: "Remove losartan" })).toBeVisible();
+  await expect(page.getByTestId("med-list-label")).toHaveText("Your list (1)");
+  await expect(page.getByTestId("med-choose-hint")).toHaveCount(0);
+});
+
+test("medicines: changing the list after a lookup asks to look up again", async ({ page }) => {
+  await mockMedicineApis(page);
+  await page.getByTestId("tab-medicines").click();
+  await page.getByRole("button", { name: "Remove levothyroxine" }).click();
+  await page.getByTestId("lookup").click();
+  await expect(page.getByTestId("medicine-card")).toHaveCount(1);
+  await expect(page.getByTestId("med-placeholder")).toHaveCount(0);
+  await expect(page.getByTestId("med-stale")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Add atorvastatin" }).click();
+  await expect(page.getByTestId("med-stale")).toHaveText("Your list changed. Press Look up again.");
+  await expect(page.getByTestId("lookup")).toHaveText("Look up 2 medicines");
+  // Putting the list back the way it was clears the hint.
+  await page.getByRole("button", { name: "Remove atorvastatin" }).click();
+  await expect(page.getByTestId("med-stale")).toHaveCount(0);
+  await page.getByRole("button", { name: "Add atorvastatin" }).click();
+  await page.getByTestId("lookup").click();
+  await expect(page.getByTestId("medicine-card")).toHaveCount(2);
+  await expect(page.getByTestId("med-stale")).toHaveCount(0);
+});
+
+test("medicines in Telugu and Hindi: the new step labels, button and hints are translated", async ({ page }) => {
+  await page.getByTestId("lang-te").click();
+  await page.getByTestId("tab-medicines").click();
+  await expect(page.getByTestId("med-step-1")).toContainText("మీ మందులను ఎంచుకోండి");
+  await expect(page.getByTestId("med-list-label")).toHaveText("మీ జాబితా (2)");
+  await expect(page.getByTestId("lookup")).toHaveText("2 మందుల సమాచారం చూడండి");
+  await expect(page.getByTestId("med-placeholder")).toContainText(TELUGU);
+  await page.getByTestId("lang-hi").click();
+  await expect(page.getByTestId("med-step-2")).toContainText("देखें कि ये किस लिए हैं");
+  await expect(page.getByTestId("lookup")).toHaveText("2 दवाओं की जानकारी देखें");
+  await page.getByRole("button", { name: "हटाएँ metformin" }).click();
+  await page.getByRole("button", { name: "हटाएँ levothyroxine" }).click();
+  await expect(page.getByTestId("med-choose-hint")).toHaveText("कम से कम एक दवा चुनें");
+  await expect(page.getByTestId("med-placeholder")).toContainText(DEVANAGARI);
+});
+
 test("landing header: name, vision, disclaimer and links to the case study and the code", async ({ page }) => {
   await expect(page.getByTestId("vision")).toHaveText("Medical information shouldn't need a medical degree.");
   await expect(page.getByTestId("landing-disclaimer")).toContainText("not medical advice");
