@@ -201,14 +201,16 @@ def test_memory_store_means_conservative_limits_by_default():
     assert h["conservative_limits"] is True and "50%" in h["counters_note"]
 
 
-def test_conservative_budgets_halve_provider_limits():
+def test_conservative_budgets_halve_daily_provider_limits_only():
     class Down:
         def status(self):
             return {"durable": True, "degraded": True}
 
     b = ProviderBudget(rpm=12, rpd=450, tpm=200000, conservative=Conservative(Down(), 0.5))
     r = b.remaining()
-    assert (r["requests_per_minute_left"], r["requests_per_day_left"], r["tokens_per_minute_left"]) == (6, 225, 100000)
+    assert (r["requests_per_minute_left"], r["requests_per_day_left"], r["tokens_per_minute_left"]) == (12, 225, 200000)
+    g = ProviderBudget(rpm=25, rpd=900, tpm=7000, tpd=180000, conservative=Conservative(Down(), 0.5)).remaining()
+    assert (g["requests_per_day_left"], g["tokens_per_day_left"], g["tokens_per_minute_left"]) == (450, 90000, 7000)
 
 
 def test_healthy_upstash_uses_full_limits():

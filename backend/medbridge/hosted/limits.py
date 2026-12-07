@@ -11,8 +11,10 @@ also written there and read back once after a restart, so limits survive restart
   provider 429 until the provider's own reset. When every provider is out of budget the API still
   answers, from retrieval only (mode="fallback").
 * conservative mode: when counters are NOT durable (no Upstash configured, or Upstash unreachable),
-  every limit is multiplied by MEMORY_BUDGET_FACTOR (default 0.5), because a restart would forget
-  what was already used.
+  per-IP limits and the providers' DAILY budgets are multiplied by MEMORY_BUDGET_FACTOR (default
+  0.5), because a restart would forget what was already used. Per-minute provider budgets stay as
+  they are: a restart cannot hide a minute's use (it takes about a minute) and the provider's 429s
+  and rate-limit headers still guard them.
 * cache: identical questions (same language, no history, no personal context) for CACHE_TTL_S.
 
 Store keys (all with a TTL that ends with their window, plus a small margin):
@@ -281,8 +283,11 @@ class ProviderBudget:
 
     # ── budget ────────────────────────────────────────────────────────────
     def _limits(self) -> tuple[int, int, int, int]:
+        # Only the DAILY budgets shrink in conservative mode: a restart can forget a day's usage,
+        # but not a minute's (a Render restart takes about a minute, and the provider's own 429 /
+        # rate-limit headers still apply). Per-IP limits shrink in both windows (RateLimiter).
         c = self.conservative
-        return c.scale(self.rpm), c.scale(self.rpd), c.scale(self.tpm), c.scale(self.tpd)
+        return self.rpm, c.scale(self.rpd), self.tpm, c.scale(self.tpd)
 
     def _roll(self, now: float) -> None:
         d = self.today()
