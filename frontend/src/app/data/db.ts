@@ -12,7 +12,9 @@ interface MedBridgeDB extends DBSchema {
 }
 
 /** One assistant conversation per person. Only this thread's turns are ever sent as history. */
-export type ChatThread = { profileId: string; turns: { q: string; reply: unknown; notice: string | null; at: string }[]; updatedAt: string };
+export type ChatTurnRecord = { q: string; reply: unknown; notice: string | null; at: string };
+/** clearedAt marks "Clear conversation": an answer to a question asked before it is never added back. */
+export type ChatThread = { profileId: string; turns: ChatTurnRecord[]; updatedAt: string; clearedAt?: string };
 
 export const DB_VERSION = 2;
 
@@ -120,8 +122,33 @@ export class Store {
     if (!(await this.getProfile(t.profileId))) throw new Error("profile_missing");
     await (await db(this.ns)).put("threads", { ...t, turns: t.turns.slice(-50) });
   }
+  /** Empties the person's conversation. Resolves only when it is written, and leaves a marker so a
+   * reply still on its way for an earlier question cannot bring the old conversation back. */
   async clearThread(profileId: string) {
-    await (await db(this.ns)).delete("threads", profileId);
+    const now = new Date().toISOString();
+    const d = await db(this.ns);
+    const tx = d.transaction(["profiles", "threads"], "readwrite");
+    if (await tx.objectStore("profiles").get(profileId)) await tx.objectStore("threads").put({ profileId, turns: [], updatedAt: now, clearedAt: now });
+    else await tx.objectStore("threads").delete(profileId);
+    await tx.done;
+  }
+  /** Adds one question and answer in a single transaction. Skipped (returns false) when the person
+   * no longer exists or the conversation was cleared after the question was asked. */
+  async appendTurn(profileId: string, turn: ChatTurnRecord, askedAt: string): Promise<boolean> {
+    const d = await db(this.ns);
+    const tx = d.transaction(["profiles", "threads"], "readwrite");
+    if (!(await tx.objectStore("profiles").get(profileId))) {
+      await tx.done;
+      return false;
+    }
+    const cur = (await tx.objectStore("threads").get(profileId)) ?? { profileId, turns: [], updatedAt: "" };
+    if (cur.clearedAt && cur.clearedAt >= askedAt) {
+      await tx.done;
+      return false;
+    }
+    await tx.objectStore("threads").put({ ...cur, turns: [...cur.turns, turn].slice(-50), updatedAt: new Date().toISOString() });
+    await tx.done;
+    return true;
   }
 
   async getMeta<T>(key: string): Promise<T | undefined> {

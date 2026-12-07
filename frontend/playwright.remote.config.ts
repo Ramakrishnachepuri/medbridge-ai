@@ -13,7 +13,14 @@ export default defineConfig({
   workers: 2,
   reporter: [["list"]],
   use: { baseURL: `http://127.0.0.1:${PORT}/medbridge-ai/`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    { name: "iphone", use: { ...devices["iPhone 13"] } },
+    { name: "tablet", use: { ...devices["iPad (gen 7)"] } },
+  ].filter((p) => (process.env.PW_BROWSERS ?? "chromium").split(",").includes(p.name)),
   webServer: {
     command: `npx vite preview --outDir dist-remote --base /medbridge-ai/ --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}/medbridge-ai/`,

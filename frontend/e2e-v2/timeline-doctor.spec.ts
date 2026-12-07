@@ -90,7 +90,7 @@ test.describe("timeline and doctor visit", () => {
     await startPersonal(page);
     await manualReport(page, "2026-01-05", [{ name: "TSH", value: "2", unit: "mIU/L" }]);
     await page.goto("./#/data");
-    await expect(page.getByTestId("data-summary")).toContainText("1 people, 1 reports");
+    await expect(page.getByTestId("data-summary")).toContainText("people 1, reports 1");
     await page.getByTestId("clear-all").click();
     await page.getByTestId("confirm-ok").click();
     await expect(page.getByTestId("profile-form")).toBeVisible();

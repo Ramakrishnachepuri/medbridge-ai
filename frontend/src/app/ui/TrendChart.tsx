@@ -17,7 +17,7 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
   }, []);
   const narrow = W < 480;
   const H = narrow ? 220 : 260;
-  const pad = { l: narrow ? 44 : 56, r: narrow ? 20 : 32, t: 24, b: 44 };
+  const pad = { l: narrow ? 48 : 60, r: narrow ? 24 : 36, t: 26, b: 44 };
   const vals = points.flatMap((p) => [p.value, p.refLow ?? p.value, p.refHigh ?? p.value]);
   let min = Math.min(...vals), max = Math.max(...vals);
   const span = max - min || Math.abs(max) || 1;
@@ -33,7 +33,7 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
   const band = hasBand ? [...points.map((p, i) => `${x(i)},${y(p.refHigh ?? max)}`), ...points.map((p, i) => `${x(i)},${y(p.refLow ?? min)}`).reverse()].join(" ") : null;
   const ticks = [min, (min + max) / 2, max];
   // label every date unless they would overlap
-  const minGap = narrow ? 70 : 90;
+  const minGap = narrow ? 96 : 110;
   const showDate = points.reduce<{ last: number; show: boolean[] }>(
     (acc, _, i) => {
       const ok = x(i) - acc.last >= minGap || i === points.length - 1;
@@ -47,7 +47,7 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
         {ticks.map((tk) => (
           <g key={tk}>
             <line x1={pad.l} x2={W - pad.r} y1={y(tk)} y2={y(tk)} stroke="#e5e5e7" />
-            <text x={pad.l - 6} y={y(tk) + 5} textAnchor="end" fontSize="14" fill="#555b66">{fmt(tk)}</text>
+            <text x={pad.l - 6} y={y(tk) + 5} textAnchor="end" fontSize="15" fill="#555b66">{fmt(tk)}</text>
           </g>
         ))}
         {band ? <polygon points={band} fill="#873b46" opacity="0.1" data-testid="ref-band" /> : null}
@@ -61,8 +61,8 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
         {points.map((p, i) => (
           <g key={`${p.date}-${i}`}>
             <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#1f4e79" : "#fff"} stroke="#1d1d1f" strokeWidth="2" />
-            <text x={x(i)} y={y(p.value) - 13} textAnchor="middle" fontSize="15" fontWeight="600" fill="#1d1d1f" stroke="#fff" strokeWidth="4" paintOrder="stroke" data-testid="point-label">{fmt(p.value)}</text>
-            {showDate[i] ? <text x={Math.min(Math.max(x(i), pad.l + 30), W - 34)} y={H - 16} textAnchor="middle" fontSize="13" fill="#555b66">{fmtDate(p.date)}</text> : null}
+            <text x={x(i)} y={y(p.value) - 13} textAnchor="middle" fontSize="16" fontWeight="600" fill="#1d1d1f" stroke="#fff" strokeWidth="4" paintOrder="stroke" data-testid="point-label">{fmt(p.value)}</text>
+            {showDate[i] ? <text x={Math.min(Math.max(x(i), pad.l + 44), W - 50)} y={H - 16} textAnchor="middle" fontSize="15" fill="#555b66">{fmtDate(p.date)}</text> : null}
           </g>
         ))}
       </svg>

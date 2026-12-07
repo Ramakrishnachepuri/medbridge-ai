@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import fs from "node:fs";
+import { tr } from "../src/app/i18n/strings";
+import type { Lang } from "../src/lib/types";
 import { mockMedicineApis, startPersonal, watchConsole } from "./helpers";
 
 test.describe("medicines", () => {
@@ -28,7 +30,7 @@ test.describe("medicines", () => {
     await expect(card).toContainText("08:00, 20:00");
     await expect(card).toContainText("1-0-1 after food");
     await card.getByTestId("med-learn").click();
-    await expect(card.getByTestId("med-origin")).toContainText("Saved copy", { timeout: 30_000 });
+    await expect(card.getByTestId("med-origin")).toContainText("saved copy", { timeout: 30_000 });
     await expect(card.getByTestId("med-info")).toContainText("Common uses");
     const dl = page.waitForEvent("download");
     await card.getByTestId("med-ics").click();
@@ -42,7 +44,7 @@ test.describe("medicines", () => {
     await card.getByTestId("med-delete").click();
     await page.getByTestId("confirm-ok").click();
     await expect(page.getByTestId("med-none")).toBeVisible();
-    expect(errors.filter((e) => !/live lookup|ERR_FAILED|Cross-Origin Request Blocked|CORS/.test(e))).toEqual([]);
+    expect(errors).toEqual([]);
   });
 
   test("Indian brand name is explained; unknown medicine says so honestly", async ({ page }) => {
@@ -101,5 +103,38 @@ test.describe("medicines", () => {
     await page.goto("./#/medicines");
     await expect(page.getByTestId("medicines-page")).toContainText("Medicines for Nanna");
     await expect(page.getByTestId("med-none")).toBeVisible();
+  });
+
+  test("medicine websites down: the same friendly, translated message in all three languages", async ({ page }) => {
+    const errors = watchConsole(page);
+    await mockMedicineApis(page);
+    await startPersonal(page, "Meena", "61", "mother");
+    await page.goto("./#/medicines");
+    for (const name of ["Metformin", "Zyxomab"]) {
+      await page.getByTestId("med-add").click();
+      await page.getByTestId("med-name").fill(name);
+      await page.getByTestId("med-save").click();
+      await expect(page.getByTestId("med-card").filter({ hasText: name })).toBeVisible();
+    }
+    const saved = page.getByTestId("med-card").filter({ hasText: "Metformin" });
+    const missing = page.getByTestId("med-card").filter({ hasText: "Zyxomab" });
+    // one card's information is open at a time
+    await saved.getByTestId("med-learn").click();
+    await expect(saved.getByTestId("med-origin")).toBeVisible({ timeout: 30_000 });
+    for (const lang of ["en", "te", "hi"] as Lang[]) {
+      await page.getByTestId(`lang-${lang}`).click();
+      const text = (await saved.getByTestId("med-origin").textContent()) ?? "";
+      const [before, after] = tr("med_down_saved", lang).split("{date}");
+      expect(text.startsWith(before) && text.endsWith(after), `${lang}: ${text}`).toBe(true);
+      expect(text.length, "a date is shown").toBeGreaterThan(before.length + after.length + 5);
+    }
+    await page.getByTestId("lang-en").click();
+    await missing.getByTestId("med-learn").click();
+    await expect(missing.getByTestId("med-not-found")).toBeVisible({ timeout: 30_000 });
+    for (const lang of ["en", "te", "hi"] as Lang[]) {
+      await page.getByTestId(`lang-${lang}`).click();
+      await expect(missing.getByTestId("med-not-found")).toContainText(tr("med_down_missing", lang));
+    }
+    expect(errors).toEqual([]);
   });
 });

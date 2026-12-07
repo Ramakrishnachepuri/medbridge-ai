@@ -4,7 +4,7 @@ import { useApp, useAsync } from "../state";
 import { btnDanger, btnQuiet, Confirm, Notice, PageTitle } from "../ui/kit";
 
 export default function DataPage() {
-  const { t, db, reload, bump, mode, setMode } = useApp();
+  const { t, db, reload, bump, mode, setMode, guard } = useApp();
   const [msg, setMsg] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [confirm, setConfirm] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -42,7 +42,7 @@ export default function DataPage() {
         <button type="button" className={btnQuiet} onClick={exportFile} data-testid="export">
           {t("export_data")}
         </button>
-        <p className="text-[15px] text-muted">{t("export_note")}</p>
+        <p className="text-[16px] text-muted">{t("export_note")}</p>
         <button type="button" className={btnQuiet} onClick={() => file.current?.click()} data-testid="import">
           {t("import_data")}
         </button>
@@ -56,7 +56,7 @@ export default function DataPage() {
         message={t("clear_all_q")}
         confirmLabel={t("yes_delete")}
         onCancel={() => setConfirm(false)}
-        onConfirm={async () => {
+        onConfirm={() => guard(async () => {
           await db.clearAll();
           setConfirm(false);
           if (mode === "demo") {
@@ -70,7 +70,7 @@ export default function DataPage() {
             await setMode("personal");
             navigate("/", true);
           }
-        }}
+        })}
       />
     </div>
   );

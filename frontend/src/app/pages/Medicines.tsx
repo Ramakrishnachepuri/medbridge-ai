@@ -12,7 +12,7 @@ type Form = { id: string | null; name: string; strength: string; times: string[]
 const blank = (): Form => ({ id: null, name: "", strength: "", times: [], instructions: "", startDate: "", endDate: "", notes: "" });
 
 export default function Medicines() {
-  const { t, active, db, bump, lang } = useApp();
+  const { t, active, db, bump, lang, guard } = useApp();
   const meds = useAsync(async () => (active ? db.listMedicines(active.id) : []), [active?.id, db]);
   const [form, setForm] = useState<Form | null>(null);
   const [errs, setErrs] = useState<Record<string, string>>({});
@@ -50,10 +50,12 @@ export default function Medicines() {
       source: existing?.source ?? "manual",
       createdAt: existing?.createdAt ?? nowIso(),
     };
-    await db.putMedicine(m);
-    setForm(null);
-    setMsg(t("med_saved"));
-    bump();
+    await guard(async () => {
+      await db.putMedicine(m);
+      setForm(null);
+      setMsg(t("med_saved"));
+      bump();
+    });
   };
 
   const readRx = async (f: File) => {
@@ -71,11 +73,13 @@ export default function Medicines() {
   };
   const addRx = async () => {
     const chosen = rx.found?.filter((c) => c.on && c.name.trim()) ?? [];
+    await guard(async () => {
     for (const c of chosen)
       await db.putMedicine({ id: newId(), profileId: active.id, name: c.name.trim(), strength: c.strength.trim(), schedule: c.instructions ? { times: [], instructions: c.instructions, startDate: "", endDate: "" } : null, notes: "", source: "prescription", createdAt: nowIso() });
     setRx({ stage: null, error: null, found: null });
     setMsg(t("rx_added", { n: chosen.length }));
     bump();
+    });
   };
   const downloadIcs = (m: Medicine) => {
     const blob = new Blob([buildIcs(m, active.name)], { type: "text/calendar" });
@@ -113,7 +117,7 @@ export default function Medicines() {
               <button type="button" className={btnQuiet} data-testid="med-edit" onClick={() => setForm({ id: m.id, name: m.name, strength: m.strength, times: m.schedule?.times ?? [], instructions: m.schedule?.instructions ?? "", startDate: m.schedule?.startDate ?? "", endDate: m.schedule?.endDate ?? "", notes: m.notes })}>{t("edit")}</button>
               <button type="button" className={btnDanger} onClick={() => setDel(m)} data-testid="med-delete">{t("delete")}</button>
             </div>
-            {m.schedule?.times.length ? <p className="mt-2 text-[14px] text-muted">{t("med_calendar_note")}</p> : null}
+            {m.schedule?.times.length ? <p className="mt-2 text-[16px] text-muted">{t("med_calendar_note")}</p> : null}
             {open === m.id ? <MedicineInfo name={m.name} /> : null}
           </li>
         ))}
@@ -124,7 +128,7 @@ export default function Medicines() {
           <label className="mb-3 block">
             <span className="mb-1 block text-[16px] font-semibold">{t("med_name")}</span>
             <input className={inputCls} value={form.name} aria-invalid={!!errs.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} data-testid="med-name" />
-            {errs.name ? <span role="alert" className="text-[15px] text-[#a3262a]">{errs.name}</span> : null}
+            {errs.name ? <span role="alert" className="text-[16px] text-[#a3262a]">{errs.name}</span> : null}
           </label>
           <label className="mb-3 block">
             <span className="mb-1 block text-[16px] font-semibold">{t("med_strength")} <span className="font-normal text-muted">({t("optional")})</span></span>
@@ -135,7 +139,7 @@ export default function Medicines() {
             {form.times.map((tm, i) => (
               <div key={i} className="mb-2 flex items-center gap-2">
                 <input type="time" className={`${inputCls} max-w-[180px]`} value={tm} onChange={(e) => setForm({ ...form, times: form.times.map((x, j) => (j === i ? e.target.value : x)) })} aria-label={`${t("med_times")} ${i + 1}`} data-testid="med-time" />
-                <button type="button" className="min-h-11 px-2 text-[15px] text-[#a3262a] underline" onClick={() => setForm({ ...form, times: form.times.filter((_, j) => j !== i) })}>{t("med_remove_time")}</button>
+                <button type="button" className="min-h-11 px-2 text-[16px] text-[#a3262a] underline" onClick={() => setForm({ ...form, times: form.times.filter((_, j) => j !== i) })}>{t("med_remove_time")}</button>
               </div>
             ))}
             <button type="button" className={btnQuiet} onClick={() => setForm({ ...form, times: [...form.times, "08:00"] })} data-testid="med-add-time">+ {t("med_add_time")}</button>
@@ -154,7 +158,7 @@ export default function Medicines() {
               <input type="date" className={inputCls} value={form.endDate} aria-invalid={!!errs.dates} onChange={(e) => setForm({ ...form, endDate: e.target.value })} data-testid="med-end" />
             </label>
           </div>
-          {errs.dates ? <p role="alert" className="mb-2 text-[15px] text-[#a3262a]">{errs.dates}</p> : null}
+          {errs.dates ? <p role="alert" className="mb-2 text-[16px] text-[#a3262a]">{errs.dates}</p> : null}
           <label className="mb-3 block">
             <span className="mb-1 block text-[16px] font-semibold">{t("f_notes")} <span className="font-normal text-muted">({t("optional")})</span></span>
             <input className={inputCls} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} maxLength={300} data-testid="med-notes" />
@@ -173,7 +177,7 @@ export default function Medicines() {
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label={t("add_med_rx")} data-testid="rx-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void readRx(f); e.target.value = ""; }} />
         </div>
       )}
-      {!form ? <p className="mt-2 text-[15px] text-muted">{t("rx_intro")}</p> : null}
+      {!form ? <p className="mt-2 text-[16px] text-muted">{t("rx_intro")}</p> : null}
       {rx.stage ? <Spinner label={rx.stage} /> : null}
       {rx.error ? <Notice kind="error" testId="rx-error">{rx.error}</Notice> : null}
       {rx.found ? (
@@ -190,8 +194,8 @@ export default function Medicines() {
                   <input className={inputCls} value={c.name} aria-label={t("med_name")} onChange={(e) => setRx((x) => ({ ...x, found: x.found!.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) }))} data-testid="rx-name" />
                   <input className={inputCls} value={c.strength} aria-label={t("med_strength")} onChange={(e) => setRx((x) => ({ ...x, found: x.found!.map((y, j) => (j === i ? { ...y, strength: e.target.value } : y)) }))} data-testid="rx-strength" />
                 </div>
-                {c.instructions ? <p className="mt-1 text-[15px]">{t("med_instructions")}: {c.instructions}</p> : null}
-                <p className="mt-1 text-[14px] text-muted">{t("rx_line", { line: c.line })}</p>
+                {c.instructions ? <p className="mt-1 text-[16px]">{t("med_instructions")}: {c.instructions}</p> : null}
+                <p className="mt-1 text-[16px] text-muted">{t("rx_line", { line: c.line })}</p>
               </li>
             ))}
           </ul>
@@ -207,9 +211,11 @@ export default function Medicines() {
         confirmLabel={t("yes_delete")}
         onCancel={() => setDel(null)}
         onConfirm={async () => {
-          if (del) await db.deleteMedicine(del.id);
-          setDel(null);
-          bump();
+          await guard(async () => {
+            if (del) await db.deleteMedicine(del.id);
+            setDel(null);
+            bump();
+          });
         }}
       />
     </div>

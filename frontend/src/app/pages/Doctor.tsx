@@ -153,7 +153,7 @@ export default function Doctor() {
         <ol className="mt-1 list-decimal space-y-2 pl-6 text-[17px] leading-[1.55]" data-testid="doc-questions">
           {questions.map((q) => <li key={q}>{q}</li>)}
         </ol>
-        <p className="mt-4 text-[14px] text-muted">{t("doc_made_on", { date: fmtDate(today, lang) })}</p>
+        <p className="mt-4 text-[16px] text-muted">{t("doc_made_on", { date: fmtDate(today, lang) })}</p>
       </section>
       <div className="mt-4 flex flex-wrap gap-3 print:hidden">
         <button type="button" className={btnPrimary} onClick={() => window.print()} data-testid="doc-print">{t("doc_print")}</button>

@@ -4,10 +4,25 @@ import { fileURLToPath } from "node:url";
 
 export const SAMPLES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../data/samples/reports");
 
-export function watchConsole(page: Page) {
+/** Hosts the tests block on purpose (mockMedicineApis aborts every request to them). */
+export const BLOCKED_HOSTS = ["rxnav.nlm.nih.gov", "api.fda.gov", "connect.medlineplus.gov"];
+
+/** The exact console lines browsers print when a request we aborted fails. Chromium and WebKit put the
+ * URL in the message location, Firefox puts it in the text. Nothing else is ignored. */
+const NETWORK_LINE = /^(Failed to load resource: (net::ERR_FAILED|the server responded|The network connection was lost|cancelled)|Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at |Fetch API cannot load |Origin .* is not allowed by Access-Control-Allow-Origin)/;
+
+export function isBlockedHostNoise(text: string, url: string, hosts: string[] = BLOCKED_HOSTS): boolean {
+  if (!NETWORK_LINE.test(text)) return false;
+  const where = `${url} ${text}`;
+  return hosts.some((h) => where.includes(`https://${h}/`));
+}
+
+export function watchConsole(page: Page, hosts: string[] = BLOCKED_HOSTS) {
   const errors: string[] = [];
   page.on("console", (m) => {
-    if (m.type() === "error" && !/Failed to load resource.*(rxnav|fda|medlineplus)/i.test(m.text())) errors.push(m.text());
+    if (m.type() !== "error") return;
+    if (isBlockedHostNoise(m.text(), m.location().url ?? "", hosts)) return;
+    errors.push(`${m.text()} @ ${m.location().url ?? ""}`);
   });
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   return errors;

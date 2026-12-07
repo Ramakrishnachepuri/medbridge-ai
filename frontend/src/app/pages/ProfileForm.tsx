@@ -8,7 +8,7 @@ import { useApp } from "../state";
 import { BackLink, btnPrimary, btnQuiet, Field, inputCls, Notice, PageTitle } from "../ui/kit";
 
 export default function ProfileForm({ id }: { id?: string }) {
-  const { t, db, profiles, reload, setActive, bump, lang } = useApp();
+  const { t, db, profiles, reload, setActive, bump, lang, guard } = useApp();
   const existing = id ? profiles.find((p) => p.id === id) : undefined;
   const first = !id && profiles.length === 0;
   const [name, setName] = useState("");
@@ -48,18 +48,25 @@ export default function ProfileForm({ id }: { id?: string }) {
     }
     setBusy(true);
     setFailed(false);
-    try {
-      const p: Profile = existing ? { ...existing, ...input, updatedAt: nowIso() } : { id: newId(), ...input, createdAt: nowIso(), updatedAt: nowIso() };
-      await db.putProfile(p);
-      await reload();
-      if (!existing || first) setActive(p.id);
-      bump();
-      navigate(first ? "/" : "/family");
-    } catch {
-      setFailed(true);
-    } finally {
-      setBusy(false);
-    }
+    const startHash = location.hash;
+    // The whole save (write, reload, select) finishes before any navigation: the layout blocks taps
+    // while it runs, so the next page always sees the new person as the selected one.
+    await guard(async () => {
+      try {
+        const p: Profile = existing ? { ...existing, ...input, updatedAt: nowIso() } : { id: newId(), ...input, createdAt: nowIso(), updatedAt: nowIso() };
+        await db.putProfile(p);
+        await reload();
+        if (!existing || first) setActive(p.id);
+        bump();
+        // If the person pressed Back while saving, stay where they went.
+        if (location.hash === startHash) navigate(first ? "/" : "/family");
+      } catch {
+        setFailed(true);
+      } finally {
+        setBusy(false);
+      }
+    });
+    setBusy(false);
   };
   const err = (k: keyof ProfileErrors) => (errors[k] ? t(errors[k] as Key) : undefined);
 

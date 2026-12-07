@@ -101,7 +101,7 @@ jobs:
         run: npm run test:unit
 
   e2e:
-    name: Playwright v2 (Chromium, Firefox, WebKit, mobile; APIs mocked) + remote-mode contract tests
+    name: Playwright v2 (Chromium, Firefox, WebKit, Pixel, iPhone, iPad; APIs mocked) + remote-mode contract tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -119,10 +119,11 @@ jobs:
       - run: npm run build:demo
       - run: npm run build:remote-test
       - run: npx playwright install --with-deps chromium firefox webkit
-      - name: App end-to-end (local mode)
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit npm run test:e2e:v2
-      - name: Assistant against the API contract (mocked server)
-        run: npm run test:e2e:remote
+      - name: App end-to-end (local mode; desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
+        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:v2
+      - name: Assistant against the API contract (mocked server; same six browsers)
+        if: success() || failure()
+        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:remote
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

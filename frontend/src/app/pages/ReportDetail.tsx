@@ -8,7 +8,7 @@ import { counts } from "./Reports";
 import type { Key } from "../i18n/strings";
 
 export default function ReportDetail({ id }: { id: string }) {
-  const { t, db, lang, profiles, bump, active, setActive } = useApp();
+  const { t, db, lang, profiles, bump, active, setActive, guard } = useApp();
   const saved = location.hash.includes("saved=1");
   const [confirm, setConfirm] = useState(false);
   const data = useAsync(async () => {
@@ -66,7 +66,7 @@ export default function ReportDetail({ id }: { id: string }) {
                   <div>
                     <h3 className="text-[16px] font-semibold">{t("ex_what")}</h3>
                     <p>{e.what ?? t("ex_not_in_list")}</p>
-                    {e.source ? <a href={e.source} target="_blank" rel="noreferrer" className="text-[15px] text-accent underline">{t("ex_source")}</a> : null}
+                    {e.source ? <a href={e.source} target="_blank" rel="noreferrer" className="text-[16px] text-accent underline">{t("ex_source")}</a> : null}
                   </div>
                   <div>
                     <h3 className="text-[16px] font-semibold">{t("ex_meaning")}</h3>
@@ -100,10 +100,12 @@ export default function ReportDetail({ id }: { id: string }) {
         confirmLabel={t("yes_delete")}
         onCancel={() => setConfirm(false)}
         onConfirm={async () => {
-          await db.deleteReport(report.id);
-          setConfirm(false);
-          bump();
-          navigate("/reports", true);
+          await guard(async () => {
+            await db.deleteReport(report.id);
+            setConfirm(false);
+            bump();
+            navigate("/reports", true);
+          });
         }}
       />
     </div>

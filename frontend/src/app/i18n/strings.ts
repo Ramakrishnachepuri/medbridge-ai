@@ -13,6 +13,9 @@ const S = {
   emergency_line: { en: "Emergency? Call 108 or 112 in India, 911 in the US.", te: "అత్యవసరమా? భారత్‌లో 108 లేదా 112, అమెరికాలో 911 కి కాల్ చేయండి.", hi: "इमरजेंसी? भारत में 108 या 112, अमेरिका में 911 पर कॉल करें।" },
   skip_to_content: { en: "Skip to main content", te: "ముఖ్య విషయానికి వెళ్ళండి", hi: "मुख्य हिस्से पर जाएँ" },
   loading: { en: "Loading…", te: "లోడ్ అవుతోంది…", hi: "लोड हो रहा है…" },
+  med_down_saved: { en: "The medicine websites are not answering right now, so this is a saved copy from {date}.", te: "మందుల వెబ్‌సైట్లు ఇప్పుడు స్పందించడం లేదు, అందుకే ఇది {date} నాటి సేవ్ చేసిన కాపీ.", hi: "दवाओं की वेबसाइटें अभी जवाब नहीं दे रहीं, इसलिए यह {date} की सहेजी गई कॉपी है।" },
+  med_down_missing: { en: "The medicine websites are not answering right now, and there is no saved copy for this medicine. Please try again later.", te: "మందుల వెబ్‌సైట్లు ఇప్పుడు స్పందించడం లేదు, ఈ మందుకి సేవ్ చేసిన కాపీ కూడా లేదు. కాసేపాగి మళ్ళీ ప్రయత్నించండి.", hi: "दवाओं की वेबसाइटें अभी जवाब नहीं दे रहीं, और इस दवा की कोई सहेजी गई कॉपी नहीं है। थोड़ी देर बाद फिर कोशिश करें।" },
+  saving: { en: "Saving…", te: "సేవ్ అవుతోంది…", hi: "सेव हो रहा है…" },
   back: { en: "Back", te: "వెనక్కి", hi: "वापस" },
   home: { en: "Home", te: "హోమ్", hi: "होम" },
   save: { en: "Save", te: "సేవ్ చేయండి", hi: "सेव करें" },
@@ -170,7 +173,7 @@ const S = {
 
   // data management
   data_title: { en: "My data", te: "నా డేటా", hi: "मेरा डेटा" },
-  data_summary: { en: "Saved on this device: {p} people, {r} reports, {m} medicines.", te: "ఈ పరికరంలో సేవ్ అయినవి: {p} మంది, {r} రిపోర్టులు, {m} మందులు.", hi: "इस डिवाइस पर सेव: {p} लोग, {r} रिपोर्ट, {m} दवाएँ।" },
+  data_summary: { en: "Saved on this device: people {p}, reports {r}, medicines {m}.", te: "ఈ పరికరంలో సేవ్ అయినవి: వ్యక్తులు {p}, రిపోర్టులు {r}, మందులు {m}.", hi: "इस डिवाइस पर सेव: लोग {p}, रिपोर्ट {r}, दवाएँ {m}।" },
   export_data: { en: "Save a backup file", te: "బ్యాకప్ ఫైల్ సేవ్ చేయండి", hi: "बैकअप फ़ाइल सेव करें" },
   export_note: { en: "The backup file has your health information in plain text. Keep it somewhere safe.", te: "బ్యాకప్ ఫైల్‌లో మీ ఆరోగ్య సమాచారం సాధారణ అక్షరాల్లో ఉంటుంది. జాగ్రత్తగా దాచుకోండి.", hi: "बैकअप फ़ाइल में आपकी सेहत की जानकारी सादे रूप में होती है। इसे सुरक्षित जगह रखें।" },
   import_data: { en: "Load a backup file", te: "బ్యాకప్ ఫైల్ లోడ్ చేయండి", hi: "बैकअप फ़ाइल लोड करें" },

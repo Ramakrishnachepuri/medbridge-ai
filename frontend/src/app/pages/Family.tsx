@@ -6,7 +6,7 @@ import { useApp } from "../state";
 import { btnPrimary, btnQuiet, btnDanger, Confirm, Notice, PageTitle } from "../ui/kit";
 
 export default function Family() {
-  const { t, profiles, active, setActive, db, reload, bump } = useApp();
+  const { t, profiles, active, setActive, db, reload, bump, guard } = useApp();
   const [del, setDel] = useState<Profile | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -28,7 +28,7 @@ export default function Family() {
                     {age !== null ? ` · ${t("age_years", { n: age })}` : ""}
                   </p>
                 </div>
-                {isActive ? <span className="rounded-full bg-accent px-3 py-1 text-[14px] font-semibold text-white">{t("active_person")}</span> : null}
+                {isActive ? <span className="rounded-full bg-accent px-3 py-1 text-[16px] font-semibold text-white">{t("active_person")}</span> : null}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {!isActive ? (
@@ -57,11 +57,14 @@ export default function Family() {
         onCancel={() => setDel(null)}
         onConfirm={async () => {
           if (!del) return;
-          await db.deleteProfile(del.id);
-          setMsg(t("person_deleted", { name: del.name }));
-          setDel(null);
-          await reload();
-          bump();
+          const gone = del;
+          await guard(async () => {
+            await db.deleteProfile(gone.id);
+            setMsg(t("person_deleted", { name: gone.name }));
+            setDel(null);
+            await reload();
+            bump();
+          });
         }}
       />
     </div>

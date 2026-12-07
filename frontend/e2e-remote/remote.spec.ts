@@ -1,4 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { tr } from "../src/app/i18n/strings";
+import type { Lang } from "../src/lib/types";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const ok = (over: Record<string, unknown> = {}) => ({ answer: "HbA1c shows your average blood sugar over about three months.", sections: { general: "HbA1c shows your average blood sugar over about three months.", from_your_data: null }, citations: [{ title: "Hemoglobin A1C (HbA1c) Test", url: "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/" }], emergency: false, language: "en", mode: "llm", provider: "gemini", ...over });
@@ -227,4 +229,55 @@ test("context sent after consent respects the server's limits (40 results, short
   await expect(page.getByTestId("answer")).toHaveCount(1);
   expect(bodies[0].context!.results.length).toBeLessThanOrEqual(40);
   expect(JSON.stringify(bodies[0])).not.toContain("Venkat");
+});
+
+test("outage messages are the same friendly, translated text in every language and browser", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  let scenario: "429" | "503" | "offline" | "hold" = "429";
+  const held: Route[] = [];
+  await page.route(API, (r: Route) => {
+    if (scenario === "429") return r.fulfill({ status: 429, json: { error: "rate_limited", retry_after: 30 } });
+    if (scenario === "503") return r.fulfill({ status: 503, json: { error: "llm_unavailable" } });
+    if (scenario === "offline") return r.abort("internetdisconnected");
+    held.push(r); // never answers: the app's own 75 second limit decides
+  });
+  await setup(page);
+  const notices = page.getByTestId("answer-notice");
+  let n = 0;
+  for (const lang of ["en", "te", "hi"] as Lang[]) {
+    await page.getByTestId(`lang-${lang}`).click();
+    scenario = "429";
+    await ask(page, "What does HbA1c measure?");
+    await expect(notices.nth(n++)).toHaveText(tr("notice_rate", lang, { s: 30 }));
+    scenario = "503";
+    await ask(page, "What does HbA1c measure?");
+    await expect(notices.nth(n++)).toHaveText(tr("notice_unavailable", lang));
+    scenario = "offline";
+    await ask(page, "What does HbA1c measure?");
+    await expect(notices.nth(n++)).toHaveText(tr("notice_offline", lang));
+    scenario = "hold";
+    await ask(page, "What does HbA1c measure?");
+    await page.clock.runFor(6_000);
+    await expect(page.getByTestId("waking")).toHaveText(tr("waking", lang));
+    await page.clock.runFor(70_000);
+    await expect(notices.nth(n++)).toHaveText(tr("notice_timeout", lang));
+    await expect(page.getByTestId("answer")).toHaveCount(n);
+    // every outage answer is still a real answer from the device, labelled as such
+    await expect(page.getByTestId("mode-badge").last()).toHaveText(tr("badge_fallback", lang));
+  }
+  // switching language later re-translates earlier notices (they are stored as codes, not text)
+  await page.getByTestId("lang-en").click();
+  await expect(notices.nth(3 * 4 - 1)).toHaveText(tr("notice_timeout", "en"));
+  await expect(notices.nth(4)).toHaveText(tr("notice_rate", "en", { s: 30 }));
+});
+
+test("server down at start: the same translated message in all three languages", async ({ page }) => {
+  (page as unknown as { _healthMocked?: boolean })._healthMocked = true;
+  await page.route(HEALTH, (r: Route) => r.fulfill({ status: 503, json: { error: "down" } }));
+  await setup(page);
+  for (const lang of ["en", "te", "hi"] as Lang[]) {
+    await page.getByTestId(`lang-${lang}`).click();
+    await expect(page.getByTestId("server-down")).toHaveText(tr("ask_server_down", lang));
+  }
 });

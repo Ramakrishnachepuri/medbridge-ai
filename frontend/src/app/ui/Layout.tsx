@@ -32,9 +32,17 @@ export function LanguageSelector() {
 }
 
 export default function Layout({ children, bare = false }: { children: React.ReactNode; bare?: boolean }) {
-  const { t, mode, setMode, active, lang } = useApp();
+  const { t, mode, setMode, active, lang, saving } = useApp();
   return (
     <div className="min-h-screen bg-white text-ink">
+      {saving ? (
+        <div className="fixed inset-0 z-[60] flex items-start justify-center bg-white/40 pt-24" data-testid="saving-overlay">
+          <p role="status" aria-live="polite" className="flex items-center gap-3 rounded-[12px] border border-line bg-white px-5 py-3 text-[17px] shadow">
+            <span className="inline-block h-5 w-5 animate-spin rounded-full border-[3px] border-accent border-t-transparent" aria-hidden="true" />
+            {t("saving")}
+          </p>
+        </div>
+      ) : null}
       <a href="#main" onClick={(e) => (e.preventDefault(), document.getElementById("main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {t("skip_to_content")}
       </a>
@@ -81,7 +89,7 @@ export default function Layout({ children, bare = false }: { children: React.Rea
         {children}
       </main>
       <footer className="border-t border-line print:hidden">
-        <div className="mx-auto max-w-[960px] px-4 py-5 text-[15px] leading-[1.6] text-muted">
+        <div className="mx-auto max-w-[960px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
           <p className="font-semibold text-ink" data-testid="disclaimer">{t("disclaimer_short")}</p>
           <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</p>
           {lang !== "en" ? <p className="mt-1">{t("ai_translation_note")}</p> : null}
@@ -90,7 +98,7 @@ export default function Layout({ children, bare = false }: { children: React.Rea
             {" · "}
             <a className="underline hover:text-accent" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer">{t("github")}</a>
           </p>
-          <p className="mt-2 text-[14px]">{t("footer_credit")}</p>
+          <p className="mt-2 text-[16px]">{t("footer_credit")}</p>
         </div>
       </footer>
     </div>

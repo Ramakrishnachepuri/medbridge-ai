@@ -66,15 +66,15 @@ export default function Timeline() {
         <>
           <div className="grid gap-3 rounded-[14px] border border-line p-4 sm:grid-cols-3">
             <label className="block">
-              <span className="mb-1 block text-[15px] font-semibold">{t("filter_from")}</span>
+              <span className="mb-1 block text-[16px] font-semibold">{t("filter_from")}</span>
               <input type="date" className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} data-testid="tl-from" />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[15px] font-semibold">{t("filter_to")}</span>
+              <span className="mb-1 block text-[16px] font-semibold">{t("filter_to")}</span>
               <input type="date" className={inputCls} value={to} onChange={(e) => setTo(e.target.value)} data-testid="tl-to" />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[15px] font-semibold">{t("filter_category")}</span>
+              <span className="mb-1 block text-[16px] font-semibold">{t("filter_category")}</span>
               <select className={inputCls} value={cat} onChange={(e) => setCat(e.target.value as Category | "all")} data-testid="tl-category">
                 <option value="all">{t("filter_all")}</option>
                 {CATEGORIES.filter((c) => cats.has(c)).map((c) => <option key={c} value={c}>{t(`cat_${c}` as Key)}</option>)}
@@ -86,7 +86,7 @@ export default function Timeline() {
               </button>
             ) : null}
           </div>
-          <p className="mt-3 text-[15px] text-muted">{t("tl_band")}</p>
+          <p className="mt-3 text-[16px] text-muted">{t("tl_band")}</p>
           {!trends.length ? <p className="mt-4 text-[17px]" data-testid="tl-no-match">{t("tl_no_match")}</p> : null}
           <ul className="mt-4 grid gap-5" data-testid="trends">
             {trends.map((tr) => {
@@ -110,13 +110,13 @@ export default function Timeline() {
                   ) : null}
                   <div className="mt-2 space-y-1 text-[17px] leading-[1.6]" data-testid="trend-text">
                     {sentences.map((s) => <p key={s}>{s}</p>)}
-                    {anyConverted ? <p className="text-[15px] text-muted">{t("tl_converted", { unit: tr.unit })}</p> : null}
-                    {tr.skippedUnreadable ? <p className="text-[15px] text-[#5c4000]">{t("tl_skipped_unreadable", { n: tr.skippedUnreadable })}</p> : null}
-                    {tr.skippedUnits.map((s) => <p key={s.unit} className="text-[15px] text-[#5c4000]" data-testid="skipped-units">{t("tl_skipped_units", { n: s.count, unit: s.unit, target: tr.unit })}</p>)}
-                    {tr.duplicatesMerged ? <p className="text-[15px] text-muted">{t("tl_duplicates", { n: tr.duplicatesMerged })}</p> : null}
-                    {tr.sameDateConflicts.length ? <p className="text-[15px] text-[#5c4000]" data-testid="conflict">{t("tl_conflict", { dates: tr.sameDateConflicts.map(fd).join(", ") })}</p> : null}
+                    {anyConverted ? <p className="text-[16px] text-muted">{t("tl_converted", { unit: tr.unit })}</p> : null}
+                    {tr.skippedUnreadable ? <p className="text-[16px] text-[#5c4000]">{t("tl_skipped_unreadable", { n: tr.skippedUnreadable })}</p> : null}
+                    {tr.skippedUnits.map((s) => <p key={s.unit} className="text-[16px] text-[#5c4000]" data-testid="skipped-units">{t("tl_skipped_units", { n: s.count, unit: s.unit, target: tr.unit })}</p>)}
+                    {tr.duplicatesMerged ? <p className="text-[16px] text-muted">{t("tl_duplicates", { n: tr.duplicatesMerged })}</p> : null}
+                    {tr.sameDateConflicts.length ? <p className="text-[16px] text-[#5c4000]" data-testid="conflict">{t("tl_conflict", { dates: tr.sameDateConflicts.map(fd).join(", ") })}</p> : null}
                   </div>
-                  <table className="mt-3 w-full table-fixed border-collapse text-left text-[15px]" data-testid="trend-table">
+                  <table className="mt-3 w-full table-fixed border-collapse text-left text-[16px]" data-testid="trend-table">
                     <thead>
                       <tr className="border-b border-line text-muted">
                         <th className="w-[30%] py-2 pr-2 font-semibold">{t("col_date")}</th>
@@ -131,7 +131,7 @@ export default function Timeline() {
                           <td className="py-2 pr-2 break-words"><a className="text-accent underline" href={href(`/reports/${p.reportId}`)}>{fd(p.date)}</a></td>
                           <td className="py-2 pr-2 break-words">
                             {p.value} {tr.unit}
-                            {p.converted ? <span className="block text-[13px] text-muted">({p.originalValue} {p.originalUnit})</span> : null}
+                            {p.converted ? <span className="block text-[16px] text-muted">({p.originalValue} {p.originalUnit})</span> : null}
                           </td>
                           <td className="py-2 pr-2 break-words">{p.refLow === null && p.refHigh === null ? t("range_not_on_report") : p.converted || !p.refText ? (p.refLow !== null && p.refHigh !== null ? `${p.refLow} - ${p.refHigh}` : p.refHigh !== null ? `<= ${p.refHigh}` : `>= ${p.refLow}`) : p.refText}</td>
                           <td className="py-2"><FlagPill flag={p.flag} /></td>

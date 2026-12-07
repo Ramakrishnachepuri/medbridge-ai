@@ -51,7 +51,7 @@ export function VoiceInput({ onText }: { onText: (s: string) => void }) {
       <button type="button" className={btnQuiet} aria-pressed={on} onClick={toggle} data-testid="voice-input">
         <IconMic className="h-6 w-6" /> {on ? t("listening") : t("speak_question")}
       </button>
-      {msg ? <p className="mt-1 text-[15px] text-[#5c4000]" role="status" data-testid="voice-msg">{msg}</p> : null}
+      {msg ? <p className="mt-1 text-[16px] text-[#5c4000]" role="status" data-testid="voice-msg">{msg}</p> : null}
     </div>
   );
 }
@@ -85,7 +85,7 @@ export function SpeakButton({ text }: { text: string }) {
       <button type="button" className={`${btnQuiet} min-h-11 text-[16px]`} onClick={go} aria-pressed={speaking} data-testid="speak">
         <IconSpeaker className="h-5 w-5" /> {speaking ? t("stop_reading") : t("read_aloud")}
       </button>
-      {msg ? <p className="mt-1 text-[15px] text-[#5c4000]" role="status">{msg}</p> : null}
+      {msg ? <p className="mt-1 text-[16px] text-[#5c4000]" role="status">{msg}</p> : null}
     </div>
   );
 }

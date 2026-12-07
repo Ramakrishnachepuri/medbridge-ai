@@ -146,7 +146,7 @@ function applyEdit(r: RowEdit): RowEdit {
 }
 
 function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
-  const { t, active, profiles, db, bump, setActive } = useApp();
+  const { t, active, profiles, db, bump, setActive, guard } = useApp();
   const [profileId, setProfileId] = useState(active!.id);
   const [date, setDate] = useState(draft.date);
   const [lab, setLab] = useState(draft.lab);
@@ -207,10 +207,12 @@ function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
           return;
         }
       }
-      await db.putReport(report);
-      setActive(profileId);
-      bump();
-      navigate(`/reports/${report.id}?saved=1`, true);
+      await guard(async () => {
+        await db.putReport(report);
+        setActive(profileId);
+        bump();
+        navigate(`/reports/${report.id}?saved=1`, true);
+      });
     } catch {
       setFormError(t("storage_unavailable"));
       setBusy(false);
@@ -235,8 +237,8 @@ function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
         <label className="mb-4 block">
           <span className="mb-1 block text-[16px] font-semibold">{t("r_date")}</span>
           <input type="date" max={todayIso()} className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={!!errors.date} data-testid="r-date" />
-          {draft.dateUncertain && draft.dateRaw ? <span className="mt-1 block text-[15px] text-[#5c4000]">{t("r_date_check", { raw: draft.dateRaw })}</span> : null}
-          {errors.date ? <span role="alert" className="mt-1 block text-[15px] font-medium text-[#a3262a]">{errors.date}</span> : null}
+          {draft.dateUncertain && draft.dateRaw ? <span className="mt-1 block text-[16px] text-[#5c4000]">{t("r_date_check", { raw: draft.dateRaw })}</span> : null}
+          {errors.date ? <span role="alert" className="mt-1 block text-[16px] font-medium text-[#a3262a]">{errors.date}</span> : null}
         </label>
         <label className="mb-4 block">
           <span className="mb-1 block text-[16px] font-semibold">{t("r_lab")} <span className="font-normal text-muted">({t("optional")})</span></span>
@@ -254,46 +256,46 @@ function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
         {rows.map((r, i) => (
           <li key={r.id} className={`rounded-[14px] border p-4 ${r.unreadable && r.value === null ? "border-[#9a6b00] bg-[#fffbf0]" : "border-line"}`} data-testid="review-row">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[15px] text-muted">#{i + 1}</span>
+              <span className="text-[16px] text-muted">#{i + 1}</span>
               <FlagPill flag={r.flag} unreadable={r.value === null && r.unreadable} />
             </div>
             {r.unreadable && r.value === null ? (
-              <p className="mt-2 text-[15px] text-[#5c4000]" data-testid="unreadable-note">
+              <p className="mt-2 text-[16px] text-[#5c4000]" data-testid="unreadable-note">
                 {t("unreadable")} {r.valueText ? t("ocr_read_as", { text: r.valueText }) : null}
               </p>
             ) : null}
-            {r.needsCheck ? <p className="mt-2 text-[15px] text-[#5c4000]" data-testid="check-note">{t(r.needsCheck as Key)}</p> : null}
+            {r.needsCheck ? <p className="mt-2 text-[16px] text-[#5c4000]" data-testid="check-note">{t(r.needsCheck as Key)}</p> : null}
             <div className="mt-2 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
               <label className="block">
-                <span className="mb-1 block text-[15px] font-semibold">{t("col_test")}</span>
+                <span className="mb-1 block text-[16px] font-semibold">{t("col_test")}</span>
                 <input list="test-names" className={inputCls} value={r.name} aria-invalid={!!errors[`${r.id}-name`]} onChange={(e) => update(r.id, { name: e.target.value, testId: matchTest(e.target.value)?.id ?? null })} data-testid="row-name" />
-                {errors[`${r.id}-name`] ? <span role="alert" className="text-[15px] text-[#a3262a]">{errors[`${r.id}-name`]}</span> : null}
+                {errors[`${r.id}-name`] ? <span role="alert" className="text-[16px] text-[#a3262a]">{errors[`${r.id}-name`]}</span> : null}
               </label>
               <label className="block">
-                <span className="mb-1 block text-[15px] font-semibold">{t("col_value")}</span>
+                <span className="mb-1 block text-[16px] font-semibold">{t("col_value")}</span>
                 <input inputMode="decimal" className={inputCls} value={r.valueInput} aria-invalid={!!errors[`${r.id}-value`]} onChange={(e) => update(r.id, { valueInput: e.target.value })} data-testid="row-value" />
-                {errors[`${r.id}-value`] ? <span role="alert" className="text-[15px] text-[#a3262a]">{errors[`${r.id}-value`]}</span> : null}
+                {errors[`${r.id}-value`] ? <span role="alert" className="text-[16px] text-[#a3262a]">{errors[`${r.id}-value`]}</span> : null}
               </label>
               <label className="block">
-                <span className="mb-1 block text-[15px] font-semibold">{t("col_unit")}</span>
+                <span className="mb-1 block text-[16px] font-semibold">{t("col_unit")}</span>
                 <input className={inputCls} value={r.unit} onChange={(e) => update(r.id, { unit: e.target.value })} data-testid="row-unit" />
               </label>
             </div>
             <fieldset className="mt-3">
-              <legend className="mb-1 text-[15px] font-semibold">
+              <legend className="mb-1 text-[16px] font-semibold">
                 {t("col_range")} {r.lowInput === "" && r.highInput === "" ? <span className="font-normal text-[#5c4000]" data-testid="no-range">({t("range_not_on_report")})</span> : null}
               </legend>
               <div className="grid grid-cols-2 gap-3 sm:max-w-[420px]">
                 <label className="block">
-                  <span className="mb-1 block text-[14px] text-muted">{t("range_low")}</span>
+                  <span className="mb-1 block text-[16px] text-muted">{t("range_low")}</span>
                   <input inputMode="decimal" className={inputCls} value={r.lowInput} aria-invalid={!!errors[`${r.id}-range`]} onChange={(e) => update(r.id, { lowInput: e.target.value })} data-testid="row-low" />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-[14px] text-muted">{t("range_high")}</span>
+                  <span className="mb-1 block text-[16px] text-muted">{t("range_high")}</span>
                   <input inputMode="decimal" className={inputCls} value={r.highInput} onChange={(e) => update(r.id, { highInput: e.target.value })} data-testid="row-high" />
                 </label>
               </div>
-              {errors[`${r.id}-range`] ? <span role="alert" className="text-[15px] text-[#a3262a]">{errors[`${r.id}-range`]}</span> : null}
+              {errors[`${r.id}-range`] ? <span role="alert" className="text-[16px] text-[#a3262a]">{errors[`${r.id}-range`]}</span> : null}
             </fieldset>
             <button type="button" className="mt-3 min-h-11 text-[16px] font-medium text-[#a3262a] underline" onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))} data-testid="row-remove">
               {t("remove_row")}
