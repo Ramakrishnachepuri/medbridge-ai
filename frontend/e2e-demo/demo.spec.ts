@@ -51,7 +51,7 @@ async function mockMedicineApis(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.getByTestId("provider")).toBeVisible();
 });
 
@@ -209,4 +209,24 @@ test("medicines: when the APIs fail, a clear note and the saved copy are shown",
   await expect(card).toHaveAttribute("data-origin", /cache/);
   await expect(card.getByTestId("medicine-origin")).toContainText(/Saved copy from 2026-\d\d-\d\d/);
   await expect(card).toContainText("RxNorm 6809");
+});
+
+test("landing header: name, vision, disclaimer and links to the case study and the code", async ({ page }) => {
+  await expect(page.getByTestId("vision")).toHaveText("Medical information shouldn't need a medical degree.");
+  await expect(page.getByTestId("landing-disclaimer")).toContainText("not medical advice");
+  await expect(page.getByTestId("link-case-study")).toHaveAttribute("href", "https://ramakrishnachepuri.github.io/work/medbridge-ai/");
+  await expect(page.getByTestId("link-repo")).toHaveAttribute("href", "https://github.com/Ramakrishnachepuri/medbridge-ai");
+});
+
+test("report: a sample PDF is fetched from the site path, read in the browser and flagged", async ({ page }) => {
+  const fetched: string[] = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/demo-data/reports/")) fetched.push(`${r.status()} ${new URL(r.url()).pathname}`);
+  });
+  await page.getByTestId("tab-report").click();
+  await page.getByTestId("sample-sita-2026-11-22.pdf").click();
+  await expect(page.getByTestId("report-result")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("report-result")).toContainText("PDF text layer");
+  expect(await page.getByTestId("value-row").count()).toBeGreaterThan(3);
+  expect(fetched).toContain("200 /medbridge-ai/demo-data/reports/sita-2026-11-22.pdf");
 });

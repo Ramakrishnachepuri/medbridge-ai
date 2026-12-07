@@ -127,8 +127,11 @@ docker compose up --build                     # UI on http://localhost:8080, API
 ### Static browser demo
 
 ```bash
-cd frontend && npm run build:demo             # output in frontend/dist-demo
+cd frontend && npm run build:demo             # output in frontend/dist-demo, built for /medbridge-ai/
+npx vite preview --outDir dist-demo --base /medbridge-ai/   # open http://localhost:4173/medbridge-ai/
 ```
+
+The demo is built for the GitHub Pages path `/medbridge-ai/`. Set `DEMO_BASE_PATH=/` to build it for the root of a server instead. `.github/workflows/pages.yml` builds it and publishes it to GitHub Pages on every push to `main`.
 
 The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging, the quality checks, the safety rules, the timeline and doctor questions run live in the browser with a TypeScript port of the Python code (`npm run parity` checks the port gives the same results as Python). Medicine lookups call RxNav, openFDA and MedlinePlus Connect directly and fall back to the cached JSON if the call fails. The assistant answers in three ways, after the emergency and scope checks run live:
 

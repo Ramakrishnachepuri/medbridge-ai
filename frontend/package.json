@@ -7,7 +7,7 @@
     "dev": "vite",
     "dev:demo": "VITE_DEMO=1 vite",
     "build": "tsc -b && vite build",
-    "build:demo": "node scripts/build-demo-data.mjs && tsc -b && VITE_DEMO=1 vite build --outDir dist-demo",
+    "build:demo": "node scripts/build-demo-data.mjs && tsc -b && VITE_DEMO=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",

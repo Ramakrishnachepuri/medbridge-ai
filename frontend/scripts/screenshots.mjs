@@ -1,12 +1,12 @@
 // Takes the README screenshots from the static browser demo (synthetic data, recorded answers).
-//   npm run build:demo && python -m http.server 4180 -d dist-demo
-//   SHOT_URL=http://127.0.0.1:4180 node scripts/screenshots.mjs
+//   npm run build:demo && npx vite preview --outDir dist-demo --base /medbridge-ai/ --port 4180
+//   SHOT_URL=http://127.0.0.1:4180/medbridge-ai/ node scripts/screenshots.mjs
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const url = process.env.SHOT_URL ?? "http://127.0.0.1:4180";
+const url = process.env.SHOT_URL ?? "http://127.0.0.1:4180/medbridge-ai/";
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/screenshots");
 mkdirSync(out, { recursive: true });
 

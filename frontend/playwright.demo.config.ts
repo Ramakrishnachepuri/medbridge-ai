@@ -6,6 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
  * Build first: npm run build:demo
  */
 const PORT = Number(process.env.E2E_DEMO_PORT ?? 4174);
+// The demo is built for https://ramakrishnachepuri.github.io/medbridge-ai/, so it is served under that path here too.
+const BASE_PATH = process.env.DEMO_BASE_PATH ?? "/medbridge-ai/";
 
 // The manual live check (LIVE_URL) can run behind an HTTP proxy that needs a login.
 function proxyFromEnv() {
@@ -21,14 +23,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: "retain-on-failure", proxy: proxyFromEnv() },
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure", proxy: proxyFromEnv() },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
     { name: "mobile-390", use: { ...devices["Desktop Chrome"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
   ],
   webServer: {
-    command: `npx vite preview --outDir dist-demo --host 127.0.0.1 --port ${PORT} --strictPort`,
-    url: `http://127.0.0.1:${PORT}/`,
+    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,
   },

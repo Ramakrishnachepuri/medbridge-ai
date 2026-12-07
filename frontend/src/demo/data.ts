@@ -18,4 +18,4 @@ export const glossaryTerms = (glossary as { terms: Record<string, string> }).ter
 export const medicineTermsData = (medicineTerms as { terms: Record<string, string[]> }).terms;
 
 /** Where the demo fetches static files (sample reports, cached medicines, recorded answers). */
-export const DEMO_BASE = (import.meta.env.VITE_DEMO_BASE as string | undefined) ?? "/demo-data";
+export const DEMO_BASE = (import.meta.env.VITE_DEMO_BASE as string | undefined) ?? `${import.meta.env.BASE_URL}demo-data`;
