@@ -1,0 +1,9 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dims": 384,
+  "passages": 376,
+  "pages": 52,
+  "corpus_sha1": "35b4626e963b",
+  "metric": "inner product on L2-normalised vectors (cosine)",
+  "source": "data/corpus/medlineplus.jsonl (MedlinePlus pages cached by scripts/fetch_medlineplus.py)"
+}

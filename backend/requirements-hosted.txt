@@ -1,0 +1,11 @@
+# Hosted API on Render free (512 MB). No PyTorch, no OCR, no Chroma, no LangGraph.
+fastapi==0.165.2
+uvicorn==0.41.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+numpy==2.5.5
+faiss-cpu==1.16.1
+fastembed==0.9.1
+langchain-core==1.9.2
+google-genai==3.7.0
