@@ -28,6 +28,21 @@ def test_index_matches_corpus():
     assert rag.index.meta["model"] == "sentence-transformers/all-MiniLM-L6-v2"
 
 
+def test_index_is_up_to_date_with_corpus():
+    """Fails if data/corpus/medlineplus.jsonl changed without rebuilding the committed index."""
+    import hashlib
+
+    from medbridge.knowledge.store import load_chunks
+
+    h = hashlib.sha1()
+    chunks = load_chunks()
+    for c in chunks:
+        h.update(c.id.encode() + c.text.encode())
+    meta = get_rag().index.meta
+    assert meta["corpus_sha1"] == h.hexdigest()[:12] and meta["passages"] == len(chunks)
+    assert [c.id for c in get_rag().index.chunks] == [c.id for c in chunks]
+
+
 @pytest.mark.parametrize("q,slug", CASES)
 def test_retrieval_top3(q, slug):
     urls = [h.chunk.url for h in get_rag().search(q)[:3]]
