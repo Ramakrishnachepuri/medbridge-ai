@@ -17,6 +17,7 @@ node_modules/
 frontend/dist/
 frontend/dist-demo/
 frontend/public/demo-data/
+frontend/public/ocr/
 frontend/test-results/
 frontend/playwright-report/
 *.tsbuildinfo

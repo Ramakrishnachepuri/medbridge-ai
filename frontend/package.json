@@ -6,26 +6,31 @@
   "scripts": {
     "dev": "vite",
     "dev:demo": "VITE_DEMO=1 vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/build-demo-data.mjs && tsc -b && vite build",
     "build:demo": "node scripts/build-demo-data.mjs && tsc -b && VITE_DEMO=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "parity": "jiti scripts/parity.ts",
     "test:e2e": "playwright test",
-    "test:unit": "jiti scripts/unit.ts",
+    "test:unit": "jiti scripts/unit.ts && vitest run",
     "test:e2e:demo": "playwright test -c playwright.demo.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/noto-sans-devanagari": "^5.3.2",
+    "@fontsource/noto-sans-telugu": "^5.3.1",
+    "idb": "^8.0.4",
     "pdfjs-dist": "^5.4.394",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@tesseract.js-data/eng": "^1.0.0",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -33,11 +38,14 @@
     "eslint": "^9.39.5",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
+    "jsdom": "^25.0.1",
     "tailwindcss": "^4.3.5",
     "typescript": "5.9",
     "typescript-eslint": "^8.74.0",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^3.2.7"
   }
 }

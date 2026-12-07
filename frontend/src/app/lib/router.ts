@@ -1,0 +1,75 @@
+// Hash routing (#/report/new). Works on GitHub Pages with refresh, deep links and the Back button,
+// because the server only ever sees /medbridge-ai/.
+import { useEffect, useState } from "react";
+
+export type Route =
+  | { name: "welcome" }
+  | { name: "home" }
+  | { name: "family" }
+  | { name: "profile-new" }
+  | { name: "profile-edit"; id: string }
+  | { name: "reports" }
+  | { name: "report-new"; method: "pdf" | "image" | "manual" | null }
+  | { name: "report"; id: string }
+  | { name: "timeline" }
+  | { name: "medicines" }
+  | { name: "ask" }
+  | { name: "doctor" }
+  | { name: "privacy" }
+  | { name: "data" }
+  | { name: "not-found" };
+
+export function parseHash(hash: string): Route {
+  const path = hash.replace(/^#/, "").replace(/\/+$/, "") || "/";
+  const [p, q = ""] = path.split("?");
+  const parts = p.split("/").filter(Boolean);
+  const params = new URLSearchParams(q);
+  switch (parts[0]) {
+    case undefined:
+      return { name: "home" };
+    case "welcome":
+      return { name: "welcome" };
+    case "family":
+      if (parts[1] === "new") return { name: "profile-new" };
+      if (parts[1] && parts[2] === "edit") return { name: "profile-edit", id: decodeURIComponent(parts[1]) };
+      return parts.length === 1 ? { name: "family" } : { name: "not-found" };
+    case "reports":
+      if (parts[1] === "new") {
+        const m = params.get("method");
+        return { name: "report-new", method: m === "pdf" || m === "image" || m === "manual" ? m : null };
+      }
+      if (parts[1]) return { name: "report", id: decodeURIComponent(parts[1]) };
+      return { name: "reports" };
+    case "timeline":
+    case "medicines":
+    case "ask":
+    case "doctor":
+    case "privacy":
+    case "data":
+      return parts.length === 1 ? { name: parts[0] } : { name: "not-found" };
+    default:
+      return { name: "not-found" };
+  }
+}
+
+export const href = (path: string) => `#${path}`;
+export function navigate(path: string, replace = false) {
+  const url = `#${path}`;
+  if (replace) history.replaceState(null, "", url);
+  else history.pushState(null, "", url);
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+export function useRoute(): Route {
+  const [route, setRoute] = useState(() => parseHash(location.hash));
+  useEffect(() => {
+    const on = () => setRoute(parseHash(location.hash));
+    window.addEventListener("hashchange", on);
+    window.addEventListener("popstate", on);
+    return () => {
+      window.removeEventListener("hashchange", on);
+      window.removeEventListener("popstate", on);
+    };
+  }, []);
+  return route;
+}
