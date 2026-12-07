@@ -1,0 +1,2162 @@
+{
+ "note": "Short plain-language summaries of the 52 cached MedlinePlus pages in data/corpus/medlineplus.jsonl, used by the browser demo to answer common questions beyond the recorded ones. Each English summary was written on 2026-12-07 with AI help, using only that page's cached text; the Telugu and Hindi versions were written with AI help from the English summary. None of this has been reviewed by a clinician or a medical translator. Every summary cites its MedlinePlus page.",
+ "written": "2026-12-07",
+ "reviewed_by_medical_translator": false,
+ "topics": [
+  {
+   "id": "cbc",
+   "url": "https://medlineplus.gov/lab-tests/complete-blood-count-cbc/",
+   "title": "Complete Blood Count (CBC)",
+   "kind": "lab-test",
+   "section": "What is a Complete Blood Count?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Complete blood count (CBC)",
+    "te": "కంప్లీట్ బ్లడ్ కౌంట్ (CBC)",
+    "hi": "कम्प्लीट ब्लड काउंट (CBC)"
+   },
+   "aliases": {
+    "en": [
+     "cbc",
+     "complete blood count",
+     "full blood count",
+     "blood count",
+     "cbp",
+     "complete blood picture",
+     "hemogram",
+     "haemogram"
+    ],
+    "te": [
+     "సీబీసీ",
+     "సిబిసి",
+     "బ్లడ్ కౌంట్",
+     "రక్త కణాల లెక్క",
+     "హీమోగ్రామ్"
+    ],
+    "hi": [
+     "सीबीसी",
+     "ब्लड काउंट",
+     "खून की पूरी जांच",
+     "हीमोग्राम"
+    ]
+   },
+   "summary": {
+    "en": "A complete blood count (CBC) is a group of blood tests that measure the number and size of the different cells in your blood, such as red blood cells, white blood cells and platelets. [1] It also measures hemoglobin, the iron-rich protein in red blood cells that carries oxygen from your lungs to the rest of your body. [1] A CBC is often part of a routine checkup, and it is also used to monitor conditions such as infections and anemia. [1]",
+    "te": "కంప్లీట్ బ్లడ్ కౌంట్ (CBC) అంటే మీ రక్తంలో ఉన్న రకరకాల కణాల సంఖ్యను, సైజును కొలిచే రక్త పరీక్షల గుంపు. ఇందులో ఎర్ర రక్త కణాలు (red blood cells), తెల్ల రక్త కణాలు (white blood cells), ప్లేట్‌లెట్లు (platelets) ఉంటాయి. [1] ఊపిరితిత్తుల నుంచి ఒంటి మొత్తానికి ఆక్సిజన్ తీసుకెళ్ళే, ఇనుము ఉన్న ప్రోటీన్ హిమోగ్లోబిన్ (hemoglobin) ను కూడా ఇది కొలుస్తుంది. [1] CBC సాధారణంగా మామూలు చెకప్‌లో భాగంగా చేస్తారు. ఇన్ఫెక్షన్లు, రక్తహీనత (anemia) లాంటి సమస్యలను గమనించడానికి కూడా వాడతారు. [1]",
+    "hi": "कम्प्लीट ब्लड काउंट (CBC) खून की जाँचों का एक समूह है, जो आपके खून की अलग-अलग कोशिकाओं की गिनती और आकार मापता है, जैसे लाल रक्त कोशिकाएँ (red blood cells), सफ़ेद रक्त कोशिकाएँ (white blood cells) और प्लेटलेट्स (platelets)। [1] यह हीमोग्लोबिन (hemoglobin) भी मापता है, जो लाल रक्त कोशिकाओं में आयरन वाला प्रोटीन है और फेफड़ों से पूरे शरीर तक ऑक्सीजन ले जाता है। [1] CBC अक्सर रूटीन चेकअप का हिस्सा होता है, और इन्फ़ेक्शन व खून की कमी (anemia) जैसी स्थितियों पर नज़र रखने के लिए भी किया जाता है। [1]"
+   }
+  },
+  {
+   "id": "hemoglobin",
+   "url": "https://medlineplus.gov/lab-tests/hemoglobin-test/",
+   "title": "Hemoglobin Test",
+   "kind": "lab-test",
+   "section": "What is a Hemoglobin Test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Hemoglobin",
+    "te": "హిమోగ్లోబిన్",
+    "hi": "हीमोग्लोबिन"
+   },
+   "aliases": {
+    "en": [
+     "hemoglobin",
+     "haemoglobin",
+     "hb",
+     "hgb",
+     "hemoglobin test",
+     "hb test"
+    ],
+    "te": [
+     "హిమోగ్లోబిన్",
+     "హీమోగ్లోబిన్",
+     "హెమోగ్లోబిన్",
+     "హెచ్‌బి"
+    ],
+    "hi": [
+     "हीमोग्लोबिन",
+     "हिमोग्लोबिन",
+     "एचबी"
+    ]
+   },
+   "summary": {
+    "en": "A hemoglobin test measures the level of hemoglobin in your blood. [1] Hemoglobin is an iron-rich protein in your red blood cells that carries oxygen from your lungs to the rest of your body. [1] The test is often used to check for anemia, and it is not the same as the hemoglobin A1C test, which checks your average blood sugar. [1]",
+    "te": "హిమోగ్లోబిన్ పరీక్ష మీ రక్తంలో హిమోగ్లోబిన్ (hemoglobin) ఎంత ఉందో కొలుస్తుంది. [1] హిమోగ్లోబిన్ అంటే ఎర్ర రక్త కణాల్లో ఉండే, ఇనుము ఉన్న ప్రోటీన్. ఇది ఊపిరితిత్తుల నుంచి ఒంటి మొత్తానికి ఆక్సిజన్ తీసుకెళ్తుంది. [1] ఈ పరీక్షను ఎక్కువగా రక్తహీనత (anemia) ఉందేమో చూడడానికి చేస్తారు. ఇది హిమోగ్లోబిన్ A1c (HbA1c) పరీక్ష కాదు, ఆ పరీక్ష సగటు షుగర్ (blood sugar) ను చూస్తుంది. [1]",
+    "hi": "हीमोग्लोबिन टेस्ट आपके खून में हीमोग्लोबिन (hemoglobin) का स्तर मापता है। [1] हीमोग्लोबिन लाल रक्त कोशिकाओं में आयरन वाला प्रोटीन है, जो फेफड़ों से पूरे शरीर तक ऑक्सीजन ले जाता है। [1] यह जाँच अक्सर खून की कमी (anemia) देखने के लिए की जाती है, और यह हीमोग्लोबिन A1c (HbA1c) टेस्ट से अलग है, जो औसत ब्लड शुगर देखता है। [1]"
+   }
+  },
+  {
+   "id": "hematocrit",
+   "url": "https://medlineplus.gov/lab-tests/hematocrit-test/",
+   "title": "Hematocrit Test",
+   "kind": "lab-test",
+   "section": "What is a hematocrit test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Hematocrit (HCT)",
+    "te": "హెమటోక్రిట్ (HCT)",
+    "hi": "हीमेटोक्रिट (HCT)"
+   },
+   "aliases": {
+    "en": [
+     "hematocrit",
+     "haematocrit",
+     "hct",
+     "pcv",
+     "packed cell volume"
+    ],
+    "te": [
+     "హెమటోక్రిట్",
+     "హిమటోక్రిట్",
+     "పీసీవీ"
+    ],
+    "hi": [
+     "हीमेटोक्रिट",
+     "हेमाटोक्रिट",
+     "पीसीवी"
+    ]
+   },
+   "summary": {
+    "en": "A hematocrit test is a blood test that measures the percent of your blood that is made up of red blood cells. [1] Red blood cells carry oxygen from your lungs to the rest of your body. [1] Hematocrit levels that are too high or too low can be a sign of a blood disorder, dehydration or other medical conditions, and the test is often part of a complete blood count (CBC). [1]",
+    "te": "హెమటోక్రిట్ (hematocrit) పరీక్ష అనేది మీ రక్తంలో ఎన్ని శాతం ఎర్ర రక్త కణాలు (red blood cells) ఉన్నాయో కొలిచే రక్త పరీక్ష. [1] ఎర్ర రక్త కణాలు ఊపిరితిత్తుల నుంచి ఒంటి మొత్తానికి ఆక్సిజన్ తీసుకెళ్తాయి. [1] హెమటోక్రిట్ మరీ ఎక్కువగా లేదా మరీ తక్కువగా ఉంటే అది రక్త సంబంధమైన సమస్యకు, ఒంట్లో నీరు తగ్గడానికి (dehydration) లేదా ఇతర సమస్యలకు సంకేతం కావచ్చు. ఈ పరీక్ష తరచుగా CBC లో భాగంగా ఉంటుంది. [1]",
+    "hi": "हीमेटोक्रिट (hematocrit) टेस्ट खून की वह जाँच है जो बताती है कि आपके खून का कितना प्रतिशत हिस्सा लाल रक्त कोशिकाओं (red blood cells) से बना है। [1] लाल रक्त कोशिकाएँ फेफड़ों से पूरे शरीर तक ऑक्सीजन ले जाती हैं। [1] हीमेटोक्रिट बहुत ज़्यादा या बहुत कम हो तो यह खून से जुड़ी किसी समस्या, पानी की कमी (dehydration) या किसी और स्थिति का संकेत हो सकता है, और यह जाँच अक्सर CBC का हिस्सा होती है। [1]"
+   }
+  },
+  {
+   "id": "rbc",
+   "url": "https://medlineplus.gov/lab-tests/red-blood-cell-rbc-count/",
+   "title": "Red Blood Cell (RBC) Count",
+   "kind": "lab-test",
+   "section": "What is a red blood cell (RBC) count?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Red blood cell (RBC) count",
+    "te": "ఎర్ర రక్త కణాల (RBC) లెక్క",
+    "hi": "लाल रक्त कोशिका (RBC) गिनती"
+   },
+   "aliases": {
+    "en": [
+     "rbc",
+     "red blood cell",
+     "red blood cells",
+     "red cell count",
+     "erythrocyte",
+     "erythrocytes",
+     "rbc count"
+    ],
+    "te": [
+     "ఆర్బీసీ",
+     "ఆర్‌బిసి",
+     "ఎర్ర రక్త కణ",
+     "ఎర్ర రక్తకణ"
+    ],
+    "hi": [
+     "आरबीसी",
+     "लाल रक्त कोशिका",
+     "लाल रक्त कण"
+    ]
+   },
+   "summary": {
+    "en": "A red blood cell (RBC) count measures the number of red blood cells, also known as erythrocytes, in your blood. [1] Red blood cells are made in your bone marrow and contain hemoglobin, an iron-rich protein that carries oxygen from your lungs to every cell in your body. [1] An RBC count is almost always part of a complete blood count (CBC), and it is used to help diagnose red blood cell disorders such as anemia. [1]",
+    "te": "ఎర్ర రక్త కణాల (RBC) లెక్క మీ రక్తంలో ఎన్ని ఎర్ర రక్త కణాలు (erythrocytes) ఉన్నాయో కొలుస్తుంది. [1] ఎర్ర రక్త కణాలు ఎముక మజ్జ (bone marrow) లో తయారవుతాయి. వాటిలో ఉండే హిమోగ్లోబిన్ (hemoglobin) ఊపిరితిత్తుల నుంచి ఒంట్లో ప్రతి కణానికి ఆక్సిజన్ తీసుకెళ్తుంది. [1] RBC లెక్క దాదాపు ఎప్పుడూ CBC లో భాగంగానే ఉంటుంది. రక్తహీనత (anemia) లాంటి ఎర్ర రక్త కణాల సమస్యలను గుర్తించడంలో సహాయపడుతుంది. [1]",
+    "hi": "लाल रक्त कोशिका (RBC) काउंट आपके खून में लाल रक्त कोशिकाओं (erythrocytes) की संख्या मापता है। [1] लाल रक्त कोशिकाएँ बोन मैरो (bone marrow) में बनती हैं और इनमें हीमोग्लोबिन (hemoglobin) होता है, जो फेफड़ों से शरीर की हर कोशिका तक ऑक्सीजन ले जाता है। [1] RBC काउंट लगभग हमेशा CBC का हिस्सा होता है, और खून की कमी (anemia) जैसी लाल रक्त कोशिकाओं की समस्याएँ पहचानने में मदद करता है। [1]"
+   }
+  },
+  {
+   "id": "wbc",
+   "url": "https://medlineplus.gov/lab-tests/white-blood-count-wbc/",
+   "title": "White Blood Count (WBC)",
+   "kind": "lab-test",
+   "section": "What is a white blood count (WBC)?",
+   "urgent_topic": false,
+   "name": {
+    "en": "White blood count (WBC)",
+    "te": "తెల్ల రక్త కణాల (WBC) లెక్క",
+    "hi": "सफ़ेद रक्त कोशिका (WBC) गिनती"
+   },
+   "aliases": {
+    "en": [
+     "wbc",
+     "white blood cell",
+     "white blood cells",
+     "white blood count",
+     "white cell count",
+     "leukocyte",
+     "leukocytes",
+     "tlc",
+     "total leukocyte count"
+    ],
+    "te": [
+     "డబ్ల్యుబిసి",
+     "డబ్ల్యూబీసీ",
+     "తెల్ల రక్త కణ",
+     "తెల్ల రక్తకణ"
+    ],
+    "hi": [
+     "डब्ल्यूबीसी",
+     "सफ़ेद रक्त कोशिका",
+     "सफेद रक्त कोशिका",
+     "सफेद रक्त कण",
+     "टीएलसी"
+    ]
+   },
+   "summary": {
+    "en": "A white blood count measures the number of white blood cells (WBCs) in your blood. [1] White blood cells, also called leukocytes, are part of your immune system and help your body fight off infections and other diseases. [1] When you get sick, your body makes more white blood cells, and the test is most often used to help diagnose or monitor disorders related to a high or low white blood cell count. [1]",
+    "te": "తెల్ల రక్త కణాల లెక్క (WBC) మీ రక్తంలో ఎన్ని తెల్ల రక్త కణాలు ఉన్నాయో కొలుస్తుంది. [1] తెల్ల రక్త కణాలను ల్యూకోసైట్లు (leukocytes) అని కూడా అంటారు. ఇవి మీ రోగనిరోధక వ్యవస్థ (immune system) లో భాగం, ఇన్ఫెక్షన్లతో, ఇతర జబ్బులతో పోరాడడానికి సహాయపడతాయి. [1] ఒంట్లో బాలేనప్పుడు శరీరం ఎక్కువ తెల్ల రక్త కణాలను తయారు చేస్తుంది. WBC మరీ ఎక్కువ లేదా తక్కువ ఉండడానికి సంబంధించిన సమస్యలను గుర్తించడానికి, గమనించడానికి ఈ పరీక్షను ఎక్కువగా వాడతారు. [1]",
+    "hi": "व्हाइट ब्लड काउंट (WBC) आपके खून में सफ़ेद रक्त कोशिकाओं की संख्या मापता है। [1] सफ़ेद रक्त कोशिकाएँ, जिन्हें ल्यूकोसाइट्स (leukocytes) भी कहते हैं, आपकी रोग-प्रतिरोधक प्रणाली (immune system) का हिस्सा हैं और इन्फ़ेक्शन व दूसरी बीमारियों से लड़ने में मदद करती हैं। [1] बीमार होने पर शरीर ज़्यादा सफ़ेद रक्त कोशिकाएँ बनाता है, और यह जाँच ज़्यादातर WBC के बहुत ज़्यादा या बहुत कम होने से जुड़ी समस्याओं को पहचानने या उन पर नज़र रखने के लिए की जाती है। [1]"
+   }
+  },
+  {
+   "id": "platelets",
+   "url": "https://medlineplus.gov/lab-tests/platelet-tests/",
+   "title": "Platelet Tests",
+   "kind": "lab-test",
+   "section": "What are platelet tests?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Platelets",
+    "te": "ప్లేట్‌లెట్లు",
+    "hi": "प्लेटलेट्स"
+   },
+   "aliases": {
+    "en": [
+     "platelet",
+     "platelets",
+     "platelet count",
+     "plt",
+     "thrombocytes",
+     "thrombocyte"
+    ],
+    "te": [
+     "ప్లేట్‌లెట్",
+     "ప్లేట్లెట్",
+     "ప్లేట్ లెట్",
+     "ప్లేట్‌లెట్స్"
+    ],
+    "hi": [
+     "प्लेटलेट",
+     "प्लेटलेट्स",
+     "प्लेटलेट्स काउंट"
+    ]
+   },
+   "summary": {
+    "en": "Platelets, also known as thrombocytes, are small blood cells that form in your bone marrow and are essential for blood clotting. [1] A platelet count test measures the number of platelets in your blood, and a lower-than-normal count is called thrombocytopenia. [1] A platelet count is most often used to monitor or diagnose conditions that cause too much bleeding or clotting, and it may be included in a complete blood count. [1]",
+    "te": "ప్లేట్‌లెట్లు (platelets) లేదా థ్రాంబోసైట్లు (thrombocytes) అంటే ఎముక మజ్జలో తయారయ్యే చిన్న రక్త కణాలు. రక్తం గడ్డకట్టడానికి (blood clotting) ఇవి చాలా అవసరం. [1] ప్లేట్‌లెట్ కౌంట్ పరీక్ష మీ రక్తంలో ఎన్ని ప్లేట్‌లెట్లు ఉన్నాయో కొలుస్తుంది. మామూలు కంటే తక్కువ ఉంటే దాన్ని థ్రాంబోసైటోపీనియా (thrombocytopenia) అంటారు. [1] రక్తం ఎక్కువగా పోవడం లేదా ఎక్కువగా గడ్డకట్టడం లాంటి సమస్యలను గుర్తించడానికి, గమనించడానికి ఈ పరీక్షను ఎక్కువగా వాడతారు. ఇది CBC లో కూడా ఉండవచ్చు. [1]",
+    "hi": "प्लेटलेट्स (platelets), जिन्हें थ्रोम्बोसाइट्स (thrombocytes) भी कहते हैं, छोटी रक्त कोशिकाएँ हैं जो बोन मैरो में बनती हैं और खून का थक्का बनने (blood clotting) के लिए ज़रूरी हैं। [1] प्लेटलेट काउंट टेस्ट आपके खून में प्लेटलेट्स की संख्या मापता है, और सामान्य से कम काउंट को थ्रोम्बोसाइटोपीनिया (thrombocytopenia) कहते हैं। [1] प्लेटलेट काउंट ज़्यादातर बहुत ज़्यादा खून बहने या थक्का बनने वाली स्थितियों को पहचानने या उन पर नज़र रखने के लिए किया जाता है, और यह CBC में भी शामिल हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "cholesterol-test",
+   "url": "https://medlineplus.gov/lab-tests/cholesterol-levels/",
+   "title": "Cholesterol Levels",
+   "kind": "lab-test",
+   "section": "What is a cholesterol test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Cholesterol test (lipid profile)",
+    "te": "కొలెస్ట్రాల్ పరీక్ష (లిపిడ్ ప్రొఫైల్)",
+    "hi": "कोलेस्ट्रॉल टेस्ट (लिपिड प्रोफ़ाइल)"
+   },
+   "aliases": {
+    "en": [
+     "cholesterol test",
+     "lipid profile",
+     "lipid panel",
+     "lipid test",
+     "cholesterol levels",
+     "cholesterol level",
+     "total cholesterol"
+    ],
+    "te": [
+     "కొలెస్ట్రాల్ పరీక్ష",
+     "కొలెస్ట్రాల్ టెస్ట్",
+     "లిపిడ్ ప్రొఫైల్",
+     "లిపిడ్ ప్రొఫైల్",
+     "కొలెస్ట్రాల్ లెవల్"
+    ],
+    "hi": [
+     "कोलेस्ट्रॉल टेस्ट",
+     "कोलेस्ट्रॉल की जांच",
+     "कोलेस्ट्रॉल जांच",
+     "लिपिड प्रोफाइल",
+     "लिपिड प्रोफ़ाइल"
+    ]
+   },
+   "summary": {
+    "en": "A cholesterol test is a blood test that measures the amount of cholesterol and triglycerides (a type of fat) in your blood. [1] It measures your LDL (\"bad\") cholesterol, your HDL (\"good\") cholesterol and your total cholesterol, and gives you and your health care provider important information about your risk of developing heart disease. [1] You may need to fast for 9 to 12 hours before the test. [1]",
+    "te": "కొలెస్ట్రాల్ పరీక్ష మీ రక్తంలో కొలెస్ట్రాల్ (cholesterol), ట్రైగ్లిసరైడ్లు (triglycerides, ఒక రకమైన కొవ్వు) ఎంత ఉన్నాయో కొలిచే రక్త పరీక్ష. [1] ఇది LDL (\"చెడు\" కొలెస్ట్రాల్), HDL (\"మంచి\" కొలెస్ట్రాల్), మొత్తం కొలెస్ట్రాల్ (total cholesterol) ను కొలుస్తుంది. గుండె జబ్బు (heart disease) వచ్చే రిస్క్ గురించి మీకు, మీ డాక్టర్‌కు ముఖ్యమైన సమాచారం ఇస్తుంది. [1] పరీక్షకు ముందు 9 నుంచి 12 గంటలు ఏమీ తినకుండా (fasting) ఉండాల్సి రావచ్చు. [1]",
+    "hi": "कोलेस्ट्रॉल टेस्ट खून की वह जाँच है जो आपके खून में कोलेस्ट्रॉल (cholesterol) और ट्राइग्लिसराइड्स (triglycerides, एक तरह की चर्बी) की मात्रा मापती है। [1] यह LDL (\"बुरा\" कोलेस्ट्रॉल), HDL (\"अच्छा\" कोलेस्ट्रॉल) और कुल कोलेस्ट्रॉल (total cholesterol) मापता है, और आपको व आपके डॉक्टर को दिल की बीमारी (heart disease) के जोखिम के बारे में ज़रूरी जानकारी देता है। [1] जाँच से पहले आपको 9 से 12 घंटे खाली पेट (fasting) रहना पड़ सकता है। [1]"
+   }
+  },
+  {
+   "id": "triglycerides-test",
+   "url": "https://medlineplus.gov/lab-tests/triglycerides-test/",
+   "title": "Triglycerides Test",
+   "kind": "lab-test",
+   "section": "What is a triglycerides test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Triglycerides test",
+    "te": "ట్రైగ్లిసరైడ్ల పరీక్ష",
+    "hi": "ट्राइग्लिसराइड्स टेस्ट"
+   },
+   "aliases": {
+    "en": [
+     "triglycerides test",
+     "triglyceride test",
+     "tg test"
+    ],
+    "te": [
+     "ట్రైగ్లిసరైడ్ పరీక్ష",
+     "ట్రైగ్లిసరైడ్స్ టెస్ట్",
+     "ట్రైగ్లిసరైడ్ టెస్ట్"
+    ],
+    "hi": [
+     "ट्राइग्लिसराइड टेस्ट",
+     "ट्राइग्लिसराइड्स टेस्ट",
+     "ट्राइग्लिसराइड की जांच"
+    ]
+   },
+   "summary": {
+    "en": "A triglycerides test is a blood test that measures the amount of a fat in your blood called triglycerides. [1] Your body uses some triglycerides for energy, but high blood triglyceride levels may increase your risk for heart disease and stroke. [1] The test is usually done as part of a group of tests called a lipid profile, which measures the level of fats in your blood, including triglycerides and cholesterol. [1]",
+    "te": "ట్రైగ్లిసరైడ్ల పరీక్ష మీ రక్తంలో ట్రైగ్లిసరైడ్లు (triglycerides) అనే కొవ్వు ఎంత ఉందో కొలిచే రక్త పరీక్ష. [1] శరీరం కొన్ని ట్రైగ్లిసరైడ్లను శక్తి కోసం వాడుకుంటుంది. కానీ ఇవి రక్తంలో ఎక్కువగా ఉంటే గుండె జబ్బు (heart disease), స్ట్రోక్ (stroke) రిస్క్ పెరగవచ్చు. [1] ఈ పరీక్ష సాధారణంగా లిపిడ్ ప్రొఫైల్ (lipid profile) అనే పరీక్షల గుంపులో భాగంగా చేస్తారు. అది రక్తంలోని ట్రైగ్లిసరైడ్లు, కొలెస్ట్రాల్ లాంటి కొవ్వుల స్థాయిని కొలుస్తుంది. [1]",
+    "hi": "ट्राइग्लिसराइड्स टेस्ट खून की वह जाँच है जो आपके खून में ट्राइग्लिसराइड्स (triglycerides) नाम की चर्बी की मात्रा मापती है। [1] शरीर कुछ ट्राइग्लिसराइड्स को ऊर्जा के लिए इस्तेमाल करता है, लेकिन खून में इनका स्तर ज़्यादा हो तो दिल की बीमारी (heart disease) और स्ट्रोक (stroke) का जोखिम बढ़ सकता है। [1] यह जाँच आमतौर पर लिपिड प्रोफ़ाइल (lipid profile) नाम के जाँच समूह में होती है, जो खून में ट्राइग्लिसराइड्स और कोलेस्ट्रॉल समेत चर्बी का स्तर मापता है। [1]"
+   }
+  },
+  {
+   "id": "hba1c",
+   "url": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+   "title": "Hemoglobin A1C (HbA1c) Test",
+   "kind": "lab-test",
+   "section": "What is a hemoglobin A1C (HbA1C) test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "HbA1c",
+    "te": "హిమోగ్లోబిన్ A1c (HbA1c)",
+    "hi": "हीमोग्लोबिन A1c (HbA1c)"
+   },
+   "aliases": {
+    "en": [
+     "hba1c",
+     "hb a1c",
+     "a1c",
+     "hemoglobin a1c",
+     "haemoglobin a1c",
+     "glycated hemoglobin",
+     "glycated haemoglobin",
+     "glycosylated hemoglobin",
+     "glycohemoglobin",
+     "3 month sugar",
+     "three month sugar",
+     "average sugar"
+    ],
+    "te": [
+     "హెచ్‌బిఎ1సి",
+     "హెచ్బిఏ1సి",
+     "హెచ్‌బీఏ1సీ",
+     "ఏ1సీ",
+     "ఎ1సి",
+     "హిమోగ్లోబిన్ ఏ1సీ",
+     "హిమోగ్లోబిన్ a1c",
+     "మూడు నెలల షుగర్",
+     "3 నెలల షుగర్",
+     "సగటు షుగర్"
+    ],
+    "hi": [
+     "एचबीए1सी",
+     "एचबीएवनसी",
+     "ए1सी",
+     "हीमोग्लोबिन ए1सी",
+     "तीन महीने की शुगर",
+     "3 महीने की शुगर",
+     "औसत शुगर"
+    ]
+   },
+   "summary": {
+    "en": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months. [1] Glucose in your blood sticks to hemoglobin, a protein in your red blood cells, so as your blood glucose levels increase, more of your hemoglobin will be coated with glucose. [1] An A1C test may be used to screen for or diagnose type 2 diabetes and prediabetes. [1]",
+    "te": "హిమోగ్లోబిన్ A1c (HbA1c) పరీక్ష అనేది ఒక రక్త పరీక్ష. గత రెండు మూడు నెలల్లో మీ రక్తంలో షుగర్ (blood glucose) సగటున ఎంత ఉందో ఇది చూపిస్తుంది. [1] రక్తంలో ఉన్న గ్లూకోజ్ ఎర్ర రక్త కణాల్లోని హిమోగ్లోబిన్ (hemoglobin) అనే ప్రోటీన్‌కు అంటుకుంటుంది. అందుకే షుగర్ పెరిగే కొద్దీ ఎక్కువ హిమోగ్లోబిన్‌కు గ్లూకోజ్ అంటుకుంటుంది. [1] టైప్ 2 డయాబెటిస్ (type 2 diabetes), ప్రీడయాబెటిస్ (prediabetes) ను గుర్తించడానికి A1c పరీక్షను వాడవచ్చు. [1]",
+    "hi": "हीमोग्लोबिन A1c (HbA1c) टेस्ट खून की एक जाँच है, जो पिछले दो से तीन महीनों में आपके खून में शुगर (blood glucose) का औसत स्तर दिखाती है। [1] खून में मौजूद ग्लूकोज़ लाल रक्त कोशिकाओं के प्रोटीन हीमोग्लोबिन (hemoglobin) से चिपक जाता है, इसलिए शुगर जितनी बढ़ती है, उतने ज़्यादा हीमोग्लोबिन पर ग्लूकोज़ चढ़ जाता है। [1] A1c टेस्ट का इस्तेमाल टाइप 2 डायबिटीज़ (type 2 diabetes) और प्रीडायबिटीज़ (prediabetes) की जाँच या पहचान के लिए किया जा सकता है। [1]"
+   }
+  },
+  {
+   "id": "glucose-test",
+   "url": "https://medlineplus.gov/lab-tests/blood-glucose-test/",
+   "title": "Blood Glucose Test",
+   "kind": "lab-test",
+   "section": "What is a blood glucose test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Blood glucose (sugar) test",
+    "te": "షుగర్ పరీక్ష (బ్లడ్ గ్లూకోజ్ టెస్ట్)",
+    "hi": "शुगर टेस्ट (ब्लड ग्लूकोज़ टेस्ट)"
+   },
+   "aliases": {
+    "en": [
+     "blood glucose test",
+     "glucose test",
+     "sugar test",
+     "blood sugar test",
+     "fasting sugar",
+     "fasting blood sugar",
+     "fbs",
+     "ppbs",
+     "rbs",
+     "fasting glucose",
+     "random sugar",
+     "random blood sugar",
+     "post prandial",
+     "postprandial"
+    ],
+    "te": [
+     "షుగర్ పరీక్ష",
+     "షుగర్ టెస్ట్",
+     "గ్లూకోజ్ పరీక్ష",
+     "గ్లూకోజ్ టెస్ట్",
+     "ఫాస్టింగ్ షుగర్",
+     "పరగడుపు షుగర్",
+     "ఎఫ్‌బిఎస్",
+     "పీపీబీఎస్"
+    ],
+    "hi": [
+     "शुगर टेस्ट",
+     "शुगर की जांच",
+     "ग्लूकोज टेस्ट",
+     "ग्लूकोज़ टेस्ट",
+     "फास्टिंग शुगर",
+     "खाली पेट शुगर",
+     "एफबीएस",
+     "पीपीबीएस"
+    ]
+   },
+   "summary": {
+    "en": "A blood glucose test measures the glucose levels in your blood. [1] Glucose is a type of sugar and your body's main source of energy, and a hormone called insulin helps move it from your bloodstream into your cells. [1] The test may be used as part of a routine checkup to screen for prediabetes and diabetes, and high blood glucose levels (hyperglycemia) may be a sign of prediabetes or diabetes. [1]",
+    "te": "బ్లడ్ గ్లూకోజ్ పరీక్ష (షుగర్ టెస్ట్) మీ రక్తంలో గ్లూకోజ్ ఎంత ఉందో కొలుస్తుంది. [1] గ్లూకోజ్ ఒక రకమైన చక్కెర, శరీరానికి ముఖ్యమైన శక్తి వనరు. ఇన్సులిన్ (insulin) అనే హార్మోన్ గ్లూకోజ్‌ను రక్తం నుంచి కణాల్లోకి పంపడానికి సహాయపడుతుంది. [1] ప్రీడయాబెటిస్ (prediabetes), డయాబెటిస్ (diabetes) కోసం మామూలు చెకప్‌లో ఈ పరీక్ష చేయవచ్చు. రక్తంలో గ్లూకోజ్ ఎక్కువగా ఉంటే (hyperglycemia) అది ప్రీడయాబెటిస్ లేదా డయాబెటిస్‌కు సంకేతం కావచ్చు. [1]",
+    "hi": "ब्लड ग्लूकोज़ टेस्ट (शुगर टेस्ट) आपके खून में ग्लूकोज़ का स्तर मापता है। [1] ग्लूकोज़ एक तरह की शुगर है और शरीर की ऊर्जा का मुख्य स्रोत है, और इंसुलिन (insulin) नाम का हार्मोन इसे खून से कोशिकाओं तक पहुँचाने में मदद करता है। [1] यह जाँच रूटीन चेकअप में प्रीडायबिटीज़ (prediabetes) और डायबिटीज़ (diabetes) देखने के लिए की जा सकती है, और खून में ग्लूकोज़ ज़्यादा होना (hyperglycemia) प्रीडायबिटीज़ या डायबिटीज़ का संकेत हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "tsh",
+   "url": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+   "title": "TSH (Thyroid-stimulating hormone) Test",
+   "kind": "lab-test",
+   "section": "What is a TSH Test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Thyroid (TSH test)",
+    "te": "థైరాయిడ్ (TSH పరీక్ష)",
+    "hi": "थायराइड (TSH टेस्ट)"
+   },
+   "aliases": {
+    "en": [
+     "tsh",
+     "thyroid stimulating hormone",
+     "thyroid-stimulating hormone",
+     "thyrotropin",
+     "thyroid",
+     "thyroid test",
+     "thyroid profile",
+     "tsh test"
+    ],
+    "te": [
+     "టీఎస్‌హెచ్",
+     "టిఎస్హెచ్",
+     "టీఎస్హెచ్",
+     "థైరాయిడ్",
+     "థైరాయిడు",
+     "థైరాయిడ్ పరీక్ష",
+     "థైరాయిడ్ టెస్ట్"
+    ],
+    "hi": [
+     "टीएसएच",
+     "थायराइड",
+     "थायरॉइड",
+     "थाइरॉइड",
+     "थायरायड",
+     "थायराइड टेस्ट",
+     "थायराइड की जांच"
+    ]
+   },
+   "summary": {
+    "en": "TSH stands for thyroid stimulating hormone, and a TSH test is a blood test that measures this hormone. [1] The thyroid is a small, butterfly-shaped gland in the front of your neck that makes hormones that control how your body uses energy. [1] A TSH test is used to find out how well your thyroid is working, and it can tell if you have too much thyroid hormone (hyperthyroidism) or too little (hypothyroidism) in your blood. [1]",
+    "te": "TSH అంటే థైరాయిడ్ స్టిమ్యులేటింగ్ హార్మోన్ (thyroid stimulating hormone). TSH పరీక్ష ఈ హార్మోన్‌ను కొలిచే రక్త పరీక్ష. [1] థైరాయిడ్ (thyroid) అనేది మెడ ముందు భాగంలో ఉండే, సీతాకోకచిలుక ఆకారంలో ఉండే చిన్న గ్రంథి. శరీరం శక్తిని ఎలా వాడుకోవాలో నియంత్రించే హార్మోన్లను ఇది తయారు చేస్తుంది. [1] మీ థైరాయిడ్ ఎంత బాగా పనిచేస్తుందో తెలుసుకోవడానికి TSH పరీక్ష చేస్తారు. రక్తంలో థైరాయిడ్ హార్మోన్ ఎక్కువగా ఉందా (hyperthyroidism) లేదా తక్కువగా ఉందా (hypothyroidism) అని ఇది చెప్పగలదు. [1]",
+    "hi": "TSH का मतलब है थायराइड स्टिमुलेटिंग हार्मोन (thyroid stimulating hormone), और TSH टेस्ट खून की वह जाँच है जो इस हार्मोन को मापती है। [1] थायराइड (thyroid) गर्दन के सामने तितली के आकार की एक छोटी ग्रंथि है, जो ऐसे हार्मोन बनाती है जो तय करते हैं कि शरीर ऊर्जा का इस्तेमाल कैसे करे। [1] TSH टेस्ट से पता चलता है कि आपका थायराइड कितना ठीक काम कर रहा है, और यह बता सकता है कि खून में थायराइड हार्मोन ज़्यादा है (hyperthyroidism) या कम (hypothyroidism)। [1]"
+   }
+  },
+  {
+   "id": "creatinine",
+   "url": "https://medlineplus.gov/lab-tests/creatinine-test/",
+   "title": "Creatinine Test",
+   "kind": "lab-test",
+   "section": "What is a creatinine test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Creatinine",
+    "te": "క్రియాటినిన్",
+    "hi": "क्रिएटिनिन"
+   },
+   "aliases": {
+    "en": [
+     "creatinine",
+     "creatinine test",
+     "serum creatinine",
+     "s creatinine"
+    ],
+    "te": [
+     "క్రియాటినిన్",
+     "క్రియేటినిన్",
+     "క్రియాటిన్"
+    ],
+    "hi": [
+     "क्रिएटिनिन",
+     "क्रिएटिनीन",
+     "क्रेटिनिन"
+    ]
+   },
+   "summary": {
+    "en": "A creatinine test measures creatinine levels in a sample of your blood and/or urine. [1] Creatinine is a normal waste product made when you use your muscles, and normally your kidneys filter it from your blood and remove it in your urine. [1] If there is a problem with your kidneys, creatinine can build up in your blood, so the test is used to help check the health of your kidneys. [1]",
+    "te": "క్రియాటినిన్ (creatinine) పరీక్ష మీ రక్తంలో లేదా మూత్రంలో (urine) క్రియాటినిన్ ఎంత ఉందో కొలుస్తుంది. [1] క్రియాటినిన్ అనేది కండరాలు వాడినప్పుడు తయారయ్యే మామూలు వ్యర్థ పదార్థం. సాధారణంగా కిడ్నీలు దీన్ని రక్తం నుంచి వడపోసి మూత్రం ద్వారా బయటకు పంపుతాయి. [1] కిడ్నీల్లో ఏదైనా సమస్య ఉంటే క్రియాటినిన్ రక్తంలో పేరుకుపోవచ్చు. అందుకే కిడ్నీల ఆరోగ్యాన్ని చూడడానికి ఈ పరీక్ష చేస్తారు. [1]",
+    "hi": "क्रिएटिनिन (creatinine) टेस्ट आपके खून और/या पेशाब (urine) के नमूने में क्रिएटिनिन का स्तर मापता है। [1] क्रिएटिनिन एक सामान्य अपशिष्ट पदार्थ है जो मांसपेशियों के इस्तेमाल से बनता है, और आम तौर पर गुर्दे (kidneys) इसे खून से छानकर पेशाब के ज़रिए बाहर निकाल देते हैं। [1] अगर गुर्दों में कोई दिक्कत हो तो क्रिएटिनिन खून में जमा हो सकता है, इसलिए यह जाँच गुर्दों की सेहत देखने में मदद करती है। [1]"
+   }
+  },
+  {
+   "id": "egfr",
+   "url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+   "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+   "kind": "lab-test",
+   "section": "What are estimated glomerular filtration rate (eGFR) and GFR tests?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Kidney function (eGFR)",
+    "te": "కిడ్నీ పనితీరు (eGFR)",
+    "hi": "गुर्दों की कार्यक्षमता (eGFR)"
+   },
+   "aliases": {
+    "en": [
+     "egfr",
+     "gfr",
+     "glomerular filtration rate",
+     "kidney function",
+     "kidney function test",
+     "kidney test",
+     "kft",
+     "rft",
+     "renal function",
+     "renal function test"
+    ],
+    "te": [
+     "ఈజీఎఫ్ఆర్",
+     "ఇజిఎఫ్ఆర్",
+     "జీఎఫ్ఆర్",
+     "కిడ్నీ పనితీరు",
+     "కిడ్నీ పరీక్ష",
+     "కిడ్నీ టెస్ట్",
+     "మూత్రపిండాల పనితీరు",
+     "కిడ్నీలు ఎలా పని"
+    ],
+    "hi": [
+     "ईजीएफआर",
+     "जीएफआर",
+     "किडनी फंक्शन",
+     "किडनी टेस्ट",
+     "किडनी की जांच",
+     "गुर्दे की जांच",
+     "गुर्दों की जांच"
+    ]
+   },
+   "summary": {
+    "en": "Estimated glomerular filtration rate (eGFR) and GFR tests check how well your kidneys are working. [1] Your kidneys have tiny filters called glomeruli that remove waste and extra water from your blood and get rid of them through your urine. [1] The tests are used to see if your kidneys are filtering waste at a healthy rate, and filtering too slowly could be a sign that your kidneys have been damaged by kidney disease. [1]",
+    "te": "eGFR (ఎస్టిమేటెడ్ గ్లోమెరులర్ ఫిల్ట్రేషన్ రేట్), GFR పరీక్షలు మీ కిడ్నీలు ఎంత బాగా పనిచేస్తున్నాయో చూస్తాయి. [1] కిడ్నీల్లో గ్లోమెరులై (glomeruli) అనే చిన్న చిన్న ఫిల్టర్లు ఉంటాయి. అవి రక్తంలోని వ్యర్థాలను, అదనపు నీటిని తీసేసి మూత్రం ద్వారా బయటకు పంపుతాయి. [1] కిడ్నీలు వ్యర్థాలను సరైన వేగంతో వడపోస్తున్నాయో లేదో చూడడానికి ఈ పరీక్షలు చేస్తారు. వడపోత మరీ నెమ్మదిగా ఉంటే, కిడ్నీ జబ్బు (kidney disease) వల్ల కిడ్నీలు దెబ్బతిన్నాయని సంకేతం కావచ్చు. [1]",
+    "hi": "eGFR (एस्टिमेटेड ग्लोमेरुलर फ़िल्ट्रेशन रेट) और GFR टेस्ट से पता चलता है कि आपके गुर्दे (kidneys) कितना ठीक काम कर रहे हैं। [1] गुर्दों में ग्लोमेरुली (glomeruli) नाम के छोटे-छोटे फ़िल्टर होते हैं, जो खून से अपशिष्ट और फ़ालतू पानी निकालकर पेशाब के ज़रिए बाहर करते हैं। [1] ये जाँचें देखती हैं कि गुर्दे सही रफ़्तार से छान रहे हैं या नहीं, और बहुत धीमी छनाई इस बात का संकेत हो सकती है कि गुर्दे की बीमारी (kidney disease) से गुर्दों को नुकसान पहुँचा है। [1]"
+   }
+  },
+  {
+   "id": "bun",
+   "url": "https://medlineplus.gov/lab-tests/bun-blood-urea-nitrogen/",
+   "title": "BUN (Blood Urea Nitrogen)",
+   "kind": "lab-test",
+   "section": "What is a BUN (Blood Urea Nitrogen) Test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "BUN (blood urea nitrogen)",
+    "te": "BUN (బ్లడ్ యూరియా నైట్రోజన్)",
+    "hi": "BUN (ब्लड यूरिया नाइट्रोजन)"
+   },
+   "aliases": {
+    "en": [
+     "bun",
+     "blood urea nitrogen",
+     "urea",
+     "blood urea",
+     "urea nitrogen"
+    ],
+    "te": [
+     "బన్",
+     "యూరియా",
+     "బ్లడ్ యూరియా"
+    ],
+    "hi": [
+     "यूरिया",
+     "ब्लड यूरिया",
+     "बीयूएन"
+    ]
+   },
+   "summary": {
+    "en": "A BUN, or blood urea nitrogen test, measures the amount of urea nitrogen in your blood. [1] Urea nitrogen is a waste product that forms as your body breaks down proteins, and it is removed by your kidneys when you urinate. [1] Having a small amount in your blood is normal, but higher-than-normal BUN levels may be a sign that your kidneys aren't working well. [1]",
+    "te": "BUN (బ్లడ్ యూరియా నైట్రోజన్) పరీక్ష మీ రక్తంలో యూరియా నైట్రోజన్ (urea nitrogen) ఎంత ఉందో కొలుస్తుంది. [1] శరీరం ప్రోటీన్లను విడగొట్టినప్పుడు యూరియా నైట్రోజన్ అనే వ్యర్థం తయారవుతుంది. కిడ్నీలు దీన్ని మూత్రం ద్వారా బయటకు పంపుతాయి. [1] రక్తంలో కొంచెం ఉండడం మామూలే. కానీ BUN మామూలు కంటే ఎక్కువ ఉంటే కిడ్నీలు సరిగా పనిచేయడం లేదని సంకేతం కావచ్చు. [1]",
+    "hi": "BUN यानी ब्लड यूरिया नाइट्रोजन टेस्ट आपके खून में यूरिया नाइट्रोजन (urea nitrogen) की मात्रा मापता है। [1] यूरिया नाइट्रोजन एक अपशिष्ट पदार्थ है जो शरीर में प्रोटीन टूटने से बनता है, और गुर्दे इसे पेशाब के ज़रिए बाहर निकालते हैं। [1] खून में इसकी थोड़ी मात्रा होना सामान्य है, लेकिन BUN सामान्य से ज़्यादा हो तो यह संकेत हो सकता है कि गुर्दे ठीक से काम नहीं कर रहे। [1]"
+   }
+  },
+  {
+   "id": "lft",
+   "url": "https://medlineplus.gov/lab-tests/liver-function-tests/",
+   "title": "Liver Function Tests",
+   "kind": "lab-test",
+   "section": "What are liver function tests?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Liver function tests (LFT)",
+    "te": "లివర్ ఫంక్షన్ పరీక్షలు (LFT)",
+    "hi": "लिवर फ़ंक्शन टेस्ट (LFT)"
+   },
+   "aliases": {
+    "en": [
+     "lft",
+     "liver function",
+     "liver function test",
+     "liver function tests",
+     "liver panel",
+     "liver test",
+     "liver tests",
+     "liver",
+     "alp",
+     "alkaline phosphatase",
+     "ggt",
+     "total protein"
+    ],
+    "te": [
+     "ఎల్ఎఫ్టీ",
+     "ఎల్‌ఎఫ్‌టి",
+     "లివర్ ఫంక్షన్",
+     "లివర్ పరీక్ష",
+     "లివర్ టెస్ట్",
+     "కాలేయ పరీక్ష",
+     "లివర్",
+     "కాలేయం"
+    ],
+    "hi": [
+     "एलएफटी",
+     "लिवर फंक्शन",
+     "लिवर टेस्ट",
+     "लीवर टेस्ट",
+     "लिवर की जांच",
+     "लीवर की जांच",
+     "जिगर की जांच",
+     "लिवर",
+     "लीवर",
+     "जिगर",
+     "यकृत"
+    ]
+   },
+   "summary": {
+    "en": "Liver function tests, also called a liver panel, use a sample of your blood to measure several substances made by your liver. [1] The most common ones measure albumin, total protein, and enzymes such as ALP, ALT, AST and GGT. [1] They are most often used to help find out if liver disease or damage could be causing certain symptoms, and to check for side effects of certain medicines that can affect the liver. [1]",
+    "te": "లివర్ ఫంక్షన్ పరీక్షలు (liver function tests), లేదా లివర్ ప్యానెల్, మీ రక్త నమూనాతో కాలేయం (liver) తయారు చేసే కొన్ని పదార్థాలను కొలుస్తాయి. [1] సాధారణంగా ఆల్బుమిన్ (albumin), టోటల్ ప్రోటీన్ (total protein), ALP, ALT, AST, GGT లాంటి ఎంజైమ్‌లను కొలుస్తారు. [1] కొన్ని లక్షణాలకు కాలేయ జబ్బు లేదా దెబ్బ కారణమా అని తెలుసుకోవడానికి, కాలేయంపై ప్రభావం చూపే కొన్ని మందుల సైడ్ ఎఫెక్ట్స్ (side effects) ను చూడడానికి వీటిని ఎక్కువగా వాడతారు. [1]",
+    "hi": "लिवर फ़ंक्शन टेस्ट (liver function tests), जिन्हें लिवर पैनल भी कहते हैं, आपके खून के नमूने से लिवर (यकृत) में बनने वाले कई पदार्थ मापते हैं। [1] आम तौर पर इनमें एल्ब्यूमिन (albumin), टोटल प्रोटीन (total protein), और ALP, ALT, AST व GGT जैसे एंज़ाइम मापे जाते हैं। [1] इनका इस्तेमाल ज़्यादातर यह जानने के लिए होता है कि कहीं लिवर की बीमारी या नुकसान किसी लक्षण की वजह तो नहीं, और लिवर पर असर डालने वाली कुछ दवाओं के साइड इफ़ेक्ट्स (side effects) देखने के लिए। [1]"
+   }
+  },
+  {
+   "id": "alt",
+   "url": "https://medlineplus.gov/lab-tests/alt-blood-test/",
+   "title": "ALT Blood Test",
+   "kind": "lab-test",
+   "section": "What is an ALT Blood Test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "ALT (alanine transaminase)",
+    "te": "ALT (ఆలనిన్ ట్రాన్సామినేస్)",
+    "hi": "ALT (एलानिन ट्रांसएमिनेज़)"
+   },
+   "aliases": {
+    "en": [
+     "alt",
+     "sgpt",
+     "alanine transaminase",
+     "alanine aminotransferase",
+     "alt test"
+    ],
+    "te": [
+     "ఎస్జీపీటీ",
+     "ఎస్‌జిపిటి",
+     "ఏఎల్టీ"
+    ],
+    "hi": [
+     "एसजीपीटी",
+     "एएलटी"
+    ]
+   },
+   "summary": {
+    "en": "An ALT test measures the amount of ALT (alanine transaminase) in your blood, and it is commonly used to help diagnose liver damage or disease. [1] ALT is an enzyme found mainly in your liver, and usually you will have low levels of it in your blood. [1] When liver cells are damaged they release ALT into the bloodstream, so high levels of ALT in your blood may be a sign of a liver injury or disease. [1]",
+    "te": "ALT (ఆలనిన్ ట్రాన్సామినేస్) పరీక్ష మీ రక్తంలో ALT ఎంత ఉందో కొలుస్తుంది. కాలేయానికి దెబ్బ లేదా జబ్బు గుర్తించడంలో సహాయానికి దీన్ని ఎక్కువగా వాడతారు. [1] ALT ఒక ఎంజైమ్ (enzyme), ఇది ఎక్కువగా కాలేయంలో ఉంటుంది. మామూలుగా రక్తంలో ఇది తక్కువగానే ఉంటుంది. [1] కాలేయ కణాలు దెబ్బతిన్నప్పుడు అవి ALT ని రక్తంలోకి విడుదల చేస్తాయి. అందుకే రక్తంలో ALT ఎక్కువగా ఉంటే కాలేయానికి దెబ్బ లేదా జబ్బుకు సంకేతం కావచ్చు. [1]",
+    "hi": "ALT (एलानिन ट्रांसएमिनेज़) टेस्ट आपके खून में ALT की मात्रा मापता है, और लिवर के नुकसान या बीमारी को पहचानने में मदद के लिए आम तौर पर किया जाता है। [1] ALT एक एंज़ाइम (enzyme) है जो ज़्यादातर लिवर में पाया जाता है, और सामान्य तौर पर खून में इसका स्तर कम रहता है। [1] जब लिवर की कोशिकाओं को नुकसान होता है तो वे ALT को खून में छोड़ देती हैं, इसलिए खून में ALT ज़्यादा होना लिवर की चोट या बीमारी का संकेत हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "ast",
+   "url": "https://medlineplus.gov/lab-tests/ast-test/",
+   "title": "AST Test",
+   "kind": "lab-test",
+   "section": "What is an AST test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "AST (aspartate aminotransferase)",
+    "te": "AST (ఆస్పార్టేట్ అమినోట్రాన్స్‌ఫరేస్)",
+    "hi": "AST (एस्पार्टेट एमिनोट्रांसफ़ेरेज़)"
+   },
+   "aliases": {
+    "en": [
+     "ast",
+     "sgot",
+     "aspartate aminotransferase",
+     "aspartate transaminase",
+     "ast test"
+    ],
+    "te": [
+     "ఎస్జీఓటీ",
+     "ఎస్‌జిఒటి",
+     "ఏఎస్టీ"
+    ],
+    "hi": [
+     "एसजीओटी",
+     "एएसटी"
+    ]
+   },
+   "summary": {
+    "en": "An AST blood test measures the amount of AST (aspartate aminotransferase) in your blood, and it is commonly used to help diagnose liver damage or disease. [1] AST is an enzyme found mainly in your liver but also in your heart, muscles and other tissues. [1] When your liver or other cells that contain AST are damaged, they release AST into your blood, which can lead to high AST levels. [1]",
+    "te": "AST (ఆస్పార్టేట్ అమినోట్రాన్స్‌ఫరేస్) రక్త పరీక్ష మీ రక్తంలో AST ఎంత ఉందో కొలుస్తుంది. కాలేయానికి దెబ్బ లేదా జబ్బు గుర్తించడంలో సహాయానికి దీన్ని ఎక్కువగా వాడతారు. [1] AST ఒక ఎంజైమ్. ఇది ఎక్కువగా కాలేయంలో ఉంటుంది, గుండె, కండరాలు, ఇతర కణజాలాల్లో కూడా ఉంటుంది. [1] కాలేయం లేదా AST ఉన్న ఇతర కణాలు దెబ్బతిన్నప్పుడు AST రక్తంలోకి వస్తుంది, దాంతో రక్తంలో AST పెరగవచ్చు. [1]",
+    "hi": "AST (एस्पार्टेट एमिनोट्रांसफ़ेरेज़) ब्लड टेस्ट आपके खून में AST की मात्रा मापता है, और लिवर के नुकसान या बीमारी को पहचानने में मदद के लिए आम तौर पर किया जाता है। [1] AST एक एंज़ाइम है जो ज़्यादातर लिवर में, और दिल, मांसपेशियों व दूसरे ऊतकों में भी पाया जाता है। [1] जब लिवर या AST वाली दूसरी कोशिकाओं को नुकसान होता है, तो वे AST को खून में छोड़ देती हैं, जिससे खून में AST बढ़ सकता है। [1]"
+   }
+  },
+  {
+   "id": "bilirubin",
+   "url": "https://medlineplus.gov/lab-tests/bilirubin-blood-test/",
+   "title": "Bilirubin Blood Test",
+   "kind": "lab-test",
+   "section": "What is a bilirubin blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Bilirubin",
+    "te": "బిలిరుబిన్",
+    "hi": "बिलीरुबिन"
+   },
+   "aliases": {
+    "en": [
+     "bilirubin",
+     "bilirubin test",
+     "jaundice",
+     "total bilirubin",
+     "direct bilirubin",
+     "indirect bilirubin"
+    ],
+    "te": [
+     "బిలిరుబిన్",
+     "బిలిరూబిన్",
+     "కామెర్లు",
+     "పచ్చకామెర్లు",
+     "పచ్చ కామెర్లు",
+     "జాండిస్"
+    ],
+    "hi": [
+     "बिलीरुबिन",
+     "बिलिरुबिन",
+     "पीलिया",
+     "जॉन्डिस"
+    ]
+   },
+   "summary": {
+    "en": "A bilirubin blood test measures the level of bilirubin in your blood. [1] Bilirubin is a yellowish substance made during your body's normal process of breaking down old red blood cells, and a healthy liver removes most of it through your bile ducts. [1] The test may be used to check the health of your liver or look for the cause of jaundice, and it is also commonly used to help diagnose newborn jaundice. [1]",
+    "te": "బిలిరుబిన్ (bilirubin) రక్త పరీక్ష మీ రక్తంలో బిలిరుబిన్ ఎంత ఉందో కొలుస్తుంది. [1] పాత ఎర్ర రక్త కణాలను శరీరం మామూలుగా విడగొట్టేటప్పుడు తయారయ్యే పసుపు రంగు పదార్థమే బిలిరుబిన్. ఆరోగ్యంగా ఉన్న కాలేయం దీన్ని ఎక్కువ భాగం పిత్త నాళాల (bile ducts) ద్వారా బయటకు పంపుతుంది. [1] కాలేయ ఆరోగ్యాన్ని చూడడానికి, కామెర్లు (jaundice) ఎందుకు వచ్చాయో తెలుసుకోవడానికి ఈ పరీక్ష వాడవచ్చు. పుట్టిన పిల్లల్లో కామెర్లు గుర్తించడానికి కూడా దీన్ని ఎక్కువగా వాడతారు. [1]",
+    "hi": "बिलीरुबिन (bilirubin) ब्लड टेस्ट आपके खून में बिलीरुबिन का स्तर मापता है। [1] बिलीरुबिन एक पीला पदार्थ है जो पुरानी लाल रक्त कोशिकाओं के सामान्य रूप से टूटने पर बनता है, और स्वस्थ लिवर इसका ज़्यादातर हिस्सा पित्त नलिकाओं (bile ducts) के ज़रिए बाहर निकाल देता है। [1] इस जाँच से लिवर की सेहत देखी जा सकती है या पीलिया (jaundice) की वजह खोजी जा सकती है, और नवजात शिशुओं में पीलिया पहचानने के लिए भी यह आम तौर पर की जाती है। [1]"
+   }
+  },
+  {
+   "id": "albumin",
+   "url": "https://medlineplus.gov/lab-tests/albumin-blood-test/",
+   "title": "Albumin Blood Test",
+   "kind": "lab-test",
+   "section": "What is an albumin blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Albumin",
+    "te": "ఆల్బుమిన్",
+    "hi": "एल्ब्यूमिन"
+   },
+   "aliases": {
+    "en": [
+     "albumin",
+     "albumin test",
+     "serum albumin"
+    ],
+    "te": [
+     "ఆల్బుమిన్",
+     "ఆల్బ్యుమిన్"
+    ],
+    "hi": [
+     "एल्ब्यूमिन",
+     "एल्बुमिन",
+     "अल्ब्यूमिन"
+    ]
+   },
+   "summary": {
+    "en": "An albumin blood test measures the amount of albumin in your blood. [1] Albumin is a protein made by your liver, and it keeps the fluid part of your blood from leaking out of your blood vessels into other tissues. [1] Low albumin levels can be a sign of liver or kidney disease or another medical condition, and high levels may be a sign of dehydration. [1]",
+    "te": "ఆల్బుమిన్ (albumin) రక్త పరీక్ష మీ రక్తంలో ఆల్బుమిన్ ఎంత ఉందో కొలుస్తుంది. [1] ఆల్బుమిన్ అనేది కాలేయం తయారు చేసే ప్రోటీన్. రక్తంలోని ద్రవ భాగం రక్తనాళాల నుంచి బయటకు, ఇతర కణజాలాల్లోకి కారిపోకుండా ఇది కాపాడుతుంది. [1] ఆల్బుమిన్ తక్కువగా ఉంటే కాలేయ లేదా కిడ్నీ జబ్బుకు గానీ, మరో సమస్యకు గానీ సంకేతం కావచ్చు. ఎక్కువగా ఉంటే ఒంట్లో నీరు తగ్గడానికి (dehydration) సంకేతం కావచ్చు. [1]",
+    "hi": "एल्ब्यूमिन (albumin) ब्लड टेस्ट आपके खून में एल्ब्यूमिन की मात्रा मापता है। [1] एल्ब्यूमिन लिवर में बनने वाला प्रोटीन है, जो खून के तरल हिस्से को रक्त वाहिकाओं से बाहर दूसरे ऊतकों में रिसने से रोकता है। [1] एल्ब्यूमिन कम होना लिवर या गुर्दे की बीमारी या किसी और स्थिति का संकेत हो सकता है, और ज़्यादा होना पानी की कमी (dehydration) का संकेत हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "vitamin-d-test",
+   "url": "https://medlineplus.gov/lab-tests/vitamin-d-test/",
+   "title": "Vitamin D Test",
+   "kind": "lab-test",
+   "section": "What is a vitamin D test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Vitamin D test",
+    "te": "విటమిన్ D పరీక్ష",
+    "hi": "विटामिन D टेस्ट"
+   },
+   "aliases": {
+    "en": [
+     "vitamin d test",
+     "vit d test",
+     "vitamin d level",
+     "25 hydroxy",
+     "25-hydroxy vitamin d",
+     "vitamin d3 test"
+    ],
+    "te": [
+     "విటమిన్ డి పరీక్ష",
+     "విటమిన్ డి టెస్ట్",
+     "విటమిన్ d పరీక్ష",
+     "విటమిన్ d టెస్ట్"
+    ],
+    "hi": [
+     "विटामिन डी टेस्ट",
+     "विटामिन डी की जांच",
+     "विटामिन d टेस्ट"
+    ]
+   },
+   "summary": {
+    "en": "A vitamin D test measures the levels of vitamin D in your blood. [1] Vitamin D helps your body absorb calcium to build healthy bones and teeth, and it also helps keep your muscles, nerves and immune system working normally. [1] The test is usually done if your health care provider thinks a bone or other health condition could be caused by very low vitamin D levels, and routine testing is not recommended for everyone. [1]",
+    "te": "విటమిన్ D పరీక్ష మీ రక్తంలో విటమిన్ D (vitamin D) ఎంత ఉందో కొలుస్తుంది. [1] ఎముకలు, పళ్ళు బలంగా ఉండడానికి కావలసిన కాల్షియం (calcium) ను శరీరం గ్రహించడానికి విటమిన్ D సహాయపడుతుంది. కండరాలు, నరాలు, రోగనిరోధక వ్యవస్థ మామూలుగా పనిచేయడానికి కూడా ఇది సహాయపడుతుంది. [1] ఎముకల సమస్య లేదా మరో ఆరోగ్య సమస్యకు విటమిన్ D బాగా తక్కువగా ఉండడం కారణం కావచ్చని డాక్టర్ అనుకుంటే సాధారణంగా ఈ పరీక్ష చేస్తారు. అందరికీ మామూలుగా ఈ పరీక్ష చేయాలని సిఫార్సు లేదు. [1]",
+    "hi": "विटामिन D टेस्ट आपके खून में विटामिन D (vitamin D) का स्तर मापता है। [1] विटामिन D शरीर को कैल्शियम (calcium) सोखने में मदद करता है, जिससे हड्डियाँ और दाँत मज़बूत बनते हैं, और यह मांसपेशियों, नसों और रोग-प्रतिरोधक प्रणाली को सामान्य रूप से काम करने में भी मदद करता है। [1] यह जाँच आम तौर पर तब की जाती है जब डॉक्टर को लगे कि हड्डी या कोई और समस्या विटामिन D बहुत कम होने से हो सकती है, और हर किसी के लिए नियमित जाँच की सलाह नहीं दी जाती। [1]"
+   }
+  },
+  {
+   "id": "vitamin-b",
+   "url": "https://medlineplus.gov/lab-tests/vitamin-b-test/",
+   "title": "Vitamin B Test",
+   "kind": "lab-test",
+   "section": "What is a vitamin B test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Vitamin B (B12, folate)",
+    "te": "విటమిన్ B (B12, ఫోలేట్)",
+    "hi": "विटामिन B (B12, फ़ोलेट)"
+   },
+   "aliases": {
+    "en": [
+     "vitamin b",
+     "vitamin b12",
+     "vit b12",
+     "b12",
+     "b 12",
+     "folate",
+     "folic acid",
+     "cobalamin",
+     "vitamin b test",
+     "b complex",
+     "vitamin b6",
+     "b6"
+    ],
+    "te": [
+     "విటమిన్ బి",
+     "బి12",
+     "బి 12",
+     "విటమిన్ b12",
+     "ఫోలేట్",
+     "ఫోలిక్ యాసిడ్",
+     "బి కాంప్లెక్స్"
+    ],
+    "hi": [
+     "विटामिन बी",
+     "बी12",
+     "बी 12",
+     "विटामिन b12",
+     "फोलेट",
+     "फ़ोलेट",
+     "फोलिक एसिड",
+     "बी कॉम्प्लेक्स"
+    ]
+   },
+   "summary": {
+    "en": "A vitamin B test measures the amount of one or more B vitamins in your blood or urine. [1] B vitamins are nutrients your body needs to keep a normal metabolism, make healthy blood cells and keep your nervous system working properly. [1] Vitamin B testing is used if you have symptoms that suggest you may not be getting enough of one or more B vitamins, and a vitamin B12 and folate test is often used for symptoms of certain types of anemia. [1]",
+    "te": "విటమిన్ B పరీక్ష మీ రక్తంలో లేదా మూత్రంలో ఒకటి లేదా అంతకంటే ఎక్కువ B విటమిన్లు ఎంత ఉన్నాయో కొలుస్తుంది. [1] B విటమిన్లు శరీరానికి అవసరమైన పోషకాలు. జీవక్రియ (metabolism) మామూలుగా ఉండడానికి, ఆరోగ్యకరమైన రక్త కణాలు తయారవ్వడానికి, నరాల వ్యవస్థ సరిగ్గా పనిచేయడానికి ఇవి కావాలి. [1] ఒకటి లేదా ఎక్కువ B విటమిన్లు సరిపడా అందడం లేదనిపించే లక్షణాలు ఉంటే ఈ పరీక్ష చేస్తారు. కొన్ని రకాల రక్తహీనత (anemia) లక్షణాలకు విటమిన్ B12, ఫోలేట్ (folate) పరీక్ష తరచుగా చేస్తారు. [1]",
+    "hi": "विटामिन B टेस्ट आपके खून या पेशाब में एक या ज़्यादा B विटामिन की मात्रा मापता है। [1] B विटामिन ऐसे पोषक तत्व हैं जिनकी शरीर को सामान्य मेटाबॉलिज़्म (metabolism), स्वस्थ रक्त कोशिकाएँ बनाने और तंत्रिका तंत्र को ठीक से चलाने के लिए ज़रूरत होती है। [1] यह जाँच तब की जाती है जब ऐसे लक्षण हों जिनसे लगे कि एक या ज़्यादा B विटामिन पूरे नहीं मिल रहे, और कुछ तरह की खून की कमी (anemia) के लक्षणों में अक्सर विटामिन B12 और फ़ोलेट (folate) टेस्ट किया जाता है। [1]"
+   }
+  },
+  {
+   "id": "ferritin",
+   "url": "https://medlineplus.gov/lab-tests/ferritin-blood-test/",
+   "title": "Ferritin Blood Test",
+   "kind": "lab-test",
+   "section": "What is a ferritin blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Ferritin",
+    "te": "ఫెరిటిన్",
+    "hi": "फ़ेरिटिन"
+   },
+   "aliases": {
+    "en": [
+     "ferritin",
+     "serum ferritin",
+     "ferritin test"
+    ],
+    "te": [
+     "ఫెరిటిన్",
+     "ఫెర్రిటిన్"
+    ],
+    "hi": [
+     "फेरिटिन",
+     "फ़ेरिटिन",
+     "फेर्रिटिन"
+    ]
+   },
+   "summary": {
+    "en": "A ferritin blood test measures the level of ferritin in your blood. [1] Ferritin is a protein that binds to iron and stores it in your body, and you need iron to make healthy red blood cells. [1] The test may be ordered with other iron tests to help find out if your body is storing the right amount of iron to stay healthy. [1]",
+    "te": "ఫెరిటిన్ (ferritin) రక్త పరీక్ష మీ రక్తంలో ఫెరిటిన్ ఎంత ఉందో కొలుస్తుంది. [1] ఫెరిటిన్ అనేది ఇనుము (iron) ను పట్టుకుని శరీరంలో నిల్వ చేసే ప్రోటీన్. ఆరోగ్యకరమైన ఎర్ర రక్త కణాలు తయారవ్వడానికి ఇనుము కావాలి. [1] మీ శరీరం ఆరోగ్యంగా ఉండడానికి సరిపడా ఇనుము నిల్వ చేసుకుంటుందో లేదో తెలుసుకోవడానికి ఈ పరీక్షను ఇతర ఐరన్ పరీక్షలతో కలిపి చేయవచ్చు. [1]",
+    "hi": "फ़ेरिटिन (ferritin) ब्लड टेस्ट आपके खून में फ़ेरिटिन का स्तर मापता है। [1] फ़ेरिटिन एक प्रोटीन है जो आयरन (iron) को पकड़कर शरीर में जमा रखता है, और स्वस्थ लाल रक्त कोशिकाएँ बनाने के लिए आयरन ज़रूरी है। [1] यह जाँच दूसरी आयरन जाँचों के साथ कराई जा सकती है, ताकि पता चले कि शरीर सेहतमंद रहने के लिए सही मात्रा में आयरन जमा कर रहा है या नहीं। [1]"
+   }
+  },
+  {
+   "id": "iron",
+   "url": "https://medlineplus.gov/lab-tests/iron-tests/",
+   "title": "Iron Tests",
+   "kind": "lab-test",
+   "section": "What are iron tests?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Iron tests",
+    "te": "ఐరన్ పరీక్షలు",
+    "hi": "आयरन टेस्ट"
+   },
+   "aliases": {
+    "en": [
+     "iron",
+     "iron test",
+     "iron tests",
+     "serum iron",
+     "tibc",
+     "transferrin",
+     "iron studies",
+     "iron profile"
+    ],
+    "te": [
+     "ఐరన్",
+     "ఇనుము",
+     "ఇనుప",
+     "ఐరన్ టెస్ట్",
+     "ఐరన్ పరీక్ష"
+    ],
+    "hi": [
+     "आयरन",
+     "लोहा",
+     "आयरन टेस्ट",
+     "आयरन की जांच"
+    ]
+   },
+   "summary": {
+    "en": "Iron tests measure different substances in the blood to check iron levels in your body. [1] Iron is a mineral your body uses to make hemoglobin, a protein in red blood cells that carries oxygen from the lungs to all parts of the body. [1] Iron tests are most often used to check if the iron levels in your blood are too low, a sign of anemia, or too high, which could be a sign of hemochromatosis (iron overload). [1]",
+    "te": "ఐరన్ పరీక్షలు రక్తంలోని కొన్ని పదార్థాలను కొలిచి, మీ శరీరంలో ఇనుము (iron) ఎంత ఉందో చూస్తాయి. [1] ఇనుము ఒక ఖనిజం. ఊపిరితిత్తుల నుంచి ఒంటి అన్ని భాగాలకు ఆక్సిజన్ తీసుకెళ్ళే హిమోగ్లోబిన్ (hemoglobin) తయారు చేయడానికి శరీరం దీన్ని వాడుకుంటుంది. [1] రక్తంలో ఇనుము మరీ తక్కువగా ఉందా (రక్తహీనత, anemia సంకేతం) లేదా మరీ ఎక్కువగా ఉందా (హీమోక్రొమటోసిస్, iron overload సంకేతం కావచ్చు) అని చూడడానికి ఈ పరీక్షలను ఎక్కువగా వాడతారు. [1]",
+    "hi": "आयरन टेस्ट खून के कुछ पदार्थ मापकर शरीर में आयरन (iron) का स्तर जाँचते हैं। [1] आयरन एक खनिज है जिससे शरीर हीमोग्लोबिन (hemoglobin) बनाता है, जो लाल रक्त कोशिकाओं का प्रोटीन है और फेफड़ों से शरीर के हर हिस्से तक ऑक्सीजन ले जाता है। [1] ये जाँचें ज़्यादातर यह देखने के लिए होती हैं कि खून में आयरन बहुत कम तो नहीं, जो खून की कमी (anemia) का संकेत है, या बहुत ज़्यादा तो नहीं, जो हीमोक्रोमैटोसिस (iron overload) का संकेत हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "potassium",
+   "url": "https://medlineplus.gov/lab-tests/potassium-blood-test/",
+   "title": "Potassium Blood Test",
+   "kind": "lab-test",
+   "section": "What is a potassium blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Potassium",
+    "te": "పొటాషియం",
+    "hi": "पोटैशियम"
+   },
+   "aliases": {
+    "en": [
+     "potassium",
+     "potassium test",
+     "serum potassium",
+     "hyperkalemia",
+     "hypokalemia"
+    ],
+    "te": [
+     "పొటాషియం",
+     "పొటాషియమ్"
+    ],
+    "hi": [
+     "पोटैशियम",
+     "पोटेशियम",
+     "पोटाशियम"
+    ]
+   },
+   "summary": {
+    "en": "A potassium blood test measures the amount of potassium in your blood. [1] Potassium is a type of electrolyte, and your cells, nerves, heart and muscles need it to work properly. [1] The test is often part of a group of routine blood tests called an electrolyte panel, and it may be used to monitor or diagnose conditions related to abnormal potassium levels, such as kidney disease, high blood pressure and heart disease. [1]",
+    "te": "పొటాషియం (potassium) రక్త పరీక్ష మీ రక్తంలో పొటాషియం ఎంత ఉందో కొలుస్తుంది. [1] పొటాషియం ఒక రకమైన ఎలక్ట్రోలైట్ (electrolyte). మీ కణాలు, నరాలు, గుండె, కండరాలు సరిగ్గా పనిచేయడానికి ఇది అవసరం. [1] ఈ పరీక్ష తరచుగా ఎలక్ట్రోలైట్ ప్యానెల్ (electrolyte panel) అనే మామూలు రక్త పరీక్షల గుంపులో ఉంటుంది. కిడ్నీ జబ్బు, అధిక రక్తపోటు (high blood pressure), గుండె జబ్బు లాంటి పొటాషియం స్థాయికి సంబంధించిన సమస్యలను గుర్తించడానికి, గమనించడానికి దీన్ని వాడవచ్చు. [1]",
+    "hi": "पोटैशियम (potassium) ब्लड टेस्ट आपके खून में पोटैशियम की मात्रा मापता है। [1] पोटैशियम एक तरह का इलेक्ट्रोलाइट (electrolyte) है, और आपकी कोशिकाओं, नसों, दिल और मांसपेशियों को ठीक से काम करने के लिए इसकी ज़रूरत होती है। [1] यह जाँच अक्सर इलेक्ट्रोलाइट पैनल (electrolyte panel) नाम की रूटीन ब्लड टेस्ट का हिस्सा होती है, और पोटैशियम के असामान्य स्तर से जुड़ी स्थितियों, जैसे गुर्दे की बीमारी, हाई ब्लड प्रेशर और दिल की बीमारी, को पहचानने या उन पर नज़र रखने में काम आ सकती है। [1]"
+   }
+  },
+  {
+   "id": "sodium",
+   "url": "https://medlineplus.gov/lab-tests/sodium-blood-test/",
+   "title": "Sodium Blood Test",
+   "kind": "lab-test",
+   "section": "What is a sodium blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Sodium",
+    "te": "సోడియం",
+    "hi": "सोडियम"
+   },
+   "aliases": {
+    "en": [
+     "sodium",
+     "sodium test",
+     "serum sodium",
+     "hyponatremia",
+     "hypernatremia",
+     "electrolytes",
+     "electrolyte"
+    ],
+    "te": [
+     "సోడియం",
+     "సోడియమ్",
+     "ఎలక్ట్రోలైట్"
+    ],
+    "hi": [
+     "सोडियम",
+     "इलेक्ट्रोलाइट"
+    ]
+   },
+   "summary": {
+    "en": "A sodium blood test measures the amount of sodium in your blood. [1] Sodium is a type of electrolyte that helps control the amount of fluid and the balance of acids and bases in your body, and it also helps your nerves and muscles work properly. [1] It is a routine test that may be used to check your general health, and it is often done as part of an electrolyte panel, a basic metabolic panel (BMP) or a comprehensive metabolic panel (CMP). [1]",
+    "te": "సోడియం (sodium) రక్త పరీక్ష మీ రక్తంలో సోడియం ఎంత ఉందో కొలుస్తుంది. [1] సోడియం ఒక రకమైన ఎలక్ట్రోలైట్ (electrolyte). శరీరంలో ద్రవాల పరిమాణాన్ని, ఆమ్ల క్షార సమతుల్యతను (acid-base balance) అదుపులో ఉంచడానికి సహాయపడుతుంది. నరాలు, కండరాలు సరిగ్గా పనిచేయడానికి కూడా సహాయపడుతుంది. [1] మీ సాధారణ ఆరోగ్యాన్ని చూడడానికి చేసే మామూలు పరీక్ష ఇది. తరచుగా ఎలక్ట్రోలైట్ ప్యానెల్, BMP లేదా CMP లో భాగంగా చేస్తారు. [1]",
+    "hi": "सोडियम (sodium) ब्लड टेस्ट आपके खून में सोडियम की मात्रा मापता है। [1] सोडियम एक तरह का इलेक्ट्रोलाइट (electrolyte) है, जो शरीर में तरल की मात्रा और एसिड-बेस संतुलन (acid-base balance) को नियंत्रित करने में मदद करता है, और नसों व मांसपेशियों को ठीक से काम करने में भी मदद करता है। [1] यह एक रूटीन जाँच है जिससे आपकी सामान्य सेहत देखी जा सकती है, और यह अक्सर इलेक्ट्रोलाइट पैनल, BMP या CMP के हिस्से के रूप में की जाती है। [1]"
+   }
+  },
+  {
+   "id": "calcium",
+   "url": "https://medlineplus.gov/lab-tests/calcium-blood-test/",
+   "title": "Calcium Blood Test",
+   "kind": "lab-test",
+   "section": "What is a calcium blood test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Calcium",
+    "te": "కాల్షియం",
+    "hi": "कैल्शियम"
+   },
+   "aliases": {
+    "en": [
+     "calcium",
+     "calcium test",
+     "serum calcium",
+     "ionized calcium"
+    ],
+    "te": [
+     "కాల్షియం",
+     "కాల్షియమ్",
+     "కాల్సియం"
+    ],
+    "hi": [
+     "कैल्शियम",
+     "कैल्सियम"
+    ]
+   },
+   "summary": {
+    "en": "A calcium blood test measures the amount of calcium in your blood. [1] Calcium is one of the most important minerals in your body, most of it is stored in your bones and teeth, and the right amount in your blood is necessary for your nerves, muscles and heart. [1] Too much or too little calcium in your blood may be a sign of a wide range of conditions, such as bone disease, thyroid disease, parathyroid disorders and kidney disease. [1]",
+    "te": "కాల్షియం (calcium) రక్త పరీక్ష మీ రక్తంలో కాల్షియం ఎంత ఉందో కొలుస్తుంది. [1] కాల్షియం శరీరంలోని అతి ముఖ్యమైన ఖనిజాల్లో ఒకటి. ఇందులో ఎక్కువ భాగం ఎముకల్లో, పళ్ళలో నిల్వ ఉంటుంది. నరాలు, కండరాలు, గుండె పనిచేయడానికి రక్తంలో సరైన మోతాదులో కాల్షియం ఉండాలి. [1] రక్తంలో కాల్షియం మరీ ఎక్కువ లేదా మరీ తక్కువ ఉంటే ఎముకల జబ్బు, థైరాయిడ్ జబ్బు, పారాథైరాయిడ్ సమస్యలు, కిడ్నీ జబ్బు లాంటి చాలా సమస్యలకు సంకేతం కావచ్చు. [1]",
+    "hi": "कैल्शियम (calcium) ब्लड टेस्ट आपके खून में कैल्शियम की मात्रा मापता है। [1] कैल्शियम शरीर के सबसे ज़रूरी खनिजों में से एक है, इसका ज़्यादातर हिस्सा हड्डियों और दाँतों में जमा रहता है, और नसों, मांसपेशियों और दिल के लिए खून में इसकी सही मात्रा ज़रूरी है। [1] खून में कैल्शियम बहुत ज़्यादा या बहुत कम होना कई स्थितियों का संकेत हो सकता है, जैसे हड्डी की बीमारी, थायराइड की बीमारी, पैराथायराइड की समस्याएँ और गुर्दे की बीमारी। [1]"
+   }
+  },
+  {
+   "id": "uric-acid",
+   "url": "https://medlineplus.gov/lab-tests/uric-acid-test/",
+   "title": "Uric Acid Test",
+   "kind": "lab-test",
+   "section": "What is a uric acid test?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Uric acid",
+    "te": "యూరిక్ యాసిడ్",
+    "hi": "यूरिक एसिड"
+   },
+   "aliases": {
+    "en": [
+     "uric acid",
+     "uric acid test",
+     "serum uric acid",
+     "urate"
+    ],
+    "te": [
+     "యూరిక్ యాసిడ్",
+     "యూరిక్ ఆసిడ్",
+     "యూరిక్"
+    ],
+    "hi": [
+     "यूरिक एसिड",
+     "यूरिक ऐसिड",
+     "यूरिक"
+    ]
+   },
+   "summary": {
+    "en": "A uric acid test measures the amount of uric acid in a sample of your blood or urine. [1] Uric acid is a normal waste product your body makes when it breaks down chemicals called purines, and normally your kidneys filter it out and it leaves your body in your urine. [1] A uric acid blood test may be used to help diagnose gout, and to monitor uric acid levels in people having certain cancer treatments. [1]",
+    "te": "యూరిక్ యాసిడ్ (uric acid) పరీక్ష మీ రక్తంలో లేదా మూత్రంలో యూరిక్ యాసిడ్ ఎంత ఉందో కొలుస్తుంది. [1] ప్యూరిన్లు (purines) అనే రసాయనాలను శరీరం విడగొట్టినప్పుడు తయారయ్యే మామూలు వ్యర్థమే యూరిక్ యాసిడ్. సాధారణంగా కిడ్నీలు దీన్ని వడపోసి మూత్రం ద్వారా బయటకు పంపుతాయి. [1] గౌట్ (gout) ను గుర్తించడంలో సహాయానికి, కొన్ని క్యాన్సర్ చికిత్సలు తీసుకుంటున్నవారిలో యూరిక్ యాసిడ్ స్థాయిని గమనించడానికి ఈ రక్త పరీక్ష వాడవచ్చు. [1]",
+    "hi": "यूरिक एसिड (uric acid) टेस्ट आपके खून या पेशाब के नमूने में यूरिक एसिड की मात्रा मापता है। [1] यूरिक एसिड एक सामान्य अपशिष्ट पदार्थ है जो शरीर प्यूरीन (purines) नाम के रसायनों को तोड़ने पर बनाता है, और आम तौर पर गुर्दे इसे छानकर पेशाब के ज़रिए बाहर निकाल देते हैं। [1] यूरिक एसिड ब्लड टेस्ट से गाउट (gout) पहचानने में मदद मिल सकती है, और कुछ कैंसर इलाज ले रहे लोगों में यूरिक एसिड के स्तर पर नज़र रखी जा सकती है। [1]"
+   }
+  },
+  {
+   "id": "bmp",
+   "url": "https://medlineplus.gov/lab-tests/basic-metabolic-panel-bmp/",
+   "title": "Basic Metabolic Panel (BMP)",
+   "kind": "lab-test",
+   "section": "What is a basic metabolic panel (BMP)?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Basic metabolic panel (BMP)",
+    "te": "బేసిక్ మెటబాలిక్ ప్యానెల్ (BMP)",
+    "hi": "बेसिक मेटाबॉलिक पैनल (BMP)"
+   },
+   "aliases": {
+    "en": [
+     "bmp",
+     "basic metabolic panel",
+     "basic metabolic"
+    ],
+    "te": [
+     "బీఎంపీ",
+     "బిఎంపి",
+     "బేసిక్ మెటబాలిక్"
+    ],
+    "hi": [
+     "बीएमपी",
+     "बेसिक मेटाबॉलिक",
+     "बेसिक मेटाबोलिक"
+    ]
+   },
+   "summary": {
+    "en": "A basic metabolic panel (BMP) measures eight different substances in your blood. [1] It provides important information about your body's fluid balance, your metabolism and how well your kidneys are working, and it includes glucose and calcium among other measurements. [1] A BMP is often done as part of a regular checkup and is often used to check your general health. [1]",
+    "te": "బేసిక్ మెటబాలిక్ ప్యానెల్ (BMP) మీ రక్తంలోని ఎనిమిది రకాల పదార్థాలను కొలుస్తుంది. [1] శరీరంలో ద్రవాల సమతుల్యత (fluid balance), జీవక్రియ (metabolism), కిడ్నీలు ఎంత బాగా పనిచేస్తున్నాయి అనే వాటి గురించి ముఖ్యమైన సమాచారం ఇస్తుంది. ఇందులో గ్లూకోజ్, కాల్షియం లాంటివి కూడా కొలుస్తారు. [1] BMP తరచుగా మామూలు చెకప్‌లో భాగంగా, మీ సాధారణ ఆరోగ్యాన్ని చూడడానికి చేస్తారు. [1]",
+    "hi": "बेसिक मेटाबॉलिक पैनल (BMP) आपके खून में आठ अलग-अलग पदार्थ मापता है। [1] यह शरीर के तरल संतुलन (fluid balance), मेटाबॉलिज़्म (metabolism) और गुर्दों के काम के बारे में ज़रूरी जानकारी देता है, और इसमें दूसरी चीज़ों के साथ ग्लूकोज़ और कैल्शियम भी मापे जाते हैं। [1] BMP अक्सर रेगुलर चेकअप के हिस्से के रूप में और सामान्य सेहत जाँचने के लिए किया जाता है। [1]"
+   }
+  },
+  {
+   "id": "cmp",
+   "url": "https://medlineplus.gov/lab-tests/comprehensive-metabolic-panel-cmp/",
+   "title": "Comprehensive Metabolic Panel (CMP)",
+   "kind": "lab-test",
+   "section": "What is a comprehensive metabolic panel (CMP)?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Comprehensive metabolic panel (CMP)",
+    "te": "కాంప్రహెన్సివ్ మెటబాలిక్ ప్యానెల్ (CMP)",
+    "hi": "कॉम्प्रिहेंसिव मेटाबॉलिक पैनल (CMP)"
+   },
+   "aliases": {
+    "en": [
+     "cmp",
+     "comprehensive metabolic panel",
+     "comprehensive metabolic",
+     "metabolic panel"
+    ],
+    "te": [
+     "సీఎంపీ",
+     "సిఎంపి",
+     "కాంప్రహెన్సివ్ మెటబాలిక్",
+     "మెటబాలిక్ ప్యానెల్"
+    ],
+    "hi": [
+     "सीएमपी",
+     "कॉम्प्रिहेंसिव मेटाबॉलिक",
+     "मेटाबॉलिक पैनल"
+    ]
+   },
+   "summary": {
+    "en": "A comprehensive metabolic panel (CMP) is a routine blood test that measures 14 different substances in a sample of your blood. [1] It provides important information about your metabolism and the balance of certain chemicals in your body, including glucose and calcium. [1] A CMP is commonly used as part of a routine checkup, and it can check things like your liver and kidney health, blood glucose and protein levels. [1]",
+    "te": "కాంప్రహెన్సివ్ మెటబాలిక్ ప్యానెల్ (CMP) మీ రక్త నమూనాలో 14 రకాల పదార్థాలను కొలిచే మామూలు రక్త పరీక్ష. [1] మీ జీవక్రియ (metabolism) గురించి, శరీరంలోని కొన్ని రసాయనాల సమతుల్యత గురించి ఇది ముఖ్యమైన సమాచారం ఇస్తుంది. ఇందులో గ్లూకోజ్, కాల్షియం కూడా ఉంటాయి. [1] CMP ని సాధారణంగా మామూలు చెకప్‌లో భాగంగా చేస్తారు. కాలేయం, కిడ్నీల ఆరోగ్యం, షుగర్, ప్రోటీన్ స్థాయిల లాంటివి ఇది చూపిస్తుంది. [1]",
+    "hi": "कॉम्प्रिहेंसिव मेटाबॉलिक पैनल (CMP) एक रूटीन ब्लड टेस्ट है जो आपके खून के नमूने में 14 अलग-अलग पदार्थ मापता है। [1] यह आपके मेटाबॉलिज़्म (metabolism) और शरीर के कुछ रसायनों के संतुलन के बारे में ज़रूरी जानकारी देता है, जिनमें ग्लूकोज़ और कैल्शियम भी हैं। [1] CMP आम तौर पर रूटीन चेकअप का हिस्सा होता है, और इससे लिवर व गुर्दों की सेहत, ब्लड शुगर और प्रोटीन के स्तर जैसी चीज़ें देखी जा सकती हैं। [1]"
+   }
+  },
+  {
+   "id": "diabetes",
+   "url": "https://medlineplus.gov/diabetes.html",
+   "title": "Diabetes",
+   "kind": "health-topic",
+   "section": "What is diabetes?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Diabetes",
+    "te": "డయాబెటిస్ (షుగర్ వ్యాధి)",
+    "hi": "डायबिटीज़ (मधुमेह)"
+   },
+   "aliases": {
+    "en": [
+     "diabetes",
+     "diabetes mellitus",
+     "sugar disease",
+     "sugar problem",
+     "madhumeham",
+     "madhumeh",
+     "diabetic",
+     "type 1 diabetes"
+    ],
+    "te": [
+     "డయాబెటిస్",
+     "డయాబెటీస్",
+     "మధుమేహం",
+     "చక్కెర వ్యాధి",
+     "షుగర్ వ్యాధి",
+     "షుగర్ జబ్బు",
+     "షుగర్ వ్యాది"
+    ],
+    "hi": [
+     "डायबिटीज",
+     "डायबिटीज़",
+     "मधुमेह",
+     "शुगर की बीमारी",
+     "शुगर रोग",
+     "डायबीटीज"
+    ]
+   },
+   "summary": {
+    "en": "Diabetes, also known as diabetes mellitus, is a disease in which your blood glucose, or blood sugar, levels are too high. [1] Insulin is a hormone made by your pancreas that helps move glucose from your bloodstream into your cells, and if you have diabetes your body can't make insulin, can't use it as well as it should, or both. [1] There are different types of diabetes, including type 1, type 2 (the most common form) and gestational diabetes, which develops during pregnancy. [1]",
+    "te": "డయాబెటిస్ (diabetes mellitus), లేదా షుగర్ వ్యాధి, అంటే రక్తంలో గ్లూకోజ్ (blood sugar) స్థాయి మరీ ఎక్కువగా ఉండే జబ్బు. [1] ఇన్సులిన్ (insulin) అనేది క్లోమం (pancreas) తయారు చేసే హార్మోన్. ఇది గ్లూకోజ్‌ను రక్తం నుంచి కణాల్లోకి పంపుతుంది. డయాబెటిస్ ఉంటే శరీరం ఇన్సులిన్ తయారు చేయలేదు, లేదా దాన్ని సరిగ్గా వాడుకోలేదు, లేదా రెండూ జరుగుతాయి. [1] డయాబెటిస్‌లో రకాలు ఉన్నాయి: టైప్ 1, టైప్ 2 (ఎక్కువ మందిలో కనిపించేది), గర్భధారణ సమయంలో వచ్చే జెస్టేషనల్ డయాబెటిస్ (gestational diabetes). [1]",
+    "hi": "डायबिटीज़ (diabetes mellitus), यानी मधुमेह, ऐसी बीमारी है जिसमें खून में ग्लूकोज़ (blood sugar) का स्तर बहुत ज़्यादा होता है। [1] इंसुलिन (insulin) अग्न्याशय (pancreas) में बनने वाला हार्मोन है जो ग्लूकोज़ को खून से कोशिकाओं तक पहुँचाता है, और डायबिटीज़ में शरीर या तो इंसुलिन नहीं बना पाता, या उसका ठीक से इस्तेमाल नहीं कर पाता, या दोनों। [1] डायबिटीज़ के अलग-अलग प्रकार हैं, जैसे टाइप 1, टाइप 2 (सबसे आम) और जेस्टेशनल डायबिटीज़ (gestational diabetes), जो गर्भावस्था में होती है। [1]"
+   }
+  },
+  {
+   "id": "type-2-diabetes",
+   "url": "https://medlineplus.gov/diabetestype2.html",
+   "title": "Diabetes Type 2",
+   "kind": "health-topic",
+   "section": "What is type 2 diabetes?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Type 2 diabetes",
+    "te": "టైప్ 2 డయాబెటిస్",
+    "hi": "टाइप 2 डायबिटीज़"
+   },
+   "aliases": {
+    "en": [
+     "type 2 diabetes",
+     "type ii diabetes",
+     "type two diabetes",
+     "t2dm",
+     "insulin resistance"
+    ],
+    "te": [
+     "టైప్ 2 డయాబెటిస్",
+     "టైప్ 2 షుగర్",
+     "టైప్ టూ",
+     "ఇన్సులిన్ రెసిస్టెన్స్"
+    ],
+    "hi": [
+     "टाइप 2 डायबिटीज",
+     "टाइप 2 डायबिटीज़",
+     "टाइप 2 शुगर",
+     "इंसुलिन रेजिस्टेंस"
+    ]
+   },
+   "summary": {
+    "en": "Type 2 diabetes is a disease in which your blood glucose, or blood sugar, levels are too high because your body doesn't make enough insulin or doesn't use insulin well. [1] It usually starts with insulin resistance, a condition in which your cells don't respond normally to insulin. [1] It may be caused by a combination of factors, such as being overweight or having obesity, not being physically active, and genetics and family history. [1]",
+    "te": "టైప్ 2 డయాబెటిస్ (type 2 diabetes) లో శరీరం సరిపడా ఇన్సులిన్ తయారు చేయకపోవడం వల్ల గానీ, ఇన్సులిన్‌ను సరిగ్గా వాడుకోలేకపోవడం వల్ల గానీ రక్తంలో షుగర్ మరీ ఎక్కువగా ఉంటుంది. [1] ఇది సాధారణంగా ఇన్సులిన్ రెసిస్టెన్స్ (insulin resistance) తో మొదలవుతుంది. అంటే కణాలు ఇన్సులిన్‌కు మామూలుగా స్పందించవు. [1] బరువు ఎక్కువ ఉండడం లేదా ఊబకాయం (obesity), శారీరక శ్రమ లేకపోవడం, వంశపారంపర్యం (genetics, family history) లాంటి కారణాలు కలిసి ఇది రావచ్చు. [1]",
+    "hi": "टाइप 2 डायबिटीज़ (type 2 diabetes) ऐसी बीमारी है जिसमें शरीर पर्याप्त इंसुलिन नहीं बनाता या उसका ठीक से इस्तेमाल नहीं कर पाता, इसलिए खून में शुगर बहुत ज़्यादा हो जाती है। [1] यह आम तौर पर इंसुलिन रेज़िस्टेंस (insulin resistance) से शुरू होती है, यानी कोशिकाएँ इंसुलिन पर सामान्य रूप से प्रतिक्रिया नहीं करतीं। [1] यह कई कारणों के मेल से हो सकती है, जैसे ज़्यादा वज़न या मोटापा (obesity), शारीरिक गतिविधि की कमी, और आनुवंशिकता व पारिवारिक इतिहास (genetics, family history)। [1]"
+   }
+  },
+  {
+   "id": "prediabetes",
+   "url": "https://medlineplus.gov/prediabetes.html",
+   "title": "Prediabetes",
+   "kind": "health-topic",
+   "section": "What is prediabetes?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Prediabetes",
+    "te": "ప్రీడయాబెటిస్",
+    "hi": "प्रीडायबिटीज़"
+   },
+   "aliases": {
+    "en": [
+     "prediabetes",
+     "pre diabetes",
+     "pre-diabetes",
+     "prediabetic",
+     "borderline diabetes",
+     "borderline sugar"
+    ],
+    "te": [
+     "ప్రీడయాబెటిస్",
+     "ప్రీ డయాబెటిస్",
+     "బోర్డర్‌లైన్ షుగర్",
+     "బోర్డర్ లైన్ షుగర్"
+    ],
+    "hi": [
+     "प्रीडायबिटीज",
+     "प्रीडायबिटीज़",
+     "प्री डायबिटीज",
+     "बॉर्डरलाइन शुगर"
+    ]
+   },
+   "summary": {
+    "en": "Prediabetes means that your blood glucose, or blood sugar, levels are higher than normal but not high enough to be called diabetes. [1] If you have prediabetes, you are more likely to develop type 2 diabetes, heart disease and stroke. [1] But if you make some lifestyle changes now, you may be able to delay or prevent type 2 diabetes. [1]",
+    "te": "ప్రీడయాబెటిస్ (prediabetes) అంటే రక్తంలో షుగర్ మామూలు కంటే ఎక్కువగా ఉంటుంది, కానీ డయాబెటిస్ అనేంత ఎక్కువగా ఉండదు. [1] ప్రీడయాబెటిస్ ఉంటే టైప్ 2 డయాబెటిస్, గుండె జబ్బు, స్ట్రోక్ (stroke) వచ్చే అవకాశం ఎక్కువ. [1] కానీ ఇప్పుడే జీవనశైలిలో (lifestyle) కొన్ని మార్పులు చేసుకుంటే టైప్ 2 డయాబెటిస్‌ను ఆలస్యం చేయవచ్చు లేదా రాకుండా చూసుకోవచ్చు. [1]",
+    "hi": "प्रीडायबिटीज़ (prediabetes) का मतलब है कि खून में शुगर सामान्य से ज़्यादा है, लेकिन इतनी नहीं कि उसे डायबिटीज़ कहा जाए। [1] प्रीडायबिटीज़ हो तो टाइप 2 डायबिटीज़, दिल की बीमारी और स्ट्रोक (stroke) होने की संभावना ज़्यादा होती है। [1] लेकिन अगर आप अभी जीवनशैली (lifestyle) में कुछ बदलाव करें, तो टाइप 2 डायबिटीज़ को टाल सकते हैं या रोक सकते हैं। [1]"
+   }
+  },
+  {
+   "id": "blood-pressure",
+   "url": "https://medlineplus.gov/highbloodpressure.html",
+   "title": "High Blood Pressure",
+   "kind": "health-topic",
+   "section": "What is blood pressure?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Blood pressure (BP)",
+    "te": "బీపీ (రక్తపోటు)",
+    "hi": "ब्लड प्रेशर (BP)"
+   },
+   "aliases": {
+    "en": [
+     "bp",
+     "blood pressure",
+     "high blood pressure",
+     "high bp",
+     "low bp",
+     "hypertension",
+     "systolic",
+     "diastolic"
+    ],
+    "te": [
+     "బీపీ",
+     "బిపి",
+     "బి పి",
+     "రక్తపోటు",
+     "రక్త పోటు",
+     "హై బీపీ",
+     "హైపర్‌టెన్షన్",
+     "బ్లడ్ ప్రెషర్"
+    ],
+    "hi": [
+     "बीपी",
+     "ब्लड प्रेशर",
+     "ब्लडप्रेशर",
+     "रक्तचाप",
+     "हाई बीपी",
+     "उच्च रक्तचाप",
+     "हाइपरटेंशन"
+    ]
+   },
+   "summary": {
+    "en": "Blood pressure is the force of your blood pushing against the walls of your arteries. [1] A reading uses two numbers: systolic pressure, when your heart beats, usually comes before or above diastolic pressure, when your heart is at rest between beats, so 120/80 means a systolic of 120 and a diastolic of 80. [1] High blood pressure usually has no symptoms, so the only way to find out if you have it is to get regular blood pressure checks from your health care provider. [1]",
+    "te": "బీపీ (blood pressure, రక్తపోటు) అంటే మీ రక్తం ధమనుల (arteries) గోడల మీద తోసే ఒత్తిడి. [1] బీపీ రీడింగ్‌లో రెండు సంఖ్యలు ఉంటాయి. గుండె కొట్టుకున్నప్పుడు ఉండేది సిస్టోలిక్ (systolic), రెండు కొట్టుకోవడాల మధ్య గుండె విశ్రాంతిలో ఉన్నప్పుడు ఉండేది డయాస్టోలిక్ (diastolic). ఉదాహరణకు 120/80 అంటే సిస్టోలిక్ 120, డయాస్టోలిక్ 80. [1] హై బీపీకి సాధారణంగా ఏ లక్షణాలూ ఉండవు. అందుకే డాక్టర్ దగ్గర తరచుగా బీపీ చూపించుకోవడమే అది ఉందో లేదో తెలుసుకునే ఏకైక మార్గం. [1]",
+    "hi": "ब्लड प्रेशर (blood pressure, रक्तचाप) वह दबाव है जिससे आपका खून धमनियों (arteries) की दीवारों पर ज़ोर डालता है। [1] रीडिंग में दो संख्याएँ होती हैं: सिस्टोलिक (systolic), जब दिल धड़कता है, और डायस्टोलिक (diastolic), जब दिल दो धड़कनों के बीच आराम में होता है, इसलिए 120/80 का मतलब है सिस्टोलिक 120 और डायस्टोलिक 80। [1] हाई ब्लड प्रेशर के आम तौर पर कोई लक्षण नहीं होते, इसलिए इसका पता लगाने का एकमात्र तरीका है डॉक्टर से नियमित रूप से BP चेक करवाना। [1]"
+   }
+  },
+  {
+   "id": "cholesterol",
+   "url": "https://medlineplus.gov/cholesterol.html",
+   "title": "Cholesterol",
+   "kind": "health-topic",
+   "section": "What is cholesterol?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Cholesterol",
+    "te": "కొలెస్ట్రాల్",
+    "hi": "कोलेस्ट्रॉल"
+   },
+   "aliases": {
+    "en": [
+     "cholesterol",
+     "high cholesterol",
+     "kolesterol",
+     "vldl",
+     "plaque",
+     "atherosclerosis"
+    ],
+    "te": [
+     "కొలెస్ట్రాల్",
+     "కొలెస్టరాల్",
+     "కొలస్ట్రాల్",
+     "కొవ్వు"
+    ],
+    "hi": [
+     "कोलेस्ट्रॉल",
+     "कोलेस्ट्रोल",
+     "कोलेस्ट्राल",
+     "कॉलेस्ट्रॉल"
+    ]
+   },
+   "summary": {
+    "en": "Cholesterol is a waxy, fat-like substance that's found in all the cells in your body, and your body needs some cholesterol to make hormones, vitamin D and substances that help you digest foods. [1] Your body makes all the cholesterol it needs, and cholesterol is also found in foods from animal sources, such as egg yolks, meat and cheese. [1] If you have too much cholesterol in your blood, it can combine with other substances to form plaque that sticks to the walls of your arteries. [1]",
+    "te": "కొలెస్ట్రాల్ (cholesterol) అనేది శరీరంలోని అన్ని కణాల్లో ఉండే మైనం లాంటి, కొవ్వు లాంటి పదార్థం. హార్మోన్లు, విటమిన్ D, ఆహారం జీర్ణం కావడానికి సహాయపడే పదార్థాలు తయారు చేయడానికి శరీరానికి కొంత కొలెస్ట్రాల్ కావాలి. [1] శరీరానికి కావలసిన కొలెస్ట్రాల్ మొత్తం శరీరమే తయారు చేసుకుంటుంది. గుడ్డు పచ్చసొన, మాంసం, చీజ్ లాంటి జంతు సంబంధ ఆహారాల్లో కూడా కొలెస్ట్రాల్ ఉంటుంది. [1] రక్తంలో కొలెస్ట్రాల్ మరీ ఎక్కువైతే అది ఇతర పదార్థాలతో కలిసి ప్లాక్ (plaque) గా మారి ధమనుల గోడలకు అంటుకుంటుంది. [1]",
+    "hi": "कोलेस्ट्रॉल (cholesterol) एक मोम जैसा, चर्बी जैसा पदार्थ है जो शरीर की सभी कोशिकाओं में पाया जाता है, और हार्मोन, विटामिन D और खाना पचाने में मदद करने वाले पदार्थ बनाने के लिए शरीर को कुछ कोलेस्ट्रॉल चाहिए। [1] शरीर अपनी ज़रूरत का सारा कोलेस्ट्रॉल ख़ुद बनाता है, और यह अंडे की ज़र्दी, मांस और चीज़ जैसे जानवरों से मिलने वाले खाने में भी होता है। [1] खून में कोलेस्ट्रॉल बहुत ज़्यादा हो तो यह दूसरे पदार्थों के साथ मिलकर प्लाक (plaque) बना सकता है, जो धमनियों की दीवारों पर चिपक जाता है। [1]"
+   }
+  },
+  {
+   "id": "ldl",
+   "url": "https://medlineplus.gov/ldlthebadcholesterol.html",
+   "title": "LDL: The \"Bad\" Cholesterol",
+   "kind": "health-topic",
+   "section": "What is cholesterol?",
+   "urgent_topic": false,
+   "name": {
+    "en": "LDL (\"bad\" cholesterol)",
+    "te": "LDL (\"చెడు\" కొలెస్ట్రాల్)",
+    "hi": "LDL (\"बुरा\" कोलेस्ट्रॉल)"
+   },
+   "aliases": {
+    "en": [
+     "ldl",
+     "ldl cholesterol",
+     "bad cholesterol",
+     "low density lipoprotein",
+     "low-density lipoprotein"
+    ],
+    "te": [
+     "ఎల్డీఎల్",
+     "ఎల్‌డిఎల్",
+     "ఎల్డిఎల్",
+     "చెడు కొలెస్ట్రాల్",
+     "బ్యాడ్ కొలెస్ట్రాల్"
+    ],
+    "hi": [
+     "एलडीएल",
+     "बुरा कोलेस्ट्रॉल",
+     "खराब कोलेस्ट्रॉल",
+     "ख़राब कोलेस्ट्रॉल",
+     "बैड कोलेस्ट्रॉल"
+    ]
+   },
+   "summary": {
+    "en": "LDL stands for low-density lipoproteins, a combination of fat (lipid) and protein that lets cholesterol move through the blood. [1] LDL is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries. [1] This extra LDL, along with other substances, forms plaque, and when the plaque builds up in the arteries of your heart it is called coronary artery disease. [1]",
+    "te": "LDL అంటే లో డెన్సిటీ లైపోప్రోటీన్ (low-density lipoprotein). ఇది కొవ్వు (lipid), ప్రోటీన్ కలయిక, దీని వల్లే కొలెస్ట్రాల్ రక్తంలో కదలగలుగుతుంది. [1] LDL ఎక్కువగా ఉంటే ధమనుల్లో కొలెస్ట్రాల్ పేరుకుపోతుంది. అందుకే దీన్ని కొన్నిసార్లు \"చెడు\" కొలెస్ట్రాల్ (bad cholesterol) అంటారు. [1] ఈ అదనపు LDL ఇతర పదార్థాలతో కలిసి ప్లాక్ (plaque) గా మారుతుంది. ఆ ప్లాక్ గుండె ధమనుల్లో పేరుకుపోతే దాన్ని కరోనరీ ఆర్టరీ డిసీజ్ (coronary artery disease) అంటారు. [1]",
+    "hi": "LDL का मतलब है लो-डेंसिटी लाइपोप्रोटीन (low-density lipoprotein), जो चर्बी (lipid) और प्रोटीन का मेल है और जिसकी मदद से कोलेस्ट्रॉल खून में चल पाता है। [1] LDL को कभी-कभी \"बुरा\" कोलेस्ट्रॉल (bad cholesterol) कहा जाता है, क्योंकि LDL ज़्यादा होने से धमनियों में कोलेस्ट्रॉल जमा होने लगता है। [1] यह फ़ालतू LDL दूसरे पदार्थों के साथ मिलकर प्लाक (plaque) बनाता है, और जब यह प्लाक दिल की धमनियों में जमता है तो इसे कोरोनरी आर्टरी डिज़ीज़ (coronary artery disease) कहते हैं। [1]"
+   }
+  },
+  {
+   "id": "hdl",
+   "url": "https://medlineplus.gov/hdlthegoodcholesterol.html",
+   "title": "HDL: The \"Good\" Cholesterol",
+   "kind": "health-topic",
+   "section": "What is cholesterol?",
+   "urgent_topic": false,
+   "name": {
+    "en": "HDL (\"good\" cholesterol)",
+    "te": "HDL (\"మంచి\" కొలెస్ట్రాల్)",
+    "hi": "HDL (\"अच्छा\" कोलेस्ट्रॉल)"
+   },
+   "aliases": {
+    "en": [
+     "hdl",
+     "hdl cholesterol",
+     "good cholesterol",
+     "high density lipoprotein",
+     "high-density lipoprotein"
+    ],
+    "te": [
+     "హెచ్డీఎల్",
+     "హెచ్‌డిఎల్",
+     "హెచ్డిఎల్",
+     "మంచి కొలెస్ట్రాల్",
+     "గుడ్ కొలెస్ట్రాల్"
+    ],
+    "hi": [
+     "एचडीएल",
+     "अच्छा कोलेस्ट्रॉल",
+     "गुड कोलेस्ट्रॉल"
+    ]
+   },
+   "summary": {
+    "en": "HDL stands for high-density lipoproteins, a combination of fat (lipid) and protein that lets cholesterol move through the blood. [1] HDL is sometimes called the \"good\" cholesterol because it carries cholesterol from other parts of your body back to your liver, and your liver then removes the cholesterol from your body. [1] A blood test can measure your cholesterol levels, including HDL. [1]",
+    "te": "HDL అంటే హై డెన్సిటీ లైపోప్రోటీన్ (high-density lipoprotein). ఇది కొవ్వు (lipid), ప్రోటీన్ కలయిక, దీని వల్లే కొలెస్ట్రాల్ రక్తంలో కదలగలుగుతుంది. [1] HDL శరీరంలోని ఇతర భాగాల నుంచి కొలెస్ట్రాల్‌ను కాలేయానికి తీసుకెళ్తుంది, తర్వాత కాలేయం దాన్ని శరీరం నుంచి తీసేస్తుంది. అందుకే దీన్ని కొన్నిసార్లు \"మంచి\" కొలెస్ట్రాల్ (good cholesterol) అంటారు. [1] HDL తో సహా కొలెస్ట్రాల్ స్థాయిలను రక్త పరీక్షతో కొలవవచ్చు. [1]",
+    "hi": "HDL का मतलब है हाई-डेंसिटी लाइपोप्रोटीन (high-density lipoprotein), जो चर्बी (lipid) और प्रोटीन का मेल है और जिसकी मदद से कोलेस्ट्रॉल खून में चल पाता है। [1] HDL को कभी-कभी \"अच्छा\" कोलेस्ट्रॉल (good cholesterol) कहा जाता है, क्योंकि यह शरीर के दूसरे हिस्सों से कोलेस्ट्रॉल को वापस लिवर तक ले जाता है, और फिर लिवर उसे शरीर से बाहर निकाल देता है। [1] खून की जाँच से HDL समेत कोलेस्ट्रॉल के स्तर मापे जा सकते हैं। [1]"
+   }
+  },
+  {
+   "id": "triglycerides",
+   "url": "https://medlineplus.gov/triglycerides.html",
+   "title": "Triglycerides",
+   "kind": "health-topic",
+   "section": "What are triglycerides?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Triglycerides",
+    "te": "ట్రైగ్లిసరైడ్లు",
+    "hi": "ट्राइग्लिसराइड्स"
+   },
+   "aliases": {
+    "en": [
+     "triglycerides",
+     "triglyceride",
+     "tg",
+     "high triglycerides"
+    ],
+    "te": [
+     "ట్రైగ్లిసరైడ్",
+     "ట్రైగ్లిసరైడ్స్",
+     "ట్రైగ్లిసరైడ్లు",
+     "ట్రైగ్లిజరైడ్"
+    ],
+    "hi": [
+     "ट्राइग्लिसराइड",
+     "ट्राइग्लिसराइड्स",
+     "ट्राईग्लिसराइड"
+    ]
+   },
+   "summary": {
+    "en": "Triglycerides are a type of fat, and they are the most common type of fat in your body. [1] They come from foods, especially butter, oils and other fats you eat, and also from extra calories your body changes into triglycerides and stores in fat cells. [1] There is a blood test that measures your triglycerides along with your cholesterol, and levels above 150 mg/dL may raise your risk for heart disease. [1]",
+    "te": "ట్రైగ్లిసరైడ్లు (triglycerides) ఒక రకమైన కొవ్వు. శరీరంలో ఎక్కువగా ఉండే కొవ్వు ఇదే. [1] ఇవి ఆహారం నుంచి, ముఖ్యంగా వెన్న, నూనెలు, ఇతర కొవ్వుల నుంచి వస్తాయి. శరీరానికి వెంటనే అవసరం లేని అదనపు కేలరీలను కూడా శరీరం ట్రైగ్లిసరైడ్లుగా మార్చి కొవ్వు కణాల్లో దాచుకుంటుంది. [1] కొలెస్ట్రాల్‌తో పాటు ట్రైగ్లిసరైడ్లను కొలిచే రక్త పరీక్ష ఉంది. 150 mg/dL కంటే ఎక్కువ ఉంటే గుండె జబ్బు రిస్క్ పెరగవచ్చు. [1]",
+    "hi": "ट्राइग्लिसराइड्स (triglycerides) एक तरह की चर्बी हैं, और शरीर में सबसे ज़्यादा पाई जाने वाली चर्बी यही है। [1] ये खाने से आते हैं, खासकर मक्खन, तेल और दूसरी चर्बी से, और उन फ़ालतू कैलोरी से भी जिन्हें शरीर ट्राइग्लिसराइड्स में बदलकर फ़ैट कोशिकाओं में जमा कर लेता है। [1] कोलेस्ट्रॉल के साथ ट्राइग्लिसराइड्स मापने वाली एक ब्लड टेस्ट होती है, और 150 mg/dL से ऊपर का स्तर दिल की बीमारी का जोखिम बढ़ा सकता है। [1]"
+   }
+  },
+  {
+   "id": "anemia",
+   "url": "https://medlineplus.gov/anemia.html",
+   "title": "Anemia",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Anemia",
+    "te": "రక్తహీనత (అనీమియా)",
+    "hi": "खून की कमी (एनीमिया)"
+   },
+   "aliases": {
+    "en": [
+     "anemia",
+     "anaemia",
+     "anemic",
+     "anaemic",
+     "low blood",
+     "blood deficiency",
+     "khoon ki kami"
+    ],
+    "te": [
+     "రక్తహీనత",
+     "రక్త హీనత",
+     "అనీమియా",
+     "ఎనీమియా",
+     "రక్తం తక్కువ",
+     "రక్తం తగ్గడం"
+    ],
+    "hi": [
+     "एनीमिया",
+     "अनीमिया",
+     "खून की कमी",
+     "रक्ताल्पता",
+     "खून कम"
+    ]
+   },
+   "summary": {
+    "en": "If you have anemia, your blood does not carry enough oxygen to the rest of your body. [1] The most common cause of anemia is not having enough iron, which your body needs to make hemoglobin, the iron-rich protein that carries oxygen from the lungs to the rest of the body. [1] Anemia has three main causes: blood loss, lack of red blood cell production, and high rates of red blood cell destruction. [1]",
+    "te": "రక్తహీనత (anemia) ఉంటే మీ రక్తం శరీరమంతటికీ సరిపడా ఆక్సిజన్ తీసుకెళ్ళలేదు. [1] రక్తహీనతకు ఎక్కువగా కనిపించే కారణం సరిపడా ఇనుము (iron) లేకపోవడం. ఊపిరితిత్తుల నుంచి ఒంటికి ఆక్సిజన్ తీసుకెళ్ళే హిమోగ్లోబిన్ (hemoglobin) తయారు చేయడానికి శరీరానికి ఇనుము కావాలి. [1] రక్తహీనతకు మూడు ముఖ్య కారణాలు: రక్తం పోవడం, ఎర్ర రక్త కణాలు సరిగా తయారు కాకపోవడం, ఎర్ర రక్త కణాలు వేగంగా నాశనం కావడం. [1]",
+    "hi": "अगर आपको खून की कमी (anemia) है, तो आपका खून शरीर के बाकी हिस्सों तक पर्याप्त ऑक्सीजन नहीं पहुँचा पाता। [1] खून की कमी की सबसे आम वजह है आयरन (iron) की कमी, जिसकी ज़रूरत शरीर को हीमोग्लोबिन (hemoglobin) बनाने के लिए होती है, जो फेफड़ों से पूरे शरीर तक ऑक्सीजन ले जाता है। [1] खून की कमी की तीन मुख्य वजहें हैं: खून बहना, लाल रक्त कोशिकाओं का कम बनना, और लाल रक्त कोशिकाओं का तेज़ी से नष्ट होना। [1]"
+   }
+  },
+  {
+   "id": "hypothyroidism",
+   "url": "https://medlineplus.gov/hypothyroidism.html",
+   "title": "Hypothyroidism",
+   "kind": "health-topic",
+   "section": "What is hypothyroidism?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Hypothyroidism (underactive thyroid)",
+    "te": "హైపోథైరాయిడిజం (థైరాయిడ్ తక్కువ)",
+    "hi": "हाइपोथायरायडिज़्म (कम थायराइड)"
+   },
+   "aliases": {
+    "en": [
+     "hypothyroidism",
+     "hypothyroid",
+     "underactive thyroid",
+     "low thyroid",
+     "hashimoto",
+     "hashimotos"
+    ],
+    "te": [
+     "హైపోథైరాయిడిజం",
+     "హైపో థైరాయిడ్",
+     "హైపోథైరాయిడ్",
+     "థైరాయిడ్ తక్కువ"
+    ],
+    "hi": [
+     "हाइपोथायरायडिज्म",
+     "हाइपोथायरायडिज़्म",
+     "हाइपोथायराइड",
+     "हाइपो थायराइड",
+     "कम थायराइड"
+    ]
+   },
+   "summary": {
+    "en": "Hypothyroidism, or underactive thyroid, happens when your thyroid gland doesn't make enough thyroid hormones to meet your body's needs. [1] Your thyroid is a small, butterfly-shaped gland in the front of your neck that makes hormones that control the way the body uses energy, and without enough of them many of your body's functions slow down. [1] The most common cause is Hashimoto's disease, an autoimmune disorder where your immune system attacks your thyroid. [1]",
+    "te": "హైపోథైరాయిడిజం (hypothyroidism), అంటే థైరాయిడ్ తక్కువగా పనిచేయడం. శరీరానికి కావలసినంత థైరాయిడ్ హార్మోన్లను థైరాయిడ్ గ్రంథి తయారు చేయనప్పుడు ఇది వస్తుంది. [1] థైరాయిడ్ మెడ ముందు భాగంలో సీతాకోకచిలుక ఆకారంలో ఉండే చిన్న గ్రంథి. శరీరం శక్తిని ఎలా వాడుకోవాలో నియంత్రించే హార్మోన్లను ఇది తయారు చేస్తుంది. అవి సరిపడా లేకపోతే శరీరంలో చాలా పనులు నెమ్మదిస్తాయి. [1] దీనికి ఎక్కువగా కనిపించే కారణం హాషిమోటో వ్యాధి (Hashimoto's disease). ఇందులో రోగనిరోధక వ్యవస్థ థైరాయిడ్ మీద దాడి చేస్తుంది. [1]",
+    "hi": "हाइपोथायरायडिज़्म (hypothyroidism), यानी थायराइड का कम काम करना, तब होता है जब थायराइड ग्रंथि शरीर की ज़रूरत जितने थायराइड हार्मोन नहीं बनाती। [1] थायराइड गर्दन के सामने तितली के आकार की छोटी ग्रंथि है, जो ऐसे हार्मोन बनाती है जो तय करते हैं कि शरीर ऊर्जा कैसे इस्तेमाल करे, और इनके कम होने पर शरीर के कई काम धीमे पड़ जाते हैं। [1] इसकी सबसे आम वजह हाशिमोटो रोग (Hashimoto's disease) है, जिसमें रोग-प्रतिरोधक प्रणाली थायराइड पर हमला करती है। [1]"
+   }
+  },
+  {
+   "id": "hyperthyroidism",
+   "url": "https://medlineplus.gov/hyperthyroidism.html",
+   "title": "Hyperthyroidism",
+   "kind": "health-topic",
+   "section": "What is hyperthyroidism?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Hyperthyroidism (overactive thyroid)",
+    "te": "హైపర్‌థైరాయిడిజం (థైరాయిడ్ ఎక్కువ)",
+    "hi": "हाइपरथायरायडिज़्म (ज़्यादा थायराइड)"
+   },
+   "aliases": {
+    "en": [
+     "hyperthyroidism",
+     "hyperthyroid",
+     "overactive thyroid",
+     "high thyroid",
+     "graves",
+     "graves disease"
+    ],
+    "te": [
+     "హైపర్‌థైరాయిడిజం",
+     "హైపర్ థైరాయిడ్",
+     "హైపర్‌థైరాయిడ్",
+     "థైరాయిడ్ ఎక్కువ"
+    ],
+    "hi": [
+     "हाइपरथायरायडिज्म",
+     "हाइपरथायरायडिज़्म",
+     "हाइपरथायराइड",
+     "हाइपर थायराइड",
+     "ज्यादा थायराइड",
+     "ज़्यादा थायराइड"
+    ]
+   },
+   "summary": {
+    "en": "Hyperthyroidism, or overactive thyroid, happens when your thyroid gland makes more thyroid hormones than your body needs. [1] These hormones control the way the body uses energy and affect nearly every organ, including your breathing, heart rate, weight, digestion and moods. [1] The most common cause is Graves' disease, an autoimmune disorder in which your immune system attacks your thyroid and causes it to make too much hormone. [1]",
+    "te": "హైపర్‌థైరాయిడిజం (hyperthyroidism), అంటే థైరాయిడ్ ఎక్కువగా పనిచేయడం. శరీరానికి కావలసిన దానికంటే ఎక్కువ థైరాయిడ్ హార్మోన్లను థైరాయిడ్ గ్రంథి తయారు చేసినప్పుడు ఇది వస్తుంది. [1] ఈ హార్మోన్లు శరీరం శక్తిని ఎలా వాడుకోవాలో నియంత్రిస్తాయి. శ్వాస, గుండె వేగం, బరువు, జీర్ణక్రియ, మూడ్ ఇలా దాదాపు ప్రతి అవయవం మీద ప్రభావం చూపుతాయి. [1] దీనికి ఎక్కువగా కనిపించే కారణం గ్రేవ్స్ వ్యాధి (Graves' disease). ఇందులో రోగనిరోధక వ్యవస్థ థైరాయిడ్ మీద దాడి చేసి, అది ఎక్కువ హార్మోన్ తయారు చేసేలా చేస్తుంది. [1]",
+    "hi": "हाइपरथायरायडिज़्म (hyperthyroidism), यानी थायराइड का ज़्यादा काम करना, तब होता है जब थायराइड ग्रंथि शरीर की ज़रूरत से ज़्यादा थायराइड हार्मोन बनाती है। [1] ये हार्मोन तय करते हैं कि शरीर ऊर्जा कैसे इस्तेमाल करे, और लगभग हर अंग पर असर डालते हैं, जैसे साँस, दिल की धड़कन, वज़न, पाचन और मूड। [1] इसकी सबसे आम वजह ग्रेव्स रोग (Graves' disease) है, जिसमें रोग-प्रतिरोधक प्रणाली थायराइड पर हमला करके उससे ज़्यादा हार्मोन बनवाती है। [1]"
+   }
+  },
+  {
+   "id": "ckd",
+   "url": "https://medlineplus.gov/chronickidneydisease.html",
+   "title": "Chronic Kidney Disease",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Chronic kidney disease (CKD)",
+    "te": "దీర్ఘకాలిక కిడ్నీ జబ్బు (CKD)",
+    "hi": "क्रोनिक किडनी डिज़ीज़ (CKD)"
+   },
+   "aliases": {
+    "en": [
+     "chronic kidney disease",
+     "ckd",
+     "kidney disease",
+     "kidney failure",
+     "kidneys",
+     "kidney",
+     "renal disease"
+    ],
+    "te": [
+     "కిడ్నీ జబ్బు",
+     "కిడ్నీ వ్యాధి",
+     "కిడ్నీ సమస్య",
+     "కిడ్నీ ఫెయిల్",
+     "మూత్రపిండాల వ్యాధి",
+     "కిడ్నీలు",
+     "కిడ్నీ",
+     "మూత్రపిండాలు",
+     "మూత్రపిండం"
+    ],
+    "hi": [
+     "किडनी की बीमारी",
+     "गुर्दे की बीमारी",
+     "किडनी फेल",
+     "किडनी",
+     "गुर्दे",
+     "गुर्दा",
+     "वृक्क"
+    ]
+   },
+   "summary": {
+    "en": "You have two kidneys, each about the size of your fist, and their main job is to filter your blood, removing wastes and extra water, which become urine. [1] Chronic kidney disease (CKD) means that your kidneys are damaged and can't filter blood as they should, which can cause wastes to build up in your body. [1] Diabetes and high blood pressure are the most common causes of CKD. [1]",
+    "te": "మనకు రెండు కిడ్నీలు (kidneys) ఉంటాయి, ఒక్కొక్కటి పిడికిలి అంత ఉంటుంది. రక్తాన్ని వడపోసి వ్యర్థాలను, అదనపు నీటిని తీసేయడం వాటి ముఖ్యమైన పని, అవే మూత్రంగా మారతాయి. [1] దీర్ఘకాలిక కిడ్నీ జబ్బు (chronic kidney disease, CKD) అంటే కిడ్నీలు దెబ్బతిని రక్తాన్ని సరిగ్గా వడపోయలేకపోవడం. దీంతో శరీరంలో వ్యర్థాలు పేరుకుపోవచ్చు. [1] CKD కి ఎక్కువగా కనిపించే కారణాలు డయాబెటిస్, హై బీపీ (high blood pressure). [1]",
+    "hi": "हमारे दो गुर्दे (kidneys) होते हैं, हर एक मुट्ठी के आकार का, और इनका मुख्य काम खून को छानकर अपशिष्ट और फ़ालतू पानी निकालना है, जो पेशाब बन जाता है। [1] क्रोनिक किडनी डिज़ीज़ (chronic kidney disease, CKD) का मतलब है कि गुर्दों को नुकसान पहुँचा है और वे खून को ठीक से नहीं छान पाते, जिससे शरीर में अपशिष्ट जमा हो सकता है। [1] CKD की सबसे आम वजहें डायबिटीज़ और हाई ब्लड प्रेशर (high blood pressure) हैं। [1]"
+   }
+  },
+  {
+   "id": "fatty-liver",
+   "url": "https://medlineplus.gov/steatoticliverdisease.html",
+   "title": "Steatotic Liver Disease",
+   "kind": "health-topic",
+   "section": "What is steatotic liver disease?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Fatty liver (steatotic liver disease)",
+    "te": "ఫ్యాటీ లివర్",
+    "hi": "फ़ैटी लिवर"
+   },
+   "aliases": {
+    "en": [
+     "fatty liver",
+     "steatotic liver",
+     "steatotic liver disease",
+     "nafld",
+     "masld",
+     "mash",
+     "nash",
+     "fatty liver disease"
+    ],
+    "te": [
+     "ఫ్యాటీ లివర్",
+     "ఫ్యాటి లివర్",
+     "కాలేయంలో కొవ్వు",
+     "లివర్‌లో కొవ్వు",
+     "లివర్ లో కొవ్వు"
+    ],
+    "hi": [
+     "फैटी लिवर",
+     "फ़ैटी लिवर",
+     "फैटी लीवर",
+     "लिवर में चर्बी",
+     "लीवर में चर्बी"
+    ]
+   },
+   "summary": {
+    "en": "Steatotic liver disease, formerly called fatty liver disease, happens when too much fat builds up in your liver. [1] It's typical to have some fat in your liver cells, but too much can be a problem. [1] There are two main types: metabolic dysfunction-associated steatotic liver disease (MASLD), which is not caused by heavy alcohol use, and alcohol-associated liver disease (ALD), which is caused by heavy alcohol use. [1]",
+    "te": "స్టియటోటిక్ లివర్ డిసీజ్ (steatotic liver disease), ఇంతకు ముందు ఫ్యాటీ లివర్ (fatty liver) అనేవారు. కాలేయంలో మరీ ఎక్కువ కొవ్వు పేరుకుపోయినప్పుడు ఇది వస్తుంది. [1] కాలేయ కణాల్లో కొంత కొవ్వు ఉండడం మామూలే, కానీ మరీ ఎక్కువైతే సమస్య కావచ్చు. [1] ఇందులో రెండు ముఖ్య రకాలు: ఎక్కువ మద్యం వల్ల రాని MASLD, ఎక్కువ మద్యం (alcohol) తాగడం వల్ల వచ్చే ALD. [1]",
+    "hi": "स्टीटोटिक लिवर डिज़ीज़ (steatotic liver disease), जिसे पहले फ़ैटी लिवर (fatty liver) कहते थे, तब होती है जब लिवर में बहुत ज़्यादा चर्बी जमा हो जाती है। [1] लिवर की कोशिकाओं में थोड़ी चर्बी होना सामान्य है, लेकिन बहुत ज़्यादा होना समस्या बन सकता है। [1] इसके दो मुख्य प्रकार हैं: MASLD, जो ज़्यादा शराब पीने से नहीं होती, और ALD, जो ज़्यादा शराब (alcohol) पीने से होती है। [1]"
+   }
+  },
+  {
+   "id": "vitamin-d",
+   "url": "https://medlineplus.gov/vitamind.html",
+   "title": "Vitamin D",
+   "kind": "health-topic",
+   "section": "Why do I need vitamin D?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Vitamin D",
+    "te": "విటమిన్ D",
+    "hi": "विटामिन D"
+   },
+   "aliases": {
+    "en": [
+     "vitamin d",
+     "vit d",
+     "vitamin d3",
+     "d3",
+     "sunshine vitamin",
+     "cholecalciferol"
+    ],
+    "te": [
+     "విటమిన్ డి",
+     "విటమిన్ d",
+     "విటమిన్‌డి",
+     "డి3",
+     "డి విటమిన్"
+    ],
+    "hi": [
+     "विटामिन डी",
+     "विटामिन d",
+     "डी3",
+     "डी विटामिन"
+    ]
+   },
+   "summary": {
+    "en": "Vitamin D is important to your body because it helps your body absorb calcium, one of the main building blocks of bone, and a lack of it can lead to bone diseases such as osteoporosis or rickets. [1] It also has a role in your nerve, muscle and immune systems. [1] You can get vitamin D in three ways: through your skin after exposure to sunlight, from your diet, and from supplements. [1]",
+    "te": "విటమిన్ D (vitamin D) శరీరానికి ముఖ్యం, ఎందుకంటే ఎముకలకు ముఖ్యమైన పునాది అయిన కాల్షియం (calcium) ను గ్రహించడానికి ఇది సహాయపడుతుంది. ఇది తక్కువైతే ఆస్టియోపొరోసిస్ (osteoporosis), రికెట్స్ (rickets) లాంటి ఎముకల జబ్బులు రావచ్చు. [1] నరాలు, కండరాలు, రోగనిరోధక వ్యవస్థల పనిలో కూడా దీని పాత్ర ఉంది. [1] విటమిన్ D మూడు రకాలుగా అందుతుంది: ఎండ తగిలినప్పుడు చర్మం ద్వారా, ఆహారం నుంచి, సప్లిమెంట్ల (supplements) నుంచి. [1]",
+    "hi": "विटामिन D (vitamin D) शरीर के लिए ज़रूरी है क्योंकि यह कैल्शियम (calcium) सोखने में मदद करता है, जो हड्डियों की मुख्य नींव है, और इसकी कमी से ऑस्टियोपोरोसिस (osteoporosis) या रिकेट्स (rickets) जैसी हड्डी की बीमारियाँ हो सकती हैं। [1] नसों, मांसपेशियों और रोग-प्रतिरोधक प्रणाली में भी इसकी भूमिका है। [1] विटामिन D तीन तरह से मिलता है: धूप लगने पर त्वचा से, खाने से, और सप्लीमेंट्स (supplements) से। [1]"
+   }
+  },
+  {
+   "id": "heart-attack",
+   "url": "https://medlineplus.gov/heartattack.html",
+   "title": "Heart Attack",
+   "kind": "health-topic",
+   "section": "What is a heart attack?",
+   "urgent_topic": true,
+   "name": {
+    "en": "Heart attack",
+    "te": "హార్ట్ అటాక్",
+    "hi": "हार्ट अटैक"
+   },
+   "aliases": {
+    "en": [
+     "heart attack",
+     "myocardial infarction"
+    ],
+    "te": [
+     "హార్ట్ అటాక్",
+     "హార్ట్ ఎటాక్",
+     "గుండె పోటు"
+    ],
+    "hi": [
+     "हार्ट अटैक",
+     "हृदयाघात",
+     "दिल का दौरा"
+    ]
+   },
+   "summary": {
+    "en": "A heart attack, also called a myocardial infarction, happens when blood flow to the heart suddenly becomes blocked, so the heart can't get oxygen. [1] If not treated quickly, the heart muscle begins to die, but quick treatment may prevent or limit damage to the heart muscle. [1] That's why it's important to know the symptoms of a heart attack and call 911 if you or someone else is having them. [1]",
+    "te": "హార్ట్ అటాక్ (heart attack, మయోకార్డియల్ ఇన్‌ఫార్క్షన్) అంటే గుండెకు రక్త ప్రవాహం ఒక్కసారిగా ఆగిపోవడం, దాంతో గుండెకు ఆక్సిజన్ అందదు. [1] వెంటనే చికిత్స అందకపోతే గుండె కండరం చనిపోవడం మొదలవుతుంది. కానీ త్వరగా చికిత్స అందితే గుండె కండరానికి నష్టం రాకుండా లేదా తక్కువగా ఉండేలా చూడవచ్చు. [1] అందుకే హార్ట్ అటాక్ లక్షణాలు తెలుసుకోవడం, మీకు గానీ వేరెవరికైనా గానీ అవి కనిపిస్తే వెంటనే 911 కి కాల్ చేయడం ముఖ్యం. [1]",
+    "hi": "हार्ट अटैक (heart attack), जिसे मायोकार्डियल इन्फ़ार्क्शन भी कहते हैं, तब होता है जब दिल तक खून का बहाव अचानक रुक जाता है, जिससे दिल को ऑक्सीजन नहीं मिल पाती। [1] जल्दी इलाज न मिले तो दिल की मांसपेशी मरने लगती है, लेकिन जल्दी इलाज से दिल की मांसपेशी को होने वाला नुकसान रोका या कम किया जा सकता है। [1] इसीलिए हार्ट अटैक के लक्षण जानना और अपने या किसी और में ये दिखें तो 911 पर कॉल करना ज़रूरी है। [1]"
+   }
+  },
+  {
+   "id": "stroke",
+   "url": "https://medlineplus.gov/stroke.html",
+   "title": "Stroke",
+   "kind": "health-topic",
+   "section": "What is a stroke?",
+   "urgent_topic": true,
+   "name": {
+    "en": "Stroke",
+    "te": "స్ట్రోక్ (పక్షవాతం)",
+    "hi": "स्ट्रोक"
+   },
+   "aliases": {
+    "en": [
+     "stroke",
+     "brain stroke",
+     "tia",
+     "mini stroke",
+     "mini-stroke",
+     "transient ischemic attack"
+    ],
+    "te": [
+     "స్ట్రోక్",
+     "బ్రెయిన్ స్ట్రోక్",
+     "పక్షవాతం"
+    ],
+    "hi": [
+     "स्ट्रोक",
+     "ब्रेन स्ट्रोक",
+     "मस्तिष्क आघात"
+    ]
+   },
+   "summary": {
+    "en": "A stroke happens when there is a loss of blood flow to part of the brain, and brain cells start to die within a few minutes because they cannot get the oxygen and nutrients they need. [1] This can cause lasting brain damage, long-term disability, or even death. [1] If you think that you or someone else is having a stroke, call 911 right away, because immediate treatment may save someone's life. [1]",
+    "te": "మెదడులోని ఒక భాగానికి రక్త ప్రవాహం ఆగిపోయినప్పుడు స్ట్రోక్ (stroke) వస్తుంది. కావలసిన ఆక్సిజన్, పోషకాలు అందక మెదడు కణాలు కొన్ని నిమిషాల్లోనే చనిపోవడం మొదలవుతుంది. [1] దీని వల్ల మెదడుకు శాశ్వత నష్టం, దీర్ఘకాలిక వైకల్యం, ప్రాణాపాయం కూడా రావచ్చు. [1] మీకు గానీ వేరెవరికైనా గానీ స్ట్రోక్ వస్తోందని అనిపిస్తే వెంటనే 911 కి కాల్ చేయండి, ఎందుకంటే వెంటనే అందే చికిత్స ప్రాణాన్ని కాపాడవచ్చు. [1]",
+    "hi": "स्ट्रोक (stroke) तब होता है जब दिमाग के किसी हिस्से तक खून का बहाव रुक जाता है, और ज़रूरी ऑक्सीजन व पोषण न मिलने से दिमाग की कोशिकाएँ कुछ ही मिनटों में मरने लगती हैं। [1] इससे दिमाग को स्थायी नुकसान, लंबे समय की विकलांगता, या मौत भी हो सकती है। [1] अगर आपको लगे कि आपको या किसी और को स्ट्रोक हो रहा है, तो तुरंत 911 पर कॉल करें, क्योंकि तुरंत इलाज किसी की जान बचा सकता है। [1]"
+   }
+  },
+  {
+   "id": "lab-tests",
+   "url": "https://medlineplus.gov/laboratorytests.html",
+   "title": "Laboratory Tests",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Lab tests and normal ranges",
+    "te": "ల్యాబ్ పరీక్షలు, నార్మల్ రేంజ్",
+    "hi": "लैब टेस्ट और नॉर्मल रेंज"
+   },
+   "aliases": {
+    "en": [
+     "lab test",
+     "lab tests",
+     "laboratory test",
+     "laboratory tests",
+     "normal range",
+     "reference range",
+     "blood test",
+     "blood tests",
+     "lab report",
+     "test results"
+    ],
+    "te": [
+     "ల్యాబ్ పరీక్ష",
+     "ల్యాబ్ టెస్ట్",
+     "నార్మల్ రేంజ్",
+     "రిఫరెన్స్ రేంజ్",
+     "రక్త పరీక్ష",
+     "బ్లడ్ టెస్ట్",
+     "ల్యాబ్ రిపోర్ట్"
+    ],
+    "hi": [
+     "लैब टेस्ट",
+     "लैब की जांच",
+     "नॉर्मल रेंज",
+     "नार्मल रेंज",
+     "रेफरेंस रेंज",
+     "ब्लड टेस्ट",
+     "खून की जांच",
+     "लैब रिपोर्ट"
+    ]
+   },
+   "summary": {
+    "en": "Laboratory tests check a sample of your blood, urine or body tissues, and a technician or your doctor analyzes the samples to see if your results fall within the normal range. [1] The tests use a range because what is normal differs from person to person. [1] Many factors affect test results, including your sex, age and race, what you eat and drink, medicines you take, and how well you followed pre-test instructions. [1]",
+    "te": "ల్యాబ్ పరీక్షలు (laboratory tests) మీ రక్తం, మూత్రం లేదా శరీర కణజాలాల నమూనాను పరీక్షిస్తాయి. మీ ఫలితాలు నార్మల్ రేంజ్ (normal range) లో ఉన్నాయో లేదో టెక్నీషియన్ గానీ డాక్టర్ గానీ చూస్తారు. [1] ఏది నార్మల్ అనేది మనిషి మనిషికీ మారుతుంది, అందుకే పరీక్షలు ఒక రేంజ్‌ను వాడతాయి. [1] మీ లింగం, వయసు, జాతి, మీరు తినేవి తాగేవి, వేసుకునే మందులు, పరీక్షకు ముందు సూచనలు ఎంత బాగా పాటించారు అనేవి ఫలితాల మీద ప్రభావం చూపుతాయి. [1]",
+    "hi": "लैब टेस्ट (laboratory tests) आपके खून, पेशाब या शरीर के ऊतकों के नमूने की जाँच करते हैं, और टेक्नीशियन या डॉक्टर देखते हैं कि आपके नतीजे नॉर्मल रेंज (normal range) में हैं या नहीं। [1] जाँचों में एक रेंज इसलिए होती है क्योंकि क्या सामान्य है, यह हर व्यक्ति में अलग होता है। [1] नतीजों पर कई बातों का असर पड़ता है, जैसे आपका लिंग, उम्र और नस्ल, आप क्या खाते-पीते हैं, कौन सी दवाएँ लेते हैं, और जाँच से पहले के निर्देश कितनी अच्छी तरह माने। [1]"
+   }
+  },
+  {
+   "id": "medicines",
+   "url": "https://medlineplus.gov/medicines.html",
+   "title": "Medicines",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Medicines in general",
+    "te": "మందులు (సాధారణ సమాచారం)",
+    "hi": "दवाएँ (सामान्य जानकारी)"
+   },
+   "aliases": {
+    "en": [
+     "medicines",
+     "medicine safety",
+     "taking medicines",
+     "otc",
+     "over the counter",
+     "prescription medicines"
+    ],
+    "te": [
+     "మందుల గురించి",
+     "మందులు వాడడం",
+     "మందుల భద్రత"
+    ],
+    "hi": [
+     "दवाओं के बारे में",
+     "दवाएं लेना",
+     "दवाइयों के बारे में"
+    ]
+   },
+   "summary": {
+    "en": "Medicines can treat diseases and improve your health. [1] In the United States, the Food and Drug Administration is in charge of ensuring that your prescription and over-the-counter medicines are safe and effective. [1] There are always risks to taking medicines, so it is important to make sure your medicines are safe and that they will help you get better. [1]",
+    "te": "మందులు జబ్బులను నయం చేయగలవు, ఆరోగ్యాన్ని మెరుగుపరచగలవు. [1] అమెరికాలో ప్రిస్క్రిప్షన్ మందులు, ఓవర్ ది కౌంటర్ (over-the-counter) మందులు సురక్షితంగా, పనిచేసేలా ఉండేలా చూసే బాధ్యత ఫుడ్ అండ్ డ్రగ్ అడ్మినిస్ట్రేషన్ (FDA) ది. [1] మందులు వాడడంలో ఎప్పుడూ కొంత రిస్క్ ఉంటుంది. అందుకే మీ మందులు సురక్షితమైనవి, మీకు ఉపయోగపడేవి అని నిర్ధారించుకోవడం ముఖ్యం. [1]",
+    "hi": "दवाएँ बीमारियों का इलाज कर सकती हैं और सेहत सुधार सकती हैं। [1] अमेरिका में फ़ूड एंड ड्रग एडमिनिस्ट्रेशन (FDA) यह सुनिश्चित करने का ज़िम्मेदार है कि पर्चे वाली और बिना पर्चे (over-the-counter) वाली दवाएँ सुरक्षित और असरदार हों। [1] दवाएँ लेने में हमेशा कुछ जोखिम होता है, इसलिए यह पक्का करना ज़रूरी है कि आपकी दवाएँ सुरक्षित हों और आपको ठीक होने में मदद करें। [1]"
+   }
+  },
+  {
+   "id": "drug-safety",
+   "url": "https://medlineplus.gov/drugsafety.html",
+   "title": "Drug Safety",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Drug safety",
+    "te": "మందుల భద్రత (FDA)",
+    "hi": "दवाओं की सुरक्षा (FDA)"
+   },
+   "aliases": {
+    "en": [
+     "drug safety",
+     "fda approval",
+     "fda approved",
+     "medwatch",
+     "report side effects",
+     "drug approval"
+    ],
+    "te": [
+     "ఎఫ్‌డిఏ",
+     "ఎఫ్డీఏ",
+     "మందు ఆమోదం"
+    ],
+    "hi": [
+     "एफडीए",
+     "दवा की मंजूरी",
+     "दवा सुरक्षा"
+    ]
+   },
+   "summary": {
+    "en": "Before any drug can be sold in the United States, it must be approved by the U.S. Food and Drug Administration (FDA), whether it's a prescription or an over-the-counter drug. [1] The FDA evaluates both the effectiveness and safety of a drug, including any side effects, how it's manufactured and what the labeling says. [1] The FDA also monitors a drug's safety after approval, and health care providers and patients can report drug side effects. [1]",
+    "te": "అమెరికాలో ఏ మందునైనా అమ్మే ముందు, అది ప్రిస్క్రిప్షన్ మందైనా ఓవర్ ది కౌంటర్ మందైనా, U.S. ఫుడ్ అండ్ డ్రగ్ అడ్మినిస్ట్రేషన్ (FDA) ఆమోదం తప్పనిసరి. [1] మందు ఎంత బాగా పనిచేస్తుంది, ఎంత సురక్షితం, సైడ్ ఎఫెక్ట్స్ ఏమైనా ఉన్నాయా, ఎలా తయారవుతుంది, లేబుల్‌లో ఏముంది అనే వాటిని FDA పరిశీలిస్తుంది. [1] ఆమోదం తర్వాత కూడా FDA మందు భద్రతను గమనిస్తుంది. డాక్టర్లు, పేషెంట్లు మందుల సైడ్ ఎఫెక్ట్స్‌ను రిపోర్ట్ చేయవచ్చు. [1]",
+    "hi": "अमेरिका में कोई भी दवा बेचने से पहले, चाहे वह पर्चे वाली हो या बिना पर्चे वाली, U.S. फ़ूड एंड ड्रग एडमिनिस्ट्रेशन (FDA) की मंज़ूरी ज़रूरी है। [1] FDA दवा के असर और सुरक्षा दोनों की जाँच करता है, जिसमें साइड इफ़ेक्ट्स, दवा कैसे बनती है और लेबल पर क्या लिखा है, यह भी शामिल है। [1] मंज़ूरी के बाद भी FDA दवा की सुरक्षा पर नज़र रखता है, और डॉक्टर व मरीज़ दवा के साइड इफ़ेक्ट्स की रिपोर्ट कर सकते हैं। [1]"
+   }
+  },
+  {
+   "id": "talking-with-doctor",
+   "url": "https://medlineplus.gov/talkingwithyourdoctor.html",
+   "title": "Talking With Your Doctor",
+   "kind": "health-topic",
+   "section": "Summary",
+   "urgent_topic": false,
+   "name": {
+    "en": "Talking with your doctor",
+    "te": "డాక్టర్‌తో మాట్లాడడం",
+    "hi": "डॉक्टर से बात करना"
+   },
+   "aliases": {
+    "en": [
+     "talking with your doctor",
+     "talk to my doctor",
+     "talk to doctor",
+     "doctor visit",
+     "doctor appointment",
+     "questions for my doctor",
+     "questions to ask my doctor",
+     "prepare for appointment",
+     "prepare for doctor"
+    ],
+    "te": [
+     "డాక్టర్‌తో మాట్లాడ",
+     "డాక్టర్ తో మాట్లాడ",
+     "డాక్టర్‌ను అడగ",
+     "డాక్టర్ ని అడగ",
+     "డాక్టర్ అపాయింట్‌మెంట్",
+     "డాక్టర్ దగ్గరికి వెళ్ళే"
+    ],
+    "hi": [
+     "डॉक्टर से बात",
+     "डॉक्टर से क्या पूछ",
+     "डॉक्टर से पूछने",
+     "डॉक्टर अपॉइंटमेंट",
+     "डॉक्टर के पास जाने"
+    ]
+   },
+   "summary": {
+    "en": "How well you and your doctor communicate with each other is one of the most important parts of getting good health care, and being prepared can help you make the most of your visit. [1] Make lists of any allergies you have and all the medicines, herbs, vitamins and supplements you take. [1] Make a list of the questions and concerns you want to talk about. [1]",
+    "te": "మీరు, మీ డాక్టర్ ఒకరితో ఒకరు ఎంత బాగా మాట్లాడుకుంటారు అనేది మంచి వైద్యం పొందడంలో చాలా ముఖ్యమైన విషయం. ముందే సిద్ధమై వెళ్తే మీ విజిట్‌ను బాగా ఉపయోగించుకోవచ్చు. [1] మీకు ఉన్న అలర్జీలు (allergies), మీరు వాడే అన్ని మందులు, మూలికలు, విటమిన్లు, సప్లిమెంట్ల జాబితా రాసుకోండి. [1] మీరు మాట్లాడాలనుకుంటున్న ప్రశ్నలు, సందేహాల జాబితా కూడా రాసుకోండి. [1]",
+    "hi": "आप और आपके डॉक्टर एक-दूसरे से कितनी अच्छी तरह बात करते हैं, यह अच्छी स्वास्थ्य देखभाल का सबसे ज़रूरी हिस्सा है, और तैयारी करके जाने से आप मुलाकात का पूरा फ़ायदा उठा सकते हैं। [1] अपनी एलर्जी (allergies) और जो भी दवाएँ, जड़ी-बूटियाँ, विटामिन और सप्लीमेंट्स आप लेते हैं, उनकी सूची बनाएँ। [1] जिन सवालों और चिंताओं पर आप बात करना चाहते हैं, उनकी भी सूची बनाएँ। [1]"
+   }
+  },
+  {
+   "id": "blood-glucose",
+   "url": "https://medlineplus.gov/bloodglucose.html",
+   "title": "Blood Glucose",
+   "kind": "health-topic",
+   "section": "What is blood glucose?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Blood sugar (glucose)",
+    "te": "షుగర్ (బ్లడ్ గ్లూకోజ్)",
+    "hi": "ब्लड शुगर (ग्लूकोज़)"
+   },
+   "aliases": {
+    "en": [
+     "blood glucose",
+     "blood sugar",
+     "glucose",
+     "sugar",
+     "sugar level",
+     "sugar levels",
+     "glucose level",
+     "sugar target",
+     "glucose target"
+    ],
+    "te": [
+     "షుగర్",
+     "షుగరు",
+     "చక్కెర",
+     "గ్లూకోజ్",
+     "బ్లడ్ షుగర్",
+     "రక్తంలో చక్కెర",
+     "షుగర్ లెవెల్",
+     "షుగర్ లెవల్"
+    ],
+    "hi": [
+     "शुगर",
+     "शक्कर",
+     "ग्लूकोज",
+     "ग्लूकोज़",
+     "ब्लड शुगर",
+     "खून में शुगर",
+     "शुगर लेवल",
+     "चीनी"
+    ]
+   },
+   "summary": {
+    "en": "Blood glucose, or blood sugar, is the main sugar found in your blood and your body's primary source of energy, and it comes from the food you eat. [1] When your blood glucose goes up, it signals your pancreas to release insulin, a hormone that helps the glucose get into your cells to be used for energy. [1] If you have diabetes, the typical targets are 80 to 130 mg/dL before a meal and less than 180 mg/dL two hours after the start of a meal, but your targets may be different, so talk with your health care team. [1]",
+    "te": "బ్లడ్ గ్లూకోజ్ (blood glucose), లేదా షుగర్, అంటే రక్తంలో ఉండే ముఖ్యమైన చక్కెర. ఇది శరీరానికి ప్రధాన శక్తి వనరు, మనం తినే ఆహారం నుంచి వస్తుంది. [1] రక్తంలో గ్లూకోజ్ పెరిగినప్పుడు క్లోమం (pancreas) ఇన్సులిన్ (insulin) విడుదల చేస్తుంది. ఈ హార్మోన్ గ్లూకోజ్‌ను కణాల్లోకి పంపి శక్తిగా వాడుకునేలా చేస్తుంది. [1] డయాబెటిస్ ఉన్నవారికి సాధారణ లక్ష్యాలు: భోజనానికి ముందు 80 నుంచి 130 mg/dL, భోజనం మొదలుపెట్టిన రెండు గంటల తర్వాత 180 mg/dL కంటే తక్కువ. కానీ మీ లక్ష్యాలు వేరుగా ఉండవచ్చు, మీ డాక్టర్‌తో మాట్లాడండి. [1]",
+    "hi": "ब्लड ग्लूकोज़ (blood glucose), यानी ब्लड शुगर, खून में पाई जाने वाली मुख्य शुगर है और शरीर की ऊर्जा का मुख्य स्रोत है, जो खाने से आती है। [1] जब खून में ग्लूकोज़ बढ़ता है तो अग्न्याशय (pancreas) इंसुलिन (insulin) छोड़ता है, जो ग्लूकोज़ को कोशिकाओं तक पहुँचाकर ऊर्जा के लिए इस्तेमाल करवाता है। [1] डायबिटीज़ में आम लक्ष्य हैं: खाने से पहले 80 से 130 mg/dL, और खाना शुरू करने के दो घंटे बाद 180 mg/dL से कम, लेकिन आपके लक्ष्य अलग हो सकते हैं, इसलिए अपने डॉक्टर से बात करें। [1]"
+   }
+  },
+  {
+   "id": "dehydration",
+   "url": "https://medlineplus.gov/dehydration.html",
+   "title": "Dehydration",
+   "kind": "health-topic",
+   "section": "What is dehydration?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Dehydration",
+    "te": "డీహైడ్రేషన్ (ఒంట్లో నీరు తగ్గడం)",
+    "hi": "डिहाइड्रेशन (पानी की कमी)"
+   },
+   "aliases": {
+    "en": [
+     "dehydration",
+     "dehydrated",
+     "lack of water",
+     "not drinking enough water"
+    ],
+    "te": [
+     "డీహైడ్రేషన్",
+     "డిహైడ్రేషన్",
+     "ఒంట్లో నీరు తగ్గ",
+     "నీటి కొరత",
+     "శరీరంలో నీరు తగ్గ"
+    ],
+    "hi": [
+     "डिहाइड्रेशन",
+     "डीहाइड्रेशन",
+     "पानी की कमी",
+     "निर्जलीकरण"
+    ]
+   },
+   "summary": {
+    "en": "Dehydration is a condition caused by the loss of too much fluid from the body. [1] It happens when you are losing more fluids than you are taking in, and your body does not have enough fluids to work properly. [1] You can become dehydrated because of diarrhea, vomiting, sweating too much, urinating too much, fever, or not drinking enough water or other fluids. [1]",
+    "te": "డీహైడ్రేషన్ (dehydration) అంటే శరీరం నుంచి మరీ ఎక్కువ ద్రవాలు పోవడం వల్ల వచ్చే పరిస్థితి. [1] మీరు తీసుకునే దానికంటే ఎక్కువ ద్రవాలు పోతున్నప్పుడు, శరీరం సరిగ్గా పనిచేయడానికి సరిపడా ద్రవాలు లేనప్పుడు ఇది వస్తుంది. [1] విరేచనాలు (diarrhea), వాంతులు, మరీ ఎక్కువ చెమట, మరీ ఎక్కువ మూత్రం, జ్వరం, సరిపడా నీళ్ళు లేదా ఇతర ద్రవాలు తాగకపోవడం వల్ల డీహైడ్రేషన్ రావచ్చు. [1]",
+    "hi": "डिहाइड्रेशन (dehydration) वह स्थिति है जो शरीर से बहुत ज़्यादा तरल निकल जाने से होती है। [1] यह तब होता है जब आप जितना तरल लेते हैं उससे ज़्यादा खो रहे हों, और शरीर के पास ठीक से काम करने लायक तरल न बचे। [1] दस्त (diarrhea), उल्टी, बहुत ज़्यादा पसीना, बहुत ज़्यादा पेशाब, बुखार, या पर्याप्त पानी या दूसरे तरल न पीने से डिहाइड्रेशन हो सकता है। [1]"
+   }
+  },
+  {
+   "id": "gout",
+   "url": "https://medlineplus.gov/gout.html",
+   "title": "Gout",
+   "kind": "health-topic",
+   "section": "What is gout?",
+   "urgent_topic": false,
+   "name": {
+    "en": "Gout",
+    "te": "గౌట్",
+    "hi": "गाउट"
+   },
+   "aliases": {
+    "en": [
+     "gout",
+     "gouty arthritis"
+    ],
+    "te": [
+     "గౌట్",
+     "గౌటు",
+     "గౌట్ నొప్పి"
+    ],
+    "hi": [
+     "गाउट",
+     "गाउटी"
+    ]
+   },
+   "summary": {
+    "en": "Gout is a common type of inflammatory arthritis that causes pain, swelling and redness in one or more joints. [1] It usually happens as a flare, which can last for a week or two and then gets better, and the flares often begin in your big toe or a lower limb. [1] Gout happens when too much uric acid (urate) builds up in your body over a long time. [1]",
+    "te": "గౌట్ (gout) అనేది ఎక్కువ మందిలో కనిపించే ఒక రకమైన కీళ్ళవాపు (inflammatory arthritis). ఇది ఒకటి లేదా ఎక్కువ కీళ్ళలో నొప్పి, వాపు, ఎరుపు తెస్తుంది. [1] ఇది సాధారణంగా ఒక ఫ్లేర్ (flare) లాగా వచ్చి, ఒకటి రెండు వారాలు ఉండి తగ్గుతుంది. ఈ ఫ్లేర్లు తరచుగా కాలి బొటనవేలు లేదా కాళ్ళలో మొదలవుతాయి. [1] శరీరంలో చాలా కాలం పాటు యూరిక్ యాసిడ్ (uric acid) ఎక్కువగా పేరుకుపోయినప్పుడు గౌట్ వస్తుంది. [1]",
+    "hi": "गाउट (gout) एक आम तरह का सूजन वाला गठिया (inflammatory arthritis) है, जो एक या ज़्यादा जोड़ों में दर्द, सूजन और लालिमा लाता है। [1] यह आम तौर पर एक फ़्लेयर (flare) की तरह आता है, जो एक-दो हफ़्ते रहकर ठीक हो जाता है, और ये फ़्लेयर अक्सर पैर के अँगूठे या पैरों में शुरू होते हैं। [1] गाउट तब होता है जब लंबे समय तक शरीर में बहुत ज़्यादा यूरिक एसिड (uric acid) जमा हो जाता है। [1]"
+   }
+  }
+ ]
+}

@@ -442,10 +442,10 @@
    "question": "What does HbA1c measure?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nHemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "answer": "హిమోగ్లోబిన్ A1c (HbA1c) పరీక్ష, మీ హిమోగ్లోబిన్‌లో ఎంత శాతానికి గ్లూకోజ్ (చక్కెర) అంటుకుని ఉందో కొలుస్తుంది. [1]",
    "sentences": [
     {
-     "text": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose.",
+     "text": "హిమోగ్లోబిన్ A1c (HbA1c) పరీక్ష, మీ హిమోగ్లోబిన్‌లో ఎంత శాతానికి గ్లూకోజ్ (చక్కెర) అంటుకుని ఉందో కొలుస్తుంది.",
      "citations": [
       1
      ],
@@ -466,7 +466,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -497,20 +497,28 @@
     },
     {
      "node": "translate",
-     "detail": "translated to te by qwen2.5:3b; checks passed (script 89%, round trip 0.783); rejected on manual read-through (meaning was wrong), showing English",
+     "detail": "translated to te by qwen2.5:3b; checks passed (script 89%, round trip 0.783); rejected on manual read-through (meaning was wrong), showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 17065
     }
    ],
-   "rejected_translation": "HbA1c (HbA1c) మీ హేమోబైన్ యొక్క ప్రతిందింపును గుండుతున్న ప్రత్యేకం ప్రమేయించుతుంది [1]"
+   "rejected_translation": "HbA1c (HbA1c) మీ హేమోబైన్ యొక్క ప్రతిందింపును గుండుతున్న ప్రత్యేకం ప్రమేయించుతుంది [1]",
+   "english_answer": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "te|what is ldl cholesterol and why is it called bad": {
    "question": "What is LDL cholesterol and why is it called bad?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nLDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "answer": "LDL కొలెస్ట్రాల్‌ను లో డెన్సిటీ లైపోప్రోటీన్ (low-density lipoprotein) అని కూడా అంటారు. రక్తంలో LDL ఎక్కువగా ఉంటే ధమనుల్లో (arteries) కొలెస్ట్రాల్ పేరుకుపోవచ్చు, అందుకే దీన్ని కొన్నిసార్లు \"చెడు\" కొలెస్ట్రాల్ అంటారు. [1]",
    "sentences": [
     {
-     "text": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries.",
+     "text": "LDL కొలెస్ట్రాల్‌ను లో డెన్సిటీ లైపోప్రోటీన్ (low-density lipoprotein) అని కూడా అంటారు. రక్తంలో LDL ఎక్కువగా ఉంటే ధమనుల్లో (arteries) కొలెస్ట్రాల్ పేరుకుపోవచ్చు, అందుకే దీన్ని కొన్నిసార్లు \"చెడు\" కొలెస్ట్రాల్ అంటారు.",
      "citations": [
       1
      ],
@@ -531,7 +539,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -562,19 +570,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 99%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "detail": "translation failed the checks (script 99%, other script chars 0, round trip None, markers False, numbers True); showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 64504
     }
-   ]
+   ],
+   "english_answer": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "te|what does a tsh test check": {
    "question": "What does a TSH test check?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nA TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "answer": "TSH పరీక్ష మీ రక్తంలో థైరాయిడ్ స్టిమ్యులేటింగ్ హార్మోన్ (thyroid-stimulating hormone) ఎంత ఉందో కొలిచి, మీ థైరాయిడ్ ఎంత బాగా పనిచేస్తుందో చూస్తుంది. [1]",
    "sentences": [
     {
-     "text": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood.",
+     "text": "TSH పరీక్ష మీ రక్తంలో థైరాయిడ్ స్టిమ్యులేటింగ్ హార్మోన్ (thyroid-stimulating hormone) ఎంత ఉందో కొలిచి, మీ థైరాయిడ్ ఎంత బాగా పనిచేస్తుందో చూస్తుంది.",
      "citations": [
       1
      ],
@@ -595,7 +611,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -626,19 +642,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 99%, other script chars 0, round trip 0.365, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 99%, other script chars 0, round trip 0.365, markers True, numbers True); showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 87490
     }
-   ]
+   ],
+   "english_answer": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "te|what does egfr tell me about my kidneys": {
    "question": "What does eGFR tell me about my kidneys?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\n[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "answer": "eGFR మీ కిడ్నీలు (kidneys) రక్తాన్ని ఎంత బాగా వడపోస్తున్నాయో చెబుతుంది. [1]",
    "sentences": [
     {
-     "text": "[eGFR] tells you how well your kidneys are filtering your blood.",
+     "text": "eGFR మీ కిడ్నీలు (kidneys) రక్తాన్ని ఎంత బాగా వడపోస్తున్నాయో చెబుతుంది.",
      "citations": [
       1
      ],
@@ -657,7 +681,7 @@
    ],
    "removed": [
     {
-     "text": "It compares to general ranges that show if your kidneys are working well, mildly or severely, or not at all.",
+     "text": "ఇది మీ కిడ్నీలు బాగా పనిచేస్తున్నాయా, కొంచెం లేదా ఎక్కువగా దెబ్బతిన్నాయా, అసలు పనిచేయడం లేదా అని చూపే సాధారణ రేంజ్‌లతో పోలుస్తుంది.",
      "citations": [
       3
      ],
@@ -665,7 +689,7 @@
      "support_score": 0.0
     },
     {
-     "text": "It helps doctors decide if you need more tests or treatments.",
+     "text": "మీకు ఇంకా పరీక్షలు లేదా చికిత్స అవసరమా అని నిర్ణయించడంలో ఇది డాక్టర్లకు సహాయపడుతుంది.",
      "citations": [
       4
      ],
@@ -673,7 +697,7 @@
      "support_score": 0.333
     },
     {
-     "text": "It can also show if you have kidney disease early, before you have symptoms.",
+     "text": "లక్షణాలు కనిపించకముందే, మొదట్లోనే కిడ్నీ జబ్బు ఉందేమో కూడా ఇది చూపగలదు.",
      "citations": [],
      "supported": false,
      "support_score": null
@@ -682,7 +706,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -713,19 +737,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 96%, other script chars 0, round trip 0.249, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 96%, other script chars 0, round trip 0.249, markers True, numbers True); showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 20844
     }
-   ]
+   ],
+   "english_answer": "[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "te|how should i prepare for a cholesterol test": {
    "question": "How should I prepare for a cholesterol test?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nYou may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "answer": "కొలెస్ట్రాల్ రక్త పరీక్షకు ముందు 9 నుంచి 12 గంటలు ఏమీ తినకుండా (fasting) ఉండాల్సి రావచ్చు. [1]",
    "sentences": [
     {
-     "text": "You may need to fast for 9 to 12 hours before your blood cholesterol test.",
+     "text": "కొలెస్ట్రాల్ రక్త పరీక్షకు ముందు 9 నుంచి 12 గంటలు ఏమీ తినకుండా (fasting) ఉండాల్సి రావచ్చు.",
      "citations": [
       1
      ],
@@ -746,7 +778,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -777,19 +809,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.045, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.045, markers True, numbers True); showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 18679
     }
-   ]
+   ],
+   "english_answer": "You may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "te|what is ferritin": {
    "question": "What is ferritin?",
    "lang": "te",
    "kind": "answer",
-   "answer": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.\n\nFerritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "answer": "ఫెరిటిన్ (ferritin) అనేది మీ శరీరంలో ఇనుము (iron) ను నిల్వ చేసే ప్రోటీన్. [1] రక్తంలో కొలిచిన ఫెరిటిన్‌ను సీరం ఫెరిటిన్ (serum ferritin) అంటారు. [1]",
    "sentences": [
     {
-     "text": "Ferritin is a protein that stores iron in your body.",
+     "text": "ఫెరిటిన్ (ferritin) అనేది మీ శరీరంలో ఇనుము (iron) ను నిల్వ చేసే ప్రోటీన్.",
      "citations": [
       1
      ],
@@ -797,7 +837,7 @@
      "support_score": 1.0
     },
     {
-     "text": "Serum ferritin refers to ferritin measured in your blood.",
+     "text": "రక్తంలో కొలిచిన ఫెరిటిన్‌ను సీరం ఫెరిటిన్ (serum ferritin) అంటారు.",
      "citations": [
       1
      ],
@@ -818,7 +858,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -849,19 +889,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 98%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "detail": "translation failed the checks (script 98%, other script chars 0, round trip None, markers False, numbers True); showing English. Replaced on 2026-12-07 with Telugu text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 64749
     }
-   ]
+   ],
+   "english_answer": "Ferritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "answer_lang": "te",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Telugu text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|what does hba1c measure": {
    "question": "What does HbA1c measure?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nHemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "answer": "हीमोग्लोबिन A1c (HbA1c) यह मापता है कि आपके हीमोग्लोबिन का कितना प्रतिशत हिस्सा ग्लूकोज़ (शुगर) से ढका हुआ है। [1]",
    "sentences": [
     {
-     "text": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose.",
+     "text": "हीमोग्लोबिन A1c (HbA1c) यह मापता है कि आपके हीमोग्लोबिन का कितना प्रतिशत हिस्सा ग्लूकोज़ (शुगर) से ढका हुआ है।",
      "citations": [
       1
      ],
@@ -882,7 +930,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -913,20 +961,28 @@
     },
     {
      "node": "translate",
-     "detail": "translated to hi by qwen2.5:3b; checks passed (script 88%, round trip 0.789); rejected on manual read-through (meaning was wrong), showing English",
+     "detail": "translated to hi by qwen2.5:3b; checks passed (script 88%, round trip 0.789); rejected on manual read-through (meaning was wrong), showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 12666
     }
    ],
-   "rejected_translation": "HbA1c (HbA1c) मापने जीनोलोजी का प्रतिशत जीन को ग्ल्यूकोज़ से गुजरने की प्रतिशत देता है। [1]"
+   "rejected_translation": "HbA1c (HbA1c) मापने जीनोलोजी का प्रतिशत जीन को ग्ल्यूकोज़ से गुजरने की प्रतिशत देता है। [1]",
+   "english_answer": "Hemoglobin A1c (HbA1c) measures the percentage of your hemoglobin that has been coated with glucose. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|what is ldl cholesterol and why is it called bad": {
    "question": "What is LDL cholesterol and why is it called bad?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nLDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "answer": "LDL कोलेस्ट्रॉल, जिसे लो-डेंसिटी लाइपोप्रोटीन (low-density lipoprotein) भी कहते हैं, कभी-कभी \"बुरा\" कोलेस्ट्रॉल कहलाता है, क्योंकि खून में LDL ज़्यादा होने से धमनियों (arteries) में कोलेस्ट्रॉल जमा हो सकता है। [1]",
    "sentences": [
     {
-     "text": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries.",
+     "text": "LDL कोलेस्ट्रॉल, जिसे लो-डेंसिटी लाइपोप्रोटीन (low-density lipoprotein) भी कहते हैं, कभी-कभी \"बुरा\" कोलेस्ट्रॉल कहलाता है, क्योंकि खून में LDL ज़्यादा होने से धमनियों (arteries) में कोलेस्ट्रॉल जमा हो सकता है।",
      "citations": [
       1
      ],
@@ -947,7 +1003,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -978,19 +1034,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 98%, other script chars 0, round trip 0.654, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 98%, other script chars 0, round trip 0.654, markers True, numbers True); showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 22626
     }
-   ]
+   ],
+   "english_answer": "LDL cholesterol, also known as low-density lipoprotein, is sometimes called the \"bad\" cholesterol because a high level of LDL in your blood can lead to the buildup of cholesterol in your arteries. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|what does a tsh test check": {
    "question": "What does a TSH test check?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nA TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "answer": "TSH टेस्ट आपके खून में थायराइड स्टिमुलेटिंग हार्मोन (thyroid-stimulating hormone) का स्तर मापकर देखता है कि आपका थायराइड कितना ठीक काम कर रहा है। [1]",
    "sentences": [
     {
-     "text": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood.",
+     "text": "TSH टेस्ट आपके खून में थायराइड स्टिमुलेटिंग हार्मोन (thyroid-stimulating hormone) का स्तर मापकर देखता है कि आपका थायराइड कितना ठीक काम कर रहा है।",
      "citations": [
       1
      ],
@@ -1011,7 +1075,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -1042,19 +1106,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 63259
     }
-   ]
+   ],
+   "english_answer": "A TSH test checks how well your thyroid is working by measuring the level of thyroid-stimulating hormone in your blood. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|what does egfr tell me about my kidneys": {
    "question": "What does eGFR tell me about my kidneys?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\n[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "answer": "eGFR बताता है कि आपके गुर्दे (kidneys) खून को कितनी अच्छी तरह छान रहे हैं। [1]",
    "sentences": [
     {
-     "text": "[eGFR] tells you how well your kidneys are filtering your blood.",
+     "text": "eGFR बताता है कि आपके गुर्दे (kidneys) खून को कितनी अच्छी तरह छान रहे हैं।",
      "citations": [
       1
      ],
@@ -1073,7 +1145,7 @@
    ],
    "removed": [
     {
-     "text": "It compares to general ranges that show if your kidneys are working well, mildly or severely, or not at all.",
+     "text": "यह उन सामान्य रेंज से तुलना करता है जो दिखाती हैं कि गुर्दे ठीक काम कर रहे हैं, थोड़ा या ज़्यादा प्रभावित हैं, या बिल्कुल काम नहीं कर रहे।",
      "citations": [
       3
      ],
@@ -1081,7 +1153,7 @@
      "support_score": 0.0
     },
     {
-     "text": "It helps doctors decide if you need more tests or treatments.",
+     "text": "इससे डॉक्टरों को यह तय करने में मदद मिलती है कि आपको और जाँच या इलाज की ज़रूरत है या नहीं।",
      "citations": [
       4
      ],
@@ -1089,7 +1161,7 @@
      "support_score": 0.333
     },
     {
-     "text": "It can also show if you have kidney disease early, before you have symptoms.",
+     "text": "यह लक्षण दिखने से पहले, शुरुआत में ही गुर्दे की बीमारी का पता भी दिखा सकता है।",
      "citations": [],
      "supported": false,
      "support_score": null
@@ -1098,7 +1170,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -1129,19 +1201,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 93%, other script chars 0, round trip 0.746, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 93%, other script chars 0, round trip 0.746, markers True, numbers True); showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 11416
     }
-   ]
+   ],
+   "english_answer": "[eGFR] tells you how well your kidneys are filtering your blood. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|how should i prepare for a cholesterol test": {
    "question": "How should I prepare for a cholesterol test?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nYou may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "answer": "कोलेस्ट्रॉल की ब्लड टेस्ट से पहले आपको 9 से 12 घंटे खाली पेट (fasting) रहना पड़ सकता है। [1]",
    "sentences": [
     {
-     "text": "You may need to fast for 9 to 12 hours before your blood cholesterol test.",
+     "text": "कोलेस्ट्रॉल की ब्लड टेस्ट से पहले आपको 9 से 12 घंटे खाली पेट (fasting) रहना पड़ सकता है।",
      "citations": [
       1
      ],
@@ -1162,7 +1242,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -1193,19 +1273,27 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip None, markers False, numbers True); showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 65131
     }
-   ]
+   ],
+   "english_answer": "You may need to fast for 9 to 12 hours before your blood cholesterol test. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   },
   "hi|what is ferritin": {
    "question": "What is ferritin?",
    "lang": "hi",
    "kind": "answer",
-   "answer": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।\n\nFerritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "answer": "फ़ेरिटिन (ferritin) एक प्रोटीन है जो आपके शरीर में आयरन (iron) जमा करके रखता है। [1] खून में मापे गए फ़ेरिटिन को सीरम फ़ेरिटिन (serum ferritin) कहते हैं। [1]",
    "sentences": [
     {
-     "text": "Ferritin is a protein that stores iron in your body.",
+     "text": "फ़ेरिटिन (ferritin) एक प्रोटीन है जो आपके शरीर में आयरन (iron) जमा करके रखता है।",
      "citations": [
       1
      ],
@@ -1213,7 +1301,7 @@
      "support_score": 1.0
     },
     {
-     "text": "Serum ferritin refers to ferritin measured in your blood.",
+     "text": "खून में मापे गए फ़ेरिटिन को सीरम फ़ेरिटिन (serum ferritin) कहते हैं।",
      "citations": [
       1
      ],
@@ -1234,7 +1322,7 @@
    "emergency": null,
    "safety_reason": null,
    "disclaimer": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।",
-   "machine_translated": false,
+   "machine_translated": true,
    "provider": "ollama",
    "model": "qwen2.5:3b",
    "steps": [
@@ -1265,14 +1353,22 @@
     },
     {
      "node": "translate",
-     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.559, markers True, numbers True); showing English",
+     "detail": "translation failed the checks (script 100%, other script chars 0, round trip 0.559, markers True, numbers True); showing English. Replaced on 2026-12-07 with Hindi text written with AI help from the English answer; not reviewed by a medical translator",
      "ms": 19097
     }
-   ]
+   ],
+   "english_answer": "Ferritin is a protein that stores iron in your body. [1] Serum ferritin refers to ferritin measured in your blood. [1]",
+   "answer_lang": "hi",
+   "translation": {
+    "method": "ai_assisted",
+    "written": "2026-12-07",
+    "reviewed_by_medical_translator": false,
+    "note": "Hindi text written with AI help on 2026-12-07 from the English answer above and its cited MedlinePlus section, because the recorded model translation failed its checks. Medical terms are kept in English in brackets. Not reviewed by a medical translator."
+   }
   }
  },
  "recorded_at": "2026-12-07T05:47:21Z",
  "provider": "ollama",
  "model": "qwen2.5:3b",
- "review_notes": "Two answers (te and hi for 'What does HbA1c measure?') passed the automatic translation checks (script share and back-translation similarity) but a read-through showed the meaning was wrong. They were replaced with the English fallback the agent uses when checks fail; the model's text is kept in 'rejected_translation'. The other 10 Telugu/Hindi answers failed the automatic checks and fell back to English on their own. No translation here was reviewed by a medical translator."
+ "review_notes": "English answers were generated by qwen2.5:3b through the real agent and kept as recorded. The model's own Telugu and Hindi translations failed (10 failed the automatic checks; 2 passed the checks but had the wrong meaning on a read-through), so on 2026-12-07 all 12 Telugu and Hindi answers were replaced with text written with AI help from the English answer and its cited MedlinePlus section. The English source is kept in 'english_answer', the rejected model text in 'rejected_translation' where it existed. No translation here was reviewed by a medical translator."
 }

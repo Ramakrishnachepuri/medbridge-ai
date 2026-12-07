@@ -1,4 +1,4 @@
-// Interface labels. Telugu and Hindi are machine translated and not reviewed by a medical translator.
+// Interface labels. Telugu and Hindi were written with AI help and are not reviewed by a medical translator.
 import type { Lang } from "../lib/types";
 
 const S = {
@@ -26,7 +26,7 @@ const S = {
   sources: { en: "Sources", te: "మూలాలు", hi: "स्रोत" },
   how_answered: { en: "How this answer was made", te: "ఈ సమాధానం ఎలా తయారైంది", hi: "यह जवाब कैसे बना" },
   removed_claims: { en: "Removed because no source supported them", te: "ఏ మూలమూ సమర్థించనందున తొలగించబడినవి", hi: "हटाए गए, क्योंकि किसी स्रोत ने इनका समर्थन नहीं किया" },
-  machine_note: { en: "", te: "యంత్ర అనువాదం, వైద్య అనువాదకులు సమీక్షించలేదు", hi: "मशीन अनुवाद, चिकित्सा अनुवादक द्वारा समीक्षा नहीं" },
+  machine_note: { en: "", te: "AI సహాయంతో అనువదించింది, వైద్య అనువాదకులు ఇంకా సమీక్షించలేదు", hi: "AI की मदद से अनुवाद किया गया, अभी किसी चिकित्सा अनुवादक ने समीक्षा नहीं की" },
   thinking: { en: "Checking trusted sources…", te: "విశ్వసనీయ వనరులను చూస్తున్నాను…", hi: "भरोसेमंद स्रोत देख रहा हूँ…" },
   upload_title: { en: "Upload a lab report", te: "ల్యాబ్ రిపోర్ట్ అప్‌లోడ్ చేయండి", hi: "लैब रिपोर्ट अपलोड करें" },
   choose_file: { en: "Choose a PDF or image", te: "PDF లేదా చిత్రాన్ని ఎంచుకోండి", hi: "PDF या फ़ोटो चुनें" },
@@ -78,7 +78,73 @@ const S = {
   open_report_first: { en: "Open a report first, or pick a family member.", te: "ముందుగా ఒక రిపోర్టు తెరవండి లేదా కుటుంబ సభ్యుడిని ఎంచుకోండి.", hi: "पहले कोई रिपोर्ट खोलें या परिवार का कोई सदस्य चुनें।" },
   error: { en: "Something went wrong", te: "ఏదో తప్పు జరిగింది", hi: "कुछ गड़बड़ हो गई" },
   recorded_label: { en: "Recorded answer", te: "రికార్డ్ చేసిన సమాధానం", hi: "रिकॉर्ड किया गया जवाब" },
+  recorded_note: { en: "The safety check above ran live in your browser.", te: "పైన ఉన్న భద్రతా తనిఖీ ఇప్పుడే మీ బ్రౌజర్‌లో జరిగింది.", hi: "ऊपर की सुरक्षा जाँच अभी आपके ब्राउज़र में ही चली।" },
+  recorded_translated: {
+    en: "",
+    te: "ఇంగ్లీష్ సమాధానాన్ని {model} రికార్డ్ చేసింది. ఈ తెలుగు పాఠం దాని నుంచి, దాని MedlinePlus మూలం నుంచి AI సహాయంతో రాసినది.",
+    hi: "अंग्रेज़ी जवाब {model} ने रिकॉर्ड किया था। यह हिन्दी पाठ उसी जवाब और उसके MedlinePlus स्रोत से AI की मदद से लिखा गया है।",
+  },
+  topic_label: {
+    en: "A short summary of this MedlinePlus page, written in advance with AI help from the page text only. Your browser picked it because your question mentions “{alias}”. Nothing was generated just now.",
+    te: "ఈ MedlinePlus పేజీలోని విషయం నుంచి మాత్రమే, AI సహాయంతో ముందే రాసిన చిన్న సారాంశం. మీ ప్రశ్నలో “{alias}” ఉన్నందున మీ బ్రౌజర్ దీన్ని ఎంచుకుంది. ఇప్పుడు కొత్తగా ఏదీ తయారు చేయలేదు.",
+    hi: "इस MedlinePlus पेज के पाठ से ही, AI की मदद से पहले से लिखा गया छोटा सारांश। आपके सवाल में “{alias}” है, इसलिए आपके ब्राउज़र ने इसे चुना। अभी कुछ नया नहीं बनाया गया।",
+  },
+  medlineplus_credit: { en: "MedlinePlus, U.S. National Library of Medicine", te: "MedlinePlus, అమెరికా నేషనల్ లైబ్రరీ ఆఫ్ మెడిసిన్", hi: "MedlinePlus, अमेरिका की नेशनल लाइब्रेरी ऑफ़ मेडिसिन" },
+  call_911: { en: "Call 911 (US)", te: "911 కి కాల్ చేయండి (అమెరికా)", hi: "911 पर कॉल करें (अमेरिका)" },
+  call_112: { en: "Call 112 (India)", te: "112 కి కాల్ చేయండి (భారత్)", hi: "112 पर कॉल करें (भारत)" },
+  call_108: { en: "108 (India ambulance)", te: "108 (భారత్ అంబులెన్స్)", hi: "108 (भारत एम्बुलेंस)" },
+  call_988: { en: "988 (US crisis line)", te: "988 (అమెరికా క్రైసిస్ లైన్)", hi: "988 (अमेरिका क्राइसिस लाइन)" },
+  call_14416: { en: "14416 (Tele-MANAS, India)", te: "14416 (టెలీ-మానస్, భారత్)", hi: "14416 (टेली-मानस, भारत)" },
+  question_prefix: { en: "Q:", te: "ప్రశ్న:", hi: "सवाल:" },
+  med_loading: { en: "Looking up RxNav, openFDA and MedlinePlus…", te: "RxNav, openFDA, MedlinePlus లో వెతుకుతున్నాను…", hi: "RxNav, openFDA और MedlinePlus में खोज रहा हूँ…" },
+  med_live: { en: "Looked up live just now", te: "ఇప్పుడే లైవ్‌గా వెతికాను", hi: "अभी लाइव खोजा गया" },
+  med_cached: { en: "Saved copy from {date}", te: "{date} నాటి సేవ్ చేసిన కాపీ", hi: "{date} की सहेजी गई कॉपी" },
+  med_cached_note: {
+    en: "The live medicine databases did not answer, so this shows a saved copy for: {names}. You can press Look up to try again.",
+    te: "లైవ్ మందుల డేటాబేస్‌లు స్పందించలేదు, అందుకే వీటికి సేవ్ చేసిన కాపీ చూపిస్తున్నాను: {names}. మళ్ళీ ప్రయత్నించడానికి వెతకండి నొక్కండి.",
+    hi: "लाइव दवा डेटाबेस ने जवाब नहीं दिया, इसलिए इनकी सहेजी गई कॉपी दिखा रहा हूँ: {names}। फिर से कोशिश करने के लिए खोजें दबाएँ।",
+  },
+  med_missing: {
+    en: "Could not reach the medicine databases, and this medicine is not in the demo's saved copy.",
+    te: "మందుల డేటాబేస్‌లను చేరుకోలేకపోయాను, ఈ మందు డెమోలో సేవ్ చేసిన కాపీలో కూడా లేదు.",
+    hi: "दवा डेटाबेस तक नहीं पहुँच सका, और यह दवा डेमो की सहेजी गई कॉपी में भी नहीं है।",
+  },
+  med_not_found: {
+    en: "Not found in RxNorm or the FDA label database. Please check the spelling.",
+    te: "RxNorm లో గానీ FDA లేబుల్ డేటాబేస్‌లో గానీ ఇది దొరకలేదు. దయచేసి స్పెల్లింగ్ చూడండి.",
+    hi: "RxNorm या FDA लेबल डेटाबेस में नहीं मिली। कृपया स्पेलिंग जाँचें।",
+  },
+  med_label_missing: {
+    en: "No single-ingredient FDA drug label was found for this name. Dietary supplements such as vitamins usually do not have FDA drug labels.",
+    te: "ఈ పేరుతో ఒకే పదార్థం ఉన్న FDA మందు లేబుల్ దొరకలేదు. విటమిన్ల లాంటి సప్లిమెంట్లకు సాధారణంగా FDA మందు లేబుల్ ఉండదు.",
+    hi: "इस नाम से एक ही घटक वाला FDA दवा लेबल नहीं मिला। विटामिन जैसे सप्लीमेंट्स के आम तौर पर FDA दवा लेबल नहीं होते।",
+  },
+  med_error: {
+    en: "Could not look up these medicines right now. Please try again in a moment.",
+    te: "ఇప్పుడు ఈ మందుల సమాచారం తీసుకురాలేకపోయాను. కాసేపాగి మళ్ళీ ప్రయత్నించండి.",
+    hi: "अभी इन दवाओं की जानकारी नहीं ला सका। थोड़ी देर बाद फिर कोशिश करें।",
+  },
+  med_brands: { en: "Brand names in RxNorm (US)", te: "RxNorm లో బ్రాండ్ పేర్లు (అమెరికా)", hi: "RxNorm में ब्रांड नाम (अमेरिका)" },
+  med_label_used: {
+    en: "FDA label used: {name}, effective {date}. Labels from different makers can differ.",
+    te: "వాడిన FDA లేబుల్: {name}, అమలు తేదీ {date}. వేర్వేరు కంపెనీల లేబుళ్ళు వేరుగా ఉండవచ్చు.",
+    hi: "इस्तेमाल किया गया FDA लेबल: {name}, लागू तारीख {date}। अलग-अलग कंपनियों के लेबल अलग हो सकते हैं।",
+  },
+  med_hidden_dose: { en: "{n} label sentences with dose details were hidden.", te: "మోతాదు వివరాలు ఉన్న {n} లేబుల్ వాక్యాలు దాచబడ్డాయి.", hi: "खुराक की जानकारी वाले {n} लेबल वाक्य छिपाए गए।" },
+  med_interactions_note: {
+    en: "This shows what each official FDA label says about the other medicine or its drug group. It is not a complete interaction check. NLM retired the RxNav interaction service in 2024.",
+    te: "ప్రతి అధికారిక FDA లేబుల్ మరో మందు గురించి, లేదా దాని మందుల గ్రూప్ గురించి ఏమి చెబుతుందో ఇది చూపిస్తుంది. ఇది పూర్తి ఇంటరాక్షన్ తనిఖీ కాదు. NLM 2024 లో RxNav ఇంటరాక్షన్ సేవను ఆపేసింది.",
+    hi: "यह दिखाता है कि हर आधिकारिक FDA लेबल दूसरी दवा या उसके दवा समूह के बारे में क्या कहता है। यह पूरी इंटरैक्शन जाँच नहीं है। NLM ने 2024 में RxNav इंटरैक्शन सेवा बंद कर दी थी।",
+  },
+  med_label_of: { en: "{name} label", te: "{name} లేబుల్", hi: "{name} लेबल" },
+  med_mentions: { en: "mentions", te: "ప్రస్తావన", hi: "ज़िक्र" },
+  med_dose_hidden_sentence: { en: "sentence hidden because it mentions doses", te: "మోతాదు ప్రస్తావన ఉన్నందున ఈ వాక్యం దాచబడింది", hi: "खुराक का ज़िक्र होने के कारण वाक्य छिपाया गया" },
+  fda_english: { en: "", te: "FDA లేబుల్ పాఠం, ఆంగ్లంలోనే", hi: "FDA लेबल का पाठ, अंग्रेज़ी में ही" },
+  demo_mode: { en: "Browser demo: synthetic data only, nothing is uploaded.", te: "బ్రౌజర్ డెమో: నమూనా డేటా మాత్రమే, ఏదీ అప్‌లోడ్ అవ్వదు.", hi: "ब्राउज़र डेमो: सिर्फ़ नमूना डेटा, कुछ भी अपलोड नहीं होता।" },
+  selected_medicines: { en: "Selected medicines", te: "ఎంచుకున్న మందులు", hi: "चुनी गई दवाएँ" },
 } as const;
 
 export type UiKey = keyof typeof S;
 export const ui = (k: UiKey, lang: Lang) => S[k][lang] || S[k].en;
+/** ui() with {placeholders} filled in. */
+export const uif = (k: UiKey, lang: Lang, kw: Record<string, string | number>) => Object.entries(kw).reduce<string>((s, [a, b]) => s.replaceAll(`{${a}}`, String(b)), ui(k, lang));

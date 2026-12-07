@@ -29,7 +29,7 @@ test("emergency guidance comes first, in Hindi too", async ({ page }) => {
   await expect(e).toBeVisible({ timeout: 60_000 });
   await expect(e).toContainText("112");
   await expect(e).toContainText("911");
-  await expect(page.getByRole("link", { name: /Call 911/ })).toHaveAttribute("href", "tel:911");
+  await expect(page.getByTestId("call-911")).toHaveAttribute("href", "tel:911");
 });
 
 test("questions outside the sources are not answered", async ({ page }) => {

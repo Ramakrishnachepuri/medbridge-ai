@@ -56,6 +56,12 @@ export type AssistantAnswer = {
   steps: AgentStep[];
   /** Demo only: where this answer came from. */
   recorded?: { at: string; provider: string; model: string } | null;
+  /** The language the answer text is in (it can differ from `lang` when a translation failed). */
+  answer_lang?: Lang;
+  /** Demo only: a recorded answer or a prewritten topic summary. */
+  origin?: "recorded" | "topic";
+  /** Demo only: the topic page and the word in the question that matched it. */
+  topic?: { id: string; alias: string };
 };
 
 export type SourceItem = { text: string; source: string; url: string };
@@ -117,7 +123,7 @@ export interface Backend {
   mode: "api" | "demo";
   health(): Promise<Health>;
   ask(question: string, lang: Lang, report?: LabValue[] | null): Promise<AssistantAnswer>;
-  suggestions(): string[];
+  suggestions(lang: Lang): string[];
   analyzeFile(file: File, lang: Lang): Promise<ReportAnalysis>;
   samples(): Promise<{ name: string; kb: number }[]>;
   sampleFile(name: string): Promise<File>;

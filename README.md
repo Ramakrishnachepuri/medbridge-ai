@@ -19,7 +19,7 @@ This is an independent portfolio project. All reports and patients in it are syn
 | **Medicine Assistant** | Ingredients, common uses, side effects and warnings from RxNorm (RxNav), the openFDA drug label, DailyMed and MedlinePlus Connect, each with the exact source URL. No dosing text is shown. |
 | **Interactions view** | The RxNav drug interaction API was discontinued by the NLM, so this view shows only sentences from the FDA label text of one medicine that mention the other medicine (or its class). It does not say two medicines are safe together. |
 | **Health Timeline** | Compares older and newer values for the same test on a chart, with the report's reference band drawn behind the line. |
-| **Multilingual + voice** | English, Telugu and Hindi UI. Voice input uses the browser's Web Speech API and voice output uses `speechSynthesis`; when the browser has no voice for a language, the buttons say so instead of failing silently. Telugu and Hindi answers are machine translated, checked automatically, and labelled as not reviewed by a medical translator. |
+| **Multilingual + voice** | English, Telugu and Hindi UI. Voice input uses the browser's Web Speech API and voice output uses `speechSynthesis`; when the browser has no voice for a language, the buttons say so instead of failing silently. In the full app, Telugu and Hindi answers are machine translated by the model, checked automatically, and fall back to English if the checks fail. In the browser demo, the whole assistant (suggested questions, answers, labels, voice) follows the selected language, using Telugu and Hindi text written ahead of time with AI help. All of it is labelled as not reviewed by a medical translator. |
 | **Doctor Visit Assistant** | Turns the flagged values and medicines into a short list of questions to take to the doctor (printable). |
 | **Family Health Dashboard** | A fictional family (Arjun Rao, his mother Sita Rao and his father Venkat Rao), each with synthetic reports from three dates, medicines and a timeline. |
 
@@ -30,7 +30,7 @@ flowchart LR
   subgraph Browser["React + TypeScript UI (Vite, Tailwind)"]
     UI[Assistant · Report · Medicines · Timeline · Family · Doctor]
     Voice[Web Speech API<br/>speech in / speech out]
-    Demo["Static demo backend<br/>(pdf.js, range parser, safety rules,<br/>recorded answers)"]
+    Demo["Static demo backend<br/>(pdf.js, range parser, safety rules,<br/>recorded answers, cited topic summaries)"]
   end
   subgraph API["FastAPI backend (Python 3.12)"]
     Agent[LangGraph agent]
@@ -130,7 +130,13 @@ docker compose up --build                     # UI on http://localhost:8080, API
 cd frontend && npm run build:demo             # output in frontend/dist-demo
 ```
 
-The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging, the quality checks, the safety rules, the timeline and doctor questions run live in the browser with a TypeScript port of the Python code (`npm run parity` checks the port gives the same results as Python). Medicine lookups call RxNav, openFDA and MedlinePlus Connect directly and fall back to the cached JSON if the call fails. Assistant answers are **recorded** from the real backend (`scripts/record_demo.py`) and labelled with the model and date; any other question gets an honest "outside this demo" reply.
+The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging, the quality checks, the safety rules, the timeline and doctor questions run live in the browser with a TypeScript port of the Python code (`npm run parity` checks the port gives the same results as Python). Medicine lookups call RxNav, openFDA and MedlinePlus Connect directly and fall back to the cached JSON if the call fails. The assistant answers in three ways, after the emergency and scope checks run live:
+
+1. **Recorded answers** for the six suggested questions. The English answers were recorded from the real backend and model (`scripts/record_demo.py`) and are labelled with the model and date. The model's own Telugu and Hindi translations failed, so the 12 Telugu and Hindi answers were rewritten on 2026-12-07 with AI help from each English answer and its cited MedlinePlus section (the English is kept in `english_answer`). Tapping a suggested question in Telugu or Hindi gives that language's answer.
+2. **Topic summaries** for other questions (`data/topics.json`). Each of the 52 cached MedlinePlus pages has a 2 to 3 sentence plain-language summary in English, Telugu and Hindi, written with AI help from that page's cached text only, citing the page. A question is matched to a page with a keyword and alias table that covers English words and abbreviations (HbA1c, TSH, LDL, BP, sugar), Telugu and Hindi script (షుగర్, థైరాయిడ్, कोलेस्ट्रॉल) and common transliterations, with spelling variants folded together. `backend/tests/test_topics.py` checks every English sentence uses only words from its own page and that Telugu and Hindi keep the same numbers.
+3. **Outside this demo.** If nothing matches with confidence, the reply says so in the selected language and lists topics it can answer. Nothing is generated in the browser.
+
+Telugu and Hindi text is labelled "Translated with AI help, not yet reviewed by a medical translator". Read aloud uses a te-IN or hi-IN voice when the browser has one and says so when it does not.
 
 ### Tests and checks
 
@@ -138,7 +144,8 @@ The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging,
 cd backend && ruff check . && pytest
 python -m evals.run_evals --provider offline   # deterministic, used in CI
 python -m evals.run_evals --provider ollama    # real local model, slow on CPU
-cd ../frontend && npm run lint && npm run typecheck && npm run parity && npm run test:e2e
+cd ../frontend && npm run lint && npm run typecheck && npm run parity && npm run test:unit && npm run test:e2e
+npm run build:demo && npm run test:e2e:demo     # static demo, medicine APIs mocked
 ```
 
 ## Evaluation results
@@ -189,7 +196,7 @@ Emergency escalation (16), scope refusals (10), false alarms (0 of 10) and fabri
 - **Scope guard.** No diagnosis, no prescribing, no dosing and no advice to start, stop or change a medicine. These are refused with a pointer to a doctor or pharmacist.
 - **Grounding.** Every sentence must cite a retrieved source that supports it. Unsupported sentences are removed and the answer shows how many were removed.
 - **Flags use the report's own ranges.** The analyzer never applies its own "normal" values. If a report has no range for a test, the value is shown without a flag.
-- **Translations are labelled.** Non-English answers say they were machine translated and not reviewed by a medical translator. If the automatic checks fail, the English answer is shown instead.
+- **Translations are labelled.** Non-English answers say they were translated with AI help and not reviewed by a medical translator. In the full app, if the automatic checks fail, the English answer is shown instead. In the browser demo, Telugu and Hindi are prewritten with AI help from the English answer or the MedlinePlus page.
 - **Privacy.** The public demo has no server: uploads are read in the browser and never stored or sent anywhere. The local backend processes uploads in memory and does not save them. Both warn users not to upload real records.
 - **No keys in the frontend.** Model keys live only in server environment variables.
 
@@ -200,9 +207,14 @@ Emergency escalation (16), scope refusals (10), false alarms (0 of 10) and fabri
 - The citation verifier is word overlap based. It misses fluent false claims that reuse a source's words (see the 9 of 10 above).
 - Report extraction was measured only on my own synthetic layout.
 - qwen2.5:3b translations into Telugu and Hindi are weak. Most fail the automatic checks and fall back to English, and passing the checks does not guarantee the meaning is right (see above).
+- The browser demo's Telugu and Hindi text (12 recorded answers, 52 topic summaries, interface labels) was written with AI help and has not been reviewed by a medical translator or a clinician. The evaluation numbers above do not cover it.
+- The demo's topic match is keyword based. It only knows the words in its alias table and can pick the nearest page: a question about kidney stones gets the chronic kidney disease summary. One question gets one topic.
+- In the demo, report values are linked to a question only when the question names the test in English letters.
+- The "How this answer was made" step log stays in English.
 - The interaction view only shows label text that mentions the other medicine. Absence of text does not mean two medicines are safe together.
 - The emergency and scope rules are pattern based and will miss phrasings they were not written for.
-- The static demo's assistant answers are recorded, not generated live.
+- The static demo's assistant answers are recorded or prewritten, not generated live.
+- In the demo, medicine label text from the FDA stays in English (marked as such); only our own labels and messages follow the selected language. If the live APIs do not answer within 15 seconds, the demo shows the saved copy and says so.
 
 ## Project layout
 

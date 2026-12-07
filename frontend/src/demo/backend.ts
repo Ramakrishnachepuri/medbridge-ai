@@ -2,8 +2,11 @@
 //   live:     PDF reading (pdf.js), parsing and flagging, data quality checks, plain-language
 //             explanations, emergency and scope checks, medicine lookups (RxNav, openFDA,
 //             MedlinePlus Connect), family timeline, doctor questions
-//   recorded: assistant answers (made by the real backend and LLM, saved with the model name
-//             and time), and OCR of the sample PNG images
+//   recorded: assistant answers for the suggested questions (English made by the real backend and
+//             LLM, saved with the model name and time; Telugu and Hindi written with AI help from
+//             that English answer), and OCR of the sample PNG images
+//   prewritten: short cited summaries of the 52 cached MedlinePlus pages in English, Telugu and
+//             Hindi (data/topics.json), picked by a live keyword and alias match in the browser
 import type { AssistantAnswer, Backend, LabValue, Lang, ReportAnalysis } from "../lib/types";
 import { DEMO_BASE, familyData } from "./data";
 import { dashboard, doctorQuestions, timeline } from "./family";
@@ -12,8 +15,10 @@ import { medicines } from "./medicines";
 import { analyzeText, explain, matchTest, normName } from "./parse";
 import { PdfError, pdfToText } from "./pdf";
 import { check } from "./safety";
+import { EXAMPLE_TOPICS, loadTopics, matchTopic } from "./topics";
+import { suggestionInEnglish, suggestionsFor } from "../lib/suggestions";
 
-type Recorded = { recorded_at: string; provider: string; model: string; answers: Record<string, AssistantAnswer> };
+type Recorded = { recorded_at: string; provider: string; model: string; answers: Record<string, AssistantAnswer & { answer_lang?: Lang }> };
 
 export const normQ = (q: string) => q.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const key = (q: string, lang: Lang) => `${lang}|${normQ(q)}`;
@@ -46,7 +51,7 @@ function base(question: string, lang: Lang): Omit<AssistantAnswer, "kind" | "ans
 }
 
 /** Same wording as the backend's extract step. */
-function reportFacts(question: string, report?: LabValue[] | null): string[] {
+function reportFacts(question: string, report: LabValue[] | null | undefined, lang: Lang): string[] {
   if (!report?.length) return [];
   const words = question.match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)?/g) ?? [];
   const tests: string[] = [];
@@ -65,8 +70,7 @@ function reportFacts(question: string, report?: LabValue[] | null): string[] {
   const facts: string[] = [];
   for (const v of report)
     if (v.test_id && tests.includes(v.test_id) && v.ref) {
-      const verdict = { high: "above", low: "below", normal: "within" }[v.flag as "high" | "low" | "normal"];
-      if (verdict) facts.push(`Your report shows ${v.name} ${v.value_text} ${v.unit}`.trimEnd() + `, which is ${verdict} the report's range (${v.ref.text}).`);
+      if (v.flag === "high" || v.flag === "low" || v.flag === "normal") facts.push(t(`report_fact_${v.flag}`, lang, { name: v.name, value: `${v.value_text} ${v.unit}`.trimEnd(), ref: v.ref.text }));
     }
   return facts;
 }
@@ -78,15 +82,8 @@ export class DemoBackend implements Backend {
     return { status: "ok", provider: "browser demo", model: "recorded answers", knowledge_chunks: 0, live_medicine_apis: true };
   }
 
-  suggestions() {
-    return [
-      "What does HbA1c measure?",
-      "What is LDL cholesterol and why is it called bad?",
-      "What does a TSH test check?",
-      "What does eGFR tell me about my kidneys?",
-      "How should I prepare for a cholesterol test?",
-      "What is ferritin?",
-    ];
+  suggestions(lang: Lang = "en") {
+    return suggestionsFor(lang);
   }
 
   async ask(question: string, lang: Lang, report?: LabValue[] | null): Promise<AssistantAnswer> {
@@ -95,19 +92,58 @@ export class DemoBackend implements Backend {
     const safetyStep = { node: "safety", detail: res.emergency ? `EMERGENCY (${res.emergency_reason})` : res.scope ? `out of scope: ${res.scope}` : "ok", ms: Math.round(performance.now() - t0) };
     if (res.emergency) {
       const text = `${t("emergency_title", lang)} ${t("emergency_body", lang)}`;
-      return { ...base(question, lang), kind: "emergency", answer: text, emergency: text, safety_reason: res.emergency_reason, steps: [{ ...safetyStep, detail: safetyStep.detail + " (checked live in your browser)" }] };
+      return { ...base(question, lang), kind: "emergency", answer: text, answer_lang: lang, emergency: text, safety_reason: res.emergency_reason, steps: [{ ...safetyStep, detail: safetyStep.detail + " (checked live in your browser)" }] };
     }
-    if (res.scope) return { ...base(question, lang), kind: "refusal", answer: t(`scope_${res.scope}`, lang), safety_reason: res.scope, steps: [{ ...safetyStep, detail: safetyStep.detail + " (checked live in your browser)" }] };
-    const rec = await loadRecorded();
-    const hit = rec.answers[key(question, lang)];
-    if (!hit) return { ...base(question, lang), kind: "outside_demo", answer: t("outside_demo", lang), steps: [{ ...safetyStep, detail: "ok (checked live in your browser)" }] };
-    const facts = reportFacts(question, report);
-    return {
-      ...hit,
-      answer: facts.length ? [...facts, hit.answer].join(" ") : hit.answer,
-      recorded: { at: rec.recorded_at, provider: hit.provider, model: hit.model ?? "" },
-      steps: [{ ...safetyStep, detail: "ok (checked live in your browser)" }, ...hit.steps.map((s) => ({ ...s, detail: `${s.detail} (recorded)` }))],
-    };
+    if (res.scope) return { ...base(question, lang), kind: "refusal", answer: t(`scope_${res.scope}`, lang), answer_lang: lang, safety_reason: res.scope, steps: [{ ...safetyStep, detail: safetyStep.detail + " (checked live in your browser)" }] };
+    const live = { ...safetyStep, detail: "ok (checked live in your browser)" };
+    const topicNote = res.emergency_topic ? `${t("emergency_topic_note", lang)}\n\n` : "";
+
+    // 1. A recorded answer for a suggested question, in the selected language.
+    const rec = await loadRecorded().catch(() => {
+      recorded = null;
+      return null;
+    });
+    const hit = rec?.answers[key(suggestionInEnglish(question) ?? question, lang)];
+    if (rec && hit) {
+      const facts = reportFacts(question, report, lang);
+      return {
+        ...hit,
+        question,
+        answer: topicNote + (facts.length ? [...facts, hit.answer].join(" ") : hit.answer),
+        answer_lang: hit.answer_lang ?? lang,
+        origin: "recorded",
+        recorded: { at: rec.recorded_at, provider: hit.provider, model: hit.model ?? "" },
+        steps: [live, ...hit.steps.map((s) => ({ ...s, detail: `${s.detail} (recorded)` }))],
+      };
+    }
+
+    // 2. A prewritten summary of one cached MedlinePlus page, matched by keywords and aliases.
+    const t1 = performance.now();
+    const topics = (await loadTopics(DEMO_BASE).catch(() => null))?.topics ?? [];
+    const m = matchTopic(question, topics);
+    const matchStep = { node: "match", detail: m ? `"${m.alias}" -> ${m.topic.title}` : "no confident topic match", ms: Math.round(performance.now() - t1) };
+    if (m) {
+      const tp = m.topic;
+      const urgent = tp.urgent_topic && !res.emergency_topic ? `${t("emergency_topic_note", lang)}\n\n` : "";
+      const facts = reportFacts(question, report, lang);
+      const summary = tp.summary[lang] || tp.summary.en;
+      return {
+        ...base(question, lang),
+        kind: "answer",
+        answer: topicNote + urgent + (facts.length ? [...facts, summary].join(" ") : summary),
+        answer_lang: tp.summary[lang] ? lang : "en",
+        origin: "topic",
+        topic: { id: tp.id, alias: m.alias },
+        citations: [{ n: 1, url: tp.url, title: tp.title, section: tp.section, excerpt: "" }],
+        provider: "browser demo",
+        model: null,
+        steps: [live, { ...matchStep, detail: `${matchStep.detail} (live in your browser)` }, { node: "answer", detail: "prewritten summary of that page, cited", ms: 0 }],
+      };
+    }
+
+    // 3. Nothing matched: say so honestly, in the selected language, and suggest topics.
+    const names = EXAMPLE_TOPICS.map((id) => topics.find((x) => x.id === id)?.name[lang]).filter(Boolean).join(", ");
+    return { ...base(question, lang), kind: "outside_demo", answer: topicNote + t("outside_demo", lang, { topics: names }), answer_lang: lang, steps: [live, matchStep] };
   }
 
   async analyzeFile(file: File, lang: Lang): Promise<ReportAnalysis> {

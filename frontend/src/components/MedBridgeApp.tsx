@@ -78,7 +78,7 @@ export default function MedBridgeApp({ backend, compact = false }: { backend: Ba
       </p>
       {health ? (
         <p className="mt-1 text-[13px] text-muted" data-testid="provider">
-          {backend.mode === "demo" ? "Browser demo: synthetic data only, nothing is uploaded." : `Model: ${health.model} (${health.provider}) · ${health.knowledge_chunks} MedlinePlus passages`}
+          {backend.mode === "demo" ? ui("demo_mode", lang) : `Model: ${health.model} (${health.provider}) · ${health.knowledge_chunks} MedlinePlus passages`}
         </p>
       ) : null}
 
@@ -120,7 +120,11 @@ export default function MedBridgeApp({ backend, compact = false }: { backend: Ba
             }}
           />
         </div>
-        {tab === "medicines" ? <MedicinesPanel key={medsKey} backend={backend} lang={lang} initial={meds} /> : null}
+        {/* Kept mounted while hidden, so a lookup that is running or finished is not lost when
+            someone switches tabs and comes back. */}
+        <div hidden={tab !== "medicines"}>
+          <MedicinesPanel key={medsKey} backend={backend} lang={lang} initial={meds} />
+        </div>
         {tab === "timeline" ? <TimelinePanel backend={backend} lang={lang} member={member} setMember={setMember} /> : null}
         {tab === "family" ? (
           <FamilyPanel

@@ -77,9 +77,8 @@ async function getJson(url: string, timeoutMs = 9000): Promise<Record<string, un
 
 const singleIngredient = (g: string, name: string) => g.toLowerCase().startsWith(name.toLowerCase()) && !/\band\b|,|\//.test(g.toLowerCase());
 
-async function fetchLive(name: string): Promise<Raw> {
-  const q = encodeURIComponent(name);
-  const rxUrl = `${RXNAV}/rxcui.json?name=${q}&search=2`;
+async function rxnavLookup(name: string): Promise<Raw["rxnav"]> {
+  const rxUrl = `${RXNAV}/rxcui.json?name=${encodeURIComponent(name)}&search=2`;
   const id = (await getJson(rxUrl)) as { idGroup?: { rxnormId?: string[] } };
   const rxcui = id.idGroup?.rxnormId?.[0];
   const rxnav: Raw["rxnav"] = { found: Boolean(rxcui), query_url: rxUrl };
@@ -91,8 +90,15 @@ async function fetchLive(name: string): Promise<Raw> {
     for (const g of rel.relatedGroup?.conceptGroup ?? []) for (const cp of g.conceptProperties ?? []) (g.tty === "IN" ? ing : brands).add(cp.name);
     Object.assign(rxnav, { rxcui, ingredients: [...ing].sort(), brands: [...brands].sort().slice(0, 12), related_url: relUrl });
   }
+  return rxnav;
+}
+
+async function fetchLive(name: string): Promise<Raw> {
+  const q = encodeURIComponent(name);
   const fdaQuery = `${OPENFDA}?search=openfda.generic_name:%22${q}%22&limit=25&sort=effective_time:desc`;
-  const fda = (await getJson(fdaQuery)) as { results?: Record<string, unknown>[] };
+  // RxNav and openFDA do not depend on each other, so ask both at once.
+  const [rxnav, fda] = await Promise.all([rxnavLookup(name), getJson(fdaQuery) as Promise<{ results?: Record<string, unknown>[] }>]);
+  const rxcui = rxnav.rxcui;
   let best: [number, Record<string, unknown>] | null = null;
   for (const r of fda.results ?? []) {
     const generics = ((r.openfda as Record<string, string[]>)?.generic_name ?? []) as string[];
@@ -114,16 +120,17 @@ async function fetchLive(name: string): Promise<Raw> {
       brand_name: o.brand_name?.[0] ?? "",
       manufacturer: o.manufacturer_name?.[0] ?? "",
       product_type: o.product_type?.[0] ?? "",
-      sections: Object.fromEntries(LABEL_FIELDS.filter((k) => k in r).map((k) => [k, (r[k] as string[]).join(" ").slice(0, 6000)])),
+      sections: Object.fromEntries(LABEL_FIELDS.filter((k) => k in r).map((k) => [k, (Array.isArray(r[k]) ? (r[k] as string[]) : [String(r[k])]).join(" ").slice(0, 6000)])),
       label_url: `${OPENFDA}?search=set_id:%22${setId}%22`,
       dailymed_url: setId ? `https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=${setId}` : null,
     };
   }
   const links: { title: string; url: string }[] = [];
   if (rxcui) {
+    // MedlinePlus Connect only adds reading links, so a failure here does not fail the lookup.
     const mp = (await getJson(
       `${CONNECT}?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.c=${rxcui}&knowledgeResponseType=application/json&informationRecipient.languageCode.c=en`,
-    )) as { feed?: { entry?: { title?: { _value: string }; link?: { href: string }[] }[] } };
+    ).catch(() => ({}))) as { feed?: { entry?: { title?: { _value: string }; link?: { href: string }[] }[] } };
     for (const e of mp.feed?.entry ?? [])
       for (const l of e.link ?? []) {
         const u = new URL(l.href);
@@ -135,20 +142,32 @@ async function fetchLive(name: string): Promise<Raw> {
 }
 
 const cache = new Map<string, { raw: Raw | null; origin: string }>();
+/** The longest a live lookup may take before the saved copy is shown instead. */
+export const LIVE_DEADLINE_MS = 15000;
+
+function deadline<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`no answer after ${ms / 1000} s`)), ms);
+    p.then(
+      (v) => (clearTimeout(timer), resolve(v)),
+      (e) => (clearTimeout(timer), reject(e)),
+    );
+  });
+}
 
 export async function getMedicine(name: string): Promise<{ raw: Raw | null; origin: string }> {
   const key = name.toLowerCase().trim();
   if (cache.has(key)) return cache.get(key)!;
-  let out: { raw: Raw | null; origin: string };
   try {
-    out = { raw: await fetchLive(key), origin: "live" };
-  } catch {
+    const out = { raw: await deadline(fetchLive(key), LIVE_DEADLINE_MS), origin: "live" };
+    cache.set(key, out); // only live results are kept, so a failed lookup can be retried
+    return out;
+  } catch (e) {
+    console.warn(`MedBridge demo: live lookup for ${key} failed, using the saved copy.`, e);
     const slug = key.replace(/[^a-z0-9-]+/g, "-");
     const r = await fetch(`${DEMO_BASE}/medicines/${slug}.json`).catch(() => null);
-    out = r && r.ok ? { raw: (await r.json()) as Raw, origin: "cache (live lookup failed)" } : { raw: null, origin: "missing" };
+    return r && r.ok ? { raw: (await r.json()) as Raw, origin: "cache (live lookup failed)" } : { raw: null, origin: "missing" };
   }
-  cache.set(key, out);
-  return out;
 }
 
 const item = (text: string, url: string, source: string): SourceItem => ({ text, url, source });

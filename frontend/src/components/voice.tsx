@@ -81,10 +81,12 @@ export function VoiceInput({ lang, onText }: { lang: Lang; onText: (text: string
   );
 }
 
-function pickVoice(lang: Lang): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices();
-  const want = SPEECH_LANG[lang].toLowerCase();
-  return voices.find((v) => v.lang.toLowerCase() === want) ?? voices.find((v) => v.lang.toLowerCase().startsWith(lang)) ?? null;
+/** A voice for the language: te-IN or hi-IN first, then any voice for that language (some
+ * browsers write te_IN or plain te). Returns null when the browser has none. */
+function pickVoice(lang: Lang, voices: SpeechSynthesisVoice[] = window.speechSynthesis.getVoices()): SpeechSynthesisVoice | null {
+  const norm = (code: string) => code.toLowerCase().replace("_", "-");
+  const want = norm(SPEECH_LANG[lang]);
+  return voices.find((v) => norm(v.lang) === want) ?? voices.find((v) => norm(v.lang).split("-")[0] === lang) ?? null;
 }
 
 /** Reads text aloud with speechSynthesis, only when the browser has a voice for the language. */

@@ -1,13 +1,5 @@
+import { suggestionsFor } from "./suggestions";
 import type { AssistantAnswer, Backend, Dashboard, DoctorResult, Health, Lang, LabValue, MedicinesResult, ReportAnalysis, Timeline } from "./types";
-
-export const SUGGESTIONS = [
-  "What does HbA1c measure?",
-  "What is LDL cholesterol and why is it called bad?",
-  "What does a TSH test check?",
-  "What does eGFR tell me about my kidneys?",
-  "How should I prepare for a cholesterol test?",
-  "What is ferritin?",
-];
 
 async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -37,8 +29,8 @@ export class ApiBackend implements Backend {
   ask(question: string, lang: Lang, report?: LabValue[] | null) {
     return post<AssistantAnswer>(`${this.base}/api/ask`, { question, lang, report_context: report ?? null });
   }
-  suggestions() {
-    return SUGGESTIONS;
+  suggestions(lang: Lang) {
+    return suggestionsFor(lang);
   }
   analyzeFile(file: File, lang: Lang) {
     const fd = new FormData();

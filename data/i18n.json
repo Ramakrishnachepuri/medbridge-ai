@@ -1,5 +1,5 @@
 {
-  "note": "English text written for this project. Telugu (te) and Hindi (hi) text is machine translated and has not been reviewed by a medical translator.",
+  "note": "English text written for this project. Telugu (te) and Hindi (hi) text was written with AI help and has not been reviewed by a medical translator.",
   "languages": {
     "en": "English",
     "te": "తెలుగు (Telugu)",
@@ -18,8 +18,8 @@
     },
     "machine_translated": {
       "en": "",
-      "te": "ఈ తెలుగు పాఠం యంత్ర అనువాదం. వైద్య అనువాదకులు దీన్ని సమీక్షించలేదు.",
-      "hi": "यह हिन्दी पाठ मशीन से अनुवादित है। किसी चिकित्सा अनुवादक ने इसकी समीक्षा नहीं की है।"
+      "te": "ఈ తెలుగు పాఠం AI సహాయంతో అనువదించింది. వైద్య అనువాదకులు దీన్ని ఇంకా సమీక్షించలేదు.",
+      "hi": "यह हिन्दी पाठ AI की मदद से अनुवाद किया गया है। अभी किसी चिकित्सा अनुवादक ने इसकी समीक्षा नहीं की है।"
     },
     "upload_warning": {
       "en": "Please do not upload real medical records. Use the synthetic sample reports. Files are read in memory and are never stored.",
@@ -62,9 +62,9 @@
       "hi": "मुझे यह अपने भरोसेमंद स्रोतों में नहीं मिला, इसलिए मैं अनुमान नहीं लगाऊँगा। कृपया अपने डॉक्टर से पूछें, या MedlinePlus (medlineplus.gov) पर देखें।"
     },
     "outside_demo": {
-      "en": "This question is outside this demo. The browser demo only has answers recorded for the sample questions, and it will not make up an answer. You can run the full app from the GitHub repository to ask anything about the health topics it covers.",
-      "te": "ఈ ప్రశ్న ఈ డెమోకు వెలుపల ఉంది. బ్రౌజర్ డెమోలో నమూనా ప్రశ్నలకు మాత్రమే రికార్డ్ చేసిన సమాధానాలు ఉన్నాయి, ఇది సమాధానాన్ని కల్పించదు. పూర్తి యాప్‌ను GitHub రిపోజిటరీ నుండి నడపవచ్చు.",
-      "hi": "यह सवाल इस डेमो के दायरे से बाहर है। ब्राउज़र डेमो में केवल नमूना सवालों के रिकॉर्ड किए गए जवाब हैं, और यह कोई जवाब गढ़ता नहीं है। पूरा ऐप GitHub रिपॉज़िटरी से चलाया जा सकता है।"
+      "en": "This question is outside this demo, so I will not guess an answer. The browser demo can only answer from 52 saved MedlinePlus pages and a few recorded answers. You can ask about topics like these: {topics}.",
+      "te": "ఈ ప్రశ్న ఈ డెమో పరిధికి బయట ఉంది, అందుకే నేను ఊహించి సమాధానం చెప్పను. ఈ బ్రౌజర్ డెమో సేవ్ చేసిన 52 MedlinePlus పేజీలు, కొన్ని రికార్డ్ చేసిన సమాధానాల నుంచి మాత్రమే జవాబు ఇవ్వగలదు. ఇలాంటి అంశాల గురించి అడగవచ్చు: {topics}.",
+      "hi": "यह सवाल इस डेमो के दायरे से बाहर है, इसलिए मैं अंदाज़े से जवाब नहीं दूँगा। यह ब्राउज़र डेमो सिर्फ़ सहेजे गए 52 MedlinePlus पेजों और कुछ रिकॉर्ड किए गए जवाबों से जवाब दे सकता है। आप ऐसे विषयों के बारे में पूछ सकते हैं: {topics}।"
     },
     "flag_low": {
       "en": "Below range",
@@ -180,6 +180,21 @@
       "en": "If this is happening to you or someone near you right now, call 911 (US) or 112 or 108 (India) instead of reading on.",
       "te": "ఇది ఇప్పుడు మీకు లేదా మీ దగ్గర ఎవరికైనా జరుగుతుంటే, చదవడం ఆపి 911 (అమెరికా) లేదా 112 / 108 (భారతదేశం) కి కాల్ చేయండి.",
       "hi": "अगर यह अभी आपके या आपके पास किसी के साथ हो रहा है, तो आगे पढ़ने के बजाय 911 (अमेरिका) या 112 / 108 (भारत) पर कॉल करें।"
+    },
+    "report_fact_high": {
+      "en": "Your report shows {name} {value}, which is above the report's range ({ref}).",
+      "te": "మీ రిపోర్టులో {name} {value} ఉంది, ఇది రిపోర్టులో ఇచ్చిన పరిధి ({ref}) కంటే ఎక్కువ.",
+      "hi": "आपकी रिपोर्ट में {name} {value} है, जो रिपोर्ट की रेंज ({ref}) से ज़्यादा है।"
+    },
+    "report_fact_low": {
+      "en": "Your report shows {name} {value}, which is below the report's range ({ref}).",
+      "te": "మీ రిపోర్టులో {name} {value} ఉంది, ఇది రిపోర్టులో ఇచ్చిన పరిధి ({ref}) కంటే తక్కువ.",
+      "hi": "आपकी रिपोर्ट में {name} {value} है, जो रिपोर्ट की रेंज ({ref}) से कम है।"
+    },
+    "report_fact_normal": {
+      "en": "Your report shows {name} {value}, which is within the report's range ({ref}).",
+      "te": "మీ రిపోర్టులో {name} {value} ఉంది, ఇది రిపోర్టులో ఇచ్చిన పరిధి ({ref}) లోపలే ఉంది.",
+      "hi": "आपकी रिपोर्ट में {name} {value} है, जो रिपोर्ट की रेंज ({ref}) के अंदर है।"
     }
   }
 }

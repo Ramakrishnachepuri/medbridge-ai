@@ -11,4 +11,5 @@ for (const f of readdirSync(path.join(root, "data/samples/reports"))) if (/\.(pd
 for (const f of readdirSync(path.join(root, "data/cache/medicines"))) cpSync(path.join(root, "data/cache/medicines", f), path.join(out, "medicines", f));
 for (const f of readdirSync(path.join(root, "data/recorded/ocr"))) cpSync(path.join(root, "data/recorded/ocr", f), path.join(out, "ocr", f));
 cpSync(path.join(root, "data/recorded/assistant-recorded.json"), path.join(out, "assistant-recorded.json"));
+cpSync(path.join(root, "data/topics.json"), path.join(out, "topics.json"));
 console.log(`demo data copied to ${path.relative(root, out)}`);
