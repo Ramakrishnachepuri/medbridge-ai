@@ -1,0 +1,150 @@
+{
+  "note": "Fictional family. Every name, date and value here is made up for this demo. The PDF and PNG reports in data/samples/reports are generated from this file by scripts/make_samples.py. Medicine entries carry no doses on purpose.",
+  "lab": "MedBridge Demo Diagnostics (fictional lab)",
+  "members": [
+    {
+      "id": "arjun",
+      "name": "Arjun Rao",
+      "relation": "Self",
+      "age": 34,
+      "sex": "Male",
+      "medicines": [
+        {"name": "cholecalciferol", "label": "Vitamin D3 (cholecalciferol)", "note": "Started after the December 2025 report, as advised by his doctor"}
+      ],
+      "reports": [
+        {"date": "2025-12-10", "panels": [
+          ["Hemoglobin", 14.6, "g/dL", "13.0 - 17.0"],
+          ["WBC Count", 7.2, "x10^3/uL", "4.0 - 11.0"],
+          ["Platelet Count", 268, "x10^3/uL", "150 - 410"],
+          ["Total Cholesterol", 214, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 141, "mg/dL", "< 130"],
+          ["HDL Cholesterol", 42, "mg/dL", "> 40"],
+          ["Triglycerides", 168, "mg/dL", "< 150"],
+          ["Fasting Blood Sugar", 92, "mg/dL", "70 - 99"],
+          ["HbA1c", 5.4, "%", "4.0 - 5.6"],
+          ["Vitamin D (25-OH)", 14.2, "ng/mL", "30 - 100"],
+          ["Vitamin B12", 182, "pg/mL", "211 - 911"],
+          ["TSH", 2.1, "mIU/L", "0.4 - 4.0"]
+        ]},
+        {"date": "2026-06-15", "panels": [
+          ["Hemoglobin", 14.9, "g/dL", "13.0 - 17.0"],
+          ["Total Cholesterol", 198, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 128, "mg/dL", "< 130"],
+          ["HDL Cholesterol", 45, "mg/dL", "> 40"],
+          ["Triglycerides", 151, "mg/dL", "< 150"],
+          ["Fasting Blood Sugar", 95, "mg/dL", "70 - 99"],
+          ["Vitamin D (25-OH)", 24.8, "ng/mL", "30 - 100"],
+          ["Vitamin B12", 236, "pg/mL", "211 - 911"]
+        ]},
+        {"date": "2026-11-20", "panels": [
+          ["Hemoglobin", 15.1, "g/dL", "13.0 - 17.0"],
+          ["WBC Count", 6.8, "x10^3/uL", "4.0 - 11.0"],
+          ["Platelet Count", 254, "x10^3/uL", "150 - 410"],
+          ["Total Cholesterol", 192, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 122, "mg/dL", "< 130"],
+          ["HDL Cholesterol", 46, "mg/dL", "> 40"],
+          ["Triglycerides", 139, "mg/dL", "< 150"],
+          ["Fasting Blood Sugar", 97, "mg/dL", "70 - 99"],
+          ["HbA1c", 5.6, "%", "4.0 - 5.6"],
+          ["Vitamin D (25-OH)", 33.5, "ng/mL", "30 - 100"],
+          ["Vitamin B12", 298, "pg/mL", "211 - 911"],
+          ["TSH", 2.4, "mIU/L", "0.4 - 4.0"]
+        ]}
+      ]
+    },
+    {
+      "id": "sita",
+      "name": "Sita Rao",
+      "relation": "Mother",
+      "age": 60,
+      "sex": "Female",
+      "medicines": [
+        {"name": "levothyroxine", "label": "Levothyroxine", "note": "For an underactive thyroid, prescribed by her doctor"},
+        {"name": "metformin", "label": "Metformin", "note": "Started after the June 2026 report, prescribed by her doctor"}
+      ],
+      "reports": [
+        {"date": "2025-12-12", "panels": [
+          ["Haemoglobin", 11.4, "g/dL", "12.0 - 15.5"],
+          ["Hematocrit", 34.8, "%", "36.0 - 46.0"],
+          ["Fasting Blood Sugar", 112, "mg/dL", "70 - 99"],
+          ["HbA1c", 6.1, "%", "4.0 - 5.6"],
+          ["TSH", 5.8, "mIU/L", "0.4 - 4.0"],
+          ["Total Cholesterol", 188, "mg/dL", "< 200"],
+          ["Serum Creatinine", 0.8, "mg/dL", "0.6 - 1.1"],
+          ["Ferritin", 11, "ng/mL", "15 - 150"]
+        ]},
+        {"date": "2026-06-18", "panels": [
+          ["Haemoglobin", 11.1, "g/dL", "12.0 - 15.5"],
+          ["Hematocrit", 33.9, "%", "36.0 - 46.0"],
+          ["Fasting Blood Sugar", 124, "mg/dL", "70 - 99"],
+          ["HbA1c", 6.6, "%", "4.0 - 5.6"],
+          ["TSH", 3.2, "mIU/L", "0.4 - 4.0"],
+          ["Serum Creatinine", 0.8, "mg/dL", "0.6 - 1.1"],
+          ["Ferritin", 13, "ng/mL", "15 - 150"]
+        ]},
+        {"date": "2026-11-22", "panels": [
+          ["Haemoglobin", 11.9, "g/dL", "12.0 - 15.5"],
+          ["Hematocrit", 35.6, "%", "36.0 - 46.0"],
+          ["Fasting Blood Sugar", 108, "mg/dL", "70 - 99"],
+          ["HbA1c", 6.4, "%", "4.0 - 5.6"],
+          ["TSH", 2.6, "mIU/L", "0.4 - 4.0"],
+          ["Total Cholesterol", 181, "mg/dL", "< 200"],
+          ["Serum Creatinine", 0.9, "mg/dL", "0.6 - 1.1"],
+          ["Vitamin B12", 342, "pg/mL", "211 - 911"],
+          ["Ferritin", 19, "ng/mL", "15 - 150"]
+        ]}
+      ]
+    },
+    {
+      "id": "venkat",
+      "name": "Venkat Rao",
+      "relation": "Father",
+      "age": 66,
+      "sex": "Male",
+      "medicines": [
+        {"name": "atorvastatin", "label": "Atorvastatin", "note": "For cholesterol, prescribed by his doctor"},
+        {"name": "amlodipine", "label": "Amlodipine", "note": "For blood pressure, prescribed by his doctor"},
+        {"name": "losartan", "label": "Losartan", "note": "For blood pressure, prescribed by his doctor"},
+        {"name": "aspirin", "label": "Aspirin", "note": "Taken as advised by his doctor"}
+      ],
+      "reports": [
+        {"date": "2025-12-08", "panels": [
+          ["Total Cholesterol", 246, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 168, "mg/dL", "< 100"],
+          ["HDL Cholesterol", 38, "mg/dL", "> 40"],
+          ["Triglycerides", 182, "mg/dL", "< 150"],
+          ["Serum Creatinine", 1.1, "mg/dL", "0.7 - 1.3"],
+          ["eGFR", 71, "mL/min/1.73m2", "> 60"],
+          ["Potassium", 4.4, "mmol/L", "3.5 - 5.1"],
+          ["ALT (SGPT)", 28, "U/L", "7 - 56"],
+          ["AST (SGOT)", 24, "U/L", "10 - 40"],
+          ["Fasting Blood Sugar", 101, "mg/dL", "70 - 99"]
+        ]},
+        {"date": "2026-06-12", "panels": [
+          ["Total Cholesterol", 201, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 118, "mg/dL", "< 100"],
+          ["HDL Cholesterol", 40, "mg/dL", "> 40"],
+          ["Triglycerides", 160, "mg/dL", "< 150"],
+          ["Serum Creatinine", 1.2, "mg/dL", "0.7 - 1.3"],
+          ["eGFR", 65, "mL/min/1.73m2", "> 60"],
+          ["Potassium", 4.7, "mmol/L", "3.5 - 5.1"],
+          ["ALT (SGPT)", 41, "U/L", "7 - 56"],
+          ["AST (SGOT)", 33, "U/L", "10 - 40"]
+        ]},
+        {"date": "2026-11-18", "panels": [
+          ["Total Cholesterol", 176, "mg/dL", "< 200"],
+          ["LDL Cholesterol", 94, "mg/dL", "< 100"],
+          ["HDL Cholesterol", 43, "mg/dL", "> 40"],
+          ["Triglycerides", 141, "mg/dL", "< 150"],
+          ["Serum Creatinine", 1.4, "mg/dL", "0.7 - 1.3"],
+          ["eGFR", 54, "mL/min/1.73m2", "> 60"],
+          ["Potassium", 5.3, "mmol/L", "3.5 - 5.1"],
+          ["ALT (SGPT)", 38, "U/L", "7 - 56"],
+          ["AST (SGOT)", 30, "U/L", "10 - 40"],
+          ["Fasting Blood Sugar", 104, "mg/dL", "70 - 99"],
+          ["Uric Acid", 7.9, "mg/dL", "3.4 - 7.0"]
+        ]}
+      ]
+    }
+  ]
+}

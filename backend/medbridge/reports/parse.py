@@ -1,0 +1,192 @@
+"""Turn report text into structured lab values.
+
+The parser works line by line. A result line looks like
+
+    <test name> [<|>]<value> [H|L] <unit> <reference range>
+
+which covers the common table layouts once a PDF or an OCR pass has turned them into text.
+Flags are computed strictly against the reference range printed on the report itself. The
+parser never uses outside "normal" ranges, because labs differ.
+"""
+
+from __future__ import annotations
+
+import re
+
+from pydantic import ValidationError
+
+from ..models import Flag, LabValue, RefRange, ReportMeta
+from .catalog import match_test
+
+NUM = r"\d+(?:\.\d+)?"
+
+_LINE = re.compile(
+    rf"""^(?P<name>[A-Za-z0-9(][^:]*?)\s*:?\s+
+        (?P<cmp>[<>])?\s?(?P<value>{NUM})(?![\d/])\s*
+        (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*
+        (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*
+        (?P<pflag2>\b(?:H|L)\b)?\s*
+        (?P<rest>.*)$""",
+    re.VERBOSE,
+)
+
+_TWO_SIDED = re.compile(rf"({NUM})\s*(?:-|to)\s*({NUM})", re.I)
+_UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({NUM})", re.I)
+_LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({NUM})", re.I)
+
+_SKIP = re.compile(r"^(test|date|age|investigation|parameter|page \d|printed|report|sample|specimen|method|note|end of report)\b", re.I)
+_META = {
+    "patient": re.compile(r"(?:patient(?: name)?|name)\s*[:\-]\s*(?P<v>[A-Za-z .]+?)(?:\s{2,}|\s+(?:age|sex|gender|date|id)\b|$)", re.I),
+    "report_date": re.compile(
+        r"(?:report(?:ed)? date|collected(?: on)?|collection date|date)\s*[:\-]\s*(?P<v>\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2} [A-Za-z]{3,9} \d{4})", re.I
+    ),
+}
+
+
+def normalise_text(text: str) -> str:
+    text = text.replace("–", "-").replace("—", "-").replace("−", "-").replace("\u00a0", " ")
+    text = text.replace("≤", "<=").replace("≥", ">=")
+    # thousands separators like 7,800 -> 7800 (never touch decimals)
+    text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
+    # stray OCR marks between columns ("5.3 _ H", "104 H = mg/dL")
+    text = re.sub(r"(?<=\s)[_=|~'‘’\"`]+(?=\s)", " ", text)
+    return text
+
+
+_UNIT_FIXES = [
+    (re.compile(r"^x?10[4^*°]?\s?([369])/(?:u|µ|μ|p)l$", re.I), r"x10^\1/uL"),  # OCR reads "^" as "4"
+    (re.compile(r"^m[lI1]U/(m?l)$", re.I), r"mIU/\1"),
+    (re.compile(r"^(?:u|µ|μ|p)[lI1]U/ml$", re.I), "uIU/mL"),
+    (re.compile(r"^mg/dl$"), "mg/dL"),
+    (re.compile(r"^g/dl$"), "g/dL"),
+    (re.compile(r"^(?:u|µ|μ|p)g/dl$", re.I), "ug/dL"),
+]
+
+
+def clean_unit(unit: str) -> str:
+    unit = unit.strip().rstrip(".,;")
+    for rx, rep in _UNIT_FIXES:
+        if rx.match(unit):
+            return rx.sub(rep, unit)
+    return unit
+
+
+def parse_range(s: str) -> RefRange | None:
+    s = s.strip().strip("()[] ").strip()
+    if not s:
+        return None
+    m = _TWO_SIDED.search(s)
+    try:
+        if m:
+            lo, hi = float(m.group(1)), float(m.group(2))
+            return RefRange(low=lo, high=hi, text=f"{m.group(1)} - {m.group(2)}")
+        m = _UPPER.search(s)
+        if m:
+            op = m.group(1).lower()
+            inclusive = op not in ("<", "less than", "below")
+            return RefRange(high=float(m.group(2)), high_inclusive=inclusive, text=f"{'<=' if inclusive else '<'} {m.group(2)}")
+        m = _LOWER.search(s)
+        if m:
+            op = m.group(1).lower()
+            inclusive = op not in (">", "more than", "greater than", "above")
+            return RefRange(low=float(m.group(2)), low_inclusive=inclusive, text=f"{'>=' if inclusive else '>'} {m.group(2)}")
+    except ValidationError:
+        return None
+    return None
+
+
+def _below(v: float, r: RefRange) -> bool:
+    return r.low is not None and (v < r.low if r.low_inclusive else v <= r.low)
+
+
+def _above(v: float, r: RefRange) -> bool:
+    return r.high is not None and (v > r.high if r.high_inclusive else v >= r.high)
+
+
+def compute_flag(value: float, ref: RefRange | None, comparator: str | None = None) -> Flag:
+    """low / normal / high strictly against the report's own range."""
+    if ref is None:
+        return "unknown"
+    if comparator is None:
+        if _below(value, ref):
+            return "low"
+        if _above(value, ref):
+            return "high"
+        return "normal"
+    # Censored value: "<v" means somewhere in [0, v); ">v" means somewhere above v.
+    if comparator == "<":
+        if ref.low is not None and value <= ref.low:
+            return "low"
+        if (ref.low is None or ref.low <= 0) and ref.high is not None and value <= ref.high:
+            return "normal"
+        return "unknown"
+    if ref.high is not None and value >= ref.high:
+        return "high"
+    if ref.high is None and ref.low is not None and value >= ref.low:
+        return "normal"
+    return "unknown"
+
+
+def parse_meta(text: str) -> ReportMeta:
+    meta = ReportMeta(synthetic="synthetic" in text.lower())
+    for key, rx in _META.items():
+        m = rx.search(text)
+        if m:
+            setattr(meta, key, m.group("v").strip())
+    first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "")
+    meta.lab = first[:80] or None
+    return meta
+
+
+def parse_line(line: str, page: int = 1) -> LabValue | None:
+    line = re.sub(r"\s+", " ", line).strip()
+    if len(line) < 4 or _SKIP.match(line):
+        return None
+    m = _LINE.match(line)
+    if not m:
+        return None
+    name = m.group("name").strip(" .:-")
+    test = match_test(name)
+    rest = (m.group("rest") or "").strip()
+    ref = parse_range(rest)
+    # A line is only a result if the test is known, or if it carries a reference range
+    # right after the unit (so lines like "Age: 34 years" or dates are not mistaken for results).
+    if test is None and (ref is None or not re.match(r"^[(\[]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)", rest, re.I)):
+        return None
+    if test is None and len(re.findall(r"[A-Za-z]", name)) < 2:
+        return None
+    unit = clean_unit(m.group("unit") or "")
+    if unit.lower() in ("to", "-"):
+        unit = ""
+    value_text = (m.group("cmp") or "") + m.group("value")
+    pflag = m.group("pflag") or m.group("pflag2")
+    try:
+        lv = LabValue(
+            raw_name=name,
+            test_id=test.id if test else None,
+            name=test.name if test else name,
+            value=float(m.group("value")),
+            value_text=value_text,
+            comparator=m.group("cmp"),
+            unit=unit,
+            ref=ref,
+            printed_flag=pflag.upper()[0] if pflag and pflag != "*" else pflag,
+            line=line,
+            page=page,
+        )
+    except ValidationError:
+        return None
+    lv.flag = compute_flag(lv.value, lv.ref, lv.comparator)
+    return lv
+
+
+def parse_text(text: str, pages: list[str] | None = None) -> tuple[ReportMeta, list[LabValue]]:
+    text = normalise_text(text)
+    page_texts = [normalise_text(p) for p in pages] if pages else [text]
+    values: list[LabValue] = []
+    for pi, ptxt in enumerate(page_texts, start=1):
+        for ln in ptxt.splitlines():
+            lv = parse_line(ln, page=pi)
+            if lv:
+                values.append(lv)
+    return parse_meta(text), values
