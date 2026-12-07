@@ -81,5 +81,5 @@ export type Medicine = {
   createdAt: string;
 };
 
-export const newId = () => (globalThis.crypto?.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+export const newId = () => (typeof globalThis.crypto?.randomUUID === "function" && globalThis.isSecureContext !== false ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 export const nowIso = () => new Date().toISOString();

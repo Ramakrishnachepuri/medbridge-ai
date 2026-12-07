@@ -1,0 +1,125 @@
+// App-wide state: language, mode (personal or demo), the people in that mode and who is selected.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { Lang } from "../lib/types";
+import { store, type Store } from "./data/db";
+import { ensureDemo } from "./data/demo";
+import type { Namespace, Profile } from "./data/model";
+import { tr, type Key } from "./i18n/strings";
+import { initialLang, saveActive, saveLang, saveMode, savedActive, savedMode } from "./lib/prefs";
+
+type Ctx = {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (k: Key, vars?: Record<string, string | number>) => string;
+  mode: Namespace | null;
+  setMode: (m: Namespace | null) => Promise<void>;
+  db: Store;
+  profiles: Profile[];
+  active: Profile | null;
+  setActive: (id: string | null) => void;
+  reload: () => Promise<void>;
+  ready: boolean;
+  storageError: boolean;
+  /** Bumped after any save or delete, so pages re-read their data. */
+  version: number;
+  bump: () => void;
+};
+
+const AppCtx = createContext<Ctx | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
+  const [mode, setModeState] = useState<Namespace | null>(savedMode);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const [version, setVersion] = useState(0);
+  const ns: Namespace = mode ?? "personal";
+  const db = store(ns);
+
+  const reload = useCallback(async () => {
+    try {
+      if (ns === "demo") await ensureDemo();
+      const list = await store(ns).listProfiles();
+      setProfiles(list);
+      const saved = savedActive(ns);
+      setActiveId((cur) => {
+        const want = cur && list.some((p) => p.id === cur) ? cur : saved && list.some((p) => p.id === saved) ? saved : list[0]?.id ?? null;
+        saveActive(ns, want);
+        return want;
+      });
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+      setProfiles([]);
+    } finally {
+      setReady(true);
+    }
+  }, [ns]);
+
+  useEffect(() => {
+    setReady(false);
+    setActiveId(null);
+    void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "en" ? "en-IN" : lang;
+  }, [lang]);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      lang,
+      setLang: (l) => {
+        setLangState(l);
+        saveLang(l);
+      },
+      t: (k, vars) => tr(k, lang, vars),
+      mode,
+      setMode: async (m) => {
+        saveMode(m);
+        setModeState(m);
+      },
+      db,
+      profiles,
+      active: profiles.find((p) => p.id === activeId) ?? null,
+      setActive: (id) => {
+        setActiveId(id);
+        saveActive(ns, id);
+      },
+      reload,
+      ready,
+      storageError,
+      version,
+      bump: () => setVersion((v) => v + 1),
+    }),
+    [lang, mode, db, profiles, activeId, ns, reload, ready, storageError, version],
+  );
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+}
+
+export function useApp(): Ctx {
+  const c = useContext(AppCtx);
+  if (!c) throw new Error("useApp outside AppProvider");
+  return c;
+}
+
+/** Loads async data and reloads when deps or the app's data version change. */
+export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | undefined; error: unknown; loading: boolean } {
+  const { version } = useApp();
+  const [state, setState] = useState<{ data: T | undefined; error: unknown; loading: boolean }>({ data: undefined, error: null, loading: true });
+  useEffect(() => {
+    let live = true;
+    setState((s) => ({ ...s, loading: true }));
+    fn().then(
+      (data) => live && setState({ data, error: null, loading: false }),
+      (error) => live && setState({ data: undefined, error, loading: false }),
+    );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, version]);
+  return state;
+}
