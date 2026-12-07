@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Key } from "../i18n/strings";
+import { catalog } from "../../demo/parse";
 import { buildTrends, CATEGORIES, type Category, type Trend } from "../lib/labs";
 import { href } from "../lib/router";
 import { useApp, useAsync } from "../state";
@@ -96,6 +97,12 @@ export default function Timeline() {
                   <h2 className="text-[19px] font-semibold">
                     {tr.name} <span className="text-[16px] font-normal text-muted">({tr.unit || "-"}) · {t(`cat_${tr.category}` as Key)}</span>
                   </h2>
+                  {tr.testId && catalog()[tr.testId] ? (
+                    <p className="mt-1 text-[16px] leading-[1.55] text-muted" data-testid="trend-about">
+                      {catalog()[tr.testId].about[lang] ?? catalog()[tr.testId].about.en}{" "}
+                      <a className="text-accent underline" href={catalog()[tr.testId].source} target="_blank" rel="noreferrer" data-testid="trend-source">{t("ex_source")}</a>
+                    </p>
+                  ) : null}
                   {tr.points.length ? (
                     <div className="mt-2">
                       <TrendChart points={tr.points} fmtDate={fd} label={`${tr.name}: ${tr.points.map((p) => `${fd(p.date)} ${p.value} ${tr.unit}`).join("; ")}`} />

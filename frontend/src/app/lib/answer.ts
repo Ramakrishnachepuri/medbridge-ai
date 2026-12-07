@@ -48,8 +48,11 @@ export function fromYourData(question: string, reports: Report[], lang: Lang): s
 
 /** The context the remote server may receive after consent: no names, only values. */
 export function buildContext(profile: Profile, reports: Report[], meds: Medicine[], age: number | null): ChatContext {
-  const results = reports.flatMap((r) => r.results.filter((x) => !x.unreadable && x.value !== null).map((x) => ({ test: x.name, value: x.valueText || (x.value as number), unit: x.unit, range: rangeText(x), date: r.date })));
-  return { profile: { age, sex: profile.sex }, results: results.slice(-60), medicines: meds.map((m) => m.name) };
+  // Server limits (contract v1): at most 40 results and 15 medicines; short fields. Newest results first kept.
+  const cut = (s: string | null, n: number) => (s === null ? null : s.slice(0, n));
+  const sorted = [...reports].sort((a, b) => a.date.localeCompare(b.date));
+  const results = sorted.flatMap((r) => r.results.filter((x) => !x.unreadable && x.value !== null).map((x) => ({ test: x.name.slice(0, 80), value: (x.valueText || String(x.value)).slice(0, 20), unit: x.unit.slice(0, 30), range: cut(rangeText(x), 60), date: r.date })));
+  return { profile: { age, sex: profile.sex }, results: results.slice(-40), medicines: meds.slice(0, 15).map((m) => [m.name, m.strength].filter(Boolean).join(" ").slice(0, 80)) };
 }
 
 export async function localAnswer(question: string, lang: Lang, yours: string | null): Promise<ChatReply> {

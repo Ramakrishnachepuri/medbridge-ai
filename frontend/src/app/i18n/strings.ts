@@ -436,6 +436,12 @@ const S = {
   ask_you: { en: "You", te: "మీరు", hi: "आप" },
   ask_new: { en: "Clear conversation", te: "సంభాషణ తుడిచేయండి", hi: "बातचीत साफ़ करें" },
   ask_too_long: { en: "Please keep the question under 500 letters.", te: "ప్రశ్నను 500 అక్షరాల లోపు ఉంచండి.", hi: "सवाल 500 अक्षरों से कम रखें।" },
+  ask_thread_for: { en: "Conversation about:", te: "ఎవరి గురించి సంభాషణ:", hi: "किसके बारे में बातचीत:" },
+  ask_adult: { en: "For adults ({age}+). Please use made-up details, not real names or records.", te: "పెద్దవారి కోసం ({age}+). నిజమైన పేర్లు, రికార్డులు కాకుండా కల్పిత వివరాలు వాడండి.", hi: "वयस्कों के लिए ({age}+)। असली नाम या रिकॉर्ड नहीं, काल्पनिक जानकारी इस्तेमाल करें।" },
+  ask_server_waking: { en: "Connecting to the AI server. If it was asleep, this can take up to a minute.", te: "AI సర్వర్‌కి కనెక్ట్ అవుతోంది. అది నిద్రలో ఉంటే ఒక నిమిషం వరకు పట్టవచ్చు.", hi: "AI सर्वर से जुड़ रहा है। अगर वह सोया हुआ था तो एक मिनट तक लग सकता है।" },
+  ask_server_ready: { en: "AI server is ready.", te: "AI సర్వర్ సిద్ధంగా ఉంది.", hi: "AI सर्वर तैयार है।" },
+  ask_server_down: { en: "The AI server is not available right now. Answers will be made on your device from MedlinePlus pages.", te: "ఇప్పుడు AI సర్వర్ అందుబాటులో లేదు. సమాధానాలు MedlinePlus పేజీల నుంచి మీ పరికరంలోనే తయారవుతాయి.", hi: "अभी AI सर्वर उपलब्ध नहीं है। जवाब MedlinePlus पेजों से आपके डिवाइस पर ही बनेंगे।" },
+  server_notice: { en: "Server notice", te: "సర్వర్ సూచన", hi: "सर्वर की सूचना" },
   // medicines and assistant placeholders used by the shell
   meds_title: { en: "Medicines", te: "మందులు", hi: "दवाएँ" },
   ask_title: { en: "Ask a health question", te: "ఆరోగ్య ప్రశ్న అడగండి", hi: "सेहत का सवाल पूछें" },

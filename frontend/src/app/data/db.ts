@@ -8,9 +8,13 @@ interface MedBridgeDB extends DBSchema {
   reports: { key: string; value: Report; indexes: { byProfile: string } };
   medicines: { key: string; value: Medicine; indexes: { byProfile: string } };
   meta: { key: string; value: { key: string; value: unknown } };
+  threads: { key: string; value: ChatThread };
 }
 
-export const DB_VERSION = 1;
+/** One assistant conversation per person. Only this thread's turns are ever sent as history. */
+export type ChatThread = { profileId: string; turns: { q: string; reply: unknown; notice: string | null; at: string }[]; updatedAt: string };
+
+export const DB_VERSION = 2;
 
 /**
  * Schema migrations, one step per version. A browser that has an older version runs every step
@@ -25,6 +29,10 @@ const MIGRATIONS: ((db: IDBPDatabase<MedBridgeDB>) => void)[] = [
     const m = db.createObjectStore("medicines", { keyPath: "id" });
     m.createIndex("byProfile", "profileId");
     db.createObjectStore("meta", { keyPath: "key" });
+  },
+  // v1 -> v2: per-person assistant conversations
+  (db) => {
+    db.createObjectStore("threads", { keyPath: "profileId" });
   },
 ];
 
@@ -66,8 +74,9 @@ export class Store {
   /** Deletes a profile and everything that belongs to it, in one transaction. */
   async deleteProfile(id: string) {
     const d = await db(this.ns);
-    const tx = d.transaction(["profiles", "reports", "medicines"], "readwrite");
+    const tx = d.transaction(["profiles", "reports", "medicines", "threads"], "readwrite");
     await tx.objectStore("profiles").delete(id);
+    await tx.objectStore("threads").delete(id);
     for (const store of ["reports", "medicines"] as const) {
       const keys = await tx.objectStore(store).index("byProfile").getAllKeys(id);
       for (const k of keys) await tx.objectStore(store).delete(k);
@@ -104,6 +113,17 @@ export class Store {
     await (await db(this.ns)).delete("medicines", id);
   }
 
+  async getThread(profileId: string): Promise<ChatThread> {
+    return (await (await db(this.ns)).get("threads", profileId)) ?? { profileId, turns: [], updatedAt: "" };
+  }
+  async putThread(t: ChatThread) {
+    if (!(await this.getProfile(t.profileId))) throw new Error("profile_missing");
+    await (await db(this.ns)).put("threads", { ...t, turns: t.turns.slice(-50) });
+  }
+  async clearThread(profileId: string) {
+    await (await db(this.ns)).delete("threads", profileId);
+  }
+
   async getMeta<T>(key: string): Promise<T | undefined> {
     return (await (await db(this.ns)).get("meta", key))?.value as T | undefined;
   }
@@ -114,8 +134,8 @@ export class Store {
   /** Removes every profile, report and medicine in this namespace. */
   async clearAll() {
     const d = await db(this.ns);
-    const tx = d.transaction(["profiles", "reports", "medicines", "meta"], "readwrite");
-    await Promise.all([tx.objectStore("profiles").clear(), tx.objectStore("reports").clear(), tx.objectStore("medicines").clear(), tx.objectStore("meta").clear()]);
+    const tx = d.transaction(["profiles", "reports", "medicines", "meta", "threads"], "readwrite");
+    await Promise.all([tx.objectStore("profiles").clear(), tx.objectStore("reports").clear(), tx.objectStore("medicines").clear(), tx.objectStore("meta").clear(), tx.objectStore("threads").clear()]);
     await tx.done;
   }
 

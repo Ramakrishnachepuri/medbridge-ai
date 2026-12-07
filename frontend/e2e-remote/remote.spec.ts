@@ -3,7 +3,11 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const API = "https://api.medbridge.test/api/v1/chat";
 const ok = (over: Record<string, unknown> = {}) => ({ answer: "HbA1c shows your average blood sugar over about three months.", sections: { general: "HbA1c shows your average blood sugar over about three months.", from_your_data: null }, citations: [{ title: "Hemoglobin A1C (HbA1c) Test", url: "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/" }], emergency: false, language: "en", mode: "llm", provider: "gemini", ...over });
 
+const HEALTH = "https://api.medbridge.test/api/v1/health";
+const healthy = { status: "ok", llm_provider: "gemini", llm_available: true, rag_ready: true, version: "1.0.0", notice: "Educational information only, not medical advice. For adults (18+).", min_age: 18 };
+
 async function setup(page: Page) {
+  if (!(page as unknown as { _healthMocked?: boolean })._healthMocked) await page.route(HEALTH, (r: Route) => r.fulfill({ json: healthy }));
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Sita Rao");
@@ -113,4 +117,113 @@ test("server emergency and refusal modes get their badges", async ({ page }) => 
   await expect(page.getByTestId("emergency")).toContainText("Call 108 now.");
   await ask(page, "how many tablets should I take");
   await expect(page.getByTestId("mode-badge").last()).toHaveText("Outside what I can help with");
+});
+
+test("health: notice, 18+ line and ready state; down state when the server is unavailable", async ({ page }) => {
+  await page.route(API, (r: Route) => r.fulfill({ json: ok() }));
+  await setup(page);
+  await expect(page.getByTestId("adult-line")).toContainText("18+");
+  await expect(page.getByTestId("server-ready")).toBeVisible();
+  await expect(page.getByTestId("server-notice")).toContainText("Educational information only");
+  await page.getByTestId("lang-te").click();
+  await expect(page.getByTestId("adult-line")).toContainText("పెద్దవారి");
+});
+
+test("health down shows an honest message", async ({ page }) => {
+  (page as unknown as { _healthMocked?: boolean })._healthMocked = true;
+  await page.route(HEALTH, (r: Route) => r.fulfill({ status: 503, json: { error: "down" } }));
+  await setup(page);
+  await expect(page.getByTestId("server-down")).toContainText("not available right now");
+});
+
+test("multi-turn: only the last 6 messages are sent as history", async ({ page }) => {
+  const bodies: { history: { role: string; content: string }[] }[] = [];
+  await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok({ answer: `answer ${bodies.length}`, sections: { general: `answer ${bodies.length}`, from_your_data: null } }) }); });
+  await setup(page);
+  for (const q of ["What is HbA1c?", "What is LDL?", "What is TSH?", "And ferritin?", "And creatinine?"]) {
+    await ask(page, q);
+    await expect(page.getByTestId("answer")).toHaveCount(bodies.length);
+  }
+  expect(bodies.map((b) => b.history.length)).toEqual([0, 2, 4, 6, 6]);
+  expect(bodies[4].history[0]).toEqual({ role: "user", content: "What is LDL?" });
+  expect(bodies[4].history[5]).toEqual({ role: "assistant", content: "answer 4" });
+});
+
+test("each person has their own conversation: no history leaks between profiles or into the demo", async ({ page }) => {
+  const bodies: { question: string; history: { role: string; content: string }[]; context?: unknown }[] = [];
+  await page.route(API, (r: Route) => { const b = r.request().postDataJSON(); bodies.push(b); return r.fulfill({ json: ok({ answer: `reply to ${b.question}`, sections: { general: `reply to ${b.question}`, from_your_data: null } }) }); });
+  await setup(page); // profile "Sita Rao" with a saved report
+  await ask(page, "Sita question one");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  await page.getByTestId("use-data").click();
+  await page.getByTestId("consent-yes").click();
+  await ask(page, "Sita question two");
+  await expect(page.getByTestId("answer")).toHaveCount(2);
+
+  // second person
+  await page.goto("./#/family/new");
+  await page.getByTestId("f-name").fill("Bala Krishna");
+  await page.getByTestId("f-age").fill("70");
+  await page.getByTestId("save-profile").click();
+  await page.goto("./#/ask");
+  await expect(page.getByTestId("thread-for")).toContainText("Bala Krishna");
+  await expect(page.getByTestId("answer")).toHaveCount(0);
+  await ask(page, "Bala question one");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  expect(bodies[2].history).toEqual([]);
+  expect(bodies[2].context).toBeUndefined(); // consent was given for Sita only
+
+  // back to the first person: their thread returns, and only it is sent
+  await page.getByTestId("ask-person").selectOption({ label: "Sita Rao" });
+  await expect(page.getByTestId("answer")).toHaveCount(2);
+  await ask(page, "Sita question three");
+  await expect(page.getByTestId("answer")).toHaveCount(3);
+  expect(bodies[3].history.map((h) => h.content)).toEqual(["Sita question one", "reply to Sita question one", "Sita question two", "reply to Sita question two"]);
+  expect(JSON.stringify(bodies[3])).not.toContain("Bala");
+
+  // persists after reload, per person
+  await page.reload();
+  await expect(page.getByTestId("answer")).toHaveCount(3);
+
+  // the demo family has its own, empty threads
+  await page.goto("./#/welcome");
+  await page.getByTestId("start-demo").click();
+  await page.goto("./#/ask");
+  await expect(page.getByTestId("answer")).toHaveCount(0);
+  await ask(page, "demo question");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  expect(bodies[4].history).toEqual([]);
+
+  // names of people never reach the server
+  for (const b of bodies) for (const n of ["Sita", "Rao", "Bala", "Krishna", "Arjun"]) expect(JSON.stringify(b).replace(/Sita question \w+|reply to Sita question \w+|Bala question \w+|reply to Bala question \w+/g, "")).not.toContain(n);
+});
+
+test("clearing a conversation clears only that person's thread", async ({ page }) => {
+  const bodies: { history: unknown[] }[] = [];
+  await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok() }); });
+  await setup(page);
+  await ask(page, "first");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  await page.getByTestId("ask-clear").click();
+  await page.reload();
+  await expect(page.getByTestId("answer")).toHaveCount(0);
+  await ask(page, "second");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  expect(bodies[1].history).toEqual([]);
+});
+
+test("context sent after consent respects the server's limits (40 results, short fields)", async ({ page }) => {
+  const bodies: { context?: { results: unknown[] } }[] = [];
+  await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok() }); });
+  await page.route(HEALTH, (r: Route) => r.fulfill({ json: healthy }));
+  await page.goto("./");
+  await page.getByTestId("start-demo").click(); // Arjun has 3 reports x 12 tests = 36; Venkat more
+  await page.goto("./#/ask");
+  await page.getByTestId("ask-person").selectOption({ label: "Venkat Rao" });
+  await page.getByTestId("use-data").click();
+  await page.getByTestId("consent-yes").click();
+  await ask(page, "is my creatinine ok");
+  await expect(page.getByTestId("answer")).toHaveCount(1);
+  expect(bodies[0].context!.results.length).toBeLessThanOrEqual(40);
+  expect(JSON.stringify(bodies[0])).not.toContain("Venkat");
 });

@@ -5,7 +5,7 @@ import { displayAge } from "../data/validate";
 import { buildContext, fromYourData, localAnswer } from "../lib/answer";
 import { href } from "../lib/router";
 import { remoteEnabled } from "../services/config";
-import { RemoteError, remoteChat, type ChatReply, type ChatTurn } from "../services/remote";
+import { RemoteError, remoteChat, remoteHealth, type ChatReply, type ChatTurn, type Health } from "../services/remote";
 import { useApp, useAsync } from "../state";
 import { btnPrimary, btnQuiet, inputCls, Notice } from "../ui/kit";
 import { SpeakButton, VoiceInput } from "../ui/voice";
@@ -21,7 +21,7 @@ const hasConsent = (pid: string) => {
 };
 
 export default function Ask() {
-  const { t, lang, active, db } = useApp();
+  const { t, lang, active, db, profiles, setActive } = useApp();
   const remote = remoteEnabled();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<Item[]>([]);
@@ -29,7 +29,39 @@ export default function Ask() {
   const [consentOpen, setConsentOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const nextId = useRef(1);
+  // Ask the server for its health as soon as the page opens: it shows the server's notice and
+  // also wakes a sleeping free-tier server before the first question.
+  const [health, setHealth] = useState<{ state: "waking" | "ready" | "down"; h: Health | null }>({ state: "waking", h: null });
+  useEffect(() => {
+    if (!remote) return;
+    let live = true;
+    remoteHealth().then(
+      (h) => live && setHealth({ state: h.status === "ok" && h.llm_available ? "ready" : "down", h }),
+      () => live && setHealth({ state: "down", h: null }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [remote]);
   const dlg = useRef<HTMLDialogElement>(null);
+  const activeId = active?.id ?? null;
+  const currentPid = useRef<string | null>(activeId);
+  useEffect(() => {
+    currentPid.current = activeId;
+  }, [activeId]);
+  // Each person has their own conversation, stored on this device. Switching person switches thread.
+  useEffect(() => {
+    setItems([]);
+    if (!activeId) return;
+    let live = true;
+    db.getThread(activeId).then(
+      (th) => live && setItems(th.turns.map((x, i) => ({ id: -1 - i, q: x.q, reply: x.reply as ChatReply, notice: x.notice, pending: null, clarify: false }))),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [activeId, db]);
   const data = useAsync(async () => (active ? { reports: await db.listReports(active.id), meds: await db.listMedicines(active.id) } : null), [active?.id, db]);
 
   useEffect(() => {
@@ -61,7 +93,9 @@ export default function Ask() {
     setErr(null);
     setQ("");
     const id = nextId.current++;
-    const history: ChatTurn[] = items.flatMap((x) => (x.reply ? [{ role: "user" as const, content: x.q }, { role: "assistant" as const, content: x.reply.answer }] : [])).slice(-6);
+    const pid = activeId;
+    // History comes only from this person's thread; each message is kept under the server's 1000-character limit.
+    const history: ChatTurn[] = items.flatMap((x) => (x.reply ? [{ role: "user" as const, content: x.q.slice(0, 1000) }, { role: "assistant" as const, content: x.reply.answer.slice(0, 1000) }] : [])).slice(-6);
     setItems((xs) => [...xs, { id, q: text, reply: null, notice: null, pending: "thinking", clarify: false }]);
     const reports = useData ? data.data?.reports ?? [] : [];
     const yours = useData ? fromYourData(text, reports, lang) : null;
@@ -81,7 +115,12 @@ export default function Ask() {
       }
     }
     const clarify = reply.notice === "not_found" && text.split(/\s+/).length <= 2;
-    update(id, { reply, notice, pending: null, clarify });
+    if (pid) {
+      // Save to the thread of the person who asked, even if the selection changed meanwhile.
+      const th = await db.getThread(pid).catch(() => null);
+      if (th) await db.putThread({ profileId: pid, turns: [...th.turns, { q: text, reply, notice, at: new Date().toISOString() }], updatedAt: new Date().toISOString() }).catch(() => undefined);
+    }
+    if (currentPid.current === pid) update(id, { reply, notice, pending: null, clarify });
   };
 
   const name = active?.name ?? "";
@@ -90,6 +129,16 @@ export default function Ask() {
     <div data-testid="ask-page">
       <h1 className="text-[24px] font-semibold md:text-[26px]">{t("ask_title")}</h1>
       <p className="mt-1 text-[16px] text-muted">{t("ask_intro")}</p>
+      {active ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-[16px]" data-testid="thread-for">
+          <span>{t("ask_thread_for")}</span>
+          {profiles.length > 1 ? (
+            <select className={`${inputCls} w-auto min-w-[200px]`} value={active.id} onChange={(e) => setActive(e.target.value)} aria-label={t("ask_thread_for")} data-testid="ask-person">
+              {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          ) : <span className="font-semibold">{active.name}</span>}
+        </div>
+      ) : null}
 
       <ol className="mt-5 grid gap-5" aria-live="polite" data-testid="conversation">
         {items.map((it) => (
@@ -138,9 +187,18 @@ export default function Ask() {
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <button type="submit" className={btnPrimary} disabled={!q.trim()} data-testid="ask-send">{t("ask_send")}</button>
           <VoiceInput onText={(s) => setQ((x) => (x ? `${x} ${s}` : s))} />
-          {items.length ? <button type="button" className={btnQuiet} onClick={() => setItems([])}>{t("ask_new")}</button> : null}
+          {items.length ? <button type="button" className={btnQuiet} onClick={() => { setItems([]); if (activeId) void db.clearThread(activeId); }} data-testid="ask-clear">{t("ask_new")}</button> : null}
         </div>
         <p className="mt-3 text-[14px] leading-[1.5] text-muted" data-testid="ask-note">{remote ? t("ask_remote_note") : t("ask_local_note")}</p>
+        {remote ? (
+          <div className="mt-2 text-[14px] leading-[1.5]" data-testid="server-status">
+            <p className="font-semibold text-ink" data-testid="adult-line">{t("ask_adult", { age: health.h?.min_age ?? 18 })}</p>
+            <p className={health.state === "down" ? "text-[#5c4000]" : "text-muted"} role="status" data-testid={`server-${health.state}`}>
+              {health.state === "waking" ? t("ask_server_waking") : health.state === "ready" ? t("ask_server_ready") : t("ask_server_down")}
+            </p>
+            {health.h?.notice ? <p className="text-muted" lang="en" data-testid="server-notice">{t("server_notice")}: {health.h.notice}</p> : null}
+          </div>
+        ) : null}
       </form>
 
       <dialog ref={dlg} onCancel={(e) => (e.preventDefault(), setConsentOpen(false))} className="m-auto w-[min(92vw,560px)] rounded-[16px] border border-line p-0 backdrop:bg-black/40" aria-labelledby="consent-h" data-testid="consent-dialog">

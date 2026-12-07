@@ -21,7 +21,7 @@ export type ChatReply = {
   provider?: string;
   notice?: string;
 };
-export type Health = { status: string; llm_provider: string; llm_available: boolean; rag_ready: boolean; version: string };
+export type Health = { status: string; llm_provider: string; llm_available: boolean; rag_ready: boolean; version: string; notice?: string; min_age?: number };
 
 export class RemoteError extends Error {
   constructor(
@@ -42,7 +42,7 @@ function isReply(x: unknown): x is ChatReply {
   return !!r && typeof r.answer === "string" && typeof r.mode === "string" && !!r.sections && Array.isArray(r.citations);
 }
 
-export async function remoteHealth(timeoutMs = 8000, base = API_BASE): Promise<Health> {
+export async function remoteHealth(timeoutMs = 70_000, base = API_BASE): Promise<Health> {
   const ctl = new AbortController();
   const id = setTimeout(() => ctl.abort(), timeoutMs);
   try {

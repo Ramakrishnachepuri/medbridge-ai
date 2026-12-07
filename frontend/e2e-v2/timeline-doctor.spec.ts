@@ -49,6 +49,8 @@ test.describe("timeline and doctor visit", () => {
     const t = page.getByTestId("trend").filter({ hasText: "HbA1c" });
     await expect(t).toContainText("1 repeated result(s) from the same date were counted once.");
     await expect(t.getByTestId("conflict")).toBeVisible();
+    await expect(t.getByTestId("trend-source")).toHaveAttribute("href", /medlineplus\.gov/);
+    await expect(t.getByTestId("trend-about")).toContainText("blood sugar");
   });
 
   test("doctor visit without reports has a clear next step", async ({ page }) => {
