@@ -1,0 +1,24 @@
+# Full stack: API (with Tesseract OCR) and UI.
+#   cp .env.example .env      (optional: change the model or add a key)
+#   docker compose up --build
+# Then open http://localhost:8080
+# The API talks to Ollama running on your machine (ollama pull qwen2.5:3b).
+# For a run with no model at all: LLM_PROVIDER=offline docker compose up --build
+
+services:
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      CORS_ORIGINS: http://localhost:8080
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["8000:8000"]
+
+  frontend:
+    build: { context: ., dockerfile: docker/frontend.Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]

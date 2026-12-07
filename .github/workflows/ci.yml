@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (ruff + pytest + offline evals)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LLM_PROVIDER: offline
+      LIVE_MEDICINE_APIS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma
+          key: onnx-minilm-v1
+      - name: Ruff
+        working-directory: backend
+        run: ruff check . && ruff format --check .
+      - name: Pytest (includes OCR of the sample images)
+        working-directory: backend
+        run: pytest -v
+      - name: Evaluation harness, offline mode (fails on any missed emergency or false alarm)
+        working-directory: backend
+        run: python -m evals.run_evals --provider offline --min-pass
+      - name: Browser-port reference is up to date
+        run: python scripts/parity_reference.py && git diff --exit-code frontend/scripts/parity-reference.json
+
+  frontend:
+    name: Frontend (lint + typecheck + build + parity with Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm run build:demo
+      - name: Browser port gives the same results as the Python backend
+        run: npm run parity
+
+  e2e:
+    name: Playwright (desktop + mobile, offline provider)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    env:
+      LLM_PROVIDER: offline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr
+      - run: pip install -r requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/chroma
+          key: onnx-minilm-v1
+      - name: Build the vector index
+        working-directory: backend
+        run: python -m medbridge.cli build-index
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install and build UI
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Run Playwright
+        working-directory: frontend
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
