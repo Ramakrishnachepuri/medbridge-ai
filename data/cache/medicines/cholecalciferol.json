@@ -1,0 +1,43 @@
+{
+ "name": "cholecalciferol",
+ "fetched_at": "2026-12-07T04:47:54Z",
+ "rxnav": {
+  "found": true,
+  "rxcui": "2418",
+  "ingredients": [
+   "cholecalciferol"
+  ],
+  "brands": [
+   "Animi-3 with Vitamin D",
+   "Cal-Quick",
+   "Calcet",
+   "Caltrate Gummy Bites",
+   "Caltrate Plus D",
+   "D-Vi-Sol",
+   "D3 Dots",
+   "Decalcitrol",
+   "Decara",
+   "Delta D3",
+   "Dialyvite Vitamin D3 Max",
+   "Encora AM Tablet"
+  ],
+  "query_url": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=cholecalciferol&search=2",
+  "related_url": "https://rxnav.nlm.nih.gov/REST/rxcui/2418/related.json?tty=IN+BN"
+ },
+ "openfda": {
+  "found": false,
+  "query_url": "https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22cholecalciferol%22"
+ },
+ "medlineplus": {
+  "links": [
+   {
+    "title": "Cholecalciferol (Vitamin D3)",
+    "url": "https://medlineplus.gov/druginfo/meds/a620058.html"
+   },
+   {
+    "title": "Vitamin D",
+    "url": "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/"
+   }
+  ]
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "name": "omeprazole",
+ "fetched_at": "2026-12-07T04:47:55Z",
+ "rxnav": {
+  "found": true,
+  "rxcui": "7646",
+  "ingredients": [
+   "omeprazole"
+  ],
+  "brands": [
+   "Gastrobim",
+   "Konvomep",
+   "Prilosec",
+   "Primeguard",
+   "Talicia",
+   "UlcerGard",
+   "Yosprala",
+   "Zegerid Reformulated Aug 2006"
+  ],
+  "query_url": "https://rxnav.nlm.nih.gov/REST/rxcui.json?name=omeprazole&search=2",
+  "related_url": "https://rxnav.nlm.nih.gov/REST/rxcui/7646/related.json?tty=IN+BN"
+ },
+ "openfda": {
+  "found": true,
+  "label_id": "268dca91-98cd-11bf-6888-38d7ebed4803",
+  "set_id": "0186d317-fbef-ba4c-450f-5955db30a414",
+  "effective_time": "20261201",
+  "generic_name": "OMEPRAZOLE",
+  "brand_name": "Omeprazole",
+  "manufacturer": "Target Corporation",
+  "product_type": "HUMAN OTC DRUG",
+  "sections": {
+   "indications_and_usage": "Use(s) treats frequent heartburn (occurs 2 or more days a week) not intended for immediate relief of heartburn; this drug may take 1 to 4 days for full effect",
+   "purpose": "Purpose Acid reducer",
+   "warnings": "Warnings Allergy alert: do not use if you are allergic to omeprazole omeprazole may cause severe skin reactions. Symptoms may include: skin reddening blisters rash If an allergic reaction occurs, stop use and seek medical help right away. Do not use if you have: trouble or pain swallowing food, vomiting with blood, or bloody or black stools heartburn with lightheadedness, sweating or dizziness chest pain or shoulder pain with shortness of breath; sweating; pain spreading to arms, neck or shoulders; or lightheadednes frequent chest pain These may be signs of a serious condition. See your doctor. Ask a doctor before use if you have : had heartburn over 3 months. This may be a sign of a more serious condition. frequent wheezing, particularly with heartburn unexplained weight loss nausea or vomiting stomach pain Ask a doctor or pharmacist before use if you are taking a prescription drug. Acid reducers may interact with certain prescription drugs. Stop use and ask doctor if: your heartburn continues or worsens you need to take this product for more than 14 days you need to take more than 1 course of treatment every 4 months you get diarrhea you develop a rash or joint pain If pregnant or breast-feeding, ask a health professional before use. Keep out of reach of children. In case of overdose, get medical help or contact a Poison Control Center right away (1-800-222-1222)",
+   "ask_doctor_or_pharmacist": "Ask a doctor or pharmacist before use if you are taking a prescription drug. Acid reducers may interact with certain prescription drugs.",
+   "do_not_use": "Do not use if you have: trouble or pain swallowing food, vomiting with blood, or bloody or black stools heartburn with lightheadedness, sweating or dizziness chest pain or shoulder pain with shortness of breath; sweating; pain spreading to arms, neck or shoulders; or lightheadednes frequent chest pain These may be signs of a serious condition. See your doctor.",
+   "stop_use": "Stop use and ask doctor if: your heartburn continues or worsens you need to take this product for more than 14 days you need to take more than 1 course of treatment every 4 months you get diarrhea you develop a rash or joint pain",
+   "active_ingredient": "Active ingredient(s) Omeprazole USP, 20 mg"
+  },
+  "label_url": "https://api.fda.gov/drug/label.json?search=set_id:%220186d317-fbef-ba4c-450f-5955db30a414%22",
+  "dailymed_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0186d317-fbef-ba4c-450f-5955db30a414"
+ },
+ "medlineplus": {
+  "links": [
+   {
+    "title": "Omeprazole",
+    "url": "https://medlineplus.gov/druginfo/meds/a693050.html"
+   }
+  ]
+ }
+}

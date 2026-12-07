@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest==9.2.0
+ruff==0.17.6
+# only for regenerating the corpus and the sample reports
+beautifulsoup4==4.15.0
+lxml
+reportlab==5.1.3

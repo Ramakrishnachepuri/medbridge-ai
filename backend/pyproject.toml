@@ -1,0 +1,18 @@
+[project]
+name = "medbridge"
+version = "1.0.0"
+description = "MedBridge AI: plain-language help with lab reports and medicines (educational only)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 180
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "B905", "E501"]  # long regex and message strings are kept on one line on purpose
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["ocr: needs the tesseract binary", "network: calls public APIs"]

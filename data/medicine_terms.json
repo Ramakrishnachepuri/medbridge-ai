@@ -1,0 +1,80 @@
+{
+  "note": "Search terms used to find mentions of one medicine inside another medicine's FDA label (for example a label that says 'NSAIDs' when the other medicine is aspirin). Written for this project from common drug class names. It is a text search aid, not an interaction database.",
+  "terms": {
+    "metformin": [
+      "metformin",
+      "antidiabetic",
+      "anti-diabetic",
+      "hypoglycemic agent",
+      "oral hypoglycemic",
+      "glucose-lowering"
+    ],
+    "atorvastatin": [
+      "atorvastatin",
+      "statin",
+      "hmg-coa reductase inhibitor"
+    ],
+    "amlodipine": [
+      "amlodipine",
+      "calcium channel blocker",
+      "dihydropyridine"
+    ],
+    "losartan": [
+      "losartan",
+      "angiotensin ii receptor blocker",
+      "angiotensin receptor blocker",
+      "arb",
+      "renin-angiotensin"
+    ],
+    "aspirin": [
+      "aspirin",
+      "nsaid",
+      "nonsteroidal anti-inflammatory",
+      "non-steroidal anti-inflammatory",
+      "salicylate",
+      "antiplatelet",
+      "platelet aggregation inhibitor"
+    ],
+    "levothyroxine": [
+      "levothyroxine",
+      "thyroid hormone",
+      "thyroid medicine",
+      "thyroid drug"
+    ],
+    "cholecalciferol": [
+      "cholecalciferol",
+      "vitamin d"
+    ],
+    "omeprazole": [
+      "omeprazole",
+      "proton pump inhibitor",
+      "ppi",
+      "acid reducer"
+    ],
+    "lisinopril": [
+      "lisinopril",
+      "ace inhibitor",
+      "angiotensin converting enzyme inhibitor"
+    ],
+    "warfarin": [
+      "warfarin",
+      "anticoagulant",
+      "blood thinner"
+    ],
+    "insulin": [
+      "insulin",
+      "antidiabetic"
+    ],
+    "glimepiride": [
+      "glimepiride",
+      "sulfonylurea",
+      "antidiabetic",
+      "hypoglycemic agent"
+    ],
+    "telmisartan": [
+      "telmisartan",
+      "angiotensin ii receptor blocker",
+      "arb"
+    ]
+  }
+}

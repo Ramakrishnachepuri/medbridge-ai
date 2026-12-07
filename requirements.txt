@@ -1,0 +1,14 @@
+# Runtime (Python 3.12)
+fastapi==0.165.2
+uvicorn==0.55.0
+python-multipart==0.0.34
+pydantic==2.14.4
+pydantic-settings==2.16.4
+httpx==0.29.0
+langgraph==1.2.25
+chromadb==1.5.9
+numpy==2.5.5
+pdfplumber==0.11.11
+pypdfium2==5.15.2
+pillow==13.0.0
+pytesseract==0.3.13

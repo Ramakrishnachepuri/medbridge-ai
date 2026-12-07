@@ -1,0 +1,15 @@
+{
+  "note": "Telugu and Hindi health words mapped to English search terms, used only to search the English knowledge base when no language model is available. Written for this project and not reviewed by a medical translator.",
+  "terms": {
+    "కొలెస్ట్రాల్": "cholesterol", "షుగర్": "blood sugar glucose", "చక్కెర": "blood sugar glucose", "మధుమేహం": "diabetes", "డయాబెటిస్": "diabetes",
+    "థైరాయిడ్": "thyroid", "హిమోగ్లోబిన్": "hemoglobin", "రక్తహీనత": "anemia", "మూత్రపిండాలు": "kidneys", "కిడ్నీ": "kidney", "కాలేయం": "liver",
+    "రక్తపోటు": "high blood pressure", "బీపీ": "blood pressure", "విటమిన్ డి": "vitamin D", "విటమిన్": "vitamin", "పరీక్ష": "test", "ఉపవాసం": "fasting prepare",
+    "గుండె": "heart", "క్రియాటినిన్": "creatinine", "ట్రైగ్లిజరైడ్స్": "triglycerides", "యూరిక్ యాసిడ్": "uric acid", "ఇనుము": "iron", "ఎముకలు": "bones",
+    "కొలెస్ట్రాల్ అంటే": "what is cholesterol", "అంటే ఏమిటి": "what is", "ఎందుకు": "why", "ఎక్కువ": "high", "తక్కువ": "low",
+    "कोलेस्ट्रॉल": "cholesterol", "शुगर": "blood sugar glucose", "मधुमेह": "diabetes", "डायबिटीज": "diabetes", "थायरॉइड": "thyroid", "थायराइड": "thyroid",
+    "हीमोग्लोबिन": "hemoglobin", "खून की कमी": "anemia", "एनीमिया": "anemia", "गुर्दे": "kidneys", "किडनी": "kidney", "लिवर": "liver", "जिगर": "liver",
+    "ब्लड प्रेशर": "blood pressure", "रक्तचाप": "blood pressure", "विटामिन डी": "vitamin D", "विटामिन": "vitamin", "जाँच": "test", "जांच": "test", "टेस्ट": "test",
+    "उपवास": "fasting prepare", "खाली पेट": "fasting prepare", "दिल": "heart", "क्रिएटिनिन": "creatinine", "ट्राइग्लिसराइड": "triglycerides", "यूरिक एसिड": "uric acid",
+    "आयरन": "iron", "हड्डियाँ": "bones", "क्या है": "what is", "क्यों": "why", "ज़्यादा": "high", "ज्यादा": "high", "कम": "low"
+  }
+}

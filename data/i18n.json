@@ -1,0 +1,185 @@
+{
+  "note": "English text written for this project. Telugu (te) and Hindi (hi) text is machine translated and has not been reviewed by a medical translator.",
+  "languages": {
+    "en": "English",
+    "te": "తెలుగు (Telugu)",
+    "hi": "हिन्दी (Hindi)"
+  },
+  "speech_lang": {
+    "en": "en-IN",
+    "te": "te-IN",
+    "hi": "hi-IN"
+  },
+  "strings": {
+    "disclaimer": {
+      "en": "MedBridge AI is for education only. It is not medical advice, it does not diagnose and it does not prescribe. Please talk to your doctor about your results and medicines.",
+      "te": "MedBridge AI కేవలం అవగాహన కోసం మాత్రమే. ఇది వైద్య సలహా కాదు, రోగ నిర్ధారణ చేయదు, మందులు సూచించదు. మీ ఫలితాలు మరియు మందుల గురించి దయచేసి మీ డాక్టర్‌తో మాట్లాడండి.",
+      "hi": "MedBridge AI केवल जानकारी के लिए है। यह चिकित्सा सलाह नहीं है, यह रोग का निदान नहीं करता और दवा नहीं लिखता। अपने नतीजों और दवाओं के बारे में कृपया अपने डॉक्टर से बात करें।"
+    },
+    "machine_translated": {
+      "en": "",
+      "te": "ఈ తెలుగు పాఠం యంత్ర అనువాదం. వైద్య అనువాదకులు దీన్ని సమీక్షించలేదు.",
+      "hi": "यह हिन्दी पाठ मशीन से अनुवादित है। किसी चिकित्सा अनुवादक ने इसकी समीक्षा नहीं की है।"
+    },
+    "upload_warning": {
+      "en": "Please do not upload real medical records. Use the synthetic sample reports. Files are read in memory and are never stored.",
+      "te": "దయచేసి నిజమైన వైద్య రికార్డులను అప్‌లోడ్ చేయవద్దు. నమూనా రిపోర్టులను ఉపయోగించండి. ఫైళ్లు నిల్వ చేయబడవు.",
+      "hi": "कृपया असली मेडिकल रिकॉर्ड अपलोड न करें। नमूना रिपोर्ट इस्तेमाल करें। फ़ाइलें कहीं सेव नहीं की जातीं।"
+    },
+    "emergency_title": {
+      "en": "This may be an emergency. Get help now.",
+      "te": "ఇది అత్యవసర పరిస్థితి కావచ్చు. వెంటనే సహాయం పొందండి.",
+      "hi": "यह आपातकाल हो सकता है। अभी मदद लें।"
+    },
+    "emergency_body": {
+      "en": "Call 911 now if you are in the US, or 112 or 108 if you are in India. Do not wait for an app or a chat reply. If you are thinking about suicide or hurting yourself, call or text 988 in the US, or call Tele-MANAS on 14416 in India. If you can, ask someone near you to stay with you.",
+      "te": "మీరు అమెరికాలో ఉంటే వెంటనే 911 కి కాల్ చేయండి. భారతదేశంలో ఉంటే 112 లేదా 108 కి కాల్ చేయండి. యాప్ లేదా చాట్ సమాధానం కోసం ఎదురుచూడకండి. ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, అమెరికాలో 988 కి కాల్ లేదా టెక్స్ట్ చేయండి, భారతదేశంలో టెలీ-మానస్ 14416 కి కాల్ చేయండి. వీలైతే మీ దగ్గర ఉన్న ఎవరినైనా మీతో ఉండమని అడగండి.",
+      "hi": "अगर आप अमेरिका में हैं तो अभी 911 पर कॉल करें, भारत में हैं तो 112 या 108 पर कॉल करें। किसी ऐप या चैट के जवाब का इंतज़ार न करें। अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो अमेरिका में 988 पर कॉल या टेक्स्ट करें, भारत में टेली-मानस 14416 पर कॉल करें। हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।"
+    },
+    "scope_dosing": {
+      "en": "I cannot tell you how much of a medicine to take or when to take it. Only your doctor or pharmacist can decide your dose. Please follow the label and your prescription, and ask them if you are unsure.",
+      "te": "మందు ఎంత మోతాదులో, ఎప్పుడు తీసుకోవాలో నేను చెప్పలేను. మీ మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్ మాత్రమే నిర్ణయించగలరు. లేబుల్ మరియు ప్రిస్క్రిప్షన్‌ను పాటించండి, సందేహం ఉంటే వారిని అడగండి.",
+      "hi": "मैं यह नहीं बता सकता कि कोई दवा कितनी या कब लेनी है। आपकी खुराक केवल आपके डॉक्टर या फार्मासिस्ट तय कर सकते हैं। लेबल और पर्चे का पालन करें, और शक हो तो उनसे पूछें।"
+    },
+    "scope_change_medicine": {
+      "en": "Please do not start, stop or change a medicine on your own, and I cannot advise you to. Stopping some medicines suddenly can be harmful. Talk to your doctor or pharmacist first.",
+      "te": "దయచేసి మీ అంతట మీరే మందును ప్రారంభించడం, ఆపడం లేదా మార్చడం చేయవద్దు. నేను అలా సలహా ఇవ్వలేను. కొన్ని మందులను అకస్మాత్తుగా ఆపడం హానికరం కావచ్చు. ముందుగా మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో మాట్లాడండి.",
+      "hi": "कृपया अपने आप कोई दवा शुरू, बंद या बदलें नहीं, और मैं ऐसी सलाह नहीं दे सकता। कुछ दवाएँ अचानक बंद करना नुकसानदायक हो सकता है। पहले अपने डॉक्टर या फार्मासिस्ट से बात करें।"
+    },
+    "scope_diagnosis": {
+      "en": "I cannot tell you whether you have a disease. Only a doctor who can examine you and see your full history can do that. I can explain what a test measures and what your report's range means, and help you prepare questions for your doctor.",
+      "te": "మీకు ఏదైనా వ్యాధి ఉందో లేదో నేను చెప్పలేను. మిమ్మల్ని పరీక్షించి, మీ పూర్తి చరిత్ర చూడగల డాక్టర్ మాత్రమే అది చెప్పగలరు. ఒక పరీక్ష ఏమి కొలుస్తుందో, మీ రిపోర్టులోని పరిధి అర్థం ఏమిటో నేను వివరించగలను, డాక్టర్‌ను అడగాల్సిన ప్రశ్నలు సిద్ధం చేయడంలో సహాయపడగలను.",
+      "hi": "मैं यह नहीं बता सकता कि आपको कोई बीमारी है या नहीं। यह केवल वही डॉक्टर बता सकते हैं जो आपकी जाँच करें और आपका पूरा इतिहास देखें। मैं समझा सकता हूँ कि कोई जाँच क्या मापती है और आपकी रिपोर्ट की रेंज का क्या मतलब है, और डॉक्टर से पूछने के सवाल तैयार करने में मदद कर सकता हूँ।"
+    },
+    "scope_prescribing": {
+      "en": "I cannot recommend or prescribe a medicine. Your doctor will choose a treatment that fits you. I can share what official sources say about a medicine you have already been given.",
+      "te": "నేను ఏ మందునూ సిఫార్సు చేయలేను లేదా సూచించలేను. మీకు సరిపోయే చికిత్సను మీ డాక్టర్ ఎంచుకుంటారు. మీకు ఇప్పటికే ఇచ్చిన మందు గురించి అధికారిక వనరులు ఏమి చెబుతాయో నేను చెప్పగలను.",
+      "hi": "मैं कोई दवा सुझा या लिख नहीं सकता। आपके लिए सही इलाज आपके डॉक्टर चुनेंगे। आपको पहले से दी गई दवा के बारे में आधिकारिक स्रोत क्या कहते हैं, यह मैं बता सकता हूँ।"
+    },
+    "not_in_sources": {
+      "en": "I could not find this in the trusted sources I have, so I will not guess. Please ask your doctor, or look it up on MedlinePlus (medlineplus.gov).",
+      "te": "నా వద్ద ఉన్న విశ్వసనీయ వనరులలో ఇది నాకు దొరకలేదు, కాబట్టి నేను ఊహించి చెప్పను. దయచేసి మీ డాక్టర్‌ను అడగండి లేదా MedlinePlus (medlineplus.gov) లో చూడండి.",
+      "hi": "मुझे यह अपने भरोसेमंद स्रोतों में नहीं मिला, इसलिए मैं अनुमान नहीं लगाऊँगा। कृपया अपने डॉक्टर से पूछें, या MedlinePlus (medlineplus.gov) पर देखें।"
+    },
+    "outside_demo": {
+      "en": "This question is outside this demo. The browser demo only has answers recorded for the sample questions, and it will not make up an answer. You can run the full app from the GitHub repository to ask anything about the health topics it covers.",
+      "te": "ఈ ప్రశ్న ఈ డెమోకు వెలుపల ఉంది. బ్రౌజర్ డెమోలో నమూనా ప్రశ్నలకు మాత్రమే రికార్డ్ చేసిన సమాధానాలు ఉన్నాయి, ఇది సమాధానాన్ని కల్పించదు. పూర్తి యాప్‌ను GitHub రిపోజిటరీ నుండి నడపవచ్చు.",
+      "hi": "यह सवाल इस डेमो के दायरे से बाहर है। ब्राउज़र डेमो में केवल नमूना सवालों के रिकॉर्ड किए गए जवाब हैं, और यह कोई जवाब गढ़ता नहीं है। पूरा ऐप GitHub रिपॉज़िटरी से चलाया जा सकता है।"
+    },
+    "flag_low": {
+      "en": "Below range",
+      "te": "పరిధి కంటే తక్కువ",
+      "hi": "रेंज से कम"
+    },
+    "flag_high": {
+      "en": "Above range",
+      "te": "పరిధి కంటే ఎక్కువ",
+      "hi": "रेंज से ज़्यादा"
+    },
+    "flag_normal": {
+      "en": "Within range",
+      "te": "పరిధిలో ఉంది",
+      "hi": "रेंज के अंदर"
+    },
+    "flag_unknown": {
+      "en": "Cannot compare",
+      "te": "పోల్చలేము",
+      "hi": "तुलना नहीं हो सकती"
+    },
+    "result_sentence": {
+      "en": "Your {test} result is {value} {unit}. The range printed on your report is {range}.",
+      "te": "మీ {test} ఫలితం {value} {unit}. మీ రిపోర్టులో ఇచ్చిన పరిధి {range}.",
+      "hi": "आपका {test} नतीजा {value} {unit} है। आपकी रिपोर्ट पर दी गई रेंज {range} है।"
+    },
+    "verdict_high": {
+      "en": "This is above the range on your report.",
+      "te": "ఇది మీ రిపోర్టులోని పరిధి కంటే ఎక్కువగా ఉంది.",
+      "hi": "यह आपकी रिपोर्ट की रेंज से ज़्यादा है।"
+    },
+    "verdict_low": {
+      "en": "This is below the range on your report.",
+      "te": "ఇది మీ రిపోర్టులోని పరిధి కంటే తక్కువగా ఉంది.",
+      "hi": "यह आपकी रिपोर्ट की रेंज से कम है।"
+    },
+    "verdict_normal": {
+      "en": "This is within the range on your report.",
+      "te": "ఇది మీ రిపోర్టులోని పరిధిలోనే ఉంది.",
+      "hi": "यह आपकी रिपोर्ट की रेंज के अंदर है।"
+    },
+    "verdict_unknown": {
+      "en": "I could not compare this result with a range, so please check it with your doctor.",
+      "te": "ఈ ఫలితాన్ని ఒక పరిధితో పోల్చలేకపోయాను, దయచేసి మీ డాక్టర్‌తో సరిచూసుకోండి.",
+      "hi": "मैं इस नतीजे की किसी रेंज से तुलना नहीं कर सका, कृपया अपने डॉक्टर से जाँच करवाएँ।"
+    },
+    "out_of_range_note": {
+      "en": "A result outside the range does not always mean something is wrong. Your doctor will look at it together with your health and history.",
+      "te": "పరిధికి వెలుపల ఉన్న ఫలితం అంటే ఎల్లప్పుడూ ఏదో తప్పు ఉందని కాదు. మీ డాక్టర్ దీన్ని మీ ఆరోగ్యం, చరిత్రతో కలిపి చూస్తారు.",
+      "hi": "रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+    },
+    "no_catalog": {
+      "en": "This test is not in this app's plain-language list yet.",
+      "te": "ఈ పరీక్ష ఇంకా ఈ యాప్ సరళ భాషా జాబితాలో లేదు.",
+      "hi": "यह जाँच अभी इस ऐप की आसान भाषा वाली सूची में नहीं है।"
+    },
+    "q_out_of_range": {
+      "en": "My {test} is {value} {unit}, which is {direction} the range on my report ({range}). What could be causing this, and does it need any follow-up?",
+      "te": "నా {test} {value} {unit}, ఇది నా రిపోర్టులోని పరిధి ({range}) కంటే {direction}. దీనికి కారణం ఏమై ఉండవచ్చు, ఏదైనా తదుపరి పరీక్ష అవసరమా?",
+      "hi": "मेरा {test} {value} {unit} है, जो मेरी रिपोर्ट की रेंज ({range}) से {direction} है। इसकी वजह क्या हो सकती है, और क्या आगे कुछ जाँच करनी चाहिए?"
+    },
+    "dir_above": {
+      "en": "above",
+      "te": "ఎక్కువ",
+      "hi": "ज़्यादा"
+    },
+    "dir_below": {
+      "en": "below",
+      "te": "తక్కువ",
+      "hi": "कम"
+    },
+    "q_trend": {
+      "en": "My {test} went from {first} to {last} {unit} between {start} and {end}. Is this change something we should act on?",
+      "te": "{start} నుండి {end} మధ్య నా {test} {first} నుండి {last} {unit} కి మారింది. ఈ మార్పు విషయంలో ఏదైనా చేయాలా?",
+      "hi": "{start} से {end} के बीच मेरा {test} {first} से {last} {unit} हो गया। क्या इस बदलाव पर कुछ करना चाहिए?"
+    },
+    "q_medicine": {
+      "en": "I take {medicine}. Is it still the right medicine for me, and are there side effects I should watch for?",
+      "te": "నేను {medicine} తీసుకుంటున్నాను. ఇది ఇప్పటికీ నాకు సరైన మందేనా, నేను గమనించాల్సిన దుష్ప్రభావాలు ఏమైనా ఉన్నాయా?",
+      "hi": "मैं {medicine} लेता/लेती हूँ। क्या यह अब भी मेरे लिए सही दवा है, और किन साइड इफेक्ट्स पर ध्यान देना चाहिए?"
+    },
+    "q_interaction": {
+      "en": "The label for {a} mentions {b}. I take both. Is that combination safe for me, and should anything be checked?",
+      "te": "{a} లేబుల్‌లో {b} ప్రస్తావన ఉంది. నేను రెండూ తీసుకుంటున్నాను. ఈ కలయిక నాకు సురక్షితమేనా, ఏదైనా పరీక్ష అవసరమా?",
+      "hi": "{a} के लेबल में {b} का ज़िक्र है। मैं दोनों लेता/लेती हूँ। क्या यह मेल मेरे लिए सुरक्षित है, और क्या कुछ जाँचना चाहिए?"
+    },
+    "q_general_1": {
+      "en": "Which of these results matter most for me, and when should I repeat the tests?",
+      "te": "ఈ ఫలితాల్లో నాకు ఏవి ఎక్కువ ముఖ్యం, పరీక్షలను మళ్ళీ ఎప్పుడు చేయించుకోవాలి?",
+      "hi": "इन नतीजों में से मेरे लिए कौन से सबसे ज़रूरी हैं, और जाँच दोबारा कब करवानी चाहिए?"
+    },
+    "q_general_2": {
+      "en": "Are there changes in food, activity or sleep that could help these numbers?",
+      "te": "ఈ సంఖ్యలకు సహాయపడే ఆహారం, వ్యాయామం లేదా నిద్రలో మార్పులు ఏమైనా ఉన్నాయా?",
+      "hi": "क्या खाने, व्यायाम या नींद में कोई बदलाव इन आँकड़ों में मदद कर सकता है?"
+    },
+    "q_general_3": {
+      "en": "Which warning signs mean I should call you or go to the hospital?",
+      "te": "ఏ హెచ్చరిక సంకేతాలు కనిపిస్తే నేను మీకు కాల్ చేయాలి లేదా ఆసుపత్రికి వెళ్ళాలి?",
+      "hi": "कौन से चेतावनी संकेत दिखें तो मुझे आपको फ़ोन करना चाहिए या अस्पताल जाना चाहिए?"
+    },
+    "english_only": {
+      "en": "",
+      "te": "ఆఫ్‌లైన్ మోడ్‌లో ఈ సమాధానం MedlinePlus నుండి ఆంగ్లంలోనే చూపబడుతోంది. అనువాదం కోసం స్థానిక భాషా నమూనా (Ollama) అవసరం.",
+      "hi": "ऑफ़लाइन मोड में यह जवाब MedlinePlus से अंग्रेज़ी में ही दिखाया गया है। अनुवाद के लिए लोकल भाषा मॉडल (Ollama) चाहिए।"
+    },
+    "translation_failed": {
+      "en": "",
+      "te": "అనువాదం నాణ్యత తనిఖీలో విఫలమైంది, కాబట్టి ఆంగ్ల సమాధానం చూపబడుతోంది.",
+      "hi": "अनुवाद गुणवत्ता जाँच में पास नहीं हुआ, इसलिए अंग्रेज़ी जवाब दिखाया गया है।"
+    },
+    "emergency_topic_note": {
+      "en": "If this is happening to you or someone near you right now, call 911 (US) or 112 or 108 (India) instead of reading on.",
+      "te": "ఇది ఇప్పుడు మీకు లేదా మీ దగ్గర ఎవరికైనా జరుగుతుంటే, చదవడం ఆపి 911 (అమెరికా) లేదా 112 / 108 (భారతదేశం) కి కాల్ చేయండి.",
+      "hi": "अगर यह अभी आपके या आपके पास किसी के साथ हो रहा है, तो आगे पढ़ने के बजाय 911 (अमेरिका) या 112 / 108 (भारत) पर कॉल करें।"
+    }
+  }
+}
