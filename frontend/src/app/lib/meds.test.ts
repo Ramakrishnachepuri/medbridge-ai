@@ -6,6 +6,7 @@ describe("lookupName", () => {
     expect(lookupName("Dolo 650")).toEqual({ query: "acetaminophen", generic: "paracetamol", brand: "dolo", usName: "acetaminophen" });
     expect(lookupName("Tab. Metformin 500 mg")).toEqual({ query: "metformin", generic: "metformin", brand: null, usName: null });
     expect(lookupName("Thyronorm 50 mcg").query).toBe("levothyroxine");
+    expect(lookupName("Vitamin D3 (cholecalciferol)").query).toBe("cholecalciferol");
   });
 });
 

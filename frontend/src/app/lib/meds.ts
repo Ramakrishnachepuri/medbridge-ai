@@ -37,6 +37,9 @@ export type LookupName = { query: string; generic: string; brand: string | null;
 
 /** "Dolo 650" -> look up acetaminophen, and say it is a brand of paracetamol. */
 export function lookupName(input: string): LookupName {
+  // "Vitamin D3 (cholecalciferol)": the name in brackets is usually the generic one
+  const bracket = /\(([^)]+)\)/.exec(input)?.[1];
+  if (bracket && /[a-z]{4,}/i.test(bracket)) input = bracket;
   const base = input.toLowerCase().replace(/\b\d+(\.\d+)?\s*(mg|mcg|µg|g|ml|iu|%)?\b/g, " ").replace(/\b(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|injection)\b\.?/g, " ").replace(/[^a-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim();
   const first = base.split(" ")[0] ?? "";
   const brandGeneric = INDIAN_BRANDS[base] ?? INDIAN_BRANDS[first] ?? null;
