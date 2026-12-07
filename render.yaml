@@ -1,0 +1,52 @@
+# Render Blueprint for the MedBridge AI hosted API (free plan, $0).
+# Docs: https://render.com/docs/blueprint-spec
+# Keys are declared with sync: false, so Render asks for them once in the Dashboard.
+# Never put a key value in this file.
+services:
+  - type: web
+    name: medbridge-api
+    runtime: python
+    plan: free
+    region: singapore # closest Render region to users in India; oregon/ohio/virginia suit US users
+    branch: main
+    buildCommand: >-
+      pip install --no-cache-dir -r backend/requirements-hosted.txt &&
+      cd backend && python -m medbridge.hosted.build_index --fetch-model
+    startCommand: uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /api/v1/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ALLOWED_ORIGINS
+        value: https://ramakrishnachepuri.github.io
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: RATE_PER_MIN
+        value: "10"
+      - key: RATE_PER_DAY
+        value: "100"
+      - key: GLOBAL_DAILY_LLM_CAP
+        value: "250"
+      - key: CACHE_TTL_S
+        value: "600"
+      - key: WARMUP_ON_START
+        value: "true"
+      - key: MEMORY_BUDGET_FACTOR # limits x0.5 while counters are not durable (no/unreachable Upstash)
+        value: "0.5"
+      # HMAC key for hashing client IPs before they are counted. Render generates a random value.
+      - key: IP_HASH_SECRET
+        generateValue: true
+      # Optional durable counters (Upstash Redis free tier). Paste both values in the Dashboard.
+      - key: UPSTASH_REDIS_REST_URL
+        sync: false
+      - key: UPSTASH_REDIS_REST_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
