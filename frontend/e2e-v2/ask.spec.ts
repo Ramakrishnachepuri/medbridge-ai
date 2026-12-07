@@ -71,3 +71,50 @@ test.describe("assistant (local mode, no server configured)", () => {
     await expect(page.getByTestId("clarify")).toBeVisible();
   });
 });
+
+test.describe("voice", () => {
+  test("microphone permission refused shows a clear message", async ({ page }) => {
+    await page.addInitScript(() => {
+      class FakeRec {
+        lang = ""; interimResults = false; maxAlternatives = 1;
+        onresult: unknown = null; onerror: ((e: { error: string }) => void) | null = null; onend: (() => void) | null = null;
+        start() { setTimeout(() => { this.onerror?.({ error: "not-allowed" }); this.onend?.(); }, 50); }
+        stop() { this.onend?.(); }
+      }
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRec;
+      (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRec;
+    });
+    await startPersonal(page);
+    await page.goto("./#/ask");
+    await page.getByTestId("voice-input").click();
+    await expect(page.getByTestId("voice-msg")).toContainText("Microphone permission was not given");
+  });
+
+  test("spoken words fill the question box", async ({ page }) => {
+    await page.addInitScript(() => {
+      class FakeRec {
+        lang = ""; interimResults = false; maxAlternatives = 1;
+        onresult: ((e: unknown) => void) | null = null; onerror: unknown = null; onend: (() => void) | null = null;
+        start() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: "thyroid kya hota hai" }]] }); this.onend?.(); }, 50); }
+        stop() { this.onend?.(); }
+      }
+      (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRec;
+      (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRec;
+    });
+    await startPersonal(page);
+    await page.goto("./#/ask");
+    await page.getByTestId("voice-input").click();
+    await expect(page.getByTestId("ask-input")).toHaveValue("thyroid kya hota hai");
+  });
+
+  test("no voice button when the browser cannot do speech input", async ({ page }) => {
+    await page.addInitScript(() => {
+      delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+      delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+    });
+    await startPersonal(page);
+    await page.goto("./#/ask");
+    await expect(page.getByTestId("ask-input")).toBeVisible();
+    await expect(page.getByTestId("voice-input")).toHaveCount(0);
+  });
+});

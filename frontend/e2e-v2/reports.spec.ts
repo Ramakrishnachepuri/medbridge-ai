@@ -147,3 +147,14 @@ test("scanned PDF with no text layer is read with OCR", async ({ page }) => {
   await expect(page.getByTestId("ocr-note")).toBeVisible();
   expect(await page.getByTestId("review-row").count()).toBeGreaterThanOrEqual(5);
 });
+
+test("opening another person's report selects that person", async ({ page }) => {
+  await page.goto("./");
+  await page.getByTestId("start-demo").click();
+  await expect(page.getByTestId("active-person")).toContainText("Arjun");
+  await page.goto("./#/reports/demo-sita-2026-11-22");
+  await expect(page.getByTestId("report-detail")).toBeVisible();
+  await expect(page.getByTestId("active-person")).toContainText("Sita");
+  await page.getByRole("link", { name: "See changes over time" }).click();
+  await expect(page.getByTestId("tl-person")).toHaveValue("demo-sita");
+});

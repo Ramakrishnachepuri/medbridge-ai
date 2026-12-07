@@ -19,3 +19,5 @@ export const IconUpload = wrap(<><path d="M12 16V4M7 9l5-5 5 5" /><path d="M4 16
 export const IconCamera = wrap(<><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>);
 export const IconKeyboard = wrap(<><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M7 10h1M11 10h1M15 10h1M7 14h10" /></>);
 export const IconPerson = wrap(<><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></>);
+export const IconSpeaker = wrap(<><path d="M4 9h4l5-4v14l-5-4H4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></>);
+export const IconMic = wrap(<><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>);

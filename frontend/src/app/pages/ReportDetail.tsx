@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { explainResult, rangeText } from "../lib/explain";
 import { href, navigate } from "../lib/router";
 import { useApp, useAsync } from "../state";
@@ -8,7 +8,7 @@ import { counts } from "./Reports";
 import type { Key } from "../i18n/strings";
 
 export default function ReportDetail({ id }: { id: string }) {
-  const { t, db, lang, profiles, bump } = useApp();
+  const { t, db, lang, profiles, bump, active, setActive } = useApp();
   const saved = location.hash.includes("saved=1");
   const [confirm, setConfirm] = useState(false);
   const data = useAsync(async () => {
@@ -16,6 +16,12 @@ export default function ReportDetail({ id }: { id: string }) {
     if (!report) return null;
     return { report, all: await db.listReports(report.profileId) };
   }, [id, db]);
+  const owner = data.data?.report.profileId;
+  // Opening someone's report (for example from a link) makes them the selected person, so
+  // "Back", the timeline and the doctor visit all show the same person.
+  useEffect(() => {
+    if (owner && active?.id !== owner) setActive(owner);
+  }, [owner, active?.id, setActive]);
   if (data.loading && !data.data) return <Spinner label={t("loading")} />;
   if (!data.data)
     return (

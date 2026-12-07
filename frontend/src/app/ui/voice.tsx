@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../../lib/types";
 import { useApp } from "../state";
 import { btnQuiet } from "./kit";
+import { IconMic, IconSpeaker } from "./icons";
 
 const SPEECH_LANG: Record<Lang, string> = { en: "en-IN", te: "te-IN", hi: "hi-IN" };
 type Rec = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
@@ -20,6 +21,8 @@ export function VoiceInput({ onText }: { onText: (s: string) => void }) {
   const [msg, setMsg] = useState<string | null>(null);
   const rec = useRef<Rec | null>(null);
   useEffect(() => () => rec.current?.stop(), []);
+  // Browsers without speech recognition (Firefox, some in-app browsers) get no button at all.
+  if (typeof window === "undefined" || !recognitionCtor()) return null;
   const toggle = () => {
     if (on) return rec.current?.stop();
     const C = recognitionCtor();
@@ -46,7 +49,7 @@ export function VoiceInput({ onText }: { onText: (s: string) => void }) {
   return (
     <div>
       <button type="button" className={btnQuiet} aria-pressed={on} onClick={toggle} data-testid="voice-input">
-        <span aria-hidden="true">🎤</span> {on ? t("listening") : t("speak_question")}
+        <IconMic className="h-6 w-6" /> {on ? t("listening") : t("speak_question")}
       </button>
       {msg ? <p className="mt-1 text-[15px] text-[#5c4000]" role="status" data-testid="voice-msg">{msg}</p> : null}
     </div>
@@ -80,7 +83,7 @@ export function SpeakButton({ text }: { text: string }) {
   return (
     <div>
       <button type="button" className={`${btnQuiet} min-h-11 text-[16px]`} onClick={go} aria-pressed={speaking} data-testid="speak">
-        <span aria-hidden="true">🔊</span> {speaking ? t("stop_reading") : t("read_aloud")}
+        <IconSpeaker className="h-5 w-5" /> {speaking ? t("stop_reading") : t("read_aloud")}
       </button>
       {msg ? <p className="mt-1 text-[15px] text-[#5c4000]" role="status">{msg}</p> : null}
     </div>
