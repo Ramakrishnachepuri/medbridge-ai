@@ -29,7 +29,7 @@ from typing import Protocol
 import httpx
 
 from .limits import ProviderBudget
-from .quota import gemini_error_info, gemini_quota_scope, groq_limit_hit, groq_rate_headers, seconds_to_pacific_midnight
+from .quota import gemini_error_info, gemini_message_tag, gemini_quota_scope, groq_limit_hit, groq_rate_headers, seconds_to_pacific_midnight
 from .settings import HostedSettings, get_settings, redact
 
 log = logging.getLogger("medbridge.hosted.llm")
@@ -158,7 +158,17 @@ def gemini_error(model: str, exc) -> ProviderError:
     info = gemini_error_info(getattr(exc, "details", None))
     status = info["status"] or getattr(exc, "status", None)
     status = status if isinstance(status, str) and status.isupper() else None
-    extra = " ".join(x for x in [*(f"reason={r}" for r in info["reasons"][:2]), *(f"quota={q}" for q in info["quota_ids"][:2]), *(f"field={f}" for f in info["fields"][:2])] if x)
+    tag = gemini_message_tag(getattr(exc, "details", None)) if code != 429 else None
+    extra = " ".join(
+        x
+        for x in [
+            *(f"reason={r}" for r in info["reasons"][:2]),
+            *([f"msg={tag}"] if tag and not info["reasons"] else []),
+            *(f"quota={q}" for q in info["quota_ids"][:2]),
+            *(f"field={f}" for f in info["fields"][:2]),
+        ]
+        if x
+    )
     cls = f"APIError {code} {status or ''} {extra}".strip()
     quota = code == 429
     return ProviderError(
@@ -296,7 +306,7 @@ class ProviderPool:
                 self.block(p, min(max(secs, 1.0), 3600), "quota_minute")
                 if b:
                     b.exhaust_minute()
-        elif exc.status in (401, 403, 404) or exc.error_class.startswith("config"):
+        elif exc.status in (401, 403, 404) or exc.error_class.startswith("config") or "FAILED_PRECONDITION" in exc.error_class:
             self.block(p, self.CONFIG_BLOCK_S, f"error {exc.status or 'config'}")
         elif exc.status == 400:
             self.block(p, self.BAD_REQUEST_BLOCK_S, "error 400")

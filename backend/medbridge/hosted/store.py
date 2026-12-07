@@ -79,7 +79,13 @@ class MemoryStore:
         return False
 
     def status(self) -> dict:
-        return {"store": "memory", "durable": False, "degraded": False, "note": "Counters are kept in memory and reset when the server restarts."}
+        return {
+            "store": "memory",
+            "durable": False,
+            "degraded": True,
+            "degraded_reason": "no durable store configured (UPSTASH_REDIS_REST_URL / _TOKEN not set)",
+            "note": "Counters are kept in memory and reset when the server restarts.",
+        }
 
 
 class UpstashStore:

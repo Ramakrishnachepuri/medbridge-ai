@@ -295,3 +295,15 @@ def test_timestamps_are_utc_iso():
     pool.generate("s", [{"role": "user", "content": "q"}], private=False)
     assert pool.status()[0]["last_error_at"].endswith("+00:00")
     assert time.time() > 0
+
+
+def test_gemini_failed_precondition_gets_a_safe_tag_and_long_skip():
+    body = {"error": {"code": 400, "message": "User location is not supported for the API use.", "status": "FAILED_PRECONDITION"}}
+    e = gemini_error("m", api_error(400, body))
+    assert e.error_class == "APIError 400 FAILED_PRECONDITION msg=location_not_supported"
+    g = FakeProvider("gemini", "m1", error=e)
+    pool = ProviderPool([g, FakeProvider("groq", "g", private_ok=True, reply=lambda *a: "{}")])
+    pool.generate("s", [{"role": "user", "content": "q"}], private=False)
+    assert 590 < pool.blocked_for(g) <= 600
+    other = gemini_error("m", api_error(400, {"error": {"code": 400, "message": "Something about the user's question text", "status": "INVALID_ARGUMENT"}}))
+    assert other.error_class == "APIError 400 INVALID_ARGUMENT msg=other" and "question" not in other.error_class

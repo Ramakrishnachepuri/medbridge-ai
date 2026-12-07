@@ -75,6 +75,30 @@ def gemini_error_info(details) -> dict:
     return out
 
 
+# Known Gemini error messages -> short tags. Only the tag is kept, never the message itself.
+_MSG_TAGS = [
+    (re.compile(r"location is not supported", re.I), "location_not_supported"),
+    (re.compile(r"free tier is not available in your country", re.I), "free_tier_not_in_country"),
+    (re.compile(r"free tier", re.I), "free_tier_unavailable"),
+    (re.compile(r"billing", re.I), "billing_required"),
+    (re.compile(r"verif", re.I), "verification_required"),
+    (re.compile(r"api key (not valid|expired)|invalid api key", re.I), "api_key_invalid"),
+    (re.compile(r"leaked", re.I), "api_key_leaked"),
+    (re.compile(r"not found|is not supported for generatecontent", re.I), "model_not_found"),
+]
+
+
+def gemini_message_tag(details) -> str | None:
+    err = details.get("error", details) if isinstance(details, dict) else {}
+    msg = err.get("message") if isinstance(err, dict) else None
+    if not isinstance(msg, str):
+        return None
+    for rx, tag in _MSG_TAGS:
+        if rx.search(msg):
+            return tag
+    return "other"
+
+
 def gemini_quota_scope(info: dict) -> str:
     ids = " ".join(info.get("quota_ids") or [])
     if "PerDay" in ids:

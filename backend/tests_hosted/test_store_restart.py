@@ -197,7 +197,7 @@ def test_memory_store_means_conservative_limits_by_default():
     codes = [c.post("/api/v1/chat", json=Q, headers={"X-Forwarded-For": IP}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     h = c.get("/api/v1/health").json()
-    assert h["counters"]["store"] == "memory" and h["counters"]["durable"] is False
+    assert h["counters"]["store"] == "memory" and h["counters"]["durable"] is False and h["counters"]["degraded"] is True
     assert h["conservative_limits"] is True and "50%" in h["counters_note"]
 
 
