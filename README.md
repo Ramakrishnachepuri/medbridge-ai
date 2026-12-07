@@ -6,6 +6,8 @@ MedBridge AI helps people understand their lab reports, medicines and health que
 
 This is an independent portfolio project. All reports and patients in it are synthetic.
 
+**Try it live:** [ramakrishnachepuri.github.io/medbridge-ai](https://ramakrishnachepuri.github.io/medbridge-ai/) (browser demo with synthetic data, no sign-up). The case study is on my portfolio: [ramakrishnachepuri.github.io/work/medbridge-ai](https://ramakrishnachepuri.github.io/work/medbridge-ai/).
+
 > **Educational only, not medical advice.** MedBridge AI is not a medical device. It has not been clinically validated, it makes no claim of medical accuracy, and it is not HIPAA compliant. Please do not use it with real medical records.
 
 ![Assistant answer with a MedlinePlus citation and the agent steps](docs/screenshots/assistant.png)
@@ -131,7 +133,7 @@ cd frontend && npm run build:demo             # output in frontend/dist-demo, bu
 npx vite preview --outDir dist-demo --base /medbridge-ai/   # open http://localhost:4173/medbridge-ai/
 ```
 
-The demo is built for the GitHub Pages path `/medbridge-ai/`. Set `DEMO_BASE_PATH=/` to build it for the root of a server instead. `.github/workflows/pages.yml` builds it and publishes it to GitHub Pages on every push to `main`.
+The demo is built for the GitHub Pages path `/medbridge-ai/`. Set `DEMO_BASE_PATH=/` to build it for the root of a server instead. `.github/workflows/pages.yml` builds it and publishes it to GitHub Pages on every push to `main`. It is live at https://ramakrishnachepuri.github.io/medbridge-ai/.
 
 The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging, the quality checks, the safety rules, the timeline and doctor questions run live in the browser with a TypeScript port of the Python code (`npm run parity` checks the port gives the same results as Python). Medicine lookups call RxNav, openFDA and MedlinePlus Connect directly and fall back to the cached JSON if the call fails. The assistant answers in three ways, after the emergency and scope checks run live:
 
@@ -149,6 +151,7 @@ python -m evals.run_evals --provider offline   # deterministic, used in CI
 python -m evals.run_evals --provider ollama    # real local model, slow on CPU
 cd ../frontend && npm run lint && npm run typecheck && npm run parity && npm run test:unit && npm run test:e2e
 npm run build:demo && npm run test:e2e:demo     # static demo, medicine APIs mocked
+LIVE_URL=https://ramakrishnachepuri.github.io/medbridge-ai/ npx playwright test -c playwright.demo.config.ts site-live.spec.ts   # manual check of the published site, real APIs
 ```
 
 ## Evaluation results
