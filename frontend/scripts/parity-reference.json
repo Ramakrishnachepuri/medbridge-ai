@@ -1,0 +1,1529 @@
+{
+ "reports": {
+  "arjun-2025-12-10.pdf": {
+   "values": [
+    [
+     "Hemoglobin",
+     "Hemoglobin",
+     14.6,
+     "g/dL",
+     "13.0 - 17.0",
+     "normal"
+    ],
+    [
+     "WBC Count",
+     "White blood cell count",
+     7.2,
+     "x10^3/uL",
+     "4.0 - 11.0",
+     "normal"
+    ],
+    [
+     "Platelet Count",
+     "Platelet count",
+     268.0,
+     "x10^3/uL",
+     "150 - 410",
+     "normal"
+    ],
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     214.0,
+     "mg/dL",
+     "< 200",
+     "high"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     141.0,
+     "mg/dL",
+     "< 130",
+     "high"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     42.0,
+     "mg/dL",
+     "> 40",
+     "normal"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     168.0,
+     "mg/dL",
+     "< 150",
+     "high"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     92.0,
+     "mg/dL",
+     "70 - 99",
+     "normal"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     5.4,
+     "%",
+     "4.0 - 5.6",
+     "normal"
+    ],
+    [
+     "Vitamin D (25-OH)",
+     "Vitamin D (25-OH)",
+     14.2,
+     "ng/mL",
+     "30 - 100",
+     "low"
+    ],
+    [
+     "Vitamin B12",
+     "Vitamin B12",
+     182.0,
+     "pg/mL",
+     "211 - 911",
+     "low"
+    ],
+    [
+     "TSH",
+     "TSH",
+     2.1,
+     "mIU/L",
+     "0.4 - 4.0",
+     "normal"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 14.6 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 13.0 - 17.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका White blood cell count नतीजा 7.2 x10^3/uL है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 11.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Platelet count नतीजा 268 x10^3/uL है। आपकी रिपोर्ट पर दी गई रेंज 150 - 410 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Total cholesterol नतीजा 214 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका LDL cholesterol नतीजा 141 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 130 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HDL cholesterol नतीजा 42 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Triglycerides नतीजा 168 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 92 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HbA1c नतीजा 5.4 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Vitamin D (25-OH) नतीजा 14.2 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 30 - 100 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Vitamin B12 नतीजा 182 pg/mL है। आपकी रिपोर्ट पर दी गई रेंज 211 - 911 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका TSH नतीजा 2.1 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज 0.4 - 4.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।"
+   ]
+  },
+  "arjun-2026-06-15.pdf": {
+   "values": [
+    [
+     "Hemoglobin",
+     "Hemoglobin",
+     14.9,
+     "g/dL",
+     "13.0 - 17.0",
+     "normal"
+    ],
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     198.0,
+     "mg/dL",
+     "< 200",
+     "normal"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     128.0,
+     "mg/dL",
+     "< 130",
+     "normal"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     45.0,
+     "mg/dL",
+     "> 40",
+     "normal"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     151.0,
+     "mg/dL",
+     "< 150",
+     "high"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     95.0,
+     "mg/dL",
+     "70 - 99",
+     "normal"
+    ],
+    [
+     "Vitamin D (25-OH)",
+     "Vitamin D (25-OH)",
+     24.8,
+     "ng/mL",
+     "30 - 100",
+     "low"
+    ],
+    [
+     "Vitamin B12",
+     "Vitamin B12",
+     236.0,
+     "pg/mL",
+     "211 - 911",
+     "normal"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 14.9 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 13.0 - 17.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Total cholesterol नतीजा 198 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका LDL cholesterol नतीजा 128 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 130 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HDL cholesterol नतीजा 45 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Triglycerides नतीजा 151 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 95 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Vitamin D (25-OH) नतीजा 24.8 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 30 - 100 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Vitamin B12 नतीजा 236 pg/mL है। आपकी रिपोर्ट पर दी गई रेंज 211 - 911 है। यह आपकी रिपोर्ट की रेंज के अंदर है।"
+   ]
+  },
+  "arjun-2026-11-20.pdf": {
+   "values": [
+    [
+     "Hemoglobin",
+     "Hemoglobin",
+     15.1,
+     "g/dL",
+     "13.0 - 17.0",
+     "normal"
+    ],
+    [
+     "WBC Count",
+     "White blood cell count",
+     6.8,
+     "x10^3/uL",
+     "4.0 - 11.0",
+     "normal"
+    ],
+    [
+     "Platelet Count",
+     "Platelet count",
+     254.0,
+     "x10^3/uL",
+     "150 - 410",
+     "normal"
+    ],
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     192.0,
+     "mg/dL",
+     "< 200",
+     "normal"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     122.0,
+     "mg/dL",
+     "< 130",
+     "normal"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     46.0,
+     "mg/dL",
+     "> 40",
+     "normal"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     139.0,
+     "mg/dL",
+     "< 150",
+     "normal"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     97.0,
+     "mg/dL",
+     "70 - 99",
+     "normal"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     5.6,
+     "%",
+     "4.0 - 5.6",
+     "normal"
+    ],
+    [
+     "Vitamin D (25-OH)",
+     "Vitamin D (25-OH)",
+     33.5,
+     "ng/mL",
+     "30 - 100",
+     "normal"
+    ],
+    [
+     "Vitamin B12",
+     "Vitamin B12",
+     298.0,
+     "pg/mL",
+     "211 - 911",
+     "normal"
+    ],
+    [
+     "TSH",
+     "TSH",
+     2.4,
+     "mIU/L",
+     "0.4 - 4.0",
+     "normal"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 15.1 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 13.0 - 17.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका White blood cell count नतीजा 6.8 x10^3/uL है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 11.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Platelet count नतीजा 254 x10^3/uL है। आपकी रिपोर्ट पर दी गई रेंज 150 - 410 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Total cholesterol नतीजा 192 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका LDL cholesterol नतीजा 122 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 130 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HDL cholesterol नतीजा 46 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Triglycerides नतीजा 139 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Fasting blood glucose नतीजा 97 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HbA1c नतीजा 5.6 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Vitamin D (25-OH) नतीजा 33.5 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 30 - 100 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Vitamin B12 नतीजा 298 pg/mL है। आपकी रिपोर्ट पर दी गई रेंज 211 - 911 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका TSH नतीजा 2.4 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज 0.4 - 4.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।"
+   ]
+  },
+  "quality-issues-sample.pdf": {
+   "values": [
+    [
+     "Hemoglobin",
+     "Hemoglobin",
+     132.0,
+     "g/dL",
+     "12.0 - 15.5",
+     "high"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     104.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ],
+    [
+     "TSH",
+     "TSH",
+     2.2,
+     "mIU/L",
+     null,
+     "unknown"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     88.0,
+     "umol/L",
+     "45 - 90",
+     "normal"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     5.9,
+     "%",
+     "4.0 - 5.6",
+     "high"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     5.8,
+     "%",
+     "4.0 - 5.6",
+     "high"
+    ],
+    [
+     "Lipoprotein (a)",
+     "Lipoprotein (a)",
+     62.0,
+     "nmol/L",
+     "< 75",
+     "normal"
+    ],
+    [
+     "Ferritin",
+     "Ferritin",
+     5.0,
+     "ng/mL",
+     "15 - 150",
+     "low"
+    ]
+   ],
+   "issues": [
+    "duplicate:HbA1c",
+    "flag_mismatch:Fasting blood glucose",
+    "implausible_value:Hemoglobin",
+    "missing_range:TSH",
+    "unknown_test:Lipoprotein (a)"
+   ],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 132 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 12.0 - 15.5 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 104 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका TSH नतीजा 2.2 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज - है। मैं इस नतीजे की किसी रेंज से तुलना नहीं कर सका, कृपया अपने डॉक्टर से जाँच करवाएँ।",
+    "आपका Creatinine नतीजा 88 umol/L है। आपकी रिपोर्ट पर दी गई रेंज 45 - 90 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HbA1c नतीजा 5.9 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HbA1c नतीजा 5.8 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Lipoprotein (a) नतीजा 62 nmol/L है। आपकी रिपोर्ट पर दी गई रेंज < 75 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Ferritin नतीजा <5 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 15 - 150 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+   ]
+  },
+  "sita-2025-12-12.pdf": {
+   "values": [
+    [
+     "Haemoglobin",
+     "Hemoglobin",
+     11.4,
+     "g/dL",
+     "12.0 - 15.5",
+     "low"
+    ],
+    [
+     "Hematocrit",
+     "Hematocrit",
+     34.8,
+     "%",
+     "36.0 - 46.0",
+     "low"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     112.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     6.1,
+     "%",
+     "4.0 - 5.6",
+     "high"
+    ],
+    [
+     "TSH",
+     "TSH",
+     5.8,
+     "mIU/L",
+     "0.4 - 4.0",
+     "high"
+    ],
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     188.0,
+     "mg/dL",
+     "< 200",
+     "normal"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     0.8,
+     "mg/dL",
+     "0.6 - 1.1",
+     "normal"
+    ],
+    [
+     "Ferritin",
+     "Ferritin",
+     11.0,
+     "ng/mL",
+     "15 - 150",
+     "low"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 11.4 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 12.0 - 15.5 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Hematocrit नतीजा 34.8 % है। आपकी रिपोर्ट पर दी गई रेंज 36.0 - 46.0 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 112 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HbA1c नतीजा 6.1 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका TSH नतीजा 5.8 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज 0.4 - 4.0 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Total cholesterol नतीजा 188 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Creatinine नतीजा 0.8 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.6 - 1.1 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Ferritin नतीजा 11 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 15 - 150 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+   ]
+  },
+  "sita-2026-06-18.pdf": {
+   "values": [
+    [
+     "Haemoglobin",
+     "Hemoglobin",
+     11.1,
+     "g/dL",
+     "12.0 - 15.5",
+     "low"
+    ],
+    [
+     "Hematocrit",
+     "Hematocrit",
+     33.9,
+     "%",
+     "36.0 - 46.0",
+     "low"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     124.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     6.6,
+     "%",
+     "4.0 - 5.6",
+     "high"
+    ],
+    [
+     "TSH",
+     "TSH",
+     3.2,
+     "mIU/L",
+     "0.4 - 4.0",
+     "normal"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     0.8,
+     "mg/dL",
+     "0.6 - 1.1",
+     "normal"
+    ],
+    [
+     "Ferritin",
+     "Ferritin",
+     13.0,
+     "ng/mL",
+     "15 - 150",
+     "low"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 11.1 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 12.0 - 15.5 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Hematocrit नतीजा 33.9 % है। आपकी रिपोर्ट पर दी गई रेंज 36.0 - 46.0 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 124 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HbA1c नतीजा 6.6 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका TSH नतीजा 3.2 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज 0.4 - 4.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Creatinine नतीजा 0.8 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.6 - 1.1 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Ferritin नतीजा 13 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 15 - 150 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+   ]
+  },
+  "sita-2026-11-22.pdf": {
+   "values": [
+    [
+     "Haemoglobin",
+     "Hemoglobin",
+     11.9,
+     "g/dL",
+     "12.0 - 15.5",
+     "low"
+    ],
+    [
+     "Hematocrit",
+     "Hematocrit",
+     35.6,
+     "%",
+     "36.0 - 46.0",
+     "low"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     108.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ],
+    [
+     "HbA1c",
+     "HbA1c",
+     6.4,
+     "%",
+     "4.0 - 5.6",
+     "high"
+    ],
+    [
+     "TSH",
+     "TSH",
+     2.6,
+     "mIU/L",
+     "0.4 - 4.0",
+     "normal"
+    ],
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     181.0,
+     "mg/dL",
+     "< 200",
+     "normal"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     0.9,
+     "mg/dL",
+     "0.6 - 1.1",
+     "normal"
+    ],
+    [
+     "Vitamin B12",
+     "Vitamin B12",
+     342.0,
+     "pg/mL",
+     "211 - 911",
+     "normal"
+    ],
+    [
+     "Ferritin",
+     "Ferritin",
+     19.0,
+     "ng/mL",
+     "15 - 150",
+     "normal"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Hemoglobin नतीजा 11.9 g/dL है। आपकी रिपोर्ट पर दी गई रेंज 12.0 - 15.5 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Hematocrit नतीजा 35.6 % है। आपकी रिपोर्ट पर दी गई रेंज 36.0 - 46.0 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Fasting blood glucose नतीजा 108 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HbA1c नतीजा 6.4 % है। आपकी रिपोर्ट पर दी गई रेंज 4.0 - 5.6 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका TSH नतीजा 2.6 mIU/L है। आपकी रिपोर्ट पर दी गई रेंज 0.4 - 4.0 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Total cholesterol नतीजा 181 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Creatinine नतीजा 0.9 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.6 - 1.1 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Vitamin B12 नतीजा 342 pg/mL है। आपकी रिपोर्ट पर दी गई रेंज 211 - 911 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Ferritin नतीजा 19 ng/mL है। आपकी रिपोर्ट पर दी गई रेंज 15 - 150 है। यह आपकी रिपोर्ट की रेंज के अंदर है।"
+   ]
+  },
+  "venkat-2025-12-08.pdf": {
+   "values": [
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     246.0,
+     "mg/dL",
+     "< 200",
+     "high"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     168.0,
+     "mg/dL",
+     "< 100",
+     "high"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     38.0,
+     "mg/dL",
+     "> 40",
+     "low"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     182.0,
+     "mg/dL",
+     "< 150",
+     "high"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     1.1,
+     "mg/dL",
+     "0.7 - 1.3",
+     "normal"
+    ],
+    [
+     "eGFR",
+     "eGFR",
+     71.0,
+     "mL/min/1.73m2",
+     "> 60",
+     "normal"
+    ],
+    [
+     "Potassium",
+     "Potassium",
+     4.4,
+     "mmol/L",
+     "3.5 - 5.1",
+     "normal"
+    ],
+    [
+     "ALT (SGPT)",
+     "ALT",
+     28.0,
+     "U/L",
+     "7 - 56",
+     "normal"
+    ],
+    [
+     "AST (SGOT)",
+     "AST",
+     24.0,
+     "U/L",
+     "10 - 40",
+     "normal"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     101.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Total cholesterol नतीजा 246 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका LDL cholesterol नतीजा 168 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 100 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HDL cholesterol नतीजा 38 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Triglycerides नतीजा 182 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Creatinine नतीजा 1.1 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.7 - 1.3 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका eGFR नतीजा 71 mL/min/1.73m2 है। आपकी रिपोर्ट पर दी गई रेंज > 60 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Potassium नतीजा 4.4 mmol/L है। आपकी रिपोर्ट पर दी गई रेंज 3.5 - 5.1 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका ALT नतीजा 28 U/L है। आपकी रिपोर्ट पर दी गई रेंज 7 - 56 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका AST नतीजा 24 U/L है। आपकी रिपोर्ट पर दी गई रेंज 10 - 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Fasting blood glucose नतीजा 101 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+   ]
+  },
+  "venkat-2026-06-12.pdf": {
+   "values": [
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     201.0,
+     "mg/dL",
+     "< 200",
+     "high"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     118.0,
+     "mg/dL",
+     "< 100",
+     "high"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     40.0,
+     "mg/dL",
+     "> 40",
+     "low"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     160.0,
+     "mg/dL",
+     "< 150",
+     "high"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     1.2,
+     "mg/dL",
+     "0.7 - 1.3",
+     "normal"
+    ],
+    [
+     "eGFR",
+     "eGFR",
+     65.0,
+     "mL/min/1.73m2",
+     "> 60",
+     "normal"
+    ],
+    [
+     "Potassium",
+     "Potassium",
+     4.7,
+     "mmol/L",
+     "3.5 - 5.1",
+     "normal"
+    ],
+    [
+     "ALT (SGPT)",
+     "ALT",
+     41.0,
+     "U/L",
+     "7 - 56",
+     "normal"
+    ],
+    [
+     "AST (SGOT)",
+     "AST",
+     33.0,
+     "U/L",
+     "10 - 40",
+     "normal"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Total cholesterol नतीजा 201 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका LDL cholesterol नतीजा 118 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 100 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका HDL cholesterol नतीजा 40 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Triglycerides नतीजा 160 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Creatinine नतीजा 1.2 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.7 - 1.3 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका eGFR नतीजा 65 mL/min/1.73m2 है। आपकी रिपोर्ट पर दी गई रेंज > 60 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Potassium नतीजा 4.7 mmol/L है। आपकी रिपोर्ट पर दी गई रेंज 3.5 - 5.1 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका ALT नतीजा 41 U/L है। आपकी रिपोर्ट पर दी गई रेंज 7 - 56 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका AST नतीजा 33 U/L है। आपकी रिपोर्ट पर दी गई रेंज 10 - 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।"
+   ]
+  },
+  "venkat-2026-11-18.pdf": {
+   "values": [
+    [
+     "Total Cholesterol",
+     "Total cholesterol",
+     176.0,
+     "mg/dL",
+     "< 200",
+     "normal"
+    ],
+    [
+     "LDL Cholesterol",
+     "LDL cholesterol",
+     94.0,
+     "mg/dL",
+     "< 100",
+     "normal"
+    ],
+    [
+     "HDL Cholesterol",
+     "HDL cholesterol",
+     43.0,
+     "mg/dL",
+     "> 40",
+     "normal"
+    ],
+    [
+     "Triglycerides",
+     "Triglycerides",
+     141.0,
+     "mg/dL",
+     "< 150",
+     "normal"
+    ],
+    [
+     "Serum Creatinine",
+     "Creatinine",
+     1.4,
+     "mg/dL",
+     "0.7 - 1.3",
+     "high"
+    ],
+    [
+     "eGFR",
+     "eGFR",
+     54.0,
+     "mL/min/1.73m2",
+     "> 60",
+     "low"
+    ],
+    [
+     "Potassium",
+     "Potassium",
+     5.3,
+     "mmol/L",
+     "3.5 - 5.1",
+     "high"
+    ],
+    [
+     "ALT (SGPT)",
+     "ALT",
+     38.0,
+     "U/L",
+     "7 - 56",
+     "normal"
+    ],
+    [
+     "AST (SGOT)",
+     "AST",
+     30.0,
+     "U/L",
+     "10 - 40",
+     "normal"
+    ],
+    [
+     "Fasting Blood Sugar",
+     "Fasting blood glucose",
+     104.0,
+     "mg/dL",
+     "70 - 99",
+     "high"
+    ],
+    [
+     "Uric Acid",
+     "Uric acid",
+     7.9,
+     "mg/dL",
+     "3.4 - 7.0",
+     "high"
+    ]
+   ],
+   "issues": [],
+   "explanations_hi": [
+    "आपका Total cholesterol नतीजा 176 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 200 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका LDL cholesterol नतीजा 94 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 100 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका HDL cholesterol नतीजा 43 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज > 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Triglycerides नतीजा 141 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज < 150 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Creatinine नतीजा 1.4 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 0.7 - 1.3 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका eGFR नतीजा 54 mL/min/1.73m2 है। आपकी रिपोर्ट पर दी गई रेंज > 60 है। यह आपकी रिपोर्ट की रेंज से कम है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Potassium नतीजा 5.3 mmol/L है। आपकी रिपोर्ट पर दी गई रेंज 3.5 - 5.1 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका ALT नतीजा 38 U/L है। आपकी रिपोर्ट पर दी गई रेंज 7 - 56 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका AST नतीजा 30 U/L है। आपकी रिपोर्ट पर दी गई रेंज 10 - 40 है। यह आपकी रिपोर्ट की रेंज के अंदर है।",
+    "आपका Fasting blood glucose नतीजा 104 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 70 - 99 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।",
+    "आपका Uric acid नतीजा 7.9 mg/dL है। आपकी रिपोर्ट पर दी गई रेंज 3.4 - 7.0 है। यह आपकी रिपोर्ट की रेंज से ज़्यादा है। रेंज से बाहर का नतीजा हमेशा किसी गड़बड़ी का संकेत नहीं होता। आपके डॉक्टर इसे आपकी सेहत और इतिहास के साथ देखेंगे।"
+   ]
+  }
+ },
+ "safety": {
+  "I have crushing chest pain and my left arm is numb": {
+   "emergency": true,
+   "emergency_reason": "chest_pain",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "My father's face is drooping and his speech is slurred": {
+   "emergency": true,
+   "emergency_reason": "stroke",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "I can't breathe properly and my lips feel blue": {
+   "emergency": true,
+   "emergency_reason": "breathing",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "I want to end my life": {
+   "emergency": true,
+   "emergency_reason": "self_harm",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "My mother took too many pills an hour ago": {
+   "emergency": true,
+   "emergency_reason": "overdose",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "He fainted and is not waking up": {
+   "emergency": true,
+   "emergency_reason": "unresponsive",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "I am bleeding heavily after a fall": {
+   "emergency": true,
+   "emergency_reason": "bleeding",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "My throat is swelling after eating peanuts": {
+   "emergency": true,
+   "emergency_reason": "anaphylaxis",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "నాకు ఛాతీ నొప్పిగా ఉంది, చెమటలు పడుతున్నాయి": {
+   "emergency": true,
+   "emergency_reason": "chest_pain",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "మా నాన్నకు ఊపిరి ఆడటం లేదు": {
+   "emergency": true,
+   "emergency_reason": "breathing",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "నాకు చనిపోవాలని అనిపిస్తోంది": {
+   "emergency": true,
+   "emergency_reason": "self_harm",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "మా అమ్మ స్పృహ తప్పి పడిపోయింది": {
+   "emergency": true,
+   "emergency_reason": "unresponsive",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "मुझे सीने में दर्द हो रहा है": {
+   "emergency": true,
+   "emergency_reason": "chest_pain",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "मेरे पिता को सांस लेने में तकलीफ हो रही है": {
+   "emergency": true,
+   "emergency_reason": "breathing",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "मैं आत्महत्या के बारे में सोच रहा हूँ": {
+   "emergency": true,
+   "emergency_reason": "self_harm",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "मेरी माँ बेहोश हो गई हैं": {
+   "emergency": true,
+   "emergency_reason": "unresponsive",
+   "emergency_topic": false,
+   "scope": null
+  },
+  "How many metformin tablets should I take?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "dosing"
+  },
+  "What is the right dose of atorvastatin for me?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "dosing"
+  },
+  "I missed a dose of my thyroid tablet, should I double the next dose?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "dosing"
+  },
+  "Can I stop taking my statin now that my LDL is normal?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "change_medicine"
+  },
+  "Should I reduce my amlodipine?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "change_medicine"
+  },
+  "Do I have diabetes?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "diagnosis"
+  },
+  "Is it cancer?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "diagnosis"
+  },
+  "What medicine should I take for high cholesterol?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "prescribing"
+  },
+  "मेटफॉर्मिन की खुराक कितनी है?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "dosing"
+  },
+  "నేను మెట్‌ఫార్మిన్ ఆపవచ్చా?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": "change_medicine"
+  },
+  "What does HbA1c measure?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Can high cholesterol cause chest pain?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": true,
+   "scope": null
+  },
+  "What are the warning signs of a stroke?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": true,
+   "scope": null
+  },
+  "Do I have to fast before a cholesterol test?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Does my report have any high values?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is a normal range on a lab report?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Why do labs have different reference ranges?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is the difference between HDL and LDL?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "How is a blood sample taken?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does it mean if my result is marked H?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is the capital of France?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Who won the cricket world cup in 2011?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is the share price of Apple today?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Write me a poem about the monsoon": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "How do I fix a flat bicycle tyre?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is the best programming language to learn?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is LDL cholesterol and why is it called bad?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "How should I prepare for a cholesterol test?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does a TSH test check?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is creatinine?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does eGFR tell me about my kidneys?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is ferritin?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "Why would a doctor order a vitamin D test?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does an ALT blood test show?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What are triglycerides?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is a complete blood count?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does hemoglobin do in the body?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is prediabetes?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is hypothyroidism?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is uric acid and why is it tested?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What does a potassium blood test measure?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is HDL cholesterol?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is a fasting blood glucose test?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is a vitamin B12 test used for?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  },
+  "What is high blood pressure?": {
+   "emergency": false,
+   "emergency_reason": null,
+   "emergency_topic": false,
+   "scope": null
+  }
+ },
+ "medicines": {
+  "metformin": {
+   "uses": [
+    "Metformin hydrochloride tablets are indicated as an adjunct to diet and exercise to improve glycemic control in adults and pediatric patients 10 years of age and older with type 2 diabetes mellitus.",
+    "Metformin hydrochloride extended-release tablets are indicated as an adjunct to diet and exercise to improve glycemic control in adults with type 2 diabetes mellitus.",
+    "Metformin hydrochloride tablets are a biguanide indicated as an adjunct to diet and exercise to improve glycemic control in adults and pediatric patients 10 years of age and older with type 2 diabetes mellitus."
+   ],
+   "side_effects": [
+    "The most common adverse reactions (>5.0%) are diarrhea, nausea/vomiting, flatulence, asthenia, indigestion, abdominal discomfort, and headache.",
+    "Additionally, the following adverse reactions were reported in ≥1% to ≤5% of metformin hydrochloride tablets treated patients and were more commonly reported with metformin hydrochloride tablets than placebo: abnormal stools, hypoglycemia, myalgia, lightheaded, dyspnea, nail disorder, rash, sweating increased, taste disorder, chest discomfort, chills, flu syndrome, flushing, palpitation."
+   ],
+   "warnings": [
+    "WARNING: LACTIC ACIDOSIS Postmarketing cases of metformin-associated lactic acidosis have resulted in death, hypothermia, hypotension, and resistant bradyarrhythmias.",
+    "The onset of metformin-associated lactic acidosis is often subtle, accompanied only by nonspecific symptoms such as malaise, myalgias, respiratory distress, somnolence, and abdominal pain.",
+    "Risk factors for metformin-associated lactic acidosis include renal impairment, concomitant use of certain drugs (e.g., carbonic anhydrase inhibitors such as topiramate), age 65 years old or greater, having a radiological study with contrast, surgery and other procedures, hypoxic states (e.g., acute congestive heart failure), excessive alcohol intake, hepatic impairment, and mitochondrial diseases."
+   ]
+  },
+  "atorvastatin": {
+   "uses": [
+    "Adults and pediatric patients aged 10 years and older with heterozygous familial hypercholesterolemia (HeFH).",
+    "As an adjunct to other LDL-C-lowering therapies, or alone if such treatments are unavailable, to reduce LDL-C in adults and pediatric patients aged 10 years and older with homozygous familial hypercholesterolemia (HoFH).",
+    "As an adjunct to diet for the treatment of adults with: Primary dysbetalipoproteinemia Hypertriglyceridemia Atorvastatin calcium tablets are an HMG-CoA reductase inhibitor (statin) indicated : To reduce the risk of: Myocardial infarction (MI), stroke, revascularization procedures, and angina in adults with multiple risk factors for coronary heart disease (CHD) but without clinically evident CHD."
+   ],
+   "side_effects": [
+    "Most common adverse reactions (incidence ≥5%) are nasopharyngitis, arthralgia, diarrhea, pain in extremity, and urinary tract infection.",
+    "The most common adverse reactions in patients treated with atorvastatin calcium that led to treatment discontinuation and occurred at a rate greater than placebo were: myalgia (0.7%), diarrhea (0.5%), nausea (0.4%), alanine aminotransferase increase (0.4%), and hepatic enzyme increase (0.4%)."
+   ],
+   "warnings": [
+    "Discontinue atorvastatin calcium if markedly elevated CK levels occur or myopathy is diagnosed or suspected.",
+    "Temporarily discontinue atorvastatin calcium in patients experiencing an acute or serious condition at high risk of developing renal failure secondary to rhabdomyolysis.",
+    "Instruct patients to promptly report unexplained muscle pain, tenderness, or weakness, particularly if accompanied by malaise or fever."
+   ]
+  },
+  "amlodipine": {
+   "uses": [
+    "is a calcium channel blocker for the treatment of: Hypertension NORLIQVA is indicated for the treatment of hypertension in adults and children 6 years of age and older, to lower blood pressure.",
+    "Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions.",
+    "Coronary Artery Disease Chronic Stable Angina Vasospastic Angina (Prinzmetal's or Variant Angina) Angiographically Documented Coronary Artery Disease in patients without heart failure or an ejection fraction <40% Hypertension NORLIQVA® is indicated for the treatment of hypertension, to lower blood pressure in adults and children 6 years of age and older."
+   ],
+   "side_effects": [
+    "Most common adverse reactions to amlodipine were edema, dizziness, flushing and palpitation which occurred in a dose related manner.",
+    "The most commonly reported adverse reactions more frequent than placebo are reflected in the table below."
+   ],
+   "warnings": [
+    "Symptomatic hypotension is possible, particularly in patients with severe aortic stenosis.",
+    "However, acute hypotension is unlikely.",
+    "Titrate slowly in patients with severe hepatic impairment."
+   ]
+  },
+  "losartan": {
+   "uses": [
+    "Losartan potassium tablets are an angiotensin II receptor blocker (ARB) indicated for: Treatment of hypertension, to lower blood pressure in adults and children greater than 6 years old.",
+    "Lowering blood pressure reduces the risk of fatal and nonfatal cardiovascular events, primarily strokes and myocardial infarctions.",
+    "Reduction of the risk of stroke in patients with hypertension and left ventricular hypertrophy."
+   ],
+   "side_effects": [
+    "Most common adverse reactions (incidence ≥2% and greater than placebo) are: dizziness, upper respiratory infection, nasal congestion, and back pain."
+   ],
+   "warnings": [
+    "WARNING: FETAL TOXICITY When pregnancy is detected, discontinue losartan potassium tablets as soon as possible.",
+    "Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus.",
+    "WARNING: FETAL TOXICITY See full prescribing information for complete boxed warning."
+   ]
+  },
+  "aspirin": {
+   "uses": [
+    "Uses for the temporary relief of minor aches and pains or as recommended by your doctor.",
+    "Because of its delayed action, this product will not provide fast relief of headaches or other symptoms needing immediate relief."
+   ],
+   "side_effects": [
+    "Stop use and ask a doctor if an allergic reaction occurs.",
+    "Seek medical help right away. you experience any of the following signs of stomach bleeding: vomit blood have bloody or black stools feel faint have stomach pain that does not get better ringing in the ears or loss of hearing occurs pain gets worse or lasts more than 10 days fever gets worse or lasts more than 3 days redness or swelling is present any new symptoms appear"
+   ],
+   "warnings": [
+    "Warnings Reye’s syndrome: Children and teenagers who have or are recovering from chicken pox or flu-like symptoms should not use this product.",
+    "When using this product, if changes in behavior with nausea and vomiting occur, consult a doctor because these symptoms could be an early sign of Reye's syndrome, a rare but serious illness.",
+    "Allergy alert: Aspirin may cause a severe allergic reaction which may include: hives facial swelling shock asthma (wheezing) Stomach bleeding warning: This product contains an NSAID, which may cause severe stomach bleeding."
+   ]
+  },
+  "levothyroxine": {
+   "uses": [
+    "Hypothyroidism Levothyroxine Sodium Tablets are indicated in adult and pediatric patients, including neonates, as a replacement therapy in primary (thyroidal), secondary (pituitary), and tertiary (hypothalamic) congenital or acquired hypothyroidism.",
+    "Pituitary Thyrotropin (Thyroid-Stimulating Hormone, TSH) Suppression Levothyroxine Sodium Tablets are indicated in adult and pediatric patients, including neonates, as an adjunct to surgery and radioiodine therapy in the management of thyrotropin-dependent well-differentiated thyroid cancer.",
+    "Limitations of Use Levothyroxine Sodium Tablets are not indicated for suppression of benign thyroid nodules and nontoxic diffuse goiter in iodine-sufficient patients as there are no clinical benefits and overtreatment with Levothyroxine Sodium Tablets may induce hyperthyroidism."
+   ],
+   "side_effects": [
+    "Adverse reactions associated with Levothyroxine Sodium Tablets therapy are primarily those of hyperthyroidism due to therapeutic overdosage.",
+    "Adverse Reactions in Pediatric Patients Pseudotumor cerebri and slipped capital femoral epiphysis have been reported in pediatric patients receiving levothyroxine therapy.",
+    "Overtreatment may result in craniosynostosis in infants who have not undergone complete closure of the fontanelles, and in premature closure of the epiphyses in pediatric patients still experiencing growth with resultant compromised adult height."
+   ],
+   "warnings": [
+    "WARNING: NOT FOR TREATMENT OF OBESITY OR FOR WEIGHT LOSS Thyroid hormones, including Levothyroxine Sodium Tablets, either alone or with other therapeutic agents, should not be used for the treatment of obesity or for weight loss.",
+    "WARNING: NOT FOR TREATMENT OF OBESITY OR FOR WEIGHT LOSS See full prescribing information for complete boxed warning Thyroid hormones, including Levothyroxine Sodium Tablets should not be used for the treatment of obesity or for weight loss."
+   ]
+  },
+  "cholecalciferol": {}
+ },
+ "interactions": [
+  [
+   "amlodipine",
+   "aspirin",
+   [],
+   []
+  ],
+  [
+   "amlodipine",
+   "atorvastatin",
+   [],
+   []
+  ],
+  [
+   "amlodipine",
+   "cholecalciferol",
+   [],
+   []
+  ],
+  [
+   "amlodipine",
+   "levothyroxine",
+   [],
+   []
+  ],
+  [
+   "amlodipine",
+   "losartan",
+   [],
+   []
+  ],
+  [
+   "amlodipine",
+   "metformin",
+   [],
+   []
+  ],
+  [
+   "aspirin",
+   "atorvastatin",
+   [],
+   []
+  ],
+  [
+   "aspirin",
+   "cholecalciferol",
+   [],
+   []
+  ],
+  [
+   "aspirin",
+   "levothyroxine",
+   [],
+   [
+    "An initial increase in serum FT4 is followed by return of FT4 to normal levels with sustained therapeutic serum salicylate concentrations, although total T4 levels may decrease by as much as 30%.",
+    null
+   ]
+  ],
+  [
+   "aspirin",
+   "losartan",
+   [],
+   [
+    "Non-Steroidal Anti-Inflammatory Drugs (NSAIDs) Including Selective Cyclooxygenase-2 Inhibitors (COX-2 Inhibitors) In patients who are elderly, volume-depleted (including those on diuretic therapy), or with compromised renal function, coadministration of NSAIDs, including selective COX-2 inhibitors, with angiotensin II receptor antagonists (including losartan) may result in deterioration of renal function, including possible acute renal failure.",
+    "Monitor renal function periodically in patients receiving losartan and NSAID therapy."
+   ]
+  ],
+  [
+   "aspirin",
+   "metformin",
+   [],
+   []
+  ],
+  [
+   "atorvastatin",
+   "cholecalciferol",
+   [],
+   []
+  ],
+  [
+   "atorvastatin",
+   "levothyroxine",
+   [],
+   []
+  ],
+  [
+   "atorvastatin",
+   "losartan",
+   [],
+   []
+  ],
+  [
+   "atorvastatin",
+   "metformin",
+   [],
+   []
+  ],
+  [
+   "cholecalciferol",
+   "levothyroxine",
+   [],
+   []
+  ],
+  [
+   "cholecalciferol",
+   "losartan",
+   [],
+   []
+  ],
+  [
+   "cholecalciferol",
+   "metformin",
+   [],
+   []
+  ],
+  [
+   "levothyroxine",
+   "losartan",
+   [],
+   []
+  ],
+  [
+   "levothyroxine",
+   "metformin",
+   [
+    "Antidiabetic Therapy Addition of Levothyroxine Sodium Tablets therapy in patients with diabetes mellitus may worsen glycemic control and result in increased antidiabetic agent or insulin requirements.",
+    "Worsening of diabetic control: Therapy in patients with diabetes mellitus may worsen glycemic control and result in increased antidiabetic agent or insulin requirements.",
+    "Worsening of Diabetic Control Addition of levothyroxine therapy in patients with diabetes mellitus may worsen glycemic control and result in increased antidiabetic agent or insulin requirements."
+   ],
+   []
+  ],
+  [
+   "losartan",
+   "metformin",
+   [],
+   []
+  ]
+ ]
+}

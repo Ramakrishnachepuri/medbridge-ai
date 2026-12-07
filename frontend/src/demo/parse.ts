@@ -1,0 +1,272 @@
+// TypeScript port of backend/medbridge/reports (catalog.py, parse.py, analyze.py).
+// scripts/parity.ts checks it against the Python output on every sample report.
+import type { Explanation, Flag, LabValue, Lang, QualityIssue, RefRange, ReportAnalysis } from "../lib/types";
+import { catalogData } from "./data";
+import { t } from "./i18n";
+
+type LabTest = { id: string; name: string; aliases: string[]; units: string[]; plausible: [number, number]; source: string; about: Record<string, string> };
+
+export function normName(s: string): string {
+  s = s.toLowerCase().replaceAll("haem", "hem").replaceAll("µ", "u");
+  s = s.replace(/[^a-z0-9()+\- ]+/g, " ");
+  return s.replace(/\s+/g, " ").trim();
+}
+
+export function normUnit(u: string): string {
+  return u.trim().replaceAll("µ", "u").replaceAll("μ", "u").replaceAll("³", "^3").replaceAll("⁶", "^6").replaceAll("×", "x").replaceAll(" ", "").toLowerCase();
+}
+
+const CATALOG: Record<string, LabTest> = Object.fromEntries(catalogData.tests.map((x) => [x.id, { ...x, aliases: x.aliases.map(normName) }]));
+const ALIAS: Map<string, string> = new Map();
+for (const test of Object.values(CATALOG)) for (const a of test.aliases) if (!ALIAS.has(a)) ALIAS.set(a, test.id);
+
+export const catalog = () => CATALOG;
+
+// difflib.SequenceMatcher ratio (Ratcliff/Obershelp), enough for short names
+function ratio(a: string, b: string): number {
+  const match = (a1: number, a2: number, b1: number, b2: number): number => {
+    let best = 0,
+      bi = 0,
+      bj = 0;
+    for (let i = a1; i < a2; i++)
+      for (let j = b1; j < b2; j++) {
+        let k = 0;
+        while (i + k < a2 && j + k < b2 && a[i + k] === b[j + k]) k++;
+        if (k > best) [best, bi, bj] = [k, i, j];
+      }
+    if (!best) return 0;
+    return best + match(a1, bi, b1, bj) + match(bi + best, a2, bj + best, b2);
+  };
+  return a.length + b.length ? (2 * match(0, a.length, 0, b.length)) / (a.length + b.length) : 0;
+}
+
+export function matchTest(raw: string): LabTest | null {
+  const n = normName(raw);
+  const candidates = [n, n.replace(/\s*\(.*?\)\s*/g, " ").trim(), n.replace("serum ", "").trim(), ...[...n.matchAll(/\(([^)]*)\)/g)].map((m) => m[1].trim())];
+  for (const c of candidates) if (ALIAS.has(c)) return CATALOG[ALIAS.get(c)!];
+  const target = candidates[1] || n;
+  let best: string | null = null,
+    bestR = 0.88;
+  for (const a of ALIAS.keys()) {
+    const r = ratio(target, a);
+    if (r >= bestR && (best === null || r > bestR)) [best, bestR] = [a, r];
+  }
+  return best ? CATALOG[ALIAS.get(best)!] : null;
+}
+
+export function unitKnown(test: LabTest, unit: string): boolean {
+  const nu = normUnit(unit);
+  return test.units.some((u) => nu === normUnit(u) || nu.replaceAll("x", "") === normUnit(u).replaceAll("x", ""));
+}
+
+function unitKnownPrimary(test: LabTest, unit: string): boolean {
+  return test.units.length > 0 && normUnit(unit).replaceAll("x", "") === normUnit(test.units[0]).replaceAll("x", "");
+}
+
+const NUM = String.raw`\d+(?:\.\d+)?`;
+const LINE = new RegExp(
+  String.raw`^(?<name>[A-Za-z0-9(][^:]*?)\s*:?\s+(?<cmp>[<>])?\s?(?<value>${NUM})(?![\d/])\s*(?<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?<unit>(?:x?10\^\d+\/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*(?<pflag2>\b(?:H|L)\b)?\s*(?<rest>.*)$`,
+);
+const TWO_SIDED = new RegExp(String.raw`(${NUM})\s*(?:-|to)\s*(${NUM})`, "i");
+const UPPER = new RegExp(String.raw`(<=|≤|<|less than|up to|upto|below)\s*(${NUM})`, "i");
+const LOWER = new RegExp(String.raw`(>=|≥|>|more than|greater than|above)\s*(${NUM})`, "i");
+const SKIP = /^(test|date|age|investigation|parameter|page \d|printed|report|sample|specimen|method|note|end of report)\b/i;
+
+export function normaliseText(text: string): string {
+  text = text.replace(/[–—−]/g, "-").replaceAll("\u00a0", " ").replaceAll("≤", "<=").replaceAll("≥", ">=");
+  text = text.replace(/(?<=\d),(?=\d{3}\b)/g, "");
+  text = text.replace(/(?<=\s)[_=|~'‘’"`]+(?=\s)/g, " ");
+  return text;
+}
+
+const UNIT_FIXES: [RegExp, string][] = [
+  [/^x?10[4^*°]?\s?([369])\/(?:u|µ|μ|p)l$/i, "x10^$1/uL"],
+  [/^m[lI1]U\/(m?l)$/i, "mIU/$1"],
+  [/^(?:u|µ|μ|p)[lI1]U\/ml$/i, "uIU/mL"],
+  [/^mg\/dl$/, "mg/dL"],
+  [/^g\/dl$/, "g/dL"],
+  [/^(?:u|µ|μ|p)g\/dl$/i, "ug/dL"],
+];
+
+export function cleanUnit(unit: string): string {
+  unit = unit.trim().replace(/[.,;]+$/, "");
+  for (const [rx, rep] of UNIT_FIXES) if (rx.test(unit)) return unit.replace(rx, rep);
+  return unit;
+}
+
+function makeRange(low: number | null, high: number | null, lowInc: boolean, highInc: boolean, text: string): RefRange | null {
+  if (low === null && high === null) return null;
+  if (low !== null && high !== null && low >= high) return null;
+  return { low, high, low_inclusive: lowInc, high_inclusive: highInc, text };
+}
+
+export function parseRange(s: string): RefRange | null {
+  s = s.trim().replace(/^[()[\]\s]+|[()[\]\s]+$/g, "").trim();
+  if (!s) return null;
+  let m = TWO_SIDED.exec(s);
+  if (m) return makeRange(parseFloat(m[1]), parseFloat(m[2]), true, true, `${m[1]} - ${m[2]}`);
+  m = UPPER.exec(s);
+  if (m) {
+    const inc = !["<", "less than", "below"].includes(m[1].toLowerCase());
+    return makeRange(null, parseFloat(m[2]), true, inc, `${inc ? "<=" : "<"} ${m[2]}`);
+  }
+  m = LOWER.exec(s);
+  if (m) {
+    const inc = ![">", "more than", "greater than", "above"].includes(m[1].toLowerCase());
+    return makeRange(parseFloat(m[2]), null, inc, true, `${inc ? ">=" : ">"} ${m[2]}`);
+  }
+  return null;
+}
+
+const below = (v: number, r: RefRange) => r.low !== null && (r.low_inclusive ? v < r.low : v <= r.low);
+const above = (v: number, r: RefRange) => r.high !== null && (r.high_inclusive ? v > r.high : v >= r.high);
+
+export function computeFlag(value: number, ref: RefRange | null, comparator: string | null = null): Flag {
+  if (!ref) return "unknown";
+  if (comparator === null) return below(value, ref) ? "low" : above(value, ref) ? "high" : "normal";
+  if (comparator === "<") {
+    if (ref.low !== null && value <= ref.low) return "low";
+    if ((ref.low === null || ref.low <= 0) && ref.high !== null && value <= ref.high) return "normal";
+    return "unknown";
+  }
+  if (ref.high !== null && value >= ref.high) return "high";
+  if (ref.high === null && ref.low !== null && value >= ref.low) return "normal";
+  return "unknown";
+}
+
+const META_PATIENT = /(?:patient(?: name)?|name)\s*[:-]\s*(?<v>[A-Za-z .]+?)(?:\s{2,}|\s+(?:age|sex|gender|date|id)\b|$)/i;
+const META_DATE = /(?:report(?:ed)? date|collected(?: on)?|collection date|date)\s*[:-]\s*(?<v>\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2} [A-Za-z]{3,9} \d{4})/i;
+
+export function parseLine(line: string, page = 1): LabValue | null {
+  line = line.replace(/\s+/g, " ").trim();
+  if (line.length < 4 || SKIP.test(line)) return null;
+  const m = LINE.exec(line);
+  if (!m?.groups) return null;
+  const g = m.groups;
+  const name = g.name.trim().replace(/^[ .:-]+|[ .:-]+$/g, "");
+  const test = matchTest(name);
+  const rest = (g.rest ?? "").trim();
+  const ref = parseRange(rest);
+  if (!test && (!ref || !/^[([]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)/i.test(rest))) return null;
+  if (!test && (name.match(/[A-Za-z]/g) ?? []).length < 2) return null;
+  if (!/[A-Za-z]/.test(name)) return null;
+  let unit = cleanUnit(g.unit ?? "");
+  if (["to", "-"].includes(unit.toLowerCase())) unit = "";
+  const pflag = g.pflag ?? g.pflag2 ?? null;
+  const value = parseFloat(g.value);
+  const comparator = (g.cmp as "<" | ">" | undefined) ?? null;
+  return {
+    raw_name: name,
+    test_id: test?.id ?? null,
+    name: test?.name ?? name,
+    value,
+    value_text: (g.cmp ?? "") + g.value,
+    comparator,
+    unit,
+    ref,
+    printed_flag: pflag && pflag !== "*" ? pflag.toUpperCase()[0] : pflag,
+    flag: computeFlag(value, ref, comparator),
+    line,
+    page,
+  };
+}
+
+export function parseText(text: string, pages?: string[]): { meta: ReportAnalysis["meta"]; values: LabValue[] } {
+  const norm = normaliseText(text);
+  const pageTexts = pages ? pages.map(normaliseText) : [norm];
+  const values: LabValue[] = [];
+  pageTexts.forEach((p, i) => {
+    for (const ln of p.split("\n")) {
+      const v = parseLine(ln, i + 1);
+      if (v) values.push(v);
+    }
+  });
+  const first = norm.split("\n").find((l) => l.trim())?.trim() ?? "";
+  return {
+    meta: {
+      patient: META_PATIENT.exec(norm)?.groups?.v.trim() ?? null,
+      report_date: META_DATE.exec(norm)?.groups?.v.trim() ?? null,
+      lab: first.slice(0, 80) || null,
+      synthetic: norm.toLowerCase().includes("synthetic"),
+    },
+    values,
+  };
+}
+
+export function qualityChecks(values: LabValue[], ocrConfidence: number | null = null): QualityIssue[] {
+  const issues: QualityIssue[] = [];
+  if (!values.length) {
+    return [{ level: "error", code: "no_values", test: null, message: "No lab results were found. The file may not be a lab report, or the text could not be read clearly." }];
+  }
+  const counts = new Map<string, number>();
+  for (const v of values) {
+    const k = v.test_id ?? v.raw_name.toLowerCase();
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  for (const [k, n] of counts)
+    if (n > 1) {
+      const name = CATALOG[k]?.name ?? k;
+      issues.push({ level: "warning", code: "duplicate", test: name, message: `${name} appears ${n} times. Each one is shown, please check which is correct.` });
+    }
+  for (const v of values) {
+    const test = v.test_id ? CATALOG[v.test_id] : undefined;
+    if (!v.ref) issues.push({ level: "warning", code: "missing_range", test: v.name, message: `No reference range was found for ${v.name}, so it was not flagged.` });
+    if (!v.unit) issues.push({ level: "warning", code: "missing_unit", test: v.name, message: `No unit was found for ${v.name}.` });
+    if (!test) {
+      issues.push({ level: "warning", code: "unknown_test", test: v.raw_name, message: `${v.raw_name} is not in the plain-language list. It is still flagged against the report's range.` });
+      continue;
+    }
+    if (v.unit && !unitKnown(test, v.unit))
+      issues.push({
+        level: "warning",
+        code: "unexpected_unit",
+        test: v.name,
+        message: `${v.name} is in ${v.unit}, which is not a unit this app expects (${test.units.join(", ")}). Please check the original report.`,
+      });
+    const [lo, hi] = test.plausible;
+    if ((!v.unit || unitKnownPrimary(test, v.unit)) && !(lo <= v.value && v.value <= hi))
+      issues.push({
+        level: "error",
+        code: "implausible_value",
+        test: v.name,
+        message: `${v.name} = ${v.value_text} looks like a reading error (for example a missing decimal point). Please check the original report.`,
+      });
+    if ((v.printed_flag === "H" || v.printed_flag === "L") && ["low", "normal", "high"].includes(v.flag)) {
+      const expected = v.printed_flag === "H" ? "high" : "low";
+      if (v.flag !== expected)
+        issues.push({
+          level: "warning",
+          code: "flag_mismatch",
+          test: v.name,
+          message: `The report marks ${v.name} as ${expected}, but against its own range it is ${v.flag}. Please check the original report.`,
+        });
+    }
+  }
+  if (ocrConfidence !== null && ocrConfidence < 70)
+    issues.push({ level: "warning", code: "low_ocr_confidence", test: null, message: `The image was hard to read (OCR confidence ${ocrConfidence.toFixed(0)} of 100). Please compare every value with the original.` });
+  return issues;
+}
+
+export function explain(v: LabValue, lang: Lang): Explanation {
+  const test = v.test_id ? CATALOG[v.test_id] : undefined;
+  const parts = [t("result_sentence", lang, { test: v.name, value: v.value_text, unit: v.unit, range: v.ref ? v.ref.text : "-" }).replaceAll("  ", " "), t(`verdict_${v.flag}`, lang)];
+  if (v.flag === "low" || v.flag === "high") parts.push(t("out_of_range_note", lang));
+  return { test: v.name, flag: v.flag, text: parts.join(" "), about: test ? (test.about[lang] ?? test.about.en) : t("no_catalog", lang), source_url: test?.source ?? null };
+}
+
+export function analyzeText(text: string, lang: Lang, method: ReportAnalysis["method"], pages?: string[]): ReportAnalysis {
+  const { meta, values } = parseText(text, pages);
+  const summary = { low: 0, normal: 0, high: 0, unknown: 0 } as Record<Flag, number>;
+  for (const v of values) summary[v.flag] += 1;
+  return {
+    meta,
+    values,
+    issues: qualityChecks(values),
+    explanations: values.map((v) => explain(v, lang)),
+    method,
+    lang,
+    machine_translated: lang !== "en",
+    summary,
+    ocr_confidence: null,
+  };
+}
