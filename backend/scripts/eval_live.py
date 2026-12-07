@@ -151,8 +151,14 @@ def summarize(rows: list[dict], base: str, health: dict, health_after: dict, met
         "http_status": {str(s): sum(r["status"] == s for r in rows) for s in sorted({r["status"] for r in rows})},
         "modes": {m: sum(r["mode"] == m for r in rows) for m in ("llm", "fallback", "emergency", "refusal")},
         "fallback_reasons": {
-            k: sum(1 for r in rows if r["mode"] == "fallback" and k in (r["notice"] or "")) for k in ("source check", "resting", "not available", "does not keep data")
-        },
+            name: sum(1 for r in rows if r["mode"] == "fallback" and r["citations"] and any(m in (r["notice"] or "") for m in marks))
+            for name, marks in {
+                "failed_source_check": ("source check", "తనిఖీలో", "स्रोत जाँच"),
+                "ai_resting_free_limits": ("resting", "విశ్రాంతి", "आराम"),
+                "ai_not_available": ("not available", "అందుబాటులో లేదు", "उपलब्ध नहीं"),
+            }.items()
+        }
+        | {"not_in_sources_no_citation": sum(1 for r in rows if r["mode"] == "fallback" and not r["citations"])},
         "providers": providers,
         "answerable_answered_with_citation": share([r in answered for r in answerable]),
         "llm_not_found_replies": sum(1 for r in llm if "could not find" in r["answer"]),

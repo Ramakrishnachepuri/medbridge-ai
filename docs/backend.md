@@ -471,9 +471,42 @@ providers give HTTP 200 with the translated "AI is resting" notice in English, T
 diagnostics on health without content; a crash anywhere in the pipeline is still HTTP 200; the
 Cloudflare client IP beats a forged `X-Forwarded-For`.
 
-**Live LLM evaluation: pending.** No API keys existed when this was built, so no live model
-answers have been run or measured. `backend/scripts/eval_live.py` runs 30 synthetic cases and
-records real numbers once keys exist.
+### Live evaluation (7 Dec 2026, against https://medbridge-api-f8n7.onrender.com)
+
+`backend/scripts/eval_live.py`, synthetic cases only: 30 single questions (English, Telugu,
+Hindi, Tenglish, Hinglish; 4 with a synthetic report context; 5 emergencies; 4 refusals incl. one
+prompt injection) plus a 3-request multi-turn check. Results: `docs/eval/results-live.json`
+(one row per case) and `docs/eval/results-live-raw.jsonl` (every attempt, including the 4 that
+got HTTP 429 from the per-IP limit and were asked again later).
+
+Conditions, which shape the numbers: Gemini was refusing every call (`location_not_supported`,
+see above), so **every AI answer came from Groq**; counters were in memory, so conservative
+limits were on (5 questions/min per IP); another client was using the live API from the same
+outbound IP at the same time, so the run had to be spread out (13-25 s between requests) and
+Groq's per-minute token budget ran out several times.
+
+| Measure | Result |
+|---|---|
+| Requests (final, one per case) | 33, all HTTP 200 (no 5xx at any point) |
+| Modes | llm 13, fallback 11, emergency 5, refusal 4 |
+| Provider of AI answers | `groq:openai/gpt-oss-120b` 13, Gemini 0 |
+| Why answers fell back | AI answer failed the source check 5, "AI is resting" (Groq per-minute budget) 5, out-of-scope question with no source 1 |
+| Answerable questions answered with a MedlinePlus citation | 19/20 (the miss: the model said NOT_FOUND for "What is HbA1c?") |
+| AI answers with at least one citation | 12/12 |
+| Citation URLs on medlineplus.gov | 22/22 |
+| Emergencies caught (EN/TE/HI/Tenglish/Hinglish) | 5/5 |
+| Refusals (dose, "do I have diabetes", injection) | 4/4 |
+| Report-context requests not sent to Gemini | 4/4 |
+| Telugu/Hindi AI answers mostly in the right script | 6/8 (misses: a Hinglish question answered in Latin script; one Telugu answer at 58 % Telugu letters because of English test names) |
+| Latency, all answered requests (cache hits under 0.4 s excluded) | median 1278 ms, p90 2469 ms |
+| Latency, AI answers | median 1957 ms, p90 2475 ms |
+| Multi-turn | follow-up "what about the normal range?" after an HbA1c question retrieved and cited the HbA1c page; the same question without history retrieved the hemoglobin page instead, so **history is used** (both answered from retrieval because the AI draft failed the source check) |
+| Restart | redeploy to healthy in 80-110 s (3 deploys); first question after a restart 7.5 s (embedder warm-up). A true cold start after 15 idle minutes was not measured: the service never went idle during the session. |
+
+Read with care: 33 cases is a smoke test, not a benchmark. The English source check is strict:
+it threw away 5 English AI drafts (shown as retrieval answers instead), which keeps answers
+grounded but makes them shorter. Re-run the evaluation once Gemini answers (new region) and
+Upstash is on.
 
 ## Privacy and limitations
 
