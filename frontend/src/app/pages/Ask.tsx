@@ -1,14 +1,218 @@
-import Assistant from "../../components/Assistant";
-import { localEngine } from "../services/local";
-import { useApp } from "../state";
-import { PageTitle } from "../ui/kit";
+import { useEffect, useRef, useState } from "react";
+import { check } from "../../demo/safety";
+import { suggestionsFor } from "../../lib/suggestions";
+import { displayAge } from "../data/validate";
+import { buildContext, fromYourData, localAnswer } from "../lib/answer";
+import { href } from "../lib/router";
+import { remoteEnabled } from "../services/config";
+import { RemoteError, remoteChat, type ChatReply, type ChatTurn } from "../services/remote";
+import { useApp, useAsync } from "../state";
+import { btnPrimary, btnQuiet, inputCls, Notice } from "../ui/kit";
+import { SpeakButton, VoiceInput } from "../ui/voice";
+
+type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: "thinking" | "waking" | null; clarify: boolean };
+const consentKey = (pid: string) => `mb.consent.${pid}`;
+const hasConsent = (pid: string) => {
+  try {
+    return sessionStorage.getItem(consentKey(pid)) === "1";
+  } catch {
+    return false;
+  }
+};
 
 export default function Ask() {
-  const { t, lang } = useApp();
+  const { t, lang, active, db } = useApp();
+  const remote = remoteEnabled();
+  const [q, setQ] = useState("");
+  const [items, setItems] = useState<Item[]>([]);
+  const [useData, setUseData] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const nextId = useRef(1);
+  const dlg = useRef<HTMLDialogElement>(null);
+  const data = useAsync(async () => (active ? { reports: await db.listReports(active.id), meds: await db.listMedicines(active.id) } : null), [active?.id, db]);
+
+  useEffect(() => {
+    setUseData(false);
+  }, [active?.id]);
+  useEffect(() => {
+    const d = dlg.current;
+    if (!d) return;
+    if (consentOpen && !d.open) d.showModal?.();
+    if (!consentOpen && d.open) d.close();
+  }, [consentOpen]);
+
+  const toggleData = (on: boolean) => {
+    if (!on) {
+      setUseData(false);
+      if (active) try { sessionStorage.removeItem(consentKey(active.id)); } catch { /* ignore */ }
+      return;
+    }
+    if (remote && active && !hasConsent(active.id)) return setConsentOpen(true);
+    setUseData(true);
+  };
+
+  const update = (id: number, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
+
+  const ask = async (question: string) => {
+    const text = question.trim();
+    if (!text) return;
+    if (text.length > 500) return setErr(t("ask_too_long"));
+    setErr(null);
+    setQ("");
+    const id = nextId.current++;
+    const history: ChatTurn[] = items.flatMap((x) => (x.reply ? [{ role: "user" as const, content: x.q }, { role: "assistant" as const, content: x.reply.answer }] : [])).slice(-6);
+    setItems((xs) => [...xs, { id, q: text, reply: null, notice: null, pending: "thinking", clarify: false }]);
+    const reports = useData ? data.data?.reports ?? [] : [];
+    const yours = useData ? fromYourData(text, reports, lang) : null;
+    const safety = check(text);
+    const local = () => localAnswer(text, lang, yours);
+    let reply: ChatReply;
+    let notice: string | null = null;
+    if (!remote || safety.emergency) reply = await local();
+    else {
+      try {
+        const context = useData && active && data.data && hasConsent(active.id) ? buildContext(active, data.data.reports, data.data.meds, displayAge(active)) : undefined;
+        reply = await remoteChat({ question: text, language: lang, history, context }, { onWaking: () => update(id, { pending: "waking" }) });
+      } catch (e) {
+        const re = e instanceof RemoteError ? e : new RemoteError("network");
+        reply = re.fallback ?? (await local());
+        notice = re.kind === "rate_limited" ? t("notice_rate", { s: re.retryAfter ?? 60 }) : re.kind === "timeout" ? t("notice_timeout") : re.kind === "network" ? t("notice_offline") : t("notice_unavailable");
+      }
+    }
+    const clarify = reply.notice === "not_found" && text.split(/\s+/).length <= 2;
+    update(id, { reply, notice, pending: null, clarify });
+  };
+
+  const name = active?.name ?? "";
+  const noReports = useData && data.data && !data.data.reports.length;
   return (
-    <div>
-      <PageTitle>{t("ask_title")}</PageTitle>
-      <Assistant backend={localEngine()} lang={lang} report={null} />
+    <div data-testid="ask-page">
+      <h1 className="text-[24px] font-semibold md:text-[26px]">{t("ask_title")}</h1>
+      <p className="mt-1 text-[16px] text-muted">{t("ask_intro")}</p>
+
+      <ol className="mt-5 grid gap-5" aria-live="polite" data-testid="conversation">
+        {items.map((it) => (
+          <li key={it.id} className="grid gap-2">
+            <p className="ml-auto max-w-[85%] rounded-[14px] bg-accent-soft px-4 py-2 text-[17px]"><span className="sr-only">{t("ask_you")}: </span>{it.q}</p>
+            {it.pending ? (
+              <p role="status" className="flex items-center gap-3 text-[16px]" data-testid={it.pending === "waking" ? "waking" : "thinking"}>
+                <span className="inline-block h-5 w-5 animate-spin rounded-full border-[3px] border-accent border-t-transparent" aria-hidden="true" />
+                {it.pending === "waking" ? t("waking") : t("thinking")}
+              </p>
+            ) : it.reply ? (
+              <Answer item={it} />
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      {!items.length ? (
+        <div className="mt-4">
+          <p className="mb-2 text-[16px] font-semibold">{t("ask_try")}</p>
+          <div className="flex flex-wrap gap-2">
+            {suggestionsFor(lang).slice(0, 4).map((s) => (
+              <button key={s} type="button" className={`${btnQuiet} min-h-11 text-[16px] font-medium`} onClick={() => void ask(s)} data-testid="suggestion">{s}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      <form className="mt-6 rounded-[14px] border border-line p-4" onSubmit={(e) => (e.preventDefault(), void ask(q))} data-testid="ask-form">
+        {active ? (
+          <label className="mb-3 flex min-h-11 items-start gap-3 text-[16px]">
+            <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[#873b46]" checked={useData} onChange={(e) => toggleData(e.target.checked)} data-testid="use-data" />
+            <span>
+              {t("ask_use_data", { name })}
+              <span className="block text-[14px] text-muted">{useData ? (remote ? t("ask_data_remote_on") : t("ask_data_local")) : null}</span>
+            </span>
+          </label>
+        ) : null}
+        {noReports ? (
+          <Notice kind="info">
+            {t("ask_no_reports_hint", { name })} <a className="font-semibold text-accent underline" href={href("/reports/new")}>{t("add_report")}</a>
+          </Notice>
+        ) : null}
+        <label htmlFor="ask-q" className="sr-only">{t("ask_placeholder")}</label>
+        <textarea id="ask-q" className={`${inputCls} min-h-[88px] py-2`} value={q} placeholder={t("ask_placeholder")} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void ask(q); } }} maxLength={600} data-testid="ask-input" />
+        {err ? <p role="alert" className="mt-1 text-[15px] text-[#a3262a]">{err}</p> : null}
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <button type="submit" className={btnPrimary} disabled={!q.trim()} data-testid="ask-send">{t("ask_send")}</button>
+          <VoiceInput onText={(s) => setQ((x) => (x ? `${x} ${s}` : s))} />
+          {items.length ? <button type="button" className={btnQuiet} onClick={() => setItems([])}>{t("ask_new")}</button> : null}
+        </div>
+        <p className="mt-3 text-[14px] leading-[1.5] text-muted" data-testid="ask-note">{remote ? t("ask_remote_note") : t("ask_local_note")}</p>
+      </form>
+
+      <dialog ref={dlg} onCancel={(e) => (e.preventDefault(), setConsentOpen(false))} className="m-auto w-[min(92vw,560px)] rounded-[16px] border border-line p-0 backdrop:bg-black/40" aria-labelledby="consent-h" data-testid="consent-dialog">
+        {consentOpen ? (
+          <div className="p-5">
+            <h2 id="consent-h" className="text-[20px] font-semibold">{t("consent_title")}</h2>
+            <p className="mt-3 text-[17px] leading-[1.6]">{t("consent_body", { name })}</p>
+            <div className="mt-5 flex flex-wrap justify-end gap-3">
+              <button type="button" className={btnQuiet} onClick={() => setConsentOpen(false)} data-testid="consent-no">{t("consent_no")}</button>
+              <button
+                type="button"
+                className={btnPrimary}
+                data-testid="consent-yes"
+                onClick={() => {
+                  if (active) try { sessionStorage.setItem(consentKey(active.id), "1"); } catch { /* ignore */ }
+                  setUseData(true);
+                  setConsentOpen(false);
+                }}
+              >
+                {t("consent_yes")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+    </div>
+  );
+}
+
+function Answer({ item }: { item: Item }) {
+  const { t, lang } = useApp();
+  const r = item.reply!;
+  const badge = r.mode === "llm" ? ["badge_llm", "bg-accent text-white"] : r.mode === "emergency" ? ["badge_emergency", "bg-[#a3262a] text-white"] : r.mode === "refusal" ? ["badge_refusal", "bg-panel text-ink border border-ink/20"] : r.notice === "not_found" ? ["badge_not_found", "bg-panel text-ink border border-ink/20"] : ["badge_fallback", "bg-white text-ink border border-ink/30"];
+  const general = r.emergency ? r.emergency_message ?? r.answer : r.sections.general || r.answer;
+  const generalTitle = r.mode === "llm" ? t("sec_general_ai") : t("sec_general");
+  return (
+    <div className={`rounded-[14px] border p-4 ${r.emergency ? "border-2 border-[#a3262a] bg-[#fbeaea]" : "border-line"}`} data-testid="answer" data-mode={r.mode}>
+      <span className={`inline-block rounded-full px-3 py-0.5 text-[14px] font-semibold ${badge[1]}`} data-testid="mode-badge">{t(badge[0] as Parameters<typeof t>[0])}</span>
+      {item.notice ? <Notice kind="warning" testId="answer-notice">{item.notice}</Notice> : null}
+      {r.emergency ? (
+        <div className="mt-3" data-testid="emergency">
+          <p className="whitespace-pre-line text-[18px] font-semibold leading-[1.55] text-[#7a1c1f]">{general}</p>
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-[17px]">
+            {t("emergency_call")}
+            {["108", "112", "911", "14416", "988"].map((n) => <a key={n} href={`tel:${n}`} className="min-h-11 rounded-full bg-[#a3262a] px-4 py-2 font-semibold text-white">{n}</a>)}
+          </p>
+        </div>
+      ) : (
+        <>
+          {item.clarify ? <p className="mt-3 text-[17px] font-medium" data-testid="clarify">{t("ask_clarify")}</p> : null}
+          <section className="mt-3">
+            <h3 className="text-[16px] font-semibold text-muted">{generalTitle}</h3>
+            <p className="mt-1 whitespace-pre-line text-[17px] leading-[1.65]" lang={r.language} data-testid="answer-general">{general}</p>
+          </section>
+          {r.sections.from_your_data ? (
+            <section className="mt-3 rounded-[12px] bg-accent-soft p-3">
+              <h3 className="text-[16px] font-semibold">{t("sec_yours")}</h3>
+              <p className="mt-1 text-[17px] leading-[1.6]" data-testid="answer-yours">{r.sections.from_your_data}</p>
+            </section>
+          ) : null}
+          {r.citations.length ? (
+            <div className="mt-3 text-[15px]">
+              <span className="font-semibold">{t("sources_h")}:</span>{" "}
+              {r.citations.map((c, i) => (
+                <span key={c.url}>{i ? " · " : ""}<a href={c.url} target="_blank" rel="noreferrer" className="text-accent underline" data-testid="citation">{c.title}</a></span>
+              ))}
+            </div>
+          ) : null}
+        </>
+      )}
+      {lang !== "en" ? <p className="mt-2 text-[13px] text-muted">{t("ai_translation_note")}</p> : null}
+      <div className="mt-2"><SpeakButton text={[general, r.sections.from_your_data ?? ""].join(" ")} /></div>
     </div>
   );
 }

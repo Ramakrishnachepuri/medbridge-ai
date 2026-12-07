@@ -16,6 +16,7 @@ data/index/
 node_modules/
 frontend/dist/
 frontend/dist-demo/
+frontend/dist-remote/
 frontend/public/demo-data/
 frontend/public/ocr/
 frontend/test-results/

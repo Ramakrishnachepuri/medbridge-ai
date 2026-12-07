@@ -21,7 +21,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: {
-    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,

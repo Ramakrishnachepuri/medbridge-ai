@@ -12,10 +12,10 @@
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
     "parity": "jiti scripts/parity.ts",
-    "test:e2e": "playwright test",
     "test:unit": "jiti scripts/unit.ts && vitest run",
-    "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
-    "test:e2e:v2": "playwright test -c playwright.v2.config.ts"
+    "test:e2e:v2": "playwright test -c playwright.v2.config.ts",
+    "build:remote-test": "node scripts/build-demo-data.mjs && VITE_DEMO=1 VITE_API_BASE=https://api.medbridge.test vite build --outDir dist-remote",
+    "test:e2e:remote": "playwright test -c playwright.remote.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
