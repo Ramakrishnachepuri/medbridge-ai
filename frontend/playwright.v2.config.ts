@@ -1,0 +1,29 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** v2 end-to-end tests against the static Pages build (dist-demo). Build first: npm run build:demo */
+const PORT = Number(process.env.E2E_PORT ?? 4175);
+const BASE_PATH = "/medbridge-ai/";
+const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
+const all = [
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
+  { name: "mobile", use: { ...devices["Pixel 7"] } },
+  { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  { name: "iphone", use: { ...devices["iPhone 13"] } },
+];
+
+export default defineConfig({
+  testDir: "./e2e-v2",
+  timeout: 60_000,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 3,
+  reporter: [["list"]],
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
+  projects: all.filter((p) => browsers.includes(p.name)),
+  webServer: {
+    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort`,
+    url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
+    timeout: 60_000,
+    reuseExistingServer: !process.env.CI,
+  },
+});

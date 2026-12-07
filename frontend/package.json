@@ -14,7 +14,8 @@
     "parity": "jiti scripts/parity.ts",
     "test:e2e": "playwright test",
     "test:unit": "jiti scripts/unit.ts && vitest run",
-    "test:e2e:demo": "playwright test -c playwright.demo.config.ts"
+    "test:e2e:demo": "playwright test -c playwright.demo.config.ts",
+    "test:e2e:v2": "playwright test -c playwright.v2.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

@@ -21,6 +21,6 @@ rmSync(ocr, { recursive: true, force: true });
 mkdirSync(ocr, { recursive: true });
 const nm = path.join(root, "frontend/node_modules");
 cpSync(path.join(nm, "tesseract.js/dist/worker.min.js"), path.join(ocr, "worker.min.js"));
-for (const f of readdirSync(path.join(nm, "tesseract.js-core"))) if (/-lstm\.(wasm\.js|js|wasm)$/.test(f) && !f.includes("relaxedsimd")) cpSync(path.join(nm, "tesseract.js-core", f), path.join(ocr, f));
+for (const f of readdirSync(path.join(nm, "tesseract.js-core"))) if (/-lstm\.(wasm\.js|js|wasm)$/.test(f)) cpSync(path.join(nm, "tesseract.js-core", f), path.join(ocr, f));
 cpSync(path.join(nm, "@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz"), path.join(ocr, "eng.traineddata.gz"));
 console.log("OCR engine copied to frontend/public/ocr");

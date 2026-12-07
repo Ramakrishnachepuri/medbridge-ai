@@ -144,7 +144,7 @@ export type Progress = (stage: "reading" | "loading_ocr" | "ocr", pct?: number) 
 let ocrWorker: Promise<import("tesseract.js").Worker> | null = null;
 async function getOcr(onProgress?: Progress) {
   onProgress?.("loading_ocr");
-  ocrWorker ??= (async () => {
+  ocrWorker ??= withTimeout(OCR_START_MS, (async () => {
     const T = await import("tesseract.js");
     const baseUrl = `${import.meta.env.BASE_URL}ocr`;
     return T.createWorker("eng", 1, {
@@ -156,12 +156,22 @@ async function getOcr(onProgress?: Progress) {
       logger: (m) => {
         if (m.status === "recognizing text") currentProgress?.("ocr", Math.round(m.progress * 100));
       },
+      errorHandler: () => undefined,
     });
-  })();
+  })());
   ocrWorker.catch(() => (ocrWorker = null));
   return ocrWorker;
 }
 let currentProgress: Progress | undefined;
+/** The engine is about 6 MB; on a slow phone connection allow it a while, then give up clearly. */
+export const OCR_START_MS = 90_000;
+const OCR_RUN_MS = 120_000;
+function withTimeout<T>(ms: number, p: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => reject(new ExtractError("ocr_failed", "timeout")), ms);
+    p.then((v) => (clearTimeout(id), resolve(v)), (e) => (clearTimeout(id), reject(e)));
+  });
+}
 
 /** OCR of one image; returns text plus each line's lowest number-word confidence. */
 export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number> }> {
@@ -169,7 +179,7 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
   currentProgress = onProgress;
   onProgress?.("ocr", 0);
   try {
-    const { data } = await w.recognize(image as Blob, {}, { text: true, blocks: true });
+    const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, {}, { text: true, blocks: true }));
     const lineConfidence = new Map<string, number>();
     for (const b of data.blocks ?? [])
       for (const p of b.paragraphs)
