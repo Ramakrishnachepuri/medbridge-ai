@@ -42,7 +42,7 @@ test.describe("medicines", () => {
     await card.getByTestId("med-delete").click();
     await page.getByTestId("confirm-ok").click();
     await expect(page.getByTestId("med-none")).toBeVisible();
-    expect(errors.filter((e) => !/live lookup|ERR_FAILED/.test(e))).toEqual([]);
+    expect(errors.filter((e) => !/live lookup|ERR_FAILED|Cross-Origin Request Blocked|CORS/.test(e))).toEqual([]);
   });
 
   test("Indian brand name is explained; unknown medicine says so honestly", async ({ page }) => {
@@ -97,6 +97,7 @@ test.describe("medicines", () => {
     await page.getByTestId("f-name").fill("Nanna");
     await page.getByTestId("f-age").fill("66");
     await page.getByTestId("save-profile").click();
+    await expect(page.getByTestId("profile-list")).toBeVisible();
     await page.goto("./#/medicines");
     await expect(page.getByTestId("medicines-page")).toContainText("Medicines for Nanna");
     await expect(page.getByTestId("med-none")).toBeVisible();

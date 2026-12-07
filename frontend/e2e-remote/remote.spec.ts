@@ -165,6 +165,7 @@ test("each person has their own conversation: no history leaks between profiles 
   await page.getByTestId("f-name").fill("Bala Krishna");
   await page.getByTestId("f-age").fill("70");
   await page.getByTestId("save-profile").click();
+  await expect(page.getByTestId("profile-list")).toBeVisible();
   await page.goto("./#/ask");
   await expect(page.getByTestId("thread-for")).toContainText("Bala Krishna");
   await expect(page.getByTestId("answer")).toHaveCount(0);
