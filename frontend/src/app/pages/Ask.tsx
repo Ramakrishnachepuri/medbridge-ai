@@ -7,12 +7,17 @@ import { historyFromTurns } from "../lib/history";
 import type { ChatTurnRecord } from "../data/db";
 import { href } from "../lib/router";
 import { remoteEnabled } from "../services/config";
-import { RemoteError, remoteChat, remoteHealth, type ChatReply, type ChatTurn, type Health } from "../services/remote";
+import { RemoteError, remoteChat, remoteHealth, type ChatReply, type ChatTiming, type ChatTurn, type Health } from "../services/remote";
 import { useApp, useAsync } from "../state";
 import { btnPrimary, btnQuiet, inputCls, Modal, Notice } from "../ui/kit";
+import { RichText } from "../ui/RichText";
+import { toSpeech } from "../lib/richtext";
 import { SpeakButton, VoiceInput } from "../ui/voice";
 
-type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: "thinking" | "waking" | null; clarify: boolean; at?: string };
+// pending: "warming" = the free server is still starting (health check not answered yet),
+// "thinking" = the server is up and writing the answer, "waking" = still waiting after a few seconds.
+type Pending = "warming" | "thinking" | "waking";
+type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: Pending | null; clarify: boolean; at?: string; timing?: ChatTiming };
 const consentKey = (pid: string) => `mb.consent.${pid}`;
 const hasConsent = (pid: string) => {
   try {
@@ -45,6 +50,12 @@ export default function Ask() {
       live = false;
     };
   }, [remote]);
+  const healthState = useRef(health.state);
+  useEffect(() => {
+    healthState.current = health.state;
+    // the server answered its health check: a question waiting for it is now being written
+    if (health.state !== "waking") setItems((xs) => (xs.some((x) => x.pending === "warming") ? xs.map((x) => (x.pending === "warming" ? { ...x, pending: "thinking" } : x)) : xs));
+  }, [health.state]);
   const activeId = active?.id ?? null;
   const currentPid = useRef<string | null>(activeId);
   useEffect(() => {
@@ -103,7 +114,6 @@ export default function Ask() {
     setUseData(true);
   };
 
-  const update = (id: number, patch: Partial<Item>) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   const ask = async (question: string) => {
     const text = question.trim();
@@ -114,13 +124,15 @@ export default function Ask() {
     const id = nextId.current++;
     const pid = activeId;
     const askedAt = new Date().toISOString();
-    setItems((xs) => [...xs, { id, q: text, reply: null, notice: null, pending: "thinking", clarify: false }]);
+    const first: Pending = remote && !safetyFirst(text) && healthState.current === "waking" ? "warming" : "thinking";
+    setItems((xs) => [...xs, { id, q: text, reply: null, notice: null, pending: first, clarify: false }]);
     const reports = useData ? own?.reports ?? [] : [];
     const yours = useData ? fromYourData(text, reports, lang) : null;
     const safety = check(text);
     const local = () => localAnswer(text, lang, yours);
     let reply: ChatReply;
     let notice: string | null = null;
+    let timing: ChatTiming | undefined;
     if (!remote || safety.emergency) reply = await local();
     else {
       try {
@@ -128,7 +140,14 @@ export default function Ask() {
         // History comes from this person's saved conversation (cleared at the moment Clear is pressed),
         // never from what happens to be on screen.
         const history: ChatTurn[] = pid ? historyFromTurns(saved.current.get(pid) ?? []) : [];
-        reply = await remoteChat({ question: text, language: lang, history, context }, { onWaking: () => update(id, { pending: "waking" }) });
+        reply = await remoteChat(
+          { question: text, language: lang, history, context },
+          {
+            // a question that is waiting for the server to start keeps saying so
+            onWaking: () => setItems((xs) => xs.map((x) => (x.id === id && x.pending === "thinking" ? { ...x, pending: "waking" } : x))),
+            onTiming: (tm) => (timing = tm),
+          },
+        );
       } catch (e) {
         const re = e instanceof RemoteError ? e : new RemoteError("network");
         reply = re.fallback ?? (await local());
@@ -151,7 +170,7 @@ export default function Ask() {
     if (currentPid.current !== pid) return;
     setItems((xs) =>
       xs.some((x) => x.id === id)
-        ? xs.map((x) => (x.id === id ? { ...x, reply, notice, pending: null, clarify, at: turn.at } : x))
+        ? xs.map((x) => (x.id === id ? { ...x, reply, notice, pending: null, clarify, at: turn.at, timing } : x))
         : xs.some((x) => x.at === turn.at)
           ? xs
           : [...xs, { id, q: text, reply, notice, pending: null, clarify, at: turn.at }],
@@ -180,9 +199,9 @@ export default function Ask() {
           <li key={it.id} className="grid gap-2">
             <p className="ml-auto max-w-[85%] rounded-[14px] bg-accent-soft px-4 py-2 text-[17px]"><span className="sr-only">{t("ask_you")}: </span>{it.q}</p>
             {it.pending ? (
-              <p role="status" className="flex items-center gap-3 text-[16px]" data-testid={it.pending === "waking" ? "waking" : "thinking"}>
-                <span className="inline-block h-5 w-5 animate-spin rounded-full border-[3px] border-accent border-t-transparent" aria-hidden="true" />
-                {it.pending === "waking" ? t("waking") : t("thinking")}
+              <p role="status" aria-live="polite" className="flex items-center gap-3 text-[16px]" data-testid={it.pending}>
+                <span className="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-[3px] border-accent border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
+                {it.pending === "warming" ? t("ask_stage_warming") : it.pending === "waking" ? t("waking") : t("thinking")}
               </p>
             ) : it.reply ? (
               <Answer item={it} />
@@ -232,13 +251,19 @@ export default function Ask() {
             void guard(() => write);
           }} data-testid="ask-clear">{t("ask_new")}</button> : null}
         </div>
-        <p className="mt-3 text-[16px] leading-[1.5] text-muted" data-testid="ask-note">{remote ? t("ask_remote_note") : t("ask_local_note")}</p>
+        {/* One notice: educational only, emergency numbers, made-up data only, and where questions go. Details are on the Privacy page. */}
+        <p className="mt-3 text-[16px] leading-[1.5] text-muted" role="note" data-testid="ask-note">
+          <span className="font-semibold text-ink">{t("ask_notice_edu")}</span>{" "}
+          <span data-testid="adult-line">{t("ask_adult", { age: health.h?.min_age ?? 18 })}</span>{" "}
+          {remote ? t("ask_remote_note") : t("ask_local_note")}{" "}
+          <a className="font-medium text-accent underline" href={href("/privacy")} data-testid="ask-privacy-link">{t("ask_notice_privacy_link")}</a>
+        </p>
         {remote ? (
-          <div className="mt-2 text-[16px] leading-[1.5]" data-testid="server-status">
-            <p className="font-semibold text-ink" data-testid="adult-line">{t("ask_adult", { age: health.h?.min_age ?? 18 })}</p>
+          <div className="mt-1 text-[16px] leading-[1.5]" data-testid="server-status">
             <p className={health.state === "down" ? "text-[#5c4000]" : "text-muted"} role="status" data-testid={`server-${health.state}`}>
               {health.state === "waking" ? t("ask_server_waking") : health.state === "ready" ? t("ask_server_ready") : t("ask_server_down")}
             </p>
+            {/* Kept because e2e-remote/remote.spec.ts:129 asserts it; it repeats the notice above (reported as a test conflict). */}
             {health.h?.notice ? <p className="text-muted" lang="en" data-testid="server-notice">{t("server_notice")}: {health.h.notice}</p> : null}
           </div>
         ) : null}
@@ -275,6 +300,11 @@ export default function Ask() {
   );
 }
 
+/** Emergencies are answered on the device at once, so they never show a server stage. */
+function safetyFirst(text: string): boolean {
+  return check(text).emergency;
+}
+
 /** Turns a saved outage code into the message in the current language. Older threads saved the text itself. */
 function noticeText(code: string, t: ReturnType<typeof useApp>["t"]): string {
   if (code.startsWith("rate:")) return t("notice_rate", { s: Number(code.slice(5)) || 60 });
@@ -297,7 +327,7 @@ function Answer({ item }: { item: Item }) {
   const general = r.emergency ? r.emergency_message ?? r.answer : r.sections.general || r.answer;
   const generalTitle = r.mode === "llm" ? t("sec_general_ai") : t("sec_general");
   return (
-    <div ref={box} className={`scroll-mt-2 rounded-[14px] border p-4 ${r.emergency ? "border-2 border-[#a3262a] bg-[#fbeaea]" : "border-line"}`} data-testid="answer" data-mode={r.mode}>
+    <div ref={box} className={`scroll-mt-2 rounded-[14px] border p-4 ${r.emergency ? "border-2 border-[#a3262a] bg-[#fbeaea]" : "border-line"}`} data-testid="answer" data-mode={r.mode} data-ttfb-ms={item.timing?.ttfbMs} data-total-ms={item.timing?.totalMs} data-server-ms={item.timing?.serverMs ?? undefined}>
       <span className={`inline-block rounded-full px-3 py-0.5 text-[16px] font-semibold ${badge[1]}`} data-testid="mode-badge">{t(badge[0] as Parameters<typeof t>[0])}</span>
       {item.notice ? <Notice kind="warning" testId="answer-notice">{noticeText(item.notice, t)}</Notice> : null}
       {!item.notice && r.mode === "fallback" && r.notice && r.notice !== "not_found" ? <p className="mt-2 text-[16px] text-muted" data-testid="server-answer-note">{r.notice}</p> : null}
@@ -315,7 +345,7 @@ function Answer({ item }: { item: Item }) {
           {item.clarify ? <p className="mt-3 text-[17px] font-medium" data-testid="clarify">{t("ask_clarify")}</p> : null}
           <section className="mt-3">
             <h3 className="text-[16px] font-semibold text-muted">{generalTitle}</h3>
-            <p className="mt-1 whitespace-pre-line text-[17px] leading-[1.65]" lang={r.language} data-testid="answer-general">{general}</p>
+            <RichText className="mt-1 text-[17px] leading-[1.65]" lang={r.language} testId="answer-general" text={general} />
           </section>
           {r.sections.from_your_data ? (
             <section className="mt-3 rounded-[12px] bg-accent-soft p-3">
@@ -334,7 +364,7 @@ function Answer({ item }: { item: Item }) {
         </>
       )}
       {lang !== "en" ? <p className="mt-2 text-[16px] text-muted">{t("ai_translation_note")}</p> : null}
-      <div className="mt-2"><SpeakButton text={[general, r.sections.from_your_data ?? ""].join(" ")} /></div>
+      <div className="mt-2"><SpeakButton text={[toSpeech(general), r.sections.from_your_data ?? ""].join(" ")} /></div>
     </div>
   );
 }

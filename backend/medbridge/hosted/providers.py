@@ -17,6 +17,11 @@ GLOBAL_DAILY_LLM_CAP (limits.GlobalLLMCap) counts every call sent to any provide
 is checked before each call; once reached no provider is called and the result is "quota", so the
 caller answers from retrieval exactly as when the per-model budgets are used up.
 Keys come from env vars only and never appear in logs or error messages.
+
+Latency (fix-latency-style): every attempt is timed into the request's timings (timing.py) with its
+purpose, model, outcome and error class. Gemini calls time out after GEMINI_TIMEOUT_S (Groq after
+LLM_TIMEOUT_S), shortened to what is left of the request's CHAT_LLM_DEADLINE_S; no new attempt is
+started with less than LLM_MIN_ATTEMPT_S left, and the caller then answers from retrieval.
 """
 
 from __future__ import annotations
@@ -31,6 +36,7 @@ from typing import Protocol
 
 import httpx
 
+from . import timing
 from .limits import GlobalLLMCap, ProviderBudget
 from .quota import gemini_error_info, gemini_message_tag, gemini_quota_scope, groq_limit_hit, groq_rate_headers, seconds_to_pacific_midnight
 from .settings import HostedSettings, get_settings, redact
@@ -92,6 +98,12 @@ class Provider(Protocol):
     def generate(self, system: str, messages: list[dict], json_mode: bool = True, max_tokens: int = 900, temperature: float = 0.2) -> LLMResult: ...
 
 
+def call_timeout(own: float) -> float:
+    """This call's timeout: its own limit, or what is left of the request's LLM deadline if less."""
+    left = timing.left_s()
+    return own if left is None else max(1.0, min(own, left))
+
+
 class GeminiProvider:
     private_ok = False
 
@@ -106,8 +118,17 @@ class GeminiProvider:
         if self._client is None:
             from google import genai
 
-            self._client = genai.Client(api_key=self._key, http_options={"timeout": int(self._s.llm_timeout_s * 1000)})
+            self._client = genai.Client(api_key=self._key, http_options={"timeout": int(self._own_timeout() * 1000)})
         return self._client
+
+    def _own_timeout(self) -> float:
+        return float(getattr(self._s, "gemini_timeout_s", 0) or self._s.llm_timeout_s)
+
+    def warm(self) -> None:
+        """Import the SDK and build the client before the first question (seconds on a 0.1 CPU)."""
+        from google.genai import types  # noqa: F401
+
+        self._c()
 
     def generate(self, system: str, messages: list[dict], json_mode: bool = True, max_tokens: int = 900, temperature: float = 0.2) -> LLMResult:
         from google.genai import errors, types
@@ -120,6 +141,7 @@ class GeminiProvider:
                 cfg["response_mime_type"] = "application/json"
             if self._s.gemini_thinking_level:
                 cfg["thinking_config"] = types.ThinkingConfig(thinking_level=self._s.gemini_thinking_level)
+            cfg["http_options"] = types.HttpOptions(timeout=int(call_timeout(self._own_timeout()) * 1000))
             config = types.GenerateContentConfig(**cfg)
         except Exception as exc:  # bad local config (e.g. an unknown thinking level)
             raise ProviderError(f"gemini {self.model} config error", error_class=f"config {exc.__class__.__name__}") from None
@@ -207,7 +229,7 @@ class GroqProvider:
                 f"{self._s.groq_base_url.rstrip('/')}/chat/completions",
                 headers={"Authorization": f"Bearer {self._key}"},
                 json=body,
-                timeout=self._s.llm_timeout_s,
+                timeout=call_timeout(self._s.llm_timeout_s),
             )
         except httpx.HTTPError as exc:
             raise ProviderError(f"groq request failed: {exc.__class__.__name__}", error_class=exc.__class__.__name__) from None
@@ -274,6 +296,7 @@ class ProviderPool:
         self._reason: dict[str, str] = {}
         self._diag: dict[str, dict] = {}
         self._lock = threading.Lock()
+        self.min_attempt_s = 0.0  # set from LLM_MIN_ATTEMPT_S by build_pool
 
     @staticmethod
     def key(p: Provider) -> str:
@@ -390,7 +413,17 @@ class ProviderPool:
             out.append(row)
         return out
 
-    def generate(self, system: str, messages: list[dict], private: bool, max_tokens: int = 900, **kw) -> tuple[LLMResult | None, list[str], str | None]:
+    def warm(self) -> None:
+        for p in self.providers:
+            w = getattr(p, "warm", None)
+            if w is None:
+                continue
+            try:
+                w()
+            except Exception as exc:  # warming is best effort
+                log.warning("provider warmup failed: %s:%s %s", p.name, p.model, exc.__class__.__name__)
+
+    def generate(self, system: str, messages: list[dict], private: bool, max_tokens: int = 900, purpose: str = "answer", **kw) -> tuple[LLMResult | None, list[str], str | None]:
         """Try each provider in the lane within its budget.
 
         Returns (result, failure notes, reason). reason is None on success; "quota" when every
@@ -400,20 +433,35 @@ class ProviderPool:
         failures: list[str] = []
         quota_only = True
         est = estimate_tokens(system, messages, max_tokens)
+        tm = timing.current()
+        deadline_hit = False
         for p in self.lane(private):
             b = self.budgets.get(self.key(p))
             if self.global_cap is not None and self.global_cap.exhausted():
                 failures.append("global daily LLM cap reached")
                 break
+            left = timing.left_s()
+            if left is not None and left < max(self.min_attempt_s, 0.5):
+                # Not enough of the request's LLM deadline left for another call: answer from retrieval.
+                failures.append("request LLM deadline reached")
+                deadline_hit = True
+                if tm:
+                    tm.attempt(purpose, p.name, p.model, "skipped:deadline", 0.0)
+                break
             if b is not None and b.reserve(est) is None:
                 failures.append(f"{self.key(p)} budget used up")
+                if tm:
+                    tm.attempt(purpose, p.name, p.model, "skipped:budget", 0.0)
                 continue
             if self.global_cap is not None and not self.global_cap.acquire():
                 failures.append("global daily LLM cap reached")
                 break
+            t_call = time.perf_counter()
             try:
                 r = p.generate(system, messages, max_tokens=max_tokens, **kw)
             except ProviderError as exc:
+                if tm:
+                    tm.attempt(purpose, p.name, p.model, "quota" if exc.quota else "error", (time.perf_counter() - t_call) * 1000, exc.error_class)
                 failures.append(str(exc))
                 quota_only = quota_only and exc.quota
                 log.warning("provider failed: %s:%s %s (quota=%s)", p.name, p.model, exc.error_class, exc.quota)
@@ -424,17 +472,23 @@ class ProviderPool:
             except Exception as exc:  # a provider bug must never turn into a 500
                 quota_only = False
                 cls = safe_class(f"unexpected {exc.__class__.__name__}")
+                if tm:
+                    tm.attempt(purpose, p.name, p.model, "error", (time.perf_counter() - t_call) * 1000, cls)
                 failures.append(cls)
                 log.warning("provider failed: %s:%s %s", p.name, p.model, cls)
                 self._note(p, False, cls)
                 continue
             self._note(p, True)
+            if tm:
+                tm.attempt(purpose, p.name, p.model, "ok", (time.perf_counter() - t_call) * 1000)
+                if r.tokens is not None:
+                    tm.attempts[-1]["tokens"] = r.tokens
             if b is not None:
                 b.settle(est, r.tokens)
             self._sync_rate(p, r.rate)
             return r, failures, None
         eligible = [p for p in self.providers if (p.private_ok or not private)]
-        if not eligible:
+        if not eligible or deadline_hit:
             return None, failures, "error"
         if self.global_cap is not None and self.global_cap.exhausted():
             # GLOBAL_DAILY_LLM_CAP reached: a free-tier limit like any budget, so the same "resting" answer.
@@ -469,4 +523,6 @@ def build_pool(s: HostedSettings | None = None, store=None, conservative=None) -
         )
         budgets[k] = ProviderBudget(*lim, store=store, key=k, conservative=conservative)
     cap = GlobalLLMCap(s.global_daily_llm_cap, store=store, conservative=conservative)
-    return ProviderPool(providers, s.provider_cooldown_s, budgets, global_cap=cap)
+    pool = ProviderPool(providers, s.provider_cooldown_s, budgets, global_cap=cap)
+    pool.min_attempt_s = s.llm_min_attempt_s
+    return pool

@@ -21,6 +21,15 @@ export type ChatReply = {
   provider?: string;
   notice?: string;
 };
+/** Client-side timing of one chat request: time to the response headers, total, and the server's own total (Server-Timing). */
+export type ChatTiming = { ttfbMs: number; totalMs: number; serverMs: number | null };
+
+/** The "total" duration from a Server-Timing header, if the server sent one (and CORS exposes it). */
+export function serverTotalMs(header: string | null): number | null {
+  const m = /(?:^|,)\s*total;dur=([0-9.]+)/.exec(header ?? "");
+  return m ? Math.round(Number(m[1])) : null;
+}
+
 export type Health = { status: string; llm_provider: string; llm_available: boolean; rag_ready: boolean; version: string; notice?: string; min_age?: number };
 
 export class RemoteError extends Error {
@@ -61,15 +70,18 @@ export async function remoteHealth(timeoutMs = 70_000, base = API_BASE): Promise
 
 export async function remoteChat(
   req: { question: string; language: Lang; history: ChatTurn[]; context?: ChatContext },
-  opts: { onWaking?: () => void; timeoutMs?: number; wakingAfterMs?: number; base?: string } = {},
+  opts: { onWaking?: () => void; onTiming?: (t: ChatTiming) => void; timeoutMs?: number; wakingAfterMs?: number; base?: string } = {},
 ): Promise<ChatReply> {
   const ctl = new AbortController();
   const kill = setTimeout(() => ctl.abort(), opts.timeoutMs ?? CHAT_TIMEOUT_MS);
   const waking = setTimeout(() => opts.onWaking?.(), opts.wakingAfterMs ?? WAKING_AFTER_MS);
   const body = { question: req.question, language: req.language, history: req.history.slice(-6), ...(req.context ? { context: req.context } : {}) };
   let res: Response;
+  const t0 = performance.now();
+  let ttfb = 0;
   try {
     res = await fetch(`${opts.base ?? API_BASE}/api/v1/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal });
+    ttfb = performance.now() - t0;
   } catch {
     throw new RemoteError(ctl.signal.aborted ? "timeout" : "network");
   } finally {
@@ -81,6 +93,11 @@ export async function remoteChat(
     data = await res.json();
   } catch {
     /* not JSON */
+  }
+  try {
+    opts.onTiming?.({ ttfbMs: Math.round(ttfb), totalMs: Math.round(performance.now() - t0), serverMs: serverTotalMs(res.headers?.get?.("Server-Timing") ?? null) });
+  } catch {
+    /* timing is diagnostics only */
   }
   if (res.status === 429) {
     const ra = Number((data as { retry_after?: number })?.retry_after ?? res.headers.get("Retry-After") ?? 60);

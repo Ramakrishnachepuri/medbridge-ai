@@ -135,12 +135,12 @@ The legacy LangGraph agent (`backend/medbridge/agent/graph.py`) has the stages e
 
 ```mermaid
 flowchart TD
-  Q["Question reaches chat.py<br/>after safety and privacy"] --> C{"Does the request carry<br/>report context?"}
+  Q["Question reaches chat.py<br/>after safety and privacy"] --> C{"Report context, or the user's own<br/>values in the question or history?"}
   C -- "No (general question)" --> G1["Gemini GEMINI_MODEL"]
   G1 -- "fails, cooling down or out of budget" --> G2["Gemini GEMINI_FALLBACK_MODEL"]
   G2 -- "fails" --> GQ1["Groq GROQ_MODEL"]
   GQ1 -- "fails" --> FB["MedlinePlus retrieval answer<br/>mode = fallback"]
-  C -- "Yes (after consent)" --> GQ2["Groq GROQ_MODEL only"]
+  C -- "Yes (private lane)" --> GQ2["Groq GROQ_MODEL only<br/>never cached"]
   GQ2 -- "fails" --> FB
   G1 -- ok --> CHK["Post-generation checks"]
   G2 -- ok --> CHK
@@ -323,3 +323,61 @@ These rules sit inside stage 6 (checks) and the frontend state layer. Each has i
 **Modal (`frontend/src/app/ui/kit.tsx`).** All dialogs (Confirm, consent, emergency) use one `Modal` on the native `<dialog>` element (`showModal`): top layer, page behind inert, max height `100dvh - 24px` with only the body scrolling so title and buttons stay on screen at 320x568, Tab trapped, Escape = Cancel, focus starts on the first (safe) button and returns to the opener. The emergency dialog lists the call numbers first and scrolls them into view. Tests: `e2e-v2/dialogs.spec.ts`, `e2e-remote/dialogs.spec.ts`.
 
 **Profile-switch isolation (`frontend/src/app/state.tsx`, `App.tsx`, `pages/Ask.tsx`).** `useAsync` returns data only for the deps it was loaded with, so a page never shows the previous person's reports, medicines or trends while the next person's data loads (`state.test.ts`). Person pages (Home, Reports, Timeline, Medicines, Doctor) are keyed by the selected person's id and start fresh on a switch, so typed text (doctor-visit symptoms, a medicine being edited) does not carry over. Ask tags saved values with the person id, closes the consent question on a switch, and an answer still in flight is written once into the thread of the person who asked (`e2e-remote/switching.spec.ts`). The server's answer cache never includes history or context.
+
+## 11. Latency, stage timings, routing and the private lane (branch fix-latency-style, 2026-12-09)
+
+Measured numbers and the full benchmark are in the release notes outside the repository
+(`provider-benchmark.md`, `perf-before.md`); this section describes how the code works.
+
+### Stage timings
+Every `/api/v1/chat` answer carries a `Server-Timing` header (`hosted/timing.py`; exposed to the browser with
+`Access-Control-Expose-Headers`). Stages: `rate_limit`, `upstash` (synchronous counter reads only), `cache`,
+`safety`, `rewrite` (TE/HI English search query), `retrieval`, `prompt`, `llm`, `checks`, `fallback`, `total`, plus
+one `aN_<purpose>` entry per provider attempt with `desc="<provider>:<model> <ok|error|quota|skipped:...> tok=<n> err=<class>"`,
+and counts `removed`, `private`, `llm_calls`. The JSON body is unchanged (API contract v1). The same summary is in
+the metadata-only log line. No question, answer, value, IP or key is ever in either. The frontend records time to
+first byte, total and the server total on each answer element (`data-ttfb-ms`, `data-total-ms`, `data-server-ms`).
+`backend/scripts/measure_latency.py` measures a live or local server (cold + warm EN/TE/HI, capped request count).
+
+### What makes answers fast
+- **Request deadline.** All LLM work of one request (rewrite + answer, across fallbacks) must finish in
+  `CHAT_LLM_DEADLINE_S` (35 s). Gemini calls time out after `GEMINI_TIMEOUT_S` (12 s), Groq after `LLM_TIMEOUT_S`
+  (25 s), each shortened to what is left; no call starts with less than `LLM_MIN_ATTEMPT_S` (3 s) left. Then the answer
+  comes from MedlinePlus retrieval (mode `fallback`), never a blank one. Before this a hung Gemini call could cost
+  25 s per model (measured: 44.7 s for one Telugu follow-up).
+- **Write-behind counters.** Upstash increments and cooldown marks are queued and sent by one background thread,
+  merged into as few pipelines as possible (`UPSTASH_WRITE_BEHIND`, on in production). The in-memory counters stay
+  authoritative, so every limit is enforced exactly as before. Reads (once per IP / model after a restart) stay
+  synchronous. Before: 4 (EN) to 7 (TE/HI) sequential round trips on every request.
+- **Warm-up at start** (`WARMUP_ON_START`): index + query embedder, topic/word-list/glossary caches, the Gemini SDK
+  import and client, persisted counters. Before, the SDK import happened on the first question.
+- **Embedding cache** for the verifier's similarity check: passage sentences are embedded once (at most 4,000).
+- `GEMINI_THINKING_LEVEL=minimal` (both Flash-Lite models already default to it).
+- Unchanged on purpose: the TE/HI English rewrite (needed for the right MedlinePlus page), all checks, the answer
+  cache, the free plan (a Render cold start of about a minute stays; the app says "Server is starting up").
+
+### Who answers (routing)
+- Private lane = report context, OR the question or any history turn states the user's own values
+  (`privacy.states_personal_values`: a number together with "my / your report / report range / your X is N" or the
+  Telugu, Hindi and romanised forms). Private requests go to Groq only, are never cached, and when Groq is down they
+  get MedlinePlus retrieval plus the user's own values without AI. Gemini is never called for them, not even for
+  the TE/HI rewrite. The frontend also sends only the general part of an earlier answer that had a "From your report"
+  part.
+- With report context, "general" may not talk about the user's own values: the prompt says so and sentences about
+  "your result/level/value" (EN/TE/HI) are removed from "general" (`_OWN_DATA_IN_GENERAL`).
+- General questions: `GEMINI_MODEL` -> `GEMINI_FALLBACK_MODEL` -> `GROQ_MODEL`. The order is set by these env
+  vars; the benchmark of 2026-12-09 recommends gemini-3.1-flash-lite first while gemini-3.5-flash-lite is returning
+  503/504 (code defaults unchanged).
+
+### Answer format
+The model may write short paragraphs, "- " bullets and at most two "### " headings. Each paragraph and bullet
+is checked sentence by sentence exactly as before; a heading is kept only if it is short, has no number, passes the
+forbidden-output and language checks, its words are on the pages cited below it (English; Latin-letter words for
+Telugu/Hindi) and a checked line follows it. The app renders the structure as React text (`ui/RichText.tsx`,
+`lib/richtext.ts`), never as HTML.
+
+### Chat page notices
+One notice under the chat box (educational only, emergency numbers, made-up data only, where questions go, link to
+Privacy), one server status line, and the loading stages "Server is starting up (free hosting...)" (health check not
+answered yet) / "Writing your answer from trusted sources" / "Still working on it...". The Privacy page has the AI
+provider details ("AI services and your questions").

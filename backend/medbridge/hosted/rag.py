@@ -162,11 +162,18 @@ def hits_from_documents(docs: list[Document]) -> list[Hit]:
 class VerifierKB:
     """The interface agent/verify.py and agent/writer.py expect from a knowledge base."""
 
+    # Passage sentences are fixed, so their embeddings are kept after first use (at most this many,
+    # about 1.5 KB each): the support check then embeds only the answer sentence, not up to 25
+    # passage sentences again for every answer sentence that needs the similarity test.
+    SENTENCE_CACHE_MAX = 4000
+
     def __init__(self, index: PassageIndex, embeddings: FastEmbedQueryEmbeddings | None):
         self.index = index
         self.embeddings = embeddings
         self._df = index._df
         self.chunks = index.chunks
+        self._sent_vec: dict[str, np.ndarray] = {}
+        self._vec_lock = threading.Lock()
 
     def support(self, sentence: str, chunk_text: str) -> float:
         st = {stem(w) for w in tokens(sentence)}
@@ -189,10 +196,19 @@ class VerifierKB:
         if not others or self.embeddings is None:
             return 0.0
         try:
-            m = np.asarray(self.embeddings.embed_documents([a, *others]), dtype=np.float32)
+            with self._vec_lock:
+                missing = [o for o in dict.fromkeys(others) if o not in self._sent_vec]
+            new = np.asarray(self.embeddings.embed_documents([a, *missing]), dtype=np.float32)
+            qa = new[0]
+            with self._vec_lock:
+                for o, v in zip(missing, new[1:]):
+                    if len(self._sent_vec) < self.SENTENCE_CACHE_MAX:
+                        self._sent_vec[o] = v
+                fresh = dict(zip(missing, new[1:]))
+                m = np.stack([self._sent_vec.get(o, fresh.get(o)) for o in others])
         except Exception:
             return 0.0
-        return float((m[1:] @ m[0]).max())
+        return float((m @ qa).max())
 
 
 class RAG:
