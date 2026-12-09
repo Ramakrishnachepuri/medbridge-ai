@@ -67,16 +67,80 @@ class Trace:
 
 
 _PLACEHOLDER = re.compile(r"\[(?:name|email|phone|id-number)\]|\b(?:my name is|i am|i'm|phone|email)\b", re.I)
-_FOLLOW = re.compile(r"\b(it|this|that|these|those|they|them|its|same|also|and what about|what about)\b", re.I)
+_FOLLOW = re.compile(
+    r"\b(it|this|that|these|those|they|them|its|same|also|and what about|what about|and for|for my|for him|for her"
+    # Hinglish and Tenglish words that point back ("iska normal range kya hai?", "daani normal range enti?")
+    r"|iska|iski|iske|isko|isme|ismein|uska|uski|uske|usko|yeh|ye|woh|wo|daani|dani|deeni|dini|adi|idi|vaati|deeniki|daaniki)\b"
+    r"|इसका|इसकी|इसके|इसको|इसमें|उसका|उसकी|उसके|यह|ये|वह|దాని|దీని|అది|ఇది|వాటి",
+    re.I,
+)
+_LANG_SCRIPT = {"hi": re.compile(r"[\u0900-\u097F]"), "te": re.compile(r"[\u0C00-\u0C7F]")}
+_INDIC = re.compile(r"[\u0900-\u097F\u0C00-\u0C7F]")
 
 
 def _is_follow_up(query: str) -> bool:
-    """Short questions or ones that point back ("is it serious?") borrow the previous user turn for search."""
+    """Short questions or ones that point back ("is it serious?") borrow earlier turns for search."""
     return len(tokens(query)) <= 2 or bool(_FOLLOW.search(query))
 
 
+def _in_language(text: str, lang: str) -> bool:
+    """True when a sentence is written in the answer language: Telugu/Hindi need their own script
+    (English medical terms inside are fine); English must not be in Telugu or Devanagari script."""
+    if lang in _LANG_SCRIPT:
+        return bool(_LANG_SCRIPT[lang].search(text))
+    return not _INDIC.search(text)
+
+
+# words in topic titles and aliases that do not name a topic by themselves ("is it bad?", "how often?")
+_GENERIC = set(
+    "test tests blood level levels count normal range high low what values value result results not over ask doctor three two month talk talking "
+    "questions report good bad enough taking full total side effects problem rate safety visit prepare lab laboratory reference target picture profile "
+    "direct indirect random studies approval approved counter drug medicine medicines prescription appointment ii 12 25 ki kami mini water drinking basic "
+    "complex post pre type function volume serum chronic disease failure lack deficiency attack cell cells red white average packed estimated sunshine".split()
+)
+
+
+@lru_cache
+def _topic_vocab() -> frozenset[str]:
+    words: set[str] = set()
+    for topic in topics_by_url().values():
+        words.update(tokens(topic["title"]))
+        for a in topic.get("aliases", {}).get("en", []):
+            words.update(tokens(a))
+    return frozenset(words - _GENERIC)
+
+
+def names_topic(text: str) -> bool:
+    """True when English search text names a health topic of its own (HbA1c, LDL, thyroid...)."""
+    return bool(set(tokens(text)) & _topic_vocab())
+
+
+def follow_up_terms(history: list[dict]) -> str:
+    """Search terms a follow-up borrows from the conversation, so a chain of follow-ups keeps its topic.
+
+    "What is HbA1c?" -> "what is the normal range?" -> "how often should it be checked?" -> "and for my
+    mother?": the last question borrows the previous question AND the last question that named a topic
+    (HbA1c). When no user turn left in the history names a topic, the topic is taken from the start of
+    the latest answer instead.
+    """
+    users = [h["content"] for h in history if h["role"] == "user"]
+    if not users:
+        return ""
+    picked = [users[-1]]
+    anchor = next((u for u in reversed(users) if names_topic(offline_english_query(u))), None)
+    if anchor and anchor not in picked:
+        picked.append(anchor)
+    if anchor is None:
+        last_answer = next((h["content"] for h in reversed(history) if h["role"] == "assistant"), "")
+        first = _SPLIT.split(_MARK.sub("", last_answer).strip())[0] if last_answer else ""
+        if first:
+            picked.append(first[:160])
+    return " ".join(_PLACEHOLDER.sub(" ", offline_english_query(p)) for p in picked)[:300]
+
+
 def _numbers(text: str) -> list[str]:
-    return re.findall(r"\d+(?:\.\d+)?", _MARK.sub("", text))
+    """Numbers stated in a sentence. Digits inside a name (HbA1c, B12, T4, D3) are part of the word."""
+    return re.findall(r"(?<![A-Za-z\d.])\d+(?:\.\d+)?", _MARK.sub("", text))
 
 
 def _sentences_with_marks(text: str) -> list[tuple[str, list[int]]]:
@@ -192,10 +256,13 @@ class ChatService:
         if not query:
             query = offline_english_query(q_clean) if needs_translation(question, lang) else q_clean
         query = _PLACEHOLDER.sub(" ", query).strip() or query
-        if history and _is_follow_up(query):
-            prev = next((h["content"] for h in reversed(history) if h["role"] == "user"), "")
-            if prev:
-                query = f"{query} {_PLACEHOLDER.sub(' ', offline_english_query(prev))[:200]}"
+        # a question that points back ("is it serious?", "iska normal range kya hai?") or a short one
+        # that names no topic of its own ("and for my mother?") borrows the conversation's topic
+        points_back = bool(_FOLLOW.search(query) or _FOLLOW.search(q_clean))
+        if history and (points_back or (_is_follow_up(query) and not names_topic(query))):
+            borrowed = follow_up_terms(history)
+            if borrowed:
+                query = f"{query} {borrowed}"
         res2 = safety.check(query)
         if res2.emergency:
             trace.mode, trace.notes = "emergency", [*trace.notes, f"query-screen:{res2.emergency_reason}"]
@@ -205,6 +272,8 @@ class ChatService:
         rag = self.rag_factory()
         hits = rag.search(query)
         found = bool(hits) and hits[0].score >= NOT_FOUND_SCORE
+        if found and (_DEFINITIONAL.search(question) or _DEFINITIONAL.search(query)):
+            hits = _with_definition(hits, rag)
 
         if not found:
             trace.mode = "fallback"
@@ -242,7 +311,7 @@ class ChatService:
         if parsed.get("needs_clarification") is True and "?" in general_raw:
             trace.mode = "llm"
             text = _MARK.sub("", general_raw).strip()
-            if not safety.forbidden_output(text):
+            if not safety.forbidden_output(text) and _in_language(text, lang):
                 return self._finish(lang, text, [], None, "llm", provider, notice("education", lang), topic_note)
 
         kept = self._check_general(general_raw, hits, rag, lang, trace)
@@ -256,6 +325,17 @@ class ChatService:
 
     # ── checks ────────────────────────────────────────────────────────────
     def _check_general(self, draft: str, hits: list[Hit], rag, lang: str, trace: Trace) -> list[tuple[str, list[int]]]:
+        kept = self._check_general_facts(draft, hits, rag, lang, trace)
+        # The answer follows the language chosen in the app, whatever language the question was
+        # typed in (romanised Hindi with a Hindi screen gets Hindi). Sentences in another language
+        # are dropped; if none is left, the caller answers from MedlinePlus in the chosen language.
+        out = [(text, cites) for text, cites in kept if _in_language(text, lang)]
+        if len(out) < len(kept):
+            trace.removed += len(kept) - len(out)
+            trace.notes.append(f"{len(kept) - len(out)} sentence(s) not in {lang} removed")
+        return out
+
+    def _check_general_facts(self, draft: str, hits: list[Hit], rag, lang: str, trace: Trace) -> list[tuple[str, list[int]]]:
         kept: list[tuple[str, list[int]]] = []
         if lang == "en" and not re.search(r"[\u0900-\u097F\u0C00-\u0C7F]", draft):
             ver = verify(draft, hits, rag.kb)  # existing verifier: citation validity + support + numbers
@@ -363,6 +443,25 @@ class ChatService:
             provider=provider,
             notice=note,
         )
+
+
+def _with_definition(hits: list[Hit], rag) -> list[Hit]:
+    """For "what is X?" questions, make sure the top page's opening (definition) passage is among the
+    sources. The vector search often ranks a page's other sections above its "What is ...?" section,
+    and without it the model can only answer NOT_FOUND."""
+    index = getattr(rag, "index", None)
+    chunks = getattr(index, "chunks", None)
+    if not chunks:
+        return hits
+    url = hits[0].chunk.url
+    first = next((c for c in chunks if c.url == url), None)
+    if first is None or any(h.chunk.id == first.id for h in hits):
+        return hits
+    return (
+        [hits[0], Hit(first, hits[0].score, hits[0].vector, hits[0].keyword), *hits[1:-1]]
+        if len(hits) > 1
+        else [hits[0], Hit(first, hits[0].score, hits[0].vector, hits[0].keyword)]
+    )
 
 
 def _parse_json(text: str) -> dict | None:

@@ -21,6 +21,10 @@ const ALIAS: Map<string, string> = new Map();
 for (const test of Object.values(CATALOG)) for (const a of test.aliases) if (!ALIAS.has(a)) ALIAS.set(a, test.id);
 
 export const catalog = () => CATALOG;
+/** Names offered in the test-name list: each test's own name, then other common names and spellings
+ * (US and UK, e.g. "Hemoglobin A1c (HbA1c)" and "Haemoglobin A1c (HbA1c)"), so a search finds the test
+ * by any of them. Every one of them matches its test through matchTest. */
+export const testSearchNames = (): string[] => [...new Set(catalogData.tests.flatMap((x) => [x.name, ...(x.also_called ?? [])]))];
 
 // difflib.SequenceMatcher ratio (Ratcliff/Obershelp), enough for short names
 function ratio(a: string, b: string): number {

@@ -7,7 +7,7 @@ import glossary from "../../../data/glossary_terms.json";
 import medicineTerms from "../../../data/medicine_terms.json";
 import type { I18n } from "../lib/types";
 
-export const catalogData = catalog as unknown as { note: string; tests: { id: string; name: string; aliases: string[]; units: string[]; plausible: [number, number]; source: string; about: Record<string, string> }[] };
+export const catalogData = catalog as unknown as { note: string; tests: { id: string; name: string; aliases: string[]; units: string[]; plausible: [number, number]; source: string; about: Record<string, string>; also_called?: string[] }[] };
 export const familyData = family as {
   note: string;
   lab: string;

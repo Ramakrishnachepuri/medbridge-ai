@@ -97,7 +97,9 @@ def test_exhausted_gemini_routes_to_groq():
 def test_query_rewrite_counts_against_gemini_budget():
     c = Clock()
     gem = FakeProvider("gemini", "m1")
-    groq = FakeProvider("groq", "g", private_ok=True)
+    # a Telugu screen needs a Telugu answer (an English one is now replaced by the offline Telugu summary)
+    telugu = json.dumps({"general": "కొలెస్ట్రాల్ అనేది రక్తంలో ఉండే ఒక మైనం లాంటి పదార్థం. [1]", "from_your_data": None, "needs_clarification": False})
+    groq = FakeProvider("groq", "g", private_ok=True, reply=lambda s, m, j: telugu if j else "what is cholesterol")
     pool = ProviderPool([gem, groq], budgets={"gemini:m1": ProviderBudget(rpd=1, clock=c, today=lambda: c.day)})
     d = client(pool).post("/api/v1/chat", json={"question": "కొలెస్ట్రాల్ అంటే ఏమిటి?", "language": "te"}).json()
     assert len(gem.calls) == 1 and gem.calls[0]["json_mode"] is False  # the rewrite used Gemini's only request

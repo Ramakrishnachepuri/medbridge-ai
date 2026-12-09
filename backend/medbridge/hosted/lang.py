@@ -113,12 +113,25 @@ def offline_english_query(text: str) -> str:
             low = low.replace(phrase, " ")
     words = []
     for w in re.findall(r"[a-z0-9]+", low):
+        if w in _FILLERS:
+            continue
         words.append(ROMANISED.get(w, w))
     return " ".join([*extra, *words]).strip() or text
 
 
+# Hinglish/Tenglish grammar words with no search meaning ("HbA1c kya hota hai?" -> "hba1c what").
+_FILLERS = {"hai", "hain", "hota", "hoti", "hote", "kaise", "unte", "undi", "avutundi", "emi", "ela"}
+# Words that only occur in romanised Hindi or Telugu: a Latin-script question with one of these is
+# Hinglish/Tenglish even though its script looks English.
+_ROMAN_MARKERS = {"kya", "hai", "hain", "hota", "hoti", "kaise", "kyun", "kyu", "matlab", "enti", "emiti", "ante", "unte", "avutundi", "endhuku", "enduku", "iska", "iski", "daani"}
+
+
+def looks_romanised(text: str) -> bool:
+    return bool(set(re.findall(r"[a-z]+", text.lower())) & _ROMAN_MARKERS)
+
+
 def needs_translation(text: str, lang: str) -> bool:
-    return lang != "en" or detect_lang(text) != "en"
+    return lang != "en" or detect_lang(text) != "en" or looks_romanised(text)
 
 
 # Short notices used only by the hosted API. Telugu/Hindi written for this project, not reviewed

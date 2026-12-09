@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { catalog, matchTest } from "../../demo/parse";
+import { catalog, matchTest, testSearchNames } from "../../demo/parse";
 import { DEMO_BASE } from "../../demo/data";
 import { newId, nowIso, type LabResult, type Report } from "../data/model";
 import { todayIso } from "../data/validate";
@@ -157,7 +157,7 @@ function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
   const [dup, setDup] = useState<{ reportId: string; exact: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const person = profiles.find((p) => p.id === profileId)!;
-  const catalogNames = Object.values(catalog()).map((c) => c.name);
+  const catalogNames = testSearchNames();
   const nameMismatch = patient.trim() && person && !patient.toLowerCase().split(/\s+/).some((w) => w.length > 2 && person.name.toLowerCase().includes(w));
 
   const update = (id: string, patch: Partial<RowEdit>) => setRows((rs) => rs.map((r) => (r.id === id ? applyEdit({ ...r, ...patch }) : r)));
