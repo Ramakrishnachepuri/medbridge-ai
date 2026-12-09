@@ -92,7 +92,7 @@ const S = {
   f_name: { en: "Full name", te: "పూర్తి పేరు", hi: "पूरा नाम" },
   f_age: { en: "Age in years", te: "వయస్సు (సంవత్సరాలు)", hi: "उम्र (साल)" },
   f_dob: { en: "Or date of birth", te: "లేదా పుట్టిన తేదీ", hi: "या जन्म की तारीख" },
-  f_age_help: { en: "Give the age or the date of birth.", te: "వయస్సు గానీ పుట్టిన తేదీ గానీ ఇవ్వండి.", hi: "उम्र या जन्म की तारीख में से एक दें।" },
+  f_age_help: { en: "Type the age, or give the date of birth and the age is worked out for you.", te: "వయస్సు టైప్ చేయండి, లేదా పుట్టిన తేదీ ఇస్తే వయస్సు దానంతట అదే లెక్కించబడుతుంది.", hi: "उम्र लिखें, या जन्म की तारीख दें तो उम्र अपने आप निकल आएगी।" },
   f_relationship: { en: "Relationship to you", te: "మీకు ఏమవుతారు", hi: "आपसे रिश्ता" },
   f_language: { en: "Preferred language", te: "ఇష్టమైన భాష", hi: "पसंद की भाषा" },
   f_sex: { en: "Sex (helps explain which reference range applies)", te: "లింగం (ఏ రిఫరెన్స్ రేంజ్ (reference range) వర్తిస్తుందో చెప్పడానికి)", hi: "लिंग (कौन सी रेफ़रेंस रेंज (reference range) लागू है, यह समझाने में मदद करता है)" },
@@ -121,6 +121,11 @@ const S = {
   err_dob_invalid: { en: "This date of birth is not a real date.", te: "ఈ పుట్టిన తేదీ సరైన తేదీ కాదు.", hi: "यह जन्म की तारीख सही नहीं है।" },
   err_dob_future: { en: "Date of birth cannot be in the future.", te: "పుట్టిన తేదీ భవిష్యత్తులో ఉండకూడదు.", hi: "जन्म की तारीख आगे की नहीं हो सकती।" },
   err_dob_old: { en: "This date of birth makes the age over 120.", te: "ఈ పుట్టిన తేదీతో వయస్సు 120 దాటుతుంది.", hi: "इस जन्म तारीख से उम्र 120 से ज़्यादा हो जाती है।" },
+  // --- fix-age-notice ---
+  // Profile form: the age worked out from a date of birth. Telugu and Hindi not yet reviewed, as above.
+  age_from_dob: { en: "Age from the date of birth: {n} years", te: "పుట్టిన తేదీ నుంచి వయస్సు: {n} సంవత్సరాలు", hi: "जन्म की तारीख से उम्र: {n} साल" },
+  age_from_dob_help: { en: "Worked out from the date of birth. To type the age instead, clear the date of birth.", te: "పుట్టిన తేదీ నుంచి లెక్కించింది. వయస్సు మీరే టైప్ చేయాలంటే పుట్టిన తేదీని తుడిచేయండి.", hi: "जन्म की तारीख से निकाली गई है। उम्र खुद लिखनी हो तो जन्म की तारीख हटा दें।" },
+  // --- end fix-age-notice ---
   err_relationship: { en: "Please choose a relationship.", te: "దయచేసి సంబంధం ఎంచుకోండి.", hi: "कृपया रिश्ता चुनें।" },
   err_language: { en: "Please choose a language.", te: "దయచేసి భాష ఎంచుకోండి.", hi: "कृपया भाषा चुनें।" },
   form_has_errors: { en: "Please fix the highlighted fields.", te: "హైలైట్ చేసిన చోట్ల సరిచేయండి.", hi: "हाइलाइट किए गए हिस्से ठीक करें।" },
