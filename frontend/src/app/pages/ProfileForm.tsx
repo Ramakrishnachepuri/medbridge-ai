@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import type { Lang } from "../../lib/types";
 import { newId, nowIso, RELATIONSHIPS, type Profile, type Relationship, type Sex } from "../data/model";
 import { todayIso, validateProfile, type ProfileErrors } from "../data/validate";
+import { computedAge } from "../lib/age";
 import type { Key } from "../i18n/strings";
 import { navigate } from "../lib/router";
 import { useApp } from "../state";
@@ -26,6 +27,12 @@ export default function ProfileForm({ id }: { id?: string }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const filledFor = useRef<string | null>(existing?.id ?? null);
+  // A half-typed date in a date field has an empty value; the browser flags it as bad input.
+  const [dobBad, setDobBad] = useState(false);
+  // With a usable date of birth the age is worked out from it on every render (so an old stored age
+  // is never shown), and the age field is read-only: the date of birth wins over a typed age.
+  const autoAge = computedAge(dob);
+  const shownAge = autoAge !== null ? String(autoAge) : age;
 
   useEffect(() => {
     if (!existing || filledFor.current === existing.id) return;
@@ -42,10 +49,28 @@ export default function ProfileForm({ id }: { id?: string }) {
 
   if (id && !existing) return <Notice kind="error">{t("not_found_page")}</Notice>;
 
+  const changeDob = (el: HTMLInputElement) => {
+    const next = el.value;
+    // Leaving a usable date (cleared or changed to a wrong one): keep the age that was on screen in
+    // the age field, now typeable, so nothing jumps or is lost.
+    if (autoAge !== null && computedAge(next) === null) setAge(String(autoAge));
+    setDob(next);
+    setDobBad(!next && el.validity.badInput);
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const input = { name: name.trim(), age: age.trim() === "" ? null : Number(age), dob: dob || null, relationship, language, sex: sex || null, conditions: conditions.trim(), notes: notes.trim() };
-    const errs = validateProfile(input);
+    const now = new Date();
+    const fromDob = computedAge(dob, now);
+    // The saved age is the one worked out from the date of birth when there is one; pages still work
+    // it out again from the date of birth when they show it (displayAge), so it never goes stale.
+    const typedAge = age.trim() === "" ? null : Number(age);
+    const input = { name: name.trim(), age: fromDob !== null ? fromDob : typedAge, dob: dob || null, relationship, language, sex: sex || null, conditions: conditions.trim(), notes: notes.trim() };
+    const errs = validateProfile(input, now);
+    if (dobBad && !dob) {
+      errs.dob = "err_dob_invalid";
+      if (errs.age === "err_age_or_dob") delete errs.age;
+    }
     // Render the errors now and move focus to the first wrong field inside this submit, not in a later
     // animation frame: a late frame could pull focus back to the name field while the person (or a
     // test) is already typing in the next field, and in Safari focus() selects the field's text, so
@@ -90,11 +115,31 @@ export default function ProfileForm({ id }: { id?: string }) {
           {(fid, d) => <input id={fid} aria-describedby={d} aria-invalid={!!errors.name} className={inputCls} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} data-testid="f-name" />}
         </Field>
         <div className="grid gap-x-4 sm:grid-cols-2">
-          <Field label={t("f_age")} error={err("age")} help={t("f_age_help")}>
-            {(fid, d) => <input id={fid} aria-describedby={d} aria-invalid={!!errors.age} className={inputCls} inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/[^\d.-]/g, ""))} data-testid="f-age" />}
+          <Field label={t("f_age")} error={autoAge !== null ? undefined : err("age")} help={autoAge !== null ? t("age_from_dob_help") : t("f_age_help")}>
+            {(fid, d) => (
+              <input
+                id={fid}
+                aria-describedby={d}
+                aria-invalid={autoAge === null && !!errors.age}
+                readOnly={autoAge !== null}
+                className={`${inputCls} read-only:bg-panel`}
+                inputMode="numeric"
+                value={shownAge}
+                onChange={(e) => setAge(e.target.value.replace(/[^\d.-]/g, ""))}
+                data-testid="f-age"
+              />
+            )}
           </Field>
           <Field label={t("f_dob")} error={err("dob")}>
-            {(fid, d) => <input id={fid} type="date" max={todayIso()} aria-describedby={d} aria-invalid={!!errors.dob} className={inputCls} value={dob} onChange={(e) => setDob(e.target.value)} data-testid="f-dob" />}
+            {(fid, d) => (
+              <>
+                <input id={fid} type="date" max={todayIso()} aria-describedby={d} aria-invalid={!!errors.dob} className={inputCls} value={dob} onChange={(e) => changeDob(e.target)} onBlur={(e) => setDobBad(!e.target.value && e.target.validity.badInput)} data-testid="f-dob" />
+                {/* Always in the page so screen readers announce the age when it appears or changes. */}
+                <p aria-live="polite" className={autoAge !== null ? "mt-1 text-[16px] font-semibold text-ink" : "sr-only"} data-testid="age-computed">
+                  {autoAge !== null ? t("age_from_dob", { n: autoAge }) : ""}
+                </p>
+              </>
+            )}
           </Field>
         </div>
         <Field label={t("f_relationship")} error={err("relationship")}>
