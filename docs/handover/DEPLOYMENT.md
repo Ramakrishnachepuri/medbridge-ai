@@ -9,7 +9,7 @@ Two things are deployed, both on free plans:
 | Web app | GitHub Pages: https://ramakrishnachepuri.github.io/medbridge-ai/ | `.github/workflows/pages.yml` | Every push to `main`, or by hand (Actions > Pages > Run workflow) |
 | Hosted API | Render web service `medbridge-api`, currently https://medbridge-api-f8n7.onrender.com | `render.yaml` Blueprint, `autoDeployTrigger: commit` | Every commit to `main` (including docs-only commits) |
 
-**Production state on 2026-12-09:** region `singapore`, Upstash **not** configured (health shows `counters.store` `"memory"`, `conservative_limits` `true`), Gemini answering (it refused this region with `location_not_supported` on 2026-12-07, so watch the health `budgets[]` rows), Groq configured as fallback. The service sleeps after 15 minutes idle (cold start up to about a minute).
+**Production state on 2026-12-09:** region `singapore`, Upstash Redis configured (free plan, Singapore; added 2026-12-09, health at 15:19 UTC shows `counters.store` `"upstash"`, `durable` `true`, `degraded` `false`, `conservative_limits` `false`, `global_llm_cap.cap_today` 250), Gemini answering (it refused this region with `location_not_supported` on 2026-12-07, so watch the health `budgets[]` rows), Groq configured as fallback. The service sleeps after 15 minutes idle (cold start up to about a minute).
 
 **Golden rule: keys never go into Git.** Gemini, Groq, Upstash and the IP hash secret live only in the Render dashboard (Environment tab). The frontend only knows the public API address. `backend/tests_hosted/test_privacy_secrets.py` scans every tracked file for key-shaped strings and fails CI if it finds one.
 

@@ -171,7 +171,7 @@ Real output, no keys, no Upstash:
 
 A longer real example from the live service, with Gemini and Groq rows, is in `docs/backend.md` under "API contract v1".
 
-What a healthy production health looks like after the Oregon move and Upstash setup (see DEPLOYMENT.md): `status` `ok`, `rag_ready` `true`, `llm_available` `true`, Gemini rows with `last_ok_at` set and no `location_not_supported`, `counters.store` `"upstash"`, `counters.durable` `true`, `counters.degraded` `false`, `counters.ip_hash_secret` `"env"`, `conservative_limits` `false`.
+What a healthy production health looks like after the Oregon move and Upstash setup (see DEPLOYMENT.md): `status` `ok`, `rag_ready` `true`, `llm_available` `true`, Gemini rows with `last_ok_at` set and no `location_not_supported`, `counters.store` `"upstash"`, `counters.durable` `true`, `counters.degraded` `false`, `counters.ip_hash_secret` `"env"`, `conservative_limits` `false`, `global_llm_cap.cap_today` `250`. Upstash has been on in production since 2026-12-09.
 
 ### `POST /api/v1/chat`
 

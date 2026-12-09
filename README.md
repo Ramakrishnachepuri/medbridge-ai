@@ -145,18 +145,18 @@ Every end-to-end test runs on desktop Chromium, Firefox and WebKit, and on Pixel
 
 Real numbers from GitHub Actions. Every Playwright suite ran on all six browser projects: desktop Chromium, Firefox and WebKit, Pixel 7, iPhone 13 and iPad (gen 7). 0 failed, 0 flaky in every run below.
 
-| Suite | v2 release: CI [48222263813](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48222263813) on `945f208` | Hardened: CI [48238514725](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514725) on `a42e2e1` | Final: CI [48253390582](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390582) on `547ad6c` |
-|---|---|---|---|
-| Playwright app suite, six browsers | 258 passed | 288 passed | 318 passed (53 per browser) |
-| Playwright assistant contract (mocked server), six browsers | 108 passed | 138 passed | 168 passed (28 per browser) |
-| Hosted API pytest (contract, safety, budgets, headers, never-blank, grounding, follow-ups, memory) | 177 passed, peak RSS 296.9 MB | 240 passed, peak RSS 296.9 MB | 283 passed, peak RSS 298.3 MB |
-| Backend pytest (pipeline, OCR parser, offline evals) | 197 passed | 206 passed | 206 passed |
-| Vitest | 55 passed | 63 passed | 67 passed |
-| Node unit checks | 731 passed, 0 failed | 731 passed, 0 failed | 731 passed, 0 failed |
-| Parity (TypeScript vs Python) | 119 match, 0 differ | 119 match, 0 differ | 119 match, 0 differ |
-| Lint, typecheck, build, build:demo | passed | passed (0 errors) | passed (0 errors) |
+| Suite | v2 release: CI [48222263813](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48222263813) on `945f208` | Hardened: CI [48238514725](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514725) on `a42e2e1` | Final: CI [48253390582](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390582) on `547ad6c` || Second hardening: CI [48334185147](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48334185147) on `f1277eb` |
+|---|---|---|---|---|
+| Playwright app suite, six browsers | 258 passed | 288 passed | 318 passed (53 per browser) | 318 passed (53 per browser) |
+| Playwright assistant contract (mocked server), six browsers | 108 passed | 138 passed | 168 passed (28 per browser) | 168 passed (28 per browser) |
+| Hosted API pytest (contract, safety, budgets, headers, never-blank, grounding, follow-ups, memory) | 177 passed, peak RSS 296.9 MB | 240 passed, peak RSS 296.9 MB | 283 passed, peak RSS 298.3 MB | 304 passed, peak RSS 298.4 MB |
+| Backend pytest (pipeline, OCR parser, offline evals) | 197 passed | 206 passed | 206 passed | 206 passed |
+| Vitest | 55 passed | 63 passed | 67 passed | 67 passed (Vitest 5.1.2) |
+| Node unit checks | 731 passed, 0 failed | 731 passed, 0 failed | 731 passed, 0 failed | 731 passed, 0 failed |
+| Parity (TypeScript vs Python) | 119 match, 0 differ | 119 match, 0 differ | 119 match, 0 differ | 119 match, 0 differ |
+| Lint, typecheck, build, build:demo | passed | passed (0 errors) | passed (0 errors) | passed (0 errors) |
 
-`a42e2e1` adds API security headers, the site's Content Security Policy (with tests that fail on any CSP violation while reading PDFs, running OCR, looking up medicines and loading the fonts), no client IPs in access logs, and the never-blank answer guard in English, Telugu and Hindi. `547ad6c` adds Hindi/Telugu number and page-level grounding, follow-up chains beyond the history window, profile-switch isolation, the medical glossary, small-screen dialogs with the emergency numbers first, the `invalid_json` 422 shape, and a fix for a form race seen on iPad (focus taken by a late animation frame). Pages run [48253390674](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390674) published it. The commit after `547ad6c` only updates this README; its own CI run is recorded in the release report.
+`a42e2e1` adds API security headers, the site's Content Security Policy (with tests that fail on any CSP violation while reading PDFs, running OCR, looking up medicines and loading the fonts), no client IPs in access logs, and the never-blank answer guard in English, Telugu and Hindi. `547ad6c` adds Hindi/Telugu number and page-level grounding, follow-up chains beyond the history window, profile-switch isolation, the medical glossary, small-screen dialogs with the emergency numbers first, the `invalid_json` 422 shape, and a fix for a form race seen on iPad (focus taken by a late animation frame). Pages run [48253390674](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390674) published it. The commit after `547ad6c` only updates this README; its own CI run is recorded in the release report. `f1277eb` enforces `GLOBAL_DAILY_LLM_CAP`, adds real-app provider failure tests (Gemini `location_not_supported`, 429, 5xx, timeout, then Groq, then MedlinePlus), and upgrades `pdfjs-dist` to 6.5.438 and Vitest to 5.1.2, which clears every `npm audit` advisory; Pages run [48334185403](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48334185403) published it.
 
 ### Offline evaluation of the answer pipeline
 
@@ -218,8 +218,8 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 - The Render free server sleeps; the first answer after a quiet period can take up to a minute. When the AI is not available the answer comes from the device and is labelled.
 - Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
 - Reminders are calendar files, not background notifications.
-- `GLOBAL_DAILY_LLM_CAP` (250 LLM calls per Pacific day, all providers together) is halved to 125 while counters are in memory; after that the day's answers come from MedlinePlus with citations.
-- Rate-limit counters are in memory: Upstash is not configured in production, so counters reset when Render restarts and limits are halved. Turning it on is free (see `docs/handover/DEPLOYMENT.md`, section 6).
+- `GLOBAL_DAILY_LLM_CAP` (250 LLM calls per Pacific day, all providers together) is halved to 125 only while counters are not durable (Upstash unreachable); once reached, the day's answers come from MedlinePlus with citations.
+- Rate-limit and budget counters are stored in Upstash Redis (free plan, Singapore), configured in production on 2026-12-09, so they survive Render restarts and the full limits apply. If Upstash becomes unreachable the API keeps answering from in-memory counters with limits halved (`docs/handover/DEPLOYMENT.md`, section 6).
 - The API runs in Render's Singapore region. Gemini has refused that region before (`location_not_supported`, 2026-12-07); when it does, Groq answers instead.
 - Telugu and Hindi AI answers are checked for citations, numbers and known-wrong medical terms, not for meaning.
 - The legacy, not-deployed backend (`requirements.txt`) pins `chromadb` 1.5.9, which has server-side advisories with no fixed release; it only uses Chroma's embedded client, and the hosted API does not install it. `npm audit` and `pip-audit` of the hosted install report 0 advisories (2026-12-09).
