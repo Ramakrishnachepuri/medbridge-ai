@@ -47,6 +47,10 @@ def _setup_logging() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     for name in ("httpx", "httpcore", "google_genai", "google", "urllib3"):
         logging.getLogger(name).setLevel(logging.WARNING)
+    # uvicorn's access log writes the client IP (taken from a forgeable X-Forwarded-For behind
+    # --proxy-headers). render.yaml starts uvicorn with --no-access-log; this also silences it when the
+    # server is started another way (a start command edited in the Render dashboard, local runs).
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
     f = _RedactFilter()
     for h in logging.getLogger().handlers:
         h.addFilter(f)

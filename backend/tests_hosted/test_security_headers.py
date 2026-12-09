@@ -96,11 +96,11 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def test_real_uvicorn_with_render_flags_logs_no_ip_and_sends_no_server_header(tmp_path):
-    """Run the exact Render start command (only the port and the interpreter differ) and check what
-    uvicorn writes: no access-log line with the client IP, and no `server: uvicorn` header."""
+def _run_and_log(tmp_path, command: str):
+    """Start `command` (a uvicorn command line) on a free local port, make one request with a forged
+    X-Forwarded-For, stop it, and return (response, everything the server printed)."""
     port = _free_port()
-    args = shlex.split(_start_command().replace("$PORT", str(port)))
+    args = shlex.split(command.replace("$PORT", str(port)))
     assert args[0] == "uvicorn"
     args = [sys.executable, "-m", *args]
     i = args.index("--host")
@@ -120,14 +120,34 @@ def test_real_uvicorn_with_render_flags_logs_no_ip_and_sends_no_server_header(tm
                 except httpx.HTTPError:
                     time.sleep(0.5)
             assert r is not None and r.status_code == 200
-            assert "server" not in r.headers
-            assert r.headers.get("x-content-type-options") == "nosniff"
             time.sleep(0.5)
         finally:
             proc.terminate()
             proc.wait(10)
     out = log_path.read_text(errors="replace")
     assert "Uvicorn running" in out or "Application startup complete" in out  # the log was captured
+    return r, out.replace(f"http://127.0.0.1:{port}", "")
+
+
+def _assert_no_ip_logged(out: str):
     assert "198.51.100.23" not in out
-    assert "127.0.0.1:" not in out.replace(f"http://127.0.0.1:{port}", "")  # no "<ip>:<port> - GET ..." line
+    assert "127.0.0.1:" not in out  # no "<ip>:<port> - GET ..." line
     assert "GET /api/v1/health" not in out
+
+
+def test_real_uvicorn_with_render_flags_logs_no_ip_and_sends_no_server_header(tmp_path):
+    """Run the exact Render start command (only the port and the interpreter differ) and check what
+    uvicorn writes: no access-log line with the client IP, and no `server: uvicorn` header."""
+    r, out = _run_and_log(tmp_path, _start_command())
+    assert "server" not in r.headers
+    assert r.headers.get("x-content-type-options") == "nosniff"
+    _assert_no_ip_logged(out)
+
+
+def test_access_log_is_silenced_even_without_the_flag(tmp_path):
+    """If the start command is changed in the Render dashboard (or the app is started by hand) without
+    --no-access-log, the app still keeps uvicorn's access log, and so client IPs, out of the logs."""
+    cmd = _start_command().replace(" --no-access-log", "")
+    assert "--no-access-log" not in cmd
+    _, out = _run_and_log(tmp_path, cmd)
+    _assert_no_ip_logged(out)

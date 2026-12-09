@@ -42,6 +42,8 @@ To check a deploy: Actions > Pages > the latest run should be green, then open t
 | `healthCheckPath` | `/api/v1/health` |
 | `autoDeployTrigger` | `commit` |
 
+`--no-access-log` keeps client IP addresses out of the Render logs (uvicorn's access log takes the IP from `X-Forwarded-For`, which a caller can forge). The app also sets the `uvicorn.access` logger to WARNING, so the IPs stay out even if the start command is edited in the Dashboard. `--no-server-header` drops uvicorn's `server` header; it only takes effect if the Dashboard start command matches `render.yaml` (Render > medbridge-api > Settings > Start Command, or a Blueprint sync).
+
 First-time deploy (from `docs/backend.md`):
 
 1. Sign in at https://dashboard.render.com with GitHub. Hobby workspace, **no payment method**.
