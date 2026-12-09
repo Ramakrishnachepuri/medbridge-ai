@@ -2,6 +2,7 @@
 // prescription text parsing (after OCR in the browser), and calendar (.ics) export of the
 // schedule the doctor wrote. MedBridge never suggests, changes or checks a dose.
 import type { Medicine } from "../data/model";
+import { matchMedicine, NOT_MEDICINE, styleLike } from "./rxLexicon";
 
 /** Generic names that differ between India/UK and the U.S. databases (RxNorm, openFDA). */
 export const GENERIC_ALIASES: Record<string, string> = {
@@ -48,29 +49,105 @@ export function lookupName(input: string): LookupName {
   return { query: us ?? generic, generic, brand: brandGeneric ? first : null, usName: us };
 }
 
-export type RxCandidate = { name: string; strength: string; instructions: string; line: string };
-const FORM = /^\s*(?:\d+[.)]\s*)?(tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|injection|t\.|c\.)\.?\s+/i;
+/** Why a candidate needs a closer look. Shown to the user; nothing is changed for them. */
+export type RxFlag =
+  | "not_listed" // the name is not on the medicine list: it may be misread or a less common medicine
+  | "similar" // close to a listed name: the listed spelling is offered, not applied
+  | "low_confidence" // the reader was unsure of these letters or numbers
+  | "strength_unreadable"; // a strength seems to be printed but its number could not be read; left empty
+
+export type RxCandidate = {
+  name: string;
+  strength: string;
+  instructions: string;
+  line: string;
+  /** Lowest OCR word confidence (0-100) of the name and strength words, null when not known. */
+  confidence: number | null;
+  /** A listed spelling to offer, only when the name read is close to one but not the same. */
+  suggestion: string | null;
+  flags: RxFlag[];
+};
+/** A line of OCR output with each word's confidence (0-100), when the reader gave them. */
+export type RxLine = { text: string; words?: { text: string; confidence: number }[] };
+
+const NUMBERING = /^\s*(?:\(?\d{1,2}[.)]|[-\u2022*])\s*/;
+const FORM = /^(tabs?|tablet|caps?|capsule|syp|syrup|susp|inj|injection|oint|ointment|drops?|gel|cream|sachet|t\.|c\.)\.?\s+/i;
 const STRENGTH = /\b(\d+(?:\.\d+)?\s*(?:mg|mcg|µg|g|ml|iu|%))\b/i;
-const FREQ = /\b(\d\s*-\s*\d\s*-\s*\d|od|bd|bid|tds|tid|qid|hs|sos|once daily|twice daily|at night|morning|after food|before food|before breakfast|after breakfast|after dinner)\b/gi;
+const UNIT_ONLY = /\b(mg|mcg|µg|ml|iu)\b/i;
+const FREQ = /\b(\d\s*-\s*\d\s*-\s*\d|od|bd|bid|tds|tid|qid|hs|sos|once daily|twice daily|at night|at bedtime|morning|after food|before food|with food|empty stomach|before breakfast|after breakfast|before lunch|after lunch|before dinner|after dinner|(?:for|x)\s*\d+\s*(?:days?|weeks?|months?))\b/gi;
+/** Below this the letters or numbers were read with doubt. */
+export const RX_LOW_CONF = 75;
+/** Below this a strength number is not shown at all: it is left empty for the user to type. */
+export const RX_UNREADABLE_CONF = 55;
+const letters = (w: string) => w.toLowerCase().replace(/[^a-z0-9.%-]/g, "");
 
 /** Finds medicine lines in prescription text. Every candidate must be confirmed by the user. */
 export function parsePrescription(text: string, known: string[] = []): RxCandidate[] {
+  return parsePrescriptionLines(text.split("\n").map((t) => ({ text: t })), known);
+}
+
+/**
+ * The same, from OCR lines with word confidences. A line becomes a candidate when it starts with a
+ * medicine form (Tab., Cap., Syp...), or its first word is on the medicine list (or close to a listed
+ * name), or it is an unlisted word followed by a strength such as "40 mg". Names are kept exactly as
+ * read; a close listed spelling is only offered. Numbers the reader doubted are never filled in.
+ */
+export function parsePrescriptionLines(lines: RxLine[], known: string[] = []): RxCandidate[] {
   const knownSet = new Set([...known, ...Object.keys(INDIAN_BRANDS), ...Object.keys(GENERIC_ALIASES)].map((k) => k.toLowerCase()));
   const out: RxCandidate[] = [];
-  for (const raw of text.split("\n")) {
-    const line = raw.replace(/\s+/g, " ").trim();
+  for (const raw of lines) {
+    const line = raw.text.replace(/\s+/g, " ").trim();
     if (line.length < 3) continue;
-    const hasForm = FORM.test(line);
-    const words = line.replace(FORM, "").split(" ");
+    const body = line.replace(NUMBERING, "");
+    const hasForm = FORM.test(body);
+    const rest = body.replace(FORM, "");
+    const words = rest.split(" ");
     const firstWord = (words[0] ?? "").toLowerCase().replace(/[^a-z-]/g, "");
-    if (!hasForm && !knownSet.has(firstWord)) continue;
-    const rest = line.replace(FORM, "");
     const sm = STRENGTH.exec(rest);
+    const match = matchMedicine(firstWord);
+    const listed = knownSet.has(firstWord) || match.kind === "exact";
+    if (!hasForm && NOT_MEDICINE.has(firstWord)) continue;
+    const strengthLike = !!sm && rest[rest.indexOf(sm[0]) + sm[0].length] !== "/";
+    const unlistedWithStrength = strengthLike && /^[a-z][a-z-]{3,}$/.test(firstWord);
+    if (!hasForm && !listed && match.kind !== "similar" && !unlistedWithStrength) continue;
     const nameEnd = sm ? rest.indexOf(sm[0]) : rest.search(FREQ);
-    const name = (nameEnd > 0 ? rest.slice(0, nameEnd) : words.slice(0, 2).join(" ")).replace(/[^A-Za-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim();
+    const nameRaw = (nameEnd > 0 ? rest.slice(0, nameEnd) : words.slice(0, 2).join(" ")).replace(/[^A-Za-z0-9 -]+/g, " ").replace(/\s+/g, " ").trim().split(" ");
+    // the name stops at the first word that starts with a digit ("Omeprazole 2O mg": "2O" is a misread number, not part of the name)
+    const cut = nameRaw.findIndex((w, i) => i > 0 && /^\d/.test(w));
+    const name = (cut > 0 ? nameRaw.slice(0, cut) : nameRaw).join(" ");
     if (!/[a-z]{3,}/i.test(name)) continue;
     const instr = [...rest.matchAll(FREQ)].map((m) => m[0]).join(", ");
-    out.push({ name, strength: sm ? sm[1].replace(/\s+/g, " ") : "", instructions: instr, line });
+    const flags: RxFlag[] = [];
+    let strength = sm ? sm[1].replace(/\s+/g, " ") : "";
+
+    // word confidences for the name and the strength, when the reader gave them
+    const ws = raw.words?.map((w) => ({ t: letters(w.text), c: w.confidence })) ?? [];
+    const nameTokens = new Set(name.toLowerCase().split(" ").map(letters));
+    const strTokens = new Set(strength.toLowerCase().split(" ").map(letters).filter(Boolean));
+    const confOf = (set: Set<string>) => {
+      const cs = ws.filter((w) => w.t && [...set].some((x) => x && (w.t === x || w.t.startsWith(x) || x.startsWith(w.t)))).map((w) => w.c);
+      return cs.length ? Math.min(...cs) : null;
+    };
+    const nameConf = ws.length ? confOf(nameTokens) : null;
+    let strConf = ws.length && strength ? confOf(strTokens) : null;
+    if (strength && strConf !== null && strConf < RX_UNREADABLE_CONF) {
+      strength = "";
+      strConf = null;
+      flags.push("strength_unreadable");
+    } else if (!strength && UNIT_ONLY.test(rest)) flags.push("strength_unreadable");
+    const confs = [nameConf, strConf].filter((x): x is number => x !== null);
+    const confidence = confs.length ? Math.round(Math.min(...confs)) : null;
+
+    const nameMatch = listed ? match : matchMedicine(name.split(" ")[0] ?? "");
+    let suggestion: string | null = null;
+    if (!knownSet.has(firstWord)) {
+      if (nameMatch.kind === "similar") {
+        flags.push("similar");
+        suggestion = [styleLike(nameMatch.name, name.split(" ")[0]), ...name.split(" ").slice(1)].join(" ");
+      } else if (nameMatch.kind === "none") flags.push("not_listed");
+    }
+    if (confidence !== null && confidence < RX_LOW_CONF) flags.push("low_confidence");
+    out.push({ name, strength, instructions: instr, line, confidence, suggestion, flags });
   }
   return out;
 }
