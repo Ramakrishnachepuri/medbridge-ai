@@ -269,6 +269,7 @@ I cannot tell you how much of a medicine to take or when to take it. Only your d
 | `400` | text `Disallowed CORS origin` | CORS preflight from an origin that is not allowed | Browser blocks the call; the app sees a network error and answers on the device |
 | `413` | `{"error": "too_long", "max_chars": 1000}` | Question or any history item longer than 1,000 characters (real output) | Treated as unavailable; local answer. The UI already stops questions above 500 characters |
 | `422` | `{"error": "invalid_request", "fields": ["language", "question"]}` | Schema validation failed. Field names only; submitted values are never echoed (real output for an empty question and `language: "fr"`) | Treated as unavailable; local answer |
+| `422` | `{"error": "invalid_json", "message": "The request body is not valid JSON.", "fields": []}` | The body is not JSON at all (no byte offset is returned as a field name). A JSON body that is not an object gives `{"error": "invalid_request", "message": "The request body must be a JSON object.", "fields": []}` | Treated as unavailable; local answer |
 | `429` | `{"error": "rate_limited", "retry_after": 60}` + `Retry-After: 60` | Per-IP limit reached | Local answer with the translated "rate:N" note |
 | `503` | `{"error": "llm_unavailable", "answer": null, "detail": "knowledge index not loaded"}` | Only when the retrieval index itself failed to load | Uses the server's answer if one is included, else the local answer, with the "unavailable" note |
 

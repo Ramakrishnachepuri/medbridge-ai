@@ -99,35 +99,113 @@ export function FlagPill({ flag, unreadable }: { flag: Flag; unreadable?: boolea
   );
 }
 
-/** Accessible confirm dialog using the native <dialog> element. */
-export function Confirm({ open, message, confirmLabel, onConfirm, onCancel, danger = true, extra }: { open: boolean; message: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void; danger?: boolean; extra?: React.ReactNode }) {
+/**
+ * Modal dialog on the native <dialog> element (showModal), so it sits in the browser's top layer above
+ * everything (the header, the saving overlay) and the page behind it is inert: Tab stays inside it.
+ * It is fixed to the visible viewport (dvh, so the phone's URL bar does not push it below the fold),
+ * centred, and never taller than the screen: the title and the buttons always stay on screen and only
+ * the text in between scrolls. Escape closes it (as Cancel), focus starts on the first button (the
+ * safe choice) and goes back to the element that opened it.
+ */
+// The element that last had focus. A button that opens a dialog after an async step (Save, which is
+// disabled while it saves) has lost focus by the time the dialog opens; focus goes back to it anyway.
+let lastFocused: HTMLElement | null = null;
+if (typeof document !== "undefined")
+  document.addEventListener("focusin", (e) => {
+    if (e.target instanceof HTMLElement && !e.target.closest("dialog")) lastFocused = e.target;
+  });
+
+export function Modal({ open, onClose, title, titleId, children, buttons, testId, wide = false, labelledByBody = false }: { open: boolean; onClose: () => void; title?: React.ReactNode; titleId?: string; children?: React.ReactNode; buttons: React.ReactNode; testId: string; wide?: boolean; labelledByBody?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const { t } = useApp();
+  const opener = useRef<HTMLElement | null>(null);
+  const autoId = useId();
+  const id = titleId ?? `${autoId}-title`;
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal?.();
-    if (!open && d.open) d.close();
+    if (open && !d.open) {
+      const now = document.activeElement;
+      opener.current = now instanceof HTMLElement && now !== document.body ? now : lastFocused;
+      d.showModal?.();
+      d.scrollTop = 0;
+      d.querySelector<HTMLElement>("[data-modal-body]")?.scrollTo?.(0, 0);
+      d.querySelector<HTMLElement>("[data-modal-buttons] button")?.focus();
+    }
+    if (!open && d.open) {
+      d.close();
+      const el = opener.current;
+      opener.current = null;
+      if (el && el.isConnected) {
+        // a button disabled while it worked (Save) is enabled again on the next render
+        if ((el as HTMLButtonElement).disabled) setTimeout(() => el.isConnected && el.focus(), 0);
+        else el.focus();
+      }
+    }
   }, [open]);
   return (
-    <dialog ref={ref} onCancel={(e) => (e.preventDefault(), onCancel())} className="m-auto w-[min(92vw,480px)] rounded-[16px] border border-line p-0 shadow-xl backdrop:bg-black/40" aria-labelledby="confirm-msg" data-testid="confirm-dialog">
+    <dialog
+      ref={ref}
+      onCancel={(e) => (e.preventDefault(), onClose())}
+      onKeyDown={(e) => {
+        // keep Tab inside the dialog in every browser (some let it move to the address bar)
+        if (e.key !== "Tab") return;
+        const items = [...(ref.current?.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])") ?? [])].filter((x) => !x.hasAttribute("disabled"));
+        if (!items.length) return;
+        e.preventDefault();
+        const i = items.indexOf(document.activeElement as HTMLElement);
+        items[(i + (e.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+      }}
+      className={`fixed inset-0 z-[100] m-auto flex h-fit max-h-[calc(100dvh_-_24px)] ${wide ? "w-[min(calc(100vw_-_24px),560px)]" : "w-[min(calc(100vw_-_24px),480px)]"} max-w-none flex-col overflow-hidden rounded-[16px] border border-line bg-white p-0 shadow-xl backdrop:bg-black/40 [&:not([open])]:hidden`}
+      aria-labelledby={id}
+      aria-modal="true"
+      data-testid={testId}
+    >
       {open ? (
-        <div className="p-5">
-          <p id="confirm-msg" className="text-[18px] leading-[1.5] text-ink">
-            {message}
-          </p>
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
-            <button type="button" className={btnQuiet} onClick={onCancel} data-testid="confirm-cancel">
-              {t("cancel")}
-            </button>
-            {extra}
-            <button type="button" className={danger ? btnDanger : btnPrimary} onClick={onConfirm} data-testid="confirm-ok">
-              {confirmLabel}
-            </button>
+        <>
+          {title ? (
+            <h2 id={id} className="shrink-0 px-5 pt-5 text-[20px] font-semibold leading-snug text-ink" data-testid="modal-title">
+              {title}
+            </h2>
+          ) : null}
+          <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${title ? "pt-3" : "pt-5"}`} data-modal-body data-testid="modal-body">
+            {labelledByBody && !title ? <div id={id}>{children}</div> : children}
           </div>
-        </div>
+          <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-line/60 px-5 py-4" data-modal-buttons data-testid="modal-buttons">
+            {buttons}
+          </div>
+        </>
       ) : null}
     </dialog>
+  );
+}
+
+/** Confirm dialog (delete, clear...). The message is the dialog's title. */
+export function Confirm({ open, message, confirmLabel, onConfirm, onCancel, danger = true, extra }: { open: boolean; message: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void; danger?: boolean; extra?: React.ReactNode }) {
+  const { t } = useApp();
+  const id = useId();
+  return (
+    <Modal
+      open={open}
+      onClose={onCancel}
+      testId="confirm-dialog"
+      titleId={`${id}-msg`}
+      labelledByBody
+      buttons={
+        <>
+          <button type="button" className={btnQuiet} onClick={onCancel} data-testid="confirm-cancel">
+            {t("cancel")}
+          </button>
+          {extra}
+          <button type="button" className={danger ? btnDanger : btnPrimary} onClick={onConfirm} data-testid="confirm-ok">
+            {confirmLabel}
+          </button>
+        </>
+      }
+    >
+      <p className="text-[18px] leading-[1.5] text-ink" data-testid="modal-title">
+        {message}
+      </p>
+    </Modal>
   );
 }
 

@@ -151,6 +151,14 @@ Other places with translated text:
 | Suggested questions | `frontend/src/lib/suggestions.ts` |
 | Topic names, aliases, summaries | `data/topics.json` |
 
+### Medical terms (glossary)
+
+`data/medical_glossary.json` lists the key terms (cholesterol, LDL, HDL, fat, blood sugar, HbA1c, haemoglobin, thyroid, kidney, liver, blood pressure, dose, side effect) in English, Telugu and Hindi. The Telugu and Hindi entries go into the AI prompt (`glossary.py` `prompt_line()`), so answers use the same words as the app.
+
+- A wrong word seen in an answer: add it to that term's `avoid` list (and `fix` if it should be replaced in AI answers; Hindi matches whole words, Telugu matches the start of a word). Only add words that are wrong in every context, never a word with another valid meaning.
+- `backend/tests_hosted/test_terminology.py` and `frontend/src/app/i18n/terminology.test.ts` then fail if any summary, fixed answer, notice, lab explanation or UI string contains it.
+- The glossary is AI-assisted like the rest of the Telugu and Hindi text; keep the "not yet reviewed by a medical translator" label.
+
 The Playwright remote suite compares outage messages word for word in three languages, so changing those strings means the tests read the new text through `tr()`; run `npm run test:e2e:remote` after such a change.
 
 ## 6. Adding a test
@@ -217,7 +225,7 @@ Also worth knowing (from `docs/backend.md` and the code):
 
 - From the Singapore region every Gemini call fails with `location_not_supported`, so Groq answers everything until the service moves (DEPLOYMENT.md section 5).
 - Without Upstash, rate limits and budgets reset on every restart and are halved.
-- Telugu and Hindi model answers are checked for valid citations and numbers, not for meaning (the support check needs English).
+- Telugu and Hindi model answers are checked for valid citations and numbers, not for meaning (the support check needs English). The number check (`hosted/numbers.py`) reads Devanagari and Telugu digits, ignores digits inside a name in any script (HbA1c, एचबीए1सी, B12), reads Hindi/Telugu number words before a unit ("छह महीने", "ఆరు నెలలు") and English number words in the passages ("two to three months"). A number may come from any retrieved passage of a cited MedlinePlus page, because citations are shown per page. "एक"/"ఒక" are not read as numbers (they also mean "a").
+- Follow-ups: the frontend sends the last 6 messages (3 questions and answers). A vague follow-up ("is it serious?", "and for my mother?") borrows the topic from the newest user question in that window that names one; if none does (turn 5 onwards of a chain of vague follow-ups), from the newest answer sentence that names a topic (answers keep test names in English letters). A follow-up about another person with no new facts is searched as "who should get tested" plus the topic, the prompt gets `<follow_up_of>` and rule 9 (answer in general terms, never about that person's health), and a NOT_FOUND from the model gives the cited retrieval answer (English) or the topic's summary (Telugu/Hindi). If no message in the window names a topic at all, the follow-up is answered as a new question.
 - Rate limiting is per IP; changing IP gives a new allowance. Provider budgets still protect the free quota.
 - `GLOBAL_DAILY_LLM_CAP` is set in `render.yaml` but not read by the code.
-- The README's "Final test results" table still says "Placeholder" and "pending" for the six-browser CI row, although CI run 48222263813 on commit 945f208 passed.

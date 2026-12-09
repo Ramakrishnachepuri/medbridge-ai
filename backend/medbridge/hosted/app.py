@@ -201,7 +201,14 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
     @app.exception_handler(RequestValidationError)
     async def _invalid(request: Request, exc: RequestValidationError):
         # Never echo the submitted values back (they may contain health data).
-        fields = sorted({".".join(str(p) for p in e.get("loc", [])[1:]) for e in exc.errors()})
+        errors = exc.errors()
+        # A body that is not JSON at all: pydantic puts the parse error's byte offset where the field
+        # name goes, so say it plainly and name no field.
+        if any(e.get("type") == "json_invalid" for e in errors):
+            return JSONResponse(status_code=422, content={"error": "invalid_json", "message": "The request body is not valid JSON.", "fields": []})
+        fields = sorted({".".join(str(p) for p in e.get("loc", [])[1:]) for e in errors} - {""})
+        if not fields:  # the body itself has the wrong shape (a list, a string, no JSON object)
+            return JSONResponse(status_code=422, content={"error": "invalid_request", "message": "The request body must be a JSON object.", "fields": []})
         return JSONResponse(status_code=422, content={"error": "invalid_request", "fields": fields})
 
     @app.get("/api/v1/health", response_model=Health)

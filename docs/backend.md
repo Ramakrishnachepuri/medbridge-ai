@@ -193,7 +193,8 @@ Response:
 `medlineplus-retrieval` for fallback answers, or `null` for fixed safety replies.
 
 Errors: `413 {"error": "too_long"}`, `422 {"error": "invalid_request", "fields": [...]}` (the
-submitted values are never echoed), `429 {"error": "rate_limited", "retry_after": n}`,
+submitted values are never echoed; a body that is not JSON gives `422 {"error": "invalid_json",
+"message": "...", "fields": []}`), `429 {"error": "rate_limited", "retry_after": n}`,
 `503 {"error": "llm_unavailable"}` only if the knowledge index itself failed to load.
 `/api/v1/translate` is not implemented.
 

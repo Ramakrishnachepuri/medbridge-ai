@@ -1,0 +1,120 @@
+{
+ "note": "Key medical terms in English, Telugu and Hindi, used in the AI prompt (so answers use the same words as the app) and in tests that check the app's own text and saved summaries. 'avoid' lists words known to be wrong for that term in this app (for example the Hindi word for fat written as 'वैट'); 'fix' is the word each wrong word is replaced with in AI answers (whole words only). Written for this project and not reviewed by a medical translator.",
+ "terms": [
+  {
+   "en": "cholesterol",
+   "te": "కొలెస్ట్రాల్",
+   "hi": "कोलेस्ट्रॉल"
+  },
+  {
+   "en": "LDL",
+   "te": "LDL (\"చెడు\" కొలెస్ట్రాల్)",
+   "hi": "LDL (\"बुरा\" कोलेस्ट्रॉल)"
+  },
+  {
+   "en": "HDL",
+   "te": "HDL (\"మంచి\" కొలెస్ట్రాల్)",
+   "hi": "HDL (\"अच्छा\" कोलेस्ट्रॉल)"
+  },
+  {
+   "en": "fat",
+   "te": "కొవ్వు",
+   "hi": "वसा / चर्बी",
+   "avoid": {
+    "hi": [
+     "वैट"
+    ],
+    "te": [
+     "కొవ్వొత్తి"
+    ]
+   },
+   "fix": {
+    "hi": "वसा",
+    "te": "కొవ్వు"
+   }
+  },
+  {
+   "en": "blood sugar",
+   "te": "రక్తంలో షుగర్ (చక్కెర)",
+   "hi": "ब्लड शुगर (खून में शुगर)",
+   "avoid": {
+    "hi": [
+     "रक्त चीनी",
+     "खून की चीनी"
+    ],
+    "te": [
+     "రక్తపు పంచదార"
+    ]
+   },
+   "fix": {
+    "hi": "ब्लड शुगर",
+    "te": "రక్తంలో షుగర్"
+   }
+  },
+  {
+   "en": "HbA1c",
+   "te": "HbA1c",
+   "hi": "HbA1c"
+  },
+  {
+   "en": "haemoglobin",
+   "te": "హిమోగ్లోబిన్",
+   "hi": "हीमोग्लोबिन"
+  },
+  {
+   "en": "thyroid",
+   "te": "థైరాయిడ్",
+   "hi": "थायराइड"
+  },
+  {
+   "en": "kidney",
+   "te": "కిడ్నీ (మూత్రపిండం)",
+   "hi": "किडनी (गुर्दा)"
+  },
+  {
+   "en": "liver",
+   "te": "లివర్ (కాలేయం)",
+   "hi": "लिवर (यकृत)"
+  },
+  {
+   "en": "blood pressure",
+   "te": "బీపీ (రక్తపోటు)",
+   "hi": "ब्लड प्रेशर (रक्तचाप)",
+   "avoid": {
+    "hi": [
+     "रक्त दबाव"
+    ],
+    "te": [
+     "రక్త ఒత్తిడి"
+    ]
+   },
+   "fix": {
+    "hi": "ब्लड प्रेशर",
+    "te": "బీపీ"
+   }
+  },
+  {
+   "en": "dose",
+   "te": "మోతాదు (dose)",
+   "hi": "खुराक (dose)"
+  },
+  {
+   "en": "side effect",
+   "te": "సైడ్ ఎఫెక్ట్ (దుష్ప్రభావం)",
+   "hi": "साइड इफ़ेक्ट (दुष्प्रभाव)",
+   "avoid": {
+    "hi": [
+     "पक्ष प्रभाव",
+     "बगल प्रभाव"
+    ],
+    "te": [
+     "పక్క ప్రభావం"
+    ]
+   },
+   "fix": {
+    "hi": "साइड इफ़ेक्ट",
+    "te": "సైడ్ ఎఫెక్ట్"
+   }
+  }
+ ]
+}

@@ -56,6 +56,7 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 |---|---|
 | `App.tsx` | Route switch; heavy pages (reports, timeline, medicines, ask, doctor, data) are lazy loaded |
 | `state.tsx` | App-wide state: language, personal or demo mode, the people, the selected person, and `guard()` which runs one write at a time behind a "Saving..." overlay |
+| `state.test.ts` | `useAsync` never returns one person's data to a render for another person (jsdom) |
 | `test-setup.ts` | One line: loads `fake-indexeddb/auto` for Vitest |
 
 ### `src/app/data/`
@@ -102,6 +103,7 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 |---|---|
 | `strings.ts` | Every v2 interface string in English, Telugu and Hindi, plus `tr()` with `{placeholder}` filling |
 | `strings.test.ts` | Fails if any key misses a language or a placeholder, if any string has an em dash, or if trend wording says improved, better or worse |
+| `terminology.test.ts` | Key medical terms (`data/medical_glossary.json`): every UI string, saved summary and lab explanation in Telugu and Hindi is free of known-wrong words (e.g. "वैट" for fat); the "not reviewed by a medical translator" label stays |
 
 ### `src/app/pages/`
 
@@ -126,7 +128,7 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | File | What it does |
 |---|---|
 | `Layout.tsx` | Page frame: language selector, navigation, demo banner, disclaimer and emergency line |
-| `kit.tsx` | Shared buttons, fields, notices, spinner, confirm dialog, date format; 48 px tap targets |
+| `kit.tsx` | Shared buttons, fields, notices, spinner, date format; 48 px tap targets. `Modal` (native `<dialog>`, top layer, fits the visible screen with `dvh`, only the text scrolls, Tab kept inside, Escape closes, focus returns to the opener) and `Confirm` built on it |
 | `TrendChart.tsx` | Line chart drawn at the real pixel width, with each report's range as a band |
 | `MedicineInfo.tsx` | Medicine details from RxNorm, openFDA and MedlinePlus with saved-copy fallback; dose sentences hidden |
 | `voice.tsx` | Voice input (Web Speech API) and read aloud, hidden where the browser lacks support |
@@ -170,8 +172,11 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | `e2e-v2/medicines.spec.ts` | Medicines per person, lookups with saved copy, prescription OCR, outage messages in three languages |
 | `e2e-v2/ask.spec.ts` | Assistant in local mode: cited offline answers, Tenglish/Hinglish, emergency, refusals, "From your report", clarifying question, voice fallbacks |
 | `e2e-v2/regression.spec.ts` | Release regression: family CRUD and validation, three-person isolation on every page with IndexedDB checks, cascades, refresh/Back, delete all, save race |
+| `e2e-v2/dialogs.spec.ts` | At 320x568 and 360x640: every confirm dialog (delete person, report, medicine, all data; duplicate report) has its title and buttons on screen and uncovered, keeps Tab inside, closes with Escape and returns focus; emergency call numbers on screen; switching person never carries doctor-visit notes, a medicine form or reports over |
 | `e2e-remote/remote.spec.ts` | Assistant against mocked API v1: consent, payloads (no names, no other person's history), badges, 429, 503, timeout, offline, waking up, server down, word-for-word outage text in three languages |
 | `e2e-remote/clear.spec.ts` | "Clear conversation" removes a thread everywhere, including during a pending request and after reload |
+| `e2e-remote/switching.spec.ts` | Switching person while an answer is in flight (A to B, and A to B to A), report-context consent per person, only that person's values sent |
+| `e2e-remote/dialogs.spec.ts` | The consent dialog at 320x568 and 360x640: on screen, Tab kept inside, Escape, focus return |
 | `e2e-live/live.spec.ts` | Smoke test of the published site with the demo family; `LIVE_CHAT=1` also sends one synthetic question to the live API |
 
 ## `backend/` config
@@ -193,6 +198,8 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | `safety.py` | Emergency, scope and injection pre-screen including Tenglish and Hinglish; `forbidden_output()` for the post-check |
 | `privacy.py` | `scrub()` identifier patterns, `clean_context()`, the data block given to the model, range parsing and flags |
 | `prompts.py` | System prompt per language, the query-rewrite prompt, and message layout with user text in tags |
+| `numbers.py` | Numbers for the Telugu/Hindi source check: Devanagari/Telugu digits, digits inside a name in any script (एचबीए1सी), Hindi/Telugu number words before a unit, English number words in MedlinePlus passages ("two to three months") |
+| `glossary.py` | Reads `data/medical_glossary.json`: the term line in the Telugu/Hindi prompts, `fix_terms()` for known-wrong words in AI answers, `known_wrong()` for tests |
 | `providers.py` | `GeminiProvider`, `GroqProvider`, `ProviderPool` (lanes, cooldowns, diagnostics for health), `build_pool()` |
 | `quota.py` | Reads Gemini `RESOURCE_EXHAUSTED` details and Groq rate-limit headers; Pacific midnight helper; short tags like `location_not_supported` |
 | `limits.py` | `RateLimiter` (per-IP), `ProviderBudget` (RPM/RPD/TPM/TPD), `Conservative` factor, `IpHasher`, `TTLCache` |
@@ -246,6 +253,9 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | `test_budgets.py` | RPM/RPD/TPM/TPD budgets, Pacific-day reset, translated notice when all are used up |
 | `test_quota_handling.py` | Gemini and Groq quota signals, cooldowns, header sync, "AI is resting", never a 500, health diagnostics |
 | `test_postcheck.py` | Citation, number and forbidden-advice checks |
+| `test_multilingual_grounding.py` | Correct Telugu/Hindi answers pass the source check (digits for number words, Indic digits, names in script, page-level citations, `[1-2]`), and wrong numbers, invented number words, bad citations, uncited claims and forbidden advice are still removed |
+| `test_followups_window.py` | 4, 5 and 7-turn follow-up chains in English, Telugu and Hindi ("and for my mother?"): topic kept, `<follow_up_of>` in the prompt, who-should-be-tested passage among sources, cited answer even when the model says NOT_FOUND, no diagnosis |
+| `test_terminology.py` | Glossary covers the key terms and is in the prompts; no known-wrong term in summaries and fixed texts; "वैट" corrected in an AI answer; 422 for malformed JSON has a message and no byte offset |
 | `test_privacy_secrets.py` | Scrubbing, what reaches the model, key handling, repository secret scan, `sync: false` in render.yaml |
 | `test_limits_cors.py` | Per-IP limits, cache, CORS |
 | `test_store_restart.py` | Durable counters survive a restart, key allow-list and TTLs, fail-open to conservative limits |
@@ -303,6 +313,7 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | `data/lab_catalog.json` | Lab tests: names, aliases, units, plausible ranges, plain descriptions |
 | `data/i18n.json` | Answer and safety strings in three languages (used by Python and the browser engine) |
 | `data/glossary_terms.json` | Telugu/Hindi words to English search terms |
+| `data/medical_glossary.json` | Key medical terms (cholesterol, LDL, HDL, fat, blood sugar, HbA1c, haemoglobin, thyroid, kidney, liver, blood pressure, dose, side effect) in English, Telugu and Hindi, with known-wrong words and their fixes; used in the AI prompt and in tests. Not reviewed by a medical translator |
 | `data/medicine_terms.json` | Terms to find one medicine mentioned in another's label |
 | `data/cache/medicines/*.json` | Saved medicine lookups (nine medicines) |
 | `data/samples/family.json` | The fictional Rao family |

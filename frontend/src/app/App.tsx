@@ -20,20 +20,24 @@ const Doctor = lazy(() => import("./pages/Doctor"));
 
 const OPEN: Route["name"][] = ["welcome", "privacy"];
 
-function page(r: Route) {
+// Pages that show one person's data start fresh when the selected person changes (key = person id),
+// so nothing typed or picked for one person (a medicine being edited, symptoms for the doctor visit,
+// selected reports, filters) carries over to the next. Ask keeps its own per-person handling (it
+// must keep a request in flight for the person who asked); ReportDetail selects the report's owner.
+function page(r: Route, pid: string) {
   switch (r.name) {
     case "welcome": return <Welcome />;
-    case "home": return <Home />;
+    case "home": return <Home key={pid} />;
     case "family": return <Family />;
     case "profile-new": return <ProfileForm />;
     case "profile-edit": return <ProfileForm id={r.id} />;
-    case "reports": return <Reports />;
+    case "reports": return <Reports key={pid} />;
     case "report-new": return <ReportNew method={r.method} />;
     case "report": return <ReportDetail id={r.id} />;
-    case "timeline": return <Timeline />;
-    case "medicines": return <Medicines />;
+    case "timeline": return <Timeline key={pid} />;
+    case "medicines": return <Medicines key={pid} />;
     case "ask": return <Ask />;
-    case "doctor": return <Doctor />;
+    case "doctor": return <Doctor key={pid} />;
     case "privacy": return <Privacy />;
     case "data": return <DataPage />;
     default: return null;
@@ -42,7 +46,7 @@ function page(r: Route) {
 
 export default function App() {
   const route = useRoute();
-  const { mode, ready, profiles, t, storageError } = useApp();
+  const { mode, ready, profiles, t, storageError, active } = useApp();
   const needsMode = !mode && !OPEN.includes(route.name);
   useEffect(() => {
     if (needsMode) navigate("/welcome", true);
@@ -56,7 +60,7 @@ export default function App() {
   else if (route.name === "not-found") body = <Notice kind="error">{t("not_found_page")}</Notice>;
   else if (mode && !ready && !OPEN.includes(route.name)) body = <Spinner label={t("loading")} />;
   else if (mode === "personal" && ready && !profiles.length && !OPEN.includes(route.name) && route.name !== "data") body = <ProfileForm />;
-  else body = page(route);
+  else body = page(route, active?.id ?? "none");
 
   return (
     <Layout bare={route.name === "welcome"}>

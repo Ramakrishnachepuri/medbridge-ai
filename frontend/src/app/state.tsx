@@ -124,21 +124,32 @@ export function useApp(): Ctx {
   return c;
 }
 
-/** Loads async data and reloads when deps or the app's data version change. */
+/** Loads async data and reloads when deps or the app's data version change.
+ *
+ * Data is only ever returned for the deps it was loaded with. When the deps change (for example the
+ * selected person), `data` is undefined from the very first render with the new deps until the new
+ * load finishes, so a page can never show or send one person's reports, medicines or trends under
+ * another person's name. A version bump (a save on the same page) keeps the old data while reloading. */
 export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): { data: T | undefined; error: unknown; loading: boolean } {
   const { version } = useApp();
-  const [state, setState] = useState<{ data: T | undefined; error: unknown; loading: boolean }>({ data: undefined, error: null, loading: true });
+  const [state, setState] = useState<{ data: T | undefined; error: unknown; loading: boolean; deps: unknown[] | null }>({ data: undefined, error: null, loading: true, deps: null });
   useEffect(() => {
     let live = true;
-    setState((s) => ({ ...s, loading: true }));
+    const forDeps = deps;
+    setState((s) => (sameDeps(s.deps, forDeps) ? { ...s, loading: true } : { data: undefined, error: null, loading: true, deps: forDeps }));
     fn().then(
-      (data) => live && setState({ data, error: null, loading: false }),
-      (error) => live && setState({ data: undefined, error, loading: false }),
+      (data) => live && setState({ data, error: null, loading: false, deps: forDeps }),
+      (error) => live && setState({ data: undefined, error, loading: false, deps: forDeps }),
     );
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, version]);
-  return state;
+  if (!sameDeps(state.deps, deps)) return { data: undefined, error: null, loading: true };
+  return { data: state.data, error: state.error, loading: state.loading };
+}
+
+function sameDeps(a: unknown[] | null, b: unknown[]): boolean {
+  return !!a && a.length === b.length && a.every((x, i) => Object.is(x, b[i]));
 }

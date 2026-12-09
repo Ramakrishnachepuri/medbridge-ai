@@ -32,7 +32,9 @@ from ..config import DATA_DIR
 from ..i18n import t
 from ..knowledge.store import Hit, tokens
 from . import safety
+from .glossary import fix_terms
 from .lang import needs_translation, notice, offline_english_query
+from .numbers import source_text_with_numbers, stated_numbers, supported
 from .privacy import clean_context, context_block, flag, scrub
 from .prompts import QUERY_SYSTEM, build_messages, system_prompt
 from .providers import ProviderPool
@@ -41,7 +43,7 @@ from .schemas import ChatRequest, ChatResponse, Citation, Context, Sections
 log = logging.getLogger("medbridge.hosted.chat")
 
 NOT_FOUND_SCORE = 0.33
-_MARK = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
+_MARK = re.compile(r"\[(\d+(?:\s*[,;\-–]\s*\d+)*)\]")
 _ADVICE_ANY = re.compile(r"doctor|pharmacist|health ?care|డాక్టర్|వైద్యు|ఫార్మసిస్ట్|डॉक्टर|डाक्टर|चिकित्सक|फार्मासिस्ट|911|112|108", re.I)
 _DEFINITIONAL = re.compile(
     r"^\s*(what\s+(is|are|does|do)\b|what's\b|meaning of|define\b|explain\b|tell me about)|\b(ante\s+(enti|emiti)|kya\s+(hai|hota|hoti|hain)|matlab)\b|అంటే|क्या\s+(है|होता|होती)",
@@ -72,6 +74,17 @@ _FOLLOW = re.compile(
     # Hinglish and Tenglish words that point back ("iska normal range kya hai?", "daani normal range enti?")
     r"|iska|iski|iske|isko|isme|ismein|uska|uski|uske|usko|yeh|ye|woh|wo|daani|dani|deeni|dini|adi|idi|vaati|deeniki|daaniki)\b"
     r"|इसका|इसकी|इसके|इसको|इसमें|उसका|उसकी|उसके|यह|ये|वह|దాని|దీని|అది|ఇది|వాటి",
+    re.I,
+)
+# A follow-up about another person with no new facts ("and for my mother?", "మరి మా అమ్మకి?",
+# "और मेरी माँ के लिए?", "aur papa ke liye?"). It is searched as the conversation's topic plus
+# "who should get tested", so the answer is the general guidance for adults, never about that person.
+_PERSON_REF = re.compile(
+    r"\b(mother|mom|mum|father|dad|parents?|wife|husband|son|daughter|brother|sister|grand(?:mother|father|ma|pa)|him|her|them|child|children|kids?"
+    r"|amma|ammaki|nanna|nannaki|ammamma|nanamma|thatha|bharya|bhartha|koduku|kuthuru|akka|anna|chelli|thammudu"
+    r"|mummy|mumm?ie|papa|pitaji|mataji|maa|maaji|bhai|behen|bahan|beta|beti|biwi|pati|patni|dadi|nani|dada|nana)\b"
+    r"|అమ్మ|నాన్న|భార్య|భర్త|కొడుకు|కూతురు|అమ్మమ్మ|నానమ్మ|తాత|అక్క|అన్న|చెల్లి|తమ్ముడు|ఆయన|ఆమె|అతను|వాళ్ళ|వారి"
+    r"|माँ|मां|माता|मम्मी|पिता|पापा|पत्नी|पति|बेटा|बेटी|बेटे|भाई|बहन|दादी|नानी|दादा|नाना|उनके|उनकी|उनका|उसके|उसकी",
     re.I,
 )
 _LANG_SCRIPT = {"hi": re.compile(r"[\u0900-\u097F]"), "te": re.compile(r"[\u0C00-\u0C7F]")}
@@ -131,28 +144,66 @@ def follow_up_terms(history: list[dict]) -> str:
     if anchor and anchor not in picked:
         picked.append(anchor)
     if anchor is None:
-        last_answer = next((h["content"] for h in reversed(history) if h["role"] == "assistant"), "")
-        first = _SPLIT.split(_MARK.sub("", last_answer).strip())[0] if last_answer else ""
+        first = _answer_topic(history)
         if first:
             picked.append(first[:160])
     return " ".join(_PLACEHOLDER.sub(" ", offline_english_query(p)) for p in picked)[:300]
 
 
-def _numbers(text: str) -> list[str]:
-    """Numbers stated in a sentence. Digits inside a name (HbA1c, B12, T4, D3) are part of the word."""
-    return re.findall(r"(?<![A-Za-z\d.])\d+(?:\.\d+)?", _MARK.sub("", text))
+def _answer_topic(history: list[dict]) -> str:
+    """When no user turn in the window names a topic: the newest answer sentence that does (answers
+    usually repeat the test name, e.g. "HbA1c" in English letters), else the start of the last answer."""
+    answers = [h["content"] for h in reversed(history) if h["role"] == "assistant" and h["content"].strip()]
+    for a in answers:
+        for sent in _SPLIT.split(_MARK.sub("", a).strip()):
+            if names_topic(offline_english_query(sent)):
+                return sent
+    return _SPLIT.split(_MARK.sub("", answers[0]).strip())[0] if answers else ""
+
+
+def follow_up_topic(history: list[dict]) -> str:
+    """What a vague follow-up refers to, for the prompt: the conversation's topic question (or, beyond
+    the history window, the start of the last answer) and the previous question."""
+    users = [h["content"] for h in history if h["role"] == "user"]
+    if not users:
+        return ""
+    anchor = next((u for u in reversed(users) if names_topic(offline_english_query(u))), None)
+    if anchor is None:
+        anchor = _answer_topic(history)[:200] or None
+    parts = [p for p in (anchor, users[-1]) if p]
+    if len(parts) == 2 and parts[0] == parts[1]:
+        parts = parts[:1]
+    return " -> ".join(_PLACEHOLDER.sub(" ", p).strip() for p in parts)[:400]
+
+
+def _numbers(text: str, lang: str = "en") -> list[str]:
+    """Numbers stated in a sentence. Digits inside a name (HbA1c, B12, T4, D3, एचबीए1सी) are part of the
+    word; Devanagari/Telugu digits count as 0-9; in Telugu/Hindi, number words before a unit count too."""
+    return stated_numbers(_MARK.sub("", text), lang)
+
+
+def _cite_numbers(group: str) -> list[int]:
+    """[1], [1, 2], [1;3] and ranges [1-3] / [1–3]."""
+    out: list[int] = []
+    for part in re.split(r"[,;]", group):
+        bounds = [int(x) for x in re.split(r"[\-–]", part) if x.strip()]
+        if len(bounds) == 2 and 0 < bounds[1] - bounds[0] < 10:
+            out.extend(range(bounds[0], bounds[1] + 1))
+        else:
+            out.extend(bounds)
+    return out
 
 
 def _sentences_with_marks(text: str) -> list[tuple[str, list[int]]]:
     text = re.sub(r"\s+", " ", text.replace("\n", " ")).strip()
     # move markers that follow the full stop back inside the sentence: "x. [1] Next" -> "x [1]. Next"
-    text = re.sub(r"([.!?।])\s*((?:\[\d+(?:\s*[,;]\s*\d+)*\]\s*)+)", r" \2\1 ", text)
+    text = re.sub(r"([.!?।])\s*((?:\[\d+(?:\s*[,;\-–]\s*\d+)*\]\s*)+)", r" \2\1 ", text)
     out = []
     for s in _SPLIT.split(text):
         s = s.strip()
         if not s:
             continue
-        cites = sorted({int(n) for g in _MARK.findall(s) for n in re.split(r"[,;]", g)})
+        cites = sorted({n for g in _MARK.findall(s) for n in _cite_numbers(g)})
         clean = re.sub(r"\s+([.!?।])", r"\1", _MARK.sub("", s)).strip()
         clean = re.sub(r"\s{2,}", " ", clean)
         if clean:
@@ -259,10 +310,14 @@ class ChatService:
         # a question that points back ("is it serious?", "iska normal range kya hai?") or a short one
         # that names no topic of its own ("and for my mother?") borrows the conversation's topic
         points_back = bool(_FOLLOW.search(query) or _FOLLOW.search(q_clean))
+        follow_up_of = None
         if history and (points_back or (_is_follow_up(query) and not names_topic(query))):
             borrowed = follow_up_terms(history)
             if borrowed:
-                query = f"{query} {borrowed}"
+                about_person = bool(_PERSON_REF.search(q_clean) or _PERSON_REF.search(query)) and len(tokens(query)) <= 8
+                query = f"who should get tested {borrowed}" if about_person else f"{query} {borrowed}"
+                follow_up_of = follow_up_topic(history)
+                trace.notes.append("follow-up about another person" if about_person else "follow-up")
         res2 = safety.check(query)
         if res2.emergency:
             trace.mode, trace.notes = "emergency", [*trace.notes, f"query-screen:{res2.emergency_reason}"]
@@ -284,7 +339,7 @@ class ChatService:
         data_block = context_block(ctx) if ctx else None
         if self.pool.lane(private):
             trace.llm_calls += 1
-        r, fails, why = self.pool.generate(system_prompt(lang, bool(data_block)), build_messages(q_clean, history, hits, data_block), private=private, json_mode=True)
+        r, fails, why = self.pool.generate(system_prompt(lang, bool(data_block)), build_messages(q_clean, history, hits, data_block, follow_up_of), private=private, json_mode=True)
         if r is None:
             if why == "quota":
                 key = "resting"  # free-tier limits: say so, in the user's language
@@ -304,7 +359,16 @@ class ChatService:
         trace.provider = provider
 
         if general_raw.upper().startswith("NOT_FOUND") or not _MARK.sub("", general_raw).strip():
-            data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace) if ctx else None
+            data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
+            if follow_up_of and lang == "en":
+                # A follow-up ("and for my mother?") on a matched topic: answer from the passages the
+                # follow-up retrieved (who should be tested, how often...), checked like any answer.
+                general, cites, _ = self._retrieval_answer(lang, query, hits, rag, "")
+                if cites:
+                    trace.mode = "fallback"
+                    trace.notes.append("model NOT_FOUND on a follow-up: retrieval answer")
+                    note = " ".join(x for x in (notice("model_not_found_summary", lang), notice("education", lang)) if x)
+                    return self._finish(lang, general, cites, data_txt, "fallback", "medlineplus-retrieval", note, topic_note)
             # Retrieval matched a topic (score above the threshold). If that topic has a MedlinePlus
             # summary in the chosen language, answer with it rather than "not in my sources".
             summary = _topic_summary(hits[0].chunk.url, lang)
@@ -327,7 +391,7 @@ class ChatService:
             trace.notes.append("no supported sentence survived the checks")
             return self._fallback(lang, query, question, hits, ctx, rag, trace, notice("check_failed", lang), topic_note)
         general, cites = _render(kept, hits)
-        data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace) if ctx else None
+        data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
         trace.mode = "llm"
         return self._finish(lang, general, cites, data_txt, "llm", provider, f"{notice('ai_generated', lang)} {notice('education', lang)}", topic_note)
 
@@ -354,30 +418,35 @@ class ChatService:
                     continue
                 kept.append((s.text, s.citations))
             return kept
-        # Telugu / Hindi: language-independent checks (the support check needs English text)
+        # Telugu / Hindi: language-independent checks (the support check needs English text).
+        # Known-wrong medical words are corrected first (glossary.py), e.g. "वैट" -> "वसा" for fat.
+        draft = fix_terms(draft, lang)
         for text, cites in _sentences_with_marks(draft):
             valid = [c for c in cites if 1 <= c <= len(hits)]
             if not valid:
-                if _ADVICE_ANY.search(text) and not _numbers(text.replace("911", "").replace("112", "").replace("108", "")):
+                if _ADVICE_ANY.search(text) and not _numbers(text.replace("911", "").replace("112", "").replace("108", ""), lang):
                     kept.append((text, []))
                 else:
                     trace.removed += 1
                 continue
-            cited = " ".join(hits[c - 1].chunk.text for c in valid)
-            missing = [n for n in _numbers(text) if not re.search(rf"(?<![\d.]){re.escape(n)}(?!\d)", cited)]
+            # Citations are shown per MedlinePlus page, so a number may come from any retrieved passage
+            # of a cited page (the model often cites the page's first passage for the whole page).
+            urls = {hits[c - 1].chunk.url for c in valid}
+            cited = source_text_with_numbers(" ".join(h.chunk.text for h in hits if h.chunk.url in urls))
+            missing = [n for n in _numbers(text, lang) if not supported(n, cited)]
             if missing or safety.forbidden_output(text):
                 trace.removed += 1
                 continue
             kept.append((text, valid))
         return kept
 
-    def _check_data(self, raw, data_block: str | None, trace: Trace) -> str | None:
+    def _check_data(self, raw, data_block: str | None, trace: Trace, lang: str = "en") -> str | None:
         if not raw or not data_block or not isinstance(raw, str):
             return None
         ok = []
         allowed = set(_numbers(data_block))
-        for text, _ in _sentences_with_marks(raw):
-            nums = _numbers(text)
+        for text, _ in _sentences_with_marks(fix_terms(raw, lang)):
+            nums = _numbers(text, lang)
             if any(n not in allowed for n in nums) or safety.forbidden_output(text):
                 trace.removed += 1
                 continue

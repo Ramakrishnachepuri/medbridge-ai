@@ -9,10 +9,10 @@ import { href } from "../lib/router";
 import { remoteEnabled } from "../services/config";
 import { RemoteError, remoteChat, remoteHealth, type ChatReply, type ChatTurn, type Health } from "../services/remote";
 import { useApp, useAsync } from "../state";
-import { btnPrimary, btnQuiet, inputCls, Notice } from "../ui/kit";
+import { btnPrimary, btnQuiet, inputCls, Modal, Notice } from "../ui/kit";
 import { SpeakButton, VoiceInput } from "../ui/voice";
 
-type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: "thinking" | "waking" | null; clarify: boolean };
+type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: "thinking" | "waking" | null; clarify: boolean; at?: string };
 const consentKey = (pid: string) => `mb.consent.${pid}`;
 const hasConsent = (pid: string) => {
   try {
@@ -45,7 +45,6 @@ export default function Ask() {
       live = false;
     };
   }, [remote]);
-  const dlg = useRef<HTMLDialogElement>(null);
   const activeId = active?.id ?? null;
   const currentPid = useRef<string | null>(activeId);
   useEffect(() => {
@@ -69,7 +68,7 @@ export default function Ask() {
       (th) => {
         if (!live) return;
         saved.current.set(activeId, th.turns);
-        setItems(th.turns.map((x, i) => ({ id: -1 - i, q: x.q, reply: x.reply as ChatReply, notice: x.notice, pending: null, clarify: false })));
+        setItems(th.turns.map((x, i) => ({ id: -1 - i, q: x.q, reply: x.reply as ChatReply, notice: x.notice, pending: null, clarify: false, at: x.at })));
         setLoadedFor(activeId);
       },
       () => {
@@ -82,17 +81,17 @@ export default function Ask() {
       live = false;
     };
   }, [activeId, db]);
-  const data = useAsync(async () => (active ? { reports: await db.listReports(active.id), meds: await db.listMedicines(active.id) } : null), [active?.id, db]);
+  // Saved reports and medicines, tagged with the person they belong to. useAsync returns nothing
+  // while another person's data would still be on hand, and the tag is checked again at send time.
+  const data = useAsync(async () => (active ? { pid: active.id, reports: await db.listReports(active.id), meds: await db.listMedicines(active.id) } : null), [active?.id, db]);
+  const own = data.data && data.data.pid === activeId ? data.data : null;
 
   useEffect(() => {
+    // consent and "use saved values" are per person: switching person turns them off and closes
+    // a consent question that was asked about the previous person
     setUseData(false);
+    setConsentOpen(false);
   }, [active?.id]);
-  useEffect(() => {
-    const d = dlg.current;
-    if (!d) return;
-    if (consentOpen && !d.open) d.showModal?.();
-    if (!consentOpen && d.open) d.close();
-  }, [consentOpen]);
 
   const toggleData = (on: boolean) => {
     if (!on) {
@@ -116,7 +115,7 @@ export default function Ask() {
     const pid = activeId;
     const askedAt = new Date().toISOString();
     setItems((xs) => [...xs, { id, q: text, reply: null, notice: null, pending: "thinking", clarify: false }]);
-    const reports = useData ? data.data?.reports ?? [] : [];
+    const reports = useData ? own?.reports ?? [] : [];
     const yours = useData ? fromYourData(text, reports, lang) : null;
     const safety = check(text);
     const local = () => localAnswer(text, lang, yours);
@@ -125,7 +124,7 @@ export default function Ask() {
     if (!remote || safety.emergency) reply = await local();
     else {
       try {
-        const context = useData && active && data.data && hasConsent(active.id) ? buildContext(active, data.data.reports, data.data.meds, displayAge(active)) : undefined;
+        const context = useData && active && own && own.pid === pid && hasConsent(active.id) ? buildContext(active, own.reports, own.meds, displayAge(active)) : undefined;
         // History comes from this person's saved conversation (cleared at the moment Clear is pressed),
         // never from what happens to be on screen.
         const history: ChatTurn[] = pid ? historyFromTurns(saved.current.get(pid) ?? []) : [];
@@ -138,20 +137,29 @@ export default function Ask() {
       }
     }
     const clarify = reply.notice === "not_found" && text.split(/\s+/).length <= 2;
+    const turn = { q: text, reply, notice, at: new Date().toISOString() };
     if (pid) {
       // Save to the thread of the person who asked, even if the selection changed meanwhile.
       // One transaction; skipped if the conversation was cleared after this question was asked.
-      const turn = { q: text, reply, notice, at: new Date().toISOString() };
       const kept = await db.appendTurn(pid, turn, askedAt).catch(() => true); // storage error: still show the answer
       if (!kept) return;
       const mirror = saved.current.get(pid);
-      if (mirror) saved.current.set(pid, [...mirror, turn]);
+      if (mirror && !mirror.some((x) => x.at === turn.at)) saved.current.set(pid, [...mirror, turn]);
     }
-    if (currentPid.current === pid) update(id, { reply, notice, pending: null, clarify });
+    // Shown only if the person who asked is still selected. If the selection went to someone else
+    // and came back while this was in flight, the reloaded thread may not have this turn yet: add it once.
+    if (currentPid.current !== pid) return;
+    setItems((xs) =>
+      xs.some((x) => x.id === id)
+        ? xs.map((x) => (x.id === id ? { ...x, reply, notice, pending: null, clarify, at: turn.at } : x))
+        : xs.some((x) => x.at === turn.at)
+          ? xs
+          : [...xs, { id, q: text, reply, notice, pending: null, clarify, at: turn.at }],
+    );
   };
 
   const name = active?.name ?? "";
-  const noReports = useData && data.data && !data.data.reports.length;
+  const noReports = useData && own && !own.reports.length;
   return (
     <div data-testid="ask-page">
       <h1 className="text-[24px] font-semibold md:text-[26px]">{t("ask_title")}</h1>
@@ -236,29 +244,33 @@ export default function Ask() {
         ) : null}
       </form>
 
-      <dialog ref={dlg} onCancel={(e) => (e.preventDefault(), setConsentOpen(false))} className="m-auto w-[min(92vw,560px)] rounded-[16px] border border-line p-0 backdrop:bg-black/40" aria-labelledby="consent-h" data-testid="consent-dialog">
-        {consentOpen ? (
-          <div className="p-5">
-            <h2 id="consent-h" className="text-[20px] font-semibold">{t("consent_title")}</h2>
-            <p className="mt-3 text-[17px] leading-[1.6]">{t("consent_body", { name })}</p>
-            <div className="mt-5 flex flex-wrap justify-end gap-3">
-              <button type="button" className={btnQuiet} onClick={() => setConsentOpen(false)} data-testid="consent-no">{t("consent_no")}</button>
-              <button
-                type="button"
-                className={btnPrimary}
-                data-testid="consent-yes"
-                onClick={() => {
-                  if (active) try { sessionStorage.setItem(consentKey(active.id), "1"); } catch { /* ignore */ }
-                  setUseData(true);
-                  setConsentOpen(false);
-                }}
-              >
-                {t("consent_yes")}
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </dialog>
+      <Modal
+        open={consentOpen}
+        onClose={() => setConsentOpen(false)}
+        title={t("consent_title")}
+        titleId="consent-h"
+        testId="consent-dialog"
+        wide
+        buttons={
+          <>
+            <button type="button" className={btnQuiet} onClick={() => setConsentOpen(false)} data-testid="consent-no">{t("consent_no")}</button>
+            <button
+              type="button"
+              className={btnPrimary}
+              data-testid="consent-yes"
+              onClick={() => {
+                if (active) try { sessionStorage.setItem(consentKey(active.id), "1"); } catch { /* ignore */ }
+                setUseData(true);
+                setConsentOpen(false);
+              }}
+            >
+              {t("consent_yes")}
+            </button>
+          </>
+        }
+      >
+        <p className="text-[17px] leading-[1.6]">{t("consent_body", { name })}</p>
+      </Modal>
     </div>
   );
 }
@@ -275,21 +287,28 @@ function noticeText(code: string, t: ReturnType<typeof useApp>["t"]): string {
 function Answer({ item }: { item: Item }) {
   const { t, lang } = useApp();
   const r = item.reply!;
+  const box = useRef<HTMLDivElement>(null);
+  const fresh = item.id > 0 && r.emergency;
+  useEffect(() => {
+    // a new emergency answer is brought to the top of the screen, call numbers first
+    if (fresh) box.current?.scrollIntoView?.({ block: "start" });
+  }, [fresh]);
   const badge = r.mode === "llm" ? ["badge_llm", "bg-accent text-white"] : r.mode === "emergency" ? ["badge_emergency", "bg-[#a3262a] text-white"] : r.mode === "refusal" ? ["badge_refusal", "bg-panel text-ink border border-ink/20"] : r.notice === "not_found" ? ["badge_not_found", "bg-panel text-ink border border-ink/20"] : ["badge_fallback", "bg-white text-ink border border-ink/30"];
   const general = r.emergency ? r.emergency_message ?? r.answer : r.sections.general || r.answer;
   const generalTitle = r.mode === "llm" ? t("sec_general_ai") : t("sec_general");
   return (
-    <div className={`rounded-[14px] border p-4 ${r.emergency ? "border-2 border-[#a3262a] bg-[#fbeaea]" : "border-line"}`} data-testid="answer" data-mode={r.mode}>
+    <div ref={box} className={`scroll-mt-2 rounded-[14px] border p-4 ${r.emergency ? "border-2 border-[#a3262a] bg-[#fbeaea]" : "border-line"}`} data-testid="answer" data-mode={r.mode}>
       <span className={`inline-block rounded-full px-3 py-0.5 text-[16px] font-semibold ${badge[1]}`} data-testid="mode-badge">{t(badge[0] as Parameters<typeof t>[0])}</span>
       {item.notice ? <Notice kind="warning" testId="answer-notice">{noticeText(item.notice, t)}</Notice> : null}
       {!item.notice && r.mode === "fallback" && r.notice && r.notice !== "not_found" ? <p className="mt-2 text-[16px] text-muted" data-testid="server-answer-note">{r.notice}</p> : null}
       {r.emergency ? (
         <div className="mt-3" data-testid="emergency">
-          <p className="whitespace-pre-line text-[18px] font-semibold leading-[1.55] text-[#7a1c1f]">{general}</p>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-[17px]">
-            {t("emergency_call")}
+          {/* the numbers come first, so they are on screen without scrolling on a small phone */}
+          <p className="flex flex-wrap items-center gap-2 text-[17px]" data-testid="emergency-numbers">
+            <span className="font-semibold">{t("emergency_call")}</span>
             {["108", "112", "911", "14416", "988"].map((n) => <a key={n} href={`tel:${n}`} className="min-h-11 rounded-full bg-[#a3262a] px-4 py-2 font-semibold text-white">{n}</a>)}
           </p>
+          <p className="mt-3 whitespace-pre-line text-[18px] font-semibold leading-[1.55] text-[#7a1c1f]">{general}</p>
         </div>
       ) : (
         <>
