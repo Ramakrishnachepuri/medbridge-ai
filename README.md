@@ -145,18 +145,18 @@ Every end-to-end test runs on desktop Chromium, Firefox and WebKit, and on Pixel
 
 Real numbers from GitHub Actions. Every Playwright suite ran on all six browser projects: desktop Chromium, Firefox and WebKit, Pixel 7, iPhone 13 and iPad (gen 7). 0 failed, 0 flaky in every run below.
 
-| Suite | v2 release: CI [48222263813](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48222263813) on `945f208` | Hardened: CI [48238514725](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514725) on `a42e2e1` |
-|---|---|---|
-| Playwright app suite, six browsers | 258 passed | 288 passed |
-| Playwright assistant contract (mocked server), six browsers | 108 passed | 138 passed |
-| Hosted API pytest (contract, safety, budgets, headers, never-blank, memory) | 177 passed, peak RSS 296.9 MB | 240 passed, peak RSS 296.9 MB |
-| Backend pytest (pipeline, OCR parser, offline evals) | 197 passed | 206 passed |
-| Vitest | 55 passed | 63 passed |
-| Node unit checks | 731 passed, 0 failed | 731 passed, 0 failed |
-| Parity (TypeScript vs Python) | 119 match, 0 differ | 119 match, 0 differ |
-| Lint, typecheck, build, build:demo | passed | passed (0 errors) |
+| Suite | v2 release: CI [48222263813](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48222263813) on `945f208` | Hardened: CI [48238514725](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514725) on `a42e2e1` | Final: CI [48253390582](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390582) on `547ad6c` |
+|---|---|---|---|
+| Playwright app suite, six browsers | 258 passed | 288 passed | 318 passed (53 per browser) |
+| Playwright assistant contract (mocked server), six browsers | 108 passed | 138 passed | 168 passed (28 per browser) |
+| Hosted API pytest (contract, safety, budgets, headers, never-blank, grounding, follow-ups, memory) | 177 passed, peak RSS 296.9 MB | 240 passed, peak RSS 296.9 MB | 283 passed, peak RSS 298.3 MB |
+| Backend pytest (pipeline, OCR parser, offline evals) | 197 passed | 206 passed | 206 passed |
+| Vitest | 55 passed | 63 passed | 67 passed |
+| Node unit checks | 731 passed, 0 failed | 731 passed, 0 failed | 731 passed, 0 failed |
+| Parity (TypeScript vs Python) | 119 match, 0 differ | 119 match, 0 differ | 119 match, 0 differ |
+| Lint, typecheck, build, build:demo | passed | passed (0 errors) | passed (0 errors) |
 
-`a42e2e1` adds API security headers, the site's Content Security Policy (with tests that fail on any CSP violation while reading PDFs, running OCR, looking up medicines and loading the fonts), no client IPs in access logs, and the never-blank answer guard in English, Telugu and Hindi. Pages run [48238514687](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514687) published it.
+`a42e2e1` adds API security headers, the site's Content Security Policy (with tests that fail on any CSP violation while reading PDFs, running OCR, looking up medicines and loading the fonts), no client IPs in access logs, and the never-blank answer guard in English, Telugu and Hindi. `547ad6c` adds Hindi/Telugu number and page-level grounding, follow-up chains beyond the history window, profile-switch isolation, the medical glossary, small-screen dialogs with the emergency numbers first, the `invalid_json` 422 shape, and a fix for a form race seen on iPad (focus taken by a late animation frame). Pages run [48253390674](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48253390674) published it. The commit after `547ad6c` only updates this README; its own CI run is recorded in the release report.
 
 ### Offline evaluation of the answer pipeline
 
