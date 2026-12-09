@@ -143,17 +143,20 @@ Every end-to-end test runs on desktop Chromium, Firefox and WebKit, and on Pixel
 
 ### Final test results
 
-> **Placeholder, to be filled after the final CI run on the release commit.** The numbers below are from the last completed runs and will be replaced with the release run's numbers.
+Real numbers from GitHub Actions. Every Playwright suite ran on all six browser projects: desktop Chromium, Firefox and WebKit, Pixel 7, iPhone 13 and iPad (gen 7). 0 failed, 0 flaky in every run below.
 
-| Suite | Result | Source |
+| Suite | v2 release: CI [48222263813](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48222263813) on `945f208` | Hardened: CI [48238514725](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514725) on `a42e2e1` |
 |---|---|---|
-| Vitest | 54 / 54 passed | local run, 7 Dec 2026 |
-| Node unit checks | 731 passed, 0 failed | local run, 7 Dec 2026 |
-| Parity (TypeScript vs Python) | 119 match, 0 differ | local run, 7 Dec 2026 |
-| Playwright app suite, Chromium | 43 / 43 passed | local run, 7 Dec 2026 |
-| Playwright assistant contract, Chromium | 18 / 18 passed | local run, 7 Dec 2026 |
-| Clear-conversation tests repeated 20 times | 80 / 80 passed | local run, 7 Dec 2026 |
-| All six browsers in CI | pending | GitHub Actions |
+| Playwright app suite, six browsers | 258 passed | 288 passed |
+| Playwright assistant contract (mocked server), six browsers | 108 passed | 138 passed |
+| Hosted API pytest (contract, safety, budgets, headers, never-blank, memory) | 177 passed, peak RSS 296.9 MB | 240 passed, peak RSS 296.9 MB |
+| Backend pytest (pipeline, OCR parser, offline evals) | 197 passed | 206 passed |
+| Vitest | 55 passed | 63 passed |
+| Node unit checks | 731 passed, 0 failed | 731 passed, 0 failed |
+| Parity (TypeScript vs Python) | 119 match, 0 differ | 119 match, 0 differ |
+| Lint, typecheck, build, build:demo | passed | passed (0 errors) |
+
+`a42e2e1` adds API security headers, the site's Content Security Policy (with tests that fail on any CSP violation while reading PDFs, running OCR, looking up medicines and loading the fonts), no client IPs in access logs, and the never-blank answer guard in English, Telugu and Hindi. Pages run [48238514687](https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/48238514687) published it.
 
 ### Offline evaluation of the answer pipeline
 
