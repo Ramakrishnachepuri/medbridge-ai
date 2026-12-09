@@ -1,0 +1,223 @@
+# Maintenance
+
+> MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice.
+
+How to keep MedBridge AI healthy, how to make the common changes safely, and what to do when something breaks. Commands are PowerShell unless they are clearly bash (CI logs).
+
+## 1. Routine checks
+
+### Every week (5 minutes)
+
+1. **Health**: open `https://<your-service>.onrender.com/api/v1/health` (the first open may take about a minute if the free service was asleep). Look at:
+   - `status` `"ok"` and `rag_ready` `true`.
+   - `llm_available` `true`. If `false`, every provider is out of budget or has no key.
+   - Each `budgets[]` row: `cooling_down`, `cooldown_reason`, `last_error_class`, `last_ok_at`. A Gemini row with `msg=location_not_supported` means the region problem is back (DEPLOYMENT.md section 5). `API_KEY_INVALID`, 401 or 403 means a key needs rotating (DEPLOYMENT.md section 4).
+   - `counters`: with Upstash you want `store` `"upstash"`, `durable` `true`, `degraded` `false`; and `conservative_limits` `false`. `ip_hash_secret` should be `"env"`.
+2. **CI**: GitHub > Actions. The latest **CI** and **Pages** runs on `main` should be green.
+3. **The site**: open https://ramakrishnachepuri.github.io/medbridge-ai/, Try the demo, ask one question, open one report.
+
+### Every month
+
+- **Render**: dashboard > the service > Metrics (memory should stay well under 512 MB) and the workspace's free instance hours (750 per month, shared by all free services).
+- **Upstash**: console > the database > Usage. Demo traffic should be a few hundred to a few thousand commands a day; the API caps itself at 15,000 a day.
+- **Gemini and Groq consoles**: usage looks normal, no unknown keys, billing still off for Gemini.
+- **Dependencies**: section 2.
+
+### Quota monitoring through health
+
+`budgets[]` shows what is left for today and this minute per model:
+
+| Field | Read it as |
+|---|---|
+| `requests_per_day_left` | Requests left today (Pacific day, see `day`). Without Upstash this is half the configured budget and resets on restart |
+| `tokens_per_minute_left` | Tokens left this minute. Groq's 7,000 budget is the one that runs out first under bursts |
+| `provider_reported` (Groq) | What Groq itself said on the last response: `remaining_requests_day`, `remaining_tokens_minute`, reset times. The API raises its own counters to match (never lowers them) |
+| `cooling_down` + `cooldown_until` | The model is skipped until that UTC time. Normal after a 429; a long cooldown after a 4xx means a config or key problem |
+
+When every provider is out of budget, answers still arrive (HTTP 200) with the "AI is resting" notice. Budgets are set below the free limits in `backend/medbridge/hosted/settings.py` (Gemini 12 RPM, 450 RPD, 200,000 TPM per model; Groq 25 RPM, 900 RPD, 7,000 TPM, 180,000 TPD) and can be changed with environment variables in Render (DEPLOYMENT.md section 3) without a code change.
+
+## 2. Updating dependencies
+
+General rule: one area at a time, run the full checks, commit the lockfile, watch CI.
+
+### Frontend (npm)
+
+```powershell
+cd frontend
+npm outdated                    # see what is behind
+npm update                      # stays inside the ^ ranges in package.json
+# or bump one package deliberately, for example:
+npm install vite@latest --save-dev
+```
+
+Then run, in order: `npm run lint`, `npm run typecheck`, `npm run parity`, `npm run test:unit`, `npm run build:demo`, and the Playwright suites (SETUP-WINDOWS.md section 7). Commit both `package.json` and `package-lock.json`.
+
+Packages that need extra care:
+
+| Package | Why |
+|---|---|
+| `@playwright/test` | After a bump run `npx playwright install chromium firefox webkit` locally. CI installs browsers itself |
+| `tesseract.js`, `tesseract.js-core`, `@tesseract.js-data/eng` | `scripts/build-demo-data.mjs` copies files by exact path: `tesseract.js/dist/worker.min.js`, every `*-lstm.wasm.js`, `*-lstm.js`, `*-lstm.wasm` in `tesseract.js-core`, and `@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz`. If a new version moves them, the build or OCR breaks. A missing core file once made OCR hang (bug B11), so test photo and scanned-PDF reading (`e2e-v2/reports.spec.ts`) |
+| `pdfjs-dist` | Also needs Node 22.13 or newer; check PDF reading tests |
+| `typescript` | Pinned to the `5.9` line on purpose; a major bump may need code changes |
+| `react`, `react-dom` | Keep both and `@types/react*` on the same line |
+
+### Python (hosted API)
+
+Pins are in `backend/requirements-hosted.txt` (what Render installs) and `backend/requirements-hosted-dev.txt`.
+
+```powershell
+cd backend
+# edit the pin(s), then test in a fresh environment so nothing old hides a problem
+py -3.12 -m venv .venv-new
+.\.venv-new\Scripts\Activate.ps1
+pip install -r requirements-hosted-dev.txt
+python -m medbridge.hosted.build_index --fetch-model
+python -m pytest tests_hosted -v
+ruff check medbridge/hosted tests_hosted scripts
+ruff format --check medbridge/hosted tests_hosted scripts
+```
+
+Watch out for:
+
+- **Memory**: `tests_hosted/test_memory.py` fails above 450 MB. Never add PyTorch, Chroma, LangGraph or OCR packages to the hosted file; Render free has 512 MB.
+- **`fastembed`**: a new version may change the model download or the vectors. If query vectors change, rebuild the index (section 3) so passages and queries use the same model version.
+- **`faiss-cpu`, `numpy`**: check a 64-bit Windows wheel exists for Python 3.12 before bumping, or you will be compiling.
+- **`google-genai`**: the error parsing in `quota.py` and `providers.py` reads specific error details; run `test_quota_handling.py`.
+- **`ruff`**: a new version can change formatting; run `ruff format medbridge/hosted tests_hosted scripts` once and commit the result separately.
+- `uvicorn` is pinned to 0.41.0 for the hosted API and 0.55.0 in the legacy `requirements.txt`. They are separate environments; that is fine.
+- Delete `.venv-new` (or rename it to `.venv`) afterwards. Only `.venv/` and `venv/` are ignored by Git.
+
+After pushing, Render rebuilds with the new pins automatically. Watch the deploy log and then health.
+
+### Legacy backend
+
+`requirements.txt` and `requirements-dev.txt` are only for the old stack and CI job "Backend". Update them the same way and run `python -m pytest` and `python -m evals.run_evals --provider offline --min-pass` from `backend/`.
+
+## 3. Rebuilding the RAG index
+
+The FAISS index is committed in `backend/medbridge/hosted/index/` (`index.faiss`, `passages.json`, `meta.json`) and built from `data/corpus/medlineplus.jsonl`. Rebuild it **only** when the corpus changes or when the embedding model changes.
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python -m medbridge.hosted.build_index --fetch-model   # once, if the model is not downloaded yet
+python -m medbridge.hosted.build_index                 # writes index/index.faiss, passages.json, meta.json
+python -m pytest tests_hosted/test_rag_multilingual.py -v
+```
+
+`meta.json` records the model, dimensions (384), passage and page counts and a `corpus_sha1`. `test_index_is_up_to_date_with_corpus` fails if the corpus changed without a rebuild. `test_index_matches_corpus` also checks the exact numbers 376 and 52; if you add pages, update those numbers in the test in the same commit (section 4). Commit the three index files together with the corpus.
+
+## 4. Adding a MedlinePlus topic
+
+The knowledge base is fixed at 52 pages, and several checks count them. Adding a page touches several files; do it in one branch and one pull request.
+
+1. **Pick a public-domain page.** Only MedlinePlus medical test pages (`https://medlineplus.gov/lab-tests/<slug>/`) and the summary of health topic pages (`https://medlineplus.gov/<slug>.html`) are allowed. A.D.A.M. encyclopedia and ASHP drug pages are copyrighted and must not be cached (see the docstring of `scripts/fetch_medlineplus.py`).
+2. **Add the slug** to `LAB_TESTS` or `HEALTH_TOPICS` in `scripts/fetch_medlineplus.py`.
+3. **Fetch the corpus** (needs `beautifulsoup4` and `lxml` from `requirements-dev.txt`):
+   ```powershell
+   cd <repo root>
+   python scripts/fetch_medlineplus.py
+   git diff --stat data/corpus/medlineplus.jsonl
+   ```
+   The script downloads **all** pages again, so existing pages may also change if MedlinePlus edited them. Read the diff; if old passages changed, the tests that check summaries against page words may need attention.
+4. **Write the topic summary** in `data/topics.json`: one new entry with `id`, `url`, `title`, `kind` (`lab-test` or `health-topic`), `section`, `urgent_topic`, `name` (en, te, hi), `aliases` (en, te, hi; include common Tenglish/Hinglish spellings), and `summary` (en, te, hi). Rules enforced by `backend/tests/test_topics.py` and `frontend/scripts/unit.ts`: every summary contains `[1]`; no em dash or en dash; English words must come from that page (at most 15 % not on the page); Telugu and Hindi must be mostly in their own script; the URL must be on `https://medlineplus.gov/`. Keep medical terms in English letters inside Telugu/Hindi text, as the other entries do. Mark it as AI-assisted and not reviewed by a medical translator, like the rest.
+5. **Optional, for lab tests**: add the test to `data/lab_catalog.json` (names, aliases, units, plausible range, `about` text, source link) so report parsing and explanations recognise it.
+6. **Rebuild the hosted index** (section 3).
+7. **Update the counts** that assume 52 pages / 376 passages: `backend/tests/test_topics.py` (`len(TOPICS) == 52`), `frontend/scripts/unit.ts` (`topics.length === 52`), `backend/tests_hosted/test_rag_multilingual.py` (`ntotal == 376 and pages == 52`), and the text in `README.md`, `docs/backend.md`, `frontend/src/demo/topics.ts`, `frontend/src/demo/backend.ts` and these handover docs.
+8. **Regenerate the parity reference** if report parsing changed: `python scripts/parity_reference.py` (CI job "Backend" fails if `frontend/scripts/parity-reference.json` is stale).
+9. **Run everything**: `python -m pytest tests_hosted`, the legacy `python -m pytest` (from the legacy environment), `npm run test:unit`, `npm run parity`, and the Playwright app suite.
+
+## 5. Adding a translation string
+
+Interface text lives in `frontend/src/app/i18n/strings.ts`, in the object `S`. Each key has `en`, `te` and `hi`.
+
+1. Add a key near related keys:
+   ```ts
+   my_new_hint: { en: "Your saved copy is from {date}.", te: "...Telugu text with {date}...", hi: "...Hindi text with {date}..." },
+   ```
+2. Use it in a component through the app state: `const { t } = useApp();` then `t("my_new_hint", { date })`. Outside React, `tr("my_new_hint", lang, { date })`.
+3. Rules checked by `strings.test.ts` (part of `npm run test:unit`): all three languages present, the same `{placeholders}` in each, no em dash anywhere, and keys starting with `tl_`, `prev_`, `ex_` or `q_` must not say improved, better or worse.
+4. Keep Telugu and Hindi conversational, with medical words in English letters. They are AI-assisted and not reviewed by a medical translator; the app already says so on non-English screens.
+5. `npm run typecheck` catches a misspelt key, because `Key` is `keyof typeof S`.
+
+Other places with translated text:
+
+| Text | File |
+|---|---|
+| Server notices ("AI is resting", "written by an AI model", and so on) | `NOTICES` in `backend/medbridge/hosted/lang.py` |
+| Safety and refusal texts, answer strings used by Python and the browser engine | `data/i18n.json` |
+| Older labels used by `ui/MedicineInfo.tsx` | `frontend/src/components/ui-strings.ts` |
+| Suggested questions | `frontend/src/lib/suggestions.ts` |
+| Topic names, aliases, summaries | `data/topics.json` |
+
+The Playwright remote suite compares outage messages word for word in three languages, so changing those strings means the tests read the new text through `tr()`; run `npm run test:e2e:remote` after such a change.
+
+## 6. Adding a test
+
+| What you changed | Where the test goes | Run with |
+|---|---|---|
+| A pure frontend helper (`src/app/lib`, `data`, `services`) | Next to it as `<name>.test.ts` (Vitest). IndexedDB works through `fake-indexeddb` | `npx vitest run src/app/lib/labs.test.ts` or `npm run test:unit` |
+| Topic matching, Telugu/Hindi data, the device emergency check | `frontend/scripts/unit.ts` (`ok(condition, "label")`) | `npm run test:unit` |
+| A page or flow in local mode | `frontend/e2e-v2/<area>.spec.ts`, using helpers from `e2e-v2/helpers.ts` (`startPersonal`, `addPerson`, `manualReport`, `watchConsole`, `mockMedicineApis`) | `npm run build:demo` then `npm run test:e2e:v2` |
+| Anything the Ask page sends to or gets from the server | `frontend/e2e-remote/*.spec.ts` with `page.route` mocks of `https://api.medbridge.test/api/v1/chat` | `npm run build:remote-test` then `npm run test:e2e:remote` |
+| The hosted API | `backend/tests_hosted/test_<area>.py`, using `helpers.client()`, `FakeProvider`, and `fake_upstash.py` for counter tests | `python -m pytest tests_hosted/test_<area>.py -v` |
+| Legacy backend or shared Python (`safety.py`, `reports/`, `agent/verify.py`) | `backend/tests/` | `python -m pytest` in the legacy environment |
+| A new safety phrase | Add it to `backend/evals/cases.json` too, so parity and the eval harness both check it | `python -m evals.run_evals --provider offline --min-pass`, `npm run parity` |
+
+Use synthetic names and values only (the existing tests use made-up people such as the Rao family). Every Playwright test runs on six browser projects in CI, so avoid timing assumptions; wait for visible text or a saved state, not a fixed sleep. Console errors fail a test unless they are the browser's own network line for the deliberately blocked medicine hosts (`isBlockedHostNoise` in `helpers.ts`).
+
+## 7. Reading CI failures
+
+GitHub > Actions > CI > the failed run > the red job > the red step.
+
+| Job | Common causes | What to do |
+|---|---|---|
+| **Backend** (legacy) | ruff lint or format; a pytest failure; the offline eval missed an emergency or raised a false alarm; "Browser-port reference is up to date" failed | Run the same step locally. For the parity step: `python scripts/parity_reference.py`, review and commit `frontend/scripts/parity-reference.json` |
+| **Hosted API** | ruff; `test_privacy_secrets.py` found something key-shaped in a tracked file; `test_rag_multilingual.py` index out of date; `test_memory.py` over 450 MB | Remove the secret (and rotate it, it is now public in the history); rebuild the index; check new dependencies |
+| **Frontend** | ESLint error; TypeScript error; build error; parity difference; unit check failure (missing translation, em dash) | `npm run lint`, `npm run typecheck`, `npm run parity`, `npm run test:unit` locally |
+| **Playwright v2 ...** | A test fails on one browser only (often Firefox or WebKit); a console error; a race | Download the **playwright-traces** artifact from the run (kept 7 days), unzip, `npx playwright show-trace <trace.zip>`. Reproduce with `$env:PW_BROWSERS="firefox"` (or the failing project) |
+
+The remote contract step runs even if the app step failed (`if: success() || failure()`), so read both. CI cancels an older run on the same branch when you push again (`concurrency`).
+
+The **Pages** workflow fails mostly on `npm ci` or the build. Fix it like the Frontend job.
+
+## 8. Rolling back
+
+Code and docs are rolled back with Git; both deployments follow `main`.
+
+```powershell
+git pull --rebase
+git log --oneline -10                # find the bad commit
+git revert <bad-commit-sha>          # creates a new commit that undoes it
+git push
+```
+
+- CI and Pages run again and publish the reverted frontend.
+- Render redeploys automatically (`autoDeployTrigger: commit`).
+- For a faster API rollback while you work on a fix, Render also lets you roll back a service to an earlier successful deploy from the service's Events/Deploys list (https://render.com/docs/rollbacks). Note that the next commit to `main` deploys again.
+- Environment variable mistakes are not in Git: fix them in Render > Environment and deploy.
+- Never use `git push --force` on `main`.
+
+If a release changed the IndexedDB schema (`DB_VERSION`), a revert does not downgrade browsers that already upgraded; IndexedDB refuses to open with a lower version. So schema changes must be forward-only and backwards compatible: add a new migration step, never edit or remove an old one.
+
+## 9. Known limitations (from README.md)
+
+- Educational only. Not clinically validated, not a medical device, not HIPAA compliant.
+- The knowledge base is 52 MedlinePlus pages, so many questions correctly get "I could not find this".
+- OCR of photos and scanned reports is imperfect; that is why every value must be reviewed before saving. Report parsing was measured only on the project's own synthetic layouts.
+- Medicine sources are from the United States. Many Indian brand names are mapped by a small built-in list; others are not found and the app says so.
+- Telugu and Hindi interface text and topic summaries were written with AI help and have not been reviewed by a medical translator. The app says this on every non-English screen.
+- The safety rules are regular expressions. They catch common phrasings and lean towards false alarms; they are not clinical triage.
+- The Render free server sleeps; the first answer after a quiet period can take up to a minute. When the AI is not available the answer comes from the device and is labelled.
+- Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
+- Reminders are calendar files, not background notifications.
+
+Also worth knowing (from `docs/backend.md` and the code):
+
+- From the Singapore region every Gemini call fails with `location_not_supported`, so Groq answers everything until the service moves (DEPLOYMENT.md section 5).
+- Without Upstash, rate limits and budgets reset on every restart and are halved.
+- Telugu and Hindi model answers are checked for valid citations and numbers, not for meaning (the support check needs English).
+- Rate limiting is per IP; changing IP gives a new allowance. Provider budgets still protect the free quota.
+- `GLOBAL_DAILY_LLM_CAP` is set in `render.yaml` but not read by the code.
+- The README's "Final test results" table still says "Placeholder" and "pending" for the six-browser CI row, although CI run 48222263813 on commit 945f208 passed.

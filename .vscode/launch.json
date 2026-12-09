@@ -1,0 +1,68 @@
+{
+  // Debug configurations for MedBridge AI on Windows. See docs/handover/SETUP-WINDOWS.md.
+  // Backend configs use the interpreter selected in VS Code (backend/.venv by default, see settings.json).
+  // backend/.env is read automatically by the app because the working folder is backend/.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Backend: hosted API (uvicorn on 127.0.0.1:8000)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["medbridge.hosted.app:app", "--host", "127.0.0.1", "--port", "8000", "--workers", "1"],
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    },
+    {
+      "name": "Backend: hosted tests (pytest tests_hosted)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests_hosted", "-v"],
+      "cwd": "${workspaceFolder}/backend",
+      "console": "integratedTerminal",
+      "justMyCode": false
+    },
+    {
+      "name": "Frontend: Vite dev server (local-only mode)",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "node scripts/build-demo-data.mjs; npm run dev",
+      "cwd": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Frontend: Vite dev server using the local API",
+      "type": "node-terminal",
+      "request": "launch",
+      "command": "node scripts/build-demo-data.mjs; npm run dev",
+      "cwd": "${workspaceFolder}/frontend",
+      "env": { "VITE_API_BASE": "http://127.0.0.1:8000" }
+    },
+    {
+      "name": "Browser: Edge on http://localhost:5173",
+      "type": "msedge",
+      "request": "launch",
+      "url": "http://localhost:5173/",
+      "webRoot": "${workspaceFolder}/frontend"
+    },
+    {
+      "name": "Browser: Chrome on http://localhost:5173",
+      "type": "chrome",
+      "request": "launch",
+      "url": "http://localhost:5173/",
+      "webRoot": "${workspaceFolder}/frontend"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Full stack: API + Vite (using local API) + Edge",
+      "configurations": [
+        "Backend: hosted API (uvicorn on 127.0.0.1:8000)",
+        "Frontend: Vite dev server using the local API",
+        "Browser: Edge on http://localhost:5173"
+      ],
+      "stopAll": true
+    }
+  ]
+}
