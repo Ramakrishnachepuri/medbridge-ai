@@ -8,8 +8,8 @@ This guide takes a fresh Windows 10 or 11 machine to a running backend, a runnin
 
 | Tool | Version to use | Why this version |
 |---|---|---|
-| Git for Windows | latest | Also gives you Git Bash, which section 6 uses |
-| Node.js | **22** (22.13 or newer) | CI and the Pages build use Node 22. There is no `.nvmrc` or `engines` field; `pdfjs-dist` in the lockfile needs `>=22.13.0` |
+| Git for Windows | latest | Git, plus Git Bash if you prefer a Linux-style shell |
+| Node.js | **22** (22.13 or newer) | CI and the Pages build use Node 22. The repository has `.nvmrc` (`22`) and `frontend/package.json` has `"engines": {"node": ">=22.13.0"}`; `pdfjs-dist` in the lockfile needs `>=22.13.0` |
 | Python | **3.12** (64-bit) | Render runs 3.12.8 and CI runs 3.12. `numpy==2.5.5` needs 3.12 or newer |
 | VS Code | latest | |
 
@@ -138,35 +138,18 @@ The launch configurations **Frontend: Vite dev server (local-only mode)**, **Fro
 
 To reset the browser side, open DevTools (F12) > Application > Storage > Clear site data, or use **Delete all my data** in the app.
 
-## 6. The bash-style npm scripts (important on Windows)
+## 6. npm scripts on Windows
 
-Three scripts in `frontend/package.json` set environment variables the Linux way, which `cmd.exe` (what npm uses on Windows) does not understand:
-
-- `dev:demo`: `VITE_DEMO=1 vite`
-- `build:demo`: `... && VITE_DEMO=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs`
-- `build:remote-test`: `... VITE_DEMO=1 VITE_API_BASE=https://api.medbridge.test vite build --outDir dist-remote`
-
-On Windows they fail with an error like "'VITE_DEMO' is not recognized". Pick one fix:
-
-**Option A (simplest): let npm run scripts with Git Bash.**
+`dev:demo`, `build:demo` and `build:remote-test` set `VITE_DEMO` / `VITE_API_BASE` through [`cross-env`](https://www.npmjs.com/package/cross-env) (a free devDependency, pinned at 10.1.0), so they work the same in PowerShell, `cmd.exe`, Git Bash, macOS and Linux:
 
 ```powershell
-npm config set script-shell "C:\Program Files\Git\bin\bash.exe"
+npm run build:demo          # output in frontend\dist-demo
+npm run build:remote-test   # output in frontend\dist-remote
 ```
 
-After this, `npm run build:demo` and `npm run build:remote-test` work exactly as in CI. To undo: `npm config delete script-shell`. (Adjust the path if Git is installed elsewhere.)
+(Before release commit 2026-12-09 these scripts used the Linux `VAR=1 cmd` form and failed on Windows with "'VITE_DEMO' is not recognized". If you are on an older checkout, run `npm config set script-shell "C:\Program Files\Git\bin\bash.exe"` or update.)
 
-**Option B: run the same steps in PowerShell by hand.**
-
-```powershell
-# Same as: npm run build:demo   (output in frontend\dist-demo)
-node scripts/build-demo-data.mjs; npx tsc -b; $env:VITE_DEMO="1"; npx vite build --outDir dist-demo; node scripts/pages-fallback.mjs; Remove-Item Env:VITE_DEMO
-
-# Same as: npm run build:remote-test   (output in frontend\dist-remote)
-node scripts/build-demo-data.mjs; $env:VITE_DEMO="1"; $env:VITE_API_BASE="https://api.medbridge.test"; npx vite build --outDir dist-remote; Remove-Item Env:VITE_DEMO; Remove-Item Env:VITE_API_BASE
-```
-
-The other scripts (`dev`, `build`, `lint`, `typecheck`, `parity`, `test:unit`, `test:e2e:*`) work in PowerShell as they are.
+What still uses Linux syntax: the CI workflow lines such as `PW_BROWSERS=chromium,... npm run test:e2e:v2` in `.github/workflows/ci.yml`. They run on Ubuntu only. In PowerShell set the variable first, as shown in section 7: `$env:PW_BROWSERS="chromium"; npm run test:e2e:v2`.
 
 To preview the Pages build like GitHub serves it:
 
@@ -268,7 +251,8 @@ Both contain placeholders only. Real production values live only in the Render d
 | Problem | Fix |
 |---|---|
 | `.\.venv\Scripts\Activate.ps1 cannot be loaded because running scripts is disabled` | `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`, then open a new terminal |
-| `'VITE_DEMO' is not recognized as an internal or external command` | Section 6 (Git Bash script-shell, or the PowerShell steps) |
+| `'VITE_DEMO' is not recognized as an internal or external command` | You are on a checkout older than 2026-12-09; update (the scripts now use `cross-env`) or see section 6 |
+| `'PW_BROWSERS' is not recognized` | That line is from the Linux CI workflow; in PowerShell use `$env:PW_BROWSERS="chromium"; npm run test:e2e:v2` |
 | `Filename too long` during clone or `npm ci` | `git config --global core.longpaths true` and the LongPathsEnabled registry setting; keep the repo near the drive root (for example `C:\code\medbridge-ai`) |
 | Every file shows as changed, or `scripts/e2e-server.sh` fails with `\r` errors | Line endings were converted. Set `git config --global core.autocrlf false`, then `git rm --cached -r . ; git reset --hard` (this discards uncommitted work, so commit or stash first). `.vscode\settings.json` keeps new files LF |
 | `py -3.12` not found | Reinstall Python 3.12 with "Add python.exe to PATH" ticked, or use the full path to `python.exe` |

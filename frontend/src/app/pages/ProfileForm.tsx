@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { Lang } from "../../lib/types";
 import { newId, nowIso, RELATIONSHIPS, type Profile, type Relationship, type Sex } from "../data/model";
 import { todayIso, validateProfile, type ProfileErrors } from "../data/validate";
@@ -45,9 +46,13 @@ export default function ProfileForm({ id }: { id?: string }) {
     e.preventDefault();
     const input = { name: name.trim(), age: age.trim() === "" ? null : Number(age), dob: dob || null, relationship, language, sex: sex || null, conditions: conditions.trim(), notes: notes.trim() };
     const errs = validateProfile(input);
-    setErrors(errs);
+    // Render the errors now and move focus to the first wrong field inside this submit, not in a later
+    // animation frame: a late frame could pull focus back to the name field while the person (or a
+    // test) is already typing in the next field, and in Safari focus() selects the field's text, so
+    // the typing replaced the name (CI 48247482048, iPad).
+    flushSync(() => setErrors(errs));
     if (Object.keys(errs).length) {
-      requestAnimationFrame(() => (document.querySelector("[aria-invalid=true]") as HTMLElement | null)?.focus());
+      (document.querySelector("[aria-invalid=true]") as HTMLElement | null)?.focus();
       return;
     }
     setBusy(true);

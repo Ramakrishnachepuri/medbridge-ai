@@ -8,7 +8,7 @@ Versions below are the exact versions resolved in `frontend/package-lock.json` (
 
 | Runtime | Version | Where it is set | Why |
 |---|---|---|---|
-| Node.js | 22 | `.github/workflows/ci.yml` and `pages.yml` (`node-version: "22"`), `docker/frontend.Dockerfile` (`node:22-alpine`) | There is no `.nvmrc` and no `engines` field in `frontend/package.json`. Use Node 22.13 or newer: `pdfjs-dist` 5.7.284 declares `node >=22.13.0 || >=24` and `vite` 8.4.1 declares `^20.19.0 || >=22.12.0` in the lockfile |
+| Node.js | 22 | `.github/workflows/ci.yml` and `pages.yml` (`node-version: "22"`), `docker/frontend.Dockerfile` (`node:22-alpine`) | `.nvmrc` (`22`) at the repository root and `"engines": {"node": ">=22.13.0"}` in `frontend/package.json` (added 2026-12-09). Use Node 22.13 or newer: `pdfjs-dist` 5.7.284 declares `node >=22.13.0 || >=24` and `vite` 8.4.1 declares `^20.19.0 || >=22.12.0` in the lockfile |
 | npm | the one that ships with Node 22 | | `npm ci` installs exactly what the lockfile says |
 | Python | 3.12 (Render pins 3.12.8) | `render.yaml` (`PYTHON_VERSION=3.12.8`), CI (`python-version: "3.12"`), `docker/api.Dockerfile` (`python:3.12-slim`) | `numpy==2.5.5` requires Python 3.12 or newer, so 3.11 will not work even though `backend/pyproject.toml` says `>=3.11` |
 
@@ -42,6 +42,7 @@ Versions below are the exact versions resolved in `frontend/package-lock.json` (
 | `vitest` | 3.2.7 | Unit tests in `src/**/*.test.ts` |
 | `fake-indexeddb` | 6.2.9 | IndexedDB inside Node for the Vitest store tests (`src/app/test-setup.ts`) |
 | `jsdom` | 25.0.1 | DOM for tests that need one |
+| `cross-env` | 10.1.0 (exact) | Sets `VITE_DEMO` / `VITE_API_BASE` in npm scripts the same way on Windows, macOS and Linux (added 2026-12-09) |
 | `jiti` | 2.7.0 | Runs the TypeScript scripts `scripts/unit.ts` and `scripts/parity.ts` without a build |
 | `@playwright/test` | 1.65.2 (pulls `playwright` and `playwright-core` 1.65.2) | End-to-end tests on Chromium, Firefox, WebKit and phone/tablet emulation |
 | `@tesseract.js-data/eng` | 1.0.0 | English OCR language data, copied into `public/ocr` |
@@ -114,7 +115,7 @@ From `backend/medbridge/hosted/settings.py` (defaults) and `render.yaml`:
 | Requests per day | 450 | 900 |
 | Tokens per minute | 200,000 | 7,000 |
 | Tokens per day | 0 (no limit applied) | 180,000 |
-| Overall daily LLM cap set in `render.yaml` | `GLOBAL_DAILY_LLM_CAP=250` | |
+| Overall daily LLM cap | not enforced (`GLOBAL_DAILY_LLM_CAP=250` is declared in `render.yaml` but no code reads it) | |
 
 Note on `GLOBAL_DAILY_LLM_CAP`: it is declared in `render.yaml` and `backend/.env.example`, but I could not find it read anywhere in `backend/medbridge/hosted/` (`settings.py` has no field for it and pydantic-settings ignores unknown variables). Treat it as unused until the code reads it.
 

@@ -16,6 +16,7 @@ Every tracked source file, grouped by folder, with one or two lines on what it d
 | `requirements.txt` | Pinned Python packages for the legacy backend (Chroma, LangGraph, pdfplumber, pytesseract) |
 | `requirements-dev.txt` | `requirements.txt` plus pytest, ruff and the corpus/sample generators (beautifulsoup4, lxml, reportlab). Used by CI job "Backend" |
 | `docker-compose.yml` | Legacy full stack: API with Tesseract plus the UI behind nginx on http://localhost:8080 |
+| `.nvmrc` | Node major version (`22`) for nvm / nvm-windows / fnm; matches CI. `frontend/package.json` also declares `"engines": {"node": ">=22.13.0"}` |
 
 ## `.github/workflows/`
 

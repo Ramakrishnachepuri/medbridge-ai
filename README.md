@@ -219,6 +219,10 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 - Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
 - Reminders are calendar files, not background notifications.
 - `GLOBAL_DAILY_LLM_CAP` is set in `render.yaml` but the code does not read it; the daily limits that apply are the per-model budgets and the per-IP limits.
+- Rate-limit counters are in memory: Upstash is not configured in production, so counters reset when Render restarts and limits are halved. Turning it on is free (see `docs/handover/DEPLOYMENT.md`, section 6).
+- The API runs in Render's Singapore region. Gemini has refused that region before (`location_not_supported`, 2026-12-07); when it does, Groq answers instead.
+- Telugu and Hindi AI answers are checked for citations, numbers and known-wrong medical terms, not for meaning.
+- `pdfjs-dist` 5.7.284 has a high advisory (GHSA-hq66-cqwq-w95j, fixed in 6.2.108) that needs PDF scripting and no script CSP; the app only extracts text and sets a strict script CSP. The major upgrade is left for the next release.
 
 ## Run it locally
 

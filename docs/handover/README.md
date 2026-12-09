@@ -40,4 +40,4 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 - [`../backend.md`](../backend.md): deep notes on the hosted backend (pipeline, quota handling, Upstash keys and TTLs, memory measurements, live evaluation).
 - [`../frontend-v2.md`](../frontend-v2.md): frontend layout and privacy model.
 
-These handover pages were written from the code at commit `baace67` on `main`. If something here disagrees with the code, the code is right; please update the page.
+These handover pages were first written from the code at commit `baace67` and updated for the release of 2026-12-09 (see the commit that last changed this line). If something here disagrees with the code, the code is right; please update the page.

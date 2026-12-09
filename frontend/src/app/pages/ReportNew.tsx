@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { catalog, matchTest, testSearchNames } from "../../demo/parse";
 import { DEMO_BASE } from "../../demo/data";
 import { newId, nowIso, type LabResult, type Report } from "../data/model";
@@ -173,13 +174,17 @@ function Review({ draft, onBack }: { draft: Draft; onBack: () => void }) {
       const lo = num(r.lowInput), hi = num(r.highInput);
       if (lo !== null && hi !== null && lo >= hi) e[`${r.id}-range`] = t("err_row_range");
     }
-    setErrors(e);
-    if (Object.keys(e).length) {
-      setFormError(t("form_has_errors"));
-      requestAnimationFrame(() => (document.querySelector("[aria-invalid=true]") as HTMLElement | null)?.focus());
+    const bad = Object.keys(e).length > 0;
+    // Errors are rendered and focus moves to the first wrong field within this event (no later frame
+    // that could take focus from a field the person is already typing in; see ProfileForm).
+    flushSync(() => {
+      setErrors(e);
+      setFormError(bad ? t("form_has_errors") : null);
+    });
+    if (bad) {
+      (document.querySelector("[aria-invalid=true]") as HTMLElement | null)?.focus();
       return false;
     }
-    setFormError(null);
     return true;
   };
 
