@@ -21,6 +21,7 @@ export default function Privacy() {
       {sec("privacy_where_h", "privacy_where")}
       {sec("privacy_files_h", "privacy_files")}
       {sec("privacy_leaves_h", "privacy_leaves_meds", "privacy_leaves_reports", remoteEnabled() ? "privacy_ai_remote" : "privacy_ai_local")}
+      {remoteEnabled() ? <div data-testid="privacy-ai">{sec("privacy_ai_h", "privacy_ai_general", "privacy_ai_private", "privacy_ai_fallback")}</div> : null}
       {sec("privacy_control_h", "privacy_control")}
       {sec("privacy_limits_h", "privacy_limits")}
     </div>

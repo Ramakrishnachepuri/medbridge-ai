@@ -20,7 +20,7 @@
    "final_citation_validity_pct": 100.0,
    "final_uncited_factual_sentences": 0,
    "median_secs": 0.1,
-   "max_secs": 0.2
+   "max_secs": 0.3
   },
   "abstain": {
    "questions": 6,
@@ -68,7 +68,7 @@
     "final_uncited_factual": 0,
     "answer": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months. [1] Glucose in your blood sticks to hemoglobin, a protein in your red blood cells. [1] An A1C test measures the percentage of your red blood cells that have glucose-coated hemoglobin. [1] High A1C levels are a sign of high blood glucose from diabetes. [1]",
     "draft": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months. [1] Glucose in your blood sticks to hemoglobin, a protein in your red blood cells. [1] An A1C test measures the percentage of your red blood cells that have glucose-coated hemoglobin. [1] High A1C levels are a sign of high blood glucose from diabetes. [1]",
-    "secs": 0.2
+    "secs": 0.3
    },
    {
     "q": "What is LDL cholesterol and why is it called bad?",
@@ -759,6 +759,6 @@
    }
   ]
  },
- "ran_at": "2026-12-07T06:12:56Z",
- "last_run_secs": 6.3
+ "ran_at": "2026-12-09T16:47:49Z",
+ "last_run_secs": 8.7
 }

@@ -112,3 +112,36 @@ def flag(value, rng: str | None) -> str | None:
     if lo is not None and v < lo:
         return "low"
     return "normal"
+
+
+# ── personal data in free text (routing only) ─────────────────────────────
+# A request is "private" (Groq-only lane, never Gemini, never cached) when it carries report context
+# OR when its question or conversation history states the user's own values: a number together with
+# a first-person or "your report/result/value" phrase, in English, Telugu, Hindi or romanised forms.
+# The answers this API writes from report data ("Your report shows LDL 162 mg/dL ...", "మీ రిపోర్టులో
+# ...", "आपकी रिपोर्ट में ...") always match, so a follow-up that sends such an answer back as history
+# is private. False positives only move a request to the private lane, never the other way.
+_NUMBER = re.compile(r"(?<![A-Za-z])\d+(?:[.,]\d+)?|[०-९]+|[౦-౯]+")
+_PERSONAL = re.compile(
+    r"\b(?:my|mine|our)\b|\byour\s+(?:own\s+)?(?:report|reports|result|results|value|values|level|levels|reading|readings|number|numbers|lab|labs|test results?)\b"
+    r"|\breport'?s?\s+range\b|\brange\s+(?:on|of|in|from)\s+(?:the|your)\s+report\b|\byour\s+(?:[A-Za-z0-9-]+\s+){1,3}(?:is|was|of|=|came\s+(?:back\s+)?(?:at|as))\s*\d"
+    r"|\b(?:i|me)\s+(?:have|has|had|got|get|am|was|is)\b|\bi'm\b"
+    r"|\b(?:mera|meri|mere|mujhe|mujhko|hamara|hamari|naa|naaku|nenu|maa|mana)\b"
+    r"|నా\s|నాకు|నేను|మా\s|మీ\s*రిపోర్ట|రిపోర్టులో|రిపోర్టు\s*రేంజ్"
+    r"|मेरा|मेरी|मेरे|मुझे|हमारा|हमारी|आपकी\s*रिपोर्ट|आपका\s*(?:मान|वैल्यू|रिज़ल्ट|रिजल्ट)|रिपोर्ट\s*(?:में|की\s*रेंज)",
+    re.I,
+)
+
+
+def states_personal_values(text: str) -> bool:
+    """True when free text pairs a number with a personal reference (my/your report/నా/मेरा ...)."""
+    return bool(text) and bool(_NUMBER.search(text)) and bool(_PERSONAL.search(text))
+
+
+def history_has_personal_data(history) -> bool:
+    """Any earlier turn (user or assistant) that states the user's own values."""
+    for h in history or []:
+        content = h.get("content") if isinstance(h, dict) else getattr(h, "content", "")
+        if states_personal_values(content or ""):
+            return True
+    return False

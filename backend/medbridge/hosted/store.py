@@ -16,6 +16,13 @@ in-memory copy answers every check and the store only receives increments. Comma
 kept low because Upstash's free tier counts every command (500K per month): a pipeline of N
 commands costs N, EXPIRE is only sent when a key was just created (its INCRBY returned the amount).
 
+Write-behind (UPSTASH_WRITE_BEHIND, default on in production via build_store): increments and
+cooldown marks are queued and sent by one background thread, merged into as few pipelines as
+possible (increments of the same key are summed), so a chat request never waits for an Upstash
+round trip. The in-process counters are the working copy either way, so limits are enforced
+exactly as before; only the durable copy may lag by a fraction of a second. `flush()` waits for the
+queue (used at shutdown and in tests). Objects created directly default to synchronous writes.
+
 If Upstash is unreachable, slow (> UPSTASH_TIMEOUT_S, default 0.3 s) or errors, the store logs the
 error class (never the token or URL), switches to "degraded" for UPSTASH_RETRY_S seconds and the API
 keeps working from memory (fail open). /api/v1/health shows the store, its state and the last error.
@@ -27,11 +34,13 @@ import logging
 import re
 import threading
 import time
+from collections import deque
 from datetime import UTC, datetime
 from typing import Protocol
 
 import httpx
 
+from . import timing
 from .quota import PACIFIC
 
 log = logging.getLogger("medbridge.hosted.store")
@@ -78,6 +87,9 @@ class MemoryStore:
     def set_many(self, items):
         return False
 
+    def flush(self, timeout: float = 2.0) -> bool:
+        return True
+
     def status(self) -> dict:
         return {
             "store": "memory",
@@ -103,6 +115,7 @@ class UpstashStore:
         daily_command_budget: int = 15000,
         client: httpx.Client | None = None,
         clock=time.time,
+        write_behind: bool = False,
     ):
         self._url = url.rstrip("/")
         self._token = token
@@ -118,6 +131,11 @@ class UpstashStore:
         self.last_ok_at: str | None = None
         self._cmd_day = ""
         self.commands_today = 0
+        self.write_behind = write_behind
+        self._q: deque = deque()  # ("incr", items) | ("set", items)
+        self._cv = threading.Condition()
+        self._busy = False
+        self._worker: threading.Thread | None = None
 
     # ── plumbing ──────────────────────────────────────────────────────────
     def _today(self) -> str:
@@ -146,6 +164,13 @@ class UpstashStore:
     def _pipeline(self, cmds: list[list]) -> list | None:
         if not cmds or not self._usable(len(cmds)):
             return None
+        t0 = time.perf_counter()
+        try:
+            return self._pipeline_send(cmds)
+        finally:
+            timing.add("upstash", (time.perf_counter() - t0) * 1000)  # only when called on a request's own thread
+
+    def _pipeline_send(self, cmds: list[list]) -> list | None:
         try:
             r = self._http.post(f"{self._url}/pipeline", headers={"Authorization": f"Bearer {self._token}"}, json=cmds, timeout=self._timeout)
         except httpx.HTTPError as exc:
@@ -171,10 +196,68 @@ class UpstashStore:
             self.last_ok_at = datetime.now(UTC).isoformat(timespec="seconds")
         return out
 
+    # ── write-behind queue ────────────────────────────────────────────────
+    def _enqueue(self, kind: str, items: list) -> None:
+        with self._cv:
+            self._q.append((kind, items))
+            if self._worker is None or not self._worker.is_alive():
+                self._worker = threading.Thread(target=self._run, name="upstash-writer", daemon=True)
+                self._worker.start()
+            self._cv.notify()
+
+    def _run(self) -> None:
+        while True:
+            with self._cv:
+                while not self._q:
+                    self._busy = False
+                    self._cv.notify_all()
+                    self._cv.wait()
+                self._busy = True
+                batch = list(self._q)
+                self._q.clear()
+            incr: dict[str, list[int]] = {}
+            sets: dict[str, tuple[int, int]] = {}
+            for kind, items in batch:
+                if kind == "incr":
+                    for k, a, ttl in items:
+                        cur = incr.setdefault(k, [0, 0])
+                        cur[0] += a
+                        cur[1] = max(cur[1], ttl)
+                else:
+                    for k, v, ttl in items:
+                        sets[k] = (v, ttl)
+            try:
+                if incr:
+                    self._incr_now([(k, a, ttl) for k, (a, ttl) in incr.items() if a])
+                if sets:
+                    self._set_now([(k, v, ttl) for k, (v, ttl) in sets.items()])
+            except Exception as exc:  # pragma: no cover - the writer must never die
+                with self._lock:
+                    self._fail(f"writer {exc.__class__.__name__}")
+
+    def flush(self, timeout: float = 2.0) -> bool:
+        """Wait until every queued write was sent (or failed). True when the queue is empty."""
+        end = time.monotonic() + timeout
+        with self._cv:
+            while self._q or self._busy:
+                left = end - time.monotonic()
+                if left <= 0:
+                    return False
+                self._cv.wait(left)
+        return True
+
     # ── CounterStore ──────────────────────────────────────────────────────
     def incr_many(self, items: list[tuple[str, int, int]]) -> list[int] | None:
-        """INCRBY each key; EXPIRE only keys this call created. Returns the new values or None."""
+        """INCRBY each key; EXPIRE only keys this call created. Returns the new values or None
+        (always None in write-behind mode: the write happens later, off the request)."""
         items = [(_check_key(k), int(a), int(ttl)) for k, a, ttl in items]
+        if self.write_behind:
+            if items:
+                self._enqueue("incr", items)
+            return None
+        return self._incr_now(items)
+
+    def _incr_now(self, items: list[tuple[str, int, int]]) -> list[int] | None:
         res = self._pipeline([["INCRBY", k, a] for k, a, _ in items])
         if res is None:
             return None
@@ -200,7 +283,15 @@ class UpstashStore:
         return out
 
     def set_many(self, items: list[tuple[str, int, int]]) -> bool:
-        cmds = [["SET", _check_key(k), int(v), "EX", max(1, int(ttl))] for k, v, ttl in items]
+        items = [(_check_key(k), int(v), int(ttl)) for k, v, ttl in items]
+        if self.write_behind:
+            if items:
+                self._enqueue("set", items)
+            return True
+        return self._set_now(items)
+
+    def _set_now(self, items: list[tuple[str, int, int]]) -> bool:
+        cmds = [["SET", k, v, "EX", max(1, ttl)] for k, v, ttl in items]
         return self._pipeline(cmds) is not None
 
     def status(self) -> dict:
@@ -215,6 +306,7 @@ class UpstashStore:
             "last_error_at": self.last_error_at,
             "last_ok_at": self.last_ok_at,
             "commands_today_this_process": self.commands_today,
+            "write_behind": self.write_behind,
             "daily_command_budget": self._daily_budget,
             "note": "Rate limits, budgets and cooldowns are persisted in Upstash Redis and survive restarts; counters only, with TTLs."
             if not degraded
@@ -229,5 +321,5 @@ def build_store(s) -> MemoryStore | UpstashStore:
         if not url.startswith("https://"):
             log.warning("UPSTASH_REDIS_REST_URL must start with https://; using memory counters")
             return MemoryStore()
-        return UpstashStore(url, token, s.upstash_timeout_s, s.upstash_retry_s, s.upstash_daily_command_budget)
+        return UpstashStore(url, token, s.upstash_timeout_s, s.upstash_retry_s, s.upstash_daily_command_budget, write_behind=getattr(s, "upstash_write_behind", False))
     return MemoryStore()

@@ -27,13 +27,24 @@ class HostedSettings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fallback_model: str = "gemini-3.1-flash-lite"
-    # "", "low", "minimal" ... passed to Gemini's thinking_level only when set.
-    gemini_thinking_level: str = ""
+    # Passed to Gemini's thinking_level when set ("" = the model's own default). Both default
+    # models (gemini-3.5-flash-lite, gemini-3.1-flash-lite) support "minimal" and already default
+    # to it (https://ai.google.dev/gemini-api/docs/thinking); it is set explicitly so a change of the
+    # model's default can never slow answers down. Models without "minimal" need "low" here.
+    gemini_thinking_level: str = "minimal"
     groq_api_key: SecretStr = SecretStr("")
     groq_model: str = "openai/gpt-oss-120b"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_reasoning_effort: str = "low"
     llm_timeout_s: float = 25.0
+    # Per-call timeout for Gemini. Flash-Lite normally answers in 1 to 3 s; a call still running
+    # after this is cut off (the model then cools down) and the next provider gets the time instead.
+    gemini_timeout_s: float = 12.0
+    # All LLM work for one chat request (query rewrite + answer, across fallbacks) must finish within
+    # this many seconds; each call's timeout is shortened to what is left, and no new call is started
+    # with less than LLM_MIN_ATTEMPT_S left. Then the answer comes from MedlinePlus retrieval only.
+    chat_llm_deadline_s: float = 35.0
+    llm_min_attempt_s: float = 3.0
     llm_max_output_tokens: int = 900
     # Seconds a provider is skipped after it answered 429 / quota exhausted.
     provider_cooldown_s: int = 90
@@ -70,6 +81,10 @@ class HostedSettings(BaseSettings):
     upstash_timeout_s: float = 0.3
     upstash_retry_s: float = 30.0  # after an Upstash failure, use memory for this long, then retry
     upstash_daily_command_budget: int = 15000  # stay inside the 500K commands/month free tier
+    # Counter writes go to Upstash from a background thread (batched), so a chat request never waits
+    # for Upstash round trips; the in-process counters stay authoritative. Reads (once per process
+    # after a restart) are still synchronous.
+    upstash_write_behind: bool = True
     # Limits are multiplied by this while counters are not durable (no Upstash, or Upstash down).
     memory_budget_factor: float = 0.5
     # HMAC key for hashing client IPs. Render generates it (render.yaml generateValue: true).

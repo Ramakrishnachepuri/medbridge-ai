@@ -14,6 +14,18 @@ question
      must be supported by the cited passage (agent/verify.py), forbidden advice removed
   -> on any provider failure, quota, budget cap or failed check: retrieval-only answer,
      mode="fallback", with a notice saying so
+
+Privacy lane: a request is "private" (Groq only, never Gemini, never cached) when it carries
+report context OR its question or history states the user's own values (privacy.py
+states_personal_values / history_has_personal_data), e.g. a follow-up that sends back an earlier
+answer written from report data. When Groq is unavailable a private request is answered from
+MedlinePlus retrieval and the user's own values (no LLM), never by Gemini.
+
+Formatting: the model may use short paragraphs, "- " bullets and at most two "### " headings.
+Each paragraph and bullet is checked sentence by sentence exactly as before (citations, numbers,
+support, forbidden advice, language); a heading is kept only when it is short, states no number,
+passes the same forbidden-output and language checks, its words are found in the passages cited
+below it (English), and at least one checked line follows it. Structure is kept with newlines.
 """
 
 from __future__ import annotations
@@ -31,11 +43,11 @@ from ..agent.writer import ExtractiveWriter
 from ..config import DATA_DIR
 from ..i18n import t
 from ..knowledge.store import Hit, tokens
-from . import safety
+from . import safety, timing
 from .glossary import fix_terms
 from .lang import needs_translation, notice, offline_english_query
 from .numbers import source_text_with_numbers, stated_numbers, supported
-from .privacy import clean_context, context_block, flag, scrub
+from .privacy import clean_context, context_block, flag, history_has_personal_data, scrub, states_personal_values
 from .prompts import QUERY_SYSTEM, build_messages, system_prompt
 from .providers import ProviderPool
 from .schemas import ChatRequest, ChatResponse, Citation, Context, Sections
@@ -50,6 +62,16 @@ _DEFINITIONAL = re.compile(
     re.I,
 )
 _SPLIT = re.compile(r"(?<=[.!?।])\s+")
+# With report context, "general" must stay general MedlinePlus information: a sentence in it that
+# talks about the user's own result/value/level ("your result", "మీ ... స్థాయిలు", "आपका ... स्तर")
+# is an interpretation of their data without the from_your_data checks, so it is removed. (Seen live
+# on 2026-12-09: a Telugu answer said what the user's HbA1c meant inside "general".)
+_OWN_DATA_IN_GENERAL = re.compile(
+    r"\byour\s+(?:\w+\s+){0,2}(?:result|results|value|values|level|levels|reading|readings|number|numbers|report)\b|\byou\s+(?:have|may have|might have|probably have)\s+(?:pre-?)?diabetes"
+    r"|మీ\s+(?:\S+\s+){0,2}(?:స్థాయి|ఫలిత|విలువ|రిపోర్ట)|(?:ఈ|మీ)\s+ఫలిత"
+    r"|(?:आपका|आपकी|आपके)\s+(?:\S+\s+){0,2}(?:स्तर|लेवल|रिज़ल्ट|रिजल्ट|नतीजा|नतीजे|वैल्यू|मान|रिपोर्ट)",
+    re.I,
+)
 
 
 @lru_cache
@@ -65,6 +87,7 @@ class Trace:
     provider: str | None = None
     llm_calls: int = 0
     removed: int = 0
+    private: bool = False
     notes: list[str] = field(default_factory=list)
 
 
@@ -222,27 +245,90 @@ def _sentences_with_marks(text: str) -> list[tuple[str, list[int]]]:
 
 def _render(sentences: list[tuple[str, list[int]]], hits: list[Hit]) -> tuple[str, list[Citation]]:
     """Renumber passage markers to one number per MedlinePlus page, in order of first use."""
+    text, cites = _render_blocks([("p", sentences)], hits)
+    return text, cites
+
+
+def _render_blocks(blocks: list[tuple[str, list[tuple[str, list[int]]]]], hits: list[Hit]) -> tuple[str, list[Citation]]:
+    """Blocks ("p" paragraph, "li" bullet, "h" heading) to text: paragraphs apart by a blank line,
+    bullets one per line as "- ...", headings as "### ...". One citation number per MedlinePlus
+    page, in order of first use. A single paragraph renders exactly as before (sentences joined by
+    spaces)."""
     pages: list[str] = []
     titles: dict[str, str] = {}
-    parts = []
-    for text, cites in sentences:
-        nums = []
-        for c in cites:
-            url = hits[c - 1].chunk.url
-            if url not in pages:
-                pages.append(url)
-                titles[url] = hits[c - 1].chunk.title
-            n = pages.index(url) + 1
-            if n not in nums:
-                nums.append(n)
-        parts.append(text + "".join(f" [{n}]" for n in nums))
-    return " ".join(parts), [Citation(title=titles[u], url=u) for u in pages]
+
+    def line(sentences: list[tuple[str, list[int]]]) -> str:
+        parts = []
+        for text, cites in sentences:
+            nums = []
+            for c in cites:
+                url = hits[c - 1].chunk.url
+                if url not in pages:
+                    pages.append(url)
+                    titles[url] = hits[c - 1].chunk.title
+                n = pages.index(url) + 1
+                if n not in nums:
+                    nums.append(n)
+            parts.append(text + "".join(f" [{n}]" for n in nums))
+        return " ".join(parts)
+
+    out: list[str] = []
+    prev = None
+    for kind, sentences in blocks:
+        body = line(sentences)
+        if not body:
+            continue
+        if kind == "h":
+            out.append(("\n\n" if out else "") + f"### {body}")
+        elif kind == "li":
+            out.append(("\n" if prev in ("li", "h") else "\n\n" if out else "") + f"- {body}")
+        else:
+            out.append(("\n" if prev == "h" else "\n\n" if out else "") + body)
+        prev = kind
+    return "".join(out), [Citation(title=titles[u], url=u) for u in pages]
+
+
+_HEAD = re.compile(r"^#{1,6}\s+(.*)$")
+_BOLD_HEAD = re.compile(r"^\*\*([^*]{1,80})\*\*\s*:?$")
+_BULLET = re.compile(r"^(?:[-*•‣▪–]|\d{1,2}[.)])\s+(.*)$")
+
+
+def split_blocks(draft: str) -> list[tuple[str, str]]:
+    """The model's "general" text as blocks: ("h", heading), ("li", bullet), ("p", paragraph).
+    Lines inside a paragraph are joined. Markdown emphasis (** __) is dropped; no other markup is kept."""
+    out: list[tuple[str, str]] = []
+    para: list[str] = []
+
+    def flush():
+        if para:
+            out.append(("p", " ".join(para)))
+            para.clear()
+
+    for raw in draft.replace("\r", "").split("\n"):
+        s_ = raw.strip()
+        if not s_:
+            flush()
+            continue
+        m = _HEAD.match(s_) or _BOLD_HEAD.match(s_)
+        if m:
+            flush()
+            out.append(("h", m.group(1).strip().strip("*_:").strip()))
+            continue
+        m = _BULLET.match(s_)
+        if m:
+            flush()
+            out.append(("li", m.group(1).replace("**", "").replace("__", "").strip()))
+            continue
+        para.append(s_.replace("**", "").replace("__", ""))
+    flush()
+    return [(k, t) for k, t in out if t]
 
 
 class ChatService:
-    def __init__(self, pool: ProviderPool, rag_factory):
+    def __init__(self, pool: ProviderPool, rag_factory, max_tokens: int = 900):
         self.pool = pool
         self.rag_factory = rag_factory
+        self.max_tokens = max_tokens
 
     # ── fixed replies ─────────────────────────────────────────────────────
     def _emergency(self, lang: str, reason: str | None) -> ChatResponse:
@@ -287,29 +373,43 @@ class ChatService:
         lang = req.language
         question = req.question.strip()
 
-        res = safety.check(question)
+        with timing.stage("safety"):
+            res = safety.check(question)
+            injection = False if (res.emergency or res.scope) else safety.looks_like_injection(question)
         if res.emergency:
             trace.mode, trace.notes = "emergency", [f"pre-screen:{res.emergency_reason}"]
             return self._emergency(lang, res.emergency_reason)
         if res.scope:
             trace.mode, trace.notes = "refusal", [f"scope:{res.scope}"]
             return self._refusal(lang, t(f"scope_{res.scope}", lang))
-        if safety.looks_like_injection(question):
+        if injection:
             trace.mode, trace.notes = "refusal", ["injection"]
             return self._refusal(lang, notice("injection", lang))
 
         ctx = clean_context(req.context)
-        private = ctx is not None
         q_clean = scrub(question)
         history = [{"role": h.role, "content": scrub(h.content)[:1000]} for h in req.history[-6:] if h.content.strip()]
+        # Personal data never goes to Gemini: report context, or the user's own values stated in the
+        # question or anywhere in the history (e.g. an earlier answer written from report data).
+        private = ctx is not None or personal_text(req)
+        trace.private = private
+        if private and ctx is None:
+            trace.notes.append("personal values in question/history: private lane")
 
         # English search query
         query = None
         if needs_translation(question, lang) and self.pool.lane(private):
             trace.llm_calls += 1
-            r, fails, _ = self.pool.generate(
-                QUERY_SYSTEM, [{"role": "user", "content": f"<user_question>{q_clean}</user_question>"}], private=private, json_mode=False, max_tokens=300, temperature=0.0
-            )
+            with timing.stage("rewrite"):
+                r, fails, _ = self.pool.generate(
+                    QUERY_SYSTEM,
+                    [{"role": "user", "content": f"<user_question>{q_clean}</user_question>"}],
+                    private=private,
+                    json_mode=False,
+                    max_tokens=300,
+                    temperature=0.0,
+                    purpose="rewrite",
+                )
             if r:
                 query = re.sub(r"\s+", " ", r.text.strip().strip('"'))[:300]
                 trace.notes.append(f"query rewritten by {r.provider}")
@@ -333,11 +433,12 @@ class ChatService:
             return self._emergency(lang, res2.emergency_reason)
         topic_note = res.emergency_topic or res2.emergency_topic
 
-        rag = self.rag_factory()
-        hits = rag.search(query)
-        found = bool(hits) and hits[0].score >= NOT_FOUND_SCORE
-        if found and (_DEFINITIONAL.search(question) or _DEFINITIONAL.search(query)):
-            hits = _with_definition(hits, rag)
+        with timing.stage("retrieval"):
+            rag = self.rag_factory()
+            hits = rag.search(query)
+            found = bool(hits) and hits[0].score >= NOT_FOUND_SCORE
+            if found and (_DEFINITIONAL.search(question) or _DEFINITIONAL.search(query)):
+                hits = _with_definition(hits, rag)
 
         if not found:
             trace.mode = "fallback"
@@ -345,10 +446,14 @@ class ChatService:
             data_txt = self._data_summary(ctx, question + " " + query, lang) if ctx else None
             return self._finish(lang, general, [], data_txt, "fallback", None, notice("education", lang), topic_note)
 
-        data_block = context_block(ctx) if ctx else None
+        with timing.stage("prompt"):
+            data_block = context_block(ctx) if ctx else None
+            system = system_prompt(lang, bool(data_block))
+            messages = build_messages(q_clean, history, hits, data_block, follow_up_of)
         if self.pool.lane(private):
             trace.llm_calls += 1
-        r, fails, why = self.pool.generate(system_prompt(lang, bool(data_block)), build_messages(q_clean, history, hits, data_block, follow_up_of), private=private, json_mode=True)
+        with timing.stage("llm"):
+            r, fails, why = self.pool.generate(system, messages, private=private, json_mode=True, max_tokens=self.max_tokens, purpose="answer")
         if r is None:
             if why == "quota":
                 key = "resting"  # free-tier limits: say so, in the user's language
@@ -395,16 +500,75 @@ class ChatService:
             if not safety.forbidden_output(text) and _in_language(text, lang):
                 return self._finish(lang, text, [], None, "llm", provider, notice("education", lang), topic_note)
 
-        kept = self._check_general(general_raw, hits, rag, lang, trace)
-        if not any(c for _, c in kept):
+        with timing.stage("checks"):
+            blocks = self._check_general_blocks(general_raw, hits, rag, lang, trace, with_data=bool(data_block))
+            kept = [x for _, sents in blocks for x in sents]
+            ok = any(c for _, c in kept)
+            if ok:
+                general, cites = _render_blocks(blocks, hits)
+                data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
+        if not ok:
             trace.notes.append("no supported sentence survived the checks")
             return self._fallback(lang, query, question, hits, ctx, rag, trace, notice("check_failed", lang), topic_note)
-        general, cites = _render(kept, hits)
-        data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
         trace.mode = "llm"
         return self._finish(lang, general, cites, data_txt, "llm", provider, f"{notice('ai_generated', lang)} {notice('education', lang)}", topic_note)
 
     # ── checks ────────────────────────────────────────────────────────────
+    def _check_general_blocks(self, draft: str, hits: list[Hit], rag, lang: str, trace: Trace, with_data: bool = False) -> list[tuple[str, list[tuple[str, list[int]]]]]:
+        """Checks the draft block by block (see the module docstring). Paragraphs and bullets go
+        through _check_general unchanged; headings through _heading_ok against the lines under them."""
+        checked: list[tuple[str, list[tuple[str, list[int]]], str]] = []
+        for kind, text in split_blocks(draft):
+            if kind == "h":
+                checked.append(("h", [], text))
+                continue
+            kept = self._check_general(text, hits, rag, lang, trace)
+            if with_data:
+                before = len(kept)
+                kept = [(t_, c_) for t_, c_ in kept if not _OWN_DATA_IN_GENERAL.search(t_)]
+                trace.removed += before - len(kept)
+            if kept:
+                checked.append((kind, kept, text))
+        out: list[tuple[str, list[tuple[str, list[int]]]]] = []
+        headings = 0
+        for i, (kind, kept, text) in enumerate(checked):
+            if kind != "h":
+                out.append((kind, kept))
+                continue
+            section: list[tuple[str, list[int]]] = []
+            for k2, kept2, _ in checked[i + 1 :]:
+                if k2 == "h":
+                    break
+                section.extend(kept2)
+            if headings < 2 and section and self._heading_ok(text, section, hits, rag, lang):
+                out.append(("h", [(_native_stops(text, lang).rstrip(".।"), [])]))
+                headings += 1
+            else:
+                trace.removed += 1
+        return out
+
+    def _heading_ok(self, text: str, section: list[tuple[str, list[int]]], hits: list[Hit], rag, lang: str) -> bool:
+        words = text.split()
+        if not words or len(words) > (8 if lang == "en" else 6) or _MARK.search(text):
+            return False
+        if _numbers(text, lang) or safety.forbidden_output(text) or not _in_language(text, lang):
+            return False
+        cited = " ".join(
+            h.chunk.text + " " + h.chunk.title + " " + h.chunk.section
+            for h in hits
+            if any(1 <= c <= len(hits) and hits[c - 1].chunk.url == h.chunk.url for _, cs in section for c in cs)
+        )
+        if not cited:
+            return False
+        kb = getattr(rag, "kb", None)
+        if lang == "en":
+            if kb is None:
+                return False
+            return kb.support(text, cited) >= 0.6 and not kb.unknown_terms(text, cited)
+        # Telugu/Hindi: any English letters in the heading (test names) must appear in the cited pages.
+        cited_tokens = set(tokens(cited))
+        return all(w in cited_tokens for w in tokens(" ".join(re.findall(r"[A-Za-z0-9]+", text))))
+
     def _check_general(self, draft: str, hits: list[Hit], rag, lang: str, trace: Trace) -> list[tuple[str, list[int]]]:
         kept = self._check_general_facts(draft, hits, rag, lang, trace)
         # The answer follows the language chosen in the app, whatever language the question was
@@ -465,7 +629,8 @@ class ChatService:
     # ── fallback (no LLM) ─────────────────────────────────────────────────
     def _fallback(self, lang, query, question, hits, ctx: Context | None, rag, trace: Trace, why: str, topic_note: bool) -> ChatResponse:
         trace.mode = "fallback"
-        general, cites, extra = self._retrieval_answer(lang, query, hits, rag, question)
+        with timing.stage("fallback"):
+            general, cites, extra = self._retrieval_answer(lang, query, hits, rag, question)
         if not cites:
             # The AI did not answer and MedlinePlus has nothing that fits: say so plainly instead of
             # "not in my sources" (which would be wrong: the AI never looked).
@@ -523,7 +688,8 @@ class ChatService:
         if not (general or "").strip():  # never send a blank answer
             general, cites = notice("could_not_answer", lang), []
         if topic_note:
-            general = f"{t('emergency_topic_note', lang)} {general}"
+            sep = "\n\n" if general.lstrip().startswith(("### ", "- ")) else " "
+            general = f"{t('emergency_topic_note', lang)}{sep}{general}"
         answer = general if not data_txt else f"{general}\n\n{data_txt}"
         return ChatResponse(
             answer=answer,
@@ -535,6 +701,28 @@ class ChatService:
             provider=provider,
             notice=note,
         )
+
+
+def personal_text(req: ChatRequest) -> bool:
+    """The question or any history turn states the user's own values (privacy.py)."""
+    return states_personal_values(req.question) or history_has_personal_data(req.history)
+
+
+def is_private(req: ChatRequest) -> bool:
+    """True when a request must use the private (Groq-only) lane and must never be cached."""
+    return req.context is not None or personal_text(req)
+
+
+def warm_caches() -> None:
+    """Load the topic data, word lists and glossary used on every request (run at startup)."""
+    topics_by_url()
+    _topic_vocab()
+    offline_english_query("HbA1c అంటే ఏమిటి? कोलेस्ट्रॉल क्या है?")
+    fix_terms("x", "hi")
+    for lang in ("en", "te", "hi"):
+        system_prompt(lang, False)
+    safety.check("warm up")
+    safety.looks_like_injection("warm up")
 
 
 def _topic_summary(url: str, lang: str) -> tuple[str, Citation] | None:

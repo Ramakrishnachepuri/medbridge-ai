@@ -4,6 +4,10 @@
         --no-access-log --no-server-header
 
 Endpoints: GET /api/v1/health, POST /api/v1/chat. Nothing is stored; request bodies are never logged.
+
+Every chat answer carries its own stage timings (timing.py) in a `Server-Timing` header: milliseconds
+per stage and each provider attempt with model, outcome and tokens; no content. (Only a header: the
+v1 JSON body keeps exactly its contract fields.)
 """
 
 from __future__ import annotations
@@ -22,7 +26,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .. import __version__
-from .chat import ChatService, Trace
+from . import timing
+from .chat import ChatService, Trace, is_private, warm_caches
 from .lang import notice
 from .limits import Conservative, IpHasher, RateLimiter, TTLCache
 from .providers import ProviderPool, build_pool
@@ -163,21 +168,35 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
     ip_secret, ip_secret_source = ip_hash_secret(s)
     limiter = RateLimiter(s.rate_per_min, s.rate_per_day, store=store, hasher=IpHasher(ip_secret), conservative=conservative)
     cache = TTLCache(s.cache_ttl_s, s.cache_max_entries)
-    service = ChatService(pool, rag_factory)
+    service = ChatService(pool, rag_factory, max_tokens=s.llm_max_output_tokens)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         def _warm():
-            for b in pool.budgets.values():  # read persisted counters/cooldowns once after a restart
-                b.hydrate()
-            if pool.global_cap is not None:
-                pool.global_cap.hydrate()
-            if rag_ready():
-                rag_factory().warmup()
+            t0 = time.perf_counter()
+            steps = {}
+            for name, fn in (
+                ("rag", lambda: rag_factory().warmup() if rag_ready() else None),  # index + query embedder
+                ("caches", warm_caches),  # topics, word lists, glossary, safety patterns
+                ("providers", pool.warm),  # import the Gemini SDK and build its client
+                ("counters", lambda: [b.hydrate() for b in pool.budgets.values()] and None),  # persisted counters/cooldowns
+                ("global_cap", lambda: pool.global_cap.hydrate() if pool.global_cap is not None else None),
+            ):
+                t = time.perf_counter()
+                try:
+                    fn()
+                except Exception as exc:  # warming is best effort
+                    log.warning("warmup step %s failed: %s", name, exc.__class__.__name__)
+                steps[name] = int((time.perf_counter() - t) * 1000)
+            app.state.warm = {"done": True, "ms": int((time.perf_counter() - t0) * 1000), "steps_ms": steps}
+            log.info("warmup done ms=%d %s", app.state.warm["ms"], " ".join(f"{k}={v}" for k, v in steps.items()))
 
         if s.warmup_on_start:
-            threading.Thread(target=_warm, daemon=True).start()
+            threading.Thread(target=_warm, daemon=True, name="warmup").start()
         yield
+        flush = getattr(store, "flush", None)
+        if flush:
+            flush(2.0)
 
     app = FastAPI(
         lifespan=lifespan,
@@ -189,12 +208,14 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         redoc_url=None,
     )
     app.state.service, app.state.limiter, app.state.cache, app.state.pool, app.state.store = service, limiter, cache, pool, store
+    app.state.warm = {"done": False}
     app.add_middleware(
         CORSMiddleware,
         allow_origins=s.origins,
         allow_origin_regex=s.origin_regex,
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type"],
+        expose_headers=["Server-Timing"],
         max_age=600,
     )
     # Added last, so it is the outermost layer and also covers CORS preflight answers.
@@ -237,20 +258,40 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
 
     @app.post("/api/v1/chat", response_model=ChatResponse, response_model_exclude_none=False)
     def chat(req: ChatRequest, request: Request):
-        t0 = time.perf_counter()
+        tm = timing.Timings(deadline_s=s.chat_llm_deadline_s)
+        token = timing.activate(tm)
+        try:
+            return _chat(req, request, tm)
+        finally:
+            timing.reset(token)
+
+    def _with_timings(out: dict | JSONResponse, tm: timing.Timings, trace: Trace | None = None):
+        if trace is not None:
+            tm.meta = {"removed": trace.removed, "private": int(trace.private), "llm_calls": trace.llm_calls}
+        if isinstance(out, JSONResponse):
+            out.headers["Server-Timing"] = tm.header()
+            return out
+        return JSONResponse(content=out, headers={"Server-Timing": tm.header()})
+
+    def _chat(req: ChatRequest, request: Request, tm: timing.Timings):
         rid = uuid.uuid4().hex[:8]
         if len(req.question) > s.max_question_chars or any(len(h.content) > s.max_history_chars for h in req.history):
-            return JSONResponse(status_code=413, content={"error": "too_long", "max_chars": s.max_question_chars})
-        wait = limiter.check(client_ip(request, s.trust_proxy_headers))
+            return _with_timings(JSONResponse(status_code=413, content={"error": "too_long", "max_chars": s.max_question_chars}), tm)
+        with tm.stage("rate_limit"):
+            wait = limiter.check(client_ip(request, s.trust_proxy_headers))
         if wait is not None:
-            return JSONResponse(status_code=429, content={"error": "rate_limited", "retry_after": wait}, headers={"Retry-After": str(wait)})
-        cacheable = req.context is None and not req.history
+            return _with_timings(JSONResponse(status_code=429, content={"error": "rate_limited", "retry_after": wait}, headers={"Retry-After": str(wait)}), tm)
+        # Never cached: report context, history, or a question that states the user's own values.
+        cacheable = req.context is None and not req.history and not is_private(req)
         key = cache.key(req.question, req.language) if cacheable else None
-        if key and (hit := cache.get(key)):
-            log.info("chat rid=%s mode=%s cached=1 ms=%d", rid, hit["mode"], int((time.perf_counter() - t0) * 1000))
-            return hit
+        with tm.stage("cache"):
+            hit = cache.get(key) if key else None
+        if hit:
+            tm.cached = True
+            log.info("chat rid=%s mode=%s cached=1 ms=%d", rid, hit["mode"], int(tm.total_ms()))
+            return _with_timings(hit, tm)
         if not rag_ready():
-            return JSONResponse(status_code=503, content={"error": "llm_unavailable", "answer": None, "detail": "knowledge index not loaded"})
+            return _with_timings(JSONResponse(status_code=503, content={"error": "llm_unavailable", "answer": None, "detail": "knowledge index not loaded"}), tm)
         trace = Trace()
         resp = service.answer_safe(req, trace)
         out = resp.model_dump()
@@ -258,7 +299,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             cache.put(key, out)
         # Log only metadata: no question, no answer, no context, no keys.
         log.info(
-            "chat rid=%s lang=%s mode=%s provider=%s llm_calls=%d removed=%d ctx=%d ms=%d",
+            "chat rid=%s lang=%s mode=%s provider=%s llm_calls=%d removed=%d ctx=%d private=%d ms=%d %s",
             rid,
             req.language,
             trace.mode or resp.mode,
@@ -266,9 +307,11 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             trace.llm_calls,
             trace.removed,
             int(req.context is not None),
-            int((time.perf_counter() - t0) * 1000),
+            int(trace.private),
+            int(tm.total_ms()),
+            tm.log_line(),
         )
-        return out
+        return _with_timings(out, tm, trace)
 
     @app.get("/", include_in_schema=False)
     def root():
