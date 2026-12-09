@@ -23,7 +23,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse as _JSONResponse
 
 from .. import __version__
 from . import timing
@@ -37,6 +37,16 @@ from .settings import HostedSettings, get_settings, redact
 from .store import build_store
 
 API_VERSION = f"{__version__}-v1"
+
+
+class JSONResponse(_JSONResponse):
+    """JSON with an explicit charset. JSON is UTF-8 by definition (RFC 8259), but some clients
+    (Windows PowerShell 5.1 Invoke-RestMethod/Invoke-WebRequest) fall back to ISO-8859-1 when the
+    Content-Type has no charset and garble em dashes, Telugu and Hindi."""
+
+    media_type = "application/json; charset=utf-8"
+
+
 log = logging.getLogger("medbridge.hosted")
 
 
@@ -200,6 +210,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
 
     app = FastAPI(
         lifespan=lifespan,
+        default_response_class=JSONResponse,
         title="MedBridge AI API",
         version=API_VERSION,
         description="Educational health information only. Not medical advice. Synthetic data only.",
