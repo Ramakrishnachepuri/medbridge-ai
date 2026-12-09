@@ -38,7 +38,7 @@ To check a deploy: Actions > Pages > the latest run should be green, then open t
 | `region` | `singapore` (see section 5: this is why Gemini fails) |
 | `branch` | `main` |
 | `buildCommand` | `pip install --no-cache-dir -r backend/requirements-hosted.txt && cd backend && python -m medbridge.hosted.build_index --fetch-model` |
-| `startCommand` | `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"` |
+| `startCommand` | `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header` |
 | `healthCheckPath` | `/api/v1/health` |
 | `autoDeployTrigger` | `commit` |
 
@@ -172,7 +172,7 @@ Render > **New > Web Service** > connect `medbridge-ai`, then:
 | Runtime / Language | Python 3 |
 | Root directory | leave empty |
 | Build command | `pip install --no-cache-dir -r backend/requirements-hosted.txt && cd backend && python -m medbridge.hosted.build_index --fetch-model` |
-| Start command | `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"` |
+| Start command | `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header` |
 | Instance type | **Free** |
 | Health check path (Advanced) | `/api/v1/health` |
 | Auto-deploy | On commit |

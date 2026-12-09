@@ -120,7 +120,9 @@ Each provider has a free-tier budget below its published free limits and a cool-
 - **Consent before any medical value leaves the device**, per person, for the current visit, and it can be switched off.
 - **No names to AI providers.** The request carries values, age, sex and medicine names only; the server drops any other field and scrubs identifiers. Automated tests read the actual request payloads and fail if a person's name or another person's conversation is present.
 - **Keys only on the server.** Gemini, Groq, Upstash and IP-hash secrets are Render environment variables marked `sync: false`. The frontend has only the public API address. A test scans the repository for key-shaped strings.
-- **Logs hold metadata only** (request id, language, mode, provider, latency), never the question or answer.
+- **Logs hold metadata only** (request id, language, mode, provider, latency), never the question or answer. Uvicorn runs with `--no-access-log`, so client IP addresses are not written to the Render logs, and with `--no-server-header`.
+- **Security headers.** Every API response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (not on the interactive `/api/v1/docs` page, which loads Swagger UI from a CDN); chat answers are sent with `Cache-Control: no-store`. GitHub Pages cannot send headers, so the site carries a Content Security Policy in a `<meta>` tag ([`frontend/src/build/csp.ts`](frontend/src/build/csp.ts)): scripts, styles, fonts and workers only from the site, WebAssembly compilation for the OCR engine (`'wasm-unsafe-eval'`, not `eval`), and connections only to the site, the API and RxNav, openFDA and MedlinePlus Connect.
+- **Never a blank answer.** If the AI returns nothing usable, or every provider fails, the server answers with the matched topic's MedlinePlus summary in the chosen language, or a translated "could not answer right now" message that points to MedlinePlus and makes no medical claim. Such answers without a citation are not cached. The app also treats a blank server answer as "AI not available" and answers from its saved pages.
 - **CORS** allows only the GitHub Pages site (and localhost for development).
 - **Deletion works and cascades.** Deleting a person removes their reports, medicines and conversation in one transaction; **Delete all my data** empties every store; Clear conversation is written before the next question can be sent, and a late reply to an earlier question is not added back.
 - **Not claimed:** no HIPAA compliance, no clinical validation, no encryption at rest beyond what the browser provides. Anyone with access to the unlocked device can see the data.
@@ -213,6 +215,7 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 - The Render free server sleeps; the first answer after a quiet period can take up to a minute. When the AI is not available the answer comes from the device and is labelled.
 - Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
 - Reminders are calendar files, not background notifications.
+- `GLOBAL_DAILY_LLM_CAP` is set in `render.yaml` but the code does not read it; the daily limits that apply are the per-model budgets and the per-IP limits.
 
 ## Run it locally
 

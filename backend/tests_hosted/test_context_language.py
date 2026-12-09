@@ -138,6 +138,22 @@ def test_definition_passage_is_among_sources_for_what_is_questions():
     assert "What is a hemoglobin A1C (HbA1C) test?" in sources_of(fake.calls[-1])
 
 
+def test_telugu_script_hba1c_question_gets_definition_passage_and_cited_answer():
+    """Live BUG-1 (2026-12-09 audit): "HbA1c అంటే ఏమిటి?" came back "not in my sources" with no
+    citation. The model needs the page's definition passage; with it, the answer is kept and cited."""
+
+    def answers_only_with_definition(system, messages):
+        if "What is a hemoglobin A1C (HbA1C) test?" not in sources_of({"messages": messages}):
+            return "NOT_FOUND"
+        return TELUGU_TXT
+
+    fake = FakeProvider(reply=cite_first(answers_only_with_definition))
+    d = client(ProviderPool([fake])).post("/api/v1/chat", json={"question": "HbA1c అంటే ఏమిటి?", "language": "te"}).json()
+    assert first_source_title(fake.calls[-1]) == A1C
+    assert d["mode"] == "llm" and d["citations"] and d["citations"][0]["title"] == A1C
+    assert TELUGU.search(d["answer"])
+
+
 # ── the answer follows the app's language ─────────────────────────────────
 
 HINDI = "HbA1c एक खून की जाँच है जो पिछले कुछ महीनों की औसत शुगर बताती है। [1]"

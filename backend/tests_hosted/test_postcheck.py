@@ -46,9 +46,14 @@ def test_nothing_supported_falls_back():
     assert d["mode"] == "fallback" and "source check" in d["notice"] and d["citations"]
 
 
-def test_not_found_reply():
+def test_not_found_reply_on_a_matched_topic_gives_the_medlineplus_summary():
+    # Changed 2026-12-09 (was: mode "llm", no citation, "could not find"): "What is cholesterol?" matches a
+    # MedlinePlus topic, so a NOT_FOUND from the model now gives that topic's summary, cited and labelled.
     d = ask(FakeProvider(reply=reply("NOT_FOUND")))
-    assert d["mode"] == "llm" and d["citations"] == [] and "could not find" in d["answer"]
+    assert d["mode"] == "fallback" and d["provider"] == "medlineplus-retrieval"
+    assert d["citations"] and "medlineplus.gov" in d["citations"][0]["url"] and "cholesterol" in d["citations"][0]["title"].lower()
+    assert d["answer"].strip() and "could not find" not in d["answer"]
+    assert "could not answer this from the pages" in d["notice"]
 
 
 def test_clarifying_question_allowed():

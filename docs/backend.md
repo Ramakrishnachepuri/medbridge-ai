@@ -390,7 +390,7 @@ question, the answer or the context.
 6. Deploy. The build runs `pip install -r backend/requirements-hosted.txt` and downloads the ONNX
    query model into `backend/.fastembed_cache` (about 90 MB, kept with the build, so wake-ups do
    not download it again). Start command:
-   `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"`.
+   `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header`.
    Python is pinned with `PYTHON_VERSION=3.12.8`. Health check path: `/api/v1/health`.
 7. Open `https://<service>.onrender.com/api/v1/health`. Expect `"rag_ready": true` and
    `"llm_available": true`.

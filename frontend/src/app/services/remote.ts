@@ -39,7 +39,9 @@ export const CHAT_TIMEOUT_MS = 75_000;
 
 function isReply(x: unknown): x is ChatReply {
   const r = x as ChatReply;
-  return !!r && typeof r.answer === "string" && typeof r.mode === "string" && !!r.sections && Array.isArray(r.citations);
+  // A blank answer is treated as no answer: the app then shows its own MedlinePlus answer with the
+  // translated "AI not available" notice instead of an empty bubble.
+  return !!r && typeof r.answer === "string" && r.answer.trim() !== "" && typeof r.mode === "string" && !!r.sections && Array.isArray(r.citations);
 }
 
 export async function remoteHealth(timeoutMs = 70_000, base = API_BASE): Promise<Health> {

@@ -1,6 +1,7 @@
 """Hosted MedBridge AI API (API contract v1), sized for Render's free plan (512 MB, 0.1 CPU).
 
-    uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1
+    uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 \
+        --no-access-log --no-server-header
 
 Endpoints: GET /api/v1/health, POST /api/v1/chat. Nothing is stored; request bodies are never logged.
 """
@@ -75,6 +76,61 @@ def _counters_note(st: dict, conservative: bool, factor: float) -> str:
     return f"{base} Limits are reduced to {int(factor * 100)}% while counters are not durable." if conservative else base
 
 
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+_BASE_SECURITY_HEADERS = (
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"x-frame-options", b"DENY"),
+)
+# The interactive docs page loads Swagger UI from a CDN, so the strict API CSP is not sent there.
+_NO_CSP_PATHS = ("/api/v1/docs",)
+_NO_STORE_PATHS = ("/api/v1/chat",)
+
+
+class SecurityHeadersMiddleware:
+    """Pure ASGI middleware: adds security headers to every HTTP response, including CORS preflight
+    answers and 413/422/429 errors (the server name header is removed by uvicorn --no-server-header). JSON API responses get a CSP that allows nothing;
+    chat answers are never stored by browsers or proxies (Cache-Control: no-store)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        path = scope.get("path", "")
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                present = {k.lower() for k, _ in headers}
+                extra = list(_BASE_SECURITY_HEADERS)
+                if not path.startswith(_NO_CSP_PATHS):
+                    extra.append((b"content-security-policy", API_CSP.encode()))
+                if path.startswith(_NO_STORE_PATHS):
+                    headers = [(k, v) for k, v in headers if k.lower() != b"cache-control"]
+                    present.discard(b"cache-control")
+                    extra.append((b"cache-control", b"no-store"))
+                headers += [(k, v) for k, v in extra if k not in present]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+def _cacheable(resp: ChatResponse, pool: ProviderPool) -> bool:
+    """Only answers worth repeating are cached: never a blank answer, and never an AI or fallback
+    answer without a citation (a "not found" or "could not answer" reply must not be served to
+    everyone who asks the same question for the next 10 minutes)."""
+    if not resp.answer.strip():
+        return False
+    if resp.mode in ("emergency", "refusal"):
+        return True
+    if resp.mode == "llm":
+        return bool(resp.citations)
+    return resp.mode == "fallback" and bool(resp.citations) and not pool.lane(False)
+
+
 def client_ip(request: Request, trust_proxy: bool) -> str:
     """The caller's IP, used only as input to the per-IP HMAC.
 
@@ -135,6 +191,8 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         allow_headers=["Content-Type"],
         max_age=600,
     )
+    # Added last, so it is the outermost layer and also covers CORS preflight answers.
+    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.exception_handler(RequestValidationError)
     async def _invalid(request: Request, exc: RequestValidationError):
@@ -182,7 +240,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         trace = Trace()
         resp = service.answer_safe(req, trace)
         out = resp.model_dump()
-        if key and resp.mode in ("llm", "emergency", "refusal") or (key and resp.mode == "fallback" and not pool.lane(False)):
+        if key and _cacheable(resp, pool):
             cache.put(key, out)
         # Log only metadata: no question, no answer, no context, no keys.
         log.info(

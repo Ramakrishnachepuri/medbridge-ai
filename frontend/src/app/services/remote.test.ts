@@ -32,6 +32,16 @@ describe("remoteChat", () => {
     vi.stubGlobal("fetch", respond(200, { hello: 1 }));
     await expect(remoteChat({ question: "q", language: "en", history: [] }, { base: "http://x" })).rejects.toMatchObject({ kind: "bad_response" });
   });
+  it("a blank answer is never accepted (200 or a 503 fallback)", async () => {
+    for (const answer of ["", "   ", "\n"]) {
+      vi.stubGlobal("fetch", respond(200, { ...reply, answer, sections: { general: answer, from_your_data: null } }));
+      await expect(remoteChat({ question: "q", language: "te", history: [] }, { base: "http://x" })).rejects.toMatchObject({ kind: "bad_response" });
+      vi.stubGlobal("fetch", respond(503, { ...reply, answer, mode: "fallback" }));
+      const e = (await remoteChat({ question: "q", language: "hi", history: [] }, { base: "http://x" }).catch((x) => x)) as RemoteError;
+      expect(e.kind).toBe("unavailable");
+      expect(e.fallback).toBeNull();
+    }
+  });
   it("calls onWaking when the server is slow, and times out", async () => {
     vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) => new Promise((_, rej) => init.signal!.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))))));
     const onWaking = vi.fn();

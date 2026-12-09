@@ -12,7 +12,7 @@ services:
     buildCommand: >-
       pip install --no-cache-dir -r backend/requirements-hosted.txt &&
       cd backend && python -m medbridge.hosted.build_index --fetch-model
-    startCommand: uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    startCommand: uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header
     healthCheckPath: /api/v1/health
     autoDeployTrigger: commit
     envVars:
@@ -30,7 +30,7 @@ services:
         value: "10"
       - key: RATE_PER_DAY
         value: "100"
-      - key: GLOBAL_DAILY_LLM_CAP
+      - key: GLOBAL_DAILY_LLM_CAP # not read by the code today (documented in README and docs/handover)
         value: "250"
       - key: CACHE_TTL_S
         value: "600"

@@ -220,7 +220,7 @@ class ChatService:
             except Exception as exc2:
                 log.error("retrieval fallback failed too: %s", exc2.__class__.__name__)
             trace.mode = "fallback"
-            return self._finish(lang, t("not_in_sources", lang), [], None, "fallback", None, f"{notice('fallback', lang)} {notice('education', lang)}", False)
+            return self._finish(lang, notice("could_not_answer", lang), [], None, "fallback", None, f"{notice('fallback', lang)} {notice('education', lang)}", False)
 
     def answer(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
         trace = trace or Trace()
@@ -303,9 +303,17 @@ class ChatService:
         provider = f"{r.provider}:{r.model}"
         trace.provider = provider
 
-        if general_raw.upper().startswith("NOT_FOUND") or not general_raw:
-            trace.mode = "llm"
+        if general_raw.upper().startswith("NOT_FOUND") or not _MARK.sub("", general_raw).strip():
             data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace) if ctx else None
+            # Retrieval matched a topic (score above the threshold). If that topic has a MedlinePlus
+            # summary in the chosen language, answer with it rather than "not in my sources".
+            summary = _topic_summary(hits[0].chunk.url, lang)
+            if summary:
+                trace.mode = "fallback"
+                trace.notes.append("model NOT_FOUND/empty on a matched topic: topic summary")
+                note = " ".join(x for x in (notice("model_not_found_summary", lang), notice("fallback_translated_summary", lang), notice("education", lang)) if x)
+                return self._finish(lang, summary[0], [summary[1]], data_txt, "fallback", "medlineplus-retrieval", note, topic_note)
+            trace.mode = "llm"
             return self._finish(lang, t("not_in_sources", lang), [], data_txt, "llm", provider, notice("education", lang), topic_note)
 
         if parsed.get("needs_clarification") is True and "?" in general_raw:
@@ -380,6 +388,10 @@ class ChatService:
     def _fallback(self, lang, query, question, hits, ctx: Context | None, rag, trace: Trace, why: str, topic_note: bool) -> ChatResponse:
         trace.mode = "fallback"
         general, cites, extra = self._retrieval_answer(lang, query, hits, rag, question)
+        if not cites:
+            # The AI did not answer and MedlinePlus has nothing that fits: say so plainly instead of
+            # "not in my sources" (which would be wrong: the AI never looked).
+            general = notice("could_not_answer", lang)
         data_txt = self._data_summary(ctx, question + " " + query, lang) if ctx else None
         note = " ".join(x for x in (why, extra, notice("education", lang)) if x)
         return self._finish(lang, general, cites, data_txt, "fallback", "medlineplus-retrieval", note, topic_note)
@@ -430,6 +442,8 @@ class ChatService:
         return " ".join(lines)
 
     def _finish(self, lang, general, cites, data_txt, mode, provider, note, topic_note) -> ChatResponse:
+        if not (general or "").strip():  # never send a blank answer
+            general, cites = notice("could_not_answer", lang), []
         if topic_note:
             general = f"{t('emergency_topic_note', lang)} {general}"
         answer = general if not data_txt else f"{general}\n\n{data_txt}"
@@ -443,6 +457,15 @@ class ChatService:
             provider=provider,
             notice=note,
         )
+
+
+def _topic_summary(url: str, lang: str) -> tuple[str, Citation] | None:
+    """The saved MedlinePlus summary of the page at `url` in `lang`, with its citation, if there is one."""
+    top = topics_by_url().get(url)
+    text = (top or {}).get("summary", {}).get(lang, "").strip()
+    if not text:
+        return None
+    return re.sub(r"\[\d+\]", "[1]", text), Citation(title=top["title"], url=top["url"])
 
 
 def _with_definition(hits: list[Hit], rag) -> list[Hit]:

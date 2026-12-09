@@ -1,0 +1,45 @@
+// Content Security Policy for the static site. GitHub Pages cannot send response headers, so the
+// policy is a <meta http-equiv> tag that vite.config.ts writes into index.html at build time.
+// It names exactly what the app loads:
+//   - scripts, styles and fonts: only from this site (fonts are self-hosted, no CDN);
+//   - 'wasm-unsafe-eval': the OCR engine (tesseract.js) compiles its self-hosted WebAssembly core;
+//     it allows WebAssembly compilation only, not eval() or new Function();
+//   - workers: pdf.js and tesseract run in workers from this site; tesseract starts its worker from
+//     a blob: URL that only imports this site's worker.min.js;
+//   - connections: this site (demo data, OCR core and language data), the MedBridge API chosen at
+//     build time (VITE_API_BASE), and the three public medicine services the browser calls directly;
+//   - images: this site, data: and blob: (photos the person picks are previewed from blob: URLs).
+// frame-ancestors, report-uri and sandbox are ignored in a <meta> policy, so they are not listed.
+
+/** Medicine services the browser calls directly (src/demo/medicines.ts). */
+export const MEDICINE_HOSTS = ["https://rxnav.nlm.nih.gov", "https://api.fda.gov", "https://connect.medlineplus.gov"];
+
+/** The origin of the API base URL, or null when the app is built without a server. */
+export function apiOrigin(apiBase: string | undefined): string | null {
+  const v = (apiBase ?? "").trim();
+  if (!v) return null;
+  const u = new URL(v);
+  if (u.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) throw new Error(`VITE_API_BASE must use https: ${v}`);
+  return u.origin;
+}
+
+export function buildCsp(apiBase: string | undefined): string {
+  const api = apiOrigin(apiBase);
+  const directives: [string, string[]][] = [
+    ["default-src", ["'self'"]],
+    ["script-src", ["'self'", "'wasm-unsafe-eval'"]],
+    ["worker-src", ["'self'", "blob:"]],
+    ["style-src", ["'self'"]],
+    ["font-src", ["'self'"]],
+    ["img-src", ["'self'", "data:", "blob:"]],
+    ["connect-src", ["'self'", ...(api ? [api] : []), ...MEDICINE_HOSTS]],
+    ["object-src", ["'none'"]],
+    ["base-uri", ["'self'"]],
+    ["form-action", ["'self'"]],
+  ];
+  return directives.map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
+}
+
+export function cspMetaTag(apiBase: string | undefined): string {
+  return `<meta http-equiv="Content-Security-Policy" content="${buildCsp(apiBase)}" />`;
+}

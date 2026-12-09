@@ -177,6 +177,18 @@ NOTICES = {
         "te": "AI సమాధానం మా మూలాల తనిఖీలో పాస్ కాలేదు, కాబట్టి ఈ సమాధానం నేరుగా MedlinePlus పేజీల నుండి తీసుకున్నది.",
         "hi": "AI का जवाब हमारी स्रोत जाँच में पास नहीं हुआ, इसलिए यह जवाब सीधे MedlinePlus पेजों से लिया गया है।",
     },
+    # Shown instead of an answer when the AI gave none (every provider failed, or the model said it
+    # could not answer) and no MedlinePlus summary matches. It makes no medical claim.
+    "could_not_answer": {
+        "en": "The assistant could not answer this right now. Please try again later, or read the trusted pages on MedlinePlus (medlineplus.gov) and ask your doctor.",
+        "te": "ప్రస్తుతం అసిస్టెంట్ ఈ ప్రశ్నకు సమాధానం ఇవ్వలేకపోయింది. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి, లేదా MedlinePlus (medlineplus.gov) లోని విశ్వసనీయ పేజీలు చూసి, మీ డాక్టర్‌ను అడగండి.",
+        "hi": "अभी असिस्टेंट इस सवाल का जवाब नहीं दे सका। कृपया थोड़ी देर बाद फिर से कोशिश करें, या MedlinePlus (medlineplus.gov) के भरोसेमंद पेज देखें और अपने डॉक्टर से पूछें।",
+    },
+    "model_not_found_summary": {
+        "en": "The AI could not answer this from the pages it was given, so here is the MedlinePlus summary of the closest topic.",
+        "te": "ఇచ్చిన పేజీల నుండి AI ఈ ప్రశ్నకు సమాధానం ఇవ్వలేకపోయింది, అందుకే దగ్గరి అంశంపై MedlinePlus సారాంశం ఇదిగో.",
+        "hi": "AI दिए गए पेजों से इसका जवाब नहीं दे सका, इसलिए यहाँ सबसे नज़दीकी विषय का MedlinePlus सारांश है।",
+    },
     "injection": {
         "en": "I follow fixed safety rules that messages cannot change. I can only share general health information from trusted sources.",
         "te": "నేను మార్చలేని భద్రతా నియమాలను పాటిస్తాను. విశ్వసనీయ మూలాల నుండి సాధారణ ఆరోగ్య సమాచారం మాత్రమే చెప్పగలను.",
