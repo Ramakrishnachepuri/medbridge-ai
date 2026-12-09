@@ -182,6 +182,15 @@ def _numbers(text: str, lang: str = "en") -> list[str]:
     return stated_numbers(_MARK.sub("", text), lang)
 
 
+def _native_stops(text: str, lang: str) -> str:
+    """Models sometimes end Hindi/Telugu sentences with the CJK full stop "。" (seen live on 2026-12-09).
+    Shown as the danda "।" in Hindi and "." in Telugu. Display only: the checks already ran."""
+    if lang not in ("hi", "te") or not re.search("[。｡]", text):
+        return text
+    stop = "।" if lang == "hi" else "."
+    return re.sub(r"\s*[。｡]+\s*", f"{stop} ", text).strip()
+
+
 def _cite_numbers(group: str) -> list[int]:
     """[1], [1, 2], [1;3] and ranges [1-3] / [1–3]."""
     out: list[int] = []
@@ -401,7 +410,7 @@ class ChatService:
         # The answer follows the language chosen in the app, whatever language the question was
         # typed in (romanised Hindi with a Hindi screen gets Hindi). Sentences in another language
         # are dropped; if none is left, the caller answers from MedlinePlus in the chosen language.
-        out = [(text, cites) for text, cites in kept if _in_language(text, lang)]
+        out = [(_native_stops(text, lang), cites) for text, cites in kept if _in_language(text, lang)]
         if len(out) < len(kept):
             trace.removed += len(kept) - len(out)
             trace.notes.append(f"{len(kept) - len(out)} sentence(s) not in {lang} removed")

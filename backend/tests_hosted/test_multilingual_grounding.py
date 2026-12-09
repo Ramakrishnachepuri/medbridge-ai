@@ -149,3 +149,13 @@ def test_source_text_with_numbers():
     for n in ("2", "3", "5", "1", "25"):
         assert supported(n, src), n
     assert not supported("6", src) and not supported("9.9", src)
+
+
+def test_cjk_full_stops_in_a_hindi_answer_are_shown_as_the_danda():
+    # live Gemini answer of 2026-12-09 (shortened): sentences ended with "。" and one citation at the end
+    draft = "HbA1c एक ब्लड टेस्ट है जो पिछले दो से तीन महीनों में आपके एवरेज ब्लड शुगर के लेवल को दिखाता है 。 यह टेस्ट ग्लूकोज से जुड़े हीमोग्लोबिन का प्रतिशत मापता है 。 [2]"
+    d = ask(draft, HI_Q)
+    assert d["mode"] == "llm" and "。" not in d["answer"]
+    assert "दिखाता है। यह टेस्ट" in d["answer"] and d["answer"].endswith("मापता है। [1]")
+    t = ask("HbA1c గత రెండు మూడు నెలల సగటు షుగర్‌ను చూపిస్తుంది 。 [2]", TE_Q)
+    assert t["mode"] == "llm" and "。" not in t["answer"] and "చూపిస్తుంది. [1]" in t["answer"]
