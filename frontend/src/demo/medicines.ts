@@ -166,7 +166,9 @@ export async function getMedicine(name: string): Promise<{ raw: Raw | null; orig
     console.warn(`MedBridge demo: live lookup for ${key} failed, using the saved copy.`, e);
     const slug = key.replace(/[^a-z0-9-]+/g, "-");
     const r = await fetch(`${DEMO_BASE}/medicines/${slug}.json`).catch(() => null);
-    return r && r.ok ? { raw: (await r.json()) as Raw, origin: "cache (live lookup failed)" } : { raw: null, origin: "missing" };
+    // A host may answer a missing file with an HTML page, so a parse failure also means "missing".
+    const raw = r && r.ok ? ((await r.json().catch(() => null)) as Raw | null) : null;
+    return raw?.rxnav ? { raw, origin: "cache (live lookup failed)" } : { raw: null, origin: "missing" };
   }
 }
 

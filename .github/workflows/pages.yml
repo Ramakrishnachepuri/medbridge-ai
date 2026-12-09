@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the static browser demo (synthetic data, no backend) to
+# Publishes the MedBridge AI web app (data stays in the browser; the assistant uses the server) to
 # https://ramakrishnachepuri.github.io/medbridge-ai/
 # Needs Settings > Pages > Source set to "GitHub Actions".
 
@@ -38,6 +38,9 @@ jobs:
         run: npm run build:demo
         env:
           DEMO_BASE_PATH: /medbridge-ai/
+          # Public address of the MedBridge AI server (FastAPI on Render). Not a secret: the
+          # server keeps its own keys. Empty would build the app in local-only mode.
+          VITE_API_BASE: https://medbridge-api-f8n7.onrender.com
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist-demo

@@ -1,0 +1,276 @@
+// Report extraction pipeline, all in the browser:
+//   PDF with text  -> pdf.js text layer -> line parser
+//   scanned PDF    -> pdf.js renders pages -> tesseract.js OCR -> line parser
+//   photo/screenshot -> tesseract.js OCR (lazy loaded, engine served from this site) -> line parser
+// Every value goes to a review step before it is saved. Values the OCR was unsure about are marked
+// unreadable and shown empty for the user to type, never guessed.
+import { cleanUnit, matchTest, normaliseText, parseLine, parseText } from "../../demo/parse";
+import type { LabResult } from "../data/model";
+import { newId } from "../data/model";
+import { isValidIsoDate } from "../data/validate";
+import { flagFor } from "./labs";
+
+export type DraftRow = Omit<LabResult, "profileId" | "reportId"> & { needsCheck: string | null; ocrConfidence: number | null; line: string };
+export type Draft = {
+  source: "pdf" | "image" | "manual";
+  fileName: string;
+  patientName: string;
+  date: string;
+  /** The date as printed, when it could not be turned into a date for sure. */
+  dateRaw: string;
+  dateUncertain: boolean;
+  lab: string;
+  rows: DraftRow[];
+  ocrConfidence: number | null;
+  method: "pdf-text" | "pdf-ocr" | "ocr" | "manual";
+};
+
+export class ExtractError extends Error {
+  constructor(public code: "empty" | "too_big" | "unsupported" | "pdf_damaged" | "pdf_too_many_pages" | "no_values" | "ocr_failed" | "image_damaged", message?: string) {
+    super(message ?? code);
+  }
+}
+
+export const MAX_MB = 10;
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+/** Turns a printed date into YYYY-MM-DD. Numeric dates are read day first (Indian and UK style). */
+export function normaliseDate(raw: string | null): { iso: string; uncertain: boolean } {
+  if (!raw) return { iso: "", uncertain: true };
+  const s = raw.trim();
+  let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) return isValidIsoDate(s) ? { iso: s, uncertain: false } : { iso: "", uncertain: true };
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/.exec(s);
+  if (m) {
+    const d = +m[1], mo = +m[2];
+    let y = +m[3];
+    if (y < 100) y += 2000;
+    const iso = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    // 03/04/2026 could be 3 April or 4 March: ask the user to confirm
+    return isValidIsoDate(iso) ? { iso, uncertain: d <= 12 && mo <= 12 && d !== mo } : { iso: "", uncertain: true };
+  }
+  m = /^(\d{1,2}) ([A-Za-z]{3,9}) (\d{4})$/.exec(s);
+  if (m) {
+    const mo = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
+    const iso = `${m[3]}-${String(mo).padStart(2, "0")}-${String(+m[1]).padStart(2, "0")}`;
+    return mo > 0 && isValidIsoDate(iso) ? { iso, uncertain: false } : { iso: "", uncertain: true };
+  }
+  return { iso: "", uncertain: true };
+}
+
+function rowFrom(v: NonNullable<ReturnType<typeof parseLine>>, conf: number | null, lowConf: boolean): DraftRow {
+  const base = {
+    id: newId(),
+    testId: v.test_id,
+    name: v.name,
+    value: lowConf ? null : v.value,
+    valueText: v.value_text,
+    comparator: v.comparator,
+    unit: v.unit,
+    refLow: v.ref?.low ?? null,
+    refHigh: v.ref?.high ?? null,
+    refText: v.ref?.text ?? null,
+    unreadable: lowConf,
+    flag: "unknown" as const,
+    needsCheck: null as string | null,
+    ocrConfidence: conf,
+    line: v.line,
+  };
+  return { ...base, flag: flagFor(base) };
+}
+
+/** Lines that name a known test but have no number we could read become "unreadable" rows. */
+function unreadableRow(line: string): DraftRow | null {
+  const clean = line.replace(/\s+/g, " ").trim();
+  if (clean.length < 3 || /\d/.test(clean.replace(/\b(a1c|b12|hba1c|t3|t4|ldl|hdl)\b/gi, ""))) return null;
+  const words = clean.split(" ");
+  for (let n = Math.min(4, words.length); n >= 1; n--) {
+    const t = matchTest(words.slice(0, n).join(" "));
+    if (t && words.length - n <= 4) return { id: newId(), testId: t.id, name: t.name, value: null, valueText: "", comparator: null, unit: "", refLow: null, refHigh: null, refText: null, unreadable: true, flag: "unknown", needsCheck: null, ocrConfidence: null, line: clean };
+  }
+  return null;
+}
+
+/** Plausibility check from the lab catalog, kept as a "please check" note, never a correction. */
+export function plausibility(rows: DraftRow[], catalog: Record<string, { plausible: [number, number]; units: string[] }>): DraftRow[] {
+  return rows.map((r) => {
+    if (r.value === null || !r.testId) return r;
+    const t = catalog[r.testId];
+    if (!t) return r;
+    const primary = t.units[0] ? cleanUnit(t.units[0]).toLowerCase() === cleanUnit(r.unit).toLowerCase() || !r.unit : false;
+    if (primary && (r.value < t.plausible[0] || r.value > t.plausible[1])) return { ...r, needsCheck: "check_implausible" };
+    return r;
+  });
+}
+
+export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; ocrConfidence?: number | null }): Draft {
+  const { meta } = parseText(text, opts.pages);
+  const rows: DraftRow[] = [];
+  const norm = normaliseText(text);
+  for (const ln of norm.split("\n")) {
+    const v = parseLine(ln);
+    if (v) {
+      const conf = opts.lineConfidence?.get(ln.replace(/\s+/g, " ").trim()) ?? null;
+      rows.push(rowFrom(v, conf, conf !== null && conf < 60));
+    } else {
+      const u = unreadableRow(ln);
+      if (u && !rows.some((r) => r.testId === u.testId)) rows.push(u);
+    }
+  }
+  const d = normaliseDate(meta.report_date);
+  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method };
+}
+
+export function emptyRow(): DraftRow {
+  return { id: newId(), testId: null, name: "", value: null, valueText: "", comparator: null, unit: "", refLow: null, refHigh: null, refText: null, unreadable: false, flag: "unknown", needsCheck: null, ocrConfidence: null, line: "" };
+}
+
+export function manualDraft(): Draft {
+  return { source: "manual", fileName: "", patientName: "", date: "", dateRaw: "", dateUncertain: false, lab: "", rows: [emptyRow()], ocrConfidence: null, method: "manual" };
+}
+
+export type Sniffed = "pdf" | "png" | "jpeg" | "webp" | "unknown";
+export function sniff(head: Uint8Array): Sniffed {
+  const s = String.fromCharCode(...head.slice(0, 5));
+  if (s === "%PDF-") return "pdf";
+  if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) return "png";
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "jpeg";
+  if (String.fromCharCode(...head.slice(0, 4)) === "RIFF" && String.fromCharCode(...head.slice(8, 12)) === "WEBP") return "webp";
+  return "unknown";
+}
+
+export type Progress = (stage: "reading" | "loading_ocr" | "ocr", pct?: number) => void;
+
+let ocrWorker: Promise<import("tesseract.js").Worker> | null = null;
+async function getOcr(onProgress?: Progress) {
+  onProgress?.("loading_ocr");
+  ocrWorker ??= withTimeout(OCR_START_MS, (async () => {
+    const T = await import("tesseract.js");
+    const baseUrl = `${import.meta.env.BASE_URL}ocr`;
+    return T.createWorker("eng", 1, {
+      workerPath: `${baseUrl}/worker.min.js`,
+      corePath: baseUrl,
+      langPath: baseUrl,
+      gzip: true,
+      cacheMethod: "none",
+      logger: (m) => {
+        if (m.status === "recognizing text") currentProgress?.("ocr", Math.round(m.progress * 100));
+      },
+      errorHandler: () => undefined,
+    });
+  })());
+  ocrWorker.catch(() => (ocrWorker = null));
+  return ocrWorker;
+}
+let currentProgress: Progress | undefined;
+/** The engine is about 6 MB; on a slow phone connection allow it a while, then give up clearly. */
+export const OCR_START_MS = 90_000;
+const OCR_RUN_MS = 120_000;
+function withTimeout<T>(ms: number, p: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => reject(new ExtractError("ocr_failed", "timeout")), ms);
+    p.then((v) => (clearTimeout(id), resolve(v)), (e) => (clearTimeout(id), reject(e)));
+  });
+}
+
+/** OCR of one image; returns text plus each line's lowest number-word confidence. */
+export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<{ text: string; confidence: number; lineConfidence: Map<string, number> }> {
+  const w = await getOcr(onProgress);
+  currentProgress = onProgress;
+  onProgress?.("ocr", 0);
+  try {
+    const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, {}, { text: true, blocks: true }));
+    const lineConfidence = new Map<string, number>();
+    for (const b of data.blocks ?? [])
+      for (const p of b.paragraphs)
+        for (const l of p.lines) {
+          const nums = l.words.filter((x) => /\d/.test(x.text));
+          const key = normaliseText(l.text).replace(/\s+/g, " ").trim();
+          if (nums.length) lineConfidence.set(key, Math.min(...nums.map((x) => x.confidence)));
+        }
+    return { text: data.text, confidence: data.confidence, lineConfidence };
+  } finally {
+    currentProgress = undefined;
+  }
+}
+
+/** Reads a file into a draft for review. Throws ExtractError with a code the UI translates. */
+export async function extractFile(file: File, onProgress?: Progress): Promise<Draft> {
+  if (file.size === 0) throw new ExtractError("empty");
+  if (file.size > MAX_MB * 1024 * 1024) throw new ExtractError("too_big");
+  onProgress?.("reading");
+  const kind = sniff(new Uint8Array(await file.slice(0, 12).arrayBuffer()));
+  if (kind === "pdf") {
+    const { pdfToText, PdfError } = await import("../../demo/pdf");
+    let res: { text: string; pages: string[] };
+    try {
+      res = await pdfToText(await file.arrayBuffer());
+    } catch (e) {
+      if (e instanceof PdfError && /more than/.test(e.message)) throw new ExtractError("pdf_too_many_pages");
+      throw new ExtractError("pdf_damaged");
+    }
+    if (res.text.replace(/\s/g, "").length >= 40) {
+      const d = draftFromText(res.text, { source: "pdf", fileName: file.name, method: "pdf-text", pages: res.pages });
+      if (d.rows.length) return d;
+    }
+    // no usable text layer: render the pages and read them with OCR
+    const canvases = await renderPdf(await file.arrayBuffer(), 3);
+    let text = "";
+    const lc = new Map<string, number>();
+    let conf = 0;
+    for (const c of canvases) {
+      const r = await ocrImage(c, onProgress);
+      text += r.text + "\n";
+      r.lineConfidence.forEach((v, k) => lc.set(k, v));
+      conf += r.confidence / canvases.length;
+    }
+    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
+    if (!d.rows.length) throw new ExtractError("no_values");
+    return d;
+  }
+  if (kind === "png" || kind === "jpeg" || kind === "webp") {
+    let r;
+    try {
+      r = await ocrImage(file, onProgress);
+    } catch (e) {
+      throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
+    }
+    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence) });
+    if (!d.rows.length) throw new ExtractError("no_values");
+    return d;
+  }
+  throw new ExtractError("unsupported");
+}
+
+async function renderPdf(data: ArrayBuffer, maxPages: number): Promise<HTMLCanvasElement[]> {
+  const m = await import("pdfjs-dist");
+  const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
+  m.GlobalWorkerOptions.workerSrc = worker.default;
+  const doc = await m.getDocument({ data: new Uint8Array(data) }).promise;
+  const out: HTMLCanvasElement[] = [];
+  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
+    const page = await doc.getPage(i);
+    const vp = page.getViewport({ scale: 2 });
+    const c = document.createElement("canvas");
+    c.width = vp.width;
+    c.height = vp.height;
+    await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+    out.push(c);
+  }
+  await doc.destroy();
+  return out;
+}
+
+/** Duplicate check against saved reports of the same profile. */
+export function findDuplicate(rows: { testId: string | null; name: string; value: number | null }[], date: string, saved: { id: string; date: string; results: { testId: string | null; name: string; value: number | null }[] }[]): { reportId: string; exact: boolean } | null {
+  const sig = (r: { testId: string | null; name: string; value: number | null }) => `${r.testId ?? r.name.toLowerCase().trim()}=${r.value}`;
+  const mine = new Set(rows.map(sig));
+  for (const s of saved) {
+    if (s.date !== date) continue;
+    const theirs = new Set(s.results.map(sig));
+    const overlap = [...mine].filter((x) => theirs.has(x)).length;
+    if (overlap === mine.size && overlap === theirs.size) return { reportId: s.id, exact: true };
+    if (overlap >= Math.max(1, Math.ceil(Math.min(mine.size, theirs.size) / 2))) return { reportId: s.id, exact: false };
+  }
+  return null;
+}
