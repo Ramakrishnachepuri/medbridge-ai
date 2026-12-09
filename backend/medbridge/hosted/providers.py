@@ -13,6 +13,9 @@ other 400s for 5 min, 5xx/timeouts for PROVIDER_COOLDOWN_S. Groq's x-ratelimit-*
 response raise our counters to Groq's real numbers. Cooldowns are persisted with the counters.
 Each provider's last error class/time (no content) is shown on /api/v1/health.
 When every provider fails, the caller answers from retrieval only (mode="fallback").
+GLOBAL_DAILY_LLM_CAP (limits.GlobalLLMCap) counts every call sent to any provider per Pacific day and
+is checked before each call; once reached no provider is called and the result is "quota", so the
+caller answers from retrieval exactly as when the per-model budgets are used up.
 Keys come from env vars only and never appear in logs or error messages.
 """
 
@@ -28,7 +31,7 @@ from typing import Protocol
 
 import httpx
 
-from .limits import ProviderBudget
+from .limits import GlobalLLMCap, ProviderBudget
 from .quota import gemini_error_info, gemini_message_tag, gemini_quota_scope, groq_limit_hit, groq_rate_headers, seconds_to_pacific_midnight
 from .settings import HostedSettings, get_settings, redact
 
@@ -254,8 +257,16 @@ class ProviderPool:
     CONFIG_BLOCK_S = 600  # 401/403/404 or a local config error: wrong key, model or setting
     BAD_REQUEST_BLOCK_S = 300  # other 400s: retrying every question would only waste time
 
-    def __init__(self, providers: list[Provider], cooldown_s: int = 90, budgets: dict[str, ProviderBudget] | None = None, wall=time.time):
+    def __init__(
+        self,
+        providers: list[Provider],
+        cooldown_s: int = 90,
+        budgets: dict[str, ProviderBudget] | None = None,
+        wall=time.time,
+        global_cap: GlobalLLMCap | None = None,
+    ):
         self.providers = providers
+        self.global_cap = global_cap
         self.cooldown_s = cooldown_s
         self.budgets = budgets or {}
         self.wall = wall
@@ -275,6 +286,8 @@ class ProviderPool:
         return max(own, b.blocked_for() if b else 0.0)
 
     def lane(self, private: bool) -> list[Provider]:
+        if self.global_cap is not None and self.global_cap.exhausted():
+            return []
         return [p for p in self.providers if (p.private_ok or not private) and self.blocked_for(p) <= 0]
 
     def block(self, p: Provider, seconds: float, reason: str) -> None:
@@ -389,9 +402,15 @@ class ProviderPool:
         est = estimate_tokens(system, messages, max_tokens)
         for p in self.lane(private):
             b = self.budgets.get(self.key(p))
+            if self.global_cap is not None and self.global_cap.exhausted():
+                failures.append("global daily LLM cap reached")
+                break
             if b is not None and b.reserve(est) is None:
                 failures.append(f"{self.key(p)} budget used up")
                 continue
+            if self.global_cap is not None and not self.global_cap.acquire():
+                failures.append("global daily LLM cap reached")
+                break
             try:
                 r = p.generate(system, messages, max_tokens=max_tokens, **kw)
             except ProviderError as exc:
@@ -417,6 +436,11 @@ class ProviderPool:
         eligible = [p for p in self.providers if (p.private_ok or not private)]
         if not eligible:
             return None, failures, "error"
+        if self.global_cap is not None and self.global_cap.exhausted():
+            # GLOBAL_DAILY_LLM_CAP reached: a free-tier limit like any budget, so the same "resting" answer.
+            if "global daily LLM cap reached" not in failures:
+                failures.append("global daily LLM cap reached")
+            return None, failures, "quota"
         if not self.lane(private):
             # Everything is cooling down: say "quota" only if the cooldowns came from quota limits.
             reasons = [self._reason.get(self.key(p), "") for p in self.providers if (p.private_ok or not private)]
@@ -444,4 +468,5 @@ def build_pool(s: HostedSettings | None = None, store=None, conservative=None) -
             else (s.groq_rpm_budget, s.groq_rpd_budget, s.groq_tpm_budget, s.groq_tpd_budget)
         )
         budgets[k] = ProviderBudget(*lim, store=store, key=k, conservative=conservative)
-    return ProviderPool(providers, s.provider_cooldown_s, budgets)
+    cap = GlobalLLMCap(s.global_daily_llm_cap, store=store, conservative=conservative)
+    return ProviderPool(providers, s.provider_cooldown_s, budgets, global_cap=cap)

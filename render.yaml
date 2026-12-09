@@ -30,7 +30,7 @@ services:
         value: "10"
       - key: RATE_PER_DAY
         value: "100"
-      - key: GLOBAL_DAILY_LLM_CAP # not read by the code today (documented in README and docs/handover)
+      - key: GLOBAL_DAILY_LLM_CAP # all LLM calls per Pacific day, every provider (x MEMORY_BUDGET_FACTOR without Upstash)
         value: "250"
       - key: CACHE_TTL_S
         value: "600"

@@ -218,11 +218,11 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 - The Render free server sleeps; the first answer after a quiet period can take up to a minute. When the AI is not available the answer comes from the device and is labelled.
 - Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
 - Reminders are calendar files, not background notifications.
-- `GLOBAL_DAILY_LLM_CAP` is set in `render.yaml` but the code does not read it; the daily limits that apply are the per-model budgets and the per-IP limits.
+- `GLOBAL_DAILY_LLM_CAP` (250 LLM calls per Pacific day, all providers together) is halved to 125 while counters are in memory; after that the day's answers come from MedlinePlus with citations.
 - Rate-limit counters are in memory: Upstash is not configured in production, so counters reset when Render restarts and limits are halved. Turning it on is free (see `docs/handover/DEPLOYMENT.md`, section 6).
 - The API runs in Render's Singapore region. Gemini has refused that region before (`location_not_supported`, 2026-12-07); when it does, Groq answers instead.
 - Telugu and Hindi AI answers are checked for citations, numbers and known-wrong medical terms, not for meaning.
-- `pdfjs-dist` 5.7.284 has a high advisory (GHSA-hq66-cqwq-w95j, fixed in 6.2.108) that needs PDF scripting and no script CSP; the app only extracts text and sets a strict script CSP. The major upgrade is left for the next release.
+- The legacy, not-deployed backend (`requirements.txt`) pins `chromadb` 1.5.9, which has server-side advisories with no fixed release; it only uses Chroma's embedded client, and the hosted API does not install it. `npm audit` and `pip-audit` of the hosted install report 0 advisories (2026-12-09).
 
 ## Run it locally
 

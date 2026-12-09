@@ -8,7 +8,7 @@ Versions below are the exact versions resolved in `frontend/package-lock.json` (
 
 | Runtime | Version | Where it is set | Why |
 |---|---|---|---|
-| Node.js | 22 | `.github/workflows/ci.yml` and `pages.yml` (`node-version: "22"`), `docker/frontend.Dockerfile` (`node:22-alpine`) | `.nvmrc` (`22`) at the repository root and `"engines": {"node": ">=22.13.0"}` in `frontend/package.json` (added 2026-12-09). Use Node 22.13 or newer: `pdfjs-dist` 5.7.284 declares `node >=22.13.0 || >=24` and `vite` 8.4.1 declares `^20.19.0 || >=22.12.0` in the lockfile |
+| Node.js | 22 | `.github/workflows/ci.yml` and `pages.yml` (`node-version: "22"`), `docker/frontend.Dockerfile` (`node:22-alpine`) | `.nvmrc` (`22`) at the repository root and `"engines": {"node": ">=22.13.0"}` in `frontend/package.json` (added 2026-12-09). Use Node 22.13 or newer: `pdfjs-dist` 6.5.438 declares `node >=22.13.0 || >=24`, `vitest` 5.1.2 declares `^22.12.0 || ^24.0.0 || >=26.0.0` and `vite` 8.4.1 declares `^20.19.0 || >=22.12.0` in the lockfile |
 | npm | the one that ships with Node 22 | | `npm ci` installs exactly what the lockfile says |
 | Python | 3.12 (Render pins 3.12.8) | `render.yaml` (`PYTHON_VERSION=3.12.8`), CI (`python-version: "3.12"`), `docker/api.Dockerfile` (`python:3.12-slim`) | `numpy==2.5.5` requires Python 3.12 or newer, so 3.11 will not work even though `backend/pyproject.toml` says `>=3.11` |
 
@@ -20,7 +20,7 @@ Versions below are the exact versions resolved in `frontend/package-lock.json` (
 |---|---|---|
 | `react`, `react-dom` | 19.3.1 | User interface |
 | `idb` | 8.0.4 | Small promise wrapper over IndexedDB; used by `src/app/data/db.ts` |
-| `pdfjs-dist` | 5.7.284 (range `^5.4.394`) | Reads the text layer of PDF reports in the browser and renders scanned pages for OCR |
+| `pdfjs-dist` | 6.5.438 (range `^6.5.438`; upgraded from 5.7.284 on 2026-12-09 for GHSA-hq66-cqwq-w95j) | Reads the text layer of PDF reports in the browser and renders scanned pages for OCR. Since 6.x a document is closed with `loadingTask.destroy()` (`PDFDocumentProxy.destroy()` was removed) |
 | `tesseract.js` | 7.0.0 | OCR for photos, screenshots and scanned PDFs, in the browser. Engine files are copied into `public/ocr` by `scripts/build-demo-data.mjs`, so no third party sees the image |
 | `@fontsource-variable/inter` | 5.3.1 | Latin font, bundled |
 | `@fontsource/noto-sans-telugu` | 5.3.1 | Telugu font, bundled so Telugu never shows as boxes |
@@ -39,7 +39,7 @@ Versions below are the exact versions resolved in `frontend/package-lock.json` (
 | `eslint-plugin-react-hooks` | 7.1.1 | Hook rules |
 | `eslint-plugin-react-refresh` | 0.5.8 | Fast-refresh rule (the 6 warnings you see are from this) |
 | `globals` | 17.15.0 | Browser and Node globals for ESLint |
-| `vitest` | 3.2.7 | Unit tests in `src/**/*.test.ts` |
+| `vitest` | 5.1.2 (range `^5.1.2`; upgraded from 3.2.7 on 2026-12-09: the 3.x line had critical `tinypool` and moderate `@vitest/mocker` advisories; 5.x no longer uses `tinypool`) | Unit tests in `src/**/*.test.ts` |
 | `fake-indexeddb` | 6.2.9 | IndexedDB inside Node for the Vitest store tests (`src/app/test-setup.ts`) |
 | `jsdom` | 25.0.1 | DOM for tests that need one |
 | `cross-env` | 10.1.0 (exact) | Sets `VITE_DEMO` / `VITE_API_BASE` in npm scripts the same way on Windows, macOS and Linux (added 2026-12-09) |
@@ -115,9 +115,9 @@ From `backend/medbridge/hosted/settings.py` (defaults) and `render.yaml`:
 | Requests per day | 450 | 900 |
 | Tokens per minute | 200,000 | 7,000 |
 | Tokens per day | 0 (no limit applied) | 180,000 |
-| Overall daily LLM cap | not enforced (`GLOBAL_DAILY_LLM_CAP=250` is declared in `render.yaml` but no code reads it) | |
+| Overall daily LLM cap, all providers together | `GLOBAL_DAILY_LLM_CAP=250` per Pacific day (125 while counters are not durable) | |
 
-Note on `GLOBAL_DAILY_LLM_CAP`: it is declared in `render.yaml` and `backend/.env.example`, but I could not find it read anywhere in `backend/medbridge/hosted/` (`settings.py` has no field for it and pydantic-settings ignores unknown variables). Treat it as unused until the code reads it.
+`GLOBAL_DAILY_LLM_CAP` (enforced since 2026-12-09, `GlobalLLMCap` in `hosted/limits.py`): every call sent to any provider counts, including the Telugu/Hindi rewrite and calls that failed over to the next provider. It is checked before each call; when reached, no provider is called until Pacific midnight and answers come from MedlinePlus retrieval with citations, the same as when the per-model budgets run out. It lives in the same counter store as the budgets (`quota:all:llm:d:<day>:req`) and is shown as `global_llm_cap` on `/api/v1/health`.
 
 While counters are not durable, daily budgets and per-IP limits are halved (`MEMORY_BUDGET_FACTOR=0.5`). One English question uses one LLM request; a Telugu or Hindi question uses two (rewrite plus answer).
 

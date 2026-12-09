@@ -61,11 +61,14 @@ Note: `ALLOWED_ORIGINS` is the address of the **frontend** (scheme and host only
 |---|---|---|---|
 | Per IP per minute | 10 | 5 | `RATE_PER_MIN` |
 | Per IP per day (Pacific day) | 100 | 50 | `RATE_PER_DAY` |
+| All LLM calls per Pacific day, every provider and model together | 250 | 125 | `GLOBAL_DAILY_LLM_CAP` (0 = no cap) |
 | Answer cache for identical questions (same language, no history, no context) | 600 s | 600 s | `CACHE_TTL_S` (0 turns it off) |
 
 The factor is `MEMORY_BUDGET_FACTOR` (0.5). I confirmed the conservative limit locally: with no Upstash, requests 1 to 5 got 200 and request 6 got `429 {"error": "rate_limited", "retry_after": 60}` with `Retry-After: 60`.
 
 Cached answers and safety replies still count against the per-IP limit, because the limiter runs before the cache.
+
+`GLOBAL_DAILY_LLM_CAP` counts every call sent to Gemini or Groq (answers, the Telugu/Hindi query rewrite, and calls that failed and fell through to the next provider) in one counter per Pacific day, `quota:all:llm:d:<YYYY-MM-DD>:req` in the same store as the provider budgets. It is checked before every provider call. When it is reached no provider is called until midnight America/Los_Angeles, `llm_available` turns `false`, and `/chat` answers exactly as when the free-tier budgets run out: `mode` `"fallback"`, `provider` `"medlineplus-retrieval"`, MedlinePlus citations and the translated "The AI is resting due to free usage limits" notice. Like the other daily limits it is halved while counters are not durable (250 becomes 125).
 
 ### `GET /api/v1/health`
 
@@ -81,6 +84,7 @@ Response schema (`Health` in `hosted/schemas.py`):
 | `notice` | string | The educational notice in English |
 | `min_age` | int | 18 |
 | `budgets` | list | One row per provider/model (empty without keys), see below |
+| `global_llm_cap` | object | `GLOBAL_DAILY_LLM_CAP` state (counts only), see below |
 | `counters_note` | string | Plain sentence about where counters live |
 | `counters` | object | Counter store status, see below |
 | `conservative_limits` | bool | True when limits are scaled by `MEMORY_BUDGET_FACTOR` |
@@ -98,6 +102,18 @@ Each `budgets[]` row (`ProviderPool.status()` in `hosted/providers.py`, `Provide
 | `requests_per_minute_left`, `requests_per_day_left`, `tokens_per_minute_left`, `tokens_per_day_left` | Remaining budget, `null` where no limit is set |
 | `day` | The Pacific day the daily counters belong to |
 | `provider_reported` | Only after a Groq response: what Groq's `x-ratelimit-*` headers said |
+
+`global_llm_cap` object (`GlobalLLMCap.status()` in `hosted/limits.py`):
+
+| Field | Meaning |
+|---|---|
+| `enforced` | `false` only when `GLOBAL_DAILY_LLM_CAP=0` |
+| `configured_cap` | The env value (250), `null` when 0 |
+| `cap_today` | The cap in force now: `configured_cap` x `MEMORY_BUDGET_FACTOR` in conservative mode (125), else `configured_cap` |
+| `used_today`, `left_today` | LLM calls sent today (this process's count, raised to the stored count after a restart when Upstash is on) and what is left |
+| `reached` | `true` once `used_today` >= `cap_today`; no provider is called until the Pacific day changes |
+| `reduced_for_memory_counters` | `true` while the cap is halved |
+| `day`, `resets` | The Pacific day of the count, and `"midnight America/Los_Angeles"` |
 
 `counters` object (`hosted/store.py`):
 
@@ -127,6 +143,17 @@ Real output, no keys, no Upstash:
  "notice": "Educational information only, not medical advice. For adults (18+). Please use made-up (synthetic) details, not your name or real records.",
  "min_age": 18,
  "budgets": [],
+ "global_llm_cap": {
+  "enforced": true,
+  "configured_cap": 250,
+  "cap_today": 125,
+  "used_today": 0,
+  "left_today": 125,
+  "reached": false,
+  "reduced_for_memory_counters": true,
+  "day": "2026-12-09",
+  "resets": "midnight America/Los_Angeles"
+ },
  "counters_note": "Budgets and rate limits are counted in memory and reset when the server restarts. Limits are reduced to 50% while counters are not durable.",
  "counters": {
   "store": "memory",

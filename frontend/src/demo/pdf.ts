@@ -38,9 +38,11 @@ export class PdfError extends Error {}
 
 export async function pdfToText(data: ArrayBuffer, maxPages = 20): Promise<{ text: string; pages: string[] }> {
   const m = await pdfjs();
+  // pdf.js 6 destroys a document through its loading task (PDFDocumentProxy.destroy was removed).
+  const task = m.getDocument({ data: new Uint8Array(data) });
   let doc;
   try {
-    doc = await m.getDocument({ data: new Uint8Array(data) }).promise;
+    doc = await task.promise;
   } catch {
     throw new PdfError("The PDF could not be opened. It may be damaged or password protected.");
   }
@@ -52,6 +54,6 @@ export async function pdfToText(data: ArrayBuffer, maxPages = 20): Promise<{ tex
     const items = (content.items as TextItem[]).filter((x) => "str" in x).map((x) => ({ str: x.str, x: x.transform[4], y: x.transform[5], w: x.width }));
     pages.push(itemsToLines(items).join("\n"));
   }
-  await doc.destroy();
+  await task.destroy();
   return { text: pages.join("\n"), pages };
 }

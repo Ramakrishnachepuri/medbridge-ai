@@ -53,7 +53,7 @@ First-time deploy (from `docs/backend.md`):
 3. Render reads `render.yaml` and asks for every `sync: false` value: `GEMINI_API_KEY`, `GROQ_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`. Paste them there and nowhere else. An empty provider key simply turns that provider off.
 4. `IP_HASH_SECRET` has `generateValue: true`, so Render creates a random value for it.
 5. Deploy. The build downloads the ONNX query model into `backend/.fastembed_cache` as part of the build, so wake-ups do not download it again.
-6. Open `https://<service>.onrender.com/api/v1/health` and check `"status": "ok"`, `"rag_ready": true`, `"llm_available": true`.
+6. Open `https://<service>.onrender.com/api/v1/health` and check `"status": "ok"`, `"rag_ready": true`, `"llm_available": true`, and that `global_llm_cap.enforced` is `true` with `cap_today` 250 (125 without Upstash).
 7. Put that URL into `VITE_API_BASE` in `.github/workflows/pages.yml` and push (section 1).
 8. Watch Render > the service > **Metrics > Memory** while asking a few questions; it should stay far below 512 MB (measured locally: about 261 MB after warm-up, about 296 MB peak with the Gemini SDK loaded, per `docs/backend.md`).
 
@@ -86,7 +86,7 @@ Secrets: set only in Render > service > Environment. Never in Git, `render.yaml`
 | `CACHE_TTL_S` | No | `600` | same | Answer cache; 0 turns it off |
 | `WARMUP_ON_START` | No | `true` | same | Load counters and the embedder in the background after start |
 | `MEMORY_BUDGET_FACTOR` | No | `0.5` | same | Limit factor while counters are not durable |
-| `GLOBAL_DAILY_LLM_CAP` | No | `250` | **not read by the code** | Declared but unused today |
+| `GLOBAL_DAILY_LLM_CAP` | No | `250` | `250` | All LLM calls per Pacific day across Gemini and Groq; halved (125) while counters are not durable; 0 = no cap. When reached, answers come from MedlinePlus with citations until Pacific midnight. Shown as `global_llm_cap` on `/api/v1/health` |
 | `GEMINI_THINKING_LEVEL` | No | not set | empty | Passed to Gemini only when set |
 | `GROQ_REASONING_EFFORT` | No | not set | `low` | gpt-oss only |
 | `GROQ_BASE_URL` | No | not set | `https://api.groq.com/openai/v1` | |

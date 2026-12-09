@@ -15,6 +15,12 @@ also written there and read back once after a restart, so limits survive restart
   0.5), because a restart would forget what was already used. Per-minute provider budgets stay as
   they are: a restart cannot hide a minute's use (it takes about a minute) and the provider's 429s
   and rate-limit headers still guard them.
+* global cap: GLOBAL_DAILY_LLM_CAP (default 250, 0 = no cap) LLM calls per Pacific-time day across
+  every provider and model, counting each call actually sent to a provider (answers, the Telugu/Hindi
+  query rewrite, and calls that then failed or fell through to the next provider). Checked before
+  every provider call; once reached, no provider is called until Pacific midnight and the API answers
+  from retrieval only, exactly as when the providers' own budgets are used up. Like the other daily
+  limits it is multiplied by MEMORY_BUDGET_FACTOR while counters are not durable (250 -> 125).
 * cache: identical questions (same language, no history, no personal context) for CACHE_TTL_S.
 
 Store keys (all with a TTL that ends with their window, plus a small margin):
@@ -23,6 +29,7 @@ Store keys (all with a TTL that ends with their window, plus a small margin):
   quota:<provider>:<model>:m:<epoch minute>:req|tok               TTL = to minute end + 10 s
   quota:<provider>:<model>:d:<YYYY-MM-DD PT>:req|tok              TTL = to PT midnight + 5 min
   cooldown:<provider>:<model>          value = epoch seconds until usable again, TTL = until then
+  quota:all:llm:d:<YYYY-MM-DD PT>:req  global LLM calls today       TTL = to PT midnight + 5 min
 """
 
 from __future__ import annotations
@@ -395,3 +402,90 @@ class ProviderBudget:
                 "tokens_per_day_left": left(tpd, self._day_tokens),
                 "day": self._day,
             }
+
+
+class GlobalLLMCap:
+    """GLOBAL_DAILY_LLM_CAP: one counter of LLM calls per Pacific-time day across all providers.
+
+    It sits in the same counter store as the provider budgets (Upstash when configured, memory
+    otherwise) under quota:all:llm:d:<day>:req, is read back once per process and day (after a
+    restart), and shrinks by MEMORY_BUDGET_FACTOR in conservative mode like every other daily limit.
+    cap = 0 means no cap (calls are still counted in memory for /health).
+    """
+
+    def __init__(self, cap: int = 0, store=None, conservative: Conservative | None = None, wall=time.time, today=None):
+        self.cap = max(0, int(cap or 0))
+        self.wall = wall
+        self.today = today or (lambda: pacific_today(self.wall()))
+        self.store = store or MemoryStore()
+        self.conservative = conservative or Conservative(None)
+        self._day = self.today()
+        self._used = 0
+        self._hydrated_day: str | None = None
+        self._lock = threading.Lock()
+
+    def _key(self, day: str) -> str:
+        return f"quota:all:llm:d:{day}:req"
+
+    def limit(self) -> int:
+        """Today's cap after the conservative-mode factor (0 = no cap)."""
+        return self.conservative.scale(self.cap)
+
+    def _roll(self) -> None:
+        d = self.today()
+        if d != self._day:
+            self._day, self._used = d, 0
+
+    def hydrate(self) -> None:
+        """Read today's durable count once per process and Pacific day."""
+        with self._lock:
+            self._roll()
+            day = self._day
+            if self._hydrated_day == day or not self.cap:
+                self._hydrated_day = day
+                return
+            self._hydrated_day = day
+        vals = self.store.get_many([self._key(day)])
+        if vals and vals[0]:
+            with self._lock:
+                if self._day == day:
+                    self._used = max(self._used, int(vals[0]))
+
+    def exhausted(self) -> bool:
+        self.hydrate()
+        lim = self.limit()
+        with self._lock:
+            self._roll()
+            return bool(lim) and self._used >= lim
+
+    def acquire(self) -> bool:
+        """Count one LLM call about to be sent. False (and nothing counted) when the cap is reached."""
+        self.hydrate()
+        lim = self.limit()
+        with self._lock:
+            self._roll()
+            if lim and self._used >= lim:
+                return False
+            self._used += 1
+            key = self._key(self._day)
+        if self.cap:
+            self.store.incr_many([(key, 1, day_ttl(self.wall()))])
+        return True
+
+    def status(self) -> dict:
+        self.hydrate()
+        lim = self.limit()
+        with self._lock:
+            self._roll()
+            used, day = self._used, self._day
+        return {
+            "enforced": bool(self.cap),
+            "configured_cap": self.cap or None,
+            "cap_today": lim or None,
+            "used_today": used,
+            "left_today": max(0, lim - used) if lim else None,
+            "reached": bool(lim) and used >= lim,
+            "reduced_for_memory_counters": bool(self.cap) and lim < self.cap,
+            "day": day,
+            "resets": "midnight America/Los_Angeles",
+        }

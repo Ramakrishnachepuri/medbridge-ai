@@ -170,6 +170,8 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         def _warm():
             for b in pool.budgets.values():  # read persisted counters/cooldowns once after a restart
                 b.hydrate()
+            if pool.global_cap is not None:
+                pool.global_cap.hydrate()
             if rag_ready():
                 rag_factory().warmup()
 
@@ -223,6 +225,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             llm_provider=pool.primary_name(),
             llm_available=pool.has_budget(False),
             budgets=pool.status(),
+            global_llm_cap=pool.global_cap.status() if pool.global_cap is not None else {"configured_cap": None, "enforced": False},
             counters={**store.status(), "ip_hash_secret": ip_secret_source},
             conservative_limits=conservative.active(),
             counters_note=_counters_note(store.status(), conservative.active(), s.memory_budget_factor),

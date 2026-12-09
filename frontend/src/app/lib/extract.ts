@@ -246,7 +246,9 @@ async function renderPdf(data: ArrayBuffer, maxPages: number): Promise<HTMLCanva
   const m = await import("pdfjs-dist");
   const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
   m.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await m.getDocument({ data: new Uint8Array(data) }).promise;
+  // pdf.js 6 destroys a document through its loading task (PDFDocumentProxy.destroy was removed).
+  const task = m.getDocument({ data: new Uint8Array(data) });
+  const doc = await task.promise;
   const out: HTMLCanvasElement[] = [];
   for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
     const page = await doc.getPage(i);
@@ -257,7 +259,7 @@ async function renderPdf(data: ArrayBuffer, maxPages: number): Promise<HTMLCanva
     await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
     out.push(c);
   }
-  await doc.destroy();
+  await task.destroy();
   return out;
 }
 

@@ -61,6 +61,9 @@ class HostedSettings(BaseSettings):
     groq_rpd_budget: int = 900
     groq_tpm_budget: int = 7000
     groq_tpd_budget: int = 180000
+    # All LLM calls per Pacific-time day, across every provider and model (0 = no cap). Halved
+    # with the other daily limits while counters are not durable (MEMORY_BUDGET_FACTOR).
+    global_daily_llm_cap: int = 250
     # Durable counters (optional): Upstash Redis REST. Empty = memory only (conservative limits).
     upstash_redis_rest_url: str = ""
     upstash_redis_rest_token: SecretStr = SecretStr("")
