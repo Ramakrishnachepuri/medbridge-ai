@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { newId, nowIso, type Medicine } from "../data/model";
-import { ExtractError, ocrImage, sniff } from "../lib/extract";
-import { buildIcs, parsePrescription, type RxCandidate } from "../lib/meds";
+import { buildIcs, parsePrescriptionLines, type RxCandidate } from "../lib/meds";
+import { noMedicineReason, readPrescriptionPhoto, RxError, type RxErrorCode, type RxRead } from "../lib/rxOcr";
 import { href } from "../lib/router";
 import { useApp, useAsync } from "../state";
 import { IconCamera } from "../ui/icons";
@@ -11,6 +11,27 @@ import MedicineInfo from "../ui/MedicineInfo";
 type Form = { id: string | null; name: string; strength: string; times: string[]; instructions: string; startDate: string; endDate: string; notes: string };
 const blank = (): Form => ({ id: null, name: "", strength: "", times: [], instructions: "", startDate: "", endDate: "", notes: "" });
 
+type RxRow = RxCandidate & { key: string; on: boolean };
+type RxMeta = Pick<RxRead, "confidence" | "goodWords" | "rotation" | "ms" | "sharpness" | "blurred">;
+type RxState = { stage: string | null; error: RxErrorCode | null; found: RxRow[] | null; meta: RxMeta | null; formError: string | null; rowErrors: string[] };
+const rxIdle = (): RxState => ({ stage: null, error: null, found: null, meta: null, formError: null, rowErrors: [] });
+const RX_ERR: Record<RxErrorCode, Parameters<ReturnType<typeof useApp>["t"]>[0]> = {
+  empty: "rx_err_empty",
+  too_big: "rx_err_too_big",
+  unsupported: "rx_err_unsupported",
+  heic: "rx_err_heic",
+  damaged: "rx_err_damaged",
+  ocr_load: "rx_err_ocr_load",
+  ocr_failed: "rx_err_ocr_failed",
+  no_text: "rx_err_no_text",
+  blurry: "rx_err_blurry",
+  handwriting: "rx_err_handwriting",
+  no_medicines: "rx_none",
+};
+let rxKey = 0;
+const rxRow = (c: RxCandidate): RxRow => ({ ...c, key: `rx${++rxKey}`, on: c.flags.length === 0 });
+const metaAttrs = (m: RxMeta | null) => (m ? { "data-confidence": m.confidence, "data-rotation": m.rotation, "data-ms": m.ms, "data-sharpness": m.sharpness, "data-good": m.goodWords } : {});
+
 export default function Medicines() {
   const { t, active, db, bump, lang, guard } = useApp();
   const meds = useAsync(async () => (active ? db.listMedicines(active.id) : []), [active?.id, db]);
@@ -19,7 +40,9 @@ export default function Medicines() {
   const [open, setOpen] = useState<string | null>(null);
   const [del, setDel] = useState<Medicine | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
-  const [rx, setRx] = useState<{ stage: string | null; error: string | null; found: (RxCandidate & { on: boolean })[] | null }>({ stage: null, error: null, found: null });
+  const [rx, setRx] = useState<RxState>(rxIdle);
+  const [rxRun, setRxRun] = useState(0);
+  const [rxDone, setRxDone] = useState(true);
   const file = useRef<HTMLInputElement>(null);
 
   if (!active)
@@ -59,26 +82,37 @@ export default function Medicines() {
   };
 
   const readRx = async (f: File) => {
-    setRx({ stage: t("stage_reading"), error: null, found: null });
+    setMsg(null);
+    setRxRun((n) => n + 1);
+    setRxDone(false);
+    setRx({ ...rxIdle(), stage: t("rx_stage_open") });
+    let meta: RxMeta | null = null;
     try {
-      const kind = sniff(new Uint8Array(await f.slice(0, 12).arrayBuffer()));
-      if (kind === "unknown" || kind === "pdf") throw new ExtractError("unsupported");
-      if (f.size > 10 * 1024 * 1024) throw new ExtractError("too_big");
-      const r = await ocrImage(f, (s, pct) => setRx((x) => ({ ...x, stage: s === "ocr" ? t("stage_ocr", { pct: pct ?? 0 }) : t("stage_loading_ocr") })));
-      const found = parsePrescription(r.text).map((c) => ({ ...c, on: true }));
-      setRx({ stage: null, error: found.length ? null : t("rx_none"), found: found.length ? found : null });
+      const r = await readPrescriptionPhoto(f, (s, pct) =>
+        setRx((x) => ({ ...x, stage: s === "ocr" ? t("stage_ocr", { pct: pct ?? 0 }) : s === "rotating" ? t("rx_stage_rotating", { pct: pct ?? 0 }) : s === "loading_ocr" ? t("stage_loading_ocr") : t("rx_stage_open") })),
+      );
+      meta = { confidence: r.confidence, goodWords: r.goodWords, rotation: r.rotation, ms: r.ms, sharpness: r.sharpness, blurred: r.blurred };
+      const found = parsePrescriptionLines(r.lines).map(rxRow);
+      if (!found.length) throw new RxError(noMedicineReason(r));
+      setRx({ ...rxIdle(), found, meta });
     } catch (e) {
-      setRx({ stage: null, error: e instanceof ExtractError ? t(`err_${e.code}` as Parameters<typeof t>[0]) : t("err_ocr_failed"), found: null });
+      setRx({ ...rxIdle(), meta, error: e instanceof RxError ? e.code : "ocr_failed" });
+    } finally {
+      setRxDone(true);
     }
   };
+  const editRow = (key: string, patch: Partial<RxRow>) => setRx((x) => ({ ...x, formError: null, rowErrors: x.rowErrors.filter((k) => k !== key), found: x.found!.map((y) => (y.key === key ? { ...y, ...patch } : y)) }));
   const addRx = async () => {
-    const chosen = rx.found?.filter((c) => c.on && c.name.trim()) ?? [];
+    const chosen = rx.found?.filter((c) => c.on) ?? [];
+    if (!chosen.length) return setRx((x) => ({ ...x, formError: t("rx_err_none_ticked") }));
+    const noName = chosen.filter((c) => !c.name.trim()).map((c) => c.key);
+    if (noName.length) return setRx((x) => ({ ...x, rowErrors: noName }));
     await guard(async () => {
-    for (const c of chosen)
-      await db.putMedicine({ id: newId(), profileId: active.id, name: c.name.trim(), strength: c.strength.trim(), schedule: c.instructions ? { times: [], instructions: c.instructions, startDate: "", endDate: "" } : null, notes: "", source: "prescription", createdAt: nowIso() });
-    setRx({ stage: null, error: null, found: null });
-    setMsg(t("rx_added", { n: chosen.length }));
-    bump();
+      for (const c of chosen)
+        await db.putMedicine({ id: newId(), profileId: active.id, name: c.name.trim(), strength: c.strength.trim(), schedule: c.instructions.trim() ? { times: [], instructions: c.instructions.trim(), startDate: "", endDate: "" } : null, notes: "", source: "prescription", createdAt: nowIso() });
+      setRx(rxIdle());
+      setMsg(t("rx_added", { n: chosen.length }));
+      bump();
     });
   };
   const downloadIcs = (m: Medicine) => {
@@ -179,29 +213,60 @@ export default function Medicines() {
       )}
       {!form ? <p className="mt-2 text-[16px] text-muted">{t("rx_intro")}</p> : null}
       {rx.stage ? <Spinner label={rx.stage} /> : null}
-      {rx.error ? <Notice kind="error" testId="rx-error">{rx.error}</Notice> : null}
+      {rx.error ? <Notice kind="error" testId="rx-error">{t(RX_ERR[rx.error])}</Notice> : null}
+      {rx.error ? <span hidden data-testid="rx-error-meta" data-code={rx.error} {...metaAttrs(rx.meta)} /> : null}
+      <span hidden data-testid="rx-status" data-run={rxRun} data-state={rxDone ? "done" : "busy"} />
       {rx.found ? (
-        <div className="mt-4 rounded-[14px] border-2 border-accent p-4" data-testid="rx-review">
+        <div className="mt-4 rounded-[14px] border-2 border-accent p-4" data-testid="rx-review" {...metaAttrs(rx.meta)}>
           <p className="mb-3 text-[17px]">{t("rx_found")}</p>
+          {rx.found.some((c) => c.flags.length) ? <Notice kind="warning" testId="rx-check-note">{t("rx_check_note")}</Notice> : null}
+          {rx.meta && rx.meta.confidence < 60 ? <Notice kind="warning" testId="rx-handwriting-note">{t("rx_handwriting_note")}</Notice> : null}
+          {rx.meta?.rotation ? <p className="mb-2 text-[16px] text-muted" data-testid="rx-rotated">{t("rx_rotated", { deg: rx.meta.rotation })}</p> : null}
           <ul className="grid gap-3">
-            {rx.found.map((c, i) => (
-              <li key={i} className="rounded-[12px] border border-line p-3" data-testid="rx-candidate">
-                <label className="flex min-h-11 items-center gap-3">
-                  <input type="checkbox" className="h-6 w-6 accent-[#873b46]" checked={c.on} onChange={(e) => setRx((x) => ({ ...x, found: x.found!.map((y, j) => (j === i ? { ...y, on: e.target.checked } : y)) }))} data-testid="rx-on" />
-                  <span className="sr-only">{c.name}</span>
-                </label>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <input className={inputCls} value={c.name} aria-label={t("med_name")} onChange={(e) => setRx((x) => ({ ...x, found: x.found!.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)) }))} data-testid="rx-name" />
-                  <input className={inputCls} value={c.strength} aria-label={t("med_strength")} onChange={(e) => setRx((x) => ({ ...x, found: x.found!.map((y, j) => (j === i ? { ...y, strength: e.target.value } : y)) }))} data-testid="rx-strength" />
-                </div>
-                {c.instructions ? <p className="mt-1 text-[16px]">{t("med_instructions")}: {c.instructions}</p> : null}
-                <p className="mt-1 text-[16px] text-muted">{t("rx_line", { line: c.line })}</p>
-              </li>
-            ))}
+            {rx.found.map((c) => {
+              const unsure = c.flags.length > 0;
+              const rowErr = rx.rowErrors.includes(c.key);
+              return (
+                <li key={c.key} className={`rounded-[12px] p-3 ${unsure ? "border-2 border-[#a86400] bg-[#fff7e8]" : "border border-line"}`} data-testid="rx-candidate" data-uncertain={unsure ? "true" : "false"} data-flags={c.flags.join(" ")}>
+                  {unsure ? (
+                    <div className="mb-2" data-testid="rx-flag">
+                      <p className="text-[16px] font-semibold text-[#7a4a00]">{t("rx_please_check")}</p>
+                      <ul className="list-disc pl-5 text-[16px]">
+                        {c.flags.map((f) => (
+                          <li key={f} data-testid="rx-flag-msg">
+                            {f === "similar" ? t("rx_flag_similar", { read: c.name, name: c.suggestion ?? "" }) : f === "low_confidence" ? t("rx_flag_low_confidence", { pct: c.confidence ?? 0 }) : f === "strength_unreadable" ? t("rx_flag_strength_unreadable") : t("rx_flag_not_listed")}
+                          </li>
+                        ))}
+                      </ul>
+                      {c.suggestion && c.suggestion !== c.name ? (
+                        <button type="button" className={`${btnQuiet} mt-2`} onClick={() => editRow(c.key, { name: c.suggestion!, suggestion: null, flags: c.flags.filter((f) => f !== "similar" && f !== "not_listed") })} data-testid="rx-suggest">
+                          {t("rx_use_suggestion", { name: c.suggestion })}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <label className="flex min-h-11 items-center gap-3 text-[16px]">
+                    <input type="checkbox" className="h-6 w-6 accent-[#873b46]" checked={c.on} onChange={(e) => editRow(c.key, { on: e.target.checked })} data-testid="rx-on" />
+                    <span>{t("rx_tick")}<span className="sr-only">: {c.name}</span></span>
+                  </label>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    <input className={inputCls} value={c.name} aria-label={t("med_name")} aria-invalid={rowErr} maxLength={80} onChange={(e) => editRow(c.key, { name: e.target.value })} data-testid="rx-name" />
+                    <input className={inputCls} value={c.strength} aria-label={t("med_strength")} placeholder={t("med_strength_ph")} maxLength={40} onChange={(e) => editRow(c.key, { strength: e.target.value })} data-testid="rx-strength" />
+                    <input className={inputCls} value={c.instructions} aria-label={t("med_instructions")} placeholder={t("med_instructions_ph")} maxLength={200} onChange={(e) => editRow(c.key, { instructions: e.target.value })} data-testid="rx-instructions" />
+                  </div>
+                  {rowErr ? <p role="alert" className="mt-1 text-[16px] text-[#a3262a]" data-testid="rx-row-error">{t("rx_err_row_name")}</p> : null}
+                  {c.line ? <p className="mt-1 text-[16px] text-muted">{t("rx_line", { line: c.line })}</p> : null}
+                  <button type="button" className="mt-1 min-h-11 px-1 text-[16px] text-[#a3262a] underline" onClick={() => setRx((x) => ({ ...x, found: x.found!.filter((y) => y.key !== c.key) }))} data-testid="rx-remove">{t("rx_remove")}</button>
+                </li>
+              );
+            })}
           </ul>
+          <button type="button" className={`${btnQuiet} mt-3`} onClick={() => setRx((x) => ({ ...x, formError: null, found: [...x.found!, { ...rxRow({ name: "", strength: "", instructions: "", line: "", confidence: null, suggestion: null, flags: [] }), on: true }] }))} data-testid="rx-add-row">+ {t("rx_add_row")}</button>
+          {rx.meta ? <p className="mt-3 text-[16px] text-muted" data-testid="rx-on-device">{t("rx_on_device", { sec: Math.max(1, Math.round(rx.meta.ms / 1000)) })}</p> : null}
+          {rx.formError ? <p role="alert" className="mt-2 text-[16px] text-[#a3262a]" data-testid="rx-form-error">{rx.formError}</p> : null}
           <div className="mt-3 flex flex-wrap gap-3">
             <button type="button" className={btnPrimary} onClick={addRx} data-testid="rx-add">{t("rx_add_selected")}</button>
-            <button type="button" className={btnQuiet} onClick={() => setRx({ stage: null, error: null, found: null })}>{t("cancel")}</button>
+            <button type="button" className={btnQuiet} onClick={() => setRx(rxIdle())} data-testid="rx-cancel">{t("cancel")}</button>
           </div>
         </div>
       ) : null}

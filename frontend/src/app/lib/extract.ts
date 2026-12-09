@@ -147,7 +147,13 @@ async function getOcr(onProgress?: Progress) {
   ocrWorker ??= withTimeout(OCR_START_MS, (async () => {
     const T = await import("tesseract.js");
     const baseUrl = `${import.meta.env.BASE_URL}ocr`;
-    return T.createWorker("eng", 1, {
+    // tesseract.js only rejects createWorker when its worker script fails; when the language data or
+    // the WebAssembly core fails to load it reports the error to errorHandler and createWorker never
+    // settles. So a failure before the engine is ready ends the start here, instead of after OCR_START_MS.
+    let ready = false;
+    let failInit: (e: unknown) => void = () => undefined;
+    const initFailed = new Promise<never>((_, reject) => (failInit = reject));
+    const started = T.createWorker("eng", 1, {
       workerPath: `${baseUrl}/worker.min.js`,
       corePath: baseUrl,
       langPath: baseUrl,
@@ -156,8 +162,13 @@ async function getOcr(onProgress?: Progress) {
       logger: (m) => {
         if (m.status === "recognizing text") currentProgress?.("ocr", Math.round(m.progress * 100));
       },
-      errorHandler: () => undefined,
+      errorHandler: (e: unknown) => {
+        if (!ready) failInit(new ExtractError("ocr_failed", `OCR engine did not start: ${String(e)}`));
+      },
     });
+    const w = await Promise.race([started, initFailed]);
+    ready = true;
+    return w;
   })());
   ocrWorker.catch(() => (ocrWorker = null));
   return ocrWorker;
@@ -171,6 +182,23 @@ function withTimeout<T>(ms: number, p: Promise<T>): Promise<T> {
     const id = setTimeout(() => reject(new ExtractError("ocr_failed", "timeout")), ms);
     p.then((v) => (clearTimeout(id), resolve(v)), (e) => (clearTimeout(id), reject(e)));
   });
+}
+
+/** Starts the self-hosted OCR engine (or reuses it). Rejects when it cannot load. */
+export async function loadOcr(onProgress?: Progress): Promise<import("tesseract.js").Worker> {
+  return getOcr(onProgress);
+}
+
+/** One OCR pass on an already loaded engine, with progress. Returns tesseract's page result. */
+export async function recognizeRaw(w: import("tesseract.js").Worker, image: Blob | HTMLCanvasElement, onProgress?: Progress): Promise<import("tesseract.js").Page> {
+  currentProgress = onProgress;
+  onProgress?.("ocr", 0);
+  try {
+    const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, {}, { text: true, blocks: true }));
+    return data;
+  } finally {
+    currentProgress = undefined;
+  }
 }
 
 /** OCR of one image; returns text plus each line's lowest number-word confidence. */
