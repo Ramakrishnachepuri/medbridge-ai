@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../../lib/types";
 import { newId, nowIso, RELATIONSHIPS, type Profile, type Relationship, type Sex } from "../data/model";
 import { todayIso, validateProfile, type ProfileErrors } from "../data/validate";
@@ -11,20 +11,24 @@ export default function ProfileForm({ id }: { id?: string }) {
   const { t, db, profiles, reload, setActive, bump, lang, guard } = useApp();
   const existing = id ? profiles.find((p) => p.id === id) : undefined;
   const first = !id && profiles.length === 0;
-  const [name, setName] = useState("");
-  const [age, setAge] = useState("");
-  const [dob, setDob] = useState("");
-  const [relationship, setRel] = useState<Relationship>(first ? "self" : "mother");
-  const [language, setLanguage] = useState<Lang>(lang);
-  const [sex, setSex] = useState<Sex | "">("");
-  const [conditions, setConditions] = useState("");
-  const [notes, setNotes] = useState("");
+  // The form starts with the saved values straight away (no empty first frame that typing could
+  // race with), and fills in only once per person, so a later reload never overwrites typing.
+  const [name, setName] = useState(existing?.name ?? "");
+  const [age, setAge] = useState(existing && existing.age !== null ? String(existing.age) : "");
+  const [dob, setDob] = useState(existing?.dob ?? "");
+  const [relationship, setRel] = useState<Relationship>(existing?.relationship ?? (first ? "self" : "mother"));
+  const [language, setLanguage] = useState<Lang>(existing?.language ?? lang);
+  const [sex, setSex] = useState<Sex | "">(existing?.sex ?? "");
+  const [conditions, setConditions] = useState(existing?.conditions ?? "");
+  const [notes, setNotes] = useState(existing?.notes ?? "");
   const [errors, setErrors] = useState<ProfileErrors>({});
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const filledFor = useRef<string | null>(existing?.id ?? null);
 
   useEffect(() => {
-    if (!existing) return;
+    if (!existing || filledFor.current === existing.id) return;
+    filledFor.current = existing.id;
     setName(existing.name);
     setAge(existing.age === null ? "" : String(existing.age));
     setDob(existing.dob ?? "");

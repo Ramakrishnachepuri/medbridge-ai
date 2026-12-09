@@ -83,7 +83,7 @@ export function Spinner({ label }: { label: string }) {
 export function FlagPill({ flag, unreadable }: { flag: Flag; unreadable?: boolean }) {
   const { t } = useApp();
   if (unreadable)
-    return <span className="inline-flex items-center rounded-full border border-[#9a6b00] bg-[#fff7e6] px-3 py-0.5 text-[16px] font-semibold text-[#5c4000]">{t("flag_unreadable")}</span>;
+    return <span className="inline-flex items-center rounded-[10px] border border-[#9a6b00] bg-[#fff7e6] px-3 py-0.5 text-[16px] font-semibold text-[#5c4000]">{t("flag_unreadable")}</span>;
   const map = {
     high: ["↑", "bg-accent text-white border-accent"],
     low: ["↓", "bg-[#1f4e79] text-white border-[#1f4e79]"],
@@ -92,7 +92,7 @@ export function FlagPill({ flag, unreadable }: { flag: Flag; unreadable?: boolea
   } as const;
   const [icon, cls] = map[flag];
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-normal rounded-full border px-3 py-0.5 text-[16px] font-semibold ${cls}`} data-flag={flag}>
+    <span className={`inline-flex items-start gap-1 whitespace-normal rounded-[10px] border px-2.5 py-0.5 text-[16px] font-semibold leading-snug ${cls}`} data-flag={flag}>
       <span aria-hidden="true">{icon}</span>
       {t(`flag_${flag}`)}
     </span>

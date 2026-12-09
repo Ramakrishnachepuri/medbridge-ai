@@ -15,7 +15,9 @@
     "test:unit": "jiti scripts/unit.ts && vitest run",
     "test:e2e:v2": "playwright test -c playwright.v2.config.ts",
     "build:remote-test": "node scripts/build-demo-data.mjs && VITE_DEMO=1 VITE_API_BASE=https://api.medbridge.test vite build --outDir dist-remote",
-    "test:e2e:remote": "playwright test -c playwright.remote.config.ts"
+    "test:e2e:remote": "playwright test -c playwright.remote.config.ts",
+    "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "ux:audit": "node scripts/ux-audit.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",

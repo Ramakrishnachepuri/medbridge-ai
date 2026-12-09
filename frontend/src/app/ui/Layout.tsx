@@ -66,7 +66,7 @@ export default function Layout({ children, bare = false }: { children: React.Rea
       ) : null}
       <header className="border-b border-line print:hidden">
         <div className="mx-auto flex max-w-[960px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <a href={href(mode ? "/" : "/welcome")} className="text-[22px] font-semibold tracking-[-0.01em] text-ink" data-testid="logo">
+          <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 items-center text-[22px] font-semibold tracking-[-0.01em] text-ink" data-testid="logo">
             MedBridge <span className="text-accent">AI</span>
           </a>
           <LanguageSelector />

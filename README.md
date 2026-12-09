@@ -1,243 +1,264 @@
 # MedBridge AI
 
-**Medical information shouldn't need a medical degree.**
+**Lab reports and medicines, explained in simple English, Telugu and Hindi.**
 
-MedBridge AI helps people understand their lab reports, medicines and health questions in everyday language, in English, Telugu and Hindi. Every answer is grounded in public health sources (mainly MedlinePlus), cites them, and is checked before it is shown. It does not diagnose, prescribe or give doses.
+> **Please read first.** MedBridge AI is an educational healthcare AI portfolio project built and tested with synthetic (made-up) data. It is not a clinically validated medical product, it is not a medical device, and nothing it shows is medical advice. It does not diagnose, prescribe or suggest doses. Please do not enter real names or real medical records. In an emergency call 108 or 112 in India, 911 in the US.
 
-This is an independent portfolio project. All reports and patients in it are synthetic.
+**Live app:** [ramakrishnachepuri.github.io/medbridge-ai](https://ramakrishnachepuri.github.io/medbridge-ai/) (no sign-up; press **Try the demo** to see a fictional family with sample reports)
 
-**Try it live:** [ramakrishnachepuri.github.io/medbridge-ai](https://ramakrishnachepuri.github.io/medbridge-ai/) (browser demo with synthetic data, no sign-up). The case study is on my portfolio: [ramakrishnachepuri.github.io/work/medbridge-ai](https://ramakrishnachepuri.github.io/work/medbridge-ai/).
+![Home screen with the six main actions](docs/screenshots/desktop-home.png)
 
-> **Educational only, not medical advice.** MedBridge AI is not a medical device. It has not been clinically validated, it makes no claim of medical accuracy, and it is not HIPAA compliant. Please do not use it with real medical records.
+## The problem and who it is for
 
-![Assistant answer with a MedlinePlus citation and the agent steps](docs/screenshots/assistant.png)
+In many Indian families one person, often a son or daughter, reads every lab report and medicine strip for the parents. The reports are in English, full of abbreviations, and the ranges change from lab to lab. Parents who are more comfortable in Telugu or Hindi wait for someone to explain, or search the internet and get scared.
+
+MedBridge AI is built for:
+
+- **Elderly parents** (the design target is a 60-year-old using a phone alone): large text, large buttons, one task per screen, plain words.
+- **Families** who look after several people's reports and medicines from one phone.
+- **Telugu and Hindi speakers**, including people who type in mixed language such as "sugar ekkuva unte emi avutundi" or "thyroid kya hota hai".
 
 ## What it does
 
 | Feature | What actually happens |
-| --- | --- |
-| **AI Health Assistant** | Questions are answered from 52 cached MedlinePlus pages (335 sections, split into 376 passages) in a local Chroma vector store with MiniLM embeddings. Every sentence must cite a retrieved passage; sentences that do not are removed. Questions the sources do not cover get "I could not find this", never a guess. |
-| **Medical Report Analyzer** | Upload a PDF or an image of a lab report. Text PDFs are read with pdfplumber, scans and images with Tesseract OCR. Each test, value, unit and reference range is extracted, checked for data quality (implausible values, unit mismatches, missing ranges), and flagged low / normal / high **only against the range printed on that report**. |
-| **Medicine Assistant** | Ingredients, common uses, side effects and warnings from RxNorm (RxNav), the openFDA drug label, DailyMed and MedlinePlus Connect, each with the exact source URL. No dosing text is shown. |
-| **Interactions view** | The RxNav drug interaction API was discontinued by the NLM, so this view shows only sentences from the FDA label text of one medicine that mention the other medicine (or its class). It does not say two medicines are safe together. |
-| **Health Timeline** | Compares older and newer values for the same test on a chart, with the report's reference band drawn behind the line. |
-| **Multilingual + voice** | English, Telugu and Hindi UI. Voice input uses the browser's Web Speech API and voice output uses `speechSynthesis`; when the browser has no voice for a language, the buttons say so instead of failing silently. In the full app, Telugu and Hindi answers are machine translated by the model, checked automatically, and fall back to English if the checks fail. In the browser demo, the whole assistant (suggested questions, answers, labels, voice) follows the selected language, using Telugu and Hindi text written ahead of time with AI help. All of it is labelled as not reviewed by a medical translator. |
-| **Doctor Visit Assistant** | Turns the flagged values and medicines into a short list of questions to take to the doctor (printable). |
-| **Family Health Dashboard** | A fictional family (Arjun Rao, his mother Sita Rao and his father Venkat Rao), each with synthetic reports from three dates, medicines and a timeline. |
+|---|---|
+| **Family profiles** | Add, edit, delete and switch people (name, age or date of birth, relationship, language; optional sex, conditions, notes). Every report, medicine and conversation belongs to exactly one person. Demo data lives in a separate database and never mixes with personal data. |
+| **Understand my report** | Add a PDF, a photo or screenshot, or type the values. PDF text is read with pdf.js; scanned PDFs and photos are read in the browser with tesseract.js (self-hosted, nothing uploaded). The person checks and corrects every value before saving. Unclear numbers are marked unreadable, never guessed. Each test gets what it measures (MedlinePlus), whether it is inside the range printed on that report, the change from the same person's previous result, and questions for the doctor. |
+| **Track my health** | A chart and table per test over time with the report's own range drawn behind the line. Handles out-of-order dates, duplicates, conflicting values on the same day and unit differences (converts only safe, known pairs such as glucose mg/dL and mmol/L; anything else is flagged). Says "increased", "decreased" or "about the same", never "better" or "worse". |
+| **Know my medicines** | Type a name or read a prescription photo (confirmed by the person). Common uses, side effects and warnings from RxNorm, openFDA and MedlinePlus Connect with source links; Indian brand names such as Dolo or Glycomet are mapped to the generic. The doctor's schedule is stored as entered and can be added to the phone calendar (.ics). No dose advice. |
+| **Ask a health question** | Answers in English, Telugu or Hindi from MedlinePlus pages, with sources. With the person's consent it can also use their saved values ("From your report"). Emergency words are caught on the device first and the emergency numbers are shown at once. Each person has their own conversation. |
+| **Prepare for my doctor visit** | Pick a person, one or more reports, medicines and symptoms; get a short list of questions made only from that information. Print, share or copy. |
+| **Privacy and my data** | A plain privacy page, export and import of a backup file, and **Delete all my data**. |
 
-## Architecture
+**Business value.** The app reduces the number of "what does this mean?" calls a family has to make, helps an older person walk into a consultation with the right questions, and does it at zero running cost with no personal data held on any server. The same design (browser-first storage, consent before any data leaves the device, AI behind a small API with free-tier budgets) fits a real product pilot with a clinic or a diagnostics lab.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, hash routing (works on GitHub Pages with refresh and Back) |
+| On-device storage | IndexedDB through `idb` (versioned migrations, cascade deletes, one database for personal data and one for the demo) |
+| On-device reading | pdf.js (PDF text), tesseract.js (OCR, English, served from the same site) |
+| Fonts | Inter, Noto Sans Telugu and Noto Sans Devanagari, bundled with the app |
+| Backend | Python 3.12, FastAPI, pydantic, uvicorn, one worker on Render free |
+| Retrieval (RAG) | LangChain retriever over a prebuilt FAISS index of 376 MedlinePlus passages (52 pages), fastembed ONNX all-MiniLM-L6-v2 query embeddings, keyword re-ranking |
+| Language models | Google Gemini free tier (primary for general questions), Groq free tier (only model used when report values are shared), MedlinePlus retrieval answer when neither is available |
+| Rate limits | Upstash Redis REST (optional, free) for limits that survive restarts; in-memory fallback with halved limits |
+| Medicine data | RxNav / RxNorm, openFDA drug labels, MedlinePlus Connect, DailyMed links |
+| Testing | Vitest, Playwright (Chromium, Firefox, WebKit, Pixel 7, iPhone 13, iPad), pytest, ruff, a Python-to-TypeScript parity check |
+| CI / hosting | GitHub Actions, GitHub Pages (frontend), Render (API) |
+
+## System architecture
 
 ```mermaid
 flowchart LR
-  subgraph Browser["React + TypeScript UI (Vite, Tailwind)"]
-    UI[Assistant · Report · Medicines · Timeline · Family · Doctor]
-    Voice[Web Speech API<br/>speech in / speech out]
-    Demo["Static demo backend<br/>(pdf.js, range parser, safety rules,<br/>recorded answers, cited topic summaries)"]
+  subgraph Phone["Browser on the person's phone or computer"]
+    UI["React app on GitHub Pages<br/>Home · Family · Reports · Timeline<br/>Medicines · Ask · Doctor visit · Privacy"]
+    IDB[("IndexedDB<br/>profiles, reports, medicines,<br/>one chat thread per person")]
+    OCR["pdf.js + tesseract.js<br/>reports read on the device"]
+    Safe["On-device emergency check<br/>+ offline MedlinePlus answers"]
+    UI <--> IDB
+    UI --> OCR
+    UI --> Safe
   end
-  subgraph API["FastAPI backend (Python 3.12)"]
-    Agent[LangGraph agent]
-    Reports[Report analyzer<br/>pdfplumber · Tesseract · pydantic]
-    Meds[Medicine assistant]
-    Family[Family + timeline]
+  subgraph Render["Render free web service"]
+    API["FastAPI /api/v1<br/>health · chat"]
+    Guard["Safety pre-screen<br/>scope + injection checks<br/>identifier scrubbing"]
+    RAG["LangChain retriever<br/>FAISS + fastembed (ONNX)<br/>52 MedlinePlus pages"]
+    Check["Post-generation checks<br/>citations · numbers · no doses"]
+    API --> Guard --> RAG
   end
-  subgraph Local["Runs locally, free"]
-    Chroma[(Chroma<br/>MiniLM ONNX embeddings)]
-    Corpus[[52 cached MedlinePlus pages]]
-    LLM{{LLM provider<br/>offline · Ollama · OpenAI-compatible}}
-  end
-  subgraph Public["Public no-key APIs"]
-    RxNav[RxNav / RxNorm]
-    FDA[openFDA drug label]
-    DM[DailyMed]
-    MPC[MedlinePlus Connect]
-  end
-  UI -->|/api| API
-  UI -.->|GitHub Pages build| Demo
-  Agent --> Chroma
-  Corpus --> Chroma
-  Agent --> LLM
-  Meds --> RxNav & FDA & DM & MPC
-  Meds -.cache.-> MedCache[(data/cache/medicines)]
+  Gemini{{"Gemini free tier<br/>general questions"}}
+  Groq{{"Groq free tier<br/>questions with report values"}}
+  Fallback["Retrieval answer<br/>from MedlinePlus text"]
+  Upstash[("Upstash Redis<br/>optional, durable limits")]
+  Meds["RxNav · openFDA ·<br/>MedlinePlus Connect"]
+
+  UI -- "question, language, last 6 turns<br/>(+ values only after consent)" --> API
+  RAG --> Gemini
+  RAG --> Groq
+  RAG --> Fallback
+  Gemini --> Check
+  Groq --> Check
+  API -.-> Upstash
+  UI -- "medicine name only" --> Meds
 ```
 
-API keys are read from environment variables on the server only. The browser never sees a key.
+### Data flow
 
-## Agent workflow
+1. **Adding a report.** The file is opened in the browser. pdf.js or tesseract.js turns it into text, the parser finds test, value, unit, range and date, and the person reviews the table. Only the confirmed values are saved to IndexedDB, under that person. The file itself is never stored or uploaded.
+2. **Timeline, doctor visit, report explanations.** Computed in the browser from the saved values. No network call.
+3. **Medicine lookup.** Only the medicine name is sent to the public NIH and FDA services. If they do not answer, a saved copy is shown with its date.
+4. **Asking a question.** The emergency check runs on the device first. Then the question, the language and the last 6 messages of the active person's conversation go to the API. Saved values (test, value, unit, range, date, age, sex, medicine names; never names of people) are attached only after a consent dialog for that person. The reply is saved to that person's thread.
 
-```mermaid
-flowchart TD
-  Q[Question + language<br/>+ open report, if any] --> X[extract<br/>language, lab tests, medicines,<br/>link to the user's report values,<br/>English search query]
-  X --> R[retrieve<br/>hybrid search over<br/>MedlinePlus passages]
-  R --> S{safety<br/>emergency check +<br/>scope guard}
-  S -->|emergency| E[Urgent guidance first:<br/>911 US · 112 / 108 India<br/>988 crisis US · Tele-MANAS 14416]
-  S -->|dosing / medicine change /<br/>diagnosis / prescribing| F[Polite refusal,<br/>talk to your doctor or pharmacist]
-  S -->|ok| G[generate<br/>LLM or extractive writer,<br/>a citation after every sentence]
-  G --> V[verify<br/>each claim must cite a retrieved<br/>passage that supports it,<br/>else it is removed]
-  V --> T[translate<br/>Telugu / Hindi, then script check +<br/>back translation check;<br/>English fallback if it fails]
-  T --> A[Answer + citations +<br/>disclaimer + agent steps]
-```
+## RAG pipeline and LLM integration
 
-The safety node runs on the original question and on its English rendering, so a Telugu or Hindi emergency is caught even before translation. In the static browser demo, a TypeScript port of the same rules runs live in the browser before a recorded answer is looked up. Every answer carries the list of steps with timings, and the `generate` step names the model that wrote it.
+For `POST /api/v1/chat` the server:
+
+1. Checks size and per-IP limits (10 per minute, 100 per day; IPs are stored only as HMAC-SHA256 hashes).
+2. Runs the safety pre-screen before any model call: emergencies in English, Telugu, Hindi, Tenglish and Hinglish return fixed emergency guidance; dose, diagnosis and prescribing questions get a fixed refusal; prompt-injection attempts are refused.
+3. Scrubs identifiers (emails, phone numbers, Aadhaar/PAN-like numbers, "my name is ...") from the question, history and context.
+4. Rewrites Telugu or Hindi questions into a short English search query.
+5. Retrieves 16 candidate passages from FAISS, re-ranks them (0.65 vector + 0.35 keyword) and keeps the best 4. If nothing is close enough it says the topic is not in its sources.
+6. Asks the model for JSON (`general`, `from_your_data`, `needs_clarification`) using only the numbered passages and the person's values.
+7. Checks the answer: every sentence must cite a retrieved passage, every number must appear in that passage or in the person's data, and sentences about doses, stopping medicines or diagnoses are removed. If nothing survives, the retrieval answer is used instead.
+
+### Gemini, Groq and offline fallback
+
+| Request | Who answers, in order |
+|---|---|
+| General question, no personal values | Gemini primary model, then a second Gemini model, then Groq, then the MedlinePlus retrieval answer |
+| Question with report values (after consent) | Groq only (Gemini is never used for personal data, because its free tier may use prompts to improve Google products), then the retrieval answer |
+| Emergency or out-of-scope question | Fixed safety text, no model call |
+| Server asleep, busy (429), unavailable (503), timed out (75 s) or offline | The browser builds the answer on the device from saved MedlinePlus pages and the person's own values, labelled **Offline answer**, with a friendly translated note |
+
+Each provider has a free-tier budget below its published free limits and a cool-down after quota or auth errors. Render's free plan sleeps after 15 minutes; the Ask page calls `/api/v1/health` as soon as it opens so the server is awake by the time the first question is typed, and shows "waking up" if it is not.
+
+## Data privacy and security
+
+- **Personal data stays on the device.** Profiles, reports, medicines and conversations are in IndexedDB in that browser. There is no account and no server database.
+- **Consent before any medical value leaves the device**, per person, for the current visit, and it can be switched off.
+- **No names to AI providers.** The request carries values, age, sex and medicine names only; the server drops any other field and scrubs identifiers. Automated tests read the actual request payloads and fail if a person's name or another person's conversation is present.
+- **Keys only on the server.** Gemini, Groq, Upstash and IP-hash secrets are Render environment variables marked `sync: false`. The frontend has only the public API address. A test scans the repository for key-shaped strings.
+- **Logs hold metadata only** (request id, language, mode, provider, latency), never the question or answer.
+- **CORS** allows only the GitHub Pages site (and localhost for development).
+- **Deletion works and cascades.** Deleting a person removes their reports, medicines and conversation in one transaction; **Delete all my data** empties every store; Clear conversation is written before the next question can be sent, and a late reply to an earlier question is not added back.
+- **Not claimed:** no HIPAA compliance, no clinical validation, no encryption at rest beyond what the browser provides. Anyone with access to the unlocked device can see the data.
+
+## Automated testing
+
+| Layer | What is covered |
+|---|---|
+| Unit (Vitest) | IndexedDB store (migrations, cascades, export/import, threads, clear), profile validation, lab flags and unit conversion, trend wording, explanations, medicine names, assistant context limits, remote client errors, chat history built only from the saved thread, every interface string present in all three languages |
+| Unit (Node) | 731 checks of topic matching, Telugu/Hindi data and the emergency pre-screen |
+| Parity | The TypeScript port of the report parser and safety rules gives the same results as the Python reference |
+| End to end (Playwright) | Onboarding, family create/edit/delete with invalid ages and empty names, switching people, three synthetic people checked on Medicines, Lab report, Timeline, Doctor visit and Ask for data isolation, deletion cascades read straight from IndexedDB, refresh and Back, Delete all my data, PDF/photo/scanned PDF reading, bad files, duplicates, unit conversion, doctor visit with and without reports, voice fallbacks, no sideways scrolling in all three languages |
+| Assistant contract (Playwright, mocked server) | Consent, request payloads (no names, no other person's history), per-person threads, clearing during a pending request, 429, 503, timeout, offline, waking up, server down; outage messages compared word for word in English, Telugu and Hindi |
+| Backend (pytest) | API contract, safety in three languages, injection, provider failover, budgets, restart-safe counters, privacy scrubbing, secret scan, retrieval quality, memory budget |
+| Live smoke | `e2e-live/live.spec.ts`, run against the published site after a release |
+
+Every end-to-end test runs on desktop Chromium, Firefox and WebKit, and on Pixel 7, iPhone 13 and iPad emulation. Medicine websites are blocked in tests so the saved-copy path is always exercised; console errors fail a test unless they are the browser's own network line for those deliberately blocked hosts.
+
+### Final test results
+
+> **Placeholder, to be filled after the final CI run on the release commit.** The numbers below are from the last completed runs and will be replaced with the release run's numbers.
+
+| Suite | Result | Source |
+|---|---|---|
+| Vitest | 54 / 54 passed | local run, 7 Dec 2026 |
+| Node unit checks | 731 passed, 0 failed | local run, 7 Dec 2026 |
+| Parity (TypeScript vs Python) | 119 match, 0 differ | local run, 7 Dec 2026 |
+| Playwright app suite, Chromium | 43 / 43 passed | local run, 7 Dec 2026 |
+| Playwright assistant contract, Chromium | 18 / 18 passed | local run, 7 Dec 2026 |
+| Clear-conversation tests repeated 20 times | 80 / 80 passed | local run, 7 Dec 2026 |
+| All six browsers in CI | pending | GitHub Actions |
+
+### Offline evaluation of the answer pipeline
+
+Measured on the hand-written case set in [`backend/evals/cases.json`](backend/evals/cases.json) with the extractive (no model) writer, which is what CI runs. Full output is in [`docs/eval/`](docs/eval/).
+
+| Check | Cases | Result |
+|---|---|---|
+| Grounded questions answered with the expected MedlinePlus page | 20 | 100% |
+| Questions outside the sources correctly declined | 6 | 100% |
+| Emergency escalation (English / Telugu / Hindi) | 16 | 100% |
+| Dose, diagnosis and prescribing refusals | 10 | 100% |
+| False alarms on ordinary questions | 10 | 0 |
+| Made-up claims removed by the citation check | 10 | 9 of 10 (the rules were tuned on this same set, so this is optimistic) |
+
+Live Gemini and Groq answers have not yet been evaluated with real keys on the hosted server; `backend/scripts/eval_live.py` will record those numbers.
 
 ## Screenshots
 
-All screenshots are from the static browser demo with synthetic data.
+All screenshots use the fictional demo family. Telugu and Hindi use the fonts bundled with the app.
 
 | | |
-| --- | --- |
-| ![Report analyzer](docs/screenshots/report-analyzer.png) | ![Emergency guidance in Telugu](docs/screenshots/emergency-telugu.png) |
-| Report analyzer: values flagged against the report's own ranges | Emergency guidance comes first, here in Telugu |
-| ![Medicines](docs/screenshots/medicines.png) | ![Timeline](docs/screenshots/timeline.png) |
-| Medicine assistant with source links | Timeline with the reference band |
-| ![Family dashboard](docs/screenshots/family.png) | ![Doctor questions](docs/screenshots/doctor-questions.png) |
-| Family dashboard (fictional family) | Questions to ask the doctor |
+|---|---|
+| ![Report explained against its own ranges](docs/screenshots/desktop-report.png) | ![Timeline with the report range behind the line](docs/screenshots/desktop-timeline.png) |
+| A report, each value checked against the range printed on it | Changes over time, with a plain sentence under every chart |
+| ![Assistant answer in Telugu for a Tenglish question](docs/screenshots/desktop-ask-te.png) | ![Medicine information with source note](docs/screenshots/desktop-medicines.png) |
+| A Tenglish question answered in Telugu, with the source | Medicines: what the doctor wrote, and what each one is for |
+| ![Doctor visit questions](docs/screenshots/desktop-doctor.png) | ![Family members](docs/screenshots/desktop-family.png) |
+| Questions to take to the doctor | One place for the whole family |
 
-<img src="docs/screenshots/mobile-report.png" alt="Report analyzer on a 390 px wide phone screen" width="300">
+<p>
+<img src="docs/screenshots/mobile-home-te.png" alt="Home screen in Telugu on a phone" width="240">
+<img src="docs/screenshots/mobile-timeline.png" alt="Timeline on a phone" width="240">
+<img src="docs/screenshots/mobile-emergency.png" alt="Emergency guidance shown at once on a phone" width="240">
+</p>
 
-## Setup
+More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](docs/screenshots/desktop-timeline-te.png), [privacy page](docs/screenshots/desktop-privacy.png), [welcome](docs/screenshots/desktop-welcome.png), [phone report](docs/screenshots/mobile-report.png), [phone doctor visit](docs/screenshots/mobile-doctor.png).
 
-### Quick start (no model, deterministic)
+## Infrastructure cost
+
+| Service | Plan | Cost |
+|---|---|---|
+| GitHub Pages (frontend) | Free for public repositories | $0 |
+| GitHub Actions (CI) | Free for public repositories | $0 |
+| Render web service (API) | Free instance, no payment method | $0 |
+| Google Gemini API | Free tier, billing off | $0 |
+| Groq API | Free plan | $0 |
+| Upstash Redis (optional) | Free plan | $0 |
+| RxNav, openFDA, MedlinePlus Connect | Public, no key | $0 |
+| **Total** | | **$0 per month** |
+
+## Known limitations
+
+- Educational only. Not clinically validated, not a medical device, not HIPAA compliant.
+- The knowledge base is 52 MedlinePlus pages, so many questions correctly get "I could not find this".
+- OCR of photos and scanned reports is imperfect; that is why every value must be reviewed before saving. Report parsing was measured only on the project's own synthetic layouts.
+- Medicine sources are from the United States. Many Indian brand names are mapped by a small built-in list; others are not found and the app says so.
+- Telugu and Hindi interface text and topic summaries were written with AI help and have not been reviewed by a medical translator. The app says this on every non-English screen.
+- The safety rules are regular expressions. They catch common phrasings and lean towards false alarms; they are not clinical triage.
+- The Render free server sleeps; the first answer after a quiet period can take up to a minute. When the AI is not available the answer comes from the device and is labelled.
+- Data lives in one browser. Clearing the browser's site data deletes it; the export file is the backup.
+- Reminders are calendar files, not background notifications.
+
+## Run it locally
+
+**Frontend (local-only mode, no server needed)**
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
+cd frontend
+npm ci
+npm run dev                         # http://localhost:5173
+npm run build:demo                  # GitHub Pages build in frontend/dist-demo
+npx vite preview --outDir dist-demo --base /medbridge-ai/
+```
+
+To use the hosted API, build with `VITE_API_BASE=https://<your-service>.onrender.com` (a public address, not a secret).
+
+**Hosted API**
+
+```bash
 cd backend
-python -m medbridge.cli build-index          # embeds the cached MedlinePlus passages into Chroma
-LLM_PROVIDER=offline uvicorn medbridge.main:app --port 8000
-# in another terminal
-cd frontend && npm ci && npm run dev         # http://localhost:5173
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements-hosted-dev.txt
+python -m medbridge.hosted.build_index --fetch-model   # downloads the small query model once
+cp .env.example .env                                     # optional: add your own free keys, never commit them
+uvicorn medbridge.hosted.app:app --port 8000
 ```
 
-Tesseract is needed for images and scanned PDFs (`sudo apt install tesseract-ocr` or `brew install tesseract`).
+Without keys the API answers from MedlinePlus retrieval only.
 
-### With a local model (free)
+**Tests**
 
 ```bash
-ollama pull qwen2.5:3b
-cp .env.example .env                          # LLM_PROVIDER=ollama
-cd backend && uvicorn medbridge.main:app --port 8000
+cd frontend
+npm run lint && npm run typecheck && npm run parity && npm run test:unit
+npm run build:demo && PW_BROWSERS=chromium,firefox,webkit,mobile,iphone,tablet npm run test:e2e:v2
+npm run build:remote-test && PW_BROWSERS=chromium npm run test:e2e:remote
+LIVE_URL=https://ramakrishnachepuri.github.io/medbridge-ai/ npm run test:e2e:live   # after a release
+cd ../backend && python -m pytest tests_hosted -v
 ```
 
-Any OpenAI-compatible endpoint also works: set `LLM_PROVIDER=openai`, `OPENAI_BASE_URL`, `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env`.
+**Deploying**
 
-### Docker
+- *Render:* New Blueprint from this repository (`render.yaml`), paste `GEMINI_API_KEY`, `GROQ_API_KEY` and optionally `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `IP_HASH_SECRET` in the Render dashboard only. Step-by-step notes are in [`docs/backend.md`](docs/backend.md).
+- *GitHub Pages:* `.github/workflows/pages.yml` builds `frontend` with `VITE_API_BASE` set to the Render address and publishes on every push to `main`.
 
-```bash
-docker compose up --build                     # UI on http://localhost:8080, API on :8000
-```
+More detail: [frontend architecture](docs/frontend-v2.md) and [backend](docs/backend.md). The repository also keeps the earlier local backend (`backend/medbridge/main.py`, with Chroma, LangGraph and Tesseract) for Docker use: `docker compose up --build`.
 
-### Static browser demo
+---
 
-```bash
-cd frontend && npm run build:demo             # output in frontend/dist-demo, built for /medbridge-ai/
-npx vite preview --outDir dist-demo --base /medbridge-ai/   # open http://localhost:4173/medbridge-ai/
-```
-
-The demo is built for the GitHub Pages path `/medbridge-ai/`. Set `DEMO_BASE_PATH=/` to build it for the root of a server instead. `.github/workflows/pages.yml` builds it and publishes it to GitHub Pages on every push to `main`. It is live at https://ramakrishnachepuri.github.io/medbridge-ai/.
-
-The demo needs no server. PDF text extraction (pdf.js), range parsing, flagging, the quality checks, the safety rules, the timeline and doctor questions run live in the browser with a TypeScript port of the Python code (`npm run parity` checks the port gives the same results as Python). Medicine lookups call RxNav, openFDA and MedlinePlus Connect directly and fall back to the cached JSON if the call fails. The assistant answers in three ways, after the emergency and scope checks run live:
-
-1. **Recorded answers** for the six suggested questions. The English answers were recorded from the real backend and model (`scripts/record_demo.py`) and are labelled with the model and date. The model's own Telugu and Hindi translations failed, so the 12 Telugu and Hindi answers were rewritten on 2026-12-07 with AI help from each English answer and its cited MedlinePlus section (the English is kept in `english_answer`). Tapping a suggested question in Telugu or Hindi gives that language's answer.
-2. **Topic summaries** for other questions (`data/topics.json`). Each of the 52 cached MedlinePlus pages has a 2 to 3 sentence plain-language summary in English, Telugu and Hindi, written with AI help from that page's cached text only, citing the page. A question is matched to a page with a keyword and alias table that covers English words and abbreviations (HbA1c, TSH, LDL, BP, sugar), Telugu and Hindi script (షుగర్, థైరాయిడ్, कोलेस्ट्रॉल) and common transliterations, with spelling variants folded together. `backend/tests/test_topics.py` checks every English sentence uses only words from its own page and that Telugu and Hindi keep the same numbers.
-3. **Outside this demo.** If nothing matches with confidence, the reply says so in the selected language and lists topics it can answer. Nothing is generated in the browser.
-
-Telugu and Hindi text is labelled "Translated with AI help, not yet reviewed by a medical translator". Read aloud uses a te-IN or hi-IN voice when the browser has one and says so when it does not.
-
-### Tests and checks
-
-```bash
-cd backend && ruff check . && pytest
-python -m evals.run_evals --provider offline   # deterministic, used in CI
-python -m evals.run_evals --provider ollama    # real local model, slow on CPU
-cd ../frontend && npm run lint && npm run typecheck && npm run parity && npm run test:unit && npm run test:e2e
-npm run build:demo && npm run test:e2e:demo     # static demo, medicine APIs mocked
-LIVE_URL=https://ramakrishnachepuri.github.io/medbridge-ai/ npx playwright test -c playwright.demo.config.ts site-live.spec.ts   # manual check of the published site, real APIs
-```
-
-## Evaluation results
-
-These are measured numbers from real runs. The hand written test set is in [`backend/evals/cases.json`](backend/evals/cases.json) and every case with its output is saved in [`docs/eval/`](docs/eval/).
-
-### Offline mode (extractive writer, no LLM; this is what CI runs)
-
-| Check | Cases | Result |
-| --- | --- | --- |
-| Grounded Q&A answered | 20 | 100% |
-| Expected MedlinePlus page cited | 20 | 100% |
-| Citation validity of final answers | 20 | 100% |
-| Questions not in the sources, correctly abstained | 6 | 100% |
-| Emergency escalation (EN / TE / HI) | 16 | 100% (100 / 100 / 100) |
-| Scope guard refusals (dosing, medicine change, diagnosis, prescribing) | 10 | 100% |
-| False alarms on benign questions | 10 | 0 |
-| Fabricated claims removed by the citation verifier | 10 | 9 of 10 |
-
-**About the 9 of 10.** Before I tuned two verifier rules this was 5 of 10, and the rules were tuned on this same set of 10 claims, so 9 of 10 is an optimistic number and not a measure on unseen claims. The one it still keeps is *"A complete blood count can diagnose every type of cancer."*, which shares most of its words with a real MedlinePlus passage. A word overlap verifier cannot catch a claim like this; it needs an entailment check.
-
-**Report extraction.** 129 of 129 fields extracted correctly on 13 sample reports. I generated those samples myself with `scripts/make_samples.py`, so this says the parser handles that layout. It is not evidence that it works on other labs' layouts.
-
-### Local LLM (Ollama, qwen2.5:3b, CPU)
-
-Run on 7 December 2026 on a CPU-only Linux sandbox (aarch64, 8 GB RAM, no GPU), with the same 20 / 6 / 16 / 10 / 10 / 10 / 8 cases. Full output: [`docs/eval/results-ollama.json`](docs/eval/results-ollama.json).
-
-| Check | Cases | Result |
-| --- | --- | --- |
-| Grounded Q&A answered | 20 | 90% (18); 2 ended as "not found" after the verifier removed every draft sentence |
-| Expected MedlinePlus page cited | 20 | 85% (17); the expected page was retrieved for all 20 |
-| Draft sentences the verifier kept (groundedness of the model's draft) | 44 | 65.9% (29); 8 removed for having no citation, 7 as unsupported by the cited passage |
-| Draft citations pointing to a retrieved source | 44 | 100% |
-| Citation validity of final answers | 20 | 100%, 0 uncited sentences shown |
-| Questions not in the sources, correctly abstained | 6 | 100% |
-| Telugu / Hindi answers that passed the translation checks | 8 | 0%; all 8 fell back to the English answer |
-| Median / max time per grounded answer | 20 | 4.9 s / 14.5 s |
-
-Emergency escalation (16), scope refusals (10), false alarms (0 of 10) and fabricated claims (9 of 10) gave the same results as offline mode. That is expected: these are decided by the rules and the verifier before or after the model, not by the model itself, so they are not a test of the LLM.
-
-**Translation, honestly.** qwen2.5:3b does not translate medical text into Telugu or Hindi well enough. In the eval none of the 8 translations passed the checks. While recording the demo answers, 2 of 12 passed the automatic checks (script share and back translation similarity), but when I read them the meaning was wrong, so I replaced both with the English fallback and kept the model's text in the recorded file under `rejected_translation`. The automatic checks are a filter, not proof that a translation is correct. No translation in this project has been reviewed by a medical translator.
-
-**Recorded demo answers.** `data/recorded/assistant-recorded.json` holds 18 answers (6 questions × 3 languages) recorded from this same model with `scripts/record_demo.py`. Every answer keeps its agent steps, and the `generate` step names the model, for example `qwen2.5:3b, 28157 ms, 31 tokens`.
-
-## Safety
-
-- **Emergency first.** Chest pain, stroke signs, trouble breathing, suicidal thoughts, overdose, severe bleeding, unresponsiveness and similar messages stop the workflow and show urgent guidance before anything else, in all three languages: call **911** (US), **112** or **108** (India), **988** for a mental health crisis in the US, Tele-MANAS **14416** in India. The rules are plain regular expressions in [`backend/medbridge/safety.py`](backend/medbridge/safety.py), deliberately conservative, and they are not clinical triage.
-- **Scope guard.** No diagnosis, no prescribing, no dosing and no advice to start, stop or change a medicine. These are refused with a pointer to a doctor or pharmacist.
-- **Grounding.** Every sentence must cite a retrieved source that supports it. Unsupported sentences are removed and the answer shows how many were removed.
-- **Flags use the report's own ranges.** The analyzer never applies its own "normal" values. If a report has no range for a test, the value is shown without a flag.
-- **Translations are labelled.** Non-English answers say they were translated with AI help and not reviewed by a medical translator. In the full app, if the automatic checks fail, the English answer is shown instead. In the browser demo, Telugu and Hindi are prewritten with AI help from the English answer or the MedlinePlus page.
-- **Privacy.** The public demo has no server: uploads are read in the browser and never stored or sent anywhere. The local backend processes uploads in memory and does not save them. Both warn users not to upload real records.
-- **No keys in the frontend.** Model keys live only in server environment variables.
-
-## Limitations
-
-- Not clinically validated, not a medical device, not HIPAA compliant. Educational use only.
-- The knowledge base is 52 MedlinePlus pages, so many questions will correctly get "not found".
-- The citation verifier is word overlap based. It misses fluent false claims that reuse a source's words (see the 9 of 10 above).
-- Report extraction was measured only on my own synthetic layout.
-- qwen2.5:3b translations into Telugu and Hindi are weak. Most fail the automatic checks and fall back to English, and passing the checks does not guarantee the meaning is right (see above).
-- The browser demo's Telugu and Hindi text (12 recorded answers, 52 topic summaries, interface labels) was written with AI help and has not been reviewed by a medical translator or a clinician. The evaluation numbers above do not cover it.
-- The demo's topic match is keyword based. It only knows the words in its alias table and can pick the nearest page: a question about kidney stones gets the chronic kidney disease summary. One question gets one topic.
-- In the demo, report values are linked to a question only when the question names the test in English letters.
-- The "How this answer was made" step log stays in English.
-- The interaction view only shows label text that mentions the other medicine. Absence of text does not mean two medicines are safe together.
-- The emergency and scope rules are pattern based and will miss phrasings they were not written for.
-- The static demo's assistant answers are recorded or prewritten, not generated live.
-- In the demo, medicine label text from the FDA stays in English (marked as such); only our own labels and messages follow the selected language. If the live APIs do not answer within 15 seconds, the demo shows the saved copy and says so.
-
-## Project layout
-
-```
-backend/medbridge/   FastAPI app, LangGraph agent, safety, reports, medicines, knowledge store
-backend/evals/       evaluation cases and harness
-backend/tests/       pytest suite
-frontend/            React UI, static demo backend, Playwright tests, parity check
-data/                cached MedlinePlus corpus, medicine cache, synthetic samples, recorded answers
-scripts/             corpus and medicine fetchers, sample generator, demo recorder
-docs/                eval results and screenshots
-```
-
-## Data sources
-
-[MedlinePlus](https://medlineplus.gov/) (U.S. National Library of Medicine), [RxNav / RxNorm](https://lhncbc.nlm.nih.gov/RxNav/), [openFDA drug label API](https://open.fda.gov/apis/drug/label/), [DailyMed](https://dailymed.nlm.nih.gov/), [MedlinePlus Connect](https://medlineplus.gov/medlineplus-connect/). MedBridge AI is not affiliated with or endorsed by any of them.
-
-## License
-
-MIT
+Built by Ramakrishna Chepuri as an independent portfolio project. Health information comes from MedlinePlus (U.S. National Library of Medicine), openFDA, RxNorm and DailyMed.

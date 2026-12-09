@@ -9,12 +9,19 @@ export const BLOCKED_HOSTS = ["rxnav.nlm.nih.gov", "api.fda.gov", "connect.medli
 
 /** The exact console lines browsers print when a request we aborted fails. Chromium and WebKit put the
  * URL in the message location, Firefox puts it in the text. Nothing else is ignored. */
-const NETWORK_LINE = /^(Failed to load resource: (net::ERR_FAILED|the server responded|The network connection was lost|cancelled)|Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at |Fetch API cannot load |Origin .* is not allowed by Access-Control-Allow-Origin)/;
+// Firefox wraps its line as: [JavaScript Error: "Cross-Origin Request Blocked: ... at https://host/... (Reason: CORS request did not succeed). Status code: (null)."]
+const NETWORK_LINE = /^(?:\[JavaScript Error: ")?(Failed to load resource: (net::ERR_FAILED|the server responded|The network connection was lost|cancelled)|Cross-Origin Request Blocked: The Same Origin Policy disallows reading the remote resource at |Fetch API cannot load |Origin .* is not allowed by Access-Control-Allow-Origin)/;
 
 export function isBlockedHostNoise(text: string, url: string, hosts: string[] = BLOCKED_HOSTS): boolean {
   if (!NETWORK_LINE.test(text)) return false;
-  const where = `${url} ${text}`;
-  return hosts.some((h) => where.includes(`https://${h}/`));
+  const on = (h: string) => `https://${h}/`;
+  // Firefox: the URL is in the text, right after "remote resource at", with the abort reason it gives.
+  if (text.includes("Cross-Origin Request Blocked"))
+    return /\(Reason: CORS request did not succeed\)\. Status code: \(null\)\./.test(text) && hosts.some((h) => text.includes(`remote resource at ${on(h)}`));
+  // WebKit: "Fetch API cannot load <url> ..."
+  if (text.includes("Fetch API cannot load ")) return hosts.some((h) => text.includes(`Fetch API cannot load ${on(h)}`));
+  // Chromium and WebKit "Failed to load resource": the URL is the message location.
+  return hosts.some((h) => url.startsWith(on(h)));
 }
 
 export function watchConsole(page: Page, hosts: string[] = BLOCKED_HOSTS) {

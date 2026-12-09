@@ -4,6 +4,7 @@ import { suggestionsFor } from "../../lib/suggestions";
 import { displayAge } from "../data/validate";
 import { buildContext, fromYourData, localAnswer } from "../lib/answer";
 import { historyFromTurns } from "../lib/history";
+import type { ChatTurnRecord } from "../data/db";
 import { href } from "../lib/router";
 import { remoteEnabled } from "../services/config";
 import { RemoteError, remoteChat, remoteHealth, type ChatReply, type ChatTurn, type Health } from "../services/remote";
@@ -54,6 +55,10 @@ export default function Ask() {
   // Questions wait until this person's saved conversation has loaded, so history is never built
   // from a half-loaded thread and a loaded thread never replaces a question already asked.
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  // Mirror of each person's saved conversation (what IndexedDB holds), so the request can be built
+  // and sent at once. It changes only when the stored thread changes: on load, after a saved reply,
+  // and on clear.
+  const saved = useRef(new Map<string, ChatTurnRecord[]>());
   const loaded = !activeId || loadedFor === activeId;
   useEffect(() => {
     setItems([]);
@@ -63,10 +68,15 @@ export default function Ask() {
     db.getThread(activeId).then(
       (th) => {
         if (!live) return;
+        saved.current.set(activeId, th.turns);
         setItems(th.turns.map((x, i) => ({ id: -1 - i, q: x.q, reply: x.reply as ChatReply, notice: x.notice, pending: null, clarify: false })));
         setLoadedFor(activeId);
       },
-      () => live && setLoadedFor(activeId),
+      () => {
+        if (!live) return;
+        saved.current.set(activeId, []);
+        setLoadedFor(activeId);
+      },
     );
     return () => {
       live = false;
@@ -116,9 +126,9 @@ export default function Ask() {
     else {
       try {
         const context = useData && active && data.data && hasConsent(active.id) ? buildContext(active, data.data.reports, data.data.meds, displayAge(active)) : undefined;
-        // History is read from this person's saved conversation at the moment of asking (after any
-        // clear has been written), never from what is on screen.
-        const history: ChatTurn[] = pid ? historyFromTurns((await db.getThread(pid).catch(() => ({ turns: [] }))).turns) : [];
+        // History comes from this person's saved conversation (cleared at the moment Clear is pressed),
+        // never from what happens to be on screen.
+        const history: ChatTurn[] = pid ? historyFromTurns(saved.current.get(pid) ?? []) : [];
         reply = await remoteChat({ question: text, language: lang, history, context }, { onWaking: () => update(id, { pending: "waking" }) });
       } catch (e) {
         const re = e instanceof RemoteError ? e : new RemoteError("network");
@@ -131,8 +141,11 @@ export default function Ask() {
     if (pid) {
       // Save to the thread of the person who asked, even if the selection changed meanwhile.
       // One transaction; skipped if the conversation was cleared after this question was asked.
-      const kept = await db.appendTurn(pid, { q: text, reply, notice, at: new Date().toISOString() }, askedAt).catch(() => true); // storage error: still show the answer
+      const turn = { q: text, reply, notice, at: new Date().toISOString() };
+      const kept = await db.appendTurn(pid, turn, askedAt).catch(() => true); // storage error: still show the answer
       if (!kept) return;
+      const mirror = saved.current.get(pid);
+      if (mirror) saved.current.set(pid, [...mirror, turn]);
     }
     if (currentPid.current === pid) update(id, { reply, notice, pending: null, clarify });
   };
@@ -201,7 +214,15 @@ export default function Ask() {
         <div className="mt-3 flex flex-wrap items-start gap-3">
           <button type="submit" className={btnPrimary} disabled={!q.trim() || !loaded} data-testid="ask-send">{t("ask_send")}</button>
           <VoiceInput onText={(s) => setQ((x) => (x ? `${x} ${s}` : s))} />
-          {items.length ? <button type="button" className={btnQuiet} onClick={() => void guard(async () => { if (activeId) await db.clearThread(activeId); setItems([]); })} data-testid="ask-clear">{t("ask_new")}</button> : null}
+          {items.length ? <button type="button" className={btnQuiet} onClick={() => {
+            if (!activeId) return;
+            // cleared everywhere at once: screen, the in-memory copy, and the synchronous marker that
+            // clearThread writes before its IndexedDB write (which the overlay waits for)
+            saved.current.set(activeId, []);
+            setItems([]);
+            const write = db.clearThread(activeId);
+            void guard(() => write);
+          }} data-testid="ask-clear">{t("ask_new")}</button> : null}
         </div>
         <p className="mt-3 text-[16px] leading-[1.5] text-muted" data-testid="ask-note">{remote ? t("ask_remote_note") : t("ask_local_note")}</p>
         {remote ? (

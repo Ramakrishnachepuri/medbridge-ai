@@ -59,6 +59,37 @@ export function db(ns: Namespace): Promise<IDBPDatabase<MedBridgeDB>> {
   return c;
 }
 
+// "Clear conversation" is also written synchronously to localStorage the moment it is pressed, so a
+// refresh straight after the tap (which can abort the IndexedDB write) still treats it as cleared.
+const clearKey = (ns: Namespace, pid: string) => `mb.cleared.${ns}.${pid}`;
+function clearMark(ns: Namespace, pid: string): string {
+  try {
+    return localStorage.getItem(clearKey(ns, pid)) ?? "";
+  } catch {
+    return "";
+  }
+}
+function setClearMark(ns: Namespace, pid: string, at: string | null) {
+  try {
+    if (at) localStorage.setItem(clearKey(ns, pid), at);
+    else localStorage.removeItem(clearKey(ns, pid));
+  } catch {
+    /* storage blocked: the IndexedDB write still clears it */
+  }
+}
+function dropClearMarks(ns: Namespace) {
+  try {
+    for (const k of Object.keys(localStorage)) if (k.startsWith(`mb.cleared.${ns}.`)) localStorage.removeItem(k);
+  } catch {
+    /* ignore */
+  }
+}
+/** Applies the latest clear (IndexedDB marker or the synchronous one) to a stored thread. */
+function applyClear(t: ChatThread, mark: string): ChatThread {
+  const cleared = [t.clearedAt ?? "", mark].sort().at(-1) ?? "";
+  return cleared ? { ...t, clearedAt: cleared, turns: t.turns.filter((x) => x.at > cleared) } : t;
+}
+
 export class Store {
   constructor(readonly ns: Namespace) {}
 
@@ -79,6 +110,7 @@ export class Store {
     const tx = d.transaction(["profiles", "reports", "medicines", "threads"], "readwrite");
     await tx.objectStore("profiles").delete(id);
     await tx.objectStore("threads").delete(id);
+    setClearMark(this.ns, id, null);
     for (const store of ["reports", "medicines"] as const) {
       const keys = await tx.objectStore(store).index("byProfile").getAllKeys(id);
       for (const k of keys) await tx.objectStore(store).delete(k);
@@ -116,7 +148,8 @@ export class Store {
   }
 
   async getThread(profileId: string): Promise<ChatThread> {
-    return (await (await db(this.ns)).get("threads", profileId)) ?? { profileId, turns: [], updatedAt: "" };
+    const t = (await (await db(this.ns)).get("threads", profileId)) ?? { profileId, turns: [], updatedAt: "" };
+    return applyClear(t, clearMark(this.ns, profileId));
   }
   async putThread(t: ChatThread) {
     if (!(await this.getProfile(t.profileId))) throw new Error("profile_missing");
@@ -124,8 +157,13 @@ export class Store {
   }
   /** Empties the person's conversation. Resolves only when it is written, and leaves a marker so a
    * reply still on its way for an earlier question cannot bring the old conversation back. */
-  async clearThread(profileId: string) {
+  clearThread(profileId: string): Promise<void> {
+    // synchronous part first: from this moment the conversation counts as cleared
     const now = new Date().toISOString();
+    setClearMark(this.ns, profileId, now);
+    return this.writeClear(profileId, now);
+  }
+  private async writeClear(profileId: string, now: string) {
     const d = await db(this.ns);
     const tx = d.transaction(["profiles", "threads"], "readwrite");
     if (await tx.objectStore("profiles").get(profileId)) await tx.objectStore("threads").put({ profileId, turns: [], updatedAt: now, clearedAt: now });
@@ -141,7 +179,7 @@ export class Store {
       await tx.done;
       return false;
     }
-    const cur = (await tx.objectStore("threads").get(profileId)) ?? { profileId, turns: [], updatedAt: "" };
+    const cur = applyClear((await tx.objectStore("threads").get(profileId)) ?? { profileId, turns: [], updatedAt: "" }, clearMark(this.ns, profileId));
     if (cur.clearedAt && cur.clearedAt >= askedAt) {
       await tx.done;
       return false;
@@ -162,6 +200,7 @@ export class Store {
   async clearAll() {
     const d = await db(this.ns);
     const tx = d.transaction(["profiles", "reports", "medicines", "meta", "threads"], "readwrite");
+    dropClearMarks(this.ns);
     await Promise.all([tx.objectStore("profiles").clear(), tx.objectStore("reports").clear(), tx.objectStore("medicines").clear(), tx.objectStore("meta").clear(), tx.objectStore("threads").clear()]);
     await tx.done;
   }

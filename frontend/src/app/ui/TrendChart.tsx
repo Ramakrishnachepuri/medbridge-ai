@@ -32,15 +32,25 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
   const hasBand = points.length > 1 && points.every((p) => p.refLow !== null || p.refHigh !== null);
   const band = hasBand ? [...points.map((p, i) => `${x(i)},${y(p.refHigh ?? max)}`), ...points.map((p, i) => `${x(i)},${y(p.refLow ?? min)}`).reverse()].join(" ") : null;
   const ticks = [min, (min + max) / 2, max];
-  // label every date unless they would overlap
-  const minGap = narrow ? 96 : 110;
-  const showDate = points.reduce<{ last: number; show: boolean[] }>(
-    (acc, _, i) => {
-      const ok = x(i) - acc.last >= minGap || i === points.length - 1;
-      return { last: ok ? x(i) : acc.last, show: [...acc.show, ok] };
-    },
-    { last: -Infinity, show: [] },
-  ).show;
+  // Label every date unless they would overlap. Telugu and Hindi dates are longer, so the gap
+  // comes from the longest label (about 0.6 em per character at 15 px, plus space).
+  const labelW = Math.max(...points.map((p) => fmtDate(p.date).length)) * 9 + 14;
+  const minGap = labelW;
+  const lx = (i: number) => Math.min(Math.max(x(i), labelW / 2), W - labelW / 2);
+  const showDate = points.map(() => false);
+  let last = -Infinity;
+  points.forEach((_, i) => {
+    if (lx(i) - last >= minGap) {
+      showDate[i] = true;
+      last = lx(i);
+    }
+  });
+  // always show the newest date; drop the label before it if the two would touch
+  const n = points.length - 1;
+  if (!showDate[n]) {
+    for (let k = n - 1; k > 0; k--) if (showDate[k] && lx(n) - lx(k) < minGap) showDate[k] = false;
+    showDate[n] = lx(n) - lx(0) >= minGap || n === 0;
+  }
   return (
     <div ref={box} className="w-full" data-testid="trend-chart">
       <svg width={W} height={H} role="img" aria-label={label} className="block max-w-full">
@@ -62,7 +72,7 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
           <g key={`${p.date}-${i}`}>
             <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#1f4e79" : "#fff"} stroke="#1d1d1f" strokeWidth="2" />
             <text x={x(i)} y={y(p.value) - 13} textAnchor="middle" fontSize="16" fontWeight="600" fill="#1d1d1f" stroke="#fff" strokeWidth="4" paintOrder="stroke" data-testid="point-label">{fmt(p.value)}</text>
-            {showDate[i] ? <text x={Math.min(Math.max(x(i), pad.l + 44), W - 50)} y={H - 16} textAnchor="middle" fontSize="15" fill="#555b66">{fmtDate(p.date)}</text> : null}
+            {showDate[i] ? <text x={lx(i)} y={H - 16} textAnchor="middle" fontSize="15" fill="#555b66">{fmtDate(p.date)}</text> : null}
           </g>
         ))}
       </svg>

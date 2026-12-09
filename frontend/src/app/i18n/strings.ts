@@ -78,8 +78,8 @@ const S = {
   act_family_desc: { en: "Add parents, children or others and switch between them.", te: "అమ్మానాన్నలు, పిల్లలు లేదా ఇతరులను జోడించి మార్చుకోండి.", hi: "माता-पिता, बच्चों या दूसरों को जोड़ें और उनके बीच बदलें।" },
   act_doctor: { en: "Prepare for my doctor visit", te: "డాక్టర్ దగ్గరకు వెళ్ళడానికి సిద్ధం అవ్వండి", hi: "डॉक्टर से मिलने की तैयारी करें" },
   act_doctor_desc: { en: "Make a list of questions and a summary to print or share.", te: "ప్రశ్నల జాబితా, ప్రింట్ లేదా షేర్ చేయడానికి సారాంశం తయారు చేయండి.", hi: "सवालों की सूची और प्रिंट या शेयर करने के लिए सारांश बनाएँ।" },
-  home_reports_count: { en: "{n} saved reports", te: "సేవ్ చేసిన రిపోర్టులు: {n}", hi: "सेव की गई रिपोर्ट: {n}" },
-  home_meds_count: { en: "{n} medicines", te: "మందులు: {n}", hi: "दवाएँ: {n}" },
+  home_reports_count: { en: "Saved reports: {n}", te: "సేవ్ చేసిన రిపోర్టులు: {n}", hi: "सेव की गई रिपोर्ट: {n}" },
+  home_meds_count: { en: "Medicines: {n}", te: "మందులు: {n}", hi: "दवाएँ: {n}" },
 
   // profiles
   family_title: { en: "Family members", te: "కుటుంబ సభ్యులు", hi: "परिवार के सदस्य" },
