@@ -54,7 +54,7 @@ export type RxFlag =
   | "not_listed" // the name is not on the medicine list: it may be misread or a less common medicine
   | "similar" // close to a listed name: the listed spelling is offered, not applied
   | "low_confidence" // the reader was unsure of these letters or numbers
-  | "strength_unreadable"; // a strength seems to be printed but its number could not be read; left empty
+  | "strength_unreadable"; // no strength with a unit could be read (unreadable number, or none found); left empty
 
 export type RxCandidate = {
   name: string;
@@ -79,6 +79,10 @@ const FREQ = /\b(\d\s*-\s*\d\s*-\s*\d|od|bd|bid|tds|tid|qid|hs|sos|once daily|tw
 export const RX_LOW_CONF = 75;
 /** Below this a strength number is not shown at all: it is left empty for the user to type. */
 export const RX_UNREADABLE_CONF = 55;
+/** True when a strength has a number with a unit ("500 mg", "60000 IU", "5 ml"). Empty or "10" is false. */
+export function hasStrengthUnit(strength: string): boolean {
+  return /\d(?:[.,]\d+)?\s*(?:mg|mcg|µg|ug|g|gm|ml|iu|units?|%)(?![a-z])/i.test(strength);
+}
 const letters = (w: string) => w.toLowerCase().replace(/[^a-z0-9.%-]/g, "");
 
 /** Finds medicine lines in prescription text. Every candidate must be confirmed by the user. */
@@ -135,6 +139,8 @@ export function parsePrescriptionLines(lines: RxLine[], known: string[] = []): R
       strConf = null;
       flags.push("strength_unreadable");
     } else if (!strength && UNIT_ONLY.test(rest)) flags.push("strength_unreadable");
+    // no strength with a unit was read at all ("Atorvas 1o", or none printed): the person must check it
+    if (!flags.includes("strength_unreadable") && !hasStrengthUnit(strength)) flags.push("strength_unreadable");
     const confs = [nameConf, strConf].filter((x): x is number => x !== null);
     const confidence = confs.length ? Math.round(Math.min(...confs)) : null;
 

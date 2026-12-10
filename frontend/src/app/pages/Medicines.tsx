@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { newId, nowIso, type Medicine } from "../data/model";
-import { buildIcs, parsePrescriptionLines, type RxCandidate } from "../lib/meds";
+import { buildIcs, hasStrengthUnit, parsePrescriptionLines, type RxCandidate } from "../lib/meds";
 import { noMedicineReason, readPrescriptionPhoto, RxError, type RxErrorCode, type RxRead } from "../lib/rxOcr";
 import { href } from "../lib/router";
 import { useApp, useAsync } from "../state";
@@ -13,8 +13,9 @@ const blank = (): Form => ({ id: null, name: "", strength: "", times: [], instru
 
 type RxRow = RxCandidate & { key: string; on: boolean };
 type RxMeta = Pick<RxRead, "confidence" | "goodWords" | "rotation" | "ms" | "sharpness" | "blurred">;
-type RxState = { stage: string | null; error: RxErrorCode | null; found: RxRow[] | null; meta: RxMeta | null; formError: string | null; rowErrors: string[] };
-const rxIdle = (): RxState => ({ stage: null, error: null, found: null, meta: null, formError: null, rowErrors: [] });
+/** strengthWarn: ticked rows with no strength (or no unit); askStrength: the add-anyway question is open. */
+type RxState = { stage: string | null; error: RxErrorCode | null; found: RxRow[] | null; meta: RxMeta | null; formError: string | null; rowErrors: string[]; strengthWarn: string[]; askStrength: boolean };
+const rxIdle = (): RxState => ({ stage: null, error: null, found: null, meta: null, formError: null, rowErrors: [], strengthWarn: [], askStrength: false });
 const RX_ERR: Record<RxErrorCode, Parameters<ReturnType<typeof useApp>["t"]>[0]> = {
   empty: "rx_err_empty",
   too_big: "rx_err_too_big",
@@ -101,12 +102,15 @@ export default function Medicines() {
       setRxDone(true);
     }
   };
-  const editRow = (key: string, patch: Partial<RxRow>) => setRx((x) => ({ ...x, formError: null, rowErrors: x.rowErrors.filter((k) => k !== key), found: x.found!.map((y) => (y.key === key ? { ...y, ...patch } : y)) }));
-  const addRx = async () => {
+  const editRow = (key: string, patch: Partial<RxRow>) => setRx((x) => ({ ...x, formError: null, rowErrors: x.rowErrors.filter((k) => k !== key), strengthWarn: x.strengthWarn.filter((k) => k !== key), found: x.found!.map((y) => (y.key === key ? { ...y, ...patch } : y)) }));
+  /** withoutStrength: the person confirmed adding the ticked rows that have no strength with a unit. */
+  const addRx = async (withoutStrength = false) => {
     const chosen = rx.found?.filter((c) => c.on) ?? [];
     if (!chosen.length) return setRx((x) => ({ ...x, formError: t("rx_err_none_ticked") }));
     const noName = chosen.filter((c) => !c.name.trim()).map((c) => c.key);
     if (noName.length) return setRx((x) => ({ ...x, rowErrors: noName }));
+    const noStrength = chosen.filter((c) => !hasStrengthUnit(c.strength)).map((c) => c.key);
+    if (noStrength.length && !withoutStrength) return setRx((x) => ({ ...x, strengthWarn: noStrength, askStrength: true }));
     await guard(async () => {
       for (const c of chosen)
         await db.putMedicine({ id: newId(), profileId: active.id, name: c.name.trim(), strength: c.strength.trim(), schedule: c.instructions.trim() ? { times: [], instructions: c.instructions.trim(), startDate: "", endDate: "" } : null, notes: "", source: "prescription", createdAt: nowIso() });
@@ -226,6 +230,7 @@ export default function Medicines() {
             {rx.found.map((c) => {
               const unsure = c.flags.length > 0;
               const rowErr = rx.rowErrors.includes(c.key);
+              const strengthWarn = rx.strengthWarn.includes(c.key);
               return (
                 <li key={c.key} className={`rounded-[12px] p-3 ${unsure ? "border-2 border-[#a86400] bg-[#fff7e8]" : "border border-line"}`} data-testid="rx-candidate" data-uncertain={unsure ? "true" : "false"} data-flags={c.flags.join(" ")}>
                   {unsure ? (
@@ -251,10 +256,11 @@ export default function Medicines() {
                   </label>
                   <div className="grid gap-2 sm:grid-cols-3">
                     <input className={inputCls} value={c.name} aria-label={t("med_name")} aria-invalid={rowErr} maxLength={80} onChange={(e) => editRow(c.key, { name: e.target.value })} data-testid="rx-name" />
-                    <input className={inputCls} value={c.strength} aria-label={t("med_strength")} placeholder={t("med_strength_ph")} maxLength={40} onChange={(e) => editRow(c.key, { strength: e.target.value })} data-testid="rx-strength" />
+                    <input className={inputCls} value={c.strength} aria-label={t("med_strength")} aria-invalid={strengthWarn} placeholder={t("med_strength_ph")} maxLength={40} onChange={(e) => editRow(c.key, { strength: e.target.value })} data-testid="rx-strength" />
                     <input className={inputCls} value={c.instructions} aria-label={t("med_instructions")} placeholder={t("med_instructions_ph")} maxLength={200} onChange={(e) => editRow(c.key, { instructions: e.target.value })} data-testid="rx-instructions" />
                   </div>
                   {rowErr ? <p role="alert" className="mt-1 text-[16px] text-[#a3262a]" data-testid="rx-row-error">{t("rx_err_row_name")}</p> : null}
+                  {strengthWarn ? <p role="alert" className="mt-1 text-[16px] text-[#a3262a]" data-testid="rx-row-strength">{t("rx_warn_row_strength")}</p> : null}
                   {c.line ? <p className="mt-1 text-[16px] text-muted">{t("rx_line", { line: c.line })}</p> : null}
                   <button type="button" className="mt-1 min-h-11 px-1 text-[16px] text-[#a3262a] underline" onClick={() => setRx((x) => ({ ...x, found: x.found!.filter((y) => y.key !== c.key) }))} data-testid="rx-remove">{t("rx_remove")}</button>
                 </li>
@@ -265,19 +271,25 @@ export default function Medicines() {
           {rx.meta ? <p className="mt-3 text-[16px] text-muted" data-testid="rx-on-device">{t("rx_on_device", { sec: Math.max(1, Math.round(rx.meta.ms / 1000)) })}</p> : null}
           {rx.formError ? <p role="alert" className="mt-2 text-[16px] text-[#a3262a]" data-testid="rx-form-error">{rx.formError}</p> : null}
           <div className="mt-3 flex flex-wrap gap-3">
-            <button type="button" className={btnPrimary} onClick={addRx} data-testid="rx-add">{t("rx_add_selected")}</button>
+            <button type="button" className={btnPrimary} onClick={() => void addRx()} data-testid="rx-add">{t("rx_add_selected")}</button>
             <button type="button" className={btnQuiet} onClick={() => setRx(rxIdle())} data-testid="rx-cancel">{t("cancel")}</button>
           </div>
         </div>
       ) : null}
+      {/* one dialog for the page: delete a medicine, or add ticked lines that have no strength */}
       <Confirm
-        open={!!del}
-        message={del ? t("med_delete_q", { name: del.name }) : ""}
-        confirmLabel={t("yes_delete")}
-        onCancel={() => setDel(null)}
+        open={!!del || rx.askStrength}
+        message={del ? t("med_delete_q", { name: del.name }) : rx.askStrength ? t("rx_confirm_no_strength", { names: (rx.found ?? []).filter((c) => rx.strengthWarn.includes(c.key)).map((c) => c.name.trim()).join(", ") }) : ""}
+        confirmLabel={del ? t("yes_delete") : t("rx_add_without_strength")}
+        danger={!!del}
+        onCancel={() => (del ? setDel(null) : setRx((x) => ({ ...x, askStrength: false })))}
         onConfirm={async () => {
+          if (!del) {
+            setRx((x) => ({ ...x, askStrength: false }));
+            return void addRx(true);
+          }
           await guard(async () => {
-            if (del) await db.deleteMedicine(del.id);
+            await db.deleteMedicine(del.id);
             setDel(null);
             bump();
           });
