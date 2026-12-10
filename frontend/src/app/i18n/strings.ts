@@ -433,6 +433,9 @@ const S = {
   rx_add_row: { en: "Add another medicine", te: "ఇంకో మందు జోడించండి", hi: "एक और दवा जोड़ें" },
   rx_tick: { en: "Add this medicine", te: "ఈ మందు జోడించండి", hi: "यह दवा जोड़ें" },
   rx_err_row_name: { en: "Type the medicine name, or untick or remove this line.", te: "మందు పేరు టైప్ చేయండి, లేదా ఈ లైన్ టిక్ తీసేయండి లేదా తొలగించండి.", hi: "दवा का नाम लिखें, या इस लाइन का टिक हटाएँ या इसे हटा दें।" },
+  rx_warn_row_strength: { en: "The strength is empty or has no unit (such as mg). Type it from the prescription or the strip.", te: "strength ఖాళీగా ఉంది లేదా దానికి యూనిట్ (mg లాంటిది) లేదు. ప్రిస్క్రిప్షన్ లేదా స్ట్రిప్ చూసి టైప్ చేయండి.", hi: "strength ख़ाली है या उसमें यूनिट (जैसे mg) नहीं है। पर्चे या पत्ते से देखकर लिखें।" },
+  rx_confirm_no_strength: { en: "No strength with a unit (such as 500 mg) is filled in for: {names}. Add without it, or press Cancel and type it from the prescription or the strip.", te: "వీటికి యూనిట్‌తో strength (500 mg లాంటిది) నింపలేదు: {names}. అది లేకుండా జోడించండి, లేదా రద్దు నొక్కి ప్రిస్క్రిప్షన్ లేదా స్ట్రిప్ చూసి టైప్ చేయండి.", hi: "इनकी यूनिट के साथ strength (जैसे 500 mg) नहीं भरी गई: {names}। इसके बिना जोड़ें, या रद्द करें दबाकर पर्चे या पत्ते से देखकर लिखें।" },
+  rx_add_without_strength: { en: "Add without strength", te: "strength లేకుండా జోడించండి", hi: "बिना strength के जोड़ें" },
   rx_err_none_ticked: { en: "Tick at least one medicine to add, or press Cancel.", te: "జోడించడానికి కనీసం ఒక మందు టిక్ చేయండి, లేదా రద్దు నొక్కండి.", hi: "जोड़ने के लिए कम से कम एक दवा पर टिक करें, या रद्द करें दबाएँ।" },
   rx_on_device: { en: "Read on this device in {sec} seconds. The photo was not uploaded.", te: "ఈ పరికరంలోనే {sec} సెకన్లలో చదివాను. ఫోటో ఎక్కడికీ అప్‌లోడ్ కాలేదు.", hi: "इसी डिवाइस पर {sec} सेकंड में पढ़ा गया। फ़ोटो कहीं अपलोड नहीं हुई।" },
   // --- end fix-ocr ---
