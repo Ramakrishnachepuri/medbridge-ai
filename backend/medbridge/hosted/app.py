@@ -15,6 +15,8 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import os
+import re
 import threading
 import time
 import uuid
@@ -37,6 +39,13 @@ from .settings import HostedSettings, get_settings, redact
 from .store import build_store
 
 API_VERSION = f"{__version__}-v1"
+
+
+def deployed_commit() -> str:
+    """The deployed git commit (first 12 hex characters) for verifying a deploy. Render sets
+    RENDER_GIT_COMMIT; anything else, or a value that is not a hex SHA, gives "unknown"."""
+    sha = os.environ.get("RENDER_GIT_COMMIT", "").strip().lower()
+    return sha[:12] if re.fullmatch(r"[0-9a-f]{7,40}", sha) else "unknown"
 
 
 class JSONResponse(_JSONResponse):
@@ -263,6 +272,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             counters_note=_counters_note(store.status(), conservative.active(), s.memory_budget_factor),
             rag_ready=ready,
             version=API_VERSION,
+            commit=deployed_commit(),
             notice=notice("education", "en"),
             **info,
         )

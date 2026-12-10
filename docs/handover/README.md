@@ -19,14 +19,16 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 ## The project in one minute
 
 - **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://ramakrishnachepuri.github.io/medbridge-ai/. All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
-- **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions) or Groq (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
-- **Cost**: $0 a month on free tiers (GitHub Pages and Actions, Render, Gemini, Groq, optional Upstash).
+- **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions: `gemini-3.1-flash-lite` first, `gemini-3.5-flash-lite` as fallback, then Groq) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
+- **Cost**: $0 a month on free tiers (GitHub Pages and Actions, Render, Gemini, Groq, Upstash).
 - **Repository**: https://github.com/Ramakrishnachepuri/medbridge-ai, branch `main`.
 
-## Two things to do soon
+## Production state (December 2026)
 
-1. **Move the Render service to Oregon.** From the current Singapore service, every Gemini call fails with `location_not_supported`, so Groq answers everything. Steps: [DEPLOYMENT.md, section 5](DEPLOYMENT.md#5-moving-the-render-service-to-oregon-fixes-gemini-location_not_supported).
-2. **Turn on Upstash** (free, no card) so rate limits survive restarts and are not halved. Steps: [DEPLOYMENT.md, section 6](DEPLOYMENT.md#6-upstash-redis-durable-counters-free-no-card).
+- **Gemini answers general questions** from the Singapore Render service. The live model order (Render Environment) is `GEMINI_MODEL=gemini-3.1-flash-lite` with `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite`; `render.yaml` lists the same order. (On 2026-12-07 Gemini refused this region with `location_not_supported`; it has answered since, so the Oregon move in [DEPLOYMENT.md, section 5](DEPLOYMENT.md#5-moving-the-render-service-to-oregon-fixes-gemini-location_not_supported) is only needed if that error comes back. Watch the health `budgets[]` rows.)
+- **Groq** (`openai/gpt-oss-120b`) is the last fallback for general questions and the only provider for anything with personal data (report values, after consent). Profile and report data never go to Gemini.
+- **Upstash is live** (free plan): health shows `counters.store` `"upstash"`, `durable` `true`, so rate limits survive restarts and are not halved. Setup notes: [DEPLOYMENT.md, section 6](DEPLOYMENT.md#6-upstash-redis-durable-counters-free-no-card).
+- **Which commit is deployed**: `/api/v1/health` returns `commit` (the first 12 characters of Render's `RENDER_GIT_COMMIT`, or `"unknown"` off Render). Compare it with `git rev-parse --short=12 origin/main` after a push.
 
 ## Ground rules
 
@@ -40,4 +42,4 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 - [`../backend.md`](../backend.md): deep notes on the hosted backend (pipeline, quota handling, Upstash keys and TTLs, memory measurements, live evaluation).
 - [`../frontend-v2.md`](../frontend-v2.md): frontend layout and privacy model.
 
-These handover pages were first written from the code at commit `baace67` and updated for the release of 2026-12-09 (see the commit that last changed this line). If something here disagrees with the code, the code is right; please update the page.
+These handover pages were first written from the code at commit `baace67` and updated for the releases of 2026-12-09 and 2026-12-10 (see the commit that last changed this line). If something here disagrees with the code, the code is right; please update the page.

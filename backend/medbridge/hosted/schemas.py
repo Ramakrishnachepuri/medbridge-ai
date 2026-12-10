@@ -78,6 +78,7 @@ class Health(BaseModel):
     llm_available: bool
     rag_ready: bool
     version: str
+    commit: str = "unknown"  # deployed git commit, first 12 characters (RENDER_GIT_COMMIT), or "unknown"
     notice: str
     min_age: int = 18
     budgets: list[dict] = Field(default_factory=list)  # remaining free-tier budget per provider (no secrets)

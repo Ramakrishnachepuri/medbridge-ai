@@ -81,6 +81,7 @@ Response schema (`Health` in `hosted/schemas.py`):
 | `llm_available` | bool | True if at least one provider in the general lane has budget left |
 | `rag_ready` | bool | The FAISS index and passages loaded |
 | `version` | string | `1.0.0-v1` (package version from `backend/medbridge/__init__.py` plus `-v1`) |
+| `commit` | string | Deployed git commit, the first 12 characters of `RENDER_GIT_COMMIT` (set by Render); `"unknown"` when not set or not a hex SHA. Use it to check which commit is live |
 | `notice` | string | The educational notice in English |
 | `min_age` | int | 18 |
 | `budgets` | list | One row per provider/model (empty without keys), see below |

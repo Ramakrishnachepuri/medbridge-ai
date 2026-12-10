@@ -9,7 +9,7 @@ Two things are deployed, both on free plans:
 | Web app | GitHub Pages: https://ramakrishnachepuri.github.io/medbridge-ai/ | `.github/workflows/pages.yml` | Every push to `main`, or by hand (Actions > Pages > Run workflow) |
 | Hosted API | Render web service `medbridge-api`, currently https://medbridge-api-f8n7.onrender.com | `render.yaml` Blueprint, `autoDeployTrigger: commit` | Every commit to `main` (including docs-only commits) |
 
-**Production state on 2026-12-09:** region `singapore`, Upstash Redis configured (free plan, Singapore; added 2026-12-09, health at 15:19 UTC shows `counters.store` `"upstash"`, `durable` `true`, `degraded` `false`, `conservative_limits` `false`, `global_llm_cap.cap_today` 250), Gemini answering (it refused this region with `location_not_supported` on 2026-12-07, so watch the health `budgets[]` rows), Groq configured as fallback. The service sleeps after 15 minutes idle (cold start up to about a minute).
+**Production state on 2026-12-10:** region `singapore`, Gemini models in the order `gemini-3.1-flash-lite` then `gemini-3.5-flash-lite` (set in the Render Environment and in `render.yaml`), Upstash Redis configured (free plan, Singapore; added 2026-12-09, health at 15:19 UTC shows `counters.store` `"upstash"`, `durable` `true`, `degraded` `false`, `conservative_limits` `false`, `global_llm_cap.cap_today` 250), Gemini answering (it refused this region with `location_not_supported` on 2026-12-07, so watch the health `budgets[]` rows), Groq configured as fallback. The service sleeps after 15 minutes idle (cold start up to about a minute).
 
 **Golden rule: keys never go into Git.** Gemini, Groq, Upstash and the IP hash secret live only in the Render dashboard (Environment tab). The frontend only knows the public API address. `backend/tests_hosted/test_privacy_secrets.py` scans every tracked file for key-shaped strings and fails CI if it finds one.
 
@@ -37,7 +37,7 @@ To check a deploy: Actions > Pages > the latest run should be green, then open t
 |---|---|
 | `name` | `medbridge-api` |
 | `plan` | `free` |
-| `region` | `singapore` (see section 5: this is why Gemini fails) |
+| `region` | `singapore` (Gemini refused it with `location_not_supported` on 2026-12-07 and has answered since; section 5 is the fix if that comes back) |
 | `branch` | `main` |
 | `buildCommand` | `pip install --no-cache-dir -r backend/requirements-hosted.txt && cd backend && python -m medbridge.hosted.build_index --fetch-model` |
 | `startCommand` | `uvicorn --app-dir backend medbridge.hosted.app:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header` |
@@ -79,27 +79,33 @@ Secrets: set only in Render > service > Environment. Never in Git, `render.yaml`
 | `IP_HASH_SECRET` | **Yes** | `generateValue: true` | empty | HMAC key for client IPs. Keep it fixed; changing it resets per-IP counters |
 | `PYTHON_VERSION` | No | `3.12.8` | not read by the app | Render's Python version |
 | `ALLOWED_ORIGINS` | No | `https://ramakrishnachepuri.github.io` | same | Frontend origin(s), comma separated, no trailing slash |
-| `GEMINI_MODEL` | No | `gemini-3.5-flash-lite` | same | Primary Gemini model |
-| `GEMINI_FALLBACK_MODEL` | No | `gemini-3.1-flash-lite` | same | Second Gemini model |
+| `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | `gemini-3.5-flash-lite` | Primary Gemini model. Production uses 3.1 first |
+| `GEMINI_FALLBACK_MODEL` | No | `gemini-3.5-flash-lite` | `gemini-3.1-flash-lite` | Second Gemini model |
 | `GROQ_MODEL` | No | `openai/gpt-oss-120b` | same | Groq model |
 | `RATE_PER_MIN` / `RATE_PER_DAY` | No | `10` / `100` | same | Per-IP limits (halved while counters are not durable) |
 | `CACHE_TTL_S` | No | `600` | same | Answer cache; 0 turns it off |
 | `WARMUP_ON_START` | No | `true` | same | Load counters and the embedder in the background after start |
 | `MEMORY_BUDGET_FACTOR` | No | `0.5` | same | Limit factor while counters are not durable |
 | `GLOBAL_DAILY_LLM_CAP` | No | `250` | `250` | All LLM calls per Pacific day across Gemini and Groq; halved (125) while counters are not durable; 0 = no cap. When reached, answers come from MedlinePlus with citations until Pacific midnight. Shown as `global_llm_cap` on `/api/v1/health` |
-| `GEMINI_THINKING_LEVEL` | No | not set | empty | Passed to Gemini only when set |
+| `GEMINI_THINKING_LEVEL` | No | not set | `minimal` | Sent to Gemini as `thinking_level` (set it to empty to send none). Models without `minimal` need `low` |
 | `GROQ_REASONING_EFFORT` | No | not set | `low` | gpt-oss only |
 | `GROQ_BASE_URL` | No | not set | `https://api.groq.com/openai/v1` | |
 | `LLM_TIMEOUT_S` / `LLM_MAX_OUTPUT_TOKENS` | No | not set | `25` / `900` | |
+| `GEMINI_TIMEOUT_S` | No | not set | `12` | Per-call timeout for Gemini; a slower call is cut off, that model cools down and the next provider gets the time |
+| `CHAT_LLM_DEADLINE_S` | No | not set | `35` | All LLM work for one chat request (query rewrite and answer, across fallbacks) must finish within this; each call's timeout is shortened to what is left, then the answer comes from MedlinePlus retrieval only |
+| `LLM_MIN_ATTEMPT_S` | No | not set | `3` | No new LLM call is started with less than this left of `CHAT_LLM_DEADLINE_S` |
 | `PROVIDER_COOLDOWN_S` | No | not set | `90` | Skip time after 5xx, timeouts, connection errors |
 | `GEMINI_RPM_BUDGET` / `_RPD_` / `_TPM_` / `_TPD_` | No | not set | `12` / `450` / `200000` / `0` | Per Gemini model. 0 means no limit |
 | `GROQ_RPM_BUDGET` / `_RPD_` / `_TPM_` / `_TPD_` | No | not set | `25` / `900` / `7000` / `180000` | |
 | `UPSTASH_TIMEOUT_S` / `UPSTASH_RETRY_S` | No | not set | `0.3` / `30` | Per-call timeout; memory-only period after a failure |
 | `UPSTASH_DAILY_COMMAND_BUDGET` | No | not set | `15000` | Hard cap per Pacific day (keeps under 500K a month) |
+| `UPSTASH_WRITE_BEHIND` | No | not set | `true` | Counter writes go to Upstash from a background thread in batches, so a chat request never waits on Upstash; the in-process counters stay authoritative. Reads after a restart are still synchronous. `false` writes on the request path |
 | `EMBEDDER` | No | not set | `fastembed` | `keyword` disables vector search |
 | `EMBED_MODEL` / `FASTEMBED_CACHE_PATH` / `RETRIEVAL_K` | No | not set | `sentence-transformers/all-MiniLM-L6-v2` / `backend/.fastembed_cache` / `4` | |
 | `TRUST_PROXY_HEADERS` | No | not set | `true` | Read client IP from Render's edge headers |
 | `CACHE_MAX_ENTRIES` / `MAX_QUESTION_CHARS` / `MAX_HISTORY_CHARS` | No | not set | `256` / `1000` / `1000` | |
+
+**Blueprint sync and the Gemini order.** `render.yaml` lists `GEMINI_MODEL=gemini-3.1-flash-lite` and `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite`, the order production runs. Before 2026-12-10 it listed 3.5 first, so a Blueprint sync from an older commit would put 3.5 back in front. The code defaults in `hosted/settings.py` are still 3.5 first (pinned by `tests_hosted/test_failover.py`); they apply only when the variables are not set.
 
 ### Frontend build (GitHub Actions or your machine)
 
