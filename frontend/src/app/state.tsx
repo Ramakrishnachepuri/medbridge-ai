@@ -36,6 +36,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<Namespace | null>(savedMode);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // The selection as last set, readable synchronously (state reads lag until the next render).
+  const activeRef = useRef<string | null>(null);
+  const choose = useCallback((id: string | null) => {
+    activeRef.current = id;
+    setActiveId(id);
+  }, []);
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const [version, setVersion] = useState(0);
@@ -61,11 +67,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const list = await store(ns).listProfiles();
       setProfiles(list);
       const saved = savedActive(ns);
-      setActiveId((cur) => {
-        const want = cur && list.some((p) => p.id === cur) ? cur : saved && list.some((p) => p.id === saved) ? saved : list[0]?.id ?? null;
-        saveActive(ns, want);
-        return want;
-      });
+      // Decide and remember the selected person here, from the selection as it is right now, never
+      // inside a state updater: React runs updaters later, during the next render, so a write made
+      // there lands after a setActive() that comes straight after this reload (saving a new person
+      // does reload(), then setActive(newPerson)). The remembered person was then the one before the
+      // new one, and the next fresh load (a refresh, reopening the app, Safari loading the same
+      // address again) showed the wrong person (CI 48354142814, iPhone: "Showing for: Ramesh Babu").
+      const cur = activeRef.current;
+      const want = cur && list.some((p) => p.id === cur) ? cur : saved && list.some((p) => p.id === saved) ? saved : list[0]?.id ?? null;
+      choose(want);
+      saveActive(ns, want);
       setStorageError(false);
     } catch {
       setStorageError(true);
@@ -73,13 +84,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setReady(true);
     }
-  }, [ns]);
+  }, [ns, choose]);
 
   useEffect(() => {
     setReady(false);
-    setActiveId(null);
+    choose(null);
     void reload();
-  }, [reload]);
+  }, [reload, choose]);
 
   useEffect(() => {
     document.documentElement.lang = lang === "en" ? "en-IN" : lang;
@@ -102,7 +113,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       profiles,
       active: profiles.find((p) => p.id === activeId) ?? null,
       setActive: (id) => {
-        setActiveId(id);
+        choose(id);
         saveActive(ns, id);
       },
       reload,
@@ -113,7 +124,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saving,
       guard,
     }),
-    [lang, mode, db, profiles, activeId, ns, reload, ready, storageError, version, saving, guard],
+    [lang, mode, db, profiles, activeId, ns, reload, ready, storageError, version, saving, guard, choose],
   );
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
