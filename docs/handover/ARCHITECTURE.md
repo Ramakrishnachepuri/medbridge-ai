@@ -339,6 +339,13 @@ the metadata-only log line. No question, answer, value, IP or key is ever in eit
 first byte, total and the server total on each answer element (`data-ttfb-ms`, `data-total-ms`, `data-server-ms`).
 `backend/scripts/measure_latency.py` measures a live or local server (cold + warm EN/TE/HI, capped request count).
 
+### Character encoding
+Every JSON response says `Content-Type: application/json; charset=utf-8` (`JSONResponse` subclass in
+`hosted/app.py`, also the app's default response class; test: `tests_hosted/test_utf8_charset.py`). JSON is UTF-8 by
+definition and browsers decode it correctly either way, but Windows PowerShell 5.1 (`Invoke-RestMethod` /
+`Invoke-WebRequest`) decodes a body without a charset as ISO-8859-1 and garbles dashes, Telugu and Hindi. With
+PowerShell 5.1 against an older build, read the raw bytes as UTF-8, or use PowerShell 7+, which assumes UTF-8.
+
 ### What makes answers fast
 - **Request deadline.** All LLM work of one request (rewrite + answer, across fallbacks) must finish in
   `CHAT_LLM_DEADLINE_S` (35 s). Gemini calls time out after `GEMINI_TIMEOUT_S` (12 s), Groq after `LLM_TIMEOUT_S`
