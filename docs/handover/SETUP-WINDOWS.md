@@ -154,8 +154,8 @@ What still uses Linux syntax: the CI workflow lines such as `PW_BROWSERS=chromiu
 To preview the Pages build like GitHub serves it:
 
 ```powershell
-npx vite preview --outDir dist-demo --base /
-# open http://localhost:4173/
+npx vite preview --outDir dist-demo --base /medbridge-ai/
+# open http://localhost:4173/medbridge-ai/
 ```
 
 ## 7. Running the checks (same as CI)
@@ -200,7 +200,7 @@ All six projects like CI: `$env:PW_BROWSERS="chromium,mobile,firefox,webkit,ipho
 Live smoke test of the published site (after a release; uses the real API only if you add `LIVE_CHAT=1`):
 
 ```powershell
-$env:LIVE_URL="https://medbridge.rsprsai.com/"
+$env:LIVE_URL="https://ramakrishnachepuri.github.io/medbridge-ai/"
 npm run test:e2e:live
 ```
 

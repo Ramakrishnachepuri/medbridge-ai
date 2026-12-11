@@ -1,6 +1,6 @@
 # MedBridge AI frontend v2
 
-The browser app published at https://medbridge.rsprsai.com/ (GitHub Pages, custom domain; until v1.0.1 it was at https://ramakrishnachepuri.github.io/medbridge-ai/). It is a static
+The browser app published at https://ramakrishnachepuri.github.io/medbridge-ai/. It is a static
 React + Vite + TypeScript site. Everything a person saves stays in their own browser.
 
 ## Layout of `frontend/src/app`

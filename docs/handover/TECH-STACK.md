@@ -96,7 +96,7 @@ Used only by the older v1 API (`backend/medbridge/main.py`), its tests in `backe
 
 | Service | Used for | Plan | Free-tier limits that matter here |
 |---|---|---|---|
-| GitHub Pages | Hosts the built web app at https://medbridge.rsprsai.com/ (custom domain; DNS at Namecheap) | Free for public repositories | Published by `.github/workflows/pages.yml` on every push to `main` |
+| GitHub Pages | Hosts the built web app at https://ramakrishnachepuri.github.io/medbridge-ai/ | Free for public repositories | Published by `.github/workflows/pages.yml` on every push to `main` |
 | GitHub Actions | CI (`ci.yml`) and Pages build (`pages.yml`) | Free for public repositories | |
 | Render | Hosts the API (`render.yaml`, service `medbridge-api`) | Free web service, no payment method | 0.1 CPU, 512 MB RAM. **Spins down after 15 minutes without traffic** and takes about a minute to wake. 750 free instance hours per workspace per calendar month, shared by every free service in the workspace. Ephemeral disk (lost on restart, redeploy and spin-down). Source: https://render.com/docs/free |
 | Google Gemini API | General questions (no personal data) | Free tier, billing off | For `gemini-3.5-flash-lite`, the limits recorded for this project in `docs/backend.md` are 15 RPM, 250,000 TPM, 500 RPD ("as given for this project", not independently checked). The free tier may use prompts to improve Google products, which is why report data never goes to Gemini. Service region matters: from Render Singapore every call failed with `location_not_supported` (see DEPLOYMENT.md) |

@@ -5,10 +5,10 @@ import { cspMetaTag } from "./src/build/csp.ts";
 
 // VITE_DEMO=1 builds the static browser demo (no backend); its data files are copied into
 // public/demo-data by scripts/build-demo-data.mjs. The demo is published on GitHub Pages at
-// https://medbridge.rsprsai.com/ (custom domain, site root), so it is built for "/" by default.
-// DEMO_BASE_PATH overrides it (for example "/medbridge-ai/" to serve the demo from a sub-path).
+// https://ramakrishnachepuri.github.io/medbridge-ai/, so it is built under that path by default.
+// DEMO_BASE_PATH overrides it (use "/" to serve the demo from the root).
 const demo = process.env.VITE_DEMO === "1";
-const base = demo ? (process.env.DEMO_BASE_PATH ?? "/") : "/";
+const base = demo ? (process.env.DEMO_BASE_PATH ?? "/medbridge-ai/") : "/";
 
 // Production builds carry a Content Security Policy as a <meta> tag (see src/build/csp.ts). The dev
 // server is left without one because Vite's hot reload injects inline scripts.

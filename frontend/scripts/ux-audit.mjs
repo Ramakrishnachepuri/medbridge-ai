@@ -1,11 +1,11 @@
 // Checks every screen of the demo build for things that make the app hard for an older person:
 // sideways scrolling, tap targets under 44 px, text under 16 px, charts wider than their box,
 // and English or placeholder text left in Telugu/Hindi screens.
-//   npm run build:demo && npx vite preview --outDir dist-demo --base / --port 4175
-//   AUDIT_URL=http://127.0.0.1:4175/ node scripts/ux-audit.mjs > ux-audit.json
+//   npm run build:demo && npx vite preview --outDir dist-demo --base /medbridge-ai/ --port 4175
+//   AUDIT_URL=http://127.0.0.1:4175/medbridge-ai/ node scripts/ux-audit.mjs > ux-audit.json
 import { chromium } from "@playwright/test";
 
-const url = process.env.AUDIT_URL ?? "http://127.0.0.1:4175/";
+const url = process.env.AUDIT_URL ?? "http://127.0.0.1:4175/medbridge-ai/";
 const ROUTES = ["", "family", "family/new", "reports", "reports/new", "reports/new?method=manual", "reports/demo-sita-2026-11-22", "timeline", "medicines", "ask", "doctor", "privacy", "data"];
 const SIZES = [
   { name: "390", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },

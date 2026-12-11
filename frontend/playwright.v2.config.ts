@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** v2 end-to-end tests against the static Pages build (dist-demo). Build first: npm run build:demo */
 const PORT = Number(process.env.E2E_PORT ?? 4175);
-const BASE_PATH = "/";
+const BASE_PATH = "/medbridge-ai/";
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 const all = [
   { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },

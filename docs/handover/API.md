@@ -40,7 +40,7 @@ No authentication header is used. There are no API keys for callers.
 
 From `hosted/app.py` and `hosted/settings.py`:
 
-- Allowed origins: the comma-separated `ALLOWED_ORIGINS` list (default and render.yaml value `https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io`; trailing slashes are removed), plus any `http://localhost:<port>` or `http://127.0.0.1:<port>` through the regex `^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$`.
+- Allowed origins: the comma-separated `ALLOWED_ORIGINS` list (default and render.yaml value `https://ramakrishnachepuri.github.io`; trailing slashes are removed), plus any `http://localhost:<port>` or `http://127.0.0.1:<port>` through the regex `^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$`.
 - Methods: `GET`, `POST`, `OPTIONS`. Headers: `Content-Type`. Preflight cache: 600 s.
 - A preflight from any other origin gets **HTTP 400 "Disallowed CORS origin"** (real output). That is the only 400 the API itself returns.
 
@@ -53,7 +53,7 @@ access-control-allow-headers: Accept, Accept-Language, Content-Language, Content
 access-control-max-age: 600
 ```
 
-Note: `ALLOWED_ORIGINS` is the address of the **frontend** (scheme and host only, no path). Since v1.1.0 the GitHub Pages site is served from `https://medbridge.rsprsai.com/` (custom domain), browser origin `https://medbridge.rsprsai.com`. The old origin `https://ramakrishnachepuri.github.io` stays allowed for the portfolio link and old bookmarks.
+Note: `ALLOWED_ORIGINS` is the address of the **frontend** (scheme and host only, no path). The GitHub Pages site is served from `https://ramakrishnachepuri.github.io/medbridge-ai/`, and its browser origin is `https://ramakrishnachepuri.github.io`.
 
 ### Rate limits
 

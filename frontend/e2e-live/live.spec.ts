@@ -7,7 +7,7 @@ test("site loads, demo works, deep links survive a refresh, no broken files or c
   const failed: string[] = [];
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("response", (r) => r.url().includes("medbridge.rsprsai.com/") && r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
+  page.on("response", (r) => r.url().includes("/medbridge-ai/") && r.status() >= 400 && failed.push(`${r.status()} ${r.url()}`));
   await page.goto("./");
   await expect(page).toHaveURL(/#\/welcome$/);
   await expect(page.getByTestId("disclaimer")).toBeVisible();

@@ -198,7 +198,7 @@ submitted values are never echoed; a body that is not JSON gives `422 {"error": 
 `503 {"error": "llm_unavailable"}` only if the knowledge index itself failed to load.
 `/api/v1/translate` is not implemented.
 
-CORS allows `https://medbridge.rsprsai.com` and `https://ramakrishnachepuri.github.io` (override with `ALLOWED_ORIGINS`) and
+CORS allows `https://ramakrishnachepuri.github.io` (override with `ALLOWED_ORIGINS`) and
 `http://localhost:<port>` / `http://127.0.0.1:<port>` for development. Interactive docs:
 `/api/v1/docs`.
 
@@ -358,7 +358,7 @@ Startup to first healthy response was about 2 s locally (Render adds its own wak
 | `GEMINI_*_BUDGET`, `GROQ_*_BUDGET` | see table above | 0 = no limit |
 | `RATE_PER_MIN` / `RATE_PER_DAY` | 10 / 100 | per IP |
 | `CACHE_TTL_S` | 600 | 0 turns the cache off |
-| `ALLOWED_ORIGINS` | `https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io` | comma separated, no trailing slash |
+| `ALLOWED_ORIGINS` | `https://ramakrishnachepuri.github.io` | comma separated, no trailing slash |
 | `PROVIDER_COOLDOWN_S` | 90 | |
 | `LLM_TIMEOUT_S` | 25 | |
 | `EMBEDDER` | `fastembed` | `keyword` disables the vector search (no model) |

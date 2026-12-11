@@ -18,7 +18,7 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 
 ## The project in one minute
 
-- **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://medbridge.rsprsai.com/ (custom domain). All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
+- **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://ramakrishnachepuri.github.io/medbridge-ai/. All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
 - **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions: `gemini-3.1-flash-lite` first, `gemini-3.5-flash-lite` as fallback, then Groq) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
 - **Cost**: $0 a month on free tiers (GitHub Pages and Actions, Render, Gemini, Groq, Upstash).
 - **Repository**: https://github.com/Ramakrishnachepuri/medbridge-ai, branch `main`.
