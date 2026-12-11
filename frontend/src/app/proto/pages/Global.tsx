@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { href } from "../../lib/router";
 import { useApp, useAsync } from "../../state";
 import { btnPrimary, inputCls } from "../../ui/kit";
-import { CITIES, doctorById, fmtIn, IST, money, slotInstant, VIEWER_ZONES } from "../doctors";
+import { doctorById, fmtIn, IST, money, slotInstant, TEST_AMOUNT_INR, VIEWER_ZONES } from "../doctors";
 import { update, useProto } from "../store";
 import { Badge, Card, Disclaimer, IGlobe, pillOff, pillOn, SectionHead } from "../ui";
 import type { Profile } from "../../data/model";
@@ -49,7 +49,7 @@ export function Global() {
       <section className="rounded-[20px] bg-accent p-5 text-white md:p-7" aria-labelledby="global-h">
         <p className="flex items-center gap-2 text-[15px] font-semibold opacity-95"><IGlobe className="h-6 w-6" /> MedBridge Global</p>
         <h1 id="global-h" tabIndex={-1} className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.01em] outline-none md:text-[34px]" data-testid="global-tagline">Miles Apart. Always Connected.</h1>
-        <p className="mt-2 max-w-[620px] text-[17px] opacity-95">Manage your parents' healthcare in India from anywhere in the world: local doctors and labs, shared updates, reminders in both time zones.</p>
+        <p className="mt-2 max-w-[620px] text-[17px] opacity-95">Manage your parents' healthcare in India from anywhere in the world: doctor bookings, lab reports, shared updates and reminders in both time zones.</p>
         <div className="mt-4 grid max-w-[420px] grid-cols-2 gap-2">
           <Clock tz={s.viewerTz} label="Your time" />
           <Clock tz={IST} label="India (IST)" />
@@ -72,19 +72,19 @@ export function Global() {
             </div>
           </div>
         </div>
-        <p className="mt-2 text-[14px] text-muted">USD uses a fixed illustrative rate (₹84 = US$1), not a live exchange rate. Sample fee: <span data-testid="sample-fee">{money(500, s.currency)}</span></p>
+        <p className="mt-2 text-[14px] text-muted">USD uses a fixed illustrative rate (₹84 = US$1), not a live exchange rate. Test checkout amount (not a doctor's fee): <span data-testid="sample-fee">{money(TEST_AMOUNT_INR, s.currency)}</span></p>
       </Card>
       <Card className="mt-4" testId="parents-list">
         <SectionHead title="Parents in India" badge="functional" action={<a className="inline-flex min-h-11 items-center text-[15px] font-semibold text-accent underline" href={href("/family-connect")}>Set where they live</a>} />
         {!parents.length ? <p className="text-[16px] text-muted">Add a parent in Family Connect to see them here.</p> : null}
         <ul className="grid gap-3 md:grid-cols-2">
           {parents.map((p) => {
-            const city = s.parentsInIndia[p.id] || "Hyderabad";
+            const city = s.parentsInIndia[p.id] || "";
             const appts = s.appts.filter((a) => a.profileId === p.id && a.status !== "cancelled");
             return (
               <li key={p.id} className="rounded-[14px] border border-line p-4" data-testid="global-parent">
                 <p className="text-[17px] font-semibold">{p.name}</p>
-                <p className="text-[14px] text-muted">{p.relationship} · {city}, India</p>
+                <p className="text-[14px] text-muted">{p.relationship} · {city ? `${city}, India` : "India, city not set"}</p>
                 <p className="mt-2 text-[14px] font-semibold">Upcoming</p>
                 {!appts.length ? <p className="text-[14px] text-muted">No appointments.</p> : null}
                 <ul className="grid gap-1 text-[14px]">
@@ -95,7 +95,7 @@ export function Global() {
                 <p className="mt-2 text-[14px] font-semibold">Medicine reminders</p>
                 <ParentMeds p={p} tz={s.viewerTz} />
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a className={btnPrimary} href={href(`/consult?for=${encodeURIComponent(p.id)}&city=${encodeURIComponent(CITIES.includes(city) ? city : "")}`)} data-testid="global-book">Book a local doctor</a>
+                  <a className={btnPrimary} href={href(`/consult?for=${encodeURIComponent(p.id)}`)} data-testid="global-book">Book a doctor</a>
                   <a className="inline-flex min-h-12 items-center rounded-[12px] border border-ink/25 px-4 text-[16px] font-semibold hover:border-accent" href={href("/labs")} data-testid="global-labs">Lab reports</a>
                 </div>
               </li>

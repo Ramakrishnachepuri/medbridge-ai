@@ -29,6 +29,7 @@ const OPEN: Route["name"][] = ["welcome", "privacy"];
 function page(r: Route, pid: string) {
   switch (r.name) {
     case "welcome": return <Welcome />;
+    case "onboarding": return null; // handled in App (shown only while there is no profile yet)
     case "home": return <Home key={pid} />;
     case "family": return <Family />;
     case "profile-new": return <ProfileForm />;
@@ -56,6 +57,20 @@ export default function App() {
   useEffect(() => {
     if (needsMode) navigate("/welcome", true);
   }, [needsMode]);
+  // The "Who is this for?" form appears only once: during onboarding, before the first profile
+  // exists. Any page asked for before then goes to #/start, which remembers where the person was
+  // heading and goes straight there once the profile is saved. Adding more people later uses
+  // Family > Add a person (#/family/new).
+  const needsProfile = mode === "personal" && ready && !profiles.length;
+  const toOnboarding = needsProfile && !OPEN.includes(route.name) && route.name !== "data" && route.name !== "onboarding";
+  const leaveOnboarding = route.name === "onboarding" && !!mode && ready && !needsProfile;
+  const here = location.hash.replace(/^#/, "") || "/";
+  useEffect(() => {
+    if (toOnboarding) navigate(`/start?next=${encodeURIComponent(route.name === "profile-new" ? "/" : here)}`, true);
+  }, [toOnboarding, here, route.name]);
+  useEffect(() => {
+    if (leaveOnboarding && route.name === "onboarding") navigate(route.next, true);
+  }, [leaveOnboarding, route]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
@@ -64,11 +79,12 @@ export default function App() {
   if (needsMode) body = null;
   else if (route.name === "not-found") body = <Notice kind="error">{t("not_found_page")}</Notice>;
   else if (mode && !ready && !OPEN.includes(route.name)) body = <Spinner label={t("loading")} />;
-  else if (mode === "personal" && ready && !profiles.length && !OPEN.includes(route.name) && route.name !== "data") body = <ProfileForm />;
+  else if (toOnboarding || leaveOnboarding) body = null;
+  else if (route.name === "onboarding") body = mode === "personal" ? <ProfileForm next={route.next} /> : null;
   else body = page(route, active?.id ?? "none");
 
   return (
-    <Layout bare={route.name === "welcome"} route={route}>
+    <Layout bare={route.name === "welcome" || route.name === "onboarding" || toOnboarding} route={route}>
       {storageError ? <Notice kind="warning">{t("storage_unavailable")}</Notice> : null}
       <Suspense fallback={<Spinner label={t("loading")} />}>{body}</Suspense>
     </Layout>

@@ -40,12 +40,18 @@ export async function mockMedicineApis(page: Page) {
   await page.route(/rxnav\.nlm\.nih\.gov|api\.fda\.gov|connect\.medlineplus\.gov/, (r) => r.abort());
 }
 
+/** A date of birth that makes `age` today (1 January of that year): the profile form takes only a
+ * date of birth and works the age out from it. */
+export function dobFor(age: string | number): string {
+  return `${new Date().getFullYear() - Number(age)}-01-01`;
+}
+
 export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62", rel = "mother") {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await expect(page.getByTestId("profile-form")).toBeVisible();
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("home-actions")).toBeVisible();
@@ -54,7 +60,7 @@ export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62
 export async function addPerson(page: Page, name: string, age: string, rel = "father") {
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("profile-list")).toBeVisible();

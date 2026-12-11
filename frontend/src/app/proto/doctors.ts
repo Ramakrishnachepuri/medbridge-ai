@@ -1,41 +1,52 @@
-// Synthetic doctors for the v2 prototype. Every doctor, clinic and address here is FICTIONAL,
-// made up for the demo. None of them is a real person or a real practice.
+// Doctor directory for the private v2 prototype. Only these six draft profiles are listed, with
+// exactly the facts the owner gave. Nothing else is filled in: no fees, ratings, cities, hospitals,
+// clinic addresses, registration numbers or photos. A missing fact is shown as "Not provided yet".
+// Every profile is a DRAFT, pending verification and the doctor's consent.
 
 export type Mode = "video" | "clinic";
-export type SyntheticDoctor = {
+export type DraftDoctor = {
   id: string;
   name: string;
+  /** Qualifications exactly as given. */
+  qualifications: string;
+  /** Designation, only when given. */
+  title?: string;
+  /** Years of experience, only when given. */
+  years?: number;
+  /** Languages, only when given. */
+  languages?: string[];
+  /** Filter category derived only from the given qualification (not a separate claim). */
   specialty: string;
-  languages: string[];
-  city: string;
-  fee: number; // INR
-  years: number;
-  modes: Mode[];
-  clinic: string;
-  address: string;
-  rating: number;
-  /** Doctors added "pending" show only after the Admin dashboard verifies them. */
-  initialVerification: "verified" | "pending";
-  regNo: string;
 };
 
-export const SPECIALTIES = ["General Physician", "Cardiologist", "Endocrinologist", "Pediatrician", "Dermatologist", "Gynecologist", "Orthopedic", "Psychiatrist"];
-export const LANGUAGES = ["English", "Telugu", "Hindi", "Tamil", "Kannada"];
-export const CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Delhi"];
+/** Filter categories, each taken only from a given qualification or designation. */
+export const SPECIALTIES = ["Pediatrics", "Diabetes", "Internal Medicine", "General (MBBS)", "Emergency Medicine", "Neurosurgery"];
 
-export const DOCTORS: SyntheticDoctor[] = [
-  { id: "d-ananya", name: "Dr. Ananya Varma", specialty: "General Physician", languages: ["English", "Telugu", "Hindi"], city: "Hyderabad", fee: 500, years: 12, modes: ["video", "clinic"], clinic: "Sunrise Family Clinic (fictional)", address: "Plot 12, Example Road, Banjara Hills, Hyderabad 500034 (fictional address)", rating: 4.8, initialVerification: "verified", regNo: "DEMO-TS-10234" },
-  { id: "d-ravi", name: "Dr. Ravi Shankar Kota", specialty: "Cardiologist", languages: ["English", "Telugu"], city: "Hyderabad", fee: 1200, years: 18, modes: ["video", "clinic"], clinic: "Heartline Care Centre (fictional)", address: "4th Floor, Sample Towers, Madhapur, Hyderabad 500081 (fictional address)", rating: 4.9, initialVerification: "verified", regNo: "DEMO-TS-20871" },
-  { id: "d-meera", name: "Dr. Meera Iyer", specialty: "Endocrinologist", languages: ["English", "Tamil", "Hindi"], city: "Chennai", fee: 900, years: 15, modes: ["video"], clinic: "Thyro-Sugar Clinic (fictional)", address: "22 Placeholder Street, T. Nagar, Chennai 600017 (fictional address)", rating: 4.7, initialVerification: "verified", regNo: "DEMO-TN-33410" },
-  { id: "d-suresh", name: "Dr. Suresh Naidu", specialty: "General Physician", languages: ["Telugu", "English"], city: "Vijayawada", fee: 350, years: 22, modes: ["clinic", "video"], clinic: "Krishna Health Point (fictional)", address: "Door 7-1, Demo Lane, Benz Circle, Vijayawada 520010 (fictional address)", rating: 4.6, initialVerification: "verified", regNo: "DEMO-AP-11872" },
-  { id: "d-farah", name: "Dr. Farah Siddiqui", specialty: "Dermatologist", languages: ["English", "Hindi"], city: "Delhi", fee: 800, years: 9, modes: ["video", "clinic"], clinic: "ClearSkin Studio (fictional)", address: "B-14, Example Enclave, Saket, New Delhi 110017 (fictional address)", rating: 4.5, initialVerification: "verified", regNo: "DEMO-DL-55021" },
-  { id: "d-kiran", name: "Dr. Kiran Hegde", specialty: "Orthopedic", languages: ["English", "Kannada", "Hindi"], city: "Bengaluru", fee: 1000, years: 14, modes: ["clinic"], clinic: "Spine & Joint Care (fictional)", address: "88 Mock Avenue, Jayanagar, Bengaluru 560041 (fictional address)", rating: 4.7, initialVerification: "verified", regNo: "DEMO-KA-40912" },
-  { id: "d-lalitha", name: "Dr. Lalitha Prasad", specialty: "Gynecologist", languages: ["Telugu", "English", "Hindi"], city: "Visakhapatnam", fee: 700, years: 16, modes: ["video", "clinic"], clinic: "Coastal Women's Clinic (fictional)", address: "3-12 Sample Beach Road, Visakhapatnam 530017 (fictional address)", rating: 4.8, initialVerification: "verified", regNo: "DEMO-AP-27654" },
-  { id: "d-arjun", name: "Dr. Arjun Mehta", specialty: "Pediatrician", languages: ["English", "Hindi"], city: "Delhi", fee: 600, years: 11, modes: ["video", "clinic"], clinic: "Little Steps Child Care (fictional)", address: "Shop 5, Demo Market, Dwarka, New Delhi 110075 (fictional address)", rating: 4.6, initialVerification: "verified", regNo: "DEMO-DL-61230" },
-  { id: "d-sameera", name: "Dr. Sameera Rao", specialty: "Psychiatrist", languages: ["English", "Telugu", "Hindi"], city: "Hyderabad", fee: 1100, years: 10, modes: ["video"], clinic: "Calm Minds Practice (fictional)", address: "Online only (fictional practice)", rating: 4.9, initialVerification: "verified", regNo: "DEMO-TS-70345" },
-  { id: "d-vikram", name: "Dr. Vikram Reddy", specialty: "Endocrinologist", languages: ["Telugu", "English"], city: "Hyderabad", fee: 950, years: 7, modes: ["video", "clinic"], clinic: "Deccan Diabetes Care (fictional)", address: "Plot 9, Example Colony, Kukatpally, Hyderabad 500072 (fictional address)", rating: 4.4, initialVerification: "pending", regNo: "DEMO-TS-88120" },
-  { id: "d-priya", name: "Dr. Priya Natarajan", specialty: "Cardiologist", languages: ["English", "Tamil"], city: "Chennai", fee: 1300, years: 20, modes: ["clinic"], clinic: "Marina Heart Institute (fictional)", address: "1 Placeholder Main Road, Adyar, Chennai 600020 (fictional address)", rating: 4.8, initialVerification: "pending", regNo: "DEMO-TN-90311" },
+/** All six doctors speak these three languages (as given). */
+const TE_HI_EN = ["Telugu", "Hindi", "English"];
+
+export const DOCTORS: DraftDoctor[] = [
+  { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", qualifications: "MBBS, MD (Pediatrics)", title: "Senior Consultant – Pediatrics", years: 20, languages: TE_HI_EN, specialty: "Pediatrics" },
+  { id: "d-soujanya", name: "Dr. Soujanya", qualifications: "MBBS (Osmania), Fellowship in Diabetes", years: 20, languages: TE_HI_EN, specialty: "Diabetes" },
+  { id: "d-pranathi", name: "Dr. Pranathi", qualifications: "MBBS, DNB (Internal Medicine)", languages: TE_HI_EN, specialty: "Internal Medicine" },
+  { id: "d-shathragna", name: "Dr. Shathragna", qualifications: "MBBS", languages: TE_HI_EN, specialty: "General (MBBS)" },
+  { id: "d-anudeep", name: "Dr. Anudeep", qualifications: "MBBS", title: "Emergency Medicine", languages: TE_HI_EN, specialty: "Emergency Medicine" },
+  { id: "d-karthik", name: "Dr. Karthik", qualifications: "MBBS, MCh", title: "Neurosurgeon", languages: TE_HI_EN, specialty: "Neurosurgery" },
 ];
+
+/** Languages offered in the filter: only the ones given for a doctor. */
+export const LANGUAGES = [...new Set(DOCTORS.flatMap((d) => d.languages ?? []))];
+
+/** Consult types the prototype flow offers for every draft profile (a simulated option, not confirmed by the doctor). */
+export const MODES: Mode[] = ["video", "clinic"];
+
+/** Placeholder amount used only by the test checkout. It is NOT any doctor's fee. */
+export const TEST_AMOUNT_INR = 500;
+export const NOT_PROVIDED = "Not provided yet";
+export const DRAFT_BADGE = "Draft profile: details pending verification and consent";
+
+/** Cities a family member can be marked as living in (Family Connect / Global). Not doctor data. */
+export const CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Delhi"];
 
 export const doctorById = (id: string) => DOCTORS.find((d) => d.id === id);
 

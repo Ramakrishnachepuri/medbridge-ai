@@ -5,6 +5,7 @@
 //   (romanised Hindi with the Hindi screen is sent as "hi", Tenglish with the Telugu screen as "te");
 // * after "Delete all my data" no old turn is ever sent again, also after a reload.
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -29,7 +30,7 @@ async function person(page: Page, name: string, age: string, first: boolean) {
     await page.getByTestId("start-personal").click();
   } else await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId(first ? "home-actions" : "profile-list")).toBeVisible();
 }
@@ -136,7 +137,7 @@ test("after Delete all my data no old turn is ever sent again, also after a relo
 
   // a new person (even with an old name) starts with an empty conversation
   await page.getByTestId("f-name").fill("Kamala Devi");
-  await page.getByTestId("f-age").fill("64");
+  await page.getByTestId("f-dob").fill(dobFor("64"));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("home-actions")).toBeVisible();
   await page.goto("./#/ask");

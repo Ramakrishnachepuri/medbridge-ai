@@ -18,15 +18,14 @@ export function takeAskPrefill(): string {
   }
 }
 
+// Search words mapped to the six directory categories only (each derived from a given qualification).
 const DOCTOR_WORDS: [RegExp, string][] = [
-  [/heart|cardio|chest pain|bp\b|blood pressure/i, "Cardiologist"],
-  [/diabet|sugar|thyroid|endocrin|hormone/i, "Endocrinologist"],
-  [/skin|derma|rash|acne|hair fall/i, "Dermatologist"],
-  [/child|kid|baby|paediat|pediat/i, "Pediatrician"],
-  [/bone|knee|joint|back pain|ortho|fracture/i, "Orthopedic"],
-  [/women|gyn|pregnan|period/i, "Gynecologist"],
-  [/anxiety|depress|sleep|stress|psychiat|mental/i, "Psychiatrist"],
-  [/general physician|family doctor|\bgp\b|fever|cold|cough/i, "General Physician"],
+  [/child|kid|baby|infant|paediat|pediat/i, "Pediatrics"],
+  [/diabet|sugar|hba1c|insulin/i, "Diabetes"],
+  [/internal medicine|internist/i, "Internal Medicine"],
+  [/emergenc|accident|injur/i, "Emergency Medicine"],
+  [/neuro|brain|spine|head injury/i, "Neurosurgery"],
+  [/general|mbbs|family doctor|\bgp\b|fever|cold|cough/i, "General (MBBS)"],
 ];
 /** The specialty a search names, if any. */
 export function specialtyFor(q: string): string | null {
@@ -37,7 +36,7 @@ export function specialtyFor(q: string): string | null {
 export function isDoctorSearch(q: string): boolean {
   const s = q.trim();
   if (!s) return false;
-  if (/\b(doctor|dr\.?|specialist|clinic|appointment|consult|book)\b/i.test(s)) return true;
+  if (/\b(doctor|dr\.?|specialist|clinic|appointment|consult|book|\w+ologist|\w*ician)\b/i.test(s)) return true;
   if (/^(what|why|how|is|can|should|does|do|when|which)\b/i.test(s) || s.endsWith("?")) return false;
   return specialtyFor(s) !== null && s.split(/\s+/).length <= 3;
 }

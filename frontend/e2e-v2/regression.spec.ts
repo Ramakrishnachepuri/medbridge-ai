@@ -1,7 +1,7 @@
 // Regression suite requested for release: family members, switching, per-person isolation on every
 // page, deletion cascades, refresh/Back persistence and "Delete all my data". Synthetic people only.
 import { expect, test, type Page } from "@playwright/test";
-import { manualReport, mockMedicineApis, noHorizontalScroll, selectPerson, startPersonal, watchConsole } from "./helpers";
+import { manualReport, mockMedicineApis, noHorizontalScroll, selectPerson, startPersonal, watchConsole, dobFor } from "./helpers";
 
 type Person = { name: string; age: string; rel: string; test: string; value: string; unit: string; low: string; high: string; date: string; med: string; question: string };
 const PEOPLE: Person[] = [
@@ -53,7 +53,7 @@ async function seedFamily(page: Page) {
   for (const p of rest) {
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill(p.name);
-    await page.getByTestId("f-age").fill(p.age);
+    await page.getByTestId("f-dob").fill(dobFor(p.age));
     await page.getByTestId("f-relationship").selectOption(p.rel);
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-list")).toBeVisible();
@@ -72,25 +72,26 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     await page.goto("./");
     await page.getByTestId("start-personal").click();
     // empty and blank names
-    await page.getByTestId("f-age").fill("40");
+    await page.getByTestId("f-dob").fill(dobFor("40"));
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Please type a name.")).toBeVisible();
     await page.getByTestId("f-name").fill("    ");
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Please type a name.")).toBeVisible();
-    // invalid ages: letters are not accepted by the field, so it ends up empty
+    // the age is read-only and empty until a date of birth is given; wrong dates are refused
     await page.getByTestId("f-name").fill("Anand Rao");
-    await page.getByTestId("f-age").fill("abc");
+    await page.getByTestId("f-dob").fill("");
     await expect(page.getByTestId("f-age")).toHaveValue("");
+    await expect(page.getByTestId("f-age")).not.toBeEditable();
     await page.getByTestId("save-profile").click();
-    await expect(page.getByText("Please give the age or the date of birth.")).toBeVisible();
-    for (const bad of ["-3", "121", "999", "4.5"]) {
-      await page.getByTestId("f-age").fill(bad);
+    await expect(page.getByText("Please enter the date of birth.")).toBeVisible();
+    for (const [bad, msg] of [[dobFor(121), "This date of birth makes the age over 120."], [dobFor(999), "This date of birth makes the age over 120."], [dobFor(-3), "Date of birth cannot be in the future."]]) {
+      await page.getByTestId("f-dob").fill(bad);
       await page.getByTestId("save-profile").click();
-      await expect(page.getByText("Age must be a whole number from 0 to 120.")).toBeVisible();
+      await expect(page.getByText(msg)).toBeVisible();
     }
     await expect(page.getByTestId("profile-form")).toBeVisible(); // nothing was saved
-    await page.getByTestId("f-age").fill("45");
+    await page.getByTestId("f-dob").fill(dobFor("45"));
     await page.getByTestId("f-relationship").selectOption("self");
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("home-greeting")).toHaveText("Hello, Anand");
@@ -98,7 +99,7 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     // second member
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill("Saroja");
-    await page.getByTestId("f-age").fill("70");
+    await page.getByTestId("f-dob").fill(dobFor("70"));
     await page.getByTestId("f-relationship").selectOption("mother");
     await page.getByTestId("save-profile").click();
     const saroja = page.getByTestId("profile-card").filter({ hasText: "Saroja" });
@@ -111,10 +112,10 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Please type a name.")).toBeVisible();
     await page.getByTestId("f-name").fill("Saroja Devi");
-    await page.getByTestId("f-age").fill("121");
+    await page.getByTestId("f-dob").fill(dobFor("121"));
     await page.getByTestId("save-profile").click();
-    await expect(page.getByText("Age must be a whole number from 0 to 120.")).toBeVisible();
-    await page.getByTestId("f-age").fill("71");
+    await expect(page.getByText("This date of birth makes the age over 120.")).toBeVisible();
+    await page.getByTestId("f-dob").fill(dobFor("71"));
     await page.getByTestId("f-relationship").selectOption("grandmother");
     await page.getByTestId("save-profile").click();
     const edited = page.getByTestId("profile-card").filter({ hasText: "Saroja Devi" });
@@ -272,7 +273,7 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     await startPersonal(page, "Padma", "58", "mother");
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill("Gopal");
-    await page.getByTestId("f-age").fill("61");
+    await page.getByTestId("f-dob").fill(dobFor("61"));
     await page.getByTestId("f-relationship").selectOption("father");
     // press Save and immediately try to open Medicines from the address bar, as an impatient user might
     await page.getByTestId("save-profile").click();

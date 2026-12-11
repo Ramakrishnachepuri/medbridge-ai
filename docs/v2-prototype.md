@@ -1,9 +1,10 @@
-# MedBridge AI v2.0 — interactive prototype
+# MedBridge AI v2.0: interactive prototype
 
-**MedBridge AI — Powered by RSPRS AI.** Branch `v2.0-dev`. This is a clickable prototype of the v2
+**MedBridge AI · Powered by RSPRS AI.** Branch `v2.0-dev`. This is a clickable prototype of the v2
 product, built on top of the working v1.1.0 app. It is not deployed and production v1.1.0 is
-unchanged. Educational only, not medical advice. Every doctor, clinic, slot, payment, email and
-message in the prototype is synthetic and fictional.
+unchanged. Educational only, not medical advice. The doctor directory holds six **draft profiles**
+(details pending verification and consent, private prototype only); every slot, payment, email and
+message is synthetic.
 
 ## $0 rule
 
@@ -40,13 +41,60 @@ MedBridge Global card). The v1.1 features are mapped into the modules:
 | Family Connect | `#/family-connect` | v1.1 family profiles, NRI "lives in" setting |
 | Voice Assistant | `#/voice` | v1.1 EN/TE/HI voice input |
 | MedBridge Global | `#/global` | "Miles Apart. Always Connected." NRI view |
-| Dashboards | `#/dashboard/{patient,doctor,family,admin}` | simulated roles |
+| Role dashboards | `#/dashboard/{patient,doctor,family,admin}` | simulated roles, chosen in the profile menu |
 | Inbox / secure Rx | `#/inbox`, `#/rx/:id?t=token` | mock email + OTP |
-| What's real | `#/whats-real` | feature register below |
+| About this prototype | `#/about` (old `#/whats-real` still works) | About + What's real register below |
+| Profile | `#/account` | people, role dashboards, language, privacy, my data, About |
+| Onboarding | `#/start?next=<page>` | first profile only, then straight to `next` (else Home) |
 
-Commercial flow: doctor search (specialty, language, city, fee, video/in-person) → slot calendar
-(IST, shown in your time zone too) → test checkout ("Test mode — no real payment") → video consult
-(placeholder Meet link) or in-person (fictional clinic address) → Doctor dashboard: queue, consult
+### Navigation (review change 2026-12-11)
+
+Header: MedBridge AI logo "Powered by RSPRS AI", language selector, bell, and a profile icon that
+opens the **profile menu**: Profile, Family members, Add a family member, Notifications, **Role
+dashboards** (Patient / Doctor / Family / Admin, simulated), Privacy, My data, **About this
+prototype** (contains What's real), Exit demo. Main nav row: **Home, Bookings (`#/consult`), Ask AI
+(`#/ask`), My Care (`#/care-journey`), Profile (`#/account`)**. Dashboards, Global, Family and What's
+real are no longer in the main nav; MedBridge Global and Family Connect are reached from their Home
+service cards (routes unchanged). The footer links About this prototype, Privacy, My data and GitHub.
+
+### Onboarding and the profile form
+
+The "Who is this for?" form appears only while there is no profile yet (personal mode). Any page
+asked for before then redirects to `#/start?next=<page>` (no main nav there, so the form cannot show
+under Home and Dashboards at once); after saving, the app goes straight to that page, else Home.
+Later people are added only from Family / profile menu > Add a family member (`#/family/new`).
+Field order: Full name, **Date of birth**, **Age**. Only the date of birth is entered; the age is
+worked out from it and shown read-only. Errors are inline: date of birth required, a future date, a
+date the browser could not read (half typed) or an impossible date, and an age over 120 years. An
+older profile saved with only an age keeps that age until a date of birth is added.
+
+### Doctor directory (draft profiles)
+
+Exactly six doctors, with only the facts given (`frontend/src/app/proto/doctors.ts`). All six speak
+Telugu, Hindi and English.
+
+| Doctor | Qualifications | Designation | Experience | Filter area (derived from the given facts) |
+|---|---|---|---|---|
+| Dr. Shiva Prasad | MBBS, MD (Pediatrics) | Senior Consultant – Pediatrics | 20 years | Pediatrics |
+| Dr. Soujanya | MBBS (Osmania), Fellowship in Diabetes | not provided | 20 years | Diabetes |
+| Dr. Pranathi | MBBS, DNB (Internal Medicine) | not provided | not provided | Internal Medicine |
+| Dr. Shathragna | MBBS | not provided | not provided | General (MBBS) |
+| Dr. Anudeep | MBBS | Emergency Medicine | not provided | Emergency Medicine |
+| Dr. Karthik | MBBS, MCh | Neurosurgeon | not provided | Neurosurgery |
+
+No fee, rating, city, hospital, clinic address, registration number or photo exists for any of
+them, so none is shown: missing facts read "Not provided yet" on every card in the same way, fees read
+"Fee to be confirmed", and every card carries the badge "Draft profile: details pending
+verification and consent". The test checkout uses a placeholder **test amount (₹500), labelled "Test
+amount, not the doctor's fee"**. Slots are sample slots, labelled as such; video or in-person is a
+prototype option, not confirmed by the doctor, and an in-person booking shows "Clinic address: Not
+provided yet". Filters: search, Area, Language. All six start "pending" in the Admin dashboard;
+Verify and Hide are simulated steps (Hide removes a profile from the directory until reset).
+Prototype records saved by an earlier build for the old fictional doctors are dropped on load.
+
+Commercial flow: doctor search (area, language) → sample slot calendar
+(IST, shown in your time zone too) → test checkout ("Test mode, no real payment", test amount) → video consult
+(placeholder Meet link) or in-person (clinic address not provided yet) → Doctor dashboard: queue, consult
 notes, e-prescription, drawn + typed signature (SHA-256 of the prescription, not a legal DSC) → mock
 email in the Inbox with a secure link and a one-time code (simulated SMS) → reminders created as real
 medicine entries in My Medicines → free follow-up booking. Admin sees doctor verification, all
@@ -75,8 +123,8 @@ as the in-app page, from `frontend/src/app/proto/features.ts`):
 | My Care Journey | Lab trends timeline and doctor-visit questions | **Functional** | Existing v1.1 timeline and doctor page. |
 | My Care Journey | Care plan steps across booking, consult, prescription and follow-up | **Simulated** | Built from synthetic appointments in this browser. |
 | Health Passport | Profile, reports and medicines summary; export/backup of your data | **Functional** | Reads your own records on this device; export uses the existing My data page. |
-| Health Passport | Prescriptions received from doctors | **Simulated** | Synthetic e-prescriptions from fictional doctors. |
-| Consult a Doctor | Doctor search with specialty, language, city and fee filters | **Simulated** | Synthetic, clearly fictional doctors. No real practice is listed. |
+| Health Passport | Prescriptions received from doctors | **Simulated** | Synthetic e-prescriptions written in the prototype under draft doctor profiles. |
+| Consult a Doctor | Doctor directory with search, area and language filters | **Simulated** | Six draft doctor profiles with only the facts given, pending verification and consent. Fees are to be confirmed; missing details show as not provided yet. |
 | Consult a Doctor | Slot calendar and booking | **Simulated** | Synthetic slots stored in this browser. |
 | Consult a Doctor | Payment checkout (Razorpay-style) | **Simulated** | MockPaymentProvider, test mode only. No SDK, no keys, no network call to any payment provider. |
 | Consult a Doctor | Real payment gateway (Razorpay/Stripe) behind the PaymentProvider interface | **Requires future investment** | Needs a merchant account, KYC and a server-side integration. |
@@ -112,5 +160,5 @@ the served build for OCR. It is a review artifact and is never deployed. `v2.0-d
 ## Known limits
 
 - Prototype screens are in English; Home, header and navigation are in English, Telugu and Hindi.
-- Roles are simulated with a switcher; there is no sign-in or server.
+- Roles are simulated (profile menu or the dashboard switcher); there is no sign-in or server.
 - Reminders are entries with times; no push notification or SMS is sent.

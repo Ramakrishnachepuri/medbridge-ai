@@ -4,7 +4,7 @@ import { newId, type Medicine } from "../../data/model";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, inputCls, Notice } from "../../ui/kit";
-import { addDays, doctorById, istToday } from "../doctors";
+import { addDays, doctorById, DRAFT_BADGE, istToday, NOT_PROVIDED } from "../doctors";
 import { audit, markRx, notify, update, useProto, type Mail } from "../store";
 import { Badge, Card, Disclaimer, IMail, IShield, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
 
@@ -144,7 +144,8 @@ export function RxView({ id, params }: { id: string; params: Record<string, stri
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
           <div>
             <p className="text-[19px] font-semibold">{d.name}</p>
-            <p className="text-[14px] text-muted">{d.specialty} · Reg. {d.regNo} (fictional) · {d.clinic}</p>
+            <p className="text-[14px] text-muted">{d.qualifications} · Registration number: {NOT_PROVIDED}</p>
+            <p className="mt-1"><Badge kind="simulated" label={DRAFT_BADGE} small /></p>
           </div>
           <Badge kind="simulated" label="Synthetic e-prescription" />
         </header>

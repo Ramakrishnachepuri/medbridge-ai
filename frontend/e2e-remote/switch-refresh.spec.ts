@@ -3,6 +3,7 @@
 // person's conversation and values may be shown or sent. Before the fix the remembered selection was
 // one step behind, so a fresh load right after adding Bala came back as Asha (CI 48354142814, iPhone).
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -37,7 +38,7 @@ async function asha(page: Page, bodies: Body[]) {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Asha Rani");
-  await page.getByTestId("f-age").fill("61");
+  await page.getByTestId("f-dob").fill(dobFor("61"));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("home-actions")).toBeVisible();
   await report(page, "HbA1c", "7.1", "%");
@@ -54,7 +55,7 @@ async function asha(page: Page, bodies: Body[]) {
 async function fillBala(page: Page) {
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill("Bala Raju");
-  await page.getByTestId("f-age").fill("67");
+  await page.getByTestId("f-dob").fill(dobFor("67"));
 }
 
 /** On Ask as Bala: nothing of Asha on screen, and Bala's question carries none of Asha's turns or values. */

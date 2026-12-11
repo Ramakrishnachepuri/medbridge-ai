@@ -4,16 +4,9 @@ import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { displayAge } from "../../data/validate";
 import { btnPrimary, btnQuiet, btnSecondary, Confirm, inputCls, Notice } from "../../ui/kit";
-import { DOCTORS, doctorById, fmtIn, IST, money, slotInstant } from "../doctors";
-import { audit, emailFor, isVerified, resetProto, setApptStatus, signAndSend, update, useProto, type Appt, type Role, type RxMed } from "../store";
+import { DOCTORS, doctorById, DRAFT_BADGE, fmtIn, IST, money, NOT_PROVIDED, slotInstant } from "../doctors";
+import { audit, emailFor, isListed, ROLES, isVerified, resetProto, setApptStatus, signAndSend, update, useProto, type Appt, type Role, type RxMed } from "../store";
 import { Badge, Card, Disclaimer, LinkTile, ProtoTitle, SectionHead } from "../ui";
-
-const ROLES: { id: Role; label: string }[] = [
-  { id: "patient", label: "Patient" },
-  { id: "doctor", label: "Doctor" },
-  { id: "family", label: "Family" },
-  { id: "admin", label: "Admin" },
-];
 
 export function RoleSwitcher({ role }: { role: Role }) {
   return (
@@ -162,7 +155,7 @@ function DoctorDash({ focus }: { focus: string | null }) {
         <label className="block max-w-[420px]">
           <span className="mb-1 block text-[15px] font-semibold">Signed in as (simulated)</span>
           <select className={inputCls} value={doc.id} onChange={(e) => (update((x) => ({ ...x, doctorAs: e.target.value })), setSel(null))} data-testid="doctor-as">
-            {DOCTORS.filter((d) => isVerified(s, d.id)).map((d) => (
+            {DOCTORS.filter((d) => isListed(s, d.id)).map((d) => (
               <option key={d.id} value={d.id}>{d.name} · {d.specialty}</option>
             ))}
           </select>
@@ -226,7 +219,7 @@ function ConsultPanel({ a, familyTo }: { a: Appt; familyTo: string | null }) {
   return (
     <Card testId="consult-panel">
       <SectionHead title={`${a.patientName}`} badge="simulated" />
-      <p className="text-[15px] text-muted">{when(a, IST)} · {a.mode === "video" ? `Video · ${a.meetUrl ?? ""}` : `In person · ${d.clinic}`}</p>
+      <p className="text-[15px] text-muted">{when(a, IST)} · {a.mode === "video" ? `Video · ${a.meetUrl ?? ""}` : "In person · clinic address not provided yet"}</p>
       {a.reason ? <p className="mt-1 text-[15px]">Reason: {a.reason}</p> : null}
       {a.status === "confirmed" ? (
         <button type="button" className={`${btnSecondary} mt-3`} onClick={() => setApptStatus(a.id, "in_consult", `doctor:${d.id}`)} data-testid="doc-start">Start consultation</button>
@@ -357,23 +350,25 @@ function AdminDash() {
         <Stat label="Verified doctors" value={DOCTORS.filter((d) => isVerified(s, d.id)).length} />
         <Stat label="Pending" value={DOCTORS.filter((d) => (s.verification[d.id] ?? "pending") === "pending").length} />
         <Stat label="Appointments" value={s.appts.length} />
-        <Stat label="Test revenue" value={money(captured.reduce((n, p) => n + p.amount, 0), "INR")} />
+        <Stat label="Test amounts captured" value={money(captured.reduce((n, p) => n + p.amount, 0), "INR")} />
         <Stat label="Prescriptions" value={s.rxs.length} />
       </div>
       <Card testId="admin-doctors">
         <SectionHead title="Doctor verification" badge="simulated" />
+        <p className="mb-2 text-[14px] text-muted">Six draft profiles, pending verification and consent. Verify and Hide are simulated workflow steps; no registry is checked.</p>
         <ul className="grid gap-2">
           {DOCTORS.map((d) => {
             const v = s.verification[d.id] ?? "pending";
             return (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line p-3" data-testid="admin-doctor" data-doctor={d.id}>
                 <div>
-                  <p className="text-[16px] font-semibold">{d.name} <span className="text-[13px] font-normal text-muted">({d.regNo}, fictional)</span></p>
-                  <p className="text-[14px] text-muted">{d.specialty} · {d.city} · <span data-testid="verify-status">{v}</span></p>
+                  <p className="text-[16px] font-semibold">{d.name}</p>
+                  <p className="text-[14px] text-muted">{d.qualifications} · Registration number: {NOT_PROVIDED} · <span data-testid="verify-status">{v}</span></p>
+                  <p className="mt-1"><Badge kind="simulated" label={DRAFT_BADGE} small /></p>
                 </div>
                 <div className="flex gap-2">
                   {v !== "verified" ? <button type="button" className={btnSecondary} onClick={() => setV(d.id, "verified")} data-testid={`verify-${d.id}`}>Verify</button> : null}
-                  {v !== "rejected" ? <button type="button" className={btnQuiet} onClick={() => setV(d.id, "rejected")} data-testid={`reject-${d.id}`}>Reject</button> : null}
+                  {v !== "rejected" ? <button type="button" className={btnQuiet} onClick={() => setV(d.id, "rejected")} data-testid={`reject-${d.id}`}>Hide</button> : null}
                 </div>
               </li>
             );
@@ -389,7 +384,7 @@ function AdminDash() {
         <SectionHead title="Payments ledger (test mode)" badge="simulated" />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-[14px]">
-            <thead><tr className="border-b border-line"><th className="py-2 pr-2">Payment</th><th className="py-2 pr-2">Appointment</th><th className="py-2 pr-2">Amount</th><th className="py-2 pr-2">Method</th><th className="py-2">Status</th></tr></thead>
+            <thead><tr className="border-b border-line"><th className="py-2 pr-2">Payment</th><th className="py-2 pr-2">Appointment</th><th className="py-2 pr-2">Test amount</th><th className="py-2 pr-2">Method</th><th className="py-2">Status</th></tr></thead>
             <tbody>
               {s.payments.map((p) => (
                 <tr key={p.id} className="border-b border-line/60" data-testid="ledger-row"><td className="py-2 pr-2 font-mono">{p.id}</td><td className="py-2 pr-2 font-mono">{p.apptId}</td><td className="py-2 pr-2">{money(p.amount, "INR")}</td><td className="py-2 pr-2">{p.method}</td><td className="py-2">{p.status}</td></tr>

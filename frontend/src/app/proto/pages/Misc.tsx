@@ -1,18 +1,28 @@
-// What's real, Notifications and Account (prototype screens reached from the header).
+// About this prototype (with What's real), Notifications and Account (reached from the profile menu and footer).
 import { navigate, href } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet } from "../../ui/kit";
 import { LanguageSelector } from "../../ui/Layout";
 import { FEATURES } from "../features";
 import { CONFIG, selectProvider, type ProviderKind } from "../providers";
-import { update, useProto } from "../store";
+import { ROLES, update, useProto } from "../store";
 import { Badge, Card, Disclaimer, LinkTile, ProtoTitle, SectionHead, STATUS_WORD, type Status } from "../ui";
 
 export function WhatsReal() {
   const order: Status[] = ["functional", "simulated", "future"];
   return (
-    <div>
-      <ProtoTitle testId="whats-real-page" title="What's real" sub="Every feature in MedBridge AI v2.0, labelled Functional, Simulated or Requires future investment. The prototype costs nothing to run: paid services are mocks behind provider interfaces." badges={["functional", "simulated", "future"]} />
+    <div data-testid="about-page">
+      <ProtoTitle testId="whats-real-page" title="About this prototype" sub="MedBridge AI v2.0 is a private prototype by RSPRS AI. It costs nothing to run: paid services are mocks behind provider interfaces." badges={["functional", "simulated", "future"]} />
+      <Card className="mb-4" testId="about-info">
+        <SectionHead title="About" />
+        <ul className="grid gap-1 text-[15px] leading-[1.55]">
+          <li>Your people, reports and medicines are kept on this device. Ask and medicine look-ups use online services, as explained on the Privacy page.</li>
+          <li>Doctor profiles are drafts, pending verification and consent. Fees are to be confirmed; slots, payments, emails and messages are simulated.</li>
+          <li>Educational information only, not medical advice. In an emergency, call 108 or 112 (India) or 911 (US).</li>
+        </ul>
+      </Card>
+      <h2 className="mb-3 text-[21px] font-semibold text-ink" id="whats-real" data-testid="whats-real-section">What's real</h2>
+      <p className="mb-3 text-[15px] text-muted">Every feature, labelled Functional, Simulated or Requires future investment.</p>
       <Card className="mb-4">
         <SectionHead title="Legend" />
         <ul className="grid gap-2 text-[16px]">
@@ -80,18 +90,39 @@ export function Account() {
   const s = useProto();
   return (
     <div>
-      <ProtoTitle testId="account-page" title="Account" sub={active ? `Showing for ${active.name}${mode === "demo" ? " (demo family)" : ""}.` : undefined} badges={["functional"]} />
-      <Card className="mb-4">
-        <SectionHead title="Language" badge="functional" />
-        <LanguageSelector />
-      </Card>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <LinkTile to="/family" title={t("nav_family")} desc="People and switching person" badge="functional" testId="acct-family" />
-        <LinkTile to={`/dashboard/${s.role}`} title="Dashboards" desc={`Current role: ${s.role} (simulated)`} badge="simulated" testId="acct-dash" />
-        <LinkTile to="/privacy" title={t("nav_privacy")} desc="How your data is handled" badge="functional" testId="acct-privacy" />
-        <LinkTile to="/data" title={t("nav_data")} desc="Export, import or clear" badge="functional" testId="acct-data" />
-        <LinkTile to="/whats-real" title="What's real" desc="Functional, simulated and future features" badge="functional" testId="acct-real" />
-        <LinkTile to="/inbox" title="Inbox" desc="Simulated emails and messages" badge="simulated" testId="acct-inbox" />
+      <ProtoTitle testId="account-page" title={t("nav_profile")} sub={active ? `Showing for ${active.name}${mode === "demo" ? " (demo family)" : ""}.` : undefined} badges={["functional"]} />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <SectionHead title="People" badge="functional" />
+          <div className="grid gap-2">
+            <LinkTile to="/family" title={t("nav_family")} desc="Switch person, edit details" badge="functional" testId="acct-family" />
+            <LinkTile to="/family/new" title={t("add_person")} desc="Add a family member" badge="functional" testId="acct-add-person" />
+          </div>
+        </Card>
+        <Card testId="acct-roles">
+          <SectionHead title="Role dashboards" badge="simulated" />
+          <p className="mb-2 text-[14px] text-muted">See each side of the workflow. Roles are simulated; there is no sign-in in the prototype.</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Role">
+            {ROLES.map((r) => (
+              <a key={r.id} href={href(`/dashboard/${r.id}`)} onClick={() => update((x) => ({ ...x, role: r.id }))} aria-current={s.role === r.id ? "true" : undefined} className={`flex min-h-11 items-center justify-center rounded-[10px] border px-2 text-[15px] font-semibold ${s.role === r.id ? "border-accent bg-accent text-white" : "border-line text-ink hover:border-accent"}`} data-testid={`acct-role-${r.id}`}>
+                {r.label}
+              </a>
+            ))}
+          </div>
+        </Card>
+        <Card>
+          <SectionHead title="Language" badge="functional" />
+          <LanguageSelector />
+        </Card>
+        <Card>
+          <SectionHead title="Privacy and information" />
+          <div className="grid gap-2">
+            <LinkTile to="/privacy" title={t("nav_privacy")} desc="How your data is handled" badge="functional" testId="acct-privacy" />
+            <LinkTile to="/data" title={t("nav_data")} desc="Export, import or clear" badge="functional" testId="acct-data" />
+            <LinkTile to="/about" title={t("nav_about")} desc="What's real: functional, simulated and future features" badge="functional" testId="acct-real" />
+            <LinkTile to="/inbox" title="Inbox" desc="Simulated emails and messages" badge="simulated" testId="acct-inbox" />
+          </div>
+        </Card>
       </div>
       {mode === "demo" ? (
         <button type="button" className={`${btnPrimary} mt-4`} onClick={async () => (await setMode(null), navigate("/welcome", true))} data-testid="acct-exit-demo">{t("exit_demo")}</button>

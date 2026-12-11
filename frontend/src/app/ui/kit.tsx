@@ -33,18 +33,18 @@ export function BackLink({ to, label }: { to: string; label?: string }) {
   );
 }
 
-export function Field({ label, error, help, children, optional }: { label: string; error?: string; help?: string; optional?: boolean; children: (id: string, describedBy: string | undefined) => React.ReactNode }) {
+export function Field({ label, error, help, children, optional, compact = false }: { label: string; error?: string; help?: string; optional?: boolean; compact?: boolean; children: (id: string, describedBy: string | undefined) => React.ReactNode }) {
   const id = useId();
   const { t } = useApp();
   const desc = [help ? `${id}-help` : "", error ? `${id}-err` : ""].filter(Boolean).join(" ") || undefined;
   return (
-    <div className="mb-4">
-      <label htmlFor={id} className="mb-1 block text-[16px] font-semibold text-ink">
+    <div className={compact ? "mb-3 min-w-0" : "mb-4"}>
+      <label htmlFor={id} className={`mb-1 block font-semibold text-ink ${compact ? "text-[15px]" : "text-[16px]"}`}>
         {label} {optional ? <span className="font-normal text-muted">({t("optional")})</span> : null}
       </label>
       {children(id, desc)}
       {help ? (
-        <p id={`${id}-help`} className="mt-1 text-[16px] text-muted">
+        <p id={`${id}-help`} className={`mt-1 text-muted ${compact ? "text-[14px]" : "text-[16px]"}`}>
           {help}
         </p>
       ) : null}

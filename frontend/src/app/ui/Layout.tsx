@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../../lib/types";
 import { href, navigate, type Route } from "../lib/router";
-import { useProto } from "../proto/store";
+import { ROLES, update, useProto } from "../proto/store";
 import { Badge, IBell, ILogo, IUser } from "../proto/ui";
 import { useApp } from "../state";
 import { btnQuiet } from "./kit";
@@ -39,9 +40,102 @@ const LIVE_ROUTES: Route["name"][] = ["family", "profile-new", "profile-edit", "
 
 function NavLink({ to, label, current, testId }: { to: string; label: string; current: boolean; testId: string }) {
   return (
-    <a className={`inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-3 text-[15px] font-medium hover:bg-accent-soft ${current ? "bg-accent-soft text-accent" : "text-ink"}`} href={href(to)} aria-current={current ? "page" : undefined} data-testid={testId}>
+    <a className={`inline-flex min-h-11 min-w-0 items-center justify-center rounded-[10px] px-1 text-center text-[14px] leading-tight [overflow-wrap:anywhere] sm:whitespace-nowrap font-medium hover:bg-accent-soft sm:shrink-0 sm:px-3 sm:text-[15px] ${current ? "bg-accent-soft font-semibold text-accent" : "text-ink"}`} href={href(to)} aria-current={current ? "page" : undefined} data-testid={testId}>
       {label}
     </a>
+  );
+}
+
+function MenuLink({ to, children, testId, onPick }: { to: string; children: React.ReactNode; testId: string; onPick: () => void }) {
+  return (
+    <a role="menuitem" href={href(to)} onClick={onPick} className="flex min-h-11 items-center rounded-[10px] px-3 text-[15px] text-ink hover:bg-accent-soft hover:text-accent" data-testid={testId}>
+      {children}
+    </a>
+  );
+}
+
+/** The profile / account menu (top right): account, people, the simulated role dashboards, privacy, data and About. */
+function AccountMenu({ route }: { route?: Route }) {
+  const { t, mode, setMode, active } = useApp();
+  const proto = useProto();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  useEffect(() => setOpen(false), [route]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        btn.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const close = () => setOpen(false);
+  return (
+    <div ref={box} className="relative">
+      <button ref={btn} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-controls="account-menu" className={`inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-accent-soft hover:text-accent ${open ? "bg-accent-soft text-accent" : "text-ink"}`} aria-label={t("nav_account")} data-testid="profile-icon">
+        <IUser className="h-6 w-6" />
+      </button>
+      {open ? (
+        <div id="account-menu" role="menu" aria-label={t("nav_account")} className="absolute right-0 top-12 z-40 w-[min(300px,calc(100vw-24px))] rounded-[14px] border border-line bg-white p-2 shadow-lg" data-testid="account-menu">
+          {active ? (
+            <p className="px-3 pb-2 pt-1 text-[13px] text-muted">
+              {t("viewing_for")}: <span className="font-semibold text-ink">{active.name}</span>
+            </p>
+          ) : null}
+          <MenuLink to="/account" testId="menu-account" onPick={close}>{t("nav_profile")}</MenuLink>
+          <MenuLink to="/family" testId="menu-family" onPick={close}>{t("nav_family")}</MenuLink>
+          <MenuLink to="/family/new" testId="menu-add-person" onPick={close}>{t("add_person")}</MenuLink>
+          <MenuLink to="/notifications" testId="menu-notifications" onPick={close}>{t("nav_notifications")}</MenuLink>
+          <div className="my-2 border-t border-line" role="none" />
+          <p className="px-3 pb-1 text-[13px] font-semibold text-muted" id="menu-roles-h">Role dashboards (simulated)</p>
+          <div role="group" aria-labelledby="menu-roles-h" className="grid grid-cols-2 gap-1 px-1" data-testid="menu-roles">
+            {ROLES.map((r) => (
+              <a
+                key={r.id}
+                role="menuitemradio"
+                aria-checked={proto.role === r.id}
+                href={href(`/dashboard/${r.id}`)}
+                onClick={() => (update((x) => ({ ...x, role: r.id })), close())}
+                className={`flex min-h-11 items-center justify-center rounded-[10px] border px-2 text-[14px] font-semibold ${proto.role === r.id ? "border-accent bg-accent text-white" : "border-line text-ink hover:border-accent"}`}
+                data-testid={`menu-role-${r.id}`}
+              >
+                {r.label}
+              </a>
+            ))}
+          </div>
+          <div className="my-2 border-t border-line" role="none" />
+          <MenuLink to="/privacy" testId="menu-privacy" onPick={close}>{t("nav_privacy")}</MenuLink>
+          <MenuLink to="/data" testId="menu-data" onPick={close}>{t("nav_data")}</MenuLink>
+          <MenuLink to="/about" testId="menu-about" onPick={close}>{t("nav_about")}</MenuLink>
+          {mode === "demo" ? (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex min-h-11 w-full items-center rounded-[10px] px-3 text-left text-[15px] font-semibold text-accent hover:bg-accent-soft"
+              data-testid="menu-exit-demo"
+              onClick={async () => {
+                close();
+                await setMode(null);
+                navigate("/welcome", true);
+              }}
+            >
+              {t("exit_demo")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -92,15 +186,13 @@ export default function Layout({ children, bare = false, route }: { children: Re
             </span>
           </a>
           <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
-            {mode ? (
+            {mode && !bare ? (
               <>
                 <a href={href("/notifications")} className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent" aria-label={`${t("nav_notifications")}${unread ? ` (${unread})` : ""}`} data-testid="bell">
                   <IBell className="h-6 w-6" />
                   {unread ? <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] font-semibold leading-[18px] text-white" data-testid="bell-count">{unread}</span> : null}
                 </a>
-                <a href={href("/account")} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent" aria-label={t("nav_account")} data-testid="profile-icon">
-                  <IUser className="h-6 w-6" />
-                </a>
+                <AccountMenu route={route} />
               </>
             ) : null}
           </div>
@@ -110,14 +202,12 @@ export default function Layout({ children, bare = false, route }: { children: Re
         </div>
         {!bare && mode ? (
           <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2">
-            <nav aria-label="Main" className="flex w-full min-w-0 items-center gap-1 overflow-x-auto sm:w-auto sm:flex-1" data-testid="main-nav">
+            <nav aria-label="Main" className="grid w-full min-w-0 grid-cols-5 items-center gap-0.5 sm:flex sm:w-auto sm:flex-1 sm:gap-1" data-testid="main-nav">
               <NavLink to="/" label={t("nav_home")} current={rn === "home"} testId="nav-home" />
-              <NavLink to="/dashboard" label={t("nav_dashboards")} current={page === "dashboard"} testId="nav-dashboards" />
-              <NavLink to="/global" label={t("nav_global")} current={page === "global"} testId="nav-global" />
-              <NavLink to="/family" label={t("nav_family")} current={rn === "family"} testId="nav-family" />
-              <NavLink to="/whats-real" label={t("nav_real")} current={page === "whats-real"} testId="nav-real" />
-              <NavLink to="/privacy" label={t("nav_privacy")} current={rn === "privacy"} testId="nav-privacy" />
-              <NavLink to="/data" label={t("nav_data")} current={rn === "data"} testId="nav-data" />
+              <NavLink to="/consult" label={t("nav_bookings")} current={page === "consult"} testId="nav-bookings" />
+              <NavLink to="/ask" label={t("nav_ask")} current={rn === "ask"} testId="nav-ask" />
+              <NavLink to="/care-journey" label={t("nav_mycare")} current={page === "care-journey"} testId="nav-mycare" />
+              <NavLink to="/account" label={t("nav_profile")} current={page === "account"} testId="nav-profile" />
             </nav>
             {active ? (
               <a href={href("/family")} className={`${btnQuiet} ml-auto min-h-11 max-w-full px-3 text-[15px]`} data-testid="active-person" title={t("switch_person")}>
@@ -137,15 +227,17 @@ export default function Layout({ children, bare = false, route }: { children: Re
       </main>
       <footer className="border-t border-line print:hidden">
         <div className="mx-auto max-w-[1040px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
-          <p className="mb-2 font-semibold text-ink" data-testid="brand-line">MedBridge AI — Powered by RSPRS AI</p>
+          <p className="mb-2 font-semibold text-ink" data-testid="brand-line">MedBridge AI · Powered by RSPRS AI</p>
           <p className="font-semibold text-ink" data-testid="disclaimer">{t("disclaimer_short")}</p>
           <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</p>
           <p className="mt-1">{t("proto_footer")}</p>
           {lang !== "en" ? <p className="mt-1">{t("ai_translation_note")}</p> : null}
-          <p className="mt-2">
-            <a className="underline hover:text-accent" href={href("/privacy")}>{t("nav_privacy")}</a>
+          <p className="mt-2" data-testid="footer-links">
+            <a className="underline hover:text-accent" href={href("/about")} data-testid="footer-about">{t("nav_about")}</a>
             {" · "}
-            <a className="underline hover:text-accent" href={href("/whats-real")}>{t("nav_real")}</a>
+            <a className="underline hover:text-accent" href={href("/privacy")} data-testid="footer-privacy">{t("nav_privacy")}</a>
+            {" · "}
+            <a className="underline hover:text-accent" href={href("/data")} data-testid="footer-data">{t("nav_data")}</a>
             {" · "}
             <a className="underline hover:text-accent" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer">{t("github")}</a>
           </p>

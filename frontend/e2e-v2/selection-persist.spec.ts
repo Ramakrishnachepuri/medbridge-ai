@@ -2,7 +2,7 @@
 // new person; the remembered selection used to be written one step late, so a refresh (or Safari
 // loading the same address again) showed the person before the new one (CI 48354142814, iPhone).
 import { expect, test } from "@playwright/test";
-import { startPersonal, watchConsole } from "./helpers";
+import { startPersonal, watchConsole, dobFor } from "./helpers";
 
 test.describe("selected person after saving a new one", () => {
   test("a refresh right after adding each person keeps that person selected", async ({ page }) => {
@@ -13,7 +13,7 @@ test.describe("selected person after saving a new one", () => {
     for (const name of ["Ramesh Babu", "Divya Sri"]) {
       await page.goto("./#/family/new");
       await page.getByTestId("f-name").fill(name);
-      await page.getByTestId("f-age").fill("40");
+      await page.getByTestId("f-dob").fill(dobFor("40"));
       await page.getByTestId("save-profile").click();
       await expect(page.getByTestId("profile-list")).toBeVisible();
       await expect(page.getByTestId("active-person")).toContainText(name);
@@ -30,7 +30,7 @@ test.describe("selected person after saving a new one", () => {
     await startPersonal(page, "Kamala Devi", "64", "mother");
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill("Ramesh Babu");
-    await page.getByTestId("f-age").fill("68");
+    await page.getByTestId("f-dob").fill(dobFor("68"));
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-list")).toBeVisible();
     await page.evaluate(() => location.reload());
@@ -45,7 +45,7 @@ test.describe("selected person after saving a new one", () => {
     await startPersonal(page, "Kamala Devi", "64", "mother");
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill("Ramesh Babu");
-    await page.getByTestId("f-age").fill("68");
+    await page.getByTestId("f-dob").fill(dobFor("68"));
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-list")).toBeVisible();
     await page.getByTestId("profile-card").filter({ hasText: "Kamala Devi" }).getByTestId("select-profile").click();

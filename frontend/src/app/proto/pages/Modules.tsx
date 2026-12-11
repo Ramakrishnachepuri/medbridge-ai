@@ -40,7 +40,7 @@ export function MyMedicines() {
       <ProtoTitle testId="my-medicines-page" title="My Medicines" sub={`Prescriptions and reminders for ${active.name}.`} badges={["functional", "simulated"]} />
       <div className="mb-4 grid gap-3 sm:grid-cols-2">
         <LinkTile to="/medicines" title="Medicine assistant" desc="Add medicines, look up what they are for, read a prescription photo, export a calendar." badge="functional" testId="open-med-assistant" />
-        <LinkTile to="/consult" title="Get a prescription" desc="Consult a fictional doctor; the signed prescription creates reminders here." badge="simulated" testId="meds-consult" />
+        <LinkTile to="/consult" title="Get a prescription" desc="Book a consultation (prototype); the signed prescription creates reminders here." badge="simulated" testId="meds-consult" />
       </div>
       <Card className="mb-4" testId="reminder-list">
         <SectionHead title="Reminders" badge="simulated" />

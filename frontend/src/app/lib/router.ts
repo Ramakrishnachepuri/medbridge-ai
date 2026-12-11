@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 export type Route =
   | { name: "welcome" }
+  | { name: "onboarding"; next: string }
   | { name: "home" }
   | { name: "family" }
   | { name: "profile-new" }
@@ -21,7 +22,7 @@ export type Route =
   | { name: "not-found" };
 
 /** v2 prototype screens (src/app/proto). */
-export const PROTO_PAGES = ["consult", "rx", "inbox", "my-medicines", "care-journey", "passport", "labs", "family-connect", "voice", "global", "dashboard", "whats-real", "notifications", "account"] as const;
+export const PROTO_PAGES = ["consult", "rx", "inbox", "my-medicines", "care-journey", "passport", "labs", "family-connect", "voice", "global", "dashboard", "whats-real", "about", "notifications", "account"] as const;
 export type ProtoPage = (typeof PROTO_PAGES)[number];
 
 export function parseHash(hash: string): Route {
@@ -34,6 +35,11 @@ export function parseHash(hash: string): Route {
       return { name: "home" };
     case "welcome":
       return { name: "welcome" };
+    case "start": {
+      // first profile (onboarding); `next` is the page the person was heading to
+      const n = params.get("next") ?? "/";
+      return parts.length === 1 ? { name: "onboarding", next: n.startsWith("/") && !n.startsWith("//") && !n.startsWith("/start") ? n : "/" } : { name: "not-found" };
+    }
     case "family":
       if (parts[1] === "new") return { name: "profile-new" };
       if (parts[1] && parts[2] === "edit") return { name: "profile-edit", id: decodeURIComponent(parts[1]) };

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
-import { mockMedicineApis, startPersonal, watchConsole } from "./helpers";
+import { mockMedicineApis, startPersonal, watchConsole, dobFor } from "./helpers";
 
 test.describe("medicines", () => {
   test("add, look up (saved copy when the APIs are down), calendar file, edit, delete", async ({ page }) => {
@@ -97,7 +97,7 @@ test.describe("medicines", () => {
     await page.getByTestId("med-save").click();
     await page.goto("./#/family/new");
     await page.getByTestId("f-name").fill("Nanna");
-    await page.getByTestId("f-age").fill("66");
+    await page.getByTestId("f-dob").fill(dobFor("66"));
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-list")).toBeVisible();
     await page.goto("./#/medicines");

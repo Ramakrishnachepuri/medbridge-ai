@@ -27,6 +27,19 @@ export function validateProfile(p: ProfileInput, now = new Date()): ProfileError
   return e;
 }
 
+/**
+ * Checks the profile FORM, where the date of birth is the only age input: it is required (an older
+ * profile saved with only an age may keep that age), and the age is worked out from it, so it is
+ * never reported wrong on its own. `dobUnreadable` is a half-typed date the browser could not read.
+ */
+export function validateProfileForm(p: ProfileInput, o: { dobUnreadable?: boolean; legacyAge?: boolean } = {}, now = new Date()): ProfileErrors {
+  const e = validateProfile(p, now);
+  delete e.age;
+  if (o.dobUnreadable && !p.dob) e.dob = "err_dob_invalid";
+  else if (!p.dob && !(o.legacyAge && p.age !== null)) e.dob = "err_dob_required";
+  return e;
+}
+
 /** Age shown for a profile: from DOB when given, else the stored age. */
 export function displayAge(p: Pick<Profile, "age" | "dob">, now = new Date()): number | null {
   if (p.dob && isValidIsoDate(p.dob)) return ageFromDob(p.dob, now);

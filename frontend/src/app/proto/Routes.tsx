@@ -39,6 +39,7 @@ export default function ProtoRoutes({ r }: { r: Extract<Route, { name: "proto" }
     case "dashboard":
       return <Dashboard key={a ?? ""} role={a ?? ""} params={r.params} />;
     case "whats-real":
+    case "about":
       return <WhatsReal />;
     case "notifications":
       return <Notifications />;

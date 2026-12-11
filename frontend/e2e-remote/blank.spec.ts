@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
 
@@ -16,7 +17,7 @@ async function start(page: Page) {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Test Person");
-  await page.getByTestId("f-age").fill("45");
+  await page.getByTestId("f-dob").fill(dobFor("45"));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("home-actions")).toBeVisible();
   await page.goto("./#/ask");

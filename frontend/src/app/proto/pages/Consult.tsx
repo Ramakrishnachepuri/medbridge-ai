@@ -1,35 +1,52 @@
-// Consult a Doctor (prototype): search fictional doctors, pick a slot, test checkout, consultation.
+// Consult a Doctor (prototype): search the six draft doctor profiles, pick a sample slot, test
+// checkout, consultation. Only the facts given for each doctor are shown; nothing is made up.
 import { useMemo, useState } from "react";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, inputCls, Notice } from "../../ui/kit";
-import { CITIES, doctorById, DOCTORS, fmtDay, fmtIn, IST, LANGUAGES, money, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type Mode } from "../doctors";
+import { doctorById, DOCTORS, DRAFT_BADGE, fmtDay, fmtIn, IST, LANGUAGES, MODES, money, NOT_PROVIDED, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
 import { specialtyFor } from "../prefill";
-import { apptById, book, isTaken, isVerified, pay, setApptStatus, update, useProto } from "../store";
+import { apptById, book, isListed, isTaken, pay, setApptStatus, update, useProto } from "../store";
 import { Badge, Card, Disclaimer, IVideo, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
 
-const FEES = [0, 500, 800, 1000, 1500];
+const initials = (name: string) => name.replace("Dr. ", "").split(" ").map((x) => x[0]).slice(0, 2).join("");
+
+/** The facts given for a doctor, with "Not provided yet" where a fact is missing. */
+export function DoctorFacts({ d, compact = false }: { d: DraftDoctor; compact?: boolean }) {
+  const row = (label: string, value: string | undefined, testId: string) => (
+    <div className="flex flex-wrap gap-x-1 text-[15px]" data-testid={testId}>
+      <dt className="text-muted">{label}:</dt>
+      <dd className={value ? "text-ink" : "text-muted italic"}>{value ?? NOT_PROVIDED}</dd>
+    </div>
+  );
+  return (
+    <dl className={`grid ${compact ? "gap-0.5" : "gap-1"}`} data-testid="doctor-facts">
+      {row("Qualifications", d.qualifications, "fact-qualifications")}
+      {row("Designation", d.title, "fact-title")}
+      {row("Experience", d.years !== undefined ? `${d.years} years` : undefined, "fact-years")}
+      {row("Languages", d.languages?.join(", "), "fact-languages")}
+    </dl>
+  );
+}
 
 export function ConsultSearch({ params }: { params: Record<string, string> }) {
   const s = useProto();
+  const { profiles } = useApp();
   const [q, setQ] = useState(params.q ?? "");
   const [spec, setSpec] = useState(params.specialty ?? (params.q ? specialtyFor(params.q) ?? "" : ""));
   const [lang, setLang] = useState("");
-  const [city, setCity] = useState(params.city ?? "");
-  const [maxFee, setMaxFee] = useState(0);
-  const [mode, setMode] = useState<"" | Mode>("");
   const list = useMemo(() => {
     const words = q.trim().toLowerCase();
     const sp = spec || (words ? specialtyFor(words) : null);
-    return DOCTORS.filter((d) => isVerified(s, d.id))
+    const free = words.replace(/\b(doctor|dr\.?|find|a|near me|specialist)\b/g, "").trim();
+    return DOCTORS.filter((d) => isListed(s, d.id))
       .filter((d) => !sp || d.specialty === sp)
-      .filter((d) => !lang || d.languages.includes(lang))
-      .filter((d) => !city || d.city === city)
-      .filter((d) => !maxFee || d.fee <= maxFee)
-      .filter((d) => !mode || d.modes.includes(mode))
-      .filter((d) => !words || sp || `${d.name} ${d.specialty} ${d.city} ${d.clinic}`.toLowerCase().includes(words.replace(/\b(doctor|dr\.?|find|a|near me|specialist)\b/g, "").trim()));
-  }, [s, q, spec, lang, city, maxFee, mode]);
+      .filter((d) => !lang || (d.languages ?? []).includes(lang))
+      .filter((d) => !words || sp || `${d.name} ${d.specialty} ${d.qualifications} ${d.title ?? ""}`.toLowerCase().includes(free));
+  }, [s, q, spec, lang]);
   const forQ = params.for ? `?for=${encodeURIComponent(params.for)}` : "";
+  const forName = params.for ? profiles.find((p) => p.id === params.for)?.name : undefined;
+  const mine = s.appts.filter((a) => a.status !== "cancelled").slice(0, 4);
   const sel = (label: string, value: string, set: (v: string) => void, opts: [string, string][], testId: string) => (
     <label className="block">
       <span className="mb-1 block text-[15px] font-semibold">{label}</span>
@@ -42,40 +59,53 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
   );
   return (
     <div>
-      <ProtoTitle testId="consult-page" title="Consult a Doctor" sub="Find a doctor, book a slot and consult by video or in person. All doctors below are fictional." badges={["simulated"]} />
+      <ProtoTitle testId="consult-page" title="Book a consultation" sub="Draft doctor profiles, pending verification and consent. Slots and payments are simulated for this prototype." badges={["simulated"]} />
+      {forName ? <Notice testId="consult-for">Booking for {forName}.</Notice> : null}
+      {mine.length ? (
+        <Card className="mb-4" testId="my-bookings">
+          <SectionHead title="Your bookings" badge="simulated" />
+          <ul className="grid gap-2">
+            {mine.map((a) => (
+              <li key={a.id}>
+                <a href={href(`/consult/visit/${a.id}`)} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line px-3 py-2 text-[15px] hover:border-accent" data-testid="my-booking">
+                  <span className="font-semibold">{doctorById(a.doctorId)!.name} · {a.patientName}</span>
+                  <span className="text-muted">{a.date} at {a.time} IST</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
       <Card className="mb-4">
         <label className="block">
           <span className="mb-1 block text-[15px] font-semibold">Search doctors</span>
-          <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, specialty or need (for example heart, thyroid, skin)" data-testid="doc-search" />
+          <input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name or need (for example child, diabetes, fever)" data-testid="doc-search" />
         </label>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {sel("Specialty", spec, setSpec, [["", "Any specialty"], ...SPECIALTIES.map((x) => [x, x] as [string, string])], "f-specialty")}
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {sel("Area", spec, setSpec, [["", "All areas"], ...SPECIALTIES.map((x) => [x, x] as [string, string])], "f-specialty")}
           {sel("Language", lang, setLang, [["", "Any language"], ...LANGUAGES.map((x) => [x, x] as [string, string])], "f-language")}
-          {sel("City", city, setCity, [["", "Any city"], ...CITIES.map((x) => [x, x] as [string, string])], "f-city")}
-          {sel("Fee up to", String(maxFee), (v) => setMaxFee(Number(v)), FEES.map((f) => [String(f), f ? `₹${f}` : "Any fee"] as [string, string]), "f-fee")}
-          {sel("Consult type", mode, (v) => setMode(v as "" | Mode), [["", "Video or clinic"], ["video", "Video"], ["clinic", "In person"]], "f-mode")}
         </div>
+        <p className="mt-2 text-[14px] text-muted">Areas and languages come only from the details each doctor has given.</p>
       </Card>
-      <p className="mb-3 text-[15px] text-muted" role="status" data-testid="doc-count">{list.length} fictional doctor{list.length === 1 ? "" : "s"} found</p>
+      <p className="mb-3 text-[15px] text-muted" role="status" data-testid="doc-count">{list.length} doctor{list.length === 1 ? "" : "s"} found</p>
       <ul className="grid gap-3 md:grid-cols-2" data-testid="doctor-list">
         {list.map((d) => (
-          <li key={d.id} className="flex flex-col rounded-[16px] border border-line bg-white p-4" data-testid="doctor-card" data-doctor={d.id}>
+          <li key={d.id} className="flex flex-col rounded-[16px] border border-line border-t-4 border-t-accent bg-white p-4" data-testid="doctor-card" data-doctor={d.id}>
             <div className="flex items-start gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[17px] font-semibold text-accent" aria-hidden="true">{d.name.replace("Dr. ", "").split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[16px] font-semibold text-accent" aria-hidden="true">{initials(d.name)}</span>
               <div className="min-w-0">
-                <p className="text-[18px] font-semibold leading-snug">{d.name}</p>
-                <p className="text-[15px] text-muted">{d.specialty} · {d.years} yrs · {d.city}</p>
+                <p className="text-[18px] font-semibold leading-snug" data-testid="doctor-name">{d.name}</p>
+                <p className="text-[14px] font-semibold text-accent" data-testid="doctor-area">{d.specialty}</p>
               </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2"><Badge kind="simulated" label="Fictional doctor" /></div>
-            <p className="mt-2 text-[15px]">Speaks {d.languages.join(", ")}</p>
-            <p className="text-[15px]">{d.modes.map((m) => (m === "video" ? "Video" : "In person")).join(" · ")} · ★ {d.rating.toFixed(1)}</p>
-            <p className="mt-1 text-[17px] font-semibold">{money(d.fee, s.currency)} <span className="text-[14px] font-normal text-muted">per consultation</span></p>
-            <a className={`${btnPrimary} mt-3`} href={href(`/consult/doctor/${d.id}${forQ}`)} data-testid="book-doctor">View slots &amp; book</a>
+            <div className="mt-2 flex flex-wrap gap-2"><Badge kind="simulated" label={DRAFT_BADGE} small /></div>
+            <div className="mt-2"><DoctorFacts d={d} compact /></div>
+            <p className="mt-2 text-[16px] font-semibold" data-testid="doctor-fee">Fee to be confirmed</p>
+            <a className={`${btnPrimary} mt-3`} href={href(`/consult/doctor/${d.id}${forQ}`)} data-testid="book-doctor">View sample slots</a>
           </li>
         ))}
       </ul>
-      {!list.length ? <Notice>No fictional doctor matches these filters. Try fewer filters.</Notice> : null}
+      {!list.length ? <Notice testId="doc-none">No doctor matches. The directory lists {SPECIALTIES.join(", ")} for now.</Notice> : null}
       <Disclaimer />
     </div>
   );
@@ -90,7 +120,7 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
   const days = useMemo(() => slotDays(7), []);
   const [day, setDay] = useState(days[0]);
   const [time, setTime] = useState<string | null>(null);
-  const [mode, setMode] = useState<Mode>(prev?.mode ?? d?.modes[0] ?? "video");
+  const [mode, setMode] = useState<Mode>(prev?.mode ?? "video");
   const [who, setWho] = useState(prev?.profileId ?? params.for ?? active?.id ?? "");
   const [reason, setReason] = useState(prev ? `Follow-up of ${prev.date} consultation` : "");
   const [err, setErr] = useState<string | null>(null);
@@ -105,7 +135,8 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
   return (
     <div>
       <a href={href("/consult")} className="mb-3 inline-flex min-h-11 items-center gap-1 text-[16px] font-medium text-accent hover:underline"><span aria-hidden="true">←</span> All doctors</a>
-      <ProtoTitle testId="book-page" title={followUpOf ? `Follow-up with ${d.name}` : `Book ${d.name}`} sub={`${d.specialty} · ${d.clinic} · ${d.city}`} badges={["simulated"]} />
+      <ProtoTitle testId="book-page" title={followUpOf ? `Follow-up with ${d.name}` : `Book ${d.name}`} sub={d.qualifications} badges={["simulated"]} />
+      <div className="-mt-3 mb-4 flex flex-wrap gap-2"><Badge kind="simulated" label={DRAFT_BADGE} small /></div>
       {followUpOf ? <Notice testId="followup-note">Follow-up consultations within the doctor's advice window are free in this prototype, so there is no payment step.</Notice> : null}
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] [&>*]:min-w-0">
         <Card>
@@ -123,6 +154,7 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
             })}
           </div>
           <SectionHead title="Choose a time (IST)" />
+          <p className="-mt-2 mb-2 text-[14px] text-muted" data-testid="sample-slots">Sample slots for the prototype, not the doctor's real timings.</p>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5" role="group" aria-label="Time">
             {TIMES.map((tm) => {
               const off = preBooked(d.id, day, tm) || isTaken(s, d.id, day, tm);
@@ -142,17 +174,14 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
         </Card>
         <Card>
           <SectionHead title="Details" />
-          {d.modes.length > 1 ? (
-            <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Consult type">
-              {d.modes.map((m) => (
-                <button key={m} type="button" className={mode === m ? pillOn : pillOff} aria-pressed={mode === m} onClick={() => setMode(m)} data-testid={`mode-${m}`}>
-                  {m === "video" ? "Video" : "In person"}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="mb-3 text-[15px]">{d.modes[0] === "video" ? "Video consultation only" : "In-person only"}</p>
-          )}
+          <div className="mb-1 flex flex-wrap gap-2" role="group" aria-label="Consult type">
+            {MODES.map((m) => (
+              <button key={m} type="button" className={mode === m ? pillOn : pillOff} aria-pressed={mode === m} onClick={() => setMode(m)} data-testid={`mode-${m}`}>
+                {m === "video" ? "Video" : "In person"}
+              </button>
+            ))}
+          </div>
+          <p className="mb-3 text-[13px] text-muted">Consult type is a prototype option, not yet confirmed by the doctor.</p>
           <label className="mb-3 block">
             <span className="mb-1 block text-[15px] font-semibold">Appointment for</span>
             <select className={inputCls} value={who} onChange={(e) => setWho(e.target.value)} data-testid="book-for">
@@ -166,10 +195,10 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
             <span className="mb-1 block text-[15px] font-semibold">Reason (optional)</span>
             <textarea className={`${inputCls} min-h-[80px] py-2`} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="book-reason" />
           </label>
-          <p className="mb-3 text-[16px]">Fee: <strong>{followUpOf ? "Free follow-up" : money(d.fee, s.currency)}</strong></p>
+          <p className="mb-3 text-[16px]" data-testid="book-fee">Fee: <strong>{followUpOf ? "Free follow-up (prototype)" : "Fee to be confirmed"}</strong></p>
           {err ? <Notice kind="error">{err}</Notice> : null}
           <button type="button" className={`${btnPrimary} w-full`} onClick={go} data-testid="book-continue">
-            {followUpOf ? "Confirm free follow-up" : "Continue to payment"}
+            {followUpOf ? "Confirm free follow-up" : "Continue to test checkout"}
           </button>
         </Card>
       </div>
@@ -211,7 +240,7 @@ export function Checkout({ id }: { id: string }) {
     <div className="mx-auto max-w-[520px]">
       <ProtoTitle testId="checkout-page" title="Checkout" sub={`${d.name} · ${a.date} at ${a.time} IST`} badges={["simulated"]} />
       <div className="mb-3 rounded-[12px] border-2 border-dashed border-accent bg-accent-soft px-4 py-3 text-[16px] font-semibold text-accent" data-testid="test-mode-banner" role="note">
-        Test mode — no real payment. Mock checkout, no payment provider is contacted.
+        Test mode, no real payment. Mock checkout, no payment provider is contacted.
       </div>
       <div className="overflow-hidden rounded-[16px] border border-line shadow-sm" data-testid="mock-checkout">
         <div className="flex items-center justify-between bg-accent px-4 py-3 text-white">
@@ -219,8 +248,9 @@ export function Checkout({ id }: { id: string }) {
           <span className="rounded-full bg-white/20 px-2 py-0.5 text-[13px] font-semibold">TEST</span>
         </div>
         <div className="p-4">
-          <p className="text-[15px] text-muted">Amount</p>
+          <p className="text-[15px] text-muted">Test amount</p>
           <p className="text-[28px] font-semibold" data-testid="checkout-amount">{money(a.fee, "INR")}</p>
+          <p className="text-[14px] font-semibold text-accent" data-testid="test-amount-note">Test amount, not the doctor's fee. The fee is to be confirmed.</p>
           <p className="text-[14px] text-muted">≈ {money(a.fee, "USD")} at an illustrative fixed rate</p>
           <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Payment method">
             {METHODS.map((m) => (
@@ -261,7 +291,7 @@ export function Visit({ id }: { id: string }) {
   };
   return (
     <div>
-      <ProtoTitle testId="visit-page" title={a.status === "in_consult" && a.mode === "video" ? "Video consultation" : "Your appointment"} sub={`${d.name} (fictional) · ${d.specialty}`} badges={["simulated"]} />
+      <ProtoTitle testId="visit-page" title={a.status === "in_consult" && a.mode === "video" ? "Video consultation" : "Your appointment"} sub={`${d.name} · draft profile · ${d.specialty}`} badges={["simulated"]} />
       {a.status === "pending_payment" ? (
         <Notice kind="warning">
           Payment pending. <a className="font-semibold underline" href={href(`/consult/pay/${a.id}`)}>Go to checkout</a>
@@ -272,14 +302,14 @@ export function Visit({ id }: { id: string }) {
           <SectionHead title={a.followUpOf ? "Follow-up confirmed" : "Booking confirmed"} badge="simulated" />
           <p className="text-[16px]">{fmtIn(when, IST)} <span className="text-muted">· your time {fmtIn(when, s.viewerTz)}</span></p>
           <p className="text-[16px]">For {a.patientName} · {a.mode === "video" ? "Video" : "In person"}</p>
-          <p className="text-[15px] text-muted">{pay ? `Test payment ${pay.id} · ${money(pay.amount, "INR")} · ${pay.method}` : a.fee === 0 ? "No payment needed" : ""}</p>
+          <p className="text-[15px] text-muted">{pay ? `Test payment ${pay.id} · test amount ${money(pay.amount, "INR")} · ${pay.method}` : a.fee === 0 ? "No payment needed" : ""}</p>
           {a.mode === "video" && a.meetUrl ? (
             <p className="mt-2 break-all text-[15px]" data-testid="meet-link">
               Video link (placeholder): <span className="font-mono">{a.meetUrl}</span> <span className="text-muted">· no real meeting is created</span>
             </p>
           ) : null}
           {a.mode === "clinic" ? (
-            <p className="mt-2 text-[15px]" data-testid="clinic-address">{d.clinic}, {d.address}</p>
+            <p className="mt-2 text-[15px]" data-testid="clinic-address">Clinic address: <span className="italic text-muted">{NOT_PROVIDED}</span></p>
           ) : null}
         </Card>
       ) : null}
@@ -314,7 +344,7 @@ export function Visit({ id }: { id: string }) {
           </div>
         ) : (
           <Card testId="clinic-visit">
-            <p className="text-[16px]">You are checked in at {d.clinic}. The doctor will see you shortly (simulated).</p>
+            <p className="text-[16px]">You are checked in for your visit with {d.name}. The doctor will see you shortly (simulated).</p>
             <button type="button" className={`${btnPrimary} mt-3`} onClick={() => setApptStatus(a.id, "completed", "patient")} data-testid="end-consult">Finish visit</button>
           </Card>
         )

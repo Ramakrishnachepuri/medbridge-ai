@@ -6,6 +6,7 @@
 //   values, the consent question names the person it is about, and switching closes it;
 // * the "Showing for" chip, the thread and the context always name the same person.
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -19,7 +20,7 @@ async function person(page: Page, name: string, age: string, first: boolean) {
     await page.getByTestId("start-personal").click();
   } else await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId(first ? "home-actions" : "profile-list")).toBeVisible();
 }

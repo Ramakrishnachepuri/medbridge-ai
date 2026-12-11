@@ -1,6 +1,13 @@
 # Changelog
 
 ## v2.0.0-dev (prototype, branch `v2.0-dev`, not released or deployed)
+Review changes (2026-12-11):
+- Onboarding: the "Who is this for?" form shows only before the first profile exists (`#/start?next=`), with no main nav, then goes straight to the page the person was heading to (else Home). Later people are added from Family / Add a family member only.
+- Profile form: compact; Date of birth first, then Age. Only the date of birth is entered; the age is worked out and read-only. Inline errors for a missing, future, unreadable/impossible date and an age over 120.
+- Navigation: main nav is Home, Bookings, Ask AI, My Care, Profile. Dashboards, Global, Family and What's real left the nav; Global and Family Connect stay on their Home cards. Profile icon opens a menu with the role dashboards (Patient/Doctor/Family/Admin), Family, Add a family member, Notifications, Privacy, My data and About this prototype (`#/about`, contains What's real; `#/whats-real` still works). Footer links About, Privacy, My data.
+- Doctor directory: the 11 fictional doctors are removed. Six draft profiles with only the given facts (Dr. Shiva Prasad, Dr. Soujanya, Dr. Pranathi, Dr. Shathragna, Dr. Anudeep, Dr. Karthik; all Telugu, Hindi, English). No invented fees, ratings, cities, clinics, registration numbers or photos: "Not provided yet", "Fee to be confirmed", draft badge on every card. Test checkout uses a labelled test amount. City, fee and consult-type filters removed; Area and Language filters derive from the given facts only.
+- No em dashes in UI copy.
+
 - Interactive v2 prototype on top of v1.1.0: new Home (burgundy hero, unified search with voice, eight service cards, MedBridge Global), header bell and account, Dashboards, What's real.
 - Modules: Consult a Doctor, Ask MedBridge AI, My Care Journey, Health Passport, My Medicines, Lab Intelligence, Family Connect, Voice Assistant, MedBridge Global. v1.1 features are mapped into them unchanged.
 - Simulated commercial flow with synthetic, fictional doctors: search/filters, slot calendar, test-mode checkout, video (placeholder link) or in-person consult, doctor e-prescription with signature, mock email + OTP, reminders created in My Medicines, free follow-up.

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
 
@@ -13,7 +14,7 @@ async function setup(page: Page) {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Sita Rao");
-  await page.getByTestId("f-age").fill("60");
+  await page.getByTestId("f-dob").fill(dobFor("60"));
   await page.getByTestId("f-sex").selectOption("female");
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("home-actions")).toBeVisible();
@@ -165,7 +166,7 @@ test("each person has their own conversation: no history leaks between profiles 
   // second person
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill("Bala Krishna");
-  await page.getByTestId("f-age").fill("70");
+  await page.getByTestId("f-dob").fill(dobFor("70"));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("profile-list")).toBeVisible();
   await page.goto("./#/ask");

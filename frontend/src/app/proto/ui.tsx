@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { href } from "../lib/router";
 
 export type Status = "functional" | "simulated" | "future";
-export const STATUS_LABEL: Record<Status, string> = { functional: "Live", simulated: "Prototype — simulated", future: "Requires future investment" };
+export const STATUS_LABEL: Record<Status, string> = { functional: "Live", simulated: "Prototype, simulated", future: "Requires future investment" };
 export const STATUS_WORD: Record<Status, string> = { functional: "Functional", simulated: "Simulated", future: "Requires future investment" };
 
 export function Badge({ kind, label, small = false }: { kind: Status; label?: string; small?: boolean }) {
@@ -73,7 +73,7 @@ export function LinkTile({ to, title, desc, badge, testId }: { to: string; title
 export function Disclaimer() {
   return (
     <p className="mt-6 rounded-[12px] border border-line bg-panel px-4 py-3 text-[15px] leading-[1.55] text-muted" data-testid="proto-disclaimer">
-      Educational prototype, not medical advice. All doctors, clinics, slots, payments, emails and messages on this screen are synthetic and fictional. No real payment is taken and nothing is sent.
+      Educational prototype, not medical advice. Doctor profiles are drafts pending verification and consent. Slots, payments, emails and messages on this screen are synthetic. No real payment is taken and nothing is sent.
     </p>
   );
 }
