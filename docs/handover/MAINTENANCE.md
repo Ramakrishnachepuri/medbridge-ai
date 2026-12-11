@@ -14,7 +14,7 @@ How to keep MedBridge AI healthy, how to make the common changes safely, and wha
    - Each `budgets[]` row: `cooling_down`, `cooldown_reason`, `last_error_class`, `last_ok_at`. A Gemini row with `msg=location_not_supported` means the region problem is back (DEPLOYMENT.md section 5). `API_KEY_INVALID`, 401 or 403 means a key needs rotating (DEPLOYMENT.md section 4).
    - `counters`: with Upstash you want `store` `"upstash"`, `durable` `true`, `degraded` `false`; and `conservative_limits` `false`. `ip_hash_secret` should be `"env"`.
 2. **CI**: GitHub > Actions. The latest **CI** and **Pages** runs on `main` should be green.
-3. **The site**: open https://ramakrishnachepuri.github.io/medbridge-ai/, Try the demo, ask one question, open one report.
+3. **The site**: open https://medbridge.rsprsai.com/, Try the demo, ask one question, open one report.
 
 ### Every month
 

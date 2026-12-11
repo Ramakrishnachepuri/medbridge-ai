@@ -6,7 +6,7 @@ Two things are deployed, both on free plans:
 
 | What | Where | Deployed by | Trigger |
 |---|---|---|---|
-| Web app | GitHub Pages: https://ramakrishnachepuri.github.io/medbridge-ai/ | `.github/workflows/pages.yml` | Every push to `main`, or by hand (Actions > Pages > Run workflow) |
+| Web app | GitHub Pages, custom domain: https://medbridge.rsprsai.com/ (DNS: CNAME `medbridge.rsprsai.com` -> `ramakrishnachepuri.github.io` at Namecheap; Settings > Pages > Custom domain, Enforce HTTPS) | `.github/workflows/pages.yml` | Every push to `main`, or by hand (Actions > Pages > Run workflow) |
 | Hosted API | Render web service `medbridge-api`, currently https://medbridge-api-f8n7.onrender.com | `render.yaml` Blueprint, `autoDeployTrigger: commit` | Every commit to `main` (including docs-only commits) |
 
 **Production state on 2026-12-10:** region `singapore`, Gemini models in the order `gemini-3.1-flash-lite` then `gemini-3.5-flash-lite` (set in the Render Environment and in `render.yaml`), Upstash Redis configured (free plan, Singapore; added 2026-12-09, health at 15:19 UTC shows `counters.store` `"upstash"`, `durable` `true`, `degraded` `false`, `conservative_limits` `false`, `global_llm_cap.cap_today` 250), Gemini answering (it refused this region with `location_not_supported` on 2026-12-07, so watch the health `budgets[]` rows), Groq configured as fallback. The service sleeps after 15 minutes idle (cold start up to about a minute).
@@ -18,8 +18,8 @@ Two things are deployed, both on free plans:
 How `pages.yml` works:
 
 1. Checks out the repo, sets up Node 22 with the npm cache, runs `npm ci` in `frontend/`.
-2. Runs `npm run build:demo` with two environment variables (lines 37 to 43 of `pages.yml`, step "Build for /medbridge-ai/"):
-   - `DEMO_BASE_PATH: /medbridge-ai/`
+2. Runs `npm run build:demo` with two environment variables (lines 37 to 43 of `pages.yml`, step "Build for / (medbridge.rsprsai.com)"):
+   - `DEMO_BASE_PATH: /`
    - `VITE_API_BASE: https://medbridge-api-f8n7.onrender.com`
 3. Uploads `frontend/dist-demo` and deploys it with `actions/deploy-pages@v4`.
 
@@ -78,7 +78,7 @@ Secrets: set only in Render > service > Environment. Never in Git, `render.yaml`
 | `UPSTASH_REDIS_REST_TOKEN` | **Yes** | `sync: false` | empty | Upstash **Standard** token |
 | `IP_HASH_SECRET` | **Yes** | `generateValue: true` | empty | HMAC key for client IPs. Keep it fixed; changing it resets per-IP counters |
 | `PYTHON_VERSION` | No | `3.12.8` | not read by the app | Render's Python version |
-| `ALLOWED_ORIGINS` | No | `https://ramakrishnachepuri.github.io` | same | Frontend origin(s), comma separated, no trailing slash |
+| `ALLOWED_ORIGINS` | No | `https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io` | same | Frontend origin(s), comma separated, no trailing slash |
 | `GEMINI_MODEL` | No | `gemini-3.1-flash-lite` | `gemini-3.5-flash-lite` | Primary Gemini model. Production uses 3.1 first |
 | `GEMINI_FALLBACK_MODEL` | No | `gemini-3.5-flash-lite` | `gemini-3.1-flash-lite` | Second Gemini model |
 | `GROQ_MODEL` | No | `openai/gpt-oss-120b` | same | Groq model |
@@ -112,7 +112,7 @@ Secrets: set only in Render > service > Environment. Never in Git, `render.yaml`
 | Variable | Where | Value | What it does |
 |---|---|---|---|
 | `VITE_API_BASE` | `pages.yml` line 43 | `https://medbridge-api-f8n7.onrender.com` | API address baked into the build. Empty = local-only |
-| `DEMO_BASE_PATH` | `pages.yml` line 40 | `/medbridge-ai/` | Base path for GitHub Pages |
+| `DEMO_BASE_PATH` | `pages.yml` line 40 | `/` | Base path for GitHub Pages (site root of the custom domain) |
 | `VITE_DEMO` | set inside the npm scripts | `1` | Selects the Pages base path in `vite.config.ts` |
 | `VITE_DEMO_BASE` | optional, not set anywhere | | Overrides where demo files are fetched (`src/demo/data.ts`) |
 | `API_URL` | optional, dev only | default `http://127.0.0.1:8000` | Target of the Vite dev `/api` proxy |
@@ -167,7 +167,7 @@ Render cannot change the region of an existing service. You create a second serv
 3. **Create the new Blueprint.** Render > **New > Blueprint** > select `medbridge-ai`. Render will notice that `medbridge-api` already exists and will add a suffix to the new service's name to avoid a clash (documented in "Replicating a Blueprint"). That is fine.
 4. Render asks for the `sync: false` values. Paste `GEMINI_API_KEY`, `GROQ_API_KEY`, and the Upstash URL and token if you use Upstash. Click **Deploy Blueprint**.
 5. **Use the same `IP_HASH_SECRET`.** Render generated a new random one for the new service. Open the new service > Environment > edit `IP_HASH_SECRET` and paste the old value > Save and deploy.
-6. **Check the other values** in the new service's Environment match `render.yaml` (`ALLOWED_ORIGINS=https://ramakrishnachepuri.github.io`, models, `RATE_PER_MIN=10`, `RATE_PER_DAY=100`, `CACHE_TTL_S=600`, `WARMUP_ON_START=true`, `MEMORY_BUDGET_FACTOR=0.5`, `PYTHON_VERSION=3.12.8`) and that the region shown on the service page is Oregon.
+6. **Check the other values** in the new service's Environment match `render.yaml` (`ALLOWED_ORIGINS=https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io`, models, `RATE_PER_MIN=10`, `RATE_PER_DAY=100`, `CACHE_TTL_S=600`, `WARMUP_ON_START=true`, `MEMORY_BUDGET_FACTOR=0.5`, `PYTHON_VERSION=3.12.8`) and that the region shown on the service page is Oregon.
 7. Copy the new service URL from its page (it will look like `https://medbridge-api-<something>.onrender.com`; the exact suffix is chosen by Render).
 
 ### Option 2: a plain Web Service (no Blueprint)
@@ -204,8 +204,8 @@ With this option `render.yaml` no longer describes the live service. Update its 
           VITE_API_BASE: https://medbridge-api-f8n7.onrender.com
     ```
     becomes your new URL (no trailing slash, no `/api`). Commit and push to `main`. The Pages workflow rebuilds and publishes. This line is the only place in the repository that sets the production API address. You may also update the two example URLs in `docs/backend.md` (lines 421 and 474) and `docs/eval/results-live.json` is historical, so leave it.
-11. **ALLOWED_ORIGINS.** This is the address of the frontend, not of the API. The site stays on `https://ramakrishnachepuri.github.io`, so the new service keeps exactly `ALLOWED_ORIGINS=https://ramakrishnachepuri.github.io`. Change it only if the frontend moves to another domain (then add that origin, comma separated, no trailing slash).
-12. **Test the live site.** Open https://ramakrishnachepuri.github.io/medbridge-ai/ (hard refresh with Ctrl+F5), press Try the demo, ask a general question, and check the answer badge says it is an AI answer. In DevTools > Network the request should go to the new host. Optionally run the live smoke test (SETUP-WINDOWS.md section 7).
+11. **ALLOWED_ORIGINS.** This is the address of the frontend, not of the API. The site is on `https://medbridge.rsprsai.com` (old origin `https://ramakrishnachepuri.github.io` kept), so the new service keeps exactly `ALLOWED_ORIGINS=https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io`. Change it only if the frontend moves to another domain (then add that origin, comma separated, no trailing slash).
+12. **Test the live site.** Open https://medbridge.rsprsai.com/ (hard refresh with Ctrl+F5), press Try the demo, ask a general question, and check the answer badge says it is an AI answer. In DevTools > Network the request should go to the new host. Optionally run the live smoke test (SETUP-WINDOWS.md section 7).
 13. **Delete the old Singapore service.** Do this soon, because both services draw from the same 750 free hours.
     - Option 1: first remove the old Blueprint itself (old Blueprint > Settings > delete or disconnect it), because Render recreates a deleted Blueprint-managed service on the next sync of its Blueprint. Then delete the old service from its Settings page if it is still there. Make sure you are deleting the **Singapore** one (check the region and the URL `medbridge-api-f8n7`).
     - Option 2: the old service still belongs to the old Blueprint. Delete that Blueprint first (as above), then the service.

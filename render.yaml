@@ -19,7 +19,7 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.8"
       - key: ALLOWED_ORIGINS
-        value: https://ramakrishnachepuri.github.io
+        value: https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io
       # Production order (2026-12-10): 3.1 first, 3.5 as fallback. The code defaults (settings.py) differ.
       - key: GEMINI_MODEL
         value: gemini-3.1-flash-lite

@@ -1,5 +1,5 @@
 // Hash routing (#/report/new). Works on GitHub Pages with refresh, deep links and the Back button,
-// because the server only ever sees /medbridge-ai/.
+// because the server only ever sees / (the site root).
 import { useEffect, useState } from "react";
 
 export type Route =
