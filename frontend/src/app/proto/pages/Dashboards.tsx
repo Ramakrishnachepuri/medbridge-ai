@@ -4,9 +4,9 @@ import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { displayAge } from "../../data/validate";
 import { btnPrimary, btnQuiet, btnSecondary, Confirm, inputCls, Notice } from "../../ui/kit";
-import { DOCTORS, doctorById, fmtIn, IST, money, NOT_PROVIDED, slotInstant } from "../doctors";
+import { DOCTORS, doctorById, fmtIn, IST, money, slotInstant } from "../doctors";
 import { audit, emailFor, isListed, ROLES, isVerified, VERIFY_LABEL, resetProto, setApptStatus, signAndSend, update, useProto, type Appt, type Role, type RxMed } from "../store";
-import { Badge, Card, Disclaimer, LinkTile, ProtoTitle, SectionHead } from "../ui";
+import { Badge, Card, SafetyNote, LinkTile, ProtoTitle, SectionHead } from "../ui";
 
 export function RoleSwitcher({ role }: { role: Role }) {
   return (
@@ -34,7 +34,7 @@ export function Dashboard({ role, params }: { role: string; params: Record<strin
       <ProtoTitle testId="dashboard-page" title={`${ROLES.find((x) => x.id === r)!.label} dashboard`} sub="Switch role to see each side of the workflow. Roles are simulated; there is no sign-in in the prototype." badges={r === "patient" || r === "family" ? ["functional", "simulated"] : ["simulated"]} />
       <RoleSwitcher role={r} />
       {r === "patient" ? <PatientDash /> : r === "doctor" ? <DoctorDash focus={params.appt ?? null} /> : r === "family" ? <FamilyDash /> : <AdminDash />}
-      <Disclaimer />
+      <SafetyNote />
     </div>
   );
 }
@@ -156,7 +156,7 @@ function DoctorDash({ focus }: { focus: string | null }) {
           <span className="mb-1 block text-[15px] font-semibold">Signed in as (simulated)</span>
           <select className={inputCls} value={doc.id} onChange={(e) => (update((x) => ({ ...x, doctorAs: e.target.value })), setSel(null))} data-testid="doctor-as">
             {DOCTORS.filter((d) => isListed(s, d.id)).map((d) => (
-              <option key={d.id} value={d.id}>{d.name} · {d.specialty}</option>
+              <option key={d.id} value={d.id}>{[d.name, d.specialty].filter(Boolean).join(" · ")}</option>
             ))}
           </select>
         </label>
@@ -219,7 +219,7 @@ function ConsultPanel({ a, familyTo }: { a: Appt; familyTo: string | null }) {
   return (
     <Card testId="consult-panel">
       <SectionHead title={`${a.patientName}`} badge="simulated" />
-      <p className="text-[15px] text-muted">{when(a, IST)} · {a.mode === "video" ? `Video · ${a.meetUrl ?? ""}` : "In person · clinic address not provided yet"}</p>
+      <p className="text-[15px] text-muted">{when(a, IST)} · {a.mode === "video" ? `Video · ${a.meetUrl ?? ""}` : "In person"}</p>
       {a.reason ? <p className="mt-1 text-[15px]">Reason: {a.reason}</p> : null}
       {a.status === "confirmed" ? (
         <button type="button" className={`${btnSecondary} mt-3`} onClick={() => setApptStatus(a.id, "in_consult", `doctor:${d.id}`)} data-testid="doc-start">Start consultation</button>
@@ -348,22 +348,22 @@ function AdminDash() {
     <div className="grid gap-4" data-testid="dash-admin">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5" data-testid="admin-metrics">
         <Stat label="Verified doctors" value={DOCTORS.filter((d) => isVerified(s, d.id)).length} />
-        <Stat label="Added by owner" value={DOCTORS.filter((d) => (s.verification[d.id] ?? "owner") === "owner").length} />
+        <Stat label="Pending verification" value={DOCTORS.filter((d) => (s.verification[d.id] ?? "pending") === "pending").length} />
         <Stat label="Appointments" value={s.appts.length} />
         <Stat label="Test amounts captured" value={money(captured.reduce((n, p) => n + p.amount, 0), "INR")} />
         <Stat label="Prescriptions" value={s.rxs.length} />
       </div>
       <Card testId="admin-doctors">
         <SectionHead title="Doctor verification" badge="simulated" />
-        <p className="mb-2 text-[14px] text-muted">Six doctors added by the owner, with their consent. Verify and Hide are simulated admin steps; no registry is checked.</p>
+        <p className="mb-2 text-[14px] text-muted">Six private draft profiles. Verify and Hide are simulated admin steps; no registry is checked.</p>
         <ul className="grid gap-2">
           {DOCTORS.map((d) => {
-            const v = s.verification[d.id] ?? "owner";
+            const v = s.verification[d.id] ?? "pending";
             return (
               <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-line p-3" data-testid="admin-doctor" data-doctor={d.id}>
                 <div>
                   <p className="text-[16px] font-semibold">{d.name}</p>
-                  <p className="text-[14px] text-muted">{d.qualifications} · Registration number: {NOT_PROVIDED} · <span data-testid="verify-status">{VERIFY_LABEL[v]}</span></p>
+                  <p className="text-[14px] text-muted">{d.qualifications} · <span data-testid="verify-status">{VERIFY_LABEL[v]}</span></p>
                 </div>
                 <div className="flex gap-2">
                   {v !== "verified" ? <button type="button" className={btnSecondary} onClick={() => setV(d.id, "verified")} data-testid={`verify-${d.id}`}>Verify</button> : null}

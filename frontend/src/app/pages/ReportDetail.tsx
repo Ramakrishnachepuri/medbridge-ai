@@ -6,6 +6,7 @@ import { SpeakButton } from "../ui/voice";
 import { BackLink, btnDanger, btnQuiet, Confirm, FlagPill, fmtDate, Notice, PageTitle, Spinner } from "../ui/kit";
 import { counts } from "./Reports";
 import type { Key } from "../i18n/strings";
+import { SafetyNote } from "../proto/ui";
 
 export default function ReportDetail({ id }: { id: string }) {
   const { t, db, lang, profiles, bump, active, setActive, guard } = useApp();
@@ -108,6 +109,7 @@ export default function ReportDetail({ id }: { id: string }) {
           });
         }}
       />
+      <SafetyNote />
     </div>
   );
 }

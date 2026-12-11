@@ -1,4 +1,4 @@
-// About this prototype (with What's real), Notifications and Account (reached from the profile menu and footer).
+// About this prototype (with What's real, information sources and the code link), Notifications and Account (reached from the profile menu).
 import { navigate, href } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet } from "../../ui/kit";
@@ -6,9 +6,10 @@ import { LanguageSelector } from "../../ui/Layout";
 import { FEATURES } from "../features";
 import { CONFIG, selectProvider, type ProviderKind } from "../providers";
 import { ROLES, update, useProto } from "../store";
-import { Badge, Card, Disclaimer, LinkTile, ProtoTitle, SectionHead, STATUS_WORD, type Status } from "../ui";
+import { Badge, Card, LinkTile, ProtoTitle, SectionHead, STATUS_WORD, type Status } from "../ui";
 
 export function WhatsReal() {
+  const { t, lang } = useApp();
   const order: Status[] = ["functional", "simulated", "future"];
   return (
     <div data-testid="about-page">
@@ -16,10 +17,19 @@ export function WhatsReal() {
       <Card className="mb-4" testId="about-info">
         <SectionHead title="About" />
         <ul className="grid gap-1 text-[15px] leading-[1.55]">
-          <li>Your people, reports and medicines are kept on this device. Ask and medicine look-ups use online services, as explained on the Privacy page.</li>
-          <li>The six doctors are listed with their consent. Fees are to be confirmed; slots, payments, emails and messages are simulated.</li>
-          <li>Educational information only, not medical advice. In an emergency, call 108 or 112 (India) or 911 (US).</li>
+          <li>Prototype screens use synthetic data. Your people, reports and medicines are kept on this device. Ask and medicine look-ups use online services, as explained on the Privacy page.</li>
+          <li>The six doctor profiles are private drafts, pending verification. Slots, payments, emails and messages are simulated; no real payment is taken and nothing is sent.</li>
+          <li>{t("disclaimer_short")} {t("emergency_line")}</li>
+          {lang !== "en" ? <li>{t("ai_translation_note")}</li> : null}
         </ul>
+      </Card>
+      <Card className="mb-4" testId="about-sources">
+        <SectionHead title="Information sources" />
+        <p className="text-[15px] leading-[1.55]">{t("footer_credit")}</p>
+        <p className="mt-2 text-[15px] font-semibold text-ink" data-testid="brand-line">MedBridge AI · Powered by RSPRS AI</p>
+        <p className="mt-1">
+          <a className="inline-flex min-h-11 items-center font-semibold text-accent underline" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer" data-testid="about-github">{t("github")}</a>
+        </p>
       </Card>
       <h2 className="mb-3 text-[21px] font-semibold text-ink" id="whats-real" data-testid="whats-real-section">What's real</h2>
       <p className="mb-3 text-[15px] text-muted">Every feature, labelled Functional, Simulated or Requires future investment.</p>
@@ -59,7 +69,6 @@ export function WhatsReal() {
           })}
         </ul>
       </Card>
-      <Disclaimer />
     </div>
   );
 }
@@ -80,7 +89,6 @@ export function Notifications() {
           </li>
         ))}
       </ul>
-      <Disclaimer />
     </div>
   );
 }
@@ -90,7 +98,7 @@ export function Account() {
   const s = useProto();
   return (
     <div>
-      <ProtoTitle testId="account-page" title={t("nav_profile")} sub={active ? `Showing for ${active.name}${mode === "demo" ? " (demo family)" : ""}.` : undefined} badges={["functional"]} />
+      <ProtoTitle testId="account-page" title={t("nav_profile")} sub={active ? `${active.name}${mode === "demo" ? " (demo family)" : ""}` : undefined} badges={["functional"]} />
       <div className="grid gap-4 md:grid-cols-2">
         <Card>
           <SectionHead title="People" badge="functional" />
@@ -127,7 +135,6 @@ export function Account() {
       {mode === "demo" ? (
         <button type="button" className={`${btnPrimary} mt-4`} onClick={async () => (await setMode(null), navigate("/welcome", true))} data-testid="acct-exit-demo">{t("exit_demo")}</button>
       ) : null}
-      <Disclaimer />
     </div>
   );
 }

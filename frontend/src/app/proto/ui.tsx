@@ -2,6 +2,7 @@
 // section cards and the service icons used on Home.
 import { useEffect, useRef } from "react";
 import { href } from "../lib/router";
+import { useApp } from "../state";
 
 export type Status = "functional" | "simulated" | "future";
 export const STATUS_LABEL: Record<Status, string> = { functional: "Live", simulated: "Prototype, simulated", future: "Requires future investment" };
@@ -70,10 +71,13 @@ export function LinkTile({ to, title, desc, badge, testId }: { to: string; title
   );
 }
 
-export function Disclaimer() {
+/** Short medical safety line, only on screens where it matters (reports, medicines, consult, prescriptions, emergency info). */
+export function SafetyNote() {
+  const { t, lang } = useApp();
   return (
-    <p className="mt-6 rounded-[12px] border border-line bg-panel px-4 py-3 text-[15px] leading-[1.55] text-muted" data-testid="proto-disclaimer">
-      Educational prototype, not medical advice. Doctors are listed with their consent; fees are to be confirmed. Slots, payments, emails and messages on this screen are synthetic. No real payment is taken and nothing is sent.
+    <p className="mt-6 text-[14px] leading-[1.5] text-muted" role="note" data-testid="safety-note">
+      <span data-testid="disclaimer">{t("disclaimer_short")}</span> <span className="font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</span>
+      {lang !== "en" ? <span className="mt-1 block">{t("ai_translation_note")}</span> : null}
     </p>
   );
 }

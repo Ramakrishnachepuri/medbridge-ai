@@ -3,6 +3,7 @@ import type { Key } from "../i18n/strings";
 import { href } from "../lib/router";
 import { useApp, useAsync } from "../state";
 import { btnPrimary, fmtDate, PageTitle, Spinner } from "../ui/kit";
+import { SafetyNote } from "../proto/ui";
 
 export function counts(r: Report) {
   const c = { high: 0, low: 0, normal: 0, unknown: 0 };
@@ -44,6 +45,7 @@ export default function Reports() {
           );
         })}
       </ul>
+      <SafetyNote />
     </div>
   );
 }

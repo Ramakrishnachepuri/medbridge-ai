@@ -5,7 +5,7 @@ import { useApp, useAsync } from "../../state";
 import { btnPrimary, inputCls } from "../../ui/kit";
 import { doctorById, fmtIn, IST, money, slotInstant, TEST_AMOUNT_INR, VIEWER_ZONES } from "../doctors";
 import { update, useProto } from "../store";
-import { Badge, Card, Disclaimer, IGlobe, pillOff, pillOn, SectionHead } from "../ui";
+import { Badge, Card, SafetyNote, IGlobe, pillOff, pillOn, SectionHead } from "../ui";
 import type { Profile } from "../../data/model";
 
 const PARENT_RELS = ["mother", "father", "grandmother", "grandfather"];
@@ -112,7 +112,7 @@ export function Global() {
         <SectionHead title="Book a lab test at home for a parent" badge="future" />
         <p className="text-[16px] text-muted">Partner labs for home sample collection need a commercial agreement. The flow is designed but not built in this prototype.</p>
       </Card>
-      <Disclaimer />
+      <SafetyNote />
     </div>
   );
 }

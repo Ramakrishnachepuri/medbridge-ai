@@ -1,6 +1,15 @@
 # Changelog
 
 ## v2.0.0-dev (prototype, branch `v2.0-dev`, not released or deployed)
+Review round 3 (2026-12-11):
+- Family members: no "Live" badge and no "Showing for" label on the page (the selected card is highlighted); compact person rows.
+- Footer removed from every page. Information sources, the GitHub link, the brand line and prototype details moved to About this prototype (`#/about`, with What's real). Privacy and My data stay in the profile menu. A one-line safety note (not medical advice, emergency numbers) stays only where it matters: Bookings, doctor page, consultation, prescriptions, Doctor dashboard, medicines, labs and reports, doctor visit, Global; Ask keeps its own notice.
+- Bookings: the "Search doctors" section (input, filters, count, unmatched note and area chips) is removed; the six doctor cards show directly. Home and Voice doctor searches open the named doctor or the doctors with that specialty; an unmatched doctor search opens Ask prefilled (not sent).
+- Doctor data updated: Shiva Prasad (MBBS, MD (Pediatrics); Pediatrics; Senior Consultant; 20 years), Soujanya (MBBS (Osmania); Senior Consultant; 20 years; no specialty), Pranathi (MBBS, DNB (Internal Medicine); Internal Medicine; Consultant), Shathragna (MBBS; Consultant), Anudeep (MBBS; Emergency Medicine; Consultant), Karthik (MBBS, MCh; Neurosurgery; Consultant). All speak Telugu, Hindi, English.
+- Cards show only given facts: no "Not provided yet", no fee, no registration or clinic address placeholders; consistent card height and button alignment. Checkout keeps the labelled ₹500 test amount.
+- Status reversed to private drafts pending verification (replaces "Added by owner"): tiny "Draft" chip on cards, one "Draft profile, pending verification" label on the doctor page, "Pending verification" in Admin; no consent claim anywhere. Saved "owner" state from earlier builds reads as pending.
+- Tests updated to the new spec (no search section, doctor data, no placeholder or consent wording, no footer, About sources, Family page).
+
 Review round 2 (2026-12-11):
 - Header matches the review reference: logo tile "MedBridge AI / Powered by RSPRS AI" and only the profile icon at top right. Notifications (with unread count) and the English/Telugu/Hindi switch moved into the profile menu; a dot on the profile icon shows unread notifications. Main nav shows an icon above each label. "Viewing for" moved to the top of the page content.
 - Home: removed the "everyday tools" row that repeated Ask AI and Medicines. Its tools stay reachable from their modules (Lab Intelligence, My Care, My Medicines, Family Connect, profile menu).

@@ -66,6 +66,13 @@ export async function addPerson(page: Page, name: string, age: string, rel = "fa
   await expect(page.getByTestId("profile-list")).toBeVisible();
 }
 
+/** On the Family page the selected person is shown by the highlighted card (aria-current), not a "Showing for" chip. */
+export async function expectSelectedOnFamily(page: Page, name: string) {
+  const sel = page.locator('[data-testid="profile-card"][aria-current="true"]');
+  await expect(sel).toHaveCount(1);
+  await expect(sel).toContainText(name);
+}
+
 export async function selectPerson(page: Page, name: string) {
   await page.goto("./#/family");
   const card = page.getByTestId("profile-card").filter({ hasText: name });
@@ -75,6 +82,11 @@ export async function selectPerson(page: Page, name: string) {
   // person selected before (CI 48713250065, iPhone: "Showing for: Suresh Kumar").
   await expect(card).toBeVisible();
   if (await card.getByTestId("select-profile").count()) await card.getByTestId("select-profile").click();
+  else {
+    // already selected: the Family page highlights the card itself (it has no "Showing for" chip)
+    await expect(card).toHaveAttribute("aria-current", "true");
+    await page.goto("./#/");
+  }
   await expect(page.getByTestId("active-person")).toContainText(name);
 }
 

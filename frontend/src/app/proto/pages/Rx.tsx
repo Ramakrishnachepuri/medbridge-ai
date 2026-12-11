@@ -4,9 +4,9 @@ import { newId, type Medicine } from "../../data/model";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, inputCls, Notice } from "../../ui/kit";
-import { addDays, doctorById, istToday, NOT_PROVIDED } from "../doctors";
+import { addDays, doctorById, istToday } from "../doctors";
 import { audit, markRx, notify, update, useProto, type Mail } from "../store";
-import { Badge, Card, Disclaimer, IMail, IShield, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
+import { Badge, Card, SafetyNote, IMail, IShield, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
 
 const fmtAt = (iso: string) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 
@@ -71,7 +71,6 @@ export function Inbox() {
           ))}
         </ul>
       )}
-      <Disclaimer />
     </div>
   );
 }
@@ -144,7 +143,7 @@ export function RxView({ id, params }: { id: string; params: Record<string, stri
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
           <div>
             <p className="text-[19px] font-semibold">{d.name}</p>
-            <p className="text-[14px] text-muted">{d.qualifications} · Registration number: {NOT_PROVIDED}</p>
+            <p className="text-[14px] text-muted">{d.qualifications}</p>
           </div>
           <Badge kind="simulated" label="Synthetic e-prescription" />
         </header>
@@ -172,7 +171,7 @@ export function RxView({ id, params }: { id: string; params: Record<string, stri
         <p className="text-[16px]">{d.name} advised a follow-up in {rx.followUpDays} days.</p>
         <button type="button" className={`${btnPrimary} mt-3`} onClick={() => navigate(`/consult/doctor/${d.id}?followup=${rx.apptId}`)} data-testid="book-followup">Book follow-up</button>
       </Card>
-      <Disclaimer />
+      <SafetyNote />
     </div>
   );
 }

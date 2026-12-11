@@ -35,14 +35,15 @@ describe("home search routing", () => {
     expect(isDoctorSearch("heart doctor")).toBe(true);
     expect(isDoctorSearch("dermatologist")).toBe(true);
     expect(isDoctorSearch("child fever")).toBe(true);
-    expect(isDoctorSearch("diabetes")).toBe(true);
+    // "diabetes" alone is a health question now: no listed doctor has that specialty
+    expect(isDoctorSearch("diabetes")).toBe(false);
     expect(isDoctorSearch("What is HbA1c?")).toBe(false);
     expect(isDoctorSearch("is sugar 140 high")).toBe(false);
-    // only the six directory categories, each derived from a given qualification
+    // only the specialties the doctors have given
     expect(specialtyFor("baby fever")).toBe("Pediatrics");
-    expect(specialtyFor("sugar doctor")).toBe("Diabetes");
+    expect(specialtyFor("sugar doctor")).toBeNull();
     expect(specialtyFor("internal medicine")).toBe("Internal Medicine");
-    expect(specialtyFor("general physician")).toBe("General (MBBS)");
+    expect(specialtyFor("general physician")).toBeNull();
     expect(specialtyFor("emergency doctor")).toBe("Emergency Medicine");
     expect(specialtyFor("brain surgeon")).toBe("Neurosurgery");
     expect(specialtyFor("knee pain")).toBe(null);

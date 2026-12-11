@@ -1,7 +1,7 @@
 // Regression suite requested for release: family members, switching, per-person isolation on every
 // page, deletion cascades, refresh/Back persistence and "Delete all my data". Synthetic people only.
 import { expect, test, type Page } from "@playwright/test";
-import { manualReport, mockMedicineApis, noHorizontalScroll, selectPerson, startPersonal, watchConsole, dobFor } from "./helpers";
+import { expectSelectedOnFamily, manualReport, mockMedicineApis, noHorizontalScroll, selectPerson, startPersonal, watchConsole, dobFor } from "./helpers";
 
 type Person = { name: string; age: string; rel: string; test: string; value: string; unit: string; low: string; high: string; date: string; med: string; question: string };
 const PEOPLE: Person[] = [
@@ -121,7 +121,7 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     const edited = page.getByTestId("profile-card").filter({ hasText: "Saroja Devi" });
     await expect(edited).toContainText("71 years");
     await expect(edited).toContainText("Grandmother");
-    await expect(page.getByTestId("active-person")).toContainText("Saroja Devi");
+    await expectSelectedOnFamily(page, "Saroja Devi");
 
     // delete (cancel first), the other person becomes active
     await edited.getByTestId("delete-profile").click();
@@ -130,7 +130,7 @@ test.describe("release regression: family, isolation, deletion, persistence", ()
     await edited.getByTestId("delete-profile").click();
     await page.getByTestId("confirm-ok").click();
     await expect(page.getByTestId("profile-card")).toHaveCount(1);
-    await expect(page.getByTestId("active-person")).toContainText("Anand Rao");
+    await expectSelectedOnFamily(page, "Anand Rao");
     await page.reload();
     await expect(page.getByTestId("profile-card")).toHaveCount(1);
     await noHorizontalScroll(page);

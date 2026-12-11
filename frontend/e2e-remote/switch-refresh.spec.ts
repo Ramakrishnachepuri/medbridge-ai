@@ -3,7 +3,7 @@
 // person's conversation and values may be shown or sent. Before the fix the remembered selection was
 // one step behind, so a fresh load right after adding Bala came back as Asha (CI 48354142814, iPhone).
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { dobFor } from "../e2e-v2/helpers";
+import { dobFor, expectSelectedOnFamily } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -60,8 +60,8 @@ async function fillBala(page: Page) {
 
 /** On Ask as Bala: nothing of Asha on screen, and Bala's question carries none of Asha's turns or values. */
 async function balaOnlyOnAsk(page: Page, bodies: Body[], question: string) {
-  await expect(page.getByTestId("active-person")).toContainText("Bala Raju");
   await page.goto("./#/ask");
+  await expect(page.getByTestId("active-person")).toContainText("Bala Raju");
   await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");
   await expect(page.getByTestId("thread-for")).toContainText("Bala Raju");
   await expect(page.getByTestId("answer")).toHaveCount(0);
@@ -86,10 +86,12 @@ for (const how of ["refresh", "same address again"] as const) {
     await fillBala(page);
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-list")).toBeVisible();
-    await expect(page.getByTestId("active-person")).toContainText("Bala Raju");
+    // the Family page shows the selected person by the highlighted card (no "Showing for" chip there)
+    await expectSelectedOnFamily(page, "Bala Raju");
     if (how === "refresh") await page.reload();
     else await page.evaluate(() => location.reload());
     await expect(page.getByTestId("profile-card")).toHaveCount(2);
+    await expectSelectedOnFamily(page, "Bala Raju");
     await balaOnlyOnAsk(page, bodies, "Bala first question");
     // Bala's values only, after his own consent
     await report(page, "LDL Cholesterol", "171", "mg/dL");

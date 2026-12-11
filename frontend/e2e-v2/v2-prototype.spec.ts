@@ -12,15 +12,18 @@ async function startDemo(page: Page) {
   await expect(page.getByTestId("service-grid")).toBeVisible();
 }
 
-// The doctor directory: exactly these six profiles (the owner's family, listed with consent), with only the given facts.
+// The doctor directory: exactly these six private draft profiles, with only the given facts.
+// A fact that was not given (null here) is not shown at all.
 const SIX = [
-  { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", quals: "MBBS, MD (Pediatrics)", title: "Senior Consultant – Pediatrics", years: "20 years", area: "Pediatrics" },
-  { id: "d-soujanya", name: "Dr. Soujanya", quals: "MBBS (Osmania), Fellowship in Diabetes", title: null, years: "20 years", area: "Diabetes" },
-  { id: "d-pranathi", name: "Dr. Pranathi", quals: "MBBS, DNB (Internal Medicine)", title: null, years: null, area: "Internal Medicine" },
-  { id: "d-shathragna", name: "Dr. Shathragna", quals: "MBBS", title: null, years: null, area: "General (MBBS)" },
-  { id: "d-anudeep", name: "Dr. Anudeep", quals: "MBBS", title: "Emergency Medicine", years: null, area: "Emergency Medicine" },
-  { id: "d-karthik", name: "Dr. Karthik", quals: "MBBS, MCh", title: "Neurosurgeon", years: null, area: "Neurosurgery" },
+  { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", quals: "MBBS, MD (Pediatrics)", title: "Senior Consultant", years: "20 years", area: "Pediatrics" },
+  { id: "d-soujanya", name: "Dr. Soujanya", quals: "MBBS (Osmania)", title: "Senior Consultant", years: "20 years", area: null },
+  { id: "d-pranathi", name: "Dr. Pranathi", quals: "MBBS, DNB (Internal Medicine)", title: "Consultant", years: null, area: "Internal Medicine" },
+  { id: "d-shathragna", name: "Dr. Shathragna", quals: "MBBS", title: "Consultant", years: null, area: null },
+  { id: "d-anudeep", name: "Dr. Anudeep", quals: "MBBS", title: "Consultant", years: null, area: "Emergency Medicine" },
+  { id: "d-karthik", name: "Dr. Karthik", quals: "MBBS, MCh", title: "Consultant", years: null, area: "Neurosurgery" },
 ];
+/** Wording that must not appear: placeholders for missing facts, and any claim of doctor consent. */
+const NO_CLAIMS = /not provided yet|added by owner|consent|fee to be confirmed/i;
 
 const SERVICES: [string, RegExp, string][] = [
   ["consult", /#\/consult$/, "consult-page"],
@@ -40,7 +43,9 @@ test.describe("v2 home and navigation", () => {
     await startDemo(page);
     await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
     await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
-    await expect(page.getByTestId("brand-line")).toHaveText("MedBridge AI · Powered by RSPRS AI");
+    // no long footer on service pages (sources, GitHub and prototype details are on About)
+    await expect(page.locator("footer")).toHaveCount(0);
+    await expect(page.getByTestId("brand-line")).toHaveCount(0);
     await expect(page.locator("h1")).toHaveText("Your health. Your family. One bridge.");
     await expect(page.getByTestId("hero")).toContainText("From your first consultation to everyday healthcare management.");
     expect(await page.getByTestId("hero").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(135, 59, 70)");
@@ -173,31 +178,46 @@ test.describe("v2 home and navigation", () => {
     await expect(page.getByTestId("menu-role-patient")).toHaveAttribute("aria-checked", "true");
     await expect(page.getByTestId("menu-role-admin")).toHaveAttribute("aria-checked", "false");
     // a tap outside closes it
-    await page.getByTestId("disclaimer").click();
+    await page.mouse.click(4, page.viewportSize()!.height - 4);
     await expect(menu).toHaveCount(0);
-    // Privacy, My data and About are also in the footer
-    await page.getByTestId("footer-privacy").click();
-    await expect(page.getByTestId("privacy-page")).toBeVisible();
-    await page.getByTestId("footer-data").click();
-    await expect(page.getByTestId("data-summary")).toBeVisible();
-    await page.getByTestId("footer-about").click();
-    await expect(page.getByTestId("about-page")).toBeVisible();
+    // Privacy, My data and About live in the profile menu only (no footer links)
+    await expect(page.locator('[data-testid^="footer-"]')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
-  test("hero search: a doctor search opens Consult, a question opens Ask prefilled", async ({ page }) => {
+  test("hero search: a specialty or a doctor's name opens the matching doctor, an unmatched doctor search or a question opens Ask prefilled", async ({ page }) => {
+    const errors = watchConsole(page);
     await startDemo(page);
     await page.getByTestId("hero-search").fill("child doctor");
     await page.getByTestId("hero-search-submit").click();
-    await expect(page).toHaveURL(/#\/consult\?q=child/);
-    await expect(page.getByTestId("f-specialty")).toHaveValue("Pediatrics");
+    await expect(page).toHaveURL(/#\/consult\?specialty=Pediatrics$/);
+    await expect(page.getByTestId("doc-filtered")).toContainText("Doctors for Pediatrics");
     await expect(page.getByTestId("doctor-card")).toHaveCount(1);
     await expect(page.getByTestId("doctor-card")).toContainText("Dr. Shiva Prasad");
+    await page.getByTestId("doc-show-all").click();
+    await expect(page.getByTestId("doctor-card")).toHaveCount(6);
+    await expect(page.getByTestId("doc-filtered")).toHaveCount(0);
+    // a doctor's name opens that doctor
+    await page.goto("./#/");
+    await page.getByTestId("hero-search").fill("Dr. Karthik");
+    await page.getByTestId("hero-search").press("Enter");
+    await expect(page).toHaveURL(/#\/consult\/doctor\/d-karthik$/);
+    await expect(page.getByTestId("book-page")).toContainText("Dr. Karthik");
+    // no listed doctor has these: Ask opens with the words prefilled and nothing is sent, no doctor is made up
+    for (const q of ["heart doctor", "diabetes doctor", "dermatologist"]) {
+      await page.goto("./#/");
+      await page.getByTestId("hero-search").fill(q);
+      await page.getByTestId("hero-search").press("Enter");
+      await expect(page).toHaveURL(/#\/ask$/);
+      await expect(page.getByTestId("ask-input")).toHaveValue(q);
+      await expect(page.getByTestId("answer")).toHaveCount(0);
+    }
     await page.goto("./#/");
     await page.getByTestId("hero-search").fill("What is HbA1c?");
     await page.getByTestId("hero-search").press("Enter");
     await expect(page).toHaveURL(/#\/ask$/);
     await expect(page.getByTestId("ask-input")).toHaveValue("What is HbA1c?");
+    expect(errors).toEqual([]);
   });
 
   test("hero mic goes to the Voice Assistant when the browser has no speech recognition", async ({ page }) => {
@@ -209,9 +229,16 @@ test.describe("v2 home and navigation", () => {
     await startDemo(page);
     await page.getByTestId("hero-mic").click();
     await expect(page.getByTestId("voice-page")).toBeVisible();
+    await page.getByTestId("voice-text").fill("neuro doctor");
+    await page.getByTestId("voice-find").click();
+    await expect(page.getByTestId("doc-filtered")).toContainText("Neurosurgery");
+    await expect(page.getByTestId("doctor-card")).toHaveCount(1);
+    await expect(page.getByTestId("doctor-card")).toContainText("Dr. Karthik");
+    // a doctor search no listed doctor matches goes to Ask, prefilled
+    await page.goto("./#/voice");
     await page.getByTestId("voice-text").fill("diabetes doctor");
     await page.getByTestId("voice-find").click();
-    await expect(page.getByTestId("f-specialty")).toHaveValue("Diabetes");
+    await expect(page.getByTestId("ask-input")).toHaveValue("diabetes doctor");
     await page.goto("./#/voice");
     await page.getByTestId("voice-text").fill("What is TSH?");
     await page.getByTestId("voice-ask").click();
@@ -232,84 +259,137 @@ test.describe("v2 home and navigation", () => {
     for (const st of ["functional", "simulated", "future"]) expect(await page.locator(`[data-testid="feature-row"][data-status="${st}"]`).count()).toBeGreaterThan(1);
     await expect(page.getByTestId("provider-row")).toHaveCount(4);
     for (const k of ["payment", "video", "email", "messaging"]) await expect(page.getByTestId("provider-config")).toContainText(`${k}: mock`);
+    // information sources, the code link and the prototype details moved here from the old footer
+    await page.goto("./#/about");
+    const src = page.getByTestId("about-sources");
+    for (const x of ["MedlinePlus", "openFDA", "RxNorm", "DailyMed", "Ramakrishna Chepuri"]) await expect(src).toContainText(x);
+    await expect(src.getByTestId("brand-line")).toHaveText("MedBridge AI · Powered by RSPRS AI");
+    await expect(page.getByTestId("about-github")).toHaveAttribute("href", "https://github.com/Ramakrishnachepuri/medbridge-ai");
+    await expect(page.getByTestId("about-info")).toContainText("synthetic data");
+    await expect(page.getByTestId("about-info")).toContainText("private drafts, pending verification");
+    await expect(page.getByTestId("about-info")).toContainText("108");
+    await expect(page.locator("main")).not.toContainText(NO_CLAIMS);
   });
 
-  test("the directory lists exactly the six doctors with only the given facts and no draft or pending label", async ({ page }) => {
+  test("no long footer on any screen; a short safety note only where it matters", async ({ page }) => {
+    const errors = watchConsole(page);
+    await startDemo(page);
+    const withNote = ["consult", "consult/doctor/d-pranathi", "my-medicines", "labs", "medicines", "reports", "doctor", "dashboard/doctor", "global"];
+    const without = ["", "care-journey", "passport", "family-connect", "voice", "notifications", "account", "about", "inbox", "family", "privacy", "data"];
+    for (const r of [...withNote, ...without]) {
+      await page.goto(`./#/${r}`);
+      await expect(page.locator("main h1")).toBeVisible();
+      await expect(page.locator("footer")).toHaveCount(0);
+      // the credit line lives only on About now
+      if (r !== "about") await expect(page.locator("body")).not.toContainText("Independent project by");
+      await expect(page.getByTestId("proto-disclaimer")).toHaveCount(0);
+      await expect(page.getByTestId("safety-note"), r).toHaveCount(withNote.includes(r) ? 1 : 0);
+    }
+    for (const r of withNote.slice(0, 3)) {
+      await page.goto(`./#/${r}`);
+      const note = page.getByTestId("safety-note");
+      await expect(note).toContainText("Not medical advice");
+      await expect(note).toContainText("108");
+      expect((await note.innerText()).length, "short").toBeLessThan(160);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test("Family Members: no Live badge, no Showing for label, compact cards with the selected person highlighted", async ({ page }) => {
+    const errors = watchConsole(page);
+    await startDemo(page);
+    await selectPerson(page, "Sita Rao");
+    await page.goto("./#/family");
+    await expect(page.getByTestId("profile-list")).toBeVisible();
+    await expect(page.getByTestId("screen-badges")).toHaveCount(0);
+    await expect(page.getByTestId("active-person")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(/\bLive\b|Showing for|Viewing for/);
+    const cards = page.getByTestId("profile-card");
+    expect(await cards.count()).toBeGreaterThan(1);
+    const active = cards.filter({ hasText: "Sita Rao" });
+    await expect(active).toHaveAttribute("aria-current", "true");
+    expect(await active.evaluate((e) => getComputedStyle(e).borderColor)).toBe("rgb(135, 59, 70)");
+    await expect(page.locator('[data-testid="profile-card"][aria-current="true"]')).toHaveCount(1);
+    for (const box of await Promise.all((await cards.all()).map((c) => c.boundingBox()))) expect(box!.height, "compact card").toBeLessThanOrEqual(120);
+    for (const id of ["select-profile", "edit-profile", "delete-profile"]) {
+      const b = (await page.getByTestId(id).first().boundingBox())!;
+      expect(b.height, `${id} tap target`).toBeGreaterThanOrEqual(44);
+    }
+    await noHorizontalScroll(page);
+    // other screens still show who is selected
+    await page.goto("./#/reports");
+    await expect(page.getByTestId("active-person")).toContainText("Sita Rao");
+    expect(errors).toEqual([]);
+  });
+
+  test("Bookings: no search section, the six draft profiles show directly with only the given facts", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
     await page.goto("./#/consult");
     const cards = page.getByTestId("doctor-card");
     await expect(cards).toHaveCount(6);
-    await expect(page.getByTestId("doc-count")).toHaveText("6 doctors found");
+    // the search section is gone: no heading, input, filters, count or unmatched note
+    for (const gone of ["doc-search", "f-specialty", "f-language", "doc-count", "doc-none", "doc-area-chip", "doc-none-ask"]) await expect(page.getByTestId(gone)).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("Search doctors");
+    await expect(page.locator("main input")).toHaveCount(0);
     await expect(cards.getByTestId("doctor-name")).toHaveText(SIX.map((d) => d.name));
     for (const d of SIX) {
       const c = page.locator(`[data-testid="doctor-card"][data-doctor="${d.id}"]`);
-      await expect(c.getByTestId("doctor-area")).toHaveText(d.area);
+      if (d.area) await expect(c.getByTestId("doctor-area")).toHaveText(d.area);
+      else await expect(c.getByTestId("doctor-area")).toHaveCount(0);
       await expect(c.getByTestId("fact-qualifications")).toHaveText(`Qualifications:${d.quals}`);
-      await expect(c.getByTestId("fact-title")).toHaveText(`Designation:${d.title ?? "Not provided yet"}`);
-      await expect(c.getByTestId("fact-years")).toHaveText(`Experience:${d.years ?? "Not provided yet"}`);
+      await expect(c.getByTestId("fact-title")).toHaveText(`Designation:${d.title}`);
+      if (d.years) await expect(c.getByTestId("fact-years")).toHaveText(`Experience:${d.years}`);
+      else await expect(c.getByTestId("fact-years")).toHaveCount(0);
       await expect(c.getByTestId("fact-languages")).toHaveText("Languages:Telugu, Hindi, English");
-      await expect(c).not.toContainText(/draft|pending|verification/i);
-      await expect(c.getByTestId("doctor-fee")).toHaveText("Fee to be confirmed");
-      // nothing invented: no rupee fee, rating, city, clinic, registration number or photo
+      // at most a tiny Draft chip, never a long badge; no placeholder text, no fee, no consent claim
+      await expect(c.getByTestId("draft-chip")).toHaveText("Draft");
+      await expect(c).not.toContainText(/pending|verification/i);
+      await expect(c).not.toContainText(NO_CLAIMS);
+      await expect(c.getByTestId("doctor-fee")).toHaveCount(0);
+      // nothing invented: no fee, rating, city, clinic, hospital, registration number or photo
       const text = (await c.innerText()).toLowerCase();
-      for (const bad of ["₹", "★", "rating", "hyderabad", "clinic", "hospital", "reg.", "fictional"]) expect(text, `${d.name}: ${bad}`).not.toContain(bad);
+      for (const bad of ["₹", "fee", "★", "rating", "hyderabad", "clinic", "hospital", "reg.", "registration", "fictional", "diabetes", "fellowship"]) expect(text, `${d.name}: ${bad}`).not.toContain(bad);
       await expect(c.locator("img")).toHaveCount(0);
     }
-    // no draft / pending label on the doctor page, booking or anywhere in the flow screens
-    await page.goto("./#/consult/doctor/d-karthik");
-    await expect(page.getByTestId("book-page")).toBeVisible();
-    await expect(page.locator("main")).not.toContainText(/draft|pending verification/i);
-    await expect(page.locator("body")).not.toContainText(/draft profile|pending verification/i);
-    await page.goto("./#/consult");
     // the old fictional doctors are gone
     for (const old of ["Ananya", "Ravi Shankar", "Meera", "Vikram", "Kiran"]) await expect(page.getByTestId("doctor-list")).not.toContainText(old);
-    // filters: the area values come only from the given facts; every doctor speaks all three languages
-    await expect(page.getByTestId("f-specialty").locator("option")).toHaveText(["All areas", ...SIX.map((d) => d.area)]);
-    await expect(page.getByTestId("f-language").locator("option")).toHaveText(["Any language", "Telugu", "Hindi", "English"]);
-    for (const lang of ["Telugu", "Hindi", "English"]) {
-      await page.getByTestId("f-language").selectOption(lang);
-      await expect(cards).toHaveCount(6);
-    }
-    for (const d of SIX) {
-      await page.getByTestId("f-specialty").selectOption(d.area);
-      await expect(cards).toHaveCount(1);
-      await expect(cards).toContainText(d.name);
-    }
-    await page.getByTestId("f-specialty").selectOption("");
-    await page.getByTestId("doc-search").fill("Karthik");
-    await expect(cards).toHaveCount(1);
-    await page.getByTestId("doc-search").fill("heart doctor");
-    await expect(cards).toHaveCount(0);
-    await expect(page.getByTestId("doc-none")).toBeVisible();
+    // consistent cards: same height in a row, buttons lined up at the bottom
+    const boxes = await Promise.all((await cards.all()).map(async (c) => ({ card: (await c.boundingBox())!, btn: (await c.getByTestId("book-doctor").boundingBox())! })));
+    for (const a of boxes)
+      for (const b of boxes)
+        if (Math.abs(a.card.y - b.card.y) < 2) {
+          expect(Math.abs(a.card.height - b.card.height), "same card height in a row").toBeLessThan(2);
+          expect(Math.abs(a.btn.y - b.btn.y), "buttons aligned").toBeLessThan(2);
+        }
+    for (const b of boxes) expect(b.btn.height).toBeGreaterThanOrEqual(44);
+    // the doctor page carries one small draft label, shows only given facts, no fee and no consent claim
+    await page.goto("./#/consult/doctor/d-soujanya");
+    await expect(page.getByTestId("book-page")).toBeVisible();
+    await expect(page.getByTestId("draft-chip")).toHaveCount(1);
+    await expect(page.getByTestId("draft-chip")).toHaveText("Draft profile, pending verification");
+    await expect(page.getByTestId("doctor-profile")).toContainText("MBBS (Osmania)");
+    await expect(page.getByTestId("doctor-profile")).toContainText("Senior Consultant");
+    await expect(page.getByTestId("doctor-profile")).toContainText("20 years");
+    await expect(page.getByTestId("book-page")).not.toContainText(/diabetes|fellowship/i);
+    await expect(page.getByTestId("book-fee")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(NO_CLAIMS);
+    await expect(page.locator("main")).not.toContainText(/fee/i);
     await noHorizontalScroll(page);
     expect(errors).toEqual([]);
   });
 
-  test("unmatched search: a short note, the six areas as chips and Ask MedBridge AI instead", async ({ page }) => {
+  test("an old doctor-search address still shows the six cards (no search section, no area chips)", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
-    for (const q of ["heart doctor", "thyroid"]) {
-      await page.goto(`./#/consult?q=${encodeURIComponent(q)}`);
-      await expect(page.getByTestId("doctor-card")).toHaveCount(0);
-      const none = page.getByTestId("doc-none");
-      await expect(none).toContainText("No doctor in this area yet");
-      await expect(none.getByTestId("doc-area-chip")).toHaveText(["Pediatrics", "Diabetes", "Internal Medicine", "General (MBBS)", "Emergency Medicine", "Neurosurgery"]);
-      expect(await none.textContent()).not.toContain("—");
+    for (const q of ["q=heart%20doctor", "q=thyroid", "specialty=Diabetes", "specialty=General%20(MBBS)"]) {
+      await page.goto(`./#/consult?${q}`);
+      await expect(page.getByTestId("doctor-card")).toHaveCount(6);
+      await expect(page.getByTestId("doc-none")).toHaveCount(0);
+      await expect(page.getByTestId("doc-area-chip")).toHaveCount(0);
+      await expect(page.getByTestId("doc-filtered")).toHaveCount(0);
       await noHorizontalScroll(page);
     }
-    // a chip shows that area's doctor
-    await page.getByTestId("doc-area-chip").filter({ hasText: "Diabetes" }).click();
-    await expect(page.getByTestId("f-specialty")).toHaveValue("Diabetes");
-    await expect(page.getByTestId("doctor-card")).toHaveCount(1);
-    await expect(page.getByTestId("doctor-card")).toContainText("Dr. Soujanya");
-    // Ask instead carries the question over, prefilled and not sent
-    await page.getByTestId("doc-search").fill("thyroid");
-    await page.getByTestId("f-specialty").selectOption("");
-    await page.getByTestId("doc-none-ask").click();
-    await expect(page).toHaveURL(/#\/ask$/);
-    await expect(page.getByTestId("ask-input")).toHaveValue("thyroid");
-    await expect(page.getByTestId("answer")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 });
@@ -323,17 +403,15 @@ test.describe("v2 commercial workflow (simulated)", () => {
     await page.goto("./#/");
     // 1. doctor search and selection
     await page.getByTestId("service-consult").click();
-    await page.getByTestId("f-specialty").selectOption("General (MBBS)");
-    await expect(page.getByTestId("doctor-card")).toHaveCount(1);
-    await expect(page.getByTestId("doctor-card")).toContainText("Dr. Shathragna");
-    await page.getByTestId("book-doctor").click();
+    await expect(page.getByTestId("doctor-card")).toHaveCount(6);
+    await page.locator('[data-testid="doctor-card"][data-doctor="d-shathragna"]').getByTestId("book-doctor").click();
     // 2. slot booking on the calendar
     await expect(page.getByTestId("book-page")).toBeVisible();
     await page.getByTestId("day-btn").nth(1).click();
     await page.locator('[data-testid="slot-btn"]:not([disabled])').first().click();
     await expect(page.getByTestId("slot-zones")).toContainText("IST");
     await expect(page.getByTestId("sample-slots")).toContainText("Sample slots");
-    await expect(page.getByTestId("book-fee")).toHaveText("Fee: Fee to be confirmed");
+    await expect(page.getByTestId("book-fee")).toHaveCount(0);
     await page.getByTestId("mode-video").click();
     await expect(page.getByTestId("book-for")).toHaveValue("demo-sita");
     await page.getByTestId("book-reason").fill("Tiredness and mild fever");
@@ -454,14 +532,16 @@ test.describe("v2 commercial workflow (simulated)", () => {
     expect(errors).toEqual([]);
   });
 
-  test("in-person consultation shows the clinic address", async ({ page }) => {
+  test("in-person consultation works and shows no made-up clinic address", async ({ page }) => {
     await startDemo(page);
     await page.goto("./#/consult/doctor/d-anudeep");
     await page.locator('[data-testid="slot-btn"]:not([disabled])').first().click();
     await page.getByTestId("mode-clinic").click();
     await page.getByTestId("book-continue").click();
     await page.getByTestId("pay-now").click();
-    await expect(page.getByTestId("clinic-address")).toHaveText("Clinic address: Not provided yet");
+    await expect(page.getByTestId("booking-confirmed")).toContainText("In person");
+    await expect(page.getByTestId("clinic-address")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText(NO_CLAIMS);
     await page.getByTestId("check-in").click();
     await expect(page.getByTestId("clinic-visit")).toBeVisible();
     await page.getByTestId("end-consult").click();
@@ -500,14 +580,14 @@ test.describe("v2 role dashboards", () => {
     expect(errors).toEqual([]);
   });
 
-  test("admin: six doctors start as Added by owner (never pending); verify and hide are simulated, reset restores", async ({ page }) => {
+  test("admin: six doctors start as Pending verification; verify and hide are simulated, reset restores", async ({ page }) => {
     await startDemo(page);
     await page.goto("./#/dashboard/admin");
     await expect(page.getByTestId("admin-doctor")).toHaveCount(6);
-    await expect(page.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Added by owner"));
-    await expect(page.getByTestId("admin-doctors")).not.toContainText(/pending|draft/i);
-    await expect(page.getByTestId("admin-metrics")).not.toContainText(/pending/i);
-    await expect(page.getByTestId("admin-doctors")).toContainText("Registration number: Not provided yet");
+    await expect(page.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Pending verification"));
+    await expect(page.getByTestId("admin-metrics")).toContainText("Pending verification");
+    await expect(page.getByTestId("admin-doctors")).not.toContainText(NO_CLAIMS);
+    await expect(page.getByTestId("admin-doctors")).not.toContainText("Registration number");
     const row = page.locator('[data-testid="admin-doctor"][data-doctor="d-pranathi"]');
     await row.getByTestId("verify-d-pranathi").click();
     await expect(row.getByTestId("verify-status")).toHaveText("Verified (simulated)");
@@ -517,14 +597,29 @@ test.describe("v2 role dashboards", () => {
     await expect(hide.getByTestId("verify-status")).toHaveText("Hidden (simulated)");
     await page.goto("./#/consult");
     await expect(page.getByTestId("doctor-card")).toHaveCount(5);
-    await page.getByTestId("doc-search").fill("Karthik");
-    await expect(page.getByTestId("doctor-card")).toHaveCount(0);
+    await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-karthik"]')).toHaveCount(0);
+    // a verified profile drops its Draft chip
+    await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-pranathi"]').getByTestId("draft-chip")).toHaveCount(0);
+    await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-anudeep"]').getByTestId("draft-chip")).toHaveText("Draft");
     // reset puts it back
     await page.goto("./#/dashboard/admin");
     await page.getByTestId("proto-reset").click();
     await page.getByTestId("confirm-ok").click();
-    await expect(hide.getByTestId("verify-status")).toHaveText("Added by owner");
-    await expect(row.getByTestId("verify-status")).toHaveText("Added by owner");
+    await expect(hide.getByTestId("verify-status")).toHaveText("Pending verification");
+    await expect(row.getByTestId("verify-status")).toHaveText("Pending verification");
+  });
+
+  test("saved state from an earlier build (Added by owner) reads Pending verification", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem("seeded")) return;
+      sessionStorage.setItem("seeded", "1");
+      const verification = { "d-shiva-prasad": "owner", "d-soujanya": "owner", "d-pranathi": "verified", "d-shathragna": "owner", "d-anudeep": "owner", "d-karthik": "owner" };
+      for (const ns of ["demo", "personal"]) localStorage.setItem(`mb.proto.v2.${ns}`, JSON.stringify({ verification }));
+    });
+    await startDemo(page);
+    await page.goto("./#/dashboard/admin");
+    await expect(page.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(["Pending verification", "Pending verification", "Verified (simulated)", "Pending verification", "Pending verification", "Pending verification"]);
+    await expect(page.locator("main")).not.toContainText(NO_CLAIMS);
   });
 
   test("Global: timezone and INR/USD switch, parents in India, book a local doctor", async ({ page }) => {
@@ -539,7 +634,7 @@ test.describe("v2 role dashboards", () => {
     await page.getByTestId("global-parent").filter({ hasText: "Venkat Rao" }).getByTestId("global-book").click();
     await expect(page.getByTestId("consult-for")).toContainText("Venkat Rao");
     await expect(page.getByTestId("doctor-card")).toHaveCount(6);
-    await expect(page.getByTestId("doctor-card").first()).toContainText("Fee to be confirmed");
+    await expect(page.getByTestId("doctor-card").first()).not.toContainText(/₹|fee/i);
     await page.getByTestId("book-doctor").first().click();
     await expect(page.getByTestId("book-for")).toHaveValue("demo-venkat");
   });

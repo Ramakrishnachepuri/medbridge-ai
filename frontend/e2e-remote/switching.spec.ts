@@ -28,7 +28,13 @@ async function person(page: Page, name: string, age: string, first: boolean) {
 async function select(page: Page, name: string) {
   await page.goto("./#/family");
   const card = page.getByTestId("profile-card").filter({ hasText: name });
+  await expect(card).toBeVisible();
   if (await card.getByTestId("select-profile").count()) await card.getByTestId("select-profile").click();
+  else {
+    // already selected: the Family page highlights the card itself (it has no "Showing for" chip)
+    await expect(card).toHaveAttribute("aria-current", "true");
+    await page.goto("./#/");
+  }
   await expect(page.getByTestId("active-person")).toContainText(name);
 }
 

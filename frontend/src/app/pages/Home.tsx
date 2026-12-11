@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { href, navigate } from "../lib/router";
 import { useApp, useAsync } from "../state";
 import type { Key } from "../i18n/strings";
-import { isDoctorSearch, setAskPrefill } from "../proto/prefill";
+import { doctorRoute, isDoctorSearch, setAskPrefill } from "../proto/prefill";
 import { Badge, IBot, IFamily, IFlask, IGlobe, IHeartPulse, IMic, IPassport, IPill, ISearch, IStethoscope, type Status } from "../proto/ui";
 import { recognitionCtor } from "../ui/voice";
 
@@ -33,7 +33,9 @@ function HeroSearch() {
   const submit = (text = q) => {
     const s = text.trim();
     if (!s) return navigate("/consult");
-    if (isDoctorSearch(s)) return navigate(`/consult?q=${encodeURIComponent(s)}`);
+    // a doctor search opens the matching doctor(s); when no listed doctor matches, the words go to Ask (prefilled, not sent)
+    const to = isDoctorSearch(s) ? doctorRoute(s) : null;
+    if (to) return navigate(to);
     setAskPrefill(s);
     navigate("/ask");
   };

@@ -2,7 +2,7 @@
 // new person; the remembered selection used to be written one step late, so a refresh (or Safari
 // loading the same address again) showed the person before the new one (CI 48354142814, iPhone).
 import { expect, test } from "@playwright/test";
-import { startPersonal, watchConsole, dobFor } from "./helpers";
+import { expectSelectedOnFamily, startPersonal, watchConsole, dobFor } from "./helpers";
 
 test.describe("selected person after saving a new one", () => {
   test("a refresh right after adding each person keeps that person selected", async ({ page }) => {
@@ -16,10 +16,10 @@ test.describe("selected person after saving a new one", () => {
       await page.getByTestId("f-dob").fill(dobFor("40"));
       await page.getByTestId("save-profile").click();
       await expect(page.getByTestId("profile-list")).toBeVisible();
-      await expect(page.getByTestId("active-person")).toContainText(name);
+      await expectSelectedOnFamily(page, name);
       await page.reload();
       await expect(page.getByTestId("profile-card")).not.toHaveCount(0);
-      await expect(page.getByTestId("active-person")).toContainText(name);
+      await expectSelectedOnFamily(page, name);
       await expect(page.getByTestId("profile-card").filter({ hasText: name }).getByTestId("select-profile")).toHaveCount(0);
     }
     expect(errors).toEqual([]);
@@ -35,10 +35,10 @@ test.describe("selected person after saving a new one", () => {
     await expect(page.getByTestId("profile-list")).toBeVisible();
     await page.evaluate(() => location.reload());
     await expect(page.getByTestId("profile-card")).toHaveCount(2);
-    await expect(page.getByTestId("active-person")).toContainText("Ramesh Babu");
+    await expectSelectedOnFamily(page, "Ramesh Babu");
     await page.goto(page.url());
     await expect(page.getByTestId("profile-card")).toHaveCount(2);
-    await expect(page.getByTestId("active-person")).toContainText("Ramesh Babu");
+    await expectSelectedOnFamily(page, "Ramesh Babu");
   });
 
   test("switching on the family page right after a save, then refreshing, keeps the switched person", async ({ page }) => {

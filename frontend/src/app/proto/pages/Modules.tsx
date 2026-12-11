@@ -8,9 +8,9 @@ import { useApp, useAsync } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, FlagPill, fmtDate, inputCls, Notice } from "../../ui/kit";
 import { VoiceInput } from "../../ui/voice";
 import { CITIES, doctorById, fmtIn, IST, slotInstant } from "../doctors";
-import { setAskPrefill } from "../prefill";
+import { doctorRoute, setAskPrefill } from "../prefill";
 import { update, useProto, type Appt } from "../store";
-import { Badge, Card, Disclaimer, LinkTile, ProtoTitle, SectionHead } from "../ui";
+import { Badge, Card, SafetyNote, LinkTile, ProtoTitle, SectionHead } from "../ui";
 import { LanguageSelector } from "../../ui/Layout";
 
 function NeedPerson() {
@@ -65,7 +65,7 @@ export function MyMedicines() {
         {!list.length ? <p className="text-[16px] text-muted">No medicines saved.</p> : null}
         <ul className="grid gap-1">{list.map((m) => <li key={m.id} className="text-[16px]">{m.name} {m.strength}</li>)}</ul>
       </Card>
-      <Disclaimer />
+      <SafetyNote />
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function CareJourney() {
             const steps = [...STEPS.map((st) => ({ label: st.label, done: st.done(a) })), { label: "Reminders", done: !!rx?.remindersCreated }, { label: "Follow-up", done: followed }];
             return (
               <li key={a.id} className="rounded-[12px] border border-line p-3" data-testid="journey-item">
-                <p className="text-[16px] font-semibold">{d.name} · {d.specialty}{a.followUpOf ? " · follow-up" : ""}</p>
+                <p className="text-[16px] font-semibold">{[d.name, d.specialty].filter(Boolean).join(" · ")}{a.followUpOf ? " · follow-up" : ""}</p>
                 <p className="text-[14px] text-muted">{fmtIn(slotInstant(a.date, a.time), IST)}</p>
                 <ol className="mt-2 flex flex-wrap gap-2">
                   {steps.map((st) => (
@@ -113,7 +113,6 @@ export function CareJourney() {
           })}
         </ol>
       </Card>
-      <Disclaimer />
     </div>
   );
 }
@@ -163,7 +162,6 @@ export function Passport() {
         {!rxs.length ? <p className="text-[16px] text-muted">None yet.</p> : null}
         <ul className="grid gap-2">{rxs.map((r) => <li key={r.id} className="text-[16px]" data-testid="passport-rx">{doctorById(r.doctorId)!.name}: {r.meds.map((m) => m.name).join(", ")} {r.unlocked ? <a className="font-semibold text-accent underline" href={href(`/rx/${r.id}?t=${r.token}`)}>View</a> : "(open from your inbox)"}</li>)}</ul>
       </Card>
-      <Disclaimer />
     </div>
   );
 }
@@ -198,7 +196,7 @@ export function Labs() {
           })}
         </ul>
       </Card>
-      <Disclaimer />
+      <SafetyNote />
     </div>
   );
 }
@@ -235,7 +233,6 @@ export function FamilyConnect() {
         <LinkTile to="/dashboard/family" title="Family dashboard" desc="Appointments and updates across the family" badge="simulated" testId="fc-dashboard" />
         <LinkTile to="/global" title="MedBridge Global" desc="Care for parents in India from abroad" badge="simulated" testId="fc-global" />
       </div>
-      <Disclaimer />
     </div>
   );
 }
@@ -246,10 +243,11 @@ export function Voice() {
   const go = (to: "ask" | "doctor") => {
     const q = text.trim();
     if (!q) return setErr("Say or type something first.");
-    if (to === "ask") {
-      setAskPrefill(q);
-      navigate("/ask");
-    } else navigate(`/consult?q=${encodeURIComponent(q)}`);
+    const doc = to === "doctor" ? doctorRoute(q) : null;
+    if (doc) return navigate(doc);
+    // no listed doctor matches: open Ask with the words prefilled (not sent)
+    setAskPrefill(q);
+    navigate("/ask");
   };
   return (
     <div>
@@ -271,7 +269,6 @@ export function Voice() {
         </div>
         <p className="mt-3 text-[14px] text-muted">Speech recognition uses your browser (in Chrome, audio goes to Google for recognition). Where the browser has none, type instead.</p>
       </Card>
-      <Disclaimer />
     </div>
   );
 }

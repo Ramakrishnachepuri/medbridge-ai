@@ -125,13 +125,10 @@ test("sandboxed iframe: full walk with 0 uncaught errors", async ({ page }) => {
   // 3. Bookings -> pick a doctor -> slot
   await f.getByTestId("nav-bookings").click();
   await expect(f.getByTestId("consult-page")).toBeVisible();
+  // no search section: the six cards show directly
   await expect(f.getByTestId("doctor-card")).toHaveCount(6);
-  await f.getByTestId("doc-search").fill("heart doctor");
-  await expect(f.getByTestId("doc-none")).toContainText("No doctor in this area yet");
-  await f.getByTestId("doc-area-chip").filter({ hasText: "General (MBBS)" }).click();
-  await expect(f.getByTestId("doctor-card")).toHaveCount(1);
-  await expect(f.getByTestId("doctor-card")).toContainText("Dr. Shathragna");
-  await f.getByTestId("book-doctor").click();
+  await expect(f.getByTestId("doc-search")).toHaveCount(0);
+  await f.locator('[data-testid="doctor-card"][data-doctor="d-shathragna"]').getByTestId("book-doctor").click();
   await expect(f.getByTestId("book-page")).toBeVisible();
   await f.locator('[data-testid="slot-btn"]:not([disabled])').first().click();
   await f.getByTestId("mode-video").click();
@@ -218,13 +215,14 @@ test("sandboxed iframe: full walk with 0 uncaught errors", async ({ page }) => {
   await expect(f.getByTestId("dash-admin")).toBeVisible();
   await expect(f.getByTestId("ledger-row")).toHaveCount(1);
   await expect(f.getByTestId("audit-log")).toContainText("e-prescription signed");
-  await expect(f.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Added by owner"));
-  await expect(f.locator("body")).not.toContainText(/draft profile|pending verification/i);
+  await expect(f.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Pending verification"));
+  await expect(f.locator("body")).not.toContainText(/added by owner|consent|not provided yet/i);
   await profileMenu(f, "menu-about");
   await expect(f.getByTestId("about-page")).toBeVisible();
+  await expect(f.locator("footer")).toHaveCount(0);
 
   // a link that wants a new tab shows its address instead (popups are blocked in the sandbox)
-  await f.getByTestId("footer-links").getByRole("link", { name: /GitHub/i }).click();
+  await f.getByTestId("about-github").click();
   await expect(f.getByTestId("link-blocked")).toContainText("github.com/Ramakrishnachepuri/medbridge-ai");
 
   // the data stays for this visit (memory), and the banner is still there

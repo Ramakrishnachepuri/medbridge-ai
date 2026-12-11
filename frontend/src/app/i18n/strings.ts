@@ -102,7 +102,6 @@ const S = {
   nav_real: { en: "What's real", te: "ఏది నిజం", hi: "क्या असली है" },
   nav_notifications: { en: "Notifications", te: "నోటిఫికేషన్లు", hi: "सूचनाएँ" },
   nav_account: { en: "Account", te: "ఖాతా", hi: "खाता" },
-  proto_footer: { en: "Prototype screens use synthetic data. Doctors are listed with their consent. No real payments, bookings, emails or messages.", te: "ప్రోటోటైప్ స్క్రీన్లలో కల్పిత డేటా. డాక్టర్లు వారి అనుమతితో జాబితాలో ఉన్నారు. నిజమైన చెల్లింపులు, బుకింగ్‌లు, ఈమెయిల్స్, మెసేజ్‌లు ఉండవు.", hi: "प्रोटोटाइप स्क्रीन में नकली डेटा है। डॉक्टर उनकी सहमति से सूची में हैं। कोई असली भुगतान, बुकिंग, ईमेल या मैसेज नहीं।" },
   home_greeting: { en: "Hello, {name}", te: "నమస్కారం, {name}", hi: "नमस्ते, {name}" },
   home_question: { en: "What would you like to do?", te: "మీరు ఏమి చేయాలనుకుంటున్నారు?", hi: "आप क्या करना चाहेंगे?" },
   act_report: { en: "Understand my medical report", te: "నా మెడికల్ రిపోర్ట్ అర్థం చేసుకోండి", hi: "मेरी मेडिकल रिपोर्ट समझें" },

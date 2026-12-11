@@ -1,8 +1,7 @@
-// Doctor directory for the private v2 prototype. Only these six doctor profiles are listed, with
-// exactly the facts the owner gave. Nothing else is filled in: no fees, ratings, cities, hospitals,
-// clinic addresses, registration numbers or photos. A missing fact is shown as "Not provided yet".
-// The six doctors are the owner's own family and have consented to being listed. Only the facts
-// they gave are shown; anything missing reads "Not provided yet".
+// Doctor directory for the private v2 prototype. Only these six profiles are listed, with exactly
+// the facts the owner gave. Nothing else is filled in: no fees, ratings, cities, hospitals, clinic
+// addresses, registration numbers or photos. A fact that was not given is simply not shown.
+// Every profile is a private DRAFT, pending verification.
 
 export type Mode = "video" | "clinic";
 export type DraftDoctor = {
@@ -16,24 +15,24 @@ export type DraftDoctor = {
   years?: number;
   /** Languages, only when given. */
   languages?: string[];
-  /** Filter category derived only from the given qualification (not a separate claim). */
-  specialty: string;
+  /** Specialty, only when given. */
+  specialty?: string;
 };
-
-/** Filter categories, each taken only from a given qualification or designation. */
-export const SPECIALTIES = ["Pediatrics", "Diabetes", "Internal Medicine", "General (MBBS)", "Emergency Medicine", "Neurosurgery"];
 
 /** All six doctors speak these three languages (as given). */
 const TE_HI_EN = ["Telugu", "Hindi", "English"];
 
 export const DOCTORS: DraftDoctor[] = [
-  { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", qualifications: "MBBS, MD (Pediatrics)", title: "Senior Consultant – Pediatrics", years: 20, languages: TE_HI_EN, specialty: "Pediatrics" },
-  { id: "d-soujanya", name: "Dr. Soujanya", qualifications: "MBBS (Osmania), Fellowship in Diabetes", years: 20, languages: TE_HI_EN, specialty: "Diabetes" },
-  { id: "d-pranathi", name: "Dr. Pranathi", qualifications: "MBBS, DNB (Internal Medicine)", languages: TE_HI_EN, specialty: "Internal Medicine" },
-  { id: "d-shathragna", name: "Dr. Shathragna", qualifications: "MBBS", languages: TE_HI_EN, specialty: "General (MBBS)" },
-  { id: "d-anudeep", name: "Dr. Anudeep", qualifications: "MBBS", title: "Emergency Medicine", languages: TE_HI_EN, specialty: "Emergency Medicine" },
-  { id: "d-karthik", name: "Dr. Karthik", qualifications: "MBBS, MCh", title: "Neurosurgeon", languages: TE_HI_EN, specialty: "Neurosurgery" },
+  { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", qualifications: "MBBS, MD (Pediatrics)", title: "Senior Consultant", years: 20, languages: TE_HI_EN, specialty: "Pediatrics" },
+  { id: "d-soujanya", name: "Dr. Soujanya", qualifications: "MBBS (Osmania)", title: "Senior Consultant", years: 20, languages: TE_HI_EN },
+  { id: "d-pranathi", name: "Dr. Pranathi", qualifications: "MBBS, DNB (Internal Medicine)", title: "Consultant", languages: TE_HI_EN, specialty: "Internal Medicine" },
+  { id: "d-shathragna", name: "Dr. Shathragna", qualifications: "MBBS", title: "Consultant", languages: TE_HI_EN },
+  { id: "d-anudeep", name: "Dr. Anudeep", qualifications: "MBBS", title: "Consultant", languages: TE_HI_EN, specialty: "Emergency Medicine" },
+  { id: "d-karthik", name: "Dr. Karthik", qualifications: "MBBS, MCh", title: "Consultant", languages: TE_HI_EN, specialty: "Neurosurgery" },
 ];
+
+/** Specialties that some doctor has (only the given ones). */
+export const SPECIALTIES = [...new Set(DOCTORS.flatMap((d) => (d.specialty ? [d.specialty] : [])))];
 
 /** Languages offered in the filter: only the ones given for a doctor. */
 export const LANGUAGES = [...new Set(DOCTORS.flatMap((d) => d.languages ?? []))];
@@ -43,7 +42,8 @@ export const MODES: Mode[] = ["video", "clinic"];
 
 /** Placeholder amount used only by the test checkout. It is NOT any doctor's fee. */
 export const TEST_AMOUNT_INR = 500;
-export const NOT_PROVIDED = "Not provided yet";
+/** The one status shown for a profile that has not been verified. */
+export const DRAFT_LABEL = "Draft profile, pending verification";
 
 /** Cities a family member can be marked as living in (Family Connect / Global). Not doctor data. */
 export const CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Delhi"];

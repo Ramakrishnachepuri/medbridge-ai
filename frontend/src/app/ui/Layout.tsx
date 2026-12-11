@@ -64,7 +64,7 @@ export function LanguageSelector() {
 
 // Screens carried over from v1.1 that work for real get a "Live" badge; prototype screens show
 // their own badges (src/app/proto/ui.tsx).
-const LIVE_ROUTES: Route["name"][] = ["family", "profile-new", "profile-edit", "reports", "report-new", "report", "timeline", "medicines", "ask", "doctor", "privacy", "data"];
+const LIVE_ROUTES: Route["name"][] = ["profile-new", "profile-edit", "reports", "report-new", "report", "timeline", "medicines", "ask", "doctor", "privacy", "data"];
 
 function NavLink({ to, label, current, testId, Icon }: { to: string; label: string; current: boolean; testId: string; Icon: (p: { className?: string }) => React.ReactNode }) {
   return (
@@ -184,7 +184,7 @@ function AccountMenu({ route, full }: { route?: Route; full: boolean }) {
 }
 
 export default function Layout({ children, bare = false, route }: { children: React.ReactNode; bare?: boolean; route?: Route }) {
-  const { t, mode, setMode, active, lang, saving } = useApp();
+  const { t, mode, setMode, active, saving } = useApp();
   const memory = useSyncExternalStore(subscribeStorageMode, isMemoryMode, isMemoryMode);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
   useEffect(() => installLinkFallback(setBlockedLink), []);
@@ -192,6 +192,9 @@ export default function Layout({ children, bare = false, route }: { children: Re
   useEffect(() => installHashLinkFix((p) => navigate(p)), []);
   const rn = route?.name;
   const page = route?.name === "proto" ? route.page : null;
+  const showLive = !!rn && LIVE_ROUTES.includes(rn);
+  // the Family page highlights the selected person itself, so it needs no "Showing for" chip
+  const showPerson = rn !== "family";
   return (
     <div className="min-h-screen bg-white text-ink">
       {saving ? (
@@ -264,14 +267,14 @@ export default function Layout({ children, bare = false, route }: { children: Re
         </div>
       ) : null}
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1040px] px-4 py-6 outline-none md:py-8">
-        {(rn && LIVE_ROUTES.includes(rn) && mode) || (active && mode && !bare) ? (
+        {(showLive && mode) || (showPerson && active && mode && !bare) ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
-            {rn && LIVE_ROUTES.includes(rn) && mode ? (
+            {showLive && mode ? (
               <div data-testid="screen-badges">
                 <Badge kind="functional" />
               </div>
             ) : null}
-            {active && mode && !bare ? (
+            {showPerson && active && mode && !bare ? (
               <a href={href("/family")} className="ml-auto inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-line px-3 text-[14px] hover:border-accent" data-testid="active-person" title={t("switch_person")}>
                 <span className="text-muted">{t("viewing_for")}:</span> <span className="max-w-[12rem] truncate font-semibold">{active.name}</span>
               </a>
@@ -280,25 +283,6 @@ export default function Layout({ children, bare = false, route }: { children: Re
         ) : null}
         {children}
       </main>
-      <footer className="border-t border-line print:hidden">
-        <div className="mx-auto max-w-[1040px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
-          <p className="mb-2 font-semibold text-ink" data-testid="brand-line">MedBridge AI · Powered by RSPRS AI</p>
-          <p className="font-semibold text-ink" data-testid="disclaimer">{t("disclaimer_short")}</p>
-          <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</p>
-          <p className="mt-1">{t("proto_footer")}</p>
-          {lang !== "en" ? <p className="mt-1">{t("ai_translation_note")}</p> : null}
-          <p className="mt-2" data-testid="footer-links">
-            <a className="underline hover:text-accent" href={href("/about")} data-testid="footer-about">{t("nav_about")}</a>
-            {" · "}
-            <a className="underline hover:text-accent" href={href("/privacy")} data-testid="footer-privacy">{t("nav_privacy")}</a>
-            {" · "}
-            <a className="underline hover:text-accent" href={href("/data")} data-testid="footer-data">{t("nav_data")}</a>
-            {" · "}
-            <a className="underline hover:text-accent" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer">{t("github")}</a>
-          </p>
-          <p className="mt-2 text-[16px]">{t("footer_credit")}</p>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { explainResult, rangeText } from "../lib/explain";
 import { href } from "../lib/router";
 import { useApp, useAsync } from "../state";
 import { btnPrimary, btnQuiet, fmtDate, inputCls, Notice, PageTitle, Spinner } from "../ui/kit";
+import { SafetyNote } from "../proto/ui";
 
 export default function Doctor() {
   const { t, active, profiles, setActive, db, lang } = useApp();
@@ -161,6 +162,7 @@ export default function Doctor() {
         <button type="button" className={btnQuiet} onClick={doCopy} data-testid="doc-copy">{t("doc_copy")}</button>
       </div>
       {copy === "ok" ? <Notice kind="success">{t("doc_copied")}</Notice> : copy === "fail" ? <Notice kind="error">{t("doc_copy_failed")}</Notice> : null}
+      <SafetyNote />
     </div>
   );
 }
