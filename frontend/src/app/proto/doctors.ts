@@ -78,7 +78,10 @@ export function slotInstant(date: string, time: string): Date {
 }
 export function fmtIn(d: Date, tz: string, withDate = true): string {
   try {
-    return new Intl.DateTimeFormat("en-IN", { timeZone: tz, ...(withDate ? { weekday: "short", day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
+    const main = new Intl.DateTimeFormat("en-IN", { timeZone: tz, ...(withDate ? { weekday: "short", day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" }).format(d);
+    // zone abbreviation the way people abroad read it (CST, EST, GMT, IST); en-IN would print "GMT-6"
+    const zone = tz === IST ? "IST" : new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? tz;
+    return `${main} ${zone}`;
   } catch {
     return d.toISOString();
   }
