@@ -12,7 +12,7 @@ export default defineConfig({
   timeout: 60_000,
   workers: 2,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}/medbridge-ai/`, trace: "retain-on-failure" },
+  use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "firefox", use: { ...devices["Desktop Firefox"] } },
@@ -22,8 +22,8 @@ export default defineConfig({
     { name: "tablet", use: { ...devices["iPad (gen 7)"] } },
   ].filter((p) => (process.env.PW_BROWSERS ?? "chromium").split(",").includes(p.name)),
   webServer: {
-    command: `npx vite preview --outDir dist-remote --base /medbridge-ai/ --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
-    url: `http://127.0.0.1:${PORT}/medbridge-ai/`,
+    command: `npx vite preview --outDir dist-remote --base / --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+    url: `http://127.0.0.1:${PORT}/`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,
   },

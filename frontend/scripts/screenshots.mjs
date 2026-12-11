@@ -1,14 +1,14 @@
 // README screenshots of the v2 app, taken from the demo build with the fictional Rao family
 // (synthetic data only). Telugu and Hindi render with the Noto fonts the app ships, so no system
 // fonts are needed. Medicine websites are blocked so the shots never depend on the network.
-//   npm run build:demo && npx vite preview --outDir dist-demo --base /medbridge-ai/ --port 4180
-//   SHOT_URL=http://127.0.0.1:4180/medbridge-ai/ node scripts/screenshots.mjs
+//   npm run build:demo && npx vite preview --outDir dist-demo --base / --port 4180
+//   SHOT_URL=http://127.0.0.1:4180/ node scripts/screenshots.mjs
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const url = process.env.SHOT_URL ?? "http://127.0.0.1:4180/medbridge-ai/";
+const url = process.env.SHOT_URL ?? "http://127.0.0.1:4180/";
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/screenshots");
 mkdirSync(out, { recursive: true });
 

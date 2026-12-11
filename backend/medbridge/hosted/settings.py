@@ -15,7 +15,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 HOSTED_DIR = Path(__file__).resolve().parent
 INDEX_DIR = HOSTED_DIR / "index"
-DEFAULT_ORIGINS = "https://ramakrishnachepuri.github.io"
+# The app at https://medbridge.rsprsai.com (since v1.1.0) and its old GitHub Pages origin, kept for the
+# portfolio link and anyone still on the old address.
+DEFAULT_ORIGINS = "https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io"
 # Any localhost / 127.0.0.1 port, for local development of the frontend.
 LOCAL_ORIGIN_REGEX = r"^http://(localhost|127\.0\.0\.1)(:\d{1,5})?$"
 

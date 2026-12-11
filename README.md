@@ -4,7 +4,7 @@
 
 > **Please read first.** MedBridge AI is an educational healthcare AI portfolio project built and tested with synthetic (made-up) data. It is not a clinically validated medical product, it is not a medical device, and nothing it shows is medical advice. It does not diagnose, prescribe or suggest doses. Please do not enter real names or real medical records. In an emergency call 108 or 112 in India, 911 in the US.
 
-**Live app:** [ramakrishnachepuri.github.io/medbridge-ai](https://ramakrishnachepuri.github.io/medbridge-ai/) (no sign-up; press **Try the demo** to see a fictional family with sample reports)
+**Live app:** [medbridge.rsprsai.com](https://medbridge.rsprsai.com/) (no sign-up; press **Try the demo** to see a fictional family with sample reports)
 
 ![Home screen with the six main actions](docs/screenshots/desktop-home.png)
 
@@ -233,7 +233,7 @@ cd frontend
 npm ci
 npm run dev                         # http://localhost:5173
 npm run build:demo                  # GitHub Pages build in frontend/dist-demo
-npx vite preview --outDir dist-demo --base /medbridge-ai/
+npx vite preview --outDir dist-demo --base /
 ```
 
 To use the hosted API, build with `VITE_API_BASE=https://<your-service>.onrender.com` (a public address, not a secret).
@@ -258,7 +258,7 @@ cd frontend
 npm run lint && npm run typecheck && npm run parity && npm run test:unit
 npm run build:demo && PW_BROWSERS=chromium,firefox,webkit,mobile,iphone,tablet npm run test:e2e:v2
 npm run build:remote-test && PW_BROWSERS=chromium npm run test:e2e:remote
-LIVE_URL=https://ramakrishnachepuri.github.io/medbridge-ai/ npm run test:e2e:live   # after a release
+LIVE_URL=https://medbridge.rsprsai.com/ npm run test:e2e:live   # after a release
 cd ../backend && python -m pytest tests_hosted -v
 ```
 

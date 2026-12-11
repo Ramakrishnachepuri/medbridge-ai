@@ -1,7 +1,7 @@
 name: Pages
 
 # Publishes the MedBridge AI web app (data stays in the browser; the assistant uses the server) to
-# https://ramakrishnachepuri.github.io/medbridge-ai/
+# https://medbridge.rsprsai.com/ (custom domain set in Settings > Pages; served from the site root)
 # Needs Settings > Pages > Source set to "GitHub Actions".
 
 on:
@@ -34,10 +34,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - name: Build for /medbridge-ai/
+      - name: Build for / (medbridge.rsprsai.com)
         run: npm run build:demo
         env:
-          DEMO_BASE_PATH: /medbridge-ai/
+          DEMO_BASE_PATH: /
           # Public address of the MedBridge AI server (FastAPI on Render). Not a secret: the
           # server keeps its own keys. Empty would build the app in local-only mode.
           VITE_API_BASE: https://medbridge-api-f8n7.onrender.com

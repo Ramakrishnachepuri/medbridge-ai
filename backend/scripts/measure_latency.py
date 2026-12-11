@@ -36,7 +36,7 @@ from pathlib import Path
 import httpx
 
 HARD_CAP = 10
-ORIGIN = "https://ramakrishnachepuri.github.io"
+ORIGIN = "https://medbridge.rsprsai.com"
 
 PLAN = [
     ("cold", "en", "What does a lipid panel measure?"),
