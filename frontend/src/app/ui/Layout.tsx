@@ -84,14 +84,14 @@ export default function Layout({ children, bare = false, route }: { children: Re
       ) : null}
       <header className="border-b border-line print:hidden">
         <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
-          <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 items-center gap-2 text-ink" data-testid="logo" aria-label="MedBridge AI, Powered by RSPRS AI: home">
+          <a href={href(mode ? "/" : "/welcome")} className="order-1 inline-flex min-h-11 items-center gap-2 text-ink" data-testid="logo" aria-label="MedBridge AI, Powered by RSPRS AI: home">
             <ILogo className="h-8 w-8 shrink-0 text-accent" />
             <span className="flex flex-col leading-tight">
               <span className="text-[20px] font-semibold tracking-[-0.01em]">MedBridge AI</span>
               <span className="text-[12px] font-medium text-muted" data-testid="brand-powered">{t("brand_powered")}</span>
             </span>
           </a>
-          <div className="flex items-center gap-1">
+          <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
             {mode ? (
               <>
                 <a href={href("/notifications")} className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent" aria-label={`${t("nav_notifications")}${unread ? ` (${unread})` : ""}`} data-testid="bell">
@@ -104,13 +104,13 @@ export default function Layout({ children, bare = false, route }: { children: Re
               </>
             ) : null}
           </div>
-          <div className="w-full sm:w-auto">
+          <div className="order-3 w-full sm:order-2 sm:ml-auto sm:w-auto">
             <LanguageSelector />
           </div>
         </div>
         {!bare && mode ? (
           <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2">
-            <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" data-testid="main-nav">
+            <nav aria-label="Main" className="flex w-full min-w-0 items-center gap-1 overflow-x-auto sm:w-auto sm:flex-1" data-testid="main-nav">
               <NavLink to="/" label={t("nav_home")} current={rn === "home"} testId="nav-home" />
               <NavLink to="/dashboard" label={t("nav_dashboards")} current={page === "dashboard"} testId="nav-dashboards" />
               <NavLink to="/global" label={t("nav_global")} current={page === "global"} testId="nav-global" />

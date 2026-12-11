@@ -7,14 +7,14 @@ export type Status = "functional" | "simulated" | "future";
 export const STATUS_LABEL: Record<Status, string> = { functional: "Live", simulated: "Prototype — simulated", future: "Requires future investment" };
 export const STATUS_WORD: Record<Status, string> = { functional: "Functional", simulated: "Simulated", future: "Requires future investment" };
 
-export function Badge({ kind, label }: { kind: Status; label?: string }) {
+export function Badge({ kind, label, small = false }: { kind: Status; label?: string; small?: boolean }) {
   const cls = {
     functional: "border-accent bg-accent text-white",
     simulated: "border-accent/50 bg-accent-soft text-accent",
     future: "border-ink/30 bg-white text-muted",
   }[kind];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[13px] font-semibold leading-5 ${cls}`} data-testid={`badge-${kind}`} data-status={kind}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold ${small ? "px-2 py-0 text-[11px] leading-[18px] sm:px-2.5 sm:py-0.5 sm:text-[13px] sm:leading-5" : "px-2.5 py-0.5 text-[13px] leading-5"} ${cls}`} data-testid={`badge-${kind}`} data-status={kind}>
       <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full ${kind === "functional" ? "bg-white" : kind === "simulated" ? "bg-accent" : "bg-muted"}`} />
       {label ?? STATUS_LABEL[kind]}
     </span>

@@ -196,7 +196,9 @@ test.describe("v2 commercial workflow (simulated)", () => {
     await page.getByTestId("rx-sign").click();
     await expect(page.getByTestId("rx-error-msg")).toContainText("Type your full name");
     // draw on the signature pad
+    await page.getByTestId("sig-pad").scrollIntoViewIfNeeded();
     const pad = await page.getByTestId("sig-pad").boundingBox();
+    expect(pad).not.toBeNull();
     if (pad) {
       await page.mouse.move(pad.x + 20, pad.y + 40);
       await page.mouse.down();
@@ -228,6 +230,7 @@ test.describe("v2 commercial workflow (simulated)", () => {
     await page.getByTestId("otp-verify").click();
     await expect(page.getByTestId("rx-document")).toContainText("Paracetamol 500 mg");
     await expect(page.getByTestId("rx-signature")).toContainText("Signed: Dr. Ananya Varma");
+    await expect(page.getByTestId("rx-signature").getByRole("img", { name: "Signature of Dr. Ananya Varma" })).toBeVisible();
     await expect(page.getByTestId("rx-signature")).toContainText("SHA-256");
     await noHorizontalScroll(page);
     // 7. reminders auto-created in My Medicines (real medicine entries on this device)

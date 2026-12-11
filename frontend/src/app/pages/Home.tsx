@@ -64,15 +64,16 @@ function HeroSearch() {
     }
   };
   return (
-    <form role="search" onSubmit={(e) => (e.preventDefault(), submit())} className="mt-5 flex min-h-[56px] items-center gap-2 rounded-full bg-white py-1 pl-4 pr-1 text-ink shadow-sm" data-testid="hero-search-form">
+    <form role="search" onSubmit={(e) => (e.preventDefault(), submit())} className="mt-5 flex min-h-[56px] items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 sm:gap-2 sm:pl-4 text-ink shadow-sm" data-testid="hero-search-form">
       <ISearch className="h-5 w-5 shrink-0 text-muted" />
       <label htmlFor="hero-q" className="sr-only">{t("search_placeholder")}</label>
-      <input id="hero-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_placeholder")} className="min-h-11 min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-muted focus:outline-none" data-testid="hero-search" enterKeyHint="search" />
+      <input id="hero-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_placeholder")} className="min-h-11 min-w-0 flex-1 bg-transparent text-[15px] text-ink sm:text-[16px] placeholder:text-muted focus:outline-none" data-testid="hero-search" enterKeyHint="search" />
       <button type="button" onClick={mic} aria-pressed={listening} aria-label={t("voice_search")} className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${listening ? "bg-accent text-white" : "text-accent hover:bg-accent-soft"}`} data-testid="hero-mic">
         <IMic className="h-5 w-5" />
       </button>
-      <button type="submit" className="inline-flex h-11 shrink-0 items-center rounded-full bg-accent px-4 text-[15px] font-semibold text-white hover:bg-[#6f2f39]" data-testid="hero-search-submit">
-        {t("search_go")}
+      <button type="submit" aria-label={t("search_go")} className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-accent px-3 text-[15px] font-semibold text-white hover:bg-[#6f2f39] sm:px-4" data-testid="hero-search-submit">
+        <span className="hidden sm:inline">{t("search_go")}</span>
+        <span aria-hidden="true" className="text-[20px] leading-none sm:hidden">→</span>
       </button>
     </form>
   );
@@ -103,8 +104,7 @@ export default function Home() {
             <a href={href(to)} data-testid={`service-${id}`} className="flex h-full min-h-[120px] flex-col rounded-[16px] border border-line bg-white p-4 transition-colors hover:border-accent hover:bg-accent-soft">
               <span className="flex items-start justify-between gap-2">
                 <Icon className="h-7 w-7 text-accent" />
-                <span className="hidden sm:inline-flex"><Badge kind={status} label={status === "functional" ? "Live" : "Prototype"} /></span>
-                <span className={`mt-1 inline-block h-2 w-2 rounded-full sm:hidden ${status === "functional" ? "bg-accent" : "border border-accent"}`} aria-hidden="true" />
+                <Badge kind={status} label={status === "functional" ? "Live" : "Prototype"} small />
               </span>
               <span className="mt-3 block text-[17px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{t(title)}</span>
               <span className="mt-1 block text-[14px] leading-[1.45] text-muted [overflow-wrap:anywhere] md:text-[15px]">{t(desc)}</span>
