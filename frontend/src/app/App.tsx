@@ -8,6 +8,7 @@ import Welcome from "./pages/Welcome";
 import { useApp } from "./state";
 import Layout from "./ui/Layout";
 import { Notice, Spinner } from "./ui/kit";
+import { setProtoNamespace } from "./proto/store";
 
 const Reports = lazy(() => import("./pages/Reports"));
 const ReportNew = lazy(() => import("./pages/ReportNew"));
@@ -17,6 +18,7 @@ const DataPage = lazy(() => import("./pages/DataPage"));
 const Medicines = lazy(() => import("./pages/Medicines"));
 const Ask = lazy(() => import("./pages/Ask"));
 const Doctor = lazy(() => import("./pages/Doctor"));
+const ProtoRoutes = lazy(() => import("./proto/Routes"));
 
 const OPEN: Route["name"][] = ["welcome", "privacy"];
 
@@ -40,6 +42,7 @@ function page(r: Route, pid: string) {
     case "doctor": return <Doctor key={pid} />;
     case "privacy": return <Privacy />;
     case "data": return <DataPage />;
+    case "proto": return <ProtoRoutes key={`${r.page}/${r.sub.join("/")}?${new URLSearchParams(r.params)}|${pid}`} r={r} />;
     default: return null;
   }
 }
@@ -47,6 +50,8 @@ function page(r: Route, pid: string) {
 export default function App() {
   const route = useRoute();
   const { mode, ready, profiles, t, storageError, active } = useApp();
+  // the prototype's simulated records are kept apart for personal and demo mode, like real data
+  setProtoNamespace(mode ?? "personal");
   const needsMode = !mode && !OPEN.includes(route.name);
   useEffect(() => {
     if (needsMode) navigate("/welcome", true);
@@ -63,7 +68,7 @@ export default function App() {
   else body = page(route, active?.id ?? "none");
 
   return (
-    <Layout bare={route.name === "welcome"}>
+    <Layout bare={route.name === "welcome"} route={route}>
       {storageError ? <Notice kind="warning">{t("storage_unavailable")}</Notice> : null}
       <Suspense fallback={<Spinner label={t("loading")} />}>{body}</Suspense>
     </Layout>

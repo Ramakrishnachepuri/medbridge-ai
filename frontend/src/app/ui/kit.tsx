@@ -60,7 +60,7 @@ export function Field({ label, error, help, children, optional }: { label: strin
 export function Notice({ kind = "info", children, testId }: { kind?: "info" | "success" | "warning" | "error"; children: React.ReactNode; testId?: string }) {
   const cls = {
     info: "border-line bg-panel text-ink",
-    success: "border-[#2e6b3f]/40 bg-[#eef6f0] text-[#1f4d2c]",
+    success: "border-accent/30 bg-accent-soft text-ink",
     warning: "border-[#9a6b00]/40 bg-[#fff7e6] text-[#5c4000]",
     error: "border-[#a3262a]/40 bg-[#fbeaea] text-[#7a1c1f]",
   }[kind];
@@ -86,8 +86,8 @@ export function FlagPill({ flag, unreadable }: { flag: Flag; unreadable?: boolea
     return <span className="inline-flex items-center rounded-[10px] border border-[#9a6b00] bg-[#fff7e6] px-3 py-0.5 text-[16px] font-semibold text-[#5c4000]">{t("flag_unreadable")}</span>;
   const map = {
     high: ["↑", "bg-accent text-white border-accent"],
-    low: ["↓", "bg-[#1f4e79] text-white border-[#1f4e79]"],
-    normal: ["✓", "bg-white text-[#1f4d2c] border-[#2e6b3f]"],
+    low: ["↓", "bg-white text-accent border-accent border-2"],
+    normal: ["✓", "bg-white text-ink border-ink/30"],
     unknown: ["?", "bg-white text-muted border-ink/30"],
   } as const;
   const [icon, cls] = map[flag];

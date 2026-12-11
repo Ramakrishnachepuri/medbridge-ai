@@ -13,6 +13,7 @@ import { btnPrimary, btnQuiet, inputCls, Modal, Notice } from "../ui/kit";
 import { RichText } from "../ui/RichText";
 import { toSpeech } from "../lib/richtext";
 import { SpeakButton, VoiceInput } from "../ui/voice";
+import { takeAskPrefill } from "../proto/prefill";
 
 // pending: "warming" = the free server is still starting (health check not answered yet),
 // "thinking" = the server is up and writing the answer, "waking" = still waiting after a few seconds.
@@ -30,7 +31,7 @@ const hasConsent = (pid: string) => {
 export default function Ask() {
   const { t, lang, active, db, profiles, setActive, guard } = useApp();
   const remote = remoteEnabled();
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(takeAskPrefill);
   const [items, setItems] = useState<Item[]>([]);
   const [useData, setUseData] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);

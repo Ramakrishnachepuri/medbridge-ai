@@ -26,3 +26,7 @@ frontend/playwright-report/
 # Misc
 .DS_Store
 *.log
+frontend/dist-preview/
+frontend/.pw-*.config.ts
+frontend/.smoke-*/
+backend/.fastembed_cache/

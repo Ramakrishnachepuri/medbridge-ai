@@ -17,7 +17,12 @@ export type Route =
   | { name: "doctor" }
   | { name: "privacy" }
   | { name: "data" }
+  | { name: "proto"; page: ProtoPage; sub: string[]; params: Record<string, string> }
   | { name: "not-found" };
+
+/** v2 prototype screens (src/app/proto). */
+export const PROTO_PAGES = ["consult", "rx", "inbox", "my-medicines", "care-journey", "passport", "labs", "family-connect", "voice", "global", "dashboard", "whats-real", "notifications", "account"] as const;
+export type ProtoPage = (typeof PROTO_PAGES)[number];
 
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, "").replace(/\/+$/, "") || "/";
@@ -48,6 +53,7 @@ export function parseHash(hash: string): Route {
     case "data":
       return parts.length === 1 ? { name: parts[0] } : { name: "not-found" };
     default:
+      if ((PROTO_PAGES as readonly string[]).includes(parts[0])) return { name: "proto", page: parts[0] as ProtoPage, sub: parts.slice(1).map(decodeURIComponent), params: Object.fromEntries(params.entries()) };
       return { name: "not-found" };
   }
 }

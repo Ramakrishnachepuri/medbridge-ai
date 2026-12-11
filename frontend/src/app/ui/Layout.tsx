@@ -1,5 +1,7 @@
 import type { Lang } from "../../lib/types";
-import { href, navigate } from "../lib/router";
+import { href, navigate, type Route } from "../lib/router";
+import { useProto } from "../proto/store";
+import { Badge, IBell, ILogo, IUser } from "../proto/ui";
 import { useApp } from "../state";
 import { btnQuiet } from "./kit";
 
@@ -31,8 +33,24 @@ export function LanguageSelector() {
   );
 }
 
-export default function Layout({ children, bare = false }: { children: React.ReactNode; bare?: boolean }) {
+// Screens carried over from v1.1 that work for real get a "Live" badge; prototype screens show
+// their own badges (src/app/proto/ui.tsx).
+const LIVE_ROUTES: Route["name"][] = ["family", "profile-new", "profile-edit", "reports", "report-new", "report", "timeline", "medicines", "ask", "doctor", "privacy", "data"];
+
+function NavLink({ to, label, current, testId }: { to: string; label: string; current: boolean; testId: string }) {
+  return (
+    <a className={`inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-3 text-[15px] font-medium hover:bg-accent-soft ${current ? "bg-accent-soft text-accent" : "text-ink"}`} href={href(to)} aria-current={current ? "page" : undefined} data-testid={testId}>
+      {label}
+    </a>
+  );
+}
+
+export default function Layout({ children, bare = false, route }: { children: React.ReactNode; bare?: boolean; route?: Route }) {
   const { t, mode, setMode, active, lang, saving } = useApp();
+  const proto = useProto();
+  const unread = proto.notifs.filter((n) => !n.read).length;
+  const rn = route?.name;
+  const page = route?.name === "proto" ? route.page : null;
   return (
     <div className="min-h-screen bg-white text-ink">
       {saving ? (
@@ -47,12 +65,12 @@ export default function Layout({ children, bare = false }: { children: React.Rea
         {t("skip_to_content")}
       </a>
       {mode === "demo" ? (
-        <div className="border-b border-[#9a6b00]/30 bg-[#fff7e6] print:hidden px-4 py-2 text-[16px] text-[#5c4000]" data-testid="demo-banner">
-          <div className="mx-auto flex max-w-[960px] flex-wrap items-center justify-between gap-2">
+        <div className="border-b border-line bg-panel print:hidden px-4 py-2 text-[15px] text-ink" data-testid="demo-banner">
+          <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-2">
             <span className="font-semibold">{t("demo_banner")}</span>
             <button
               type="button"
-              className="min-h-11 rounded-full border border-[#5c4000]/50 bg-white px-4 font-semibold"
+              className="min-h-11 rounded-full border border-ink/30 bg-white px-4 font-semibold hover:border-accent"
               data-testid="exit-demo"
               onClick={async () => {
                 await setMode(null);
@@ -65,36 +83,69 @@ export default function Layout({ children, bare = false }: { children: React.Rea
         </div>
       ) : null}
       <header className="border-b border-line print:hidden">
-        <div className="mx-auto flex max-w-[960px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 items-center text-[22px] font-semibold tracking-[-0.01em] text-ink" data-testid="logo">
-            MedBridge <span className="text-accent">AI</span>
+        <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3">
+          <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 items-center gap-2 text-ink" data-testid="logo" aria-label="MedBridge AI, Powered by RSPRS AI: home">
+            <ILogo className="h-8 w-8 shrink-0 text-accent" />
+            <span className="flex flex-col leading-tight">
+              <span className="text-[20px] font-semibold tracking-[-0.01em]">MedBridge AI</span>
+              <span className="text-[12px] font-medium text-muted" data-testid="brand-powered">{t("brand_powered")}</span>
+            </span>
           </a>
-          <LanguageSelector />
+          <div className="flex items-center gap-1">
+            {mode ? (
+              <>
+                <a href={href("/notifications")} className="relative inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent" aria-label={`${t("nav_notifications")}${unread ? ` (${unread})` : ""}`} data-testid="bell">
+                  <IBell className="h-6 w-6" />
+                  {unread ? <span className="absolute right-1 top-1 min-w-[18px] rounded-full bg-accent px-1 text-center text-[11px] font-semibold leading-[18px] text-white" data-testid="bell-count">{unread}</span> : null}
+                </a>
+                <a href={href("/account")} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-accent-soft hover:text-accent" aria-label={t("nav_account")} data-testid="profile-icon">
+                  <IUser className="h-6 w-6" />
+                </a>
+              </>
+            ) : null}
+          </div>
+          <div className="w-full sm:w-auto">
+            <LanguageSelector />
+          </div>
         </div>
         {!bare && mode ? (
-          <nav aria-label="Main" className="mx-auto flex max-w-[960px] flex-wrap items-center gap-x-1 gap-y-1 px-2 pb-2">
-            <a className="min-h-11 rounded-[10px] px-3 py-2 text-[16px] font-medium hover:bg-accent-soft" href={href("/")}>{t("nav_home")}</a>
-            <a className="min-h-11 rounded-[10px] px-3 py-2 text-[16px] font-medium hover:bg-accent-soft" href={href("/family")}>{t("nav_family")}</a>
-            <a className="min-h-11 rounded-[10px] px-3 py-2 text-[16px] font-medium hover:bg-accent-soft" href={href("/privacy")}>{t("nav_privacy")}</a>
-            <a className="min-h-11 rounded-[10px] px-3 py-2 text-[16px] font-medium hover:bg-accent-soft" href={href("/data")}>{t("nav_data")}</a>
+          <div className="mx-auto flex max-w-[1040px] flex-wrap items-center gap-x-2 gap-y-1 px-2 pb-2">
+            <nav aria-label="Main" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" data-testid="main-nav">
+              <NavLink to="/" label={t("nav_home")} current={rn === "home"} testId="nav-home" />
+              <NavLink to="/dashboard" label={t("nav_dashboards")} current={page === "dashboard"} testId="nav-dashboards" />
+              <NavLink to="/global" label={t("nav_global")} current={page === "global"} testId="nav-global" />
+              <NavLink to="/family" label={t("nav_family")} current={rn === "family"} testId="nav-family" />
+              <NavLink to="/whats-real" label={t("nav_real")} current={page === "whats-real"} testId="nav-real" />
+              <NavLink to="/privacy" label={t("nav_privacy")} current={rn === "privacy"} testId="nav-privacy" />
+              <NavLink to="/data" label={t("nav_data")} current={rn === "data"} testId="nav-data" />
+            </nav>
             {active ? (
-              <a href={href("/family")} className={`${btnQuiet} ml-auto min-h-11 px-3 text-[16px]`} data-testid="active-person" title={t("switch_person")}>
+              <a href={href("/family")} className={`${btnQuiet} ml-auto min-h-11 max-w-full px-3 text-[15px]`} data-testid="active-person" title={t("switch_person")}>
                 <span className="text-muted">{t("viewing_for")}:</span> <span className="max-w-[12rem] truncate">{active.name}</span>
               </a>
             ) : null}
-          </nav>
+          </div>
         ) : null}
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[960px] px-4 py-6 outline-none md:py-8">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1040px] px-4 py-6 outline-none md:py-8">
+        {rn && LIVE_ROUTES.includes(rn) && mode ? (
+          <div className="mb-3 print:hidden" data-testid="screen-badges">
+            <Badge kind="functional" />
+          </div>
+        ) : null}
         {children}
       </main>
       <footer className="border-t border-line print:hidden">
-        <div className="mx-auto max-w-[960px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
+        <div className="mx-auto max-w-[1040px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
+          <p className="mb-2 font-semibold text-ink" data-testid="brand-line">MedBridge AI — Powered by RSPRS AI</p>
           <p className="font-semibold text-ink" data-testid="disclaimer">{t("disclaimer_short")}</p>
           <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</p>
+          <p className="mt-1">{t("proto_footer")}</p>
           {lang !== "en" ? <p className="mt-1">{t("ai_translation_note")}</p> : null}
           <p className="mt-2">
             <a className="underline hover:text-accent" href={href("/privacy")}>{t("nav_privacy")}</a>
+            {" · "}
+            <a className="underline hover:text-accent" href={href("/whats-real")}>{t("nav_real")}</a>
             {" · "}
             <a className="underline hover:text-accent" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer">{t("github")}</a>
           </p>
