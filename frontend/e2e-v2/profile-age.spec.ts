@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { noHorizontalScroll, watchConsole } from "./helpers";
+import { noHorizontalScroll, watchConsole, pickLang } from "./helpers";
 
 // Age worked out from the date of birth on the profile form. The browser clock is fixed to a known
 // local date so "birthday today / tomorrow" is exact: 9 December 2026, midday.
@@ -163,9 +163,9 @@ test.describe("profile age from date of birth", () => {
   test("Telugu and Hindi: the worked-out age line is translated", async ({ page }) => {
     await openFirstProfile(page);
     await page.getByTestId("f-dob").fill("1958-03-14");
-    await page.getByTestId("lang-te").click();
+    await pickLang(page, "te");
     await expect(page.getByTestId("age-computed")).toHaveText("పుట్టిన తేదీ నుంచి వయస్సు: 68 సంవత్సరాలు");
-    await page.getByTestId("lang-hi").click();
+    await pickLang(page, "hi");
     await expect(page.getByTestId("age-computed")).toHaveText("जन्म की तारीख से उम्र: 68 साल");
     await expect(page.getByTestId("f-dob")).toHaveValue("1958-03-14");
   });

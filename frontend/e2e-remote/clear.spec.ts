@@ -45,7 +45,7 @@ async function twoPeople(page: Page, bodies: Body[], hold?: { on: boolean; route
   await page.getByTestId("f-name").fill("Uma Shankar");
   await page.getByTestId("f-dob").fill(dobFor("66"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill("Hari Prasad");
   await page.getByTestId("f-dob").fill(dobFor("70"));

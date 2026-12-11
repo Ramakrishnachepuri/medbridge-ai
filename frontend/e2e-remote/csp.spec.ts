@@ -25,7 +25,7 @@ test("the policy allows the configured API and the chat works with no violations
   await page.getByTestId("f-name").fill("Test Person");
   await page.getByTestId("f-dob").fill(dobFor("40"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/ask");
   await page.getByTestId("ask-input").fill("What does HbA1c measure?");
   await page.getByTestId("ask-send").click();

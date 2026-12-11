@@ -1,6 +1,13 @@
 # Changelog
 
 ## v2.0.0-dev (prototype, branch `v2.0-dev`, not released or deployed)
+Review round 2 (2026-12-11):
+- Header matches the review reference: logo tile "MedBridge AI / Powered by RSPRS AI" and only the profile icon at top right. Notifications (with unread count) and the English/Telugu/Hindi switch moved into the profile menu; a dot on the profile icon shows unread notifications. Main nav shows an icon above each label. "Viewing for" moved to the top of the page content.
+- Home: removed the "everyday tools" row that repeated Ask AI and Medicines. Its tools stay reachable from their modules (Lab Intelligence, My Care, My Medicines, Family Connect, profile menu).
+- Doctor search with no match: "No doctor in this area yet", the six areas as chips, and "Ask MedBridge AI instead" (prefilled, not sent). No doctors invented.
+- Private review hosting: works inside an iframe with `sandbox="allow-scripts"` and no `allow-same-origin`. Safe storage adapter (`src/app/lib/safeStorage.ts`) falls back to memory for localStorage/sessionStorage and to an in-memory IndexedDB (`fake-indexeddb`, moved from devDependencies to dependencies, loaded only when needed); banner "Review mode: data is kept only until you close this tab." Forms submit inside a sandbox without `allow-forms`; blocked new-tab links show their address; in-app links and the router work in `about:srcdoc` and when the History API is refused.
+- Tests: new `e2e-sandbox/` suite (`npm run test:e2e:sandbox`, also in CI for the six browsers), new unit tests `src/app/lib/safeStorage.test.ts`, e2e tests updated to the new header (helpers `pickLang`, `openNotifications`) and Home.
+
 Review changes (2026-12-11):
 - Onboarding: the "Who is this for?" form shows only before the first profile exists (`#/start?next=`), with no main nav, then goes straight to the page the person was heading to (else Home). Later people are added from Family / Add a family member only.
 - Profile form: compact; Date of birth first, then Age. Only the date of birth is entered; the age is worked out and read-only. Inline errors for a missing, future, unreadable/impossible date and an age over 120.

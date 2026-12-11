@@ -22,7 +22,7 @@ async function person(page: Page, name: string, age: string, first: boolean) {
   await page.getByTestId("f-name").fill(name);
   await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId(first ? "home-actions" : "profile-list")).toBeVisible();
+  await expect(page.getByTestId(first ? "service-grid" : "profile-list")).toBeVisible();
 }
 
 async function select(page: Page, name: string) {

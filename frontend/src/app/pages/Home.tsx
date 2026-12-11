@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { href, navigate } from "../lib/router";
 import { useApp, useAsync } from "../state";
-import { IconChart, IconChat, IconDoctor, IconFamily, IconPill, IconReport } from "../ui/icons";
 import type { Key } from "../i18n/strings";
 import { isDoctorSearch, setAskPrefill } from "../proto/prefill";
 import { Badge, IBot, IFamily, IFlask, IGlobe, IHeartPulse, IMic, IPassport, IPill, ISearch, IStethoscope, type Status } from "../proto/ui";
 import { recognitionCtor } from "../ui/voice";
 
-// v1.1 everyday tools (all Live), kept under the v2 services.
-const ACTIONS: { to: string; title: Key; desc: Key; Icon: (p: { className?: string }) => React.ReactNode; id: string }[] = [
-  { to: "/reports", title: "act_report", desc: "act_report_desc", Icon: IconReport, id: "report" },
-  { to: "/medicines", title: "act_medicines", desc: "act_medicines_desc", Icon: IconPill, id: "medicines" },
-  { to: "/ask", title: "act_ask", desc: "act_ask_desc", Icon: IconChat, id: "ask" },
-  { to: "/timeline", title: "act_track", desc: "act_track_desc", Icon: IconChart, id: "track" },
-  { to: "/family", title: "act_family", desc: "act_family_desc", Icon: IconFamily, id: "family" },
-  { to: "/doctor", title: "act_doctor", desc: "act_doctor_desc", Icon: IconDoctor, id: "doctor" },
-];
+// The v1.1 "everyday tools" row is gone: each tool lives in its module (reports in Lab
+// Intelligence, trends and doctor-visit prep in My Care, the medicine assistant in My Medicines,
+// family in Family Connect and the profile menu, Ask AI in its own card and the nav).
 
 // The eight v2 services (reference layout: 2-column grid of line-icon cards).
 const SERVICES: { id: string; to: string; title: Key; desc: Key; Icon: (p: { className?: string }) => React.ReactNode; status: Status }[] = [
@@ -123,25 +116,6 @@ export default function Home() {
             <span className="mt-2 block text-[15px] font-semibold italic text-accent">{t("svc_global_tag")}</span>
           </a>
         </li>
-      </ul>
-      <div className="mt-8 flex flex-wrap items-center gap-2">
-        <h2 className="text-[19px] font-semibold text-ink">{t("home_tools")}</h2>
-        <Badge kind="functional" />
-      </div>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-2" data-testid="home-actions">
-        {ACTIONS.map(({ to, title, desc, Icon, id }) => (
-          <li key={id}>
-            <a href={href(to)} data-testid={`action-${id}`} className="flex h-full min-h-[88px] items-start gap-4 rounded-[14px] border border-line bg-white p-4 hover:border-accent hover:bg-accent-soft">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
-                <Icon className="h-6 w-6" />
-              </span>
-              <span>
-                <span className="block text-[17px] font-semibold leading-snug text-ink">{t(title)}</span>
-                <span className="mt-1 block text-[15px] leading-[1.5] text-muted">{t(desc)}</span>
-              </span>
-            </a>
-          </li>
-        ))}
       </ul>
     </div>
   );

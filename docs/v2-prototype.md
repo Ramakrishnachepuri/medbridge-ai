@@ -47,15 +47,32 @@ MedBridge Global card). The v1.1 features are mapped into the modules:
 | Profile | `#/account` | people, role dashboards, language, privacy, my data, About |
 | Onboarding | `#/start?next=<page>` | first profile only, then straight to `next` (else Home) |
 
-### Navigation (review change 2026-12-11)
+### Navigation (review changes 2026-12-11)
 
-Header: MedBridge AI logo "Powered by RSPRS AI", language selector, bell, and a profile icon that
-opens the **profile menu**: Profile, Family members, Add a family member, Notifications, **Role
-dashboards** (Patient / Doctor / Family / Admin, simulated), Privacy, My data, **About this
-prototype** (contains What's real), Exit demo. Main nav row: **Home, Bookings (`#/consult`), Ask AI
-(`#/ask`), My Care (`#/care-journey`), Profile (`#/account`)**. Dashboards, Global, Family and What's
-real are no longer in the main nav; MedBridge Global and Family Connect are reached from their Home
-service cards (routes unchanged). The footer links About this prototype, Privacy, My data and GitHub.
+Header (matches the review reference): the logo tile with **MedBridge AI** and "Powered by RSPRS AI"
+on the left, and **only the profile icon** on the right. A small burgundy dot on the profile icon
+shows unread notifications. The profile icon opens the **profile menu**: Notifications (with the
+unread count), Profile, Family members, Add a family member, **Role dashboards** (Patient / Doctor /
+Family / Admin, simulated), **Language** (English / తెలుగు / हिन्दी), Privacy, My data, **About this
+prototype** (contains What's real), Exit demo. Before the first profile (welcome, onboarding) the
+menu holds only Language. The bell and the EN/TE/HI switch are no longer in the header.
+
+Main nav row (icon above label): **Home, Bookings (`#/consult`), Ask AI (`#/ask`), My Care
+(`#/care-journey`), Profile (`#/account`)**. "Viewing for: <name>" (switch person) sits at the top of
+the page content. Dashboards, Global, Family and What's real are not in the main nav; MedBridge Global
+and Family Connect are reached from their Home service cards (routes unchanged). The footer links
+About this prototype, Privacy, My data and GitHub.
+
+Home: the old "everyday tools" row (Add a report, Medicines, Ask, Track over time, Family, Doctor
+visit) repeated the service cards and is removed. Each tool stays reachable from its module: reports
+from Lab Intelligence (add PDF / photo / typed values, saved reports, See trends), trends and doctor
+visit prep from My Care, the medicine assistant from My Medicines, Ask AI from its card and the nav,
+family from Family Connect and the profile menu.
+
+Doctor search with no match (for example "heart doctor", "thyroid"): a short note "No doctor in this
+area yet" with the six available areas as chips (a chip shows that area's doctor) and an **Ask
+MedBridge AI instead** button that opens Ask with the question prefilled (not sent). No doctors are
+invented.
 
 ### Onboarding and the profile form
 
@@ -101,7 +118,7 @@ medicine entries in My Medicines → free follow-up booking. Admin sees doctor v
 appointments, the test-payment ledger, the audit log and metrics, all from synthetic data.
 
 Prototype records live in `localStorage` (`mb.proto.v2.personal` / `mb.proto.v2.demo`), apart from
-the real IndexedDB data. Nothing is sent anywhere. Personal data is never sent to Gemini (the
+the real IndexedDB data (in memory instead when storage is blocked, see Private review hosting). Nothing is sent anywhere. Personal data is never sent to Gemini (the
 Groq-only rule of the API is unchanged; the prototype adds no AI calls).
 
 ## What's real
@@ -141,6 +158,33 @@ as the in-app page, from `frontend/src/app/proto/features.ts`):
 On screen, a badge marks each screen and section: **Live** (functional), **Prototype — simulated**,
 or **Requires future investment**.
 
+## Private review hosting (sandboxed iframe)
+
+The single-file preview is meant to be hosted as a private review page that runs it inside an iframe
+with `sandbox="allow-scripts"` and **without** `allow-same-origin`. There the document has an opaque
+origin, so localStorage, sessionStorage, IndexedDB and cookies are blocked, and (no `allow-forms`,
+no `allow-popups`) form submission and new windows are blocked too. The app handles this:
+
+- All storage goes through `src/app/lib/safeStorage.ts`: localStorage/sessionStorage fall back to an
+  in-memory store, and IndexedDB falls back to an in-memory IndexedDB (`fake-indexeddb`, Apache-2.0,
+  loaded only when needed) with the same schema. A banner then says **"Review mode: data is kept only
+  until you close this tab."**
+- Forms: inside a frame, the app fires the submit event itself after the browser's validity check
+  (`src/app/lib/frame.ts`), because a sandbox without `allow-forms` drops it.
+- Links that open a new tab: the app tries `window.open`; when the sandbox blocks it, it shows the
+  address to copy instead. In-app `#/` links in an `about:srcdoc` frame are routed in-app (a bare
+  `#/x` would otherwise resolve against the parent page). The router builds absolute same-document
+  URLs and falls back to `location.hash` if the History API is refused.
+- Clipboard and share already fall back without errors; nothing navigates the top window.
+- Not available in review mode: downloads (backup export, .ics), print, and data surviving a reload.
+
+Test: `npm run build:preview && npm run test:e2e:sandbox` (`e2e-sandbox/`, served from 127.0.0.1 by
+`e2e-sandbox/server.mjs`): storage really blocked + banner; the full walk (onboarding with date of
+birth, Home, Bookings, unmatched search, doctor, slot, test checkout, video, Doctor dashboard
+e-prescription with drawn signature, inbox OTP, reminders in My Medicines, follow-up, Notifications,
+Family, Family Connect, Family dashboard, Global, Admin, About, blocked GitHub link) with 0 uncaught
+errors; and the same file as `srcdoc`.
+
 ## Run and test
 
 ```
@@ -149,6 +193,7 @@ npm run build:demo && npm run build:remote-test
 PW_BROWSERS=chromium,mobile npm run test:e2e:v2      # includes e2e-v2/v2-prototype.spec.ts
 PW_BROWSERS=chromium,mobile npm run test:e2e:remote
 npm run build:preview   # dist-preview/index.html: one self-contained file, opens from file://
+PW_BROWSERS=chromium,mobile npm run test:e2e:sandbox # the preview inside a sandboxed iframe
 ```
 
 The single-file preview (vite-plugin-singlefile, MIT) embeds the demo data and answers `fetch()` for

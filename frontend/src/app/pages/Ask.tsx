@@ -14,6 +14,7 @@ import { RichText } from "../ui/RichText";
 import { toSpeech } from "../lib/richtext";
 import { SpeakButton, VoiceInput } from "../ui/voice";
 import { takeAskPrefill } from "../proto/prefill";
+import { safeSession } from "../lib/safeStorage";
 
 // pending: "warming" = the free server is still starting (health check not answered yet),
 // "thinking" = the server is up and writing the answer, "waking" = still waiting after a few seconds.
@@ -21,11 +22,7 @@ type Pending = "warming" | "thinking" | "waking";
 type Item = { id: number; q: string; reply: ChatReply | null; notice: string | null; pending: Pending | null; clarify: boolean; at?: string; timing?: ChatTiming };
 const consentKey = (pid: string) => `mb.consent.${pid}`;
 const hasConsent = (pid: string) => {
-  try {
-    return sessionStorage.getItem(consentKey(pid)) === "1";
-  } catch {
-    return false;
-  }
+  return safeSession.getItem(consentKey(pid)) === "1";
 };
 
 export default function Ask() {
@@ -108,7 +105,7 @@ export default function Ask() {
   const toggleData = (on: boolean) => {
     if (!on) {
       setUseData(false);
-      if (active) try { sessionStorage.removeItem(consentKey(active.id)); } catch { /* ignore */ }
+      if (active) safeSession.removeItem(consentKey(active.id));
       return;
     }
     if (remote && active && !hasConsent(active.id)) return setConsentOpen(true);
@@ -285,7 +282,7 @@ export default function Ask() {
               className={btnPrimary}
               data-testid="consent-yes"
               onClick={() => {
-                if (active) try { sessionStorage.setItem(consentKey(active.id), "1"); } catch { /* ignore */ }
+                if (active) safeSession.setItem(consentKey(active.id), "1");
                 setUseData(true);
                 setConsentOpen(false);
               }}

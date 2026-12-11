@@ -40,7 +40,7 @@ async function asha(page: Page, bodies: Body[]) {
   await page.getByTestId("f-name").fill("Asha Rani");
   await page.getByTestId("f-dob").fill(dobFor("61"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await report(page, "HbA1c", "7.1", "%");
   await page.goto("./#/ask");
   await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");

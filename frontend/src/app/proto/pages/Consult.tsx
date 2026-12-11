@@ -5,7 +5,7 @@ import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, inputCls, Notice } from "../../ui/kit";
 import { doctorById, DOCTORS, DRAFT_BADGE, fmtDay, fmtIn, IST, LANGUAGES, MODES, money, NOT_PROVIDED, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
-import { specialtyFor } from "../prefill";
+import { setAskPrefill, specialtyFor } from "../prefill";
 import { apptById, book, isListed, isTaken, pay, setApptStatus, update, useProto } from "../store";
 import { Badge, Card, Disclaimer, IVideo, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
 
@@ -105,7 +105,30 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
           </li>
         ))}
       </ul>
-      {!list.length ? <Notice testId="doc-none">No doctor matches. The directory lists {SPECIALTIES.join(", ")} for now.</Notice> : null}
+      {!list.length ? (
+        <div className="rounded-[14px] border border-line bg-panel p-4" role="status" data-testid="doc-none">
+          <p className="text-[16px] font-semibold text-ink">No doctor in this area yet</p>
+          <p className="mt-1 text-[14px] text-muted">Available areas:</p>
+          <div className="mt-2 flex flex-wrap gap-2" data-testid="doc-none-areas">
+            {SPECIALTIES.map((x) => (
+              <button key={x} type="button" className="inline-flex min-h-11 items-center rounded-full border border-accent/40 bg-white px-3 text-[14px] font-semibold text-accent hover:bg-accent-soft" onClick={() => (setQ(""), setSpec(x), setLang(""))} data-testid="doc-area-chip">
+                {x}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={`${btnSecondary} mt-3`}
+            onClick={() => {
+              setAskPrefill(q.trim());
+              navigate("/ask");
+            }}
+            data-testid="doc-none-ask"
+          >
+            Ask MedBridge AI instead
+          </button>
+        </div>
+      ) : null}
       <Disclaimer />
     </div>
   );

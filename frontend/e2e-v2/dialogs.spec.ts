@@ -4,7 +4,7 @@
 // viewport and are the top element at their centre (nothing covers them), Tab stays inside the dialog,
 // Escape closes it and focus goes back to the button that opened it. Synthetic data only.
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { addPerson, manualReport, mockMedicineApis, selectPerson, startPersonal } from "./helpers";
+import { addPerson, manualReport, mockMedicineApis, selectPerson, startPersonal, pickLang } from "./helpers";
 
 const SIZES = [
   { width: 320, height: 568 },
@@ -59,7 +59,7 @@ for (const size of SIZES) {
     test("every confirm dialog fits on screen, is on top, traps focus and closes with Escape", async ({ page }) => {
       await mockMedicineApis(page);
       await startPersonal(page, "Lakshmi Devi", "62");
-      await page.getByTestId("lang-te").click(); // the longest dialog texts
+      await pickLang(page, "te"); // the longest dialog texts
       await addPerson(page, "Ravi Kumar", "66");
 
       // Family: delete a person
@@ -96,7 +96,7 @@ for (const size of SIZES) {
 
     test("the emergency call numbers are on screen without scrolling", async ({ page }) => {
       await startPersonal(page, "Lakshmi Devi", "62");
-      await page.getByTestId("lang-te").click();
+      await pickLang(page, "te");
       await page.goto("./#/ask");
       await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");
       await page.getByTestId("ask-input").fill("I have chest pain and sweating");

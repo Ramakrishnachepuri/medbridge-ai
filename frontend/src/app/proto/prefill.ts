@@ -1,21 +1,13 @@
 // Hands a question from the Home search or the Voice Assistant to the Ask page (prefilled, not sent,
 // so the person still reviews it and the consent rules of Ask apply as before).
+import { safeSession } from "../lib/safeStorage";
+
 const K = "mb.ask.prefill";
-export function setAskPrefill(q: string) {
-  try {
-    sessionStorage.setItem(K, q);
-  } catch {
-    /* ignore */
-  }
-}
+export const setAskPrefill = (q: string) => safeSession.setItem(K, q);
 export function takeAskPrefill(): string {
-  try {
-    const v = sessionStorage.getItem(K) ?? "";
-    sessionStorage.removeItem(K);
-    return v;
-  } catch {
-    return "";
-  }
+  const v = safeSession.getItem(K) ?? "";
+  safeSession.removeItem(K);
+  return v;
 }
 
 // Search words mapped to the six directory categories only (each derived from a given qualification).

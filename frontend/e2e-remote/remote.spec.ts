@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { dobFor } from "../e2e-v2/helpers";
+import { dobFor, pickLang } from "../e2e-v2/helpers";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
 
@@ -17,7 +17,7 @@ async function setup(page: Page) {
   await page.getByTestId("f-dob").fill(dobFor("60"));
   await page.getByTestId("f-sex").selectOption("female");
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/reports/new?method=manual");
   await page.getByTestId("r-date").fill("2026-05-01");
   const row = page.getByTestId("review-row").first();
@@ -72,7 +72,7 @@ test("consent dialog: saying no sends nothing; saying yes sends values without n
 test("429 falls back to the on-device answer with a translated notice", async ({ page }) => {
   await page.route(API, (r: Route) => r.fulfill({ status: 429, json: { error: "rate_limited", retry_after: 30 } }));
   await setup(page);
-  await page.getByTestId("lang-hi").click();
+  await pickLang(page, "hi");
   await ask(page, "What does HbA1c measure?");
   await expect(page.getByTestId("mode-badge")).toHaveText("ऑफ़लाइन जवाब");
   await expect(page.getByTestId("answer-notice")).toContainText("30");
@@ -128,7 +128,7 @@ test("health: notice, 18+ line and ready state; down state when the server is un
   await expect(page.getByTestId("adult-line")).toContainText("18+");
   await expect(page.getByTestId("server-ready")).toBeVisible();
   await expect(page.getByTestId("server-notice")).toContainText("Educational information only");
-  await page.getByTestId("lang-te").click();
+  await pickLang(page, "te");
   await expect(page.getByTestId("adult-line")).toContainText("పెద్దవారి");
 });
 
@@ -247,7 +247,7 @@ test("outage messages are the same friendly, translated text in every language a
   const notices = page.getByTestId("answer-notice");
   let n = 0;
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     scenario = "429";
     await ask(page, "What does HbA1c measure?");
     await expect(notices.nth(n++)).toHaveText(tr("notice_rate", lang, { s: 30 }));
@@ -268,7 +268,7 @@ test("outage messages are the same friendly, translated text in every language a
     await expect(page.getByTestId("mode-badge").last()).toHaveText(tr("badge_fallback", lang));
   }
   // switching language later re-translates earlier notices (they are stored as codes, not text)
-  await page.getByTestId("lang-en").click();
+  await pickLang(page, "en");
   await expect(notices.nth(3 * 4 - 1)).toHaveText(tr("notice_timeout", "en"));
   await expect(notices.nth(4)).toHaveText(tr("notice_rate", "en", { s: 30 }));
 });
@@ -278,7 +278,7 @@ test("server down at start: the same translated message in all three languages",
   await page.route(HEALTH, (r: Route) => r.fulfill({ status: 503, json: { error: "down" } }));
   await setup(page);
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     await expect(page.getByTestId("server-down")).toHaveText(tr("ask_server_down", lang));
   }
 });

@@ -3,6 +3,7 @@
 // only in this browser's localStorage, kept apart for personal and demo mode. Nothing here is
 // sent anywhere. Real records (people, reports, medicines) stay in IndexedDB as before.
 import { useSyncExternalStore } from "react";
+import { safeLocal } from "../lib/safeStorage";
 import { addDays, DOCTORS, doctorById, istToday, TEST_AMOUNT_INR, type Mode } from "./doctors";
 import { connectSinks, providers, type OutgoingEmail, type OutgoingMessage, type SentReceipt } from "./providers";
 
@@ -66,7 +67,7 @@ const listeners = new Set<() => void>();
 function load(): ProtoState {
   if (cache) return cache;
   try {
-    const raw = localStorage.getItem(key());
+    const raw = safeLocal.getItem(key());
     cache = raw ? onlyListedDoctors({ ...blank(), ...(JSON.parse(raw) as Partial<ProtoState>) }) : blank();
   } catch {
     cache = blank();
@@ -89,11 +90,7 @@ function onlyListedDoctors(s: ProtoState): ProtoState {
 }
 function save(next: ProtoState) {
   cache = next;
-  try {
-    localStorage.setItem(key(), JSON.stringify(next));
-  } catch {
-    /* storage blocked: the prototype still works for this visit */
-  }
+  safeLocal.setItem(key(), JSON.stringify(next)); // memory only when storage is blocked
   listeners.forEach((l) => l());
 }
 /** Called while App renders (personal or demo mode). Silent: the whole tree re-renders anyway. */

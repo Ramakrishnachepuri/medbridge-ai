@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import path from "node:path";
-import { mockMedicineApis, SAMPLES, startPersonal, watchConsole } from "./helpers";
+import { mockMedicineApis, SAMPLES, startPersonal, watchConsole, pickLang } from "./helpers";
 
 // The built site carries a Content Security Policy in a <meta> tag (src/build/csp.ts). These tests run
 // the parts that need the most from it (pdf.js and its worker, tesseract's blob: worker and WebAssembly
@@ -26,8 +26,8 @@ test("the page carries the expected Content Security Policy", async ({ page }) =
   expect(csp).not.toContain("'unsafe-eval'");
   expect(csp).toContain("https://rxnav.nlm.nih.gov https://api.fda.gov https://connect.medlineplus.gov");
   // self-hosted fonts for all three languages load under the policy
-  await page.getByTestId("lang-te").click();
-  await page.getByTestId("lang-hi").click();
+  await pickLang(page, "te");
+  await pickLang(page, "hi");
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => [...document.fonts].filter((f) => f.status === "error").length)).toBe(0);
   expect(await violations()).toEqual([]);

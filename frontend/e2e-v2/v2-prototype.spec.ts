@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockMedicineApis, noHorizontalScroll, selectPerson, watchConsole, dobFor } from "./helpers";
+import { mockMedicineApis, noHorizontalScroll, openNotifications, pickLang, selectPerson, watchConsole, dobFor } from "./helpers";
 
 // v2.0 prototype: new Home, the eight service cards and MedBridge Global, the simulated commercial
 // workflow (doctor search -> slot -> test payment -> consultation -> signed e-prescription -> mock
@@ -48,8 +48,69 @@ test.describe("v2 home and navigation", () => {
     await expect(page.getByTestId("hero-mic")).toHaveAttribute("aria-label", "Voice search");
     await expect(page.getByTestId("service-grid").locator("a")).toHaveCount(9);
     await expect(page.getByTestId("service-global")).toContainText("Miles Apart. Always Connected.");
-    await expect(page.getByTestId("bell")).toBeVisible();
     await expect(page.getByTestId("profile-icon")).toBeVisible();
+    // the everyday tools row that repeated the service cards is gone
+    await expect(page.getByTestId("home-actions")).toHaveCount(0);
+    await expect(page.locator('[data-testid^="action-"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("header: logo and only the profile icon; bell and language live in the profile menu", async ({ page }) => {
+    const errors = watchConsole(page);
+    await startDemo(page);
+    const header = page.getByTestId("app-header");
+    await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
+    await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
+    // the only control in the header bar (outside the nav) is the profile icon
+    await expect(header.getByRole("button")).toHaveCount(1);
+    await expect(header.getByRole("button")).toHaveAttribute("data-testid", "profile-icon");
+    await expect(page.getByTestId("bell")).toHaveCount(0);
+    await expect(header.locator('[data-testid^="lang-"]')).toHaveCount(0);
+    await expect(page.getByTestId("active-person")).toBeVisible();
+    // no unread notifications yet: no dot. A booking adds one: a dot on the profile icon and a count in the menu
+    await expect(page.getByTestId("profile-unread")).toHaveCount(0);
+    await page.goto("./#/consult/doctor/d-soujanya");
+    await page.locator('[data-testid="slot-btn"]:not([disabled])').first().click();
+    await page.getByTestId("book-continue").click();
+    await page.getByTestId("pay-now").click();
+    await expect(page.getByTestId("profile-unread")).toBeVisible();
+    await expect(page.getByTestId("profile-icon")).toHaveAttribute("aria-label", /unread notification/);
+    await page.getByTestId("profile-icon").click();
+    const count = Number(await page.getByTestId("notif-count").textContent());
+    expect(count).toBeGreaterThan(0);
+    await page.getByTestId("menu-notifications").click();
+    await expect(page.getByTestId("notifications-page")).toBeVisible();
+    await page.getByTestId("notifs-read").click();
+    await expect(page.getByTestId("profile-unread")).toHaveCount(0);
+    // language switch works from the menu and keeps working after reload
+    await pickLang(page, "te");
+    await expect(page.getByTestId("nav-home")).toContainText("హోమ్");
+    await page.reload();
+    await expect(page.getByTestId("nav-home")).toContainText("హోమ్");
+    await pickLang(page, "hi");
+    await expect(page.getByTestId("nav-home")).toContainText("होम");
+    await pickLang(page, "en");
+    await expect(page.getByTestId("nav-home")).toContainText("Home");
+    await noHorizontalScroll(page);
+    expect(errors).toEqual([]);
+  });
+
+  test("tools from the old Home row stay reachable from their modules", async ({ page }) => {
+    const errors = watchConsole(page);
+    await startDemo(page);
+    for (const [card, tile, marker] of [["labs", "labs-trends", /#\/timeline$/], ["journey", "journey-timeline", /#\/timeline$/], ["journey", "journey-doctor", /#\/doctor$/], ["meds", "open-med-assistant", /#\/medicines$/]] as const) {
+      await page.goto("./#/");
+      await page.getByTestId(`service-${card}`).click();
+      await page.getByTestId(tile).click();
+      await expect(page).toHaveURL(marker);
+    }
+    await page.goto("./#/labs");
+    await expect(page.getByTestId("labs-report").first()).toBeVisible();
+    await page.getByTestId("labs-report").first().click();
+    await expect(page.getByTestId("report-detail")).toBeVisible();
+    await page.getByTestId("profile-icon").click();
+    await page.getByTestId("menu-family").click();
+    await expect(page.getByTestId("profile-list")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -82,8 +143,7 @@ test.describe("v2 home and navigation", () => {
     await page.goto("./#/");
     await page.getByTestId("service-family").click();
     await expect(page.getByTestId("family-connect-page")).toBeVisible();
-    await page.getByTestId("bell").click();
-    await expect(page.getByTestId("notifications-page")).toBeVisible();
+    await openNotifications(page);
     await page.goto("./#/data");
     await expect(page.getByTestId("data-summary")).toBeVisible();
     await expect(page.getByTestId("screen-badges")).toContainText("Live");
@@ -219,6 +279,33 @@ test.describe("v2 home and navigation", () => {
     await noHorizontalScroll(page);
     expect(errors).toEqual([]);
   });
+
+  test("unmatched search: a short note, the six areas as chips and Ask MedBridge AI instead", async ({ page }) => {
+    const errors = watchConsole(page);
+    await startDemo(page);
+    for (const q of ["heart doctor", "thyroid"]) {
+      await page.goto(`./#/consult?q=${encodeURIComponent(q)}`);
+      await expect(page.getByTestId("doctor-card")).toHaveCount(0);
+      const none = page.getByTestId("doc-none");
+      await expect(none).toContainText("No doctor in this area yet");
+      await expect(none.getByTestId("doc-area-chip")).toHaveText(["Pediatrics", "Diabetes", "Internal Medicine", "General (MBBS)", "Emergency Medicine", "Neurosurgery"]);
+      expect(await none.textContent()).not.toContain("—");
+      await noHorizontalScroll(page);
+    }
+    // a chip shows that area's doctor
+    await page.getByTestId("doc-area-chip").filter({ hasText: "Diabetes" }).click();
+    await expect(page.getByTestId("f-specialty")).toHaveValue("Diabetes");
+    await expect(page.getByTestId("doctor-card")).toHaveCount(1);
+    await expect(page.getByTestId("doctor-card")).toContainText("Dr. Soujanya");
+    // Ask instead carries the question over, prefilled and not sent
+    await page.getByTestId("doc-search").fill("thyroid");
+    await page.getByTestId("f-specialty").selectOption("");
+    await page.getByTestId("doc-none-ask").click();
+    await expect(page).toHaveURL(/#\/ask$/);
+    await expect(page.getByTestId("ask-input")).toHaveValue("thyroid");
+    await expect(page.getByTestId("answer")).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
 });
 
 test.describe("v2 commercial workflow (simulated)", () => {
@@ -343,7 +430,7 @@ test.describe("v2 commercial workflow (simulated)", () => {
     await expect(page.getByTestId("journey-item")).toHaveCount(2);
     await expect(page.getByTestId("journey-item").last().locator('[data-done="true"]')).toHaveCount(6);
     // notifications and passport reflect the flow
-    await page.getByTestId("bell").click();
+    await openNotifications(page);
     await expect(page.getByTestId("notif-item").first()).toBeVisible();
     await page.goto("./#/passport");
     await expect(page.getByTestId("passport-rx")).toContainText("Paracetamol");
@@ -491,7 +578,7 @@ test.describe("v2 layout", () => {
     expect(b.x).toBeGreaterThan(a.x + a.width - 1);
     const g = (await page.getByTestId("service-global").boundingBox())!;
     expect(g.width).toBeGreaterThan(a.width * 1.8);
-    for (const id of ["hero-mic", "hero-search-submit", "bell", "profile-icon"]) {
+    for (const id of ["hero-mic", "hero-search-submit", "profile-icon", "nav-home", "nav-profile"]) {
       const box = (await page.getByTestId(id).boundingBox())!;
       expect(box.height, `${id} height`).toBeGreaterThanOrEqual(44);
       expect(box.width, `${id} width`).toBeGreaterThanOrEqual(44);

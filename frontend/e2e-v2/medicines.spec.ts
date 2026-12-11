@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import fs from "node:fs";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
-import { mockMedicineApis, startPersonal, watchConsole, dobFor } from "./helpers";
+import { mockMedicineApis, startPersonal, watchConsole, dobFor, pickLang } from "./helpers";
 
 test.describe("medicines", () => {
   test("add, look up (saved copy when the APIs are down), calendar file, edit, delete", async ({ page }) => {
@@ -122,17 +122,17 @@ test.describe("medicines", () => {
     await saved.getByTestId("med-learn").click();
     await expect(saved.getByTestId("med-origin")).toBeVisible({ timeout: 30_000 });
     for (const lang of ["en", "te", "hi"] as Lang[]) {
-      await page.getByTestId(`lang-${lang}`).click();
+      await pickLang(page, lang);
       const text = (await saved.getByTestId("med-origin").textContent()) ?? "";
       const [before, after] = tr("med_down_saved", lang).split("{date}");
       expect(text.startsWith(before) && text.endsWith(after), `${lang}: ${text}`).toBe(true);
       expect(text.length, "a date is shown").toBeGreaterThan(before.length + after.length + 5);
     }
-    await page.getByTestId("lang-en").click();
+    await pickLang(page, "en");
     await missing.getByTestId("med-learn").click();
     await expect(missing.getByTestId("med-not-found")).toBeVisible({ timeout: 30_000 });
     for (const lang of ["en", "te", "hi"] as Lang[]) {
-      await page.getByTestId(`lang-${lang}`).click();
+      await pickLang(page, lang);
       await expect(missing.getByTestId("med-not-found")).toContainText(tr("med_down_missing", lang));
     }
     expect(errors).toEqual([]);

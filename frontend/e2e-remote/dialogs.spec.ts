@@ -2,7 +2,7 @@
 // screen and not covered, Tab stays inside, Escape closes it and focus returns to the checkbox.
 // Same checks as e2e-v2/dialogs.spec.ts for the confirm dialogs. Synthetic data only.
 import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
-import { dobFor } from "../e2e-v2/helpers";
+import { dobFor, pickLang } from "../e2e-v2/helpers";
 
 const HEALTH = "https://api.medbridge.test/api/v1/health";
 
@@ -33,8 +33,8 @@ for (const size of [
     await page.getByTestId("f-name").fill("Asha Rani");
     await page.getByTestId("f-dob").fill(dobFor("61"));
     await page.getByTestId("save-profile").click();
-    await expect(page.getByTestId("home-actions")).toBeVisible();
-    await page.getByTestId("lang-hi").click();
+    await expect(page.getByTestId("service-grid")).toBeVisible();
+    await pickLang(page, "hi");
     await page.goto("./#/ask");
     await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

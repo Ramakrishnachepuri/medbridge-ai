@@ -108,3 +108,15 @@ export const ILogo = ic(<><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2A5 5 0 0 0 3.2 8.6
 export const IVideo = ic(<><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3" /></>);
 export const IMail = ic(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></>);
 export const IShield = ic(<><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /><path d="M9 12l2 2 4-4" /></>);
+export const IHome = ic(<><path d="M4 11l8-7 8 7" /><path d="M6 9.5V20h12V9.5" /><path d="M10 20v-5h4v5" /></>);
+export const ICalendar = ic(<><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17h2" /></>);
+export const IChat = ic(<><path d="M5 18.5l1-3.2A7.5 7.5 0 1 1 9 18.2z" /></>);
+export const IPerson = ic(<><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c1-3.6 4-5.5 7.5-5.5s6.5 1.9 7.5 5.5" /></>);
+/** The logo mark on a filled burgundy tile (header). */
+export function LogoTile() {
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-accent text-white" aria-hidden="true">
+      <ILogo className="h-6 w-6" />
+    </span>
+  );
+}

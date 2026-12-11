@@ -66,9 +66,21 @@ export function parseHash(hash: string): Route {
 
 export const href = (path: string) => `#${path}`;
 export function navigate(path: string, replace = false) {
-  const url = `#${path}`;
-  if (replace) history.replaceState(null, "", url);
-  else history.pushState(null, "", url);
+  // Absolute, from the document's own address: inside an about:srcdoc frame a bare "#/x" would
+  // resolve against the parent page's address and load that page instead.
+  const url = `${location.href.replace(/#.*$/, "")}#${path}`;
+  try {
+    if (replace) history.replaceState(null, "", url);
+    else history.pushState(null, "", url);
+  } catch {
+    // Some sandboxed frames refuse the History API: a plain hash change still routes (and fires hashchange).
+    try {
+      location.hash = path;
+    } catch {
+      /* ignore */
+    }
+    return;
+  }
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 

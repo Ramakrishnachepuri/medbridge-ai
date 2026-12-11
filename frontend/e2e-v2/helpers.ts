@@ -54,7 +54,7 @@ export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62
   if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
 }
 
 export async function addPerson(page: Page, name: string, age: string, rel = "father") {
@@ -100,4 +100,20 @@ export async function manualReport(page: Page, date: string, rows: Row[], opts: 
 export async function noHorizontalScroll(page: Page) {
   const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   expect(sw, "page should not scroll sideways").toBeLessThanOrEqual(cw + 1);
+}
+
+/** Chooses a language from the profile menu (the header shows only the profile icon). */
+export async function pickLang(page: Page, lang: string) {
+  const menu = page.getByTestId("account-menu");
+  if (!(await menu.isVisible())) await page.getByTestId("profile-icon").click();
+  await menu.getByTestId(`lang-${lang}`).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator("html")).toHaveAttribute("lang", lang === "en" ? "en-IN" : lang);
+}
+
+/** Opens Notifications from the profile menu. */
+export async function openNotifications(page: Page) {
+  await page.getByTestId("profile-icon").click();
+  await page.getByTestId("account-menu").getByTestId("menu-notifications").click();
+  await expect(page.getByTestId("notifications-page")).toBeVisible();
 }
