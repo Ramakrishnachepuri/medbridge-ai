@@ -68,7 +68,7 @@ const LIVE_ROUTES: Route["name"][] = ["family", "profile-new", "profile-edit", "
 
 function NavLink({ to, label, current, testId, Icon }: { to: string; label: string; current: boolean; testId: string; Icon: (p: { className?: string }) => React.ReactNode }) {
   return (
-    <a className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 py-1 text-center text-[13px] leading-tight [overflow-wrap:anywhere] hover:bg-accent-soft sm:text-[14px] ${current ? "bg-accent-soft font-semibold text-accent" : "font-medium text-ink"}`} href={href(to)} aria-current={current ? "page" : undefined} data-testid={testId}>
+    <a className={`flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-[10px] px-0.5 py-1 text-center text-[12px] leading-tight break-words hover:bg-accent-soft min-[400px]:text-[13px] sm:px-1 sm:text-[14px] ${current ? "bg-accent-soft font-semibold text-accent" : "font-medium text-ink"}`} href={href(to)} aria-current={current ? "page" : undefined} data-testid={testId}>
       <Icon className="h-5 w-5 shrink-0 text-accent" />
       <span>{label}</span>
     </a>
@@ -228,9 +228,9 @@ export default function Layout({ children, bare = false, route }: { children: Re
           Review mode: data is kept only until you close this tab.
         </div>
       ) : null}
-      <header className="px-3 pt-3 print:hidden md:px-4">
+      <header className="px-2 pt-3 print:hidden sm:px-3 md:px-4">
         <div className="mx-auto max-w-[1040px] rounded-[16px] border border-line bg-white" data-testid="app-header">
-          <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
             <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 min-w-0 items-center gap-3" data-testid="logo" aria-label="MedBridge AI, Powered by RSPRS AI: home">
               <LogoTile />
               <span className="flex min-w-0 flex-col leading-tight">
@@ -241,7 +241,7 @@ export default function Layout({ children, bare = false, route }: { children: Re
             <AccountMenu route={route} full={!!mode && !bare} />
           </div>
           {!bare && mode ? (
-            <nav aria-label="Main" className="mx-4 grid grid-cols-5 gap-0.5 border-t border-line py-1.5 sm:gap-1" data-testid="main-nav">
+            <nav aria-label="Main" className="mx-2 grid grid-cols-5 gap-0.5 border-t border-line py-1.5 sm:mx-4 sm:gap-1" data-testid="main-nav">
               <NavLink to="/" label={t("nav_home")} current={rn === "home"} testId="nav-home" Icon={IHome} />
               <NavLink to="/consult" label={t("nav_bookings")} current={page === "consult"} testId="nav-bookings" Icon={ICalendar} />
               <NavLink to="/ask" label={t("nav_ask")} current={rn === "ask"} testId="nav-ask" Icon={IChat} />
