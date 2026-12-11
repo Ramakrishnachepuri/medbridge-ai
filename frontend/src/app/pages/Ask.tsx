@@ -220,7 +220,7 @@ export default function Ask() {
         </div>
       ) : null}
 
-      <form className="mt-6 rounded-[14px] border border-line p-4" onSubmit={(e) => (e.preventDefault(), void ask(q))} data-testid="ask-form">
+      <form className="mt-6 p-4" onSubmit={(e) => (e.preventDefault(), void ask(q))} data-testid="ask-form">
         {active ? (
           <label className="mb-3 flex min-h-11 items-start gap-3 text-[16px]">
             <input type="checkbox" className="mt-1 h-6 w-6 shrink-0 accent-[#873b46]" checked={useData} onChange={(e) => toggleData(e.target.checked)} data-testid="use-data" />
