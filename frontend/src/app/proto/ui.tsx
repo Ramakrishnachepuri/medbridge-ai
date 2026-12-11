@@ -73,7 +73,7 @@ export function LinkTile({ to, title, desc, badge, testId }: { to: string; title
 export function Disclaimer() {
   return (
     <p className="mt-6 rounded-[12px] border border-line bg-panel px-4 py-3 text-[15px] leading-[1.55] text-muted" data-testid="proto-disclaimer">
-      Educational prototype, not medical advice. Doctor profiles are drafts pending verification and consent. Slots, payments, emails and messages on this screen are synthetic. No real payment is taken and nothing is sent.
+      Educational prototype, not medical advice. Doctors are listed with their consent; fees are to be confirmed. Slots, payments, emails and messages on this screen are synthetic. No real payment is taken and nothing is sent.
     </p>
   );
 }

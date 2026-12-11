@@ -218,6 +218,8 @@ test("sandboxed iframe: full walk with 0 uncaught errors", async ({ page }) => {
   await expect(f.getByTestId("dash-admin")).toBeVisible();
   await expect(f.getByTestId("ledger-row")).toHaveCount(1);
   await expect(f.getByTestId("audit-log")).toContainText("e-prescription signed");
+  await expect(f.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Added by owner"));
+  await expect(f.locator("body")).not.toContainText(/draft profile|pending verification/i);
   await profileMenu(f, "menu-about");
   await expect(f.getByTestId("about-page")).toBeVisible();
 

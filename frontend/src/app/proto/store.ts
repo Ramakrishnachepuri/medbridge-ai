@@ -7,6 +7,7 @@ import { safeLocal } from "../lib/safeStorage";
 import { addDays, DOCTORS, doctorById, istToday, TEST_AMOUNT_INR, type Mode } from "./doctors";
 import { connectSinks, providers, type OutgoingEmail, type OutgoingMessage, type SentReceipt } from "./providers";
 
+export type VerifyState = "owner" | "verified" | "rejected";
 export type Role = "patient" | "doctor" | "family" | "admin";
 /** Simulated roles (no sign-in in the prototype). Chosen from the account menu or a dashboard. */
 export const ROLES: { id: Role; label: string }[] = [
@@ -32,7 +33,7 @@ export type ProtoState = {
   msgs: Msg[];
   notifs: Notif[];
   audit: Audit[];
-  verification: Record<string, "verified" | "pending" | "rejected">;
+  verification: Record<string, VerifyState>;
   role: Role;
   doctorAs: string;
   viewerTz: string;
@@ -49,9 +50,9 @@ const blank = (): ProtoState => ({
   msgs: [],
   notifs: [],
   audit: [],
-  // Every draft profile starts "pending" (listed as a draft). The Admin dashboard can mark one
-  // verified or hide it; both are simulated workflow states, not real checks.
-  verification: Object.fromEntries(DOCTORS.map((d) => [d.id, "pending"])),
+  // Every profile starts "owner" (added by the owner, with consent). The Admin dashboard can mark
+  // one verified or hide it; both are simulated workflow steps, not real checks.
+  verification: Object.fromEntries(DOCTORS.map((d) => [d.id, "owner"])),
   role: "patient",
   doctorAs: DOCTORS[0].id,
   viewerTz: "America/Chicago",
@@ -84,7 +85,8 @@ function onlyListedDoctors(s: ProtoState): ProtoState {
     appts,
     payments: s.payments.filter((p) => ids.has(p.apptId)),
     rxs: s.rxs.filter((r) => known(r.doctorId) && ids.has(r.apptId)),
-    verification: Object.fromEntries(DOCTORS.map((d) => [d.id, s.verification[d.id] ?? "pending"])),
+    // an earlier build saved "pending": it now reads "owner"
+    verification: Object.fromEntries(DOCTORS.map((d) => [d.id, s.verification[d.id] === "verified" || s.verification[d.id] === "rejected" ? s.verification[d.id] : "owner"])),
     doctorAs: known(s.doctorAs) ? s.doctorAs : DOCTORS[0].id,
   };
 }
@@ -136,9 +138,11 @@ connectSinks(
 );
 
 export const emailFor = (name: string) => `${name.toLowerCase().replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "") || "patient"}@example.test`;
-export const isVerified = (s: ProtoState, id: string) => (s.verification[id] ?? "pending") === "verified";
-/** Draft profiles are listed unless the Admin dashboard hid them (rejected). */
-export const isListed = (s: ProtoState, id: string) => (s.verification[id] ?? "pending") !== "rejected";
+export const isVerified = (s: ProtoState, id: string) => s.verification[id] === "verified";
+/** Profiles are listed unless the Admin dashboard hid them (rejected). */
+export const isListed = (s: ProtoState, id: string) => s.verification[id] !== "rejected";
+/** What the Admin dashboard shows for each state. */
+export const VERIFY_LABEL: Record<VerifyState, string> = { owner: "Added by owner", verified: "Verified (simulated)", rejected: "Hidden (simulated)" };
 export const apptById = (s: ProtoState, id: string) => s.appts.find((a) => a.id === id);
 export const isTaken = (s: ProtoState, doctorId: string, date: string, time: string) => s.appts.some((a) => a.doctorId === doctorId && a.date === date && a.time === time && a.status !== "cancelled");
 
@@ -160,7 +164,7 @@ async function confirmAppt(id: string) {
   if (a.mode === "video") meetUrl = (await providers.video().createRoom(a.id)).url;
   update((s) => ({ ...s, appts: s.appts.map((x) => (x.id === id ? { ...x, status: "confirmed", meetUrl } : x)) }));
   notify(`Appointment confirmed with ${d.name} on ${a.date} at ${a.time} IST.`, `/consult/visit/${id}`);
-  await providers.email().send({ to: emailFor(a.patientName), subject: `Appointment confirmed: ${d.name}, ${a.date} ${a.time} IST`, body: `Your ${a.mode === "video" ? "video" : "in-person"} consultation with ${d.name} (draft profile, prototype) is confirmed for ${a.date} at ${a.time} IST (sample slot).${meetUrl ? ` Video link (placeholder): ${meetUrl}` : " Clinic address: not provided yet."}\n\nThis is a simulated email from the MedBridge AI prototype. Nothing was sent.`, link: `/consult/visit/${id}` });
+  await providers.email().send({ to: emailFor(a.patientName), subject: `Appointment confirmed: ${d.name}, ${a.date} ${a.time} IST`, body: `Your ${a.mode === "video" ? "video" : "in-person"} consultation with ${d.name} (prototype) is confirmed for ${a.date} at ${a.time} IST (sample slot).${meetUrl ? ` Video link (placeholder): ${meetUrl}` : " Clinic address: not provided yet."}\n\nThis is a simulated email from the MedBridge AI prototype. Nothing was sent.`, link: `/consult/visit/${id}` });
 }
 
 export async function pay(apptId: string, method: string, outcome: "success" | "failure"): Promise<{ ok: boolean; reason?: string }> {
@@ -204,7 +208,7 @@ export async function signAndSend(input: { apptId: string; meds: RxMed[]; advice
   const rx: Rx = { id: uid("rx"), apptId: a.id, doctorId: d.id, profileId: a.profileId, patientName: a.patientName, meds: input.meds, advice: input.advice, diagnosis: input.diagnosis, followUpDays: input.followUpDays, signedBy: input.signedBy, signatureImage: input.signatureImage, signedAt, hash: await sha256(body), token: Math.random().toString(36).slice(2, 12), otp: String(100000 + Math.floor(Math.random() * 900000)), unlocked: false, remindersCreated: 0 };
   update((s) => ({ ...s, rxs: [rx, ...s.rxs], appts: s.appts.map((x) => (x.id === a.id ? { ...x, status: "rx_sent", rxId: rx.id } : x)) }));
   audit(`doctor:${d.id}`, "e-prescription signed", `${rx.id} for ${a.patientName}, sha256 ${rx.hash.slice(0, 12)}…`);
-  await providers.email().send({ to: emailFor(a.patientName), subject: `Your prescription from ${d.name} is ready`, body: `${d.name} (draft profile, prototype) has signed your prescription after your consultation on ${a.date}.\n\nOpen it with the secure link below. You will be asked for a one-time code sent to your phone.\n\nThis is a simulated email from the MedBridge AI prototype. Nothing was sent.`, link: `/rx/${rx.id}?t=${rx.token}` });
+  await providers.email().send({ to: emailFor(a.patientName), subject: `Your prescription from ${d.name} is ready`, body: `${d.name} (prototype) has signed your prescription after your consultation on ${a.date}.\n\nOpen it with the secure link below. You will be asked for a one-time code sent to your phone.\n\nThis is a simulated email from the MedBridge AI prototype. Nothing was sent.`, link: `/rx/${rx.id}?t=${rx.token}` });
   await providers.messaging().send({ channel: "sms", to: "+91 90000 00000 (synthetic)", text: `MedBridge: your one-time code is ${rx.otp}. Do not share it. (simulated SMS)` });
   if (input.familyTo) await providers.messaging().send({ channel: "whatsapp", to: input.familyTo, text: `Update for ${a.patientName}: consultation with ${d.name} done, prescription signed (${input.meds.length} medicine${input.meds.length === 1 ? "" : "s"}). Follow-up in ${input.followUpDays} days. (simulated WhatsApp)` });
   notify(`New prescription from ${d.name}. Check your inbox.`, "/inbox");

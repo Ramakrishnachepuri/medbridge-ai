@@ -1,7 +1,8 @@
-// Doctor directory for the private v2 prototype. Only these six draft profiles are listed, with
+// Doctor directory for the private v2 prototype. Only these six doctor profiles are listed, with
 // exactly the facts the owner gave. Nothing else is filled in: no fees, ratings, cities, hospitals,
 // clinic addresses, registration numbers or photos. A missing fact is shown as "Not provided yet".
-// Every profile is a DRAFT, pending verification and the doctor's consent.
+// The six doctors are the owner's own family and have consented to being listed. Only the facts
+// they gave are shown; anything missing reads "Not provided yet".
 
 export type Mode = "video" | "clinic";
 export type DraftDoctor = {
@@ -37,13 +38,12 @@ export const DOCTORS: DraftDoctor[] = [
 /** Languages offered in the filter: only the ones given for a doctor. */
 export const LANGUAGES = [...new Set(DOCTORS.flatMap((d) => d.languages ?? []))];
 
-/** Consult types the prototype flow offers for every draft profile (a simulated option, not confirmed by the doctor). */
+/** Consult types the prototype flow offers for every profile (a simulated option, not confirmed by the doctor). */
 export const MODES: Mode[] = ["video", "clinic"];
 
 /** Placeholder amount used only by the test checkout. It is NOT any doctor's fee. */
 export const TEST_AMOUNT_INR = 500;
 export const NOT_PROVIDED = "Not provided yet";
-export const DRAFT_BADGE = "Draft profile: details pending verification and consent";
 
 /** Cities a family member can be marked as living in (Family Connect / Global). Not doctor data. */
 export const CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Delhi"];

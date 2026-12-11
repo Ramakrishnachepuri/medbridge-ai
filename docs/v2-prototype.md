@@ -2,9 +2,9 @@
 
 **MedBridge AI · Powered by RSPRS AI.** Branch `v2.0-dev`. This is a clickable prototype of the v2
 product, built on top of the working v1.1.0 app. It is not deployed and production v1.1.0 is
-unchanged. Educational only, not medical advice. The doctor directory holds six **draft profiles**
-(details pending verification and consent, private prototype only); every slot, payment, email and
-message is synthetic.
+unchanged. Educational only, not medical advice. The doctor directory holds six doctors from the
+owner's own family, listed with their consent, showing only the facts they gave (private prototype
+only); every slot, payment, email and message is synthetic.
 
 ## $0 rule
 
@@ -85,9 +85,9 @@ worked out from it and shown read-only. Errors are inline: date of birth require
 date the browser could not read (half typed) or an impossible date, and an age over 120 years. An
 older profile saved with only an age keeps that age until a date of birth is added.
 
-### Doctor directory (draft profiles)
+### Doctor directory (six doctors, listed with consent)
 
-Exactly six doctors, with only the facts given (`frontend/src/app/proto/doctors.ts`). All six speak
+Exactly six doctors (the owner's family, who have consented to being listed), with only the facts given (`frontend/src/app/proto/doctors.ts`). All six speak
 Telugu, Hindi and English.
 
 | Doctor | Qualifications | Designation | Experience | Filter area (derived from the given facts) |
@@ -101,12 +101,13 @@ Telugu, Hindi and English.
 
 No fee, rating, city, hospital, clinic address, registration number or photo exists for any of
 them, so none is shown: missing facts read "Not provided yet" on every card in the same way, fees read
-"Fee to be confirmed", and every card carries the badge "Draft profile: details pending
-verification and consent". The test checkout uses a placeholder **test amount (₹500), labelled "Test
+"Fee to be confirmed". There is no draft or "pending verification" badge (removed 2026-12-11 at
+the owner's request, since the doctors have consented). The test checkout uses a placeholder **test amount (₹500), labelled "Test
 amount, not the doctor's fee"**. Slots are sample slots, labelled as such; video or in-person is a
 prototype option, not confirmed by the doctor, and an in-person booking shows "Clinic address: Not
-provided yet". Filters: search, Area, Language. All six start "pending" in the Admin dashboard;
-Verify and Hide are simulated steps (Hide removes a profile from the directory until reset).
+provided yet". Filters: search, Area, Language. All six show the status "Added by owner" in the Admin
+dashboard (never "pending"); Verify and Hide are simulated admin steps (labelled "Verified
+(simulated)" / "Hidden (simulated)") (Hide removes a profile from the directory until reset).
 Prototype records saved by an earlier build for the old fictional doctors are dropped on load.
 
 Commercial flow: doctor search (area, language) → sample slot calendar
@@ -140,8 +141,8 @@ as the in-app page, from `frontend/src/app/proto/features.ts`):
 | My Care Journey | Lab trends timeline and doctor-visit questions | **Functional** | Existing v1.1 timeline and doctor page. |
 | My Care Journey | Care plan steps across booking, consult, prescription and follow-up | **Simulated** | Built from synthetic appointments in this browser. |
 | Health Passport | Profile, reports and medicines summary; export/backup of your data | **Functional** | Reads your own records on this device; export uses the existing My data page. |
-| Health Passport | Prescriptions received from doctors | **Simulated** | Synthetic e-prescriptions written in the prototype under draft doctor profiles. |
-| Consult a Doctor | Doctor directory with search, area and language filters | **Simulated** | Six draft doctor profiles with only the facts given, pending verification and consent. Fees are to be confirmed; missing details show as not provided yet. |
+| Health Passport | Prescriptions received from doctors | **Simulated** | Synthetic e-prescriptions written in the prototype under the listed doctors' names. |
+| Consult a Doctor | Doctor directory with search, area and language filters | **Simulated** | Six doctors, listed with their consent, with only the facts they gave. Fees are to be confirmed; missing details show as not provided yet. |
 | Consult a Doctor | Slot calendar and booking | **Simulated** | Synthetic slots stored in this browser. |
 | Consult a Doctor | Payment checkout (Razorpay-style) | **Simulated** | MockPaymentProvider, test mode only. No SDK, no keys, no network call to any payment provider. |
 | Consult a Doctor | Real payment gateway (Razorpay/Stripe) behind the PaymentProvider interface | **Requires future investment** | Needs a merchant account, KYC and a server-side integration. |

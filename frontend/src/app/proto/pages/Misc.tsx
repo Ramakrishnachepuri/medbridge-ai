@@ -17,7 +17,7 @@ export function WhatsReal() {
         <SectionHead title="About" />
         <ul className="grid gap-1 text-[15px] leading-[1.55]">
           <li>Your people, reports and medicines are kept on this device. Ask and medicine look-ups use online services, as explained on the Privacy page.</li>
-          <li>Doctor profiles are drafts, pending verification and consent. Fees are to be confirmed; slots, payments, emails and messages are simulated.</li>
+          <li>The six doctors are listed with their consent. Fees are to be confirmed; slots, payments, emails and messages are simulated.</li>
           <li>Educational information only, not medical advice. In an emergency, call 108 or 112 (India) or 911 (US).</li>
         </ul>
       </Card>

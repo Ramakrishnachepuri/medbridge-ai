@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DOCTORS, LANGUAGES, SPECIALTIES, TEST_AMOUNT_INR } from "./doctors";
 import { validateProfileForm, type ProfileInput } from "../data/validate";
 
-// The directory holds exactly the six draft profiles the owner gave, with only the given facts.
+// The directory holds exactly the six doctor profiles the owner gave (family, listed with consent), with only the given facts.
 const EXPECTED = [
   { name: "Dr. Shiva Prasad", qualifications: "MBBS, MD (Pediatrics)", title: "Senior Consultant – Pediatrics", years: 20, specialty: "Pediatrics" },
   { name: "Dr. Soujanya", qualifications: "MBBS (Osmania), Fellowship in Diabetes", years: 20, specialty: "Diabetes" },
@@ -12,7 +12,7 @@ const EXPECTED = [
   { name: "Dr. Karthik", qualifications: "MBBS, MCh", title: "Neurosurgeon", specialty: "Neurosurgery" },
 ];
 
-describe("doctor directory (draft profiles)", () => {
+describe("doctor directory (six consented profiles)", () => {
   it("has exactly the six given doctors with exactly the given facts", () => {
     expect(DOCTORS.map((d) => d.name)).toEqual(EXPECTED.map((d) => d.name));
     DOCTORS.forEach((d, i) => {

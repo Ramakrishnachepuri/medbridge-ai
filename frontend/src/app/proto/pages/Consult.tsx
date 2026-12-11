@@ -1,13 +1,13 @@
-// Consult a Doctor (prototype): search the six draft doctor profiles, pick a sample slot, test
+// Consult a Doctor (prototype): search the six doctor profiles, pick a sample slot, test
 // checkout, consultation. Only the facts given for each doctor are shown; nothing is made up.
 import { useMemo, useState } from "react";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, inputCls, Notice } from "../../ui/kit";
-import { doctorById, DOCTORS, DRAFT_BADGE, fmtDay, fmtIn, IST, LANGUAGES, MODES, money, NOT_PROVIDED, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
+import { doctorById, DOCTORS, fmtDay, fmtIn, IST, LANGUAGES, MODES, money, NOT_PROVIDED, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
 import { setAskPrefill, specialtyFor } from "../prefill";
 import { apptById, book, isListed, isTaken, pay, setApptStatus, update, useProto } from "../store";
-import { Badge, Card, Disclaimer, IVideo, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
+import { Card, Disclaimer, IVideo, pillOff, pillOn, ProtoTitle, SectionHead } from "../ui";
 
 const initials = (name: string) => name.replace("Dr. ", "").split(" ").map((x) => x[0]).slice(0, 2).join("");
 
@@ -59,7 +59,7 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
   );
   return (
     <div>
-      <ProtoTitle testId="consult-page" title="Book a consultation" sub="Draft doctor profiles, pending verification and consent. Slots and payments are simulated for this prototype." badges={["simulated"]} />
+      <ProtoTitle testId="consult-page" title="Book a consultation" sub="Six doctors, listed with their consent. Slots and payments are simulated for this prototype." badges={["simulated"]} />
       {forName ? <Notice testId="consult-for">Booking for {forName}.</Notice> : null}
       {mine.length ? (
         <Card className="mb-4" testId="my-bookings">
@@ -98,7 +98,6 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
                 <p className="text-[14px] font-semibold text-accent" data-testid="doctor-area">{d.specialty}</p>
               </div>
             </div>
-            <div className="mt-2 flex flex-wrap gap-2"><Badge kind="simulated" label={DRAFT_BADGE} small /></div>
             <div className="mt-2"><DoctorFacts d={d} compact /></div>
             <p className="mt-2 text-[16px] font-semibold" data-testid="doctor-fee">Fee to be confirmed</p>
             <a className={`${btnPrimary} mt-3`} href={href(`/consult/doctor/${d.id}${forQ}`)} data-testid="book-doctor">View sample slots</a>
@@ -159,7 +158,6 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
     <div>
       <a href={href("/consult")} className="mb-3 inline-flex min-h-11 items-center gap-1 text-[16px] font-medium text-accent hover:underline"><span aria-hidden="true">←</span> All doctors</a>
       <ProtoTitle testId="book-page" title={followUpOf ? `Follow-up with ${d.name}` : `Book ${d.name}`} sub={d.qualifications} badges={["simulated"]} />
-      <div className="-mt-3 mb-4 flex flex-wrap gap-2"><Badge kind="simulated" label={DRAFT_BADGE} small /></div>
       {followUpOf ? <Notice testId="followup-note">Follow-up consultations within the doctor's advice window are free in this prototype, so there is no payment step.</Notice> : null}
       <div className="grid gap-4 lg:grid-cols-[1fr_320px] [&>*]:min-w-0">
         <Card>
@@ -314,7 +312,7 @@ export function Visit({ id }: { id: string }) {
   };
   return (
     <div>
-      <ProtoTitle testId="visit-page" title={a.status === "in_consult" && a.mode === "video" ? "Video consultation" : "Your appointment"} sub={`${d.name} · draft profile · ${d.specialty}`} badges={["simulated"]} />
+      <ProtoTitle testId="visit-page" title={a.status === "in_consult" && a.mode === "video" ? "Video consultation" : "Your appointment"} sub={`${d.name} · ${d.specialty}`} badges={["simulated"]} />
       {a.status === "pending_payment" ? (
         <Notice kind="warning">
           Payment pending. <a className="font-semibold underline" href={href(`/consult/pay/${a.id}`)}>Go to checkout</a>

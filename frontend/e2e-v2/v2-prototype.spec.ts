@@ -12,7 +12,7 @@ async function startDemo(page: Page) {
   await expect(page.getByTestId("service-grid")).toBeVisible();
 }
 
-// The doctor directory: exactly these six draft profiles, with only the given facts.
+// The doctor directory: exactly these six profiles (the owner's family, listed with consent), with only the given facts.
 const SIX = [
   { id: "d-shiva-prasad", name: "Dr. Shiva Prasad", quals: "MBBS, MD (Pediatrics)", title: "Senior Consultant – Pediatrics", years: "20 years", area: "Pediatrics" },
   { id: "d-soujanya", name: "Dr. Soujanya", quals: "MBBS (Osmania), Fellowship in Diabetes", title: null, years: "20 years", area: "Diabetes" },
@@ -234,7 +234,7 @@ test.describe("v2 home and navigation", () => {
     for (const k of ["payment", "video", "email", "messaging"]) await expect(page.getByTestId("provider-config")).toContainText(`${k}: mock`);
   });
 
-  test("the directory lists exactly the six draft doctors with only the given facts", async ({ page }) => {
+  test("the directory lists exactly the six doctors with only the given facts and no draft or pending label", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
     await page.goto("./#/consult");
@@ -249,13 +249,19 @@ test.describe("v2 home and navigation", () => {
       await expect(c.getByTestId("fact-title")).toHaveText(`Designation:${d.title ?? "Not provided yet"}`);
       await expect(c.getByTestId("fact-years")).toHaveText(`Experience:${d.years ?? "Not provided yet"}`);
       await expect(c.getByTestId("fact-languages")).toHaveText("Languages:Telugu, Hindi, English");
-      await expect(c).toContainText("Draft profile: details pending verification and consent");
+      await expect(c).not.toContainText(/draft|pending|verification/i);
       await expect(c.getByTestId("doctor-fee")).toHaveText("Fee to be confirmed");
       // nothing invented: no rupee fee, rating, city, clinic, registration number or photo
       const text = (await c.innerText()).toLowerCase();
       for (const bad of ["₹", "★", "rating", "hyderabad", "clinic", "hospital", "reg.", "fictional"]) expect(text, `${d.name}: ${bad}`).not.toContain(bad);
       await expect(c.locator("img")).toHaveCount(0);
     }
+    // no draft / pending label on the doctor page, booking or anywhere in the flow screens
+    await page.goto("./#/consult/doctor/d-karthik");
+    await expect(page.getByTestId("book-page")).toBeVisible();
+    await expect(page.locator("main")).not.toContainText(/draft|pending verification/i);
+    await expect(page.locator("body")).not.toContainText(/draft profile|pending verification/i);
+    await page.goto("./#/consult");
     // the old fictional doctors are gone
     for (const old of ["Ananya", "Ravi Shankar", "Meera", "Vikram", "Kiran"]) await expect(page.getByTestId("doctor-list")).not.toContainText(old);
     // filters: the area values come only from the given facts; every doctor speaks all three languages
@@ -494,19 +500,21 @@ test.describe("v2 role dashboards", () => {
     expect(errors).toEqual([]);
   });
 
-  test("admin: six draft profiles start pending; verify and hide are simulated, reset restores", async ({ page }) => {
+  test("admin: six doctors start as Added by owner (never pending); verify and hide are simulated, reset restores", async ({ page }) => {
     await startDemo(page);
     await page.goto("./#/dashboard/admin");
     await expect(page.getByTestId("admin-doctor")).toHaveCount(6);
-    await expect(page.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("pending"));
+    await expect(page.getByTestId("admin-doctor").getByTestId("verify-status")).toHaveText(Array(6).fill("Added by owner"));
+    await expect(page.getByTestId("admin-doctors")).not.toContainText(/pending|draft/i);
+    await expect(page.getByTestId("admin-metrics")).not.toContainText(/pending/i);
     await expect(page.getByTestId("admin-doctors")).toContainText("Registration number: Not provided yet");
     const row = page.locator('[data-testid="admin-doctor"][data-doctor="d-pranathi"]');
     await row.getByTestId("verify-d-pranathi").click();
-    await expect(row.getByTestId("verify-status")).toHaveText("verified");
+    await expect(row.getByTestId("verify-status")).toHaveText("Verified (simulated)");
     await expect(page.getByTestId("audit-log")).toContainText("doctor verified");
     const hide = page.locator('[data-testid="admin-doctor"][data-doctor="d-karthik"]');
     await hide.getByTestId("reject-d-karthik").click();
-    await expect(hide.getByTestId("verify-status")).toHaveText("rejected");
+    await expect(hide.getByTestId("verify-status")).toHaveText("Hidden (simulated)");
     await page.goto("./#/consult");
     await expect(page.getByTestId("doctor-card")).toHaveCount(5);
     await page.getByTestId("doc-search").fill("Karthik");
@@ -515,8 +523,8 @@ test.describe("v2 role dashboards", () => {
     await page.goto("./#/dashboard/admin");
     await page.getByTestId("proto-reset").click();
     await page.getByTestId("confirm-ok").click();
-    await expect(hide.getByTestId("verify-status")).toHaveText("pending");
-    await expect(row.getByTestId("verify-status")).toHaveText("pending");
+    await expect(hide.getByTestId("verify-status")).toHaveText("Added by owner");
+    await expect(row.getByTestId("verify-status")).toHaveText("Added by owner");
   });
 
   test("Global: timezone and INR/USD switch, parents in India, book a local doctor", async ({ page }) => {
