@@ -63,6 +63,11 @@ export async function addPerson(page: Page, name: string, age: string, rel = "fa
 export async function selectPerson(page: Page, name: string) {
   await page.goto("./#/family");
   const card = page.getByTestId("profile-card").filter({ hasText: name });
+  // Wait for the family list to load before deciding whether to click. Safari loads the page again
+  // when sent to the address it is already on, and the people are read from storage after the first
+  // render: an instant count() then saw no card, skipped the click, and the page went on to show the
+  // person selected before (CI 48713250065, iPhone: "Showing for: Suresh Kumar").
+  await expect(card).toBeVisible();
   if (await card.getByTestId("select-profile").count()) await card.getByTestId("select-profile").click();
   await expect(page.getByTestId("active-person")).toContainText(name);
 }
