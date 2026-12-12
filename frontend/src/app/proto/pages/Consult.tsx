@@ -335,8 +335,12 @@ export function Visit({ id }: { id: string }) {
       {a.status === "completed" ? (
         <Card testId="awaiting-rx">
           <p className="text-[16px]">Consultation finished. {d.name} is writing your prescription.</p>
-          <p className="mt-1 text-[15px] text-muted">In the prototype you play the doctor too: open the Doctor dashboard to write and sign it.</p>
-          <button type="button" className={`${btnSecondary} mt-3`} onClick={toDoctor} data-testid="go-doctor">Open Doctor dashboard (prototype)</button>
+          {__DEMO_ENV__ ? (
+            <>
+              <p className="mt-1 text-[15px] text-muted">In the prototype you play the doctor too: open the Doctor dashboard to write and sign it.</p>
+              <button type="button" className={`${btnSecondary} mt-3`} onClick={toDoctor} data-testid="go-doctor">Open Doctor dashboard (prototype)</button>
+            </>
+          ) : null}
         </Card>
       ) : null}
       {a.status === "rx_sent" ? (

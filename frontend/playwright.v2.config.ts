@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-/** v2 end-to-end tests against the static Pages build (dist-demo). Build first: npm run build:demo */
+/** v2 end-to-end tests against the demo environment build (dist-demoenv: the v2 prototype with its simulated role dashboards, DEMO banner and PGlite workspaces). Build first: npm run build:demo-env. The production patient build (dist-demo) is covered by e2e-saas. */
 const PORT = Number(process.env.E2E_PORT ?? 4175);
 const BASE_PATH = "/";
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
@@ -22,7 +22,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: {
-    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+    command: `npx vite preview --outDir dist-demoenv --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
     timeout: 60_000,
     reuseExistingServer: !process.env.CI,

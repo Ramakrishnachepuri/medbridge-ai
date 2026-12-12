@@ -1,0 +1,98 @@
+// Standalone workspace app (patient.html, family.html, doctor.html, admin.html): sign-in with an
+// email code, TOTP for doctor and admin roles, then the workspace. No role switching here.
+import { useState } from "react";
+import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
+import { HttpClient } from "./http";
+import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
+import { NoAccess, WorkspaceView } from "./WorkspaceView";
+
+type Step = "email" | "code" | "mfa" | "ready";
+
+export function SignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void }) {
+  const [step, setStep] = useState<Step>("email");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [secret, setSecret] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const run = (fn: () => Promise<void>) => async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      await fn();
+    } catch (x) {
+      setErr(x instanceof ApiError ? x.message : "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const after = async () => {
+    if (client.mfaState === "enrol_required") {
+      setSecret((await client.mfaEnrol()).secret);
+      setCode("");
+      setStep("mfa");
+    } else if (client.mfaState === "verify_required") {
+      setSecret(null);
+      setCode("");
+      setStep("mfa");
+    } else onDone(await client.me());
+  };
+
+  return (
+    <div className="mx-auto grid max-w-[460px] gap-4 rounded-[16px] border border-line bg-white p-5" data-testid="signin">
+      <h1 className="text-[24px] font-semibold text-ink">Sign in to the {WS_LABEL[ws]} workspace</h1>
+      {err ? <Notice kind="error" testId="signin-error">{err}</Notice> : null}
+      {step === "email" ? (
+        <form className="grid gap-3" onSubmit={run(async () => (setChallenge((await client.startOtp(email)).challenge_id), setStep("code")))}>
+          <Field label="Email">
+            {(id) => <input id={id} className={inputCls} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="signin-email" />}
+          </Field>
+          <button className={btnPrimary} disabled={busy} data-testid="signin-send">Send me a code</button>
+          <p className="text-[14px] text-muted">Test environment: only @example.test addresses work, and codes go to a test mailbox.</p>
+        </form>
+      ) : null}
+      {step === "code" ? (
+        <form className="grid gap-3" onSubmit={run(async () => (await client.verifyOtp(challenge, code.trim()), await after()))}>
+          <Field label="6-digit code from your email">
+            {(id) => <input id={id} className={inputCls} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} data-testid="signin-code" />}
+          </Field>
+          <button className={btnPrimary} disabled={busy} data-testid="signin-verify">Sign in</button>
+        </form>
+      ) : null}
+      {step === "mfa" ? (
+        <form className="grid gap-3" onSubmit={run(async () => (await client.mfaVerify(code.trim()), onDone(await client.me())))} data-testid="signin-mfa">
+          {secret ? (
+            <Notice kind="info">
+              Doctors and admins need two-step sign-in. Add this key to an authenticator app, then enter the code it shows: <span className="select-all break-all font-mono font-semibold" data-testid="mfa-secret">{secret}</span>
+            </Notice>
+          ) : (
+            <p>Enter the code from your authenticator app.</p>
+          )}
+          <Field label="Authenticator code">
+            {(id) => <input id={id} className={inputCls} inputMode="numeric" maxLength={6} required value={code} onChange={(e) => setCode(e.target.value)} data-testid="mfa-code" />}
+          </Field>
+          <button className={btnPrimary} disabled={busy} data-testid="mfa-verify">Continue</button>
+        </form>
+      ) : null}
+    </div>
+  );
+}
+
+export default function WorkspaceApp({ ws }: { ws: Ws }) {
+  const [client] = useState(() => new HttpClient());
+  const [me, setMe] = useState<Me | null>(null);
+  return (
+    <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
+      {!me ? (
+        <SignIn client={client} ws={ws} onDone={setMe} />
+      ) : !me.workspaces.includes(ws) ? (
+        <NoAccess ws={ws} />
+      ) : (
+        <WorkspaceView client={client} me={me} ws={ws} healthToolsHref={ws === "patient" ? "./index.html#/" : undefined} onSignOut={async () => (await client.signOut(), setMe(null))} />
+      )}
+    </main>
+  );
+}

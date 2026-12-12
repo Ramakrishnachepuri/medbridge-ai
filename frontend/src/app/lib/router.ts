@@ -22,7 +22,7 @@ export type Route =
   | { name: "not-found" };
 
 /** v2 prototype screens (src/app/proto). */
-export const PROTO_PAGES = ["consult", "rx", "inbox", "my-medicines", "care-journey", "passport", "labs", "family-connect", "voice", "global", "dashboard", "whats-real", "about", "notifications", "account"] as const;
+export const PROTO_PAGES = ["consult", "rx", "inbox", "my-medicines", "care-journey", "passport", "labs", "family-connect", "voice", "global", "dashboard", "whats-real", "about", "notifications", "account", "w"] as const;
 export type ProtoPage = (typeof PROTO_PAGES)[number];
 
 export function parseHash(hash: string): Route {

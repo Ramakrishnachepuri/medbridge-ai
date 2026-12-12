@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2]
+    branches: [main, enhance-v2, saas-foundation]  # saas-foundation added on that branch only (M1 CI)
   pull_request:
   workflow_dispatch:
 
@@ -76,6 +76,36 @@ jobs:
       - name: Pytest (no keys, mocked providers, real uvicorn memory check)
         run: python -m pytest tests_hosted -v -s
 
+  saas-backend:
+    name: SaaS M1 (PostgreSQL 16 migrations, RLS matrix, auth, consent, security)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SAAS_TEST_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-saas-dev.txt
+      - run: pip install -r ../requirements-saas-dev.txt
+      - name: Ruff
+        run: ruff check medbridge/saas tests_saas && ruff format --check medbridge/saas tests_saas
+      - name: Pytest against PostgreSQL 16 (synthetic data only)
+        run: python -m pytest tests_saas -v -p no:cacheprovider
+
   frontend:
     name: Frontend (lint + typecheck + build + parity with Python)
     runs-on: ubuntu-latest
@@ -119,6 +149,9 @@ jobs:
       - run: npm run build:demo
       - run: npm run build:remote-test
       - run: npm run build:preview
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: App end-to-end (local mode; desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:v2
@@ -128,6 +161,9 @@ jobs:
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox
+      - name: SaaS M1 production patient bundle and workspace entry points (same six browsers)
+        if: success() || failure()
+        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

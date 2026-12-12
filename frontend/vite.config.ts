@@ -29,14 +29,39 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+// The demo database passes PGlite its WebAssembly and file bundle itself (gzip-compressed, see
+// src/demo-env/boot.ts), so PGlite's own `new URL("./pglite.wasm", import.meta.url)` fallbacks are
+// never fetched. Neutralise them so the bundler does not copy (or, in the single-file preview,
+// inline) 16 MB of uncompressed duplicates.
+function pgliteNoDefaultAssets(): Plugin {
+  const rx = /new URL\(\s*["'](?:\.\/)?(?:pglite\.wasm|pglite\.data|initdb\.wasm)["']\s*,\s*import\.meta\.url\s*\)/g;
+  return {
+    name: "medbridge-pglite-no-default-assets",
+    apply: "build",
+    enforce: "pre",
+    transform(code, id) {
+      if (!id.includes("@electric-sql/pglite") || !code.includes("import.meta.url")) return null;
+      return { code: code.replace(rx, 'new URL("about:blank")'), map: null };
+    },
+  };
+}
+
 export default defineConfig({
+  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1") },
   base: single ? "./" : base,
   publicDir: single ? false : "public",
-  plugins: single ? [react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [react(), tailwindcss(), contentSecurityPolicy()],
+  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy()],
   server: {
     port: 5173,
     fs: { allow: [".."] },
     proxy: { "/api": { target: process.env.API_URL ?? "http://127.0.0.1:8000", changeOrigin: true } },
   },
-  build: { target: "es2022", chunkSizeWarningLimit: 1500 },
+  // The four SaaS workspace entry points (M1) are separate pages next to the patient app. The
+  // single-file preview has one page; its demo reaches the workspaces through #/w/<workspace>.
+  build: {
+    target: "es2022",
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html" } },
+  },
+  optimizeDeps: { exclude: ["@electric-sql/pglite"] },
 });

@@ -1,4 +1,5 @@
 // Screen switch for the v2 prototype routes (#/consult, #/dashboard/doctor, ...).
+import { lazy, Suspense } from "react";
 import type { Route } from "../lib/router";
 import { Notice } from "../ui/kit";
 import { Checkout, ConsultSearch, DoctorBook, Visit } from "./pages/Consult";
@@ -7,6 +8,9 @@ import { Global } from "./pages/Global";
 import { Account, Notifications, WhatsReal } from "./pages/Misc";
 import { CareJourney, FamilyConnect, Labs, MyMedicines, Passport, Voice } from "./pages/Modules";
 import { Inbox, RxView } from "./pages/Rx";
+
+// Demo-only: the M1 SaaS workspaces on the in-browser PostgreSQL (PGlite). Removed from non-demo builds.
+const DemoWorkspace = __DEMO_ENV__ ? lazy(() => import("../../demo-env/DemoWorkspace")) : null;
 
 export default function ProtoRoutes({ r }: { r: Extract<Route, { name: "proto" }> }) {
   const [a, b] = r.sub;
@@ -36,7 +40,16 @@ export default function ProtoRoutes({ r }: { r: Extract<Route, { name: "proto" }
       return <Voice />;
     case "global":
       return <Global />;
+    case "w":
+      return DemoWorkspace ? (
+        <Suspense fallback={<p data-testid="ws-loading">Loading…</p>}>
+          <DemoWorkspace key={a ?? ""} ws={a ?? ""} />
+        </Suspense>
+      ) : (
+        nf
+      );
     case "dashboard":
+      if (!__DEMO_ENV__) return nf;
       return <Dashboard key={a ?? ""} role={a ?? ""} params={r.params} />;
     case "whats-real":
     case "about":

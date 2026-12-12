@@ -30,3 +30,5 @@ frontend/dist-preview/
 frontend/.pw-*.config.ts
 frontend/.smoke-*/
 backend/.fastembed_cache/
+frontend/src/demo-env/pglite-assets/
+frontend/dist-demoenv/

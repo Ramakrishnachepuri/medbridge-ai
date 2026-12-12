@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Lang } from "../../lib/types";
 import { href, navigate, type Route } from "../lib/router";
-import { ROLES, update, useProto } from "../proto/store";
+import { DemoBanner } from "../../demo-env/DemoBanner";
+import { RoleSwitcherMenu } from "../../demo-env/RoleSwitcher";
+import { useProto } from "../proto/store";
 import { IBell, ICalendar, IChat, IHeartPulse, IHome, IPerson, IUser, LogoTile } from "../proto/ui";
 import { installFormFallback, installHashLinkFix, installLinkFallback } from "../lib/frame";
 import { isMemoryMode, subscribeStorageMode } from "../lib/safeStorage";
@@ -80,7 +82,7 @@ function MenuLink({ to, children, testId, onPick }: { to: string; children: Reac
   );
 }
 
-/** The profile / account menu (top right): account, people, the simulated role dashboards, privacy, data and About. */
+/** The profile / account menu (top right): account, people, privacy, data and About (role switching only in the demo environment). */
 function AccountMenu({ route, full }: { route?: Route; full: boolean }) {
   const { t, mode, setMode, active } = useApp();
   const proto = useProto();
@@ -130,23 +132,7 @@ function AccountMenu({ route, full }: { route?: Route; full: boolean }) {
               <MenuLink to="/account" testId="menu-account" onPick={close}>{t("nav_profile")}</MenuLink>
               <MenuLink to="/family" testId="menu-family" onPick={close}>{t("nav_family")}</MenuLink>
               <MenuLink to="/family/new" testId="menu-add-person" onPick={close}>{t("add_person")}</MenuLink>
-              <div className="my-2 border-t border-line" role="none" />
-              <p className="px-3 pb-1 text-[13px] font-semibold text-muted" id="menu-roles-h">Role dashboards (simulated)</p>
-              <div role="group" aria-labelledby="menu-roles-h" className="grid grid-cols-2 gap-1 px-1" data-testid="menu-roles">
-                {ROLES.map((r) => (
-                  <a
-                    key={r.id}
-                    role="menuitemradio"
-                    aria-checked={proto.role === r.id}
-                    href={href(`/dashboard/${r.id}`)}
-                    onClick={() => (update((x) => ({ ...x, role: r.id })), close())}
-                    className={`flex min-h-11 items-center justify-center rounded-[10px] border px-2 text-[14px] font-semibold ${proto.role === r.id ? "border-accent bg-accent text-white" : "border-line text-ink hover:border-accent"}`}
-                    data-testid={`menu-role-${r.id}`}
-                  >
-                    {r.label}
-                  </a>
-                ))}
-              </div>
+              {__DEMO_ENV__ ? <RoleSwitcherMenu onPick={close} /> : null}
               <div className="my-2 border-t border-line" role="none" />
             </>
           ) : null}
@@ -181,7 +167,7 @@ function AccountMenu({ route, full }: { route?: Route; full: boolean }) {
 }
 
 export default function Layout({ children, bare = false, route }: { children: React.ReactNode; bare?: boolean; route?: Route }) {
-  const { t, mode, setMode, active, saving } = useApp();
+  const { t, mode, setMode, active, saving, lang } = useApp();
   const memory = useSyncExternalStore(subscribeStorageMode, isMemoryMode, isMemoryMode);
   const [blockedLink, setBlockedLink] = useState<string | null>(null);
   useEffect(() => installLinkFallback(setBlockedLink), []);
@@ -222,6 +208,7 @@ export default function Layout({ children, bare = false, route }: { children: Re
           </div>
         </div>
       ) : null}
+      {__DEMO_ENV__ ? <DemoBanner lang={lang} /> : null}
       {memory ? (
         <div className="border-b border-line bg-accent-soft px-4 py-2 text-center text-[14px] font-semibold text-accent print:hidden" role="status" data-testid="review-mode-banner">
           Review mode: data is kept only until you close this tab.

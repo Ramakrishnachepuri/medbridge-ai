@@ -1,0 +1,133 @@
+// SaaS M1 (acceptance B1, B7, A3 in the UI): the production patient build has no role
+// switching or DEMO banner, and the four workspace entry points sign in and load their homes.
+import { expect, test } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CODE, mockApi, TOTP } from "./mockApi";
+
+async function startDemoHome(page: import("@playwright/test").Page) {
+  await page.goto("./#/welcome");
+  await page.getByTestId("start-demo").click();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
+}
+
+test.describe("production patient build: no simulated role switching (B1)", () => {
+  test("bundle has no role switcher, DEMO banner or demo database", () => {
+    const dir = join(process.cwd(), "dist-demo/assets");
+    const js = readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => readFileSync(join(dir, f), "utf8")).join("\n");
+    for (const needle of ["role-switcher", "Role dashboards", "menu-role-", "acct-role-", "demo-env-banner", "demo-persona", "pglite.wasm"]) expect(js.includes(needle), needle).toBe(false);
+  });
+
+  test("profile menu, account page and routes carry no role switching", async ({ page }) => {
+    await startDemoHome(page);
+    await expect(page.getByTestId("demo-env-banner")).toHaveCount(0);
+    await page.getByTestId("profile-icon").click();
+    const menu = page.getByTestId("account-menu");
+    await expect(menu).toBeVisible();
+    await expect(menu.getByTestId("role-switcher")).toHaveCount(0);
+    await expect(menu.getByTestId("menu-roles")).toHaveCount(0);
+    await expect(menu).not.toContainText("Role dashboards");
+    for (const id of ["menu-notifications", "menu-account", "menu-family", "menu-add-person", "menu-privacy", "menu-data", "menu-about"]) await expect(menu.getByTestId(id)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto("./#/account");
+    await expect(page.getByTestId("account-page")).toBeVisible();
+    await expect(page.getByTestId("acct-roles")).toHaveCount(0);
+    for (const r of ["dashboard/doctor", "dashboard/admin", "w/doctor"]) {
+      await page.goto(`./#/${r}`);
+      await expect(page.getByText("This page does not exist.")).toBeVisible();
+    }
+  });
+
+  test("existing features still open in the production build", async ({ page }) => {
+    await startDemoHome(page);
+    for (const [hash, marker] of [["ask", "ask-input"], ["reports", "nav-home"], ["medicines", "nav-home"], ["consult", "directory-notice"], ["family", "nav-home"]]) {
+      await page.goto(`./#/${hash}`);
+      await expect(page.getByTestId(marker).first()).toBeVisible();
+    }
+  });
+});
+
+test.describe("workspace entry points (mocked /api/v2)", () => {
+  test("doctor signs in with email code and must enrol TOTP before the workspace loads (A3)", async ({ page }) => {
+    const api = await mockApi(page);
+    await page.goto("./doctor.html");
+    await expect(page.getByRole("heading", { name: "Sign in to the Doctor workspace" })).toBeVisible();
+    await page.getByTestId("signin-email").fill("farah.doctor@example.test");
+    await page.getByTestId("signin-send").click();
+    await page.getByTestId("signin-code").fill("111111");
+    await page.getByTestId("signin-verify").click();
+    await expect(page.getByTestId("signin-error")).toContainText("That code is not right.");
+    await page.getByTestId("signin-code").fill(CODE);
+    await page.getByTestId("signin-verify").click();
+    await expect(page.getByTestId("mfa-secret")).toHaveText("JBSWY3DPEHPK3PXP");
+    await expect(page.getByTestId("ws-doctor")).toHaveCount(0);
+    expect(api.calls.some((c) => c.startsWith("GET /workspaces"))).toBe(false);
+    await page.getByTestId("mfa-code").fill(TOTP);
+    await page.getByTestId("mfa-verify").click();
+    await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
+    await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
+    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My patients"]);
+    await page.locator('[data-testid^="open-medicines-"]').click();
+    await expect(page.locator('[data-testid^="result-medicines-"]')).toHaveText("No access to this part");
+    await expect(page.getByText("Powered by RSPRS AI")).toBeVisible();
+  });
+
+  test("patient workspace: sign in, home, consents, link to the health tools", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("./patient.html");
+    await page.getByTestId("signin-email").fill("asha.patient@example.test");
+    await page.getByTestId("signin-send").click();
+    await page.getByTestId("signin-code").fill(CODE);
+    await page.getByTestId("signin-verify").click();
+    await expect(page.getByTestId("ws-patient-home")).toContainText("Asha (synthetic)");
+    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Consents", "Access history"]);
+    await expect(page.getByTestId("ws-health-tools")).toHaveAttribute("href", "./index.html#/");
+    await page.getByTestId("ws-nav-consents").click();
+    await expect(page.getByTestId("consent-row")).toContainText("Consulting a doctor online");
+    await page.getByTestId("ws-signout").click();
+    await expect(page.getByTestId("signin")).toBeVisible();
+  });
+
+  test("patient-only user opening the doctor or admin workspace sees no access (B7)", async ({ page }) => {
+    const api = await mockApi(page);
+    for (const ws of ["doctor", "admin"]) {
+      await page.goto(`./${ws}.html`);
+      await page.getByTestId("signin-email").fill("asha.patient@example.test");
+      await page.getByTestId("signin-send").click();
+      await page.getByTestId("signin-code").fill(CODE);
+      await page.getByTestId("signin-verify").click();
+      await expect(page.getByTestId("ws-no-access")).toContainText("You have no access");
+    }
+    expect(api.calls.some((c) => c.startsWith("GET /workspaces"))).toBe(false);
+  });
+
+  test("family and admin workspaces load with role-aware nav", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("./family.html");
+    await page.getByTestId("signin-email").fill("meena.family@example.test");
+    await page.getByTestId("signin-send").click();
+    await page.getByTestId("signin-code").fill(CODE);
+    await page.getByTestId("signin-verify").click();
+    await expect(page.getByTestId("family-row")).toContainText("Daughter");
+    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "People I care for"]);
+    const page2 = await page.context().newPage();
+    await mockApi(page2);
+    await page2.goto("./admin.html");
+    await page2.getByTestId("signin-email").fill("clinic.admin@example.test");
+    await page2.getByTestId("signin-send").click();
+    await page2.getByTestId("signin-code").fill(CODE);
+    await page2.getByTestId("signin-verify").click();
+    await page2.getByTestId("mfa-code").fill(TOTP);
+    await page2.getByTestId("mfa-verify").click();
+    await expect(page2.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Appointments", "Members"]);
+    await expect(page2.getByTestId("admin-appt-row")).toContainText("Dr Farah (synthetic)");
+  });
+
+  test("only test addresses are accepted outside production", async ({ page }) => {
+    await mockApi(page);
+    await page.goto("./patient.html");
+    await page.getByTestId("signin-email").fill("someone@gmail.com");
+    await page.getByTestId("signin-send").click();
+    await expect(page.getByTestId("signin-error")).toContainText("only @example.test");
+  });
+});

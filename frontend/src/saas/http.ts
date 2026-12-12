@@ -1,0 +1,81 @@
+// HttpClient: talks to the FastAPI SaaS API (/api/v2). The access token lives in memory only
+// (architecture.md 4.2: no tokens in localStorage for doctor and admin apps), so a reload
+// means signing in again in M1.
+import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
+
+export interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  aal: string;
+  mfa: "not_required" | "enrol_required" | "verify_required" | "done";
+}
+
+export class HttpClient implements SaasClient {
+  readonly kind = "http" as const;
+  private tokens: Tokens | null = null;
+  constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
+
+  private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+    const h: Record<string, string> = { ...headers };
+    if (body !== undefined) h["Content-Type"] = "application/json";
+    if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
+    const r = await fetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials: "omit" });
+    const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!r.ok) throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
+    return data as T;
+  }
+
+  get signedIn(): boolean {
+    return this.tokens !== null;
+  }
+  get mfaState(): Tokens["mfa"] | null {
+    return this.tokens?.mfa ?? null;
+  }
+
+  startOtp(email: string) {
+    return this.call<{ challenge_id: string; expires_in: number }>("POST", "/auth/otp/start", { email });
+  }
+  async verifyOtp(challengeId: string, code: string) {
+    this.tokens = await this.call<Tokens>("POST", "/auth/otp/verify", { challenge_id: challengeId, code, device_label: navigator.userAgent.slice(0, 60) });
+    return this.tokens;
+  }
+  mfaEnrol() {
+    return this.call<{ secret: string; otpauth_uri: string }>("POST", "/auth/mfa/enrol");
+  }
+  async mfaVerify(code: string) {
+    this.tokens = await this.call<Tokens>("POST", "/auth/mfa/verify", { code });
+    return this.tokens;
+  }
+  async signOut() {
+    try {
+      await this.call("POST", "/auth/logout");
+    } finally {
+      this.tokens = null;
+    }
+  }
+
+  me() {
+    return this.call<Me>("GET", "/me");
+  }
+  home(ws: Ws, tenantId: string) {
+    return this.call<WorkspaceHome>("GET", `/workspaces/${ws}`, undefined, { "X-MB-Tenant": tenantId });
+  }
+  async consents(patientId: string) {
+    return (await this.call<{ items: Consent[] }>("GET", `/consents?patient_id=${encodeURIComponent(patientId)}`)).items;
+  }
+  async withdrawConsent(consentId: string) {
+    await this.call("POST", `/consents/${encodeURIComponent(consentId)}/withdraw`);
+  }
+  async readArea(patientId: string, area: Area, tenantId: string): Promise<AreaResult> {
+    try {
+      const r = await this.call<{ items: Record<string, unknown>[] }>("GET", `/patients/${encodeURIComponent(patientId)}/${area}`, undefined, { "X-MB-Tenant": tenantId });
+      return { status: 200, items: r.items };
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return { status: e.status, items: [] };
+      throw e;
+    }
+  }
+  async accessHistory(patientId: string) {
+    return (await this.call<{ items: AccessEvent[] }>("GET", `/patients/${encodeURIComponent(patientId)}/access-history`)).items;
+  }
+}

@@ -29,6 +29,7 @@
     "e2e-remote",
     "e2e-live",
     "e2e-sandbox",
+    "e2e-saas",
     "scripts",
     "vite.config.ts",
     "playwright.v2.config.ts",

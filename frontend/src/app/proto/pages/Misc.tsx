@@ -5,7 +5,8 @@ import { btnPrimary, btnQuiet } from "../../ui/kit";
 import { LanguageSelector } from "../../ui/Layout";
 import { FEATURES } from "../features";
 import { CONFIG, selectProvider, type ProviderKind } from "../providers";
-import { ROLES, update, useProto } from "../store";
+import { AccountRoles } from "../../../demo-env/RoleSwitcher";
+import { update, useProto } from "../store";
 import { Badge, Card, LinkTile, ProtoTitle, SectionHead, STATUS_WORD, type Status } from "../ui";
 
 export function WhatsReal() {
@@ -95,7 +96,6 @@ export function Notifications() {
 
 export function Account() {
   const { active, mode, setMode, t } = useApp();
-  const s = useProto();
   return (
     <div>
       <ProtoTitle testId="account-page" title={t("nav_profile")} sub={active ? `${active.name}${mode === "demo" ? " (demo family)" : ""}` : undefined} badges={["functional"]} />
@@ -107,17 +107,7 @@ export function Account() {
             <LinkTile to="/family/new" title={t("add_person")} desc="Add a family member" badge="functional" testId="acct-add-person" />
           </div>
         </Card>
-        <Card testId="acct-roles">
-          <SectionHead title="Role dashboards" badge="simulated" />
-          <p className="mb-2 text-[14px] text-muted">See each side of the workflow. Roles are simulated; there is no sign-in in the prototype.</p>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Role">
-            {ROLES.map((r) => (
-              <a key={r.id} href={href(`/dashboard/${r.id}`)} onClick={() => update((x) => ({ ...x, role: r.id }))} aria-current={s.role === r.id ? "true" : undefined} className={`flex min-h-11 items-center justify-center rounded-[10px] border px-2 text-[15px] font-semibold ${s.role === r.id ? "border-accent bg-accent text-white" : "border-line text-ink hover:border-accent"}`} data-testid={`acct-role-${r.id}`}>
-                {r.label}
-              </a>
-            ))}
-          </div>
-        </Card>
+        {__DEMO_ENV__ ? <AccountRoles /> : null}
         <Card>
           <SectionHead title="Language" badge="functional" />
           <LanguageSelector />

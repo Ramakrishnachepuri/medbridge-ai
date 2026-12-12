@@ -1,0 +1,30 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** SaaS M1: the production patient build (dist-demo) has no role switching, and the four workspace entry points sign in against a mocked /api/v2. Build first: npm run build:demo */
+const PORT = Number(process.env.E2E_PORT ?? 4178);
+const BASE_PATH = "/";
+const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
+const all = [
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
+  { name: "mobile", use: { ...devices["Pixel 7"] } },
+  { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  { name: "iphone", use: { ...devices["iPhone 13"] } },
+  { name: "tablet", use: { ...devices["iPad (gen 7)"] } },
+];
+
+export default defineConfig({
+  testDir: "./e2e-saas",
+  timeout: 60_000,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 3,
+  reporter: [["list"]],
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
+  projects: all.filter((p) => browsers.includes(p.name)),
+  webServer: {
+    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+    url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
+    timeout: 60_000,
+    reuseExistingServer: !process.env.CI,
+  },
+});
