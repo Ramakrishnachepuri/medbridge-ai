@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
-import { mockMedicineApis, startPersonal, watchConsole } from "./helpers";
+import { mockMedicineApis, startPersonal, watchConsole, pickLang } from "./helpers";
 
 // Prescription photo OCR on the Medicines page (fix of 2026-12-09). Fixtures in fixtures/rx are
 // synthetic printed prescriptions made for these tests (no real patient). Everything is read in the
@@ -181,10 +181,10 @@ test.describe("prescription photo OCR", () => {
     const w = await open(page);
     await upload(page, "veryblurred.png");
     for (const lang of ["en", "te", "hi"] as Lang[]) {
-      await page.getByTestId(`lang-${lang}`).click();
+      await pickLang(page, lang);
       await expect(page.getByTestId("rx-error")).toHaveText(tr("rx_err_blurry", lang));
     }
-    await page.getByTestId("lang-en").click();
+    await pickLang(page, "en");
     await expect(page.getByTestId("med-none")).toBeVisible();
     expect(w.errors).toEqual([]);
   });

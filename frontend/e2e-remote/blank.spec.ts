@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor, pickLang } from "../e2e-v2/helpers";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
 
@@ -16,9 +17,9 @@ async function start(page: Page) {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Test Person");
-  await page.getByTestId("f-age").fill("45");
+  await page.getByTestId("f-dob").fill(dobFor("45"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/ask");
 }
 
@@ -34,7 +35,7 @@ test("blank or empty server answers show a real, translated answer in every lang
   await start(page);
   let n = 0;
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     for (let k = 0; k < replies.length; k++) {
       await page.getByTestId("ask-input").fill("What does HbA1c measure?");
       await page.getByTestId("ask-send").click();

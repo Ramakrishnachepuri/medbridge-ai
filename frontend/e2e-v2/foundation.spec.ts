@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addPerson, noHorizontalScroll, selectPerson, startPersonal, watchConsole } from "./helpers";
+import { addPerson, noHorizontalScroll, selectPerson, startPersonal, watchConsole, dobFor, pickLang } from "./helpers";
 
 test.describe("onboarding, profiles, routing, language", () => {
   test("first visit shows the two entry points and the privacy page", async ({ page }) => {
@@ -14,24 +14,23 @@ test.describe("onboarding, profiles, routing, language", () => {
     expect(errors).toEqual([]);
   });
 
-  test("profile validation: required name, age bounds, future date of birth", async ({ page }) => {
+  test("profile validation: required name and date of birth, age bounds, future date of birth", async ({ page }) => {
     await page.goto("./");
     await page.getByTestId("start-personal").click();
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Please type a name.")).toBeVisible();
-    await expect(page.getByText("Please give the age or the date of birth.")).toBeVisible();
+    await expect(page.getByText("Please enter the date of birth.")).toBeVisible();
     await page.getByTestId("f-name").fill("Ravi");
-    for (const bad of ["121", "-1", "2.5"]) {
-      await page.getByTestId("f-age").fill(bad);
-      await page.getByTestId("save-profile").click();
-      await expect(page.getByText("Age must be a whole number from 0 to 120.")).toBeVisible();
-    }
-    await page.getByTestId("f-age").fill("");
+    // the age cannot be typed: it is worked out from the date of birth
+    await expect(page.getByTestId("f-age")).not.toBeEditable();
+    await page.getByTestId("f-dob").fill(dobFor(121));
+    await page.getByTestId("save-profile").click();
+    await expect(page.getByText("This date of birth makes the age over 120.")).toBeVisible();
     await page.getByTestId("f-dob").fill("2099-01-01");
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Date of birth cannot be in the future.")).toBeVisible();
-    await page.getByTestId("f-dob").fill("");
-    await page.getByTestId("f-age").fill("120");
+    await page.getByTestId("f-dob").fill(dobFor(120));
+    await expect(page.getByTestId("f-age")).toHaveValue("120");
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("home-greeting")).toHaveText("Hello, Ravi");
   });
@@ -39,7 +38,7 @@ test.describe("onboarding, profiles, routing, language", () => {
   test("age 0 and date of birth are accepted", async ({ page }) => {
     await startPersonal(page, "Baby Anu", "0", "daughter");
     await addPerson(page, "Prasad Rao", "", "father").catch(() => {});
-    await expect(page.getByText("Please give the age or the date of birth.")).toBeVisible();
+    await expect(page.getByText("Please enter the date of birth.")).toBeVisible();
     await page.getByTestId("f-dob").fill("1958-03-14");
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-card").filter({ hasText: "Prasad Rao" })).toContainText("Father");
@@ -59,7 +58,7 @@ test.describe("onboarding, profiles, routing, language", () => {
     await page.goto("./#/family");
     await page.getByTestId("profile-card").filter({ hasText: "Lakshmi" }).getByTestId("edit-profile").click();
     await expect(page.getByTestId("f-name")).toHaveValue("Lakshmi Devi");
-    await page.getByTestId("f-age").fill("63");
+    await page.getByTestId("f-dob").fill(dobFor("63"));
     await page.getByTestId("f-conditions").fill("thyroid");
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("profile-card").filter({ hasText: "Lakshmi" })).toContainText("63 years");
@@ -78,18 +77,21 @@ test.describe("onboarding, profiles, routing, language", () => {
 
   test("language choice persists, refresh keeps the page, Back works", async ({ page }) => {
     await startPersonal(page);
-    await page.getByTestId("lang-te").click();
-    await expect(page.getByTestId("action-report")).toContainText("రిపోర్ట్");
-    await page.getByTestId("action-track").click();
+    await pickLang(page, "te");
+    await expect(page.getByTestId("service-labs")).toContainText("ల్యాబ్ ఇంటెలిజెన్స్");
+    await page.getByTestId("service-journey").click();
+    await page.getByTestId("journey-timeline").click();
     await expect(page).toHaveURL(/#\/timeline$/);
     await page.reload();
     await expect(page).toHaveURL(/#\/timeline$/);
     await expect(page.locator("h1")).toHaveText("కాలంతో ఆరోగ్యం");
     expect(await page.evaluate(() => document.documentElement.lang)).toBe("te");
     await page.goBack();
-    await expect(page.getByTestId("home-actions")).toBeVisible();
-    await page.getByTestId("lang-hi").click();
-    await expect(page.getByTestId("action-ask")).toContainText("सवाल");
+    await expect(page.getByTestId("care-journey-page")).toBeVisible();
+    await page.goBack();
+    await expect(page.getByTestId("service-grid")).toBeVisible();
+    await pickLang(page, "hi");
+    await expect(page.getByTestId("service-journey")).toContainText("मेरी केयर जर्नी");
   });
 
   test("unknown route shows a clear message", async ({ page }) => {
@@ -118,7 +120,7 @@ test.describe("onboarding, profiles, routing, language", () => {
     await page.goto("./");
     await page.getByTestId("start-demo").click();
     for (const lang of ["en", "te", "hi"]) {
-      await page.getByTestId(`lang-${lang}`).click();
+      await pickLang(page, lang);
       for (const r of ["", "family", "family/new", "reports", "reports/new", "reports/new?method=manual", "reports/demo-sita-2026-11-22", "timeline", "doctor", "privacy", "data", "medicines", "ask"]) {
         await page.goto(`./#/${r}`);
         await page.waitForTimeout(r === "timeline" ? 400 : 150);

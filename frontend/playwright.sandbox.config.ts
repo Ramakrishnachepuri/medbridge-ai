@@ -1,0 +1,29 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/** The single-file preview inside a sandboxed iframe (allow-scripts only). Build first: npm run build:preview */
+const PORT = Number(process.env.E2E_SANDBOX_PORT ?? 4177);
+const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
+const all = [
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
+  { name: "mobile", use: { ...devices["Pixel 7"] } },
+  { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  { name: "iphone", use: { ...devices["iPhone 13"] } },
+  { name: "tablet", use: { ...devices["iPad (gen 7)"] } },
+];
+
+export default defineConfig({
+  testDir: "./e2e-sandbox",
+  timeout: 60_000,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 3,
+  reporter: [["list"]],
+  use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: "retain-on-failure" },
+  projects: all.filter((p) => browsers.includes(p.name)),
+  webServer: {
+    command: `node e2e-sandbox/server.mjs ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/`,
+    timeout: 60_000,
+    reuseExistingServer: !process.env.CI,
+  },
+});

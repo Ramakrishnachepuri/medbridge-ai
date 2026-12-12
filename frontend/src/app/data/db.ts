@@ -1,6 +1,7 @@
 // IndexedDB storage, one database per namespace: "medbridge-personal" for the user's own data and
 // "medbridge-demo" for the sample family. Nothing here talks to a network.
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
+import { isIdbAccessError, safeLocal, switchToMemoryIndexedDB, usingMemoryIndexedDB } from "../lib/safeStorage";
 import type { Medicine, Namespace, Profile, Report } from "./model";
 
 interface MedBridgeDB extends DBSchema {
@@ -41,18 +42,34 @@ const MIGRATIONS: ((db: IDBPDatabase<MedBridgeDB>) => void)[] = [
 export const dbName = (ns: Namespace) => `medbridge-${ns}`;
 const conns = new Map<Namespace, Promise<IDBPDatabase<MedBridgeDB>>>();
 
+function openReal(ns: Namespace) {
+  return openDB<MedBridgeDB>(dbName(ns), DB_VERSION, {
+    upgrade(d, oldVersion) {
+      for (let v = oldVersion; v < DB_VERSION; v++) MIGRATIONS[v](d);
+    },
+    blocking() {
+      // Another tab wants a newer version: close so it can upgrade.
+      conns.delete(ns);
+    },
+  });
+}
+
+/** Opens the namespace database. Where IndexedDB is blocked (a sandboxed review frame), the same
+ * schema runs in memory for this visit instead (see lib/safeStorage). */
 export function db(ns: Namespace): Promise<IDBPDatabase<MedBridgeDB>> {
   let c = conns.get(ns);
   if (!c) {
-    c = openDB<MedBridgeDB>(dbName(ns), DB_VERSION, {
-      upgrade(d, oldVersion) {
-        for (let v = oldVersion; v < DB_VERSION; v++) MIGRATIONS[v](d);
-      },
-      blocking() {
-        // Another tab wants a newer version: close so it can upgrade.
-        conns.delete(ns);
-      },
-    });
+    c = (async () => {
+      if (!usingMemoryIndexedDB()) {
+        try {
+          return await openReal(ns);
+        } catch (e) {
+          if (!isIdbAccessError(e)) throw e;
+          await switchToMemoryIndexedDB();
+        }
+      }
+      return openReal(ns);
+    })();
     c.catch(() => conns.delete(ns));
     conns.set(ns, c);
   }
@@ -63,26 +80,14 @@ export function db(ns: Namespace): Promise<IDBPDatabase<MedBridgeDB>> {
 // refresh straight after the tap (which can abort the IndexedDB write) still treats it as cleared.
 const clearKey = (ns: Namespace, pid: string) => `mb.cleared.${ns}.${pid}`;
 function clearMark(ns: Namespace, pid: string): string {
-  try {
-    return localStorage.getItem(clearKey(ns, pid)) ?? "";
-  } catch {
-    return "";
-  }
+  return safeLocal.getItem(clearKey(ns, pid)) ?? "";
 }
 function setClearMark(ns: Namespace, pid: string, at: string | null) {
-  try {
-    if (at) localStorage.setItem(clearKey(ns, pid), at);
-    else localStorage.removeItem(clearKey(ns, pid));
-  } catch {
-    /* storage blocked: the IndexedDB write still clears it */
-  }
+  if (at) safeLocal.setItem(clearKey(ns, pid), at);
+  else safeLocal.removeItem(clearKey(ns, pid));
 }
 function dropClearMarks(ns: Namespace) {
-  try {
-    for (const k of Object.keys(localStorage)) if (k.startsWith(`mb.cleared.${ns}.`)) localStorage.removeItem(k);
-  } catch {
-    /* ignore */
-  }
+  for (const k of safeLocal.keys()) if (k.startsWith(`mb.cleared.${ns}.`)) safeLocal.removeItem(k);
 }
 /** Applies the latest clear (IndexedDB marker or the synchronous one) to a stored thread. */
 function applyClear(t: ChatThread, mark: string): ChatThread {

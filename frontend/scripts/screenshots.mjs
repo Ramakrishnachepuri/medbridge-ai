@@ -21,7 +21,7 @@ async function session(viewport, opts = {}) {
   await page.route(/rxnav\.nlm\.nih\.gov|api\.fda\.gov|connect\.medlineplus\.gov/, (r) => r.abort());
   await page.goto(url);
   await page.getByTestId("start-demo").click();
-  await page.getByTestId("home-actions").waitFor();
+  await page.getByTestId("service-grid").waitFor();
   return { ctx, page };
 }
 async function shot(page, name, { full = false } = {}) {

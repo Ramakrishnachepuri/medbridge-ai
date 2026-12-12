@@ -40,24 +40,37 @@ export async function mockMedicineApis(page: Page) {
   await page.route(/rxnav\.nlm\.nih\.gov|api\.fda\.gov|connect\.medlineplus\.gov/, (r) => r.abort());
 }
 
+/** A date of birth that makes `age` today (1 January of that year): the profile form takes only a
+ * date of birth and works the age out from it. */
+export function dobFor(age: string | number): string {
+  return `${new Date().getFullYear() - Number(age)}-01-01`;
+}
+
 export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62", rel = "mother") {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await expect(page.getByTestId("profile-form")).toBeVisible();
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
 }
 
 export async function addPerson(page: Page, name: string, age: string, rel = "father") {
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("profile-list")).toBeVisible();
+}
+
+/** On the Family page the selected person is shown by the highlighted card (aria-current), not a "Showing for" chip. */
+export async function expectSelectedOnFamily(page: Page, name: string) {
+  const sel = page.locator('[data-testid="profile-card"][aria-current="true"]');
+  await expect(sel).toHaveCount(1);
+  await expect(sel).toContainText(name);
 }
 
 export async function selectPerson(page: Page, name: string) {
@@ -69,6 +82,11 @@ export async function selectPerson(page: Page, name: string) {
   // person selected before (CI 48713250065, iPhone: "Showing for: Suresh Kumar").
   await expect(card).toBeVisible();
   if (await card.getByTestId("select-profile").count()) await card.getByTestId("select-profile").click();
+  else {
+    // already selected: the Family page highlights the card itself (it has no "Showing for" chip)
+    await expect(card).toHaveAttribute("aria-current", "true");
+    await page.goto("./#/");
+  }
   await expect(page.getByTestId("active-person")).toContainText(name);
 }
 
@@ -94,4 +112,20 @@ export async function manualReport(page: Page, date: string, rows: Row[], opts: 
 export async function noHorizontalScroll(page: Page) {
   const [sw, cw] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   expect(sw, "page should not scroll sideways").toBeLessThanOrEqual(cw + 1);
+}
+
+/** Chooses a language from the profile menu (the header shows only the profile icon). */
+export async function pickLang(page: Page, lang: string) {
+  const menu = page.getByTestId("account-menu");
+  if (!(await menu.isVisible())) await page.getByTestId("profile-icon").click();
+  await menu.getByTestId(`lang-${lang}`).click();
+  await expect(menu).toBeHidden();
+  await expect(page.locator("html")).toHaveAttribute("lang", lang === "en" ? "en-IN" : lang);
+}
+
+/** Opens Notifications from the profile menu. */
+export async function openNotifications(page: Page) {
+  await page.getByTestId("profile-icon").click();
+  await page.getByTestId("account-menu").getByTestId("menu-notifications").click();
+  await expect(page.getByTestId("notifications-page")).toBeVisible();
 }

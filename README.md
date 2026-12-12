@@ -6,6 +6,8 @@
 
 **Live app:** [medbridge.rsprsai.com](https://medbridge.rsprsai.com/) (no sign-up; press **Try the demo** to see a fictional family with sample reports)
 
+> **v2.0 prototype (branch `v2.0-dev`, not deployed):** an interactive, clickable prototype of the next version (Consult a Doctor with a simulated booking, test-mode payment, consultation, signed e-prescription, mock email + OTP, reminders and follow-up; role dashboards; MedBridge Global for NRI families). Paid services are mocks behind provider interfaces and every feature is labelled Functional, Simulated or Requires future investment. See [docs/v2-prototype.md](docs/v2-prototype.md).
+
 ![Home screen with the six main actions](docs/screenshots/desktop-home.png)
 
 ## The problem and who it is for

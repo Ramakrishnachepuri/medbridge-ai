@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
-import { watchConsole } from "./helpers";
+import { watchConsole, pickLang } from "./helpers";
 
 // fix-latency-style, local mode (no server configured): one notice under the chat box, no server
 // status lines, and the Privacy page has no AI-provider section because nothing is sent anywhere.
@@ -11,7 +11,7 @@ test("local mode: one short notice in English, Telugu and Hindi, and no server l
   await page.getByTestId("start-demo").click();
   await page.goto("./#/ask");
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     const form = page.getByTestId("ask-form");
     await expect(form.getByRole("note")).toHaveCount(1);
     const note = form.getByTestId("ask-note");

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { noHorizontalScroll, watchConsole } from "./helpers";
+import { noHorizontalScroll, watchConsole, pickLang } from "./helpers";
 
 // Age worked out from the date of birth on the profile form. The browser clock is fixed to a known
 // local date so "birthday today / tomorrow" is exact: 9 December 2026, midday.
@@ -31,7 +31,6 @@ test.describe("profile age from date of birth", () => {
     await expect(page.getByTestId("f-age")).toHaveValue("66");
     await expect(page.getByTestId("f-age")).toHaveAttribute("readonly", "");
     await expect(page.getByTestId("f-age")).not.toBeEditable();
-    await expect(page.getByText("Worked out from the date of birth.", { exact: false })).toBeVisible();
     await expect(live).toHaveText("Age from the date of birth: 66 years");
     await page.getByTestId("f-relationship").selectOption("self");
     await page.getByTestId("save-profile").click();
@@ -41,36 +40,65 @@ test.describe("profile age from date of birth", () => {
     expect(errors).toEqual([]);
   });
 
-  test("age only: the age can be typed when the date of birth is not known", async ({ page }) => {
+  test("date of birth comes first and is the only age input; the age is read-only and empty until then", async ({ page }) => {
     await openFirstProfile(page);
+    const dobBox = (await page.getByTestId("f-dob").boundingBox())!;
+    const ageBox = (await page.getByTestId("f-age").boundingBox())!;
+    // Date of birth before Age (to its left on wide screens, above it on narrow ones)
+    expect(dobBox.y < ageBox.y - 1 || (Math.abs(dobBox.y - ageBox.y) < 2 && dobBox.x < ageBox.x)).toBe(true);
+    await expect(page.getByTestId("f-age")).not.toBeEditable();
+    await expect(page.getByTestId("f-age")).toHaveValue("");
     await page.getByTestId("f-name").fill("Saroja");
-    await expect(page.getByTestId("f-age")).toBeEditable();
-    await page.getByTestId("f-age").fill("45");
-    await expect(page.getByTestId("age-computed")).toHaveText("");
     await page.getByTestId("f-relationship").selectOption("mother");
+    await page.getByTestId("save-profile").click();
+    await expect(page.getByText("Please enter the date of birth.")).toBeVisible();
+    await expect(page.getByTestId("f-dob")).toBeFocused();
+    await page.getByTestId("f-dob").fill("1981-06-30");
+    await expect(page.getByTestId("f-age")).toHaveValue("45");
+    // changing the date changes the age; clearing it empties the age again
+    await page.getByTestId("f-dob").fill("1958-03-14");
+    await expect(page.getByTestId("f-age")).toHaveValue("68");
+    await page.getByTestId("f-dob").fill("");
+    await expect(page.getByTestId("f-age")).toHaveValue("");
+    await expect(page.getByTestId("age-computed")).toHaveText("");
+    await page.getByTestId("f-dob").fill("1981-06-30");
     await page.getByTestId("save-profile").click();
     await expect(page.getByTestId("home-greeting")).toHaveText("Hello, Saroja");
     await page.goto("./#/family");
     await expect(card(page, "Saroja")).toContainText("45 years");
   });
 
-  test("age and date of birth disagree: the date of birth wins; clearing it makes the age typeable again", async ({ page }) => {
-    await openFirstProfile(page);
+  test("onboarding shows only once, then goes straight to the page the person was heading to", async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await page.goto("./");
+    await page.getByTestId("start-personal").click();
+    await expect(page).toHaveURL(/#\/start\?next=/);
+    await expect(page.getByTestId("onboarding")).toBeVisible();
+    // no main navigation during onboarding, so the form cannot appear under two menus
+    await expect(page.getByTestId("main-nav")).toHaveCount(0);
+    // asking for another page before a profile exists still shows the one onboarding form
+    await page.goto("./#/dashboard/patient");
+    await expect(page).toHaveURL(/#\/start\?next=%2Fdashboard%2Fpatient$/);
+    await expect(page.getByTestId("profile-form")).toHaveCount(1);
     await page.getByTestId("f-name").fill("Prasad Rao");
-    await page.getByTestId("f-age").fill("30");
-    await page.getByTestId("f-dob").fill("1958-03-14");
-    await expect(page.getByTestId("f-age")).toHaveValue("68");
-    await expect(page.getByTestId("f-age")).not.toBeEditable();
-    // clearing the date keeps the age that was on screen, now typeable
-    await page.getByTestId("f-dob").fill("");
-    await expect(page.getByTestId("f-age")).toHaveValue("68");
-    await expect(page.getByTestId("f-age")).toBeEditable();
-    await expect(page.getByTestId("age-computed")).toHaveText("");
     await page.getByTestId("f-dob").fill("1958-03-14");
     await page.getByTestId("f-relationship").selectOption("father");
     await page.getByTestId("save-profile").click();
-    await page.goto("./#/family");
-    await expect(card(page, "Prasad Rao")).toContainText("68 years");
+    await expect(page).toHaveURL(/#\/dashboard\/patient$/);
+    await expect(page.getByTestId("dash-patient")).toBeVisible();
+    // once there is a profile, Home and the dashboards never show the form again
+    for (const r of ["", "dashboard/patient", "dashboard/admin", "start"]) {
+      await page.goto(`./#/${r}`);
+      await expect(page.getByTestId("main-nav")).toBeVisible();
+      await expect(page.getByTestId("profile-form")).toHaveCount(0);
+    }
+    await page.reload();
+    await expect(page.getByTestId("profile-form")).toHaveCount(0);
+    // adding a family member is the only other way to the form
+    await page.getByTestId("profile-icon").click();
+    await page.getByTestId("menu-add-person").click();
+    await expect(page.getByTestId("profile-form")).toBeVisible();
+    await expect(page.getByTestId("onboarding")).toHaveCount(0);
   });
 
   test("editing later: the age comes from the stored date of birth, not the age saved back then", async ({ page }) => {
@@ -103,7 +131,7 @@ test.describe("profile age from date of birth", () => {
     await page.getByTestId("f-name").fill("Anand");
     await page.getByTestId("f-dob").fill("2026-12-10");
     await expect(page.getByTestId("age-computed")).toHaveText("");
-    await expect(page.getByTestId("f-age")).toBeEditable();
+    await expect(page.getByTestId("f-age")).toHaveValue("");
     await page.getByTestId("save-profile").click();
     await expect(page.getByText("Date of birth cannot be in the future.")).toBeVisible();
     await expect(page.getByTestId("f-dob")).toHaveAttribute("aria-invalid", "true");
@@ -125,9 +153,9 @@ test.describe("profile age from date of birth", () => {
       await page.setViewportSize({ width, height: 780 });
       await openFirstProfile(page);
       await page.getByTestId("f-dob").fill("1958-03-14");
-      await expect(page.getByTestId("age-computed")).toBeVisible();
+      await expect(page.getByTestId("f-age")).toHaveValue("68");
       await noHorizontalScroll(page);
-      const box = await page.getByTestId("age-computed").boundingBox();
+      const box = await page.getByTestId("f-age").boundingBox();
       expect(box && box.x + box.width).toBeLessThanOrEqual(width);
     });
   }
@@ -135,9 +163,9 @@ test.describe("profile age from date of birth", () => {
   test("Telugu and Hindi: the worked-out age line is translated", async ({ page }) => {
     await openFirstProfile(page);
     await page.getByTestId("f-dob").fill("1958-03-14");
-    await page.getByTestId("lang-te").click();
+    await pickLang(page, "te");
     await expect(page.getByTestId("age-computed")).toHaveText("పుట్టిన తేదీ నుంచి వయస్సు: 68 సంవత్సరాలు");
-    await page.getByTestId("lang-hi").click();
+    await pickLang(page, "hi");
     await expect(page.getByTestId("age-computed")).toHaveText("जन्म की तारीख से उम्र: 68 साल");
     await expect(page.getByTestId("f-dob")).toHaveValue("1958-03-14");
   });

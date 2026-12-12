@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { manualReport, startPersonal, watchConsole } from "./helpers";
+import { manualReport, startPersonal, watchConsole, pickLang } from "./helpers";
 
 test.describe("assistant (local mode, no server configured)", () => {
   test("suggested question gives a cited, labelled offline answer", async ({ page }) => {
@@ -20,7 +20,7 @@ test.describe("assistant (local mode, no server configured)", () => {
     await page.getByTestId("ask-input").fill("thyroid kya hota hai");
     await page.getByTestId("ask-send").click();
     await expect(page.getByTestId("answer").last().getByTestId("citation").first()).toHaveAttribute("href", /medlineplus\.gov/);
-    await page.getByTestId("lang-te").click();
+    await pickLang(page, "te");
     await page.getByTestId("ask-input").fill("sugar ekkuva unte emi avutundi");
     await page.getByTestId("ask-input").press("Enter");
     const a = page.getByTestId("answer").last();
@@ -37,7 +37,7 @@ test.describe("assistant (local mode, no server configured)", () => {
     await expect(a).toHaveAttribute("data-mode", "emergency");
     await expect(a.getByTestId("emergency")).toContainText("108");
     await expect(a.locator('a[href="tel:108"]')).toBeVisible();
-    await page.getByTestId("lang-hi").click();
+    await pickLang(page, "hi");
     await page.getByTestId("ask-input").fill("साँस नहीं आ रही");
     await page.getByTestId("ask-send").click();
     await expect(page.getByTestId("answer").last()).toHaveAttribute("data-mode", "emergency");

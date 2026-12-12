@@ -3,7 +3,10 @@ import type { Profile } from "../data/model";
 import { displayAge } from "../data/validate";
 import { href, navigate } from "../lib/router";
 import { useApp } from "../state";
-import { btnPrimary, btnQuiet, btnDanger, Confirm, Notice, PageTitle } from "../ui/kit";
+import { btnPrimary, Confirm, Notice, PageTitle } from "../ui/kit";
+
+/** Compact action button for the person rows (still a 44px tap target). */
+const sm = "inline-flex min-h-11 items-center justify-center rounded-[10px] px-3.5 text-[15px] font-semibold transition-colors";
 
 export default function Family() {
   const { t, profiles, active, setActive, db, reload, bump, guard } = useApp();
@@ -14,32 +17,32 @@ export default function Family() {
       <PageTitle sub={t("family_intro")}>{t("family_title")}</PageTitle>
       {msg ? <Notice kind="success">{msg}</Notice> : null}
       {!profiles.length ? <p className="mb-4 text-[17px]">{t("no_people")}</p> : null}
-      <ul className="grid gap-3" data-testid="profile-list">
+      <ul className="grid gap-2" data-testid="profile-list">
         {profiles.map((p) => {
           const age = displayAge(p);
           const isActive = active?.id === p.id;
           return (
-            <li key={p.id} className={`rounded-[14px] border p-4 ${isActive ? "border-accent bg-accent-soft" : "border-line"}`} data-testid="profile-card">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="text-[19px] font-semibold">{p.name}</p>
-                  <p className="text-[16px] text-muted">
-                    {t(`rel_${p.relationship}`)}
-                    {age !== null ? ` · ${t("age_years", { n: age })}` : ""}
-                  </p>
-                </div>
-                {isActive ? <span className="rounded-full bg-accent px-3 py-1 text-[16px] font-semibold text-white">{t("active_person")}</span> : null}
+            <li key={p.id} className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-[12px] border px-3 py-2 ${isActive ? "border-accent bg-accent-soft" : "border-line"}`} data-testid="profile-card" aria-current={isActive ? "true" : undefined}>
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-[17px] font-semibold leading-snug">
+                  <span className="truncate">{p.name}</span>
+                  {isActive ? <span className="rounded-full bg-accent px-2 text-[12px] font-semibold leading-[20px] text-white">{t("active_person")}</span> : null}
+                </p>
+                <p className="text-[15px] text-muted">
+                  {t(`rel_${p.relationship}`)}
+                  {age !== null ? ` · ${t("age_years", { n: age })}` : ""}
+                </p>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {!isActive ? (
-                  <button type="button" className={btnPrimary} onClick={() => { setActive(p.id); navigate("/"); }} data-testid="select-profile">
+                  <button type="button" className={`${sm} bg-accent text-white hover:bg-[#6f2f39]`} onClick={() => { setActive(p.id); navigate("/"); }} data-testid="select-profile">
                     {t("select_person")}
                   </button>
                 ) : null}
-                <a className={btnQuiet} href={href(`/family/${encodeURIComponent(p.id)}/edit`)} data-testid="edit-profile">
+                <a className={`${sm} border border-ink/25 bg-white text-ink hover:border-accent hover:text-accent`} href={href(`/family/${encodeURIComponent(p.id)}/edit`)} data-testid="edit-profile">
                   {t("edit")}
                 </a>
-                <button type="button" className={btnDanger} onClick={() => setDel(p)} data-testid="delete-profile">
+                <button type="button" className={`${sm} border border-[#a3262a]/60 bg-white text-[#a3262a] hover:bg-[#fbeaea]`} onClick={() => setDel(p)} data-testid="delete-profile">
                   {t("delete")}
                 </button>
               </div>
@@ -47,7 +50,7 @@ export default function Family() {
           );
         })}
       </ul>
-      <a href={href("/family/new")} className={`${btnPrimary} mt-5`} data-testid="add-profile">
+      <a href={href("/family/new")} className={`${btnPrimary} mt-4`} data-testid="add-profile">
         + {t("add_person")}
       </a>
       <Confirm

@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { pickLang } from "../e2e-v2/helpers";
 import { tr } from "../src/app/i18n/strings";
 import type { Lang } from "../src/lib/types";
 
@@ -56,7 +57,7 @@ test("a ready server shows 'writing your answer' at once, in English, Telugu and
   await expect(page.getByTestId("server-ready")).toBeVisible();
   let n = 0;
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     await ask(page, "What does HbA1c measure?");
     await expect(page.getByTestId("thinking")).toHaveText(tr("thinking", lang));
     await expect(page.getByTestId("warming")).toHaveCount(0);
@@ -69,7 +70,7 @@ test("a ready server shows 'writing your answer' at once, in English, Telugu and
 test("one short notice under the chat box, in English, Telugu and Hindi, with a link to Privacy", async ({ page }) => {
   await openAsk(page);
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     const form = page.getByTestId("ask-form");
     await expect(form.getByRole("note")).toHaveCount(1);
     const note = form.getByTestId("ask-note");
@@ -83,7 +84,7 @@ test("one short notice under the chat box, in English, Telugu and Hindi, with a 
     // one status line about the server
     await expect(form.locator('[data-testid^="server-"][role="status"]')).toHaveCount(1);
   }
-  await page.getByTestId("lang-en").click();
+  await pickLang(page, "en");
   await page.getByTestId("ask-privacy-link").click();
   await expect(page.getByTestId("privacy-page")).toBeVisible();
 });
@@ -92,14 +93,14 @@ test("the Privacy page explains where questions go, the Groq-only lane and the f
   await openAsk(page);
   await page.goto("./#/privacy");
   for (const lang of ["en", "te", "hi"] as Lang[]) {
-    await page.getByTestId(`lang-${lang}`).click();
+    await pickLang(page, lang);
     const ai = page.getByTestId("privacy-ai");
     await expect(ai).toContainText(tr("privacy_ai_h", lang));
     await expect(ai).toContainText(tr("privacy_ai_general", lang));
     await expect(ai).toContainText(tr("privacy_ai_private", lang));
     await expect(ai).toContainText(tr("privacy_ai_fallback", lang));
   }
-  await page.getByTestId("lang-en").click();
+  await pickLang(page, "en");
   for (const s of ["Google Gemini", "Groq", "never to Gemini", "30 days", "Zero Data Retention", "MedlinePlus"]) await expect(page.getByTestId("privacy-ai")).toContainText(s);
 });
 

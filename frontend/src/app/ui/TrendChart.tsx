@@ -70,7 +70,7 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
         {points.length > 1 ? <path d={line} fill="none" stroke="#1d1d1f" strokeWidth="2.5" /> : null}
         {points.map((p, i) => (
           <g key={`${p.date}-${i}`}>
-            <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#1f4e79" : "#fff"} stroke="#1d1d1f" strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#e6c9ce" : "#fff"} stroke="#1d1d1f" strokeWidth="2" />
             <text x={x(i)} y={y(p.value) - 13} textAnchor="middle" fontSize="16" fontWeight="600" fill="#1d1d1f" stroke="#fff" strokeWidth="4" paintOrder="stroke" data-testid="point-label">{fmt(p.value)}</text>
             {showDate[i] ? <text x={lx(i)} y={H - 16} textAnchor="middle" fontSize="15" fill="#555b66">{fmtDate(p.date)}</text> : null}
           </g>

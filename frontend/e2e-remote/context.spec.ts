@@ -5,6 +5,7 @@
 //   (romanised Hindi with the Hindi screen is sent as "hi", Tenglish with the Telugu screen as "te");
 // * after "Delete all my data" no old turn is ever sent again, also after a reload.
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor, pickLang } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -29,9 +30,9 @@ async function person(page: Page, name: string, age: string, first: boolean) {
     await page.getByTestId("start-personal").click();
   } else await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill(name);
-  await page.getByTestId("f-age").fill(age);
+  await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId(first ? "home-actions" : "profile-list")).toBeVisible();
+  await expect(page.getByTestId(first ? "service-grid" : "profile-list")).toBeVisible();
 }
 
 async function ask(page: Page, q: string, answers: number) {
@@ -103,7 +104,7 @@ test("the language sent is the app's language, for English, Telugu and Hindi, ro
     ["en", "HbA1c ante enti?"],
   ];
   for (const [i, [lang, q]] of cases.entries()) {
-    await page.getByTestId(`lang-${lang}`).first().click();
+    await pickLang(page, lang);
     await expect(page.locator("html")).toHaveAttribute("lang", lang === "en" ? "en-IN" : lang);
     await ask(page, q, i + 1);
     expect(bodies[i].language, `${lang}: ${q}`).toBe(lang);
@@ -136,9 +137,9 @@ test("after Delete all my data no old turn is ever sent again, also after a relo
 
   // a new person (even with an old name) starts with an empty conversation
   await page.getByTestId("f-name").fill("Kamala Devi");
-  await page.getByTestId("f-age").fill("64");
+  await page.getByTestId("f-dob").fill(dobFor("64"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/ask");
   await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");
   await expect(page.getByTestId("answer")).toHaveCount(0);

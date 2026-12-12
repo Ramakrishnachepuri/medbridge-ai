@@ -28,10 +28,12 @@
     "e2e-v2",
     "e2e-remote",
     "e2e-live",
+    "e2e-sandbox",
     "scripts",
     "vite.config.ts",
     "playwright.v2.config.ts",
     "playwright.remote.config.ts",
-    "playwright.live.config.ts"
+    "playwright.live.config.ts",
+    "playwright.sandbox.config.ts"
   ]
 }

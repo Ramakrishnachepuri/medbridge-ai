@@ -1,6 +1,7 @@
 // "Clear conversation" must remove one person's conversation everywhere: the screen, the app's
 // memory, IndexedDB and every later request to the server. Synthetic people only.
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { dobFor } from "../e2e-v2/helpers";
 
 const API = "https://api.medbridge.test/api/v1/chat";
 const HEALTH = "https://api.medbridge.test/api/v1/health";
@@ -42,12 +43,12 @@ async function twoPeople(page: Page, bodies: Body[], hold?: { on: boolean; route
   await page.goto("./");
   await page.getByTestId("start-personal").click();
   await page.getByTestId("f-name").fill("Uma Shankar");
-  await page.getByTestId("f-age").fill("66");
+  await page.getByTestId("f-dob").fill(dobFor("66"));
   await page.getByTestId("save-profile").click();
-  await expect(page.getByTestId("home-actions")).toBeVisible();
+  await expect(page.getByTestId("service-grid")).toBeVisible();
   await page.goto("./#/family/new");
   await page.getByTestId("f-name").fill("Hari Prasad");
-  await page.getByTestId("f-age").fill("70");
+  await page.getByTestId("f-dob").fill(dobFor("70"));
   await page.getByTestId("save-profile").click();
   await expect(page.getByTestId("profile-list")).toBeVisible();
   await page.goto("./#/ask");

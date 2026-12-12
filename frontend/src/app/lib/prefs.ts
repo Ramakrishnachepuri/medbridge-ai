@@ -1,23 +1,14 @@
-// Small preferences kept in localStorage (no health data here): language, mode, selected person.
+// Small preferences kept in localStorage (memory when blocked) (no health data here): language, mode, selected person.
 import type { Lang } from "../../lib/types";
 import type { Namespace } from "../data/model";
+import { safeLocal } from "./safeStorage";
 
 const K = { lang: "mb.lang", mode: "mb.mode", active: (ns: Namespace) => `mb.active.${ns}` };
 
-function get(k: string): string | null {
-  try {
-    return localStorage.getItem(k);
-  } catch {
-    return null;
-  }
-}
+const get = (k: string): string | null => safeLocal.getItem(k);
 function set(k: string, v: string | null) {
-  try {
-    if (v === null) localStorage.removeItem(k);
-    else localStorage.setItem(k, v);
-  } catch {
-    /* storage blocked: keep working in memory */
-  }
+  if (v === null) safeLocal.removeItem(k);
+  else safeLocal.setItem(k, v);
 }
 
 export function initialLang(): Lang {

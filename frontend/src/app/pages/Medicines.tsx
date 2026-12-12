@@ -7,6 +7,7 @@ import { useApp, useAsync } from "../state";
 import { IconCamera } from "../ui/icons";
 import { btnDanger, btnPrimary, btnQuiet, btnSecondary, Confirm, fmtDate, inputCls, Notice, PageTitle, Spinner } from "../ui/kit";
 import MedicineInfo from "../ui/MedicineInfo";
+import { SafetyNote } from "../proto/ui";
 
 type Form = { id: string | null; name: string; strength: string; times: string[]; instructions: string; startDate: string; endDate: string; notes: string };
 const blank = (): Form => ({ id: null, name: "", strength: "", times: [], instructions: "", startDate: "", endDate: "", notes: "" });
@@ -295,6 +296,7 @@ export default function Medicines() {
           });
         }}
       />
+      <SafetyNote />
     </div>
   );
 }
