@@ -1,5 +1,10 @@
 # Changelog
 
+## SaaS M1 shared foundation (branch `saas-foundation`, not released or deployed)
+- PostgreSQL migrations (`db/migrations`), synthetic seed, automated RLS smoke; FastAPI SaaS API (`medbridge.saas.app`) with local/dev email-code auth, TOTP MFA for doctor and admin roles, refresh rotation, device revoke, rate limits, RBAC + RLS context, consents, family delegation, break-glass. See `docs/saas-m1.md`.
+- Four workspace entry points (patient, family, doctor, admin). Demo environment build with DEMO banner, simulated role switching and PGlite workspaces; role switching removed from the production patient build and guarded by `scripts/check-bundle.mjs`.
+- Tests: `backend/tests_saas` (PostgreSQL 16), `src/demo-env/pglite.test.ts`, `e2e-saas`; e2e-v2 now runs on the demo environment build.
+
 ## v2.0.0-dev (prototype, branch `v2.0-dev`, not released or deployed)
 Review round 4 (2026-12-11):
 - "Live" badge removed from every screen (Layout route badge, Home service cards, section and tile badges). Prototype / simulated / future badges stay; Functional / Simulated / Future stays explained on About > What's real.

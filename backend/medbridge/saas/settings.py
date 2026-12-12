@@ -29,6 +29,8 @@ class SaasSettings:
             raise ValueError(f"SAAS_ENV must be one of {ENVIRONMENTS}")
         if len(self.jwt_secret) < 32:
             raise ValueError("SAAS_JWT_SECRET must be at least 32 characters")
+        if self.env in ("demo", "prod") and self.jwt_secret.startswith("dev-only"):
+            raise ValueError("set a real SAAS_JWT_SECRET outside dev and test")
         if self.env == "prod" and self.auth_provider == "local":
             raise ValueError("the local/dev auth provider cannot run in prod")
 

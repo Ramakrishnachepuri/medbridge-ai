@@ -190,6 +190,8 @@ def test_providers_fail_closed():
         SaasSettings(database_url="x", env="prod", jwt_secret="z" * 40, auth_provider="local")
     with pytest.raises(ValueError):
         SaasSettings(database_url="x", env="test", jwt_secret="short", auth_provider="local")
+    with pytest.raises(ValueError, match="real SAAS_JWT_SECRET"):
+        SaasSettings(database_url="x", env="demo", jwt_secret="dev-only-secret-change-me-0123456789abcdef", auth_provider="local")
 
 
 def test_totp_matches_rfc6238_vector():
