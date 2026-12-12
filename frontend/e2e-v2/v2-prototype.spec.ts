@@ -126,7 +126,9 @@ test.describe("v2 home and navigation", () => {
       await page.getByTestId(`service-${id}`).click();
       await expect(page).toHaveURL(url);
       await expect(page.getByTestId(marker)).toBeVisible();
-      if (id !== "ask") await expect(page.getByTestId("screen-badges").first()).toBeVisible();
+      // no "Live" badge on any module; simulated parts keep their Prototype label
+      await expect(page.getByTestId("badge-functional")).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/\bLive\b/);
       await page.goBack();
       await expect(page.getByTestId("service-grid")).toBeVisible();
       expect(errors).toEqual([]);
@@ -151,7 +153,8 @@ test.describe("v2 home and navigation", () => {
     await openNotifications(page);
     await page.goto("./#/data");
     await expect(page.getByTestId("data-summary")).toBeVisible();
-    await expect(page.getByTestId("screen-badges")).toContainText("Live");
+    await expect(page.getByTestId("screen-badges")).toHaveCount(0);
+    await expect(page.getByTestId("badge-functional")).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 
@@ -328,6 +331,12 @@ test.describe("v2 home and navigation", () => {
     await page.goto("./#/consult");
     const cards = page.getByTestId("doctor-card");
     await expect(cards).toHaveCount(6);
+    // one concise prototype notice for the whole directory, placed above the six cards
+    const notice = page.getByTestId("directory-notice");
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toHaveText("Prototype directory: doctor profiles are drafts pending verification.");
+    expect((await notice.boundingBox())!.y).toBeLessThan((await page.getByTestId("doctor-list").boundingBox())!.y);
+    await expect(page.getByTestId("draft-chip")).toHaveCount(0);
     // the search section is gone: no heading, input, filters, count or unmatched note
     for (const gone of ["doc-search", "f-specialty", "f-language", "doc-count", "doc-none", "doc-area-chip", "doc-none-ask"]) await expect(page.getByTestId(gone)).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText("Search doctors");
@@ -342,8 +351,9 @@ test.describe("v2 home and navigation", () => {
       if (d.years) await expect(c.getByTestId("fact-years")).toHaveText(`Experience:${d.years}`);
       else await expect(c.getByTestId("fact-years")).toHaveCount(0);
       await expect(c.getByTestId("fact-languages")).toHaveText("Languages:Telugu, Hindi, English");
-      // at most a tiny Draft chip, never a long badge; no placeholder text, no fee, no consent claim
-      await expect(c.getByTestId("draft-chip")).toHaveText("Draft");
+      // no per-card Draft chip (one directory notice instead); no placeholder text, no fee, no consent claim
+      await expect(c.getByTestId("draft-chip")).toHaveCount(0);
+      await expect(c).not.toContainText(/\bdraft\b/i);
       await expect(c).not.toContainText(/pending|verification/i);
       await expect(c).not.toContainText(NO_CLAIMS);
       await expect(c.getByTestId("doctor-fee")).toHaveCount(0);
@@ -363,11 +373,12 @@ test.describe("v2 home and navigation", () => {
           expect(Math.abs(a.btn.y - b.btn.y), "buttons aligned").toBeLessThan(2);
         }
     for (const b of boxes) expect(b.btn.height).toBeGreaterThanOrEqual(44);
-    // the doctor page carries one small draft label, shows only given facts, no fee and no consent claim
+    // the doctor page has no draft label, shows only given facts, no fee and no consent claim
     await page.goto("./#/consult/doctor/d-soujanya");
     await expect(page.getByTestId("book-page")).toBeVisible();
-    await expect(page.getByTestId("draft-chip")).toHaveCount(1);
-    await expect(page.getByTestId("draft-chip")).toHaveText("Draft profile, pending verification");
+    await expect(page.getByTestId("draft-chip")).toHaveCount(0);
+    await expect(page.getByTestId("directory-notice")).toHaveCount(0);
+    await expect(page.getByTestId("doctor-profile")).not.toContainText(/draft|pending/i);
     await expect(page.getByTestId("doctor-profile")).toContainText("MBBS (Osmania)");
     await expect(page.getByTestId("doctor-profile")).toContainText("Senior Consultant");
     await expect(page.getByTestId("doctor-profile")).toContainText("20 years");
@@ -598,9 +609,9 @@ test.describe("v2 role dashboards", () => {
     await page.goto("./#/consult");
     await expect(page.getByTestId("doctor-card")).toHaveCount(5);
     await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-karthik"]')).toHaveCount(0);
-    // a verified profile drops its Draft chip
-    await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-pranathi"]').getByTestId("draft-chip")).toHaveCount(0);
-    await expect(page.locator('[data-testid="doctor-card"][data-doctor="d-anudeep"]').getByTestId("draft-chip")).toHaveText("Draft");
+    // no per-card chips either way; the one directory notice stays, Admin keeps the status
+    await expect(page.getByTestId("draft-chip")).toHaveCount(0);
+    await expect(page.getByTestId("directory-notice")).toHaveCount(1);
     // reset puts it back
     await page.goto("./#/dashboard/admin");
     await page.getByTestId("proto-reset").click();
@@ -666,7 +677,9 @@ test.describe("v2 layout", () => {
     for (const r of ROUTES) {
       await page.goto(`./#/${r}`);
       await expect(page.locator("main h1")).toBeVisible();
-      if (r) await expect(page.getByTestId("screen-badges").first()).toBeVisible();
+      // no "Live" badge anywhere; About keeps the Functional legend
+      await expect(page.getByTestId("badge-functional")).toHaveCount(0);
+      if (r !== "about" && r !== "whats-real") await expect(page.locator("main")).not.toContainText(/\bLive\b/);
       await noHorizontalScroll(page);
     }
     expect(errors).toEqual([]);

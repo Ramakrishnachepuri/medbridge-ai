@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DOCTORS, DRAFT_LABEL, LANGUAGES, SPECIALTIES, TEST_AMOUNT_INR } from "./doctors";
+import { DIRECTORY_NOTICE, DOCTORS, LANGUAGES, SPECIALTIES, TEST_AMOUNT_INR } from "./doctors";
 import { doctorRoute, isDoctorSearch, specialtyFor } from "./prefill";
 import { validateProfileForm, type ProfileInput } from "../data/validate";
 
@@ -39,8 +39,8 @@ describe("doctor directory (six private draft profiles)", () => {
     expect(TEST_AMOUNT_INR).toBeGreaterThan(0);
   });
   it("the draft label is one short line and claims no consent", () => {
-    expect(DRAFT_LABEL).toBe("Draft profile, pending verification");
-    expect(DRAFT_LABEL).not.toMatch(/consent|owner/i);
+    expect(DIRECTORY_NOTICE).toBe("Prototype directory: doctor profiles are drafts pending verification.");
+    expect(DIRECTORY_NOTICE).not.toMatch(/consent|owner|—/i);
   });
 });
 

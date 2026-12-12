@@ -1,5 +1,5 @@
 // Module hubs for v2: My Medicines, My Care Journey, Health Passport, Lab Intelligence, Family
-// Connect and Voice Assistant. Each maps the working v1.1 features (Live) into the new module and
+// Connect and Voice Assistant. Each maps the working v1.1 features into the new module and
 // adds the simulated v2 parts, labelled.
 import { useState } from "react";
 import { displayAge } from "../../data/validate";

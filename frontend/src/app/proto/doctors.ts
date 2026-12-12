@@ -42,8 +42,8 @@ export const MODES: Mode[] = ["video", "clinic"];
 
 /** Placeholder amount used only by the test checkout. It is NOT any doctor's fee. */
 export const TEST_AMOUNT_INR = 500;
-/** The one status shown for a profile that has not been verified. */
-export const DRAFT_LABEL = "Draft profile, pending verification";
+/** One notice for the whole directory (Bookings page), instead of a status on every card. */
+export const DIRECTORY_NOTICE = "Prototype directory: doctor profiles are drafts pending verification.";
 
 /** Cities a family member can be marked as living in (Family Connect / Global). Not doctor data. */
 export const CITIES = ["Hyderabad", "Vijayawada", "Visakhapatnam", "Bengaluru", "Chennai", "Delhi"];

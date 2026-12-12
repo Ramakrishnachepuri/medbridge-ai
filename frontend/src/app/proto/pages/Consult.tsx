@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, inputCls, Notice } from "../../ui/kit";
-import { doctorById, DOCTORS, DRAFT_LABEL, fmtDay, fmtIn, IST, MODES, money, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
-import { apptById, book, isListed, isTaken, isVerified, pay, setApptStatus, update, useProto } from "../store";
+import { doctorById, DIRECTORY_NOTICE, DOCTORS, fmtDay, fmtIn, IST, MODES, money, preBooked, slotDays, slotInstant, SPECIALTIES, TIMES, type DraftDoctor, type Mode } from "../doctors";
+import { apptById, book, isListed, isTaken, pay, setApptStatus, update, useProto } from "../store";
 import { Card, IVideo, pillOff, pillOn, ProtoTitle, SafetyNote, SectionHead } from "../ui";
 
 const initials = (name: string) => name.replace("Dr. ", "").split(" ").map((x) => x[0]).slice(0, 2).join("");
@@ -32,14 +32,6 @@ export function DoctorFacts({ d }: { d: DraftDoctor }) {
   );
 }
 
-/** One small, quiet status line for a profile that is not verified yet. */
-export function DraftChip({ long = false }: { long?: boolean }) {
-  return (
-    <span className="inline-flex items-center rounded-full border border-line bg-panel px-2 text-[12px] font-medium leading-[20px] text-muted" data-testid="draft-chip">
-      {long ? DRAFT_LABEL : "Draft"}
-    </span>
-  );
-}
 
 export function ConsultSearch({ params }: { params: Record<string, string> }) {
   const s = useProto();
@@ -75,6 +67,7 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
           <a className="inline-flex min-h-11 items-center font-semibold text-accent underline" href={href(`/consult${forQ}`)} data-testid="doc-show-all">Show all doctors</a>
         </p>
       ) : null}
+      <p className="mb-3 text-[15px] text-muted" data-testid="directory-notice">{DIRECTORY_NOTICE}</p>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-testid="doctor-list">
         {list.map((d) => (
           <li key={d.id} className="flex h-full flex-col rounded-[14px] border border-line bg-white p-4" data-testid="doctor-card" data-doctor={d.id}>
@@ -83,7 +76,6 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-[18px] font-semibold leading-snug" data-testid="doctor-name">{d.name}</p>
-                  {!isVerified(s, d.id) ? <DraftChip /> : null}
                 </div>
                 {d.specialty ? <p className="text-[14px] font-semibold text-accent" data-testid="doctor-area">{d.specialty}</p> : null}
               </div>
@@ -129,7 +121,6 @@ export function DoctorBook({ id, params }: { id: string; params: Record<string, 
       <a href={href("/consult")} className="mb-3 inline-flex min-h-11 items-center gap-1 text-[16px] font-medium text-accent hover:underline"><span aria-hidden="true">←</span> All doctors</a>
       <ProtoTitle testId="book-page" title={followUpOf ? `Follow-up with ${d.name}` : `Book ${d.name}`} sub={d.specialty} badges={["simulated"]} />
       <div className="-mt-3 mb-4 grid gap-2" data-testid="doctor-profile">
-        {!isVerified(s, d.id) ? <p><DraftChip long /></p> : null}
         <DoctorFacts d={d} />
       </div>
       {followUpOf ? <Notice testId="followup-note">Follow-up consultations within the doctor's advice window are free in this prototype, so there is no payment step.</Notice> : null}

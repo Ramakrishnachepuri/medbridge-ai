@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Lang } from "../../lib/types";
 import { href, navigate, type Route } from "../lib/router";
 import { ROLES, update, useProto } from "../proto/store";
-import { Badge, IBell, ICalendar, IChat, IHeartPulse, IHome, IPerson, IUser, LogoTile } from "../proto/ui";
+import { IBell, ICalendar, IChat, IHeartPulse, IHome, IPerson, IUser, LogoTile } from "../proto/ui";
 import { installFormFallback, installHashLinkFix, installLinkFallback } from "../lib/frame";
 import { isMemoryMode, subscribeStorageMode } from "../lib/safeStorage";
 import { useApp } from "../state";
@@ -62,9 +62,6 @@ export function LanguageSelector() {
   );
 }
 
-// Screens carried over from v1.1 that work for real get a "Live" badge; prototype screens show
-// their own badges (src/app/proto/ui.tsx).
-const LIVE_ROUTES: Route["name"][] = ["profile-new", "profile-edit", "reports", "report-new", "report", "timeline", "medicines", "ask", "doctor", "privacy", "data"];
 
 function NavLink({ to, label, current, testId, Icon }: { to: string; label: string; current: boolean; testId: string; Icon: (p: { className?: string }) => React.ReactNode }) {
   return (
@@ -192,7 +189,6 @@ export default function Layout({ children, bare = false, route }: { children: Re
   useEffect(() => installHashLinkFix((p) => navigate(p)), []);
   const rn = route?.name;
   const page = route?.name === "proto" ? route.page : null;
-  const showLive = !!rn && LIVE_ROUTES.includes(rn);
   // the Family page highlights the selected person itself, so it needs no "Showing for" chip
   const showPerson = rn !== "family";
   return (
@@ -267,13 +263,8 @@ export default function Layout({ children, bare = false, route }: { children: Re
         </div>
       ) : null}
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1040px] px-4 py-6 outline-none md:py-8">
-        {(showLive && mode) || (showPerson && active && mode && !bare) ? (
+        {showPerson && active && mode && !bare ? (
           <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
-            {showLive && mode ? (
-              <div data-testid="screen-badges">
-                <Badge kind="functional" />
-              </div>
-            ) : null}
             {showPerson && active && mode && !bare ? (
               <a href={href("/family")} className="ml-auto inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border border-line px-3 text-[14px] hover:border-accent" data-testid="active-person" title={t("switch_person")}>
                 <span className="text-muted">{t("viewing_for")}:</span> <span className="max-w-[12rem] truncate font-semibold">{active.name}</span>

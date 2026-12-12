@@ -1,6 +1,11 @@
 # Changelog
 
 ## v2.0.0-dev (prototype, branch `v2.0-dev`, not released or deployed)
+Review round 4 (2026-12-11):
+- "Live" badge removed from every screen (Layout route badge, Home service cards, section and tile badges). Prototype / simulated / future badges stay; Functional / Simulated / Future stays explained on About > What's real.
+- Doctor directory: per-card "Draft" chip removed; one notice above the six cards on Bookings ("Prototype directory: doctor profiles are drafts pending verification."); no draft label on the doctor page. Admin keeps "Pending verification" with simulated Verify / Hide.
+- Tests updated: no Live badge anywhere, no per-card chip, one directory notice, Admin status kept.
+
 Review round 3 (2026-12-11):
 - Family members: no "Live" badge and no "Showing for" label on the page (the selected card is highlighted); compact person rows.
 - Footer removed from every page. Information sources, the GitHub link, the brand line and prototype details moved to About this prototype (`#/about`, with What's real). Privacy and My data stay in the profile menu. A one-line safety note (not medical advice, emergency numbers) stays only where it matters: Bookings, doctor page, consultation, prescriptions, Doctor dashboard, medicines, labs and reports, doctor visit, Global; Ask keeps its own notice.

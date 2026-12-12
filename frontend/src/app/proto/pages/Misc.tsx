@@ -36,7 +36,7 @@ export function WhatsReal() {
       <Card className="mb-4">
         <SectionHead title="Legend" />
         <ul className="grid gap-2 text-[16px]">
-          <li className="flex flex-wrap items-center gap-2"><Badge kind="functional" /> <strong>Functional</strong>: works today with your own data, on this device or with free public services.</li>
+          <li className="flex flex-wrap items-center gap-2"><Badge kind="functional" legend /> <strong>Functional</strong>: works today with your own data, on this device or with free public services.</li>
           <li className="flex flex-wrap items-center gap-2"><Badge kind="simulated" /> <strong>Simulated</strong>: a clickable prototype with synthetic data. Nothing is charged, booked or sent.</li>
           <li className="flex flex-wrap items-center gap-2"><Badge kind="future" /> <strong>Requires future investment</strong>: needs a paid provider, a contract or regulatory work before it can be real.</li>
         </ul>

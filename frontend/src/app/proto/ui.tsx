@@ -1,21 +1,23 @@
-// Shared UI for the v2 prototype screens: status badges (Live / Prototype / future), titles,
+// Shared UI for the v2 prototype screens: status badges (Prototype / future; functional screens carry no badge), titles,
 // section cards and the service icons used on Home.
 import { useEffect, useRef } from "react";
 import { href } from "../lib/router";
 import { useApp } from "../state";
 
 export type Status = "functional" | "simulated" | "future";
-export const STATUS_LABEL: Record<Status, string> = { functional: "Live", simulated: "Prototype, simulated", future: "Requires future investment" };
+export const STATUS_LABEL: Record<Status, string> = { functional: "Functional", simulated: "Prototype, simulated", future: "Requires future investment" };
 export const STATUS_WORD: Record<Status, string> = { functional: "Functional", simulated: "Simulated", future: "Requires future investment" };
 
-export function Badge({ kind, label, small = false }: { kind: Status; label?: string; small?: boolean }) {
+// Working screens carry no badge: Functional is only explained on About > What's real (legend).
+export function Badge({ kind, label, small = false, legend = false }: { kind: Status; label?: string; small?: boolean; legend?: boolean }) {
+  if (kind === "functional" && !legend) return null;
   const cls = {
     functional: "border-accent bg-accent text-white",
     simulated: "border-accent/50 bg-accent-soft text-accent",
     future: "border-ink/30 bg-white text-muted",
   }[kind];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold ${small ? "px-2 py-0 text-[11px] leading-[18px] sm:px-2.5 sm:py-0.5 sm:text-[13px] sm:leading-5" : "px-2.5 py-0.5 text-[13px] leading-5"} ${cls}`} data-testid={`badge-${kind}`} data-status={kind}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-semibold ${small ? "px-2 py-0 text-[11px] leading-[18px] sm:px-2.5 sm:py-0.5 sm:text-[13px] sm:leading-5" : "px-2.5 py-0.5 text-[13px] leading-5"} ${cls}`} data-testid={legend && kind === "functional" ? "legend-functional" : `badge-${kind}`} data-status={kind}>
       <span aria-hidden="true" className={`inline-block h-1.5 w-1.5 rounded-full ${kind === "functional" ? "bg-white" : kind === "simulated" ? "bg-accent" : "bg-muted"}`} />
       {label ?? STATUS_LABEL[kind]}
     </span>
@@ -25,13 +27,16 @@ export function Badge({ kind, label, small = false }: { kind: Status; label?: st
 export function ProtoTitle({ title, sub, badges, testId }: { title: string; sub?: React.ReactNode; badges: Status[]; testId: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => ref.current?.focus(), []);
+  const shown = badges.filter((b) => b !== "functional");
   return (
     <div className="mb-5" data-testid={testId}>
-      <div className="mb-2 flex flex-wrap gap-2" data-testid="screen-badges">
-        {badges.map((b) => (
-          <Badge key={b} kind={b} />
-        ))}
-      </div>
+      {shown.length ? (
+        <div className="mb-2 flex flex-wrap gap-2" data-testid="screen-badges">
+          {shown.map((b) => (
+            <Badge key={b} kind={b} />
+          ))}
+        </div>
+      ) : null}
       <h1 ref={ref} tabIndex={-1} className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-ink outline-none md:text-[28px]">
         {title}
       </h1>

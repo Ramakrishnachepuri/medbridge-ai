@@ -99,11 +99,11 @@ export default function Home() {
             <a href={href(to)} data-testid={`service-${id}`} className="flex h-full min-h-[120px] flex-col rounded-[16px] border border-line bg-white p-4 transition-colors hover:border-accent hover:bg-accent-soft">
               <span className="flex items-start justify-between gap-2">
                 <Icon className="h-7 w-7 text-accent" />
-                <Badge kind={status} label={status === "functional" ? "Live" : "Prototype"} small />
+                {status !== "functional" ? <Badge kind={status} label="Prototype" small /> : null}
               </span>
               <span className="mt-3 block text-[17px] font-semibold leading-snug text-ink [overflow-wrap:anywhere]">{t(title)}</span>
               <span className="mt-1 block text-[14px] leading-[1.45] text-muted [overflow-wrap:anywhere] md:text-[15px]">{t(desc)}</span>
-              <span className="sr-only">{status === "functional" ? "Live" : "Prototype, simulated"}</span>
+              {status !== "functional" ? <span className="sr-only">Prototype, simulated</span> : null}
             </a>
           </li>
         ))}

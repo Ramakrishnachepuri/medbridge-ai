@@ -118,11 +118,11 @@ No fee, rating, city, hospital, clinic address, registration number or photo exi
 them, and nothing is shown in their place (no "Not provided yet" text). Cards and the doctor page
 show no fee; the test checkout keeps a placeholder **test amount (₹500), labelled "Test amount, not
 the doctor's fee"**. No consent is claimed anywhere. Status (review round 3, reversing the earlier
-"Added by owner" change): every profile is a private draft pending verification. Cards carry a tiny
-"Draft" chip; the doctor page has one small label "Draft profile, pending verification"; the Admin
+"Added by owner" change): every profile is a private draft pending verification. Review round 4: no
+per-card chip; the Bookings page shows one notice above the cards, "Prototype directory: doctor
+profiles are drafts pending verification.", and the doctor page carries no draft label; the Admin
 dashboard shows "Pending verification" (Verify and Hide stay simulated, labelled "Verified
-(simulated)" / "Hidden (simulated)"; Hide removes a profile from the directory until reset; a
-verified profile drops its Draft chip). State saved by an earlier build ("owner") is read as
+(simulated)" / "Hidden (simulated)"; Hide removes a profile from the directory until reset). State saved by an earlier build ("owner") is read as
 pending. Slots are sample slots, labelled as such; video or in-person is a prototype option, not
 confirmed by the doctor. Prototype records saved by an earlier build for the old fictional doctors
 are dropped on load.
@@ -173,8 +173,9 @@ as the in-app page, from `frontend/src/app/proto/features.ts`):
 | Admin dashboard | Doctor verification, appointments, test-payment ledger, audit log, metrics | **Simulated** | Computed from synthetic data in this browser only. |
 | Platform | Accounts, server-side storage and cross-device sync | **Requires future investment** | Today everything stays on this device. Sync needs a backend with the user's permission and a security review. |
 
-On screen, a badge marks each screen and section: **Live** (functional), **Prototype — simulated**,
-or **Requires future investment**.
+On screen, simulated screens and sections carry a **Prototype, simulated** or **Requires future
+investment** badge. Working (functional) screens carry no badge (review round 4 removed the "Live"
+badge everywhere); Functional / Simulated / Future is explained on About > What's real.
 
 ## Private review hosting (sandboxed iframe)
 
