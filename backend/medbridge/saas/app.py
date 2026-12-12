@@ -1,0 +1,579 @@
+"""MedBridge AI SaaS API v2 (M1 foundation). Run: uvicorn medbridge.saas.app:create_app --factory
+
+Two walls on every data request: (1) the API checks membership, workspace permission, MFA
+and family/grant scope; (2) PostgreSQL RLS, with app.user_id / app.tenant_id / app.roles /
+app.aal / app.break_glass set by SET LOCAL inside the request transaction.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+import uuid
+from dataclasses import dataclass
+
+from fastapi import Depends, FastAPI, Header, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
+from .db import CommitAndRaise, DbContext, tx
+from .settings import SaasSettings, get_saas_settings
+
+WORKSPACES = ("patient", "family", "doctor", "admin")
+FAMILY_SCOPES = {
+    "view_summary",
+    "view_reports",
+    "view_medicines",
+    "view_prescriptions",
+    "view_appointments",
+    "manage_records",
+    "manage_medicines",
+    "book_appointments",
+    "pay",
+    "join_consult",
+    "receive_notifications",
+    "ask_ai_on_behalf",
+}
+CONSENT_PURPOSES = {"health_record_storage", "family_sharing", "telemedicine_consult"}
+NOTICE_VERSION = "2026-12-m1"
+
+_REDACT = [
+    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
+    (re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"), "[token]"),
+    (re.compile(r"(?<!\d)\d{6}(?!\d)"), "[code]"),
+]
+
+
+class RedactingFilter(logging.Filter):
+    """N2: names, emails, one-time codes and tokens never reach logs."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        msg = record.getMessage()
+        for rx, rep in _REDACT:
+            msg = rx.sub(rep, msg)
+        record.msg, record.args = msg, ()
+        return True
+
+
+class Problem(CommitAndRaise):
+    def __init__(self, status: int, code: str, message: str = ""):
+        self.status, self.code, self.message = status, code, message or code
+
+
+@dataclass(frozen=True)
+class Ctx:
+    p: Principal
+    tenant_id: str
+    roles: tuple[str, ...]
+    mfa_required: bool
+    break_glass: str = ""
+
+    def db(self) -> DbContext:
+        return DbContext(user_id=self.p.user_id, tenant_id=self.tenant_id, roles=self.roles, aal=self.p.aal, break_glass=self.break_glass)
+
+
+# ---------------- request models ----------------
+class OtpStart(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class OtpVerify(BaseModel):
+    challenge_id: str = Field(max_length=64)
+    code: str = Field(max_length=12)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(max_length=200)
+
+
+class CodeIn(BaseModel):
+    code: str = Field(max_length=12)
+
+
+class ConsentIn(BaseModel):
+    patient_id: uuid.UUID
+    purpose: str
+    scopes: list[str] = []
+    language: str = "en"
+    tenant_id: uuid.UUID | None = None
+
+
+class FamilyInvite(BaseModel):
+    patient_id: uuid.UUID
+    member_email: str = Field(max_length=254)
+    relationship: str = Field(max_length=40)
+    scopes: list[str]
+    is_nri: bool = False
+
+
+class ScopesIn(BaseModel):
+    scopes: list[str]
+
+
+class BreakGlassIn(BaseModel):
+    patient_id: uuid.UUID
+    reason: str = Field(min_length=20, max_length=500)
+
+
+def _uuid(v: str) -> str:
+    try:
+        return str(uuid.UUID(v))
+    except (ValueError, TypeError) as e:
+        raise Problem(404, "not_found") from e
+
+
+def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None = None) -> FastAPI:
+    s = settings or get_saas_settings()
+    provider = make_provider(s, mailbox)
+    for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
+        h.addFilter(RedactingFilter())
+    logging.getLogger("medbridge").addFilter(RedactingFilter())
+    app = FastAPI(title="MedBridge AI SaaS API (M1, synthetic data only)", version="2.0.0-m1", docs_url=None if s.env == "prod" else "/api/v2/docs")
+    app.state.provider = provider
+    app.state.settings = s
+
+    @app.exception_handler(Problem)
+    async def _problem(_: Request, e: Problem):
+        return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+
+    @app.exception_handler(AuthError)
+    async def _auth(_: Request, e: AuthError):
+        return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+
+    @app.middleware("http")
+    async def _headers(request: Request, call_next):
+        resp = await call_next(request)
+        resp.headers["Cache-Control"] = "no-store"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        return resp
+
+    def ip_of(request: Request) -> str:
+        return request.client.host if request.client else "0.0.0.0"
+
+    def principal(authorization: str = Header(default="")) -> Principal:
+        if not authorization.lower().startswith("bearer "):
+            raise Problem(401, "unauthenticated")
+        return provider.authenticate(authorization[7:].strip())
+
+    def context(p: Principal = Depends(principal), x_mb_tenant: str = Header(default=""), x_mb_break_glass: str = Header(default="")) -> Ctx:
+        tenant = _uuid(x_mb_tenant) if x_mb_tenant else PLATFORM_TENANT
+        with tx("mb_auth") as cur:  # membership lookup before the RLS context exists
+            cur.execute(
+                "SELECT m.role_code, r.requires_mfa, t.is_demo FROM memberships m JOIN roles r ON r.code = m.role_code JOIN tenants t ON t.id = %s"
+                " WHERE m.user_id = %s AND m.status = 'active' AND (m.tenant_id = %s OR (m.scope = 'subtree' AND m.tenant_id = t.parent_tenant_id))",
+                (tenant, p.user_id, tenant),
+            )
+            rows = cur.fetchall()
+            cur.execute("SELECT bool_or(r.requires_mfa) AS need FROM memberships m JOIN roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'", (p.user_id,))
+            need = bool(cur.fetchone()["need"])
+        if not rows:
+            raise Problem(403, "not_a_member", "You are not a member of this organisation.")
+        if any(r["is_demo"] for r in rows) != (s.env == "demo"):
+            raise Problem(403, "environment_mismatch")
+        bg = _uuid(x_mb_break_glass) if x_mb_break_glass else ""
+        return Ctx(p, tenant, tuple(sorted({r["role_code"] for r in rows})), need, bg)
+
+    def require_mfa(c: Ctx) -> None:
+        if c.mfa_required and c.p.aal != "aal2":
+            raise Problem(403, "mfa_required", "Please finish two-step sign-in first.")
+
+    def can(cur, c: Ctx, perm: str) -> str | None:
+        cur.execute("SELECT qualifier FROM role_permissions WHERE permission_code = %s AND role_code = ANY(%s) ORDER BY qualifier = 'Y' DESC LIMIT 1", (perm, list(c.roles)))
+        r = cur.fetchone()
+        return r["qualifier"] if r else None
+
+    def need(cur, c: Ctx, perm: str) -> str:
+        q = can(cur, c, perm)
+        if not q:
+            audit(cur, c, f"{perm}.denied", "permission", perm, outcome="denied")
+            raise Problem(403, "forbidden", "You do not have access to this.")
+        return q
+
+    def audit(cur, c: Ctx, action: str, entity_type: str, entity_id: str | None, patient_id: str | None = None, outcome: str = "success", details: dict | None = None) -> None:
+        cur.execute(
+            "INSERT INTO audit_log (tenant_id, actor_user_id, actor_roles, action, entity_type, entity_id, patient_id, break_glass_id, outcome, details)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::jsonb)",
+            (c.tenant_id, c.p.user_id, ",".join(c.roles), action, entity_type, entity_id, patient_id, c.break_glass or None, outcome, json.dumps(details or {})),
+        )
+
+    def patient_or_404(cur, c: Ctx, pid: str) -> None:
+        """A patient the caller has no relation to looks exactly like one that does not exist."""
+        cur.execute(
+            "SELECT is_owner(%s) OR EXISTS (SELECT 1 FROM family_links f WHERE f.patient_id = %s AND f.member_user_id = ctx_user() AND f.status = 'active')"
+            " OR EXISTS (SELECT 1 FROM access_grants g WHERE g.patient_id = %s AND g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active')"
+            " OR break_glass_ok(%s) AS rel",
+            (pid, pid, pid, pid),
+        )
+        if not cur.fetchone()["rel"]:
+            audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
+            raise Problem(404, "not_found")
+
+    # ---------------- auth ----------------
+    @app.post("/api/v2/auth/otp/start")
+    def otp_start(body: OtpStart, request: Request):
+        return provider.start_otp(body.email, ip_of(request))
+
+    @app.post("/api/v2/auth/otp/verify")
+    def otp_verify(body: OtpVerify, request: Request):
+        return provider.verify_otp(body.challenge_id, body.code, ip_of(request), body.device_label)
+
+    @app.post("/api/v2/auth/refresh")
+    def refresh(body: RefreshIn):
+        return provider.refresh(body.refresh_token)
+
+    @app.post("/api/v2/auth/mfa/enrol")
+    def mfa_enrol(p: Principal = Depends(principal)):
+        return provider.mfa_enrol(p)
+
+    @app.post("/api/v2/auth/mfa/verify")
+    def mfa_verify(body: CodeIn, p: Principal = Depends(principal)):
+        return provider.mfa_verify(p, body.code)
+
+    @app.post("/api/v2/auth/logout")
+    def logout(p: Principal = Depends(principal)):
+        provider.logout(p)
+        return {"ok": True}
+
+    @app.get("/api/v2/devices")
+    def devices(p: Principal = Depends(principal)):
+        return {"items": provider.devices(p)}
+
+    @app.post("/api/v2/devices/{device_id}/revoke")
+    def revoke_device(device_id: str, p: Principal = Depends(principal)):
+        provider.revoke_device(p, _uuid(device_id))
+        return {"ok": True}
+
+    if s.env in ("dev", "test"):
+
+        @app.get("/api/v2/dev/mailbox")
+        def dev_mailbox(email: str):
+            m = provider.mailbox.latest(email)  # type: ignore[attr-defined]
+            if not m:
+                raise Problem(404, "not_found")
+            return {"subject": m["subject"], "code": m["code"], "note": "Dev mailbox. Test environments only."}
+
+    # ---------------- me and workspaces ----------------
+    @app.get("/api/v2/me")
+    def me(p: Principal = Depends(principal)):
+        with tx("mb_app", DbContext(user_id=p.user_id, tenant_id=PLATFORM_TENANT)) as cur:
+            cur.execute(
+                "SELECT m.tenant_id, t.name AS tenant_name, t.kind, m.role_code, m.scope, r.requires_mfa FROM memberships m JOIN roles r ON r.code = m.role_code"
+                " JOIN LATERAL (SELECT name, kind FROM tenants WHERE id = m.tenant_id) t ON true WHERE m.user_id = %s AND m.status = 'active' ORDER BY 1, 4",
+                (p.user_id,),
+            )
+            ms = cur.fetchall()
+            cur.execute(
+                "SELECT DISTINCT rp.permission_code FROM role_permissions rp JOIN memberships m ON m.role_code = rp.role_code WHERE m.user_id = %s AND m.status = 'active' AND rp.permission_code LIKE 'workspace.%%'",
+                (p.user_id,),
+            )
+            ws = sorted(r["permission_code"].split(".")[1] for r in cur.fetchall())
+            cur.execute("SELECT display_name FROM users WHERE id = %s", (p.user_id,))
+            name = cur.fetchone()["display_name"]
+        mfa_needed = any(m["requires_mfa"] for m in ms)
+        return {
+            "user_id": p.user_id,
+            "display_name": name,
+            "aal": p.aal,
+            "mfa_required": mfa_needed,
+            "mfa_satisfied": (not mfa_needed) or p.aal == "aal2",
+            "workspaces": ws,
+            "memberships": [{"tenant_id": str(m["tenant_id"]), "tenant_name": m["tenant_name"], "tenant_kind": m["kind"], "role": m["role_code"], "scope": m["scope"]} for m in ms],
+        }
+
+    @app.get("/api/v2/workspaces/{ws}")
+    def workspace_home(ws: str, c: Ctx = Depends(context)):
+        if ws not in WORKSPACES:
+            raise Problem(404, "not_found")
+        require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            if not can(cur, c, f"workspace.{ws}"):
+                audit(cur, c, f"workspace.{ws}.open", "workspace", ws, outcome="denied")
+                raise Problem(403, "no_workspace_access", "You have no access to this workspace.")
+            out: dict = {"workspace": ws, "tenant_id": c.tenant_id, "roles": list(c.roles)}
+            if ws == "patient":
+                cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob FROM patients WHERE is_owner(id) ORDER BY created_at")
+                out["profiles"] = cur.fetchall()
+                cur.execute("SELECT count(*) AS n FROM consents WHERE is_owner(patient_id) AND withdrawn_at IS NULL")
+                out["active_consents"] = cur.fetchone()["n"]
+            elif ws == "family":
+                cur.execute(
+                    "SELECT f.id, f.patient_id, f.relationship, f.scopes, f.status, f.is_nri FROM family_links f WHERE f.member_user_id = ctx_user() AND f.status IN ('invited','active') ORDER BY f.created_at"
+                )
+                out["people"] = cur.fetchall()
+            elif ws == "doctor":
+                cur.execute(
+                    "SELECT g.patient_id, g.scopes, g.valid_until, g.source FROM access_grants g WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() < g.valid_until AND has_grant(g.patient_id, 'demographics')"
+                )
+                out["patients"] = cur.fetchall()
+            else:
+                cur.execute("SELECT id, doctor_name, mode, status, kind, starts_at FROM v_appointments_admin WHERE tenant_id = %s ORDER BY starts_at", (c.tenant_id,))
+                out["appointments"] = cur.fetchall()
+                cur.execute("SELECT count(*) AS n FROM memberships WHERE tenant_id = %s", (c.tenant_id,))
+                out["member_count"] = cur.fetchone()["n"]
+            audit(cur, c, f"workspace.{ws}.open", "workspace", ws)
+            return out
+
+    # ---------------- patients and clinical reads ----------------
+    @app.get("/api/v2/patients/{pid}")
+    def get_patient(pid: str, c: Ctx = Depends(context)):
+        pid = _uuid(pid)
+        require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "profile.read")
+            patient_or_404(cur, c, pid)
+            cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob, sex, language FROM patients WHERE id = %s", (pid,))
+            row = cur.fetchone()
+            if not row:
+                audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
+                raise Problem(403, "no_access", "You do not have access to this.")
+            audit(cur, c, "patient.read", "patient", pid, pid)
+            return row
+
+    def _area(area: str, table_sql: str, perm: str):
+        def handler(pid: str, c: Ctx = Depends(context)):
+            pid_ = _uuid(pid)
+            require_mfa(c)
+            with tx("mb_app", c.db()) as cur:
+                need(cur, c, perm)
+                patient_or_404(cur, c, pid_)
+                cur.execute("SELECT can_read(%s, %s) AS ok", (pid_, area))
+                if not cur.fetchone()["ok"]:
+                    audit(cur, c, f"{area}.read", area, None, pid_, outcome="denied")
+                    raise Problem(403, "no_access", "You do not have access to this.")
+                cur.execute(table_sql, (pid_,))
+                items = cur.fetchall()
+                audit(cur, c, "break_glass.read" if c.break_glass else f"{area}.read", area, None, pid_, details={"count": len(items)})
+                return {"items": items}
+
+        return handler
+
+    app.get("/api/v2/patients/{pid}/reports")(
+        _area("reports", "SELECT id, report_date, lab_name, source FROM reports WHERE patient_id = %s ORDER BY report_date DESC", "reports.read")
+    )
+    app.get("/api/v2/patients/{pid}/medicines")(_area("medicines", "SELECT id, name_as_written, schedule_text FROM patient_medications WHERE patient_id = %s", "medicines.read"))
+    app.get("/api/v2/patients/{pid}/appointments")(
+        _area(
+            "appointments",
+            "SELECT a.id, a.status, a.mode, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.patient_id = %s ORDER BY s.starts_at",
+            "appointment.read",
+        )
+    )
+
+    @app.get("/api/v2/patients/{pid}/access-history")
+    def access_history(pid: str, c: Ctx = Depends(context)):
+        pid = _uuid(pid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT is_owner(%s) AS own", (pid,))
+            if not cur.fetchone()["own"]:
+                raise Problem(404, "not_found")
+            cur.execute(
+                "SELECT occurred_at, action, outcome, actor_roles, (actor_user_id = ctx_user()) AS by_me FROM audit_log WHERE patient_id = %s ORDER BY id DESC LIMIT 200",
+                (pid,),
+            )
+            return {"items": cur.fetchall()}
+
+    # ---------------- consents ----------------
+    @app.get("/api/v2/consent-notices")
+    def notices(language: str = "en"):
+        with tx("mb_app") as cur:
+            cur.execute("SELECT version, purpose, language, title, body FROM consent_notices WHERE language = %s ORDER BY purpose", ("en",))
+            items = cur.fetchall()
+        return {"items": items, "language_note": None if language == "en" else "Telugu and Hindi notices are being reviewed. The English notice is shown for now."}
+
+    @app.get("/api/v2/consents")
+    def list_consents(patient_id: str, c: Ctx = Depends(context)):
+        pid = _uuid(patient_id)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute(
+                "SELECT id, tenant_id, purpose, scopes, notice_version, language, given_at, withdrawn_at FROM consents WHERE patient_id = %s ORDER BY given_at DESC", (pid,)
+            )
+            return {"items": cur.fetchall()}
+
+    @app.post("/api/v2/consents", status_code=201)
+    def give_consent(body: ConsentIn, c: Ctx = Depends(context)):
+        if body.purpose not in CONSENT_PURPOSES:
+            raise Problem(422, "invalid_purpose")
+        if body.purpose == "family_sharing" and not set(body.scopes) <= FAMILY_SCOPES:
+            raise Problem(422, "invalid_scope")
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "consent.manage")
+            cur.execute("SELECT is_owner(%s) AS own", (str(body.patient_id),))
+            if not cur.fetchone()["own"]:
+                raise Problem(404, "not_found")
+            cur.execute(
+                "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES (%s,%s,ctx_user(),%s,%s,%s,%s,'checkbox') RETURNING id, given_at",
+                (
+                    str(body.tenant_id or PLATFORM_TENANT),
+                    str(body.patient_id),
+                    body.purpose,
+                    body.scopes,
+                    NOTICE_VERSION,
+                    body.language if body.language in ("en", "te", "hi") else "en",
+                ),
+            )
+            row = cur.fetchone()
+            audit(cur, c, "consent.give", "consent", str(row["id"]), str(body.patient_id), details={"purpose": body.purpose, "scopes": body.scopes, "notice": NOTICE_VERSION})
+            return {"id": str(row["id"]), "given_at": row["given_at"], "notice_version": NOTICE_VERSION}
+
+    @app.post("/api/v2/consents/{cid}/withdraw")
+    def withdraw(cid: str, c: Ctx = Depends(context)):
+        cid = _uuid(cid)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "consent.manage")
+            cur.execute("UPDATE consents SET withdrawn_at = now() WHERE id = %s AND withdrawn_at IS NULL AND is_owner(patient_id) RETURNING patient_id", (cid,))
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            audit(cur, c, "consent.withdraw", "consent", cid, str(row["patient_id"]))
+            return {"ok": True}
+
+    # ---------------- family delegation ----------------
+    @app.post("/api/v2/family-links", status_code=201)
+    def invite(body: FamilyInvite, c: Ctx = Depends(context)):
+        if not body.scopes or not set(body.scopes) <= FAMILY_SCOPES:
+            raise Problem(422, "invalid_scope")
+        member = provider.user_id_for_email(body.member_email)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "family.link.manage")
+            pid = str(body.patient_id)
+            cur.execute("SELECT is_owner(%s) AS own", (pid,))
+            if not cur.fetchone()["own"]:
+                raise Problem(404, "not_found")
+            if not member or member == c.p.user_id:
+                raise Problem(422, "member_not_found", "We could not find an account with that email. Ask them to sign up first.")
+            cur.execute(
+                "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES (%s,%s,ctx_user(),'family_sharing',%s,%s,'en','checkbox') RETURNING id",
+                (PLATFORM_TENANT, pid, sorted(body.scopes), NOTICE_VERSION),
+            )
+            consent_id = str(cur.fetchone()["id"])
+            cur.execute(
+                "INSERT INTO family_links (tenant_id, patient_id, member_user_id, relationship, scopes, is_nri, status, consent_id) VALUES (%s,%s,%s,%s,%s,%s,'invited',%s) RETURNING id",
+                (PLATFORM_TENANT, pid, member, body.relationship, sorted(body.scopes), body.is_nri, consent_id),
+            )
+            lid = str(cur.fetchone()["id"])
+            audit(cur, c, "family.invite", "family_link", lid, pid, details={"scopes": sorted(body.scopes)})
+            return {"id": lid, "status": "invited", "consent_id": consent_id}
+
+    @app.post("/api/v2/family-links/{lid}/accept")
+    def accept(lid: str, c: Ctx = Depends(context)):
+        lid = _uuid(lid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("UPDATE family_links SET status = 'active' WHERE id = %s AND member_user_id = ctx_user() AND status = 'invited' RETURNING patient_id", (lid,))
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            audit(cur, c, "family.accept", "family_link", lid, str(row["patient_id"]))
+            return {"ok": True, "status": "active"}
+
+    @app.post("/api/v2/family-links/{lid}/scopes")
+    def change_scopes(lid: str, body: ScopesIn, c: Ctx = Depends(context)):
+        lid = _uuid(lid)
+        if not body.scopes or not set(body.scopes) <= FAMILY_SCOPES:
+            raise Problem(422, "invalid_scope")
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "family.link.manage")
+            cur.execute("SELECT patient_id, consent_id, scopes FROM family_links WHERE id = %s AND is_owner(patient_id) AND status IN ('invited','active')", (lid,))
+            link = cur.fetchone()
+            if not link:
+                raise Problem(404, "not_found")
+            new = sorted(body.scopes)
+            # a new consent records exactly the new scopes; the old one is withdrawn after the switch
+            cur.execute(
+                "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES (%s,%s,ctx_user(),'family_sharing',%s,%s,'en','checkbox') RETURNING id",
+                (PLATFORM_TENANT, str(link["patient_id"]), new, NOTICE_VERSION),
+            )
+            new_consent = str(cur.fetchone()["id"])
+            cur.execute("UPDATE family_links SET scopes = %s, consent_id = %s WHERE id = %s", (new, new_consent, lid))
+            cur.execute("UPDATE consents SET withdrawn_at = now() WHERE id = %s AND withdrawn_at IS NULL", (str(link["consent_id"]),))
+            audit(cur, c, "family.scopes", "family_link", lid, str(link["patient_id"]), details={"from": list(link["scopes"]), "to": new})
+            return {"ok": True, "scopes": new}
+
+    @app.post("/api/v2/family-links/{lid}/revoke")
+    def revoke_link(lid: str, c: Ctx = Depends(context)):
+        lid = _uuid(lid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute(
+                "UPDATE family_links SET status = 'revoked', revoked_at = now() WHERE id = %s AND (is_owner(patient_id) OR member_user_id = ctx_user()) AND status IN ('invited','active') RETURNING patient_id",
+                (lid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            audit(cur, c, "family.revoke", "family_link", lid, str(row["patient_id"]))
+            return {"ok": True}
+
+    # ---------------- doctor grants ----------------
+    @app.post("/api/v2/grants/{gid}/revoke")
+    def revoke_grant(gid: str, c: Ctx = Depends(context)):
+        gid = _uuid(gid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute(
+                "UPDATE access_grants SET status = 'revoked', revoked_at = now() WHERE id = %s AND is_owner(patient_id) AND status IN ('pending','active') RETURNING patient_id",
+                (gid,),
+            )
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            audit(cur, c, "grant.revoke", "access_grant", gid, str(row["patient_id"]))
+            return {"ok": True}
+
+    # ---------------- break-glass (architecture.md 7.4) ----------------
+    def step_up(c: Ctx) -> None:
+        require_mfa(c)
+        if c.p.aal != "aal2" or not c.p.mfa_at or time.time() - c.p.mfa_at > s.step_up_window_s:
+            raise Problem(403, "step_up_required", "Please enter your authenticator code again.")
+
+    @app.post("/api/v2/break-glass", status_code=201)
+    def bg_request(body: BreakGlassIn, c: Ctx = Depends(context)):
+        step_up(c)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "break_glass.request")
+            cur.execute(
+                "INSERT INTO break_glass_sessions (tenant_id, patient_id, requester_user_id, reason) VALUES (%s,%s,ctx_user(),%s) RETURNING id",
+                (PLATFORM_TENANT, str(body.patient_id), body.reason),
+            )
+            bid = str(cur.fetchone()["id"])
+            audit(cur, c, "break_glass.request", "break_glass", bid, str(body.patient_id))
+            return {"id": bid, "status": "awaiting_second_approver"}
+
+    @app.post("/api/v2/break-glass/{bid}/approve")
+    def bg_approve(bid: str, c: Ctx = Depends(context)):
+        bid = _uuid(bid)
+        step_up(c)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "break_glass.request")
+            cur.execute("SELECT requester_user_id, patient_id, approved_at FROM break_glass_sessions WHERE id = %s", (bid,))
+            row = cur.fetchone()
+            if not row or row["approved_at"]:
+                raise Problem(404, "not_found")
+            if str(row["requester_user_id"]) == c.p.user_id:
+                audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]), outcome="denied")
+                raise Problem(403, "second_approver_required", "A different admin must approve.")
+            cur.execute(
+                "UPDATE break_glass_sessions SET approver_user_id = ctx_user(), approved_at = now(), expires_at = now() + interval '60 minutes' WHERE id = %s RETURNING expires_at",
+                (bid,),
+            )
+            exp = cur.fetchone()["expires_at"]
+            audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]))
+            # Patient notification is Simulated in M1: recorded here, delivered by the M2 notifier.
+            return {"ok": True, "expires_at": exp}
+
+    # ---------------- admin ----------------
+    @app.get("/api/v2/admin/appointments")
+    def admin_appointments(c: Ctx = Depends(context)):
+        require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            need(cur, c, "appointment.read")
+            if "tenant_admin" not in c.roles and "platform_admin" not in c.roles and "front_desk" not in c.roles:
+                raise Problem(403, "forbidden")
+            cur.execute("SELECT id, doctor_name, mode, status, kind, starts_at FROM v_appointments_admin WHERE tenant_id = %s ORDER BY starts_at", (c.tenant_id,))
+            return {"items": cur.fetchall()}
+
+    return app

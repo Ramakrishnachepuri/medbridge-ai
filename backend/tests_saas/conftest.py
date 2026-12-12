@@ -1,0 +1,171 @@
+"""SaaS M1 tests against a real PostgreSQL 16 (SAAS_TEST_ADMIN_URL, superuser on a throwaway server).
+
+A template database is built once from db/migrations + db/seed; every test gets a fresh copy.
+"""
+
+from __future__ import annotations
+
+import os
+import uuid
+
+import psycopg
+import pytest
+
+from medbridge.saas import migrate, settings, totp
+
+ADMIN_URL = os.environ.get("SAAS_TEST_ADMIN_URL", "postgresql://postgres@127.0.0.1:55432/postgres")
+TEMPLATE = "mb_saas_tmpl"
+
+U = {  # synthetic seed users (db/seed/0001_synthetic.sql)
+    "asha": "10000000-0000-0000-0000-000000000001",
+    "ravi": "10000000-0000-0000-0000-000000000002",
+    "meena": "10000000-0000-0000-0000-000000000003",
+    "kiran": "10000000-0000-0000-0000-000000000004",
+    "farah": "10000000-0000-0000-0000-000000000005",
+    "clinicadmin": "10000000-0000-0000-0000-000000000006",
+    "orgadmin": "10000000-0000-0000-0000-000000000007",
+    "frontdesk": "10000000-0000-0000-0000-000000000008",
+    "padmin1": "10000000-0000-0000-0000-000000000009",
+    "padmin2": "10000000-0000-0000-0000-00000000000a",
+    "auditor": "10000000-0000-0000-0000-00000000000b",
+    "stranger": "10000000-0000-0000-0000-00000000000c",
+}
+EMAIL = {
+    "asha": "asha.patient@example.test",
+    "ravi": "ravi.patient@example.test",
+    "meena": "meena.family@example.test",
+    "kiran": "kiran.doctor@example.test",
+    "farah": "farah.doctor@example.test",
+    "clinicadmin": "clinic.admin@example.test",
+    "orgadmin": "org.admin@example.test",
+    "frontdesk": "front.desk@example.test",
+    "padmin1": "platform.admin1@example.test",
+    "padmin2": "platform.admin2@example.test",
+    "auditor": "auditor@example.test",
+    "stranger": "stranger@example.test",
+}
+T = {
+    "platform": "00000000-0000-0000-0000-000000000001",
+    "solo": "00000000-0000-0000-0000-0000000000d1",
+    "clinic": "00000000-0000-0000-0000-0000000000c1",
+    "org": "00000000-0000-0000-0000-0000000000e1",
+    "orgclinic": "00000000-0000-0000-0000-0000000000e2",
+}
+P = {"asha": "20000000-0000-0000-0000-000000000001", "ravi": "20000000-0000-0000-0000-000000000002", "meena": "20000000-0000-0000-0000-000000000003"}
+
+
+def _url(db: str) -> str:
+    return ADMIN_URL.rsplit("/", 1)[0] + "/" + db
+
+
+@pytest.fixture(scope="session")
+def template_db():
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"DROP DATABASE IF EXISTS {TEMPLATE}")
+        c.execute(f"CREATE DATABASE {TEMPLATE}")
+    applied = migrate.apply(_url(TEMPLATE), seed=True)
+    assert applied[0] == "migrations/0001_core_schema.sql" and applied[-1].startswith("seed/")
+    return TEMPLATE
+
+
+@pytest.fixture
+def db_url(template_db, monkeypatch):
+    name = "mb_saas_t_" + uuid.uuid4().hex[:10]
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"CREATE DATABASE {name} TEMPLATE {template_db}")
+    url = _url(name)
+    monkeypatch.setenv("SAAS_DATABASE_URL", url)
+    monkeypatch.setenv("SAAS_ENV", "test")
+    monkeypatch.setenv("AUTH_PROVIDER", "local")
+    monkeypatch.setenv("SAAS_JWT_SECRET", "test-secret-" + "x" * 40)
+    settings.get_saas_settings.cache_clear()
+    yield url
+    settings.get_saas_settings.cache_clear()
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+
+
+@pytest.fixture
+def owner(db_url):
+    """Superuser connection for assertions only (bypasses RLS, like a DBA)."""
+    with psycopg.connect(db_url, autocommit=True) as c:
+        c.execute("SET search_path = mb, public")
+        yield c
+
+
+@pytest.fixture
+def client(db_url):
+    from fastapi.testclient import TestClient
+
+    from medbridge.saas.app import create_app
+
+    app = create_app()
+    with TestClient(app) as tc:
+        tc.app_ref = app
+        yield tc
+
+
+def as_user(conn, user: str, tenant: str, aal: str = "aal1", break_glass: str = ""):
+    conn.execute("RESET ROLE")
+    conn.execute("SET ROLE mb_app")
+    conn.execute(
+        "SELECT set_config('app.user_id', %s, false), set_config('app.tenant_id', %s, false), set_config('app.aal', %s, false), set_config('app.break_glass', %s, false)",
+        (user, tenant, aal, break_glass),
+    )
+
+
+class Session:
+    """Signs a synthetic user in through the real API (dev mailbox + TOTP)."""
+
+    def __init__(self, client, who: str, tenant: str | None = None):
+        self.c, self.who, self.email = client, who, EMAIL.get(who, who)
+        self.tenant = tenant
+        self.secret: str | None = None
+        self.last_step = 0
+        self.tokens = self._otp()
+
+    def _otp(self) -> dict:
+        r = self.c.post("/api/v2/auth/otp/start", json={"email": self.email})
+        assert r.status_code == 200, r.text
+        code = self.c.get("/api/v2/dev/mailbox", params={"email": self.email}).json()["code"]
+        r = self.c.post("/api/v2/auth/otp/verify", json={"challenge_id": r.json()["challenge_id"], "code": code, "device_label": f"pytest {self.who}"})
+        assert r.status_code == 200, r.text
+        return r.json()
+
+    def h(self, tenant: str | None = None, **extra) -> dict:
+        h = {"Authorization": f"Bearer {self.tokens['access_token']}"}
+        t = tenant or self.tenant
+        if t:
+            h["X-MB-Tenant"] = t
+        h.update(extra)
+        return h
+
+    def totp_code(self) -> str:
+        step = max(totp.current_step() - 1, self.last_step + 1)
+        self.last_step = step
+        return totp.code_at(self.secret, step)
+
+    def mfa(self) -> Session:
+        if self.secret is None:
+            r = self.c.post("/api/v2/auth/mfa/enrol", headers=self.h())
+            assert r.status_code == 200, r.text
+            self.secret = r.json()["secret"]
+        r = self.c.post("/api/v2/auth/mfa/verify", json={"code": self.totp_code()}, headers=self.h())
+        assert r.status_code == 200, r.text
+        self.tokens = r.json()
+        return self
+
+    def get(self, path, **kw):
+        return self.c.get(path, headers=self.h(kw.pop("tenant", None), **kw.pop("headers", {})), **kw)
+
+    def post(self, path, json=None, **kw):
+        return self.c.post(path, json=json, headers=self.h(kw.pop("tenant", None), **kw.pop("headers", {})), **kw)
+
+
+@pytest.fixture
+def login(client):
+    def _login(who: str, tenant: str | None = None, mfa: bool = False) -> Session:
+        s = Session(client, who, tenant)
+        return s.mfa() if mfa else s
+
+    return _login

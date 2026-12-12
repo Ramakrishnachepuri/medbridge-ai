@@ -1,0 +1,83 @@
+"""Security checks: log redaction (N2), headers, authz fuzzing, no dev mailbox outside dev/test."""
+
+from __future__ import annotations
+
+import logging
+import random
+import uuid
+
+import pytest
+
+from .conftest import EMAIL, P, T
+
+ENDPOINTS = [
+    ("GET", "/api/v2/patients/{id}"),
+    ("GET", "/api/v2/patients/{id}/reports"),
+    ("GET", "/api/v2/patients/{id}/medicines"),
+    ("GET", "/api/v2/patients/{id}/appointments"),
+    ("GET", "/api/v2/patients/{id}/access-history"),
+    ("POST", "/api/v2/consents/{id}/withdraw"),
+    ("POST", "/api/v2/family-links/{id}/accept"),
+    ("POST", "/api/v2/family-links/{id}/revoke"),
+    ("POST", "/api/v2/grants/{id}/revoke"),
+    ("POST", "/api/v2/break-glass/{id}/approve"),
+    ("POST", "/api/v2/devices/{id}/revoke"),
+]
+IDS = list(P.values()) + [
+    "30000000-0000-0000-0000-000000000002",
+    "31000000-0000-0000-0000-000000000001",
+    "32000000-0000-0000-0000-000000000001",
+    "not-a-uuid",
+    "' OR 1=1 --",
+    "../../etc",
+]
+
+
+def test_logs_never_contain_codes_emails_or_tokens(client, caplog):
+    caplog.set_level(logging.DEBUG)
+    r = client.post("/api/v2/auth/otp/start", json={"email": EMAIL["asha"]})
+    code = client.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).json()["code"]
+    v = client.post("/api/v2/auth/otp/verify", json={"challenge_id": r.json()["challenge_id"], "code": code}).json()
+    logging.getLogger("medbridge.saas.test").info("user %s code %s token %s", EMAIL["asha"], code, v["access_token"])
+    text = "\n".join(rec.getMessage() for rec in caplog.records)
+    assert EMAIL["asha"] not in text and code not in text and v["access_token"] not in text and v["refresh_token"] not in text
+
+
+def test_security_headers(client):
+    r = client.get("/api/v2/consent-notices")
+    assert r.headers["cache-control"] == "no-store" and r.headers["x-frame-options"] == "DENY" and r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_unauthenticated_calls_are_401(client):
+    for method, path in ENDPOINTS + [("GET", "/api/v2/me"), ("GET", "/api/v2/workspaces/patient"), ("GET", "/api/v2/devices")]:
+        r = client.request(method, path.replace("{id}", P["asha"]), headers={"Authorization": "Bearer junk"})
+        assert r.status_code == 401, path
+
+
+@pytest.mark.parametrize("who,tenant,mfa", [("stranger", None, False), ("ravi", None, False), ("kiran", T["solo"], True), ("clinicadmin", T["clinic"], True)])
+def test_authz_fuzz_no_leaks_no_500s(login, who, tenant, mfa):
+    """Random id / tenant / header combinations against every id-taking endpoint: never a 5xx,
+    and a 2xx only where the matrix allows it (own data or an active grant)."""
+    s = login(who, tenant, mfa=mfa)
+    rng = random.Random(1234)
+    allowed_200 = {("ravi", P["ravi"]), ("kiran", P["ravi"])}
+    for _ in range(60):
+        method, path = rng.choice(ENDPOINTS)
+        ident = rng.choice(IDS + [str(uuid.uuid4())])
+        t = rng.choice([tenant, T["clinic"], T["platform"], str(uuid.uuid4()), "zzz"])
+        r = s.c.request(method, path.replace("{id}", ident), headers=s.h(t))
+        assert r.status_code < 500, (path, ident, t, r.text)
+        if r.status_code == 200 and method == "GET":
+            assert (who, ident) in allowed_200, (path, ident, t, r.text)
+
+
+def test_dev_mailbox_absent_in_demo(db_url, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from medbridge.saas import settings
+    from medbridge.saas.app import create_app
+
+    monkeypatch.setenv("SAAS_ENV", "demo")
+    settings.get_saas_settings.cache_clear()
+    with TestClient(create_app()) as c:
+        assert c.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).status_code == 404

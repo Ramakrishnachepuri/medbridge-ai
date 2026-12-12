@@ -1,0 +1,43 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
+SEED_DIR = REPO_ROOT / "db" / "seed"
+
+ENVIRONMENTS = ("dev", "test", "demo", "prod")
+
+
+@dataclass(frozen=True)
+class SaasSettings:
+    database_url: str
+    env: str
+    jwt_secret: str
+    auth_provider: str
+    access_ttl_s: int = 600  # 10 minutes
+    session_max_s: int = 12 * 3600  # architecture.md 4.2 (proposal)
+    otp_ttl_s: int = 600
+    otp_max_attempts: int = 5
+    step_up_window_s: int = 300
+
+    def __post_init__(self) -> None:
+        if self.env not in ENVIRONMENTS:
+            raise ValueError(f"SAAS_ENV must be one of {ENVIRONMENTS}")
+        if len(self.jwt_secret) < 32:
+            raise ValueError("SAAS_JWT_SECRET must be at least 32 characters")
+        if self.env == "prod" and self.auth_provider == "local":
+            raise ValueError("the local/dev auth provider cannot run in prod")
+
+
+@lru_cache
+def get_saas_settings() -> SaasSettings:
+    return SaasSettings(
+        database_url=os.environ.get("SAAS_DATABASE_URL", "postgresql://postgres@127.0.0.1:55432/medbridge_saas"),
+        env=os.environ.get("SAAS_ENV", "dev"),
+        jwt_secret=os.environ.get("SAAS_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef"),
+        auth_provider=os.environ.get("AUTH_PROVIDER", "local"),
+    )

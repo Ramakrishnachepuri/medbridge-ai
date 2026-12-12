@@ -1,0 +1,62 @@
+"""Versioned migrations: db/migrations/NNNN_name.sql, applied once each in a transaction.
+
+python -m medbridge.saas.migrate [--seed] [--reset]   (uses SAAS_DATABASE_URL)
+A changed file that was already applied is refused (checksum drift).
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import sys
+
+import psycopg
+
+from .settings import MIGRATIONS_DIR, SEED_DIR, get_saas_settings
+
+
+def _files(d):
+    return sorted(p for p in d.glob("*.sql") if p.name[:4].isdigit())
+
+
+def apply(url: str, seed: bool = False, reset: bool = False) -> list[str]:
+    applied: list[str] = []
+    with psycopg.connect(url, autocommit=True) as conn:
+        if reset:
+            conn.execute("DROP SCHEMA IF EXISTS mb CASCADE; DROP SCHEMA IF EXISTS mb_auth CASCADE; DROP SCHEMA IF EXISTS mb_meta CASCADE")
+        conn.execute(
+            "CREATE SCHEMA IF NOT EXISTS mb_meta; CREATE TABLE IF NOT EXISTS mb_meta.schema_migrations (version TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())"
+        )
+        done = {r[0]: r[1] for r in conn.execute("SELECT version, checksum FROM mb_meta.schema_migrations")}
+        files = _files(MIGRATIONS_DIR) + (_files(SEED_DIR) if seed else [])
+        for f in files:
+            version = f"{f.parent.name}/{f.name}"
+            body = f.read_text(encoding="utf-8")
+            digest = hashlib.sha256(body.encode()).hexdigest()
+            if version in done:
+                if done[version] != digest:
+                    raise RuntimeError(f"migration {version} changed after it was applied")
+                continue
+            with conn.transaction():
+                conn.execute(body)
+                conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (version, digest))
+            applied.append(version)
+    return applied
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed", action="store_true", help="also load the synthetic seed")
+    ap.add_argument("--reset", action="store_true", help="drop the SaaS schemas first (dev/test only)")
+    a = ap.parse_args(argv)
+    s = get_saas_settings()
+    if a.reset and s.env not in ("dev", "test"):
+        print("--reset is only allowed in dev or test", file=sys.stderr)
+        return 2
+    for v in apply(s.database_url, seed=a.seed, reset=a.reset):
+        print("applied", v)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
