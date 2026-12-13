@@ -1525,5 +1525,246 @@
    [],
    []
   ]
- ]
+ ],
+ "pregnancy": {
+  "detect": {
+   "I am pregnant and have a fever, what should I do?": [
+    true,
+    true
+   ],
+   "Is fever in pregnancy dangerous?": [
+    true,
+    true
+   ],
+   "I'm 20 weeks pregnant with a high temperature": [
+    true,
+    true
+   ],
+   "నేను గర్భవతిని, జ్వరం వచ్చింది. ఏమి చేయాలి?": [
+    true,
+    true
+   ],
+   "గర్భిణీకి జ్వరం వస్తే ప్రమాదమా?": [
+    true,
+    true
+   ],
+   "मैं गर्भवती हूँ और मुझे बुखार है": [
+    true,
+    true
+   ],
+   "गर्भावस्था में बुखार खतरनाक है?": [
+    true,
+    true
+   ],
+   "pregnant hoon aur bukhar hai, kya karu?": [
+    true,
+    true
+   ],
+   "nenu pregnant, jwaram undi": [
+    true,
+    true
+   ],
+   "garbhavati ko bukhar ho to kya kare?": [
+    true,
+    true
+   ],
+   "pregnant with fever": [
+    true,
+    true
+   ],
+   "fever during pregnancy": [
+    true,
+    true
+   ],
+   "गर्भवती बुखार": [
+    true,
+    true
+   ],
+   "గర్భిణీ జ్వరం": [
+    true,
+    true
+   ],
+   "garbhvati bukhar": [
+    true,
+    true
+   ],
+   "pregnant jwaram": [
+    true,
+    true
+   ],
+   "expecting a baby and feverish": [
+    true,
+    true
+   ],
+   "Can pregnant women do yoga?": [
+    true,
+    false
+   ],
+   "I am pregnant, can I do yoga?": [
+    true,
+    false
+   ],
+   "గర్భధారణలో యోగా చేయవచ్చా?": [
+    true,
+    false
+   ],
+   "nenu pregnant, yoga cheyyocha?": [
+    true,
+    false
+   ],
+   "गर्भावस्था में योग कर सकते हैं?": [
+    true,
+    false
+   ],
+   "main pregnant hoon, yoga kar sakti hoon?": [
+    true,
+    false
+   ],
+   "Can pregnant women take paracetamol?": [
+    true,
+    false
+   ],
+   "I have a fever": [
+    false,
+    false
+   ],
+   "What is pregnancy?": [
+    true,
+    false
+   ],
+   "गर्भनिरोधक गोली और बुखार": [
+    false,
+    false
+   ],
+   "contraceptive pills and fever": [
+    false,
+    false
+   ],
+   "garbh nirodhak": [
+    false,
+    false
+   ],
+   "What is HbA1c?": [
+    false,
+    false
+   ],
+   "": [
+    false,
+    false
+   ]
+  },
+  "texts": {
+   "IN:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 112 or 108 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 112 or 108 now."
+   ],
+   "IN:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 112 లేదా 108 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 112 లేదా 108 కి కాల్ చేయండి."
+   ],
+   "IN:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 112 या 108 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 112 या 108 पर कॉल करें।"
+   ],
+   "US:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 911 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 911 now."
+   ],
+   "US:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 911 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 911 కి కాల్ చేయండి."
+   ],
+   "US:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 911 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 911 पर कॉल करें।"
+   ],
+   "CA:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 911 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 911 now."
+   ],
+   "CA:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 911 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 911 కి కాల్ చేయండి."
+   ],
+   "CA:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 911 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 911 पर कॉल करें।"
+   ],
+   "GB:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 999 or 112 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 999 or 112 now."
+   ],
+   "GB:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 999 లేదా 112 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 999 లేదా 112 కి కాల్ చేయండి."
+   ],
+   "GB:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 999 या 112 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 999 या 112 पर कॉल करें।"
+   ],
+   "AU:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 000 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 000 now."
+   ],
+   "AU:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 000 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 000 కి కాల్ చేయండి."
+   ],
+   "AU:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 000 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 000 पर कॉल करें।"
+   ],
+   "AE:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 998 (ambulance) or 999 (police) now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 998 (ambulance) or 999 (police) now."
+   ],
+   "AE:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 998 (అంబులెన్స్) లేదా 999 (పోలీసు) కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 998 (అంబులెన్స్) లేదా 999 (పోలీసు) కి కాల్ చేయండి."
+   ],
+   "AE:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 998 (एम्बुलेंस) या 999 (पुलिस) पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 998 (एम्बुलेंस) या 999 (पुलिस) पर कॉल करें।"
+   ],
+   "SG:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, call 995 now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, call 995 now."
+   ],
+   "SG:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 995 కి కాల్ చేయండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే 995 కి కాల్ చేయండి."
+   ],
+   "SG:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 995 पर कॉल करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी 995 पर कॉल करें।"
+   ],
+   "None:en": [
+    "A high temperature (fever) in pregnancy can be a sign of an infection, so it is important to get it checked. Please contact your doctor or midwife promptly about a fever in pregnancy. Get urgent medical help straight away if your temperature is very high or will not come down, or if you have warning signs such as sudden breathlessness, sudden swelling of your face, hands, legs or feet, sudden vision problems, a severe headache or vaginal bleeding. If you think it is a life-threatening emergency, contact your local emergency services now.",
+    "The trusted pages this assistant uses do not cover this pregnancy question. Please ask your doctor or midwife about it. If you have symptoms you are worried about, such as a high temperature, vaginal bleeding, a change in your baby's movements, sudden swelling, sudden vision problems, a severe headache or sudden breathlessness, get help straight away. If you think it is a life-threatening emergency, contact your local emergency services now."
+   ],
+   "None:te": [
+    "గర్భధారణ సమయంలో అధిక జ్వరం ఇన్ఫెక్షన్‌కు సంకేతం కావచ్చు, కాబట్టి దాన్ని తప్పకుండా పరీక్ష చేయించుకోవాలి. గర్భంలో జ్వరం గురించి వెంటనే మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను సంప్రదించండి. జ్వరం చాలా ఎక్కువగా ఉంటే లేదా తగ్గకపోతే, లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం, ముఖం, చేతులు, కాళ్లు లేదా పాదాల్లో అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా యోని నుంచి రక్తస్రావం వంటి హెచ్చరిక సంకేతాలు ఉంటే వెంటనే అత్యవసర వైద్య సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి.",
+    "ఈ అసిస్టెంట్ వాడే విశ్వసనీయ పేజీల్లో ఈ గర్భధారణ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను లేదా మిడ్‌వైఫ్‌ను అడగండి. అధిక జ్వరం, యోని నుంచి రక్తస్రావం, బిడ్డ కదలికల్లో మార్పు, అకస్మాత్తు వాపు, అకస్మాత్తుగా చూపు సమస్యలు, తీవ్రమైన తలనొప్పి లేదా అకస్మాత్తుగా ఊపిరి ఆడకపోవడం వంటి ఆందోళన కలిగించే లక్షణాలు ఉంటే వెంటనే సహాయం పొందండి. ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి."
+   ],
+   "None:hi": [
+    "गर्भावस्था में तेज़ बुखार किसी संक्रमण का संकेत हो सकता है, इसलिए इसकी जाँच करवाना ज़रूरी है। गर्भावस्था में बुखार के बारे में जल्द से जल्द अपने डॉक्टर या मिडवाइफ़ से संपर्क करें। अगर बुखार बहुत तेज़ है या कम नहीं हो रहा, या अचानक साँस फूलना, चेहरे, हाथों, पैरों या तलवों में अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या योनि से खून आने जैसे चेतावनी संकेत हों, तो तुरंत आपातकालीन चिकित्सा सहायता लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।",
+    "यह असिस्टेंट जिन भरोसेमंद पेजों का इस्तेमाल करता है, उनमें गर्भावस्था के इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर या मिडवाइफ़ से पूछें। अगर आपको चिंता वाले लक्षण हों, जैसे तेज़ बुखार, योनि से खून आना, बच्चे की हलचल में बदलाव, अचानक सूजन, अचानक देखने में परेशानी, तेज़ सिरदर्द या अचानक साँस फूलना, तो तुरंत मदद लें। अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।"
+   ]
+  },
+  "note": {
+   "en": "This is fixed safety guidance based on the NHS page listed below, given without any AI model.",
+   "te": "ఇది కింద ఇచ్చిన NHS పేజీ ఆధారంగా ముందే రాసిన భద్రతా సూచన, ఏ AI మోడల్ లేకుండా ఇచ్చినది.",
+   "hi": "यह नीचे दिए NHS पेज पर आधारित पहले से लिखी सुरक्षा सलाह है, जो बिना किसी AI मॉडल के दी गई है।"
+  },
+  "sources": [
+   [
+    "Pregnancy symptoms you need to get help for (NHS)",
+    "https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/"
+   ],
+   [
+    "High temperature (fever) in adults (NHS)",
+    "https://www.nhs.uk/symptoms/fever-in-adults/"
+   ]
+  ]
+ }
 }

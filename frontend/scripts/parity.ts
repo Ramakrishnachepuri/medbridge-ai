@@ -9,6 +9,8 @@ import { labelMentions, view } from "../src/demo/medicines";
 import { analyzeText } from "../src/demo/parse";
 import { itemsToLines } from "../src/demo/pdf";
 import { check } from "../src/demo/safety";
+import type { Country } from "../src/app/lib/country";
+import { FEVER_TITLE, FEVER_URL, PREGNANCY_NOTE, SOURCE_TITLE, SOURCE_URL, feverText, generalText, isPregnancyFever, mentionsPregnancy } from "../src/app/lib/pregnancy";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../..");
@@ -52,5 +54,15 @@ for (const [m, exp] of Object.entries(ref.medicines)) {
 for (const [a, b, ab, ba] of ref.interactions as [string, string, string[], string[]][]) {
   same(`interaction ${a}+${b}`, [labelMentions(raw(a), b).map((x) => x.text), labelMentions(raw(b), a).map((x) => x.text)], [ab, ba]);
 }
+// v1.1.1: fixed pregnancy guidance on the device = the server's (backend/medbridge/hosted/pregnancy.py).
+const preg = ref.pregnancy as { detect: Record<string, [boolean, boolean]>; texts: Record<string, [string, string]>; note: Record<string, string>; sources: string[][] };
+for (const [q, exp] of Object.entries(preg.detect)) same(`pregnancy detect: ${q}`, [mentionsPregnancy(q), isPregnancyFever(q)], exp);
+for (const [key, exp] of Object.entries(preg.texts)) {
+  const [c, lang] = key.split(":") as [string, "en" | "te" | "hi"];
+  const country = (c === "None" ? null : c) as Country | null;
+  same(`pregnancy texts ${key}`, [feverText(country, lang), generalText(country, lang)], exp);
+}
+same("pregnancy note", PREGNANCY_NOTE, preg.note);
+same("pregnancy sources", [[SOURCE_TITLE, SOURCE_URL], [FEVER_TITLE, FEVER_URL]], preg.sources);
 console.log(`parity: ${pass} checks match, ${fail} differ (${readdirSync(path.join(root, "data/samples/reports")).length} sample files in data/samples/reports)`);
 process.exit(fail ? 1 : 0);

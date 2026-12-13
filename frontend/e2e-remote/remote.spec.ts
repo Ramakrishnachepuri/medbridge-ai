@@ -347,3 +347,35 @@ test("personal questions: the note says they are answered without AI from truste
     await expect(page.getByTestId("mode-badge").last()).not.toHaveText(tr("badge_llm", l));
   }
 });
+
+// v1.1.1: when the server cannot answer (offline, asleep, 429) the on-device answer gives the same
+// fixed NHS-based pregnancy guidance as the server, never "not in the saved pages", and the emergency
+// line only has a number once the person has chosen their country.
+test.describe("pregnancy on the device", () => {
+  test.use({ timezoneId: "UTC", locale: "en" });
+  test("offline and 429: fixed pregnancy guidance with NHS sources; number only for a chosen country", async ({ page }) => {
+    let n = 0;
+    await page.route(API, (r: Route) => (n++ === 0 ? r.abort() : r.fulfill({ status: 429, json: { error: "rate_limited", retry_after: 30 } })));
+    await setup(page);
+    await ask(page, "I am pregnant and have a fever, what should I do?");
+    let a = page.getByTestId("answer").last();
+    await expect(page.getByTestId("answer-notice").last()).toContainText("Could not reach the AI server");
+    await expect(a.getByTestId("answer-general")).toContainText("contact your doctor or midwife promptly");
+    await expect(a.getByTestId("answer-general")).toContainText("contact your local emergency services now");
+    await expect(a.getByTestId("answer-general")).not.toHaveText(/[0-9]/);
+    await expect(a.getByTestId("answer-general")).not.toContainText("saved pages");
+    await expect(a.getByTestId("citation")).toHaveCount(2);
+    await expect(a.getByTestId("citation").first()).toHaveAttribute("href", "https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/");
+    await expect(a.getByTestId("citation").last()).toHaveAttribute("href", "https://www.nhs.uk/symptoms/fever-in-adults/");
+    await page.getByTestId("country-select").selectOption("IN");
+    await page.getByTestId("lang-hi").click();
+    await ask(page, "गर्भावस्था में योग कर सकते हैं?");
+    await expect(page.getByTestId("answer")).toHaveCount(2);
+    a = page.getByTestId("answer").last();
+    await expect(page.getByTestId("answer-notice").last()).toContainText("30");
+    await expect(a.getByTestId("answer-general")).toContainText("मिडवाइफ़");
+    await expect(a.getByTestId("answer-general")).toContainText("112");
+    await expect(a.getByTestId("citation")).toHaveAttribute("href", /^https:\/\/www\.nhs\.uk\/pregnancy\//);
+    expect(n).toBe(2);
+  });
+});

@@ -136,7 +136,7 @@ export default function Ask() {
     const yours = useData ? fromYourData(text, reports, lang) : null;
     const safety = check(text);
     // every reply made on the device gets the emergency text for the confirmed country (none: no numbers)
-    const local = async () => localizeEmergency(await localAnswer(text, lang, yours), lang, country);
+    const local = async () => localizeEmergency(await localAnswer(text, lang, yours, country), lang, country);
     let reply: ChatReply;
     let notice: string | null = null;
     let timing: ChatTiming | undefined;
