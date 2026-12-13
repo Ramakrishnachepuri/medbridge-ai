@@ -60,6 +60,9 @@ class SaasSettings:
     # Empty = no CORS at all (same-origin deployments).
     allowed_origins: tuple[str, ...] = ()
     robots_noindex: bool = False  # X-Robots-Tag: noindex on every response (SAAS_ROBOTS=noindex; always on review)
+    # M4 adapters (medbridge.saas.adapters). Unset in prod means none: the call fails closed (L5).
+    email_adapter: str = "mock"
+    payment_adapter: str = "mock"
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
@@ -98,4 +101,6 @@ def get_saas_settings() -> SaasSettings:
         cookie_samesite=os.environ.get("SAAS_COOKIE_SAMESITE", "strict").strip().lower(),
         allowed_origins=tuple(o.strip() for o in os.environ.get("SAAS_ALLOWED_ORIGINS", "").split(",") if o.strip()),
         robots_noindex=os.environ.get("SAAS_ROBOTS", "").strip().lower() == "noindex" or os.environ.get("SAAS_ENV", "dev") == "review",
+        email_adapter=os.environ.get("SAAS_EMAIL_ADAPTER", "" if os.environ.get("SAAS_ENV", "dev") == "prod" else "mock").strip().lower(),
+        payment_adapter=os.environ.get("SAAS_PAYMENT_ADAPTER", "" if os.environ.get("SAAS_ENV", "dev") == "prod" else "mock").strip().lower(),
     )

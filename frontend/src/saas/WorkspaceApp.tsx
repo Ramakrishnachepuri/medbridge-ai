@@ -97,7 +97,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           <SignIn client={client} ws={ws} onDone={setMe} />
         )
       ) : !me.workspaces.includes(ws) ? (
-        <NoAccess ws={ws} />
+        <NoAccess ws={ws} client={client} />
       ) : (
         <WorkspaceView client={client} me={me} ws={ws} healthToolsHref={ws === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined} section={section} onSignOut={async () => (await client.signOut(), setMe(null))} />
       )}

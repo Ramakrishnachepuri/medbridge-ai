@@ -3,7 +3,9 @@
 // context set by SET LOCAL, exactly like the API. So the policies the demo shows are the same
 // policies the server enforces. No network, no account, synthetic data only.
 import type { PGlite } from "@electric-sql/pglite";
+import type { AdminApi } from "../saas/admin/types";
 import type { ClinicalApi } from "../saas/clinical/types";
+import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
 import type { AccessEvent, Area, AreaResult, Consent, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
 
@@ -33,7 +35,11 @@ export const PERSONAS: Record<Ws, Persona[]> = {
   admin: [
     { id: "clinicadmin", label: "Clinic admin", user_id: "10000000-0000-0000-0000-000000000006" },
     { id: "orgadmin", label: "Group admin (all group clinics)", user_id: "10000000-0000-0000-0000-000000000007" },
+    { id: "frontdesk", label: "Front desk (City Clinic)", user_id: "10000000-0000-0000-0000-000000000008" },
+    { id: "billing", label: "Billing admin (City Clinic)", user_id: "10000000-0000-0000-0000-00000000000e" },
     { id: "padmin1", label: "Platform admin", user_id: "10000000-0000-0000-0000-000000000009" },
+    { id: "padmin2", label: "Platform admin 2 (second reviewer)", user_id: "10000000-0000-0000-0000-00000000000a" },
+    { id: "auditor", label: "Auditor (read only)", user_id: "10000000-0000-0000-0000-00000000000b" },
   ],
 };
 
@@ -57,12 +63,14 @@ type Row = Record<string, unknown>;
 export class PgliteClient implements SaasClient {
   readonly kind = "pglite" as const;
   readonly clinical: ClinicalApi;
+  readonly admin: AdminApi;
   constructor(
     private db: PGlite,
     private userId: string,
     private aal: "aal1" | "aal2" = "aal2", // demo personas are treated as having finished two-step sign-in
   ) {
     this.clinical = new PgliteClinical(db, userId);
+    this.admin = new PgliteAdmin(db, userId);
   }
 
   /** One transaction as mb_app with the request context, like medbridge.saas.db.tx. */

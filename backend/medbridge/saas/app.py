@@ -211,7 +211,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         tenant = _uuid(x_mb_tenant) if x_mb_tenant else PLATFORM_TENANT
         with tx("mb_auth") as cur:  # membership lookup before the RLS context exists
             cur.execute(
-                "SELECT m.role_code, r.requires_mfa, t.is_demo, t.is_synthetic FROM memberships m JOIN roles r ON r.code = m.role_code JOIN tenants t ON t.id = %s"
+                "SELECT m.role_code, r.requires_mfa, t.is_demo, t.is_synthetic, t.status::text AS tenant_status FROM memberships m JOIN roles r ON r.code = m.role_code JOIN tenants t ON t.id = %s"
                 " WHERE m.user_id = %s AND m.status = 'active' AND (m.tenant_id = %s OR (m.scope = 'subtree' AND m.tenant_id = t.parent_tenant_id))",
                 (tenant, p.user_id, tenant),
             )
@@ -220,6 +220,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             need = bool(cur.fetchone()["need"])
         if not rows:
             raise Problem(403, "not_a_member", "You are not a member of this organisation.")
+        if any(r["tenant_status"] != "active" for r in rows):  # M4: a suspended organisation is closed to its members
+            raise Problem(403, "tenant_suspended", "This organisation is suspended. Please contact RSPRS AI.")
         if any(r["is_demo"] for r in rows) != (s.env == "demo"):
             raise Problem(403, "environment_mismatch")
         # M2: synthetic tenants never in prod; real tenants only in prod (no mixing).
@@ -643,6 +645,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import clinical
 
     clinical.register(app, clinical.Helpers(s=s, context=context, require_mfa=require_mfa, need=need, audit=audit, patient_or_404=patient_or_404, step_up=step_up))
+
+    # ---------------- clinic and admin workspace (M4) ----------------
+    from . import admin
+
+    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
