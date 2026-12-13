@@ -76,22 +76,28 @@ AREAS = [
     "prescriptions",
     "encounters",
     "v_appointments_admin",
+    "care_plan_items",  # M2 tables from here
+    "patient_allergies",
+    "recording_consents",
+    "scribe_transcripts",
 ]
 # persona -> (user, tenant, aal, expected row counts per AREAS). Derived from architecture.md 6.2 and the seed.
+# M2 seed adds Ravi's earlier signed consultation with Dr Kiran (1 encounter, 1 signed note, 2 care plan items),
+# one current medicine for Ravi and one allergy for Asha; doctors see them only inside their grant and scopes.
 MATRIX = {
-    "patient asha": ("asha", "platform", "aal1", [1, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0]),
-    "patient ravi": ("ravi", "platform", "aal1", [1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0]),
-    "family meena (view_summary, view_reports, view_appointments)": ("meena", "platform", "aal1", [2, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0]),
-    "doctor farah in clinic (grant)": ("farah", "clinic", "aal2", [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0]),
-    "doctor farah in org clinic (no grant there)": ("farah", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]),
-    "doctor kiran solo (grant, no medicines scope)": ("kiran", "solo", "aal2", [1, 1, 0, 1, 1, 0, 1, 0, 0, 0, 1]),
-    "clinic admin": ("clinicadmin", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1]),
-    "org admin subtree in child clinic": ("orgadmin", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "front desk": ("frontdesk", "clinic", "aal2", [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1]),
-    "platform admin, no break-glass": ("padmin1", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]),
-    "auditor": ("auditor", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "stranger": ("stranger", "platform", "aal1", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "stranger claiming the clinic tenant": ("stranger", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "patient asha": ("asha", "platform", "aal1", [1, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0]),
+    "patient ravi": ("ravi", "platform", "aal1", [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 2, 0, 0, 0]),
+    "family meena (view_summary, view_reports, view_appointments)": ("meena", "platform", "aal1", [2, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "doctor farah in clinic (grant)": ("farah", "clinic", "aal2", [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0]),
+    "doctor farah in org clinic (no grant there)": ("farah", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "doctor kiran solo (grant, no medicines scope)": ("kiran", "solo", "aal2", [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 2, 0, 0, 0]),
+    "clinic admin": ("clinicadmin", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0]),
+    "org admin subtree in child clinic": ("orgadmin", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "front desk": ("frontdesk", "clinic", "aal2", [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]),
+    "platform admin, no break-glass": ("padmin1", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0]),
+    "auditor": ("auditor", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "stranger": ("stranger", "platform", "aal1", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "stranger claiming the clinic tenant": ("stranger", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
 }
 
 
@@ -145,16 +151,11 @@ def test_audit_log_is_append_only(owner, stmt, role):
 
 
 def test_audit_chain_verifies(owner):
+    """M2: rows now use hash v2 (migration 0006 covers every column). The independent verifier
+    recomputes v2 in Python and v1 with the M1 formula, and checks every link."""
+    from medbridge.saas.audit_verify import verify
+
     for i in range(3):
         owner.execute("INSERT INTO mb.audit_log (tenant_id, action, entity_type, details) VALUES (%s, 'test.event', 'test', %s::jsonb)", (T["platform"], f'{{"i": {i}}}'))
-    rows = owner.execute(
-        "SELECT tenant_id, occurred_at, actor_user_id, action, entity_type, entity_id, patient_id, outcome, details::text, prev_hash, row_hash FROM mb.audit_log ORDER BY id"
-    ).fetchall()
-    prev = None
-    for r in rows:
-        recomputed = owner.execute(
-            "SELECT digest(coalesce(encode(%s::bytea,'hex'),'') || %s::text || %s::timestamptz::text || coalesce(%s::text,'') || %s || %s || coalesce(%s,'') || coalesce(%s::text,'') || %s || %s::jsonb::text, 'sha256')",
-            (prev, r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8]),
-        ).fetchone()[0]
-        assert bytes(r[9] or b"") == bytes(prev or b"") and bytes(r[10]) == bytes(recomputed)
-        prev = r[10]
+    res = verify(owner)
+    assert res["ok"] and res["rows"] >= 3, res

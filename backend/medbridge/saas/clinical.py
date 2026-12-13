@@ -1,0 +1,752 @@
+"""Doctor workspace and clinical records API (M2). Synthetic data only.
+
+Every write runs as mb_app under the caller's RLS context; the database triggers hold the rules
+(note and prescription state machines, TPG 2020 list gating, recording consent, step-up), and the
+API maps their refusals to 409 with the trigger's plain-English message. AI drafts are written as
+the separate mb_ai role, which can only insert drafts. Approval needs a fresh step-up.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
+from datetime import date
+
+import psycopg
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel, Field
+
+from . import clinical_ai as ai
+from .app import Ctx, Problem, _uuid
+from .db import DbContext, tx
+from .settings import SaasSettings
+
+
+@dataclass
+class Helpers:
+    s: SaasSettings
+    context: Callable
+    require_mfa: Callable
+    need: Callable
+    audit: Callable
+    patient_or_404: Callable
+    step_up: Callable
+
+
+class EncounterIn(BaseModel):
+    patient_id: uuid.UUID
+    mode: str = Field(pattern="^(video|audio|text|in_person)$")
+    appointment_id: uuid.UUID | None = None
+
+
+class RecConsentIn(BaseModel):
+    language: str = Field(default="en", pattern="^(en|te|hi)$")
+    patient_said_yes: bool
+
+
+class TranscriptIn(BaseModel):
+    script_id: str = Field(max_length=40)
+    audio_seconds: int = Field(default=0, ge=0, le=7200)
+    source: str = Field(default="mock_script", pattern="^(mock_script|browser_audio_mock)$")
+
+
+class NoteBody(BaseModel):
+    subjective: str = Field(default="", max_length=4000)
+    objective: str = Field(default="", max_length=4000)
+    assessment: str = Field(default="", max_length=4000)
+    plan: str = Field(default="", max_length=4000)
+
+
+class CarePlanIn(BaseModel):
+    note_id: uuid.UUID
+    kind: str = Field(pattern="^(follow_up|test|medicine|lifestyle|task)$")
+    title: str = Field(min_length=1, max_length=200)
+    due_on: date | None = None
+
+
+class CareStatusIn(BaseModel):
+    status: str = Field(pattern="^(open|done|cancelled)$")
+
+
+class RxIn(BaseModel):
+    encounter_id: uuid.UUID
+    diagnosis: str = Field(default="", max_length=500)
+    advice: str = Field(default="", max_length=2000)
+
+
+class RxUpdate(BaseModel):
+    diagnosis: str = Field(default="", max_length=500)
+    advice: str = Field(default="", max_length=2000)
+
+
+class ItemIn(BaseModel):
+    medicine_id: uuid.UUID
+    strength: str = Field(default="", max_length=40)
+    dose: str = Field(min_length=1, max_length=120)
+    frequency: str = Field(min_length=1, max_length=120)
+    days: int | None = Field(default=None, ge=1, le=365)
+    instructions: str = Field(default="", max_length=300)
+
+
+class ItemReview(BaseModel):
+    dose: str | None = Field(default=None, max_length=120)
+    frequency: str | None = Field(default=None, max_length=120)
+    days: int | None = Field(default=None, ge=1, le=365)
+
+
+class ApproveIn(BaseModel):
+    acknowledge_checks: bool = False
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+NOTE_SQL = (
+    "SELECT n.id, n.encounter_id, n.patient_id, n.version, n.supersedes_id, n.status, n.provenance, n.ai_run_id,"
+    " convert_from(n.body_enc, 'UTF8') AS body, n.approved_by_user_id AS approved_by, n.approved_at, n.signed_by_user_id AS signed_by,"
+    " n.signed_at, n.signature_method, n.signature_ref, n.created_at, d.display_name AS doctor_name, d.council, d.registration_number"
+    " FROM clinical_notes n JOIN doctors d ON d.id = n.author_doctor_id"
+)
+RX_SQL = (
+    "SELECT r.id, r.encounter_id, r.patient_id, r.status, r.provenance, r.ai_run_id, convert_from(coalesce(r.diagnosis_enc, '\\x'::bytea), 'UTF8') AS diagnosis,"
+    " convert_from(coalesce(r.advice_enc, '\\x'::bytea), 'UTF8') AS advice, r.rule_check_passed, r.checks_acknowledged, r.checks_snapshot,"
+    " r.approved_by_user_id AS approved_by, r.approved_at, r.signed_by_user_id AS signed_by, r.signed_at, r.signature_method, r.signature_ref,"
+    " r.created_at, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
+    " FROM prescriptions r JOIN doctors d ON d.id = r.doctor_id LEFT JOIN encounters e ON e.id = r.encounter_id"
+)
+ITEM_SQL = (
+    "SELECT i.id, i.prescription_id, i.medicine_id, i.name_as_written, i.strength, i.dose_text, i.frequency_text, i.duration_days, i.instructions,"
+    " i.tm_list_at_issue, i.provenance, i.doctor_reviewed FROM prescription_items i WHERE i.prescription_id = ANY(%s) ORDER BY i.created_at, i.id"
+)
+
+
+def note_label(n: dict) -> str:
+    st, pv = n["status"], n["provenance"]
+    if st == "ai_draft":
+        return "AI draft, not reviewed by a doctor"
+    if st == "draft":
+        return "AI draft, edited by the doctor, not signed yet" if pv in ("ai", "ai_edited") else "Draft, not signed yet"
+    if st == "signed":
+        return f"Signed by {n['doctor_name']}"
+    if st == "amended":
+        return "Replaced by a newer signed version"
+    return "Discarded"
+
+
+def rx_label(r: dict) -> str:
+    st = r["status"]
+    if st == "ai_draft":
+        return "AI draft, not reviewed by a doctor"
+    if st == "draft":
+        return "Draft, not approved"
+    if st in ("signed", "issued"):
+        return f"Signed by {r['doctor_name']} ({r['council']} {r['registration_number']}). Demo signature, not a valid prescription"
+    return st.capitalize()
+
+
+def _note(row: dict) -> dict:
+    body = row.pop("body") or ""
+    try:
+        row["body"] = json.loads(body) if body else {}
+    except json.JSONDecodeError:
+        row["body"] = {}
+    row["label"] = note_label(row)
+    return row
+
+
+def _sha(b: bytes) -> bytes:
+    return hashlib.sha256(b).digest()
+
+
+def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the clinical routes
+    ctx_dep = Depends(h.context)
+
+    @contextmanager
+    def guarded(cur, c: Ctx, action: str, entity: str, eid: str | None, pid: str | None) -> Iterator[None]:
+        """Run DB writes in a savepoint; a trigger or policy refusal becomes a clear 4xx and is audited."""
+        try:
+            with cur.connection.transaction():
+                yield
+        except psycopg.errors.NoDataFound as e:
+            raise Problem(404, "not_found") from e
+        except psycopg.errors.RaiseException as e:
+            msg = str(e.diag.message_primary or "refused")
+            h.audit(cur, c, action, entity, eid, pid, outcome="denied", details={"reason": msg[:200]})
+            raise Problem(409, "refused", msg) from e
+        except psycopg.errors.InsufficientPrivilege as e:
+            h.audit(cur, c, action, entity, eid, pid, outcome="denied", details={"reason": "policy"})
+            raise Problem(403, "forbidden", "You do not have access to this.") from e
+        except psycopg.errors.IntegrityError as e:
+            h.audit(cur, c, action, entity, eid, pid, outcome="denied", details={"reason": "constraint"})
+            raise Problem(409, "invalid", "That change is not allowed.") from e
+
+    def doctor_ctx(c: Ctx) -> None:
+        h.require_mfa(c)
+        if "doctor" not in c.roles:
+            raise Problem(403, "forbidden", "Only doctors can do this.")
+
+    def fresh(c: Ctx) -> DbContext:
+        h.step_up(c)
+        return replace(c.db(), step_up=True)
+
+    def encounter_or_404(cur, c: Ctx, eid: str) -> dict:
+        cur.execute("SELECT e.*, (d.user_id = ctx_user()) AS mine FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.id = %s", (eid,))
+        e = cur.fetchone()
+        if not e:
+            h.audit(cur, c, "encounter.read", "encounter", eid, None, outcome="denied")
+            raise Problem(404, "not_found")
+        return e
+
+    # ---------------- doctor: patients ----------------
+    @app.get("/api/v2/doctor/patients")
+    def doctor_patients(q: str = "", c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "profile.read")
+            cur.execute(
+                "SELECT g.patient_id, convert_from(p.display_name_enc, 'UTF8') AS name, p.dob, p.sex, p.language, g.scopes, g.valid_until,"
+                " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
+                "   WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
+                " FROM access_grants g JOIN patients p ON p.id = g.patient_id"
+                " WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() >= g.valid_from AND now() < g.valid_until"
+                " AND has_grant(g.patient_id, 'demographics') AND (%s = '' OR convert_from(p.display_name_enc, 'UTF8') ILIKE '%%' || %s || '%%')"
+                " ORDER BY 2",
+                (q.strip()[:60], q.strip()[:60]),
+            )
+            items = cur.fetchall()
+            h.audit(cur, c, "doctor.patients.list", "patient", None, details={"count": len(items)})
+            return {"items": items}
+
+    @app.get("/api/v2/doctor/patients/{pid}/record")
+    def doctor_record(pid: str, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.read")
+            h.patient_or_404(cur, c, pid)
+            cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob, sex, language FROM patients WHERE id = %s", (pid,))
+            patient = cur.fetchone()
+            if not patient:
+                h.audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
+                raise Problem(404, "not_found")
+            out: dict = {"patient": patient, "areas": {}}
+            for area in ("reports", "medicines", "notes", "prescriptions"):
+                cur.execute("SELECT can_read(%s, %s) AS ok", (pid, area))
+                out["areas"][area] = bool(cur.fetchone()["ok"])
+            if out["areas"]["reports"]:
+                cur.execute("SELECT id, report_date, lab_name, source FROM reports WHERE patient_id = %s ORDER BY report_date DESC", (pid,))
+                out["reports"] = cur.fetchall()
+            if out["areas"]["medicines"]:
+                cur.execute("SELECT id, name_as_written, schedule_text, source FROM patient_medications WHERE patient_id = %s ORDER BY created_at", (pid,))
+                out["medicines"] = cur.fetchall()
+                cur.execute("SELECT id, substance, allergy_class, reaction FROM patient_allergies WHERE patient_id = %s", (pid,))
+                out["allergies"] = cur.fetchall()
+            cur.execute(
+                "SELECT e.id, e.mode_used, e.status, e.started_at, e.ended_at, d.display_name AS doctor_name, (d.user_id = ctx_user()) AS mine,"
+                " convert_from(coalesce(e.provisional_diagnosis_enc, '\\x'::bytea), 'UTF8') AS provisional_diagnosis, encounter_is_follow_up(e.id) AS follow_up,"
+                " EXISTS (SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL) AS recording_consent"
+                " FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.patient_id = %s ORDER BY e.started_at DESC",
+                (pid,),
+            )
+            out["encounters"] = cur.fetchall()
+            cur.execute(NOTE_SQL + " WHERE n.patient_id = %s ORDER BY n.created_at DESC, n.version DESC", (pid,))
+            out["notes"] = [_note(r) for r in cur.fetchall()]
+            cur.execute(RX_SQL + " WHERE r.patient_id = %s ORDER BY r.created_at DESC", (pid,))
+            rx = cur.fetchall()
+            cur.execute(ITEM_SQL, ([r["id"] for r in rx],))
+            items = cur.fetchall()
+            for r in rx:
+                r["items"] = [i for i in items if i["prescription_id"] == r["id"]]
+                r["label"] = rx_label(r)
+            out["prescriptions"] = rx
+            cur.execute("SELECT id, encounter_id, note_id, kind, title, due_on, status FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
+            out["care_plan"] = cur.fetchall()
+            h.audit(cur, c, "patient.read", "patient", pid, pid, details={"view": "doctor_record", "areas": [a for a, ok in out["areas"].items() if ok]})
+            return out
+
+    # ---------------- encounters and scribe ----------------
+    @app.post("/api/v2/encounters", status_code=201)
+    def open_encounter(body: EncounterIn, c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        pid = str(body.patient_id)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            h.patient_or_404(cur, c, pid)
+            with guarded(cur, c, "encounter.open", "encounter", None, pid):
+                cur.execute(
+                    "INSERT INTO encounters (tenant_id, patient_id, doctor_id, appointment_id, mode_used, consent_basis, identity_checked, age_checked)"
+                    " VALUES (ctx_tenant(), %s, my_doctor_id(), %s, %s, 'explicit', true, true) RETURNING id",
+                    (pid, str(body.appointment_id) if body.appointment_id else None, body.mode),
+                )
+                eid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "encounter.open", "encounter", eid, pid, details={"mode": body.mode})
+            return {"id": eid}
+
+    @app.post("/api/v2/encounters/{eid}/close")
+    def close_encounter(eid: str, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            e = encounter_or_404(cur, c, eid)
+            with guarded(cur, c, "encounter.close", "encounter", eid, str(e["patient_id"])):
+                cur.execute("UPDATE encounters SET status = 'closed', ended_at = now() WHERE id = %s", (eid,))
+            h.audit(cur, c, "encounter.close", "encounter", eid, str(e["patient_id"]))
+            return {"ok": True}
+
+    @app.post("/api/v2/encounters/{eid}/recording-consent", status_code=201)
+    def recording_consent(eid: str, body: RecConsentIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        if not body.patient_said_yes:
+            raise Problem(422, "consent_needed", "Record only after the patient clearly says yes.")
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "note.ai_draft.create")
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            with guarded(cur, c, "scribe.consent", "encounter", eid, pid):
+                cur.execute(
+                    "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method)"
+                    " SELECT ctx_tenant(), p.id, coalesce(p.owner_user_id, p.guardian_user_id), 'consult_recording', '{}', '2026-12-m2', %s, 'verbal_recorded_by_doctor'"
+                    " FROM patients p WHERE p.id = %s RETURNING id",
+                    (body.language, pid),
+                )
+                cid = str(cur.fetchone()["id"])
+                cur.execute(
+                    "INSERT INTO recording_consents (tenant_id, encounter_id, patient_id, consent_id, recorded_by_user_id) VALUES (ctx_tenant(), %s, %s, %s, ctx_user())",
+                    (eid, pid, cid),
+                )
+            h.audit(cur, c, "scribe.consent", "consent", cid, pid, details={"encounter": eid, "language": body.language, "notice": "2026-12-m2"})
+            return {"consent_id": cid}
+
+    @app.post("/api/v2/encounters/{eid}/recording-consent/withdraw")
+    def recording_withdraw(eid: str, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            with guarded(cur, c, "scribe.withdraw", "encounter", eid, pid):
+                cur.execute(
+                    "UPDATE consents SET withdrawn_at = now() WHERE id IN (SELECT consent_id FROM recording_consents WHERE encounter_id = %s) AND withdrawn_at IS NULL RETURNING id",
+                    (eid,),
+                )
+                n = len(cur.fetchall())
+            h.audit(cur, c, "scribe.withdraw", "encounter", eid, pid, details={"withdrawn": n, "transcript_deleted": True})
+            return {"withdrawn": n, "transcript_deleted": True}
+
+    @app.post("/api/v2/encounters/{eid}/transcript", status_code=201)
+    def transcript(eid: str, body: TranscriptIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        try:
+            t = ai.transcribe_mock(body.script_id)
+        except ai.AdapterError as e:
+            raise Problem(422, "unknown_script") from e
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "note.ai_draft.create")
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            cur.execute(
+                "SELECT rc.consent_id FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = %s AND k.withdrawn_at IS NULL ORDER BY rc.created_at DESC LIMIT 1",
+                (eid,),
+            )
+            rc = cur.fetchone()
+            if not rc:
+                h.audit(cur, c, "scribe.transcribe", "encounter", eid, pid, outcome="denied", details={"reason": "no_recording_consent"})
+                raise Problem(409, "refused", "Record the patient's consent to recording first.")
+            seg = json.dumps(t["segments"], ensure_ascii=False).encode()
+            with guarded(cur, c, "scribe.transcribe", "encounter", eid, pid):
+                cur.execute(
+                    "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, audio_seconds, outcome)"
+                    " VALUES (ctx_tenant(), ctx_user(), %s, %s, 'scribe_transcribe', 'personal', %s, %s, %s, %s, %s, 'ok') RETURNING id",
+                    (pid, eid, t["provider"], t["model"], rc["consent_id"], _sha(seg), body.audio_seconds),
+                )
+                run = cur.fetchone()["id"]
+                cur.execute(
+                    "INSERT INTO scribe_transcripts (tenant_id, encounter_id, patient_id, consent_id, ai_run_id, language, source, script_id, segments_enc, audio_seconds)"
+                    " VALUES (ctx_tenant(), %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                    (eid, pid, rc["consent_id"], run, t["language"], body.source, body.script_id, seg, body.audio_seconds),
+                )
+                tid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "scribe.transcribe", "transcript", tid, pid, details={"provider": t["provider"], "audio_kept": False})
+            return {"id": tid, "language": t["language"], "segments": t["segments"], "label": "AI transcript (mock), audio not kept"}
+
+    def _transcript(cur, eid: str) -> dict | None:
+        cur.execute(
+            "SELECT id, consent_id, language, script_id, convert_from(segments_enc, 'UTF8') AS seg FROM scribe_transcripts WHERE encounter_id = %s ORDER BY created_at DESC LIMIT 1",
+            (eid,),
+        )
+        r = cur.fetchone()
+        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": json.loads(r["seg"])} if r else None
+
+    @app.post("/api/v2/encounters/{eid}/note-draft", status_code=201)
+    def note_draft(eid: str, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "note.ai_draft.create")
+            e = encounter_or_404(cur, c, eid)
+            if not e["mine"] or e["status"] != "open":
+                raise Problem(409, "refused", "Only the treating doctor drafts notes on an open consultation.")
+            t = _transcript(cur, eid)
+            if not t:
+                raise Problem(409, "refused", "There is no transcript for this consultation yet.")
+            cur.execute("SELECT tenant_id, patient_id, doctor_id FROM encounters WHERE id = %s", (eid,))
+            ids = cur.fetchone()
+        note = ai.draft_note_mock(t)
+        raw = json.dumps(note, ensure_ascii=False).encode()
+        with tx("mb_ai", DbContext(user_id=c.p.user_id, tenant_id=c.tenant_id)) as cur:  # the AI worker role can only insert drafts
+            cur.execute(
+                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome)"
+                " VALUES (%s, %s, %s, %s, 'scribe_note', 'personal', 'mock', 'soap-mock-v1', %s, %s, 'ok') RETURNING id",
+                (ids["tenant_id"], c.p.user_id, ids["patient_id"], eid, t["consent_id"], _sha(raw)),
+            )
+            run = cur.fetchone()["id"]
+            cur.execute(
+                "INSERT INTO clinical_notes (tenant_id, encounter_id, patient_id, author_doctor_id, status, provenance, ai_run_id, body_enc) VALUES (%s,%s,%s,%s,'ai_draft','ai',%s,%s) RETURNING id",
+                (ids["tenant_id"], eid, ids["patient_id"], ids["doctor_id"], run, raw),
+            )
+            nid = str(cur.fetchone()["id"])
+        with tx("mb_app", c.db()) as cur:
+            h.audit(cur, c, "note.ai_draft.create", "note", nid, str(ids["patient_id"]), details={"provider": "mock"})
+            cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
+            out = _note(cur.fetchone())
+            out["care_plan_suggestions"] = ai.care_plan_mock(t["script_id"])  # the doctor adds them; the AI writes none
+            return out
+
+    @app.post("/api/v2/encounters/{eid}/notes", status_code=201)
+    def note_manual(eid: str, body: NoteBody, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            e = encounter_or_404(cur, c, eid)
+            raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
+            with guarded(cur, c, "note.create", "note", None, str(e["patient_id"])):
+                cur.execute(
+                    "INSERT INTO clinical_notes (tenant_id, encounter_id, patient_id, author_doctor_id, status, provenance, body_enc) VALUES (%s,%s,%s,%s,'draft','human',%s) RETURNING id",
+                    (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], raw),
+                )
+                nid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "note.create", "note", nid, str(e["patient_id"]))
+            cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
+            return _note(cur.fetchone())
+
+    def _note_or_404(cur, c: Ctx, nid: str) -> dict:
+        cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
+        n = cur.fetchone()
+        if not n:
+            h.audit(cur, c, "note.read", "note", nid, None, outcome="denied")
+            raise Problem(404, "not_found")
+        return n
+
+    @app.put("/api/v2/notes/{nid}")
+    def note_edit(nid: str, body: NoteBody, c: Ctx = ctx_dep):
+        nid = _uuid(nid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            n = _note_or_404(cur, c, nid)
+            old = json.loads(n["body"] or "{}")
+            raw = json.dumps({**old, **body.model_dump()}, ensure_ascii=False).encode()
+            with guarded(cur, c, "note.edit", "note", nid, str(n["patient_id"])):
+                cur.execute("UPDATE clinical_notes SET status = 'draft', body_enc = %s WHERE id = %s", (raw, nid))
+                if cur.rowcount == 0:
+                    raise psycopg.errors.InsufficientPrivilege()
+            h.audit(cur, c, "note.edit", "note", nid, str(n["patient_id"]))
+            return _note(_note_or_404(cur, c, nid))
+
+    @app.post("/api/v2/notes/{nid}/approve")
+    def note_approve(nid: str, c: Ctx = ctx_dep):
+        nid = _uuid(nid)
+        doctor_ctx(c)
+        dbc = fresh(c)
+        with tx("mb_app", dbc) as cur:
+            h.need(cur, c, "note.approve")
+            n = _note_or_404(cur, c, nid)
+            with guarded(cur, c, "note.approve_sign", "note", nid, str(n["patient_id"])):
+                cur.execute("SELECT note_approve_sign(%s) AS h", (nid,))
+                digest = cur.fetchone()["h"]
+            h.audit(cur, c, "note.approve_sign", "note", nid, str(n["patient_id"]), details={"hash": digest, "method": "demo_hash"})
+            return _note(_note_or_404(cur, c, nid))
+
+    @app.post("/api/v2/notes/{nid}/amend", status_code=201)
+    def note_amend(nid: str, body: NoteBody, c: Ctx = ctx_dep):
+        nid = _uuid(nid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            n = _note_or_404(cur, c, nid)
+            raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
+            with guarded(cur, c, "note.amend", "note", nid, str(n["patient_id"])):
+                cur.execute("SELECT note_amend(%s, %s) AS id", (nid, raw))
+                new = str(cur.fetchone()["id"])
+            h.audit(cur, c, "note.amend", "note", new, str(n["patient_id"]), details={"supersedes": nid})
+            return _note(_note_or_404(cur, c, new))
+
+    @app.post("/api/v2/encounters/{eid}/care-plan", status_code=201)
+    def care_plan_add(eid: str, body: CarePlanIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            e = encounter_or_404(cur, c, eid)
+            with guarded(cur, c, "care_plan.add", "care_plan", None, str(e["patient_id"])):
+                cur.execute(
+                    "INSERT INTO care_plan_items (tenant_id, patient_id, encounter_id, note_id, kind, title, due_on, created_by_user_id)"
+                    " VALUES (ctx_tenant(), %s, %s, %s, %s, %s, %s, ctx_user()) RETURNING id",
+                    (e["patient_id"], eid, str(body.note_id), body.kind, body.title, body.due_on),
+                )
+                cid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "care_plan.add", "care_plan", cid, str(e["patient_id"]))
+            return {"id": cid}
+
+    # ---------------- prescriptions ----------------
+    def _rx_or_404(cur, c: Ctx, rid: str) -> dict:
+        cur.execute(RX_SQL + " WHERE r.id = %s", (rid,))
+        r = cur.fetchone()
+        if not r:
+            h.audit(cur, c, "rx.read", "prescription", rid, None, outcome="denied")
+            raise Problem(404, "not_found")
+        cur.execute(ITEM_SQL, ([r["id"]],))
+        r["items"] = cur.fetchall()
+        r["label"] = rx_label(r)
+        return r
+
+    @app.get("/api/v2/medicine-catalog")
+    def catalog(c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute(
+                "SELECT id, generic_name, tm_list, schedule_x, ndps, drug_class, default_strength, tag_note, reviewed_by_pharmacist FROM medicine_catalog ORDER BY generic_name"
+            )
+            return {"items": cur.fetchall(), "note": "Synthetic catalogue. List tags are illustrative and not reviewed by a pharmacist."}
+
+    @app.post("/api/v2/prescriptions", status_code=201)
+    def rx_create(body: RxIn, c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        eid = str(body.encounter_id)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            e = encounter_or_404(cur, c, eid)
+            with guarded(cur, c, "rx.draft.create", "prescription", None, str(e["patient_id"])):
+                cur.execute(
+                    "INSERT INTO prescriptions (tenant_id, encounter_id, patient_id, doctor_id, status, provenance, diagnosis_enc, advice_enc)"
+                    " VALUES (%s,%s,%s,%s,'draft','human', nullif(convert_to(%s,'UTF8'), '\\x'::bytea), nullif(convert_to(%s,'UTF8'), '\\x'::bytea)) RETURNING id",
+                    (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], body.diagnosis.strip(), body.advice.strip()),
+                )
+                rid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "rx.draft.create", "prescription", rid, str(e["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.post("/api/v2/encounters/{eid}/rx-draft", status_code=201)
+    def rx_ai_draft(eid: str, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            e = encounter_or_404(cur, c, eid)
+            if not e["mine"] or e["status"] != "open":
+                raise Problem(409, "refused", "Only the treating doctor drafts a prescription on an open consultation.")
+            t = _transcript(cur, eid)
+            if not t:
+                raise Problem(409, "refused", "There is no transcript for this consultation yet.")
+        sugg = ai.suggest_rx_mock(t["script_id"])
+        skipped: list[dict] = []
+        raw = json.dumps(sugg).encode()
+        with tx("mb_ai", DbContext(user_id=c.p.user_id, tenant_id=c.tenant_id)) as cur:
+            cur.execute(
+                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome)"
+                " VALUES (%s,%s,%s,%s,'rx_suggest','personal','mock','rx-mock-v1',%s,%s,'ok') RETURNING id",
+                (e["tenant_id"], c.p.user_id, e["patient_id"], eid, t["consent_id"], _sha(raw)),
+            )
+            run = cur.fetchone()["id"]
+            cur.execute(
+                "INSERT INTO prescriptions (tenant_id, encounter_id, patient_id, doctor_id, status, provenance, ai_run_id) VALUES (%s,%s,%s,%s,'ai_draft','ai',%s) RETURNING id",
+                (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], run),
+            )
+            rid = str(cur.fetchone()["id"])
+            for s_ in sugg:
+                try:
+                    with cur.connection.transaction():
+                        cur.execute(
+                            "INSERT INTO prescription_items (tenant_id, prescription_id, medicine_id, name_as_written, strength, dose_text, frequency_text, duration_days, tm_list_at_issue, provenance, ai_run_id)"
+                            " SELECT %s, %s, m.id, m.generic_name, m.default_strength, %s, %s, %s, 'not_listed', 'ai', %s FROM medicine_catalog m WHERE lower(m.generic_name) = lower(%s)",
+                            (e["tenant_id"], rid, s_["dose"], s_["frequency"], s_["days"], run, s_["generic"]),
+                        )
+                except psycopg.errors.RaiseException as ex:
+                    skipped.append({"medicine": s_["generic"], "reason": str(ex.diag.message_primary)})
+        with tx("mb_app", c.db()) as cur:
+            h.audit(cur, c, "rx.ai_draft.create", "prescription", rid, str(e["patient_id"]), details={"skipped": len(skipped)})
+            out = _rx_or_404(cur, c, rid)
+            out["skipped"] = skipped
+            return out
+
+    @app.post("/api/v2/prescriptions/{rid}/review")
+    def rx_review(rid: str, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.review", "prescription", rid, str(r["patient_id"])):
+                cur.execute("UPDATE prescriptions SET status = 'draft' WHERE id = %s AND status = 'ai_draft'", (rid,))
+            h.audit(cur, c, "rx.review", "prescription", rid, str(r["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.put("/api/v2/prescriptions/{rid}")
+    def rx_update(rid: str, body: RxUpdate, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.edit", "prescription", rid, str(r["patient_id"])):
+                cur.execute(
+                    "UPDATE prescriptions SET diagnosis_enc = nullif(convert_to(%s,'UTF8'), '\\x'::bytea), advice_enc = nullif(convert_to(%s,'UTF8'), '\\x'::bytea) WHERE id = %s",
+                    (body.diagnosis.strip(), body.advice.strip(), rid),
+                )
+                if cur.rowcount == 0:
+                    raise psycopg.errors.InsufficientPrivilege()
+            h.audit(cur, c, "rx.edit", "prescription", rid, str(r["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.post("/api/v2/prescriptions/{rid}/items", status_code=201)
+    def rx_item_add(rid: str, body: ItemIn, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.item.add", "prescription", rid, str(r["patient_id"])):
+                cur.execute(
+                    "INSERT INTO prescription_items (tenant_id, prescription_id, medicine_id, name_as_written, strength, dose_text, frequency_text, duration_days, instructions, tm_list_at_issue, provenance, doctor_reviewed)"
+                    " SELECT ctx_tenant(), %s, m.id, m.generic_name, nullif(%s, ''), %s, %s, %s, nullif(%s, ''), 'not_listed', 'human', true FROM medicine_catalog m WHERE m.id = %s",
+                    (rid, body.strength, body.dose, body.frequency, body.days, body.instructions, str(body.medicine_id)),
+                )
+                if cur.rowcount == 0:
+                    raise psycopg.errors.NoDataFound()
+            h.audit(cur, c, "rx.item.add", "prescription", rid, str(r["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.post("/api/v2/prescriptions/{rid}/items/{iid}/review")
+    def rx_item_review(rid: str, iid: str, body: ItemReview, c: Ctx = ctx_dep):
+        rid, iid = _uuid(rid), _uuid(iid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.item.review", "prescription", rid, str(r["patient_id"])):
+                cur.execute(
+                    "UPDATE prescription_items SET doctor_reviewed = true, dose_text = coalesce(%s, dose_text), frequency_text = coalesce(%s, frequency_text),"
+                    " duration_days = coalesce(%s, duration_days) WHERE id = %s AND prescription_id = %s",
+                    (body.dose, body.frequency, body.days, iid, rid),
+                )
+                if cur.rowcount == 0:
+                    raise psycopg.errors.NoDataFound()
+            h.audit(cur, c, "rx.item.review", "prescription", rid, str(r["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.delete("/api/v2/prescriptions/{rid}/items/{iid}")
+    def rx_item_delete(rid: str, iid: str, c: Ctx = ctx_dep):
+        rid, iid = _uuid(rid), _uuid(iid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.item.delete", "prescription", rid, str(r["patient_id"])):
+                cur.execute("DELETE FROM prescription_items WHERE id = %s AND prescription_id = %s", (iid, rid))
+            h.audit(cur, c, "rx.item.delete", "prescription", rid, str(r["patient_id"]))
+            return _rx_or_404(cur, c, rid)
+
+    @app.get("/api/v2/prescriptions/{rid}/checks")
+    def rx_checks(rid: str, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            r = _rx_or_404(cur, c, rid)
+            cur.execute("SELECT rx_checks(%s) AS c", (rid,))
+            checks = cur.fetchone()["c"]
+            h.audit(cur, c, "rx.checks", "prescription", rid, str(r["patient_id"]), details={"count": len(checks)})
+            return {"items": checks}
+
+    @app.post("/api/v2/prescriptions/{rid}/approve")
+    def rx_approve(rid: str, body: ApproveIn, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        dbc = fresh(c)
+        with tx("mb_app", dbc) as cur:
+            h.need(cur, c, "rx.approve")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.approve_sign", "prescription", rid, str(r["patient_id"])):
+                cur.execute("SELECT rx_approve_sign(%s, %s) AS h", (rid, body.acknowledge_checks))
+                digest = cur.fetchone()["h"]
+            h.audit(cur, c, "rx.approve_sign", "prescription", rid, str(r["patient_id"]), details={"hash": digest, "method": "demo_hash", "acknowledged": body.acknowledge_checks})
+            # Patient notification is Simulated in M2 (recorded, not delivered), with no medicine names.
+            h.audit(cur, c, "notify.simulated", "prescription", rid, str(r["patient_id"]), details={"text": "Your doctor has signed a prescription. Open MedBridge to see it."})
+            return _rx_or_404(cur, c, rid)
+
+    @app.get("/api/v2/verify/prescription/{rid}")
+    def rx_verify(rid: str, hash: str = "", c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT rx_verify(%s, %s) AS ok", (rid, hash[:64]))
+            return {"valid_in_demo": bool(cur.fetchone()["ok"]), "note": "Demo check only. A demo prescription is never legally valid."}
+
+    # ---------------- patient and family side ----------------
+    @app.get("/api/v2/patients/{pid}/clinical")
+    def patient_clinical(pid: str, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        h.require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.read")
+            h.patient_or_404(cur, c, pid)
+            cur.execute(NOTE_SQL + " WHERE n.patient_id = %s AND n.status IN ('signed','amended') ORDER BY n.signed_at DESC", (pid,))
+            notes = [_note(r) for r in cur.fetchall()]
+            cur.execute(RX_SQL + " WHERE r.patient_id = %s AND r.status IN ('signed','issued','revoked','superseded') ORDER BY r.signed_at DESC", (pid,))
+            rx = cur.fetchall()
+            cur.execute(ITEM_SQL, ([r["id"] for r in rx],))
+            items = cur.fetchall()
+            for r in rx:
+                r["items"] = [i for i in items if i["prescription_id"] == r["id"]]
+                r["label"] = rx_label(r)
+            cur.execute("SELECT id, kind, title, due_on, status, done_at FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
+            plan = cur.fetchall()
+            h.audit(cur, c, "clinical.read", "patient", pid, pid, details={"notes": len(notes), "prescriptions": len(rx), "care_plan": len(plan)})
+            return {"notes": notes, "prescriptions": rx, "care_plan": plan}
+
+    @app.post("/api/v2/care-plan/{cid}/status")
+    def care_status(cid: str, body: CareStatusIn, c: Ctx = ctx_dep):
+        cid = _uuid(cid)
+        h.require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT patient_id FROM care_plan_items WHERE id = %s", (cid,))
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            pid = str(row["patient_id"])
+            with guarded(cur, c, "care_plan.status", "care_plan", cid, pid):
+                cur.execute("UPDATE care_plan_items SET status = %s WHERE id = %s", (body.status, cid))
+                if cur.rowcount == 0:
+                    raise psycopg.errors.InsufficientPrivilege()
+            h.audit(cur, c, "care_plan.status", "care_plan", cid, pid, details={"status": body.status})
+            return {"ok": True}
+
+    # ---------------- reference assistant ----------------
+    @app.post("/api/v2/assistant/ask")
+    def assistant(body: AskIn, c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        res = ai.ask(body.question)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute(
+                "INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, input_sha256, outcome) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', 'local_rag', 'bm25-medlineplus', %s, %s)",
+                (_sha(body.question.encode()), "ok" if res["covered"] else "refused"),
+            )
+            h.audit(cur, c, "assistant.ask", "assistant", None, details={"covered": res["covered"], "citations": len(res["citations"])})
+        return res

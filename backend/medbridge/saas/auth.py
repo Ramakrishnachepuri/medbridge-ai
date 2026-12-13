@@ -17,7 +17,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
-from . import tokens, totp
+from . import secretbox, tokens, totp
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings
 
@@ -276,8 +276,9 @@ class LocalDevAuthProvider:
                 raise AuthError("mfa_already_enrolled", 409)
             secret = totp.new_secret()
             cur.execute(
-                "INSERT INTO mb_auth.totp_factors (user_id, secret_b32) VALUES (%s, %s) ON CONFLICT (user_id) DO UPDATE SET secret_b32 = EXCLUDED.secret_b32",
-                (p.user_id, secret),
+                "INSERT INTO mb_auth.totp_factors (user_id, secret_enc, secret_b32) VALUES (%s, %s, NULL)"
+                " ON CONFLICT (user_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc, secret_b32 = NULL",
+                (p.user_id, secretbox.seal(self.s, secret, p.user_id)),
             )
         return {"secret": secret, "otpauth_uri": totp.otpauth_uri(secret, p.email)}
 
@@ -286,11 +287,15 @@ class LocalDevAuthProvider:
             self._limit(cur, "totp_user", p.user_id)
             cur.execute("SELECT * FROM mb_auth.totp_factors WHERE user_id = %s FOR UPDATE", (p.user_id,))
             f = cur.fetchone()
-            step = totp.match(f["secret_b32"], code.strip(), f["last_used_step"]) if f else None
+            secret = (secretbox.open_(self.s, f["secret_enc"], p.user_id) if f["secret_enc"] else f["secret_b32"]) if f else None
+            step = totp.match(secret, code.strip(), f["last_used_step"]) if f else None
             if step is None:
                 self._audit(cur, "mfa.verify", p.user_id, "denied")
             else:
-                cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s, confirmed_at = coalesce(confirmed_at, now()) WHERE user_id = %s", (step, p.user_id))
+                cur.execute(
+                    "UPDATE mb_auth.totp_factors SET last_used_step = %s, confirmed_at = coalesce(confirmed_at, now()), secret_enc = %s, secret_b32 = NULL WHERE user_id = %s",
+                    (step, secretbox.seal(self.s, secret, p.user_id), p.user_id),
+                )
                 cur.execute("UPDATE mb.users SET mfa_enrolled = true WHERE id = %s", (p.user_id,))
                 cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (p.session_id,))
                 self._audit(cur, "mfa.verify", p.user_id)

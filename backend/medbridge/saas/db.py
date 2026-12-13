@@ -26,6 +26,7 @@ class DbContext:
     aal: str = "aal1"
     break_glass: str = ""
     signup: bool = False
+    step_up: bool = False  # fresh authenticator code within the step-up window (M2)
 
 
 def connect(url: str | None = None) -> psycopg.Connection:
@@ -46,8 +47,8 @@ def tx(role: str = "mb_app", ctx: DbContext | None = None, url: str | None = Non
             cur.execute(
                 "SELECT set_config('app.user_id', %s, true), set_config('app.tenant_id', %s, true),"
                 " set_config('app.roles', %s, true), set_config('app.aal', %s, true),"
-                " set_config('app.break_glass', %s, true), set_config('app.signup', %s, true)",
-                (ctx.user_id, ctx.tenant_id, ",".join(ctx.roles), ctx.aal, ctx.break_glass, "on" if ctx.signup else "off"),
+                " set_config('app.break_glass', %s, true), set_config('app.signup', %s, true), set_config('app.step_up', %s, true)",
+                (ctx.user_id, ctx.tenant_id, ",".join(ctx.roles), ctx.aal, ctx.break_glass, "on" if ctx.signup else "off", "on" if ctx.step_up else "off"),
             )
             yield cur
         except CommitAndRaise:

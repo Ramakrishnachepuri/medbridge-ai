@@ -23,6 +23,7 @@ class SaasSettings:
     otp_ttl_s: int = 600
     otp_max_attempts: int = 5
     step_up_window_s: int = 300
+    totp_key_b64: str = ""  # 32-byte AES key, base64; dev/test derive one from a fixed label
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
@@ -31,6 +32,8 @@ class SaasSettings:
             raise ValueError("SAAS_JWT_SECRET must be at least 32 characters")
         if self.env in ("demo", "prod") and self.jwt_secret.startswith("dev-only"):
             raise ValueError("set a real SAAS_JWT_SECRET outside dev and test")
+        if self.env in ("demo", "prod") and not self.totp_key_b64:
+            raise ValueError("set SAAS_TOTP_KEY (base64, 32 bytes) outside dev and test")
         if self.env == "prod" and self.auth_provider == "local":
             raise ValueError("the local/dev auth provider cannot run in prod")
 
@@ -42,4 +45,5 @@ def get_saas_settings() -> SaasSettings:
         env=os.environ.get("SAAS_ENV", "dev"),
         jwt_secret=os.environ.get("SAAS_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef"),
         auth_provider=os.environ.get("AUTH_PROVIDER", "local"),
+        totp_key_b64=os.environ.get("SAAS_TOTP_KEY", ""),
     )

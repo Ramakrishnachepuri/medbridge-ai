@@ -1,3 +1,5 @@
 -r requirements-dev.txt
 # SaaS foundation (M1): PostgreSQL driver, LGPL-3.0, free. Same version as in the dev venv.
 psycopg[binary]==3.3.9
+# M2: AES-GCM for TOTP secrets at rest. Apache-2.0 / BSD, free.
+cryptography==51.0.1

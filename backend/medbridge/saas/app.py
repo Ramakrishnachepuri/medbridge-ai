@@ -565,6 +565,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             # Patient notification is Simulated in M1: recorded here, delivered by the M2 notifier.
             return {"ok": True, "expires_at": exp}
 
+    # ---------------- clinical workspace (M2) ----------------
+    from . import clinical
+
+    clinical.register(app, clinical.Helpers(s=s, context=context, require_mfa=require_mfa, need=need, audit=audit, patient_or_404=patient_or_404, step_up=step_up))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):

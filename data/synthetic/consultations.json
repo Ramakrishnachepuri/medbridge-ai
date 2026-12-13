@@ -1,0 +1,43 @@
+{
+  "note": "Synthetic scripted consultations for the MOCK scribe. Made up for testing; no real patient. Telugu and Hindi lines were written with AI help and are not medically or linguistically reviewed. 'en' is the English rendering the mock note generator uses; 'tag' says which SOAP section a line feeds (S, O, A, P).",
+  "scripts": [
+    {
+      "id": "fever-en", "language": "en", "title": "Fever and sore throat (English)",
+      "segments": [
+        {"speaker": "doctor", "text": "Hello, I am Dr Farah. Can you tell me what is troubling you?", "tag": null},
+        {"speaker": "patient", "text": "I have had fever and a sore throat for three days.", "tag": "S"},
+        {"speaker": "patient", "text": "No cough and no breathing trouble.", "tag": "S"},
+        {"speaker": "doctor", "text": "Your temperature reading from home is 38.4 degrees and the throat looks red on video.", "tag": "O"},
+        {"speaker": "doctor", "text": "This looks like a viral throat infection.", "tag": "A"},
+        {"speaker": "doctor", "text": "Take paracetamol 500 mg up to three times a day when the fever is high, drink plenty of fluids and rest.", "tag": "P"},
+        {"speaker": "doctor", "text": "If the fever lasts more than five days or you find it hard to swallow, book a follow-up.", "tag": "P"}
+      ],
+      "suggested": [{"generic": "paracetamol", "dose": "1 tablet (500 mg)", "frequency": "Up to three times a day when needed", "days": 3}],
+      "care_plan": [{"kind": "follow_up", "title": "Book a follow-up if fever lasts more than 5 days", "due_days": 5}, {"kind": "lifestyle", "title": "Drink plenty of fluids and rest", "due_days": null}]
+    },
+    {
+      "id": "diabetes-te", "language": "te", "title": "Diabetes review (Telugu)",
+      "segments": [
+        {"speaker": "doctor", "text": "నమస్కారం, ఈ రోజు ఎలా ఉన్నారు?", "en": "Hello, how are you today?", "tag": null},
+        {"speaker": "patient", "text": "షుగర్ మందులు వేసుకుంటున్నాను, కానీ కొన్నిసార్లు భోజనం తర్వాత అలసటగా ఉంటుంది.", "en": "I am taking my sugar medicine, but sometimes I feel tired after meals.", "tag": "S"},
+        {"speaker": "doctor", "text": "మీ తాజా HbA1c రిపోర్ట్ 7.6 శాతం ఉంది.", "en": "Your latest HbA1c report is 7.6 percent.", "tag": "O"},
+        {"speaker": "doctor", "text": "షుగర్ ఇంకా పూర్తిగా నియంత్రణలో లేదు.", "en": "Type 2 diabetes, not yet at target.", "tag": "A"},
+        {"speaker": "doctor", "text": "మెట్‌ఫార్మిన్ కొనసాగించండి, రోజూ ముప్పై నిమిషాలు నడవండి, మూడు నెలల్లో HbA1c మళ్లీ చేయించండి.", "en": "Continue metformin 500 mg twice a day, walk 30 minutes daily, repeat HbA1c in 3 months.", "tag": "P"}
+      ],
+      "suggested": [{"generic": "metformin", "dose": "1 tablet (500 mg)", "frequency": "Twice a day after food", "days": 90}],
+      "care_plan": [{"kind": "test", "title": "Repeat HbA1c test", "due_days": 90}, {"kind": "lifestyle", "title": "Walk 30 minutes every day", "due_days": null}]
+    },
+    {
+      "id": "bp-hi", "language": "hi", "title": "Blood pressure follow-up (Hindi)",
+      "segments": [
+        {"speaker": "doctor", "text": "नमस्ते, पिछली बार के बाद से कैसा लग रहा है?", "en": "Hello, how have you been since last time?", "tag": null},
+        {"speaker": "patient", "text": "सिरदर्द कम हुआ है, पर सुबह कभी कभी BP अभी भी ज़्यादा आता है।", "en": "The headaches are less, but in the morning the BP is still sometimes high.", "tag": "S"},
+        {"speaker": "doctor", "text": "आपके घर के BP रिकॉर्ड में औसत 142/90 है।", "en": "Home BP log average is 142/90.", "tag": "O"},
+        {"speaker": "doctor", "text": "BP में सुधार है, पर लक्ष्य तक नहीं पहुँचा।", "en": "Raised blood pressure, improving but not at target.", "tag": "A"},
+        {"speaker": "doctor", "text": "लोसार्टन जारी रखें, नमक कम करें, और चार हफ़्ते बाद फिर से दिखाएँ।", "en": "Continue losartan 50 mg once a day, reduce salt, review in 4 weeks.", "tag": "P"}
+      ],
+      "suggested": [{"generic": "losartan", "dose": "1 tablet (50 mg)", "frequency": "Once a day in the morning", "days": 30}],
+      "care_plan": [{"kind": "follow_up", "title": "Follow-up consultation in 4 weeks", "due_days": 28}, {"kind": "task", "title": "Keep the home BP log twice a week", "due_days": null}]
+    }
+  ]
+}
