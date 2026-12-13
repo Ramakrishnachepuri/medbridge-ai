@@ -436,7 +436,7 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
           {confirm ? (
             <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label="Cancel this visit?" data-testid="pa-cancel-confirm">
               <span>Cancel this visit? The time opens for others and the doctor's access ends.</span>
-              <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={async () => (await run(() => api.cancel(confirm), "Visit cancelled. The doctor's access to the records has ended."), setConfirm(null))}>Yes, cancel</button>
+              <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={async () => (setOk(null), await run(() => api.cancel(confirm), "Visit cancelled. The doctor's access to the records has ended."), setConfirm(null))}>Yes, cancel</button>
               <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-cancel-no">Keep it</button>
             </div>
           ) : null}
