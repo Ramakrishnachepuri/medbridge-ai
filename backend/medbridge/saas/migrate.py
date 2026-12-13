@@ -12,15 +12,17 @@ import sys
 
 import psycopg
 
-from .settings import MIGRATIONS_DIR, SEED_DIR, get_saas_settings
+from . import fieldcrypt
+from .settings import MIGRATIONS_DIR, SEED_DIR, SaasSettings, get_saas_settings
 
 
 def _files(d):
     return sorted(p for p in d.glob("*.sql") if p.name[:4].isdigit())
 
 
-def apply(url: str, seed: bool = False, reset: bool = False) -> list[str]:
+def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSettings | None = None) -> list[str]:
     applied: list[str] = []
+    st = settings or get_saas_settings()
     with psycopg.connect(url, autocommit=True) as conn:
         if reset:
             conn.execute("DROP SCHEMA IF EXISTS mb CASCADE; DROP SCHEMA IF EXISTS mb_auth CASCADE; DROP SCHEMA IF EXISTS mb_meta CASCADE")
@@ -37,8 +39,11 @@ def apply(url: str, seed: bool = False, reset: bool = False) -> list[str]:
                 if done[version] != digest:
                     raise RuntimeError(f"migration {version} changed after it was applied")
                 continue
+            # Seeds: mb_seal(...) calls become ciphertext here (S6). The checksum stays on the file
+            # as written, so it does not depend on the key.
+            run = fieldcrypt.seal_seed_sql(st, body) if f.parent == SEED_DIR else body
             with conn.transaction():
-                conn.execute(body)
+                conn.execute(run)
                 conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (version, digest))
             applied.append(version)
     return applied

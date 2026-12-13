@@ -18,7 +18,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import cookies
+from . import cookies, fieldcrypt
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings, get_saas_settings
@@ -39,7 +39,8 @@ FAMILY_SCOPES = {
     "ask_ai_on_behalf",
 }
 CONSENT_PURPOSES = {"health_record_storage", "family_sharing", "telemedicine_consult"}
-NOTICE_VERSION = "2026-12-m1"
+NOTICE_VERSION = "2026-12-m1"  # English notices (unchanged); other languages: see notice_version()
+AI_NOTICE_MARK = "AI-written, not medically or legally reviewed"
 
 _REDACT = [
     (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
@@ -154,6 +155,14 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         resp.headers["Referrer-Policy"] = "no-referrer"
         resp.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
         return resp
+
+    def name_of(pid, blob) -> str:
+        return fieldcrypt.open_(s, "patients.display_name_enc", str(pid), blob)
+
+    def notice_version(cur, purpose: str, lang: str) -> str:
+        """The version of the notice the person was shown: the newest one for that language."""
+        cur.execute("SELECT max(version) AS v FROM consent_notices WHERE purpose = %s AND language = %s", (purpose, lang))
+        return (cur.fetchone() or {}).get("v") or NOTICE_VERSION
 
     def ip_of(request: Request) -> str:
         return request.client.host if request.client else "0.0.0.0"
@@ -307,8 +316,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 raise Problem(403, "no_workspace_access", "You have no access to this workspace.")
             out: dict = {"workspace": ws, "tenant_id": c.tenant_id, "roles": list(c.roles)}
             if ws == "patient":
-                cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob FROM patients WHERE is_owner(id) ORDER BY created_at")
-                out["profiles"] = cur.fetchall()
+                cur.execute("SELECT id, display_name_enc, dob FROM patients WHERE is_owner(id) ORDER BY created_at")
+                out["profiles"] = [{"id": r["id"], "name": name_of(r["id"], r["display_name_enc"]), "dob": r["dob"]} for r in cur.fetchall()]
                 cur.execute("SELECT count(*) AS n FROM consents WHERE is_owner(patient_id) AND withdrawn_at IS NULL")
                 out["active_consents"] = cur.fetchone()["n"]
             elif ws == "family":
@@ -337,8 +346,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         with tx("mb_app", c.db()) as cur:
             need(cur, c, "profile.read")
             patient_or_404(cur, c, pid)
-            cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob, sex, language FROM patients WHERE id = %s", (pid,))
+            cur.execute("SELECT id, display_name_enc, dob, sex, language FROM patients WHERE id = %s", (pid,))
             row = cur.fetchone()
+            if row:
+                row["name"] = name_of(row["id"], row.pop("display_name_enc"))
+                row = {k: row[k] for k in ("id", "name", "dob", "sex", "language")}
             if not row:
                 audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
                 raise Problem(403, "no_access", "You do not have access to this.")
@@ -394,14 +406,14 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         lang = language if language in ("en", "te", "hi") else "en"
         with tx("mb_app") as cur:
             cur.execute(
-                "SELECT DISTINCT ON (purpose) version, purpose, language, title, body, ai_written FROM consent_notices WHERE language = %s ORDER BY purpose, version DESC",
+                "SELECT DISTINCT ON (purpose) version, purpose, language, title, body, ai_written, review_note FROM consent_notices WHERE language = %s ORDER BY purpose, version DESC",
                 (lang,),
             )
             items = cur.fetchall()
         note = (
             None
             if lang == "en"
-            else "This Telugu or Hindi notice was written with AI help and is not reviewed by a translator or a lawyer yet. The English notice is the reference."
+            else f"{AI_NOTICE_MARK}. This Telugu or Hindi notice was written with AI help and is not reviewed by a doctor, a translator or a lawyer yet. The English notice is the reference."
         )
         return {"items": items, "language_note": note}
 
@@ -425,20 +437,15 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             cur.execute("SELECT is_owner(%s) AS own", (str(body.patient_id),))
             if not cur.fetchone()["own"]:
                 raise Problem(404, "not_found")
+            lang = body.language if body.language in ("en", "te", "hi") else "en"
+            version = notice_version(cur, body.purpose, lang)
             cur.execute(
                 "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES (%s,%s,ctx_user(),%s,%s,%s,%s,'checkbox') RETURNING id, given_at",
-                (
-                    str(body.tenant_id or PLATFORM_TENANT),
-                    str(body.patient_id),
-                    body.purpose,
-                    body.scopes,
-                    NOTICE_VERSION,
-                    body.language if body.language in ("en", "te", "hi") else "en",
-                ),
+                (str(body.tenant_id or PLATFORM_TENANT), str(body.patient_id), body.purpose, body.scopes, version, lang),
             )
             row = cur.fetchone()
-            audit(cur, c, "consent.give", "consent", str(row["id"]), str(body.patient_id), details={"purpose": body.purpose, "scopes": body.scopes, "notice": NOTICE_VERSION})
-            return {"id": str(row["id"]), "given_at": row["given_at"], "notice_version": NOTICE_VERSION}
+            audit(cur, c, "consent.give", "consent", str(row["id"]), str(body.patient_id), details={"purpose": body.purpose, "scopes": body.scopes, "notice": version})
+            return {"id": str(row["id"]), "given_at": row["given_at"], "notice_version": version}
 
     @app.post("/api/v2/consents/{cid}/withdraw")
     def withdraw(cid: str, c: Ctx = Depends(context)):

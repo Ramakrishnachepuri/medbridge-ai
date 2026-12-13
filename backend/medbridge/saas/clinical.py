@@ -21,6 +21,7 @@ from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from . import clinical_ai as ai
+from . import fieldcrypt
 from .app import Ctx, Problem, _uuid
 from .db import DbContext, tx
 from .settings import SaasSettings
@@ -135,13 +136,12 @@ class AskIn(BaseModel):
 
 NOTE_SQL = (
     "SELECT n.id, n.encounter_id, n.patient_id, n.version, n.supersedes_id, n.status, n.provenance, n.ai_run_id,"
-    " convert_from(n.body_enc, 'UTF8') AS body, n.approved_by_user_id AS approved_by, n.approved_at, n.signed_by_user_id AS signed_by,"
+    " n.body_enc, n.approved_by_user_id AS approved_by, n.approved_at, n.signed_by_user_id AS signed_by,"
     " n.signed_at, n.signature_method, n.signature_ref, n.created_at, n.is_simulated, n.doctor_edited_at, d.display_name AS doctor_name, d.council, d.registration_number"
     " FROM clinical_notes n JOIN doctors d ON d.id = n.author_doctor_id"
 )
 RX_SQL = (
-    "SELECT r.id, r.encounter_id, r.patient_id, r.status, r.provenance, r.ai_run_id, convert_from(coalesce(r.diagnosis_enc, '\\x'::bytea), 'UTF8') AS diagnosis,"
-    " convert_from(coalesce(r.advice_enc, '\\x'::bytea), 'UTF8') AS advice, r.rule_check_passed, r.checks_acknowledged, r.checks_snapshot,"
+    "SELECT r.id, r.encounter_id, r.patient_id, r.status, r.provenance, r.ai_run_id, r.diagnosis_enc, r.advice_enc, r.rule_check_passed, r.checks_acknowledged, r.checks_snapshot,"
     " r.approved_by_user_id AS approved_by, r.approved_at, r.signed_by_user_id AS signed_by, r.signed_at, r.signature_method, r.signature_ref,"
     " r.created_at, r.is_simulated, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
     " FROM prescriptions r JOIN doctors d ON d.id = r.doctor_id LEFT JOIN encounters e ON e.id = r.encounter_id"
@@ -220,13 +220,22 @@ def _rx_label(r: dict) -> str:
     return st.capitalize()
 
 
-def _note(row: dict) -> dict:
-    body = row.pop("body") or ""
+def _note(row: dict, st: SaasSettings) -> dict:
+    """NOTE_SQL row -> API shape. body_enc is opened with the field key (S6)."""
+    body = fieldcrypt.open_(st, "clinical_notes.body_enc", str(row["patient_id"]), row.pop("body_enc"))
     try:
         row["body"] = json.loads(body) if body else {}
     except json.JSONDecodeError:
         row["body"] = {}
     row["label"] = note_label(row)
+    return row
+
+
+def _rx(row: dict, st: SaasSettings) -> dict:
+    """RX_SQL row: open diagnosis and advice (S6)."""
+    pid = str(row["patient_id"])
+    row["diagnosis"] = fieldcrypt.open_(st, "prescriptions.diagnosis_enc", pid, row.pop("diagnosis_enc"))
+    row["advice"] = fieldcrypt.open_(st, "prescriptions.advice_enc", pid, row.pop("advice_enc"))
     return row
 
 
@@ -236,6 +245,13 @@ def _sha(b: bytes) -> bytes:
 
 def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the clinical routes
     ctx_dep = Depends(h.context)
+    S = h.s
+
+    def note_(row: dict) -> dict:
+        return _note(row, S)
+
+    def seal(column: str, pid, text: str) -> bytes:
+        return fieldcrypt.seal(S, column, str(pid), text)
 
     @contextmanager
     def guarded(cur, c: Ctx, action: str, entity: str, eid: str | None, pid: str | None) -> Iterator[None]:
@@ -280,16 +296,21 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "profile.read")
             cur.execute(
-                "SELECT g.patient_id, convert_from(p.display_name_enc, 'UTF8') AS name, p.dob, p.sex, p.language, g.scopes, g.valid_until,"
+                "SELECT g.patient_id, p.display_name_enc, p.dob, p.sex, p.language, g.scopes, g.valid_until,"
                 " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
                 "   WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
                 " FROM access_grants g JOIN patients p ON p.id = g.patient_id"
                 " WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() >= g.valid_from AND now() < g.valid_until"
-                " AND has_grant(g.patient_id, 'demographics') AND (%s = '' OR convert_from(p.display_name_enc, 'UTF8') ILIKE '%%' || %s || '%%')"
-                " ORDER BY 2",
-                (q.strip()[:60], q.strip()[:60]),
+                " AND has_grant(g.patient_id, 'demographics')",
             )
-            items = cur.fetchall()
+            # S6: names are ciphertext in the database, so the search and the sort run here.
+            needle = q.strip()[:60].casefold()
+            items = []
+            for r in cur.fetchall():
+                name = fieldcrypt.open_(S, "patients.display_name_enc", str(r["patient_id"]), r.pop("display_name_enc"))
+                if not needle or needle in name.casefold():
+                    items.append({"patient_id": r["patient_id"], "name": name, **{k: v for k, v in r.items() if k != "patient_id"}})
+            items.sort(key=lambda r: r["name"])
             h.audit(cur, c, "doctor.patients.list", "patient", None, details={"count": len(items)})
             return {"items": items}
 
@@ -300,8 +321,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.read")
             h.patient_or_404(cur, c, pid)
-            cur.execute("SELECT id, convert_from(display_name_enc, 'UTF8') AS name, dob, sex, language FROM patients WHERE id = %s", (pid,))
+            cur.execute("SELECT id, display_name_enc, dob, sex, language FROM patients WHERE id = %s", (pid,))
             patient = cur.fetchone()
+            if patient:
+                patient = {"id": patient["id"], "name": fieldcrypt.open_(S, "patients.display_name_enc", str(patient["id"]), patient["display_name_enc"]), **{k: patient[k] for k in ("dob", "sex", "language")}}
             if not patient:
                 h.audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
                 raise Problem(404, "not_found")
@@ -319,16 +342,18 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 out["allergies"] = cur.fetchall()
             cur.execute(
                 "SELECT e.id, e.mode_used, e.status, e.started_at, e.ended_at, d.display_name AS doctor_name, (d.user_id = ctx_user()) AS mine,"
-                " convert_from(coalesce(e.provisional_diagnosis_enc, '\\x'::bytea), 'UTF8') AS provisional_diagnosis, encounter_is_follow_up(e.id) AS follow_up,"
+                " e.provisional_diagnosis_enc, encounter_is_follow_up(e.id) AS follow_up,"
                 " EXISTS (SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL) AS recording_consent"
                 " FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.patient_id = %s ORDER BY e.started_at DESC",
                 (pid,),
             )
             out["encounters"] = cur.fetchall()
+            for e in out["encounters"]:
+                e["provisional_diagnosis"] = fieldcrypt.open_(S, "encounters.provisional_diagnosis_enc", pid, e.pop("provisional_diagnosis_enc"))
             cur.execute(NOTE_SQL + " WHERE n.patient_id = %s ORDER BY n.created_at DESC, n.version DESC", (pid,))
-            out["notes"] = [_note(r) for r in cur.fetchall()]
+            out["notes"] = [note_(r) for r in cur.fetchall()]
             cur.execute(RX_SQL + " WHERE r.patient_id = %s ORDER BY r.created_at DESC", (pid,))
-            rx = cur.fetchall()
+            rx = [_rx(r, S) for r in cur.fetchall()]
             cur.execute(ITEM_SQL, ([r["id"] for r in rx],))
             items = cur.fetchall()
             for r in rx:
@@ -389,16 +414,18 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             with guarded(cur, c, "scribe.consent", "encounter", eid, pid):
                 cur.execute(
                     "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method)"
-                    " SELECT ctx_tenant(), p.id, coalesce(p.owner_user_id, p.guardian_user_id), 'consult_recording', '{}', '2026-12-m2', %s, 'verbal_recorded_by_doctor'"
-                    " FROM patients p WHERE p.id = %s RETURNING id",
-                    (body.language, pid),
+                    " SELECT ctx_tenant(), p.id, coalesce(p.owner_user_id, p.guardian_user_id), 'consult_recording', '{}',"
+                    " (SELECT max(n.version) FROM consent_notices n WHERE n.purpose = 'consult_recording' AND n.language = %s::lang_code), %s, 'verbal_recorded_by_doctor'"
+                    " FROM patients p WHERE p.id = %s RETURNING id, notice_version",
+                    (body.language, body.language, pid),
                 )
-                cid = str(cur.fetchone()["id"])
+                row = cur.fetchone()
+                cid, notice = str(row["id"]), row["notice_version"]
                 cur.execute(
                     "INSERT INTO recording_consents (tenant_id, encounter_id, patient_id, consent_id, recorded_by_user_id) VALUES (ctx_tenant(), %s, %s, %s, ctx_user())",
                     (eid, pid, cid),
                 )
-            h.audit(cur, c, "scribe.consent", "consent", cid, pid, details={"encounter": eid, "language": body.language, "notice": "2026-12-m2"})
+            h.audit(cur, c, "scribe.consent", "consent", cid, pid, details={"encounter": eid, "language": body.language, "notice": notice})
             return {"consent_id": cid}
 
     @app.post("/api/v2/encounters/{eid}/recording-consent/withdraw")
@@ -430,7 +457,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if not rc:
                 h.audit(cur, c, "scribe.transcribe", "encounter", eid, pid, outcome="denied", details={"reason": "no_recording_consent"})
                 raise Problem(409, "refused", "Record the patient's consent to recording first.")
-            seg = json.dumps(t["segments"], ensure_ascii=False).encode()
+            seg = json.dumps(t["segments"], ensure_ascii=False).encode()  # hashed for the ai_run; stored encrypted
             with guarded(cur, c, "scribe.transcribe", "encounter", eid, pid):
                 cur.execute(
                     "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, audio_seconds, outcome, is_simulated, model_version)"
@@ -441,7 +468,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 cur.execute(
                     "INSERT INTO scribe_transcripts (tenant_id, encounter_id, patient_id, consent_id, ai_run_id, language, source, script_id, segments_enc, audio_seconds)"
                     " VALUES (ctx_tenant(), %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                    (eid, pid, rc["consent_id"], run, t["language"], source, script_id, seg, audio_seconds),
+                    (eid, pid, rc["consent_id"], run, t["language"], source, script_id, seal("scribe_transcripts.segments_enc", pid, seg.decode()), audio_seconds),
                 )
                 tid = str(cur.fetchone()["id"])
             h.audit(
@@ -472,11 +499,14 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     def _transcript(cur, eid: str) -> dict | None:
         cur.execute(
-            "SELECT id, consent_id, language, script_id, convert_from(segments_enc, 'UTF8') AS seg FROM scribe_transcripts WHERE encounter_id = %s ORDER BY created_at DESC LIMIT 1",
+            "SELECT id, patient_id, consent_id, language, script_id, segments_enc FROM scribe_transcripts WHERE encounter_id = %s ORDER BY created_at DESC LIMIT 1",
             (eid,),
         )
         r = cur.fetchone()
-        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": json.loads(r["seg"])} if r else None
+        if not r:
+            return None
+        seg = fieldcrypt.open_(S, "scribe_transcripts.segments_enc", str(r["patient_id"]), r["segments_enc"])
+        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": json.loads(seg)}
 
     @app.post("/api/v2/encounters/{eid}/note-draft", status_code=201)
     def note_draft(eid: str, c: Ctx = ctx_dep):
@@ -507,7 +537,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             run = cur.fetchone()["id"]
             cur.execute(
                 "INSERT INTO clinical_notes (tenant_id, encounter_id, patient_id, author_doctor_id, status, provenance, ai_run_id, body_enc) VALUES (%s,%s,%s,%s,'ai_draft','ai',%s,%s) RETURNING id",
-                (ids["tenant_id"], eid, ids["patient_id"], ids["doctor_id"], run, raw),
+                (ids["tenant_id"], eid, ids["patient_id"], ids["doctor_id"], run, seal("clinical_notes.body_enc", ids["patient_id"], raw.decode())),
             )
             nid = str(cur.fetchone()["id"])
         with tx("mb_app", c.db()) as cur:
@@ -521,7 +551,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 details={"provider": prov, "model": model, "version": res["version"], "simulated": res["is_simulated"], "tried": res["tried"]},
             )
             cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
-            out = _note(cur.fetchone())
+            out = note_(cur.fetchone())
             out["care_plan_suggestions"] = ai.care_plan_mock(t["script_id"])  # the doctor adds them; the AI writes none
             return out
 
@@ -536,12 +566,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             with guarded(cur, c, "note.create", "note", None, str(e["patient_id"])):
                 cur.execute(
                     "INSERT INTO clinical_notes (tenant_id, encounter_id, patient_id, author_doctor_id, status, provenance, body_enc) VALUES (%s,%s,%s,%s,'draft','human',%s) RETURNING id",
-                    (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], raw),
+                    (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], seal("clinical_notes.body_enc", e["patient_id"], raw.decode())),
                 )
                 nid = str(cur.fetchone()["id"])
             h.audit(cur, c, "note.create", "note", nid, str(e["patient_id"]))
             cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
-            return _note(cur.fetchone())
+            return note_(cur.fetchone())
 
     def _note_or_404(cur, c: Ctx, nid: str) -> dict:
         cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
@@ -558,14 +588,18 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             n = _note_or_404(cur, c, nid)
-            old = json.loads(n["body"] or "{}")
-            raw = json.dumps({**old, **body.model_dump(exclude_unset=True)}, ensure_ascii=False).encode()  # fields not sent keep their text
+            old_enc = bytes(n["body_enc"])
+            old_txt = fieldcrypt.open_(S, "clinical_notes.body_enc", str(n["patient_id"]), old_enc)
+            old = json.loads(old_txt or "{}")
+            new = {**old, **body.model_dump(exclude_unset=True)}  # fields not sent keep their text
+            # S6: unchanged content keeps its ciphertext, so the database still sees "no edit" (0008).
+            enc = old_enc if new == old else seal("clinical_notes.body_enc", n["patient_id"], json.dumps(new, ensure_ascii=False))
             with guarded(cur, c, "note.edit", "note", nid, str(n["patient_id"])):
-                cur.execute("UPDATE clinical_notes SET status = 'draft', body_enc = %s WHERE id = %s", (raw, nid))
+                cur.execute("UPDATE clinical_notes SET status = 'draft', body_enc = %s WHERE id = %s", (enc, nid))
                 if cur.rowcount == 0:
                     raise psycopg.errors.InsufficientPrivilege()
             h.audit(cur, c, "note.edit", "note", nid, str(n["patient_id"]))
-            return _note(_note_or_404(cur, c, nid))
+            return note_(_note_or_404(cur, c, nid))
 
     @app.post("/api/v2/notes/{nid}/approve")
     def note_approve(nid: str, c: Ctx = ctx_dep):
@@ -579,7 +613,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 cur.execute("SELECT note_approve_sign(%s) AS h", (nid,))
                 digest = cur.fetchone()["h"]
             h.audit(cur, c, "note.approve_sign", "note", nid, str(n["patient_id"]), details={"hash": digest, "method": "demo_hash"})
-            return _note(_note_or_404(cur, c, nid))
+            return note_(_note_or_404(cur, c, nid))
 
     @app.post("/api/v2/notes/{nid}/amend", status_code=201)
     def note_amend(nid: str, body: NoteBody, c: Ctx = ctx_dep):
@@ -590,10 +624,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             n = _note_or_404(cur, c, nid)
             raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
             with guarded(cur, c, "note.amend", "note", nid, str(n["patient_id"])):
-                cur.execute("SELECT note_amend(%s, %s) AS id", (nid, raw))
+                cur.execute("SELECT note_amend(%s, %s) AS id", (nid, seal("clinical_notes.body_enc", n["patient_id"], raw.decode())))
                 new = str(cur.fetchone()["id"])
             h.audit(cur, c, "note.amend", "note", new, str(n["patient_id"]), details={"supersedes": nid})
-            return _note(_note_or_404(cur, c, new))
+            return note_(_note_or_404(cur, c, new))
 
     @app.post("/api/v2/encounters/{eid}/care-plan", status_code=201)
     def care_plan_add(eid: str, body: CarePlanIn, c: Ctx = ctx_dep):
@@ -619,6 +653,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if not r:
             h.audit(cur, c, "rx.read", "prescription", rid, None, outcome="denied")
             raise Problem(404, "not_found")
+        _rx(r, S)
         cur.execute(ITEM_SQL, ([r["id"]],))
         r["items"] = cur.fetchall()
         r["label"] = rx_label(r)
@@ -643,8 +678,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             with guarded(cur, c, "rx.draft.create", "prescription", None, str(e["patient_id"])):
                 cur.execute(
                     "INSERT INTO prescriptions (tenant_id, encounter_id, patient_id, doctor_id, status, provenance, diagnosis_enc, advice_enc)"
-                    " VALUES (%s,%s,%s,%s,'draft','human', nullif(convert_to(%s,'UTF8'), '\\x'::bytea), nullif(convert_to(%s,'UTF8'), '\\x'::bytea)) RETURNING id",
-                    (e["tenant_id"], eid, e["patient_id"], e["doctor_id"], body.diagnosis.strip(), body.advice.strip()),
+                    " VALUES (%s,%s,%s,%s,'draft','human', %s, %s) RETURNING id",
+                    (
+                        e["tenant_id"],
+                        eid,
+                        e["patient_id"],
+                        e["doctor_id"],
+                        fieldcrypt.seal_opt(S, "prescriptions.diagnosis_enc", str(e["patient_id"]), body.diagnosis.strip()),
+                        fieldcrypt.seal_opt(S, "prescriptions.advice_enc", str(e["patient_id"]), body.advice.strip()),
+                    ),
                 )
                 rid = str(cur.fetchone()["id"])
             h.audit(cur, c, "rx.draft.create", "prescription", rid, str(e["patient_id"]))
@@ -724,10 +766,18 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "rx.draft.create")
             r = _rx_or_404(cur, c, rid)
-            with guarded(cur, c, "rx.edit", "prescription", rid, str(r["patient_id"])):
+            pid_ = str(r["patient_id"])
+            cur.execute("SELECT diagnosis_enc, advice_enc FROM prescriptions WHERE id = %s", (rid,))
+            old = cur.fetchone()
+            with guarded(cur, c, "rx.edit", "prescription", rid, pid_):
                 cur.execute(
-                    "UPDATE prescriptions SET diagnosis_enc = nullif(convert_to(%s,'UTF8'), '\\x'::bytea), advice_enc = nullif(convert_to(%s,'UTF8'), '\\x'::bytea) WHERE id = %s",
-                    (body.diagnosis.strip(), body.advice.strip(), rid),
+                    "UPDATE prescriptions SET diagnosis_enc = %s, advice_enc = %s WHERE id = %s",
+                    (
+                        # S6: an unchanged field keeps its ciphertext (signed rows refuse any change)
+                        fieldcrypt.reseal(S, "prescriptions.diagnosis_enc", pid_, body.diagnosis.strip(), old["diagnosis_enc"]),
+                        fieldcrypt.reseal(S, "prescriptions.advice_enc", pid_, body.advice.strip(), old["advice_enc"]),
+                        rid,
+                    ),
                 )
                 if cur.rowcount == 0:
                     raise psycopg.errors.InsufficientPrivilege()
@@ -825,9 +875,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.need(cur, c, "encounter.read")
             h.patient_or_404(cur, c, pid)
             cur.execute(NOTE_SQL + " WHERE n.patient_id = %s AND n.status IN ('signed','amended') ORDER BY n.signed_at DESC", (pid,))
-            notes = [_note(r) for r in cur.fetchall()]
+            notes = [note_(r) for r in cur.fetchall()]
             cur.execute(RX_SQL + " WHERE r.patient_id = %s AND r.status IN ('signed','issued','revoked','superseded') ORDER BY r.signed_at DESC", (pid,))
-            rx = cur.fetchall()
+            rx = [_rx(r, S) for r in cur.fetchall()]
             cur.execute(ITEM_SQL, ([r["id"] for r in rx],))
             items = cur.fetchall()
             for r in rx:

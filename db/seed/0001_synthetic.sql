@@ -2,6 +2,10 @@
 -- example.test addresses, names marked "(synthetic)"). No real person, doctor or patient.
 -- The six real-named draft doctors of the v2 prototype are NOT clinical seed data.
 -- Run as the migration owner after db/migrations/*.sql.
+-- *_enc values are written as mb_seal calls (table.column, patient id, text): medbridge.saas.migrate
+-- replaces each call with AES-256-GCM ciphertext (SAAS_FIELD_KEY) before the file runs, so the
+-- database never receives the plain text (hardening S6). The in-browser PGlite demo has no key and
+-- stores those synthetic values as UTF-8 (frontend/src/demo-env/pglite.ts).
 SET search_path = mb, public;
 
 INSERT INTO tenants (id, kind, parent_tenant_id, name, slug) VALUES
@@ -55,9 +59,9 @@ INSERT INTO doctors (id, tenant_id, user_id, display_name, council, registration
  ('40000000-0000-0000-0000-0000000000e3','00000000-0000-0000-0000-0000000000e2','10000000-0000-0000-0000-00000000000d','Dr Gopal (synthetic)','SYNTH','SYN-E3','{Emergency Medicine}','{en,te,hi}','applied',NULL,true);
 
 INSERT INTO patients (id, tenant_id, owner_user_id, display_name_enc, dob, sex, language, is_synthetic) VALUES
- ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',convert_to('Asha (synthetic)','UTF8'),'1958-03-14','female','te',true),
- ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002',convert_to('Ravi (synthetic)','UTF8'),'1990-07-02','male','hi',true),
- ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003',convert_to('Meena (synthetic)','UTF8'),'1986-11-20','female','en',true);
+ ('20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001',mb_seal('patients.display_name_enc','20000000-0000-0000-0000-000000000001','Asha (synthetic)'),'1958-03-14','female','te',true),
+ ('20000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000002',mb_seal('patients.display_name_enc','20000000-0000-0000-0000-000000000002','Ravi (synthetic)'),'1990-07-02','male','hi',true),
+ ('20000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003',mb_seal('patients.display_name_enc','20000000-0000-0000-0000-000000000003','Meena (synthetic)'),'1986-11-20','female','en',true);
 
 INSERT INTO consents (id, tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES
  ('30000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000001','health_record_storage','{}','2026-12-m1','en','checkbox'),
@@ -76,8 +80,8 @@ INSERT INTO slots (id, tenant_id, doctor_id, clinic_id, starts_at, ends_at, mode
  ('12000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-0000000000c1','40000000-0000-0000-0000-0000000000c1','11000000-0000-0000-0000-0000000000c1', date_trunc('hour', now()) + interval '2 days', date_trunc('hour', now()) + interval '2 days 20 minutes','video','open');
 
 INSERT INTO appointments (id, tenant_id, patient_id, doctor_id, slot_id, booked_by_user_id, kind, mode, status, reason_enc, consent_id, idempotency_key) VALUES
- ('13000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000c1','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-0000000000c1','12000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','first','video','confirmed',convert_to('Synthetic reason: sugar review','UTF8'),'30000000-0000-0000-0000-000000000003','seed-1'),
- ('13000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000d1','20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-0000000000d1','12000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','first','video','confirmed',convert_to('Synthetic reason: headache','UTF8'),'30000000-0000-0000-0000-000000000004','seed-2');
+ ('13000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000c1','20000000-0000-0000-0000-000000000001','40000000-0000-0000-0000-0000000000c1','12000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000003','first','video','confirmed',mb_seal('appointments.reason_enc','20000000-0000-0000-0000-000000000001','Synthetic reason: sugar review'),'30000000-0000-0000-0000-000000000003','seed-1'),
+ ('13000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000d1','20000000-0000-0000-0000-000000000002','40000000-0000-0000-0000-0000000000d1','12000000-0000-0000-0000-000000000002','10000000-0000-0000-0000-000000000002','first','video','confirmed',mb_seal('appointments.reason_enc','20000000-0000-0000-0000-000000000002','Synthetic reason: headache'),'30000000-0000-0000-0000-000000000004','seed-2');
 
 INSERT INTO access_grants (id, tenant_id, patient_id, grantee_user_id, grantee_role, source, appointment_id, consent_id, scopes, valid_from, valid_until, status) VALUES
  ('32000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000c1','20000000-0000-0000-0000-000000000001','10000000-0000-0000-0000-000000000005','doctor','appointment','13000000-0000-0000-0000-000000000001','30000000-0000-0000-0000-000000000003','{demographics,reports,medicines,appointments}', now() - interval '1 hour', now() + interval '3 days','active'),

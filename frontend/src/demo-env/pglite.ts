@@ -37,8 +37,17 @@ export const PERSONAS: Record<Ws, Persona[]> = {
   ],
 };
 
+// The server seeds encrypt *_enc values with SAAS_FIELD_KEY (backend fieldcrypt.seal_seed_sql). This
+// in-browser demo has no server and no key, so its synthetic copies of those values stay UTF-8.
+const SEAL_CALL = /mb_seal\(\s*'[a-z_]+\.[a-z_]+'\s*,\s*'[0-9a-fA-F-]{36}'\s*,\s*('(?:[^']|'')*')\s*\)/g;
+export function demoSeedSql(sql: string): string {
+  const out = sql.replace(SEAL_CALL, "convert_to($1,'UTF8')");
+  if (out.includes("mb_seal(")) throw new Error("malformed mb_seal call in a seed file");
+  return out;
+}
+
 export async function migrate(db: PGlite): Promise<void> {
-  for (const sql of [...MIGRATIONS, ...SEEDS]) {
+  for (const sql of [...MIGRATIONS, ...SEEDS.map(demoSeedSql)]) {
     await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
   }
 }

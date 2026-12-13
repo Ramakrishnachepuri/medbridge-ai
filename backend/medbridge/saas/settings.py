@@ -27,6 +27,7 @@ class SaasSettings:
     # Refresh-token cookie (hardening S7): httpOnly + Secure always; SameSite strict by default.
     # "none" only when the web app and the API are on different sites (CSRF header still required).
     cookie_samesite: str = "strict"
+    field_key_b64: str = ""  # S6: AES-256-GCM key for *_enc columns (SAAS_FIELD_KEY), base64 32 bytes
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
@@ -37,6 +38,10 @@ class SaasSettings:
             raise ValueError("set a real SAAS_JWT_SECRET outside dev and test")
         if self.env in ("demo", "prod") and not self.totp_key_b64:
             raise ValueError("set SAAS_TOTP_KEY (base64, 32 bytes) outside dev and test")
+        if self.env not in ("dev", "test") and not self.field_key_b64:
+            raise ValueError("set SAAS_FIELD_KEY (base64, 32 bytes) outside dev and test")
+        if self.field_key_b64 and self.field_key_b64 == self.totp_key_b64:
+            raise ValueError("SAAS_FIELD_KEY and SAAS_TOTP_KEY must be different keys")
         if self.cookie_samesite not in ("strict", "lax", "none"):
             raise ValueError("SAAS_COOKIE_SAMESITE must be strict, lax or none")
         if self.env == "prod" and self.auth_provider == "local":
@@ -51,5 +56,6 @@ def get_saas_settings() -> SaasSettings:
         jwt_secret=os.environ.get("SAAS_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef"),
         auth_provider=os.environ.get("AUTH_PROVIDER", "local"),
         totp_key_b64=os.environ.get("SAAS_TOTP_KEY", ""),
+        field_key_b64=os.environ.get("SAAS_FIELD_KEY", ""),
         cookie_samesite=os.environ.get("SAAS_COOKIE_SAMESITE", "strict").strip().lower(),
     )

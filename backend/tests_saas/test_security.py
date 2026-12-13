@@ -80,6 +80,7 @@ def test_dev_mailbox_absent_in_demo(db_url, monkeypatch):
 
     monkeypatch.setenv("SAAS_ENV", "demo")
     monkeypatch.setenv("SAAS_TOTP_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")  # M2: required outside dev/test
+    monkeypatch.setenv("SAAS_FIELD_KEY", "ZmllbGQta2V5LWZvci10ZXN0cy0zMi1ieXRlcy0hISE=")  # hardening S6: required outside dev/test
     settings.get_saas_settings.cache_clear()
     with TestClient(create_app()) as c:
         assert c.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).status_code == 404
