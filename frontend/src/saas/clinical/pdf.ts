@@ -7,6 +7,8 @@ import type { Rx } from "./types";
 const W = 595;
 const H = 842; // A4 in points
 const BURGUNDY = "0.502 0 0.125"; // #800020
+export const PDF_WATERMARK = "DEMO ONLY - NOT A VALID PRESCRIPTION";
+export const SIMULATED_PDF_LABEL = "Simulated, demo only";
 const BLUSH = "0.96 0.92 0.93";
 
 function esc(s: string): string {
@@ -40,14 +42,14 @@ export function parseQrPayload(s: string): { id: string; hash: string } | null {
 export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Array {
   let c = "";
   // watermark (diagonal, light), drawn first so content stays readable
-  c += `q 0.94 0.82 0.85 rg BT /F2 34 Tf 0.7071 0.7071 -0.7071 0.7071 95 190 Tm (${esc("DEMO ONLY - NOT A VALID PRESCRIPTION")}) Tj ET Q\n`;
+  c += `q 0.94 0.82 0.85 rg BT /F2 34 Tf 0.7071 0.7071 -0.7071 0.7071 95 190 Tm (${esc(PDF_WATERMARK)}) Tj ET Q\n`;
   // header band
   c += `q ${BLUSH} rg 0 ${H - 96} ${W} 96 re f Q\n`;
   c += text(40, H - 52, 24, "MedBridge", true, BURGUNDY);
   c += text(40, H - 72, 11, "Powered by RSPRS AI");
-  c += text(330, H - 52, 12, "DEMO ONLY - NOT A VALID PRESCRIPTION", true, BURGUNDY);
+  c += text(330, H - 52, 12, PDF_WATERMARK, true, BURGUNDY);
   c += text(330, H - 70, 10, "Synthetic data. Not for dispensing.");
-  if (rx.is_simulated) c += text(330, H - 86, 10, "SIMULATED AI CONTENT, DEMO ONLY", true, BURGUNDY);
+  if (rx.is_simulated) c += text(330, H - 86, 10, SIMULATED_PDF_LABEL, true, BURGUNDY);
   let y = H - 130;
   const line = (label: string, value: string) => {
     c += text(40, y, 10, label, true, BURGUNDY);

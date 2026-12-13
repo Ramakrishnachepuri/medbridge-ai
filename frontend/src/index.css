@@ -18,6 +18,8 @@
   --color-brand-600: #800020;
   --color-brand-700: #6d001b;
   --color-brand-800: #5a0016;
+  --color-danger: #a3262a;
+  --color-danger-soft: #fbeaea;
 }
 
 body {

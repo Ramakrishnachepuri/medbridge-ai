@@ -66,14 +66,14 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
         <ul className="grid gap-2">
           {c.notes.map((n) => (
             <li key={n.id} className="rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="signed-note">
-              <span className={chipAi}>{n.label}</span>{n.is_simulated ? <span className="ml-2 font-bold text-[#a3262a]" data-testid="sim-badge">SIMULATED</span> : null}
+              <span className={chipAi}>{n.label}</span>{n.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">SIMULATED</span> : null}
               <p className="mt-1"><span className="font-semibold">Assessment:</span> {n.body.assessment}</p>
               <p><span className="font-semibold">Plan:</span> {n.body.plan}</p>
             </li>
           ))}
           {c.prescriptions.map((r) => (
             <li key={r.id} className="rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="signed-rx">
-              <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-[#a3262a]" data-testid="sim-badge">SIMULATED</span> : null}
+              <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">SIMULATED</span> : null}
               <ul className="mt-1">{r.items.map((i) => <li key={i.id}>{i.name_as_written}: {i.dose_text}, {i.frequency_text}</li>)}</ul>
               <button type="button" className={`${bQuiet} mt-2`} onClick={() => {
                 const bytes = buildRxPdf(r, name, new Date(r.signed_at ?? Date.now()));

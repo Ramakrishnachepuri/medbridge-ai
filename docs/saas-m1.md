@@ -7,7 +7,7 @@ Design pack: `/workspace/work/mbsaas/design/` (architecture.md, schema.sql, acce
 
 | Area | Status | Where |
 |---|---|---|
-| PostgreSQL schema: tenants, users, roles, memberships, permissions, consents, family links with scopes, time-bound care grants, break-glass sessions, append-only hash-chained audit log, FORCE RLS on every tenant table | Functional | `db/migrations/0001_core_schema.sql` (design schema.sql), `0003_rbac_consent_guards.sql` |
+| PostgreSQL schema: tenants, users, roles, memberships, permissions, consents, family links with scopes, time-bound care grants, break-glass sessions, append-only hash-chained audit log (see the correction below), FORCE RLS on every tenant table | Functional | `db/migrations/0001_core_schema.sql` (design schema.sql), `0003_rbac_consent_guards.sql` |
 | Versioned migrations with checksum drift refusal | Functional | `backend/medbridge/saas/migrate.py` (`python -m medbridge.saas.migrate --seed`) |
 | Synthetic seed: independent doctor, clinic, organisation with a child clinic, patients, family member, staff, two platform admins, auditor | Functional (synthetic) | `db/seed/0001_synthetic.sql` |
 | Auth: pluggable `AuthProvider`; local/dev provider with email one-time code (scrypt-hashed, 10 min, 5 tries, single use), HS256 access JWT (10 min), rotating refresh tokens with reuse detection, device list and revoke, logout, TOTP MFA (RFC 6238, replay-proof) required for doctor and admin roles, DB-backed rate limits | Functional (dev/test/demo only; refuses prod) | `backend/medbridge/saas/{auth,tokens,totp}.py`, `db/migrations/0002_auth.sql` |
@@ -50,6 +50,17 @@ Sign-in in dev/test accepts only `@example.test` addresses. Seed users are liste
 8. The SaaS API is a separate FastAPI app (`medbridge.saas.app`) in the same package instead of new routes in `medbridge.main`, so the v1 API, its tests and the hosted build are untouched.
 9. Frontend stays in one Vite project with five HTML entry points instead of the proposed `packages/` + `apps/` monorepo split (that split is MVP scope).
 10. e2e-v2 now runs against the demo environment build (`dist-demoenv`), because the simulated role dashboards it tests are demo-only; the production patient build is covered by the new e2e-saas suite.
+
+## Correction (M2 review, 13 December 2026)
+
+The M1 claim "append-only hash-chained audit log" overstated what the v1 chain proved. The v1 row
+hash did not cover `id`, `actor_roles`, `break_glass_id`, `request_id` or `ip_hash`, and joined
+fields with no separator, so those columns (or a shifted boundary between two fields) could change
+without breaking the chain for anyone able to bypass the append-only triggers. Migration 0006
+(M2) adds hash v2 over every column, length-prefixed, and an independent verifier
+(`backend/medbridge/saas/audit_verify.py`). Even with v2 the chain is tamper-evident, not
+tamper-proof: the owner or a superuser can disable the triggers, and deleting the newest rows is
+undetectable without an anchor kept outside the database. See `docs/security-backlog.md` (S1, S2).
 
 ## Known gaps (M1)
 

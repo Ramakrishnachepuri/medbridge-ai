@@ -3,3 +3,8 @@
 psycopg[binary]==3.3.9
 # M2: AES-GCM for TOTP secrets at rest. Apache-2.0 / BSD, free.
 cryptography==51.0.1
+# M2: the doctor assistant reuses the hosted FAISS index (MIT), fastembed ONNX embeddings (Apache-2.0)
+# and the LangChain retriever interface (MIT). Same pins as backend/requirements-hosted.txt. Free.
+faiss-cpu==1.16.1
+fastembed==0.9.1
+langchain-core==1.9.2

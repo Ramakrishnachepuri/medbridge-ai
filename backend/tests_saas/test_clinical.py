@@ -105,6 +105,31 @@ def test_g2_ai_draft_cannot_be_approved_directly(farah):
     eid = encounter(farah, P["asha"], appt=APPT_ASHA)
     note = scribe(farah, eid)
     r = farah.post(f"/api/v2/notes/{note['id']}/approve")
+    # every scribe draft in the test env is simulated, so the simulation guard answers first
+    assert r.status_code == 409 and "simulated AI draft" in r.json()["message"]
+
+
+def test_g2_non_simulated_ai_draft_still_hits_the_transition_rule(farah, owner):
+    """The status machine itself refuses ai_draft -> approved, independent of the simulation guard."""
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    note = scribe(farah, eid)
+    owner.execute("UPDATE mb.clinical_notes SET status = 'discarded' WHERE id = %s", (note["id"],))
+    tenant = owner.execute("SELECT tenant_id::text FROM mb.clinical_notes WHERE id = %s", (note["id"],)).fetchone()[0]
+    run = owner.execute(
+        "INSERT INTO mb.ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, model_version, consent_id, outcome, is_simulated) "
+        "SELECT tenant_id, user_id, patient_id, encounter_id, purpose, lane, 'local', 'test-model', 'v1', consent_id, 'ok', false FROM mb.ai_runs WHERE id = (SELECT ai_run_id FROM mb.clinical_notes WHERE id = %s) RETURNING id",
+        (note["id"],),
+    ).fetchone()[0]
+    as_user(owner, U["farah"], tenant)
+    owner.execute("SET ROLE mb_ai")  # only the AI worker role may create ai_draft notes
+    nid = owner.execute(
+        "INSERT INTO mb.clinical_notes (tenant_id, encounter_id, patient_id, author_doctor_id, status, provenance, ai_run_id, body_enc) "
+        "SELECT tenant_id, encounter_id, patient_id, author_doctor_id, 'ai_draft', 'ai', %s, convert_to('{}', 'UTF8') FROM mb.clinical_notes WHERE id = %s RETURNING id, is_simulated",
+        (run, note["id"]),
+    ).fetchone()
+    owner.execute("RESET ROLE")
+    assert nid[1] is False
+    r = farah.post(f"/api/v2/notes/{nid[0]}/approve")
     assert r.status_code == 409 and "illegal note transition" in r.json()["message"]
 
 
@@ -126,7 +151,7 @@ def test_g3_to_g6_edit_approve_sign_then_patient_sees_it(farah, login, owner):
     r = farah.c.put(f"/api/v2/notes/{note['id']}", json={"plan": "changed"}, headers=farah.h())
     assert r.status_code == 409 and "locked" in r.json()["message"]
     clin = asha.get(f"/api/v2/patients/{P['asha']}/clinical").json()
-    assert [n["id"] for n in clin["notes"]] == [note["id"]] and clin["notes"][0]["label"] == "Signed by Dr Farah (synthetic)"
+    assert [n["id"] for n in clin["notes"]] == [note["id"]] and clin["notes"][0]["label"] == "Simulated, demo only. Signed by Dr Farah (synthetic)"
     assert [c["title"] for c in clin["care_plan"]] == ["Follow-up if fever lasts 5 days"]
     # family with view_summary sees the care plan but not the note (needs view_prescriptions)
     meena = login("meena").get(f"/api/v2/patients/{P['asha']}/clinical").json()
@@ -330,7 +355,8 @@ def test_assistant_cites_only_local_sources_or_says_not_covered(farah, owner):
     assert {c["url"] for c in r["citations"]} <= urls and "[1]" in r["answer"] and "clinical judgement" in r["disclaimer"]
     r = farah.post("/api/v2/assistant/ask", json={"question": "How to treat a snake bite?"}).json()
     assert not r["covered"] and r["citations"] == [] and "not covered" in r["answer"]
-    assert owner.execute("SELECT provider, lane::text FROM mb.ai_runs WHERE purpose = 'ask' LIMIT 1").fetchone() == ("local_rag", "non_personal")
+    rows = owner.execute("SELECT provider, model, model_version, lane::text, is_simulated FROM mb.ai_runs WHERE purpose = 'ask' ORDER BY created_at").fetchall()
+    assert rows and all(r == ("faiss", "all-MiniLM-L6-v2+faiss", "medlineplus-corpus-2026-12", "non_personal", False) for r in rows)
 
 
 def test_no_clinical_ai_run_uses_gemini(farah, owner):

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import parity from "../../../../data/synthetic/assistant-parity.json";
 import { ALL_KEYS, RAW, tr } from "./i18n";
 import { askKeyword, draftNoteMock, noteLabel, rxLabel, SCRIPTS, sha256hex, transcribeMock } from "./logic";
-import { buildRxPdf, parseQrPayload, qrPayload } from "./pdf";
+import { buildRxPdf, parseQrPayload, PDF_WATERMARK, qrPayload, SIMULATED_PDF_LABEL } from "./pdf";
 import type { Rx } from "./types";
 
 describe("Ask MedBridge keyword fallback", () => {
@@ -52,7 +52,6 @@ describe("demo prescription PDF", () => {
     expect(s.trimEnd().endsWith("%%EOF")).toBe(true);
     expect(s).toContain("DEMO ONLY - NOT A VALID PRESCRIPTION");
     expect(s).toContain("SYN-C1");
-    expect(s).toContain("SIMULATED AI CONTENT, DEMO ONLY");
     expect(s).toContain("MedBridge");
     expect(s).toContain("Powered by RSPRS AI");
     expect(s).toContain("Fluids \\(and rest\\)"); // escaped
@@ -60,6 +59,21 @@ describe("demo prescription PDF", () => {
     const xref = Number(/startxref\n(\d+)/.exec(s)![1]);
     expect(s.slice(xref, xref + 4)).toBe("xref");
     expect(await sha256hex(b)).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it("prints exactly the specified simulated label and diagonal watermark", () => {
+    const strings = (b: Uint8Array) => [...new TextDecoder().decode(b).matchAll(/\((.*?)\) Tj/g)].map((m) => m[1]);
+    const sim = buildRxPdf(RX, "Asha (synthetic)", new Date("2026-12-13T09:00:00Z"));
+    const s = new TextDecoder().decode(sim);
+    // watermark: drawn rotated 45 degrees, exact text
+    expect(s).toMatch(/0\.7071 0\.7071 -0\.7071 0\.7071 \d+ \d+ Tm \(DEMO ONLY - NOT A VALID PRESCRIPTION\) Tj/);
+    expect(PDF_WATERMARK).toBe("DEMO ONLY - NOT A VALID PRESCRIPTION");
+    expect(SIMULATED_PDF_LABEL).toBe("Simulated, demo only");
+    expect(strings(sim).filter((t) => t === "Simulated, demo only")).toHaveLength(1);
+    expect(strings(sim).filter((t) => t === "DEMO ONLY - NOT A VALID PRESCRIPTION")).toHaveLength(2);
+    expect(strings(sim).some((t) => /simulated/i.test(t) && t !== "Simulated, demo only")).toBe(false);
+    const real = buildRxPdf({ ...RX, is_simulated: false }, "Asha (synthetic)", new Date("2026-12-13T09:00:00Z"));
+    expect(strings(real).some((t) => /simulated/i.test(t))).toBe(false);
+    expect(strings(real).filter((t) => t === "DEMO ONLY - NOT A VALID PRESCRIPTION")).toHaveLength(2);
   });
   it("round-trips the QR payload", () => {
     expect(parseQrPayload(qrPayload(RX))).toEqual({ id: RX.id, hash: RX.signature_ref });

@@ -559,7 +559,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.need(cur, c, "encounter.write")
             n = _note_or_404(cur, c, nid)
             old = json.loads(n["body"] or "{}")
-            raw = json.dumps({**old, **body.model_dump()}, ensure_ascii=False).encode()
+            raw = json.dumps({**old, **body.model_dump(exclude_unset=True)}, ensure_ascii=False).encode()  # fields not sent keep their text
             with guarded(cur, c, "note.edit", "note", nid, str(n["patient_id"])):
                 cur.execute("UPDATE clinical_notes SET status = 'draft', body_enc = %s WHERE id = %s", (raw, nid))
                 if cur.rowcount == 0:

@@ -15,7 +15,7 @@ type View = "dashboard" | "patients" | "consultation" | "assistant" | "verify";
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
 export function SimBadge({ on }: { on: boolean | undefined }) {
-  return on ? <span className="inline-flex items-center rounded-full border-2 border-[#a3262a] bg-white px-2 py-0.5 text-[13px] font-bold uppercase text-[#a3262a]" data-testid="sim-badge">Simulated</span> : null;
+  return on ? <span className="inline-flex items-center rounded-full border-2 border-danger bg-white px-2 py-0.5 text-[13px] font-bold uppercase text-danger" data-testid="sim-badge">Simulated</span> : null;
 }
 
 function AiItemEdit({ dose, freq, onSave, disabled }: { dose: string; freq: string; onSave: (d: string, f: string) => void; disabled: boolean }) {
@@ -57,7 +57,7 @@ export function StepUpDialog({ api, onDone, onCancel }: { api: ClinicalApi; onDo
           Authenticator code
           <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} data-testid="stepup-code" />
         </label>
-        {err ? <p className="text-[15px] text-[#a3262a]" role="alert">{err}</p> : null}
+        {err ? <p className="text-[15px] text-danger" role="alert">{err}</p> : null}
         <div className="flex gap-2">
           <button type="submit" className={bPrimary} data-testid="stepup-submit">Confirm</button>
           <button type="button" className={bQuiet} onClick={onCancel}>Cancel</button>
@@ -258,7 +258,7 @@ function PatientsView({ api, tenant, pid, setPid, onConsult }: { api: ClinicalAp
             <div className="grid gap-3 md:grid-cols-2">
               <section className={card} data-testid="chart-problems"><h3 className="mb-1 font-semibold">Problems</h3>{rec.problems.length ? <ul className="text-[15px]">{rec.problems.map((p) => <li key={p.id}>{p.description}{p.code ? ` (${p.code})` : ""}, {p.status}</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</section>
               <section className={card} data-testid="chart-vitals"><h3 className="mb-1 font-semibold">Vitals</h3>{rec.vitals.length ? <ul className="text-[15px]">{rec.vitals.slice(0, 6).map((v) => <li key={v.id}>{VITAL_LABEL[v.kind] ?? v.kind}: {v.value} ({v.source.replace("_", " ")}, {new Date(v.measured_at).toLocaleDateString("en-IN")})</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</section>
-              <section className={card} data-testid="chart-medicines"><h3 className="mb-1 font-semibold">Medicines and allergies</h3>{rec.areas.medicines ? <ul className="text-[15px]">{rec.medicines?.map((m) => <li key={m.id}>{m.name_as_written}</li>)}{rec.allergies?.map((a) => <li key={a.id} className="font-semibold text-[#a3262a]">Allergy: {a.substance}</li>)}</ul> : <p className="text-[15px] text-muted" data-testid="chart-no-medicines">Not shared with you.</p>}</section>
+              <section className={card} data-testid="chart-medicines"><h3 className="mb-1 font-semibold">Medicines and allergies</h3>{rec.areas.medicines ? <ul className="text-[15px]">{rec.medicines?.map((m) => <li key={m.id}>{m.name_as_written}</li>)}{rec.allergies?.map((a) => <li key={a.id} className="font-semibold text-danger">Allergy: {a.substance}</li>)}</ul> : <p className="text-[15px] text-muted" data-testid="chart-no-medicines">Not shared with you.</p>}</section>
               <section className={card} data-testid="chart-reports"><h3 className="mb-1 font-semibold">Reports</h3>{rec.areas.reports ? <ul className="text-[15px]">{rec.reports?.map((r) => <li key={r.id}>{r.report_date}, {r.lab_name ?? "Report"}</li>)}</ul> : <p className="text-[15px] text-muted">Not shared with you.</p>}</section>
             </div>
             <section className={card} data-testid="chart-history">
@@ -296,7 +296,7 @@ function Recorder({ onStopped }: { onStopped: (seconds: number) => void }) {
   const mm = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   return state === "rec" ? (
     <div className="flex flex-wrap items-center gap-3" data-testid="rec-live">
-      <span className="flex items-center gap-2 font-semibold text-[#a3262a]"><span className="h-3 w-3 rounded-full bg-[#a3262a]" aria-hidden="true" /> Recording (with consent)</span>
+      <span className="flex items-center gap-2 font-semibold text-danger"><span className="h-3 w-3 rounded-full bg-danger" aria-hidden="true" /> Recording (with consent)</span>
       <span className="rounded-[8px] bg-brand-100 px-2 py-1 font-mono text-[16px]" aria-live="off">{mm}</span>
       <button type="button" className={bDanger} onClick={() => {
         rec.current?.stop();
@@ -367,7 +367,7 @@ function ConsultationView({ api, tenant, lang, pid, eid, onPick }: { api: Clinic
         <span className="flex flex-1 flex-col"><span className="font-semibold">{rec?.patient.name}</span><span className="text-[14px] text-muted">{enc.mode_used}, {enc.follow_up ? "follow-up (TPG)" : "first consultation (TPG)"}, {enc.status}</span></span>
         {open ? <button type="button" className={bQuiet} data-testid="close-consult" onClick={() => run(async () => { await api.closeEncounter(tenant, eid); })}>Close consultation</button> : null}
       </div>
-      {msg ? <p role="alert" className="rounded-[10px] border border-[#a3262a] bg-[#fbeaea] p-2 text-[15px]" data-testid="consult-error">{msg}</p> : null}
+      {msg ? <p role="alert" className="rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px]" data-testid="consult-error">{msg}</p> : null}
       <div className="grid gap-4 xl:grid-cols-2">
         <section className={card} data-testid="scribe-panel">
           <h3 className="mb-2 flex items-center gap-2 text-[17px] font-semibold"><Icon name="mic" /> {tr(lang, "scribe")}</h3>
@@ -520,7 +520,7 @@ function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: ClinicalApi;
         </div>
       ) : (
         <div className="grid gap-3">
-          {cur.skipped?.length ? <p className="text-[14px] text-[#a3262a]" data-testid="rx-skipped">Not added: {cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ")}</p> : null}
+          {cur.skipped?.length ? <p className="text-[14px] text-danger" data-testid="rx-skipped">Not added: {cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ")}</p> : null}
           {cur.status === "ai_draft" ? <button type="button" className={bPrimary} data-testid="rx-review" onClick={() => run(async () => setRx(await api.reviewRx(tenant, cur.id)))}>Start reviewing this AI draft</button> : null}
           {draftish ? (
             <label className="grid gap-1 text-[14px] font-semibold">Diagnosis or provisional diagnosis

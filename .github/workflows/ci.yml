@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation]  # saas-foundation added on that branch only (M1 CI)
+    branches: [main, enhance-v2, saas-foundation, saas-m2]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -77,9 +77,9 @@ jobs:
         run: python -m pytest tests_hosted -v -s
 
   saas-backend:
-    name: SaaS M1 (PostgreSQL 16 migrations, RLS matrix, auth, consent, security)
+    name: SaaS M1+M2 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, AI safeguards, security)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16
@@ -101,10 +101,18 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-saas-dev.txt
       - run: pip install -r ../requirements-saas-dev.txt
+      - uses: actions/cache@v4
+        with:
+          path: backend/.fastembed_cache
+          key: fastembed-all-MiniLM-L6-v2-v1
+      - name: Fetch the ONNX query model for the doctor assistant's FAISS retriever
+        run: python -m medbridge.hosted.build_index --fetch-model
       - name: Ruff
         run: ruff check medbridge/saas tests_saas && ruff format --check medbridge/saas tests_saas
-      - name: Pytest against PostgreSQL 16 (synthetic data only)
-        run: python -m pytest tests_saas -v -p no:cacheprovider
+      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability)
+        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py -v -p no:cacheprovider
+      - name: Regression suites against PostgreSQL 16 (synthetic data only)
+        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py
 
   frontend:
     name: Frontend (lint + typecheck + build + parity with Python)
@@ -161,7 +169,7 @@ jobs:
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox
-      - name: SaaS M1 production patient bundle and workspace entry points (same six browsers)
+      - name: SaaS M1+M2 production patient bundle, workspace entry points and clinical flows (same six browsers)
         if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4

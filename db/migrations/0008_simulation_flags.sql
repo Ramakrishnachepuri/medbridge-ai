@@ -14,10 +14,20 @@ ALTER TABLE prescriptions ADD COLUMN is_simulated BOOLEAN NOT NULL DEFAULT false
 
 -- Notes: record the doctor's own edit; keep the simulated flag forever; refuse approval of a
 -- simulated draft the doctor has not edited. (Trigger names sort before note_transition_trg.)
+-- A save that leaves the content the same (same JSON, any key order or spacing) is not an edit.
+CREATE OR REPLACE FUNCTION note_body_changed(a BYTEA, b BYTEA) RETURNS BOOLEAN LANGUAGE plpgsql IMMUTABLE AS $$
+BEGIN
+  IF a IS NOT DISTINCT FROM b THEN RETURN false; END IF;
+  BEGIN
+    RETURN convert_from(a, 'UTF8')::jsonb IS DISTINCT FROM convert_from(b, 'UTF8')::jsonb;
+  EXCEPTION WHEN others THEN
+    RETURN true;  -- not JSON on one side: the bytes differ, so it changed
+  END;
+END $$;
 CREATE OR REPLACE FUNCTION note_simulation_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.is_simulated AND NOT NEW.is_simulated THEN RAISE EXCEPTION 'the simulated flag cannot be removed'; END IF;
-  IF NEW.body_enc IS DISTINCT FROM OLD.body_enc AND current_user <> 'mb_ai' AND OLD.status IN ('ai_draft','draft') THEN
+  IF note_body_changed(OLD.body_enc, NEW.body_enc) AND current_user <> 'mb_ai' AND OLD.status IN ('ai_draft','draft') THEN
     NEW.doctor_edited_at := now();
     NEW.doctor_edited_by_user_id := ctx_user();
   END IF;
@@ -40,7 +50,9 @@ BEGIN
   END IF;
   RETURN NEW;
 END $$;
-CREATE TRIGGER rx_simulation_trg BEFORE UPDATE ON prescriptions FOR EACH ROW EXECUTE FUNCTION rx_simulation_guard();
+-- Named to sort after rx_transition_trg: an unreviewed item is reported first, then a reviewed
+-- but unedited simulated item.
+CREATE TRIGGER rx_z_simulation_trg BEFORE UPDATE ON prescriptions FOR EACH ROW EXECUTE FUNCTION rx_simulation_guard();
 
 -- Simulated is sticky through every version: an amendment of a simulated note is simulated too.
 CREATE OR REPLACE FUNCTION simulation_inherit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
