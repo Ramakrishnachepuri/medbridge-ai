@@ -319,3 +319,31 @@ test.describe("country hint (v1.1.1)", () => {
     await expect(page.getByTestId("server-down")).toHaveCount(0);
   });
 });
+
+// v1.1.1 (MB_PRIVATE_NO_LLM): questions about the person's own health are answered on the server without
+// any AI model. The Ask note says so in every language, and the server's note under such an answer is shown.
+const PRIVATE_NOTE = {
+  en: "Because this question is about your own health, it is answered without any AI model. This answer is taken from trusted MedlinePlus pages.",
+  te: "ఈ ప్రశ్న మీ సొంత ఆరోగ్యం గురించి కాబట్టి, ఏ AI మోడల్ లేకుండానే సమాధానం ఇస్తాం. ఈ సమాధానం విశ్వసనీయ MedlinePlus పేజీల నుండి తీసుకున్నది.",
+  hi: "यह सवाल आपकी अपनी सेहत के बारे में है, इसलिए इसका जवाब बिना किसी AI मॉडल के दिया जाता है। यह जवाब भरोसेमंद MedlinePlus पेजों से लिया गया है।",
+} as const;
+const NO_AI = { en: "without any AI model", te: "ఏ AI మోడల్ లేకుండా", hi: "बिना किसी AI मॉडल" } as const;
+
+test("personal questions: the note says they are answered without AI from trusted sources, in three languages", async ({ page }) => {
+  let lang: Lang = "en";
+  await page.route(API, (r: Route) => r.fulfill({ json: ok({ mode: "fallback", provider: "medlineplus-retrieval", language: lang, notice: PRIVATE_NOTE[lang as keyof typeof PRIVATE_NOTE] }) }));
+  await setup(page);
+  const qs = { en: "I have diabetes, what should I eat?", te: "నాకు షుగర్ ఉంది, ఏమి తినాలి?", hi: "मुझे बीपी है, क्या करूँ?" } as const;
+  let n = 0;
+  for (const l of ["en", "te", "hi"] as const) {
+    lang = l;
+    await page.getByTestId(`lang-${l}`).click();
+    await expect(page.getByTestId("ask-note")).toContainText(tr("ask_remote_note", l));
+    await expect(page.getByTestId("ask-note")).toContainText(NO_AI[l]);
+    await ask(page, qs[l]);
+    n += 1;
+    await expect(page.getByTestId("answer")).toHaveCount(n);
+    await expect(page.getByTestId("server-answer-note").last()).toHaveText(PRIVATE_NOTE[l]);
+    await expect(page.getByTestId("mode-badge").last()).not.toHaveText(tr("badge_llm", l));
+  }
+});

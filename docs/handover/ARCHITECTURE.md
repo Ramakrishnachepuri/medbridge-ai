@@ -366,8 +366,9 @@ PowerShell 5.1 against an older build, read the raw bytes as UTF-8, or use Power
 ### Who answers (routing)
 - Private lane = report context, OR the question or any history turn states the user's own values
   (`privacy.states_personal_values`: a number together with "my / your report / report range / your X is N" or the
-  Telugu, Hindi and romanised forms). Private requests go to Groq only, are never cached, and when Groq is down they
-  get MedlinePlus retrieval plus the user's own values without AI. Gemini is never called for them, not even for
+  Telugu, Hindi and romanised forms), a first-person health statement or a personal identifier (v1.1.1). Since v1.1.1
+  private requests are answered without any AI model (`MB_PRIVATE_NO_LLM=true`): MedlinePlus retrieval plus the user's
+  own values, never cached. (With the flag off they went to Groq only.) Gemini is never called for them, not even for
   the TE/HI rewrite. The frontend also sends only the general part of an earlier answer that had a "From your report"
   part.
 - With report context, "general" may not talk about the user's own values: the prompt says so and sentences about

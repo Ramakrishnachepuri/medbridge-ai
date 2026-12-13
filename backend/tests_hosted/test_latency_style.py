@@ -424,7 +424,7 @@ def test_follow_up_with_report_answer_in_history_never_reaches_gemini():
     groq = FakeProvider("groq", "g", private_ok=True)
     body = {"question": "What does it mean?", "language": "en", "history": [{"role": "user", "content": "Is my LDL high?"}, {"role": "assistant", "content": REPORT_ANSWER}]}
     # LLM private lane (MB_REPORT_VALUES_NO_LLM=false); the default answers without a model (below)
-    r = client(ProviderPool([gem, groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json=body)
+    r = client(ProviderPool([gem, groq]), mb_report_values_no_llm=False, mb_private_no_llm=False).post("/api/v1/chat", json=body)
     assert gem.calls == [] and len(groq.calls) == 1 and r.json()["provider"].startswith("groq")
     assert 'private;desc="1"' in r.headers["server-timing"]
 
@@ -455,7 +455,7 @@ def test_report_context_and_groq_down_never_uses_gemini_in_any_language():
 def test_question_with_own_values_goes_groq_only_and_is_not_cached():
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
-    c = client(ProviderPool([gem, groq]), cache_ttl_s=600, mb_report_values_no_llm=False)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600, mb_report_values_no_llm=False, mb_private_no_llm=False)
     q = {"question": "My LDL is 162 mg/dL, what is LDL?", "language": "en"}
     c.post("/api/v1/chat", json=q)
     c.post("/api/v1/chat", json=q)
@@ -521,7 +521,7 @@ def test_with_report_context_general_never_interprets_the_users_values(lang, q, 
         return json.dumps({"general": f"{first} [1] {own} [1]", "from_your_data": None})
 
     groq = FakeProvider("groq", "g", private_ok=True, reply=reply)
-    d = client(ProviderPool([groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json={"question": q, "language": lang, "context": CTX}).json()
+    d = client(ProviderPool([groq]), mb_report_values_no_llm=False, mb_private_no_llm=False).post("/api/v1/chat", json={"question": q, "language": lang, "context": CTX}).json()
     g = d["sections"]["general"]
     assert own.rstrip(".।") not in g and d["mode"] == "llm" and g.strip()
     assert "Never mention, compare or interpret the user's own values" in groq.calls[-1]["system"]

@@ -76,7 +76,7 @@ def make_model(lang, not_found_from_turn=None):
 
 
 def run_chain(lang, fake, turns):
-    c = client(ProviderPool([fake]))
+    c = client(ProviderPool([fake]), mb_private_no_llm=False)  # LLM follow-up path (opt-in; default: no model for private turns)
     history: list[dict] = []
     out = []
     for q in CHAINS[lang][:turns]:
@@ -144,5 +144,5 @@ def test_a_new_topic_after_a_person_follow_up_is_not_borrowed():
         {"role": "user", "content": "and for my mother?"},
         {"role": "assistant", "content": "Your provider will tell you how often [1]."},
     ]
-    client(ProviderPool([fake])).post("/api/v1/chat", json={"question": "What is LDL cholesterol?", "language": "en", "history": history})
+    client(ProviderPool([fake]), mb_private_no_llm=False).post("/api/v1/chat", json={"question": "What is LDL cholesterol?", "language": "en", "history": history})
     assert "LDL" in titles(fake.calls[-1])[0] and "<follow_up_of>" not in fake.calls[-1]["messages"][-1]["content"]

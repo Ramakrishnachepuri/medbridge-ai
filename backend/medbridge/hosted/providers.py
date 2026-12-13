@@ -3,8 +3,9 @@
 Order for general questions:  Groq (GROQ_MODEL). Since v1.1.1 Gemini is off by default (MB_DISABLE_GEMINI=true)
 even when GEMINI_API_KEY is set; only with MB_DISABLE_GEMINI=false and a key is the order
 Gemini (GEMINI_MODEL) -> Gemini (GEMINI_FALLBACK_MODEL) -> Groq.
-Order for requests carrying the user's own report data:  Groq only (no retention by default,
-Zero Data Retention can be switched on). The Gemini free tier may use prompts to improve
+Order for requests carrying the user's own report data:  none by default since v1.1.1
+(MB_PRIVATE_NO_LLM / MB_REPORT_VALUES_NO_LLM: answered without any model); with both flags off, Groq only
+(no retention by default, Zero Data Retention can be switched on). The Gemini free tier may use prompts to improve
 Google products, so personal report data is never sent there.
 
 A provider that answers 429 is skipped until the reset the provider names: a per-day quota (Gemini

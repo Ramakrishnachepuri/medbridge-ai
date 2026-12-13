@@ -56,6 +56,16 @@
       "en": "This source is from the US. For an emergency, use your local emergency number: {n}.",
       "te": "ఈ మూలం అమెరికాకు చెందినది. అత్యవసరమైతే, మీ స్థానిక అత్యవసర నంబర్ {n} కి కాల్ చేయండి.",
       "hi": "यह स्रोत अमेरिका का है। इमरजेंसी में अपने स्थानीय इमरजेंसी नंबर {n} पर कॉल करें।"
+    },
+    "pregnancy_call": {
+      "en": "If you think it is a life-threatening emergency, call {n} now.",
+      "te": "ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే {n} కి కాల్ చేయండి.",
+      "hi": "अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी {n} पर कॉल करें।"
+    },
+    "pregnancy_unknown": {
+      "en": "If you think it is a life-threatening emergency, contact your local emergency services now.",
+      "te": "ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి.",
+      "hi": "अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।"
     }
   },
   "countries": {

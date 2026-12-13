@@ -182,7 +182,7 @@ def test_groq_429_after_gemini_failures_gives_resting_notice(monkeypatch):
 @pytest.mark.parametrize("groq_how", ["ok", "503"])
 def test_report_context_never_touches_gemini(monkeypatch, groq_how):
     # LLM private lane (MB_REPORT_VALUES_NO_LLM=false)
-    c, _, gem, groq = hosted(monkeypatch, {}, groq=groq_how, mb_report_values_no_llm=False)
+    c, _, gem, groq = hosted(monkeypatch, {}, groq=groq_how, mb_report_values_no_llm=False, mb_private_no_llm=False)
     d = c.post("/api/v1/chat", json={"question": "Is my LDL high?", "context": CTX}).json()
     assert gem.calls == [] and len(groq.calls) == 1
     if groq_how == "ok":

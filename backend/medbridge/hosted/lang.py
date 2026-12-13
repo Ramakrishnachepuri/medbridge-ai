@@ -121,6 +121,9 @@ def offline_english_query(text: str) -> str:
 
 # Hinglish/Tenglish grammar words with no search meaning ("HbA1c kya hota hai?" -> "hba1c what").
 _FILLERS = {"hai", "hain", "hota", "hoti", "hote", "kaise", "unte", "undi", "avutundi", "emi", "ela"}
+# First-person words in Hinglish/Tenglish ("mujhe sugar hai", "naaku thyroid undi") have no search
+# meaning either; since v1.1.1 such private questions are searched without the model's rewrite.
+_FILLERS |= {"mujhe", "mujhko", "mera", "meri", "mere", "humein", "hamein", "hamara", "hamari", "naaku", "naku", "nenu", "naa", "maaku", "maku", "memu"}
 # Words that only occur in romanised Hindi or Telugu: a Latin-script question with one of these is
 # Hinglish/Tenglish even though its script looks English.
 _ROMAN_MARKERS = {"kya", "hai", "hain", "hota", "hoti", "kaise", "kyun", "kyu", "matlab", "enti", "emiti", "ante", "unte", "avutundi", "endhuku", "enduku", "iska", "iski", "daani"}
@@ -177,6 +180,18 @@ NOTICES = {
         "en": "To keep your report values private, questions about them are answered without any AI model. This answer is taken from MedlinePlus pages and the values you entered.",
         "te": "మీ రిపోర్టు విలువలు గోప్యంగా ఉండేందుకు, వాటి గురించిన ప్రశ్నలకు ఏ AI మోడల్ లేకుండానే సమాధానం ఇస్తాం. ఈ సమాధానం MedlinePlus పేజీలు, మీరు ఇచ్చిన విలువల నుండి తీసుకున్నది.",
         "hi": "आपकी रिपोर्ट की वैल्यू निजी रखने के लिए, उनसे जुड़े सवालों का जवाब बिना किसी AI मॉडल के दिया जाता है। यह जवाब MedlinePlus पेजों और आपकी डाली गई वैल्यू से लिया गया है।",
+    },
+    # v1.1.1: questions about the person's own health are answered without any AI model (MB_PRIVATE_NO_LLM).
+    "private_no_llm": {
+        "en": "Because this question is about your own health, it is answered without any AI model. This answer is taken from trusted MedlinePlus pages.",
+        "te": "ఈ ప్రశ్న మీ సొంత ఆరోగ్యం గురించి కాబట్టి, ఏ AI మోడల్ లేకుండానే సమాధానం ఇస్తాం. ఈ సమాధానం విశ్వసనీయ MedlinePlus పేజీల నుండి తీసుకున్నది.",
+        "hi": "यह सवाल आपकी अपनी सेहत के बारे में है, इसलिए इसका जवाब बिना किसी AI मॉडल के दिया जाता है। यह जवाब भरोसेमंद MedlinePlus पेजों से लिया गया है।",
+    },
+    # v1.1.1: fixed pregnancy guidance (pregnancy.py), written in advance from an NHS page, no AI model.
+    "pregnancy_fixed": {
+        "en": "This is fixed safety guidance based on the NHS page listed below, given without any AI model.",
+        "te": "ఇది కింద ఇచ్చిన NHS పేజీ ఆధారంగా ముందే రాసిన భద్రతా సూచన, ఏ AI మోడల్ లేకుండా ఇచ్చినది.",
+        "hi": "यह नीचे दिए NHS पेज पर आधारित पहले से लिखी सुरक्षा सलाह है, जो बिना किसी AI मॉडल के दी गई है।",
     },
     "english_part": {
         "en": "",

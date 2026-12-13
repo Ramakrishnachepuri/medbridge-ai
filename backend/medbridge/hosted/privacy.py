@@ -33,6 +33,12 @@ def scrub(text: str) -> str:
     return text
 
 
+def has_identifier(text: str) -> bool:
+    """True when free text carries a personal identifier that scrub() would replace (email, phone,
+    Aadhaar/SSN/PAN style number, MRN/UHID, "my name is ..."). Such a request is private (v1.1.1)."""
+    return bool(text) and scrub(text) != text
+
+
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9\u0900-\u097F\u0C00-\u0C7F .,%/()+\-]")
 
 
@@ -148,6 +154,8 @@ _FIRST_PERSON = re.compile(
     r"\b(?:i|me|my|mine|myself|our|ours)\b|\bi'(?:m|ve|d|ll)\b|\bim\b"
     r"|\b(?:mujhe|mujhko|mujh|mera|meri|mere|mai|hum|hume|humein|hamein|hamko|humko|hamara|hamari|hamare"
     r"|naaku|naku|nenu|naa|maaku|maku|memu|maa)\b"
+    # Hindi/Hinglish first-person verb "hoon" ("main pregnant hoon", "मैं ठीक नहीं हूँ"), v1.1.1
+    r"|\bh(?:oo|u)n\b|हूँ|हूं"
     r"|నాకు|నేను|నా(?=\s|$|[,.?!])|నన్ను|నాది|మాకు|మేము|మా(?=\s|$|[,.?!])|మమ్మల్ని"
     r"|मुझे|मुझको|मैं|मै(?=\s|$)|मेरा|मेरी|मेरे|हमें|हमको|हम(?=\s|$)|हमारा|हमारी|हमारे",
     re.I,

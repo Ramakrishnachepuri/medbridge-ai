@@ -8,8 +8,9 @@ question
   -> retrieve MedlinePlus passages (FAISS + keyword re-rank, LangChain retriever)
   -> LLM answer as JSON {general, from_your_data}
        lanes: no personal data -> Groq (Gemini only when MB_DISABLE_GEMINI=false and a key is set)
-              personal data    -> Groq only, never Gemini
-       report values (context or own values stated, MB_REPORT_VALUES_NO_LLM on by default):
+              personal data    -> no model by default (MB_PRIVATE_NO_LLM); with it off Groq only, never Gemini
+       report values (context or own values stated, MB_REPORT_VALUES_NO_LLM on by default) and
+       any other private request (MB_PRIVATE_NO_LLM on by default):
               no model at all, retrieval + the user's own values
   -> post-generation checks: citations must point to retrieved passages, numbers must appear
      in the cited passage (general) or the user's data (from_your_data), English sentences
@@ -17,12 +18,18 @@ question
   -> on any provider failure, quota, budget cap or failed check: retrieval-only answer,
      mode="fallback", with a notice saying so
 
-Privacy lane: a request is "private" (Groq only, never Gemini, never cached) when it carries
-report context, its question or a user turn makes a first-person health statement with or without a
-number (privacy.py states_personal_health), OR its question or history states the user's own values
-(states_personal_values / history_has_personal_data), e.g. a follow-up that sends back an earlier
-answer written from report data. When Groq is unavailable a private request is answered from
-MedlinePlus retrieval and the user's own values (no LLM), never by Gemini.
+Privacy lane: a request is "private" (never cached) when it carries report context, its question or
+a user turn makes a first-person health statement with or without a number (privacy.py
+states_personal_health), carries a personal identifier (has_identifier), OR its question or history
+states the user's own values (states_personal_values / history_has_personal_data), e.g. a follow-up
+that sends back an earlier answer written from report data. With MB_PRIVATE_NO_LLM (default on since
+v1.1.1) a private request is answered from MedlinePlus retrieval and the user's own values with no
+model call at all (no Groq, no Gemini) until the Groq terms are verified; with it off, Groq only,
+never Gemini.
+
+Pregnancy: fever in pregnancy gets fixed guidance (pregnancy.py, based on an NHS page) with the local
+emergency line and no model call; other pregnancy questions the pages here do not cover get a fixed
+"ask your doctor or midwife" text instead of "not in my sources".
 
 Formatting: the model may use short paragraphs, "- " bullets and at most two "### " headings.
 Each paragraph and bullet is checked sentence by sentence exactly as before (citations, numbers,
@@ -47,7 +54,7 @@ from ..agent.writer import ExtractiveWriter
 from ..config import DATA_DIR
 from ..i18n import t
 from ..knowledge.store import Hit, tokens
-from . import emergency, safety, timing
+from . import emergency, pregnancy, safety, timing
 from .glossary import fix_terms
 from .lang import needs_translation, notice, offline_english_query
 from .numbers import source_text_with_numbers, stated_numbers, supported
@@ -55,6 +62,7 @@ from .privacy import (
     clean_context,
     context_block,
     flag,
+    has_identifier,
     history_has_personal_data,
     history_has_personal_values,
     scrub,
@@ -114,11 +122,17 @@ class Trace:
     # the answer carries country-specific emergency text (emergency reply or urgent-topic note); such
     # answers are never cached, so the country is never kept beyond the request
     emergency_text: bool = False
+    # a short fixed code for why no model was asked (private_no_llm, report_values_no_llm,
+    # pregnancy_fever, ...). Never user text; this is what the request log shows.
+    reason: str = ""
     notes: list[str] = field(default_factory=list)
 
 
 # The request's country hint (schemas.ChatRequest.country), for the emergency texts of this request only.
 _COUNTRY: ContextVar[str | None] = ContextVar("mb_country", default=None)
+# The request's question mentions pregnancy: a "not in my sources" answer becomes the fixed pregnancy
+# guidance (pregnancy.py). Set per request, never kept.
+_PREGNANCY: ContextVar[bool] = ContextVar("mb_pregnancy", default=False)
 
 
 _PLACEHOLDER = re.compile(r"\[(?:name|email|phone|id-number)\]|\b(?:my name is|i am|i'm|phone|email)\b", re.I)
@@ -355,7 +369,7 @@ def split_blocks(draft: str) -> list[tuple[str, str]]:
 
 
 class ChatService:
-    def __init__(self, pool: ProviderPool, rag_factory, max_tokens: int = 900, report_values_no_llm: bool = True):
+    def __init__(self, pool: ProviderPool, rag_factory, max_tokens: int = 900, report_values_no_llm: bool = True, private_no_llm: bool = True):
         self.pool = pool
         self.rag_factory = rag_factory
         self.max_tokens = max_tokens
@@ -363,6 +377,11 @@ class ChatService:
         # values in its question/history is answered from MedlinePlus retrieval and the user's values
         # only. No model call of any kind (no rewrite, no answer), so no value reaches any provider.
         self.report_values_no_llm = report_values_no_llm
+        # MB_PRIVATE_NO_LLM (default on, v1.1.1): every request the privacy classifier marks private
+        # (report context, a first-person health statement, the user's own values, a personal
+        # identifier, in the question or history) is answered the same way, without any model, until
+        # the Groq privacy and commercial terms are verified. General questions may still use Groq.
+        self.private_no_llm = private_no_llm
 
     # ── fixed replies ─────────────────────────────────────────────────────
     def _emergency(self, lang: str, reason: str | None) -> ChatResponse:
@@ -385,6 +404,7 @@ class ChatService:
         """answer(), but an unexpected error gives a retrieval-only answer instead of a 500."""
         trace = trace or Trace()
         token = _COUNTRY.set(req.country)
+        ptoken = _PREGNANCY.set(pregnancy.mentions_pregnancy(req.question))
         try:
             return self.answer(req, trace)
         except Exception as exc:
@@ -403,14 +423,17 @@ class ChatService:
             trace.mode = "fallback"
             return self._finish(lang, notice("could_not_answer", lang), [], None, "fallback", None, f"{notice('fallback', lang)} {notice('education', lang)}", False)
         finally:
+            _PREGNANCY.reset(ptoken)
             _COUNTRY.reset(token)
 
     def answer(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
         trace = trace or Trace()
         token = _COUNTRY.set(req.country)
+        ptoken = _PREGNANCY.set(pregnancy.mentions_pregnancy(req.question))
         try:
             return self._answer(req, trace)
         finally:
+            _PREGNANCY.reset(ptoken)
             _COUNTRY.reset(token)
 
     def _answer(self, req: ChatRequest, trace: Trace) -> ChatResponse:
@@ -429,19 +452,31 @@ class ChatService:
         if injection:
             trace.mode, trace.notes = "refusal", ["injection"]
             return self._refusal(lang, notice("injection", lang))
+        # Fever in pregnancy: the pages here have no pregnancy topic, so fixed guidance (pregnancy.py,
+        # based on an NHS page) is given straight away, without any model, with the local emergency line.
+        if pregnancy.is_pregnancy_fever(question) or pregnancy.is_pregnancy_fever(offline_english_query(question)):
+            trace.mode, trace.reason, trace.emergency_text = "fallback", "pregnancy_fever", True
+            trace.private = is_private(req)
+            text = pregnancy.fever_text(_COUNTRY.get(), lang)
+            cites = [Citation(title=pregnancy.SOURCE_TITLE, url=pregnancy.SOURCE_URL), Citation(title=pregnancy.FEVER_TITLE, url=pregnancy.FEVER_URL)]
+            return self._finish(lang, text, cites, None, "fallback", "fixed-guidance", f"{notice('pregnancy_fixed', lang)} {notice('education', lang)}", False)
 
         ctx = clean_context(req.context)
         q_clean = scrub(question)
         history = [{"role": h.role, "content": scrub(h.content)[:1000]} for h in req.history[-6:] if h.content.strip()]
         # Personal data never goes to Gemini: report context, or the user's own values stated in the
         # question or anywhere in the history (e.g. an earlier answer written from report data).
-        private = ctx is not None or personal_text(req)
+        private = ctx is not None or is_private(req)
         trace.private = private
         if private and ctx is None:
             trace.notes.append("personal statement or values in question/history: private lane")
-        no_llm = self.report_values_no_llm and (ctx is not None or personal_values_text(req))
+        values_no_llm = self.report_values_no_llm and (ctx is not None or personal_values_text(req))
+        private_no_llm = self.private_no_llm and private
+        no_llm = values_no_llm or private_no_llm
+        no_llm_notice = notice("values_no_llm" if values_no_llm else "private_no_llm", lang)
         if no_llm:
-            trace.notes.append("report values: answered without any AI model")
+            trace.reason = "report_values_no_llm" if values_no_llm else "private_no_llm"
+            trace.notes.append("private: answered without any AI model")
 
         # English search query
         query = None
@@ -492,14 +527,15 @@ class ChatService:
             trace.mode = "fallback"
             general = t("not_in_sources", lang)
             data_txt = self._data_summary(ctx, question + " " + query, lang) if ctx else None
-            return self._finish(lang, general, [], data_txt, "fallback", None, notice("education", lang), topic_note)
+            note = f"{no_llm_notice} {notice('education', lang)}" if no_llm else notice("education", lang)
+            return self._finish(lang, general, [], data_txt, "fallback", None, note, topic_note)
 
         with timing.stage("prompt"):
             data_block = context_block(ctx) if ctx else None
             system = system_prompt(lang, bool(data_block), _COUNTRY.get())
             messages = build_messages(q_clean, history, hits, data_block, follow_up_of)
         if no_llm:
-            return self._fallback(lang, query, question, hits, ctx, rag, trace, notice("values_no_llm", lang), topic_note, by_choice=True, prefer_summary=not follow_up_of)
+            return self._fallback(lang, query, question, hits, ctx, rag, trace, no_llm_notice, topic_note, by_choice=True, prefer_summary=not follow_up_of)
         if self.pool.lane(private):
             trace.llm_calls += 1
         with timing.stage("llm"):
@@ -763,6 +799,13 @@ class ChatService:
     def _finish(self, lang, general, cites, data_txt, mode, provider, note, topic_note) -> ChatResponse:
         if not (general or "").strip():  # never send a blank answer
             general, cites = notice("could_not_answer", lang), []
+        # A pregnancy question the pages here do not cover gets fixed guidance (pregnancy.py) instead
+        # of "not in my sources" / "could not answer", with the local emergency line.
+        if _PREGNANCY.get() and not cites and general.strip() in (t("not_in_sources", lang).strip(), notice("could_not_answer", lang).strip()):
+            general = pregnancy.general_text(_COUNTRY.get(), lang)
+            cites = [Citation(title=pregnancy.SOURCE_TITLE, url=pregnancy.SOURCE_URL)]
+            provider, mode = "fixed-guidance", "fallback"
+            note = " ".join(x for x in (notice("pregnancy_fixed", lang), note) if x)
         # Source text that says "call 911" (MedlinePlus is a US site) stays as quoted; when the
         # person's confirmed country is not the US, or is unknown, a short note goes under it.
         us_note = emergency.us_source_note(general, _COUNTRY.get(), lang)
@@ -806,9 +849,16 @@ def _same_page_passage(sentence, reason: str, hits: list[Hit], rag):
 
 
 def personal_text(req: ChatRequest) -> bool:
-    """The question or a user turn makes a first-person health statement, or the question or any
-    history turn states the user's own values (privacy.py)."""
-    return states_personal_values(req.question) or states_personal_health(req.question) or history_has_personal_data(req.history)
+    """The question or a user turn makes a first-person health statement, the question or any
+    history turn states the user's own values, or the question or a user turn carries a personal
+    identifier (email, phone, ID number, "my name is ...") (privacy.py)."""
+    return (
+        states_personal_values(req.question)
+        or states_personal_health(req.question)
+        or has_identifier(req.question)
+        or history_has_personal_data(req.history)
+        or any(h.role == "user" and has_identifier(h.content or "") for h in req.history)
+    )
 
 
 def personal_values_text(req: ChatRequest) -> bool:
@@ -817,7 +867,8 @@ def personal_values_text(req: ChatRequest) -> bool:
 
 
 def is_private(req: ChatRequest) -> bool:
-    """True when a request must use the private (Groq-only) lane and must never be cached."""
+    """True when a request is private: never cached, answered without any model (MB_PRIVATE_NO_LLM,
+    default on), or Groq only with that flag off."""
     return req.context is not None or personal_text(req)
 
 

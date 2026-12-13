@@ -47,7 +47,7 @@ def test_cache_hits_skip_provider():
 
 def test_cache_never_used_with_context_or_history():
     fake = FakeProvider("groq", "g", private_ok=True)
-    c = client(ProviderPool([fake]), cache_ttl_s=600, mb_report_values_no_llm=False)  # LLM private lane opt-in
+    c = client(ProviderPool([fake]), cache_ttl_s=600, mb_report_values_no_llm=False, mb_private_no_llm=False)  # LLM private lane opt-in
     body = {"question": "What is LDL?", "context": {"results": [{"test": "LDL", "value": 150, "range": "0-100"}]}}
     c.post("/api/v1/chat", json=body)
     c.post("/api/v1/chat", json=body)

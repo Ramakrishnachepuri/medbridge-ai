@@ -32,6 +32,9 @@ services:
         value: "true"
       - key: MB_REPORT_VALUES_NO_LLM
         value: "true"
+      # No personal health information goes to any AI model until the Groq privacy/commercial terms are verified.
+      - key: MB_PRIVATE_NO_LLM
+        value: "true"
       # Groq free plan expected 10 RPM / 100 RPD from 2026-12-14: budgets kept below (x0.5 without Upstash).
       - key: GROQ_RPM_BUDGET
         value: "8"

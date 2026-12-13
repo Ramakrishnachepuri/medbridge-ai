@@ -33,6 +33,11 @@ class HostedSettings(BaseSettings):
     # or the user's own values in the question/history) are answered from MedlinePlus retrieval and the
     # user's own values, without any AI model.
     mb_report_values_no_llm: bool = True
+    # MB_PRIVATE_NO_LLM (default true since v1.1.1): any question the privacy classifier marks private
+    # (first-person health statement, report values, personal identifiers, report context) is answered
+    # from MedlinePlus retrieval without any AI model (no Groq, no Gemini) until the Groq privacy and
+    # commercial terms are verified. General questions without personal details may still use Groq.
+    mb_private_no_llm: bool = True
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_fallback_model: str = "gemini-3.1-flash-lite"

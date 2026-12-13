@@ -28,7 +28,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse as _JSONResponse
 
 from .. import __version__
-from . import emergency, timing
+from . import emergency, pregnancy, timing
 from .chat import ChatService, Trace, is_private, warm_caches
 from .lang import notice
 from .limits import Conservative, IpHasher, RateLimiter, TTLCache
@@ -187,7 +187,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
     ip_secret, ip_secret_source = ip_hash_secret(s)
     limiter = RateLimiter(s.rate_per_min, s.rate_per_day, store=store, hasher=IpHasher(ip_secret), conservative=conservative)
     cache = TTLCache(s.cache_ttl_s, s.cache_max_entries)
-    service = ChatService(pool, rag_factory, max_tokens=s.llm_max_output_tokens, report_values_no_llm=s.mb_report_values_no_llm)
+    service = ChatService(pool, rag_factory, max_tokens=s.llm_max_output_tokens, report_values_no_llm=s.mb_report_values_no_llm, private_no_llm=s.mb_private_no_llm)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -319,11 +319,18 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         # Answers with emergency text depend on the request's country hint: never cached, so the hint
         # is not kept after the request. The same holds for an answer quoting a US number (911): it
         # carries a country-specific note under it, or none for the US.
-        if key and _cacheable(resp, pool) and not trace.emergency_text and resp.mode != "emergency" and not emergency.mentions_us_number(resp.answer):
+        if (
+            key
+            and _cacheable(resp, pool)
+            and not trace.emergency_text
+            and resp.mode != "emergency"
+            and not emergency.mentions_us_number(resp.answer)
+            and not pregnancy.mentions_pregnancy(req.question)  # fixed pregnancy text carries the local emergency line
+        ):
             cache.put(key, out)
         # Log only metadata: no question, no answer, no context, no keys.
         log.info(
-            "chat rid=%s lang=%s mode=%s provider=%s llm_calls=%d removed=%d ctx=%d private=%d ms=%d %s",
+            "chat rid=%s lang=%s mode=%s provider=%s llm_calls=%d removed=%d ctx=%d private=%d reason=%s ms=%d %s",
             rid,
             req.language,
             trace.mode or resp.mode,
@@ -332,6 +339,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
             trace.removed,
             int(req.context is not None),
             int(trace.private),
+            trace.reason or "-",
             int(tm.total_ms()),
             tm.log_line(),
         )

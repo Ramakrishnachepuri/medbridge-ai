@@ -47,14 +47,18 @@ def test_context_goes_to_groq_only():
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
     # LLM private lane (MB_REPORT_VALUES_NO_LLM=false): report values may reach Groq, never Gemini
-    d = client(ProviderPool([gem, groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json={**Q, "question": "Is my LDL high?", "context": CTX}).json()
+    d = (
+        client(ProviderPool([gem, groq]), mb_report_values_no_llm=False, mb_private_no_llm=False)
+        .post("/api/v1/chat", json={**Q, "question": "Is my LDL high?", "context": CTX})
+        .json()
+    )
     assert gem.calls == [] and len(groq.calls) == 1
     assert d["provider"].startswith("groq")
 
 
 def test_context_without_groq_never_uses_gemini():
     gem = FakeProvider("gemini", "m1")
-    d = client(ProviderPool([gem]), mb_report_values_no_llm=False).post("/api/v1/chat", json={"question": "Is my LDL high?", "context": CTX}).json()
+    d = client(ProviderPool([gem]), mb_report_values_no_llm=False, mb_private_no_llm=False).post("/api/v1/chat", json={"question": "Is my LDL high?", "context": CTX}).json()
     assert gem.calls == []
     assert d["mode"] == "fallback" and "does not keep data" in d["notice"]
     assert "162" in d["sections"]["from_your_data"]
@@ -63,7 +67,9 @@ def test_context_without_groq_never_uses_gemini():
 def test_translation_call_also_respects_private_lane():
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
-    client(ProviderPool([gem, groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json={"question": "నా LDL ఎక్కువగా ఉందా?", "language": "te", "context": CTX})
+    client(ProviderPool([gem, groq]), mb_report_values_no_llm=False, mb_private_no_llm=False).post(
+        "/api/v1/chat", json={"question": "నా LDL ఎక్కువగా ఉందా?", "language": "te", "context": CTX}
+    )
     assert gem.calls == [] and len(groq.calls) == 2  # query rewrite + answer
 
 

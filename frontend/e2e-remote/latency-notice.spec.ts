@@ -97,7 +97,7 @@ test("one short notice under the chat box, in English, Telugu and Hindi, with a 
   await expect(page.getByTestId("privacy-page")).toBeVisible();
 });
 
-test("the Privacy page explains where questions go, the Groq-only lane and the fallback, in three languages", async ({ page }) => {
+test("the Privacy page explains where questions go, personal questions without AI and the fallback, in three languages", async ({ page }) => {
   await openAsk(page);
   await page.goto("./#/privacy");
   for (const lang of ["en", "te", "hi"] as Lang[]) {
@@ -111,6 +111,9 @@ test("the Privacy page explains where questions go, the Groq-only lane and the f
   await page.getByTestId("lang-en").click();
   for (const s of ["Groq", "30 days", "Zero Data Retention", "MedlinePlus", "no AI model is used"]) await expect(page.getByTestId("privacy-ai")).toContainText(s);
   await expect(page.getByTestId("privacy-ai")).not.toContainText("Gemini");
+  // v1.1.1: personal questions never go to Groq, and the page must not say they may
+  await expect(page.getByTestId("privacy-ai")).toContainText("about your own health");
+  await expect(page.getByTestId("privacy-ai")).not.toContainText("may still be answered by Groq");
 });
 
 test("headings and bullets render as structure, and markup in an answer stays text", async ({ page }) => {

@@ -61,7 +61,7 @@ CHAIN = ["What is HbA1c?", "what is the normal range?", "how often should it be 
 
 def test_four_turn_follow_up_chain_keeps_the_topic_in_retrieval_and_prompt():
     fake = FakeProvider(**GROQ, reply=cite_first(lambda s, m: f"{source_sentence(m)} [1]"))
-    c = client(ProviderPool([fake]))
+    c = client(ProviderPool([fake]), mb_private_no_llm=False)  # LLM follow-up path (opt-in; default answers private turns without a model)
     history: list[dict] = []
     for i, q in enumerate(CHAIN):
         r = c.post("/api/v1/chat", json={"question": q, "language": "en", "history": history})
@@ -90,7 +90,7 @@ def test_chain_beyond_the_history_window_still_finds_the_topic_from_the_last_ans
     ]
     assert "a1c" in follow_up_terms(history).lower()
     fake = FakeProvider(**GROQ, reply=cite_first(lambda s, m: f"{source_sentence(m)} [1]"))
-    client(ProviderPool([fake])).post("/api/v1/chat", json={"question": "is it fasting?", "language": "en", "history": history})
+    client(ProviderPool([fake]), mb_private_no_llm=False).post("/api/v1/chat", json={"question": "is it fasting?", "language": "en", "history": history})
     assert first_source_title(fake.calls[-1]) == A1C
 
 

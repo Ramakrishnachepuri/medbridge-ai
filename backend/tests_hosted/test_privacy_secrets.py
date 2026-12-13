@@ -47,7 +47,7 @@ def test_names_never_reach_the_llm():
         },
         "history": [{"role": "user", "content": "I am Sunita, email s@x.org"}],
     }
-    client(ProviderPool([groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json=body)  # LLM private lane opt-in
+    client(ProviderPool([groq]), mb_report_values_no_llm=False, mb_private_no_llm=False).post("/api/v1/chat", json=body)  # LLM private lane opt-in
     sent = str(groq.calls)
     assert "Sunita" not in sent and "9876543210" not in sent and "s@x.org" not in sent
     assert "162" in sent and "LDL Cholesterol" in sent
@@ -141,7 +141,7 @@ def test_default_report_request_with_names_reaches_no_llm_at_all():
 def test_health_statement_without_numbers_is_private_scrubbed_and_never_gemini(lang, q):
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
-    c = client(ProviderPool([gem, groq]), cache_ttl_s=600)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600, mb_private_no_llm=False)  # Groq private lane opt-in (scrub check)
     r1 = c.post("/api/v1/chat", json={"question": q, "language": lang})
     r2 = c.post("/api/v1/chat", json={"question": q, "language": lang})
     assert r1.status_code == r2.status_code == 200

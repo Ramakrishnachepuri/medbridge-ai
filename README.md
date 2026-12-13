@@ -42,7 +42,7 @@ MedBridge AI is built for:
 | Fonts | Inter, Noto Sans Telugu and Noto Sans Devanagari, bundled with the app |
 | Backend | Python 3.12, FastAPI, pydantic, uvicorn, one worker on Render free |
 | Retrieval (RAG) | LangChain retriever over a prebuilt FAISS index of 376 MedlinePlus passages (52 pages), fastembed ONNX all-MiniLM-L6-v2 query embeddings, keyword re-ranking |
-| Language models | Groq free tier (openai/gpt-oss-120b) for general questions; no model at all for questions with report values (MedlinePlus retrieval plus the person's own values); MedlinePlus retrieval answer when Groq is not available. Gemini is not used since v1.1.1 |
+| Language models | Groq free tier (openai/gpt-oss-120b) for general questions only; no model at all for personal questions (own health, report values, personal details: MedlinePlus retrieval plus the person's own values); MedlinePlus retrieval answer when Groq is not available. Gemini is not used since v1.1.1 |
 | Rate limits | Upstash Redis REST (optional, free) for limits that survive restarts; in-memory fallback with halved limits |
 | Medicine data | RxNav / RxNorm, openFDA drug labels, MedlinePlus Connect, DailyMed links |
 | Testing | Vitest, Playwright (Chromium, Firefox, WebKit, Pixel 7, iPhone 13, iPad), pytest, ruff, a Python-to-TypeScript parity check |
@@ -105,8 +105,9 @@ For `POST /api/v1/chat` the server:
 | Request | Who answers, in order |
 |---|---|
 | General question, no personal details | Groq, then the MedlinePlus retrieval answer |
-| First-person health statement without values ("I have diabetes", "నాకు షుగర్ ఉంది", "मुझे बीपी है") | Groq (private: never cached), then the retrieval answer |
+| First-person health statement without values ("I have diabetes", "నాకు షుగర్ ఉంది", "मुझे बीपी है", "mujhe sugar hai", "naaku thyroid undi") or a personal identifier (email, phone, ID number) | No AI model: MedlinePlus retrieval (`MB_PRIVATE_NO_LLM=true`, until the Groq privacy and commercial terms are verified); never cached; the answer note says it came from trusted pages without AI |
 | Question with report values (shared after consent, or typed as "my HbA1c is 8.2") | No AI model: MedlinePlus retrieval plus the person's own values (`MB_REPORT_VALUES_NO_LLM=true`) |
+| Fever in pregnancy, or another pregnancy question the saved pages do not cover | Short fixed guidance based on the NHS page [Pregnancy symptoms you need to get help for](https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/): contact your doctor or midwife, urgent help for warning signs, and the emergency line for the confirmed country (no number when unknown); no model call |
 | Emergency or out-of-scope question | Fixed safety text, no model call |
 | Server asleep, busy (429), unavailable (503), timed out (75 s) or offline | The browser builds the answer on the device from saved MedlinePlus pages and the person's own values, labelled **Offline answer**, with a friendly translated note |
 
