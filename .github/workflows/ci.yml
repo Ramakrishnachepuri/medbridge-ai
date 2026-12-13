@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -77,7 +77,7 @@ jobs:
         run: python -m pytest tests_hosted -v -s
 
   saas-backend:
-    name: SaaS M1+M2 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, AI safeguards, security)
+    name: SaaS M1-M4 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, AI safeguards, security)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -109,10 +109,10 @@ jobs:
         run: python -m medbridge.hosted.build_index --fetch-model
       - name: Ruff
         run: ruff check medbridge/saas tests_saas && ruff format --check medbridge/saas tests_saas
-      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability)
-        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py -v -p no:cacheprovider
+      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability, M4 admin authz fuzz, adapter contracts)
+        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py tests_saas/test_admin_security.py tests_saas/test_adapters.py -v -p no:cacheprovider
       - name: Regression suites against PostgreSQL 16 (synthetic data only)
-        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py
+        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py --ignore=tests_saas/test_admin_security.py --ignore=tests_saas/test_adapters.py
 
   saas-backend-nonsuperuser:
     # Hardening item 5 / backlog S5: the same tests_saas suite with a migration owner that is

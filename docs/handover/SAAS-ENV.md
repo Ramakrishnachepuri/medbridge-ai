@@ -21,6 +21,7 @@ Last changed by the pre-M3 security-hardening pass (branch `saas-hardening`, 13 
 | `REVIEW_BOOTSTRAP_TOKEN` | review, only while enrolling (**new**) | 40+ random characters | opens `/review/enrol` once to issue each invited account's password and authenticator secret. **Delete it in Render after enrolling**; the page then returns 404. |
 | `AUTH_PROVIDER` | optional | `local` (default) or `supabase` (stub) | `local` is refused in prod. |
 | `SAAS_TRANSCRIBER`, `SAAS_NOTE_PROVIDER`, `SAAS_NOTE_FALLBACK`, `SAAS_ASSISTANT_RETRIEVER`, `OLLAMA_*`, `OPENAI_*` | optional | AI adapters | unchanged, see `docs/providers.md`. |
+| `SAAS_EMAIL_ADAPTER`, `SAAS_PAYMENT_ADAPTER` | optional (M4) | `mock` | Clinic and Admin workspace: staff invitation emails and test-mode refunds. Default `mock` outside prod (email only to `@example.test`); in prod unset or `mock` fails closed with 503. See [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md). |
 | `SAAS_TEST_ADMIN_URL` | tests only | admin URL of a throwaway server | a superuser, or a `LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS` role (the CI non-superuser job). |
 
 Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`

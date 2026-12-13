@@ -11,6 +11,7 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 | Understand how everything fits together (diagrams, data flow, what leaves the device) | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know every library and service, its version, why it is used, and its free-tier limits | [TECH-STACK.md](TECH-STACK.md) |
 | Call or change the API (endpoints, schemas, examples, errors, CORS, rate limits, health) | [API.md](API.md) |
+| Run or change the SaaS Clinic and Admin workspace (members, doctor verification, schedules, front desk, refunds, analytics, audit, flags) | [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md) |
 | Find out what a particular file does | [FILES.md](FILES.md) |
 | Set up your Windows machine, run the app and the tests | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) |
 | Deploy, change environment variables, rotate keys, move Render to Oregon, set up Upstash | [DEPLOYMENT.md](DEPLOYMENT.md) |
