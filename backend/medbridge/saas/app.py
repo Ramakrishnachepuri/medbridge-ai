@@ -153,8 +153,43 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "no-referrer"
-        resp.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        # a page that sets its own stricter-for-its-purpose CSP keeps it (review enrolment page)
+        resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+        if s.robots_noindex:
+            resp.headers["X-Robots-Tag"] = "noindex, nofollow"
         return resp
+
+    if s.allowed_origins:
+        # Added after the header middleware, so it runs first: preflights are answered here. Only the
+        # listed origins, with credentials (the refresh cookie on /api/v2/auth), never "*".
+        from fastapi.middleware.cors import CORSMiddleware
+
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(s.allowed_origins),
+            allow_credentials=True,
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-MB-Tenant", "X-MB-Break-Glass", cookies.CSRF_HEADER],
+            max_age=600,
+        )
+
+    def origin_ok(request: Request) -> None:
+        """Defence in depth for cookie-carrying calls: a browser Origin must be on the allow-list."""
+        o = request.headers.get("origin")
+        if o and s.allowed_origins and o not in s.allowed_origins:
+            raise Problem(403, "origin_not_allowed", "This site may not call the API.")
+
+    @app.get("/api/v2/health")
+    def health():
+        """Cheap liveness + database read for the host's health check. Writes nothing, no auth."""
+        try:
+            with tx("mb_auth") as cur:
+                cur.execute("SELECT 1 AS ok")
+                ok = cur.fetchone()["ok"] == 1
+        except Exception:  # noqa: BLE001 - report, never leak
+            ok = False
+        body = {"status": "ok" if ok else "degraded", "env": s.env, "database": "ok" if ok else "unavailable"}
+        return JSONResponse(body, status_code=200 if ok else 503)
 
     def name_of(pid, blob) -> str:
         return fieldcrypt.open_(s, "patients.display_name_enc", str(pid), blob)
@@ -229,17 +264,25 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             raise Problem(404, "not_found")
 
     # ---------------- auth ----------------
+    def no_email_codes_on_review() -> None:
+        # review has no mail delivery: the only sign-in there is password + authenticator (review.py)
+        if s.env == "review":
+            raise Problem(404, "not_found")
+
     @app.post("/api/v2/auth/otp/start")
     def otp_start(body: OtpStart, request: Request):
+        no_email_codes_on_review()
         return provider.start_otp(body.email, ip_of(request))
 
     @app.post("/api/v2/auth/otp/verify")
     def otp_verify(body: OtpVerify, request: Request):
+        no_email_codes_on_review()
         return cookies.token_response(s, provider.verify_otp(body.challenge_id, body.code, ip_of(request), body.device_label))
 
     @app.post("/api/v2/auth/refresh")
     def refresh(request: Request):
         """S7: refresh token only from the httpOnly cookie, and only with the CSRF header."""
+        origin_ok(request)
         try:
             return cookies.token_response(s, provider.refresh(cookies.refresh_from(s, request)))
         except AuthError as e:
@@ -589,6 +632,12 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]))
             # Patient notification is Simulated in M1: recorded here, delivered by the M2 notifier.
             return {"ok": True, "expires_at": exp}
+
+    # ---------------- review environment (hardening; M3 prep design) ----------------
+    if s.env == "review":
+        from . import review
+
+        app.include_router(review.router(provider, s))
 
     # ---------------- clinical workspace (M2) ----------------
     from . import clinical

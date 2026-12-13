@@ -88,9 +88,29 @@ def db_url(template_db, monkeypatch):
         c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
 
 
+def is_superuser(url: str) -> bool:
+    with psycopg.connect(url, autocommit=True) as c:
+        return bool(c.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0])
+
+
 @pytest.fixture
 def owner(db_url):
-    """Superuser connection for assertions only (bypasses RLS, like a DBA)."""
+    """Connection for assertions and set-up that sees every row, like a DBA.
+
+    On a superuser (CI default, local) it is the superuser and bypasses RLS. On a non-superuser
+    owner (Render-like, the CI "non-superuser owner" job) FORCE RLS applies to the owner, so the
+    session's default role is mb_definer, whose zz_definer_all policies see every row (0010). It is
+    set as a connection option, so RESET ROLE returns to mb_definer, not to the plain owner."""
+    opts = {} if is_superuser(db_url) else {"options": "-c role=mb_definer"}
+    with psycopg.connect(db_url, autocommit=True, **opts) as c:
+        c.execute("SET search_path = mb, public")
+        yield c
+
+
+@pytest.fixture
+def dba(db_url):
+    """The plain migration owner (or the superuser): for DDL only, such as ALTER TABLE ... DISABLE
+    TRIGGER, which needs the table owner. Under FORCE RLS a non-superuser owner sees no rows here."""
     with psycopg.connect(db_url, autocommit=True) as c:
         c.execute("SET search_path = mb, public")
         yield c

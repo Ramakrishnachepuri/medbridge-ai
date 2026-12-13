@@ -45,9 +45,7 @@ def _assert_no_plaintext(owner, needles: list[str]) -> int:
             assert n.encode() not in v, f"plain text {n!r} found in {where}"
     # and nowhere in the database as bytes either (a direct search, not only the columns above)
     for n in needles:
-        hit = owner.execute(
-            "SELECT count(*) FROM mb.patients WHERE position(convert_to(%s,'UTF8') in display_name_enc) > 0", (n,)
-        ).fetchone()[0]
+        hit = owner.execute("SELECT count(*) FROM mb.patients WHERE position(convert_to(%s,'UTF8') in display_name_enc) > 0", (n,)).fetchone()[0]
         assert hit == 0
     return len(vals)
 

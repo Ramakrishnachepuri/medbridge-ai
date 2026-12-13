@@ -52,25 +52,25 @@ def test_superuser_is_stopped_by_the_triggers_for_plain_dml(owner, stmt):
         owner.execute(STATEMENTS[stmt])
 
 
-def test_owner_or_superuser_can_still_disable_the_trigger_and_the_chain_catches_it(owner):
-    """Honest limit: the table owner (here the superuser that ran migrations) CAN disable the
+def test_owner_or_superuser_can_still_disable_the_trigger_and_the_chain_catches_it(owner, dba):
+    """Honest limit: the table owner (the superuser or the login that ran migrations) CAN disable the
     trigger and edit a row. The verifier then reports the row; it cannot prevent the edit."""
     _seed_rows(owner)
     assert verify(owner)["ok"]
-    owner.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
     rid = owner.execute("SELECT max(id) - 1 FROM mb.audit_log").fetchone()[0]
     owner.execute("UPDATE mb.audit_log SET actor_roles = 'tampered' WHERE id = %s", (rid,))  # v1 did not hash actor_roles
-    owner.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
     res = verify(owner)
     assert not res["ok"] and res["problems"] == [f"row {rid}: content does not match its hash"]
 
 
-def test_deleting_a_middle_row_breaks_the_link(owner):
+def test_deleting_a_middle_row_breaks_the_link(owner, dba):
     _seed_rows(owner)
-    owner.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
     rid = owner.execute("SELECT max(id) - 2 FROM mb.audit_log").fetchone()[0]
     owner.execute("DELETE FROM mb.audit_log WHERE id = %s", (rid,))
-    owner.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
     res = verify(owner)
     assert not res["ok"] and f"row {rid + 1}: link to previous row broken" in res["problems"] and (rid - 1, rid + 1) in res["gaps"]
 
@@ -85,20 +85,20 @@ def test_rolled_back_insert_leaves_a_gap_that_is_only_a_warning(owner, db_url):
     assert res["ok"] and len(res["gaps"]) == 1
 
 
-def test_tail_truncation_is_invisible_without_an_external_anchor(owner):
+def test_tail_truncation_is_invisible_without_an_external_anchor(owner, dba):
     """Deleting the newest rows leaves a valid shorter chain. Only an anchor kept outside the
     database (log shipping / WORM) shows it. This is the documented mitigation, not a fix."""
     _seed_rows(owner)
     head = verify(owner)["head"]
-    owner.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
     owner.execute("DELETE FROM mb.audit_log WHERE id = %s", (head[0],))
-    owner.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
+    dba.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
     assert verify(owner)["ok"]  # the chain alone cannot tell
     res = verify(owner, anchor=head)
     assert not res["ok"] and res["problems"] == [f"anchor row {head[0]} missing or changed"]
 
 
-def test_v2_hash_covers_every_column_and_matches_python(owner):
+def test_v2_hash_covers_every_column_and_matches_python(owner, dba):
     as_user(owner, U["asha"], T["platform"])
     owner.execute(
         "INSERT INTO mb.audit_log (tenant_id, actor_user_id, actor_roles, action, entity_type, request_id, ip_hash, details) VALUES (%s, ctx_user(), 'patient', 'a', 'b', 'req-1', '\\x01', '{}')",
@@ -108,9 +108,9 @@ def test_v2_hash_covers_every_column_and_matches_python(owner):
     assert owner.execute("SELECT hash_version FROM mb.audit_log ORDER BY id DESC LIMIT 1").fetchone()[0] == 2
     assert verify(owner)["ok"]
     for col, val in (("request_id", "'req-2'"), ("ip_hash", "'\\x02'"), ("break_glass_id", "gen_random_uuid()"), ("id", "id + 1000")):
-        owner.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
+        dba.execute("ALTER TABLE mb.audit_log DISABLE TRIGGER audit_no_update")
         owner.execute(f"UPDATE mb.audit_log SET {col} = {val} WHERE id = (SELECT max(id) FROM mb.audit_log) RETURNING id")
-        owner.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
+        dba.execute("ALTER TABLE mb.audit_log ENABLE TRIGGER audit_no_update")
         assert not verify(owner)["ok"], col
 
 

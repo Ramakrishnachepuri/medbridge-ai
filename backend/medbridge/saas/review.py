@@ -1,0 +1,262 @@
+"""Review environment: invite-only synthetic accounts that sign in with a password AND an
+authenticator code (two factors; the code alone is not enough).
+
+Mounted only when SAAS_ENV=review (app.py); migrations 0010 (non-superuser owner) and 0011 (invite
+list, password hash). Settings require a real SAAS_JWT_SECRET, SAAS_TOTP_KEY and SAAS_FIELD_KEY.
+
+Why: Render free web services cannot send SMTP (ports 25/465/587 blocked) and the review must cost $0,
+so there is no email code. Each invited account gets a random password and an authenticator secret.
+Secrets are never printed to logs. The account owner (the project owner) gets them once, privately,
+from a one-time enrolment page protected by REVIEW_BOOTSTRAP_TOKEN (a Render env var only they set).
+Only the scrypt hash of the password and the AES-GCM sealed TOTP secret are stored.
+
+CLI:  python -m medbridge.saas.review bootstrap     (idempotent; run at start, prints counts only)
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import html
+import os
+import secrets
+import sys
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field
+
+from . import cookies, secretbox, totp
+from .db import tx
+from .settings import SaasSettings, get_saas_settings
+
+# Invited synthetic accounts (db/seed/0001_synthetic.sql). One per workspace the review covers.
+REVIEW_ACCOUNTS = [
+    ("asha.patient@example.test", "Patient (synthetic)"),
+    ("meena.family@example.test", "Family member (synthetic)"),
+    ("kiran.doctor@example.test", "Doctor (synthetic)"),
+    ("clinic.admin@example.test", "Clinic admin (synthetic)"),
+    ("platform.admin1@example.test", "Platform admin (synthetic)"),
+]
+MIN_TOKEN_LEN = 40
+PW_VERSION = b"s1"
+
+
+def hash_password(pw: str, salt: bytes | None = None) -> bytes:
+    """scrypt (n=2**14, r=8, p=1), 16-byte salt: b"s1" + salt + 32-byte hash (50 bytes)."""
+    salt = salt or secrets.token_bytes(16)
+    return PW_VERSION + salt + hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+
+
+def password_ok(pw: str, stored: bytes | None) -> bool:
+    if not stored or bytes(stored)[:2] != PW_VERSION:
+        hash_password(pw, b"\0" * 16)  # same work for an unknown account (no timing probe)
+        return False
+    b = bytes(stored)
+    return hmac.compare_digest(hash_password(pw, b[2:18]), b)
+
+
+def new_password() -> str:
+    """24 characters from the URL-safe alphabet (144 bits)."""
+    return secrets.token_urlsafe(18)
+
+
+class ReviewError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- bootstrap (start step)
+def bootstrap(s: SaasSettings) -> dict:
+    """Safety checks + invite list. Never creates or prints a secret."""
+    if s.env != "review":
+        raise ReviewError("review bootstrap runs only with SAAS_ENV=review")
+    with tx("mb_auth") as cur:  # mb_auth may read users (0002 grants + users_auth policy)
+        cur.execute("SELECT count(*) AS n FROM mb.users WHERE NOT is_synthetic OR email::text NOT LIKE '%%@example.test'")
+        if cur.fetchone()["n"]:
+            raise ReviewError("refusing to start: the review database holds a non-synthetic user")
+    added = 0
+    with tx("mb_auth") as cur:  # invite list (0008: INSERT for mb_auth, synthetic-only trigger)
+        for email, label in REVIEW_ACCOUNTS:
+            cur.execute(
+                "INSERT INTO mb_auth.review_accounts (user_id, label) SELECT id, %s FROM mb.users WHERE email = %s ON CONFLICT (user_id) DO NOTHING",
+                (label, email),
+            )
+            added += cur.rowcount
+        cur.execute("SELECT count(*) AS n, count(issued_at) AS issued FROM mb_auth.review_accounts")
+        r = cur.fetchone()
+    return {"invited": r["n"], "newly_added": added, "enrolled": r["issued"]}
+
+
+# ---------------------------------------------------------------- HTTP
+class ReviewLogin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=12, max_length=128)
+    code: str = Field(min_length=6, max_length=8)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+def _token_ok(given: str) -> bool:
+    want = os.environ.get("REVIEW_BOOTSTRAP_TOKEN", "")
+    return len(want) >= MIN_TOKEN_LEN and hmac.compare_digest(given.encode(), want.encode())
+
+
+PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
+NO_STORE = {"Cache-Control": "no-store", "Content-Security-Policy": PAGE_CSP, "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
+
+# Design rule: minimal burgundy #800020 and white, one SVG icon, no photos or human images.
+SHIELD = (
+    '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#800020" stroke-width="2" aria-hidden="true">'
+    '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>'
+)
+
+
+def _page(title: str, body: str) -> str:
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+        "<meta name='robots' content='noindex,nofollow'><title>" + html.escape(title) + "</title><style>"
+        "body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#1d1d1f;background:#fff}"
+        "main{max-width:640px;margin:0 auto;padding:24px 16px}h1{font-size:1.3rem;color:#800020;display:flex;gap:10px;align-items:center}"
+        ".card{border:1px solid #e6d3d7;border-radius:12px;padding:16px;margin:12px 0}"
+        "input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #b9a3a8;border-radius:8px;font:inherit}"
+        "button{margin-top:12px;background:#800020;color:#fff;border:0;border-radius:8px;padding:12px 18px;font:inherit;min-height:44px}"
+        "code{word-break:break-all;background:#f8f1f2;padding:2px 6px;border-radius:4px}.note{color:#5c4a4e;font-size:.9rem}"
+        "svg.qr{width:200px;height:200px;max-width:100%}</style></head><body><main>"
+        f"<h1>{SHIELD}{html.escape(title)}</h1>{body}</main></body></html>"
+    )
+
+
+def _qr_svg(uri: str) -> str:
+    try:
+        import segno  # pure Python, BSD-3-Clause (requirements-saas.txt)
+    except ImportError:
+        return ""
+    return segno.make(uri, error="m").svg_inline(scale=4, dark="#000000", light="#ffffff", svgclass="qr")
+
+
+def router(provider, s: SaasSettings) -> APIRouter:
+    r = APIRouter()
+
+    @r.get("/review/enrol", response_class=HTMLResponse)
+    def enrol_form():
+        if not os.environ.get("REVIEW_BOOTSTRAP_TOKEN"):
+            return HTMLResponse("Not found", 404)
+        body = (
+            "<p>This page is for the project owner only. It shows each review account's password and "
+            "authenticator secret <b>once</b>. Use a private window and do not share your screen.</p>"
+            "<form method='post' action='/api/v2/review/enrol' class='card'>"
+            "<label for='t'>Review bootstrap token</label><input id='t' name='token' type='password' autocomplete='off' required>"
+            "<label for='r' class='note'>Re-issue one account (optional, rotates its secret)</label>"
+            "<input id='r' name='reissue' type='email' placeholder='kiran.doctor@example.test'>"
+            "<button type='submit'>Show passwords and authenticator codes</button></form>"
+        )
+        return HTMLResponse(_page("MedBridge review: authenticator set-up", body), headers=NO_STORE)
+
+    @r.post("/api/v2/review/enrol", response_class=HTMLResponse)
+    def enrol(request: Request, token: str = Form(...), reissue: str = Form(default="")):
+        if not os.environ.get("REVIEW_BOOTSTRAP_TOKEN"):
+            return HTMLResponse("Not found", 404)
+        ip = request.client.host if request.client else "0.0.0.0"
+        with tx("mb_auth") as cur:
+            provider._limit(cur, "otp_verify_ip", ip)  # shared DB rate limit (30 per 15 min per IP)
+        if not _token_ok(token):
+            with tx("mb_auth") as cur:
+                provider._audit(cur, "review.enrol", None, "denied")
+            return HTMLResponse(_page("Not allowed", "<p>That token is not right.</p>"), 403, headers=NO_STORE)
+        cards = []
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "SELECT ra.user_id, ra.label, ra.issued_at, u.email FROM mb_auth.review_accounts ra JOIN mb.users u ON u.id = ra.user_id ORDER BY ra.created_at FOR UPDATE OF ra"
+            )
+            for a in cur.fetchall():
+                email = str(a["email"])
+                if a["issued_at"] and email != reissue.strip().lower():
+                    cards.append(
+                        f"<div class='card'><b>{html.escape(a['label'])}</b><br>{html.escape(email)}<br>"
+                        "<span class='note'>Already set up. To replace it, enter this email under Re-issue.</span></div>"
+                    )
+                    continue
+                secret = totp.new_secret()
+                password = new_password()
+                uid = str(a["user_id"])
+                cur.execute(
+                    "INSERT INTO mb_auth.totp_factors (user_id, secret_enc, secret_b32, confirmed_at, last_used_step) VALUES (%s, %s, NULL, now(), 0)"
+                    " ON CONFLICT (user_id) DO UPDATE SET secret_enc = EXCLUDED.secret_enc, secret_b32 = NULL, confirmed_at = now(), last_used_step = 0",
+                    (uid, secretbox.seal(s, secret, uid)),
+                )
+                cur.execute("UPDATE mb.users SET mfa_enrolled = true WHERE id = %s", (uid,))
+                cur.execute(
+                    "UPDATE mb_auth.review_accounts SET issued_at = now(), issued_count = issued_count + 1, password_hash = %s WHERE user_id = %s",
+                    (hash_password(password), uid),
+                )
+                provider._audit(cur, "review.enrol.issued", uid)  # audit says who, never the secret
+                uri = totp.otpauth_uri(secret, email)
+                cards.append(
+                    f"<div class='card'><b>{html.escape(a['label'])}</b><br>{html.escape(email)}<br>"
+                    f"<span class='note'>Password (store it in a password manager):</span> <code>{html.escape(password)}</code><br>{_qr_svg(uri)}"
+                    f"<br><span class='note'>Or type this key in the authenticator app:</span> <code>{html.escape(secret)}</code></div>"
+                )
+        body = (
+            "<p>Save each password and scan each code in your authenticator app now. Sign-in needs both. "
+            "This page will not show these secrets again. "
+            "When every account is set up, delete REVIEW_BOOTSTRAP_TOKEN in Render; this page then disappears.</p>" + "".join(cards)
+        )
+        return HTMLResponse(_page("Review accounts", body), headers=NO_STORE)
+
+    @r.post("/api/v2/auth/review/login")
+    def review_login(body: ReviewLogin, request: Request):
+        """email + password + authenticator code -> aal2 session. Both factors are checked every time;
+        the same refusal for every failure (no account probing, no hint which factor was wrong)."""
+        ip = request.client.host if request.client else "0.0.0.0"
+        email = body.email.strip().lower()
+        deny = JSONResponse({"error": "login_invalid", "message": "That email, password or code is not right."}, 400)
+        with tx("mb_auth") as cur:
+            provider._limit(cur, "otp_verify_ip", ip)
+            cur.execute(
+                "SELECT u.id, f.secret_enc, f.last_used_step, ra.password_hash FROM mb.users u JOIN mb_auth.review_accounts ra ON ra.user_id = u.id"
+                " JOIN mb_auth.totp_factors f ON f.user_id = u.id WHERE u.email = %s AND u.status = 'active' AND f.confirmed_at IS NOT NULL FOR UPDATE OF f",
+                (email,),
+            )
+            row = cur.fetchone()
+            if row:
+                provider._limit(cur, "totp_user", str(row["id"]))  # 5 tries per 5 min per account
+        pw_ok = password_ok(body.password, row["password_hash"] if row else None)  # runs for unknown accounts too
+        if not row:
+            return deny
+        uid = str(row["id"])
+        secret = secretbox.open_(s, row["secret_enc"], uid)
+        step = totp.match(secret, body.code.strip(), row["last_used_step"])
+        if step is None or not pw_ok:
+            with tx("mb_auth") as cur:
+                provider._audit(cur, "review.login", uid, "denied")
+            return deny
+        tokens = provider._new_session(uid, body.device_label, ip)  # aal1 session row + device + audit
+        with tx("mb_auth") as cur:
+            cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s AND last_used_step < %s", (step, uid, step))
+            if cur.rowcount != 1:
+                return deny  # replayed code raced another request
+            sid = provider.authenticate(tokens["access_token"]).session_id
+            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
+            provider._audit(cur, "review.login", uid, details={"factors": ["password", "totp"]})
+            out = provider._issue(cur, sid, uid, "aal2")
+        # The aal1 refresh token _new_session created is never handed out (its raw value is dropped).
+        return cookies.token_response(s, out)  # S7: refresh token only in the httpOnly cookie
+
+    return r
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] != ["bootstrap"]:
+        print("usage: python -m medbridge.saas.review bootstrap", file=sys.stderr)
+        return 2
+    try:
+        out = bootstrap(get_saas_settings())
+    except ReviewError as e:
+        print(f"review bootstrap: {e}", file=sys.stderr)
+        return 3
+    print(f"review bootstrap: invited={out['invited']} newly_added={out['newly_added']} enrolled={out['enrolled']}")  # counts only
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

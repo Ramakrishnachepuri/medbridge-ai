@@ -20,6 +20,15 @@ def _files(d):
     return sorted(p for p in d.glob("*.sql") if p.name[:4].isdigit())
 
 
+def _seed_as_definer(conn) -> bool:
+    """On a non-superuser owner (Render), FORCE RLS applies to the owner, so the synthetic seed runs as
+    mb_definer, the NOLOGIN role whose zz_definer_all policies reproduce the old superuser behaviour
+    (0010, backlog S5). A superuser (CI, local) seeds as itself, as before."""
+    su = conn.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0]
+    has = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'mb_definer'").fetchone()
+    return bool(has) and not su
+
+
 def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSettings | None = None) -> list[str]:
     applied: list[str] = []
     st = settings or get_saas_settings()
@@ -43,7 +52,12 @@ def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSetti
             # as written, so it does not depend on the key.
             run = fieldcrypt.seal_seed_sql(st, body) if f.parent == SEED_DIR else body
             with conn.transaction():
+                as_definer = f.parent == SEED_DIR and _seed_as_definer(conn)
+                if as_definer:
+                    conn.execute("SET LOCAL ROLE mb_definer")
                 conn.execute(run)
+                if as_definer:
+                    conn.execute("RESET ROLE")
                 conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (version, digest))
             applied.append(version)
     return applied

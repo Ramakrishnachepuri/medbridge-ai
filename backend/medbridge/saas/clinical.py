@@ -324,7 +324,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             cur.execute("SELECT id, display_name_enc, dob, sex, language FROM patients WHERE id = %s", (pid,))
             patient = cur.fetchone()
             if patient:
-                patient = {"id": patient["id"], "name": fieldcrypt.open_(S, "patients.display_name_enc", str(patient["id"]), patient["display_name_enc"]), **{k: patient[k] for k in ("dob", "sex", "language")}}
+                patient = {
+                    "id": patient["id"],
+                    "name": fieldcrypt.open_(S, "patients.display_name_enc", str(patient["id"]), patient["display_name_enc"]),
+                    **{k: patient[k] for k in ("dob", "sex", "language")},
+                }
             if not patient:
                 h.audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
                 raise Problem(404, "not_found")

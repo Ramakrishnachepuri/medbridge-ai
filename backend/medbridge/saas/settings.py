@@ -9,7 +9,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
 SEED_DIR = REPO_ROOT / "db" / "seed"
 
-ENVIRONMENTS = ("dev", "test", "demo", "prod")
+ENVIRONMENTS = ("dev", "test", "demo", "review", "prod")
+REAL_SECRET_ENVS = ("demo", "review", "prod")  # a real JWT secret and real AES keys are required
 
 
 @dataclass(frozen=True)
@@ -28,20 +29,27 @@ class SaasSettings:
     # "none" only when the web app and the API are on different sites (CSRF header still required).
     cookie_samesite: str = "strict"
     field_key_b64: str = ""  # S6: AES-256-GCM key for *_enc columns (SAAS_FIELD_KEY), base64 32 bytes
+    # Browser origins allowed to call the API with credentials (SAAS_ALLOWED_ORIGINS, comma list).
+    # Empty = no CORS at all (same-origin deployments).
+    allowed_origins: tuple[str, ...] = ()
+    robots_noindex: bool = False  # X-Robots-Tag: noindex on every response (SAAS_ROBOTS=noindex; always on review)
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
             raise ValueError(f"SAAS_ENV must be one of {ENVIRONMENTS}")
         if len(self.jwt_secret) < 32:
             raise ValueError("SAAS_JWT_SECRET must be at least 32 characters")
-        if self.env in ("demo", "prod") and self.jwt_secret.startswith("dev-only"):
+        if self.env in REAL_SECRET_ENVS and self.jwt_secret.startswith("dev-only"):
             raise ValueError("set a real SAAS_JWT_SECRET outside dev and test")
-        if self.env in ("demo", "prod") and not self.totp_key_b64:
+        if self.env in REAL_SECRET_ENVS and not self.totp_key_b64:
             raise ValueError("set SAAS_TOTP_KEY (base64, 32 bytes) outside dev and test")
         if self.env not in ("dev", "test") and not self.field_key_b64:
             raise ValueError("set SAAS_FIELD_KEY (base64, 32 bytes) outside dev and test")
         if self.field_key_b64 and self.field_key_b64 == self.totp_key_b64:
             raise ValueError("SAAS_FIELD_KEY and SAAS_TOTP_KEY must be different keys")
+        for o in self.allowed_origins:
+            if o == "*" or not (o.startswith("https://") or o.startswith("http://localhost") or o.startswith("http://127.0.0.1")) or o.endswith("/"):
+                raise ValueError("SAAS_ALLOWED_ORIGINS: exact https origins only (no '*', no trailing slash)")
         if self.cookie_samesite not in ("strict", "lax", "none"):
             raise ValueError("SAAS_COOKIE_SAMESITE must be strict, lax or none")
         if self.env == "prod" and self.auth_provider == "local":
@@ -58,4 +66,6 @@ def get_saas_settings() -> SaasSettings:
         totp_key_b64=os.environ.get("SAAS_TOTP_KEY", ""),
         field_key_b64=os.environ.get("SAAS_FIELD_KEY", ""),
         cookie_samesite=os.environ.get("SAAS_COOKIE_SAMESITE", "strict").strip().lower(),
+        allowed_origins=tuple(o.strip() for o in os.environ.get("SAAS_ALLOWED_ORIGINS", "").split(",") if o.strip()),
+        robots_noindex=os.environ.get("SAAS_ROBOTS", "").strip().lower() == "noindex" or os.environ.get("SAAS_ENV", "dev") == "review",
     )
