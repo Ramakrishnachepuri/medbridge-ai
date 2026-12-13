@@ -117,10 +117,18 @@ def test_e5_withdrawn_consent_stops_dependent_access(login, owner):
     assert asha.post("/api/v2/consents/30000000-0000-0000-0000-000000000002/withdraw").status_code == 404
 
 
+def client_notice_version(s, purpose: str, lang: str) -> str:
+    return next(i["version"] for i in s.get("/api/v2/consent-notices", params={"language": lang}).json()["items"] if i["purpose"] == purpose)
+
+
 def test_consent_record_has_purpose_scope_version_and_time(login):
     asha = login("asha")
     r = asha.post("/api/v2/consents", {"patient_id": P["asha"], "purpose": "family_sharing", "scopes": ["view_reports"], "language": "te"})
-    assert r.status_code == 201 and r.json()["notice_version"] == "2026-12-m1"
+    # the version recorded is the Telugu notice the person was shown (hardening 0012: 2026-12-r1)
+    shown = client_notice_version(asha, "family_sharing", "te")
+    assert r.status_code == 201 and r.json()["notice_version"] == shown == "2026-12-r1"
+    en = asha.post("/api/v2/consents", {"patient_id": P["asha"], "purpose": "family_sharing", "scopes": ["view_reports"], "language": "en"})
+    assert en.json()["notice_version"] == "2026-12-m1"  # English notice unchanged
     items = asha.get("/api/v2/consents", params={"patient_id": P["asha"]}).json()["items"]
     mine = next(i for i in items if i["id"] == r.json()["id"])
     assert mine["purpose"] == "family_sharing" and mine["scopes"] == ["view_reports"] and mine["language"] == "te" and mine["given_at"]
@@ -141,6 +149,32 @@ def test_m2_telugu_and_hindi_notices_exist_and_are_marked_ai_written(client, lan
     assert {i["purpose"] for i in r["items"]} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording"}
     assert all(i["language"] == lang and i["ai_written"] for i in r["items"]) and "not reviewed" in r["language_note"]
     assert not any("\u2014" in i["body"] for i in r["items"])
+
+
+MARKER = {"te": "వైద్య నిపుణులు గానీ న్యాయ నిపుణులు గానీ ఇంకా సమీక్షించలేదు", "hi": "किसी चिकित्सा या कानूनी विशेषज्ञ ने समीक्षा नहीं की है"}
+
+
+@pytest.mark.parametrize("lang", ["te", "hi"])
+def test_hardening_te_hi_notices_are_marked_not_medically_or_legally_reviewed(client, lang):
+    r = client.get("/api/v2/consent-notices", params={"language": lang}).json()
+    assert r["language_note"].startswith("AI-written, not medically or legally reviewed.")
+    assert len(r["items"]) == 4
+    for i in r["items"]:
+        assert i["version"] == "2026-12-r1" and i["ai_written"] and i["review_note"] == "AI-written, not medically or legally reviewed"
+        assert MARKER[lang] in i["body"][:160]  # the marker is the notice's first sentence
+    rec = next(i for i in r["items"] if i["purpose"] == "consult_recording")
+    assert ("ఆడియో" if lang == "te" else "ऑडियो") in rec["body"]  # the recording notice is there too
+    hrs = next(i for i in r["items"] if i["purpose"] == "health_record_storage")
+    assert ("డేటా ప్రొటెక్షన్ బోర్డు" if lang == "te" else "डेटा संरक्षण बोर्ड") in hrs["body"]  # same grievance sentence as English
+    en = client.get("/api/v2/consent-notices").json()
+    assert en["language_note"] is None and all(i["review_note"] is None and not i["ai_written"] for i in en["items"])
+
+
+def test_hardening_the_database_refuses_an_unmarked_ai_notice(owner):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        owner.execute("INSERT INTO mb.consent_notices (version, purpose, language, title, body, ai_written) VALUES ('2026-12-r2', 'family_sharing', 'te', 't', 'b', true)")
 
 
 def test_f4_patient_revokes_doctor_grant(login):

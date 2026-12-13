@@ -199,7 +199,7 @@ export class PgliteClinical implements ClinicalApi {
     await this.as(t, async (q) => {
       const e = await this.encounter(q, eid);
       const c = await q(
-        "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) SELECT ctx_tenant(), p.id, coalesce(p.owner_user_id, p.guardian_user_id), 'consult_recording', '{}', '2026-12-m2', $1::lang_code, 'verbal_recorded_by_doctor' FROM patients p WHERE p.id = $2 RETURNING id::text",
+        "INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) SELECT ctx_tenant(), p.id, coalesce(p.owner_user_id, p.guardian_user_id), 'consult_recording', '{}', (SELECT max(n.version) FROM consent_notices n WHERE n.purpose = 'consult_recording' AND n.language = $1::lang_code), $1::lang_code, 'verbal_recorded_by_doctor' FROM patients p WHERE p.id = $2 RETURNING id::text",
         [language, e.patient_id],
       );
       await q("INSERT INTO recording_consents (tenant_id, encounter_id, patient_id, consent_id, recorded_by_user_id) VALUES (ctx_tenant(), $1, $2, $3, ctx_user())", [eid, e.patient_id, c[0].id]);

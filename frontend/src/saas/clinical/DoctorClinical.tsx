@@ -373,7 +373,7 @@ function ConsultationView({ api, tenant, lang, pid, eid, onPick }: { api: Clinic
           <h3 className="mb-2 flex items-center gap-2 text-[17px] font-semibold"><Icon name="mic" /> {tr(lang, "scribe")}</h3>
           {!consented ? (
             <div className="grid gap-2" data-testid="scribe-consent">
-              {notice ? <div className="rounded-[10px] bg-brand-50 p-3 text-[15px]"><p className="font-semibold">{notice.title}</p><p>{notice.body}</p>{notice.ai_written ? <p className="mt-1 text-[13px] text-muted">AI-written translation, not reviewed yet.</p> : null}</div> : null}
+              {notice ? <div className="rounded-[10px] bg-brand-50 p-3 text-[15px]"><p className="font-semibold">{notice.title}</p><p>{notice.body}</p>{notice.ai_written ? <p className="mt-1 text-[13px] text-muted">AI-written, not medically or legally reviewed. The English notice is the reference.</p> : null}</div> : null}
               <label className="flex items-start gap-2 text-[15px]"><input type="checkbox" className="mt-1 h-5 w-5" checked={said} onChange={(e) => setSaid(e.target.checked)} data-testid="scribe-consent-check" /> I read this to the patient and they clearly said yes to recording.</label>
               <button type="button" disabled={!said || !open} className={bPrimary} data-testid="scribe-consent-save" onClick={() => run(async () => { await api.recordingConsent(tenant, eid, lang); setConsented(true); })}>Record consent</button>
             </div>
