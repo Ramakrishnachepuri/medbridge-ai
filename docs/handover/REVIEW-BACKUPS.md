@@ -51,7 +51,8 @@ Limits that remain, plainly:
   (it tells you the table name). The API itself is not affected. **M4** (migration 0013, the Clinic
   and Admin workspace) adds five tables (`member_invitations`, `clinic_settings`,
   `schedule_exceptions`, `appointment_checkins`, `payment_refunds`): after deploying M4, run section 2
-  step 4 again (the password stays as it is). The setup file now also checks at the end that every
+  step 4 again (the password stays as it is). **M6** (migration 0015, provider adapters) adds one more,
+  `notification_outbox`: run step 4 again after deploying M6 too. The setup file now also checks at the end that every
   table is fully readable and stops with the table names if one is not. The tests
   `backend/tests_saas/test_backup_coverage.py` prove this on the migrated schema.
 - Render's dashboard does not create or show this login; it exists only inside the database.
@@ -78,7 +79,7 @@ Windows use WSL), `openssl`, `bash`, and a copy of the repository on branch `saa
    psql "$OWNER_URL?sslmode=require" -v ON_ERROR_STOP=1 -f scripts/review-backup-role.sql
    ```
    Expected last line: `mb_backup ready: read-only on 61 tables; now set its password ...` (56 before
-   M4, 61 with M4's migration 0013, more after future migrations)
+   M4, 61 with M4's migration 0013, 62 with M6's migration 0015; more after future migrations)
 5. **Backup password.** Let your password manager generate a 32+ character password (letters and
    digits only), save it as `MB review backup password`, then:
    ```bash
@@ -117,7 +118,7 @@ Windows use WSL), `openssl`, `bash`, and a copy of the repository on branch `saa
    ```bash
    bash scripts/review-verify-export.sh ~/mb-review-backups/medbridge-review-<time>.dump.enc
    ```
-   Expected: `export OK: 61 tables with data entries, ...` (56 before M4; more after future migrations).
+   Expected: `export OK: 61 tables with data entries, ...` (56 before M4, 62 with M6; more after future migrations).
 4. **Close the door**: delete the `/32` rule in Networking. `unset DATABASE_URL DUMP_PASSPHRASE`.
 5. Keep the three files in a private place (for example your own cloud drive). They are encrypted,
    but do not share them. Delete exports older than a few weeks.

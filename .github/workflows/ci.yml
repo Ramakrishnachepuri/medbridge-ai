@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m6]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -77,7 +77,7 @@ jobs:
         run: python -m pytest tests_hosted -v -s
 
   saas-backend:
-    name: SaaS M1-M4 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, AI safeguards, security)
+    name: SaaS M1-M6 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, integrations, AI safeguards, security)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -109,10 +109,10 @@ jobs:
         run: python -m medbridge.hosted.build_index --fetch-model
       - name: Ruff
         run: ruff check medbridge/saas tests_saas && ruff format --check medbridge/saas tests_saas
-      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability, M4 admin authz fuzz, adapter contracts)
-        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py tests_saas/test_admin_security.py tests_saas/test_adapters.py -v -p no:cacheprovider
+      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability, M4 admin authz fuzz, adapter contracts, M6 provider adapter contracts)
+        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py tests_saas/test_admin_security.py tests_saas/test_adapters.py tests_saas/test_integrations.py -v -p no:cacheprovider
       - name: Regression suites against PostgreSQL 16 (synthetic data only)
-        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py --ignore=tests_saas/test_admin_security.py --ignore=tests_saas/test_adapters.py
+        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py --ignore=tests_saas/test_admin_security.py --ignore=tests_saas/test_adapters.py --ignore=tests_saas/test_integrations.py
 
   saas-backend-nonsuperuser:
     # Hardening item 5 / backlog S5: the same tests_saas suite with a migration owner that is
@@ -378,6 +378,8 @@ jobs:
             "DELETE FROM mb.member_invitations"
             "SELECT mb.adm_overview()"
             "SELECT mb.adm_refund_begin('15000000-0000-0000-0000-000000000001', 100, 'k', 'r')"
+            "DELETE FROM mb.notification_outbox"
+            "SELECT mb.ntf_enqueue_email('x@example.test', 'email', 's', 'b', 'outbox', true)"
           )
           for q in "${probes[@]}"; do
             if psql "$BK" -v ON_ERROR_STOP=1 -qc "SET default_transaction_read_only = off; BEGIN READ WRITE; $q; ROLLBACK;" 2> err.txt; then
@@ -419,8 +421,8 @@ jobs:
           bash scripts/review-table-counts.sh "$DST" > counts-dst.txt
           echo "tables: $(wc -l < counts-src.txt), rows: $(awk -F= '{s+=$2} END {print s}' counts-src.txt)"
           [ "$(wc -l < counts-src.txt)" -ge 50 ]
-          for t in member_invitations clinic_settings schedule_exceptions appointment_checkins payment_refunds; do
-            grep -q "^mb\.$t=" counts-src.txt || { echo "M4 table mb.$t missing from the counts"; exit 1; }
+          for t in member_invitations clinic_settings schedule_exceptions appointment_checkins payment_refunds notification_outbox; do
+            grep -q "^mb\.$t=" counts-src.txt || { echo "M4/M6 table mb.$t missing from the counts"; exit 1; }
           done
           diff counts-src.txt counts-bk.txt
           diff counts-src.txt counts-dst.txt

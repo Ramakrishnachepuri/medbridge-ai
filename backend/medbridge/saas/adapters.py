@@ -1,9 +1,11 @@
 """External integrations used by the Clinic and Admin workspace (M4), each behind an adapter chosen by
-an environment variable. Only mock adapters exist in M4; a real provider is added later (M6) by writing
-one more class that passes the same contract tests (backend/tests_saas/test_adapters.py).
+an environment variable. M4 shipped the mock adapters; M6 adds the free functional email adapters
+(``outbox``, ``smtp``, in medbridge.saas.integrations.email). Every adapter passes the same contract
+tests (backend/tests_saas/test_adapters.py, test_integrations.py). Switching: docs/handover/PROVIDERS.md.
 
-    SAAS_EMAIL_ADAPTER    mock (default outside prod)            staff invitation emails
-    SAAS_PAYMENT_ADAPTER  mock (default outside prod)            refunds of test-mode payments
+    SAAS_EMAIL_ADAPTER    mock (default outside prod) | outbox | smtp     staff invitation emails
+    SAAS_PAYMENT_ADAPTER  mock (default outside prod)                     refunds of test-mode payments
+                          (payments stay mock only: no live payment provider is wired)
 
 Fail closed (acceptance L5): an unknown name, or a mock adapter in prod, raises at start-up instead of
 silently pretending to send email or move money. Outside prod the mock email adapter delivers only to
@@ -113,6 +115,10 @@ PAYMENT_ADAPTERS = {"mock": MockPayments}
 
 
 def make_email(name: str, env: str) -> EmailAdapter:
+    if name in ("outbox", "smtp"):  # M6 free functional adapters (imported lazily: no import cycle)
+        from .integrations import email as m6_email
+
+        return m6_email.OutboxEmail(synthetic_only=env != "prod") if name == "outbox" else m6_email.make_smtp(env)
     cls = EMAIL_ADAPTERS.get(name)
     if cls is None:
         raise AdapterConfigError(f"SAAS_EMAIL_ADAPTER: unknown adapter {name!r}")

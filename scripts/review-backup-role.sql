@@ -2,7 +2,8 @@
 --
 -- Run it yourself, as the database OWNER (Render's default user), once per database and again after
 -- any migration that adds a table (scripts/review-export.sh refuses to export and names the table
--- when a table is not covered; M4's migration 0013 added five, so run it again after deploying M4).
+-- when a table is not covered; M4's migration 0013 added five, and M6's migration 0015 adds
+-- notification_outbox, so run it again after deploying M4 and again after M6).
 -- Idempotent. It never sets a password: you set one yourself
 -- afterwards with psql's \password (REVIEW-BACKUPS.md, section 2), so the password is hashed on your
 -- machine and Hark never sees it.
@@ -80,8 +81,9 @@ BEGIN
   END IF;
   -- Coverage: every table must now be readable in full (a SELECT grant, and on an RLS table the
   -- zz_backup_read policy). This includes the M4 Clinic and Admin tables of migration 0013
-  -- (member_invitations, clinic_settings, schedule_exceptions, appointment_checkins, payment_refunds)
-  -- and any table a later migration adds; review-export.sh runs the same check before every dump.
+  -- (member_invitations, clinic_settings, schedule_exceptions, appointment_checkins, payment_refunds),
+  -- the M6 notification_outbox of migration 0015, and any table a later migration adds;
+  -- review-export.sh runs the same check before every dump.
   SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ') INTO bad
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname IN ('mb', 'mb_auth', 'mb_meta') AND c.relkind IN ('r', 'p')

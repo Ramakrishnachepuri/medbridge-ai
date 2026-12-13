@@ -140,3 +140,45 @@ def test_api_role_gains_nothing_from_the_backup_policies(backup, owner):
             assert owner.execute(f"SELECT count(*) FROM mb.{t}").fetchone()[0] == 0, t
     finally:
         owner.execute("RESET ROLE")
+
+
+# ---------------- M6 (migration 0015): the notification outbox ----------------
+M6_TABLES = ["notification_outbox"]
+
+
+def test_m6_outbox_table_gets_the_backup_policy_and_stays_forced(backup, owner):
+    for t in M6_TABLES:
+        pol = owner.execute(
+            "SELECT roles::text, cmd, permissive, qual FROM pg_policies WHERE schemaname = 'mb' AND tablename = %s AND policyname = 'zz_backup_read'", (t,)
+        ).fetchone()
+        assert pol == ("{mb_backup}", "SELECT", "PERMISSIVE", "true"), t
+        assert owner.execute("SELECT relforcerowsecurity FROM pg_class WHERE oid = %s::regclass", (f"mb.{t}",)).fetchone()[0] is True
+    assert owner.execute(_guard_sql()).fetchone()[0] is None
+
+
+def test_backup_login_reads_every_m6_row(backup, owner):
+    owner.execute(
+        "INSERT INTO mb.notification_outbox (tenant_id, channel, recipient_user_id, template, subject, body, provider) VALUES (%s, 'in_app', %s, 'test_notice', 's', 'b', 'outbox')",
+        (T["platform"], U["asha"]),
+    )
+    for t in M6_TABLES:
+        assert backup.execute(f"SELECT count(*) FROM mb.{t}").fetchone()[0] == owner.execute(f"SELECT count(*) FROM mb.{t}").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize(
+    "q",
+    [
+        "INSERT INTO mb.notification_outbox DEFAULT VALUES",
+        "UPDATE mb.notification_outbox SET status = 'read'",
+        "DELETE FROM mb.notification_outbox",
+        "SELECT mb.ntf_enqueue_email('x@example.test', 'email', 's', 'b', 'outbox', true)",
+        "SELECT mb.ntf_mark_read('16000000-0000-0000-0000-000000000001')",
+        "SELECT mb.int_appointment_calendar('13000000-0000-0000-0000-000000000001')",
+    ],
+)
+def test_backup_login_cannot_write_or_act_on_m6(backup, q):
+    backup.execute("SET default_transaction_read_only = off")
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        with backup.transaction():
+            backup.execute("SET TRANSACTION READ WRITE")
+            backup.execute(q)

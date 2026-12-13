@@ -70,12 +70,11 @@ def simulation_allowed(env: str) -> bool:
 
 def privacy_guard(name: str, *, personal: bool, synthetic: bool, env: str) -> None:
     """Adapter-layer rule: personal or patient data goes only to self-hosted providers. Groq (an
-    external API) may receive clinical text only when the data is synthetic and env is dev or demo."""
+    external API) may receive text only when the data is synthetic and env is dev or demo (M6: the
+    earlier allowance for non-personal real text is removed; Groq is for synthetic data only)."""
     if name in SELF_HOSTED:
         return
-    if name == "groq" and synthetic and env in ("dev", "demo"):
-        return
-    if not personal and name == "groq" and env in ("dev", "demo"):
+    if name == "groq" and synthetic and env in ("dev", "demo"):  # M6: Groq for synthetic data only
         return
     raise PrivacyGuardError(f"{name} may not receive this data here")
 
@@ -304,15 +303,17 @@ NOTE_ADAPTERS = {
 def draft_note(transcript: dict, env: str, synthetic: bool) -> dict:
     """Primary, then fallback, then the labelled simulation (demo/test only). Each step passes the
     privacy guard first. Returns note + provider, model, version, is_simulated, tried."""
-    chain = [provider("notes")]
-    fb = provider("notes_fallback")
-    if fb != "none" and fb not in chain:
-        chain.append(fb)
-    if "mock" not in chain:
-        chain.append("mock")
+    from .integrations import ai as ai_cfg
+
+    provider("notes"), provider("notes_fallback")  # legacy names still fail closed on an unknown value
+    try:
+        cfg = ai_cfg.ai_config(env)  # M6: SAAS_AI_PRIMARY + SAAS_AI_FALLBACK (comma list); Gemini refused
+    except ai_cfg.AdapterConfigError as e:
+        raise AIUnavailable(f"AI unavailable: {e}") from e
+    chain = cfg.chain
     tried: list[str] = []
     for name in chain:
-        if name == "mock" and not simulation_allowed(env):
+        if name == "mock" and not (simulation_allowed(env) and cfg.simulation_enabled):
             tried.append("mock:off")
             continue
         try:
@@ -326,7 +327,15 @@ def draft_note(transcript: dict, env: str, synthetic: bool) -> dict:
                 note["label"] = SIMULATED_LABEL
             if name == "local":
                 model = local_model()  # record the configured model name, not a placeholder
-            return {"note": note, "provider": name, "model": model, "version": version, "is_simulated": simulated, "tried": tried}
+            return {
+                "note": note,
+                "provider": name,
+                "model": model,
+                "version": version,
+                "is_simulated": simulated,
+                "tried": tried,
+                "data_class": "synthetic" if synthetic else "phi",
+            }
         except AdapterError as e:
             tried.append(f"{name}:{e.__class__.__name__}")
         except Exception as e:  # noqa: BLE001 - a failing provider moves on to the next one

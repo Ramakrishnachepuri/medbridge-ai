@@ -54,7 +54,7 @@ Every refusal is also written to the audit log with outcome `denied`.
 | `db/migrations/0003_rbac_consent_guards.sql` | the permission matrix `role_permissions` that `adm_need` reads (see 2b) |
 | `db/seed/0003_admin.sql` | M4 synthetic seed: plans, clinic settings, weekly schedules, Dr Gopal part-way through verification, two test-mode payments, one open invitation, the billing admin persona |
 | `backend/medbridge/saas/admin.py` | the FastAPI router `/api/v2/admin/*` and `/api/v2/me/invitations*`: request models, the API wall, `call(...)` that runs one `adm_*` function and maps the refusal prefix to a status code |
-| `backend/medbridge/saas/adapters.py` | email and payment adapters (mock only), chosen by `SAAS_EMAIL_ADAPTER` and `SAAS_PAYMENT_ADAPTER` |
+| `backend/medbridge/saas/adapters.py` | email and payment adapters, chosen by `SAAS_EMAIL_ADAPTER` (`mock`; M6 adds `outbox` and `smtp`) and `SAAS_PAYMENT_ADAPTER` (mock only); see [PROVIDERS.md](PROVIDERS.md) |
 | `backend/medbridge/saas/settings.py` | reads the two adapter variables (and, from M3, `SAAS_DB_SSLMODE`) |
 | `frontend/src/saas/admin/types.ts` | the `AdminApi` interface: one method per action, shared by both adapters |
 | `frontend/src/saas/admin/http.ts` | `HttpAdmin`, the real API adapter |
