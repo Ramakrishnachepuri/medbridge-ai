@@ -13,6 +13,9 @@ TOTP code and reads /api/v2/me. It CONSUMES the one-time secrets: use it only on
 --signin reads SMOKE_STATE and signs every account in again (for example on a restored database,
 which proves the encrypted TOTP secrets and password hashes survived the export).
 Never prints a password, a secret or a token.
+Encrypted connections only: BASE and API_BASE must be https:// unless the host is localhost,
+127.0.0.1 or ::1 (local and CI stacks); anything else is refused (exit 2) before any request is sent.
+Certificates are verified (Python's default TLS context).
 """
 
 from __future__ import annotations
@@ -36,6 +39,19 @@ API = os.environ.get("API_BASE", BASE).rstrip("/")
 STATE = os.environ.get("SMOKE_STATE", "")
 GENERIC = "That email, password or code is not right."
 fails = 0
+
+
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+
+def require_tls(url: str) -> str:
+    """Refuse plain-text http:// to anything that is not this machine (and every other scheme)."""
+    p = urllib.parse.urlsplit(url)
+    if p.scheme == "https" and p.hostname:
+        return url
+    if p.scheme == "http" and p.hostname in LOCAL_HOSTS:
+        return url
+    raise SystemExit(f"refusing: {p.scheme or '(no scheme)'}://{p.hostname or ''} is not https (only localhost may use http)")
 
 
 def check(cond: bool, msg: str) -> None:
@@ -86,6 +102,12 @@ def sign_in_all(accounts: dict) -> None:
 
 
 def main() -> int:
+    for u in (BASE, API):
+        try:
+            require_tls(u)
+        except SystemExit as e:
+            print(e, file=sys.stderr)
+            return 2
     # 1. API health (the first call may take about a minute while a free instance spins up)
     s, h, b = req("GET", f"{API}/api/v2/health", timeout=150)
     check(s == 200 and '"env":"review"' in b.replace(" ", ""), f"API health 200, env review (got {s})")

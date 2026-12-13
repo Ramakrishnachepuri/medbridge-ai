@@ -1,10 +1,14 @@
 # MedBridge review environment on Render: step-by-step guide
 
-For: the project owner. Updated 13 December 2026 (milestone M3, branch `saas-review`).
+For: the project owner. Updated 13 December 2026 (milestone M3, branch `saas-review`; deployment safeguards added).
 Cost: **$0**. Data: **synthetic only**. Hark has no Render access, so you click the buttons; this guide
 tells you exactly which ones. Related pages: [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) (export, restore,
 monthly renewal), [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md), [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md),
 [SCALING.md](SCALING.md), [SAAS-ENV.md](SAAS-ENV.md) (every variable).
+
+> Secrets rule: every password, token, database URL and passphrase goes into **your password
+> manager only**. Never paste one into Hark, a chat, an email or a screenshot; Hark never needs them
+> and never asks for them. You type them into Render, your terminal or the sign-in page yourself.
 
 > Stop rule: if Render asks for a card or any payment detail at any step, **stop there** and tell
 > Hark. Do not add a card "just to continue". Without a card, every free limit simply pauses the
@@ -56,10 +60,17 @@ monthly renewal), [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md), [PROVIDER-SWIT
 5. Click **Apply**. The first build takes several minutes. Each API start runs the migrations, the
    synthetic seed and the review bootstrap (free services have no pre-deploy step), all idempotent.
 
-**Database access note.** The Blueprint leaves the database's external access **open, protected by
-its long Render-generated password**. That is needed for the backup export from GitHub Actions,
-whose runner IP addresses change. If you decide not to use the export, add `ipAllowList: []` to the
-database in `render.review.yaml` (or set it in Render > database > Networking) to block outside access.
+**Database access (closed by default).** The Blueprint sets `ipAllowList: []` on the database, so
+its external access is **closed**: nobody on the internet can connect, whatever the password. The API
+is not affected (it uses Render's private network, and adds `sslmode=require` so that hop is
+encrypted too). After Apply, check: Render > `medbridge-review-db` > Info > **Networking** shows no
+allowed address (no `0.0.0.0/0`). If it shows one, delete it.
+Only for a manual backup or restore you add **your own current address** as `/32` for a few minutes
+and remove it right after ([REVIEW-BACKUPS.md](REVIEW-BACKUPS.md), sections 2 to 4). A Blueprint
+sync puts the list back to empty, which is intended.
+If the API log ever shows `server does not support SSL` (Render documents TLS on internal
+connections, so this is not expected), the API refuses to start on purpose; tell Hark rather than
+removing `SAAS_DB_SSLMODE`.
 
 ## 4. Fix the two URLs if Render changed them (5 minutes)
 
@@ -92,14 +103,19 @@ Render web addresses are unique worldwide, so a name may get a suffix (productio
    now answers "Not found". (Lost a phone or a password later? Add the token back, enter that one
    email under "Re-issue", then delete the token again. Re-issue rotates both factors.)
 
-## 7. Backups and expiry warnings (optional, 10 minutes)
+## 7. Backup login and first backup (25 minutes, from your own computer)
 
-See [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md). In short: set the GitHub secrets `REVIEW_DATABASE_URL`
-(Render > medbridge-review-db > Info > **External Database URL**) and `REVIEW_DUMP_PASSPHRASE`, and the
-variable `REVIEW_DB_CREATED`. Important: GitHub runs scheduled and manual workflows only from the
-repository's default branch (`main`), so the `review-export` / `review-restore` workflows appear in
-the Actions tab only after their files are on `main` (your decision; Hark does not touch `main`).
-Until then, use the same scripts from your own machine (REVIEW-BACKUPS.md, section 4).
+Follow [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md):
+
+1. Section 2, once: open the database to your own `/32` address, create the **read-only backup
+   login** `mb_backup` with `scripts/review-backup-role.sql`, give it a password with `\password`
+   (your password manager generates it), save the backup URL and a dump passphrase in the password
+   manager, and close the database again.
+2. Section 3: make the first encrypted export and verify it.
+3. Put a calendar reminder at day 25 for the monthly renewal (section 4); free databases expire on day 30.
+
+No GitHub secrets are needed: the backup runs only from your computer, because the database is closed
+to the internet (the GitHub backup workflows are not used, REVIEW-BACKUPS.md section 5).
 
 ## 8. Live test checklist (30 to 45 minutes)
 
@@ -130,15 +146,15 @@ Write down anything odd with the time (IST) and the account used, and share it w
 |---|---|---|
 | A new deploy is broken | Service > **Events**, pick the last good deploy > **Rollback** | 2 to 5 min |
 | Want the site offline for a while | Service > Settings > **Suspend** (API and web). Resume later | 1 min |
-| Database looks wrong | New free DB and restore the last export ([REVIEW-BACKUPS.md](REVIEW-BACKUPS.md)) | 20 min |
-| Stop everything for good | Delete the three resources, then the **MedBridge Review** workspace. Remove the GitHub secrets | 5 min |
+| Database looks wrong | New free DB and restore the last export ([REVIEW-BACKUPS.md](REVIEW-BACKUPS.md), section 4) | 30 min |
+| Stop everything for good | Delete the three resources, then the **MedBridge Review** workspace. Delete the review entries in your password manager and your local exports | 5 min |
 
 None of these touch production.
 
 ## 10. Monthly database renewal
 
-The free database expires 30 days after creation. Steps: [REVIEW-BACKUPS.md, section 3](REVIEW-BACKUPS.md#3-monthly-renewal-of-the-free-database).
-About 20 to 30 minutes, once a month.
+The free database expires 30 days after creation. Steps: [REVIEW-BACKUPS.md, section 4](REVIEW-BACKUPS.md#4-restore-into-a-fresh-free-database-the-monthly-renewal-25-to-35-minutes).
+About 25 to 35 minutes, once a month.
 
 ## 11. $0 check: which services could ever bill
 
@@ -146,7 +162,7 @@ About 20 to 30 minutes, once a month.
 |---|---|---|
 | Render Hobby workspace | Only if a card is linked (bandwidth over 5 GB, pipeline minutes over 500) | no card; without a card Render pauses services or builds instead |
 | Render free PostgreSQL | No; it expires instead | monthly renewal |
-| GitHub Actions | Public repo: free. Private repo: free minutes, then blocked unless you set a budget | no budget set; jobs are small |
+| GitHub Actions (CI only) | Public repo: free. Private repo: free minutes, then blocked unless you set a budget | no budget set; jobs are small |
 | Authenticator apps | No | |
 
 Excluded on purpose: SMS services (all bill per message), paid video servers, live payments, any

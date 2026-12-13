@@ -245,11 +245,13 @@ jobs:
         run: python -m pytest tests_render -v -p no:cacheprovider
 
   backup-roundtrip:
-    # M3: the exact export/restore scripts the review workflows use, against two separate PostgreSQL
-    # 16 servers with Render-like non-superuser owners: seed + enrol on the source, encrypted pg_dump,
-    # restore into the empty target, identical row counts for every table, refusal of a non-empty
-    # target and of a wrong passphrase, and every review account signs in again on the restored copy.
-    name: Review backup round trip (pg_dump, encrypt, restore into a fresh PostgreSQL 16, compare table counts)
+    # M3: the exact export/restore scripts the review uses, against two separate PostgreSQL 16 servers
+    # with Render-like non-superuser owners that accept TLS connections ONLY (hostnossl reject): seed +
+    # enrol on the source, the read-only backup login (scripts/review-backup-role.sql) adds no
+    # privilege to any other role and cannot write, encrypted pg_dump as that login, restore into the
+    # empty target, identical row counts for every table, refusal of plain text, of a non-empty target
+    # and of a wrong passphrase, and every review account signs in again on the restored copy.
+    name: Review backup round trip (TLS only, read-only backup login, encrypted pg_dump, restore into a fresh PostgreSQL 16, compare table counts)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     services:
@@ -268,8 +270,11 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      SRC: postgresql://src_owner:ci-only-src@localhost:5432/medbridge_review
-      DST: postgresql://dst_owner:ci-only-dst@localhost:5433/target
+      # verify-full against this job's own throwaway CA (Render's external URL uses require; see REVIEW-BACKUPS.md)
+      SRC: postgresql://src_owner:ci-only-src@localhost:5432/medbridge_review?sslmode=verify-full&sslrootcert=/tmp/mbtls/ca.crt
+      DST: postgresql://dst_owner:ci-only-dst@localhost:5433/target?sslmode=verify-full&sslrootcert=/tmp/mbtls/ca.crt
+      BK: postgresql://mb_backup:ci-only-backup@localhost:5432/medbridge_review?sslmode=verify-full&sslrootcert=/tmp/mbtls/ca.crt
+      REVIEW_DB_REQUIRE_TLS: "1" # apply the remote-host TLS rules of scripts/review-dburl.sh to localhost too
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -291,26 +296,107 @@ jobs:
             echo "REVIEW_BOOTSTRAP_TOKEN=$(openssl rand -hex 32)"
             echo "DUMP_PASSPHRASE=$(openssl rand -hex 24)"
           } >> "$GITHUB_ENV"
+      - name: TLS only on both servers (throwaway CA; every non-TLS TCP connection is rejected)
+        run: |
+          mkdir -p /tmp/mbtls && cd /tmp/mbtls
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=MedBridge CI CA" -keyout ca.key -out ca.crt 2> /dev/null
+          openssl req -newkey rsa:2048 -nodes -subj "/CN=localhost" -keyout server.key -out server.csr 2> /dev/null
+          printf "subjectAltName=DNS:localhost,IP:127.0.0.1\n" > ext.cnf
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 2 -extfile ext.cnf -out server.crt 2> /dev/null
+          printf 'local all all trust\nhostnossl all all all reject\nhostssl all all all scram-sha-256\n' > pg_hba.conf
+          for id in "${{ job.services.pgsrc.id }}" "${{ job.services.pgdst.id }}"; do
+            for f in server.crt server.key pg_hba.conf; do docker cp "$f" "$id:/var/lib/postgresql/data/$f"; done
+            docker exec "$id" sh -c 'cd /var/lib/postgresql/data && chown postgres:postgres server.crt server.key pg_hba.conf && chmod 600 server.key'
+            docker exec -u postgres "$id" psql -v ON_ERROR_STOP=1 -qc "ALTER SYSTEM SET ssl = on" -c "ALTER SYSTEM SET ssl_cert_file = 'server.crt'" \
+              -c "ALTER SYSTEM SET ssl_key_file = 'server.key'" -c "SELECT pg_reload_conf()"
+          done
+          sleep 2
+          for port in 5432 5433; do
+            [ "$(psql "postgresql://postgres:postgres@localhost:$port/postgres?sslmode=verify-full&sslrootcert=/tmp/mbtls/ca.crt" -tAc "SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")" = "t" ]
+            ! psql "postgresql://postgres:postgres@localhost:$port/postgres?sslmode=disable" -tAc "SELECT 1" 2> err.txt
+            grep -q "no encryption" err.txt
+          done
+          echo "both servers: TLS session ok, plain-text connection rejected"
       - name: Render-like owners (LOGIN CREATEROLE, no SUPERUSER, no BYPASSRLS) on both servers
         run: |
-          psql postgresql://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 \
+          psql "postgresql://postgres:postgres@localhost:5432/postgres?sslmode=require" -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE src_owner LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS PASSWORD 'ci-only-src'" -c "CREATE DATABASE medbridge_review OWNER src_owner"
-          psql postgresql://postgres:postgres@localhost:5433/postgres -v ON_ERROR_STOP=1 \
+          psql "postgresql://postgres:postgres@localhost:5433/postgres?sslmode=require" -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE dst_owner LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS PASSWORD 'ci-only-dst'" -c "CREATE DATABASE target OWNER dst_owner"
           [ "$(psql "$DST" -tAc "SELECT count(*) FROM pg_roles WHERE rolname LIKE 'mb\\_%'")" = "0" ]
-      - name: Source API in review mode (migrations, seed, bootstrap), enrol and sign in all five accounts
+      - name: Source API in review mode (migrations, seed, bootstrap; SAAS_DB_SSLMODE=require on a URL without sslmode), enrol and sign in all five accounts
         run: |
-          SAAS_DATABASE_URL="$SRC" nohup bash scripts/review-local-api.sh 8771 > api-src.log 2>&1 &
+          SAAS_DB_SSLMODE=require SAAS_DATABASE_URL="postgresql://src_owner:ci-only-src@localhost:5432/medbridge_review" nohup bash scripts/review-local-api.sh 8771 > api-src.log 2>&1 &
           echo $! > api-src.pid
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8771/api/v2/health > /dev/null 2>&1 && break; sleep 2; done
           BASE=http://127.0.0.1:8771 SKIP_STATIC=1 SMOKE_STATE="$RUNNER_TEMP/smoke-state.json" python3 scripts/review-smoke.py --enrol
           kill "$(cat api-src.pid)"
-      - name: Export (scripts/review-export.sh, as the review-export workflow runs it)
+      - name: The scripts refuse plain text (sslmode=disable or prefer) before connecting
         run: |
-          f=$(DATABASE_URL="$SRC" bash scripts/review-export.sh export)
+          for mode in disable prefer; do
+            u="postgresql://src_owner:ci-only-src@localhost:5432/medbridge_review?sslmode=$mode"
+            set +e
+            DATABASE_URL="$u" bash scripts/review-export.sh export-plain; a=$?
+            DATABASE_URL="$u" bash scripts/review-restore.sh /dev/null; b=$?
+            bash scripts/review-table-counts.sh "$u" > /dev/null; c=$?
+            set -e
+            [ "$a" -eq 5 ] && [ "$b" -eq 5 ] && [ "$c" -eq 5 ]
+          done
+          ! ls export-plain/* > /dev/null 2>&1
+          set +e; BASE=http://medbridge-review-web.onrender.com API_BASE=http://medbridge-review-api.onrender.com python3 scripts/review-smoke.py; rc=$?; set -e
+          [ "$rc" -eq 2 ]
+      - name: Read-only backup login (scripts/review-backup-role.sql) adds no privilege to any other role
+        run: |
+          before=$(psql "$SRC" -v ON_ERROR_STOP=1 -tAf scripts/review-privilege-snapshot.sql)
+          psql "$SRC" -v ON_ERROR_STOP=1 -tAf scripts/review-backup-role.sql
+          psql "$SRC" -v ON_ERROR_STOP=1 -tAf scripts/review-backup-role.sql > /dev/null   # idempotent
+          after=$(psql "$SRC" -v ON_ERROR_STOP=1 -tAf scripts/review-privilege-snapshot.sql)
+          echo "privilege snapshot before=$before after=$after"
+          [ -n "$before" ] && [ "$before" = "$after" ]
+          # CI only: a throwaway password set by the owner. On Render the owner types it with \password.
+          psql "$SRC" -v ON_ERROR_STOP=1 -qc "ALTER ROLE mb_backup PASSWORD 'ci-only-backup'"
+          [ "$(psql "$BK" -tAc "SELECT current_user || ' ssl=' || (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid())")" = "mb_backup ssl=t" ]
+          [ "$(psql "$BK" -tAc "SHOW default_transaction_read_only")" = "on" ]
+      - name: The backup login cannot write, change roles or create anything (permission denied, even in a read-write transaction)
+        run: |
+          probes=(
+            "UPDATE mb.users SET display_name = display_name"
+            "DELETE FROM mb_meta.schema_migrations"
+            "INSERT INTO mb.tenants DEFAULT VALUES"
+            "TRUNCATE mb.audit_log"
+            "CREATE TABLE mb.zz_probe (i int)"
+            "CREATE TABLE public.zz_probe (i int)"
+            "SET ROLE mb_definer"
+            "SET ROLE mb_app"
+            "SET ROLE mb_api"
+            "SET ROLE src_owner"
+            "CREATE ROLE zz_probe"
+            "ALTER ROLE mb_backup BYPASSRLS"
+            "SELECT nextval('mb_auth.attempts_id_seq')"
+          )
+          for q in "${probes[@]}"; do
+            if psql "$BK" -v ON_ERROR_STOP=1 -qc "SET default_transaction_read_only = off; BEGIN READ WRITE; $q; ROLLBACK;" 2> err.txt; then
+              echo "mb_backup could run: $q"; exit 1
+            fi
+            grep -q "permission denied" err.txt || { echo "unexpected error for: $q"; cat err.txt; exit 1; }
+          done
+          echo "${#probes[@]} write/role probes refused with permission denied"
+      - name: Export as the backup login (scripts/review-export.sh), and the guard refuses a table it cannot fully read
+        run: |
+          f=$(DATABASE_URL="$BK" bash scripts/review-export.sh export 2> export.err)
+          ! grep -q "owner login" export.err
           echo "EXPORT=$f" >> "$GITHUB_ENV"
           ls -l export
           ! ls export/*.dump > /dev/null 2>&1   # only the encrypted file is kept
+          bash scripts/review-verify-export.sh "$f"
+          set +e; DUMP_PASSPHRASE=wrong-passphrase-0123456789 bash scripts/review-verify-export.sh "$f"; rc=$?; set -e
+          [ "$rc" -ne 0 ]
+          psql "$SRC" -v ON_ERROR_STOP=1 -qc "CREATE TABLE mb.zz_uncovered (i int); ALTER TABLE mb.zz_uncovered ENABLE ROW LEVEL SECURITY; GRANT SELECT ON mb.zz_uncovered TO mb_backup"
+          set +e; DATABASE_URL="$BK" bash scripts/review-export.sh export-partial 2> partial.err; rc=$?; set -e
+          psql "$SRC" -v ON_ERROR_STOP=1 -qc "DROP TABLE mb.zz_uncovered"
+          cat partial.err
+          [ "$rc" -eq 4 ] && grep -q "mb.zz_uncovered" partial.err
+          ! ls export-partial/* > /dev/null 2>&1
       - name: A wrong passphrase cannot restore
         run: |
           set +e
@@ -319,16 +405,27 @@ jobs:
           set -e
           [ "$rc" -ne 0 ]
           [ "$(psql "$DST" -tAc "SELECT count(*) FROM pg_namespace WHERE nspname IN ('mb','mb_auth','mb_meta')")" = "0" ]
-      - name: Restore into the empty target (scripts/review-restore.sh, as the review-restore workflow runs it)
+      - name: Restore into the empty target (scripts/review-restore.sh, owner login)
         run: DATABASE_URL="$DST" bash scripts/review-restore.sh "$EXPORT"
-      - name: Every table has the same row count on source and target
+      - name: Every table has the same row count on source (owner), source (backup login) and target
         run: |
           bash scripts/review-table-counts.sh "$SRC" > counts-src.txt
+          bash scripts/review-table-counts.sh "$BK" > counts-bk.txt
           bash scripts/review-table-counts.sh "$DST" > counts-dst.txt
           echo "tables: $(wc -l < counts-src.txt), rows: $(awk -F= '{s+=$2} END {print s}' counts-src.txt)"
           [ "$(wc -l < counts-src.txt)" -ge 50 ]
+          diff counts-src.txt counts-bk.txt
           diff counts-src.txt counts-dst.txt
+          diff "$EXPORT.counts" counts-dst.txt   # the counts file written at export time matches the restored copy
           echo "ROUND TRIP OK: $(wc -l < counts-src.txt) tables, identical row counts"
+      - name: The restored copy keeps the backup login's policies (NOLOGIN until the owner runs review-backup-role.sql)
+        run: |
+          [ "$(psql "$DST" -tAc "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'mb_backup'")" = "f" ]
+          n=$(psql "$DST" -tAc "SELECT count(*) FROM pg_policies WHERE policyname = 'zz_backup_read' AND roles = '{mb_backup}' AND cmd = 'SELECT'")
+          rls=$(psql "$DST" -tAc "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('mb','mb_auth') AND c.relkind IN ('r','p') AND c.relrowsecurity AND c.relforcerowsecurity")
+          echo "restored zz_backup_read policies: $n, forced-RLS tables: $rls"
+          [ "$n" -eq "$rls" ] && [ "$n" -gt 0 ]
+          psql "$DST" -v ON_ERROR_STOP=1 -tAf scripts/review-backup-role.sql
       - name: A second restore into the now non-empty target is refused
         run: |
           set +e
@@ -336,9 +433,9 @@ jobs:
           rc=$?
           set -e
           [ "$rc" -eq 2 ]
-      - name: API on the restored copy (same keys); all five accounts sign in again
+      - name: API on the restored copy (same keys, TLS); all five accounts sign in again
         run: |
-          SAAS_DATABASE_URL="$DST" nohup bash scripts/review-local-api.sh 8772 > api-dst.log 2>&1 &
+          SAAS_DB_SSLMODE=require SAAS_DATABASE_URL="$DST" nohup bash scripts/review-local-api.sh 8772 > api-dst.log 2>&1 &
           echo $! > api-dst.pid
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8772/api/v2/health > /dev/null 2>&1 && break; sleep 2; done
           BASE=http://127.0.0.1:8772 SKIP_STATIC=1 SMOKE_STATE="$RUNNER_TEMP/smoke-state.json" python3 scripts/review-smoke.py --signin
@@ -347,7 +444,7 @@ jobs:
         if: always()
         run: |
           cat api-src.log api-dst.log 2>/dev/null || true
-          ! grep -E -q '[A-Z2-7]{32}|eyJ[A-Za-z0-9_-]{20,}' api-src.log api-dst.log
+          ! grep -E -q '[A-Z2-7]{32}|eyJ[A-Za-z0-9_-]{20,}|ci-only-' api-src.log api-dst.log
 
   docker:
     # M3 host portability: the SaaS images (docker/saas-api.Dockerfile, docker/saas-web.Dockerfile)

@@ -94,6 +94,24 @@ def test_database_pinned_and_free(bp):
     assert db["region"] == _api(bp)["region"], "API and DB in one region (private network)"
 
 
+def test_database_external_access_closed(bp):
+    """Owner requirement: no access to the review DB from the internet by default. An empty list blocks
+    every external connection (Render). Manual backups open only the owner's own /32, temporarily, in
+    the dashboard (docs/handover/REVIEW-BACKUPS.md); a Blueprint sync closes it again."""
+    db = bp["databases"][0]
+    assert "ipAllowList" in db, "ipAllowList must be present: omitting it means 'allow every IP' on Render"
+    assert db["ipAllowList"] == [], f"review DB ipAllowList must be [] (closed), got {db['ipAllowList']!r}"
+    assert "ipAllowList: []" in REVIEW.read_text(encoding="utf-8")
+    for s in _services(bp):
+        assert "ipAllowList" not in s, "web services take no ipAllowList on free plans (Scale plan feature)"
+
+
+def test_api_database_connection_requires_tls(bp):
+    api = _env(_api(bp))
+    assert api["SAAS_DB_SSLMODE"]["value"] in ("require", "verify-ca", "verify-full")
+    assert api["SAAS_DB_SSLMODE"]["value"] == "require", "Render internal TLS uses self-signed certificates: require, not verify-*"
+
+
 def test_migrations_run_in_start_command(bp):
     api = _api(bp)
     start = " ".join(api["startCommand"].split())
@@ -145,3 +163,17 @@ def test_review_differs_from_production(bp):
     assert all(s.get("branch") != "main" for s in _services(bp)), "review never deploys main"
     assert all(s.get("branch") == "main" for s in prod.get("services") or []), "production Blueprint unchanged (deploys main)"
     assert "medbridge.hosted.app:app" in " ".join(s.get("startCommand", "") for s in prod["services"])  # production is the v1 hosted API
+
+
+def test_review_has_no_production_pointers(bp):
+    """Nothing in the review Blueprint names a production host, service, origin or key."""
+    raw = REVIEW.read_text(encoding="utf-8").lower()
+    for word in ("rsprsai", "github.io", "netlify", "f8n7", "medbridge-api.", "medbridge-api ", "upstash"):
+        assert word not in raw, f"production pointer {word!r} in render.review.yaml"
+    prod = yaml.safe_load(PROD.read_text(encoding="utf-8"))
+    prod_keys = {e["key"] for s in prod.get("services") or [] for e in s.get("envVars") or []}
+    review_keys = {e["key"] for s in _services(bp) for e in s.get("envVars") or []}
+    shared = prod_keys & review_keys
+    assert shared <= {"PYTHON_VERSION", "NODE_VERSION"}, f"review reuses production variables: {sorted(shared)}"
+    for s in _services(bp):
+        assert not s.get("domains"), "no custom domains on review (production owns medbridge.rsprsai.com)"

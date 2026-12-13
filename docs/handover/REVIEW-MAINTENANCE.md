@@ -15,10 +15,10 @@ scope and must not be changed from here.
 | Review accounts | `medbridge.saas.review`: invite list, one-time enrolment (`/review/enrol`), sign-in `POST /api/v2/auth/review/login` (email + password + TOTP) | repo |
 | Static workspaces | `npm run build:review` to `frontend/dist-review` (`VITE_REVIEW_ENV=1`: REVIEW banner, review sign-in, MedBridge burgundy brand; patient health tools in local-only mode) | Render static site, or nginx in `docker/saas-web.Dockerfile` |
 | nginx (Docker only) | static files, `/api` proxy, headers | `docker/nginx-saas.conf` |
-| Export / restore | `scripts/review-export.sh`, `review-restore.sh`, `review-roles.sql`, `review-table-counts.sh` | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) |
+| Export / restore | `scripts/review-export.sh`, `review-restore.sh`, `review-verify-export.sh`, `review-roles.sql`, `review-backup-role.sql` (read-only `mb_backup` login), `review-table-counts.sh`, TLS guard `review-dburl.sh`; run by the owner from their own computer | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) |
 | Smoke test | `scripts/review-smoke.py` (stdlib only) | repo |
 | Local API for tests | `scripts/review-local-api.sh` (same start sequence as Render) | repo |
-| GitHub workflows | `review-export`, `review-restore`, `review-health` (schedule / manual only) | `.github/workflows/` |
+| GitHub workflows | `review-health` (schedule / manual only); `review-export` and `review-restore` are not used (database closed to the internet) | `.github/workflows/` |
 | CI jobs | `render-yaml`, `backup-roundtrip`, `docker`, `e2e-review` (plus all earlier jobs) | `.github/workflows/ci.yml` |
 
 Every API variable is listed in [SAAS-ENV.md](SAAS-ENV.md); the review values are in
@@ -61,12 +61,13 @@ per 15 minutes. Do not add sign-in attempts to `e2e-review/review.spec.ts` witho
 
 | Task | How often | Time | How |
 |---|---|---|---|
-| `review-health` and `review-export` runs are green (once their files are on `main`) | weekly glance | 2 min | GitHub Actions |
-| Database size under 800 MB | weekly glance | 1 min | export run summary |
-| Renew the free DB (expires 30 days after creation) | every 4 weeks, warned 9 and 3 days ahead | 20 to 30 min | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md), section 3 |
+| Manual encrypted export + verify (open your `/32`, export, close) | weekly | 10 min | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md), section 3 |
+| Database size under 800 MB | monthly | 1 min | Render > database > Metrics (disk usage) |
+| Renew the free DB (expires 30 days after creation) | every 4 weeks (calendar reminder at day 25) | 25 to 35 min | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md), section 4 |
+| Check Networking has no allowed address left open | after every backup or restore | 1 min | Render > database > Networking |
 | Render usage: instance hours (750), bandwidth (5 GB), pipeline minutes (500); **no card linked** | monthly | 5 min | Render Billing > Monthly Included Usage |
 | Dependency and base image updates | monthly check | 30 to 60 min | developer |
-| Rotate `REVIEW_DUMP_PASSPHRASE` | every 6 months or when someone leaves | 10 min | new secret; keep the old one until old artifacts expire (7 days) |
+| Rotate the dump passphrase and the `mb_backup` password | every 6 months or when someone leaves | 10 min | new passphrase in the password manager (keep the old one while old exports exist); `\password mb_backup` as owner |
 | Rotate `SAAS_JWT_SECRET` | when someone leaves, or every 6 months | 5 min | change it in Render, restart; everyone signs in again |
 | Re-issue a lost password or authenticator | as needed | 5 min | add `REVIEW_BOOTSTRAP_TOKEN`, Re-issue that email, remove the token |
 | Audit chain check | monthly | 5 min | `python -m medbridge.saas.audit_verify` against the DB |

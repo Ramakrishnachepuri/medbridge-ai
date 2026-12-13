@@ -1,8 +1,9 @@
 # Restore an encrypted review-export artifact into a NEW, EMPTY review database (after the monthly
 # free-DB renewal, or when moving hosts). Runs only by hand; never on push, pull request or schedule.
 # scripts/review-restore.sh refuses any database that already has MedBridge schemas.
-# Needs the same secrets as review-export: REVIEW_DATABASE_URL (pointing at the NEW database) and
-# REVIEW_DUMP_PASSPHRASE.
+# NOT USED BY DEFAULT: the review database is closed to the internet (render.review.yaml
+# ipAllowList: []), so restore from your own machine (docs/handover/REVIEW-BACKUPS.md). A restore needs
+# the OWNER URL of the new database; the read-only backup login cannot restore.
 name: review-restore
 on:
   workflow_dispatch:

@@ -10,6 +10,33 @@ MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
 SEED_DIR = REPO_ROOT / "db" / "seed"
 
 ENVIRONMENTS = ("dev", "test", "demo", "review", "prod")
+DB_SSLMODES = ("require", "verify-ca", "verify-full")  # SAAS_DB_SSLMODE: modes that never fall back to plain text
+_WEAK_SSLMODES = ("disable", "allow", "prefer")
+
+
+def _sslmode_in(url: str) -> str:
+    q = url.split("?", 1)[1] if "?" in url else ""
+    for kv in q.split("&"):
+        if kv.startswith("sslmode="):
+            return kv[len("sslmode=") :]
+    return ""
+
+
+def with_db_sslmode(url: str, mode: str) -> str:
+    """SAAS_DB_SSLMODE (review: require) forces an encrypted database connection: added to the URL
+    when it has no sslmode, refused when the URL asks for a weaker one. Empty mode = URL unchanged."""
+    if not mode:
+        return url
+    if mode not in DB_SSLMODES:
+        raise ValueError(f"SAAS_DB_SSLMODE must be one of {DB_SSLMODES}")
+    current = _sslmode_in(url)
+    if current in _WEAK_SSLMODES:
+        raise ValueError(f"SAAS_DATABASE_URL asks for sslmode={current} but SAAS_DB_SSLMODE={mode} requires an encrypted connection")
+    if current:
+        return url
+    return url + ("&" if "?" in url else "?") + "sslmode=" + mode
+
+
 REAL_SECRET_ENVS = ("demo", "review", "prod")  # a real JWT secret and real AES keys are required
 
 
@@ -59,7 +86,10 @@ class SaasSettings:
 @lru_cache
 def get_saas_settings() -> SaasSettings:
     return SaasSettings(
-        database_url=os.environ.get("SAAS_DATABASE_URL", "postgresql://postgres@127.0.0.1:55432/medbridge_saas"),
+        database_url=with_db_sslmode(
+            os.environ.get("SAAS_DATABASE_URL", "postgresql://postgres@127.0.0.1:55432/medbridge_saas"),
+            os.environ.get("SAAS_DB_SSLMODE", "").strip().lower(),
+        ),
         env=os.environ.get("SAAS_ENV", "dev"),
         jwt_secret=os.environ.get("SAAS_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef"),
         auth_provider=os.environ.get("AUTH_PROVIDER", "local"),

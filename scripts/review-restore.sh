@@ -5,25 +5,31 @@
 # Refuses (exit 2) when the target already has any MedBridge schema, so it can never overwrite a
 # database in use. On Render, suspend the API before you point it at the new database, otherwise
 # its start command seeds the new database first and the restore refuses it.
+# Connect with the OWNER login of the new database (the read-only mb_backup login cannot restore).
+# Remote hosts are reached over TLS only (scripts/review-dburl.sh; exit 5 otherwise).
 set -euo pipefail
 enc="${1:?encrypted dump}"
 : "${DATABASE_URL:?}" "${DUMP_PASSPHRASE:?}"
 here="$(cd "$(dirname "$0")" && pwd)"
+. "$here/review-dburl.sh"
+url="$(mb_db_url "$DATABASE_URL")"
+mb_assert_tls "$url"
+umask 077
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-if [ -f "$enc.sha256" ] && [ "$(sha256sum "$enc" | cut -d' ' -f1)" != "$(cat "$enc.sha256")" ]; then
+if [ -f "$enc.sha256" ] && [ "$(mb_sha256 "$enc")" != "$(cat "$enc.sha256")" ]; then
   echo "refusing: checksum of $enc does not match $enc.sha256" >&2; exit 3
 fi
-n=$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SELECT count(*) FROM pg_namespace WHERE nspname IN ('mb','mb_auth','mb_meta')")
+n=$(psql "$url" -v ON_ERROR_STOP=1 -tAc "SELECT count(*) FROM pg_namespace WHERE nspname IN ('mb','mb_auth','mb_meta')")
 if [ "$n" != "0" ]; then
   echo "refusing: the target database is not empty (it already has $n MedBridge schema(s)). Restore only into a new, empty database." >&2
   exit 2
 fi
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$enc" -out "$tmp/db.dump" -pass env:DUMP_PASSPHRASE
 pg_restore --list "$tmp/db.dump" > /dev/null   # readable archive (wrong passphrase fails above or here)
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS citext;"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qf "$here/review-roles.sql"
+psql "$url" -v ON_ERROR_STOP=1 -qc "CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS citext;"
+psql "$url" -v ON_ERROR_STOP=1 -qf "$here/review-roles.sql"
 # --no-owner: objects become owned by the connecting owner (role names of the old host do not matter);
 # ownership of definer functions and views and the definer policies are re-applied below.
-pg_restore --no-owner --exit-on-error --single-transaction --dbname="$DATABASE_URL" "$tmp/db.dump"
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qtAc "SELECT mb_meta.apply_definer_exemptions();" > /dev/null
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SET ROLE mb_definer; SELECT 'restored users='||count(*)||', all synthetic='||coalesce(bool_and(is_synthetic), true) FROM mb.users" | tail -1
+pg_restore --no-owner --exit-on-error --single-transaction --dbname="$url" "$tmp/db.dump"
+psql "$url" -v ON_ERROR_STOP=1 -qtAc "SELECT mb_meta.apply_definer_exemptions();" > /dev/null
+psql "$url" -v ON_ERROR_STOP=1 -tAc "SET ROLE mb_definer; SELECT 'restored users='||count(*)||', all synthetic='||coalesce(bool_and(is_synthetic), true) FROM mb.users" | tail -1

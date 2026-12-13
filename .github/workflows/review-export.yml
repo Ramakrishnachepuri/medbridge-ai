@@ -1,11 +1,17 @@
 # Encrypted daily export of the REVIEW database (Render free PostgreSQL, synthetic data only) and
 # the free-tier expiry check. Runs only on its schedule or by hand; never on push or pull request.
 # $0: GitHub-hosted runner minutes (about 2 minutes a run).
-# Needs (Settings > Secrets and variables > Actions):
-#   secret   REVIEW_DATABASE_URL     Render > medbridge-review-db > Info > External Database URL
+# NOT USED BY DEFAULT. render.review.yaml closes the database to the internet (ipAllowList: []), and
+# GitHub runner addresses change, so this workflow cannot reach the database unless you open external
+# access to everyone, which the review does not do. The documented path is the manual export from
+# your own machine (docs/handover/REVIEW-BACKUPS.md). GitHub also runs schedule/workflow_dispatch only
+# from the default branch (main), so this file does nothing on saas-review.
+# If you ever use it (your decision), it needs (Settings > Secrets and variables > Actions):
+#   secret   REVIEW_DATABASE_URL     the read-only mb_backup URL (never the owner URL), host of
+#                                    Render > medbridge-review-db > External Database URL
 #   secret   REVIEW_DUMP_PASSPHRASE  long random passphrase (keep a copy in your password manager)
 #   variable REVIEW_DB_CREATED       date the current free DB was created, YYYY-MM-DD
-# Artifacts are kept 7 days (one export a day, so there are always several to choose from) and are
+# The scripts add sslmode=require and refuse plain text. Artifacts are kept 7 days and are
 # encrypted, because anyone who can read this repository's Actions can download them.
 name: review-export
 on:

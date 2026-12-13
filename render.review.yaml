@@ -16,15 +16,17 @@ previews:
 
 databases:
   - name: medbridge-review-db
-    plan: free # 1 GB, expires 30 days after creation, no Render backups (see review-export workflow)
+    plan: free # 1 GB, expires 30 days after creation, no Render backups (docs/handover/REVIEW-BACKUPS.md)
     region: singapore # same region as the API, for the private network
     postgresMajorVersion: "16" # pinned: CI and local emulation run PostgreSQL 16
     databaseName: medbridge_review
     user: medbridge_review
-    # ipAllowList is omitted on purpose: external connections are open to anyone who has the
-    # (long, Render-generated) password. The GitHub review-export / review-restore workflows need
-    # it, because GitHub runner IPs change. Add `ipAllowList: []` to block outside access if you do
-    # not use those workflows.
+    # External access is CLOSED: an empty allow list blocks every connection from the internet. The
+    # API reaches the database over Render's private network (internal URL), which this list does not
+    # affect. For a manual backup or restore you add only your own current address (/32) in Render >
+    # medbridge-review-db > Networking, run the script, and remove it again
+    # (docs/handover/REVIEW-BACKUPS.md). Checked by CI: must stay [].
+    ipAllowList: []
 
 services:
   # ---------------- API (FastAPI SaaS app, backend/medbridge/saas) ----------------
@@ -61,6 +63,11 @@ services:
         fromDatabase:
           name: medbridge-review-db
           property: connectionString # internal URL over the private network
+      # The API adds sslmode=require to that URL and refuses a weaker sslmode, so even the private
+      # network hop is TLS-encrypted (Render: internal connections support TLS with self-signed
+      # certificates, hence require and not verify-full). medbridge/saas/settings.py with_db_sslmode.
+      - key: SAAS_DB_SSLMODE
+        value: require
       # Render generates each of these once: a base64 256-bit value (= the 32-byte AES keys the
       # API expects). Never copy them anywhere except a host switch (docs/handover/PROVIDER-SWITCH.md).
       - key: SAAS_JWT_SECRET
