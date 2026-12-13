@@ -6,6 +6,10 @@ import { defineConfig, devices } from "@playwright/test";
  * cover consent, mode badges, 429/503 fallbacks and the cold-start wait without a real server.
  * Build first: npm run build:remote-test
  */
+// The specs import src/app/i18n/strings.ts to build expected text. In the app, __DEMO_ENV__ is a
+// build-time literal (vite.config.ts); here it must match the build under test (dist-remote is built
+// without VITE_DEMO_ENV, so false). Config files are loaded in every worker.
+Object.assign(globalThis, { __DEMO_ENV__: false });
 const PORT = 4176;
 export default defineConfig({
   testDir: "./e2e-remote",

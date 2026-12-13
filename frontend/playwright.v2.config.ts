@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /** v2 end-to-end tests against the demo environment build (dist-demoenv: the v2 prototype with its simulated role dashboards, DEMO banner and PGlite workspaces). Build first: npm run build:demo-env. The production patient build (dist-demo) is covered by e2e-saas. */
+// The specs import src/app/i18n/strings.ts to build expected text. In the app, __DEMO_ENV__ is a
+// build-time literal (vite.config.ts); here it must match the build under test (dist-demoenv), so
+// expected strings use the SaaS demo brand. Config files are loaded in every worker.
+Object.assign(globalThis, { __DEMO_ENV__: true });
 const PORT = Number(process.env.E2E_PORT ?? 4175);
 const BASE_PATH = "/";
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
