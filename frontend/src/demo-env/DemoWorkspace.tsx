@@ -46,8 +46,10 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
       </div>
       <p className="text-[14px] text-muted" data-testid="demo-db-note">Running on a PostgreSQL database inside this browser tab (PGlite) with the real MedBridge schema and row-level security. Synthetic people only. Closing the tab clears it.</p>
       {err ? <Notice kind="error">The demo database could not start: {err}</Notice> : null}
-      {!err && (!db || !me) ? <Spinner label="Starting the demo database in your browser" /> : null}
-      {client && me ? <WorkspaceView key={persona} client={client} me={me} ws={ws as Ws} healthToolsHref={ws === "patient" ? href("/") : undefined} /> : null}
+      {!err && (!db || !me || me.user_id !== p?.user_id) ? <Spinner label="Starting the demo database in your browser" /> : null}
+      {/* Mount only once `me` belongs to the chosen persona: right after a switch, `client` is already the
+          new persona's while `me` is still the previous one's, and the workspace would keep that tenant. */}
+      {client && me && p && me.user_id === p.user_id ? <WorkspaceView key={me.user_id} client={client} me={me} ws={ws as Ws} healthToolsHref={ws === "patient" ? href("/") : undefined} /> : null}
     </div>
   );
 }
