@@ -13,7 +13,7 @@ import { btnPrimary, btnQuiet, inputCls, Modal, Notice } from "../ui/kit";
 import { RichText } from "../ui/RichText";
 import { toSpeech } from "../lib/richtext";
 import { SpeakButton, VoiceInput } from "../ui/voice";
-import { takeAskPrefill } from "../proto/prefill";
+import { clearAskPrefill, peekAskPrefill } from "../proto/prefill";
 import { safeSession } from "../lib/safeStorage";
 
 // pending: "warming" = the free server is still starting (health check not answered yet),
@@ -28,7 +28,10 @@ const hasConsent = (pid: string) => {
 export default function Ask() {
   const { t, lang, active, db, profiles, setActive, guard } = useApp();
   const remote = remoteEnabled();
-  const [q, setQ] = useState(takeAskPrefill);
+  // The words from the Home search or the Voice Assistant: read during render (pure, so a render
+  // React discards and repeats still sees them) and consumed only once this page has mounted.
+  const [q, setQ] = useState(peekAskPrefill);
+  useEffect(() => clearAskPrefill(), []);
   const [items, setItems] = useState<Item[]>([]);
   const [useData, setUseData] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
