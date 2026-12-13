@@ -554,7 +554,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 "note",
                 nid,
                 str(ids["patient_id"]),
-                details={"provider": prov, "model": model, "version": res["version"], "simulated": res["is_simulated"], "tried": res["tried"]},
+                details={"provider": prov, "model": model, "version": res["version"], "simulated": res["is_simulated"], "tried": res["tried"], "data_class": res["data_class"]},
             )
             cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
             out = note_(cur.fetchone())
@@ -1028,7 +1028,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             with guarded(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"])):
                 cur.execute("SELECT rx_issue_demo(%s, %s, %s) AS d", (rid, bytes.fromhex(body.pdf_sha256), body.pdf_bytes))
                 did = str(cur.fetchone()["d"])
-            h.audit(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"]), details={"document": did, "pdf_sha256": body.pdf_sha256})
+            from .integrations.notify import notify_patient_safely  # M6: in-app notice, no medicine names
+
+            sent = notify_patient_safely(cur, S.env, str(r["patient_id"]), "rx_issued")
+            h.audit(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"]), details={"document": did, "pdf_sha256": body.pdf_sha256, "notify": sent})
             return _rx_or_404(cur, c, rid)
 
     # ---------------- dashboard and timeline ----------------

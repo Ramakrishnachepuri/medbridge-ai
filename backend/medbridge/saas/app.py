@@ -656,6 +656,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     patient.register(app, patient.Helpers(s=s, context=context, audit=audit))
 
+    # ---------------- provider adapters / integrations (M6) ----------------
+    from . import integrations_api
+
+    integrations_api.register(app, integrations_api.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, patient_or_404=patient_or_404))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):
