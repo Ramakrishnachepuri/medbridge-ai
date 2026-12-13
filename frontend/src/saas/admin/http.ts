@@ -1,0 +1,150 @@
+// HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
+// re-verifies the authenticator code, which refreshes the session's two-step time on the server.
+import type { HttpClient } from "../http";
+import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
+
+const e = encodeURIComponent;
+const qs = (f: AuditFilter) =>
+  Object.entries(f)
+    .filter(([, v]) => v !== undefined && v !== "")
+    .map(([k, v]) => `${e(k)}=${e(String(v))}`)
+    .join("&");
+
+export class HttpAdmin implements AdminApi {
+  readonly offline = false;
+  constructor(private h: HttpClient) {}
+  stepUpHint() {
+    return null;
+  }
+  async stepUp(code: string) {
+    await this.h.mfaVerify(code);
+  }
+  overview(t: string) {
+    return this.h.request<Overview>("GET", "/admin/overview", undefined, t);
+  }
+  members(t: string) {
+    return this.h.request<Members>("GET", "/admin/members", undefined, t);
+  }
+  invite(t: string, email: string, role: string, scope = "tenant") {
+    return this.h.request<Json>("POST", "/admin/members/invite", { email, role, scope }, t);
+  }
+  async revokeInvite(t: string, id: string) {
+    await this.h.request("POST", `/admin/invitations/${e(id)}/revoke`, undefined, t);
+  }
+  async setMemberStatus(t: string, id: string, status: "active" | "suspended") {
+    await this.h.request("POST", `/admin/members/${e(id)}/status`, { status }, t);
+  }
+  async myInvitations() {
+    return (await this.h.request<{ items: MyInvitation[] }>("GET", "/me/invitations")).items;
+  }
+  async acceptInvitation(id: string) {
+    await this.h.request("POST", `/me/invitations/${e(id)}/accept`);
+  }
+  async clinics(t: string) {
+    return (await this.h.request<{ items: Clinic[] }>("GET", "/admin/clinics", undefined, t)).items;
+  }
+  async saveClinic(t: string, c: ClinicIn, id?: string) {
+    const r = id ? await this.h.request<{ id: string }>("PUT", `/admin/clinics/${e(id)}`, c, t) : await this.h.request<{ id: string }>("POST", "/admin/clinics", c, t);
+    return r.id;
+  }
+  async doctors(t: string, status = "") {
+    return (await this.h.request<{ items: Doctor[] }>("GET", `/admin/doctors?status=${e(status)}`, undefined, t)).items;
+  }
+  async saveDoctorProfile(t: string, id: string, p: DoctorProfileIn) {
+    await this.h.request("PUT", `/admin/doctors/${e(id)}/profile`, p, t);
+  }
+  async submitDoctor(t: string, id: string) {
+    await this.h.request("POST", `/admin/doctors/${e(id)}/submit`, undefined, t);
+  }
+  checks(t: string, id: string) {
+    return this.h.request<Checks>("GET", `/admin/doctors/${e(id)}/checks`, undefined, t);
+  }
+  async recordCheck(t: string, id: string, check_kind: string, result: string, source_url: string | null, note: string | null) {
+    await this.h.request("POST", `/admin/doctors/${e(id)}/verification-checks`, { check_kind, result, source_url, note }, t);
+  }
+  async verifyDoctor(t: string, id: string) {
+    await this.h.request("POST", `/admin/doctors/${e(id)}/verify`, undefined, t);
+  }
+  async setDoctorStatus(t: string, id: string, status: string, reason: string) {
+    await this.h.request("POST", `/admin/doctors/${e(id)}/status`, { status, reason }, t);
+  }
+  schedules(t: string) {
+    return this.h.request<Schedules>("GET", "/admin/schedules", undefined, t);
+  }
+  async saveSchedule(t: string, s: ScheduleIn, id?: string) {
+    const r = id ? await this.h.request<{ id: string }>("PUT", `/admin/schedules/${e(id)}`, s, t) : await this.h.request<{ id: string }>("POST", "/admin/schedules", s, t);
+    return r.id;
+  }
+  async addDayOff(t: string, on_date: string, reason: string, doctor_id: string | null) {
+    await this.h.request("POST", "/admin/schedules/exceptions", { on_date, reason, doctor_id }, t);
+  }
+  async removeDayOff(t: string, id: string) {
+    await this.h.request("DELETE", `/admin/schedules/exceptions/${e(id)}`, undefined, t);
+  }
+  generateSlots(t: string, weeks: number, schedule_id: string | null = null) {
+    return this.h.request<{ created: number; weeks: number; skipped_doctors: string[] }>("POST", "/admin/schedules/generate", { weeks, schedule_id }, t);
+  }
+  queue(t: string, day?: string) {
+    return this.h.request<Queue>("GET", `/admin/queue${day ? `?day=${e(day)}` : ""}`, undefined, t);
+  }
+  async checkIn(t: string, id: string) {
+    return (await this.h.request<{ token: string }>("POST", `/admin/appointments/${e(id)}/check-in`, undefined, t)).token;
+  }
+  async setAppointmentStatus(t: string, id: string, status: "no_show" | "cancelled_by_clinic") {
+    await this.h.request("POST", `/admin/appointments/${e(id)}/status`, { status }, t);
+  }
+  subscription(t: string) {
+    return this.h.request<Subscription>("GET", "/admin/subscription", undefined, t);
+  }
+  async payments(t: string) {
+    return (await this.h.request<{ items: Payment[] }>("GET", "/admin/billing/payments", undefined, t)).items;
+  }
+  refund(t: string, id: string, amount_paise: number, reason: string, key: string) {
+    return this.h.send<Json>("POST", `/admin/payments/${e(id)}/refund`, { amount_paise, reason }, t, { "Idempotency-Key": key });
+  }
+  analytics(t: string, days: number) {
+    return this.h.request<Analytics>("GET", `/admin/analytics?days=${days}`, undefined, t);
+  }
+  async audit(t: string, f: AuditFilter) {
+    return (await this.h.request<{ items: AuditRow[] }>("GET", `/admin/audit?${qs(f)}`, undefined, t)).items;
+  }
+  auditCsv(t: string, f: AuditFilter) {
+    return this.h.text(`/admin/audit/export?${qs(f)}`, t);
+  }
+  auditChain(t: string) {
+    return this.h.request<ChainCheck>("GET", "/admin/audit/verify", undefined, t);
+  }
+  async breakGlass(t: string) {
+    return (await this.h.request<{ items: BreakGlass[] }>("GET", "/admin/break-glass", undefined, t)).items;
+  }
+  async requestBreakGlass(t: string, patient_id: string, reason: string) {
+    await this.h.request("POST", "/break-glass", { patient_id, reason }, t);
+  }
+  async approveBreakGlass(t: string, id: string) {
+    await this.h.request("POST", `/break-glass/${e(id)}/approve`, undefined, t);
+  }
+  async endBreakGlass(t: string, id: string) {
+    await this.h.request("POST", `/admin/break-glass/${e(id)}/end`, undefined, t);
+  }
+  async reviewBreakGlass(t: string, id: string) {
+    await this.h.request("POST", `/admin/break-glass/${e(id)}/review`, undefined, t);
+  }
+  flags(t: string) {
+    return this.h.request<Flags>("GET", "/admin/flags", undefined, t);
+  }
+  async setFlag(t: string, key: string, value: boolean | string, tenant_id: string | null = null) {
+    await this.h.request("PUT", `/admin/flags/${e(key)}`, { value, tenant_id }, t);
+  }
+  async clearFlag(t: string, key: string, tenantId: string | null = null) {
+    await this.h.request("DELETE", `/admin/flags/${e(key)}${tenantId ? `?tenant_id=${e(tenantId)}` : ""}`, undefined, t);
+  }
+  async tenants(t: string) {
+    return (await this.h.request<{ items: TenantRow[] }>("GET", "/admin/tenants", undefined, t)).items;
+  }
+  async createTenant(t: string, x: TenantIn) {
+    return (await this.h.request<{ id: string }>("POST", "/admin/tenants", x, t)).id;
+  }
+  async setTenantStatus(t: string, id: string, status: "active" | "suspended") {
+    await this.h.request("POST", `/admin/tenants/${e(id)}/status`, { status }, t);
+  }
+}

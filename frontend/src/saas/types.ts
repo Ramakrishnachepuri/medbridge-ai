@@ -58,6 +58,8 @@ export interface SaasClient {
   readonly kind: "http" | "pglite";
   /** M2 clinical workspace (doctor, patient and family clinical screens). */
   readonly clinical?: import("./clinical/types").ClinicalApi;
+  /** M4 Clinic and Admin workspace. */
+  readonly admin?: import("./admin/types").AdminApi;
   me(): Promise<Me>;
   home(ws: Ws, tenantId: string): Promise<WorkspaceHome>;
   consents(patientId: string): Promise<Consent[]>;

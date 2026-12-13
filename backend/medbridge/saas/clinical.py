@@ -264,6 +264,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         except psycopg.errors.RaiseException as e:
             msg = str(e.diag.message_primary or "refused")
             h.audit(cur, c, action, entity, eid, pid, outcome="denied", details={"reason": msg[:200]})
+            if msg.startswith("entitlement_missing: "):  # M4 (L1): the tenant's plan does not include this
+                raise Problem(403, "entitlement_missing", (lambda m: m[:1].upper() + m[1:] + ".")(msg.removeprefix("entitlement_missing: "))) from e
             raise Problem(409, "refused", msg) from e
         except psycopg.errors.InsufficientPrivilege as e:
             h.audit(cur, c, action, entity, eid, pid, outcome="denied", details={"reason": "policy"})

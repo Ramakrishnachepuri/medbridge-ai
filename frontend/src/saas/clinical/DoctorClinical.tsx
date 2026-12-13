@@ -32,7 +32,7 @@ function AiItemEdit({ dose, freq, onSave, disabled }: { dose: string; freq: stri
   );
 }
 
-export function StepUpDialog({ api, onDone, onCancel }: { api: ClinicalApi; onDone: () => void; onCancel: () => void }) {
+export function StepUpDialog({ api, onDone, onCancel }: { api: Pick<ClinicalApi, "stepUp" | "stepUpHint">; onDone: () => void; onCancel: () => void }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const hint = api.stepUpHint();
@@ -51,7 +51,7 @@ export function StepUpDialog({ api, onDone, onCancel }: { api: ClinicalApi; onDo
         }}
       >
         <h2 id="stepup-title" className="flex items-center gap-2 text-[18px] font-semibold text-brand-600"><Icon name="shield" /> Confirm it is you</h2>
-        <p className="text-[15px]">Approving needs your authenticator code again (valid for 5 minutes).</p>
+        <p className="text-[15px]">This step needs your authenticator code again (valid for 5 minutes).</p>
         {hint ? <p className="rounded-[10px] bg-brand-100 p-2 text-[14px]" data-testid="stepup-hint">{hint}</p> : null}
         <label className="grid gap-1 text-[15px] font-semibold">
           Authenticator code

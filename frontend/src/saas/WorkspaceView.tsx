@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { PRODUCT_NAME } from "../app/lib/brandName";
 import { LogoTile } from "../app/proto/ui";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
+import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
+import { type AdminTab, adminTabs } from "./admin/nav";
+import { type Lang as AdminLang, ta } from "./admin/i18n";
+import type { Overview } from "./admin/types";
 import { DoctorClinical } from "./clinical/DoctorClinical";
 import { PatientCare } from "./clinical/PatientCare";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
@@ -16,7 +20,7 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 /** Nav items depend on the workspace AND the roles held in the chosen tenant. */
-export function navFor(ws: Ws, roles: string[], clinical = false): Tab[] {
+export function navFor(ws: Ws, roles: string[], clinical = false, adminExtra: AdminTab[] = []): Tab[] {
   const t: Tab[] = [{ id: "home", label: "Home" }];
   if (ws === "patient") t.push({ id: "consents", label: "Consents" }, { id: "history", label: "Access history" });
   if (ws === "patient" && clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
@@ -26,14 +30,16 @@ export function navFor(ws: Ws, roles: string[], clinical = false): Tab[] {
   if (ws === "admin") {
     if (roles.some((r) => ["tenant_admin", "platform_admin", "front_desk", "doctor_assistant", "billing_admin"].includes(r))) t.push({ id: "appointments", label: "Appointments" });
     if (roles.includes("tenant_admin") || roles.includes("platform_admin")) t.push({ id: "members", label: "Members" });
+    t.push(...adminExtra); // M4 sections, only when the server offers the admin API
   }
   return t;
 }
 
-export function NoAccess({ ws }: { ws: string }) {
+export function NoAccess({ ws, client }: { ws: string; client?: SaasClient }) {
   return (
-    <div data-testid="ws-no-access">
+    <div className="grid gap-3" data-testid="ws-no-access">
       <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice>
+      {client?.admin ? <MyInvitations api={client.admin} onAccepted={() => window.location.reload()} /> : null}
     </div>
   );
 }
@@ -91,6 +97,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [consents, setConsents] = useState<Consent[] | null>(null);
   const [history, setHistory] = useState<AccessEvent[] | null>(null);
   const [careFor, setCareFor] = useState<string | null>(null);
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [alang, setAlang] = useState<AdminLang>("en");
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -98,6 +106,10 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     try {
       const h = await client.home(ws, tenant);
       setHome(h);
+      if (ws === "admin" && client.admin) {
+        // M4: the admin sections appear only when this server offers the admin API
+        setOverview(await client.admin.overview(tenant).catch(() => null));
+      }
       if (ws === "patient" && h.profiles?.[0]) {
         setConsents(await client.consents(h.profiles[0].id));
         setHistory(await client.accessHistory(h.profiles[0].id));
@@ -110,9 +122,10 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     void load();
   }, [load]);
 
-  if (!me.workspaces.includes(ws) || tenants.length === 0) return <NoAccess ws={ws} />;
+  if (!me.workspaces.includes(ws) || tenants.length === 0) return <NoAccess ws={ws} client={client} />;
   const roles = home?.roles ?? tenants.find((t) => t.id === tenant)?.roles ?? [];
-  const nav = navFor(ws, roles, Boolean(client.clinical));
+  const adminOn = ws === "admin" && Boolean(client.admin) && overview !== null && overview.tenant.id === tenant;
+  const nav = navFor(ws, roles, Boolean(client.clinical), adminOn && overview ? adminTabs(roles, overview.platform, alang) : []);
   const pid = home?.profiles?.[0]?.id;
 
   return (
@@ -132,7 +145,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
             {tenants.length > 1 ? (
               <label className="flex items-center gap-1">
                 <span className="text-muted">Organisation</span>
-                <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={tenant} onChange={(e) => (setTenant(e.target.value), setTab("home"))} data-testid="ws-tenant">
+                <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={tenant} onChange={(e) => (setTenant(e.target.value), setTab("home"), setOverview(null))} data-testid="ws-tenant">
                   {tenants.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
@@ -257,7 +270,24 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           )}
         </Panel>
       ) : null}
-      {home && ws === "admin" ? (
+      {home && adminOn && overview ? (
+        <div className="flex flex-wrap items-center gap-2 text-[15px]" data-testid="adm-bar">
+          <label className="flex items-center gap-1">
+            <span className="text-muted">Language</span>
+            <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={alang} onChange={(e) => setAlang(e.target.value as AdminLang)} data-testid="adm-lang">
+              <option value="en">English</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिंदी</option>
+            </select>
+          </label>
+          {alang !== "en" ? <span className="text-[13px] text-muted" data-testid="adm-lang-note">{ta(alang, "langNote")}</span> : null}
+        </div>
+      ) : null}
+      {home && adminOn && overview && tab === "home" ? <AdminOverview o={overview} lang={alang} /> : null}
+      {home && adminOn && overview && tab !== "home" && !(tab === "appointments" && !roles.some((r) => ["front_desk", "tenant_admin", "doctor_assistant"].includes(r))) ? (
+        <AdminSection api={client.admin!} tenant={tenant} tab={tab} lang={alang} roles={roles} overview={overview} />
+      ) : null}
+      {home && ws === "admin" && (!adminOn || tab === "home" || (tab === "appointments" && !roles.some((r) => ["front_desk", "tenant_admin", "doctor_assistant"].includes(r)))) ? (
         <Panel title={tab === "members" ? "Members" : "Appointments"} testId="ws-admin-home">
           {tab === "members" ? (
             <p data-testid="admin-members">{home.member_count ?? 0} members in this organisation.</p>
