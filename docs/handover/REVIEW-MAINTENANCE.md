@@ -78,6 +78,12 @@ per 15 minutes. Do not add sign-in attempts to `e2e-review/review.spec.ts` witho
 - No shell on Render free: everything runs from the start command or GitHub Actions.
 - FORCE RLS means the owner sees nothing with plain `psql`; use `SET ROLE mb_definer;` for admin reads.
 - Roles are cluster-wide: test restores on a separate server, not just a new database (CI does).
+- A non-superuser owner (Render, and the CI job that imitates it) cannot run `DROP DATABASE ... WITH
+  (FORCE)` while an **autovacuum worker** is on that database: the worker has no role
+  (`pg_stat_activity.usesysid` is NULL), so PostgreSQL refuses "permission denied to terminate
+  process". The test teardown (`tests_saas/conftest.py`, `_drop_database`) therefore waits, bounded,
+  for `pg_stat_activity` to clear before dropping, with a short retry as backup. Do not "fix" this
+  by granting `pg_signal_backend` or superuser to the owner.
 - The database's external access is open (password protected) so GitHub can run the export. If you
   stop using the export, set `ipAllowList: []`.
 - Web and API are on two `onrender.com` sites, so the refresh cookie is `SameSite=None`. Browsers

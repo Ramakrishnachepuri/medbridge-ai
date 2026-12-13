@@ -60,17 +60,38 @@ def _url(db: str) -> str:
     return ADMIN_URL.rsplit("/", 1)[0] + "/" + db
 
 
-def _drop_database(name: str, attempts: int = 20) -> None:
-    """Teardown cleanup. A non-superuser owner (the CI job with Render-like privileges) cannot
-    terminate a backend that is still starting up (its role is not known yet), so DROP ... WITH
-    (FORCE) can race a connection that is just opening or closing. Retry briefly until it is gone."""
-    for i in range(attempts):
+def _drop_database(name: str, wait_s: float = 30.0, retries: int = 20) -> None:
+    """Teardown cleanup that works for a non-superuser owner (the CI job with Render-like privileges).
+
+    Root cause of the one teardown error seen in CI (run 49135215798): DROP DATABASE ... WITH (FORCE)
+    terminates every other backend on the database, and PostgreSQL 16 lets a role terminate only
+    backends of roles it has the privileges of (or holders of pg_signal_backend). An autovacuum
+    worker has no role (pg_stat_activity.usesysid is NULL), so a non-superuser owner gets
+    "permission denied to terminate process" whenever autovacuum is working on the fresh copy;
+    reproduced locally on PG 16.16. The test's own connections belong to the owner and are
+    terminated fine. The owner gets no extra grant for this (no pg_signal_backend, no superuser).
+
+    The fixtures open no pools: every query uses a short connection that is closed when it ends, and
+    the TestClient fixture closes before this teardown. So: (1) wait, bounded, until
+    pg_stat_activity shows no other backend on the database (readable by any role), then (2) drop
+    with FORCE, (3) retry briefly only as a backup in case a new autovacuum worker started in between."""
+    deadline = time.monotonic() + wait_s
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        while time.monotonic() < deadline:
+            n = c.execute(
+                "SELECT count(*) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()",
+                (name,),
+            ).fetchone()[0]
+            if n == 0:
+                break
+            time.sleep(0.1)
+    for i in range(retries):
         try:
             with psycopg.connect(ADMIN_URL, autocommit=True) as c:
                 c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
             return
         except psycopg.errors.InsufficientPrivilege:
-            if i == attempts - 1:
+            if i == retries - 1:
                 raise
             time.sleep(0.25)
 
