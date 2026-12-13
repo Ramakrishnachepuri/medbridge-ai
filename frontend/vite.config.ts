@@ -47,7 +47,8 @@ function pgliteNoDefaultAssets(): Plugin {
 }
 
 export default defineConfig({
-  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1") },
+  // __REVIEW_ENV__ (build:review): the invite-only review site; review banner + password/TOTP sign-in.
+  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1") },
   base: single ? "./" : base,
   publicDir: single ? false : "public",
   plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy()],

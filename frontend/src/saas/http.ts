@@ -66,6 +66,11 @@ export class HttpClient implements SaasClient {
     this.tokens = await this.call<Tokens>("POST", "/auth/otp/verify", { challenge_id: challengeId, code, device_label: navigator.userAgent.slice(0, 60) });
     return this.tokens;
   }
+  /** Review site (SAAS_ENV=review): email + password + authenticator code, checked together. */
+  async reviewLogin(email: string, password: string, code: string) {
+    this.tokens = await this.call<Tokens>("POST", "/auth/review/login", { email, password, code, device_label: navigator.userAgent.slice(0, 60) });
+    return this.tokens;
+  }
   mfaEnrol() {
     return this.call<{ secret: string; otpauth_uri: string }>("POST", "/auth/mfa/enrol");
   }

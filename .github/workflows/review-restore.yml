@@ -1,0 +1,62 @@
+# Restore an encrypted review-export artifact into a NEW, EMPTY review database (after the monthly
+# free-DB renewal, or when moving hosts). Runs only by hand; never on push, pull request or schedule.
+# scripts/review-restore.sh refuses any database that already has MedBridge schemas.
+# Needs the same secrets as review-export: REVIEW_DATABASE_URL (pointing at the NEW database) and
+# REVIEW_DUMP_PASSPHRASE.
+name: review-restore
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type RESTORE to confirm that REVIEW_DATABASE_URL points at the NEW, empty database"
+        required: true
+        default: ""
+      run_id:
+        description: "review-export run id to restore (blank = the latest successful run)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+  actions: read
+concurrency: { group: review-db, cancel-in-progress: false }
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Confirmation
+        env: { CONFIRM: "${{ inputs.confirm }}" }
+        run: |
+          if [ "$CONFIRM" != "RESTORE" ]; then
+            echo "::error::Not confirmed. Run again and type RESTORE (capital letters) in the confirm box."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Pick the export run
+        id: pick
+        env: { GH_TOKEN: "${{ github.token }}", RUN_ID: "${{ inputs.run_id }}" }
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow review-export.yml --status success --limit 1 --json databaseId -q '.[0].databaseId')
+          fi
+          [ -n "$RUN_ID" ] || { echo "::error::No successful review-export run found (artifacts are kept 7 days)."; exit 1; }
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+          echo "Restoring the export from run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v4
+        with:
+          name: review-db-export
+          path: export
+          run-id: ${{ steps.pick.outputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: PostgreSQL 16 client
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Verify checksum and restore (refuses a database that is not empty)
+        env:
+          DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
+          DUMP_PASSPHRASE: ${{ secrets.REVIEW_DUMP_PASSPHRASE }}
+        run: |
+          f=$(ls export/*.dump.enc | head -1)
+          bash scripts/review-restore.sh "$f" | tee -a "$GITHUB_STEP_SUMMARY"
+          bash scripts/review-table-counts.sh "$DATABASE_URL" | awk -F= '{s+=$2} END {print "Rows restored in all MedBridge tables: " s}' >> "$GITHUB_STEP_SUMMARY"

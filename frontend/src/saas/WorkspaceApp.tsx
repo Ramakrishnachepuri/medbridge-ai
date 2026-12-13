@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
+import { ReviewSignIn } from "./ReviewSignIn";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, WorkspaceView } from "./WorkspaceView";
 
@@ -87,7 +88,11 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
   return (
     <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
       {!me ? (
-        <SignIn client={client} ws={ws} onDone={setMe} />
+        __REVIEW_ENV__ ? (
+          <ReviewSignIn client={client} ws={ws} onDone={setMe} />
+        ) : (
+          <SignIn client={client} ws={ws} onDone={setMe} />
+        )
       ) : !me.workspaces.includes(ws) ? (
         <NoAccess ws={ws} />
       ) : (

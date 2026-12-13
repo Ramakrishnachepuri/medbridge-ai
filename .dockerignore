@@ -1,0 +1,15 @@
+# Keep local build output and caches out of every image build context.
+**/node_modules
+frontend/dist*
+frontend/test-results
+frontend/.review-e2e
+frontend/.smoke-*
+frontend/.pw-*.config.ts
+backend/.fastembed_cache
+**/__pycache__
+.venv
+venv
+.env
+.env.*
+!.env.example
+!.env.saas.example

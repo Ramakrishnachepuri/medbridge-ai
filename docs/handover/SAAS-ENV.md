@@ -38,6 +38,12 @@ Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode
 
 ## Review environment (`SAAS_ENV=review`)
 
+Deploy guide: [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md) (Blueprint `render.review.yaml`). The Blueprint
+generates `SAAS_JWT_SECRET`, `SAAS_TOTP_KEY` and `SAAS_FIELD_KEY`, sets `SAAS_COOKIE_SAMESITE=none`
+(web and API are different `onrender.com` sites) and asks for `SAAS_ALLOWED_ORIGINS`,
+`REVIEW_BOOTSTRAP_TOKEN` and the web build's `VITE_API_BASE`. The web build is `npm run build:review`
+(`VITE_REVIEW_ENV=1`): REVIEW banner and the email + password + authenticator sign-in screen.
+
 - Migrations 0010 (non-superuser owner, `mb_definer`) and 0011 (invite list, password hash) run
   on any owner. Start command after migrations: `python -m medbridge.saas.review bootstrap`
   (refuses to start if any user is not synthetic `@example.test`; prints counts only).

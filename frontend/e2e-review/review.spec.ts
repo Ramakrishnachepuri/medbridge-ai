@@ -1,0 +1,110 @@
+// M3 review site against the real SaaS API in review mode (playwright.review.config.ts).
+// Each browser project signs in as its own invited synthetic account; the tablet shares the
+// patient account with Chromium and only tries an unknown email, so no account passes its
+// rate limit (5 tries per 5 minutes) and the IP stays under 30 tries per 15 minutes.
+import { expect, type Page, test } from "@playwright/test";
+import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
+import { accounts, claimCode, codeAt, stepNow, wrongCode } from "./creds";
+
+const PLAN: Record<string, { email: string; ws: "patient" | "family" | "doctor" | "admin"; wrongFactors: boolean }> = {
+  chromium: { email: "asha.patient@example.test", ws: "patient", wrongFactors: true },
+  mobile: { email: "meena.family@example.test", ws: "family", wrongFactors: true },
+  firefox: { email: "kiran.doctor@example.test", ws: "doctor", wrongFactors: true },
+  webkit: { email: "clinic.admin@example.test", ws: "admin", wrongFactors: true },
+  iphone: { email: "platform.admin1@example.test", ws: "admin", wrongFactors: true },
+  tablet: { email: "asha.patient@example.test", ws: "patient", wrongFactors: false },
+};
+const BURGUNDY = "rgb(128, 0, 32)";
+
+function plan(name: string) {
+  const p = PLAN[name];
+  if (!p) throw new Error(`no review plan for project ${name}`);
+  return { ...p, account: accounts()[p.email] };
+}
+
+async function fill(page: Page, email: string, password: string, code: string) {
+  await page.getByTestId("review-email").fill(email);
+  await page.getByTestId("review-password").fill(password);
+  await page.getByTestId("review-code").fill(code);
+  await page.getByTestId("review-submit").click();
+}
+
+async function expectRefused(page: Page) {
+  const err = page.getByTestId("review-signin-error");
+  await expect(err).toBeVisible({ timeout: 30_000 });
+  await expect(err).toHaveText(REVIEW_LOGIN_INVALID);
+  await expect(page.getByTestId("ws-header")).toHaveCount(0);
+  await expect(page.getByTestId("review-code")).toHaveValue(""); // the code is cleared after a refusal
+}
+
+test("review banner, MedBridge burgundy brand and the three-factor sign-in form", async ({ page }, info) => {
+  const { ws } = plan(info.project.name);
+  await page.goto(`/${ws}.html`);
+  const banner = page.getByTestId("review-banner");
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveText(REVIEW_BANNER_TEXT);
+  await expect(banner).toHaveCSS("background-color", BURGUNDY);
+  await expect(page).toHaveTitle(/^MedBridge review: /);
+  const form = page.getByTestId("review-signin");
+  await expect(form).toBeVisible();
+  await expect(form).toContainText("MedBridge");
+  await expect(form).toContainText("Powered by RSPRS AI");
+  await expect(page.getByTestId("review-password")).toHaveAttribute("type", "password");
+  await expect(page.getByTestId("review-code")).toHaveAttribute("autocomplete", "one-time-code");
+  await expect(page.getByTestId("review-submit")).toHaveCSS("background-color", BURGUNDY);
+  await expect(page.getByTestId("review-submit")).toBeDisabled(); // nothing typed yet
+  await expect(page.getByTestId("signin-send")).toHaveCount(0); // no email-code sign-in on review
+  await expect(page.getByTestId("demo-env-banner")).toHaveCount(0);
+  await expect(page.getByTestId("role-switcher")).toHaveCount(0);
+  const text = await page.locator("body").innerText();
+  expect(text).not.toContain("\u2014"); // no em dashes
+  expect(text).not.toContain("MedBridge AI");
+  // fits a narrow phone: nothing wider than the viewport
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("health and noindex headers from the API in review mode", async ({ request }) => {
+  const r = await request.get("http://127.0.0.1:8766/api/v2/health");
+  expect(r.status()).toBe(200);
+  expect(await r.json()).toEqual({ status: "ok", env: "review", database: "ok" });
+  expect(r.headers()["x-robots-tag"]).toContain("noindex");
+  const otp = await request.post("http://127.0.0.1:8766/api/v2/auth/otp/start", { data: { email: "asha.patient@example.test" } });
+  expect(otp.status()).toBe(404); // email codes are off on review
+});
+
+test("any wrong factor shows the same message and never says which one", async ({ page }, info) => {
+  const { ws, account, wrongFactors } = plan(info.project.name);
+  await page.goto(`/${ws}.html`);
+  await expect(page.getByTestId("review-signin")).toBeVisible();
+  // a too-short password is refused by input validation (422) and must read the same
+  await fill(page, account.email, "short", codeAt(account.secret, stepNow()));
+  await expectRefused(page);
+  // an email that is not invited
+  await fill(page, "nobody.invited@example.test", account.password, codeAt(account.secret, stepNow()));
+  await expectRefused(page);
+  if (wrongFactors) {
+    // wrong password with the right, current code (the code alone is not enough)
+    await fill(page, account.email, `${account.password}x`, codeAt(account.secret, stepNow()));
+    await expectRefused(page);
+    // right password with a wrong code
+    await fill(page, account.email, account.password, wrongCode(account));
+    await expectRefused(page);
+  }
+});
+
+test("email + password + authenticator code opens the workspace; sign out returns to sign-in", async ({ page }, info) => {
+  const { ws, account } = plan(info.project.name);
+  await page.goto(`/${ws}.html`);
+  await expect(page.getByTestId("review-signin")).toBeVisible();
+  const code = await claimCode(account);
+  await fill(page, account.email, account.password, code);
+  await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
+  await expect(page.getByTestId("review-banner")).toBeVisible();
+  await expect(page.getByTestId("review-signin-error")).toHaveCount(0);
+  expect(await page.locator("body").innerText()).not.toContain("\u2014");
+  await page.getByTestId("ws-signout").click();
+  await expect(page.getByTestId("review-signin")).toBeVisible();
+  await expect(page.getByTestId("ws-header")).toHaveCount(0);
+});

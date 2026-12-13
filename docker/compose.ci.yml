@@ -1,0 +1,7 @@
+# CI-only override (ci.yml job "docker"): publish the database and the API on the runner so the host
+# can run pg_dump/psql and call the API directly.
+services:
+  db:
+    ports: ["55433:5432"]
+  api:
+    ports: ["8000:8000"]

@@ -1,13 +1,15 @@
 // Build guard (architecture.md 3, acceptance B1/B5): the production patient bundle must not
 // contain simulated role switching, the demo banner or the in-browser demo database; the demo
-// build must contain the banner and must not name a live provider adapter.
-// usage: node scripts/check-bundle.mjs <distDir> production|demo
+// build must contain the banner and must not name a live provider adapter. The review build
+// (build:review) follows every production rule and must carry the REVIEW banner and the review
+// password + authenticator sign-in; other production builds must not.
+// usage: node scripts/check-bundle.mjs <distDir> production|demo|review
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const [dir, kind] = process.argv.slice(2);
-if (!dir || !["production", "demo"].includes(kind)) {
-  console.error("usage: check-bundle.mjs <distDir> production|demo");
+if (!dir || !["production", "demo", "review"].includes(kind)) {
+  console.error("usage: check-bundle.mjs <distDir> production|demo|review");
   process.exit(2);
 }
 const files = [];
@@ -31,10 +33,18 @@ const FORBIDDEN_IN_PRODUCTION = [
   ["Switch role to see each side", "simulated role dashboards page"],
   ["pglite.wasm", "in-browser demo database"],
 ];
+const REVIEW_ONLY = [
+  ["review-banner", "REVIEW environment banner"],
+  ["review-signin", "review password + authenticator sign-in"],
+];
 const LIVE_ADAPTERS = ["razorpay_live", "whatsapp_live", "esign_live"];
 let bad = [];
-if (kind === "production") {
+if (kind === "production" || kind === "review") {
   for (const [needle, what] of FORBIDDEN_IN_PRODUCTION) for (const [f, t] of text) if (t.includes(needle)) bad.push(`${what} ("${needle}") in ${f}`);
+  if (kind === "production") for (const [needle, what] of REVIEW_ONLY) for (const [f, t] of text) if (t.includes(needle)) bad.push(`${what} ("${needle}") in production build ${f}`);
+  if (kind === "review") {
+    for (const [needle, what] of REVIEW_ONLY) if (!text.some(([, t]) => t.includes(needle))) bad.push(`review build has no ${what}`);
+  }
 } else {
   if (!text.some(([, t]) => t.includes("demo-env-banner"))) bad.push("demo build has no DEMO banner");
   for (const a of LIVE_ADAPTERS) for (const [f, t] of text) if (new RegExp(`VITE_[A-Z_]*PROVIDER[^\\n]{0,40}${a}`).test(t) || t.includes(`"${a}"`)) bad.push(`live adapter ${a} referenced in demo build ${f}`);

@@ -1,0 +1,23 @@
+# Light read-only health check of the review site, twice a day. Runs only on its schedule or by hand;
+# never on push or pull request. Each run wakes the free API for about 15 minutes (about 15 of the
+# 750 free instance hours a month), so it never keeps it awake. Skips itself until the repository
+# variables REVIEW_WEB_URL and REVIEW_API_URL (public URLs, not secrets) are set.
+name: review-health
+on:
+  schedule:
+    - cron: "15 4,12 * * *" # 09:45 and 17:45 IST
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  health:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Smoke (read-only, no enrolment)
+        env:
+          BASE: ${{ vars.REVIEW_WEB_URL }}
+          API_BASE: ${{ vars.REVIEW_API_URL }}
+        run: |
+          if [ -z "$BASE" ] || [ -z "$API_BASE" ]; then echo "::notice::REVIEW_WEB_URL / REVIEW_API_URL not set; nothing to check."; exit 0; fi
+          python3 scripts/review-smoke.py

@@ -16,6 +16,11 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 | Deploy, change environment variables, rotate keys, move Render to Oregon, set up Upstash | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Keep it healthy: routine checks, updates, index rebuilds, new topics, new strings, new tests, CI failures, rollback, limitations | [MAINTENANCE.md](MAINTENANCE.md) |
 | Configure the SaaS API (v2): environment variables, keys, refresh cookie, review environment | [SAAS-ENV.md](SAAS-ENV.md) |
+| Deploy the invite-only SaaS review site on Render (Blueprint `render.review.yaml`, branch `saas-review`) | [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md) |
+| Back up, restore and renew the review database | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) |
+| Maintain the review stack (components, tests, upgrades, calendar, gotchas) | [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md) |
+| Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
+| Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |
 
 ## The project in one minute
 

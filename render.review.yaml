@@ -1,0 +1,153 @@
+# MedBridge SaaS | REVIEW environment Blueprint (Render, $0, synthetic data only).
+#
+# This is NOT the production Blueprint. The root render.yaml belongs to the production API and is
+# never changed for the review. In Render: New > Blueprint, branch saas-review,
+# Blueprint Path = render.review.yaml. Step-by-step guide: docs/handover/REVIEW-DEPLOY.md.
+# Spec: https://render.com/docs/blueprint-spec
+#
+# Rules (checked by CI, backend/tests_render/test_render_review_yaml.py):
+#   * every plan is free; nothing here can bill (no disk, no scaling, no preDeployCommand, no
+#     extra instances); never add a card to the review workspace
+#   * no key values in this file: generateValue or sync: false only
+#   * synthetic data only (the API refuses to start if a non-synthetic user exists)
+
+previews:
+  generation: "off" # no PR previews (each would spend free hours and pipeline minutes)
+
+databases:
+  - name: medbridge-review-db
+    plan: free # 1 GB, expires 30 days after creation, no Render backups (see review-export workflow)
+    region: singapore # same region as the API, for the private network
+    postgresMajorVersion: "16" # pinned: CI and local emulation run PostgreSQL 16
+    databaseName: medbridge_review
+    user: medbridge_review
+    # ipAllowList is omitted on purpose: external connections are open to anyone who has the
+    # (long, Render-generated) password. The GitHub review-export / review-restore workflows need
+    # it, because GitHub runner IPs change. Add `ipAllowList: []` to block outside access if you do
+    # not use those workflows.
+
+services:
+  # ---------------- API (FastAPI SaaS app, backend/medbridge/saas) ----------------
+  - type: web
+    name: medbridge-review-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: saas-review
+    autoDeployTrigger: "off" # deploy by hand: saves pipeline minutes, nothing ships by accident
+    buildFilter:
+      paths: ["backend/**", "db/**", "data/**", "requirements-saas.txt"]
+    buildCommand: >-
+      pip install --no-cache-dir -r requirements-saas.txt &&
+      cd backend && python -m medbridge.hosted.build_index --fetch-model
+    # Free web services have no preDeployCommand (paid only), so the migrations, the synthetic
+    # seed and the review bootstrap run in the start command. All three are idempotent; bootstrap
+    # refuses to start if any user is not synthetic.
+    startCommand: >-
+      cd backend &&
+      python -m medbridge.saas.migrate --seed &&
+      python -m medbridge.saas.review bootstrap &&
+      exec uvicorn medbridge.saas.app:create_app --factory --host 0.0.0.0 --port $PORT
+      --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header
+    healthCheckPath: /api/v2/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SAAS_ENV
+        value: review
+      - key: AUTH_PROVIDER
+        value: local
+      - key: SAAS_DATABASE_URL
+        fromDatabase:
+          name: medbridge-review-db
+          property: connectionString # internal URL over the private network
+      # Render generates each of these once: a base64 256-bit value (= the 32-byte AES keys the
+      # API expects). Never copy them anywhere except a host switch (docs/handover/PROVIDER-SWITCH.md).
+      - key: SAAS_JWT_SECRET
+        generateValue: true
+      - key: SAAS_TOTP_KEY
+        generateValue: true
+      - key: SAAS_FIELD_KEY # encrypts names, reasons, notes; losing it makes them unreadable
+        generateValue: true
+      # The web app and the API are on two onrender.com subdomains, which are different sites,
+      # so the httpOnly refresh cookie needs SameSite=None (still Secure, CSRF header required).
+      - key: SAAS_COOKIE_SAMESITE
+        value: none
+      - key: SAAS_ROBOTS
+        value: noindex # X-Robots-Tag: noindex, nofollow (also forced on by SAAS_ENV=review)
+      # Self-hosted AI adapters only; review is not a simulation environment, so the scripted
+      # scribe answers "AI unavailable" (fail closed). The assistant uses the local FAISS index.
+      - key: SAAS_TRANSCRIBER
+        value: mock
+      - key: SAAS_NOTE_PROVIDER
+        value: mock
+      - key: SAAS_NOTE_FALLBACK
+        value: none
+      - key: SAAS_ASSISTANT_RETRIEVER
+        value: faiss
+      - key: SAAS_ALLOWED_ORIGINS
+        sync: false # the static site URL, e.g. https://medbridge-review-web.onrender.com
+      - key: REVIEW_BOOTSTRAP_TOKEN
+        sync: false # you choose 40+ random characters; delete it after enrolment
+
+  # ---------------- Web (static workspaces, CDN) ----------------
+  - type: web
+    name: medbridge-review-web
+    runtime: static
+    branch: saas-review
+    autoDeployTrigger: "off"
+    rootDir: frontend
+    buildFilter:
+      paths: ["frontend/**", "data/**"]
+    buildCommand: npm ci && npm run build:review
+    staticPublishPath: ./dist-review
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE
+        sync: false # the API URL, e.g. https://medbridge-review-api.onrender.com (no trailing slash)
+      - key: VITE_REVIEW_ENV
+        value: "1"
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow, noarchive
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), geolocation=(), microphone=(self), payment=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      # The page CSP is a <meta> tag from vite.config.ts (src/build/csp.ts) with connect-src set to
+      # VITE_API_BASE. frame-ancestors cannot be set by <meta>, hence X-Frame-Options above.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      - type: rewrite
+        source: /patient/*
+        destination: /patient.html
+      - type: rewrite
+        source: /family/*
+        destination: /family.html
+      - type: rewrite
+        source: /doctor/*
+        destination: /doctor.html
+      - type: rewrite
+        source: /admin/*
+        destination: /admin.html

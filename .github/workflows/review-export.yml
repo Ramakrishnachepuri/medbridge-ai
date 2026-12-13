@@ -1,0 +1,70 @@
+# Encrypted daily export of the REVIEW database (Render free PostgreSQL, synthetic data only) and
+# the free-tier expiry check. Runs only on its schedule or by hand; never on push or pull request.
+# $0: GitHub-hosted runner minutes (about 2 minutes a run).
+# Needs (Settings > Secrets and variables > Actions):
+#   secret   REVIEW_DATABASE_URL     Render > medbridge-review-db > Info > External Database URL
+#   secret   REVIEW_DUMP_PASSPHRASE  long random passphrase (keep a copy in your password manager)
+#   variable REVIEW_DB_CREATED       date the current free DB was created, YYYY-MM-DD
+# Artifacts are kept 7 days (one export a day, so there are always several to choose from) and are
+# encrypted, because anyone who can read this repository's Actions can download them.
+name: review-export
+on:
+  schedule:
+    - cron: "30 21 * * *" # every day 21:30 UTC (03:00 IST, 15:30 CST)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: review-db, cancel-in-progress: false }
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free-tier expiry check (the free DB expires 30 days after creation)
+        env: { CREATED: "${{ vars.REVIEW_DB_CREATED }}" }
+        run: |
+          if [ -z "$CREATED" ]; then echo "::warning::Repository variable REVIEW_DB_CREATED is not set, so the expiry check is off."; exit 0; fi
+          age=$(( ( $(date -u +%s) - $(date -u -d "$CREATED" +%s) ) / 86400 ))
+          left=$(( 30 - age ))
+          echo "Review DB created $CREATED: age $age days, about $left days before it expires." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$left" -le 3 ]; then
+            echo "::error::The review database expires in $left days. Renew it now (docs/handover/REVIEW-BACKUPS.md, Monthly renewal)."
+            echo "EXPIRY_FAIL=1" >> "$GITHUB_ENV"
+          elif [ "$left" -le 9 ]; then
+            echo "::warning::The review database expires in $left days. Plan the renewal (docs/handover/REVIEW-BACKUPS.md)."
+          fi
+      - name: Secrets are set
+        env:
+          URL: ${{ secrets.REVIEW_DATABASE_URL }}
+          PASS: ${{ secrets.REVIEW_DUMP_PASSPHRASE }}
+        run: |
+          [ -n "$URL" ] || { echo "::error::Secret REVIEW_DATABASE_URL is not set"; exit 1; }
+          [ ${#PASS} -ge 20 ] || { echo "::error::Secret REVIEW_DUMP_PASSPHRASE is missing or shorter than 20 characters"; exit 1; }
+      - name: PostgreSQL 16 client
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
+          echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
+      - name: Size against the 1 GB limit
+        env: { DATABASE_URL: "${{ secrets.REVIEW_DATABASE_URL }}" }
+        run: |
+          mb=$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tAc "SELECT pg_database_size(current_database())/1048576")
+          echo "Review DB size: ${mb} MB of 1024 MB." >> "$GITHUB_STEP_SUMMARY"
+          [ "$mb" -lt 800 ] || echo "::warning::The review database is ${mb} MB (free limit 1024 MB)."
+      - name: Export (pg_dump custom format, AES-256 encrypted)
+        env:
+          DATABASE_URL: ${{ secrets.REVIEW_DATABASE_URL }}
+          DUMP_PASSPHRASE: ${{ secrets.REVIEW_DUMP_PASSPHRASE }}
+        run: |
+          f=$(bash scripts/review-export.sh export)
+          echo "Encrypted dump: $(basename "$f"), sha256 $(cat "$f.sha256")" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/review-table-counts.sh "$DATABASE_URL" | awk -F= '{s+=$2} END {print "Rows in all MedBridge tables: " s}' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-db-export
+          path: export/*.enc*
+          retention-days: 7
+          if-no-files-found: error
+      - name: Fail loudly when the DB is about to expire (GitHub emails you about a failed run)
+        if: env.EXPIRY_FAIL == '1'
+        run: exit 1

@@ -1,0 +1,42 @@
+# MedBridge SaaS review stack on any machine or VM: PostgreSQL 16 + API + static workspaces.
+# Synthetic data only. Host-neutral twin of render.review.yaml (docs/handover/PROVIDER-SWITCH.md).
+#   cp .env.saas.example .env.saas      (fill in every value, see the comments there)
+#   docker compose -f docker-compose.saas.yml --env-file .env.saas up --build
+#   open http://localhost:8080, enrol once at http://localhost:8080/review/enrol
+# The API connects as a NON-superuser owner, exactly like Render (docker/pg-init/01-owner.sh).
+# (docker-compose.yml is the separate v1.1 single-user stack.)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${PG_SUPERUSER_PASSWORD:?set in .env.saas}
+      MB_OWNER_PASSWORD: ${MB_OWNER_PASSWORD:?set in .env.saas}
+    volumes:
+      - mbdata:/var/lib/postgresql/data
+      - ./docker/pg-init:/docker-entrypoint-initdb.d:ro
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 5s, retries: 20 }
+
+  api:
+    build: { context: ., dockerfile: docker/saas-api.Dockerfile }
+    environment:
+      SAAS_ENV: review
+      AUTH_PROVIDER: local
+      SAAS_DATABASE_URL: postgresql://medbridge_review:${MB_OWNER_PASSWORD}@db:5432/medbridge_review
+      SAAS_JWT_SECRET: ${SAAS_JWT_SECRET:?set in .env.saas}
+      SAAS_TOTP_KEY: ${SAAS_TOTP_KEY:?set in .env.saas}
+      SAAS_FIELD_KEY: ${SAAS_FIELD_KEY:?set in .env.saas}
+      SAAS_ALLOWED_ORIGINS: http://localhost:8080
+      REVIEW_BOOTSTRAP_TOKEN: ${REVIEW_BOOTSTRAP_TOKEN:-}
+      SAAS_TRANSCRIBER: mock
+      SAAS_NOTE_PROVIDER: mock
+      SAAS_NOTE_FALLBACK: none
+      SAAS_ROBOTS: noindex
+    depends_on: { db: { condition: service_healthy } }
+
+  web:
+    build: { context: ., dockerfile: docker/saas-web.Dockerfile, args: { VITE_API_BASE: "" } }
+    ports: ["8080:80"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  mbdata:

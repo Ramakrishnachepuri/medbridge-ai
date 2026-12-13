@@ -10,6 +10,7 @@ venv/
 .env
 .env.*
 !.env.example
+!.env.saas.example
 data/index/
 
 # Frontend
@@ -32,3 +33,5 @@ frontend/.smoke-*/
 backend/.fastembed_cache/
 frontend/src/demo-env/pglite-assets/
 frontend/dist-demoenv/
+frontend/dist-review/
+frontend/.review-e2e/

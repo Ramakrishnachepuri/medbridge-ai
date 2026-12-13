@@ -4,16 +4,23 @@ import "@fontsource/noto-sans-telugu/400.css";
 import "@fontsource/noto-sans-devanagari/400.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { applySaasBrand } from "../app/lib/brandName";
 import { AppProvider } from "../app/state";
 import "../index.css";
-import { type Ws, WORKSPACES } from "./types";
+import { ReviewBanner } from "./ReviewBanner";
+import { type Ws, WORKSPACES, WS_LABEL } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
 
 const el = document.getElementById("root")!;
 const ws = (el.dataset.workspace ?? "patient") as Ws;
+applySaasBrand();
+if (__REVIEW_ENV__ && WORKSPACES.includes(ws)) document.title = `MedBridge review: ${WS_LABEL[ws]} workspace`;
 // AppProvider supplies the shared design system context (language, strings) used by the kit.
 createRoot(el).render(
   <StrictMode>
-    <AppProvider>{WORKSPACES.includes(ws) ? <WorkspaceApp ws={ws} /> : <p>Unknown workspace.</p>}</AppProvider>
+    <AppProvider>
+      {__REVIEW_ENV__ ? <ReviewBanner /> : null}
+      {WORKSPACES.includes(ws) ? <WorkspaceApp ws={ws} /> : <p>Unknown workspace.</p>}
+    </AppProvider>
   </StrictMode>,
 );

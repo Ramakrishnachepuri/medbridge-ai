@@ -556,7 +556,7 @@ const S = {
 export type Key = keyof typeof S;
 export const STRINGS: Record<string, Entry> = S;
 
-// SaaS demo build only (VITE_DEMO_ENV=1): the product is "MedBridge". The production v1.1.0 build
+// SaaS demo build (VITE_DEMO_ENV=1) and review build (VITE_REVIEW_ENV=1): the product is "MedBridge". The production v1.1.0 build
 // keeps the strings above unchanged (__DEMO_ENV__ is false there, so this map is dropped).
 const SAAS_DEMO_BRAND: Partial<Record<Key, Entry>> = {
   app_name: { en: "MedBridge", te: "MedBridge", hi: "MedBridge" },
@@ -567,7 +567,7 @@ const SAAS_DEMO_BRAND: Partial<Record<Key, Entry>> = {
 };
 
 export function tr(key: Key, lang: Lang, vars?: Record<string, string | number>): string {
-  const e = ((__DEMO_ENV__ ? SAAS_DEMO_BRAND[key] : undefined) ?? S[key]) as Entry;
+  const e = ((__DEMO_ENV__ || __REVIEW_ENV__ ? SAAS_DEMO_BRAND[key] : undefined) ?? S[key]) as Entry;
   let s = e[lang] || e.en;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
