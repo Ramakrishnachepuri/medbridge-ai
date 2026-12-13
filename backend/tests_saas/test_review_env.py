@@ -68,14 +68,15 @@ def test_review_sign_in_needs_password_and_authenticator_code(rclient, owner):
     r1 = _login(rclient, EMAIL["kiran"], "not-the-password-123", _code(secret))
     r2 = _login(rclient, EMAIL["kiran"], pw, "000000" if _code(secret) != "000000" else "111111")
     assert r1.status_code == r2.status_code == 400 and r1.json() == r2.json() and r1.json()["error"] == "login_invalid"
-    r = _login(rclient, EMAIL["kiran"], pw, _code(secret))
+    used = _code(secret)  # M5 flake fix: computed once, so the replay below is the SAME code even across a 30 s step boundary
+    r = _login(rclient, EMAIL["kiran"], pw, used)
     assert r.status_code == 200, r.text
     tok = r.json()
     assert tok["aal"] == "aal2" and "refresh_token" not in tok and tok["csrf_token"]
     me = rclient.get("/api/v2/me", headers={"Authorization": f"Bearer {tok['access_token']}"}).json()
     assert me["mfa_satisfied"] and "doctor" in me["workspaces"]
     # replaying the same code (with the right password) is refused
-    assert _login(rclient, EMAIL["kiran"], pw, _code(secret)).status_code == 400
+    assert _login(rclient, EMAIL["kiran"], pw, used).status_code == 400
     # stored: only a scrypt hash of the password, the TOTP secret sealed
     row = owner.execute(
         "SELECT ra.password_hash, f.secret_enc, f.secret_b32 FROM mb_auth.review_accounts ra JOIN mb_auth.totp_factors f ON f.user_id = ra.user_id"

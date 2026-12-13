@@ -1,0 +1,84 @@
+// HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
+import type { HttpClient } from "../http";
+import type { AccessHistory, Appointment, AskAnswer, BookIn, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "./types";
+
+const e = encodeURIComponent;
+const PLATFORM = "00000000-0000-0000-0000-000000000001";
+type Items<T> = { items: T[] };
+
+export class HttpPatient implements PatientApi {
+  readonly offline = false;
+  constructor(private h: HttpClient) {}
+  async profiles() {
+    return (await this.h.request<Items<Profile>>("GET", "/patient/profiles")).items;
+  }
+  home(pid: string) {
+    return this.h.request<PatientHome>("GET", `/patient/${e(pid)}/home`);
+  }
+  records(pid: string) {
+    return this.h.request<Records>("GET", `/patient/${e(pid)}/records`);
+  }
+  addReport(pid: string, r: ReportIn) {
+    return this.h.request<{ id: string; values: number }>("POST", `/patient/${e(pid)}/reports`, r);
+  }
+  addMedicine(pid: string, name: string, schedule: string) {
+    return this.h.request<{ id: string }>("POST", `/patient/${e(pid)}/medicines`, { name, schedule });
+  }
+  async consents(pid: string) {
+    return (await this.h.request<Items<ConsentRow>>("GET", `/patient/${e(pid)}/consents`)).items;
+  }
+  async giveConsent(pid: string, purpose: string, language: Lang) {
+    await this.h.request("POST", `/patient/${e(pid)}/consents`, { purpose, language });
+  }
+  async withdrawConsent(cid: string) {
+    await this.h.request("POST", `/patient/consents/${e(cid)}/withdraw`);
+  }
+  async grants(pid: string) {
+    return (await this.h.request<Items<Grant>>("GET", `/patient/${e(pid)}/grants`)).items;
+  }
+  async revokeGrant(gid: string) {
+    await this.h.request("POST", `/patient/grants/${e(gid)}/revoke`);
+  }
+  async familyLinks(pid: string) {
+    return (await this.h.request<Items<FamilyLink>>("GET", `/patient/${e(pid)}/family`)).items;
+  }
+  invite(pid: string, email: string, relationship: string, scopes: string[], is_nri: boolean, language: Lang) {
+    return this.h.request<{ id: string }>("POST", `/patient/${e(pid)}/family/invite`, { email, relationship, scopes, is_nri, language });
+  }
+  async setScopes(id: string, scopes: string[]) {
+    await this.h.request("POST", `/patient/family/${e(id)}/scopes`, { scopes });
+  }
+  async revokeLink(id: string) {
+    await this.h.request("POST", `/patient/family/${e(id)}/revoke`);
+  }
+  accessHistory(pid: string) {
+    return this.h.request<AccessHistory>("GET", `/patient/${e(pid)}/access-history`);
+  }
+  async people() {
+    return (await this.h.request<Items<Person>>("GET", "/family/people")).items;
+  }
+  async accept(id: string) {
+    await this.h.request("POST", `/family/links/${e(id)}/accept`);
+  }
+  directory(specialty = "", language = "") {
+    return this.h.request<Directory>("GET", `/directory/doctors?specialty=${e(specialty)}&language=${e(language)}`);
+  }
+  async slots(doctorId: string, days = 14) {
+    return (await this.h.request<Items<Slot>>("GET", `/directory/doctors/${e(doctorId)}/slots?days=${days}`)).items;
+  }
+  async appointments(pid: string) {
+    return (await this.h.request<Items<Appointment>>("GET", `/patient/${e(pid)}/appointments`)).items;
+  }
+  book(pid: string, b: BookIn, key: string) {
+    return this.h.send<Appointment>("POST", `/patient/${e(pid)}/appointments`, b, PLATFORM, { "Idempotency-Key": key });
+  }
+  async cancel(id: string) {
+    await this.h.request("POST", `/patient/appointments/${e(id)}/cancel`);
+  }
+  rebook(id: string, b: BookIn, key: string) {
+    return this.h.send<Appointment>("POST", `/patient/appointments/${e(id)}/rebook`, b, PLATFORM, { "Idempotency-Key": key });
+  }
+  ask(question: string, language: Lang) {
+    return this.h.request<AskAnswer>("POST", "/patient/ask", { question, language });
+  }
+}

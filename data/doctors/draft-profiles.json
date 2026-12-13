@@ -1,0 +1,77 @@
+{
+ "note": "The six draft doctor profiles of the v2 prototype, exactly as in frontend/src/app/proto/doctors.ts (a unit test keeps them equal). Demo environment only, labelled 'Draft profile, pending verification', never bookable. Not verified, not clinical seed data.",
+ "doctors": [
+  {
+   "id": "d-shiva-prasad",
+   "name": "Dr. Shiva Prasad",
+   "qualifications": "MBBS, MD (Pediatrics)",
+   "title": "Senior Consultant",
+   "years": 20,
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ],
+   "specialty": "Pediatrics"
+  },
+  {
+   "id": "d-soujanya",
+   "name": "Dr. Soujanya",
+   "qualifications": "MBBS (Osmania)",
+   "title": "Senior Consultant",
+   "years": 20,
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ]
+  },
+  {
+   "id": "d-pranathi",
+   "name": "Dr. Pranathi",
+   "qualifications": "MBBS, DNB (Internal Medicine)",
+   "title": "Consultant",
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ],
+   "specialty": "Internal Medicine"
+  },
+  {
+   "id": "d-shathragna",
+   "name": "Dr. Shathragna",
+   "qualifications": "MBBS",
+   "title": "Consultant",
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ]
+  },
+  {
+   "id": "d-anudeep",
+   "name": "Dr. Anudeep",
+   "qualifications": "MBBS",
+   "title": "Consultant",
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ],
+   "specialty": "Emergency Medicine"
+  },
+  {
+   "id": "d-karthik",
+   "name": "Dr. Karthik",
+   "qualifications": "MBBS, MCh",
+   "title": "Consultant",
+   "languages": [
+    "Telugu",
+    "Hindi",
+    "English"
+   ],
+   "specialty": "Neurosurgery"
+  }
+ ]
+}

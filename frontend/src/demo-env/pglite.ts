@@ -7,6 +7,8 @@ import type { AdminApi } from "../saas/admin/types";
 import type { ClinicalApi } from "../saas/clinical/types";
 import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
+import { PglitePatient } from "./pglitePatient";
+import type { PatientApi } from "../saas/patient/types";
 import type { AccessEvent, Area, AreaResult, Consent, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
 
 // Every versioned migration and seed file, in order (the same files medbridge.saas.migrate applies).
@@ -64,6 +66,7 @@ export class PgliteClient implements SaasClient {
   readonly kind = "pglite" as const;
   readonly clinical: ClinicalApi;
   readonly admin: AdminApi;
+  readonly patient: PatientApi;
   constructor(
     private db: PGlite,
     private userId: string,
@@ -71,6 +74,7 @@ export class PgliteClient implements SaasClient {
   ) {
     this.clinical = new PgliteClinical(db, userId);
     this.admin = new PgliteAdmin(db, userId);
+    this.patient = new PglitePatient(db, userId);
   }
 
   /** One transaction as mb_app with the request context, like medbridge.saas.db.tx. */

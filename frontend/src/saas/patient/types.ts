@@ -1,0 +1,289 @@
+// M5 Patient and Family workspace: one interface, two adapters. HttpPatient talks to the FastAPI routes
+// (backend/medbridge/saas/patient.py); PglitePatient (demo only) calls the same pt_* / fam_* database
+// functions inside PGlite. The database functions decide who may see or do what.
+
+export type Lang = "en" | "te" | "hi";
+
+export interface Profile {
+  id: string;
+  name: string;
+  dob: string | null;
+  sex: string | null;
+  language: string;
+  in_india: boolean;
+  guardian: boolean;
+}
+export interface NextAppt {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  mode: string;
+  status: string;
+  doctor_name: string;
+  clinic: string;
+}
+export interface PatientHome {
+  patient_id: string;
+  relation: "owner" | "family";
+  my_scopes: string[] | null;
+  show_name: boolean;
+  name: string | null;
+  in_india: boolean;
+  reports: number | null;
+  medicines: number | null;
+  prescriptions: number | null;
+  next_appointment: NextAppt | null;
+  active_consents: number | null;
+  family_links: number | null;
+  doctors_with_access: number | null;
+  emergency_notices: number | null;
+}
+export interface ReportValue {
+  name: string;
+  value: number | null;
+  value_text: string;
+  unit: string;
+  ref_low: number | null;
+  ref_high: number | null;
+  ref_text: string | null;
+  unreadable: boolean;
+  flag: "low" | "normal" | "high" | "unknown";
+  provenance: string;
+}
+export interface Report {
+  id: string;
+  report_date: string;
+  lab_name: string | null;
+  source: string;
+  label: string;
+  values: ReportValue[];
+}
+export interface Medicine {
+  id: string;
+  name_as_written: string;
+  schedule_text: string;
+  source: string;
+  start_on: string | null;
+  end_on: string | null;
+}
+export interface SignedRx {
+  id: string;
+  status: string;
+  signed_at: string;
+  doctor_name: string;
+  registration: string;
+  items: number;
+}
+/** A part that is not shared is null ("not shared with you"), never an empty list. */
+export interface Records {
+  patient_id: string;
+  relation: "owner" | "family";
+  my_scopes: string[] | null;
+  reports: Report[] | null;
+  medicines: Medicine[] | null;
+  prescriptions: SignedRx[] | null;
+}
+export interface ReportValueIn {
+  name: string;
+  value_text: string;
+  unit: string;
+  ref_low: number | null;
+  ref_high: number | null;
+  unreadable: boolean;
+}
+export interface ReportIn {
+  report_date: string;
+  lab_name: string;
+  values: ReportValueIn[];
+}
+export interface ConsentRow {
+  id: string;
+  tenant_id: string;
+  tenant_name: string;
+  purpose: string;
+  scopes: string[];
+  notice_version: string;
+  language: string;
+  given_at: string;
+  withdrawn_at: string | null;
+  given_by_me: boolean;
+  title: string | null;
+  used_by: number;
+}
+export interface Grant {
+  id: string;
+  tenant_name: string;
+  doctor_name: string;
+  role: string;
+  scopes: string[];
+  source: string;
+  valid_from: string;
+  valid_until: string;
+  state: "active" | "upcoming" | "ended" | "revoked";
+  revoked_at: string | null;
+}
+export interface FamilyLink {
+  id: string;
+  member_name: string;
+  member_email: string;
+  relationship: string;
+  scopes: string[];
+  is_nri: boolean;
+  status: string;
+  invited_at: string;
+  revoked_at: string | null;
+  consent_live: boolean;
+}
+export interface Person {
+  id: string;
+  patient_id: string;
+  relationship: string;
+  scopes: string[];
+  status: "invited" | "active";
+  is_nri: boolean;
+  invited_at: string;
+  show_name: boolean;
+  name: string | null;
+  next_appointment: NextAppt | null;
+}
+export interface AccessEvent {
+  id: number;
+  occurred_at: string;
+  action: string;
+  outcome: string;
+  actor_kind: "doctor" | "family" | "clinic" | "platform" | "emergency" | "system";
+  actor_name: string | null;
+  relationship: string | null;
+  roles: string | null;
+  organisation: string | null;
+  break_glass_id: string | null;
+}
+export interface EmergencyNotice {
+  id: string;
+  reason: string;
+  approved_at: string;
+  expires_at: string;
+  reviewed_at: string | null;
+  notified_at: string | null;
+  state: "active" | "ended" | "reviewed";
+  reads: number;
+}
+export interface AccessHistory {
+  events: AccessEvent[];
+  emergency: EmergencyNotice[];
+}
+export interface DirectoryDoctor {
+  id: string;
+  display_name: string;
+  specialties: string[];
+  languages: string[];
+  council: string | null;
+  registration_number: string | null;
+  organisation: string;
+  cities: string[];
+  synthetic: boolean;
+  label: "verified" | "synthetic_verified";
+  next_slot: string | null;
+  modes: string[];
+  bookable: true;
+}
+export interface DraftDoctor {
+  id: string;
+  name: string;
+  qualifications: string;
+  title?: string;
+  years?: number;
+  languages?: string[];
+  specialty?: string;
+  label: "draft";
+  label_text: string;
+  bookable: false;
+}
+export interface Directory {
+  items: DirectoryDoctor[];
+  drafts: DraftDoctor[];
+  environment: string;
+  synthetic_only: boolean;
+}
+export interface Slot {
+  id: string;
+  starts_at: string;
+  ends_at: string;
+  mode: string;
+  clinic: string | null;
+  city: string | null;
+  fee_paise: number | null;
+}
+export interface Appointment {
+  id: string;
+  patient_id: string;
+  doctor_id: string;
+  doctor_name: string;
+  organisation: string;
+  clinic: string | null;
+  city: string | null;
+  starts_at: string;
+  ends_at: string;
+  mode: string;
+  status: string;
+  kind: string;
+  fee_paise: number | null;
+  booked_by: "me" | "patient" | "family" | "clinic";
+  booked_by_me: boolean;
+  rebooked_from: string | null;
+  cancelled_at: string | null;
+  can_cancel: boolean;
+  can_rebook: boolean;
+  replayed?: boolean;
+}
+export interface BookIn {
+  slot_id: string;
+  consent: boolean;
+  language: Lang;
+  reason: string;
+  share_reports: boolean;
+  share_medicines: boolean;
+}
+export interface AskAnswer {
+  kind: "library" | "not_covered" | "private" | "emergency" | "refusal";
+  private: boolean;
+  ai_used: boolean;
+  answer: string;
+  citations: { n: number; title: string; section: string; url: string }[];
+  language: Lang;
+  language_note: string | null;
+}
+
+export interface PatientApi {
+  readonly offline: boolean;
+  profiles(): Promise<Profile[]>;
+  home(pid: string): Promise<PatientHome>;
+  records(pid: string): Promise<Records>;
+  addReport(pid: string, r: ReportIn): Promise<{ id: string; values: number }>;
+  addMedicine(pid: string, name: string, schedule: string): Promise<{ id: string }>;
+  consents(pid: string): Promise<ConsentRow[]>;
+  giveConsent(pid: string, purpose: string, lang: Lang): Promise<void>;
+  withdrawConsent(cid: string): Promise<void>;
+  grants(pid: string): Promise<Grant[]>;
+  revokeGrant(gid: string): Promise<void>;
+  familyLinks(pid: string): Promise<FamilyLink[]>;
+  invite(pid: string, email: string, relationship: string, scopes: string[], isNri: boolean, lang: Lang): Promise<{ id: string }>;
+  setScopes(linkId: string, scopes: string[]): Promise<void>;
+  revokeLink(linkId: string): Promise<void>;
+  accessHistory(pid: string): Promise<AccessHistory>;
+  people(): Promise<Person[]>;
+  accept(linkId: string): Promise<void>;
+  directory(specialty?: string, language?: string): Promise<Directory>;
+  slots(doctorId: string, days?: number): Promise<Slot[]>;
+  appointments(pid: string): Promise<Appointment[]>;
+  book(pid: string, b: BookIn, key: string): Promise<Appointment>;
+  cancel(apptId: string): Promise<void>;
+  rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
+  ask(question: string, lang: Lang): Promise<AskAnswer>;
+}
+
+/** Family scopes a patient can share (the same list as family_links.scopes in 0001). */
+export const SHARE_SCOPES = ["view_summary", "view_reports", "view_medicines", "view_prescriptions", "view_appointments", "manage_records", "manage_medicines", "book_appointments"] as const;
+
+export type PatientTab = "home" | "records" | "bookings" | "ask" | "sharing" | "consents" | "history";
+export const PATIENT_TABS: PatientTab[] = ["home", "records", "bookings", "ask", "sharing", "consents", "history"];

@@ -425,7 +425,8 @@ def test_clinic_cancellation_ends_the_doctors_appointment_access(login, owner):
     assert r.status_code == 200 and r.json()["grants_ended"] == 1
     assert farah.get(f"/api/v2/patients/{P['asha']}/reports").status_code == 404
     assert admin.post(f"/api/v2/admin/appointments/{APPT_ASHA}/status", {"status": "checked_in"}).status_code == 409
-    assert owner.execute("SELECT status::text FROM mb.slots WHERE id = '12000000-0000-0000-0000-000000000001'").fetchone()[0] == "blocked"
+    # M5: a future slot the clinic cancels is freed for rebooking (M4 kept it blocked)
+    assert owner.execute("SELECT status::text FROM mb.slots WHERE id = '12000000-0000-0000-0000-000000000001'").fetchone()[0] == "open"
 
 
 def test_concurrent_check_ins_get_distinct_tokens(db_url, owner):

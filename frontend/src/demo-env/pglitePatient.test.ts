@@ -1,0 +1,94 @@
+// @vitest-environment node
+// M5: the patient and family demo adapter on the real migrations + seed in PGlite. The same pt_* / fam_*
+// database functions the API calls decide here too.
+import { PGlite } from "@electric-sql/pglite";
+import { citext } from "@electric-sql/pglite/contrib/citext";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrate } from "./pglite";
+import { PgliteAdmin } from "./pgliteAdmin";
+import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
+import { PglitePatient } from "./pglitePatient";
+
+const ASHA = "10000000-0000-0000-0000-000000000001";
+const RAVI = "10000000-0000-0000-0000-000000000002";
+const MEENA = "10000000-0000-0000-0000-000000000003";
+const STRANGER = "10000000-0000-0000-0000-00000000000c";
+const P_ASHA = "20000000-0000-0000-0000-000000000001";
+const P_RAVI = "20000000-0000-0000-0000-000000000002";
+const FARAH = "40000000-0000-0000-0000-0000000000c1";
+let db: PGlite;
+const as = (u: string) => new PglitePatient(db, u);
+const bk = { consent: true, language: "en" as const, reason: "", share_reports: true, share_medicines: true };
+
+beforeAll(async () => {
+  db = await PGlite.create({ extensions: { pgcrypto, citext } });
+  await migrate(db);
+}, 60_000);
+
+describe("patient demo adapter (PGlite, same database functions as the API)", () => {
+  it("home, records with confirmed values, and nothing for a stranger", async () => {
+    const h = await as(ASHA).home(P_ASHA);
+    expect([h.name, h.relation, h.reports]).toEqual(["Asha (synthetic)", "owner", 1]);
+    const r = await as(ASHA).records(P_ASHA);
+    expect(r.reports![0].values.find((v) => v.unreadable)?.value).toBeNull();
+    await expect(as(STRANGER).records(P_ASHA)).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("directory: verified synthetic doctors plus the six labelled drafts, never bookable", async () => {
+    const d = await as(ASHA).directory();
+    expect(d.items.map((x) => x.display_name).sort()).toEqual(["Dr Farah (synthetic)", "Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
+    expect(d.drafts).toHaveLength(6);
+    expect(d.drafts.every((x) => x.label_text === "Draft profile, pending verification" && x.bookable === false)).toBe(true);
+  });
+
+  it("book with consent, replay the same key, refuse a taken slot, cancel frees it", async () => {
+    const slot = (await as(ASHA).slots(FARAH))[0];
+    await expect(as(ASHA).book(P_ASHA, { ...bk, consent: false, slot_id: slot.id }, "demo-key-0001")).rejects.toMatchObject({ code: "consent_required" });
+    const a = await as(ASHA).book(P_ASHA, { ...bk, slot_id: slot.id }, "demo-key-0002");
+    expect(a.status).toBe("confirmed");
+    expect((await as(ASHA).book(P_ASHA, { ...bk, slot_id: slot.id }, "demo-key-0002")).id).toBe(a.id);
+    await expect(as(RAVI).book(P_RAVI, { ...bk, slot_id: slot.id }, "demo-key-0003")).rejects.toMatchObject({ status: 409 });
+    await as(ASHA).cancel(a.id);
+    expect((await as(RAVI).book(P_RAVI, { ...bk, slot_id: slot.id }, "demo-key-0004")).status).toBe("confirmed");
+  });
+
+  it("clinic cancels, the patient rebooks with the same clinic", async () => {
+    const fd = new PgliteAdmin(db, "10000000-0000-0000-0000-000000000008");
+    await fd.stepUp(DEMO_STEP_UP_CODE);
+    await fd.setAppointmentStatus("00000000-0000-0000-0000-0000000000c1", "13000000-0000-0000-0000-000000000001", "cancelled_by_clinic");
+    const old = (await as(ASHA).appointments(P_ASHA)).find((x) => x.id === "13000000-0000-0000-0000-000000000001")!;
+    expect([old.status, old.can_rebook]).toEqual(["cancelled_by_clinic", true]);
+    const s = (await as(ASHA).slots(FARAH)).at(-1)!;
+    const n = await as(ASHA).rebook(old.id, { ...bk, slot_id: s.id }, "demo-key-0005");
+    expect(n.rebooked_from).toBe(old.id);
+  });
+
+  it("family sees only what is shared; invite, accept, scope change and leave", async () => {
+    const r = await as(MEENA).records(P_ASHA);
+    expect(r.medicines).toBeNull();
+    expect(r.reports).not.toBeNull();
+    await expect(as(MEENA).addMedicine(P_ASHA, "X tablet", "daily")).rejects.toMatchObject({ status: 403 });
+    const inv = await as(RAVI).invite(P_RAVI, "meena.family@example.test", "cousin", ["view_summary", "view_medicines"], false, "en");
+    expect((await as(MEENA).people()).find((p) => p.id === inv.id)?.name).toBeNull();
+    await as(MEENA).accept(inv.id);
+    expect((await as(MEENA).people()).find((p) => p.id === inv.id)?.name).toBe("Ravi (synthetic)");
+    expect((await as(MEENA).records(P_RAVI)).reports).toBeNull();
+    await as(RAVI).setScopes(inv.id, ["view_summary"]);
+    expect((await as(MEENA).records(P_RAVI)).medicines).toBeNull();
+    await as(MEENA).revokeLink(inv.id);
+    await expect(as(MEENA).home(P_RAVI)).rejects.toMatchObject({ status: 404 });
+    const hist = await as(RAVI).accessHistory(P_RAVI);
+    expect(hist.events.some((e) => e.actor_kind === "family" && e.action === "family.leave")).toBe(true);
+  });
+
+  it("Ask: a private question uses no AI and writes no ai_runs row", async () => {
+    const before = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM mb.ai_runs")).rows[0].n;
+    const a = await as(ASHA).ask("My HbA1c is 7.2, is that bad?", "en");
+    expect([a.private, a.ai_used]).toEqual([true, false]);
+    expect((await db.query<{ n: number }>("SELECT count(*)::int AS n FROM mb.ai_runs")).rows[0].n).toBe(before);
+    const g = await as(ASHA).ask("What is HbA1c and why is it tested?", "en");
+    expect(g.ai_used).toBe(true);
+    expect((await as(ASHA).ask("I have severe chest pain right now", "te")).answer).toContain("108");
+  });
+});

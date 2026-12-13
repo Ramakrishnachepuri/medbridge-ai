@@ -6,6 +6,8 @@
 import { HttpAdmin } from "./admin/http";
 import type { AdminApi } from "./admin/types";
 import { HttpClinical } from "./clinical/http";
+import { HttpPatient } from "./patient/http";
+import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
@@ -21,6 +23,7 @@ export class HttpClient implements SaasClient {
   private tokens: Tokens | null = null;
   readonly clinical: ClinicalApi = new HttpClinical(this);
   readonly admin: AdminApi = new HttpAdmin(this);
+  readonly patient: PatientApi = new HttpPatient(this);
   constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false): Promise<T> {
