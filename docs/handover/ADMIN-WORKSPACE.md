@@ -46,6 +46,44 @@ Refusals are plain sentences with a prefix that the API (and the demo adapter) t
 
 Every refusal is also written to the audit log with outcome `denied`.
 
+## 2a. Where each part lives (file map)
+
+| File | What it holds |
+|---|---|
+| `db/migrations/0013_clinic_admin_workspace.sql` | the five new tables, their RLS policies, the guards (triggers), the stronger helpers (`has_role`, `has_grant`), and every `adm_*` function with its privilege block |
+| `db/migrations/0003_rbac_consent_guards.sql` | the permission matrix `role_permissions` that `adm_need` reads (see 2b) |
+| `db/seed/0003_admin.sql` | M4 synthetic seed: plans, clinic settings, weekly schedules, Dr Gopal part-way through verification, two test-mode payments, one open invitation, the billing admin persona |
+| `backend/medbridge/saas/admin.py` | the FastAPI router `/api/v2/admin/*` and `/api/v2/me/invitations*`: request models, the API wall, `call(...)` that runs one `adm_*` function and maps the refusal prefix to a status code |
+| `backend/medbridge/saas/adapters.py` | email and payment adapters (mock only), chosen by `SAAS_EMAIL_ADAPTER` and `SAAS_PAYMENT_ADAPTER` |
+| `backend/medbridge/saas/settings.py` | reads the two adapter variables (and, from M3, `SAAS_DB_SSLMODE`) |
+| `frontend/src/saas/admin/types.ts` | the `AdminApi` interface: one method per action, shared by both adapters |
+| `frontend/src/saas/admin/http.ts` | `HttpAdmin`, the real API adapter |
+| `frontend/src/demo-env/pgliteAdmin.ts` | `PgliteAdmin`, the demo adapter: the same `adm_*` functions running in PGlite in the browser, with the real migrations and RLS |
+| `frontend/src/saas/admin/AdminWorkspace.tsx` | every admin screen, the step-up dialog and the action helper `useAction` |
+| `frontend/src/saas/admin/nav.ts` | which section each role sees |
+| `frontend/src/saas/admin/i18n.ts` | labels in English, Telugu and Hindi |
+| `frontend/src/saas/WorkspaceView.tsx` | the workspace shell (MedBridge header, burgundy role chip, initials avatar, "Powered by RSPRS AI") that hosts the admin workspace |
+
+## 2b. Who may do what (the permission matrix)
+
+`adm_need('<permission>')` looks up the caller's roles in the current tenant in `role_permissions` (migration 0003) and refuses with `forbidden:` when none of them has the permission. The qualifier says how far it reaches: `Y` all of the tenant, `M` limited (metadata only, no clinical data), `own` own records only, `aggregates` counts only, `step_up` allowed only with a fresh authenticator code. The admin permissions:
+
+| Permission | Roles (qualifier) |
+|---|---|
+| `workspace.admin` | tenant_admin (Y), platform_admin (Y), front_desk, doctor_assistant, billing_admin, platform_support, auditor (M) |
+| `tenant.manage` | tenant_admin (Y), platform_admin (Y) |
+| `schedule.manage` | tenant_admin, front_desk, doctor_assistant (Y), doctor (own) |
+| `appointment.read` | tenant_admin, front_desk, doctor_assistant, billing_admin, platform_admin, platform_support (M) |
+| `plan.manage` | tenant_admin, billing_admin, platform_admin (Y) |
+| `payment.refund` | billing_admin, platform_admin (step_up) |
+| `analytics.read` | tenant_admin, billing_admin, platform_admin (aggregates), doctor (own) |
+| `audit.read` | platform_admin, auditor (Y), tenant_admin and everyone else (own) |
+| `doctor.verify` | platform_admin (Y) |
+| `flags.manage` | platform_admin (step_up), tenant_admin (own: read only) |
+| `break_glass.request` | platform_admin (step_up) |
+
+To change who may do something, write a new migration that inserts or deletes rows of `role_permissions` (never edit 0003), then update the allowed roles of that endpoint in `ENDPOINTS` of `backend/tests_saas/test_admin_security.py` and the section rule in `frontend/src/saas/admin/nav.ts`. The fuzz test fails if the API and the matrix disagree.
+
 ## 3. Data model (new in 0013)
 
 | Table | Holds | Who reads (RLS) | Who writes |
@@ -134,6 +172,30 @@ The mock email adapter keeps messages in memory (dev and test read them at `GET 
 **Add a new table**: give it `tenant_id`, enable and force RLS, grant only SELECT to `mb_app`, write through `adm_*` functions. `test_every_tenant_table_has_forced_rls_and_tenant_id` fails if you forget. On the review site, run `scripts/review-backup-role.sql` again as the owner after deploying the migration (REVIEW-BACKUPS.md, section 2, step 4): it adds the backup login's read policy (`zz_backup_read`) to the new table, and the export refuses until you do. Add the table to `M4_TABLES` (or a new list) in `backend/tests_saas/test_backup_coverage.py` if it is admin data.
 
 **Change a label**: `frontend/src/saas/admin/i18n.ts` (English, Telugu, Hindi). Telugu and Hindi are AI-written and not reviewed; keep the note shown on screen. Never use an em dash.
+
+## 6a. Deploying M4 to the review site, and backups
+
+1. Migrations run at API start, so deploying the branch applies 0013 (and the synthetic seed 0003 where the environment loads seeds). Nothing else to run for the API.
+2. **Backups**: 0013 adds five tables, so the export refuses until the backup login can read them. Run `scripts/review-backup-role.sql` again as the owner, exactly as in [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4 (the password of `mb_backup` stays as it is). Expected last line: `mb_backup ready: read-only on 61 tables`. The script now stops with the table names if any table is still not fully readable.
+3. Close the database door again afterwards (section 2 step 8 there).
+
+## 6b. Trying it without a server (demo and preview)
+
+- `cd frontend && npm run build:demo-env && npx vite preview --outDir dist-demoenv`, open `#/w/admin`, and pick a persona in the "As" menu of the "Demo sign-in (simulated)" bar (clinic admin, group admin, front desk, billing admin, platform admin, platform admin 2, auditor). The demo runs the real migrations in PGlite in your browser, so RLS and every guard behave as on PostgreSQL. The authenticator code in the demo step-up dialog is `246810`.
+- `npm run build:preview` makes one self-contained `dist-preview/index.html` that opens from a file with no network.
+
+## 6c. When something goes wrong
+
+| What you see | Usually means | What to do |
+|---|---|---|
+| `403 step_up_required` | the authenticator code is older than 5 minutes | the UI asks for a fresh code and repeats the action; in scripts call `POST /api/v2/auth/mfa/verify` first |
+| `403 forbidden` with the role in the message | the caller's role in `X-MB-Tenant` lacks the permission (2b) | check the membership and the tenant header; the refusal is in the audit log with outcome `denied` |
+| `409 refused: ...` | a rule in the function said no (overlap, last admin, checks incomplete, same reviewer) | the sentence says which rule; it is by design |
+| `403 tenant_suspended` | the organisation is suspended | a platform admin reactivates it under Organisations |
+| `503 adapter_unavailable` | prod with no real email or payment adapter | expected until M6; do not set `mock` in prod (it is refused) |
+| Migration runner refuses with a checksum message | an applied migration file was edited | put the change in a new migration and restore the old file |
+| Review export refuses with exit 4 and table names | the backup login does not cover a new table | run `scripts/review-backup-role.sql` again (6a) |
+| `test_admin_security.py` fails after adding a route | the route is missing from `ENDPOINTS` or its roles differ from the matrix | add it with the roles the matrix allows |
 
 ## 7. Tests
 
