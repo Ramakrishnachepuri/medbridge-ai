@@ -104,7 +104,7 @@ export default function Doctor() {
               {[...data.data.reports].reverse().map((r) => (
                 <li key={r.id}>
                   <label className="flex min-h-11 items-center gap-3 text-[17px]">
-                    <input type="checkbox" className="h-6 w-6 accent-[#873b46]" checked={sel.has(r.id)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} data-testid="doc-report" />
+                    <input type="checkbox" className="h-6 w-6 accent-accent" checked={sel.has(r.id)} onChange={(e) => setSel((s) => { const n = new Set(s); if (e.target.checked) n.add(r.id); else n.delete(r.id); return n; })} data-testid="doc-report" />
                     {t("report_of", { date: fmtDate(r.date, lang) })} · {t("n_tests", { n: r.results.length })}
                   </label>
                 </li>
@@ -119,7 +119,7 @@ export default function Doctor() {
               {data.data.meds.map((m) => (
                 <li key={m.id}>
                   <label className="flex min-h-11 items-center gap-3 text-[17px]">
-                    <input type="checkbox" className="h-6 w-6 accent-[#873b46]" checked={medSel.has(m.id)} onChange={(e) => setMedSel((s) => { const n = new Set(s); if (e.target.checked) n.add(m.id); else n.delete(m.id); return n; })} data-testid="doc-med" />
+                    <input type="checkbox" className="h-6 w-6 accent-accent" checked={medSel.has(m.id)} onChange={(e) => setMedSel((s) => { const n = new Set(s); if (e.target.checked) n.add(m.id); else n.delete(m.id); return n; })} data-testid="doc-med" />
                     {[m.name, m.strength].filter(Boolean).join(" ")}
                   </label>
                 </li>

@@ -38,6 +38,15 @@ test.describe("production patient build: no simulated role switching (B1)", () =
     }
   });
 
+  test("production build keeps the v1.1.0 brand: MedBridge AI, Ask AI, the old accent (hardening item 6)", async ({ page }) => {
+    await startDemoHome(page);
+    await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
+    await expect(page.getByTestId("nav-ask")).toHaveText("Ask AI");
+    expect(await page.getByTestId("hero").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(135, 59, 70)");
+    expect(await page.evaluate(() => document.documentElement.classList.contains("mb-saas-brand"))).toBe(false);
+    await expect(page).toHaveTitle("MedBridge AI");
+  });
+
   test("existing features still open in the production build", async ({ page }) => {
     await startDemoHome(page);
     for (const [hash, marker] of [["ask", "ask-input"], ["reports", "nav-home"], ["medicines", "nav-home"], ["consult", "directory-notice"], ["family", "nav-home"]]) {

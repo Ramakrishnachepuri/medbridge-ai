@@ -41,14 +41,20 @@ test.describe("v2 home and navigation", () => {
   test("home shows the brand, burgundy hero, search, eight services and Global", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
-    await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
+    // SaaS demo build brand (hardening item 6): "MedBridge", powered by RSPRS AI, burgundy #800020
+    await expect(page.getByTestId("logo")).toContainText("MedBridge");
+    await expect(page.getByTestId("logo")).not.toContainText("MedBridge AI");
+    await expect(page.getByTestId("logo")).toHaveAttribute("aria-label", "MedBridge, Powered by RSPRS AI: home");
     await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
+    expect(await page.getByTestId("logo").locator("span span").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(128, 0, 32)");
+    expect(await page.getByTestId("demo-env-banner").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
+    await expect(page).toHaveTitle("MedBridge · Powered by RSPRS AI");
     // no long footer on service pages (sources, GitHub and prototype details are on About)
     await expect(page.locator("footer")).toHaveCount(0);
     await expect(page.getByTestId("brand-line")).toHaveCount(0);
     await expect(page.locator("h1")).toHaveText("Your health. Your family. One bridge.");
     await expect(page.getByTestId("hero")).toContainText("From your first consultation to everyday healthcare management.");
-    expect(await page.getByTestId("hero").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(135, 59, 70)");
+    expect(await page.getByTestId("hero").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
     await expect(page.getByTestId("hero-search")).toHaveAttribute("placeholder", "Find doctors or ask a health question");
     await expect(page.getByTestId("hero-mic")).toHaveAttribute("aria-label", "Voice search");
     await expect(page.getByTestId("service-grid").locator("a")).toHaveCount(9);
@@ -64,7 +70,8 @@ test.describe("v2 home and navigation", () => {
     const errors = watchConsole(page);
     await startDemo(page);
     const header = page.getByTestId("app-header");
-    await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
+    await expect(page.getByTestId("logo")).toContainText("MedBridge");
+    await expect(page.getByTestId("logo")).not.toContainText("MedBridge AI");
     await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
     // the only control in the header bar (outside the nav) is the profile icon
     await expect(header.getByRole("button")).toHaveCount(1);
@@ -134,10 +141,10 @@ test.describe("v2 home and navigation", () => {
       expect(errors).toEqual([]);
     });
 
-  test("main nav is exactly Home, Bookings, Ask AI, My Care, Profile and each opens a working screen", async ({ page }) => {
+  test("main nav is exactly Home, Bookings, Ask MedBridge, My Care, Profile and each opens a working screen", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
-    await expect(page.getByTestId("main-nav").locator("a")).toHaveText(["Home", "Bookings", "Ask AI", "My Care", "Profile"]);
+    await expect(page.getByTestId("main-nav").locator("a")).toHaveText(["Home", "Bookings", "Ask MedBridge", "My Care", "Profile"]);
     for (const gone of ["Dashboards", "Global", "Family", "What's real"]) await expect(page.getByTestId("main-nav")).not.toContainText(gone);
     for (const [nav, marker] of [["nav-bookings", "consult-page"], ["nav-ask", "ask-input"], ["nav-mycare", "care-journey-page"], ["nav-profile", "account-page"], ["nav-home", "service-grid"]]) {
       await page.getByTestId(nav).click();
@@ -266,7 +273,7 @@ test.describe("v2 home and navigation", () => {
     await page.goto("./#/about");
     const src = page.getByTestId("about-sources");
     for (const x of ["MedlinePlus", "openFDA", "RxNorm", "DailyMed", "Ramakrishna Chepuri"]) await expect(src).toContainText(x);
-    await expect(src.getByTestId("brand-line")).toHaveText("MedBridge AI · Powered by RSPRS AI");
+    await expect(src.getByTestId("brand-line")).toHaveText("MedBridge · Powered by RSPRS AI");
     await expect(page.getByTestId("about-github")).toHaveAttribute("href", "https://github.com/Ramakrishnachepuri/medbridge-ai");
     await expect(page.getByTestId("about-info")).toContainText("synthetic data");
     await expect(page.getByTestId("about-info")).toContainText("private drafts, pending verification");
@@ -311,7 +318,7 @@ test.describe("v2 home and navigation", () => {
     expect(await cards.count()).toBeGreaterThan(1);
     const active = cards.filter({ hasText: "Sita Rao" });
     await expect(active).toHaveAttribute("aria-current", "true");
-    expect(await active.evaluate((e) => getComputedStyle(e).borderColor)).toBe("rgb(135, 59, 70)");
+    expect(await active.evaluate((e) => getComputedStyle(e).borderColor)).toBe("rgb(128, 0, 32)");
     await expect(page.locator('[data-testid="profile-card"][aria-current="true"]')).toHaveCount(1);
     for (const box of await Promise.all((await cards.all()).map((c) => c.boundingBox()))) expect(box!.height, "compact card").toBeLessThanOrEqual(120);
     for (const id of ["select-profile", "edit-profile", "delete-profile"]) {

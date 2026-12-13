@@ -8,6 +8,7 @@ import { IBell, ICalendar, IChat, IHeartPulse, IHome, IPerson, IUser, LogoTile }
 import { installFormFallback, installHashLinkFix, installLinkFallback } from "../lib/frame";
 import { isMemoryMode, subscribeStorageMode } from "../lib/safeStorage";
 import { useApp } from "../state";
+import { PRODUCT_NAME } from "../lib/brandName";
 
 const LANGS: { id: Lang; label: string; aria: string }[] = [
   { id: "en", label: "English", aria: "English" },
@@ -217,10 +218,10 @@ export default function Layout({ children, bare = false, route }: { children: Re
       <header className="px-2 pt-3 print:hidden sm:px-3 md:px-4">
         <div className="mx-auto max-w-[1040px] rounded-[16px] border border-line bg-white" data-testid="app-header">
           <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
-            <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 min-w-0 items-center gap-3" data-testid="logo" aria-label="MedBridge AI, Powered by RSPRS AI: home">
+            <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 min-w-0 items-center gap-3" data-testid="logo" aria-label={`${PRODUCT_NAME}, Powered by RSPRS AI: home`}>
               <LogoTile />
               <span className="flex min-w-0 flex-col leading-tight">
-                <span className="text-[19px] font-semibold tracking-[-0.01em] text-accent">MedBridge AI</span>
+                <span className="text-[19px] font-semibold tracking-[-0.01em] text-accent">{PRODUCT_NAME}</span>
                 <span className="text-[13px] font-medium text-muted" data-testid="brand-powered">{t("brand_powered")}</span>
               </span>
             </a>

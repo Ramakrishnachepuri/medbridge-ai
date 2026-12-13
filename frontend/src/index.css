@@ -39,3 +39,11 @@ body {
     transition: none !important;
   }
 }
+
+/* SaaS demo build only (applySaasBrand adds the class when VITE_DEMO_ENV=1): the outer v2 shell
+   uses the MedBridge burgundy tokens. The production v1.1.0 build never sets this class, so its
+   accent (#873b46) is unchanged. White on #800020 is 10.83:1, #800020 on #f5ebed is 9.28:1. */
+.mb-saas-brand {
+  --color-accent: var(--color-brand-600);
+  --color-accent-soft: var(--color-brand-100);
+}

@@ -252,7 +252,7 @@ export default function Medicines() {
                     </div>
                   ) : null}
                   <label className="flex min-h-11 items-center gap-3 text-[16px]">
-                    <input type="checkbox" className="h-6 w-6 accent-[#873b46]" checked={c.on} onChange={(e) => editRow(c.key, { on: e.target.checked })} data-testid="rx-on" />
+                    <input type="checkbox" className="h-6 w-6 accent-accent" checked={c.on} onChange={(e) => editRow(c.key, { on: e.target.checked })} data-testid="rx-on" />
                     <span>{t("rx_tick")}<span className="sr-only">: {c.name}</span></span>
                   </label>
                   <div className="grid gap-2 sm:grid-cols-3">

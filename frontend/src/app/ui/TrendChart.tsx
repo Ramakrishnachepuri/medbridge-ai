@@ -60,17 +60,17 @@ export default function TrendChart({ points, label, fmtDate }: { points: TrendPo
             <text x={pad.l - 6} y={y(tk) + 5} textAnchor="end" fontSize="15" fill="#555b66">{fmt(tk)}</text>
           </g>
         ))}
-        {band ? <polygon points={band} fill="#873b46" opacity="0.1" data-testid="ref-band" /> : null}
+        {band ? <polygon points={band} className="fill-accent" opacity="0.1" data-testid="ref-band" /> : null}
         {points.map((p, i) => (
           <g key={`r${i}`}>
-            {p.refHigh !== null ? <line x1={x(i) - 12} x2={x(i) + 12} y1={y(p.refHigh)} y2={y(p.refHigh)} stroke="#873b46" strokeDasharray="3 3" /> : null}
-            {p.refLow !== null ? <line x1={x(i) - 12} x2={x(i) + 12} y1={y(p.refLow)} y2={y(p.refLow)} stroke="#873b46" strokeDasharray="3 3" /> : null}
+            {p.refHigh !== null ? <line x1={x(i) - 12} x2={x(i) + 12} y1={y(p.refHigh)} y2={y(p.refHigh)} className="stroke-accent" strokeDasharray="3 3" /> : null}
+            {p.refLow !== null ? <line x1={x(i) - 12} x2={x(i) + 12} y1={y(p.refLow)} y2={y(p.refLow)} className="stroke-accent" strokeDasharray="3 3" /> : null}
           </g>
         ))}
         {points.length > 1 ? <path d={line} fill="none" stroke="#1d1d1f" strokeWidth="2.5" /> : null}
         {points.map((p, i) => (
           <g key={`${p.date}-${i}`}>
-            <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#e6c9ce" : "#fff"} stroke="#1d1d1f" strokeWidth="2" />
+            <circle cx={x(i)} cy={y(p.value)} r="7" fill={p.flag === "high" ? "#873b46" : p.flag === "low" ? "#e6c9ce" : "#fff"} style={p.flag === "high" ? { fill: "var(--color-accent)" } : undefined} stroke="#1d1d1f" strokeWidth="2" />
             <text x={x(i)} y={y(p.value) - 13} textAnchor="middle" fontSize="16" fontWeight="600" fill="#1d1d1f" stroke="#fff" strokeWidth="4" paintOrder="stroke" data-testid="point-label">{fmt(p.value)}</text>
             {showDate[i] ? <text x={lx(i)} y={H - 16} textAnchor="middle" fontSize="15" fill="#555b66">{fmtDate(p.date)}</text> : null}
           </g>

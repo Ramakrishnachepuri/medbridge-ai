@@ -251,7 +251,7 @@ function ConsultPanel({ a, familyTo }: { a: Appt; familyTo: string | null }) {
               <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Times">
                 {TIME_OPTS.map((o) => (
                   <label key={o.t} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ink/20 px-3 text-[14px]">
-                    <input type="checkbox" className="h-5 w-5 accent-[#873b46]" checked={m.times.includes(o.t)} onChange={(e) => setMed(i, { times: e.target.checked ? [...m.times, o.t] : m.times.filter((x) => x !== o.t) })} data-testid={`rxm-time-${o.t}`} />
+                    <input type="checkbox" className="h-5 w-5 accent-accent" checked={m.times.includes(o.t)} onChange={(e) => setMed(i, { times: e.target.checked ? [...m.times, o.t] : m.times.filter((x) => x !== o.t) })} data-testid={`rxm-time-${o.t}`} />
                     {o.l}
                   </label>
                 ))}
@@ -276,7 +276,7 @@ function ConsultPanel({ a, familyTo }: { a: Appt; familyTo: string | null }) {
           </label>
           {familyTo ? (
             <label className="mt-3 flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="h-5 w-5 accent-[#873b46]" checked={shareFamily} onChange={(e) => setShareFamily(e.target.checked)} data-testid="rx-share-family" />
+              <input type="checkbox" className="h-5 w-5 accent-accent" checked={shareFamily} onChange={(e) => setShareFamily(e.target.checked)} data-testid="rx-share-family" />
               Share a summary with {familyTo} (simulated WhatsApp)
             </label>
           ) : null}
@@ -288,7 +288,7 @@ function ConsultPanel({ a, familyTo }: { a: Appt; familyTo: string | null }) {
               <input className={inputCls} value={sigName} onChange={(e) => setSigName(e.target.value)} placeholder={d.name} data-testid="sig-name" />
             </label>
             <label className="mt-2 flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="h-5 w-5 accent-[#873b46]" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="sig-confirm" />
+              <input type="checkbox" className="h-5 w-5 accent-accent" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} data-testid="sig-confirm" />
               I have reviewed this prescription for {a.patientName}.
             </label>
           </div>

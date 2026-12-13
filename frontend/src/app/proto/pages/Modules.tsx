@@ -3,6 +3,7 @@
 // adds the simulated v2 parts, labelled.
 import { useState } from "react";
 import { displayAge } from "../../data/validate";
+import { ASK_LABEL, PRODUCT_NAME } from "../../lib/brandName";
 import { href, navigate } from "../../lib/router";
 import { useApp, useAsync } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, FlagPill, fmtDate, inputCls, Notice } from "../../ui/kit";
@@ -251,7 +252,7 @@ export function Voice() {
   };
   return (
     <div>
-      <ProtoTitle testId="voice-page" title="Voice Assistant" sub="Speak in English, Telugu or Hindi. Your words become a question for MedBridge AI or a doctor search." badges={["functional"]} />
+      <ProtoTitle testId="voice-page" title="Voice Assistant" sub={`Speak in English, Telugu or Hindi. Your words become a question for ${PRODUCT_NAME} or a doctor search.`} badges={["functional"]} />
       <Card>
         <p className="mb-2 text-[15px] font-semibold">Language</p>
         <LanguageSelector />
@@ -264,7 +265,7 @@ export function Voice() {
         </label>
         {err ? <Notice kind="error">{err}</Notice> : null}
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className={btnPrimary} onClick={() => go("ask")} data-testid="voice-ask">Ask MedBridge AI</button>
+          <button type="button" className={btnPrimary} onClick={() => go("ask")} data-testid="voice-ask">{ASK_LABEL}</button>
           <button type="button" className={btnSecondary} onClick={() => go("doctor")} data-testid="voice-find">Find a doctor</button>
         </div>
         <p className="mt-3 text-[14px] text-muted">Speech recognition uses your browser (in Chrome, audio goes to Google for recognition). Where the browser has none, type instead.</p>

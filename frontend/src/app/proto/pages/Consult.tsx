@@ -1,6 +1,7 @@
 // Consult a Doctor (prototype): the six draft doctor profiles, pick a sample slot, test
 // checkout, consultation. Only the facts given for each doctor are shown; nothing is made up.
 import { useMemo, useState } from "react";
+import { ASK_LABEL } from "../../lib/brandName";
 import { href, navigate } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet, btnSecondary, inputCls, Notice } from "../../ui/kit";
@@ -87,7 +88,7 @@ export function ConsultSearch({ params }: { params: Record<string, string> }) {
       </ul>
       {!list.length ? (
         <p className="text-[16px] text-muted" role="status" data-testid="doc-none">
-          No doctor to show right now. <a className="font-semibold text-accent underline" href={href("/ask")}>Ask MedBridge AI</a>
+          No doctor to show right now. <a className="font-semibold text-accent underline" href={href("/ask")}>{ASK_LABEL}</a>
         </p>
       ) : null}
       <SafetyNote />

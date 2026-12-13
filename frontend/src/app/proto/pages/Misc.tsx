@@ -1,4 +1,5 @@
 // About this prototype (with What's real, information sources and the code link), Notifications and Account (reached from the profile menu).
+import { PRODUCT_NAME } from "../../lib/brandName";
 import { navigate, href } from "../../lib/router";
 import { useApp } from "../../state";
 import { btnPrimary, btnQuiet } from "../../ui/kit";
@@ -14,7 +15,7 @@ export function WhatsReal() {
   const order: Status[] = ["functional", "simulated", "future"];
   return (
     <div data-testid="about-page">
-      <ProtoTitle testId="whats-real-page" title="About this prototype" sub="MedBridge AI v2.0 is a private prototype by RSPRS AI. It costs nothing to run: paid services are mocks behind provider interfaces." badges={["functional", "simulated", "future"]} />
+      <ProtoTitle testId="whats-real-page" title="About this prototype" sub={`${PRODUCT_NAME} v2.0 is a private prototype by RSPRS AI. It costs nothing to run: paid services are mocks behind provider interfaces.`} badges={["functional", "simulated", "future"]} />
       <Card className="mb-4" testId="about-info">
         <SectionHead title="About" />
         <ul className="grid gap-1 text-[15px] leading-[1.55]">
@@ -27,7 +28,7 @@ export function WhatsReal() {
       <Card className="mb-4" testId="about-sources">
         <SectionHead title="Information sources" />
         <p className="text-[15px] leading-[1.55]">{t("footer_credit")}</p>
-        <p className="mt-2 text-[15px] font-semibold text-ink" data-testid="brand-line">MedBridge AI · Powered by RSPRS AI</p>
+        <p className="mt-2 text-[15px] font-semibold text-ink" data-testid="brand-line">{PRODUCT_NAME} · Powered by RSPRS AI</p>
         <p className="mt-1">
           <a className="inline-flex min-h-11 items-center font-semibold text-accent underline" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer" data-testid="about-github">{t("github")}</a>
         </p>

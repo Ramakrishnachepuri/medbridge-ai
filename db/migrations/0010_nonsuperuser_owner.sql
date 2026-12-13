@@ -13,6 +13,10 @@
 -- login user and the API roles still never bypass a policy.
 SET search_path = mb, public;
 
+-- migrate.py creates mb_meta (its ledger schema) before running files; the in-browser PGlite demo runs
+-- the files directly, so make sure the schema exists here too.
+CREATE SCHEMA IF NOT EXISTS mb_meta;
+
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mb_definer') THEN

@@ -8,6 +8,9 @@ import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import { AppProvider } from "./app/state";
 import "./index.css";
+import { applySaasBrand } from "./app/lib/brandName";
+
+applySaasBrand();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
