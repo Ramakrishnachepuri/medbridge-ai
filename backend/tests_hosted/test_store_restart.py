@@ -93,12 +93,14 @@ def test_keys_are_counters_only_with_hashed_ip_and_window_ttls():
     c.post("/api/v1/chat", json={"question": secret_question}, headers={"X-Forwarded-For": IP})
     c.post(
         "/api/v1/chat",
-        json={"question": "Is my LDL high?", "context": {"profile": {"age": 50}, "results": [{"test": "LDL", "value": 150, "range": "0-100"}]}},
+        json={"question": "Is my LDL high?", "context": {"profile": {"age": 50}, "results": [{"test": "LDL", "value": 157.3, "range": "0-100"}]}},
         headers={"X-Forwarded-For": IP},
     )
     dump = repr(fake.commands)
     assert fake.data and all(ALLOWED.match(k) for k in fake.data), list(fake.data)
-    assert IP not in dump and "zebra" not in dump and "LDL" not in dump and "150" not in dump.replace("1500", "")
+    # The lab value is a decimal on purpose: every number the store sees is an integer (a counter step
+    # or a TTL such as the seconds left in the day, e.g. 33150), so "157.3" can never appear by chance.
+    assert IP not in dump and "zebra" not in dump and "LDL" not in dump and "157.3" not in dump
     assert all(isinstance(v, int) for v in fake.data.values())
     now = time.time()
     for k in fake.data:  # every key has a TTL that ends with its window (+ small margin)
