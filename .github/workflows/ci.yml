@@ -373,6 +373,11 @@ jobs:
             "CREATE ROLE zz_probe"
             "ALTER ROLE mb_backup BYPASSRLS"
             "SELECT nextval('mb_auth.attempts_id_seq')"
+            "INSERT INTO mb.payment_refunds DEFAULT VALUES"
+            "UPDATE mb.clinic_settings SET token_prefix = token_prefix"
+            "DELETE FROM mb.member_invitations"
+            "SELECT mb.adm_overview()"
+            "SELECT mb.adm_refund_begin('15000000-0000-0000-0000-000000000001', 100, 'k', 'r')"
           )
           for q in "${probes[@]}"; do
             if psql "$BK" -v ON_ERROR_STOP=1 -qc "SET default_transaction_read_only = off; BEGIN READ WRITE; $q; ROLLBACK;" 2> err.txt; then
@@ -414,6 +419,9 @@ jobs:
           bash scripts/review-table-counts.sh "$DST" > counts-dst.txt
           echo "tables: $(wc -l < counts-src.txt), rows: $(awk -F= '{s+=$2} END {print s}' counts-src.txt)"
           [ "$(wc -l < counts-src.txt)" -ge 50 ]
+          for t in member_invitations clinic_settings schedule_exceptions appointment_checkins payment_refunds; do
+            grep -q "^mb\.$t=" counts-src.txt || { echo "M4 table mb.$t missing from the counts"; exit 1; }
+          done
           diff counts-src.txt counts-bk.txt
           diff counts-src.txt counts-dst.txt
           diff "$EXPORT.counts" counts-dst.txt   # the counts file written at export time matches the restored copy

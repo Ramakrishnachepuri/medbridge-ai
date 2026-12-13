@@ -131,7 +131,7 @@ The mock email adapter keeps messages in memory (dev and test read them at `GET 
 4. Add the method to `AdminApi` (`frontend/src/saas/admin/types.ts`), `HttpAdmin` and `PgliteAdmin`, then the screen in `AdminWorkspace.tsx` and, if it is a new section, the role rule in `nav.ts`.
 5. Tests: a happy path and the refusals in `backend/tests_saas/test_admin.py`, the endpoint and its allowed roles in `ENDPOINTS` of `test_admin_security.py` (the fuzz test), and a PGlite check in `frontend/src/demo-env/pgliteAdmin.test.ts` if the demo uses it.
 
-**Add a new table**: give it `tenant_id`, enable and force RLS, grant only SELECT to `mb_app`, write through `adm_*` functions. `test_every_tenant_table_has_forced_rls_and_tenant_id` fails if you forget.
+**Add a new table**: give it `tenant_id`, enable and force RLS, grant only SELECT to `mb_app`, write through `adm_*` functions. `test_every_tenant_table_has_forced_rls_and_tenant_id` fails if you forget. On the review site, run `scripts/review-backup-role.sql` again as the owner after deploying the migration (REVIEW-BACKUPS.md, section 2, step 4): it adds the backup login's read policy (`zz_backup_read`) to the new table, and the export refuses until you do. Add the table to `M4_TABLES` (or a new list) in `backend/tests_saas/test_backup_coverage.py` if it is admin data.
 
 **Change a label**: `frontend/src/saas/admin/i18n.ts` (English, Telugu, Hindi). Telugu and Hindi are AI-written and not reviewed; keep the note shown on screen. Never use an em dash.
 
@@ -142,6 +142,7 @@ The mock email adapter keeps messages in memory (dev and test read them at `GET 
 | `backend/tests_saas/test_admin.py` (39 tests) | every action above, the refusals, K1 K2 K3, C3, C9, D4, L1 to L5, tenant isolation, concurrent check-ins, audit scoping and CSV safety |
 | `backend/tests_saas/test_admin_security.py` | authorisation fuzzing: 10 personas x 80 random calls over all admin endpoints; never a 5xx, a 2xx only for an allowed role in a tenant where it is held, no patient name in any response |
 | `backend/tests_saas/test_adapters.py` | adapter contract and fail-closed rules |
+| `backend/tests_saas/test_backup_coverage.py` | the M3 backup login still covers everything after 0013: `scripts/review-backup-role.sql` gives every RLS table (the five M4 ones included) only the `zz_backup_read` policy, the export guard of `review-export.sh` finds nothing missing and names a new uncovered table, `mb_backup` reads every M4 row but cannot write them or call any `adm_*` function, and `mb_app` gains nothing |
 | `frontend/src/demo-env/pgliteAdmin.test.ts` | the demo adapter on the real migrations in PGlite |
 | `frontend/src/saas/admin/admin.test.ts` | navigation by role, helpers, the three languages |
 | `frontend/e2e-saas/saas-m4-admin.spec.ts` | the screens on six browsers in CI: clinic admin, front desk, billing, two platform admins, languages |

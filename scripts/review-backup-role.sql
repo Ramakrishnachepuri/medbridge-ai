@@ -2,7 +2,8 @@
 --
 -- Run it yourself, as the database OWNER (Render's default user), once per database and again after
 -- any migration that adds a table (scripts/review-export.sh refuses to export and names the table
--- when a table is not covered). Idempotent. It never sets a password: you set one yourself
+-- when a table is not covered; M4's migration 0013 added five, so run it again after deploying M4).
+-- Idempotent. It never sets a password: you set one yourself
 -- afterwards with psql's \password (REVIEW-BACKUPS.md, section 2), so the password is hashed on your
 -- machine and Hark never sees it.
 --
@@ -77,6 +78,18 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mb_backup' AND (rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb OR rolreplication)) THEN
     RAISE EXCEPTION 'mb_backup has an attribute it must not have';
   END IF;
+  -- Coverage: every table must now be readable in full (a SELECT grant, and on an RLS table the
+  -- zz_backup_read policy). This includes the M4 Clinic and Admin tables of migration 0013
+  -- (member_invitations, clinic_settings, schedule_exceptions, appointment_checkins, payment_refunds)
+  -- and any table a later migration adds; review-export.sh runs the same check before every dump.
+  SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ') INTO bad
+  FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname IN ('mb', 'mb_auth', 'mb_meta') AND c.relkind IN ('r', 'p')
+    AND pg_has_role(current_user, c.relowner, 'USAGE')
+    AND (NOT has_table_privilege('mb_backup', c.oid, 'SELECT')
+         OR (c.relrowsecurity AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = n.nspname
+               AND p.tablename = c.relname AND p.policyname = 'zz_backup_read' AND p.roles = '{mb_backup}' AND p.cmd = 'SELECT')));
+  IF bad IS NOT NULL THEN RAISE EXCEPTION 'mb_backup cannot read every row of: %', bad; END IF;
 END $$;
 
 SELECT 'mb_backup ready: read-only on ' || count(*) || ' tables; now set its password with \password mb_backup'
