@@ -307,7 +307,7 @@ jobs:
           kill "$(cat api-src.pid)"
       - name: Export (scripts/review-export.sh, as the review-export workflow runs it)
         run: |
-          f=$(bash scripts/review-export.sh export)
+          f=$(DATABASE_URL="$SRC" bash scripts/review-export.sh export)
           echo "EXPORT=$f" >> "$GITHUB_ENV"
           ls -l export
           ! ls export/*.dump > /dev/null 2>&1   # only the encrypted file is kept
