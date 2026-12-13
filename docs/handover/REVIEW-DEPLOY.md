@@ -86,8 +86,29 @@ Render web addresses are unique worldwide, so a name may get a suffix (productio
 
 1. Open `https://<api>/api/v2/health`. The first visit can take about a minute (free services sleep
    after 15 minutes). You should see `{"status":"ok","env":"review","database":"ok"}`.
-2. Open `https://<web>/doctor.html`. You should see the burgundy **REVIEW** banner and a sign-in box
-   asking for **email, password and a 6-digit authenticator code**.
+2. Open `https://<web>/` (the site root). You should see the burgundy **REVIEW** banner and the
+   common sign-in box asking for **email, password and a 6-digit authenticator code**.
+
+**Sign-in URL (give reviewers only this one):** `https://medbridge-review-web.onrender.com/`
+
+- One page for every role. After sign-in it reads your roles from the server (`/api/v2/me`) and
+  opens the right page: Patient `patient.html`, Family `family.html`, Doctor `doctor.html`, Clinic
+  admin `admin.html#clinic`, Platform admin `admin.html#platform`. An account with more than one role
+  (for example the synthetic Meena: family + patient, Dr Kiran: doctor + clinic admin) gets a short
+  chooser that lists only its own roles.
+- The destinations are a fixed list in the code (`frontend/src/saas/signinRoutes.ts`); nothing in the
+  link (`?next=`, `#...`) can change where you land. The server still checks every request.
+- The address bar changes to the workspace page and the workspace opens in the same tab; the session
+  stays in memory only, as before. Reloading a workspace page shows that page's own sign-in box,
+  which still works on its own (`/patient.html`, `/family.html`, `/doctor.html`, `/admin.html`).
+- `/clinic-admin.html` and `/platform-admin.html` forward to `admin.html#clinic` and
+  `admin.html#platform` (static pages, no script).
+- Telugu and Hindi on the sign-in page were written with AI help and are not reviewed yet; the page
+  says so when either is selected. English is the reference.
+- Sign-in normally takes 1 to 3 seconds and is not a cold start (that takes about a minute after 15
+  idle minutes). Most of it is round trips to the Singapore servers (each new API call from a browser
+  on another site first sends a CORS preflight), plus about 0.2 s of deliberate password hashing on
+  the free CPU.
 
 ## 6. Enrol the five review accounts, once (10 minutes)
 
@@ -123,8 +144,13 @@ Do each on **desktop** (Chrome or Edge) and **mobile** (Android Chrome and iPhon
 
 | # | Check | Desktop | Mobile |
 |---|---|---|---|
-| 1 | Web page opens, burgundy REVIEW banner visible, no browser warnings | | |
-| 2 | Patient signs in with **email + password + authenticator code** (all three on one screen) | | |
+| 1 | `https://medbridge-review-web.onrender.com/` opens the common sign-in page: burgundy REVIEW banner, "MedBridge", "Powered by RSPRS AI", no browser warnings | | |
+| 2 | Patient signs in there with **email + password + authenticator code** (all three on one screen) and lands on `patient.html` | | |
+| 2a | Family (Meena) signs in on `/`: chooser shows only **Patient** and **Family**; Family opens `family.html` | | |
+| 2b | Doctor (Dr Kiran) signs in on `/`: chooser shows only **Doctor** and **Clinic admin**; Doctor opens `doctor.html` | | |
+| 2c | Clinic admin lands on `admin.html#clinic`; Platform admin lands on `admin.html#platform` (no chooser) | | |
+| 2d | `/clinic-admin.html` and `/platform-admin.html` open `admin.html`; each per-page sign-in (`/doctor.html` and so on) still works | | |
+| 2e | `/?next=https://example.com` then sign in: you still land on your MedBridge workspace page, never on example.com | | |
 | 3 | Patient sees own record only; consents list shows; withdraw works | | |
 | 4 | Family member sees only the scoped summary | | |
 | 5 | Doctor signs in, sees patients with a grant, opens an encounter | | |
@@ -132,7 +158,7 @@ Do each on **desktop** (Chrome or Edge) and **mobile** (Android Chrome and iPhon
 | 7 | Clinic admin sees appointment metadata, no clinical notes | | |
 | 8 | Platform admin home loads | | |
 | 9 | A wrong password, a wrong code or an unknown email all show the **same** message ("That email, password or code is not right."); 6 fast wrong tries on one account show "Too many tries" | | |
-| 10 | Telugu and Hindi switch, text not cut off | | |
+| 10 | Telugu and Hindi switch (sign-in page and workspaces), text not cut off, the sign-in page shows the "AI-written, not yet reviewed" note | | |
 | 11 | Layout fits a 360 px wide phone, buttons easy to tap | | |
 | 12 | Sign out, then the back button does not show private data | | |
 | 13 | `noindex` present: browser dev tools > Network > any page > response headers show `X-Robots-Tag: noindex` | | |

@@ -501,6 +501,9 @@ jobs:
     # M3: the review build (VITE_REVIEW_ENV=1) against a real API in review mode on PostgreSQL 16 with
     # a non-superuser owner: banner, brand, email + password + authenticator sign-in, same error for
     # any wrong factor; six browsers, one worker (shared accounts, one IP, one-use codes).
+    # test:e2e:review runs two invocations: the per-page sign-in (review.spec.ts), then the common
+    # sign-in page at the site root (signin.spec.ts) on a freshly reset database (REVIEW_E2E_RESET=1),
+    # so each stays inside the real per-account and per-IP sign-in rate limits.
     name: Playwright review site (six browsers) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -544,7 +547,7 @@ jobs:
       - name: Production builds carry no review code (negative control)
         run: "! node scripts/check-bundle.mjs dist-review production"
       - run: npx playwright install --with-deps chromium firefox webkit
-      - name: Review site end-to-end (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
+      - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review
       - uses: actions/upload-artifact@v4
         if: failure()

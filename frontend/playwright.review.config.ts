@@ -9,6 +9,9 @@ import { defineConfig, devices } from "@playwright/test";
  * One worker: the six browser projects share five invited accounts and one IP, and the server
  * enforces one use per authenticator code and per-account and per-IP rate limits. The specs claim
  * TOTP steps through a lock file (e2e-review/creds.ts) so no code is ever reused.
+ * npm run test:e2e:review runs review.spec.ts (per-page sign-in), then signin.spec.ts (the common
+ * sign-in page at the site root) with REVIEW_E2E_RESET=1, so each file starts on a fresh database
+ * and has its own sign-in rate-limit budget (one IP, 30 tries per 15 minutes).
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);

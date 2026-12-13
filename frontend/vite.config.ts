@@ -4,6 +4,7 @@ import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { embedDemoData } from "./scripts/embed-demo-data.ts";
 import { cspMetaTag } from "./src/build/csp.ts";
+import { ADMIN_ALIASES, adminAliasHtml, reviewIndexHtml } from "./src/build/reviewHtml.ts";
 
 // VITE_DEMO=1 builds the static browser demo (no backend); its data files are copied into
 // public/demo-data by scripts/build-demo-data.mjs. The demo is published on GitHub Pages at
@@ -25,6 +26,25 @@ function contentSecurityPolicy(): Plugin {
     transformIndexHtml: {
       order: "pre",
       handler: (html) => html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    ${cspMetaTag(process.env.VITE_API_BASE)}`),
+    },
+  };
+}
+
+// Review build only (VITE_REVIEW_ENV=1): the site root (index.html) becomes the common sign-in page
+// (src/saas/signin-entry.tsx) instead of the patient app shell, with noindex. Two static pages,
+// clinic-admin.html and platform-admin.html, forward to admin.html#clinic and admin.html#platform
+// (fixed targets, no script). Every other build is untouched.
+const review = process.env.VITE_REVIEW_ENV === "1";
+function reviewSignInRoot(): Plugin {
+  return {
+    name: "medbridge-review-signin-root",
+    apply: "build",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html, ctx) => (/(^|\/)index\.html$/.test(ctx.path) ? reviewIndexHtml(html) : html),
+    },
+    generateBundle() {
+      for (const a of ADMIN_ALIASES) this.emitFile({ type: "asset", fileName: a.file, source: adminAliasHtml(a.target, a.title) });
     },
   };
 }
@@ -51,7 +71,7 @@ export default defineConfig({
   define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1") },
   base: single ? "./" : base,
   publicDir: single ? false : "public",
-  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy()],
+  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : [])],
   server: {
     port: 5173,
     fs: { allow: [".."] },

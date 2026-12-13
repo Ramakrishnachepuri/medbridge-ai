@@ -1,0 +1,68 @@
+// Where the common review sign-in page (build:review, the site root) sends a signed-in user.
+// The destinations are a fixed allowlist in code. Nothing here reads the URL (no ?next=, no
+// returnTo, no hash), so a crafted link can never choose where a user lands (no open redirect).
+// The roles come from the server (GET /api/v2/me); the server still checks every request, so this
+// mapping only picks a page and is never the access control.
+import type { Me, Ws } from "./types";
+
+export type DestId = "patient" | "family" | "doctor" | "clinic_admin" | "platform_admin";
+export type AdminSection = "clinic" | "platform";
+
+export interface Dest {
+  id: DestId;
+  ws: Ws;
+  /** Same-origin path of a workspace page. Always one of ALLOWED_PATHS. */
+  path: "/patient.html" | "/family.html" | "/doctor.html" | "/admin.html";
+  section?: AdminSection;
+}
+
+/** The only places the sign-in page ever sends anyone, in the order a role chooser lists them. */
+export const DESTINATIONS: readonly Dest[] = Object.freeze([
+  { id: "patient", ws: "patient", path: "/patient.html" },
+  { id: "family", ws: "family", path: "/family.html" },
+  { id: "doctor", ws: "doctor", path: "/doctor.html" },
+  { id: "clinic_admin", ws: "admin", path: "/admin.html", section: "clinic" },
+  { id: "platform_admin", ws: "admin", path: "/admin.html", section: "platform" },
+] as const);
+
+export const ALLOWED_PATHS: readonly string[] = Object.freeze(["/patient.html", "/family.html", "/doctor.html", "/admin.html"]);
+
+/** Server role code -> destination. Roles not listed here open no page from the sign-in screen. */
+export const ROLE_DEST: Readonly<Record<string, DestId>> = Object.freeze({
+  patient: "patient",
+  family_member: "family",
+  doctor: "doctor",
+  tenant_admin: "clinic_admin",
+  platform_admin: "platform_admin",
+});
+
+/**
+ * The destinations this user may open: one per distinct role the server says they hold, kept only
+ * when the server also lists the matching workspace, in the fixed DESTINATIONS order.
+ */
+export function destinationsFor(me: Pick<Me, "memberships" | "workspaces">): Dest[] {
+  const ids = new Set<DestId>();
+  for (const m of me.memberships ?? []) {
+    const id = Object.prototype.hasOwnProperty.call(ROLE_DEST, m.role) ? ROLE_DEST[m.role] : undefined;
+    if (id) ids.add(id);
+  }
+  return DESTINATIONS.filter((d) => ids.has(d.id) && (me.workspaces ?? []).includes(d.ws));
+}
+
+/** The same-origin href for a destination: an allowlisted path plus, for admin, a fixed section. */
+export function hrefFor(d: Dest): string {
+  const known = DESTINATIONS.find((x) => x.id === d.id);
+  if (!known) throw new Error("unknown destination");
+  return known.section ? `${known.path}#${known.section}` : known.path;
+}
+
+/** The admin section a page hash asks for, only when it is one of the two fixed values. */
+export function adminSectionFrom(hash: string): AdminSection | undefined {
+  return hash === "#clinic" ? "clinic" : hash === "#platform" ? "platform" : undefined;
+}
+
+/** The admin-page tenant a section should open first: the one where the user holds that role. */
+export function tenantForSection<T extends { id: string; roles: string[] }>(tenants: T[], section: AdminSection | undefined): string {
+  const role = section === "platform" ? "platform_admin" : section === "clinic" ? "tenant_admin" : undefined;
+  return (role ? tenants.find((t) => t.roles.includes(role))?.id : undefined) ?? tenants[0]?.id ?? "";
+}

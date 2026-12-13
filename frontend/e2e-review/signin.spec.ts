@@ -1,0 +1,137 @@
+// M3 review site: the common sign-in page at the site root (build:review index.html) against the
+// real SaaS API in review mode. Runs in its own Playwright invocation on a freshly reset database
+// (package.json test:e2e:review, REVIEW_E2E_RESET=1), so its sign-ins have their own rate-limit
+// budget: per account at most 4 of 5 tries per 5 minutes, and 13 of 30 tries per 15 minutes for
+// the one IP (enrolment + 6 browsers x (1 wrong code + 1 success)).
+// Each browser project lands one role; together the six cover all five review roles, both role
+// choosers (Meena: family + patient; Dr Kiran: doctor + clinic admin) and a wrong code.
+import { expect, type Page, test } from "@playwright/test";
+import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
+import { accounts, claimCode, wrongCode } from "./creds";
+
+type Plan = { email: string; choose?: string[]; pick?: string; path: string; hash: string; ws: "patient" | "family" | "doctor" | "admin" };
+const PLAN: Record<string, Plan> = {
+  chromium: { email: "asha.patient@example.test", path: "/patient.html", hash: "", ws: "patient" },
+  mobile: { email: "meena.family@example.test", choose: ["patient", "family"], pick: "family", path: "/family.html", hash: "", ws: "family" },
+  firefox: { email: "kiran.doctor@example.test", choose: ["doctor", "clinic_admin"], pick: "doctor", path: "/doctor.html", hash: "", ws: "doctor" },
+  webkit: { email: "clinic.admin@example.test", path: "/admin.html", hash: "#clinic", ws: "admin" },
+  iphone: { email: "platform.admin1@example.test", path: "/admin.html", hash: "#platform", ws: "admin" },
+  tablet: { email: "kiran.doctor@example.test", choose: ["doctor", "clinic_admin"], pick: "clinic_admin", path: "/admin.html", hash: "#clinic", ws: "admin" },
+};
+const BURGUNDY = "rgb(128, 0, 32)";
+// Hostile parameters on the sign-in URL: none of them may choose where the user lands.
+const HOSTILE = "/?next=https%3A%2F%2Fevil.example%2F&returnTo=%2F%2Fevil.example%2Fx&redirect=javascript%3Aalert(1)#https://evil.example/";
+
+function plan(name: string) {
+  const p = PLAN[name];
+  if (!p) throw new Error(`no common sign-in plan for project ${name}`);
+  return { ...p, account: accounts()[p.email] };
+}
+
+async function fill(page: Page, email: string, password: string, code: string) {
+  await page.getByTestId("review-email").fill(email);
+  await page.getByTestId("review-password").fill(password);
+  await page.getByTestId("review-code").fill(code);
+  await page.getByTestId("review-submit").click();
+}
+
+test("the site root is the common sign-in page: noindex, banner, brand, labels, three languages, fits 360 px", async ({ page }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("MedBridge review: Sign in");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  const banner = page.getByTestId("review-banner");
+  await expect(banner).toHaveText(REVIEW_BANNER_TEXT);
+  await expect(banner).toHaveCSS("background-color", BURGUNDY);
+  const form = page.getByTestId("review-common-signin");
+  await expect(form).toContainText("MedBridge");
+  await expect(form).toContainText("Powered by RSPRS AI");
+  await expect(page.getByTestId("signin-brand")).toHaveCSS("color", BURGUNDY);
+  // accessible labels (getByLabel goes through <label for>)
+  await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "username");
+  await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
+  await expect(page.getByLabel("6-digit code from your authenticator app")).toHaveAttribute("autocomplete", "one-time-code");
+  await expect(page.getByTestId("review-submit")).toHaveCSS("background-color", BURGUNDY);
+  await expect(page.getByTestId("review-submit")).toBeDisabled();
+  await expect(page.getByTestId("signin-send")).toHaveCount(0); // no email-code sign-in on review
+  await expect(page.getByTestId("role-switcher")).toHaveCount(0);
+  await expect(page.getByTestId("signin-ai-note")).toHaveCount(0);
+  let text = await page.locator("body").innerText();
+  expect(text).not.toContain("\u2014");
+  expect(text).not.toContain("MedBridge AI");
+  // Telugu and Hindi, each marked as AI-written and not yet reviewed
+  await page.getByTestId("signin-lang-te").click();
+  await expect(page.getByTestId("signin-lang-te")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute("lang", "te");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("MedBridge లోకి సైన్ ఇన్ చేయండి");
+  await expect(page.getByTestId("signin-ai-note")).toContainText("AI-written, not yet reviewed");
+  await expect(page.getByLabel("పాస్‌వర్డ్")).toHaveAttribute("type", "password");
+  await page.getByTestId("signin-lang-hi").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("MedBridge में साइन इन करें");
+  await expect(page.getByTestId("signin-ai-note")).toContainText("AI-written, not yet reviewed");
+  text = await page.locator("body").innerText();
+  expect(text).not.toContain("\u2014");
+  await page.getByTestId("signin-lang-en").click();
+  await expect(page.getByTestId("signin-ai-note")).toHaveCount(0);
+  // a 360 px phone: nothing wider than the viewport
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(form).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("clinic-admin.html and platform-admin.html open admin.html", async ({ page }) => {
+  for (const [alias, hash] of [
+    ["/clinic-admin.html", "#clinic"],
+    ["/platform-admin.html", "#platform"],
+  ]) {
+    await page.goto(alias);
+    await expect(page).toHaveURL(new RegExp(`/admin\\.html${hash}$`));
+    await expect(page.getByTestId("review-signin")).toBeVisible(); // admin.html's own per-page sign-in
+    await expect(page).toHaveTitle("MedBridge review: Admin and Clinic workspace");
+  }
+});
+
+test("a wrong authenticator code shows the same generic message and opens nothing", async ({ page }, info) => {
+  const { account } = plan(info.project.name);
+  await page.goto("/");
+  await fill(page, account.email, account.password, wrongCode(account));
+  const err = page.getByTestId("review-signin-error");
+  await expect(err).toBeVisible({ timeout: 30_000 });
+  await expect(err).toHaveText(REVIEW_LOGIN_INVALID);
+  await expect(page.getByTestId("review-code")).toHaveValue("");
+  await expect(page.getByTestId("ws-header")).toHaveCount(0);
+  await expect(page.getByTestId("role-chooser")).toHaveCount(0);
+  expect(new URL(page.url()).pathname).toBe("/");
+});
+
+test("sign-in lands on the workspace page for the user's role (fixed allowlist, hostile URL parameters ignored)", async ({ page }, info) => {
+  const { account, choose, pick, path, hash, ws } = plan(info.project.name);
+  await page.goto(HOSTILE);
+  const origin = new URL(page.url()).origin;
+  await expect(page.getByTestId("review-common-signin")).toBeVisible();
+  await fill(page, account.email, account.password, await claimCode(account));
+  if (choose) {
+    // a role chooser limited to this user's own roles
+    const chooser = page.getByTestId("role-chooser");
+    await expect(chooser).toBeVisible({ timeout: 30_000 });
+    await expect(chooser.locator('[data-testid^="choose-"]')).toHaveCount(choose.length);
+    for (const id of choose) await expect(page.getByTestId(`choose-${id}`)).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/");
+    await page.getByTestId(`choose-${pick}`).click();
+  }
+  await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId(`ws-${ws}`)).toBeVisible();
+  const url = new URL(page.url());
+  expect(url.origin).toBe(origin);
+  expect(url.pathname).toBe(path);
+  expect(url.hash).toBe(hash);
+  expect(url.search).toBe("");
+  await expect(page).toHaveTitle(/^MedBridge review: /);
+  await expect(page.getByTestId("review-banner")).toBeVisible();
+  await expect(page.getByTestId("ws-chip")).toHaveText(ws === "admin" ? "Admin and Clinic" : ws[0].toUpperCase() + ws.slice(1));
+  expect(await page.locator("body").innerText()).not.toContain("\u2014");
+  // signing out returns to the common sign-in page
+  await page.getByTestId("ws-signout").click();
+  await expect(page.getByTestId("review-common-signin")).toBeVisible({ timeout: 30_000 });
+  expect(new URL(page.url()).pathname).toBe("/");
+});

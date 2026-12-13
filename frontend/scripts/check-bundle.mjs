@@ -36,6 +36,7 @@ const FORBIDDEN_IN_PRODUCTION = [
 const REVIEW_ONLY = [
   ["review-banner", "REVIEW environment banner"],
   ["review-signin", "review password + authenticator sign-in"],
+  ["review-common-signin", "review common sign-in page"],
 ];
 const LIVE_ADAPTERS = ["razorpay_live", "whatsapp_live", "esign_live"];
 let bad = [];
@@ -44,6 +45,14 @@ if (kind === "production" || kind === "review") {
   if (kind === "production") for (const [needle, what] of REVIEW_ONLY) for (const [f, t] of text) if (t.includes(needle)) bad.push(`${what} ("${needle}") in production build ${f}`);
   if (kind === "review") {
     for (const [needle, what] of REVIEW_ONLY) if (!text.some(([, t]) => t.includes(needle))) bad.push(`review build has no ${what}`);
+    // The review site root is the common sign-in page (noindex), not the patient app shell.
+    const index = text.find(([f]) => f === join(dir, "index.html"))?.[1] ?? "";
+    if (!index.includes('name="robots" content="noindex')) bad.push("review index.html is not noindex");
+    if (index.includes("<title>MedBridge AI</title>")) bad.push("review index.html is still the patient app shell");
+    for (const f of ["clinic-admin.html", "platform-admin.html"]) {
+      const t = text.find(([p]) => p === join(dir, f))?.[1] ?? "";
+      if (!t.includes('url=/admin.html#') || !t.includes("noindex")) bad.push(`review build has no ${f} forwarding to admin.html`);
+    }
   }
 } else {
   if (!text.some(([, t]) => t.includes("demo-env-banner"))) bad.push("demo build has no DEMO banner");

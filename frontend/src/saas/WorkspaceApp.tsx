@@ -4,6 +4,7 @@ import { useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
+import { adminSectionFrom } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, WorkspaceView } from "./WorkspaceView";
 
@@ -85,6 +86,8 @@ export function SignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onD
 export default function WorkspaceApp({ ws }: { ws: Ws }) {
   const [client] = useState(() => new HttpClient());
   const [me, setMe] = useState<Me | null>(null);
+  // admin.html#clinic or #platform (fixed values only) opens that admin section first.
+  const [section] = useState(() => (ws === "admin" ? adminSectionFrom(window.location.hash) : undefined));
   return (
     <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
       {!me ? (
@@ -96,7 +99,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       ) : !me.workspaces.includes(ws) ? (
         <NoAccess ws={ws} />
       ) : (
-        <WorkspaceView client={client} me={me} ws={ws} healthToolsHref={ws === "patient" ? "./index.html#/" : undefined} onSignOut={async () => (await client.signOut(), setMe(null))} />
+        <WorkspaceView client={client} me={me} ws={ws} healthToolsHref={ws === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined} section={section} onSignOut={async () => (await client.signOut(), setMe(null))} />
       )}
     </main>
   );

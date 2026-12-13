@@ -7,6 +7,7 @@ import { LogoTile } from "../app/proto/ui";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
 import { DoctorClinical } from "./clinical/DoctorClinical";
 import { PatientCare } from "./clinical/PatientCare";
+import { type AdminSection, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
 
 type Tab = { id: string; label: string };
@@ -73,7 +74,7 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   );
 }
 
-export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode }) {
+export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: AdminSection }) {
   const tenants = useMemo(() => {
     const seen = new Map<string, { id: string; name: string; roles: string[] }>();
     for (const m of me.memberships) {
@@ -84,7 +85,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     }
     return [...seen.values()];
   }, [me, ws]);
-  const [tenant, setTenant] = useState(tenants[0]?.id ?? "");
+  // admin.html serves clinic and platform admins: a fixed section picks the organisation it opens on.
+  const [tenant, setTenant] = useState(() => tenantForSection(tenants, ws === "admin" ? section : undefined));
   const [tab, setTab] = useState("home");
   const [home, setHome] = useState<WorkspaceHome | null>(null);
   const [err, setErr] = useState<string | null>(null);
