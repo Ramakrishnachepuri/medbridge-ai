@@ -5,7 +5,8 @@
   SCRIBE_TRANSCRIBER=whisper_self; optional, never used in CI). Raw audio is never stored.
 * Note generator: ``mock`` (deterministic: groups the script's tagged lines into SOAP) or
   ``groq`` (dev only, synthetic data only, through the existing OpenAI-compatible adapter; the
-  reply must pass ``validate_soap``). Gemini is never used for any clinical data.
+  reply must pass ``validate_soap``), ``local`` (self-hosted Ollama). Primary + fallback, then a
+  labelled simulation only in demo/test. A privacy guard sits in front of every provider.
 * Assistant: answers only from the local MedlinePlus corpus (data/corpus/medlineplus.jsonl) with
   citations to those pages; when nothing matches well enough it says so.
 """
@@ -32,6 +33,58 @@ class AdapterError(RuntimeError):
     pass
 
 
+# Provider selection by env (no vendor lock-in). First value is the default. Unknown values fail
+# closed. Notes have a primary and an optional fallback; after both, the clearly labelled
+# simulation runs ONLY where simulation is allowed (demo and test). Elsewhere: "AI unavailable".
+PROVIDERS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "transcriber": ("SAAS_TRANSCRIBER", ("mock", "whisper_self")),
+    "notes": ("SAAS_NOTE_PROVIDER", ("mock", "local", "groq")),
+    "notes_fallback": ("SAAS_NOTE_FALLBACK", ("none", "mock", "local", "groq")),
+    "retriever": ("SAAS_ASSISTANT_RETRIEVER", ("faiss", "keyword")),
+}
+SIMULATION_ENVS = ("demo", "test")
+SIMULATED_LABEL = "Simulated response, demo only"
+# Self-hosted (data stays on our server or the user's device). Personal data may go only here.
+SELF_HOSTED = frozenset({"mock", "whisper_self", "local", "faiss", "keyword"})
+
+
+class PrivacyGuardError(AdapterError):
+    pass
+
+
+class AIUnavailable(AdapterError):
+    pass
+
+
+def provider(kind: str) -> str:
+    env, allowed = PROVIDERS[kind]
+    v = os.environ.get(env, allowed[0]).strip().lower()
+    if v not in allowed:
+        raise AdapterError(f"{env} must be one of {allowed}")
+    return v
+
+
+def simulation_allowed(env: str) -> bool:
+    return env in SIMULATION_ENVS
+
+
+def privacy_guard(name: str, *, personal: bool, synthetic: bool, env: str) -> None:
+    """Adapter-layer rule: personal or patient data goes only to self-hosted providers. Groq (an
+    external API) may receive clinical text only when the data is synthetic and env is dev or demo."""
+    if name in SELF_HOSTED:
+        return
+    if name == "groq" and synthetic and env in ("dev", "demo"):
+        return
+    if not personal and name == "groq" and env in ("dev", "demo"):
+        return
+    raise PrivacyGuardError(f"{name} may not receive this data here")
+
+
+def require_simulation(env: str) -> None:
+    if not simulation_allowed(env):
+        raise AIUnavailable("AI unavailable: the simulation provider is off in this environment and no real provider is set up.")
+
+
 @lru_cache
 def scripts() -> dict[str, dict]:
     return {s["id"]: s for s in json.loads(SCRIPTS_PATH.read_text(encoding="utf-8"))["scripts"]}
@@ -39,16 +92,22 @@ def scripts() -> dict[str, dict]:
 
 # ---------------- transcription ----------------
 def transcribe_mock(script_id: str) -> dict:
+    """Simulation: returns the text of a scripted synthetic consultation (demo and test only)."""
     s = scripts().get(script_id)
     if not s:
         raise AdapterError("unknown_script")
     segs = [{"speaker": x["speaker"], "text": x["text"], "en": x.get("en", x["text"]), "tag": x["tag"]} for x in s["segments"]]
-    return {"language": s["language"], "segments": segs, "script_id": script_id, "provider": "mock", "model": "scripted-v1"}
+    return {"language": s["language"], "segments": segs, "script_id": script_id, "provider": "mock", "model": "scripted", "version": "1", "is_simulated": True}
+
+
+def whisper_enabled() -> bool:
+    return provider("transcriber") == "whisper_self"
 
 
 def transcribe_whisper_self(audio: bytes, language: str) -> dict:  # pragma: no cover - optional, not in CI
-    """Self-hosted faster-whisper (MIT). Audio is processed in memory and dropped."""
-    if os.environ.get("SCRIBE_TRANSCRIBER") != "whisper_self":
+    """Self-hosted faster-whisper (MIT) on our own server. Audio is processed in memory and dropped;
+    it never goes to a third party. The model files are fetched once from the model hub at set-up."""
+    if not whisper_enabled():
         raise AdapterError("whisper_self_disabled")
     try:
         import io
@@ -117,20 +176,62 @@ def parse_note_reply(text: str) -> dict:
     return note
 
 
-def draft_note_groq(transcript: dict, env: str) -> dict:  # pragma: no cover - needs a key; dev only
-    """Dev only, synthetic transcripts only. Uses the existing OpenAI-compatible adapter (Groq base URL)."""
-    if env != "dev" or os.environ.get("SCRIBE_NOTE_LLM") != "groq":
-        raise AdapterError("groq_notes_disabled")
+def _note_groq(transcript: dict) -> dict:  # pragma: no cover - needs a key; synthetic data, dev/demo only
+    """External API: reached only through draft_note, after privacy_guard allowed it."""
     from ..config import get_settings
     from ..llm.providers import OpenAICompatProvider
 
     s = get_settings()
     if "groq" not in (s.openai_base_url or ""):
-        raise AdapterError("only_groq_allowed")  # never Gemini or any other provider for clinical text
+        raise AdapterError("only_groq_allowed")
     reply = OpenAICompatProvider(s).chat(build_note_messages(transcript), temperature=0.0, max_tokens=700)
-    note = parse_note_reply(reply.text)
-    note["transcript_language"] = transcript["language"]
-    return note
+    return parse_note_reply(reply.text)
+
+
+def _note_local(transcript: dict) -> dict:  # pragma: no cover - needs a local Ollama server
+    """Self-hosted LLM (Ollama, on our own server) through the existing provider adapter."""
+    from ..config import get_settings
+    from ..llm.providers import OllamaProvider
+
+    reply = OllamaProvider(get_settings()).chat(build_note_messages(transcript), temperature=0.0, max_tokens=700)
+    return parse_note_reply(reply.text)
+
+
+NOTE_ADAPTERS = {
+    # name: (callable(transcript) -> note, model id, model version, simulated)
+    "mock": (lambda t: draft_note_mock(t), "soap-mock", "1", True),
+    "local": (lambda t: _note_local(t), "ollama-local", "configured", False),
+    "groq": (lambda t: _note_groq(t), "groq-openai-compatible", "configured", False),
+}
+
+
+def draft_note(transcript: dict, env: str, synthetic: bool) -> dict:
+    """Primary, then fallback, then the labelled simulation (demo/test only). Each step passes the
+    privacy guard first. Returns note + provider, model, version, is_simulated, tried."""
+    chain = [provider("notes")]
+    fb = provider("notes_fallback")
+    if fb != "none" and fb not in chain:
+        chain.append(fb)
+    if "mock" not in chain:
+        chain.append("mock")
+    tried: list[str] = []
+    for name in chain:
+        if name == "mock" and not simulation_allowed(env):
+            tried.append("mock:off")
+            continue
+        try:
+            privacy_guard(name, personal=True, synthetic=synthetic, env=env)
+            fn, model, version, simulated = NOTE_ADAPTERS[name]
+            note = fn(transcript)
+            note["transcript_language"] = transcript["language"]
+            if simulated:
+                note["label"] = SIMULATED_LABEL
+            return {"note": note, "provider": name, "model": model, "version": version, "is_simulated": simulated, "tried": tried}
+        except AdapterError as e:
+            tried.append(f"{name}:{e.__class__.__name__}")
+        except Exception as e:  # noqa: BLE001 - a failing provider moves on to the next one
+            tried.append(f"{name}:{e.__class__.__name__}")
+    raise AIUnavailable("AI unavailable: no note provider could run here (" + ", ".join(tried) + ").")
 
 
 def suggest_rx_mock(script_id: str | None) -> list[dict]:
@@ -184,11 +285,48 @@ def corpus() -> list[Passage]:
     return out
 
 
-MIN_SCORE = 2.5  # below this the library does not cover the question
+MIN_SCORE = 2.5  # keyword fallback: below this the library does not cover the question
+VECTOR_MIN_SCORE = 0.33  # same not-found threshold as the hosted assistant (medbridge/hosted/chat.py)
+NOT_COVERED = "This is not covered in the reference library here. Please use your clinical judgement and current guidelines."
+
+
+def _extract(question: str, text: str) -> str:
+    qs = set(_tok(question))
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", text) if len(s.strip()) > 30]
+    best = sorted(sents, key=lambda s: (-len(qs & set(_tok(s))), sents.index(s)))[:2]
+    return " ".join(best)
 
 
 def ask(question: str, k: int = 3) -> dict:
-    """BM25 over the cached MedlinePlus sections; the answer quotes the best sentences with citations."""
+    """Retrieval over the existing FAISS index of the cached MedlinePlus passages (the hosted
+    assistant's LangChain retriever, fastembed ONNX embeddings). If the index or its libraries are
+    not available, or SAAS_ASSISTANT_RETRIEVER=keyword, it falls back to the keyword (BM25) search
+    below. Either way the answer only quotes the cited passages."""
+    if provider("retriever") == "faiss":
+        try:
+            return ask_faiss(question, k)
+        except Exception as e:  # noqa: BLE001 - any import or index failure means the documented fallback
+            res = ask_keyword(question, k)
+            res["fallback_reason"] = e.__class__.__name__
+            return res
+    return ask_keyword(question, k)
+
+
+def ask_faiss(question: str, k: int = 3) -> dict:
+    from ..hosted.rag import get_rag
+
+    hits = [h for h in get_rag().search(question)[:k] if h.score >= VECTOR_MIN_SCORE]
+    if not hits:
+        return {"covered": False, "answer": NOT_COVERED, "citations": [], "label": AI_LABEL, "disclaimer": DISCLAIMER, "retrieval": "faiss"}
+    parts, cites = [], []
+    for i, h in enumerate(hits, 1):
+        parts.append(_extract(question, h.chunk.text) + f" [{i}]")
+        cites.append({"n": i, "title": h.chunk.title, "section": h.chunk.section, "url": h.chunk.url})
+    return {"covered": True, "answer": "\n".join(parts), "citations": cites, "label": AI_LABEL, "disclaimer": DISCLAIMER, "retrieval": "faiss"}
+
+
+def ask_keyword(question: str, k: int = 3) -> dict:
+    """Fallback: BM25 over the cached MedlinePlus sections (same corpus, same citation rules)."""
     docs = corpus()
     q = list(dict.fromkeys(_tok(question)))
     n = len(docs)
@@ -211,16 +349,14 @@ def ask(question: str, k: int = 3) -> dict:
     if not q or known / len(q) < 0.6 or not top:
         return {
             "covered": False,
-            "answer": "This is not covered in the reference library here. Please use your clinical judgement and current guidelines.",
+            "answer": NOT_COVERED,
             "citations": [],
             "label": AI_LABEL,
             "disclaimer": DISCLAIMER,
+            "retrieval": "keyword",
         }
-    qs = set(q)
     parts, cites = [], []
     for i, (_, d) in enumerate(top, 1):
-        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n", d.text) if len(s.strip()) > 30]
-        best = sorted(sents, key=lambda s: (-len(qs & set(_tok(s))), sents.index(s)))[:2]
-        parts.append(" ".join(best) + f" [{i}]")
+        parts.append(_extract(question, d.text) + f" [{i}]")
         cites.append({"n": i, "title": d.title, "section": d.section, "url": d.url})
-    return {"covered": True, "answer": "\n".join(parts), "citations": cites, "label": AI_LABEL, "disclaimer": DISCLAIMER}
+    return {"covered": True, "answer": "\n".join(parts), "citations": cites, "label": AI_LABEL, "disclaimer": DISCLAIMER, "retrieval": "keyword"}

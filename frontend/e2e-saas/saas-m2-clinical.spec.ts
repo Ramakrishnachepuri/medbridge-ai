@@ -1,0 +1,122 @@
+// SaaS M2: doctor, patient and family clinical flows on the demo environment (PGlite with the real
+// migrations, seed and RLS; simulated sign-in by persona). No network beyond the local preview.
+import { expect, type Page, test } from "@playwright/test";
+
+const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
+test.use({ baseURL: DEMO });
+
+async function openWs(page: Page, ws: string, persona?: string) {
+  await page.goto("./");
+  await page.getByTestId("start-demo").click(); // demo mode first (the app's own entry point)
+  await page.goto(`./#/w/${ws}`);
+  await expect(page.getByTestId("demo-workspace")).toBeVisible();
+  if (persona) await page.getByTestId("demo-persona").selectOption(persona);
+  await expect(page.getByTestId(`ws-${ws}`)).toBeVisible({ timeout: 45_000 });
+}
+
+test.describe("M2 doctor workspace (demo env)", () => {
+  test("scribe with consent, AI draft, step-up approval; patient then sees the signed note", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await openWs(page, "doctor");
+    await page.getByTestId("ws-nav-clinical").click();
+    await expect(page.getByTestId("doctor-clinical")).toBeVisible();
+    await expect(page.getByTestId("mb-brand").first()).toContainText("MedBridge");
+    await expect(page.getByTestId("kpi-today")).toBeVisible();
+    await page.getByTestId("dash-patient").first().getByRole("button", { name: "Open chart" }).click();
+    await expect(page.getByTestId("chart-header")).toContainText("Asha");
+    await page.getByTestId("start-consult").click();
+    await expect(page.getByTestId("consult-header")).toContainText("first consultation");
+    // consent first
+    await expect(page.getByTestId("scribe-consent-save")).toBeDisabled();
+    await page.getByTestId("scribe-consent-check").check();
+    await page.getByTestId("scribe-consent-save").click();
+    await expect(page.getByTestId("scribe-consent-on")).toBeVisible();
+    await page.getByTestId("scribe-script").selectOption("diabetes-te");
+    await page.getByTestId("scribe-transcribe").click();
+    await expect(page.getByTestId("scribe-transcript")).toContainText("audio not kept");
+    await page.getByTestId("scribe-draft").click();
+    await expect(page.getByTestId("note-label")).toHaveText("Simulated, demo only. AI draft, not reviewed by a doctor");
+    await expect(page.getByTestId("note-panel").getByTestId("sim-badge")).toHaveText("Simulated");
+    await expect(page.getByTestId("scribe-transcript")).toContainText("Simulated transcript");
+    await expect(page.getByTestId("soap-plan")).toHaveValue(/metformin/);
+    await page.getByTestId("soap-plan").fill("Continue metformin 500 mg twice a day. Walk daily. Repeat HbA1c in 3 months.");
+    await page.getByTestId("note-approve").click();
+    await expect(page.getByTestId("stepup-dialog")).toBeVisible();
+    await page.getByTestId("stepup-code").fill("000000");
+    await page.getByTestId("stepup-submit").click();
+    await expect(page.getByTestId("stepup-dialog").getByRole("alert")).toBeVisible();
+    await page.getByTestId("stepup-code").fill("246810");
+    await page.getByTestId("stepup-submit").click();
+    await expect(page.getByTestId("note-signed")).toBeVisible();
+    await expect(page.getByTestId("note-label")).toContainText("Signed by Dr Farah");
+    // prescription: List B refused at a first consult, List A allowed by video, allergy check acknowledged
+    await page.getByTestId("rx-new").click();
+    await page.getByTestId("rx-diagnosis").fill("Type 2 diabetes (synthetic)");
+    await page.getByTestId("rx-diagnosis-save").click();
+    await page.getByTestId("rx-med").selectOption({ label: "sitagliptin 50 mg (List B)" });
+    await page.getByTestId("rx-add").click();
+    await expect(page.getByTestId("consult-error")).toContainText("follow-up");
+    await page.getByTestId("rx-med").selectOption({ label: "amoxicillin 500 mg (List A)" });
+    await page.getByTestId("rx-add").click();
+    await expect(page.getByTestId("rx-item")).toHaveCount(1);
+    await page.getByTestId("rx-run-checks").click();
+    await expect(page.getByTestId("rx-check").first()).toContainText("Penicillin");
+    await page.getByTestId("rx-approve").click();
+    await expect(page.getByTestId("consult-error")).toContainText("acknowledge");
+    await page.getByTestId("rx-ack").check();
+    await page.getByTestId("rx-approve").click();
+    await expect(page.getByTestId("rx-signed")).toContainText("DEMO ONLY - NOT A VALID PRESCRIPTION");
+    const qr = await page.getByTestId("rx-qr-text").innerText();
+    const dl = page.waitForEvent("download");
+    await page.getByTestId("rx-issue").click();
+    expect((await dl).suggestedFilename()).toMatch(/^MedBridge-demo-prescription-/);
+    await expect(page.getByTestId("rx-issued")).toBeVisible();
+    await page.getByTestId("dc-nav-verify").click();
+    await page.getByTestId("verify-input").fill(qr);
+    await page.getByTestId("verify-submit").click();
+    await expect(page.getByTestId("verify-result")).toContainText("Matches a signed demo prescription");
+    // patient (same in-browser database): sees the signed note, prescription and care journey
+    await page.getByTestId("demo-ws-patient").click();
+    await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
+    await page.getByTestId("ws-nav-care").click();
+    await expect(page.getByTestId("signed-note")).toHaveCount(1);
+    await expect(page.getByTestId("signed-note")).toContainText("Simulated, demo only"); // signing never makes it a real record
+    await expect(page.getByTestId("signed-rx")).toContainText("amoxicillin");
+    await page.getByTestId("ws-nav-passport").click();
+    await expect(page.getByTestId("passport-rx")).toContainText("amoxicillin");
+    expect(errors).toEqual([]);
+  });
+
+  test("Ask MedBridge answers with citations or says not covered", async ({ page }) => {
+    await openWs(page, "doctor");
+    await page.getByTestId("ws-nav-clinical").click();
+    await page.getByTestId("dc-nav-assistant").click();
+    await page.getByTestId("ask-input").fill("What does a high HbA1c mean?");
+    await page.getByTestId("ask-submit").click();
+    await expect(page.getByTestId("ask-citations").getByRole("link").first()).toHaveAttribute("href", /^https:\/\/medlineplus\.gov\//);
+    await page.getByTestId("ask-input").fill("How to treat a snake bite?");
+    await page.getByTestId("ask-submit").click();
+    await expect(page.getByTestId("ask-answer")).toContainText("not covered");
+    await expect(page.getByTestId("ask-citations")).toHaveCount(0);
+  });
+
+  test("Dr Kiran sees no medicines for Ravi (scope) and a due follow-up; Telugu strings are marked", async ({ page }) => {
+    await openWs(page, "doctor", "kiran");
+    await page.getByTestId("ws-nav-clinical").click();
+    await expect(page.getByTestId("dash-followups")).toContainText("Follow-up consultation with Dr Kiran");
+    await page.getByTestId("dc-lang").selectOption("te");
+    await expect(page.getByTestId("dc-lang-note")).toContainText("AI");
+    await page.getByTestId("dc-nav-patients").click();
+    await page.getByTestId("pt-row").first().click();
+    await expect(page.getByTestId("chart-no-medicines")).toBeVisible();
+    await expect(page.getByTestId("chart-problems")).toContainText("I10");
+  });
+
+  test("family member sees the care plan but not notes (scope view_summary only)", async ({ page }) => {
+    await openWs(page, "family");
+    await page.getByTestId("family-row").first().getByRole("button", { name: "Care plan and summary" }).click();
+    await expect(page.getByTestId("care-journey")).toBeVisible();
+    await expect(page.getByTestId("signed-records")).toContainText("Nothing shared with you yet");
+  });
+});

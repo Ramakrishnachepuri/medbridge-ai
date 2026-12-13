@@ -14,7 +14,8 @@ import pytest
 from medbridge.saas import migrate, settings, totp
 
 ADMIN_URL = os.environ.get("SAAS_TEST_ADMIN_URL", "postgresql://postgres@127.0.0.1:55432/postgres")
-TEMPLATE = "mb_saas_tmpl"
+# Unique per run so two runs on one PostgreSQL server never clobber each other (M2 fix).
+TEMPLATE = f"mb_saas_tmpl_{os.getpid()}_{uuid.uuid4().hex[:6]}"
 
 U = {  # synthetic seed users (db/seed/0001_synthetic.sql)
     "asha": "10000000-0000-0000-0000-000000000001",
@@ -65,12 +66,14 @@ def template_db():
         c.execute(f"CREATE DATABASE {TEMPLATE}")
     applied = migrate.apply(_url(TEMPLATE), seed=True)
     assert applied[0] == "migrations/0001_core_schema.sql" and applied[-1].startswith("seed/")
-    return TEMPLATE
+    yield TEMPLATE
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"DROP DATABASE IF EXISTS {TEMPLATE} WITH (FORCE)")
 
 
 @pytest.fixture
 def db_url(template_db, monkeypatch):
-    name = "mb_saas_t_" + uuid.uuid4().hex[:10]
+    name = "mb_saas_t_" + uuid.uuid4().hex[:12]
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
         c.execute(f"CREATE DATABASE {name} TEMPLATE {template_db}")
     url = _url(name)
@@ -141,7 +144,9 @@ class Session:
         return h
 
     def totp_code(self) -> str:
-        step = max(totp.current_step() - 1, self.last_step + 1)
+        # M2 flake fix: a code for the PREVIOUS step fails if a 30 s boundary passes before the
+        # server checks it (window is -1..+1). The current step survives one boundary.
+        step = max(totp.current_step(), self.last_step + 1)
         self.last_step = step
         return totp.code_at(self.secret, step)
 

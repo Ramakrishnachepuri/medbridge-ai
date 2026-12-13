@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /** SaaS M1: the production patient build (dist-demo) has no role switching, and the four workspace entry points sign in against a mocked /api/v2. Build first: npm run build:demo */
 const PORT = Number(process.env.E2E_PORT ?? 4178);
+/** M2: the doctor, patient and family clinical flows run on the demo environment build (PGlite, real migrations + RLS). Build: npm run build:demo-env */
+export const DEMO_ENV_PORT = Number(process.env.E2E_DEMOENV_PORT ?? 4179);
 const BASE_PATH = "/";
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 const all = [
@@ -21,10 +23,18 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
   projects: all.filter((p) => browsers.includes(p.name)),
-  webServer: {
-    command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
-    url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
-    timeout: 60_000,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: `npx vite preview --outDir dist-demo --base ${BASE_PATH} --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
+      url: `http://127.0.0.1:${PORT}${BASE_PATH}`,
+      timeout: 60_000,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: `npx vite preview --outDir dist-demoenv --base ${BASE_PATH} --host 127.0.0.1 --port ${DEMO_ENV_PORT} --strictPort --bypass-lock`,
+      url: `http://127.0.0.1:${DEMO_ENV_PORT}${BASE_PATH}`,
+      timeout: 60_000,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 });

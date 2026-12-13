@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from .conftest import EMAIL, P, T
 
 
@@ -127,10 +129,18 @@ def test_consent_record_has_purpose_scope_version_and_time(login):
 
 def test_consent_notices_are_plain_english_without_em_dashes(client):
     items = client.get("/api/v2/consent-notices").json()["items"]
-    assert {i["purpose"] for i in items} == {"health_record_storage", "family_sharing", "telemedicine_consult"}
+    assert {i["purpose"] for i in items} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording"}  # M2 adds recording
     for i in items:
         assert "\u2014" not in i["body"] and "\u2014" not in i["title"]
         assert "at any time" in i["body"] and "synthetic data only" in i["body"]
+
+
+@pytest.mark.parametrize("lang", ["te", "hi"])
+def test_m2_telugu_and_hindi_notices_exist_and_are_marked_ai_written(client, lang):
+    r = client.get("/api/v2/consent-notices", params={"language": lang}).json()
+    assert {i["purpose"] for i in r["items"]} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording"}
+    assert all(i["language"] == lang and i["ai_written"] for i in r["items"]) and "not reviewed" in r["language_note"]
+    assert not any("\u2014" in i["body"] for i in r["items"])
 
 
 def test_f4_patient_revokes_doctor_grant(login):

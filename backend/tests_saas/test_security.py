@@ -78,6 +78,7 @@ def test_dev_mailbox_absent_in_demo(db_url, monkeypatch):
     from medbridge.saas.app import create_app
 
     monkeypatch.setenv("SAAS_ENV", "demo")
+    monkeypatch.setenv("SAAS_TOTP_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")  # M2: required outside dev/test
     settings.get_saas_settings.cache_clear()
     with TestClient(create_app()) as c:
         assert c.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).status_code == 404
@@ -102,7 +103,7 @@ CLINICAL = [
     ("POST", "/api/v2/care-plan/{id}/status", {"status": "done"}),
     ("POST", "/api/v2/encounters", {"patient_id": "{id}", "mode": "video"}),
 ]
-CLINICAL_IDS = IDS + ["60000000-0000-0000-0000-000000000001", "61000000-0000-0000-0000-000000000001"]
+CLINICAL_IDS = IDS + ["6e000000-0000-0000-0000-000000000001", "6f000000-0000-0000-0000-000000000001"]
 
 
 @pytest.mark.parametrize(

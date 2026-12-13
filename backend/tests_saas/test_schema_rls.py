@@ -13,7 +13,7 @@ from medbridge.saas import migrate
 from .conftest import P, T, U, as_user
 
 ROOT = Path(__file__).resolve().parents[2]
-REFERENCE = {"roles", "permissions", "role_permissions", "plans", "plan_features", "feature_flags", "medicine_catalog", "consent_notices"}
+REFERENCE = {"roles", "permissions", "role_permissions", "plans", "plan_features", "feature_flags", "medicine_catalog", "consent_notices", "medicine_interactions"}
 
 
 def test_every_tenant_table_has_forced_rls_and_tenant_id(owner):
@@ -80,24 +80,27 @@ AREAS = [
     "patient_allergies",
     "recording_consents",
     "scribe_transcripts",
+    "patient_problems",
+    "patient_vitals",
+    "encounter_attachments",
 ]
 # persona -> (user, tenant, aal, expected row counts per AREAS). Derived from architecture.md 6.2 and the seed.
 # M2 seed adds Ravi's earlier signed consultation with Dr Kiran (1 encounter, 1 signed note, 2 care plan items),
 # one current medicine for Ravi and one allergy for Asha; doctors see them only inside their grant and scopes.
 MATRIX = {
-    "patient asha": ("asha", "platform", "aal1", [1, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0]),
-    "patient ravi": ("ravi", "platform", "aal1", [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 2, 0, 0, 0]),
-    "family meena (view_summary, view_reports, view_appointments)": ("meena", "platform", "aal1", [2, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "doctor farah in clinic (grant)": ("farah", "clinic", "aal2", [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0]),
-    "doctor farah in org clinic (no grant there)": ("farah", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "doctor kiran solo (grant, no medicines scope)": ("kiran", "solo", "aal2", [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 2, 0, 0, 0]),
-    "clinic admin": ("clinicadmin", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0]),
-    "org admin subtree in child clinic": ("orgadmin", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "front desk": ("frontdesk", "clinic", "aal2", [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0]),
-    "platform admin, no break-glass": ("padmin1", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0]),
-    "auditor": ("auditor", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "stranger": ("stranger", "platform", "aal1", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-    "stranger claiming the clinic tenant": ("stranger", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "patient asha": ("asha", "platform", "aal1", [1, 1, 1, 1, 3, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    "patient ravi": ("ravi", "platform", "aal1", [1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 2, 0, 0, 0, 1, 2, 0]),
+    "family meena (view_summary, view_reports, view_appointments)": ("meena", "platform", "aal1", [2, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]),
+    "doctor farah in clinic (grant)": ("farah", "clinic", "aal2", [1, 1, 1, 1, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    "doctor farah in org clinic (no grant there)": ("farah", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "doctor kiran solo (grant, no medicines scope)": ("kiran", "solo", "aal2", [1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 2, 0, 0, 0, 1, 2, 0]),
+    "clinic admin": ("clinicadmin", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+    "org admin subtree in child clinic": ("orgadmin", "orgclinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "front desk": ("frontdesk", "clinic", "aal2", [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0]),
+    "platform admin, no break-glass": ("padmin1", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0]),
+    "auditor": ("auditor", "platform", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "stranger": ("stranger", "platform", "aal1", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+    "stranger claiming the clinic tenant": ("stranger", "clinic", "aal2", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
 }
 
 

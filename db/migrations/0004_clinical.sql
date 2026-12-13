@@ -13,10 +13,18 @@ SET search_path = mb, public;
 CREATE OR REPLACE FUNCTION ctx_step_up() RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
   SELECT coalesce(current_setting('app.step_up', true), '') = 'on' $$;
 
-CREATE OR REPLACE FUNCTION doctor_can_approve(enc UUID, approver UUID) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
+-- Approval (note sign, prescription approve) also needs an ACTIVE care grant covering the area and
+-- a LIVE telemedicine consent of this patient for this tenant, checked at the moment of approval.
+CREATE OR REPLACE FUNCTION doctor_can_approve_for(enc UUID, approver UUID, area TEXT) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   SELECT approver = ctx_user() AND ctx_aal() = 'aal2' AND ctx_step_up() AND EXISTS (
     SELECT 1 FROM encounters e JOIN doctors d ON d.id = e.doctor_id
-    WHERE e.id = enc AND d.user_id = approver AND d.status = 'verified' AND e.tenant_id = ctx_tenant()) $$;
+    WHERE e.id = enc AND d.user_id = approver AND d.status = 'verified' AND e.tenant_id = ctx_tenant()
+      AND has_grant(e.patient_id, area)
+      AND EXISTS (SELECT 1 FROM consents c WHERE c.patient_id = e.patient_id AND c.tenant_id = e.tenant_id
+                    AND c.purpose = 'telemedicine_consult' AND c.withdrawn_at IS NULL AND (c.expires_at IS NULL OR c.expires_at > now()))) $$;
+
+CREATE OR REPLACE FUNCTION doctor_can_approve(enc UUID, approver UUID) RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
+  SELECT doctor_can_approve_for(enc, approver, 'notes') $$;
 
 -- The doctor row of the signed-in user in the current tenant (NULL if none).
 CREATE OR REPLACE FUNCTION my_doctor_id() RETURNS UUID LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
@@ -191,10 +199,11 @@ CREATE OR REPLACE FUNCTION note_approve_sign(p_note UUID) RETURNS TEXT LANGUAGE 
 DECLARE prev UUID; h TEXT;
 BEGIN
   UPDATE clinical_notes SET status = 'approved', approved_by_user_id = ctx_user(), approved_at = now() WHERE id = p_note;
-  IF NOT FOUND THEN RAISE EXCEPTION 'note not found' USING ERRCODE = 'no_data_found'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'note not found or no active care grant for this patient'; END IF;
   h := note_content_hash(p_note);
   UPDATE clinical_notes SET status = 'signed', signed_by_user_id = ctx_user(), signed_at = now(), signature_method = 'demo_hash', signature_ref = h
    WHERE id = p_note RETURNING supersedes_id INTO prev;
+  IF NOT FOUND THEN RAISE EXCEPTION 'signing needs an active care grant for this patient'; END IF;
   IF prev IS NOT NULL THEN UPDATE clinical_notes SET status = 'amended' WHERE id = prev AND status = 'signed'; END IF;
   RETURN h;
 END $$;
@@ -381,8 +390,8 @@ BEGIN
     RAISE EXCEPTION 'prescription % is locked', OLD.id;
   END IF;
   IF NEW.status = 'approved' AND OLD.status = 'draft' THEN
-    IF NOT doctor_can_approve(NEW.encounter_id, NEW.approved_by_user_id) THEN
-      RAISE EXCEPTION 'approval needs the treating verified doctor with a fresh two-step check';
+    IF NOT doctor_can_approve_for(NEW.encounter_id, NEW.approved_by_user_id, 'prescriptions') THEN
+      RAISE EXCEPTION 'approval needs the treating verified doctor with a fresh two-step check, an active care grant and live consent';
     END IF;
     IF NEW.diagnosis_enc IS NULL OR length(NEW.diagnosis_enc) = 0 THEN
       RAISE EXCEPTION 'add a diagnosis or provisional diagnosis before approving';
@@ -420,10 +429,14 @@ BEGIN
   SELECT status INTO st FROM prescriptions WHERE id = p_rx;
   IF st IS NULL THEN RAISE EXCEPTION 'prescription not found' USING ERRCODE = 'no_data_found'; END IF;
   IF st <> 'draft' THEN RAISE EXCEPTION 'illegal prescription transition % -> approved (review the AI draft first)', st; END IF;
+  -- every step must touch the row: RLS hides it (0 rows) when the grant is no longer active
   UPDATE prescriptions SET checks_acknowledged = p_ack, checks_snapshot = rx_checks(p_rx) WHERE id = p_rx;
+  IF NOT FOUND THEN RAISE EXCEPTION 'approval needs an active care grant and live consent for this patient'; END IF;
   UPDATE prescriptions SET status = 'approved', approved_by_user_id = ctx_user(), approved_at = now() WHERE id = p_rx;
+  IF NOT FOUND THEN RAISE EXCEPTION 'approval needs an active care grant and live consent for this patient'; END IF;
   h := rx_content_hash(p_rx);
   UPDATE prescriptions SET status = 'signed', signed_by_user_id = ctx_user(), signed_at = now(), signature_method = 'demo_hash', signature_ref = h WHERE id = p_rx;
+  IF NOT FOUND THEN RAISE EXCEPTION 'approval needs an active care grant and live consent for this patient'; END IF;
   RETURN h;
 END $$;
 

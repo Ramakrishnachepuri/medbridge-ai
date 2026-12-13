@@ -1,0 +1,228 @@
+// M2 clinical workspace: one interface, two adapters (HttpClinical -> FastAPI /api/v2,
+// PgliteClinical -> the demo's in-browser PostgreSQL with the same migrations and RLS).
+export interface Soap {
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+  language?: string;
+  transcript_language?: string;
+  label?: string;
+}
+export interface Note {
+  id: string;
+  encounter_id: string;
+  patient_id: string;
+  version: number;
+  supersedes_id: string | null;
+  status: "ai_draft" | "draft" | "approved" | "signed" | "amended" | "discarded";
+  provenance: string;
+  ai_run_id: string | null;
+  body: Partial<Soap>;
+  approved_by: string | null;
+  signed_by: string | null;
+  signed_at: string | null;
+  signature_ref: string | null;
+  doctor_name: string;
+  council: string | null;
+  registration_number: string | null;
+  label: string;
+  created_at: string;
+  is_simulated: boolean;
+  doctor_edited_at: string | null;
+  care_plan_suggestions?: CarePlanSuggestion[];
+}
+export interface CarePlanSuggestion {
+  kind: string;
+  title: string;
+  due_days: number | null;
+}
+export interface RxItem {
+  id: string;
+  medicine_id: string | null;
+  name_as_written: string;
+  strength: string | null;
+  dose_text: string;
+  frequency_text: string;
+  duration_days: number | null;
+  instructions: string | null;
+  tm_list_at_issue: string;
+  provenance: string;
+  doctor_reviewed: boolean;
+}
+export interface Rx {
+  id: string;
+  encounter_id: string;
+  patient_id: string;
+  status: string;
+  provenance: string;
+  diagnosis: string;
+  advice: string;
+  rule_check_passed: boolean;
+  checks_acknowledged: boolean;
+  signed_by: string | null;
+  signed_at: string | null;
+  signature_ref: string | null;
+  doctor_name: string;
+  council: string | null;
+  registration_number: string | null;
+  mode_used: string | null;
+  follow_up: boolean;
+  items: RxItem[];
+  label: string;
+  is_simulated: boolean;
+  skipped?: { medicine: string; reason: string }[];
+}
+export interface Check {
+  kind: "allergy" | "interaction" | "duplicate" | "data_gap";
+  severity: string;
+  item: string | null;
+  message: string;
+  source_url: string | null;
+}
+export interface Med {
+  id: string;
+  generic_name: string;
+  tm_list: string;
+  drug_class: string | null;
+  default_strength: string | null;
+  tag_note: string | null;
+}
+export interface CarePlanItem {
+  id: string;
+  kind: string;
+  title: string;
+  due_on: string | null;
+  status: string;
+}
+export interface Problem {
+  id: string;
+  encounter_id: string | null;
+  description: string;
+  code: string | null;
+  status: string;
+}
+export interface Vital {
+  id: string;
+  kind: string;
+  value: number;
+  measured_at: string;
+  source: string;
+}
+export interface Encounter {
+  id: string;
+  mode_used: string;
+  status: string;
+  started_at: string;
+  doctor_name: string;
+  mine: boolean;
+  follow_up: boolean;
+  recording_consent: boolean;
+}
+export interface Attachment {
+  id: string;
+  encounter_id: string;
+  report_id: string | null;
+  report_date: string | null;
+  lab_name: string | null;
+  note: string | null;
+}
+export interface DoctorPatient {
+  patient_id: string;
+  name: string;
+  dob: string | null;
+  sex: string | null;
+  scopes: string[];
+  valid_until: string;
+  next_appointment: { id: string; kind: string; mode: string; status: string; starts_at: string } | null;
+}
+export interface PatientRecord {
+  patient: { id: string; name: string; dob: string | null; sex: string | null; language: string };
+  areas: Record<"reports" | "medicines" | "notes" | "prescriptions", boolean>;
+  reports?: { id: string; report_date: string; lab_name: string | null }[];
+  medicines?: { id: string; name_as_written: string; schedule_text: string | null }[];
+  allergies?: { id: string; substance: string; reaction: string | null }[];
+  encounters: Encounter[];
+  notes: Note[];
+  prescriptions: Rx[];
+  care_plan: CarePlanItem[];
+  problems: Problem[];
+  vitals: Vital[];
+  attachments: Attachment[];
+}
+export interface Dashboard {
+  todays_appointments: number;
+  consultations_7d: number;
+  pending_notes: { id: string; patient_id: string; status: string }[] | number;
+  scribe_active: number;
+  follow_ups_due: number;
+  follow_ups: { id: string; patient_id: string; title: string; due_on: string }[];
+}
+export interface Transcript {
+  id: string;
+  language: string;
+  segments: { speaker: string; text: string; en?: string; tag: string | null }[];
+  label: string;
+  is_simulated: boolean;
+}
+export interface AskResult {
+  covered: boolean;
+  answer: string;
+  citations: { n: number; title: string; section: string; url: string }[];
+  label: string;
+  disclaimer: string;
+  retrieval: "faiss" | "keyword";
+}
+export interface PatientClinical {
+  notes: Note[];
+  prescriptions: Rx[];
+  care_plan: CarePlanItem[];
+  problems: Problem[];
+  vitals: Vital[];
+}
+export interface TimelineItem {
+  kind: string;
+  id: string;
+  at: string;
+  title: string;
+  status: string;
+}
+
+export interface ClinicalApi {
+  readonly offline: boolean; // true in the PGlite demo (keyword retrieval, demo step-up)
+  stepUpHint(): string | null;
+  stepUp(code: string): Promise<void>;
+  recordingNotice(lang: string): Promise<{ title: string; body: string; ai_written: boolean }>;
+  dashboard(t: string): Promise<Dashboard>;
+  patients(t: string, q?: string): Promise<DoctorPatient[]>;
+  record(t: string, pid: string): Promise<PatientRecord>;
+  openEncounter(t: string, pid: string, mode: string, appointmentId?: string | null): Promise<string>;
+  closeEncounter(t: string, eid: string): Promise<void>;
+  recordingConsent(t: string, eid: string, language: string): Promise<void>;
+  withdrawRecording(t: string, eid: string): Promise<void>;
+  transcript(t: string, eid: string, scriptId: string, source: "mock_script" | "browser_audio_mock", seconds: number): Promise<Transcript>;
+  noteDraft(t: string, eid: string): Promise<Note>;
+  manualNote(t: string, eid: string, body: Soap): Promise<Note>;
+  saveNote(t: string, nid: string, body: Soap): Promise<Note>;
+  approveNote(t: string, nid: string): Promise<Note>;
+  amendNote(t: string, nid: string, body: Soap): Promise<Note>;
+  addCarePlan(t: string, eid: string, noteId: string, kind: string, title: string, dueOn: string | null): Promise<void>;
+  addProblem(t: string, eid: string, description: string, code: string): Promise<void>;
+  addVital(t: string, eid: string, kind: string, value: number): Promise<void>;
+  attach(t: string, eid: string, reportId: string, note: string): Promise<void>;
+  catalog(t: string): Promise<Med[]>;
+  createRx(t: string, eid: string, diagnosis: string): Promise<Rx>;
+  aiRx(t: string, eid: string): Promise<Rx>;
+  reviewRx(t: string, rid: string): Promise<Rx>;
+  updateRx(t: string, rid: string, diagnosis: string, advice: string): Promise<Rx>;
+  addItem(t: string, rid: string, item: { medicine_id: string; dose: string; frequency: string; days: number | null }): Promise<Rx>;
+  reviewItem(t: string, rid: string, iid: string, edits?: { dose?: string; frequency?: string }): Promise<Rx>;
+  checks(t: string, rid: string): Promise<Check[]>;
+  approveRx(t: string, rid: string, acknowledge: boolean): Promise<Rx>;
+  issueRx(t: string, rid: string, sha256hex: string, bytes: number): Promise<Rx>;
+  verifyRx(t: string, rid: string, hash: string): Promise<boolean>;
+  ask(t: string, question: string): Promise<AskResult>;
+  patientClinical(t: string, pid: string): Promise<PatientClinical>;
+  carePlanStatus(t: string, id: string, status: string): Promise<void>;
+  timeline(t: string, pid: string): Promise<TimelineItem[]>;
+}

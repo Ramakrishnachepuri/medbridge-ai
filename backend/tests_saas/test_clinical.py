@@ -70,8 +70,10 @@ def test_scribe_needs_consent_and_never_keeps_audio(farah, owner):
     assert r.status_code == 409 and "consent" in r.json()["message"]
     assert farah.post(f"/api/v2/encounters/{eid}/recording-consent", json={"language": "te", "patient_said_yes": False}).status_code == 422
     note = scribe(farah, eid)
-    assert note["status"] == "ai_draft" and note["provenance"] == "ai" and note["ai_run_id"] and note["label"] == "AI draft, not reviewed by a doctor"  # G1, I1
-    assert "fever" in note["body"]["subjective"].lower() and note["body"]["label"] == "AI draft"
+    assert (
+        note["status"] == "ai_draft" and note["provenance"] == "ai" and note["ai_run_id"] and note["label"] == "Simulated, demo only. AI draft, not reviewed by a doctor"
+    )  # G1, I1
+    assert "fever" in note["body"]["subjective"].lower() and note["body"]["label"] == "Simulated response, demo only" and note["is_simulated"]
     row = owner.execute("SELECT raw_audio_stored, source FROM mb.scribe_transcripts WHERE encounter_id = %s", (eid,)).fetchone()
     assert row == (False, "mock_script")
     c = owner.execute("SELECT purpose, method, notice_version FROM mb.consents c JOIN mb.recording_consents r ON r.consent_id = c.id WHERE r.encounter_id = %s", (eid,)).fetchone()
@@ -186,8 +188,12 @@ def test_h1_h2_ai_prescription_needs_every_item_reviewed(farah, login):
     r = farah.post(f"/api/v2/prescriptions/{rx['id']}/approve", json={"acknowledge_checks": True})
     assert r.status_code == 409 and "1 item(s) not reviewed" in r.json()["message"]  # H2
     farah.post(f"/api/v2/prescriptions/{rx['id']}/items/{rx['items'][0]['id']}/review", json={})
+    r = farah.post(f"/api/v2/prescriptions/{rx['id']}/approve", json={"acknowledge_checks": True})
+    assert r.status_code == 409 and "simulated AI item" in r.json()["message"]  # reviewed but not edited
+    farah.post(f"/api/v2/prescriptions/{rx['id']}/items/{rx['items'][0]['id']}/review", json={"dose": "1 tablet (500 mg) after food"})
     signed = farah.post(f"/api/v2/prescriptions/{rx['id']}/approve", json={"acknowledge_checks": True}).json()
     assert signed["status"] == "signed" and "Demo signature, not a valid prescription" in signed["label"] and "SYN-C1" in signed["label"]  # H7, H8
+    assert signed["is_simulated"] and signed["label"].startswith("Simulated, demo only")
     v = farah.get(f"/api/v2/verify/prescription/{rx['id']}", params={"hash": signed["signature_ref"]}).json()
     assert v["valid_in_demo"] is True
     assert farah.get(f"/api/v2/verify/prescription/{rx['id']}", params={"hash": "0" * 64}).json()["valid_in_demo"] is False
@@ -344,3 +350,126 @@ def test_totp_secret_is_encrypted_at_rest(login, owner):
     login("farah", T["clinic"], mfa=True)
     row = owner.execute("SELECT secret_b32, secret_enc FROM mb_auth.totp_factors WHERE user_id = %s", (U["farah"],)).fetchone()
     assert row[0] is None and bytes(row[1])[:2] == b"v1" and len(bytes(row[1])) > 40
+
+
+# ---------------- M2 fixes and additions (02:05 CST update) ----------------
+def test_approval_needs_active_grant_and_live_consent_revoked_grant(farah, login, owner):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    n = farah.post(f"/api/v2/encounters/{eid}/notes", json={"subjective": "x"}).json()
+    rid = _draft(farah, eid, "Fever")
+    _add(farah, rid, med(farah, "paracetamol"))
+    assert login("asha").post("/api/v2/grants/32000000-0000-0000-0000-000000000001/revoke").status_code == 200
+    assert farah.post(f"/api/v2/notes/{n['id']}/approve").status_code in (403, 404, 409)
+    assert farah.post(f"/api/v2/prescriptions/{rid}/approve", json={"acknowledge_checks": True}).status_code in (403, 404, 409)
+    assert owner.execute("SELECT status FROM mb.clinical_notes WHERE id = %s", (n["id"],)).fetchone()[0] == "draft"
+    owner.execute(
+        "SELECT set_config('app.user_id', %s, false), set_config('app.tenant_id', %s, false), set_config('app.aal', 'aal2', false), set_config('app.step_up', 'on', false)",
+        (U["farah"], T["clinic"]),
+    )
+    assert owner.execute("SELECT mb.doctor_can_approve_for(%s, %s, 'notes')", (eid, U["farah"])).fetchone()[0] is False
+
+
+def test_approval_needs_live_consent_withdrawn_consent(farah, login, owner):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    n = farah.post(f"/api/v2/encounters/{eid}/notes", json={"subjective": "x"}).json()
+    owner.execute(
+        "SELECT set_config('app.user_id', %s, false), set_config('app.tenant_id', %s, false), set_config('app.aal', 'aal2', false), set_config('app.step_up', 'on', false)",
+        (U["farah"], T["clinic"]),
+    )
+    assert owner.execute("SELECT mb.doctor_can_approve_for(%s, %s, 'notes')", (eid, U["farah"])).fetchone()[0] is True
+    assert login("asha").post("/api/v2/consents/30000000-0000-0000-0000-000000000003/withdraw").status_code == 200
+    assert owner.execute("SELECT mb.doctor_can_approve_for(%s, %s, 'notes')", (eid, U["farah"])).fetchone()[0] is False
+    assert farah.post(f"/api/v2/notes/{n['id']}/approve").status_code in (403, 404, 409)
+    assert owner.execute("SELECT status FROM mb.clinical_notes WHERE id = %s", (n["id"],)).fetchone()[0] == "draft"
+
+
+def test_problems_and_vitals_reach_patient_and_family_only_after_signing(farah, login, owner):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    assert farah.post(f"/api/v2/encounters/{eid}/problems", json={"description": "Viral sore throat", "code": "J02.9"}).status_code == 201
+    assert farah.post(f"/api/v2/encounters/{eid}/vitals", json={"kind": "temperature_c", "value": 38.4}).status_code == 201
+    r = farah.post(f"/api/v2/encounters/{eid}/vitals", json={"kind": "spo2", "value": 150})
+    assert r.status_code == 409  # range check
+    asha, meena = login("asha"), login("meena")
+    assert [p["description"] for p in asha.get(f"/api/v2/patients/{P['asha']}/clinical").json()["problems"]] == []
+    n = farah.post(f"/api/v2/encounters/{eid}/notes", json={"subjective": "Sore throat"}).json()
+    farah.post(f"/api/v2/notes/{n['id']}/approve")
+    clin = asha.get(f"/api/v2/patients/{P['asha']}/clinical").json()
+    assert [p["description"] for p in clin["problems"]] == ["Viral sore throat"] and {v["kind"] for v in clin["vitals"]} == {"temperature_c", "glucose_mg_dl"}
+    fam = meena.get(f"/api/v2/patients/{P['asha']}/clinical").json()
+    assert len(fam["problems"]) == 1 and fam["notes"] == []
+    assert asha.post(f"/api/v2/patients/{P['asha']}/vitals", json={"kind": "pulse", "value": 72}).status_code == 201
+    assert meena.post(f"/api/v2/patients/{P['asha']}/vitals", json={"kind": "pulse", "value": 72}).status_code == 403  # no manage_medicines
+    for who, t in (("clinicadmin", T["clinic"]), ("padmin1", T["platform"])):
+        as_user(owner, U[who], t, "aal2")
+        assert owner.execute("SELECT count(*) FROM mb.patient_problems").fetchone()[0] == 0
+        assert owner.execute("SELECT count(*) FROM mb.patient_vitals").fetchone()[0] == 0
+        owner.execute("RESET ROLE")
+
+
+def test_kiran_sees_ravis_problem_list_and_can_resolve_it(kiran, login):
+    rec = kiran.get(f"/api/v2/doctor/patients/{P['ravi']}/record").json()
+    assert [p["code"] for p in rec["problems"]] == ["I10"] and {v["kind"] for v in rec["vitals"]} == {"bp_systolic", "bp_diastolic"}
+    assert kiran.c.put(f"/api/v2/problems/{rec['problems'][0]['id']}", json={"status": "resolved"}, headers=kiran.h()).status_code == 200
+    assert login("ravi").get(f"/api/v2/patients/{P['ravi']}/clinical").json()["problems"][0]["status"] == "resolved"
+
+
+def test_attach_only_reports_the_doctor_can_read(farah, kiran, login):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    assert farah.post(f"/api/v2/encounters/{eid}/attachments", json={"report_id": "50000000-0000-0000-0000-000000000001", "note": "Latest sugar test"}).status_code == 201
+    assert farah.post(f"/api/v2/encounters/{eid}/attachments", json={"report_id": "50000000-0000-0000-0000-000000000002"}).status_code == 409  # Ravi's report
+    assert farah.post(f"/api/v2/encounters/{eid}/attachments", json={}).status_code == 422
+    items = farah.get(f"/api/v2/encounters/{eid}/attachments").json()["items"]
+    assert len(items) == 1 and items[0]["lab_name"] == "Synthetic Lab"
+    assert kiran.get(f"/api/v2/encounters/{eid}/attachments").json()["items"] == []
+    assert len(login("asha").get(f"/api/v2/encounters/{eid}/attachments").json()["items"]) == 1
+
+
+def test_signed_to_issued_demo_step_stores_only_the_pdf_hash(farah, owner):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    rid = _draft(farah, eid, "Fever")
+    _add(farah, rid, med(farah, "paracetamol"))
+    sha = "ab" * 32
+    assert farah.post(f"/api/v2/prescriptions/{rid}/issue", json={"pdf_sha256": sha, "pdf_bytes": 2048}).status_code == 409  # not signed yet
+    farah.post(f"/api/v2/prescriptions/{rid}/approve", json={"acknowledge_checks": True})
+    r = farah.post(f"/api/v2/prescriptions/{rid}/issue", json={"pdf_sha256": sha, "pdf_bytes": 2048}).json()
+    assert r["status"] == "issued"
+    doc = owner.execute(
+        "SELECT kind::text, object_key, encode(sha256, 'hex'), wrapped_dek FROM mb.documents d JOIN mb.prescriptions p ON p.pdf_document_id = d.id WHERE p.id = %s", (rid,)
+    ).fetchone()
+    assert doc[0] == "prescription_pdf" and doc[1].startswith("demo-not-stored/") and doc[2] == sha and bytes(doc[3]) == b"\x00"
+    assert farah.post(f"/api/v2/prescriptions/{rid}/issue", json={"pdf_sha256": sha, "pdf_bytes": 2048}).status_code == 409
+    assert farah.get(f"/api/v2/verify/prescription/{rid}", params={"hash": r["signature_ref"]}).json()["valid_in_demo"] is True
+
+
+def test_dashboard_and_timeline(farah, kiran, login):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    scribe(farah, eid)
+    d = farah.get("/api/v2/doctor/dashboard").json()
+    assert d["pending_notes"] and d["scribe_active"] == 1 and d["consultations_7d"] == 1 and d["todays_appointments"] in (0, 1)
+    k = kiran.get("/api/v2/doctor/dashboard").json()
+    assert [f["title"] for f in k["follow_ups"]] == ["Follow-up consultation with Dr Kiran"] and k["pending_notes"] == []
+    tl = login("asha").get(f"/api/v2/patients/{P['asha']}/timeline").json()["items"]
+    assert "note" not in {i["kind"] for i in tl}  # the AI draft is not visible to the patient
+    assert "note" in {i["kind"] for i in farah.get(f"/api/v2/patients/{P['asha']}/timeline").json()["items"]}
+    assert {"consultation", "note", "problem", "vital", "care_plan", "report"} <= {i["kind"] for i in login("ravi").get(f"/api/v2/patients/{P['ravi']}/timeline").json()["items"]}
+
+
+def test_self_hosted_transcription_is_off_by_default(farah):
+    eid = encounter(farah, P["asha"], appt=APPT_ASHA)
+    r = farah.c.post(f"/api/v2/encounters/{eid}/transcript-audio", content=b"\x1a\x45\xdf\xa3", headers={**farah.h(), "Content-Type": "audio/webm"})
+    assert r.status_code == 501 and r.json()["error"] == "transcriber_off"
+
+
+def test_assistant_uses_the_faiss_index_by_default(farah):
+    from medbridge.hosted.rag import get_rag
+
+    r = farah.post("/api/v2/assistant/ask", json={"question": "What does a high HbA1c mean?"}).json()
+    assert r["retrieval"] == "faiss" and r["covered"] and get_rag().embeddings is not None and get_rag().embeddings.loaded
+
+
+def test_assistant_keyword_fallback(farah, monkeypatch):
+    monkeypatch.setenv("SAAS_ASSISTANT_RETRIEVER", "keyword")
+    r = farah.post("/api/v2/assistant/ask", json={"question": "What does a high HbA1c mean?"}).json()
+    assert r["retrieval"] == "keyword" and r["covered"] and r["citations"][0]["url"].startswith("https://medlineplus.gov/")
+    r = farah.post("/api/v2/assistant/ask", json={"question": "How to treat a snake bite?"}).json()
+    assert r["retrieval"] == "keyword" and not r["covered"]

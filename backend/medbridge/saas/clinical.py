@@ -17,7 +17,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 import psycopg
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from . import clinical_ai as ai
@@ -102,6 +102,33 @@ class ApproveIn(BaseModel):
     acknowledge_checks: bool = False
 
 
+class ProblemIn(BaseModel):
+    description: str = Field(min_length=2, max_length=200)
+    code: str = Field(default="", max_length=12)
+    onset_on: date | None = None
+
+
+class ProblemUpdate(BaseModel):
+    status: str = Field(pattern="^(active|resolved|refuted)$")
+    resolved_on: date | None = None
+
+
+class VitalIn(BaseModel):
+    kind: str = Field(pattern="^(bp_systolic|bp_diastolic|pulse|temperature_c|spo2|weight_kg|glucose_mg_dl)$")
+    value: float
+
+
+class AttachIn(BaseModel):
+    report_id: uuid.UUID | None = None
+    document_id: uuid.UUID | None = None
+    note: str = Field(default="", max_length=300)
+
+
+class IssueIn(BaseModel):
+    pdf_sha256: str = Field(pattern="^[0-9a-f]{64}$")
+    pdf_bytes: int = Field(gt=0, le=26214400)
+
+
 class AskIn(BaseModel):
     question: str = Field(min_length=3, max_length=500)
 
@@ -109,14 +136,14 @@ class AskIn(BaseModel):
 NOTE_SQL = (
     "SELECT n.id, n.encounter_id, n.patient_id, n.version, n.supersedes_id, n.status, n.provenance, n.ai_run_id,"
     " convert_from(n.body_enc, 'UTF8') AS body, n.approved_by_user_id AS approved_by, n.approved_at, n.signed_by_user_id AS signed_by,"
-    " n.signed_at, n.signature_method, n.signature_ref, n.created_at, d.display_name AS doctor_name, d.council, d.registration_number"
+    " n.signed_at, n.signature_method, n.signature_ref, n.created_at, n.is_simulated, n.doctor_edited_at, d.display_name AS doctor_name, d.council, d.registration_number"
     " FROM clinical_notes n JOIN doctors d ON d.id = n.author_doctor_id"
 )
 RX_SQL = (
     "SELECT r.id, r.encounter_id, r.patient_id, r.status, r.provenance, r.ai_run_id, convert_from(coalesce(r.diagnosis_enc, '\\x'::bytea), 'UTF8') AS diagnosis,"
     " convert_from(coalesce(r.advice_enc, '\\x'::bytea), 'UTF8') AS advice, r.rule_check_passed, r.checks_acknowledged, r.checks_snapshot,"
     " r.approved_by_user_id AS approved_by, r.approved_at, r.signed_by_user_id AS signed_by, r.signed_at, r.signature_method, r.signature_ref,"
-    " r.created_at, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
+    " r.created_at, r.is_simulated, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
     " FROM prescriptions r JOIN doctors d ON d.id = r.doctor_id LEFT JOIN encounters e ON e.id = r.encounter_id"
 )
 ITEM_SQL = (
@@ -125,7 +152,51 @@ ITEM_SQL = (
 )
 
 
+PROBLEM_SQL = (
+    "SELECT id, encounter_id, description, code, status, onset_on, resolved_on, provenance, created_at FROM patient_problems WHERE patient_id = %s ORDER BY status, created_at DESC"
+)
+VITAL_SQL = "SELECT id, encounter_id, kind, value::float AS value, measured_at, source FROM patient_vitals WHERE patient_id = %s ORDER BY measured_at DESC LIMIT 200"
+ATTACH_SQL = (
+    "SELECT a.id, a.encounter_id, a.report_id, a.document_id, a.note, a.created_at, r.report_date, r.lab_name, d.kind AS document_kind"
+    " FROM encounter_attachments a LEFT JOIN reports r ON r.id = a.report_id LEFT JOIN documents d ON d.id = a.document_id"
+)
+
+
+DASHBOARD_SQL = (
+    "SELECT"
+    " (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now())"
+    "   AND s.starts_at < date_trunc('day', now()) + interval '1 day' AND a.status IN ('confirmed','checked_in','in_progress')) AS todays_appointments,"
+    " (SELECT count(*) FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.started_at >= now() - interval '7 days') AS consultations_7d,"
+    " (SELECT count(*) FROM clinical_notes n WHERE n.author_doctor_id = my_doctor_id() AND n.status IN ('ai_draft','draft')) AS pending_notes,"
+    " (SELECT count(*) FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.status = 'open' AND EXISTS (SELECT 1 FROM recording_consents rc"
+    "   JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL)) AS scribe_active,"
+    " (SELECT count(*) FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up' AND cp.status = 'open' AND cp.due_on <= current_date + 14) AS follow_ups_due"
+)
+# One chronological list; every branch runs under the caller's RLS, so each person sees only their part.
+TIMELINE_SQL = (
+    "SELECT * FROM ("
+    " SELECT 'consultation' AS kind, e.id, e.started_at AS at, d.display_name || ', ' || e.mode_used AS title, e.status::text AS status FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.patient_id = %(p)s"
+    " UNION ALL SELECT 'note', n.id, coalesce(n.signed_at, n.created_at), 'Clinical note v' || n.version, n.status::text FROM clinical_notes n WHERE n.patient_id = %(p)s AND n.status <> 'discarded'"
+    " UNION ALL SELECT 'prescription', r.id, coalesce(r.signed_at, r.created_at), 'Prescription', r.status::text FROM prescriptions r WHERE r.patient_id = %(p)s AND r.status <> 'discarded'"
+    " UNION ALL SELECT 'report', r.id, r.report_date::timestamptz, coalesce(r.lab_name, 'Report'), 'confirmed' FROM reports r WHERE r.patient_id = %(p)s"
+    " UNION ALL SELECT 'problem', x.id, x.created_at, x.description, x.status FROM patient_problems x WHERE x.patient_id = %(p)s"
+    " UNION ALL SELECT 'vital', v.id, v.measured_at, v.kind || ' ' || v.value::text, v.source FROM patient_vitals v WHERE v.patient_id = %(p)s"
+    " UNION ALL SELECT 'care_plan', cp.id, coalesce(cp.due_on::timestamptz, cp.created_at), cp.title, cp.status FROM care_plan_items cp WHERE cp.patient_id = %(p)s"
+    ") t ORDER BY at DESC LIMIT 300"
+)
+
+
 def note_label(n: dict) -> str:
+    base = _note_label(n)
+    return f"Simulated, demo only. {base}" if n.get("is_simulated") else base
+
+
+def rx_label(r: dict) -> str:
+    base = _rx_label(r)
+    return f"Simulated, demo only. {base}" if r.get("is_simulated") else base
+
+
+def _note_label(n: dict) -> str:
     st, pv = n["status"], n["provenance"]
     if st == "ai_draft":
         return "AI draft, not reviewed by a doctor"
@@ -138,7 +209,7 @@ def note_label(n: dict) -> str:
     return "Discarded"
 
 
-def rx_label(r: dict) -> str:
+def _rx_label(r: dict) -> str:
     st = r["status"]
     if st == "ai_draft":
         return "AI draft, not reviewed by a doctor"
@@ -266,6 +337,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             out["prescriptions"] = rx
             cur.execute("SELECT id, encounter_id, note_id, kind, title, due_on, status FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
             out["care_plan"] = cur.fetchall()
+            cur.execute(PROBLEM_SQL, (pid,))
+            out["problems"] = cur.fetchall()
+            cur.execute(VITAL_SQL, (pid,))
+            out["vitals"] = cur.fetchall()
+            cur.execute(ATTACH_SQL + " WHERE a.patient_id = %s ORDER BY a.created_at", (pid,))
+            out["attachments"] = cur.fetchall()
             h.audit(cur, c, "patient.read", "patient", pid, pid, details={"view": "doctor_record", "areas": [a for a, ok in out["areas"].items() if ok]})
             return out
 
@@ -340,14 +417,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.audit(cur, c, "scribe.withdraw", "encounter", eid, pid, details={"withdrawn": n, "transcript_deleted": True})
             return {"withdrawn": n, "transcript_deleted": True}
 
-    @app.post("/api/v2/encounters/{eid}/transcript", status_code=201)
-    def transcript(eid: str, body: TranscriptIn, c: Ctx = ctx_dep):
-        eid = _uuid(eid)
-        doctor_ctx(c)
-        try:
-            t = ai.transcribe_mock(body.script_id)
-        except ai.AdapterError as e:
-            raise Problem(422, "unknown_script") from e
+    def store_transcript(c: Ctx, eid: str, t: dict, source: str, script_id: str | None, audio_seconds: int) -> dict:
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "note.ai_draft.create")
             e = encounter_or_404(cur, c, eid)
@@ -363,19 +433,42 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             seg = json.dumps(t["segments"], ensure_ascii=False).encode()
             with guarded(cur, c, "scribe.transcribe", "encounter", eid, pid):
                 cur.execute(
-                    "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, audio_seconds, outcome)"
-                    " VALUES (ctx_tenant(), ctx_user(), %s, %s, 'scribe_transcribe', 'personal', %s, %s, %s, %s, %s, 'ok') RETURNING id",
-                    (pid, eid, t["provider"], t["model"], rc["consent_id"], _sha(seg), body.audio_seconds),
+                    "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, audio_seconds, outcome, is_simulated, model_version)"
+                    " VALUES (ctx_tenant(), ctx_user(), %s, %s, 'scribe_transcribe', 'personal', %s, %s, %s, %s, %s, 'ok', %s, %s) RETURNING id",
+                    (pid, eid, t["provider"], t["model"], rc["consent_id"], _sha(seg), audio_seconds, t["is_simulated"], t["version"]),
                 )
                 run = cur.fetchone()["id"]
                 cur.execute(
                     "INSERT INTO scribe_transcripts (tenant_id, encounter_id, patient_id, consent_id, ai_run_id, language, source, script_id, segments_enc, audio_seconds)"
                     " VALUES (ctx_tenant(), %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                    (eid, pid, rc["consent_id"], run, t["language"], body.source, body.script_id, seg, body.audio_seconds),
+                    (eid, pid, rc["consent_id"], run, t["language"], source, script_id, seg, audio_seconds),
                 )
                 tid = str(cur.fetchone()["id"])
-            h.audit(cur, c, "scribe.transcribe", "transcript", tid, pid, details={"provider": t["provider"], "audio_kept": False})
-            return {"id": tid, "language": t["language"], "segments": t["segments"], "label": "AI transcript (mock), audio not kept"}
+            h.audit(
+                cur,
+                c,
+                "scribe.transcribe",
+                "transcript",
+                tid,
+                pid,
+                details={"provider": t["provider"], "model": t["model"], "version": t["version"], "simulated": t["is_simulated"], "audio_kept": False},
+            )
+            label = "Simulated transcript (scripted, demo only), audio not kept" if t["is_simulated"] else "AI transcript (self-hosted), audio not kept"
+            return {"id": tid, "language": t["language"], "segments": t["segments"], "label": label, "is_simulated": t["is_simulated"]}
+
+    @app.post("/api/v2/encounters/{eid}/transcript", status_code=201)
+    def transcript(eid: str, body: TranscriptIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        try:
+            ai.require_simulation(h.s.env)
+        except ai.AIUnavailable as e:
+            raise Problem(503, "ai_unavailable", str(e)) from e
+        try:
+            t = ai.transcribe_mock(body.script_id)
+        except ai.AdapterError as e:
+            raise Problem(422, "unknown_script") from e
+        return store_transcript(c, eid, t, body.source, body.script_id, body.audio_seconds)
 
     def _transcript(cur, eid: str) -> dict | None:
         cur.execute(
@@ -397,15 +490,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             t = _transcript(cur, eid)
             if not t:
                 raise Problem(409, "refused", "There is no transcript for this consultation yet.")
-            cur.execute("SELECT tenant_id, patient_id, doctor_id FROM encounters WHERE id = %s", (eid,))
+            cur.execute("SELECT e.tenant_id, e.patient_id, e.doctor_id, p.is_synthetic FROM encounters e JOIN patients p ON p.id = e.patient_id WHERE e.id = %s", (eid,))
             ids = cur.fetchone()
-        note = ai.draft_note_mock(t)
+        try:
+            res = ai.draft_note(t, h.s.env, synthetic=bool(ids["is_synthetic"]))
+        except ai.AdapterError as ex:
+            raise Problem(503, "ai_unavailable", str(ex)) from ex
+        note, prov, model = res["note"], res["provider"], res["model"]
         raw = json.dumps(note, ensure_ascii=False).encode()
         with tx("mb_ai", DbContext(user_id=c.p.user_id, tenant_id=c.tenant_id)) as cur:  # the AI worker role can only insert drafts
             cur.execute(
-                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome)"
-                " VALUES (%s, %s, %s, %s, 'scribe_note', 'personal', 'mock', 'soap-mock-v1', %s, %s, 'ok') RETURNING id",
-                (ids["tenant_id"], c.p.user_id, ids["patient_id"], eid, t["consent_id"], _sha(raw)),
+                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome, is_simulated, model_version)"
+                " VALUES (%s, %s, %s, %s, 'scribe_note', 'personal', %s, %s, %s, %s, 'ok', %s, %s) RETURNING id",
+                (ids["tenant_id"], c.p.user_id, ids["patient_id"], eid, prov, model, t["consent_id"], _sha(raw), res["is_simulated"], res["version"]),
             )
             run = cur.fetchone()["id"]
             cur.execute(
@@ -414,7 +511,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             )
             nid = str(cur.fetchone()["id"])
         with tx("mb_app", c.db()) as cur:
-            h.audit(cur, c, "note.ai_draft.create", "note", nid, str(ids["patient_id"]), details={"provider": "mock"})
+            h.audit(
+                cur,
+                c,
+                "note.ai_draft.create",
+                "note",
+                nid,
+                str(ids["patient_id"]),
+                details={"provider": prov, "model": model, "version": res["version"], "simulated": res["is_simulated"], "tried": res["tried"]},
+            )
             cur.execute(NOTE_SQL + " WHERE n.id = %s", (nid,))
             out = _note(cur.fetchone())
             out["care_plan_suggestions"] = ai.care_plan_mock(t["script_id"])  # the doctor adds them; the AI writes none
@@ -557,13 +662,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             t = _transcript(cur, eid)
             if not t:
                 raise Problem(409, "refused", "There is no transcript for this consultation yet.")
+        try:
+            ai.require_simulation(h.s.env)  # the only prescription suggester today is the simulation
+        except ai.AIUnavailable as ex:
+            raise Problem(503, "ai_unavailable", str(ex)) from ex
         sugg = ai.suggest_rx_mock(t["script_id"])
         skipped: list[dict] = []
         raw = json.dumps(sugg).encode()
         with tx("mb_ai", DbContext(user_id=c.p.user_id, tenant_id=c.tenant_id)) as cur:
             cur.execute(
-                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome)"
-                " VALUES (%s,%s,%s,%s,'rx_suggest','personal','mock','rx-mock-v1',%s,%s,'ok') RETURNING id",
+                "INSERT INTO ai_runs (tenant_id, user_id, patient_id, encounter_id, purpose, lane, provider, model, consent_id, input_sha256, outcome, is_simulated, model_version)"
+                " VALUES (%s,%s,%s,%s,'rx_suggest','personal','mock','rx-mock',%s,%s,'ok',true,'1') RETURNING id",
                 (e["tenant_id"], c.p.user_id, e["patient_id"], eid, t["consent_id"], _sha(raw)),
             )
             run = cur.fetchone()["id"]
@@ -583,7 +692,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 except psycopg.errors.RaiseException as ex:
                     skipped.append({"medicine": s_["generic"], "reason": str(ex.diag.message_primary)})
         with tx("mb_app", c.db()) as cur:
-            h.audit(cur, c, "rx.ai_draft.create", "prescription", rid, str(e["patient_id"]), details={"skipped": len(skipped)})
+            h.audit(
+                cur,
+                c,
+                "rx.ai_draft.create",
+                "prescription",
+                rid,
+                str(e["patient_id"]),
+                details={"provider": "mock", "model": "rx-mock", "version": "1", "simulated": True, "skipped": len(skipped)},
+            )
             out = _rx_or_404(cur, c, rid)
             out["skipped"] = skipped
             return out
@@ -718,8 +835,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 r["label"] = rx_label(r)
             cur.execute("SELECT id, kind, title, due_on, status, done_at FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
             plan = cur.fetchall()
+            cur.execute(PROBLEM_SQL, (pid,))
+            problems = cur.fetchall()
+            cur.execute(VITAL_SQL, (pid,))
+            vitals = cur.fetchall()
             h.audit(cur, c, "clinical.read", "patient", pid, pid, details={"notes": len(notes), "prescriptions": len(rx), "care_plan": len(plan)})
-            return {"notes": notes, "prescriptions": rx, "care_plan": plan}
+            return {"notes": notes, "prescriptions": rx, "care_plan": plan, "problems": problems, "vitals": vitals}
 
     @app.post("/api/v2/care-plan/{cid}/status")
     def care_status(cid: str, body: CareStatusIn, c: Ctx = ctx_dep):
@@ -738,6 +859,183 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.audit(cur, c, "care_plan.status", "care_plan", cid, pid, details={"status": body.status})
             return {"ok": True}
 
+    # ---------------- problems, vitals, attachments, issue ----------------
+    @app.post("/api/v2/encounters/{eid}/problems", status_code=201)
+    def problem_add(eid: str, body: ProblemIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            with guarded(cur, c, "problem.add", "problem", None, pid):
+                cur.execute(
+                    "INSERT INTO patient_problems (tenant_id, patient_id, encounter_id, description, code, onset_on, recorded_by_user_id)"
+                    " VALUES (ctx_tenant(), %s, %s, %s, nullif(%s, ''), %s, ctx_user()) RETURNING id",
+                    (pid, eid, body.description, body.code, body.onset_on),
+                )
+                rid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "problem.add", "problem", rid, pid)
+            return {"id": rid}
+
+    @app.put("/api/v2/problems/{rid}")
+    def problem_update(rid: str, body: ProblemUpdate, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT patient_id FROM patient_problems WHERE id = %s", (rid,))
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            pid = str(row["patient_id"])
+            with guarded(cur, c, "problem.update", "problem", rid, pid):
+                cur.execute(
+                    "UPDATE patient_problems SET status = %s, resolved_on = CASE WHEN %s = 'resolved' THEN coalesce(%s, current_date) END WHERE id = %s",
+                    (body.status, body.status, body.resolved_on, rid),
+                )
+                if cur.rowcount == 0:
+                    raise psycopg.errors.InsufficientPrivilege()
+            h.audit(cur, c, "problem.update", "problem", rid, pid, details={"status": body.status})
+            return {"ok": True}
+
+    @app.post("/api/v2/encounters/{eid}/vitals", status_code=201)
+    def vital_add(eid: str, body: VitalIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            with guarded(cur, c, "vital.add", "vital", None, pid):
+                cur.execute(
+                    "INSERT INTO patient_vitals (tenant_id, patient_id, encounter_id, kind, value, source, recorded_by_user_id) VALUES (ctx_tenant(), %s, %s, %s, %s, 'doctor', ctx_user()) RETURNING id",
+                    (pid, eid, body.kind, body.value),
+                )
+                vid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "vital.add", "vital", vid, pid, details={"kind": body.kind})
+            return {"id": vid}
+
+    @app.post("/api/v2/patients/{pid}/vitals", status_code=201)
+    def vital_self(pid: str, body: VitalIn, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        with tx("mb_app", c.db()) as cur:
+            h.patient_or_404(cur, c, pid)
+            with guarded(cur, c, "vital.self_report", "vital", None, pid):
+                cur.execute(
+                    "INSERT INTO patient_vitals (tenant_id, patient_id, kind, value, source, recorded_by_user_id) VALUES (platform_tenant(), %s, %s, %s, 'patient_reported', ctx_user()) RETURNING id",
+                    (pid, body.kind, body.value),
+                )
+                vid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "vital.self_report", "vital", vid, pid, details={"kind": body.kind})
+            return {"id": vid}
+
+    @app.post("/api/v2/encounters/{eid}/attachments", status_code=201)
+    def attach(eid: str, body: AttachIn, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        if (body.report_id is None) == (body.document_id is None):
+            raise Problem(422, "one_of", "Attach one report or one document.")
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "reports.read")
+            e = encounter_or_404(cur, c, eid)
+            pid = str(e["patient_id"])
+            with guarded(cur, c, "attachment.add", "encounter", eid, pid):
+                cur.execute(
+                    "INSERT INTO encounter_attachments (tenant_id, encounter_id, patient_id, report_id, document_id, note, attached_by_user_id)"
+                    " VALUES (ctx_tenant(), %s, %s, %s, %s, nullif(%s, ''), ctx_user()) RETURNING id",
+                    (eid, pid, str(body.report_id) if body.report_id else None, str(body.document_id) if body.document_id else None, body.note),
+                )
+                aid = str(cur.fetchone()["id"])
+            h.audit(cur, c, "attachment.add", "attachment", aid, pid)
+            return {"id": aid}
+
+    @app.get("/api/v2/encounters/{eid}/attachments")
+    def attachments(eid: str, c: Ctx = ctx_dep):
+        eid = _uuid(eid)
+        h.require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            # RLS decides: the patient (owner) or a doctor inside the grant; others get an empty list
+            cur.execute(ATTACH_SQL + " WHERE a.encounter_id = %s ORDER BY a.created_at", (eid,))
+            items = cur.fetchall()
+            cur.execute("SELECT patient_id FROM encounter_attachments WHERE encounter_id = %s LIMIT 1", (eid,))
+            row = cur.fetchone()
+            h.audit(cur, c, "attachment.read", "encounter", eid, str(row["patient_id"]) if row else None, details={"count": len(items)})
+            return {"items": items}
+
+    @app.post("/api/v2/prescriptions/{rid}/issue")
+    def rx_issue(rid: str, body: IssueIn, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "rx.approve")
+            r = _rx_or_404(cur, c, rid)
+            with guarded(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"])):
+                cur.execute("SELECT rx_issue_demo(%s, %s, %s) AS d", (rid, bytes.fromhex(body.pdf_sha256), body.pdf_bytes))
+                did = str(cur.fetchone()["d"])
+            h.audit(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"]), details={"document": did, "pdf_sha256": body.pdf_sha256})
+            return _rx_or_404(cur, c, rid)
+
+    # ---------------- dashboard and timeline ----------------
+    @app.get("/api/v2/doctor/dashboard")
+    def dashboard(c: Ctx = ctx_dep):
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.read")
+            cur.execute(DASHBOARD_SQL)
+            out = cur.fetchone()
+            cur.execute(
+                "SELECT n.id, n.patient_id, n.status, n.created_at FROM clinical_notes n WHERE n.author_doctor_id = my_doctor_id() AND n.status IN ('ai_draft','draft') ORDER BY n.created_at"
+            )
+            out["pending_notes"] = cur.fetchall()
+            cur.execute(
+                "SELECT cp.id, cp.patient_id, cp.title, cp.due_on, cp.status FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up'"
+                " AND cp.status = 'open' AND cp.due_on IS NOT NULL AND cp.due_on <= current_date + 14 ORDER BY cp.due_on"
+            )
+            out["follow_ups"] = cur.fetchall()
+            h.audit(cur, c, "doctor.dashboard", "dashboard", None)
+            return out
+
+    @app.get("/api/v2/patients/{pid}/timeline")
+    def timeline(pid: str, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        h.require_mfa(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.read")
+            h.patient_or_404(cur, c, pid)
+            cur.execute(TIMELINE_SQL, {"p": pid})
+            items = cur.fetchall()
+            h.audit(cur, c, "timeline.read", "patient", pid, pid, details={"count": len(items)})
+            return {"items": items}
+
+    # ---------------- self-hosted transcription (optional) ----------------
+    @app.post("/api/v2/encounters/{eid}/transcript-audio", status_code=201)
+    async def transcript_audio(eid: str, request: Request, language: str = "en", c: Ctx = ctx_dep):
+        """Real speech-to-text with self-hosted faster-whisper (MIT) when SCRIBE_TRANSCRIBER=whisper_self.
+        The audio stays in this process's memory and is dropped after transcription; it is never
+        stored and never sent to any third party. Off by default (501)."""
+        eid = _uuid(eid)
+        doctor_ctx(c)
+        if not ai.whisper_enabled():
+            raise Problem(501, "transcriber_off", "Self-hosted transcription is not switched on here. Use a scripted consultation.")
+        audio = await request.body()
+        if not audio or len(audio) > 25 * 1024 * 1024:
+            raise Problem(422, "bad_audio")
+        with tx("mb_app", c.db()) as cur:
+            encounter_or_404(cur, c, eid)
+            cur.execute(
+                "SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = %s AND k.withdrawn_at IS NULL LIMIT 1",
+                (eid,),
+            )
+            if not cur.fetchone():
+                raise Problem(409, "refused", "Record the patient's consent to recording first.")
+        try:
+            t = ai.transcribe_whisper_self(audio, language if language in ("en", "te", "hi") else "en")
+        except ai.AdapterError as ex:
+            raise Problem(503, "transcriber_unavailable", str(ex)) from ex
+        finally:
+            del audio
+        return store_transcript(c, eid, t, "whisper_self", None, int(t.get("audio_seconds", 0)))
+
     # ---------------- reference assistant ----------------
     @app.post("/api/v2/assistant/ask")
     def assistant(body: AskIn, c: Ctx = ctx_dep):
@@ -745,8 +1043,14 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         res = ai.ask(body.question)
         with tx("mb_app", c.db()) as cur:
             cur.execute(
-                "INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, input_sha256, outcome) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', 'local_rag', 'bm25-medlineplus', %s, %s)",
-                (_sha(body.question.encode()), "ok" if res["covered"] else "refused"),
+                "INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, input_sha256, outcome, model_version) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', %s, %s, %s, %s, %s)",
+                (
+                    res["retrieval"],
+                    "all-MiniLM-L6-v2+faiss" if res["retrieval"] == "faiss" else "bm25",
+                    _sha(body.question.encode()),
+                    "ok" if res["covered"] else "refused",
+                    "medlineplus-corpus-2026-12",
+                ),
             )
-            h.audit(cur, c, "assistant.ask", "assistant", None, details={"covered": res["covered"], "citations": len(res["citations"])})
+            h.audit(cur, c, "assistant.ask", "assistant", None, details={"provider": res["retrieval"], "covered": res["covered"], "citations": len(res["citations"])})
         return res

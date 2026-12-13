@@ -4,6 +4,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LogoTile } from "../app/proto/ui";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
+import { DoctorClinical } from "./clinical/DoctorClinical";
+import { PatientCare } from "./clinical/PatientCare";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
 
 type Tab = { id: string; label: string };
@@ -13,11 +15,13 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 /** Nav items depend on the workspace AND the roles held in the chosen tenant. */
-export function navFor(ws: Ws, roles: string[]): Tab[] {
+export function navFor(ws: Ws, roles: string[], clinical = false): Tab[] {
   const t: Tab[] = [{ id: "home", label: "Home" }];
   if (ws === "patient") t.push({ id: "consents", label: "Consents" }, { id: "history", label: "Access history" });
+  if (ws === "patient" && clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
   if (ws === "family") t.push({ id: "people", label: "People I care for" });
   if (ws === "doctor") t.push({ id: "patients", label: "My patients" });
+  if (ws === "doctor" && clinical && roles.includes("doctor")) t.push({ id: "clinical", label: "Clinical workspace" });
   if (ws === "admin") {
     if (roles.some((r) => ["tenant_admin", "platform_admin", "front_desk", "doctor_assistant", "billing_admin"].includes(r))) t.push({ id: "appointments", label: "Appointments" });
     if (roles.includes("tenant_admin") || roles.includes("platform_admin")) t.push({ id: "members", label: "Members" });
@@ -85,6 +89,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [err, setErr] = useState<string | null>(null);
   const [consents, setConsents] = useState<Consent[] | null>(null);
   const [history, setHistory] = useState<AccessEvent[] | null>(null);
+  const [careFor, setCareFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -106,7 +111,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 
   if (!me.workspaces.includes(ws) || tenants.length === 0) return <NoAccess ws={ws} />;
   const roles = home?.roles ?? tenants.find((t) => t.id === tenant)?.roles ?? [];
-  const nav = navFor(ws, roles);
+  const nav = navFor(ws, roles, Boolean(client.clinical));
   const pid = home?.profiles?.[0]?.id;
 
   return (
@@ -184,6 +189,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               <p className="mt-2 text-[14px] text-muted">Withdrawing works straight away: anyone who relied on that consent loses access.</p>
             </Panel>
           ) : null}
+          {(tab === "passport" || tab === "care") && client.clinical && pid ? (
+            <PatientCare key={tab} api={client.clinical} tenant={tenant} pid={pid} name={home?.profiles?.[0]?.name ?? ""} view={tab} />
+          ) : null}
           {tab === "history" ? (
             <Panel title="Who looked at your information" testId="ws-history">
               {history?.filter((h) => !h.by_me).length ? (
@@ -211,8 +219,14 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
                     <span className="flex flex-wrap gap-2">
                       <AreaButton client={client} pid={p.patient_id} area="reports" tenant={tenant} />
                       <AreaButton client={client} pid={p.patient_id} area="medicines" tenant={tenant} />
+                      {client.clinical ? (
+                        <button type="button" className={btnQuiet} onClick={() => setCareFor(careFor === p.patient_id ? null : p.patient_id)} data-testid={`family-care-${p.patient_id.slice(-4)}`}>
+                          Care plan and summary
+                        </button>
+                      ) : null}
                     </span>
                   ) : null}
+                  {careFor === p.patient_id && client.clinical ? <PatientCare api={client.clinical} tenant={tenant} pid={p.patient_id} name={p.relationship} view="care" family /> : null}
                 </li>
               ))}
             </ul>
@@ -221,7 +235,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           )}
         </Panel>
       ) : null}
-      {home && ws === "doctor" ? (
+      {home && ws === "doctor" && tab === "clinical" && client.clinical ? <DoctorClinical api={client.clinical} tenant={tenant} doctorName={me.display_name} /> : null}
+      {home && ws === "doctor" && tab !== "clinical" ? (
         <Panel title={tab === "home" ? "Today" : "My patients"} testId="ws-doctor-home">
           {home.patients?.length ? (
             <ul className="grid gap-2">

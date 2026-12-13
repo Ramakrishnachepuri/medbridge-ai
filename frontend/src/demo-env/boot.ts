@@ -9,8 +9,12 @@ import pgcryptoUrl from "./pglite-assets/pgcrypto.tar.gz?url";
 import { migrate } from "./pglite";
 
 async function gunzip(url: string): Promise<ArrayBuffer> {
-  const res = await fetch(url);
-  return new Response(res.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  // Some static servers (vite preview / sirv) send .gz files with Content-Encoding: gzip, so the
+  // browser has already decompressed them. Only decompress when the gzip magic bytes are present.
+  const buf = await (await fetch(url)).arrayBuffer();
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
 const ext = (name: string, url: string): Extension => ({ name, setup: async () => ({ bundlePath: new URL(url, document.baseURI) }) });
 

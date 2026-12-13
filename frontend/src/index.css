@@ -9,6 +9,15 @@
   --color-accent-soft: #f6ecee;
   --color-line: #e5e5e7;
   --color-panel: #f2f2f3;
+  /* MedBridge brand (final, 2026-12-13): premium burgundy #800020 + white. AA-checked tokens.
+     New M2 screens use brand-*; the M7 sweep maps the older accent tokens onto these. */
+  --color-brand-50: #faf5f6;
+  --color-brand-100: #f5ebed;
+  --color-brand-200: #e6ccd2;
+  --color-brand-500: #99334d;
+  --color-brand-600: #800020;
+  --color-brand-700: #6d001b;
+  --color-brand-800: #5a0016;
 }
 
 body {

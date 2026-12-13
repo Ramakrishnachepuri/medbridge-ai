@@ -3,14 +3,15 @@
 // context set by SET LOCAL, exactly like the API. So the policies the demo shows are the same
 // policies the server enforces. No network, no account, synthetic data only.
 import type { PGlite } from "@electric-sql/pglite";
-import m1 from "../../../db/migrations/0001_core_schema.sql?raw";
-import m2 from "../../../db/migrations/0002_auth.sql?raw";
-import m3 from "../../../db/migrations/0003_rbac_consent_guards.sql?raw";
-import seed from "../../../db/seed/0001_synthetic.sql?raw";
+import type { ClinicalApi } from "../saas/clinical/types";
+import { PgliteClinical } from "./pgliteClinical";
 import type { AccessEvent, Area, AreaResult, Consent, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
 
-export const MIGRATIONS = [m1, m2, m3];
-export const SEED = seed;
+// Every versioned migration and seed file, in order (the same files medbridge.saas.migrate applies).
+const byName = (g: Record<string, string>) => Object.keys(g).sort().map((k) => g[k]);
+export const MIGRATIONS = byName(import.meta.glob("../../../db/migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
+export const SEEDS = byName(import.meta.glob("../../../db/seed/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
+export const SEED = SEEDS[0];
 export const PLATFORM = "00000000-0000-0000-0000-000000000001";
 
 export interface Persona {
@@ -37,7 +38,7 @@ export const PERSONAS: Record<Ws, Persona[]> = {
 };
 
 export async function migrate(db: PGlite): Promise<void> {
-  for (const sql of [...MIGRATIONS, SEED]) {
+  for (const sql of [...MIGRATIONS, ...SEEDS]) {
     await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
   }
 }
@@ -46,11 +47,14 @@ type Row = Record<string, unknown>;
 
 export class PgliteClient implements SaasClient {
   readonly kind = "pglite" as const;
+  readonly clinical: ClinicalApi;
   constructor(
     private db: PGlite,
     private userId: string,
     private aal: "aal1" | "aal2" = "aal2", // demo personas are treated as having finished two-step sign-in
-  ) {}
+  ) {
+    this.clinical = new PgliteClinical(db, userId);
+  }
 
   /** One transaction as mb_app with the request context, like medbridge.saas.db.tx. */
   private async as<T>(tenant: string, fn: (q: (sql: string, params?: unknown[]) => Promise<Row[]>) => Promise<T>): Promise<T> {

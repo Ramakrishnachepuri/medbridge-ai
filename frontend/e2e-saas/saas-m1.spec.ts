@@ -66,7 +66,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("mfa-verify").click();
     await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
     await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My patients"]);
+    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My patients", "Clinical workspace"]) // M2 adds the clinical workspace;
     await page.locator('[data-testid^="open-medicines-"]').click();
     await expect(page.locator('[data-testid^="result-medicines-"]')).toHaveText("No access to this part");
     await expect(page.getByText("Powered by RSPRS AI")).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("signin-code").fill(CODE);
     await page.getByTestId("signin-verify").click();
     await expect(page.getByTestId("ws-patient-home")).toContainText("Asha (synthetic)");
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Consents", "Access history"]);
+    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Consents", "Access history", "Health Passport", "My Care Journey"]) // M2 adds two tabs;
     await expect(page.getByTestId("ws-health-tools")).toHaveAttribute("href", "./index.html#/");
     await page.getByTestId("ws-nav-consents").click();
     await expect(page.getByTestId("consent-row")).toContainText("Consulting a doctor online");

@@ -1,6 +1,8 @@
 // HttpClient: talks to the FastAPI SaaS API (/api/v2). The access token lives in memory only
 // (architecture.md 4.2: no tokens in localStorage for doctor and admin apps), so a reload
 // means signing in again in M1.
+import { HttpClinical } from "./clinical/http";
+import type { ClinicalApi } from "./clinical/types";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
 export interface Tokens {
@@ -13,6 +15,7 @@ export interface Tokens {
 export class HttpClient implements SaasClient {
   readonly kind = "http" as const;
   private tokens: Tokens | null = null;
+  readonly clinical: ClinicalApi = new HttpClinical(this);
   constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
@@ -23,6 +26,11 @@ export class HttpClient implements SaasClient {
     const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (!r.ok) throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
     return data as T;
+  }
+
+  /** Used by the M2 clinical adapter. */
+  request<T>(method: string, path: string, body?: unknown, tenantId?: string): Promise<T> {
+    return this.call<T>(method, path, body, tenantId ? { "X-MB-Tenant": tenantId } : {});
   }
 
   get signedIn(): boolean {

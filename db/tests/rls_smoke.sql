@@ -122,6 +122,7 @@ DO $$ BEGIN
 END $$;
 
 SELECT pg_temp.as_user('1f000000-0000-0000-0000-000000000003','0a000000-0000-0000-0000-0000000000a1','aal2');
+SELECT set_config('app.step_up', 'on', false);  -- M2: approval needs a fresh step-up, checked in the DB too
 DO $$ BEGIN
   UPDATE mb.clinical_notes SET status = 'approved', approved_by_user_id = '1f000000-0000-0000-0000-000000000003', approved_at = now()
     WHERE id = '90000000-0000-0000-0000-000000000001';

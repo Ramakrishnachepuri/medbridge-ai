@@ -166,7 +166,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         tenant = _uuid(x_mb_tenant) if x_mb_tenant else PLATFORM_TENANT
         with tx("mb_auth") as cur:  # membership lookup before the RLS context exists
             cur.execute(
-                "SELECT m.role_code, r.requires_mfa, t.is_demo FROM memberships m JOIN roles r ON r.code = m.role_code JOIN tenants t ON t.id = %s"
+                "SELECT m.role_code, r.requires_mfa, t.is_demo, t.is_synthetic FROM memberships m JOIN roles r ON r.code = m.role_code JOIN tenants t ON t.id = %s"
                 " WHERE m.user_id = %s AND m.status = 'active' AND (m.tenant_id = %s OR (m.scope = 'subtree' AND m.tenant_id = t.parent_tenant_id))",
                 (tenant, p.user_id, tenant),
             )
@@ -176,6 +176,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         if not rows:
             raise Problem(403, "not_a_member", "You are not a member of this organisation.")
         if any(r["is_demo"] for r in rows) != (s.env == "demo"):
+            raise Problem(403, "environment_mismatch")
+        # M2: synthetic tenants never in prod; real tenants only in prod (no mixing).
+        if any(bool(r["is_synthetic"]) != (s.env != "prod") for r in rows):
             raise Problem(403, "environment_mismatch")
         bg = _uuid(x_mb_break_glass) if x_mb_break_glass else ""
         return Ctx(p, tenant, tuple(sorted({r["role_code"] for r in rows})), need, bg)
@@ -382,10 +385,19 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- consents ----------------
     @app.get("/api/v2/consent-notices")
     def notices(language: str = "en"):
+        lang = language if language in ("en", "te", "hi") else "en"
         with tx("mb_app") as cur:
-            cur.execute("SELECT version, purpose, language, title, body FROM consent_notices WHERE language = %s ORDER BY purpose", ("en",))
+            cur.execute(
+                "SELECT DISTINCT ON (purpose) version, purpose, language, title, body, ai_written FROM consent_notices WHERE language = %s ORDER BY purpose, version DESC",
+                (lang,),
+            )
             items = cur.fetchall()
-        return {"items": items, "language_note": None if language == "en" else "Telugu and Hindi notices are being reviewed. The English notice is shown for now."}
+        note = (
+            None
+            if lang == "en"
+            else "This Telugu or Hindi notice was written with AI help and is not reviewed by a translator or a lawyer yet. The English notice is the reference."
+        )
+        return {"items": items, "language_note": note}
 
     @app.get("/api/v2/consents")
     def list_consents(patient_id: str, c: Ctx = Depends(context)):

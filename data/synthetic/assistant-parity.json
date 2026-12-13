@@ -1,0 +1,81 @@
+{
+ "note": "Generated from backend/medbridge/saas/clinical_ai.ask_keyword; the browser port must give the same answers (vitest + pytest check).",
+ "cases": [
+  {
+   "question": "What does a high HbA1c mean?",
+   "expected": {
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+     "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
+     "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+    ],
+    "answer": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose , also called blood sugar, over the past two to three months. High A1C levels are a sign of high blood glucose from diabetes. [1]\nIf your A1C test was done to monitor your diabetes, talk with your provider about what your test results mean. A1C results tell you what percentage of your hemoglobin is coated with glucose. [2]\nPrediabetes means that your blood glucose levels are higher than normal, but not high enough to be diagnosed as diabetes. With type 2 diabetes your blood glucose gets too high because your body doesn't make enough insulin or doesn't use insulin well. [3]"
+   }
+  },
+  {
+   "question": "normal TSH range thyroid",
+   "expected": {
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+     "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/",
+     "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+    ],
+    "answer": "Your TSH test results can tell you if your thyroid is making too much or too little hormones. If your test results aren't normal, your provider will probably order other thyroid blood tests to find out what's causing your thyroid problem. [1]\nTSH stands for thyroid stimulating hormone . A TSH level that is too high or too low may be a sign of a thyroid problem . [2]\nA TSH test is used to find out how well your thyroid is working. But a TSH test can't show what is causing a thyroid problem. [3]"
+   }
+  },
+  {
+   "question": "How to treat a snake bite?",
+   "expected": {
+    "covered": false,
+    "urls": [],
+    "answer": "This is not covered in the reference library here. Please use your clinical judgement and current guidelines."
+   }
+  },
+  {
+   "question": "potassium blood test high",
+   "expected": {
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/lab-tests/potassium-blood-test/",
+     "https://medlineplus.gov/lab-tests/potassium-blood-test/",
+     "https://medlineplus.gov/lab-tests/potassium-blood-test/"
+    ],
+    "answer": "A potassium blood test measures the amount of potassium in your blood. The test is often part of a group of routine blood tests called an electrolyte panel . [1]\nA potassium blood test measures the amount of potassium in your blood. Almost all of your body's potassium is inside your cells, but a small amount is in your blood. [2]\nYour health care provider may order a potassium blood test as part of your routine checkup or to monitor an existing condition, such as diabetes , kidney disease, or adrenal gland disorders . You may also need this test if you take medicines that could affect your potassium levels or if you have symptoms of having too much or too little potassium. [3]"
+   }
+  },
+  {
+   "question": "what is eGFR",
+   "expected": {
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+     "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+     "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/"
+    ],
+    "answer": "Your eGFR results may be reported as a number that shows how much blood your kidneys filter per minute. Ask your provider to explain what your eGFR says about your kidney health. [1]\nEstimated glomerular filtration rate (eGFR) and GFR tests check how well your kidneys are working. Because mGFR tests aren't common, providers usually use an estimate (or eGFR) to see how well your kidneys are working. [2]\nAn eGFR and mGFR test are used to see if your kidneys are filtering waste at a healthy rate. If an eGFR test helps to identify kidney disease early on, you and your provider can take steps to make sure it doesn't get worse. [3]"
+   }
+  },
+  {
+   "question": "dose of amoxicillin for children",
+   "expected": {
+    "covered": false,
+    "urls": [],
+    "answer": "This is not covered in the reference library here. Please use your clinical judgement and current guidelines."
+   }
+  },
+  {
+   "question": "LDL cholesterol",
+   "expected": {
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/ldlthebadcholesterol.html",
+     "https://medlineplus.gov/ldlthebadcholesterol.html",
+     "https://medlineplus.gov/hdlthegoodcholesterol.html"
+    ],
+    "answer": "It is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries. LDL and HDL are two types of lipoproteins. [1]\nSaturated fat and cholesterol in the food you eat make your LDL level rise Being overweight tends to raise your LDL level, lower your HDL level, and increase your total cholesterol level [2]\nIt is sometimes called the \"bad\" cholesterol because a high LDL level leads to a buildup of cholesterol in your arteries. HDL and LDL are two types of lipoproteins.They are a combination of fat (lipid) and protein. [3]"
+   }
+  }
+ ]
+}
