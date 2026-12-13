@@ -27,6 +27,8 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await page.getByTestId("ws-nav-clinical").click();
     await expect(page.getByTestId("doctor-clinical")).toBeVisible();
     await expect(page.getByTestId("mb-brand").first()).toContainText("MedBridge");
+    // hardening item 6: the workspace header uses the SaaS demo brand too, not the v1.1.0 name
+    await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("kpi-today")).toBeVisible();
     await page.getByTestId("dash-patient").first().getByRole("button", { name: "Open chart" }).click();
     await expect(page.getByTestId("chart-header")).toContainText("Asha");

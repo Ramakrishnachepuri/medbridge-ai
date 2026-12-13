@@ -74,6 +74,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("mfa-code").fill(TOTP);
     await page.getByTestId("mfa-verify").click();
     await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
+    await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge AI"); // production build keeps the v1.1.0 name (item 6)
     await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
     await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My patients", "Clinical workspace"]) // M2 adds the clinical workspace;
     await page.locator('[data-testid^="open-medicines-"]').click();

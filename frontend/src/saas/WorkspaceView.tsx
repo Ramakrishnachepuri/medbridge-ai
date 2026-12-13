@@ -2,6 +2,7 @@
 // tenant picker and role-aware nav, then the workspace home. Data comes from a SaasClient, so the
 // same screens run against the FastAPI API or, in the demo, the in-browser PostgreSQL.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PRODUCT_NAME } from "../app/lib/brandName";
 import { LogoTile } from "../app/proto/ui";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
 import { DoctorClinical } from "./clinical/DoctorClinical";
@@ -121,7 +122,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           <div className="flex min-w-0 items-center gap-3">
             <LogoTile />
             <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-[19px] font-semibold text-accent">MedBridge AI</span>
+              <span className="text-[19px] font-semibold text-accent" data-testid="ws-brand">{PRODUCT_NAME}</span>
               <span className="text-[13px] font-medium text-muted">Powered by RSPRS AI</span>
             </span>
             <span className="rounded-full bg-accent px-3 py-1 text-[13px] font-semibold text-white" data-testid="ws-chip">{WS_LABEL[ws]}</span>
