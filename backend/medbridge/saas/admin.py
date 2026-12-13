@@ -473,7 +473,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
         @app.get("/api/v2/dev/outbox")
         def dev_outbox(email: str):
-            m = email_adapter().latest(email)  # type: ignore[attr-defined]
+            latest = getattr(email_adapter(), "latest", None)  # only the mock keeps mail in memory (M6: outbox/smtp do not)
+            m = latest(email) if latest else None
             if not m:
                 raise Problem(404, "not_found")
             return {"subject": m["subject"], "text": m["text"], "note": "Dev outbox (mock email adapter). Test environments only."}
