@@ -10,7 +10,7 @@ from medbridge.saas import tokens, totp
 from medbridge.saas.auth import make_provider
 from medbridge.saas.settings import SaasSettings
 
-from .conftest import EMAIL, Session, T
+from .conftest import EMAIL, Session, T, refresh_call, refresh_cookie_of
 
 
 def _start(client, email):
@@ -114,22 +114,65 @@ def test_totp_code_cannot_be_replayed(login):
 
 def test_refresh_rotation_and_reuse_detection(login, client):
     s = login("asha")
-    first = s.tokens["refresh_token"]
-    r = client.post("/api/v2/auth/refresh", json={"refresh_token": first})
+    first, csrf1 = s.refresh_cookie, s.csrf
+    r = s.refresh()
     assert r.status_code == 200
     second = r.json()
-    assert second["refresh_token"] != first
+    assert "refresh_token" not in second
+    raw2 = refresh_cookie_of(r)
+    assert raw2 != first and second["csrf_token"] != csrf1
     # replaying the rotated token ends the whole session
-    r = client.post("/api/v2/auth/refresh", json={"refresh_token": first})
+    r = refresh_call(client, first, csrf1)
     assert r.status_code == 401 and r.json()["error"] == "refresh_reused"
-    assert client.post("/api/v2/auth/refresh", json={"refresh_token": second["refresh_token"]}).status_code == 401
+    assert refresh_call(client, raw2, second["csrf_token"]).status_code == 401
     assert client.get("/api/v2/me", headers={"Authorization": f"Bearer {second['access_token']}"}).status_code == 401
 
 
 def test_aal2_survives_refresh(login, client):
     s = login("kiran").mfa()
-    r = client.post("/api/v2/auth/refresh", json={"refresh_token": s.tokens["refresh_token"]}).json()
+    r = s.refresh().json()
     assert r["aal"] == "aal2"
+
+
+def test_s7_refresh_token_only_in_an_httponly_secure_samesite_cookie(login, client):
+    s = login("asha")
+    cid, code = _start(client, EMAIL["ravi"])
+    r = client.post("/api/v2/auth/otp/verify", json={"challenge_id": cid, "code": code})
+    assert r.status_code == 200 and "refresh_token" not in r.json() and r.json()["csrf_token"]
+    raw = refresh_cookie_of(r)
+    assert raw not in r.text  # never in the JSON body
+    sc = {h.split("=", 1)[0]: h.lower() for h in r.headers.get_list("set-cookie")}
+    refresh_c, csrf_c = sc["mb_refresh"], sc["mb_csrf"]
+    for part in ("httponly", "secure", "samesite=strict", "path=/api/v2/auth"):
+        assert part in refresh_c, part
+    assert "secure" in csrf_c and "samesite=strict" in csrf_c and "httponly" not in csrf_c
+    csrf_raw = next(h for h in r.headers.get_list("set-cookie") if h.startswith("mb_csrf="))
+    assert csrf_raw.split(";", 1)[0].split("=", 1)[1] == r.json()["csrf_token"]
+    # a body token is no longer accepted: the endpoint reads only the cookie
+    r2 = client.post("/api/v2/auth/refresh", json={"refresh_token": s.refresh_cookie})
+    assert r2.status_code == 401 and r2.json()["error"] == "invalid_refresh"
+
+
+def test_s7_refresh_needs_the_csrf_header(login, client):
+    s = login("asha")
+    assert s.refresh(csrf="").status_code == 403  # cookie alone (what a cross-site form would send)
+    r = s.refresh(csrf="A" * 43)  # a guessed header
+    assert r.status_code == 403 and r.json()["error"] == "csrf_failed"
+    other = login("ravi")
+    assert s.refresh(csrf=other.csrf).status_code == 403  # another session's CSRF value is useless
+    # the refused attempts did not consume the token: the real pair still works once
+    r = s.refresh()
+    assert r.status_code == 200 and r.json()["aal"] == "aal1"
+
+
+def test_s7_logout_clears_the_cookies(login, client):
+    s = login("asha")
+    r = s.post("/api/v2/auth/logout")
+    assert r.status_code == 200
+    cleared = [h.lower() for h in r.headers.get_list("set-cookie")]
+    assert any(h.startswith("mb_refresh=") and "max-age=0" in h for h in cleared)
+    assert any(h.startswith("mb_csrf=") and "max-age=0" in h for h in cleared)
+    assert s.refresh().status_code == 401
 
 
 def test_a5_revoked_device_gets_401_on_next_call(login, client):
@@ -139,7 +182,7 @@ def test_a5_revoked_device_gets_401_on_next_call(login, client):
     other = next(d for d in devices if not d["current"] and d["revoked_at"] is None)
     assert a.post(f"/api/v2/devices/{other['id']}/revoke").status_code == 200
     assert b.get("/api/v2/me").status_code == 401
-    assert client.post("/api/v2/auth/refresh", json={"refresh_token": b.tokens["refresh_token"]}).status_code == 401
+    assert b.refresh().status_code == 401
     assert a.get("/api/v2/me").status_code == 200
 
 

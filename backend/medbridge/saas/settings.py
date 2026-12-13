@@ -24,6 +24,9 @@ class SaasSettings:
     otp_max_attempts: int = 5
     step_up_window_s: int = 300
     totp_key_b64: str = ""  # 32-byte AES key, base64; dev/test derive one from a fixed label
+    # Refresh-token cookie (hardening S7): httpOnly + Secure always; SameSite strict by default.
+    # "none" only when the web app and the API are on different sites (CSRF header still required).
+    cookie_samesite: str = "strict"
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
@@ -34,6 +37,8 @@ class SaasSettings:
             raise ValueError("set a real SAAS_JWT_SECRET outside dev and test")
         if self.env in ("demo", "prod") and not self.totp_key_b64:
             raise ValueError("set SAAS_TOTP_KEY (base64, 32 bytes) outside dev and test")
+        if self.cookie_samesite not in ("strict", "lax", "none"):
+            raise ValueError("SAAS_COOKIE_SAMESITE must be strict, lax or none")
         if self.env == "prod" and self.auth_provider == "local":
             raise ValueError("the local/dev auth provider cannot run in prod")
 
@@ -46,4 +51,5 @@ def get_saas_settings() -> SaasSettings:
         jwt_secret=os.environ.get("SAAS_JWT_SECRET", "dev-only-secret-change-me-0123456789abcdef"),
         auth_provider=os.environ.get("AUTH_PROVIDER", "local"),
         totp_key_b64=os.environ.get("SAAS_TOTP_KEY", ""),
+        cookie_samesite=os.environ.get("SAAS_COOKIE_SAMESITE", "strict").strip().lower(),
     )

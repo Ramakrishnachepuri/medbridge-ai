@@ -18,6 +18,7 @@ from fastapi import Depends, FastAPI, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from . import cookies
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings, get_saas_settings
@@ -86,10 +87,6 @@ class OtpVerify(BaseModel):
     device_label: str = Field(default="Browser", max_length=80)
 
 
-class RefreshIn(BaseModel):
-    refresh_token: str = Field(max_length=200)
-
-
 class CodeIn(BaseModel):
     code: str = Field(max_length=12)
 
@@ -142,6 +139,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.exception_handler(AuthError)
     async def _auth(_: Request, e: AuthError):
+        return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+
+    @app.exception_handler(cookies.CookieError)
+    async def _cookie(_: Request, e: cookies.CookieError):
         return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
 
     @app.middleware("http")
@@ -225,11 +226,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/auth/otp/verify")
     def otp_verify(body: OtpVerify, request: Request):
-        return provider.verify_otp(body.challenge_id, body.code, ip_of(request), body.device_label)
+        return cookies.token_response(s, provider.verify_otp(body.challenge_id, body.code, ip_of(request), body.device_label))
 
     @app.post("/api/v2/auth/refresh")
-    def refresh(body: RefreshIn):
-        return provider.refresh(body.refresh_token)
+    def refresh(request: Request):
+        """S7: refresh token only from the httpOnly cookie, and only with the CSRF header."""
+        try:
+            return cookies.token_response(s, provider.refresh(cookies.refresh_from(s, request)))
+        except AuthError as e:
+            # the session is over: tell the browser to drop the cookies too
+            return cookies.clear(s, JSONResponse({"error": e.code, "message": e.message}, status_code=e.status))
 
     @app.post("/api/v2/auth/mfa/enrol")
     def mfa_enrol(p: Principal = Depends(principal)):
@@ -237,12 +243,12 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/auth/mfa/verify")
     def mfa_verify(body: CodeIn, p: Principal = Depends(principal)):
-        return provider.mfa_verify(p, body.code)
+        return cookies.token_response(s, provider.mfa_verify(p, body.code))
 
     @app.post("/api/v2/auth/logout")
     def logout(p: Principal = Depends(principal)):
         provider.logout(p)
-        return {"ok": True}
+        return cookies.clear(s, JSONResponse({"ok": True}))
 
     @app.get("/api/v2/devices")
     def devices(p: Principal = Depends(principal)):

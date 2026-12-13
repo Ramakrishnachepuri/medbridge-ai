@@ -117,6 +117,22 @@ def as_user(conn, user: str, tenant: str, aal: str = "aal1", break_glass: str = 
     )
 
 
+def refresh_cookie_of(r) -> str:
+    """The mb_refresh value from a Set-Cookie header (the test client is http, so Secure cookies
+    are not replayed by its jar; tests send them explicitly)."""
+    for h in r.headers.get_list("set-cookie"):
+        if h.startswith("mb_refresh="):
+            return h.split(";", 1)[0].split("=", 1)[1]
+    raise AssertionError("no mb_refresh cookie")
+
+
+def refresh_call(client, raw: str, csrf: str | None):
+    h = {"Cookie": f"mb_refresh={raw}"}
+    if csrf:
+        h["X-MB-CSRF"] = csrf
+    return client.post("/api/v2/auth/refresh", headers=h)
+
+
 class Session:
     """Signs a synthetic user in through the real API (dev mailbox + TOTP)."""
 
@@ -133,7 +149,18 @@ class Session:
         code = self.c.get("/api/v2/dev/mailbox", params={"email": self.email}).json()["code"]
         r = self.c.post("/api/v2/auth/otp/verify", json={"challenge_id": r.json()["challenge_id"], "code": code, "device_label": f"pytest {self.who}"})
         assert r.status_code == 200, r.text
-        return r.json()
+        return self._keep(r)
+
+    def _keep(self, r) -> dict:
+        """Token response: access token + CSRF in the body, refresh token only in its cookie (S7)."""
+        data = r.json()
+        assert "refresh_token" not in data
+        self.refresh_cookie = refresh_cookie_of(r)
+        self.csrf = data["csrf_token"]
+        return data
+
+    def refresh(self, raw: str | None = None, csrf: str | None = None):
+        return refresh_call(self.c, raw or self.refresh_cookie, csrf if csrf is not None else self.csrf)
 
     def h(self, tenant: str | None = None, **extra) -> dict:
         h = {"Authorization": f"Bearer {self.tokens['access_token']}"}
@@ -157,7 +184,7 @@ class Session:
             self.secret = r.json()["secret"]
         r = self.c.post("/api/v2/auth/mfa/verify", json={"code": self.totp_code()}, headers=self.h())
         assert r.status_code == 200, r.text
-        self.tokens = r.json()
+        self.tokens = self._keep(r)
         return self
 
     def get(self, path, **kw):

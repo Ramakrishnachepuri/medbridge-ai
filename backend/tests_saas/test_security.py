@@ -8,7 +8,7 @@ import uuid
 
 import pytest
 
-from .conftest import EMAIL, P, T
+from .conftest import EMAIL, P, T, refresh_cookie_of
 
 ENDPOINTS = [
     ("GET", "/api/v2/patients/{id}"),
@@ -37,7 +37,8 @@ def test_logs_never_contain_codes_emails_or_tokens(client, caplog):
     caplog.set_level(logging.DEBUG)
     r = client.post("/api/v2/auth/otp/start", json={"email": EMAIL["asha"]})
     code = client.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).json()["code"]
-    v = client.post("/api/v2/auth/otp/verify", json={"challenge_id": r.json()["challenge_id"], "code": code}).json()
+    vr = client.post("/api/v2/auth/otp/verify", json={"challenge_id": r.json()["challenge_id"], "code": code})
+    v = {**vr.json(), "refresh_token": refresh_cookie_of(vr)}
     logging.getLogger("medbridge.saas.test").info("user %s code %s token %s", EMAIL["asha"], code, v["access_token"])
     text = "\n".join(rec.getMessage() for rec in caplog.records)
     assert EMAIL["asha"] not in text and code not in text and v["access_token"] not in text and v["refresh_token"] not in text

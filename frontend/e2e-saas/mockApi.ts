@@ -31,14 +31,14 @@ export async function mockApi(page: Page) {
     }
     if (path === "/auth/otp/verify") {
       if (body.code !== CODE) return json(400, { error: "code_invalid", message: "That code is not right." });
-      return json(200, { access_token: "a1", refresh_token: "r1", aal: "aal1", mfa: p?.mfa ? "enrol_required" : "not_required" });
+      return json(200, { access_token: "a1", csrf_token: "c1", aal: "aal1", mfa: p?.mfa ? "enrol_required" : "not_required" });
     }
     if (!auth) return json(401, { error: "unauthenticated", message: "unauthenticated" });
     if (path === "/auth/mfa/enrol") return json(200, { secret: "JBSWY3DPEHPK3PXP", otpauth_uri: "otpauth://totp/x" });
     if (path === "/auth/mfa/verify") {
       if (body.code !== TOTP) return json(400, { error: "mfa_invalid", message: "That code is not right." });
       state.aal = "aal2";
-      return json(200, { access_token: "a2", refresh_token: "r2", aal: "aal2", mfa: "done" });
+      return json(200, { access_token: "a2", csrf_token: "c2", aal: "aal2", mfa: "done" });
     }
     if (path === "/me") return json(200, { user_id: "u", display_name: p.name, aal: state.aal, mfa_required: p.mfa, mfa_satisfied: !p.mfa || state.aal === "aal2", workspaces: p.workspaces, memberships: p.memberships });
     if (path === "/auth/logout") return json(200, { ok: true });

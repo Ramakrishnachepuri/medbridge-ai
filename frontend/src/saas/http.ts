@@ -1,13 +1,15 @@
 // HttpClient: talks to the FastAPI SaaS API (/api/v2). The access token lives in memory only
-// (architecture.md 4.2: no tokens in localStorage for doctor and admin apps), so a reload
-// means signing in again in M1.
+// (architecture.md 4.2: no tokens in localStorage for doctor and admin apps). The refresh token is
+// never visible to JavaScript: the API keeps it in an httpOnly, Secure, SameSite cookie scoped to
+// /api/v2/auth (hardening S7). A refresh needs that cookie plus the CSRF value the API returned
+// with the last token response (kept in memory), sent as the X-MB-CSRF header.
 import { HttpClinical } from "./clinical/http";
 import type { ClinicalApi } from "./clinical/types";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
 export interface Tokens {
   access_token: string;
-  refresh_token: string;
+  csrf_token: string;
   aal: string;
   mfa: "not_required" | "enrol_required" | "verify_required" | "done";
 }
@@ -18,14 +20,31 @@ export class HttpClient implements SaasClient {
   readonly clinical: ClinicalApi = new HttpClinical(this);
   constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
 
-  private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+  private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false): Promise<T> {
     const h: Record<string, string> = { ...headers };
     if (body !== undefined) h["Content-Type"] = "application/json";
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
-    const r = await fetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials: "omit" });
+    // Only the auth endpoints send or receive the refresh cookie.
+    const credentials: RequestCredentials = path.startsWith("/auth/") ? "include" : "omit";
+    const r = await fetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials });
     const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    if (r.status === 401 && !retried && this.tokens && !path.startsWith("/auth/") && (await this.refresh())) {
+      return this.call<T>(method, path, body, headers, true); // access token expired: one silent refresh
+    }
     if (!r.ok) throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
     return data as T;
+  }
+
+  /** Rotate the session with the httpOnly refresh cookie. False (and signed out) when it fails. */
+  async refresh(): Promise<boolean> {
+    if (!this.tokens) return false;
+    try {
+      this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": this.tokens.csrf_token });
+      return true;
+    } catch {
+      this.tokens = null;
+      return false;
+    }
   }
 
   /** Used by the M2 clinical adapter. */
