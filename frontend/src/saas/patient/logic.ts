@@ -1,0 +1,70 @@
+// Pure helpers for the M5 patient and family screens (tested in logic.test.ts).
+
+/** Same rule as backend medbridge.hosted.privacy.states_personal_values: a number together with a
+ * personal reference (my, mine, I have, your report, నా, మీ రిపోర్ట్, मेरा, आपकी रिपोर्ट ...). */
+const NUMBER = /(?<![A-Za-z])\d+(?:[.,]\d+)?|[०-९]+|[౦-౯]+/;
+const PERSONAL = new RegExp(
+  String.raw`\b(?:my|mine|our)\b|\byour\s+(?:own\s+)?(?:report|reports|result|results|value|values|level|levels|reading|readings|number|numbers|lab|labs|test results?)\b` +
+    String.raw`|\breport'?s?\s+range\b|\brange\s+(?:on|of|in|from)\s+(?:the|your)\s+report\b|\byour\s+(?:[A-Za-z0-9-]+\s+){1,3}(?:is|was|of|=|came\s+(?:back\s+)?(?:at|as))\s*\d` +
+    String.raw`|\b(?:i|me)\s+(?:have|has|had|got|get|am|was|is)\b|\bi'm\b` +
+    String.raw`|\b(?:mera|meri|mere|mujhe|mujhko|hamara|hamari|naa|naaku|nenu|maa|mana)\b` +
+    String.raw`|నా\s|నాకు|నేను|మా\s|మీ\s*రిపోర్ట|రిపోర్టులో|రిపోర్టు\s*రేంజ్` +
+    String.raw`|मेरा|मेरी|मेरे|मुझे|हमारा|हमारी|आपकी\s*रिपोर्ट|आपका\s*(?:मान|वैल्यू|रिज़ल्ट|रिजल्ट)|रिपोर्ट\s*(?:में|की\s*रेंज)`,
+  "i",
+);
+/** Identifiers the backend scrubber removes (email, phone, ID numbers, "my name is ..."). */
+const IDENTIFIERS = [
+  /[\w.+-]+@[\w-]+\.[\w.-]+/,
+  /\b\d{4}\s?\d{4}\s?\d{4}\b/,
+  /\b[A-Z]{5}\d{4}[A-Z]\b/,
+  /(?<!\d)(?:\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)/,
+  /\b(?:MRN|UHID|patient id|patient no|reg(?:istration)? no)\.?\s*[:#]?\s*\w+/i,
+  /\b(?:my name is|i am called|naa peru|na peru|mera naam|meraa naam)\s+\S+/i,
+  /\b(?:I am|I'm|this is|Myself)\s+(?!(?:A|An|The|Not|So|Very|Diabetic|Pregnant|Worried|Scared|On|In|At)\b)[A-Z][a-z]+/,
+  /(?:నా\s*పేరు|मेरा\s*नाम)\s*\S+/,
+];
+
+/** The privacy guard: a question with the person's own values or identifiers never goes to any AI. */
+export function isPrivateQuestion(q: string): boolean {
+  if (NUMBER.test(q) && PERSONAL.test(q)) return true;
+  return IDENTIFIERS.some((rx) => rx.test(q));
+}
+
+/** Flag from the range printed on the report (same rule as pt_flag in 0014). */
+export function flagOf(v: number | null, lo: number | null, hi: number | null): "low" | "normal" | "high" | "unknown" {
+  if (v === null || (lo === null && hi === null)) return "unknown";
+  if (lo !== null && v < lo) return "low";
+  if (hi !== null && v > hi) return "high";
+  return "normal";
+}
+
+/** "Mon 14 Dec, 3:00 pm" in India time. */
+export function istText(iso: string): string {
+  return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+/** The same moment on the viewer's own clock, with the zone name, for family abroad. Null when the viewer is in India time. */
+export function localText(iso: string, tz = Intl.DateTimeFormat().resolvedOptions().timeZone): string | null {
+  if (!tz || tz === "Asia/Kolkata" || tz === "Asia/Calcutta") return null;
+  const d = new Date(iso);
+  const ist = new Date(d.toLocaleString("en-US", { timeZone: "Asia/Kolkata" })).getTime();
+  const here = new Date(d.toLocaleString("en-US", { timeZone: tz })).getTime();
+  if (ist === here) return null;
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? tz;
+  return `${d.toLocaleString("en-IN", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} ${zone}`;
+}
+
+export function rupeesOf(paise: number | null): string | null {
+  return paise === null ? null : `₹${(paise / 100).toLocaleString("en-IN")}`;
+}
+
+export function newBookingKey(): string {
+  const b = new Uint8Array(12);
+  crypto.getRandomValues(b);
+  return `bk-${Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Parses the typed value the same way pt_report_add does ("7.2", "<70", ">200"). */
+export function numericOf(text: string): number | null {
+  const t = text.trim();
+  return /^[<>]?\s*-?[0-9]+(\.[0-9]+)?$/.test(t) ? Number(t.replace(/[<>\s]/g, "")) : null;
+}

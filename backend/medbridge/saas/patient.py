@@ -1,0 +1,390 @@
+"""Patient and Family workspace API (M5). Synthetic data only.
+
+Thin routes over the pt_* / fam_* database functions (db/migrations/0014_patient_family_workspace.sql).
+Each route: (1) API wall: signed in and a member of the platform tenant (patient or family member);
+(2) database wall: the function checks who the caller is to the patient (owner or guardian, or a family
+member with an active link, a live consent and the needed scope), validates, changes and audits.
+Refusals come back as a plain message and are audited with outcome "denied".
+
+The in-browser demo (frontend/src/demo-env/pglitePatient.ts) calls the same functions.
+
+Also here: the public doctor directory (K4) and Ask MedBridge for patients, with the privacy guard: a
+question that carries the person's own values or identifiers is never sent to any AI provider; it is
+answered with a plain note and no AI. Other questions get a cited answer from the local MedlinePlus
+library (retrieval on our own server, no external model).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from functools import lru_cache
+
+import psycopg
+from fastapi import Depends, FastAPI, Header
+from pydantic import BaseModel, Field
+
+from . import clinical_ai, fieldcrypt
+from .admin import PREFIX, _map
+from .app import Ctx, Problem, _uuid
+from .auth import PLATFORM_TENANT
+from .db import DbContext, tx
+from .settings import REPO_ROOT, SaasSettings
+
+PT_PREFIX = {**PREFIX, "consent_required": (403, "consent_required")}
+DRAFTS_PATH = REPO_ROOT / "data" / "doctors" / "draft-profiles.json"
+DRAFT_LABEL = "Draft profile, pending verification"
+LANGS = ("en", "te", "hi")
+
+PRIVATE_TEXT = {
+    "en": "Your question has your own details in it, so we kept it private: no AI saw it. Please ask your doctor about your own values, or ask a general question without your numbers or name.",
+    "te": "మీ ప్రశ్నలో మీ స్వంత వివరాలు ఉన్నాయి, అందుకే దీన్ని గోప్యంగా ఉంచాము: ఏ AI కూ ఇది చూపలేదు. మీ విలువల గురించి మీ డాక్టర్‌ను అడగండి, లేదా మీ సంఖ్యలు, పేరు లేకుండా సాధారణ ప్రశ్న అడగండి.",
+    "hi": "आपके सवाल में आपकी अपनी जानकारी है, इसलिए हमने इसे निजी रखा: किसी AI ने इसे नहीं देखा। अपनी वैल्यू के बारे में अपने डॉक्टर से पूछें, या अपने नंबर और नाम के बिना सामान्य सवाल पूछें।",
+}
+EMERGENCY_TEXT = {
+    "en": "This may be an emergency. Please call 108 or 112 now, or go to the nearest hospital. Do not wait for an online answer.",
+    "te": "ఇది అత్యవసర పరిస్థితి కావచ్చు. వెంటనే 108 లేదా 112 కు కాల్ చేయండి, లేదా దగ్గరలోని ఆసుపత్రికి వెళ్ళండి. ఆన్‌లైన్ సమాధానం కోసం ఆగకండి.",
+    "hi": "यह आपात स्थिति हो सकती है। अभी 108 या 112 पर कॉल करें, या नज़दीकी अस्पताल जाएँ। ऑनलाइन जवाब का इंतज़ार न करें।",
+}
+SCOPE_TEXT = {
+    "en": "MedBridge cannot advise on doses, medicine changes, diagnosis or prescriptions. Please ask your doctor or pharmacist.",
+    "te": "మోతాదు, మందుల మార్పు, రోగ నిర్ధారణ లేదా ప్రిస్క్రిప్షన్ గురించి MedBridge సలహా ఇవ్వదు. దయచేసి మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడగండి.",
+    "hi": "MedBridge खुराक, दवा बदलने, बीमारी पहचानने या पर्चे के बारे में सलाह नहीं दे सकता। कृपया अपने डॉक्टर या फार्मासिस्ट से पूछें।",
+}
+NOT_COVERED_TEXT = {
+    "en": "The MedlinePlus library here does not cover this question. Please ask your doctor.",
+    "te": "ఇక్కడి MedlinePlus లైబ్రరీలో ఈ ప్రశ్నకు సమాచారం లేదు. దయచేసి మీ డాక్టర్‌ను అడగండి.",
+    "hi": "यहाँ की MedlinePlus लाइब्रेरी में इस सवाल की जानकारी नहीं है। कृपया अपने डॉक्टर से पूछें।",
+}
+LANG_NOTE = "AI-written, not medically or legally reviewed"
+
+
+@dataclass
+class Helpers:
+    s: SaasSettings
+    context: Callable
+    audit: Callable
+
+
+class ReportValueIn(BaseModel):
+    name: str = Field(max_length=80)
+    value_text: str = Field(default="", max_length=40)
+    unit: str = Field(default="", max_length=20)
+    ref_low: float | None = None
+    ref_high: float | None = None
+    unreadable: bool = False
+
+
+class ReportIn(BaseModel):
+    report_date: date
+    lab_name: str = Field(default="", max_length=120)
+    values: list[ReportValueIn] = Field(min_length=1, max_length=60)
+
+
+class MedicineIn(BaseModel):
+    name: str = Field(max_length=120)
+    schedule: str = Field(max_length=200)
+
+
+class ConsentGiveIn(BaseModel):
+    purpose: str = Field(max_length=40)
+    language: str = Field(default="en", max_length=2)
+
+
+class InviteIn(BaseModel):
+    email: str = Field(max_length=254)
+    relationship: str = Field(max_length=40)
+    scopes: list[str] = Field(min_length=1, max_length=12)
+    is_nri: bool = False
+    language: str = Field(default="en", max_length=2)
+
+
+class ScopesIn(BaseModel):
+    scopes: list[str] = Field(min_length=1, max_length=12)
+
+
+class BookIn(BaseModel):
+    slot_id: str = Field(max_length=40)
+    consent: bool = False
+    language: str = Field(default="en", max_length=2)
+    reason: str = Field(default="", max_length=300)
+    share_reports: bool = True
+    share_medicines: bool = True
+
+
+class AskIn(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+    language: str = Field(default="en", max_length=2)
+
+
+def _lang(v: str) -> str:
+    return v if v in LANGS else "en"
+
+
+@lru_cache
+def draft_profiles() -> tuple[dict, ...]:
+    """The six draft doctor profiles of the v2 prototype (frontend/src/app/proto/doctors.ts, kept equal by
+    a unit test). Shown only in the demo environment, labelled, never bookable."""
+    return tuple(json.loads(DRAFTS_PATH.read_text(encoding="utf-8"))["doctors"])
+
+
+def is_private(question: str) -> bool:
+    """Privacy guard for patient questions: own values with a personal reference (the hosted Ask rule),
+    or any identifier the hosted scrubber would remove (name, phone, email, ID numbers)."""
+    from ..hosted import privacy as hp
+
+    return hp.states_personal_values(question) or hp.scrub(question) != question
+
+
+def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the patient and family routes
+    S = h.s
+
+    def wall(c: Ctx = Depends(h.context)) -> Ctx:
+        """API wall: the patient and family workspace lives on the platform tenant, for patients and
+        family members only. Clinic staff, doctors (in their clinic) and platform admins get no data here."""
+        if c.tenant_id != PLATFORM_TENANT or not {"patient", "family_member"} & set(c.roles):
+            raise Problem(403, "no_workspace_access", "You have no access to this workspace.")
+        return c
+
+    ctx_dep = Depends(wall)
+
+    def run(cur, c: Ctx, action: str, sql: str, params: tuple):
+        try:
+            with cur.connection.transaction():
+                cur.execute(f"SELECT {sql} AS r", params)
+                return cur.fetchone()["r"]
+        except psycopg.errors.RaiseException as e:
+            msg = str(e.diag.message_primary or "refused")
+            head = msg.partition(": ")[0]
+            if head in PT_PREFIX:
+                st, code = PT_PREFIX[head]
+                rest = msg.partition(": ")[2]
+                text = rest[:1].upper() + rest[1:] + ("" if rest.endswith(".") else ".")
+            else:
+                st, code, text = _map(msg)
+            h.audit(cur, c, action, "patient", None, outcome="denied", details={"reason": code, "status": st})
+            raise Problem(st, code, text) from e
+        except psycopg.errors.InsufficientPrivilege as e:
+            h.audit(cur, c, action, "patient", None, outcome="denied", details={"reason": "privilege"})
+            raise Problem(403, "forbidden", "You do not have access to this.") from e
+        except (psycopg.errors.DataError, psycopg.errors.IntegrityError) as e:
+            h.audit(cur, c, action, "patient", None, outcome="denied", details={"reason": "invalid"})
+            raise Problem(409, "invalid", "That change is not allowed.") from e
+
+    def call(c: Ctx, action: str, sql: str, params: tuple = ()):
+        with tx("mb_app", c.db()) as cur:
+            return run(cur, c, action, sql, params)
+
+    def name_of(cur, pid: str) -> str:
+        cur.execute("SELECT display_name_enc FROM patients WHERE id = %s", (pid,))
+        row = cur.fetchone()
+        return fieldcrypt.open_(S, "patients.display_name_enc", pid, row["display_name_enc"]) if row else ""
+
+    def names_for(c: Ctx, pids: list[str]) -> dict[str, str]:
+        """Names are encrypted at rest: decrypt only the ones RLS lets this caller read (owner, or a family
+        member with view_summary)."""
+        if not pids:
+            return {}
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT id::text, display_name_enc FROM patients WHERE id = ANY(%s::uuid[])", (pids,))
+            return {r["id"]: fieldcrypt.open_(S, "patients.display_name_enc", r["id"], r["display_name_enc"]) for r in cur.fetchall()}
+
+    def pid_of(v: str) -> str:
+        return _uuid(v)
+
+    def key_of(idem: str) -> str:
+        if not idem or len(idem) > 80:
+            raise Problem(400, "idempotency_key_required", "A booking needs an Idempotency-Key header.")
+        return idem
+
+    # ---------------- public doctor directory (K4) ----------------
+    @app.get("/api/v2/directory/doctors")
+    def directory(specialty: str = "", language: str = ""):
+        with tx("mb_app", DbContext()) as cur:
+            cur.execute("SELECT pt_directory(%s, %s, %s) AS r", (S.env, specialty[:60] or None, language[:2] or None))
+            items = cur.fetchone()["r"]
+        drafts = [{**d, "label": "draft", "label_text": DRAFT_LABEL, "bookable": False} for d in draft_profiles()] if S.env == "demo" else []
+        return {"items": [{**i, "bookable": True} for i in items], "drafts": drafts, "environment": S.env, "synthetic_only": S.env != "prod"}
+
+    @app.get("/api/v2/directory/doctors/{did}/slots")
+    def slots(did: str, days: int = 14):
+        with tx("mb_app", DbContext()) as cur:
+            try:
+                cur.execute("SELECT pt_slots(%s, %s, %s) AS r", (S.env, _uuid(did), max(1, min(days, 60))))
+            except psycopg.errors.RaiseException as e:
+                st, code, msg = _map(str(e.diag.message_primary or "refused"))
+                raise Problem(st, code, msg) from e
+            return {"items": cur.fetchone()["r"]}
+
+    # ---------------- patient: profiles, home, records ----------------
+    @app.get("/api/v2/patient/profiles")
+    def profiles(c: Ctx = ctx_dep):
+        items = call(c, "patient.profiles", "pt_profiles()")
+        names = names_for(c, [i["id"] for i in items])
+        return {"items": [{**i, "name": names.get(i["id"], "")} for i in items]}
+
+    @app.get("/api/v2/patient/{pid}/home")
+    def home(pid: str, c: Ctx = ctx_dep):
+        pid = pid_of(pid)
+        with tx("mb_app", c.db()) as cur:
+            r = run(cur, c, "patient.home", "pt_home(%s)", (pid,))
+            r["name"] = name_of(cur, pid) if r.get("show_name") else None
+            return r
+
+    @app.get("/api/v2/patient/{pid}/records")
+    def records(pid: str, c: Ctx = ctx_dep):
+        return call(c, "patient.records", "pt_records(%s)", (pid_of(pid),))
+
+    @app.post("/api/v2/patient/{pid}/reports", status_code=201)
+    def add_report(pid: str, body: ReportIn, c: Ctx = ctx_dep):
+        return call(c, "report.add", "pt_report_add(%s, %s::jsonb)", (pid_of(pid), body.model_dump_json()))
+
+    @app.post("/api/v2/patient/{pid}/medicines", status_code=201)
+    def add_medicine(pid: str, body: MedicineIn, c: Ctx = ctx_dep):
+        return call(c, "medicine.add", "pt_medicine_add(%s, %s, %s)", (pid_of(pid), body.name, body.schedule))
+
+    # ---------------- consents ----------------
+    @app.get("/api/v2/patient/{pid}/consents")
+    def consents(pid: str, c: Ctx = ctx_dep):
+        return {"items": call(c, "consent.list", "pt_consents(%s)", (pid_of(pid),))}
+
+    @app.post("/api/v2/patient/{pid}/consents", status_code=201)
+    def consent_give(pid: str, body: ConsentGiveIn, c: Ctx = ctx_dep):
+        return call(c, "consent.give", "pt_consent_give(%s, %s, %s)", (pid_of(pid), body.purpose, _lang(body.language)))
+
+    @app.post("/api/v2/patient/consents/{cid}/withdraw")
+    def consent_withdraw(cid: str, c: Ctx = ctx_dep):
+        return call(c, "consent.withdraw", "pt_consent_withdraw(%s)", (_uuid(cid),))
+
+    # ---------------- doctors with access, family and caregivers ----------------
+    @app.get("/api/v2/patient/{pid}/grants")
+    def grants(pid: str, c: Ctx = ctx_dep):
+        return {"items": call(c, "grant.list", "pt_grants(%s)", (pid_of(pid),))}
+
+    @app.post("/api/v2/patient/grants/{gid}/revoke")
+    def grant_revoke(gid: str, c: Ctx = ctx_dep):
+        return call(c, "grant.revoke", "pt_grant_revoke(%s)", (_uuid(gid),))
+
+    @app.get("/api/v2/patient/{pid}/family")
+    def family_links(pid: str, c: Ctx = ctx_dep):
+        return {"items": call(c, "family.list", "pt_family_links(%s)", (pid_of(pid),))}
+
+    @app.post("/api/v2/patient/{pid}/family/invite", status_code=201)
+    def family_invite(pid: str, body: InviteIn, c: Ctx = ctx_dep):
+        return call(
+            c,
+            "family.invite",
+            "pt_family_invite(%s, %s, %s, %s::text[], %s, %s)",
+            (pid_of(pid), body.email, body.relationship, body.scopes, body.is_nri, _lang(body.language)),
+        )
+
+    @app.post("/api/v2/patient/family/{lid}/scopes")
+    def family_scopes(lid: str, body: ScopesIn, c: Ctx = ctx_dep):
+        return call(c, "family.scopes", "pt_family_scopes(%s, %s::text[])", (_uuid(lid), body.scopes))
+
+    @app.post("/api/v2/patient/family/{lid}/revoke")
+    def family_revoke(lid: str, c: Ctx = ctx_dep):
+        return call(c, "family.revoke", "pt_family_revoke(%s)", (_uuid(lid),))
+
+    @app.get("/api/v2/patient/{pid}/access-history")
+    def history(pid: str, c: Ctx = ctx_dep):
+        return call(c, "access_history.read", "pt_access_history(%s)", (pid_of(pid),))
+
+    # ---------------- family workspace ----------------
+    @app.get("/api/v2/family/people")
+    def people(c: Ctx = ctx_dep):
+        items = call(c, "family.people", "fam_people()")
+        names = names_for(c, [i["patient_id"] for i in items if i.get("show_name")])
+        return {"items": [{**i, "name": names.get(i["patient_id"])} for i in items]}
+
+    @app.post("/api/v2/family/links/{lid}/accept")
+    def family_accept(lid: str, c: Ctx = ctx_dep):
+        return call(c, "family.accept", "fam_accept(%s)", (_uuid(lid),))
+
+    # ---------------- appointments ----------------
+    @app.get("/api/v2/patient/{pid}/appointments")
+    def appointments(pid: str, c: Ctx = ctx_dep):
+        return {"items": call(c, "appointment.list", "pt_appointments(%s)", (pid_of(pid),))}
+
+    def reason_blob(pid: str, reason: str) -> bytes | None:
+        return fieldcrypt.seal(S, "appointments.reason_enc", pid, reason.strip()) if reason.strip() else None
+
+    @app.post("/api/v2/patient/{pid}/appointments", status_code=201)
+    def book(pid: str, body: BookIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        pid = pid_of(pid)
+        p = {
+            "patient_id": pid,
+            "slot_id": body.slot_id,
+            "idempotency_key": key_of(idempotency_key),
+            "consent": body.consent,
+            "language": _lang(body.language),
+            "share_reports": body.share_reports,
+            "share_medicines": body.share_medicines,
+        }
+        return call(c, "appointment.book", "pt_book(%s, %s::jsonb, %s)", (S.env, json.dumps(p), reason_blob(pid, body.reason)))
+
+    @app.post("/api/v2/patient/appointments/{aid}/cancel")
+    def cancel(aid: str, c: Ctx = ctx_dep):
+        return call(c, "appointment.cancel", "pt_cancel(%s)", (_uuid(aid),))
+
+    @app.post("/api/v2/patient/appointments/{aid}/rebook", status_code=201)
+    def rebook(aid: str, body: BookIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        aid = _uuid(aid)
+        p = {
+            "slot_id": body.slot_id,
+            "idempotency_key": key_of(idempotency_key),
+            "consent": body.consent,
+            "language": _lang(body.language),
+            "share_reports": body.share_reports,
+            "share_medicines": body.share_medicines,
+        }
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT patient_id::text FROM appointments WHERE id = %s", (aid,))
+            row = cur.fetchone()
+            blob = reason_blob(row["patient_id"], body.reason) if row else None
+            return run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
+
+    # ---------------- Ask MedBridge (privacy guard first) ----------------
+    @app.post("/api/v2/patient/ask")
+    def ask(body: AskIn, c: Ctx = ctx_dep):
+        from ..safety import check as safety_check
+
+        lang = _lang(body.language)
+        q = " ".join(body.question.split())
+        base = {"language": lang, "language_note": None if lang == "en" else LANG_NOTE}
+        sfy = safety_check(q)
+        with tx("mb_app", c.db()) as cur:
+            if sfy.emergency:
+                h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "emergency", "ai_used": False})
+                return {**base, "kind": "emergency", "private": False, "ai_used": False, "answer": EMERGENCY_TEXT[lang], "citations": []}
+            if sfy.scope is not None:
+                h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "out_of_scope", "ai_used": False})
+                return {**base, "kind": "refusal", "private": False, "ai_used": False, "answer": SCOPE_TEXT[lang], "citations": []}
+            if is_private(q):
+                # The privacy guard: nothing about this question goes to any AI provider, and no ai_runs row exists.
+                h.audit(cur, c, "assistant.ask_private", "assistant", None, details={"kind": "private", "ai_used": False})
+                return {**base, "kind": "private", "private": True, "ai_used": False, "answer": PRIVATE_TEXT[lang], "citations": []}
+            res = clinical_ai.ask(q)
+            cur.execute(
+                "INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, input_sha256, outcome, model_version) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', %s, %s, %s, %s, %s)",
+                (
+                    res["retrieval"],
+                    "all-MiniLM-L6-v2+faiss" if res["retrieval"] == "faiss" else "bm25",
+                    hashlib.sha256(q.encode()).digest(),
+                    "ok" if res["covered"] else "refused",
+                    "medlineplus-corpus-2026-12",
+                ),
+            )
+            h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "library", "covered": res["covered"], "citations": len(res["citations"])})
+        return {
+            **base,
+            "kind": "library" if res["covered"] else "not_covered",
+            "private": False,
+            "ai_used": True,
+            "answer": res["answer"] if res["covered"] else NOT_COVERED_TEXT[lang],
+            "citations": res["citations"],
+            "retrieval": res["retrieval"],
+        }

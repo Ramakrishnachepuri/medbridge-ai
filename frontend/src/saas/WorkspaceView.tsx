@@ -12,6 +12,9 @@ import type { Overview } from "./admin/types";
 import { DoctorClinical } from "./clinical/DoctorClinical";
 import { PatientCare } from "./clinical/PatientCare";
 import { type AdminSection as SignInSection, tenantForSection } from "./signinRoutes";
+import { tp } from "./patient/i18n";
+import { AskView, BookingsView, ConsentsView, FamilyPeopleView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { type Lang as PatientLang, PATIENT_TABS, type PatientTab } from "./patient/types";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
 
 type Tab = { id: string; label: string };
@@ -21,7 +24,14 @@ const ROLE_LABEL: Record<string, string> = {
 };
 
 /** Nav items depend on the workspace AND the roles held in the chosen tenant. */
-export function navFor(ws: Ws, roles: string[], clinical = false, adminExtra: AdminTab[] = []): Tab[] {
+export function navFor(ws: Ws, roles: string[], clinical = false, adminExtra: AdminTab[] = [], patientOn = false, plang: PatientLang = "en"): Tab[] {
+  if (ws === "patient" && patientOn) {
+    // M5: the full patient workspace (only when the server offers the patient API)
+    const t: Tab[] = PATIENT_TABS.map((id) => ({ id, label: tp(plang, id === "history" ? "history" : id) }));
+    if (clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
+    return t;
+  }
+  if (ws === "family" && patientOn) return [{ id: "home", label: tp(plang, "home") }, { id: "people", label: tp(plang, "people") }];
   const t: Tab[] = [{ id: "home", label: "Home" }];
   if (ws === "patient") t.push({ id: "consents", label: "Consents" }, { id: "history", label: "Access history" });
   if (ws === "patient" && clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
@@ -101,6 +111,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [careFor, setCareFor] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [alang, setAlang] = useState<AdminLang>("en");
+  const [ptOn, setPtOn] = useState(false);
+  const [plang, setPlang] = useState<PatientLang>("en");
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -111,6 +123,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       if (ws === "admin" && client.admin) {
         // M4: the admin sections appear only when this server offers the admin API
         setOverview(await client.admin.overview(tenant).catch(() => null));
+      }
+      if ((ws === "patient" || ws === "family") && client.patient) {
+        // M5: the patient and family sections appear only when this server offers the patient API
+        const probe = ws === "patient" ? client.patient.profiles() : client.patient.people();
+        setPtOn(await probe.then(() => true, () => false));
       }
       if (ws === "patient" && h.profiles?.[0]) {
         setConsents(await client.consents(h.profiles[0].id));
@@ -127,7 +144,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   if (!me.workspaces.includes(ws) || tenants.length === 0) return <NoAccess ws={ws} client={client} />;
   const roles = home?.roles ?? tenants.find((t) => t.id === tenant)?.roles ?? [];
   const adminOn = ws === "admin" && Boolean(client.admin) && overview !== null && overview.tenant.id === tenant;
-  const nav = navFor(ws, roles, Boolean(client.clinical), adminOn && overview ? adminTabs(roles, overview.platform, alang) : []);
+  const nav = navFor(ws, roles, Boolean(client.clinical), adminOn && overview ? adminTabs(roles, overview.platform, alang) : [], ptOn, plang);
   const pid = home?.profiles?.[0]?.id;
 
   return (
@@ -173,7 +190,37 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       <p className="text-[14px] text-muted" data-testid="ws-roles">Signed in as {roles.map((r) => ROLE_LABEL[r] ?? r).join(", ")}</p>
       {err ? <Notice kind="error">{err}</Notice> : null}
       {!home && !err ? <Spinner label="Loading your workspace" /> : null}
-      {home && ws === "patient" ? (
+      {home && (ws === "patient" || ws === "family") && ptOn ? (
+        <div className="flex flex-wrap items-center gap-2 text-[15px]" data-testid="pa-bar">
+          <label className="flex items-center gap-1">
+            <span className="text-muted">Language</span>
+            <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={plang} onChange={(e) => setPlang(e.target.value as PatientLang)} data-testid="pa-lang">
+              <option value="en">English</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिंदी</option>
+            </select>
+          </label>
+          {plang !== "en" ? <span className="text-[13px] text-muted" data-testid="pa-lang-note">{tp(plang, "langNote")}</span> : null}
+        </div>
+      ) : null}
+      {home && ws === "patient" && ptOn && client.patient && pid ? (
+        <>
+          {tab === "home" ? <PatientHomeView api={client.patient} pid={pid} lang={plang} onNav={(t: PatientTab) => setTab(t)} /> : null}
+          {tab === "records" ? <RecordsView api={client.patient} pid={pid} lang={plang} /> : null}
+          {tab === "bookings" ? <BookingsView api={client.patient} pid={pid} lang={plang} /> : null}
+          {tab === "ask" ? <AskView api={client.patient} lang={plang} /> : null}
+          {tab === "sharing" ? <SharingView api={client.patient} pid={pid} lang={plang} /> : null}
+          {tab === "consents" ? <ConsentsView api={client.patient} pid={pid} lang={plang} /> : null}
+          {tab === "history" ? <HistoryView api={client.patient} pid={pid} lang={plang} /> : null}
+          {(tab === "passport" || tab === "care") && client.clinical ? (
+            <PatientCare key={tab} api={client.clinical} tenant={tenant} pid={pid} name={home?.profiles?.[0]?.name ?? ""} view={tab} />
+          ) : null}
+          {healthToolsHref && tab === "home" ? (
+            <a className={`${btnSecondary} justify-self-start`} href={healthToolsHref} data-testid="ws-health-tools">Open health tools on this phone (reports by photo or PDF, medicine reminders)</a>
+          ) : null}
+        </>
+      ) : null}
+      {home && ws === "patient" && !ptOn ? (
         <>
           {tab === "home" ? (
             <Panel title="Your health profile" testId="ws-patient-home">
@@ -223,7 +270,21 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           ) : null}
         </>
       ) : null}
-      {home && ws === "family" ? (
+      {home && ws === "family" && ptOn && client.patient ? (
+        <FamilyPeopleView
+          api={client.patient}
+          lang={plang}
+          careButton={(p) =>
+            client.clinical ? (
+              <button type="button" className={btnQuiet} onClick={() => setCareFor(careFor === p.patient_id ? null : p.patient_id)} data-testid={`family-care-${p.patient_id.slice(-4)}`}>
+                Care plan and summary
+              </button>
+            ) : null
+          }
+          below={(p) => (careFor === p.patient_id && client.clinical ? <PatientCare api={client.clinical} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" family /> : null)}
+        />
+      ) : null}
+      {home && ws === "family" && !ptOn ? (
         <Panel title="People I care for" testId="ws-family-home">
           {home.people?.length ? (
             <ul className="grid gap-2">

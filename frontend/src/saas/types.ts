@@ -60,6 +60,8 @@ export interface SaasClient {
   readonly clinical?: import("./clinical/types").ClinicalApi;
   /** M4 Clinic and Admin workspace. */
   readonly admin?: import("./admin/types").AdminApi;
+  /** M5 Patient and Family workspace. */
+  readonly patient?: import("./patient/types").PatientApi;
   me(): Promise<Me>;
   home(ws: Ws, tenantId: string): Promise<WorkspaceHome>;
   consents(patientId: string): Promise<Consent[]>;
