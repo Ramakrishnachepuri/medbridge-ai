@@ -78,7 +78,7 @@ const countText = (c: Count | undefined) => (c === undefined ? "0" : String(c));
 function useAction(api: AdminApi, after: () => void) {
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
-  const [retry, setRetry] = useState<null | (() => Promise<unknown>)>(null);
+  const [retry, setRetry] = useState<null | { f: () => Promise<unknown>; done?: string }>(null);
   const run = useCallback(
     async (f: () => Promise<unknown>, done?: string) => {
       setErr(null);
@@ -88,7 +88,7 @@ function useAction(api: AdminApi, after: () => void) {
         if (done) setOk(done);
         after();
       } catch (e) {
-        if (e instanceof ApiError && e.code === "step_up_required") setRetry(() => f);
+        if (e instanceof ApiError && e.code === "step_up_required") setRetry({ f, done });
         else setErr(errText(e));
       }
     },
@@ -99,9 +99,9 @@ function useAction(api: AdminApi, after: () => void) {
       api={api}
       onCancel={() => setRetry(null)}
       onDone={() => {
-        const f = retry;
+        const r = retry;
         setRetry(null);
-        void run(f, "Done.");
+        void run(r.f, r.done ?? "Done.");
       }}
     />
   ) : null;
