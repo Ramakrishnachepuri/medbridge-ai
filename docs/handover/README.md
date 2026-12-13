@@ -15,6 +15,7 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 | Set up your Windows machine, run the app and the tests | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) |
 | Deploy, change environment variables, rotate keys, move Render to Oregon, set up Upstash | [DEPLOYMENT.md](DEPLOYMENT.md) |
 | Keep it healthy: routine checks, updates, index rebuilds, new topics, new strings, new tests, CI failures, rollback, limitations | [MAINTENANCE.md](MAINTENANCE.md) |
+| Configure the SaaS API (v2): environment variables, keys, refresh cookie, review environment | [SAAS-ENV.md](SAAS-ENV.md) |
 
 ## The project in one minute
 

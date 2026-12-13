@@ -1,0 +1,68 @@
+# SaaS API (v2): environment variables and secrets
+
+> Synthetic data only. Nothing here is deployed to production. This page covers the SaaS API in
+> `backend/medbridge/saas` (FastAPI + PostgreSQL 16), not the v1.1 hosted API in `render.yaml`.
+
+Last changed by the pre-M3 security-hardening pass (branch `saas-hardening`, 13 December 2026).
+
+## Variables
+
+| Variable | Needed in | What it is | Notes |
+|---|---|---|---|
+| `SAAS_ENV` | always | `dev`, `test`, `demo`, `review` or `prod` | `review` (new) is the invite-only Render review environment. Simulated AI runs only in `demo` and `test`. |
+| `SAAS_DATABASE_URL` | always | PostgreSQL 16 URL of the migration owner | May be a superuser (local, CI) or a non-superuser `CREATEROLE` owner such as Render's default user (migration 0010). |
+| `SAAS_JWT_SECRET` | demo, review, prod | HMAC key for access JWTs and the CSRF token | at least 32 characters; the `dev-only...` default is refused outside dev/test. |
+| `SAAS_TOTP_KEY` | demo, review, prod | base64 of 32 random bytes | AES-256-GCM key for TOTP secrets at rest. |
+| `SAAS_FIELD_KEY` | demo, review, prod (**new**) | base64 of 32 random bytes | AES-256-GCM key for every `*_enc` column (names, appointment reasons, diagnoses, notes, prescriptions, transcripts). Must differ from `SAAS_TOTP_KEY`. dev/test use a fixed, labelled dev key. **Losing it makes the encrypted columns unreadable; there is no recovery.** |
+| `SAAS_COOKIE_SAMESITE` | optional (**new**) | `strict` (default), `lax` or `none` | SameSite of the refresh-token cookie. Use `none` only when the web app and the API are on different sites (for example two `onrender.com` subdomains, which are different sites); the cookie stays httpOnly + Secure and the CSRF header is still required. |
+| `SAAS_ALLOWED_ORIGINS` | review; any split-origin deploy (**new**) | comma-separated exact origins, e.g. `https://medbridge-review.onrender.com` | CORS allow-list with credentials. `*`, plain `http://` (except localhost) and trailing slashes are refused. Empty = no CORS headers at all. A refresh call from an origin not on the list is refused (`origin_not_allowed`). |
+| `SAAS_ROBOTS` | optional (**new**) | `noindex` | adds `X-Robots-Tag: noindex, nofollow` to every response. Always on when `SAAS_ENV=review`. |
+| `REVIEW_BOOTSTRAP_TOKEN` | review, only while enrolling (**new**) | 40+ random characters | opens `/review/enrol` once to issue each invited account's password and authenticator secret. **Delete it in Render after enrolling**; the page then returns 404. |
+| `AUTH_PROVIDER` | optional | `local` (default) or `supabase` (stub) | `local` is refused in prod. |
+| `SAAS_TRANSCRIBER`, `SAAS_NOTE_PROVIDER`, `SAAS_NOTE_FALLBACK`, `SAAS_ASSISTANT_RETRIEVER`, `OLLAMA_*`, `OPENAI_*` | optional | AI adapters | unchanged, see `docs/providers.md`. |
+| `SAAS_TEST_ADMIN_URL` | tests only | admin URL of a throwaway server | a superuser, or a `LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS` role (the CI non-superuser job). |
+
+Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`
+(run twice: one value for `SAAS_TOTP_KEY`, a different one for `SAAS_FIELD_KEY`).
+
+## Sign-in and sessions (what changed)
+
+- Token responses (`/auth/otp/verify`, `/auth/mfa/verify`, `/auth/refresh`, `/auth/review/login`)
+  return `access_token` and `csrf_token`. The refresh token is **only** in the `mb_refresh` cookie
+  (httpOnly, Secure, SameSite, `Path=/api/v2/auth`). `mb_csrf` (Secure, readable by same-origin
+  JavaScript) carries the CSRF value too.
+- `POST /api/v2/auth/refresh` takes no body: it needs the cookie **and** `X-MB-CSRF: <csrf_token>`.
+  The value is an HMAC of the refresh token under `SAAS_JWT_SECRET`, so it changes on every
+  rotation and a cross-site page cannot compute it. Logout clears both cookies.
+- The web client sends credentials only on `/api/v2/auth/*` calls and refreshes once on a 401.
+
+## Review environment (`SAAS_ENV=review`)
+
+- Migrations 0010 (non-superuser owner, `mb_definer`) and 0011 (invite list, password hash) run
+  on any owner. Start command after migrations: `python -m medbridge.saas.review bootstrap`
+  (refuses to start if any user is not synthetic `@example.test`; prints counts only).
+- Sign-in is **email + password + 6-digit authenticator code** (`POST /api/v2/auth/review/login`).
+  Both factors are checked on every attempt and a failure never says which one was wrong. Email
+  codes (`/auth/otp/*`) return 404 on review (there is no mail delivery).
+- Enrolment: open `https://<api>/review/enrol` privately, paste `REVIEW_BOOTSTRAP_TOKEN`. Each of the
+  five invited accounts gets a random 24-character password and a TOTP secret (QR + key), shown
+  once. Only a scrypt hash of the password and the AES-GCM sealed TOTP secret are stored. Re-issue
+  one account by entering its email (rotates both).
+- `GET /api/v2/health` returns `{"status","env","database"}` with 200, or 503 when the database
+  cannot be read. It writes nothing and needs no sign-in.
+
+## Rotating keys
+
+- `SAAS_JWT_SECRET`: rotate any time; every session must sign in again (access and CSRF values
+  stop verifying).
+- `SAAS_TOTP_KEY`: needs a re-encryption job (not written yet); today rotating it means every user
+  re-enrols their authenticator.
+- `SAAS_FIELD_KEY`: needs a re-encryption job (not written yet). Until one exists, do not rotate it on
+  a database you want to keep. For the synthetic review database the alternative is a fresh
+  migrate + seed with the new key.
+
+## Databases built before this pass
+
+The seed files changed (they now write `mb_seal(...)` calls that migrate.py encrypts), so a local
+database seeded before this pass reports checksum drift. Rebuild it (dev/test only):
+`python -m medbridge.saas.migrate --reset --seed`.

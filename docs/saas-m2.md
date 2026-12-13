@@ -39,18 +39,20 @@ validation. See `docs/providers.md` for the AI providers and safeguards and
 | 0009_synthetic_tenant_boundary.sql | synthetic/real boundary triggers |
 | seed 0001, 0002 | synthetic people, clinics, catalogue, appointments |
 
-Numbers 0010 and up are reserved for the M3 track's non-superuser-owner migrations (drafted as
-0007/0008 in the M3 workspace; they will be renumbered). 0001-0009 are frozen from the first push
-of `saas-m2`.
+The hardening pass added 0010 (non-superuser owner, from the M3 draft 0007), 0011 (review
+environment, from the M3 draft 0008, with a password hash) and 0012 (Telugu and Hindi consent
+notices marked "AI-written, not medically or legally reviewed"). 0001-0009 are frozen from the
+first push of `saas-m2`.
 
 ## Environment variables (SaaS API)
 
 | Variable | Needed | Notes |
 |---|---|---|
-| `SAAS_ENV` | always | `dev`, `test`, `demo` or `prod`. Simulation runs only in `demo` and `test`. |
+| `SAAS_ENV` | always | `dev`, `test`, `demo`, `review` or `prod`. Simulation runs only in `demo` and `test`. |
 | `SAAS_DATABASE_URL` | always | PostgreSQL 16 |
-| `SAAS_JWT_SECRET` | demo, prod | dev secret refused outside dev/test |
-| `SAAS_TOTP_KEY` | demo, prod | base64 of 32 random bytes |
+| `SAAS_JWT_SECRET` | demo, review, prod | dev secret refused outside dev/test |
+| `SAAS_TOTP_KEY` | demo, review, prod | base64 of 32 random bytes |
+| `SAAS_FIELD_KEY`, `SAAS_COOKIE_SAMESITE`, `SAAS_ALLOWED_ORIGINS`, `SAAS_ROBOTS`, `REVIEW_BOOTSTRAP_TOKEN` | see `docs/handover/SAAS-ENV.md` | added by the hardening pass |
 | `SAAS_TRANSCRIBER` | optional | `mock` (default) or `whisper_self` |
 | `SAAS_NOTE_PROVIDER`, `SAAS_NOTE_FALLBACK` | optional | see `docs/providers.md` |
 | `SAAS_ASSISTANT_RETRIEVER` | optional | `faiss` (default) or `keyword` |
