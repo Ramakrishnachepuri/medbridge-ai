@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.1.1 (unreleased, privacy patch)
+- Privacy classifier: any first-person health statement (English, Telugu, Hindi, Hinglish, Tenglish; with or without a number, for example "I have diabetes", "నాకు షుగర్ ఉంది", "मुझे बीपी है") makes a request private: never Gemini, never cached (`privacy.states_personal_health`).
+- Report values (shared report context, or the user's own values in the question or conversation) are answered without any AI model: MedlinePlus retrieval plus the user's own values (`MB_REPORT_VALUES_NO_LLM`, default on).
+- Gemini is off by default (`MB_DISABLE_GEMINI`, default true): no Gemini provider is built even if `GEMINI_API_KEY` is set; the private lane never reaches Gemini.
+- English source check with gpt-oss-120b (Groq): citation markers such as 【2】 are read as [2], and a sentence that cites the wrong passage of the same MedlinePlus page is re-checked, unchanged, against that page's other retrieved passages (never other pages, never pooled). Unsupported claims still fail (tests prove it).
+- Emergency numbers for the person's country (IN, US, CA, GB, AU, AE, SG; table with official sources in `data/emergency.json`). The browser time zone/language only suggests a country ("Is this your country?"); the person's choice is stored on the device only and sent with each question as a hint. Without a confirmed country no number is shown, only advice to contact local emergency services. Emergency and urgent-topic answers are never cached.
+- Updated disclaimer and privacy text; Gemini claims removed (strings, README, Privacy page). Ask status no longer says "AI server not available" when the server answers from MedlinePlus without an AI model.
+- Groq budgets default 8 RPM / 90 RPD (`render.yaml` sets the same).
+- Version strings: backend `1.1.1` (health reports `1.1.1-v1`), frontend package `1.1.1`.
+
 ## v1.1.0 (2026-12-11)
 - Web app moved to its own domain: https://medbridge.rsprsai.com/ (GitHub Pages custom domain, served from the site root).
   Build base path `/medbridge-ai/` -> `/` (`frontend/vite.config.ts`, `.github/workflows/pages.yml`); test configs follow the new path.

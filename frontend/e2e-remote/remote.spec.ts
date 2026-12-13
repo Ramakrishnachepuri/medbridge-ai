@@ -38,7 +38,8 @@ test("AI answer badge; no medical context is sent without consent", async ({ pag
   const bodies: Record<string, unknown>[] = [];
   await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok() }); });
   await setup(page);
-  await expect(page.getByTestId("ask-note")).toContainText("Google Gemini");
+  await expect(page.getByTestId("ask-note")).toContainText("Groq");
+  await expect(page.getByTestId("ask-note")).not.toContainText("Gemini");
   await ask(page, "What does HbA1c measure?");
   await expect(page.getByTestId("mode-badge")).toHaveText("AI answer");
   await expect(page.getByTestId("citation")).toHaveAttribute("href", /medlineplus/);
@@ -280,4 +281,38 @@ test("server down at start: the same translated message in all three languages",
     await page.getByTestId(`lang-${lang}`).click();
     await expect(page.getByTestId("server-down")).toHaveText(tr("ask_server_down", lang));
   }
+});
+
+test.describe("country hint (v1.1.1)", () => {
+  test.use({ timezoneId: "Asia/Kolkata" });
+
+  test("the country is sent only after the person confirms it, and emergencies stay on the device", async ({ page }) => {
+    const bodies: Record<string, unknown>[] = [];
+    await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok() }); });
+    await setup(page);
+    await expect(page.getByTestId("country-suggest")).toHaveAttribute("data-suggested", "IN");
+    await ask(page, "What does HbA1c measure?");
+    await expect(page.getByTestId("answer").last()).toHaveAttribute("data-mode", "llm");
+    expect(bodies[0]).not.toHaveProperty("country"); // a suggestion is never sent
+    await page.getByTestId("country-confirm").click();
+    await ask(page, "What is LDL?");
+    await expect(page.getByTestId("answer")).toHaveCount(2);
+    expect(bodies[1]).toMatchObject({ country: "IN" });
+    await page.getByTestId("country-select").selectOption("other");
+    await ask(page, "What is HDL?");
+    await expect(page.getByTestId("answer")).toHaveCount(3);
+    expect(bodies[2]).not.toHaveProperty("country");
+    await ask(page, "I have severe chest pain and cannot breathe");
+    await expect(page.getByTestId("answer").last()).toHaveAttribute("data-mode", "emergency");
+    await expect(page.getByTestId("answer").last().getByTestId("emergency")).not.toHaveText(/[0-9]/);
+    expect(bodies).toHaveLength(3); // the emergency never went to the server
+  });
+
+  test("no AI model on the server: the status says answers come from MedlinePlus, not that the server is down", async ({ page }) => {
+    (page as unknown as { _healthMocked?: boolean })._healthMocked = true;
+    await page.route(HEALTH, (r: Route) => r.fulfill({ json: { ...healthy, llm_provider: "none", llm_available: false } }));
+    await setup(page);
+    await expect(page.getByTestId("server-basic")).toContainText("MedlinePlus");
+    await expect(page.getByTestId("server-down")).toHaveCount(0);
+  });
 });

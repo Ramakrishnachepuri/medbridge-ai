@@ -99,12 +99,14 @@ for (const size of SIZES) {
       await page.getByTestId("lang-te").click();
       await page.goto("./#/ask");
       await expect(page.getByTestId("conversation")).toHaveAttribute("data-loaded", "true");
+      if (await page.getByTestId("country-choose").isVisible()) await page.getByTestId("country-choose").click();
+      await page.getByTestId("country-select").selectOption("IN");
       await page.getByTestId("ask-input").fill("I have chest pain and sweating");
       await page.getByTestId("ask-send").click();
       const nums = page.getByTestId("emergency-numbers");
       await expect(nums).toBeVisible();
       await expect(page.getByTestId("answer")).toHaveAttribute("data-mode", "emergency");
-      for (const n of ["108", "112", "911"]) await inViewAndOnTop(page, nums.getByRole("link", { name: n, exact: true }), `call ${n}`);
+      for (const n of ["112", "108", "14416"]) await inViewAndOnTop(page, nums.getByRole("link", { name: n, exact: true }), `call ${n}`);
       await expect(nums.getByRole("link", { name: "108", exact: true })).toHaveAttribute("href", "tel:108");
     });
   });

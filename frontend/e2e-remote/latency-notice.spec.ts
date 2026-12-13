@@ -79,11 +79,20 @@ test("one short notice under the chat box, in English, Telugu and Hindi, with a 
     await expect(note.getByTestId("adult-line")).toHaveCount(1);
     await expect(form.getByTestId("adult-line")).toHaveCount(1); // not repeated elsewhere
     // essentials: not medical advice, emergency numbers, made-up data only, where questions go
-    for (const s of ["108", "112", "911", "18+", "synthetic", "Google Gemini", "Groq"]) await expect(note).toContainText(s);
+    for (const s of ["18+", "synthetic", "Groq"]) await expect(note).toContainText(s);
+    await expect(note).not.toContainText("Gemini");
+    // no country chosen yet: emergency advice without any number (v1.1.1)
+    await expect(note.getByTestId("ask-note-emergency")).not.toHaveText(/[0-9\u0966-\u096F\u0C66-\u0C6F]/);
+    await expect(note.getByTestId("ask-note-emergency")).not.toBeEmpty();
     // one status line about the server
     await expect(form.locator('[data-testid^="server-"][role="status"]')).toHaveCount(1);
   }
   await page.getByTestId("lang-en").click();
+  // once the person picks India, the notice gives India's numbers
+  if (await page.getByTestId("country-choose").isVisible()) await page.getByTestId("country-choose").click();
+  await page.getByTestId("country-select").selectOption("IN");
+  for (const s of ["112", "108"]) await expect(page.getByTestId("ask-note")).toContainText(s);
+  await expect(page.getByTestId("ask-note")).not.toContainText("911");
   await page.getByTestId("ask-privacy-link").click();
   await expect(page.getByTestId("privacy-page")).toBeVisible();
 });
@@ -100,7 +109,8 @@ test("the Privacy page explains where questions go, the Groq-only lane and the f
     await expect(ai).toContainText(tr("privacy_ai_fallback", lang));
   }
   await page.getByTestId("lang-en").click();
-  for (const s of ["Google Gemini", "Groq", "never to Gemini", "30 days", "Zero Data Retention", "MedlinePlus"]) await expect(page.getByTestId("privacy-ai")).toContainText(s);
+  for (const s of ["Groq", "30 days", "Zero Data Retention", "MedlinePlus", "no AI model is used"]) await expect(page.getByTestId("privacy-ai")).toContainText(s);
+  await expect(page.getByTestId("privacy-ai")).not.toContainText("Gemini");
 });
 
 test("headings and bullets render as structure, and markup in an answer stays text", async ({ page }) => {

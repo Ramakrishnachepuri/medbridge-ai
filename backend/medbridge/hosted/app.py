@@ -187,7 +187,7 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
     ip_secret, ip_secret_source = ip_hash_secret(s)
     limiter = RateLimiter(s.rate_per_min, s.rate_per_day, store=store, hasher=IpHasher(ip_secret), conservative=conservative)
     cache = TTLCache(s.cache_ttl_s, s.cache_max_entries)
-    service = ChatService(pool, rag_factory, max_tokens=s.llm_max_output_tokens)
+    service = ChatService(pool, rag_factory, max_tokens=s.llm_max_output_tokens, report_values_no_llm=s.mb_report_values_no_llm)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -316,7 +316,9 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         trace = Trace()
         resp = service.answer_safe(req, trace)
         out = resp.model_dump()
-        if key and _cacheable(resp, pool):
+        # Answers with emergency text depend on the request's country hint: never cached, so the hint
+        # is not kept after the request.
+        if key and _cacheable(resp, pool) and not trace.emergency_text and resp.mode != "emergency":
             cache.put(key, out)
         # Log only metadata: no question, no answer, no context, no keys.
         log.info(

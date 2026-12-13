@@ -245,7 +245,7 @@ def test_report_context_quota_gives_resting_notice_and_never_gemini():
     g = FakeProvider("gemini", "m1")
     q = FakeProvider("groq", "g", private_ok=True, error=ProviderError("429", quota=True, status=429, scope="minute"))
     d = (
-        client(ProviderPool([g, q]))
+        client(ProviderPool([g, q]), mb_report_values_no_llm=False)  # LLM private lane opt-in
         .post("/api/v1/chat", json={"question": "Is my LDL high?", "context": {"results": [{"test": "LDL Cholesterol", "value": 162, "unit": "mg/dL", "range": "0-100"}]}})
         .json()
     )
@@ -284,7 +284,9 @@ def test_health_shows_error_class_and_time_never_content():
 def test_gemini_primary_for_general_groq_only_for_report_context():
     g = FakeProvider("gemini", "gemini-3.5-flash-lite")
     q = FakeProvider("groq", "openai/gpt-oss-120b", private_ok=True)
-    c = client(ProviderPool([g, q]))
+    # legacy lanes (a pool given directly; production builds no Gemini provider by default) with the
+    # LLM private lane opted in (MB_REPORT_VALUES_NO_LLM=false)
+    c = client(ProviderPool([g, q]), mb_report_values_no_llm=False)
     assert c.post("/api/v1/chat", json=Q).json()["provider"] == "gemini:gemini-3.5-flash-lite"
     d = c.post("/api/v1/chat", json={"question": "Is my LDL high?", "context": {"results": [{"test": "LDL", "value": 150, "range": "0-100"}]}}).json()
     assert d["provider"].startswith("groq:") and len(g.calls) == 1

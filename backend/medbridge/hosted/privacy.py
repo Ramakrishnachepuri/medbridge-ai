@@ -115,8 +115,9 @@ def flag(value, rng: str | None) -> str | None:
 
 
 # ── personal data in free text (routing only) ─────────────────────────────
-# A request is "private" (Groq-only lane, never Gemini, never cached) when it carries report context
-# OR when its question or conversation history states the user's own values: a number together with
+# A request is "private" (never Gemini, never cached) when it carries report context, when its question
+# or a user turn makes a first-person health statement (states_personal_health, since v1.1.1), OR when
+# its question or conversation history states the user's own values: a number together with
 # a first-person or "your report/result/value" phrase, in English, Telugu, Hindi or romanised forms.
 # The answers this API writes from report data ("Your report shows LDL 162 mg/dL ...", "మీ రిపోర్టులో
 # ...", "आपकी रिपोर्ट में ...") always match, so a follow-up that sends such an answer back as history
@@ -138,8 +139,41 @@ def states_personal_values(text: str) -> bool:
     return bool(text) and bool(_NUMBER.search(text)) and bool(_PERSONAL.search(text))
 
 
+# A first-person statement in English, Hinglish, Tenglish, Telugu or Hindi script, with or without a
+# number: "I have diabetes", "I am pregnant", "my BP", "mujhe sugar hai", "naaku thyroid undi",
+# "నాకు షుగర్ ఉంది", "मुझे बीपी है". Any such statement in the question or a user turn makes the
+# request private (v1.1.1): a disclosed condition is personal health information even without a value.
+# Questions about people in general ("can pregnant women take paracetamol?") do not match.
+_FIRST_PERSON = re.compile(
+    r"\b(?:i|me|my|mine|myself|our|ours)\b|\bi'(?:m|ve|d|ll)\b|\bim\b"
+    r"|\b(?:mujhe|mujhko|mujh|mera|meri|mere|mai|hum|hume|humein|hamein|hamko|humko|hamara|hamari|hamare"
+    r"|naaku|naku|nenu|naa|maaku|maku|memu|maa)\b"
+    r"|నాకు|నేను|నా(?=\s|$|[,.?!])|నన్ను|నాది|మాకు|మేము|మా(?=\s|$|[,.?!])|మమ్మల్ని"
+    r"|मुझे|मुझको|मैं|मै(?=\s|$)|मेरा|मेरी|मेरे|हमें|हमको|हम(?=\s|$)|हमारा|हमारी|हमारे",
+    re.I,
+)
+
+
+def states_personal_health(text: str) -> bool:
+    """True when free text is a first-person statement (I have / my / నాకు / मुझे ...), number or not."""
+    return bool(text) and bool(_FIRST_PERSON.search(text))
+
+
 def history_has_personal_data(history) -> bool:
-    """Any earlier turn (user or assistant) that states the user's own values."""
+    """Any earlier turn that states the user's own values (user or assistant), or a user turn that
+    makes a first-person health statement."""
+    for h in history or []:
+        content = h.get("content") if isinstance(h, dict) else getattr(h, "content", "")
+        role = h.get("role") if isinstance(h, dict) else getattr(h, "role", "user")
+        if states_personal_values(content or ""):
+            return True
+        if role == "user" and states_personal_health(content or ""):
+            return True
+    return False
+
+
+def history_has_personal_values(history) -> bool:
+    """Any earlier turn (user or assistant) that states the user's own values (a number + my/your report...)."""
     for h in history or []:
         content = h.get("content") if isinstance(h, dict) else getattr(h, "content", "")
         if states_personal_values(content or ""):

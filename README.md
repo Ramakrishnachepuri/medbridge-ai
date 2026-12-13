@@ -42,7 +42,7 @@ MedBridge AI is built for:
 | Fonts | Inter, Noto Sans Telugu and Noto Sans Devanagari, bundled with the app |
 | Backend | Python 3.12, FastAPI, pydantic, uvicorn, one worker on Render free |
 | Retrieval (RAG) | LangChain retriever over a prebuilt FAISS index of 376 MedlinePlus passages (52 pages), fastembed ONNX all-MiniLM-L6-v2 query embeddings, keyword re-ranking |
-| Language models | Google Gemini free tier (primary for general questions), Groq free tier (only model used when report values are shared), MedlinePlus retrieval answer when neither is available |
+| Language models | Groq free tier (openai/gpt-oss-120b) for general questions; no model at all for questions with report values (MedlinePlus retrieval plus the person's own values); MedlinePlus retrieval answer when Groq is not available. Gemini is not used since v1.1.1 |
 | Rate limits | Upstash Redis REST (optional, free) for limits that survive restarts; in-memory fallback with halved limits |
 | Medicine data | RxNav / RxNorm, openFDA drug labels, MedlinePlus Connect, DailyMed links |
 | Testing | Vitest, Playwright (Chromium, Firefox, WebKit, Pixel 7, iPhone 13, iPad), pytest, ruff, a Python-to-TypeScript parity check |
@@ -68,17 +68,14 @@ flowchart LR
     Check["Post-generation checks<br/>citations · numbers · no doses"]
     API --> Guard --> RAG
   end
-  Gemini{{"Gemini free tier<br/>general questions"}}
-  Groq{{"Groq free tier<br/>questions with report values"}}
-  Fallback["Retrieval answer<br/>from MedlinePlus text"]
+  Groq{{"Groq free tier<br/>general questions"}}
+  Fallback["Retrieval answer<br/>from MedlinePlus text<br/>(always for report values)"]
   Upstash[("Upstash Redis<br/>optional, durable limits")]
   Meds["RxNav · openFDA ·<br/>MedlinePlus Connect"]
 
   UI -- "question, language, last 6 turns<br/>(+ values only after consent)" --> API
-  RAG --> Gemini
   RAG --> Groq
   RAG --> Fallback
-  Gemini --> Check
   Groq --> Check
   API -.-> Upstash
   UI -- "medicine name only" --> Meds
@@ -103,14 +100,17 @@ For `POST /api/v1/chat` the server:
 6. Asks the model for JSON (`general`, `from_your_data`, `needs_clarification`) using only the numbered passages and the person's values.
 7. Checks the answer: every sentence must cite a retrieved passage, every number must appear in that passage or in the person's data, and sentences about doses, stopping medicines or diagnoses are removed. If nothing survives, the retrieval answer is used instead.
 
-### Gemini, Groq and offline fallback
+### Groq and offline fallback (v1.1.1)
 
 | Request | Who answers, in order |
 |---|---|
-| General question, no personal values | Gemini primary model, then a second Gemini model, then Groq, then the MedlinePlus retrieval answer |
-| Question with report values (after consent) | Groq only (Gemini is never used for personal data, because its free tier may use prompts to improve Google products), then the retrieval answer |
+| General question, no personal details | Groq, then the MedlinePlus retrieval answer |
+| First-person health statement without values ("I have diabetes", "నాకు షుగర్ ఉంది", "मुझे बीपी है") | Groq (private: never cached), then the retrieval answer |
+| Question with report values (shared after consent, or typed as "my HbA1c is 8.2") | No AI model: MedlinePlus retrieval plus the person's own values (`MB_REPORT_VALUES_NO_LLM=true`) |
 | Emergency or out-of-scope question | Fixed safety text, no model call |
 | Server asleep, busy (429), unavailable (503), timed out (75 s) or offline | The browser builds the answer on the device from saved MedlinePlus pages and the person's own values, labelled **Offline answer**, with a friendly translated note |
+
+Gemini is switched off in code (`MB_DISABLE_GEMINI=true` by default): no Gemini provider is built even if `GEMINI_API_KEY` is set. Emergency numbers follow the country the person chose or confirmed on the Ask page (the browser time zone only suggests one); without a confirmed country the emergency text gives no number, only advice to contact local emergency services. Numbers and their official sources are in `data/emergency.json`.
 
 Each provider has a free-tier budget below its published free limits and a cool-down after quota or auth errors. Render's free plan sleeps after 15 minutes; the Ask page calls `/api/v1/health` as soon as it opens so the server is awake by the time the first question is typed, and shows "waking up" if it is not.
 
@@ -119,7 +119,7 @@ Each provider has a free-tier budget below its published free limits and a cool-
 - **Personal data stays on the device.** Profiles, reports, medicines and conversations are in IndexedDB in that browser. There is no account and no server database.
 - **Consent before any medical value leaves the device**, per person, for the current visit, and it can be switched off.
 - **No names to AI providers.** The request carries values, age, sex and medicine names only; the server drops any other field and scrubs identifiers. Automated tests read the actual request payloads and fail if a person's name or another person's conversation is present.
-- **Keys only on the server.** Gemini, Groq, Upstash and IP-hash secrets are Render environment variables marked `sync: false`. The frontend has only the public API address. A test scans the repository for key-shaped strings.
+- **Keys only on the server.** Groq, Upstash and IP-hash secrets are Render environment variables marked `sync: false`. The frontend has only the public API address. A test scans the repository for key-shaped strings.
 - **Logs hold metadata only** (request id, language, mode, provider, latency), never the question or answer. Uvicorn runs with `--no-access-log`, so client IP addresses are not written to the Render logs, and with `--no-server-header`.
 - **Security headers.** Every API response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (not on the interactive `/api/v1/docs` page, which loads Swagger UI from a CDN); chat answers are sent with `Cache-Control: no-store`. GitHub Pages cannot send headers, so the site carries a Content Security Policy in a `<meta>` tag ([`frontend/src/build/csp.ts`](frontend/src/build/csp.ts)): scripts, styles, fonts and workers only from the site, WebAssembly compilation for the OCR engine (`'wasm-unsafe-eval'`, not `eval`), and connections only to the site, the API and RxNav, openFDA and MedlinePlus Connect.
 - **Never a blank answer.** If the AI returns nothing usable, or every provider fails, the server answers with the matched topic's MedlinePlus summary in the chosen language, or a translated "could not answer right now" message that points to MedlinePlus and makes no medical claim. Such answers without a citation are not cached. The app also treats a blank server answer as "AI not available" and answers from its saved pages.
@@ -171,7 +171,7 @@ Measured on the hand-written case set in [`backend/evals/cases.json`](backend/ev
 | False alarms on ordinary questions | 10 | 0 |
 | Made-up claims removed by the citation check | 10 | 9 of 10 (the rules were tuned on this same set, so this is optimistic) |
 
-Live Gemini and Groq answers have not yet been evaluated with real keys on the hosted server; `backend/scripts/eval_live.py` will record those numbers.
+Live Groq answers have not yet been evaluated with real keys on the hosted server; `backend/scripts/eval_live.py` will record those numbers.
 
 ## Screenshots
 
@@ -201,7 +201,6 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 | GitHub Pages (frontend) | Free for public repositories | $0 |
 | GitHub Actions (CI) | Free for public repositories | $0 |
 | Render web service (API) | Free instance, no payment method | $0 |
-| Google Gemini API | Free tier, billing off | $0 |
 | Groq API | Free plan | $0 |
 | Upstash Redis (optional) | Free plan | $0 |
 | RxNav, openFDA, MedlinePlus Connect | Public, no key | $0 |
@@ -220,7 +219,7 @@ More: [Telugu home](docs/screenshots/desktop-home-te.png), [Telugu timeline](doc
 - Reminders are calendar files, not background notifications.
 - `GLOBAL_DAILY_LLM_CAP` (250 LLM calls per Pacific day, all providers together) is halved to 125 only while counters are not durable (Upstash unreachable); once reached, the day's answers come from MedlinePlus with citations.
 - Rate-limit and budget counters are stored in Upstash Redis (free plan, Singapore), configured in production on 2026-12-09, so they survive Render restarts and the full limits apply. If Upstash becomes unreachable the API keeps answering from in-memory counters with limits halved (`docs/handover/DEPLOYMENT.md`, section 6).
-- The API runs in Render's Singapore region. Gemini has refused that region before (`location_not_supported`, 2026-12-07); when it does, Groq answers instead.
+- The API runs in Render's Singapore region. Since v1.1.1 Gemini is not used at all; Groq's free plan has small daily limits, after which answers come from MedlinePlus with citations.
 - Telugu and Hindi AI answers are checked for citations, numbers and known-wrong medical terms, not for meaning.
 - The legacy, not-deployed backend (`requirements.txt`) pins `chromadb` 1.5.9, which has server-side advisories with no fixed release; it only uses Chroma's embedded client, and the hosted API does not install it. `npm audit` and `pip-audit` of the hosted install report 0 advisories (2026-12-09).
 

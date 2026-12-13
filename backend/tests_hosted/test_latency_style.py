@@ -423,7 +423,8 @@ def test_follow_up_with_report_answer_in_history_never_reaches_gemini():
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
     body = {"question": "What does it mean?", "language": "en", "history": [{"role": "user", "content": "Is my LDL high?"}, {"role": "assistant", "content": REPORT_ANSWER}]}
-    r = client(ProviderPool([gem, groq])).post("/api/v1/chat", json=body)
+    # LLM private lane (MB_REPORT_VALUES_NO_LLM=false); the default answers without a model (below)
+    r = client(ProviderPool([gem, groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json=body)
     assert gem.calls == [] and len(groq.calls) == 1 and r.json()["provider"].startswith("groq")
     assert 'private;desc="1"' in r.headers["server-timing"]
 
@@ -454,7 +455,7 @@ def test_report_context_and_groq_down_never_uses_gemini_in_any_language():
 def test_question_with_own_values_goes_groq_only_and_is_not_cached():
     gem = FakeProvider("gemini", "m1")
     groq = FakeProvider("groq", "g", private_ok=True)
-    c = client(ProviderPool([gem, groq]), cache_ttl_s=600)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600, mb_report_values_no_llm=False)
     q = {"question": "My LDL is 162 mg/dL, what is LDL?", "language": "en"}
     c.post("/api/v1/chat", json=q)
     c.post("/api/v1/chat", json=q)
@@ -520,7 +521,57 @@ def test_with_report_context_general_never_interprets_the_users_values(lang, q, 
         return json.dumps({"general": f"{first} [1] {own} [1]", "from_your_data": None})
 
     groq = FakeProvider("groq", "g", private_ok=True, reply=reply)
-    d = client(ProviderPool([groq])).post("/api/v1/chat", json={"question": q, "language": lang, "context": CTX}).json()
+    d = client(ProviderPool([groq]), mb_report_values_no_llm=False).post("/api/v1/chat", json={"question": q, "language": lang, "context": CTX}).json()
     g = d["sections"]["general"]
     assert own.rstrip(".।") not in g and d["mode"] == "llm" and g.strip()
     assert "Never mention, compare or interpret the user's own values" in groq.calls[-1]["system"]
+
+
+# ── v1.1.1: report values never reach any model (MB_REPORT_VALUES_NO_LLM, default on) ──
+
+
+def test_default_follow_up_with_report_answer_in_history_reaches_no_model():
+    gem = FakeProvider("gemini", "m1")
+    groq = FakeProvider("groq", "g", private_ok=True)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600)
+    for lang, q, hist in [
+        ("en", "What does it mean?", REPORT_ANSWER),
+        ("te", "దాని అర్థం ఏమిటి?", "మీ రిపోర్టులో LDL Cholesterol 162 mg/dL (రిపోర్టు రేంజ్ 0-100)."),
+        ("hi", "इसका क्या मतलब है?", "आपकी रिपोर्ट में LDL Cholesterol 162 mg/dL (रिपोर्ट की रेंज 0-100)।"),
+    ]:
+        body = {"question": q, "language": lang, "history": [{"role": "user", "content": "Is my LDL high?"}, {"role": "assistant", "content": hist}]}
+        r = c.post("/api/v1/chat", json=body)
+        d = r.json()
+        assert r.status_code == 200 and d["mode"] == "fallback" and d["answer"].strip(), lang
+        assert 'private;desc="1"' in r.headers["server-timing"] and 'llm_calls;desc="0"' in r.headers["server-timing"]
+    assert gem.calls == [] and groq.calls == []
+
+
+def test_default_question_with_own_values_reaches_no_model_and_is_not_cached():
+    gem = FakeProvider("gemini", "m1")
+    groq = FakeProvider("groq", "g", private_ok=True)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600)
+    for q in ("My LDL is 162 mg/dL, what is LDL?", "मेरा LDL 162 है, क्या यह ज़्यादा है?", "నా LDL 162 ఉంది, ఇది ఎక్కువా?"):
+        for _ in range(2):
+            r = c.post("/api/v1/chat", json={"question": q, "language": "en"})
+            assert r.json()["provider"] == "medlineplus-retrieval" and "cache_hit" not in r.headers["server-timing"]
+    assert gem.calls == [] and groq.calls == []
+
+
+@pytest.mark.parametrize("lang", ["en", "te", "hi"])
+def test_default_report_context_answer_uses_values_notice_in_language(lang):
+    groq = FakeProvider("groq", "g", private_ok=True)
+    q = {"en": "What does my HbA1c result mean?", "te": "నా HbA1c ఫలితం అంటే ఏమిటి?", "hi": "मेरी HbA1c रिपोर्ट का क्या मतलब है?"}[lang]
+    ctx = {"results": [{"test": "HbA1c", "value": 8.2, "unit": "%", "range": "4.0-5.6"}], "profile": {"age": 45}}
+    d = client(ProviderPool([groq])).post("/api/v1/chat", json={"question": q, "language": lang, "context": ctx}).json()
+    assert groq.calls == []
+    assert d["mode"] == "fallback" and d["provider"] == "medlineplus-retrieval" and d["citations"]
+    from medbridge.hosted.lang import notice
+
+    assert notice("values_no_llm", lang) in d["notice"] and notice("fallback_english", lang) not in d["notice"] or lang == "en"
+    assert "8.2" in d["sections"]["from_your_data"] and d["sections"]["general"].strip()
+    if lang != "en":
+        script = "[\u0c00-\u0c7f]" if lang == "te" else "[\u0900-\u097f]"
+        import re
+
+        assert re.search(script, d["sections"]["from_your_data"]) and re.search(script, d["notice"])

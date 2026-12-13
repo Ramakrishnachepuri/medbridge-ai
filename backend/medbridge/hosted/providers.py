@@ -1,6 +1,8 @@
 """LLM providers for the hosted API, all on free tiers.
 
-Order for general questions:  Gemini (GEMINI_MODEL) -> Gemini (GEMINI_FALLBACK_MODEL) -> Groq (GROQ_MODEL)
+Order for general questions:  Groq (GROQ_MODEL). Since v1.1.1 Gemini is off by default (MB_DISABLE_GEMINI=true)
+even when GEMINI_API_KEY is set; only with MB_DISABLE_GEMINI=false and a key is the order
+Gemini (GEMINI_MODEL) -> Gemini (GEMINI_FALLBACK_MODEL) -> Groq.
 Order for requests carrying the user's own report data:  Groq only (no retention by default,
 Zero Data Retention can be switched on). The Gemini free tier may use prompts to improve
 Google products, so personal report data is never sent there.
@@ -507,7 +509,7 @@ def build_pool(s: HostedSettings | None = None, store=None, conservative=None) -
     providers: list[Provider] = []
     budgets: dict[str, ProviderBudget] = {}
     gkey = s.gemini_api_key.get_secret_value().strip()
-    if gkey:
+    if gkey and not s.mb_disable_gemini:
         providers.append(GeminiProvider(gkey, s.gemini_model, s))
         if s.gemini_fallback_model and s.gemini_fallback_model != s.gemini_model:
             providers.append(GeminiProvider(gkey, s.gemini_fallback_model, s))

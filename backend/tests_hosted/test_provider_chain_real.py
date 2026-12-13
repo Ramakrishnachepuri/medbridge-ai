@@ -95,6 +95,8 @@ def hosted(monkeypatch, gemini: dict[str, str], groq="ok", **kw):
     groq_stub = StubGroq(groq)
     monkeypatch.setattr(prov.GeminiProvider, "_c", lambda self: stub)
     monkeypatch.setattr(prov.httpx, "post", groq_stub)
+    # These tests cover the legacy Gemini chain, which v1.1.1 only builds with MB_DISABLE_GEMINI=false.
+    kw.setdefault("mb_disable_gemini", False)
     s = settings(gemini_api_key="fake-gemini-key-not-real", groq_api_key="fake-groq-key-not-real", gemini_model=PRIMARY, gemini_fallback_model=FALLBACK, groq_model=GROQ, **kw)
     app = create_app(s)
     return TestClient(app), app, stub, groq_stub
@@ -105,7 +107,7 @@ def rows(c) -> dict[str, dict]:
 
 
 def test_real_app_pool_order():
-    app = create_app(settings(gemini_api_key="k", groq_api_key="k", gemini_model=PRIMARY, gemini_fallback_model=FALLBACK, groq_model=GROQ))
+    app = create_app(settings(gemini_api_key="k", groq_api_key="k", gemini_model=PRIMARY, gemini_fallback_model=FALLBACK, groq_model=GROQ, mb_disable_gemini=False))
     pool = app.state.pool
     assert [(p.name, p.model, type(p).__name__) for p in pool.providers] == [
         ("gemini", PRIMARY, "GeminiProvider"),
@@ -179,7 +181,8 @@ def test_groq_429_after_gemini_failures_gives_resting_notice(monkeypatch):
 
 @pytest.mark.parametrize("groq_how", ["ok", "503"])
 def test_report_context_never_touches_gemini(monkeypatch, groq_how):
-    c, _, gem, groq = hosted(monkeypatch, {}, groq=groq_how)
+    # LLM private lane (MB_REPORT_VALUES_NO_LLM=false)
+    c, _, gem, groq = hosted(monkeypatch, {}, groq=groq_how, mb_report_values_no_llm=False)
     d = c.post("/api/v1/chat", json={"question": "Is my LDL high?", "context": CTX}).json()
     assert gem.calls == [] and len(groq.calls) == 1
     if groq_how == "ok":
@@ -200,3 +203,40 @@ def test_global_cap_in_the_real_app_stops_before_gemini_and_groq(monkeypatch):
     assert gem.calls == [PRIMARY, FALLBACK] and groq.calls == []
     h = c.get("/api/v1/health").json()
     assert h["global_llm_cap"]["used_today"] == 2 and h["global_llm_cap"]["reached"] and h["llm_available"] is False
+
+
+# ── v1.1.1 defaults with the real providers (HTTP stubbed) ───────────────
+
+
+HEALTH_QS = [
+    ("en", "What is HbA1c?"),
+    ("en", "I have diabetes, can I eat mango?"),
+    ("te", "నాకు షుగర్ ఉంది, ఏమి తినాలి?"),
+    ("te", "థైరాయిడ్ లక్షణాలు ఏమిటి?"),
+    ("hi", "मुझे बीपी है, क्या करूँ?"),
+    ("hi", "कोलेस्ट्रॉल क्या है?"),
+]
+
+
+@pytest.mark.parametrize("groq_how", ["ok", "429", "503"])
+def test_default_app_with_gemini_key_never_calls_gemini(monkeypatch, groq_how):
+    c, app, gem, groq = hosted(monkeypatch, {}, groq=groq_how, mb_disable_gemini=True)
+    assert [p.name for p in app.state.pool.providers] == ["groq"]
+    for lang, q in HEALTH_QS:
+        r = c.post("/api/v1/chat", json={"question": q, "language": lang})
+        assert r.status_code == 200
+        d = r.json()
+        assert d["answer"].strip() and not (d["provider"] or "").startswith("gemini"), (q, d)
+    assert gem.calls == []
+    assert all(b["provider"] != "gemini" for b in c.get("/api/v1/health").json()["budgets"])
+
+
+@pytest.mark.parametrize("groq_how", ["ok", "503"])
+def test_default_report_values_reach_no_llm(monkeypatch, groq_how):
+    c, _, gem, groq = hosted(monkeypatch, {}, groq=groq_how, mb_disable_gemini=True)
+    for lang, q in (("en", "Is my LDL high?"), ("hi", "मेरा एलडीएल ज़्यादा है क्या?"), ("te", "నా LDL ఎక్కువగా ఉందా?")):
+        d = c.post("/api/v1/chat", json={"question": q, "language": lang, "context": CTX}).json()
+        assert d["mode"] == "fallback" and d["provider"] == "medlineplus-retrieval" and "162" in d["sections"]["from_your_data"]
+    d = c.post("/api/v1/chat", json={"question": "My LDL is 162 mg/dL, is that high?"}).json()
+    assert d["mode"] == "fallback" and d["provider"] == "medlineplus-retrieval"
+    assert gem.calls == [] and groq.calls == []

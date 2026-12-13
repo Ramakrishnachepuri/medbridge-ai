@@ -69,13 +69,14 @@ export async function remoteHealth(timeoutMs = 70_000, base = API_BASE): Promise
 }
 
 export async function remoteChat(
-  req: { question: string; language: Lang; history: ChatTurn[]; context?: ChatContext },
+  req: { question: string; language: Lang; history: ChatTurn[]; context?: ChatContext; country?: string | null },
   opts: { onWaking?: () => void; onTiming?: (t: ChatTiming) => void; timeoutMs?: number; wakingAfterMs?: number; base?: string } = {},
 ): Promise<ChatReply> {
   const ctl = new AbortController();
   const kill = setTimeout(() => ctl.abort(), opts.timeoutMs ?? CHAT_TIMEOUT_MS);
   const waking = setTimeout(() => opts.onWaking?.(), opts.wakingAfterMs ?? WAKING_AFTER_MS);
-  const body = { question: req.question, language: req.language, history: req.history.slice(-6), ...(req.context ? { context: req.context } : {}) };
+  // country: only a country the person chose or confirmed (lib/country.ts), for emergency numbers
+  const body = { question: req.question, language: req.language, history: req.history.slice(-6), ...(req.context ? { context: req.context } : {}), ...(req.country ? { country: req.country } : {}) };
   let res: Response;
   const t0 = performance.now();
   let ttfb = 0;

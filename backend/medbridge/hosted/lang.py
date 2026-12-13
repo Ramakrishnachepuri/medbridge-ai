@@ -172,6 +172,17 @@ NOTICES = {
         "te": "మీ రిపోర్టు వివరాలను డేటా నిల్వ చేయని AI సేవకు మాత్రమే పంపుతాం, అది ప్రస్తుతం అందుబాటులో లేదు. కాబట్టి ఈ సమాధానం AI లేకుండా MedlinePlus పేజీలు, మీ విలువల నుండి తీసుకున్నది.",
         "hi": "आपकी रिपोर्ट की जानकारी केवल ऐसी AI सेवा को भेजी जाती है जो डेटा नहीं रखती, और वह अभी उपलब्ध नहीं है। इसलिए यह जवाब बिना AI के MedlinePlus पेजों और आपकी अपनी वैल्यू से लिया गया है।",
     },
+    # v1.1.1: report-value questions are answered without any AI model (MB_REPORT_VALUES_NO_LLM).
+    "values_no_llm": {
+        "en": "To keep your report values private, questions about them are answered without any AI model. This answer is taken from MedlinePlus pages and the values you entered.",
+        "te": "మీ రిపోర్టు విలువలు గోప్యంగా ఉండేందుకు, వాటి గురించిన ప్రశ్నలకు ఏ AI మోడల్ లేకుండానే సమాధానం ఇస్తాం. ఈ సమాధానం MedlinePlus పేజీలు, మీరు ఇచ్చిన విలువల నుండి తీసుకున్నది.",
+        "hi": "आपकी रिपोर्ट की वैल्यू निजी रखने के लिए, उनसे जुड़े सवालों का जवाब बिना किसी AI मॉडल के दिया जाता है। यह जवाब MedlinePlus पेजों और आपकी डाली गई वैल्यू से लिया गया है।",
+    },
+    "english_part": {
+        "en": "",
+        "te": "ఈ భాగం MedlinePlus నుండి ఆంగ్లంలోనే చూపిస్తున్నాం.",
+        "hi": "यह हिस्सा MedlinePlus से अंग्रेज़ी में ही दिखाया गया है।",
+    },
     "check_failed": {
         "en": "The AI answer did not pass our source check, so this answer is taken directly from MedlinePlus pages.",
         "te": "AI సమాధానం మా మూలాల తనిఖీలో పాస్ కాలేదు, కాబట్టి ఈ సమాధానం నేరుగా MedlinePlus పేజీల నుండి తీసుకున్నది.",

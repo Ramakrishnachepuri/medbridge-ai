@@ -2,6 +2,8 @@ import type { Lang } from "../../lib/types";
 import { href, navigate } from "../lib/router";
 import { useApp } from "../state";
 import { btnQuiet } from "./kit";
+import { confirmedCountry } from "../lib/country";
+import { emergencyEdu, useCountryChoice } from "../lib/emergency";
 
 const LANGS: { id: Lang; label: string; aria: string }[] = [
   { id: "en", label: "English", aria: "English" },
@@ -33,6 +35,7 @@ export function LanguageSelector() {
 
 export default function Layout({ children, bare = false }: { children: React.ReactNode; bare?: boolean }) {
   const { t, mode, setMode, active, lang, saving } = useApp();
+  const country = confirmedCountry(useCountryChoice());
   return (
     <div className="min-h-screen bg-white text-ink">
       {saving ? (
@@ -91,7 +94,7 @@ export default function Layout({ children, bare = false }: { children: React.Rea
       <footer className="border-t border-line print:hidden">
         <div className="mx-auto max-w-[960px] px-4 py-5 text-[16px] leading-[1.6] text-muted">
           <p className="font-semibold text-ink" data-testid="disclaimer">{t("disclaimer_short")}</p>
-          <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</p>
+          <p className="mt-1 font-semibold text-accent" data-testid="emergency-line">{emergencyEdu(country, lang)}</p>
           {lang !== "en" ? <p className="mt-1">{t("ai_translation_note")}</p> : null}
           <p className="mt-2">
             <a className="underline hover:text-accent" href={href("/privacy")}>{t("nav_privacy")}</a>

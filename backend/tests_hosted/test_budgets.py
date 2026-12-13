@@ -24,11 +24,11 @@ class Clock:
 def test_defaults_match_free_tier_headroom():
     s = settings()
     assert (s.gemini_rpm_budget, s.gemini_rpd_budget, s.gemini_tpm_budget) == (12, 450, 200000)
-    assert (s.groq_rpm_budget, s.groq_rpd_budget, s.groq_tpm_budget, s.groq_tpd_budget) == (25, 900, 7000, 180000)
-    pool = build_pool(settings(gemini_api_key="placeholder", groq_api_key="placeholder"))
+    assert (s.groq_rpm_budget, s.groq_rpd_budget, s.groq_tpm_budget, s.groq_tpd_budget) == (8, 90, 7000, 180000)
+    pool = build_pool(settings(gemini_api_key="placeholder", groq_api_key="placeholder", mb_disable_gemini=False))
     b = pool.budgets
     assert (b["gemini:gemini-3.5-flash-lite"].rpm, b["gemini:gemini-3.5-flash-lite"].rpd, b["gemini:gemini-3.5-flash-lite"].tpm) == (12, 450, 200000)
-    assert (b["groq:openai/gpt-oss-120b"].rpm, b["groq:openai/gpt-oss-120b"].rpd, b["groq:openai/gpt-oss-120b"].tpm, b["groq:openai/gpt-oss-120b"].tpd) == (25, 900, 7000, 180000)
+    assert (b["groq:openai/gpt-oss-120b"].rpm, b["groq:openai/gpt-oss-120b"].rpd, b["groq:openai/gpt-oss-120b"].tpm, b["groq:openai/gpt-oss-120b"].tpd) == (8, 90, 7000, 180000)
 
 
 def test_env_overrides(monkeypatch):
@@ -133,7 +133,7 @@ def test_429_cools_down_and_fills_minute():
 
 
 def test_health_reports_budgets_without_secrets():
-    s = settings(gemini_api_key="placeholder-secret-value", groq_api_key="another-secret-value")
+    s = settings(gemini_api_key="placeholder-secret-value", groq_api_key="another-secret-value", mb_disable_gemini=False)
     from fastapi.testclient import TestClient
 
     from medbridge.hosted.app import create_app
@@ -153,3 +153,26 @@ def test_health_reports_budgets_without_secrets():
 def test_estimate_tokens():
     assert estimate_tokens("a" * 300, [{"content": "b" * 300}], 900) == 1100
     assert json.dumps(estimate_tokens("", [], 0)) == "0"
+
+
+def test_groq_budget_env_overrides_for_render(monkeypatch):
+    from medbridge.hosted.settings import HostedSettings
+
+    monkeypatch.setenv("GROQ_RPM_BUDGET", "8")
+    monkeypatch.setenv("GROQ_RPD_BUDGET", "90")
+    s = HostedSettings(_env_file=None)
+    assert (s.groq_rpm_budget, s.groq_rpd_budget) == (8, 90)
+    monkeypatch.setenv("GROQ_RPM_BUDGET", "25")
+    assert HostedSettings(_env_file=None).groq_rpm_budget == 25
+
+
+def test_health_default_pool_without_gemini():
+    from fastapi.testclient import TestClient
+
+    from medbridge.hosted.app import create_app
+
+    d = TestClient(create_app(settings(gemini_api_key="placeholder-secret-value", groq_api_key="another-secret-value"))).get("/api/v1/health").json()
+    assert {(b["provider"], b["model"]) for b in d["budgets"]} == {("groq", "openai/gpt-oss-120b")}
+    q = d["budgets"][0]
+    assert q["requests_per_minute_left"] == 8 and q["requests_per_day_left"] == 90
+    assert d["llm_provider"] == "groq"

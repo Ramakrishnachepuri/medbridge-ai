@@ -33,10 +33,22 @@ test.describe("assistant (local mode, no server configured)", () => {
     await page.goto("./#/ask");
     await page.getByTestId("ask-input").fill("my father has chest pain right now");
     await page.getByTestId("ask-send").click();
-    const a = page.getByTestId("answer").last();
+    let a = page.getByTestId("answer").last();
+    await expect(a).toHaveAttribute("data-mode", "emergency");
+    // no country chosen: urgent advice without any number, and a hint to choose the country (v1.1.1)
+    await expect(a.getByTestId("emergency")).not.toHaveText(/[0-9]/);
+    await expect(a.getByTestId("emergency")).toContainText("local emergency services");
+    await expect(a.getByTestId("emergency-pick-country")).toBeVisible();
+    await expect(a.locator('a[href^="tel:"]')).toHaveCount(0);
+    if (await page.getByTestId("country-choose").isVisible()) await page.getByTestId("country-choose").click();
+    await page.getByTestId("country-select").selectOption("IN");
+    await page.getByTestId("ask-input").fill("my father has chest pain right now");
+    await page.getByTestId("ask-send").click();
+    a = page.getByTestId("answer").last();
     await expect(a).toHaveAttribute("data-mode", "emergency");
     await expect(a.getByTestId("emergency")).toContainText("108");
     await expect(a.locator('a[href="tel:108"]')).toBeVisible();
+    await expect(a.getByTestId("emergency")).not.toContainText("911");
     await page.getByTestId("lang-hi").click();
     await page.getByTestId("ask-input").fill("साँस नहीं आ रही");
     await page.getByTestId("ask-send").click();
