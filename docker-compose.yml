@@ -2,7 +2,7 @@
 #   cp .env.example .env      (optional: change the model or add a key)
 #   docker compose up --build
 # Then open http://localhost:8080
-# The API talks to Ollama running on your machine (ollama pull qwen2.5:3b).
+# The API talks to Ollama running on your machine (ollama pull qwen3:4b).
 # For a run with no model at all: LLM_PROVIDER=offline docker compose up --build
 
 services:

@@ -14,6 +14,8 @@ real (non-synthetic) data. Nothing here is deployed; all data is synthetic.
 | S7 | Refresh token in the JSON body, kept in memory by the web client. | XSS could read it. | Short access JWT (10 min), refresh rotation with reuse detection. | httpOnly, SameSite cookie on the API domain. |
 | S8 | Demo signature on notes and prescriptions is a SHA-256 content hash, not a legal e-signature. | Not valid for dispensing. | Watermark "DEMO ONLY - NOT A VALID PRESCRIPTION" on every PDF; label in UI and API. | A qualified signing service is out of scope ($0 rule) and needs legal review. |
 | S9 | Groq (external) is allowed in dev/demo for synthetic text. | A misconfigured env with real data would be refused by the privacy guard and by the tenant/env checks, but this is one more external path. | Privacy guard + `environment_mismatch` + no key in CI. | Remove the Groq adapter before any real tenant exists, or gate it behind a build flag. |
+| S10 | **v1 recorded artifacts name `qwen2.5:3b`.** `data/recorded/assistant-recorded.json` (copied to `frontend/public/demo-data/`, so shipped with the v1 demo) and `docs/eval/results-ollama.json` are historical v1 recordings made with Qwen2.5-3B (Qwen Research Licence, non-commercial). | Shipping outputs of a non-commercial model in a commercial product conflicts with the provider review. | M2 changed every default (`OLLAMA_MODEL`, `.env.example`, docker-compose) to `qwen3:4b` and the SaaS local adapter refuses the model. The recordings were left as is: rewriting them would falsify what was run, and regenerating them is outside M2's frozen scope. | Before any commercial launch: re-record with Qwen3 (Apache-2.0) or remove the recorded mode from the v1 demo. Needs an owner decision. |
+| S11 | Drug names in generated notes are not cross-checked against the transcript (the unit-aware number check covers numbers and units only). | A model could swap one medicine for another. | Doctor review and sign; prescriptions are separate, checked records. | Add a drug-name cross-check against the catalogue and the transcript before a real model is enabled. |
 
 ## Fixed in M2 (for the record)
 
@@ -21,6 +23,8 @@ real (non-synthetic) data. Nothing here is deployed; all data is synthetic.
   every column, length-prefixed, including id and prev_hash. See the corrected claim in
   `docs/saas-m1.md`.
 - TOTP secrets now encrypted at rest (AES-GCM, `SAAS_TOTP_KEY`, required in demo/prod).
+- Unit-aware number check on generated SOAP notes (the provider review found "30 minutes" turned into "2 hours").
+- Local model default `qwen3:4b`; non-commercial models refused by the local adapter.
 - Approval needs an active care grant and a live telemedicine consent at the moment of approval.
 - Re-saving a simulated draft with unchanged text no longer counts as a doctor edit (JSON content
   compare in 0008).

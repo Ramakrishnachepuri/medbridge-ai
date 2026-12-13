@@ -11,7 +11,7 @@ parity fixture (`data/synthetic/assistant-parity.json`).
 | Step | Variable | Allowed values (first is the default) | Where the data goes |
 |---|---|---|---|
 | Transcription | `SAAS_TRANSCRIBER` | `mock`, `whisper_self` | `mock`: scripted synthetic transcripts. `whisper_self`: faster-whisper on our own server (optional install, off by default, not in CI). Audio is never stored. |
-| Note draft (primary) | `SAAS_NOTE_PROVIDER` | `mock`, `local`, `groq` | `mock`: rule-based SOAP from the transcript. `local`: Ollama on our own server (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`). `groq`: Groq's OpenAI-compatible API (`OPENAI_BASE_URL` must contain `groq`, `OPENAI_API_KEY`). |
+| Note draft (primary) | `SAAS_NOTE_PROVIDER` | `mock`, `local`, `groq` | `mock`: rule-based SOAP from the transcript. `local`: Ollama on our own server (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`, default `qwen3:4b`, Apache-2.0). `groq`: Groq's OpenAI-compatible API (`OPENAI_BASE_URL` must contain `groq`, `OPENAI_API_KEY`). |
 | Note draft (fallback) | `SAAS_NOTE_FALLBACK` | `none`, `mock`, `local`, `groq` | Tried after the primary fails or is blocked. |
 | Doctor assistant retrieval | `SAAS_ASSISTANT_RETRIEVER` | `faiss`, `keyword` | Both local: the hosted FAISS index of the cached MedlinePlus passages with fastembed ONNX query embeddings (`all-MiniLM-L6-v2`), or BM25 keyword search over the same passages. If the index or its libraries cannot load, keyword search runs and the answer records `fallback_reason`. |
 | Prescription suggestions, care plan | none | mock only in M2 | Scripted from the synthetic consultation. |
@@ -53,6 +53,24 @@ parity fixture (`data/synthetic/assistant-parity.json`).
 7. **Exports exclude simulated content.** `v_exportable_notes` and `v_exportable_prescriptions`
    (security invoker, caller's RLS) return only signed, non-simulated rows from real tenants. Any
    future FHIR/ABDM or patient download must read from these views.
+
+8. **Groq stays synthetic, dev/demo only.** Groq's terms (section 4.3) bar using its output for
+   medical advice, so Groq is never a production or real-patient path. The privacy guard (item 4)
+   allows it only for synthetic data in `dev`/`demo`, and the API refuses real tenants outside
+   `prod`.
+9. **Model licences.** The local default is Qwen3 (`qwen3:4b`, Apache-2.0). The local adapter
+   refuses models whose licences do not allow commercial use (Qwen2.5-3B, Qwen2.5-VL-3B,
+   Ministral 8B 2410, sarvam-1) with `model_licence_not_allowed`, even if `OLLAMA_MODEL` names
+   one. The `ai_runs.model` of a local run records the configured model name.
+   Tests: `test_non_commercial_models_are_refused`, `test_local_default_model_is_qwen3`.
+10. **Unit-aware number check on generated notes.** Every number in a note from a real model
+    (`local`, `groq`) must appear in the transcript with the same unit ("30 minutes" may not become
+    "2 hours" or "30 hours"; "500 mg" may not become "500 mcg"); a bare number must appear
+    somewhere in the transcript. A failing draft is discarded and the chain moves on (next
+    provider, simulation in demo/test, otherwise "AI unavailable"). It does not check drug names;
+    the doctor still reviews and signs.
+    Tests: `test_number_check_is_unit_aware`, `test_number_check_accepts_every_faithful_mock_note`,
+    `test_a_generated_note_with_a_changed_unit_falls_back`.
 
 ## Labels the user sees
 

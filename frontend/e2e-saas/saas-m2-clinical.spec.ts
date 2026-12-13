@@ -10,8 +10,13 @@ async function openWs(page: Page, ws: string, persona?: string) {
   await page.getByTestId("start-demo").click(); // demo mode first (the app's own entry point)
   await page.goto(`./#/w/${ws}`);
   await expect(page.getByTestId("demo-workspace")).toBeVisible();
-  if (persona) await page.getByTestId("demo-persona").selectOption(persona);
   await expect(page.getByTestId(`ws-${ws}`)).toBeVisible({ timeout: 45_000 });
+  if (persona) {
+    // switching persona re-renders the workspace; wait for the new user, not the first persona's view
+    await page.getByTestId("demo-persona").selectOption(persona);
+    await expect(page.getByTestId("ws-user")).toContainText(new RegExp(persona, "i"), { timeout: 45_000 });
+    await expect(page.getByTestId(`ws-${ws}`)).toBeVisible();
+  }
 }
 
 test.describe("M2 doctor workspace (demo env)", () => {

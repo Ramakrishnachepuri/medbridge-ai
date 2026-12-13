@@ -70,3 +70,61 @@ def test_keyword_parity_fixture_for_the_browser():
     for case in fx["cases"]:
         r = ai.ask_keyword(case["question"])
         assert {"covered": r["covered"], "urls": [c["url"] for c in r["citations"]], "answer": r["answer"]} == case["expected"], case["question"]
+
+
+# ---------------- unit-aware number check and model licences ----------------
+def _t(*lines):
+    return {"language": "en", "segments": [{"speaker": "doctor", "text": x} for x in lines]}
+
+
+def test_number_check_is_unit_aware():
+    t = _t("Take the inhaler 30 minutes before exercise.", "Paracetamol 500 mg up to three times a day.", "Temperature 38.4 degrees.")
+    ok = {"subjective": "Temp 38.4 °C.", "objective": "", "assessment": "", "plan": "Inhaler 30 min before exercise. Paracetamol 500 mg, 3 times a day."}
+    assert ai.unsupported_numbers(ok, t) == []
+    # the case the provider review found: "30 minutes" became "2 hours"
+    assert ai.unsupported_numbers({**ok, "plan": "Inhaler 2 hours before exercise."}, t) == ["plan:2 h"]
+    assert ai.unsupported_numbers({**ok, "plan": "Inhaler 30 hours before exercise."}, t) == ["plan:30 h"]
+    assert ai.unsupported_numbers({**ok, "plan": "Paracetamol 500 mcg."}, t) == ["plan:500 mcg"]
+    assert ai.unsupported_numbers({**ok, "plan": "Review in 7 days."}, t) == ["plan:7 d"]
+    assert ai.unsupported_numbers({**ok, "objective": "Throat tenderness, someone at home is ill."}, t) == []  # no number words inside words
+    with pytest.raises(ai.AdapterError, match="note_numbers_unsupported"):
+        ai.check_note_numbers({**ok, "plan": "Inhaler 2 hours before exercise."}, t)
+
+
+@pytest.mark.parametrize("script", [s for s in ai.scripts()])
+def test_number_check_accepts_every_faithful_mock_note(script):
+    t = ai.transcribe_mock(script)
+    assert ai.unsupported_numbers(ai.draft_note_mock(t), t) == []
+
+
+def test_a_generated_note_with_a_changed_unit_falls_back(monkeypatch):
+    t = ai.transcribe_mock("fever-en")
+    bad = {"subjective": "Fever for 3 weeks.", "objective": "", "assessment": "", "plan": "Rest."}
+    monkeypatch.setitem(ai.NOTE_ADAPTERS, "local", (lambda _t: dict(bad), "l", "1", False))
+    monkeypatch.setenv("SAAS_NOTE_PROVIDER", "local")
+    res = ai.draft_note(t, "test", synthetic=True)
+    assert res["provider"] == "mock" and res["tried"] == ["local:AdapterError"]
+    with pytest.raises(ai.AIUnavailable):
+        ai.draft_note(t, "prod", synthetic=False)
+
+
+@pytest.mark.parametrize("model", ["qwen2.5:3b", "qwen2.5vl:3b", "Qwen2.5-VL-3B-Instruct", "ministral-8b-2410", "sarvam-1"])
+def test_non_commercial_models_are_refused(monkeypatch, model):
+    from medbridge.config import get_settings
+
+    monkeypatch.setenv("OLLAMA_MODEL", model)
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(ai.AdapterError, match="model_licence_not_allowed"):
+            ai.local_model()
+    finally:
+        monkeypatch.delenv("OLLAMA_MODEL")
+        get_settings.cache_clear()
+
+
+def test_local_default_model_is_qwen3(monkeypatch):
+    from medbridge.config import get_settings
+
+    monkeypatch.delenv("OLLAMA_MODEL", raising=False)
+    get_settings.cache_clear()
+    assert ai.local_model() == "qwen3:4b" == ai.LOCAL_DEFAULT_MODEL

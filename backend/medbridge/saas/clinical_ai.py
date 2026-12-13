@@ -4,8 +4,8 @@
   data/synthetic/consultations.json) or ``whisper_self`` (faster-whisper, MIT, self-hosted, behind
   SCRIBE_TRANSCRIBER=whisper_self; optional, never used in CI). Raw audio is never stored.
 * Note generator: ``mock`` (deterministic: groups the script's tagged lines into SOAP) or
-  ``groq`` (dev only, synthetic data only, through the existing OpenAI-compatible adapter; the
-  reply must pass ``validate_soap``), ``local`` (self-hosted Ollama). Primary + fallback, then a
+  ``groq`` (dev/demo, synthetic data only, never real patients: Groq's terms 4.3 bar medical advice; through the existing OpenAI-compatible adapter; the
+  reply must pass ``validate_soap``), ``local`` (self-hosted Ollama, default qwen3:4b, Apache-2.0). Primary + fallback, then a
   labelled simulation only in demo/test. A privacy guard sits in front of every provider.
 * Assistant: answers only from the local MedlinePlus corpus (data/corpus/medlineplus.jsonl) with
   citations to those pages; when nothing matches well enough it says so.
@@ -158,6 +158,86 @@ NOTE_PROMPT = (
 )
 
 
+# ---------------- unit-aware number check (LLM drafts) ----------------
+# Every number in a generated note must appear in the transcript WITH THE SAME UNIT ("30 minutes"
+# must not become "2 hours" or "30 hours"; "500 mg" must not become "500 mcg"). A bare number
+# must appear somewhere in the transcript. Number words up to twenty and the tens are read too.
+_UNIT_ALIASES = {  # canonical unit: spellings
+    "mg": "mg milligram milligrams",
+    "mcg": "mcg µg microgram micrograms",
+    "g": "g gram grams",
+    "kg": "kg kilo kilos",
+    "ml": "ml millilitre milliliter millilitres milliliters",
+    "l": "l litre liter litres liters",
+    "iu": "iu unit units",
+    "s": "s sec secs second seconds",
+    "min": "min mins minute minutes",
+    "h": "h hr hrs hour hours",
+    "d": "day days",
+    "wk": "wk wks week weeks",
+    "mo": "month months",
+    "y": "yr yrs year years",
+    "mmhg": "mmhg",
+    "bpm": "bpm",
+    "%": "% percent",
+    "c": "°c c",
+    "f": "°f f",
+    "deg": "deg degree degrees",
+    "x": "x time times",
+    "tab": "tab tabs tablet tablets",
+    "puff": "puff puffs",
+    "drop": "drop drops",
+    "mmol": "mmol",
+    "mg/dl": "mg/dl",
+    "kg/m2": "kg/m2",
+}
+_UNITS = {alias: unit for unit, aliases in _UNIT_ALIASES.items() for alias in aliases.split()}
+_WORDS = {w: str(i) for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
+_WORDS.update({w: str(13 + i) for i, w in enumerate("thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split()) if w != "twenty"})
+_WORDS.update({"twenty": "20", "thirty": "30", "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70", "eighty": "80", "ninety": "90", "hundred": "100"})
+_WORDS.update({"once": "1", "twice": "2", "half": "0.5"})
+_UNIT_RE = "|".join(sorted((re.escape(u) for u in _UNITS), key=len, reverse=True))
+_NUM_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?|(?:" + "|".join(_WORDS) + r")\b)(?:\s*-?\s*(" + _UNIT_RE + r")(?![a-z]))?", re.I)
+
+
+def number_pairs(text: str) -> set[tuple[str, str]]:
+    """(number, normalised unit or '') pairs in a text. '1,000' -> '1000'; '2.0' -> '2'."""
+    out = set()
+    for m in _NUM_RE.finditer(text.replace(",", "").replace("\u00a0", " ")):
+        raw = m.group(1).lower()
+        n = _WORDS.get(raw, raw)
+        if "." in n:
+            n = n.rstrip("0").rstrip(".") or "0"
+        unit = _UNITS.get((m.group(2) or "").lower(), "")
+        if raw in ("once", "twice") and not unit:
+            unit = "x"
+        out.add((n, unit))
+    return out
+
+
+def unsupported_numbers(note: dict, transcript: dict) -> list[str]:
+    src_text = " ".join(s.get("en") or s["text"] for s in transcript["segments"])
+    src = number_pairs(src_text)
+    src_nums = {n for n, _ in src}
+    bad = []
+    for k in SOAP_KEYS:
+        for n, unit in sorted(number_pairs(note.get(k, ""))):
+            if unit in ("c", "f") and ((n, "deg") in src or (n, "") in src):
+                continue  # "38.4 degrees" said, "38.4 °C" written
+            if unit and (n, unit) not in src:
+                bad.append(f"{k}:{n} {unit}")
+            elif not unit and n not in src_nums:
+                bad.append(f"{k}:{n}")
+    return bad
+
+
+def check_note_numbers(note: dict, transcript: dict) -> dict:
+    bad = unsupported_numbers(note, transcript)
+    if bad:
+        raise AdapterError("note_numbers_unsupported:" + ",".join(bad[:5]))
+    return note
+
+
 def build_note_messages(transcript: dict) -> list[dict]:
     lines = "\n".join(f"{s['speaker']}: {s.get('en') or s['text']}" for s in transcript["segments"])
     return [{"role": "system", "content": NOTE_PROMPT}, {"role": "user", "content": lines}]
@@ -188,11 +268,27 @@ def _note_groq(transcript: dict) -> dict:  # pragma: no cover - needs a key; syn
     return parse_note_reply(reply.text)
 
 
+# Models whose licences do not allow commercial use (AI provider review, 13 December 2026). The
+# local adapter refuses them even if configured. Default local model: Qwen3 (Apache-2.0).
+NON_COMMERCIAL_MODELS = re.compile(r"qwen2\.5|qwen2_5|ministral|sarvam", re.I)
+LOCAL_DEFAULT_MODEL = "qwen3:4b"
+
+
+def local_model() -> str:
+    from ..config import get_settings
+
+    name = (get_settings().ollama_model or LOCAL_DEFAULT_MODEL).strip()
+    if NON_COMMERCIAL_MODELS.search(name):
+        raise AdapterError("model_licence_not_allowed")
+    return name
+
+
 def _note_local(transcript: dict) -> dict:  # pragma: no cover - needs a local Ollama server
     """Self-hosted LLM (Ollama, on our own server) through the existing provider adapter."""
     from ..config import get_settings
     from ..llm.providers import OllamaProvider
 
+    local_model()  # licence guard before any call
     reply = OllamaProvider(get_settings()).chat(build_note_messages(transcript), temperature=0.0, max_tokens=700)
     return parse_note_reply(reply.text)
 
@@ -200,7 +296,7 @@ def _note_local(transcript: dict) -> dict:  # pragma: no cover - needs a local O
 NOTE_ADAPTERS = {
     # name: (callable(transcript) -> note, model id, model version, simulated)
     "mock": (lambda t: draft_note_mock(t), "soap-mock", "1", True),
-    "local": (lambda t: _note_local(t), "ollama-local", "configured", False),
+    "local": (lambda t: _note_local(t), "ollama-local", "configured", False),  # model name recorded from OLLAMA_MODEL
     "groq": (lambda t: _note_groq(t), "groq-openai-compatible", "configured", False),
 }
 
@@ -223,9 +319,13 @@ def draft_note(transcript: dict, env: str, synthetic: bool) -> dict:
             privacy_guard(name, personal=True, synthetic=synthetic, env=env)
             fn, model, version, simulated = NOTE_ADAPTERS[name]
             note = fn(transcript)
+            if not simulated:
+                check_note_numbers(note, transcript)  # a generated number or unit not said moves to the next provider
             note["transcript_language"] = transcript["language"]
             if simulated:
                 note["label"] = SIMULATED_LABEL
+            if name == "local":
+                model = local_model()  # record the configured model name, not a placeholder
             return {"note": note, "provider": name, "model": model, "version": version, "is_simulated": simulated, "tried": tried}
         except AdapterError as e:
             tried.append(f"{name}:{e.__class__.__name__}")

@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # offline | ollama | openai
     llm_provider: str = "offline"
     ollama_base_url: str = "http://127.0.0.1:11434"
-    ollama_model: str = "qwen2.5:3b"
+    ollama_model: str = "qwen3:4b"  # Apache-2.0. Do not use Qwen2.5-3B / Qwen2.5-VL-3B, Ministral 8B 2410 or sarvam-1 (non-commercial licences)
     # Any OpenAI-compatible endpoint (OpenAI, Groq, vLLM, LM Studio ...)
     openai_base_url: str = "https://api.openai.com/v1"
     openai_api_key: str = ""

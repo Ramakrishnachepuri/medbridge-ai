@@ -107,8 +107,8 @@ export function DoctorClinical({ api, tenant, doctorName }: { api: ClinicalApi; 
     ["verify", "qr", tr(lang, "verify")],
   ];
   return (
-    <div className="grid overflow-hidden rounded-[18px] border border-brand-200 bg-brand-50 md:grid-cols-[230px_1fr]" data-testid="doctor-clinical">
-      <aside className="bg-brand-600 p-3 text-white">
+    <div className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[18px] border border-brand-200 bg-brand-50 md:grid-cols-[230px_minmax(0,1fr)]" data-testid="doctor-clinical">
+      <aside className="min-w-0 bg-brand-600 p-3 text-white">
         <div className="mb-3 px-2 py-1"><BrandMark inverted /></div>
         <nav aria-label="Doctor workspace" className="flex gap-1 overflow-x-auto md:flex-col">
           {nav.map(([v, icon, label]) => (
