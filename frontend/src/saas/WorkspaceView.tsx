@@ -11,7 +11,7 @@ import { type Lang as AdminLang, ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { DoctorClinical } from "./clinical/DoctorClinical";
 import { PatientCare } from "./clinical/PatientCare";
-import { type AdminSection, tenantForSection } from "./signinRoutes";
+import { type AdminSection as SignInSection, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
 
 type Tab = { id: string; label: string };
@@ -80,7 +80,7 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   );
 }
 
-export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: AdminSection }) {
+export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: SignInSection }) {
   const tenants = useMemo(() => {
     const seen = new Map<string, { id: string; name: string; roles: string[] }>();
     for (const m of me.memberships) {

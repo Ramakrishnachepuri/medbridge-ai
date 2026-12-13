@@ -130,6 +130,17 @@ test("sign-in lands on the workspace page for the user's role (fixed allowlist, 
   await expect(page.getByTestId("review-banner")).toBeVisible();
   await expect(page.getByTestId("ws-chip")).toHaveText(ws === "admin" ? "Admin and Clinic" : ws[0].toUpperCase() + ws.slice(1));
   expect(await page.locator("body").innerText()).not.toContain("\u2014");
+  if (ws === "admin") {
+    // M4: the Clinic and Admin workspace renders behind the common sign-in, on the section's organisation
+    await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("adm-bar")).toBeVisible();
+    await expect(page.getByTestId("ws-nav-doctors")).toBeVisible();
+    await expect(page.getByTestId("ws-nav-audit")).toBeVisible();
+    // platform admins land on the platform organisation (platform-only sections); clinic admins on their clinic
+    await expect(page.getByTestId("ws-nav-organisations")).toHaveCount(hash === "#platform" ? 1 : 0);
+    await expect(page.getByTestId("ws-nav-breakglass")).toHaveCount(hash === "#platform" ? 1 : 0);
+    await expect(page.getByTestId("ws-nav-billing")).toHaveCount(hash === "#platform" ? 0 : 1);
+  }
   // signing out returns to the common sign-in page
   await page.getByTestId("ws-signout").click();
   await expect(page.getByTestId("review-common-signin")).toBeVisible({ timeout: 30_000 });
