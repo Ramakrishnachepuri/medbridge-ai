@@ -123,6 +123,7 @@ def test_admin_invite_through_the_outbox_email_adapter(db_url, monkeypatch, logi
         row = owner.execute("SELECT channel, recipient_email, provider, recipient_user_id FROM mb.notification_outbox WHERE recipient_email = 'new.desk@example.test'").fetchone()
         assert row == ("email", "new.desk@example.test", "outbox", None)
         assert adm.post("/api/v2/admin/members/invite", json={"email": "real.person@gmail.com", "role": "front_desk"}).status_code == 422
+        assert tc.get("/api/v2/dev/outbox", params={"email": "new.desk@example.test"}).status_code == 404  # no in-memory copy with the outbox adapter
 
 
 # ---------------- rx issue -> in-app notice (transactional outbox) ----------------

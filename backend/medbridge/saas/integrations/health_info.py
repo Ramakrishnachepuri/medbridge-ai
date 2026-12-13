@@ -43,9 +43,11 @@ def _clean(s: str, n: int = 400) -> str:
     return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + "\u2026"
 
 
-def _result(provider: str, topics: list[dict], lang: str, cached: bool = False) -> dict:
-    note = "" if lang in ("en", "es") else "MedlinePlus has English and Spanish only; showing English."
-    return {"provider": provider, "topics": topics, "attribution": ATTRIBUTION, "language": "en" if lang not in ("en", "es") else lang, "note": note, "cached": cached}
+def _result(provider: str, topics: list[dict], lang: str, cached: bool = False, languages: tuple[str, ...] = ("en", "es")) -> dict:
+    if lang in languages:
+        return {"provider": provider, "topics": topics, "attribution": ATTRIBUTION, "language": lang, "note": "", "cached": cached}
+    note = "MedlinePlus has English and Spanish only; showing English." if "es" in languages else "The local MedlinePlus library is English only; showing English."
+    return {"provider": provider, "topics": topics, "attribution": ATTRIBUTION, "language": "en", "note": note, "cached": cached}
 
 
 @dataclass
@@ -65,7 +67,7 @@ class LocalMedlinePlus:
             seen.add(c["url"])
             text = next((p.text for p in clinical_ai.corpus() if p.url == c["url"] and p.section == c["section"]), "")
             topics.append({"title": c["title"], "url": c["url"], "summary": _clean(text)})
-        return _result(self.name, topics, lang if lang != "es" else "en")  # local corpus is English only
+        return _result(self.name, topics, lang, languages=("en",))  # the cached corpus is English only
 
 
 @dataclass

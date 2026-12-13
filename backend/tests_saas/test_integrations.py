@@ -318,6 +318,8 @@ def test_health_info_contract(which):
     assert "MedlinePlus.gov" in r["attribution"] and "Not medical advice" in r["attribution"]
     te = ad.search("diabetes", lang="te")
     assert te["language"] == "en" and "English" in te["note"]
+    es = ad.search("diabetes", lang="es")
+    assert (es["language"], es["note"] == "") == (("en", False) if which == "medlineplus_local" else ("es", True))
     for q in ("my hba1c is 9.2", "asha.patient@example.test", "+919999900001", "x", "a" * 81, "diabetes; DROP TABLE"):
         with pytest.raises(adapters.AdapterRefused, match="query_not_allowed"):
             ad.search(q)
