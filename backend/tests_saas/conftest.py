@@ -6,6 +6,7 @@ A template database is built once from db/migrations + db/seed; every test gets 
 from __future__ import annotations
 
 import os
+import time
 import uuid
 
 import psycopg
@@ -59,6 +60,21 @@ def _url(db: str) -> str:
     return ADMIN_URL.rsplit("/", 1)[0] + "/" + db
 
 
+def _drop_database(name: str, attempts: int = 20) -> None:
+    """Teardown cleanup. A non-superuser owner (the CI job with Render-like privileges) cannot
+    terminate a backend that is still starting up (its role is not known yet), so DROP ... WITH
+    (FORCE) can race a connection that is just opening or closing. Retry briefly until it is gone."""
+    for i in range(attempts):
+        try:
+            with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+                c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+            return
+        except psycopg.errors.InsufficientPrivilege:
+            if i == attempts - 1:
+                raise
+            time.sleep(0.25)
+
+
 @pytest.fixture(scope="session")
 def template_db():
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
@@ -67,8 +83,7 @@ def template_db():
     applied = migrate.apply(_url(TEMPLATE), seed=True)
     assert applied[0] == "migrations/0001_core_schema.sql" and applied[-1].startswith("seed/")
     yield TEMPLATE
-    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
-        c.execute(f"DROP DATABASE IF EXISTS {TEMPLATE} WITH (FORCE)")
+    _drop_database(TEMPLATE)
 
 
 @pytest.fixture
@@ -84,8 +99,7 @@ def db_url(template_db, monkeypatch):
     settings.get_saas_settings.cache_clear()
     yield url
     settings.get_saas_settings.cache_clear()
-    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
-        c.execute(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+    _drop_database(name)
 
 
 def is_superuser(url: str) -> bool:
