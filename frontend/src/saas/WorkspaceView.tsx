@@ -296,7 +296,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           ) : home.appointments?.length ? (
             <ul className="grid gap-1 text-[15px]">
               {home.appointments.map((a) => (
-                <li key={a.id} data-testid="admin-appt-row">{new Date(a.starts_at).toLocaleString("en-IN")}, {a.doctor_name}, {a.mode}, {a.status}</li>
+                <li key={a.id} data-testid="admin-appt-row">{new Date(a.starts_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} India time, {a.doctor_name}, {a.mode}, {a.status}</li>
               ))}
             </ul>
           ) : (

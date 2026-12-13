@@ -39,6 +39,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await expect(page.getByTestId("adm-overview")).toContainText("Synthetic City Clinic");
     await expect(page.getByTestId("kpi-invites")).toContainText("1");
     await expect(page.getByTestId("admin-appt-row")).toContainText("Dr Farah (synthetic)"); // M1 list kept
+    await expect(page.getByTestId("admin-appt-row")).toContainText("India time"); // same clock as the front desk queue, whatever the browser zone
     await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Appointments", "Members", "Clinics", "Doctors", "Schedules", "Plan and billing", "Analytics", "Audit log", "Feature flags"]);
     await page.getByTestId("ws-nav-members").click();
     await expect(page.getByTestId("member-row").first()).toBeVisible();
