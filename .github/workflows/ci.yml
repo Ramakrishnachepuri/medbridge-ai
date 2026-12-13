@@ -355,7 +355,7 @@ jobs:
           [ -n "$before" ] && [ "$before" = "$after" ]
           # CI only: a throwaway password set by the owner. On Render the owner types it with \password.
           psql "$SRC" -v ON_ERROR_STOP=1 -qc "ALTER ROLE mb_backup PASSWORD 'ci-only-backup'"
-          [ "$(psql "$BK" -tAc "SELECT current_user || ' ssl=' || (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid())")" = "mb_backup ssl=t" ]
+          [ "$(psql "$BK" -tAc "SELECT current_user || ' ssl=' || (SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid())")" = "mb_backup ssl=true" ]   # bool || text gives true/false
           [ "$(psql "$BK" -tAc "SHOW default_transaction_read_only")" = "on" ]
       - name: The backup login cannot write, change roles or create anything (permission denied, even in a read-write transaction)
         run: |
