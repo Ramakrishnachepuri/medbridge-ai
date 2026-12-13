@@ -22,6 +22,7 @@ Last changed by the pre-M3 security-hardening pass (branch `saas-hardening`, 13 
 | `AUTH_PROVIDER` | optional | `local` (default) or `supabase` (stub) | `local` is refused in prod. |
 | `SAAS_TRANSCRIBER`, `SAAS_NOTE_PROVIDER`, `SAAS_NOTE_FALLBACK`, `SAAS_ASSISTANT_RETRIEVER`, `OLLAMA_*`, `OPENAI_*` | optional | AI adapters | unchanged, see `docs/providers.md`. |
 | `SAAS_EMAIL_ADAPTER`, `SAAS_PAYMENT_ADAPTER` | optional (M4) | `mock` | Clinic and Admin workspace: staff invitation emails and test-mode refunds. Default `mock` outside prod (email only to `@example.test`); in prod unset or `mock` fails closed with 503. See [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md). |
+| `SAAS_ENV` and the doctor directory | always (M5) | no new variable | The public directory (`GET /api/v2/directory/doctors`) and booking follow `SAAS_ENV`: in `prod` only verified doctors of active, real organisations; everywhere else only verified synthetic doctors, labelled; `demo` also lists the six draft profiles labelled "Draft profile, pending verification", never bookable. Ask MedBridge for patients needs no AI key: private questions use no AI, others use the local MedlinePlus retriever (`SAAS_ASSISTANT_RETRIEVER`). See [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md). |
 | `SAAS_TEST_ADMIN_URL` | tests only | admin URL of a throwaway server | a superuser, or a `LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS` role (the CI non-superuser job). |
 
 Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`

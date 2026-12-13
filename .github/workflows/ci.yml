@@ -77,7 +77,7 @@ jobs:
         run: python -m pytest tests_hosted -v -s
 
   saas-backend:
-    name: SaaS M1-M4 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, AI safeguards, security)
+    name: SaaS M1-M5 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, patient and family, AI safeguards, security)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:

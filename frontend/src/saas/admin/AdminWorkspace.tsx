@@ -232,7 +232,7 @@ function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
               ) : null}
               {confirming === a.id ? (
                 <span className="flex flex-wrap items-center gap-2" data-testid="queue-cancel-confirm">
-                  <span className="text-[14px]">The doctor's access for this appointment ends now.</span>
+                  <span className="text-[14px]">The doctor's access for this appointment ends now, and the time opens again for booking.</span>
                   <button type="button" className={bDanger} onClick={() => (setConfirming(null), run(() => api.setAppointmentStatus(t, a.id, "cancelled_by_clinic"), "Cancelled. The doctor's access for this appointment has ended."))} data-testid="queue-cancel-yes">
                     Yes, cancel
                   </button>
