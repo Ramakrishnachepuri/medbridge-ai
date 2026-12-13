@@ -87,3 +87,24 @@ def numbers(country: str | None) -> list[str]:
     data = table()
     c = data["countries"].get(country or "")
     return list(c["numbers"]) if c else []
+
+
+# A US emergency number quoted from a US source (MedlinePlus), e.g. "call 911". Not part of a longer number.
+_US_NUMBER = re.compile(r"(?<!\d)911(?!\d)")
+
+
+def mentions_us_number(text: str | None) -> bool:
+    return bool(text and _US_NUMBER.search(text))
+
+
+def us_source_note(text: str | None, country: str | None, lang: str) -> str | None:
+    """A short note to put under quoted source text that tells people to call 911 when the person's
+    confirmed country is not the US (or is unknown). The quoted source itself is never changed.
+    Unknown country: no number in the note. Known country: its own emergency number(s)."""
+    if country == "US" or not mentions_us_number(text):
+        return None
+    data = table()
+    c = data["countries"].get(country or "")
+    if c is None:
+        return _pick(data["common"]["us_source"], lang)
+    return _pick(data["common"]["us_source_known"], lang).format(n=_pick(c["topic_numbers"], lang))

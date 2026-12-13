@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COUNTRIES } from "./country";
-import { emergencyEdu, emergencyMessage, emergencyNumbers, localizeEmergency, topicNote } from "./emergency";
+import { emergencyEdu, emergencyMessage, emergencyNumbers, localizeEmergency, topicNote, usSourceNote } from "./emergency";
 import { t } from "../../demo/i18n";
 
 const DIGITS = /[0-9\u0966-\u096F\u0C66-\u0C6F]/;
@@ -51,5 +51,48 @@ describe("replies made on the device", () => {
     const r = localizeEmergency({ ...base, mode: "fallback" as never, answer: `${old}\n\nHeart attack ...`, emergency: false, sections: { general: `${old}\n\nHeart attack ...`, from_your_data: null } }, "en", null);
     expect(r.answer.startsWith(topicNote(null, "en"))).toBe(true);
     expect(r.answer.split("\n\n")[0]).not.toMatch(DIGITS);
+  });
+});
+
+describe("US source note under quoted text that says 911 (v1.1.1)", () => {
+  const src = "If you think that you or someone else is having a stroke, call 911 right away. [1]";
+  const base = { mode: "fallback" as never, citations: [], emergency: false, language: "en" as never };
+  for (const lang of LANGS) {
+    it(`unknown country: note without any number (${lang})`, () => {
+      const n = usSourceNote(src, null, lang)!;
+      expect(n.length).toBeGreaterThan(10);
+      expect(n).not.toMatch(DIGITS);
+      expect(n).not.toContain("—");
+      if (lang !== "en") expect(n).toMatch(SCRIPT[lang]);
+    });
+    it(`India: note names 112 or 108 (${lang})`, () => {
+      const n = usSourceNote(src, "IN", lang)!;
+      expect(n).toContain("112");
+      expect(n).toContain("108");
+      expect(n).not.toContain("911");
+    });
+    it(`US or no 911: no note (${lang})`, () => {
+      expect(usSourceNote(src, "US", lang)).toBeNull();
+      expect(usSourceNote("Call your doctor. Code 9110.", "IN", lang)).toBeNull();
+      expect(usSourceNote("Call your doctor.", null, lang)).toBeNull();
+    });
+  }
+  it("the quoted text is kept and the note goes under it, once", () => {
+    const r = localizeEmergency({ ...base, answer: src, sections: { general: src, from_your_data: null } }, "en", "GB");
+    expect(r.sections.general.startsWith(src)).toBe(true);
+    expect(r.sections.general.endsWith(usSourceNote(src, "GB", "en")!)).toBe(true);
+    expect(r.answer).toBe(r.sections.general);
+    const again = localizeEmergency(r, "en", "GB");
+    expect(again.sections.general).toBe(r.sections.general);
+  });
+  it("our own topic note's 911 (Canada) does not count as source text", () => {
+    const old = t("emergency_topic_note", "en");
+    const r = localizeEmergency({ ...base, answer: `${old} Heart attack basics. [1]`, sections: { general: `${old} Heart attack basics. [1]`, from_your_data: null } }, "en", "CA");
+    expect(r.sections.general).not.toContain("This source is from the US");
+  });
+  it("from_your_data stays after the general part", () => {
+    const r = localizeEmergency({ ...base, answer: `${src}\n\nYour HbA1c 6.4`, sections: { general: src, from_your_data: "Your HbA1c 6.4" } }, "hi", null);
+    expect(r.answer.endsWith("Your HbA1c 6.4")).toBe(true);
+    expect(r.answer).toContain(usSourceNote(src, null, "hi")!);
   });
 });

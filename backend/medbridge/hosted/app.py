@@ -28,7 +28,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse as _JSONResponse
 
 from .. import __version__
-from . import timing
+from . import emergency, timing
 from .chat import ChatService, Trace, is_private, warm_caches
 from .lang import notice
 from .limits import Conservative, IpHasher, RateLimiter, TTLCache
@@ -317,8 +317,9 @@ def create_app(settings: HostedSettings | None = None, pool: ProviderPool | None
         resp = service.answer_safe(req, trace)
         out = resp.model_dump()
         # Answers with emergency text depend on the request's country hint: never cached, so the hint
-        # is not kept after the request.
-        if key and _cacheable(resp, pool) and not trace.emergency_text and resp.mode != "emergency":
+        # is not kept after the request. The same holds for an answer quoting a US number (911): it
+        # carries a country-specific note under it, or none for the US.
+        if key and _cacheable(resp, pool) and not trace.emergency_text and resp.mode != "emergency" and not emergency.mentions_us_number(resp.answer):
             cache.put(key, out)
         # Log only metadata: no question, no answer, no context, no keys.
         log.info(

@@ -46,6 +46,16 @@
     },
     "unknown_prompt": {
       "en": "tell them to contact their local emergency services now, and do not give any phone number"
+    },
+    "us_source": {
+      "en": "This source is from the US. For an emergency, use your local emergency number.",
+      "te": "ఈ మూలం అమెరికాకు చెందినది. అత్యవసరమైతే, మీ స్థానిక అత్యవసర నంబర్‌కు కాల్ చేయండి.",
+      "hi": "यह स्रोत अमेरिका का है। इमरजेंसी में अपने स्थानीय इमरजेंसी नंबर पर कॉल करें।"
+    },
+    "us_source_known": {
+      "en": "This source is from the US. For an emergency, use your local emergency number: {n}.",
+      "te": "ఈ మూలం అమెరికాకు చెందినది. అత్యవసరమైతే, మీ స్థానిక అత్యవసర నంబర్ {n} కి కాల్ చేయండి.",
+      "hi": "यह स्रोत अमेरिका का है। इमरजेंसी में अपने स्थानीय इमरजेंसी नंबर {n} पर कॉल करें।"
     }
   },
   "countries": {

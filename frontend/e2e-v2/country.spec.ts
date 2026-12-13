@@ -88,3 +88,29 @@ test.describe("no suggestion (UTC, language without a region)", () => {
     await expect(e).not.toHaveText(DIGITS);
   });
 });
+
+test.describe("quoted MedlinePlus text that says 911 (US source)", () => {
+  test.use({ timezoneId: "Asia/Kolkata", locale: "en-US" });
+
+  test("the quote stays; a note under it gives the confirmed country's number, or none when unconfirmed", async ({ page }) => {
+    await startPersonal(page);
+    await page.goto("./#/ask");
+    await page.getByTestId("ask-input").fill("What is a stroke?");
+    await page.getByTestId("ask-send").click();
+    let a = page.getByTestId("answer").last();
+    await expect(a).toContainText("911");
+    await expect(a).toContainText("This source is from the US. For an emergency, use your local emergency number.");
+    await page.getByTestId("country-confirm").click();
+    await page.getByTestId("ask-input").fill("What is a stroke?");
+    await page.getByTestId("ask-send").click();
+    a = page.getByTestId("answer").last();
+    await expect(a).toContainText("911");
+    await expect(a).toContainText("This source is from the US. For an emergency, use your local emergency number: 112 or 108.");
+    await page.getByTestId("country-select").selectOption("US");
+    await page.getByTestId("ask-input").fill("What is a stroke?");
+    await page.getByTestId("ask-send").click();
+    a = page.getByTestId("answer").last();
+    await expect(a).toContainText("911");
+    await expect(a).not.toContainText("This source is from the US");
+  });
+});

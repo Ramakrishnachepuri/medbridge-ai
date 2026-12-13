@@ -51,7 +51,10 @@ test("consent dialog: saying no sends nothing; saying yes sends values without n
   await page.route(API, (r: Route) => { bodies.push(r.request().postDataJSON()); return r.fulfill({ json: ok({ sections: { general: "x", from_your_data: "Your HbA1c of 6.4 % is above the report's range." } }) }); });
   await setup(page);
   await page.getByTestId("use-data").click();
-  await expect(page.getByTestId("consent-dialog")).toContainText("Groq");
+  // v1.1.1: report values are answered without any AI model, so the dialog must say they go to no AI service
+  await expect(page.getByTestId("consent-dialog")).toContainText("They are not sent to any AI service");
+  await expect(page.getByTestId("consent-dialog")).not.toContainText("Groq");
+  await expect(page.getByTestId("consent-dialog")).not.toContainText("Gemini");
   await page.getByTestId("consent-no").click();
   await expect(page.getByTestId("use-data")).not.toBeChecked();
   await page.getByTestId("use-data").click();

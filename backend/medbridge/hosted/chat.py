@@ -763,6 +763,11 @@ class ChatService:
     def _finish(self, lang, general, cites, data_txt, mode, provider, note, topic_note) -> ChatResponse:
         if not (general or "").strip():  # never send a blank answer
             general, cites = notice("could_not_answer", lang), []
+        # Source text that says "call 911" (MedlinePlus is a US site) stays as quoted; when the
+        # person's confirmed country is not the US, or is unknown, a short note goes under it.
+        us_note = emergency.us_source_note(general, _COUNTRY.get(), lang)
+        if us_note:
+            general = f"{general.rstrip()}\n\n{us_note}"
         if topic_note:
             sep = "\n\n" if general.lstrip().startswith(("### ", "- ")) else " "
             general = f"{emergency.topic_note(_COUNTRY.get(), lang)}{sep}{general}"
