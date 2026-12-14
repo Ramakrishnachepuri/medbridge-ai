@@ -227,7 +227,8 @@ jobs:
     # Split out of the e2e job when M4 grew the SaaS suite (78 -> 114 tests): v2 + remote + sandbox +
     # saas in one job took 28-29 of its 30 minutes and ran out of time on a slower runner (run
     # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
-    name: Playwright SaaS (M1 production patient bundle and workspace entry points, M2 clinical, M4 clinic and admin; six browsers)
+    # M5 adds the patient and family specs to this same job (one e2e-saas job, same 30-minute limit).
+    name: Playwright SaaS M1, M2, M4, M5 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family flows; six browsers)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -247,7 +248,7 @@ jobs:
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
       - run: npx playwright install --with-deps chromium firefox webkit
-      - name: SaaS M1+M2+M4 production patient bundle, workspace entry points, clinical flows, clinic and admin workspace (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
+      - name: SaaS M1+M2+M4+M5 production patient bundle, workspace entry points, clinical flows, clinic and admin workspace, patient and family workspace (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
