@@ -1,5 +1,5 @@
 // App-wide state: language, mode (personal or demo), the people in that mode and who is selected.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Lang } from "../lib/types";
 import { store, type Store } from "./data/db";
 import { ensureDemo } from "./data/demo";
@@ -42,7 +42,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     activeRef.current = id;
     setActiveId(id);
   }, []);
-  const [ready, setReady] = useState(false);
+  // The mode whose people have finished loading. `ready` is true only for the current mode, so the
+  // first render after a mode switch (before the effect below starts the reload) is not ready with
+  // the previous mode's people; App shows the spinner instead of a page it would swap out a moment later.
+  const [readyFor, setReadyFor] = useState<Namespace | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [version, setVersion] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -60,11 +63,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const ns: Namespace = mode ?? "personal";
   const db = store(ns);
+  const ready = readyFor === ns;
+  // The mode as of the latest render: a load for a mode the person has already left is dropped, so it
+  // can neither put that mode's people on screen nor mark the current mode ready.
+  const nsRef = useRef(ns);
+  useLayoutEffect(() => {
+    nsRef.current = ns;
+  }, [ns]);
 
   const reload = useCallback(async () => {
+    const stale = () => nsRef.current !== ns;
     try {
       if (ns === "demo") await ensureDemo();
       const list = await store(ns).listProfiles();
+      if (stale()) return;
       setProfiles(list);
       const saved = savedActive(ns);
       // Decide and remember the selected person here, from the selection as it is right now, never
@@ -79,15 +91,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       saveActive(ns, want);
       setStorageError(false);
     } catch {
+      if (stale()) return;
       setStorageError(true);
       setProfiles([]);
     } finally {
-      setReady(true);
+      if (!stale()) setReadyFor(ns);
     }
   }, [ns, choose]);
 
   useEffect(() => {
-    setReady(false);
+    setReadyFor(null);
     choose(null);
     void reload();
   }, [reload, choose]);
