@@ -2,7 +2,7 @@
 // HttpClient (FastAPI /api/v2, real sign-in) and PgliteClient (demo only, in-browser PostgreSQL).
 export type Ws = "patient" | "family" | "doctor" | "admin";
 export const WORKSPACES: Ws[] = ["patient", "family", "doctor", "admin"];
-export const WS_LABEL: Record<Ws, string> = { patient: "Patient", family: "Family", doctor: "Doctor", admin: "Admin and Clinic" };
+export const WS_LABEL: Record<Ws, string> = { patient: "Patient", family: "Family", doctor: "Doctor", admin: "Clinic and platform admin" };
 
 export interface Membership {
   tenant_id: string;
@@ -54,6 +54,18 @@ export interface AccessEvent {
   by_me: boolean;
 }
 
+/** M6 in-app notices (notification outbox), shown under Updates in every workspace (M7). */
+export interface InAppNotice {
+  id: string;
+  channel: string;
+  template: string;
+  subject: string;
+  body: string;
+  status: string;
+  created_at: string;
+  read_at: string | null;
+}
+
 export interface SaasClient {
   readonly kind: "http" | "pglite";
   /** M2 clinical workspace (doctor, patient and family clinical screens). */
@@ -68,6 +80,10 @@ export interface SaasClient {
   withdrawConsent(consentId: string): Promise<void>;
   readArea(patientId: string, area: Area, tenantId: string): Promise<AreaResult>;
   accessHistory(patientId: string): Promise<AccessEvent[]>;
+  /** M7: my in-app notices (M6 outbox; RLS shows only my own). */
+  notifications?(): Promise<InAppNotice[]>;
+  /** M7: download my own record (M6 FHIR export; patient-initiated, owner only). HTTP only. */
+  exportRecord?(patientId: string): Promise<string>;
 }
 
 export class ApiError extends Error {

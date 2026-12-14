@@ -23,7 +23,7 @@ export function adminAliasHtml(target: string, title: string): string {
     <title>MedBridge review: ${title}</title>
   </head>
   <body>
-    <p><a href="${target}">Open the Admin and Clinic workspace</a></p>
+    <p><a href="${target}">Open the admin workspace</a></p>
   </body>
 </html>
 `;

@@ -4,35 +4,38 @@
 export type Lang = "en" | "te" | "hi";
 const S = {
   overview: ["Overview", "అవలోకనం", "सारांश"],
-  frontDesk: ["Front desk", "ఫ్రంట్ డెస్క్", "फ़्रंट डेस्क"],
-  members: ["Members", "సభ్యులు", "सदस्य"],
-  clinics: ["Clinics", "క్లినిక్‌లు", "क्लिनिक"],
+  frontDesk: ["Today's queue", "ఈ రోజు క్యూ", "आज की कतार"],
+  members: ["Staff and invitations", "సిబ్బంది మరియు ఆహ్వానాలు", "स्टाफ़ और निमंत्रण"],
+  team: ["Platform team", "ప్లాట్‌ఫారమ్ బృందం", "प्लैटफ़ॉर्म टीम"],
+  clinics: ["Clinic details", "క్లినిక్ వివరాలు", "क्लिनिक की जानकारी"],
+  features: ["Features on your plan", "మీ ప్లాన్‌లోని ఫీచర్లు", "आपके प्लान की सुविधाएँ"],
+  requestChange: ["Request a change", "మార్పు కోరండి", "बदलाव का अनुरोध करें"],
   doctors: ["Doctors", "డాక్టర్లు", "डॉक्टर"],
   schedules: ["Schedules", "షెడ్యూల్‌లు", "समय-सारणी"],
-  billing: ["Plan and billing", "ప్లాన్ మరియు బిల్లింగ్", "प्लान और बिलिंग"],
-  analytics: ["Analytics", "విశ్లేషణ", "विश्लेषण"],
-  audit: ["Audit log", "ఆడిట్ లాగ్", "ऑडिट लॉग"],
-  breakGlass: ["Break-glass", "బ్రేక్-గ్లాస్", "ब्रेक-ग्लास"],
-  flags: ["Feature flags", "ఫీచర్ ఫ్లాగ్‌లు", "फ़ीचर फ़्लैग"],
+  billing: ["Payments and plan", "చెల్లింపులు మరియు ప్లాన్", "भुगतान और प्लान"],
+  analytics: ["Reports", "నివేదికలు", "रिपोर्ट"],
+  audit: ["Activity log", "కార్యకలాపాల లాగ్", "गतिविधि लॉग"],
+  breakGlass: ["Emergency access", "అత్యవసర యాక్సెస్", "आपातकालीन पहुँच"],
+  flags: ["Platform settings", "ప్లాట్‌ఫారమ్ సెట్టింగ్‌లు", "प्लैटफ़ॉर्म सेटिंग"],
   organisations: ["Organisations", "సంస్థలు", "संस्थाएँ"],
   checkIn: ["Check in", "చెక్ ఇన్", "चेक इन"],
   noShow: ["No-show", "రాలేదు", "नहीं आए"],
   cancel: ["Cancel", "రద్దు", "रद्द करें"],
   invite: ["Send invitation", "ఆహ్వానం పంపండి", "निमंत्रण भेजें"],
-  suspend: ["Suspend", "నిలిపివేయండి", "निलंबित करें"],
-  reactivate: ["Reactivate", "మళ్లీ ప్రారంభించండి", "फिर से चालू करें"],
+  suspend: ["Pause access", "యాక్సెస్ ఆపండి", "पहुँच रोकें"],
+  reactivate: ["Give access again", "మళ్లీ యాక్సెస్ ఇవ్వండి", "फिर से पहुँच दें"],
   save: ["Save", "సేవ్ చేయండి", "सहेजें"],
   verify: ["Verify as second reviewer", "రెండవ సమీక్షకుడిగా ధృవీకరించండి", "दूसरे समीक्षक के रूप में सत्यापित करें"],
   sendReview: ["Send for review", "సమీక్షకు పంపండి", "समीक्षा के लिए भेजें"],
-  generate: ["Open slots", "స్లాట్‌లు తెరవండి", "स्लॉट खोलें"],
+  generate: ["Open times for booking", "బుకింగ్ సమయాలు తెరవండి", "बुकिंग के समय खोलें"],
   refund: ["Refund (test mode)", "రీఫండ్ (టెస్ట్ మోడ్)", "रिफ़ंड (टेस्ट मोड)"],
-  download: ["Download CSV", "CSV డౌన్‌లోడ్", "CSV डाउनलोड"],
+  download: ["Download as a spreadsheet file", "స్ప్రెడ్‌షీట్ ఫైల్‌గా డౌన్‌లోడ్ చేయండి", "स्प्रेडशीट फ़ाइल के रूप में डाउनलोड करें"],
   noPatientData: [
-    "Admins see times, doctors, status and counts only. Patient names, reasons and notes are never shown here.",
-    "అడ్మిన్‌లకు సమయం, డాక్టర్, స్థితి, సంఖ్యలు మాత్రమే కనిపిస్తాయి. రోగి పేర్లు, కారణాలు, నోట్స్ ఇక్కడ ఎప్పుడూ కనిపించవు.",
-    "एडमिन को केवल समय, डॉक्टर, स्थिति और गिनती दिखती है। मरीज़ के नाम, कारण और नोट्स यहाँ कभी नहीं दिखते।",
+    "You see times, doctors and status. Patient names, reasons and notes stay private.",
+    "మీకు సమయాలు, డాక్టర్లు, స్థితి కనిపిస్తాయి. రోగి పేర్లు, కారణాలు, నోట్స్ గోప్యంగా ఉంటాయి.",
+    "आपको समय, डॉक्टर और स्थिति दिखती है। मरीज़ के नाम, कारण और नोट्स निजी रहते हैं।",
   ],
-  billingOff: ["Billing is not active. No card or payment details are collected here.", "బిల్లింగ్ ప్రారంభించలేదు. ఇక్కడ కార్డు లేదా చెల్లింపు వివరాలు తీసుకోరు.", "बिलिंग चालू नहीं है। यहाँ कार्ड या भुगतान का कोई विवरण नहीं लिया जाता।"],
+  billingOff: ["Billing is not switched on yet. No card or payment details are collected here.", "బిల్లింగ్ ప్రారంభించలేదు. ఇక్కడ కార్డు లేదా చెల్లింపు వివరాలు తీసుకోరు.", "बिलिंग चालू नहीं है। यहाँ कार्ड या भुगतान का कोई विवरण नहीं लिया जाता।"],
   langNote: ["", "తెలుగు పాఠం AI సహాయంతో రాయబడింది, అనువాదకుడు ఇంకా సమీక్షించలేదు.", "हिंदी पाठ AI की मदद से लिखा गया है, अनुवादक ने अभी नहीं जाँचा।"],
 } as const;
 export type Key = keyof typeof S;
@@ -68,7 +71,7 @@ export const STATUS_NAME: Record<string, string> = {
   cancelled_by_clinic: "Cancelled by clinic",
   no_show: "No-show",
   refunded: "Refunded",
-  captured: "Paid (test mode)",
+  captured: "Paid",
   partially_refunded: "Part refunded",
   active: "Active",
   invited: "Invited",
@@ -89,5 +92,52 @@ export const CHECK_NAME: Record<string, string> = {
   video_interview: "Video interview",
   blacklist_check: "Removed or suspended list check",
 };
+/** Plain names for plan features and platform settings (the technical key stays for the platform team only). */
+export const FEATURE_NAME: Record<string, string> = {
+  scribe: "AI Medical Scribe",
+  "scribe.enabled": "AI Medical Scribe",
+  ai_questions_month: "Ask MedBridge questions each month",
+  doctor_seats: "Doctors on the plan",
+  "ai.ask.personal": "Personal questions in Ask MedBridge",
+  "family.nri": "Help for families living abroad",
+  "abdm.enabled": "Health record exchange with other apps",
+  "demo.role_switcher": "Demo sign-in switcher",
+  "adapter.payment": "Payments",
+  "adapter.video": "Video calls",
+  "adapter.email": "Email sending",
+  "adapter.messaging": "SMS and WhatsApp",
+  "adapter.esign": "Document seal",
+  "adapter.transcriber": "Speech to text",
+  "adapter.llm_personal": "AI for personal questions",
+};
+/** Settings a clinic can ask the MedBridge team to change (on or off). */
+export const REQUESTABLE = ["scribe.enabled", "ai.ask.personal", "family.nri"];
+export const PLAN_NAME: Record<string, string> = { doctor_solo: "Solo doctor plan", clinic_std: "Clinic plan", pilot_free: "Free pilot plan", org_ent: "Group plan" };
+export const KIND_NAME: Record<string, string> = { clinic: "Clinic", organisation: "Group of clinics", independent_doctor: "Solo practice", platform: "MedBridge platform" };
+/** Activity log: what an action code means, in plain words (longest matching prefix wins). */
+export const ACTION_NAME: [string, string][] = [
+  ["audit.read", "opened the activity log"], ["audit.export", "downloaded the activity log"], ["audit.verify", "checked the log had not been changed"],
+  ["analytics.read", "opened Reports"], ["admin.overview", "opened the overview"], ["workspace.admin.open", "opened the admin workspace"], ["workspace.", "opened a workspace"],
+  ["member.invite_accept", "accepted an invitation"], ["member.invite_revoke", "withdrew an invitation"], ["member.invite", "sent an invitation"], ["member.status", "changed someone's access"], ["member.", "looked at staff"],
+  ["clinic.", "changed clinic details"], ["doctor.verify", "verified a doctor"], ["doctor.check", "recorded a doctor check"], ["doctor.status", "changed a doctor's status"], ["doctor.submit", "sent a doctor for checks"], ["doctor.profile", "updated a doctor's details"], ["doctor.dashboard", "opened Today"], ["doctor.patients", "opened Patients"], ["doctor.", "looked at doctors"],
+  ["schedule.generate_slots", "opened times for booking"], ["schedule.exception_add", "added a day off"], ["schedule.exception_remove", "removed a day off"], ["schedule.", "changed schedules"],
+  ["appointment.check_in", "checked a patient in"], ["appointment.cancelled_by_patient", "a patient cancelled a visit"], ["appointment.", "changed a visit"],
+  ["payment.refund", "refunded a payment"], ["payment.", "looked at payments"], ["plan.", "looked at the plan"],
+  ["break_glass.request", "asked for emergency access"], ["break_glass.approve", "approved emergency access"], ["break_glass.end", "ended emergency access"], ["break_glass.review", "reviewed emergency access"], ["break_glass.patient_notified", "told the patient about emergency access"], ["break_glass.read", "read records during emergency access"], ["break_glass.", "looked at emergency access"],
+  ["feature.change_requested", "asked for a feature change"], ["feature.", "looked at feature requests"], ["flag.set", "changed a platform setting"], ["flag.clear", "reset a platform setting"], ["flag.", "looked at settings"],
+  ["tenant.create", "created an organisation"], ["tenant.status", "changed an organisation's status"], ["tenant.", "looked at organisations"],
+  ["note.approve_sign", "signed a note"], ["note.", "worked on a note"], ["rx.approve_sign", "signed a prescription"], ["rx.", "worked on a prescription"], ["encounter.", "worked on a consultation"], ["scribe.", "used the AI Medical Scribe"],
+  ["consent.give", "gave consent"], ["consent.withdraw", "withdrew consent"], ["family.", "changed family sharing"], ["grant.revoke", "stopped a doctor's access"], ["report.add", "added a report"], ["medicine.add", "added a medicine"],
+  ["patient.read", "opened a patient's record"], ["clinical.read", "opened a patient's record"], ["timeline.read", "opened a patient's timeline"], ["attachment.", "worked on an attachment"],
+  ["auth.", "signed in"], ["fhir.export", "downloaded their records"], ["assistant.", "used the medical reference"],
+];
+export function actionText(code: string): string {
+  const hit = ACTION_NAME.filter(([k]) => code === k || code.startsWith(k)).sort((a, b) => b[0].length - a[0].length)[0];
+  if (hit) return hit[1];
+  const words = code.replace(/[._]+/g, " ").trim();
+  return words ? `did "${words}"` : "did something";
+}
+export const AUDIT_KINDS: [string, string][] = [["", "Any action"], ["member", "Staff and invitations"], ["schedule", "Schedules"], ["appointment", "Visits"], ["doctor", "Doctors"], ["payment", "Payments"], ["clinic", "Clinic details"], ["audit", "Activity log"], ["analytics", "Reports"], ["break_glass", "Emergency access"], ["flag", "Settings"], ["feature", "Feature requests"], ["tenant", "Organisations"]];
+
 export const WEEKDAY = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-export const MODE_NAME: Record<string, string> = { video: "Video", audio: "Audio", text: "Chat", in_person: "In clinic" };
+export const MODE_NAME: Record<string, string> = { video: "Video", audio: "Phone call", text: "Chat", in_person: "In clinic" };

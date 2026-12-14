@@ -270,6 +270,17 @@ export interface Flags {
   editable: boolean;
   items: Flag[];
 }
+/** M7: a clinic's request to the MedBridge team to turn a feature on or off (kept in the activity log). */
+export interface FeatureRequest {
+  id: number;
+  requested_at: string;
+  tenant_id: string;
+  tenant_name: string;
+  key: string;
+  wanted: "on" | "off";
+  note: string | null;
+  by_me: boolean;
+}
 export interface TenantRow {
   id: string;
   kind: string;
@@ -339,6 +350,9 @@ export interface AdminApi {
   reviewBreakGlass(t: string, id: string): Promise<void>;
   flags(t: string): Promise<Flags>;
   setFlag(t: string, key: string, value: boolean | string, tenantId?: string | null): Promise<void>;
+  /** M7 (tracker #7): requests from clinics to change a feature; a clinic sees its own, platform admins all. */
+  featureRequests(t: string): Promise<FeatureRequest[]>;
+  requestFeatureChange(t: string, key: string, wanted: "on" | "off", note: string): Promise<void>;
   clearFlag(t: string, key: string, tenantId?: string | null): Promise<void>;
   tenants(t: string): Promise<TenantRow[]>;
   createTenant(t: string, x: TenantIn): Promise<string>;

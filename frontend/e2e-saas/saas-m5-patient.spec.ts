@@ -3,6 +3,7 @@
 // and rebooking, Ask MedBridge with the privacy guard, sharing with family, the scoped family view, and
 // an emergency (break-glass) review that the patient sees in Access history.
 import { expect, type Page, test } from "@playwright/test";
+import { navLabels, openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -42,13 +43,14 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await start(page, "patient");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("ws-header").getByText("Powered by RSPRS AI")).toBeVisible();
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My records", "Bookings", "Ask MedBridge", "Sharing", "Consents", "Access history", "Health Passport", "My Care Journey"]);
+    // M7: nine tabs became six (feature inventory in m7/FEATURE-INVENTORY.md; saas-m7-inventory.spec.ts opens each one)
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy"]);
     await expect(page.getByTestId("pa-name")).toHaveText("Asha (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("India time");
     await expect(page.getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
     // records
-    await page.getByTestId("ws-nav-records").click();
+    await openTab(page, "records");
     const hba1c = page.getByTestId("pa-value").filter({ hasText: "HbA1c (synthetic)" });
     await expect(hba1c.getByTestId("pa-flag")).toHaveText("High");
     await expect(page.getByTestId("pa-value").filter({ hasText: "Haemoglobin" })).toContainText("Unreadable, not guessed");
@@ -65,7 +67,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("pa-ok")).toContainText("Report saved");
     await expect(page.getByTestId("pa-value").filter({ hasText: "TSH (synthetic)" }).getByTestId("pa-flag")).toHaveText("High");
     // directory and booking
-    await page.getByTestId("ws-nav-bookings").click();
+    await openTab(page, "bookings");
     await expect(page.getByTestId("dir-synthetic-note")).toBeVisible();
     await expect(page.getByTestId("pa-doctor-name")).toHaveText(["Dr Farah (synthetic)", "Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
     await expect(page.getByTestId("pa-directory")).not.toContainText("Dr Gopal"); // under review: not listed
@@ -97,7 +99,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
   test("clinic cancels a visit, the time opens again and the patient rebooks", async ({ page }) => {
     await start(page, "admin");
     await go(page, "admin", "frontdesk");
-    await page.getByTestId("ws-nav-appointments").click();
+    await openTab(page, "appointments");
     const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
     if ((await row.count()) === 0) {
       const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 2 * 3600_000));
@@ -108,7 +110,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await page.getByTestId("queue-cancel-yes").click();
     await expect(page.getByTestId("adm-ok")).toContainText("Cancelled");
     await go(page, "patient");
-    await page.getByTestId("ws-nav-bookings").click();
+    await openTab(page, "bookings");
     const cancelled = page.getByTestId("pa-appt").filter({ hasText: "Cancelled by the clinic" });
     await expect(cancelled).toHaveCount(1);
     await cancelled.getByTestId("pa-appt-rebook").click();
@@ -123,7 +125,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
 
   test("Ask MedBridge: a private question uses no AI; a general one is cited from MedlinePlus; emergencies point to 108", async ({ page }) => {
     await start(page, "patient");
-    await page.getByTestId("ws-nav-ask").click();
+    await openTab(page, "ask");
     await page.getByTestId("pa-ask-input").fill("My HbA1c is 7.2, is that bad?");
     await page.getByTestId("pa-ask-submit").click();
     await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "private");
@@ -139,12 +141,12 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await page.getByTestId("pa-ask-submit").click();
     await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "emergency");
     await expect(page.getByTestId("pa-ask-text")).toContainText("108");
-    await expect(page.getByTestId("ws-nav-ask")).toHaveText("MedBridge से पूछें");
+    await expect(page.getByTestId("ws-nav-ask")).toHaveAccessibleName("MedBridge से पूछें"); // M7: phones show the short label "पूछें" on the bar
   });
 
   test("sharing: the patient narrows what family sees; the family view shows only what is shared", async ({ page }) => {
     await start(page, "family");
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "People I care for"]);
+    await expect.poll(() => navLabels(page)).toEqual(["People I care for", "Upcoming visits", "Updates"]); // M7: no Home duplicate
     const asha = page.getByTestId("family-row").filter({ hasText: "Asha (synthetic)" });
     await expect(asha.getByTestId("fam-status")).toHaveText("Active");
     await asha.getByTestId("fam-open").click();
@@ -157,7 +159,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("pa-directory")).toBeVisible();
     // the patient removes reports from what the daughter sees
     await go(page, "patient");
-    await page.getByTestId("ws-nav-sharing").click();
+    await openTab(page, "sharing");
     const link = page.getByTestId("pa-link").filter({ hasText: "Meena" });
     await expect(link.getByTestId("pa-link-status")).toHaveText("Active");
     await link.getByTestId("scope-view_reports").uncheck();
@@ -180,51 +182,52 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await plainCopy(page);
     // the patient's access history shows the family reads
     await go(page, "patient");
-    await page.getByTestId("ws-nav-history").click();
+    await openTab(page, "privacy"); // M7: access history is on Privacy
     await expect(page.getByTestId("pa-event").filter({ hasText: "Your daughter" }).first()).toBeVisible();
   });
 
   test("emergency review by two platform admins appears in the patient's access history", async ({ page }) => {
     await start(page, "admin");
     await go(page, "admin", "padmin1");
-    await page.getByTestId("ws-nav-breakglass").click();
+    await openTab(page, "breakglass");
     await page.getByTestId("bg-patient").fill(ASHA_ID);
     await page.getByTestId("bg-reason").fill("Synthetic drill: check a possible wrong report upload");
     await page.getByTestId("bg-request").click();
     await stepUp(page);
     await go(page, "admin", "padmin2");
-    await page.getByTestId("ws-nav-breakglass").click();
+    await openTab(page, "breakglass");
     await page.getByTestId("bg-approve").first().click();
     await stepUp(page);
     await page.getByTestId("bg-end").first().click();
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Ended, to review");
     await go(page, "patient");
-    await page.getByTestId("ws-nav-history").click();
+    await openTab(page, "privacy");
     await expect(page.getByTestId("pa-emergency-row").getByTestId("pa-emergency-state")).toHaveText("Ended, review pending");
     // the other admin reviews it afterwards; the patient is told
     await go(page, "admin", "padmin2");
-    await page.getByTestId("ws-nav-breakglass").click();
+    await openTab(page, "breakglass");
     await page.getByTestId("bg-review").first().click();
     await stepUp(page); // a new demo sign-in for this persona, so the authenticator code is asked again
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Reviewed, patient told");
     await go(page, "patient");
-    await page.getByTestId("ws-nav-history").click();
+    await openTab(page, "privacy");
     const row = page.getByTestId("pa-emergency-row");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("emergency review, approved by a second admin");
     await expect(row).toContainText("Synthetic drill: check a possible wrong report upload");
     await expect(row.getByTestId("pa-emergency-state")).toHaveText("Reviewed afterwards by another admin");
     await expect(page.getByTestId("pa-event").filter({ hasText: "Told you about an emergency review" })).toHaveCount(1);
-    await page.getByTestId("ws-nav-home").click();
+    await openTab(page, "home");
     await expect(page.getByTestId("pa-tile-emergency")).toContainText("1");
   });
 
   test("narrow screens: nothing wider than the viewport on the patient screens", async ({ page }) => {
     await start(page, "patient");
-    for (const t of ["home", "records", "bookings", "ask", "sharing", "consents", "history"]) {
-      await page.getByTestId(`ws-nav-${t}`).click();
+    // M7: consents and access history are both on Privacy
+    for (const [t, panel] of [["home", "home"], ["records", "records"], ["bookings", "bookings"], ["ask", "ask"], ["sharing", "sharing"], ["privacy", "consents"], ["privacy", "history"]]) {
+      await openTab(page, t);
       await expect(page.getByTestId(`ws-nav-${t}`)).toHaveAttribute("aria-current", "page");
-      await expect(page.getByTestId(`pa-${t}`)).toBeVisible();
+      await expect(page.getByTestId(`pa-${panel}`)).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, t).toBeLessThanOrEqual(0);
     }

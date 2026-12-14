@@ -1,4 +1,5 @@
 // Pure helpers for the M5 patient and family screens (tested in logic.test.ts).
+import { fmtWhen } from "../shell/format";
 
 /** Same rule as backend medbridge.hosted.privacy.states_personal_values: a number together with a
  * personal reference (my, mine, I have, your report, నా, మీ రిపోర్ట్, मेरा, आपकी रिपोर्ट ...). */
@@ -38,9 +39,9 @@ export function flagOf(v: number | null, lo: number | null, hi: number | null): 
   return "normal";
 }
 
-/** "Mon 14 Dec, 3:00 pm" in India time. */
+/** "Mon 14 Dec, 3:00 pm" in India time (the one M7 style, shell/format.ts). */
 export function istText(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  return fmtWhen(iso);
 }
 /** The same moment on the viewer's own clock, with the zone name, for family abroad. Null when the viewer is in India time. */
 export function localText(iso: string, tz = Intl.DateTimeFormat().resolvedOptions().timeZone): string | null {
@@ -50,7 +51,9 @@ export function localText(iso: string, tz = Intl.DateTimeFormat().resolvedOption
   const here = new Date(d.toLocaleString("en-US", { timeZone: tz })).getTime();
   if (ist === here) return null;
   const zone = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "short" }).formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? tz;
-  return `${d.toLocaleString("en-IN", { timeZone: tz, weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} ${zone}`;
+  const day = d.toLocaleDateString("en-IN", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).replace(/,/g, "");
+  const time = d.toLocaleTimeString("en-IN", { timeZone: tz, hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
+  return `${day}, ${time} ${zone}`;
 }
 
 export function rupeesOf(paise: number | null): string | null {

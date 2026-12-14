@@ -66,3 +66,6 @@ export function tenantForSection<T extends { id: string; roles: string[] }>(tena
   const role = section === "platform" ? "platform_admin" : section === "clinic" ? "tenant_admin" : undefined;
   return (role ? tenants.find((t) => t.roles.includes(role))?.id : undefined) ?? tenants[0]?.id ?? "";
 }
+
+/** Workspace names for page titles (M7: "Admin and Clinic" is retired). */
+export const DEST_TITLE: Readonly<Record<DestId, string>> = Object.freeze({ patient: "Patient", family: "Family member", doctor: "Doctor", clinic_admin: "Clinic admin", platform_admin: "Platform admin" });

@@ -10,7 +10,7 @@ import { PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
 import type { PatientApi } from "../saas/patient/types";
 export { demoSeedSql, migrate, MIGRATIONS, SEED, SEEDS } from "./migrations";
-import type { AccessEvent, Area, AreaResult, Consent, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
+import type { AccessEvent, Area, AreaResult, Consent, InAppNotice, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
 
 export const PLATFORM = "00000000-0000-0000-0000-000000000001";
 
@@ -38,6 +38,7 @@ export const PERSONAS: Record<Ws, Persona[]> = {
     { id: "padmin1", label: "Platform admin", user_id: "10000000-0000-0000-0000-000000000009" },
     { id: "padmin2", label: "Platform admin 2 (second reviewer)", user_id: "10000000-0000-0000-0000-00000000000a" },
     { id: "auditor", label: "Auditor (read only)", user_id: "10000000-0000-0000-0000-00000000000b" },
+    { id: "kiran", label: "Dr Kiran (runs his own practice)", user_id: "10000000-0000-0000-0000-000000000004" },
   ],
 };
 
@@ -73,6 +74,11 @@ export class PgliteClient implements SaasClient {
       "INSERT INTO audit_log (tenant_id, actor_user_id, actor_roles, action, entity_type, patient_id, outcome) VALUES ($1, ctx_user(), (SELECT string_agg(role_code, ',') FROM memberships WHERE user_id = ctx_user() AND status = 'active'), $2, $3, $4, $5)",
       [tenant, action, entity, patient, outcome],
     );
+  }
+
+  /** M7: my in-app notices, read under RLS exactly like GET /api/v2/me/notifications. */
+  async notifications(): Promise<InAppNotice[]> {
+    return this.as(PLATFORM, async (q) => (await q("SELECT id::text, channel, template, subject, body, status, created_at::text, read_at::text FROM notification_outbox ORDER BY created_at DESC, id LIMIT 50")) as unknown as InAppNotice[]);
   }
 
   async me(): Promise<Me> {

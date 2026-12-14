@@ -83,6 +83,10 @@ export default function App() {
   else if (route.name === "onboarding") body = mode === "personal" ? <ProfileForm next={route.next} /> : null;
   else body = page(route, active?.id ?? "none");
 
+  // M7 (tracker #14): the demo workspaces draw their own MedBridge shell, so the patient app's outer
+  // header, navigation and "Showing for" chip are not drawn around them (demo environment only).
+  if (__DEMO_ENV__ && route.name === "proto" && route.page === "w")
+    return <Suspense fallback={<Spinner label={t("loading")} />}>{body}</Suspense>;
   return (
     <Layout bare={route.name === "welcome" || route.name === "onboarding" || toOnboarding} route={route}>
       {storageError ? <Notice kind="warning">{t("storage_unavailable")}</Notice> : null}

@@ -87,7 +87,7 @@ test("clinic-admin.html and platform-admin.html open admin.html", async ({ page 
     await page.goto(alias);
     await expect(page).toHaveURL(new RegExp(`/admin\\.html${hash}$`));
     await expect(page.getByTestId("review-signin")).toBeVisible(); // admin.html's own per-page sign-in
-    await expect(page).toHaveTitle("MedBridge review: Admin and Clinic workspace");
+    await expect(page).toHaveTitle("MedBridge review: Clinic and platform admin workspace"); // M7: "Admin and Clinic" retired
   }
 });
 
@@ -128,14 +128,16 @@ test("sign-in lands on the workspace page for the user's role (fixed allowlist, 
   expect(url.search).toBe("");
   await expect(page).toHaveTitle(/^MedBridge review: /);
   await expect(page.getByTestId("review-banner")).toBeVisible();
-  await expect(page.getByTestId("ws-chip")).toHaveText(ws === "admin" ? "Admin and Clinic" : ws[0].toUpperCase() + ws.slice(1));
+  // M7: the role badge names the workspace (clinic admin and platform admin are two workspaces)
+  await expect(page.getByTestId("ws-chip")).toHaveText(ws === "admin" ? (hash === "#platform" ? "Platform admin" : "Clinic admin") : ({ patient: "Patient", family: "Family member", doctor: "Doctor" } as Record<string, string>)[ws]);
   expect(await page.locator("body").innerText()).not.toContain("\u2014");
   if (ws === "admin") {
     // M4: the Clinic and Admin workspace renders behind the common sign-in, on the section's organisation
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("adm-bar")).toBeVisible();
-    await expect(page.getByTestId("ws-nav-doctors")).toBeVisible();
-    await expect(page.getByTestId("ws-nav-audit")).toBeVisible();
+    // M7: on phones some tabs sit in the More sheet, so this checks the tab is offered, not that it is on the bar
+    await expect(page.getByTestId("ws-nav-doctors")).toHaveCount(1);
+    await expect(page.getByTestId("ws-nav-audit")).toHaveCount(1);
     // platform admins land on the platform organisation (platform-only sections); clinic admins on their clinic
     await expect(page.getByTestId("ws-nav-organisations")).toHaveCount(hash === "#platform" ? 1 : 0);
     await expect(page.getByTestId("ws-nav-breakglass")).toHaveCount(hash === "#platform" ? 1 : 0);

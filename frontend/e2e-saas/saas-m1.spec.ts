@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CODE, mockApi, TOTP } from "./mockApi";
+import { navLabels, openTab } from "./nav";
 
 async function startDemoHome(page: import("@playwright/test").Page) {
   await page.goto("./#/welcome");
@@ -75,8 +76,10 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("mfa-verify").click();
     await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge AI"); // production build keeps the v1.1.0 name (item 6)
+    // M7: without the clinical API (this mock) the doctor workspace offers Today and Patients; the M1 list is under Patients
+    await expect.poll(() => navLabels(page)).toEqual(["Today", "Patients"]);
+    await openTab(page, "patients");
     await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "My patients", "Clinical workspace"]) // M2 adds the clinical workspace;
     await page.locator('[data-testid^="open-medicines-"]').click();
     await expect(page.locator('[data-testid^="result-medicines-"]')).toHaveText("No access to this part");
     await expect(page.getByText("Powered by RSPRS AI")).toBeVisible();
@@ -90,9 +93,10 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("signin-code").fill(CODE);
     await page.getByTestId("signin-verify").click();
     await expect(page.getByTestId("ws-patient-home")).toContainText("Asha (synthetic)");
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Consents", "Access history", "Health Passport", "My Care Journey"]) // M2 adds two tabs;
+    // M7: Health Passport and My Care Journey are inside My health records; consents and access history inside Privacy
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "My health records", "Privacy"]);
     await expect(page.getByTestId("ws-health-tools")).toHaveAttribute("href", "./index.html#/");
-    await page.getByTestId("ws-nav-consents").click();
+    await openTab(page, "privacy");
     await expect(page.getByTestId("consent-row")).toContainText("Consulting a doctor online");
     await page.getByTestId("ws-signout").click();
     await expect(page.getByTestId("signin")).toBeVisible();
@@ -119,7 +123,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("signin-code").fill(CODE);
     await page.getByTestId("signin-verify").click();
     await expect(page.getByTestId("family-row")).toContainText("Daughter");
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "People I care for"]);
+    await expect.poll(() => navLabels(page)).toEqual(["People I care for"]); // M7: no separate Home (it repeated People I care for)
     const page2 = await page.context().newPage();
     await mockApi(page2);
     await page2.goto("./admin.html");
@@ -129,7 +133,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page2.getByTestId("signin-verify").click();
     await page2.getByTestId("mfa-code").fill(TOTP);
     await page2.getByTestId("mfa-verify").click();
-    await expect(page2.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Appointments", "Members"]);
+    await expect.poll(() => navLabels(page2)).toEqual(["Today at the clinic", "Staff and invitations"]); // M7: Home and Appointments merged; Members renamed
     await expect(page2.getByTestId("admin-appt-row")).toContainText("Dr Farah (synthetic)");
   });
 

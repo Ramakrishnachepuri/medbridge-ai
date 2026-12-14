@@ -84,3 +84,99 @@ def test_no_code_path_inserts_a_tenant_admin_membership_by_itself():
     for name, stmt in inserts:
         assert "tenant_admin" not in stmt, (name, stmt)
         assert "inv.role_code" in stmt or "'patient'" in stmt, (name, stmt)
+
+
+# ---------------- M7 phase 2: a regular doctor (Dr Farah) never reaches anything admin ----------------
+ADMIN_READS = (
+    "/api/v2/admin/overview",
+    "/api/v2/admin/members",
+    "/api/v2/admin/clinics",
+    "/api/v2/admin/schedules",
+    "/api/v2/admin/queue",
+    "/api/v2/admin/subscription",
+    "/api/v2/admin/billing/payments",
+    "/api/v2/admin/doctors",
+    "/api/v2/admin/analytics",
+    "/api/v2/admin/audit",
+    "/api/v2/admin/flags",
+    "/api/v2/admin/feature-requests",
+    "/api/v2/admin/break-glass",
+    "/api/v2/admin/tenants",
+)
+
+
+def test_regular_doctor_has_no_admin_workspace_and_every_admin_api_is_403(login):
+    farah = login("farah", T["clinic"], mfa=True)
+    me = farah.get("/api/v2/me").json()
+    assert sorted(me["workspaces"]) == ["doctor"], me["workspaces"]
+    assert {m["role"] for m in me["memberships"]} == {"doctor"}
+    for tenant in (T["clinic"], T["orgclinic"], T["platform"]):
+        for path in ADMIN_READS:
+            r = farah.get(path, tenant=tenant)
+            assert r.status_code == 403, (tenant, path, r.status_code, r.text)
+        r = farah.get("/api/v2/workspaces/admin", tenant=tenant)
+        assert r.status_code == 403, (tenant, r.text)
+    for path, body in (
+        ("/api/v2/admin/members/invite", {"email": "x.m7@example.test", "role": "front_desk"}),
+        ("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off", "note": ""}),
+    ):
+        r = farah.post(path, body, tenant=T["clinic"])
+        assert r.status_code == 403, (path, r.text)
+
+
+def test_solo_owner_opens_both_workspaces_and_only_in_his_own_practice(login):
+    kiran = login("kiran", T["solo"], mfa=True)
+    me = kiran.get("/api/v2/me").json()
+    assert sorted(me["workspaces"]) == ["admin", "doctor"], me["workspaces"]
+    assert kiran.get("/api/v2/admin/overview").status_code == 200
+    assert kiran.get("/api/v2/workspaces/doctor").status_code == 200
+    # his admin role is for his own practice only
+    assert kiran.get("/api/v2/admin/overview", tenant=T["clinic"]).status_code == 403
+    assert kiran.get("/api/v2/admin/overview", tenant=T["platform"]).status_code == 403
+
+
+# ---------------- M7 phase 2: "Features on your plan" > Request a change (tracker #7) ----------------
+def test_clinic_admin_requests_a_feature_change_which_changes_nothing_and_is_logged(login, owner):
+    admin = login("clinicadmin", T["clinic"], mfa=True)
+    before = owner.execute("SELECT count(*) FROM mb.flag_overrides").fetchone()[0]
+    r = admin.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off", "note": "Synthetic: our doctors prefer typing"})
+    assert r.status_code == 201, r.text
+    assert r.json() == {"ok": True, "key": "scribe.enabled", "wanted": "off"}
+    assert owner.execute("SELECT count(*) FROM mb.flag_overrides").fetchone()[0] == before  # nothing changed
+    row = owner.execute(
+        "SELECT tenant_id::text, actor_user_id::text, entity_id, details, outcome FROM mb.audit_log WHERE action = 'feature.change_requested' ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    assert row[0] == T["clinic"] and row[1] == U["clinicadmin"] and row[2] == "scribe.enabled" and row[4] == "success"
+    assert row[3]["wanted"] == "off" and row[3]["note"] == "Synthetic: our doctors prefer typing"
+    mine = admin.get("/api/v2/admin/feature-requests").json()["items"]
+    assert [(i["key"], i["wanted"], i["by_me"]) for i in mine] == [("scribe.enabled", "off", True)]
+    # the platform admins see it, with the clinic's name; another clinic's admin does not
+    p = login("padmin1", T["platform"], mfa=True)
+    seen = p.get("/api/v2/admin/feature-requests").json()["items"]
+    assert any(i["tenant_name"] == "Synthetic City Clinic" and i["key"] == "scribe.enabled" for i in seen)
+    org = login("orgadmin", T["org"], mfa=True)
+    assert org.get("/api/v2/admin/feature-requests").json()["items"] == []
+
+
+def test_feature_requests_are_limited_and_checked(login):
+    admin = login("clinicadmin", T["clinic"], mfa=True)
+    bad = [
+        {"key": "adapter.payment", "wanted": "on", "note": ""},  # developer settings cannot be asked for
+        {"key": "demo.role_switcher", "wanted": "on", "note": ""},
+        {"key": "no.such.flag", "wanted": "on", "note": ""},
+    ]
+    for body in bad:
+        r = admin.post("/api/v2/admin/feature-requests", body)
+        assert r.status_code == 404, (body, r.text)
+    assert admin.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "maybe"}).status_code == 422
+    assert admin.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "on", "note": "x" * 301}).status_code == 422
+    for _ in range(5):
+        assert admin.post("/api/v2/admin/feature-requests", {"key": "family.nri", "wanted": "on"}).status_code == 201
+    r = admin.post("/api/v2/admin/feature-requests", {"key": "family.nri", "wanted": "on"})
+    assert r.status_code == 409 and "5 requests" in r.json()["message"], r.text
+    # front desk (no flags.manage) and the platform organisation cannot send one
+    desk = login("frontdesk", T["clinic"], mfa=True)
+    assert desk.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off"}).status_code == 403
+    p = login("padmin1", T["platform"], mfa=True)
+    r = p.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off"})
+    assert r.status_code == 409 and "clinic" in r.json()["message"], r.text

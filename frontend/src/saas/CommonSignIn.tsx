@@ -10,10 +10,10 @@
 import { useEffect, useState } from "react";
 import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
-import { type Dest, destinationsFor, hrefFor } from "./signinRoutes";
+import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";
-import { type Me, WS_LABEL } from "./types";
-import { WorkspaceView } from "./WorkspaceView";
+import type { Me } from "./types";
+import { SwitchableWorkspace } from "./WorkspaceView";
 
 type State = { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
@@ -46,7 +46,7 @@ export default function CommonSignIn() {
 
   const open = (me: Me, dest: Dest) => {
     window.history.replaceState(null, "", hrefFor(dest));
-    document.title = `MedBridge review: ${WS_LABEL[dest.ws]} workspace`;
+    document.title = `MedBridge review: ${DEST_TITLE[dest.id]} workspace`;
     document.documentElement.lang = "en";
     setState({ kind: "open", me, dest });
   };
@@ -82,9 +82,17 @@ export default function CommonSignIn() {
 
   if (state.kind === "open") {
     return (
-      <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
-        <WorkspaceView client={client} me={state.me} ws={state.dest.ws} section={state.dest.section} onSignOut={signOut} />
-      </main>
+      <SwitchableWorkspace
+        client={client}
+        me={state.me}
+        ws={state.dest.ws}
+        section={state.dest.section}
+        onSignOut={signOut}
+        updateUrl={(d) => {
+          window.history.replaceState(null, "", hrefFor(d));
+          document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
+        }}
+      />
     );
   }
 

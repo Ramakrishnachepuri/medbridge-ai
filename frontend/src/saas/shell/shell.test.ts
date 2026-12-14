@@ -1,15 +1,22 @@
-// M7 shell logic and copy rules. Memberships mirror db/seed/0001_synthetic.sql (synthetic people only).
+// M7 shell logic, navigation, languages and copy rules. Memberships mirror db/seed/0001_synthetic.sql
+// and the review accounts (synthetic people only).
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Me, Membership, Ws } from "../types";
-import { AI_WRITTEN_NOTE, BRAND, copyProblems, EMPTY, SHELL, SOLO_ONBOARDING, TIP, WS_NAME, WS_PURPOSE } from "./copy";
+import { ADMIN_RAW } from "../admin/i18n";
+import { RAW as CLINICAL_RAW } from "../clinical/i18n";
+import { PATIENT_RAW } from "../patient/i18n";
+import { SIGNIN_RAW } from "../signinText";
+import { BRAND, copyProblems } from "./copy";
+import { allShellTexts, pick, SHELL_TEXT, SOLO_TEXT, TAB_TEXT, TIP_TEXT, WS_TEXT } from "./i18n";
 import { SHELL_ICON_NAMES } from "./iconPaths";
-import { MAX_TABS, MOBILE_SLOTS, mobileSplit, NAV, navFor } from "./navConfig";
+import { allTabs, MAX_TABS, MOBILE_SLOTS, mobileSplit, NAV_DEFS, navFor } from "./navConfig";
 import { roleBadgeText } from "./roleBadge";
 import { CanSee, EmptyState } from "./parts";
 import { RoleBadge, WorkspaceShell, WorkspaceSwitcher } from "./WorkspaceShell";
 import { authorisedWorkspaces, isSoloPracticeOwner, placesFor, SHELL_WORKSPACES, showClinicPicker, showSwitch, workspaceOfMembership } from "./workspaces";
+import { fmtDay, fmtWhen } from "./format";
 
 const T = {
   platform: ["00000000-0000-0000-0000-000000000001", "platform", "RSPRS AI platform"],
@@ -26,6 +33,7 @@ const P = {
   meena: me("Meena", [m("platform", "family_member"), m("platform", "patient")], ["patient", "family"]),
   kiran: me("Dr Kiran", [m("solo", "doctor"), m("solo", "tenant_admin")], ["doctor", "admin"]),
   farah: me("Dr Farah", [m("clinic", "doctor"), m("orgclinic", "doctor")], ["doctor"]),
+  farahReview: me("Dr Farah", [m("clinic", "doctor")], ["doctor"]),
   clinicadmin: me("Clinic admin", [m("clinic", "tenant_admin")], ["admin"]),
   orgadmin: me("Group admin", [m("org", "tenant_admin")], ["admin"]),
   frontdesk: me("Front desk", [m("clinic", "front_desk")], ["admin"]),
@@ -40,6 +48,7 @@ describe("authorised workspaces and Switch workspace", () => {
     expect(authorisedWorkspaces(P.meena)).toEqual(["patient", "family"]);
     expect(authorisedWorkspaces(P.kiran)).toEqual(["doctor", "clinic_admin"]);
     expect(authorisedWorkspaces(P.farah)).toEqual(["doctor"]);
+    expect(authorisedWorkspaces(P.farahReview)).toEqual(["doctor"]);
     expect(authorisedWorkspaces(P.clinicadmin)).toEqual(["clinic_admin"]);
     expect(authorisedWorkspaces(P.frontdesk)).toEqual(["clinic_admin"]);
     expect(authorisedWorkspaces(P.padmin1)).toEqual(["platform_admin"]);
@@ -65,141 +74,221 @@ describe("authorised workspaces and Switch workspace", () => {
   });
 
   it("renders no switch control at all for single-workspace people", () => {
-    for (const p of [P.asha, P.farah, P.clinicadmin, P.padmin1]) {
+    for (const p of [P.asha, P.farah, P.farahReview, P.clinicadmin, P.padmin1]) {
       expect(renderToStaticMarkup(createElement(WorkspaceSwitcher, { me: p, current: authorisedWorkspaces(p)[0], onSwitch: () => {} }))).toBe("");
     }
-    expect(renderToStaticMarkup(createElement(WorkspaceSwitcher, { me: P.kiran, current: "doctor", onSwitch: () => {} }))).toContain(SHELL.switchWorkspace);
+    expect(renderToStaticMarkup(createElement(WorkspaceSwitcher, { me: P.kiran, current: "doctor", onSwitch: () => {} }))).toContain(pick(SHELL_TEXT.switchWorkspace, "en"));
   });
 });
 
-describe("doctors and clinic admin", () => {
-  it("a plain clinic doctor is not a solo owner and sees no clinic admin workspace", () => {
-    expect(isSoloPracticeOwner(P.farah)).toBe(false);
-    expect(authorisedWorkspaces(P.farah)).not.toContain("clinic_admin");
-    expect(roleBadgeText(P.farah, "doctor").info).not.toContain(SHELL.soloOwner);
+describe("regular doctor (Dr Farah) and solo practice owner (Dr Kiran) stay separate", () => {
+  it("a plain clinic doctor is not a solo owner and has no admin workspace, tab or note", () => {
+    for (const f of [P.farah, P.farahReview]) {
+      expect(isSoloPracticeOwner(f)).toBe(false);
+      expect(authorisedWorkspaces(f)).not.toContain("clinic_admin");
+      expect(authorisedWorkspaces(f)).not.toContain("platform_admin");
+      expect(roleBadgeText(f, "doctor").solo).toBe(false);
+      expect(roleBadgeText(f, "doctor").info).not.toContain(pick(SHELL_TEXT.soloOwner, "en"));
+      const ids = navFor("doctor", ["doctor"]).map((n) => n.id);
+      for (const adminTab of ["members", "schedules", "billing", "clinics", "audit", "flags", "breakglass", "organisations"]) expect(ids).not.toContain(adminTab);
+    }
   });
 
   it("only a doctor who is also admin of the same independent practice counts as solo owner", () => {
     expect(isSoloPracticeOwner(P.kiran)).toBe(true);
     expect(isSoloPracticeOwner(P.kiran, T.solo[0])).toBe(true);
     expect(isSoloPracticeOwner(P.kiran, T.clinic[0])).toBe(false);
-    // a doctor at a clinic who is ALSO admin of that clinic is not a solo owner (it is a clinic)
     expect(isSoloPracticeOwner(me("x", [m("clinic", "doctor"), m("clinic", "tenant_admin")], ["doctor", "admin"]))).toBe(false);
-    // doctor in one practice, admin in another: not the same practice
     expect(isSoloPracticeOwner(me("y", [m("solo", "doctor"), m("clinic", "tenant_admin")], ["doctor", "admin"]))).toBe(false);
   });
 
-  it("the solo owner's badge says plainly why they also manage the practice", () => {
+  it("the solo owner's badge says plainly why they also manage the practice, in both workspaces", () => {
     expect(roleBadgeText(P.kiran, "clinic_admin").info).toContain("You run this practice, so you also manage its settings.");
-    expect(roleBadgeText(P.clinicadmin, "clinic_admin").info).toBe(WS_PURPOSE.clinic_admin);
+    expect(roleBadgeText(P.kiran, "doctor").solo).toBe(true);
+    expect(roleBadgeText(P.clinicadmin, "clinic_admin").info).toBe(pick(WS_TEXT.clinic_admin.purpose, "en"));
+    expect(roleBadgeText(P.kiran, "clinic_admin", undefined, "te").info).toContain(pick(SHELL_TEXT.soloOwner, "te"));
   });
 
   it("clinic picker appears only for two or more clinics in the same workspace", () => {
     expect(placesFor(P.farah, "doctor").map((p) => p.name)).toEqual(["Synthetic City Clinic", "Synthetic Group Clinic"]);
     expect(showClinicPicker(P.farah, "doctor")).toBe(true);
+    expect(showClinicPicker(P.farahReview, "doctor")).toBe(false);
     expect(showClinicPicker(P.kiran, "doctor")).toBe(false);
     expect(showClinicPicker(P.meena, "patient")).toBe(false);
   });
 });
 
 describe("navigation", () => {
-  it("doctor workspace has the eight owner sections plus Today, with no Home / My patients duplicate", () => {
-    expect(NAV.doctor.map((n) => n.label)).toEqual(["Today", "Appointments", "Patients", "Consultations", "AI Medical Scribe", "Clinical notes", "Prescriptions", "Follow-ups", "Documents"]);
-    const labels = NAV.doctor.map((n) => n.label.toLowerCase());
+  it("doctor workspace: Today plus the owner's eight sections, no Home or My patients duplicate", () => {
+    expect(allTabs("doctor").map((n) => n.label)).toEqual(["Today", "Appointments", "Patients", "Consultations", "AI Medical Scribe", "Clinical notes", "Prescriptions", "Follow-ups", "Documents"]);
+    const labels = allTabs("doctor").map((n) => n.label.toLowerCase());
     expect(labels).not.toContain("home");
     expect(labels).not.toContain("my patients");
+    expect(labels).not.toContain("medical reference"); // in the top bar, one click from every doctor screen
   });
 
-  it("every tab has a known icon, a unique id and label, and a one-line purpose ending in a full stop", () => {
-    for (const ws of SHELL_WORKSPACES) {
-      const items = NAV[ws];
-      expect(items.length).toBeGreaterThan(0);
-      expect(items.length).toBeLessThanOrEqual(MAX_TABS);
-      expect(new Set(items.map((n) => n.id)).size).toBe(items.length);
-      expect(new Set(items.map((n) => n.label)).size).toBe(items.length);
-      for (const n of items) {
-        expect(SHELL_ICON_NAMES).toContain(n.icon);
-        expect(n.purpose.length).toBeGreaterThan(10);
-        expect(n.purpose.length).toBeLessThanOrEqual(110);
-        expect(n.purpose.endsWith(".")).toBe(true);
-        expect((n.short ?? n.label).length).toBeLessThanOrEqual(13);
+  it("patient workspace has six tabs; family three, with no Home duplicate", () => {
+    expect(allTabs("patient").map((n) => n.label)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy"]);
+    expect(allTabs("family").map((n) => n.label)).toEqual(["People I care for", "Upcoming visits", "Updates"]);
+  });
+
+  it("every tab has a known icon, a unique id and label, a one-line purpose and an empty state, in all three languages", () => {
+    for (const ws of SHELL_WORKSPACES)
+      for (const lang of ["en", "te", "hi"] as const) {
+        const items = allTabs(ws, lang);
+        expect(items.length).toBeGreaterThan(0);
+        expect(items.length).toBeLessThanOrEqual(MAX_TABS);
+        expect(new Set(items.map((n) => n.id)).size).toBe(items.length);
+        expect(new Set(items.map((n) => n.label)).size).toBe(items.length);
+        for (const n of items) {
+          expect(SHELL_ICON_NAMES).toContain(n.icon);
+          expect(n.purpose.length).toBeGreaterThan(10);
+          expect(n.purpose.length).toBeLessThanOrEqual(120);
+          expect(/[.।]$/.test(n.purpose), `${ws}.${n.id} ${lang}`).toBe(true);
+          expect(n.empty.length).toBeGreaterThan(10);
+          // phone bar label: counted in letters as drawn (grapheme clusters), not code units
+          expect([...new Intl.Segmenter(lang, { granularity: "grapheme" }).segment(n.short)].length, `${ws}.${n.id} ${lang} short`).toBeLessThanOrEqual(13);
+        }
       }
-    }
   });
 
-  it("clinic tabs follow the person's clinic role", () => {
-    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.id)).toEqual(["today", "schedules", "doctors", "staff", "details", "payments", "reports", "activity"]);
-    expect(navFor("clinic_admin", ["front_desk"]).map((n) => n.id)).toEqual(["today", "schedules", "doctors", "details"]);
-    expect(navFor("clinic_admin", ["billing_admin"]).map((n) => n.id)).toEqual(["today", "doctors", "payments", "reports"]);
-    expect(navFor("clinic_admin", ["auditor"]).map((n) => n.id)).toEqual(["doctors", "activity"]);
-    expect(navFor("platform_admin", ["auditor"]).map((n) => n.id)).toEqual(["overview", "activity"]);
-    expect(navFor("platform_admin", ["platform_admin"])).toHaveLength(7);
+  it("clinic and platform tabs follow the person's role", () => {
+    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.id)).toEqual(["appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
+    expect(navFor("clinic_admin", ["front_desk"]).map((n) => n.id)).toEqual(["appointments", "schedules", "doctors", "clinics"]);
+    expect(navFor("clinic_admin", ["billing_admin"]).map((n) => n.id)).toEqual(["appointments", "doctors", "clinics", "billing", "analytics"]);
+    expect(navFor("clinic_admin", ["auditor"]).map((n) => n.id)).toEqual(["appointments", "doctors", "audit"]);
+    expect(navFor("platform_admin", ["platform_admin"]).map((n) => n.id)).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
+    expect(navFor("platform_admin", ["auditor"]).map((n) => n.id)).toEqual(["home", "doctors", "audit"]);
+    expect(navFor("platform_admin", ["platform_support"]).map((n) => n.id)).toEqual(["home", "doctors"]);
+    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.label)).toEqual(["Today at the clinic", "Schedules", "Doctors", "Staff and invitations", "Clinic details", "Payments and plan", "Reports", "Activity log"]);
   });
 
-  it("no clinic or platform tab is called feature flags, break-glass or audit log any more", () => {
-    const all = SHELL_WORKSPACES.flatMap((w) => NAV[w].map((n) => `${n.label} ${n.purpose}`)).join(" ");
+  it("no tab is called feature flags, break-glass, audit log or members any more", () => {
+    const all = SHELL_WORKSPACES.flatMap((w) => allTabs(w).map((n) => `${n.label} ${n.purpose}`)).join(" ");
     expect(all).not.toMatch(/feature flag|break-glass|audit log/i);
-    const labels = SHELL_WORKSPACES.flatMap((w) => NAV[w].map((n) => n.label));
-    expect(labels).not.toContain("Members");
+    expect(SHELL_WORKSPACES.flatMap((w) => allTabs(w).map((n) => n.label))).not.toContain("Members");
   });
 
   it("phone bottom bar fits five slots: up to five tabs, otherwise four plus More", () => {
     expect(mobileSplit([1, 2, 3])).toEqual({ bar: [1, 2, 3], more: [] });
     expect(mobileSplit([1, 2, 3, 4, 5])).toEqual({ bar: [1, 2, 3, 4, 5], more: [] });
     expect(mobileSplit([1, 2, 3, 4, 5, 6])).toEqual({ bar: [1, 2, 3, 4], more: [5, 6] });
-    expect(mobileSplit(NAV.doctor).bar.map((n) => n.id)).toEqual(["today", "appointments", "patients", "consultations"]);
+    expect(mobileSplit(allTabs("doctor")).bar.map((n) => n.id)).toEqual(["today", "appointments", "patients", "consultations"]);
     expect(MOBILE_SLOTS).toBe(4);
+  });
+
+  it("the tab ids are the page code's ids (one definition, one text entry each)", () => {
+    for (const ws of SHELL_WORKSPACES) expect(Object.keys(TAB_TEXT[ws]).sort()).toEqual(NAV_DEFS[ws].map((d) => d.id).sort());
+  });
+});
+
+describe("English, Telugu and Hindi", () => {
+  it("every shell string has all three languages, none empty and none left in English", () => {
+    const texts = allShellTexts();
+    expect(texts.length).toBeGreaterThan(150);
+    for (const { key, t } of texts) {
+      expect(t.length, key).toBe(3);
+      for (const x of t) expect(x.trim().length, key).toBeGreaterThan(0);
+      expect(t[1], `${key} te`).not.toBe(t[0]);
+      expect(t[2], `${key} hi`).not.toBe(t[0]);
+      expect(/[\u0C00-\u0C7F]/.test(t[1]), `${key} has Telugu script`).toBe(true);
+      expect(/[\u0900-\u097F]/.test(t[2]), `${key} has Devanagari script`).toBe(true);
+    }
+  });
+
+  it("the AI-written note is there for Telugu and Hindi and says English is the reference", () => {
+    expect(SHELL_TEXT.aiNote[0]).toBe("");
+    for (const i of [1, 2]) {
+      expect(SHELL_TEXT.aiNote[i]).toContain("AI-written");
+      expect(SHELL_TEXT.aiNote[i]).toContain("English is the reference");
+    }
+  });
+
+  it("the admin, patient, clinical and sign-in tables have the same three languages for every key", () => {
+    for (const [name, raw] of [["admin", ADMIN_RAW], ["patient", PATIENT_RAW], ["clinical", CLINICAL_RAW], ["signin", SIGNIN_RAW]] as const) {
+      for (const [k, v] of Object.entries(raw as Record<string, readonly string[]>)) {
+        expect(v.length, `${name}.${k}`).toBe(3);
+        if (k === "langNote" || k === "aiNote") continue; // English shows no note
+        for (const x of v) expect(x.trim().length, `${name}.${k}`).toBeGreaterThan(0);
+        expect(v[1], `${name}.${k} te`).not.toBe(v[0]);
+        expect(v[2], `${name}.${k} hi`).not.toBe(v[0]);
+      }
+    }
   });
 });
 
 describe("copy rules", () => {
   const strings = (): string[] => [
-    BRAND.name,
-    BRAND.tagline,
-    AI_WRITTEN_NOTE,
-    ...Object.values(WS_NAME),
-    ...Object.values(WS_PURPOSE),
-    ...Object.values(SHELL),
-    ...Object.values(SOLO_ONBOARDING),
-    ...Object.values(EMPTY),
-    ...Object.values(TIP),
-    ...SHELL_WORKSPACES.flatMap((w) => NAV[w].flatMap((n) => [n.label, n.short ?? "", n.purpose])),
+    ...allShellTexts().flatMap((x) => [...x.t]),
+    ...SHELL_TEXT.aiNote,
+    ...Object.values(TIP_TEXT).flat(),
+    ...Object.values(SOLO_TEXT).flat(),
+    ...Object.values(ADMIN_RAW).flat(),
+    ...Object.values(PATIENT_RAW).flat(),
+    ...Object.values(CLINICAL_RAW).flat(),
+    ...Object.values(SIGNIN_RAW).flat(),
   ];
 
-  it("has no technical words, ids, em dashes or compliance claims", () => {
+  it("has no technical words, ids, codes, em dashes or compliance claims in any language", () => {
     const bad = strings().map((s) => [s, copyProblems(s)] as const).filter(([, p]) => p.length);
     expect(bad).toEqual([]);
   });
 
   it("the checker itself catches each banned kind", () => {
-    for (const s of ["Pick a tenant", "Scopes", "RLS on", "Break-glass", "Email adapter: mock", "Download CSV", "HIPAA compliant", "a \u2014 b", "id 10000000-0000-0000-0000-000000000001", "Feature flags"]) {
+    for (const s of ["Pick a tenant", "Scopes", "RLS on", "Break-glass", "Email adapter: mock", "Download CSV", "HIPAA compliant", "a \u2014 b", "id 10000000-0000-0000-0000-000000000001", "Feature flags", "glucose_mg_dl 142", "scribe.enabled", "2026-12-14: Follow-up", "8:00:00 am", "signature hash", "first consultation (TPG)", "PGlite"]) {
       expect(copyProblems(s).length, s).toBeGreaterThan(0);
     }
     expect(copyProblems("You run this practice, so you also manage its settings.")).toEqual([]);
+    expect(copyProblems("Mon 14 Dec, 1:30 pm")).toEqual([]);
   });
 
-  it("keeps the brand and every workspace has an empty state per tab", () => {
+  it("keeps the brand", () => {
     expect(BRAND).toEqual({ name: "MedBridge", tagline: "Powered by RSPRS AI" });
-    for (const w of SHELL_WORKSPACES) for (const n of NAV[w]) expect(EMPTY[`${w}.${n.id}`], `${w}.${n.id}`).toBeTruthy();
+  });
+});
+
+describe("one date and time style", () => {
+  it("shows India time without seconds or ISO dates", () => {
+    const now = new Date("2026-12-14T03:00:00Z");
+    expect(fmtWhen("2026-12-14T08:00:00Z", now)).toBe("Mon 14 Dec, 1:30 pm");
+    expect(fmtDay("2026-12-15", now)).toBe("Tue 15 Dec");
+    expect(fmtDay("2027-01-04", now)).toBe("Mon 4 Jan 2027");
+    expect(copyProblems(fmtWhen("2026-12-14T08:00:00Z", now))).toEqual([]);
   });
 });
 
 describe("rendered shell", () => {
+  const shell = (p: Me, ws: Parameters<typeof navFor>[0], roles: string[], lang: "en" | "te" | "hi" = "en", tenantId?: string) =>
+    renderToStaticMarkup(createElement(WorkspaceShell, { me: p, ws, page: ws === "clinic_admin" || ws === "platform_admin" ? "admin" : ws, lang, onLang: () => {}, langIds: { bar: "b", select: "s", note: "n" }, tenantId, places: placesFor(p, ws), onTenant: () => {}, items: navFor(ws, roles, lang), tab: navFor(ws, roles)[0].id, onTab: () => {}, onSwitch: () => {}, children: "content" }));
+
   it("draws the brand once, the role badge and no image tags", () => {
-    const html = renderToStaticMarkup(createElement(WorkspaceShell, { me: P.farah, ws: "doctor", where: "Synthetic City Clinic", items: navFor("doctor", ["doctor"]), tab: "today", onTab: () => {}, onSwitch: () => {}, children: "content" }));
-    expect(html.split(">MedBridge<").length - 1).toBe(1);
+    const html = shell(P.farah, "doctor", ["doctor"], "en", T.clinic[0]);
+    expect(html.split('data-testid="ws-brand">MedBridge').length - 1).toBe(1); // "MedBridge AI" in the production build (hardening item 6)
+    expect((html.match(/>MedBridge( AI)?</g) ?? []).length).toBe(1);
     expect(html).toContain("Powered by RSPRS AI");
     expect(html).toContain('data-testid="role-badge"');
-    expect(html).toContain(">Doctor<");
+    expect(html).toContain('data-testid="ws-chip">Doctor<');
     expect(html).not.toContain("<img");
-    expect(html).not.toContain(SHELL.switchWorkspace);
+    expect(html).not.toContain("Switch workspace");
+    expect(html).not.toContain("role-solo-note");
+    expect(html).toContain('data-testid="ws-tenant"'); // Dr Farah works at two clinics
     expect(html).toContain("Your day at a glance and what needs you next.");
   });
 
+  it("Dr Kiran sees Switch workspace and the plain solo-owner sentence; Telugu shows the AI note", () => {
+    const html = shell(P.kiran, "doctor", ["doctor"], "en", T.solo[0]);
+    expect(html).toContain("Switch workspace");
+    expect(html).toContain('data-testid="role-solo-note"');
+    expect(html).toContain("You run this practice, so you also manage its settings.");
+    const te = shell(P.kiran, "clinic_admin", ["tenant_admin"], "te", T.solo[0]);
+    expect(te).toContain(pick(SHELL_TEXT.aiNote, "te"));
+    expect(te).toContain(pick(WS_TEXT.clinic_admin.name, "te"));
+  });
+
   it("role badge, empty state and can-see line render plain text", () => {
-    expect(renderToStaticMarkup(createElement(RoleBadge, { me: P.kiran, ws: "clinic_admin", where: "Synthetic Solo Practice" }))).toContain("Clinic admin");
-    const e = renderToStaticMarkup(createElement(EmptyState, { icon: "calendar", text: EMPTY["doctor.today"] }));
-    expect(e).toContain("No appointments today.");
+    expect(renderToStaticMarkup(createElement(RoleBadge, { me: P.kiran, ws: "clinic_admin" }))).toContain("Clinic admin");
+    const e = renderToStaticMarkup(createElement(EmptyState, { icon: "calendar", text: pick(TAB_TEXT.doctor.appointments.empty, "en") }));
+    expect(e).toContain("No visits booked yet.");
     const c = renderToStaticMarkup(createElement(CanSee, { items: ["Reports", "Visits"], notShared: ["Medicines"] }));
     expect(c).toContain("You can see:");
     expect(c).toContain("Not shared: Medicines");

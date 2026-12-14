@@ -1,6 +1,10 @@
-// M7 navigation per workspace (M7-IA-SPEC.md sections 2 to 6): plain tab names, an icon and a one-line
-// purpose for every tab. Clinic tabs are filtered by the person's clinic role, mirroring the server's
-// role_permissions (admin/nav.ts adminTabs); the server still refuses anything a role may not do.
+// M7 navigation per workspace (M7-IA-SPEC.md sections 2 to 6, owner approval 14 Dec): plain tab names,
+// an icon, a one-line purpose and an empty state for every tab, in English, Telugu and Hindi
+// (i18n.ts). Tab ids are the page code's ids and the test ids (ws-nav-<id>); where a tab kept its job
+// but got a plainer name, it kept its id (for example "audit" is now called Activity log).
+// Clinic and platform tabs are filtered by role, mirroring role_permissions; the server still refuses
+// anything a role may not do, so this list only decides what is offered.
+import { type Lang, pick, TAB_TEXT } from "./i18n";
 import type { ShellIconName } from "./iconPaths";
 import type { ShellWs } from "./workspaces";
 
@@ -8,69 +12,93 @@ export interface NavItem {
   id: string;
   icon: ShellIconName;
   label: string;
-  /** Short label for the mobile bottom bar; same word as `label` or a plain shortening of it. */
-  short?: string;
+  /** Short label for the phone bottom bar; the same word as `label` or a plain shortening of it. */
+  short: string;
   purpose: string;
-  /** Clinic admin only: the clinic roles that see this tab. Omitted means every role of the workspace. */
+  empty: string;
+}
+interface NavDef {
+  id: string;
+  icon: ShellIconName;
+  /** Roles that see this tab. Omitted means every role of the workspace. */
   roles?: readonly string[];
 }
 
 const ADMIN = "tenant_admin", DESK = "front_desk", ASSIST = "doctor_assistant", BILL = "billing_admin", AUDIT = "auditor";
+const PADMIN = "platform_admin", SUPPORT = "platform_support";
 
-export const NAV: Readonly<Record<ShellWs, readonly NavItem[]>> = Object.freeze({
+export const NAV_DEFS: Readonly<Record<ShellWs, readonly NavDef[]>> = Object.freeze({
   doctor: [
-    { id: "today", icon: "dashboard", label: "Today", purpose: "Your day at a glance and what needs you next." },
-    { id: "appointments", icon: "calendar", label: "Appointments", purpose: "Your visits for today and the coming days. Start a consultation from here." },
-    { id: "patients", icon: "users", label: "Patients", purpose: "People who have shared their records with you, and what you can see." },
-    { id: "consultations", icon: "stethoscope", label: "Consultations", purpose: "Visits in progress and finished, step by step from listening to follow-up." },
-    { id: "scribe", icon: "mic", label: "AI Medical Scribe", short: "Scribe", purpose: "Records the conversation with the patient's permission and writes a draft note for you to check." },
-    { id: "notes", icon: "note", label: "Clinical notes", short: "Notes", purpose: "Every note you wrote or signed. AI drafts wait here for your review." },
-    { id: "prescriptions", icon: "pill", label: "Prescriptions", purpose: "Prescriptions you issued, safety checks, and checking a printed one." },
-    { id: "followups", icon: "timeline", label: "Follow-ups", purpose: "Who should come back, and when." },
-    { id: "documents", icon: "folder", label: "Documents", purpose: "Reports and files patients have shared with you." },
+    { id: "today", icon: "dashboard" },
+    { id: "appointments", icon: "calendar" },
+    { id: "patients", icon: "users" },
+    { id: "consultations", icon: "stethoscope" },
+    { id: "scribe", icon: "mic" },
+    { id: "notes", icon: "note" },
+    { id: "prescriptions", icon: "pill" },
+    { id: "followups", icon: "timeline" },
+    { id: "documents", icon: "folder" },
   ],
   patient: [
-    { id: "home", icon: "home", label: "Home", purpose: "Your next visit, today's medicines and quick actions." },
-    { id: "visits", icon: "calendar", label: "Visits", purpose: "Book, change or cancel visits with your doctors." },
-    { id: "records", icon: "folder", label: "My health records", short: "Records", purpose: "Reports, medicines, prescriptions and your doctors' notes in one place." },
-    { id: "ask", icon: "chat", label: "Ask MedBridge", short: "Ask", purpose: "General health questions with trusted sources. Not medical advice." },
-    { id: "sharing", icon: "users", label: "Family and sharing", short: "Sharing", purpose: "Choose which family members, caregivers and doctors can see your records." },
-    { id: "privacy", icon: "shield", label: "Privacy", purpose: "Who opened your records, your permissions, and download your records." },
+    { id: "home", icon: "home" },
+    { id: "bookings", icon: "calendar" },
+    { id: "records", icon: "folder" },
+    { id: "ask", icon: "chat" },
+    { id: "sharing", icon: "users" },
+    { id: "privacy", icon: "shield" },
   ],
   family: [
-    { id: "people", icon: "users", label: "People I care for", short: "People", purpose: "Everyone who shared their records with you. Open a person to help them." },
-    { id: "visits", icon: "calendar", label: "Upcoming visits", short: "Visits", purpose: "Visits for the people you care for, in India time and your time." },
-    { id: "updates", icon: "bell", label: "Updates", purpose: "New reports, visit changes and messages about the people you care for." },
+    { id: "people", icon: "users" },
+    { id: "visits", icon: "calendar" },
+    { id: "updates", icon: "bell" },
   ],
   clinic_admin: [
-    { id: "today", icon: "dashboard", label: "Today at the clinic", short: "Today", purpose: "Today's queue: check patients in and see what needs attention.", roles: [ADMIN, DESK, ASSIST, BILL] },
-    { id: "schedules", icon: "calendar", label: "Schedules", purpose: "Doctors' weekly hours, open times for booking, and days off.", roles: [ADMIN, DESK, ASSIST] },
-    { id: "doctors", icon: "stethoscope", label: "Doctors", purpose: "Doctors at your clinic and where their verification stands.", roles: [ADMIN, DESK, ASSIST, BILL, AUDIT] },
-    { id: "staff", icon: "users", label: "Staff and invitations", short: "Staff", purpose: "Invite staff, change roles and pause access.", roles: [ADMIN] },
-    { id: "details", icon: "clinic", label: "Clinic details", short: "Clinic", purpose: "Address, hours, fees and how patients can visit. Features on your plan.", roles: [ADMIN, DESK] },
-    { id: "payments", icon: "wallet", label: "Payments and plan", short: "Payments", purpose: "Your plan, its limits, and payments received.", roles: [ADMIN, BILL] },
-    { id: "reports", icon: "chart", label: "Reports", purpose: "Visit and consultation numbers over time. No patient names.", roles: [ADMIN, BILL] },
-    { id: "activity", icon: "list", label: "Activity log", short: "Activity", purpose: "Who did what and when. Nobody can change or delete it.", roles: [ADMIN, AUDIT] },
+    { id: "appointments", icon: "dashboard" },
+    { id: "schedules", icon: "calendar", roles: [ADMIN, DESK, ASSIST] },
+    { id: "doctors", icon: "stethoscope" },
+    { id: "members", icon: "users", roles: [ADMIN] },
+    { id: "clinics", icon: "clinic", roles: [ADMIN, DESK, ASSIST, BILL] },
+    { id: "billing", icon: "wallet", roles: [ADMIN, BILL] },
+    { id: "analytics", icon: "chart", roles: [ADMIN, BILL] },
+    { id: "audit", icon: "list", roles: [ADMIN, AUDIT] },
   ],
   platform_admin: [
-    { id: "overview", icon: "dashboard", label: "Overview", purpose: "What needs a platform admin today.", roles: ["platform_admin", "platform_support", AUDIT] },
-    { id: "verification", icon: "shield", label: "Doctor verification", short: "Doctors", purpose: "Check registrations. Two different admins must agree.", roles: ["platform_admin"] },
-    { id: "organisations", icon: "building", label: "Organisations", purpose: "Clinics, groups and solo practices on MedBridge.", roles: ["platform_admin", "platform_support"] },
-    { id: "emergency", icon: "alert", label: "Emergency access", short: "Emergency", purpose: "Urgent, time-limited access to one patient's records, approved by a second admin.", roles: ["platform_admin"] },
-    { id: "settings", icon: "settings", label: "Platform settings", short: "Settings", purpose: "Features and service connections. Every change asks for your code.", roles: ["platform_admin"] },
-    { id: "team", icon: "users", label: "Platform team", short: "Team", purpose: "Platform admins, support and auditors.", roles: ["platform_admin"] },
-    { id: "activity", icon: "list", label: "Activity log", short: "Activity", purpose: "Every action on the platform. Nobody can change or delete it.", roles: ["platform_admin", AUDIT] },
+    { id: "home", icon: "dashboard" },
+    { id: "doctors", icon: "shield" },
+    { id: "organisations", icon: "building", roles: [PADMIN] },
+    { id: "breakglass", icon: "alert", roles: [PADMIN] },
+    { id: "flags", icon: "settings", roles: [PADMIN] },
+    { id: "members", icon: "users", roles: [PADMIN] },
+    { id: "audit", icon: "list", roles: [PADMIN, AUDIT] },
   ],
 });
+// platform_support keeps the workspace (Overview and Doctor verification), as before M7.
+void SUPPORT;
 
 /** Maximum tabs any one person sees in a workspace (owner: no unnecessary tabs). */
 export const MAX_TABS = 9;
 /** Bottom bar on phones: this many tabs, then "More" when there are more than MOBILE_SLOTS + 1. */
 export const MOBILE_SLOTS = 4;
 
+function item(ws: ShellWs, d: NavDef, lang: Lang): NavItem {
+  const t = TAB_TEXT[ws][d.id];
+  return { id: d.id, icon: d.icon, label: pick(t.label, lang), short: pick(t.short ?? t.label, lang), purpose: pick(t.purpose, lang), empty: pick(t.empty, lang) };
+}
+
+/** Every tab of a workspace (whatever the roles), in the given language. */
+export function allTabs(ws: ShellWs, lang: Lang = "en"): NavItem[] {
+  return NAV_DEFS[ws].map((d) => item(ws, d, lang));
+}
+
 /** The tabs a person sees in a workspace, given their roles in the chosen organisation. */
-export function navFor(ws: ShellWs, roles: readonly string[]): NavItem[] {
-  return NAV[ws].filter((n) => !n.roles || n.roles.some((r) => roles.includes(r)));
+export function navFor(ws: ShellWs, roles: readonly string[], lang: Lang = "en"): NavItem[] {
+  return NAV_DEFS[ws].filter((d) => !d.roles || d.roles.some((r) => roles.includes(r))).map((d) => item(ws, d, lang));
+}
+
+/** One tab's text (label, purpose, empty state) in the given language. */
+export function tabText(ws: ShellWs, id: string, lang: Lang = "en"): NavItem | null {
+  const d = NAV_DEFS[ws].find((x) => x.id === id);
+  return d ? item(ws, d, lang) : null;
 }
 
 /** Split tabs for the phone bottom bar: up to MOBILE_SLOTS + 1 fit; beyond that, MOBILE_SLOTS + More. */

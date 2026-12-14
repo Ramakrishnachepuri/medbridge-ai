@@ -1,6 +1,7 @@
 // SaaS M4: Clinic and Admin workspace on the demo environment (PGlite with the real migrations, seed
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
+import { navLabels, openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -24,6 +25,18 @@ async function stepUp(page: Page) {
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
 
+/** The seeded Dr Farah appointment in the front desk queue (it starts two hours from now; pick its day in India time). */
+async function farahQueueRow(page: Page) {
+  const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
+  if ((await row.count()) === 0) {
+    const d = new Date(Date.now() + 2 * 3600_000);
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+    await page.getByTestId("queue-day").fill(day);
+  }
+  await expect(row).toHaveCount(1);
+  return row;
+}
+
 async function noPatientData(page: Page) {
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(PATIENT_NAMES);
@@ -38,10 +51,11 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("adm-overview")).toContainText("Synthetic City Clinic");
     await expect(page.getByTestId("kpi-invites")).toContainText("1");
-    await expect(page.getByTestId("admin-appt-row")).toContainText("Dr Farah (synthetic)"); // M1 list kept
-    await expect(page.getByTestId("admin-appt-row")).toContainText("India time"); // same clock as the front desk queue, whatever the browser zone
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Appointments", "Members", "Clinics", "Doctors", "Schedules", "Plan and billing", "Analytics", "Audit log", "Feature flags"]);
-    await page.getByTestId("ws-nav-members").click();
+    // M7: Home and Appointments are one "Today at the clinic" page; the visit is in its queue, in India time
+    await farahQueueRow(page);
+    await expect(page.getByTestId("adm-queue")).toContainText("India time"); // same clock as the front desk queue, whatever the browser zone
+    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Schedules", "Doctors", "Staff and invitations", "Clinic details", "Payments and plan", "Reports", "Activity log"]);
+    await openTab(page, "members");
     await expect(page.getByTestId("member-row").first()).toBeVisible();
     await expect(page.getByTestId("adm-members").getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
     await expect(page.locator("[data-testid=adm-members] img")).toHaveCount(0); // initials, never photos
@@ -53,47 +67,44 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await page.getByTestId("invite-send").click();
     await expect(page.getByTestId("adm-ok")).toContainText("new.assistant@example.test");
     await expect(page.getByTestId("invite-row").filter({ hasText: "new.assistant@example.test" })).toContainText("Doctor's assistant");
-    await page.getByTestId("ws-nav-clinics").click();
+    await openTab(page, "clinics");
     await expect(page.getByTestId("clinic-row")).toContainText("Synthetic City Clinic, Hyderabad (TG)");
     await page.getByTestId("clinic-edit").click();
     await page.getByTestId("clinic-fee").fill("650");
     await page.getByTestId("clinic-save").click();
     await expect(page.getByTestId("clinic-row")).toContainText("Fee ₹650");
-    await page.getByTestId("ws-nav-billing").click();
+    await openTab(page, "billing");
     await expect(page.getByTestId("billing-inactive")).toHaveText("Billing not active");
     await expect(page.locator("input[autocomplete=cc-number], input[name*=card]")).toHaveCount(0); // L2: no card form
-    await expect(page.getByTestId("payment-row")).toContainText("order_mock_seed1");
+    await expect(page.getByTestId("payment-row")).toContainText("Test payment (no money moved)"); // M7: plain words, no provider codes
     await expect(page.getByTestId("refund-open")).toHaveCount(0); // a clinic admin cannot refund
-    await page.getByTestId("ws-nav-analytics").click();
-    await expect(page.getByTestId("an-suppression")).toContainText("<5");
-    await expect(page.getByTestId("an-status").getByTestId("bar-value").first()).toHaveText("<5");
-    await page.getByTestId("ws-nav-audit").click();
+    await openTab(page, "analytics");
+    await expect(page.getByTestId("an-suppression")).toContainText("Fewer than 5"); // M7: "<5" in words
+    await expect(page.getByTestId("an-status").getByTestId("bar-value").first()).toHaveText("Fewer than 5");
+    await openTab(page, "audit");
     await expect(page.getByTestId("audit-row").first()).toBeVisible();
-    await page.getByTestId("ws-nav-flags").click();
-    await expect(page.getByTestId("flags-readonly")).toBeVisible();
+    // M7: no developer settings for the clinic; "Features on your plan" is read-only with "Request a change"
+    await expect(page.getByTestId("ws-nav-flags")).toHaveCount(0);
+    await openTab(page, "clinics");
+    await expect(page.getByTestId("plan-features")).toBeVisible();
+    await expect(page.getByTestId("plan-features").getByTestId("flag-toggle")).toHaveCount(0);
+    await expect(page.getByTestId("freq-open")).toBeVisible();
     await noPatientData(page);
     expect(errors).toEqual([]);
   });
 
   test("front desk: queue without patient names, check-in token, schedules and days off", async ({ page }) => {
     await openAdmin(page, "frontdesk");
-    await page.getByTestId("ws-nav-appointments").click();
+    await openTab(page, "appointments");
     await expect(page.getByTestId("adm-queue")).toBeVisible();
-    // the seeded appointment starts two hours from now; pick its day in India time
-    const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
-    if ((await row.count()) === 0) {
-      const d = new Date(Date.now() + 2 * 3600_000);
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-      await page.getByTestId("queue-day").fill(day);
-    }
-    await expect(row).toHaveCount(1);
+    const row = await farahQueueRow(page);
     await expect(row.getByTestId("queue-status")).toHaveText("Confirmed");
     await row.getByTestId("queue-checkin").click();
     await expect(page.getByTestId("adm-ok")).toContainText("Checked in");
     await expect(row.getByTestId("queue-token")).toHaveText("C-1");
     await expect(row.getByTestId("queue-status")).toHaveText("Checked in");
     await noPatientData(page);
-    await page.getByTestId("ws-nav-schedules").click();
+    await openTab(page, "schedules");
     await expect(page.getByTestId("sched-row").first()).toContainText("Dr Farah (synthetic)");
     await page.getByTestId("sched-day").selectOption("2");
     await page.getByTestId("sched-start").fill("10:00");
@@ -106,7 +117,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await page.getByTestId("sched-weeks").selectOption("1");
     await page.getByTestId("sched-generate").click();
     await expect(page.getByTestId("adm-ok")).toContainText("open for booking");
-    await expect(page.getByTestId("sched-open-slots")).not.toHaveText("0 open slots ahead.");
+    await expect(page.getByTestId("sched-open-slots")).not.toHaveText("No open times to book yet."); // M7 wording for zero
     // no members or billing for the front desk
     await expect(page.getByTestId("ws-nav-members")).toHaveCount(0);
     await expect(page.getByTestId("ws-nav-billing")).toHaveCount(0);
@@ -114,7 +125,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("billing admin refunds in test mode after a step-up; the payment shows the part refund", async ({ page }) => {
     await openAdmin(page, "billing");
-    await page.getByTestId("ws-nav-billing").click();
+    await openTab(page, "billing");
     await page.getByTestId("refund-open").click();
     await page.getByTestId("refund-amount").fill("100");
     await page.getByTestId("refund-reason").fill("Synthetic goodwill refund");
@@ -127,10 +138,10 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("two platform admins verify a doctor; the checker cannot be the second reviewer (K1, K2)", async ({ page }) => {
     await openAdmin(page, "padmin1");
-    await expect(page.getByTestId("ws-nav").getByRole("button")).toHaveText(["Home", "Appointments", "Members", "Doctors", "Analytics", "Audit log", "Break-glass", "Feature flags", "Organisations"]);
-    await page.getByTestId("ws-nav-doctors").click();
+    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Doctor verification", "Organisations", "Emergency access", "Platform settings", "Platform team", "Activity log"]);
+    await openTab(page, "doctors");
     const gopal = page.getByTestId("doctor-row").filter({ hasText: "Dr Gopal (synthetic)" });
-    await expect(gopal.getByTestId("doctor-checks")).toHaveText("Checks 4 of 6");
+    await expect(gopal.getByTestId("doctor-checks")).toHaveText("4 of 6 checks done");
     await gopal.getByTestId("doctor-open").click();
     for (const k of ["telemedicine_course", "blacklist_check"]) {
       await gopal.getByTestId("check-kind").selectOption(k);
@@ -143,9 +154,9 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     // second platform admin
     await page.getByTestId("demo-persona").selectOption("padmin2");
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId("ws-nav-doctors").click();
+    await openTab(page, "doctors");
     const g2 = page.getByTestId("doctor-row").filter({ hasText: "Dr Gopal (synthetic)" });
-    await expect(g2.getByTestId("doctor-checks")).toHaveText("Checks 6 of 6");
+    await expect(g2.getByTestId("doctor-checks")).toHaveText("6 of 6 checks done");
     await g2.getByTestId("doctor-open").click();
     await g2.getByTestId("doctor-verify").click();
     await stepUp(page);
@@ -154,14 +165,14 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("break-glass needs a second admin and an after-review; organisations and flags", async ({ page }) => {
     await openAdmin(page, "padmin1");
-    await page.getByTestId("ws-nav-breakglass").click();
+    await openTab(page, "breakglass");
     await page.getByTestId("bg-patient").fill("20000000-0000-0000-0000-000000000001");
     await page.getByTestId("bg-reason").fill("Synthetic emergency drill for testing access");
     await page.getByTestId("bg-request").click();
     await stepUp(page);
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Waiting for a second admin");
     await expect(page.getByTestId("bg-approve")).toHaveCount(0); // not for the requester
-    await page.getByTestId("ws-nav-flags").click();
+    await openTab(page, "flags");
     const scribe = page.getByTestId("flag-row").filter({ hasText: "scribe.enabled" });
     await expect(scribe.getByTestId("flag-effective")).toHaveText("Off");
     await scribe.getByTestId("flag-toggle").click(); // the step-up from the request above is still fresh (5 minutes)
@@ -171,16 +182,16 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await pay.getByTestId("flag-select").selectOption("razorpay_test");
     await pay.getByTestId("flag-save").click();
     await expect(page.getByTestId("adm-error")).toContainText("mock adapters only");
-    await page.getByTestId("ws-nav-organisations").click();
+    await openTab(page, "organisations");
     await page.getByTestId("org-name").fill("Synthetic Riverside Clinic");
     await page.getByTestId("org-slug").fill("synthetic-riverside");
     await page.getByTestId("org-create").click();
     await expect(page.getByTestId("adm-ok")).toContainText("free pilot plan");
-    await expect(page.getByTestId("org-row").filter({ hasText: "Synthetic Riverside Clinic" })).toContainText("Plan pilot_free");
+    await expect(page.getByTestId("org-row").filter({ hasText: "Synthetic Riverside Clinic" })).toContainText("Free pilot plan"); // M7: plan in words
     // the second admin approves the break-glass request
     await page.getByTestId("demo-persona").selectOption("padmin2");
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId("ws-nav-breakglass").click();
+    await openTab(page, "breakglass");
     await page.getByTestId("bg-approve").first().click();
     await stepUp(page);
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Active");

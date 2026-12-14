@@ -1,12 +1,13 @@
 // Standalone workspace app (patient.html, family.html, doctor.html, admin.html): sign-in with an
-// email code, TOTP for doctor and admin roles, then the workspace. No role switching here.
+// email code, TOTP for doctor and admin roles, then the workspace. M7: a person with two or more
+// authorised workspaces can switch between them here (the server checks every request).
 import { useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
-import { adminSectionFrom } from "./signinRoutes";
+import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
-import { NoAccess, WorkspaceView } from "./WorkspaceView";
+import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -88,6 +89,24 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
   const [me, setMe] = useState<Me | null>(null);
   // admin.html#clinic or #platform (fixed values only) opens that admin section first.
   const [section] = useState(() => (ws === "admin" ? adminSectionFrom(window.location.hash) : undefined));
+  if (me && me.workspaces.includes(ws)) {
+    // M7: the shell draws its own header and main region; Switch workspace stays in this page and
+    // moves the address to the allowlisted page of the chosen workspace (same session, nothing stored).
+    return (
+      <SwitchableWorkspace
+        client={client}
+        me={me}
+        ws={ws}
+        section={section}
+        healthToolsHref={(w) => (w === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined)}
+        updateUrl={(d) => {
+          window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
+          if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
+        }}
+        onSignOut={async () => (await client.signOut(), setMe(null))}
+      />
+    );
+  }
   return (
     <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
       {!me ? (
@@ -96,10 +115,8 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
         ) : (
           <SignIn client={client} ws={ws} onDone={setMe} />
         )
-      ) : !me.workspaces.includes(ws) ? (
-        <NoAccess ws={ws} client={client} />
       ) : (
-        <WorkspaceView client={client} me={me} ws={ws} healthToolsHref={ws === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined} section={section} onSignOut={async () => (await client.signOut(), setMe(null))} />
+        <NoAccess ws={ws} client={client} />
       )}
     </main>
   );

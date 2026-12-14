@@ -1,7 +1,7 @@
 // HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
-import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
+import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
 const qs = (f: AuditFilter) =>
@@ -131,6 +131,12 @@ export class HttpAdmin implements AdminApi {
   }
   flags(t: string) {
     return this.h.request<Flags>("GET", "/admin/flags", undefined, t);
+  }
+  async featureRequests(t: string) {
+    return (await this.h.request<{ items: FeatureRequest[] }>("GET", "/admin/feature-requests", undefined, t)).items;
+  }
+  async requestFeatureChange(t: string, key: string, wanted: "on" | "off", note: string) {
+    await this.h.request("POST", "/admin/feature-requests", { key, wanted, note }, t);
   }
   async setFlag(t: string, key: string, value: boolean | string, tenant_id: string | null = null) {
     await this.h.request("PUT", `/admin/flags/${e(key)}`, { value, tenant_id }, t);

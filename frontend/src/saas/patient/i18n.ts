@@ -8,12 +8,13 @@ export const DRAFT_LABEL = "Draft profile, pending verification";
 
 const S = {
   home: ["Home", "హోమ్", "होम"],
-  records: ["My records", "నా రికార్డులు", "मेरे रिकॉर्ड"],
-  bookings: ["Bookings", "బుకింగ్‌లు", "बुकिंग"],
+  records: ["My health records", "నా ఆరోగ్య రికార్డులు", "मेरे स्वास्थ्य रिकॉर्ड"],
+  bookings: ["Visits", "సందర్శనలు", "मुलाक़ातें"],
   ask: ["Ask MedBridge", "MedBridge ని అడగండి", "MedBridge से पूछें"],
-  sharing: ["Sharing", "షేరింగ్", "साझा करना"],
-  consents: ["Consents", "సమ్మతులు", "सहमति"],
-  history: ["Access history", "యాక్సెస్ చరిత్ర", "एक्सेस इतिहास"],
+  sharing: ["Family and sharing", "కుటుంబం మరియు షేరింగ్", "परिवार और साझा करना"],
+  consents: ["Your permissions", "మీ అనుమతులు", "आपकी अनुमतियाँ"],
+  history: ["Who opened your records", "మీ రికార్డులు ఎవరు తెరిచారు", "आपके रिकॉर्ड किसने खोले"],
+  privacy: ["Privacy", "గోప్యత", "गोपनीयता"],
   people: ["People I care for", "నేను చూసుకునే వారు", "जिनकी मैं देखभाल करता/करती हूँ"],
   reports: ["Reports", "రిపోర్టులు", "रिपोर्ट"],
   medicines: ["Medicines", "మందులు", "दवाइयाँ"],
@@ -48,6 +49,7 @@ const S = {
 } as const;
 
 export type Key = keyof typeof S;
+export const PATIENT_RAW = S;
 export function tp(lang: Lang, k: Key): string {
   const i = lang === "te" ? 1 : lang === "hi" ? 2 : 0;
   return S[k][i] || S[k][0];

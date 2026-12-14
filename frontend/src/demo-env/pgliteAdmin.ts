@@ -3,7 +3,7 @@
 // demo personas). A refusal is audited with outcome "denied", as on the server. Synthetic data only.
 import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
-import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
+import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
 import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
 
@@ -220,6 +220,12 @@ export class PgliteAdmin implements AdminApi {
   }
   flags(t: string) {
     return this.call<Flags>(t, "flag.list", "adm_flags('demo')");
+  }
+  featureRequests(t: string) {
+    return this.call<FeatureRequest[]>(t, "feature.request_list", "adm_feature_requests()");
+  }
+  async requestFeatureChange(t: string, key: string, wanted: "on" | "off", note: string) {
+    await this.call(t, "feature.change_requested", "adm_feature_request($1, $2, $3)", [key, wanted, note]);
   }
   async setFlag(t: string, key: string, value: boolean | string, tenantId: string | null = null) {
     this.needFresh();

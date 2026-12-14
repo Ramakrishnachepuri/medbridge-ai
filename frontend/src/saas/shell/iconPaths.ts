@@ -27,6 +27,12 @@ export const SHELL_ICON_PATHS = {
   swap: "M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M12 11v5M12 8h.01",
   check: "M20 6L9 17l-5-5",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16M21 21l-4.3-4.3",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  arrowRight: "M5 12h14M13 6l6 6-6 6",
+  arrowLeft: "M19 12H5M11 6l-6 6 6 6",
 } as const;
 export type ShellIconName = keyof typeof SHELL_ICON_PATHS;
 export const SHELL_ICON_NAMES = Object.keys(SHELL_ICON_PATHS) as ShellIconName[];

@@ -285,5 +285,7 @@ export interface PatientApi {
 /** Family scopes a patient can share (the same list as family_links.scopes in 0001). */
 export const SHARE_SCOPES = ["view_summary", "view_reports", "view_medicines", "view_prescriptions", "view_appointments", "manage_records", "manage_medicines", "book_appointments"] as const;
 
-export type PatientTab = "home" | "records" | "bookings" | "ask" | "sharing" | "consents" | "history";
-export const PATIENT_TABS: PatientTab[] = ["home", "records", "bookings", "ask", "sharing", "consents", "history"];
+/** M7: six patient tabs. Consents and access history live on Privacy; Health Passport and My Care
+ * Journey live inside My health records (nothing was removed, see m7/FEATURE-INVENTORY.md). */
+export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy";
+export const PATIENT_TABS: PatientTab[] = ["home", "bookings", "records", "ask", "sharing", "privacy"];

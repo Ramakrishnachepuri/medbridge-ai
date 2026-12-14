@@ -2,15 +2,15 @@
 // are NOT medically or linguistically reviewed (shown on screen whenever they are in use).
 export type Lang = "en" | "te" | "hi";
 const S = {
-  dashboard: ["Dashboard", "డ్యాష్‌బోర్డ్", "डैशबोर्ड"],
+  dashboard: ["Today", "ఈ రోజు", "आज"],
   patients: ["Patients", "రోగులు", "मरीज़"],
   consultation: ["Consultation", "సంప్రదింపు", "परामर्श"],
-  assistant: ["Ask MedBridge", "Ask MedBridge", "Ask MedBridge"],
-  verify: ["Verify prescription", "ప్రిస్క్రిప్షన్ తనిఖీ", "पर्चा जाँचें"],
+  assistant: ["Medical reference", "వైద్య సమాచారం", "चिकित्सा संदर्भ"],
+  verify: ["Check a printed prescription", "ముద్రించిన ప్రిస్క్రిప్షన్ తనిఖీ", "छपा पर्चा जाँचें"],
   todays: ["Today's appointments", "ఈ రోజు అపాయింట్‌మెంట్లు", "आज के अपॉइंटमेंट"],
-  consults7: ["Consultations (7 days)", "సంప్రదింపులు (7 రోజులు)", "परामर्श (7 दिन)"],
-  pending: ["Pending notes", "పెండింగ్ నోట్స్", "बाकी नोट्स"],
-  scribeActive: ["AI Scribe active", "AI స్క్రైబ్ పనిలో ఉంది", "AI स्क्राइब चालू"],
+  consults7: ["Consultations this week", "ఈ వారం సంప్రదింపులు", "इस हफ़्ते के परामर्श"],
+  pending: ["Notes to sign", "సంతకం చేయాల్సిన నోట్స్", "हस्ताक्षर बाकी नोट्स"],
+  scribeActive: ["Recordings in progress", "జరుగుతున్న రికార్డింగ్‌లు", "चल रही रिकॉर्डिंग"],
   followUps: ["Follow-ups due", "ఫాలో-అప్‌లు", "फ़ॉलो-अप बाकी"],
   scribe: ["AI Medical Scribe", "AI మెడికల్ స్క్రైబ్", "AI मेडिकल स्क्राइब"],
   recording: ["Recording (with consent)", "రికార్డింగ్ (అనుమతితో)", "रिकॉर्डिंग (सहमति से)"],

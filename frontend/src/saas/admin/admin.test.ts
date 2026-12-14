@@ -1,21 +1,33 @@
 // M4 admin helpers and role-based navigation, plus the EN / TE / HI strings.
 import { describe, expect, it } from "vitest";
-import { navFor } from "../WorkspaceView";
+import { navFor } from "../shell/navConfig";
 import { ADMIN_KEYS, ADMIN_RAW, ta } from "./i18n";
-import { adminTabs } from "./nav";
 import { auditCsvText, type AuditRow, flagOptions, initials, newKey, rupees, todayIst } from "./types";
 
 describe("admin navigation follows the role matrix", () => {
-  const ids = (roles: string[], platform = false) => navFor("admin", roles, false, adminTabs(roles, platform, "en")).map((t) => t.id);
-  it("keeps the M1 tabs when the server has no admin API", () => {
-    expect(navFor("admin", ["tenant_admin"]).map((t) => t.label)).toEqual(["Home", "Appointments", "Members"]);
-  });
+  // M7: the role matrix is unchanged (same roles see the same areas as in M4); the clinic and the
+  // platform are now two workspaces, Home and Appointments merged into "Today at the clinic", the
+  // platform's empty Appointments tab is gone and its Reports sit on Overview, and the clinic's
+  // developer settings became "Features on your plan" inside Clinic details (shell/navConfig.ts).
+  const clinic = (roles: string[]) => navFor("clinic_admin", roles).map((t) => t.id);
+  const platform = (roles: string[]) => navFor("platform_admin", roles).map((t) => t.id);
   it("clinic admin, front desk, billing, platform admin and auditor each get their own sections", () => {
-    expect(ids(["tenant_admin"])).toEqual(["home", "appointments", "members", "clinics", "doctors", "schedules", "billing", "analytics", "audit", "flags"]);
-    expect(ids(["front_desk"])).toEqual(["home", "appointments", "clinics", "doctors", "schedules"]);
-    expect(ids(["billing_admin"])).toEqual(["home", "appointments", "clinics", "doctors", "billing", "analytics"]);
-    expect(ids(["platform_admin"], true)).toEqual(["home", "appointments", "members", "doctors", "analytics", "audit", "breakglass", "flags", "organisations"]);
-    expect(ids(["auditor"], true)).toEqual(["home", "doctors", "audit"]);
+    expect(clinic(["tenant_admin"])).toEqual(["appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
+    expect(clinic(["front_desk"])).toEqual(["appointments", "schedules", "doctors", "clinics"]);
+    expect(clinic(["billing_admin"])).toEqual(["appointments", "doctors", "clinics", "billing", "analytics"]);
+    expect(platform(["platform_admin"])).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
+    expect(platform(["auditor"])).toEqual(["home", "doctors", "audit"]);
+  });
+  it("front desk never gets staff or payments; billing never gets schedules; only platform admins get emergency access and settings", () => {
+    expect(clinic(["front_desk"])).not.toContain("members");
+    expect(clinic(["front_desk"])).not.toContain("billing");
+    expect(clinic(["billing_admin"])).not.toContain("schedules");
+    for (const r of ["tenant_admin", "front_desk", "billing_admin", "doctor_assistant", "auditor"]) {
+      expect(clinic([r])).not.toContain("breakglass");
+      expect(clinic([r])).not.toContain("flags");
+      expect(clinic([r])).not.toContain("organisations");
+    }
+    expect(platform(["auditor"])).not.toContain("breakglass");
   });
 });
 

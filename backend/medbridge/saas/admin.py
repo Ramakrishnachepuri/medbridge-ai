@@ -73,6 +73,14 @@ class InviteIn(BaseModel):
     scope: str = Field(default="tenant", pattern="^(tenant|subtree)$")
 
 
+class FeatureRequestIn(BaseModel):
+    """M7: a clinic admin asks the MedBridge team to turn a feature on or off (changes nothing itself)."""
+
+    key: str = Field(min_length=3, max_length=60, pattern=r"^[a-z_.]+$")
+    wanted: str = Field(pattern="^(on|off)$")
+    note: str = Field(default="", max_length=300)
+
+
 class StatusIn(BaseModel):
     status: str = Field(max_length=30)
     reason: str = Field(default="", max_length=300)
@@ -454,6 +462,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if not re.fullmatch(r"[a-z_.]{3,60}", key):
             raise Problem(404, "not_found")
         return call(c, "flag.clear", "adm_flag_clear(%s, %s, %s)", (key, S.env, uid(tenant_id)), sensitive=True)
+
+    # ---------------- M7: feature change requests (tracker #7) ----------------
+    @app.get("/api/v2/admin/feature-requests")
+    def feature_requests(c: Ctx = ctx_dep):
+        return {"items": call(c, "feature.request_list", "adm_feature_requests()")}
+
+    @app.post("/api/v2/admin/feature-requests", status_code=201)
+    def feature_request(body: FeatureRequestIn, c: Ctx = ctx_dep):
+        return call(c, "feature.change_requested", "adm_feature_request(%s, %s, %s)", (body.key, body.wanted, body.note))
 
     # ---------------- tenants (platform admins) ----------------
     @app.get("/api/v2/admin/tenants")

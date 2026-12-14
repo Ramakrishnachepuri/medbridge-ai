@@ -1,6 +1,7 @@
 // SaaS M2: doctor, patient and family clinical flows on the demo environment (PGlite with the real
 // migrations, seed and RLS; simulated sign-in by persona). No network beyond the local preview.
 import { expect, type Page, test } from "@playwright/test";
+import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -23,8 +24,7 @@ test.describe("M2 doctor workspace (demo env)", () => {
   test("scribe with consent, AI draft, step-up approval; patient then sees the signed note", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
-    await openWs(page, "doctor");
-    await page.getByTestId("ws-nav-clinical").click();
+    await openWs(page, "doctor"); // M7: the doctor workspace opens on Today (no separate Clinical workspace tab)
     await expect(page.getByTestId("doctor-clinical")).toBeVisible();
     await expect(page.getByTestId("mb-brand").first()).toContainText("MedBridge");
     // hardening item 6: the workspace header uses the SaaS demo brand too, not the v1.1.0 name
@@ -57,6 +57,7 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await page.getByTestId("stepup-submit").click();
     await expect(page.getByTestId("note-signed")).toBeVisible();
     await expect(page.getByTestId("note-label")).toContainText("Signed by Dr Farah");
+    await page.getByTestId("consult-next").click(); // M7: the consultation is five steps; step 4 is the prescription
     // prescription: List B refused at a first consult, List A allowed by video, allergy check acknowledged
     await page.getByTestId("rx-new").click();
     await page.getByTestId("rx-diagnosis").fill("Type 2 diabetes (synthetic)");
@@ -79,26 +80,26 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await page.getByTestId("rx-issue").click();
     expect((await dl).suggestedFilename()).toMatch(/^MedBridge-demo-prescription-/);
     await expect(page.getByTestId("rx-issued")).toBeVisible();
-    await page.getByTestId("dc-nav-verify").click();
+    await openTab(page, "prescriptions"); // M7: "Check a printed prescription" is inside Prescriptions
     await page.getByTestId("verify-input").fill(qr);
     await page.getByTestId("verify-submit").click();
     await expect(page.getByTestId("verify-result")).toContainText("Matches a signed demo prescription");
     // patient (same in-browser database): sees the signed note, prescription and care journey
     await page.getByTestId("demo-ws-patient").click();
     await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
-    await page.getByTestId("ws-nav-care").click();
+    await openTab(page, "records"); // M7: My Care Journey is inside My health records
+    await page.getByTestId("rec-tab-care").click();
     await expect(page.getByTestId("signed-note")).toHaveCount(1);
     await expect(page.getByTestId("signed-note")).toContainText("Simulated, demo only"); // signing never makes it a real record
     await expect(page.getByTestId("signed-rx")).toContainText("amoxicillin");
-    await page.getByTestId("ws-nav-passport").click();
+    await page.getByTestId("rec-tab-passport").click(); // M7: Health Passport is inside My health records
     await expect(page.getByTestId("passport-rx")).toContainText("amoxicillin");
     expect(errors).toEqual([]);
   });
 
   test("Ask MedBridge answers with citations or says not covered", async ({ page }) => {
     await openWs(page, "doctor");
-    await page.getByTestId("ws-nav-clinical").click();
-    await page.getByTestId("dc-nav-assistant").click();
+    await page.getByTestId("dc-nav-assistant").click(); // M7: Medical reference in the top bar of every doctor screen
     await page.getByTestId("ask-input").fill("What does a high HbA1c mean?");
     await page.getByTestId("ask-submit").click();
     await expect(page.getByTestId("ask-citations").getByRole("link").first()).toHaveAttribute("href", /^https:\/\/medlineplus\.gov\//);
@@ -110,11 +111,10 @@ test.describe("M2 doctor workspace (demo env)", () => {
 
   test("Dr Kiran sees no medicines for Ravi (scope) and a due follow-up; Telugu strings are marked", async ({ page }) => {
     await openWs(page, "doctor", "kiran");
-    await page.getByTestId("ws-nav-clinical").click();
     await expect(page.getByTestId("dash-followups")).toContainText("Follow-up consultation with Dr Kiran");
     await page.getByTestId("dc-lang").selectOption("te");
     await expect(page.getByTestId("dc-lang-note")).toContainText("AI");
-    await page.getByTestId("dc-nav-patients").click();
+    await openTab(page, "patients");
     await page.getByTestId("pt-row").first().click();
     await expect(page.getByTestId("chart-no-medicines")).toBeVisible();
     await expect(page.getByTestId("chart-problems")).toContainText("I10");

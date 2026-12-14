@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { DemoDb } from "./db";
 import { href } from "../app/lib/router";
 import { Notice, Spinner } from "../app/ui/kit";
-import { type Me, type Ws, WORKSPACES, WS_LABEL } from "../saas/types";
-import { WorkspaceView } from "../saas/WorkspaceView";
+import { type Me, type Ws, WORKSPACES } from "../saas/types";
+
+const DEMO_LABEL: Record<Ws, string> = { patient: "Patient", family: "Family", doctor: "Doctor", admin: "Admin" };
+import { SwitchableWorkspace } from "../saas/WorkspaceView";
 import { bootDemoDb } from "./boot";
 import { PERSONAS, PgliteClient } from "./pglite";
 
@@ -27,15 +29,15 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
 
   if (!valid) return <Notice kind="error">This page does not exist.</Notice>;
   return (
-    <div className="grid gap-3" data-testid="demo-workspace">
-      <div className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-accent-soft px-3 py-2 text-[15px]" data-testid="demo-ws-switcher">
-        <span className="font-semibold text-accent">Demo sign-in (simulated):</span>
+    <div className="grid" data-testid="demo-workspace">
+      <div className="flex flex-wrap items-center gap-2 border-b border-brand-200 bg-brand-100 px-3 py-1.5 text-[14px]" data-testid="demo-ws-switcher">
+        <span className="font-semibold text-brand-600">Demo sign-in:</span>
         {WORKSPACES.map((w) => (
-          <a key={w} href={href(`/w/${w}`)} aria-current={w === ws ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-[10px] px-3 font-semibold ${w === ws ? "bg-accent text-white" : "text-ink hover:bg-white"}`} data-testid={`demo-ws-${w}`}>
-            {WS_LABEL[w]}
+          <a key={w} href={href(`/w/${w}`)} aria-current={w === ws ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-[10px] px-2.5 font-semibold ${w === ws ? "bg-brand-600 text-white" : "text-ink hover:bg-white"}`} data-testid={`demo-ws-${w}`}>
+            {DEMO_LABEL[w]}
           </a>
         ))}
-        <label className="ml-auto flex items-center gap-1">
+        <label className="flex items-center gap-1 sm:ml-auto">
           <span className="text-muted">As</span>
           <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={persona} onChange={(e) => setPersona(e.target.value)} data-testid="demo-persona">
             {PERSONAS[ws as Ws].map((x) => (
@@ -44,12 +46,12 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
           </select>
         </label>
       </div>
-      <p className="text-[14px] text-muted" data-testid="demo-db-note">Running on a PostgreSQL database inside this browser tab (PGlite) with the real MedBridge schema and row-level security. Synthetic people only. Closing the tab clears it.</p>
-      {err ? <Notice kind="error">The demo database could not start: {err}</Notice> : null}
-      {!err && (!db || !me || me.user_id !== p?.user_id) ? <Spinner label="Starting the demo database in your browser" /> : null}
+      <p className="m-0 border-b border-brand-200 bg-white px-3 py-1 text-[13px] text-muted" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
+      {err ? <Notice kind="error">The demo could not start: {err}</Notice> : null}
+      {!err && (!db || !me || me.user_id !== p?.user_id) ? <Spinner label="Starting the demo in your browser" /> : null}
       {/* Mount only once `me` belongs to the chosen persona: right after a switch, `client` is already the
           new persona's while `me` is still the previous one's, and the workspace would keep that tenant. */}
-      {client && me && p && me.user_id === p.user_id ? <WorkspaceView key={me.user_id} client={client} me={me} ws={ws as Ws} healthToolsHref={ws === "patient" ? href("/") : undefined} /> : null}
+      {client && me && p && me.user_id === p.user_id ? <SwitchableWorkspace key={me.user_id} client={client} me={me} ws={ws as Ws} healthToolsHref={(w) => (w === "patient" ? href("/") : undefined)} /> : null}
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { HttpClinical } from "./clinical/http";
 import { HttpPatient } from "./patient/http";
 import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
-import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
+import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
 export interface Tokens {
   access_token: string;
@@ -133,5 +133,11 @@ export class HttpClient implements SaasClient {
   }
   async accessHistory(patientId: string) {
     return (await this.call<{ items: AccessEvent[] }>("GET", `/patients/${encodeURIComponent(patientId)}/access-history`)).items;
+  }
+  async notifications() {
+    return (await this.call<{ items: InAppNotice[] }>("GET", "/me/notifications")).items;
+  }
+  async exportRecord(patientId: string) {
+    return JSON.stringify(await this.call<unknown>("GET", `/patients/${encodeURIComponent(patientId)}/fhir`), null, 2);
   }
 }

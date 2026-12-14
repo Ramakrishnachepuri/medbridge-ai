@@ -1,50 +1,38 @@
-// One shell, four workspaces (M1): header with the RSPRS AI branding and a workspace chip,
-// tenant picker and role-aware nav, then the workspace home. Data comes from a SaasClient, so the
-// same screens run against the FastAPI API or, in the demo, the in-browser PostgreSQL.
+// M7: one shell, five workspaces (patient, family member, doctor, clinic admin, platform admin). The
+// shell (shell/WorkspaceShell.tsx) draws the brand once, the role badge, Switch workspace (only for
+// people with two or more authorised workspaces), the clinic picker (only for two or more clinics),
+// one language picker, the sidebar or phone bottom bar, and the page title with its purpose line.
+// Data comes from a SaasClient, so the same screens run against the FastAPI API or, in the demo, the
+// in-browser database. The server checks every request; this file only decides what is offered.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { PRODUCT_NAME } from "../app/lib/brandName";
-import { LogoTile } from "../app/proto/ui";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
-import { type AdminTab, adminTabs } from "./admin/nav";
-import { type Lang as AdminLang, ta } from "./admin/i18n";
+import { ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
-import { DoctorClinical } from "./clinical/DoctorClinical";
+import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { type AdminSection as SignInSection, tenantForSection } from "./signinRoutes";
-import { tp } from "./patient/i18n";
-import { AskView, BookingsView, ConsentsView, FamilyPeopleView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
-import { type Lang as PatientLang, PATIENT_TABS, type PatientTab } from "./patient/types";
-import { type AccessEvent, type Area, type AreaResult, type Consent, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL, WS_ROLES } from "./types";
+import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import type { PatientTab } from "./patient/types";
+import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
+import { type Lang, ts } from "./shell/i18n";
+import { ShellIcon } from "./shell/icons";
+import { navFor, type NavItem, tabText } from "./shell/navConfig";
+import { CanSee, EmptyState } from "./shell/parts";
+import { WorkspaceShell } from "./shell/WorkspaceShell";
+import { destOf, shellWsFor } from "./shell/route";
+import { placesFor, type ShellWs } from "./shell/workspaces";
+import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
+import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 
-type Tab = { id: string; label: string };
-const ROLE_LABEL: Record<string, string> = {
-  patient: "Patient", family_member: "Family member", doctor: "Doctor", tenant_admin: "Admin", platform_admin: "Platform admin",
-  front_desk: "Front desk", doctor_assistant: "Assistant", billing_admin: "Billing", platform_support: "Support", auditor: "Auditor",
+/** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
+const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
+  patient: { bar: "pa-bar", select: "pa-lang", note: "pa-lang-note" },
+  family: { bar: "pa-bar", select: "pa-lang", note: "pa-lang-note" },
+  doctor: { bar: "dc-bar", select: "dc-lang", note: "dc-lang-note" },
+  admin: { bar: "adm-bar", select: "adm-lang", note: "adm-lang-note" },
 };
-
-/** Nav items depend on the workspace AND the roles held in the chosen tenant. */
-export function navFor(ws: Ws, roles: string[], clinical = false, adminExtra: AdminTab[] = [], patientOn = false, plang: PatientLang = "en"): Tab[] {
-  if (ws === "patient" && patientOn) {
-    // M5: the full patient workspace (only when the server offers the patient API)
-    const t: Tab[] = PATIENT_TABS.map((id) => ({ id, label: tp(plang, id === "history" ? "history" : id) }));
-    if (clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
-    return t;
-  }
-  if (ws === "family" && patientOn) return [{ id: "home", label: tp(plang, "home") }, { id: "people", label: tp(plang, "people") }];
-  const t: Tab[] = [{ id: "home", label: "Home" }];
-  if (ws === "patient") t.push({ id: "consents", label: "Consents" }, { id: "history", label: "Access history" });
-  if (ws === "patient" && clinical) t.push({ id: "passport", label: "Health Passport" }, { id: "care", label: "My Care Journey" });
-  if (ws === "family") t.push({ id: "people", label: "People I care for" });
-  if (ws === "doctor") t.push({ id: "patients", label: "My patients" });
-  if (ws === "doctor" && clinical && roles.includes("doctor")) t.push({ id: "clinical", label: "Clinical workspace" });
-  if (ws === "admin") {
-    if (roles.some((r) => ["tenant_admin", "platform_admin", "front_desk", "doctor_assistant", "billing_admin"].includes(r))) t.push({ id: "appointments", label: "Appointments" });
-    if (roles.includes("tenant_admin") || roles.includes("platform_admin")) t.push({ id: "members", label: "Members" });
-    t.push(...adminExtra); // M4 sections, only when the server offers the admin API
-  }
-  return t;
-}
+const DEFAULT_TAB: Record<ShellWs, string> = { doctor: "today", patient: "home", family: "people", clinic_admin: "appointments", platform_admin: "home" };
+const QUEUE_ROLES = ["front_desk", "tenant_admin", "doctor_assistant"];
 
 export function NoAccess({ ws, client }: { ws: string; client?: SaasClient }) {
   return (
@@ -55,20 +43,10 @@ export function NoAccess({ ws, client }: { ws: string; client?: SaasClient }) {
   );
 }
 
-function Chips({ items }: { items: string[] }) {
-  return (
-    <span className="flex flex-wrap gap-1">
-      {items.map((s) => (
-        <span key={s} className="rounded-full bg-accent-soft px-2 py-0.5 text-[13px] font-semibold text-accent">{SCOPE_LABEL[s] ?? s}</span>
-      ))}
-    </span>
-  );
-}
-
 function Panel({ title, children, testId }: { title: string; children: React.ReactNode; testId?: string }) {
   return (
-    <section className="rounded-[14px] border border-line bg-white p-4" data-testid={testId}>
-      <h2 className="mb-3 text-[18px] font-semibold text-ink">{title}</h2>
+    <section className="rounded-[14px] border border-brand-200 bg-white p-4" data-testid={testId}>
+      <h2 className="mb-3 mt-0 text-[18px] font-semibold text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -79,7 +57,7 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <button type="button" className={btnQuiet} onClick={async () => setRes(await client.readArea(pid, area, tenant))} data-testid={`open-${area}-${pid.slice(-4)}`}>
-        {area === "reports" ? "Reports" : area === "medicines" ? "Medicines" : "Appointments"}
+        {area === "reports" ? "Reports" : area === "medicines" ? "Medicines" : "Visits"}
       </button>
       {res ? (
         <span className="text-[15px]" data-testid={`result-${area}-${pid.slice(-4)}`}>
@@ -90,29 +68,118 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   );
 }
 
-export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: SignInSection }) {
-  const tenants = useMemo(() => {
-    const seen = new Map<string, { id: string; name: string; roles: string[] }>();
-    for (const m of me.memberships) {
-      if (!WS_ROLES[ws].includes(m.role)) continue;
-      const e = seen.get(m.tenant_id) ?? { id: m.tenant_id, name: m.tenant_name, roles: [] };
-      e.roles.push(m.role);
-      seen.set(m.tenant_id, e);
-    }
-    return [...seen.values()];
-  }, [me, ws]);
+function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?: boolean }) {
+  const [items, setItems] = useState<InAppNotice[] | null>(null);
+  useEffect(() => {
+    if (client.notifications) client.notifications().then(setItems, () => setItems([]));
+    else setItems([]);
+  }, [client]);
+  if (!items) return <p className="m-0">{ts(lang, "loading")}</p>;
+  if (!items.length) return full ? <EmptyState icon="bell" text={ts(lang, "noUpdates")} testId="updates-empty" /> : <p className="m-0 text-muted" data-testid="updates-empty">{ts(lang, "noUpdates")}</p>;
+  return (
+    <ul className="m-0 grid list-none gap-2 p-0" data-testid="updates-list">
+      {items.map((n) => (
+        <li key={n.id} className="rounded-[12px] border border-brand-200 bg-white p-3 text-[15px]" data-testid="update-row">
+          <span className="font-semibold">{n.subject}</span>
+          <span className="block text-muted">{n.body}</span>
+          <span className="block text-[13px] text-muted">{fmtWhen(n.created_at)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[12px] border border-brand-200 bg-white text-brand-600 hover:border-brand-600" aria-label={ts(lang, "updates")} aria-expanded={open} onClick={() => setOpen((o) => !o)} data-testid="ws-bell">
+        <ShellIcon name="bell" size={20} />
+      </button>
+      {open ? (
+        <div className="absolute right-0 top-12 z-40 grid w-[min(340px,calc(100vw-24px))] gap-2 rounded-[14px] border border-brand-200 bg-brand-50 p-3 shadow-lg" role="dialog" aria-label={ts(lang, "updates")} data-testid="ws-bell-panel">
+          <p className="m-0 font-semibold">{ts(lang, "updates")}</p>
+          <Updates client={client} lang={lang} />
+        </div>
+      ) : null}
+    </span>
+  );
+}
+
+/** Patient: My health records with its parts as sub-tabs (Health Passport and My Care Journey kept whole). */
+function RecordsHub({ client, tenant, pid, name, lang, patientOn }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean }) {
+  const subs = [
+    ...(patientOn ? [["reports", "Reports and medicines"] as const] : []),
+    ...(client.clinical ? [["passport", "Health Passport"] as const, ["care", "My Care Journey: notes, care plan and timeline"] as const] : []),
+  ];
+  const [sub, setSub] = useState<string>(subs[0]?.[0] ?? "reports");
+  return (
+    <div className="grid gap-3" data-testid="pa-records-hub">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="My health records">
+        {subs.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={sub === id} className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white text-ink hover:border-brand-600"}`} onClick={() => setSub(id)} data-testid={`rec-tab-${id}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} /> : null}
+      {(sub === "passport" || sub === "care") && client.clinical ? <PatientCare key={sub} api={client.clinical} tenant={tenant} pid={pid} name={name} view={sub} lang={lang} /> : null}
+    </div>
+  );
+}
+
+function DownloadRecord({ client, pid }: { client: SaasClient; pid: string }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!client.exportRecord) return null;
+  return (
+    <section className="grid gap-2 rounded-[16px] border border-brand-200 bg-white p-4" data-testid="pa-download">
+      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> Download my records</h2>
+      <p className="m-0 text-[15px]">One file with your health records, in a standard format other health apps can read.</p>
+      <button
+        type="button"
+        className={`${btnSecondary} justify-self-start`}
+        onClick={async () => {
+          try {
+            const text = await client.exportRecord!(pid);
+            const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "my-medbridge-records.json";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 10_000);
+            setMsg("Downloaded.");
+          } catch (e) {
+            setMsg(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+          }
+        }}
+        data-testid="pa-download-button"
+      >
+        Download my records
+      </button>
+      {msg ? <p className="m-0 text-[14px]" role="status">{msg}</p> : null}
+    </section>
+  );
+}
+
+export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section, onSwitch }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: SignInSection; onSwitch?: (w: ShellWs) => void }) {
+  const shellWs = shellWsFor(me, ws, section);
+  const places = useMemo(() => placesFor(me, shellWs), [me, shellWs]);
   // admin.html serves clinic and platform admins: a fixed section picks the organisation it opens on.
-  const [tenant, setTenant] = useState(() => tenantForSection(tenants, ws === "admin" ? section : undefined));
-  const [tab, setTab] = useState("home");
+  const [tenant, setTenant] = useState(() => tenantForSection(places, ws === "admin" ? section : undefined));
+  const [tab, setTab] = useState(DEFAULT_TAB[shellWs]);
+  const [lang, setLang] = useState<Lang>("en");
   const [home, setHome] = useState<WorkspaceHome | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [consents, setConsents] = useState<Consent[] | null>(null);
   const [history, setHistory] = useState<AccessEvent[] | null>(null);
   const [careFor, setCareFor] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
-  const [alang, setAlang] = useState<AdminLang>("en");
   const [ptOn, setPtOn] = useState(false);
-  const [plang, setPlang] = useState<PatientLang>("en");
+  const [clinOn, setClinOn] = useState<boolean | null>(null);
+  const [medRef, setMedRef] = useState(false);
+  // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
+  // the navigation never flashes a shorter list first.
+  const [probed, setProbed] = useState(false);
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -129,169 +196,202 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
         const probe = ws === "patient" ? client.patient.profiles() : client.patient.people();
         setPtOn(await probe.then(() => true, () => false));
       }
+      if (ws === "doctor") {
+        // M2: the doctor sections appear only when this server offers the clinical API
+        setClinOn(client.clinical && h.roles.includes("doctor") ? await client.clinical.dashboard(tenant).then(() => true, () => false) : false);
+      }
       if (ws === "patient" && h.profiles?.[0]) {
         setConsents(await client.consents(h.profiles[0].id));
         setHistory(await client.accessHistory(h.profiles[0].id));
       }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setProbed(true);
     }
   }, [client, ws, tenant]);
   useEffect(() => {
     void load();
   }, [load]);
 
-  if (!me.workspaces.includes(ws) || tenants.length === 0) return <NoAccess ws={ws} client={client} />;
-  const roles = home?.roles ?? tenants.find((t) => t.id === tenant)?.roles ?? [];
+  const roles = useMemo(() => home?.roles ?? places.find((t) => t.id === tenant)?.roles ?? [], [home, places, tenant]);
   const adminOn = ws === "admin" && Boolean(client.admin) && overview !== null && overview.tenant.id === tenant;
-  const nav = navFor(ws, roles, Boolean(client.clinical), adminOn && overview ? adminTabs(roles, overview.platform, alang) : [], ptOn, plang);
+  const items: NavItem[] = useMemo(() => {
+    if (!probed) return [];
+    const keep = (ids: string[]) => ids.map((id) => tabText(shellWs, id, lang)).filter((x): x is NavItem => x !== null);
+    if (shellWs === "doctor") return clinOn ? navFor("doctor", roles, lang) : keep(["today", "patients"]);
+    if (shellWs === "patient") return ptOn ? navFor("patient", roles, lang) : keep(["home", ...(client.clinical ? ["records"] : []), "privacy"]);
+    if (shellWs === "family") return ptOn ? navFor("family", roles, lang) : keep(["people"]);
+    if (shellWs === "clinic_admin") return adminOn ? navFor("clinic_admin", roles, lang) : keep(["appointments", ...(roles.includes("tenant_admin") ? ["members"] : [])]);
+    return adminOn ? navFor("platform_admin", roles, lang) : keep(["home", ...(roles.includes("platform_admin") ? ["members"] : [])]);
+  }, [probed, shellWs, clinOn, ptOn, adminOn, roles, lang, client.clinical]);
+
+  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} />;
   const pid = home?.profiles?.[0]?.id;
+  const empty = (id: string) => tabText(shellWs, id, lang)?.empty ?? "";
+  const show = (id: string) => tab === id && items.some((n) => n.id === id);
+  const topActions = (
+    <>
+      {shellWs === "doctor" && clinOn && client.clinical ? (
+        <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-2 text-[15px] font-semibold text-brand-600 hover:bg-brand-100 md:px-3" onClick={() => setMedRef(true)} aria-label={ts(lang, "medRef")} title={ts(lang, "medRefPurpose")} data-testid="dc-nav-assistant">
+          <ShellIcon name="book" size={18} />
+          <span className="hidden md:inline">{ts(lang, "medRef")}</span>
+        </button>
+      ) : null}
+      <Bell client={client} lang={lang} />
+    </>
+  );
 
   return (
-    <div className="grid gap-4" data-testid={`ws-${ws}`}>
-      <header className="rounded-[16px] border border-line bg-white" data-testid="ws-header">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <LogoTile />
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-[19px] font-semibold text-accent" data-testid="ws-brand">{PRODUCT_NAME}</span>
-              <span className="text-[13px] font-medium text-muted">Powered by RSPRS AI</span>
-            </span>
-            <span className="rounded-full bg-accent px-3 py-1 text-[13px] font-semibold text-white" data-testid="ws-chip">{WS_LABEL[ws]}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-[15px]">
-            <span data-testid="ws-user">{me.display_name}</span>
-            {tenants.length > 1 ? (
-              <label className="flex items-center gap-1">
-                <span className="text-muted">Organisation</span>
-                <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={tenant} onChange={(e) => (setTenant(e.target.value), setTab("home"), setOverview(null))} data-testid="ws-tenant">
-                  {tenants.map((t) => (
-                    <option key={t.id} value={t.id}>{t.name}</option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <span className="text-muted" data-testid="ws-tenant-name">{tenants[0].name}</span>
-            )}
-            {onSignOut ? (
-              <button type="button" className={btnQuiet} onClick={onSignOut} data-testid="ws-signout">Sign out</button>
-            ) : null}
-          </div>
-        </div>
-        {extraHeader}
-        <nav aria-label={`${WS_LABEL[ws]} workspace`} className="flex flex-wrap gap-1 border-t border-line px-3 py-2" data-testid="ws-nav">
-          {nav.map((n) => (
-            <button key={n.id} type="button" aria-current={tab === n.id ? "page" : undefined} onClick={() => setTab(n.id)} className={`min-h-11 rounded-[10px] px-3 text-[15px] font-semibold ${tab === n.id ? "bg-accent text-white" : "text-ink hover:bg-accent-soft"}`} data-testid={`ws-nav-${n.id}`}>
-              {n.label}
-            </button>
-          ))}
-        </nav>
-      </header>
-      <p className="text-[14px] text-muted" data-testid="ws-roles">Signed in as {roles.map((r) => ROLE_LABEL[r] ?? r).join(", ")}</p>
+    <WorkspaceShell
+      me={me}
+      ws={shellWs}
+      page={ws}
+      lang={lang}
+      onLang={setLang}
+      langIds={LANG_IDS[ws]}
+      tenantId={tenant}
+      places={places}
+      onTenant={(id) => (setProbed(false), setTenant(id), setTab(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
+      items={items}
+      tab={tab}
+      onTab={setTab}
+      onSwitch={onSwitch}
+      onSignOut={onSignOut}
+      topActions={topActions}
+      extraHeader={extraHeader}
+    >
       {err ? <Notice kind="error">{err}</Notice> : null}
-      {!home && !err ? <Spinner label="Loading your workspace" /> : null}
-      {home && (ws === "patient" || ws === "family") && ptOn ? (
-        <div className="flex flex-wrap items-center gap-2 text-[15px]" data-testid="pa-bar">
-          <label className="flex items-center gap-1">
-            <span className="text-muted">Language</span>
-            <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={plang} onChange={(e) => setPlang(e.target.value as PatientLang)} data-testid="pa-lang">
-              <option value="en">English</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिंदी</option>
-            </select>
-          </label>
-          {plang !== "en" ? <span className="text-[13px] text-muted" data-testid="pa-lang-note">{tp(plang, "langNote")}</span> : null}
-        </div>
+      {(!home || !probed) && !err ? <Spinner label={ts(lang, "loading")} /> : null}
+      {medRef && client.clinical ? <MedicalReference api={client.clinical} tenant={tenant} lang={lang} onClose={() => setMedRef(false)} /> : null}
+
+      {/* ---------------- doctor ---------------- */}
+      {home && probed && shellWs === "doctor" && clinOn && client.clinical ? (
+        <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => setTab(t)} doctorName={me.display_name} emptyFor={empty} />
       ) : null}
-      {home && ws === "patient" && ptOn && client.patient && pid ? (
+      {home && probed && shellWs === "doctor" && clinOn === false ? (
         <>
-          {tab === "home" ? <PatientHomeView api={client.patient} pid={pid} lang={plang} onNav={(t: PatientTab) => setTab(t)} /> : null}
-          {tab === "records" ? <RecordsView api={client.patient} pid={pid} lang={plang} /> : null}
-          {tab === "bookings" ? <BookingsView api={client.patient} pid={pid} lang={plang} /> : null}
-          {tab === "ask" ? <AskView api={client.patient} lang={plang} /> : null}
-          {tab === "sharing" ? <SharingView api={client.patient} pid={pid} lang={plang} /> : null}
-          {tab === "consents" ? <ConsentsView api={client.patient} pid={pid} lang={plang} /> : null}
-          {tab === "history" ? <HistoryView api={client.patient} pid={pid} lang={plang} /> : null}
-          {(tab === "passport" || tab === "care") && client.clinical ? (
-            <PatientCare key={tab} api={client.clinical} tenant={tenant} pid={pid} name={home?.profiles?.[0]?.name ?? ""} view={tab} />
-          ) : null}
-          {healthToolsHref && tab === "home" ? (
-            <a className={`${btnSecondary} justify-self-start`} href={healthToolsHref} data-testid="ws-health-tools">Open health tools on this phone (reports by photo or PDF, medicine reminders)</a>
-          ) : null}
-        </>
-      ) : null}
-      {home && ws === "patient" && !ptOn ? (
-        <>
-          {tab === "home" ? (
-            <Panel title="Your health profile" testId="ws-patient-home">
-              {home.profiles?.length ? <p className="text-[16px]">{home.profiles.map((p) => p.name).join(", ")}</p> : <p>No profile yet.</p>}
-              <p className="mt-1 text-[15px] text-muted">{home.active_consents ?? 0} active consents.</p>
-              {healthToolsHref ? (
-                <a className={`${btnSecondary} mt-3`} href={healthToolsHref} data-testid="ws-health-tools">Open Ask AI, reports and medicines</a>
-              ) : null}
+          {show("today") ? (
+            <Panel title={tabText("doctor", "today", lang)!.label} testId="ws-doctor-today">
+              <p className="m-0 text-[16px]">{home.patients?.length ? `${home.patients.length} patient${home.patients.length === 1 ? " has" : "s have"} shared records with you.` : empty("today")}</p>
+              {home.patients?.length ? <button type="button" className={`${btnSecondary} mt-3`} onClick={() => setTab("patients")}>Open Patients</button> : null}
             </Panel>
           ) : null}
-          {tab === "consents" ? (
-            <Panel title="Consents" testId="ws-consents">
-              <ul className="grid gap-2">
-                {(consents ?? []).map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line p-3" data-testid="consent-row">
-                    <span className="grid gap-1">
-                      <span className="font-semibold">{PURPOSE_LABEL[c.purpose] ?? c.purpose}</span>
-                      {c.scopes.length ? <Chips items={c.scopes} /> : null}
-                      <span className="text-[13px] text-muted">Notice {c.notice_version}, given {new Date(c.given_at).toLocaleDateString("en-IN")}{c.withdrawn_at ? ", withdrawn" : ""}</span>
-                    </span>
-                    {!c.withdrawn_at && pid ? (
-                      <button type="button" className={btnQuiet} onClick={async () => (await client.withdrawConsent(c.id), await load())} data-testid={`withdraw-${c.id.slice(-4)}`}>Withdraw</button>
-                    ) : (
-                      <span className="text-[14px] font-semibold text-muted">Withdrawn</span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-[14px] text-muted">Withdrawing works straight away: anyone who relied on that consent loses access.</p>
-            </Panel>
-          ) : null}
-          {(tab === "passport" || tab === "care") && client.clinical && pid ? (
-            <PatientCare key={tab} api={client.clinical} tenant={tenant} pid={pid} name={home?.profiles?.[0]?.name ?? ""} view={tab} />
-          ) : null}
-          {tab === "history" ? (
-            <Panel title="Who looked at your information" testId="ws-history">
-              {history?.filter((h) => !h.by_me).length ? (
-                <ul className="grid gap-1 text-[15px]">
-                  {history.filter((h) => !h.by_me).map((h, i) => (
-                    <li key={i} data-testid="history-row">{new Date(h.occurred_at).toLocaleString("en-IN")}: {h.action} by {h.actor_roles ?? "system"} ({h.outcome})</li>
+          {show("patients") ? (
+            <Panel title={tabText("doctor", "patients", lang)!.label} testId="ws-doctor-home">
+              {home.patients?.length ? (
+                <ul className="m-0 grid list-none gap-2 p-0">
+                  {home.patients.map((p) => (
+                    <li key={p.patient_id} className="grid gap-2 rounded-[10px] border border-brand-200 p-3" data-testid="doctor-patient-row">
+                      <span className="font-semibold">A patient who shared records with you (access until {fmtDay(p.valid_until)})</span>
+                      <CanSee items={p.scopes.map((s) => SCOPE_LABEL[s] ?? "Shared item")} lang={lang} />
+                      <span className="flex flex-wrap gap-2">
+                        <AreaButton client={client} pid={p.patient_id} area="reports" tenant={tenant} />
+                        <AreaButton client={client} pid={p.patient_id} area="medicines" tenant={tenant} />
+                      </span>
+                    </li>
                   ))}
                 </ul>
               ) : (
-                <p>No one else has opened your records yet.</p>
+                <p className="m-0" data-testid="doctor-no-patients">{empty("patients")}</p>
               )}
             </Panel>
           ) : null}
         </>
       ) : null}
-      {home && ws === "family" && ptOn && client.patient ? (
-        <FamilyPeopleView
-          api={client.patient}
-          lang={plang}
-          careButton={(p) =>
-            client.clinical ? (
-              <button type="button" className={btnQuiet} onClick={() => setCareFor(careFor === p.patient_id ? null : p.patient_id)} data-testid={`family-care-${p.patient_id.slice(-4)}`}>
-                Care plan and summary
-              </button>
-            ) : null
-          }
-          below={(p) => (careFor === p.patient_id && client.clinical ? <PatientCare api={client.clinical} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" family /> : null)}
-        />
+
+      {/* ---------------- patient ---------------- */}
+      {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
+        <>
+          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} onNav={(t: PatientTab) => setTab(t)} /> : null}
+          {show("home") && healthToolsHref ? (
+            <a className={`${btnSecondary} justify-self-start`} href={healthToolsHref} data-testid="ws-health-tools">Open health tools on this phone (reports by photo or PDF, medicine reminders)</a>
+          ) : null}
+          {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
+          {show("records") ? <RecordsHub client={client} tenant={tenant} pid={pid} name={home.profiles?.[0]?.name ?? ""} lang={lang} patientOn /> : null}
+          {show("ask") ? <AskView api={client.patient} lang={lang} /> : null}
+          {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
+          {show("privacy") ? (
+            <div className="grid gap-4" data-testid="pa-privacy">
+              <HistoryView api={client.patient} pid={pid} lang={lang} />
+              <ConsentsView api={client.patient} pid={pid} lang={lang} />
+              <DownloadRecord client={client} pid={pid} />
+            </div>
+          ) : null}
+        </>
       ) : null}
-      {home && ws === "family" && !ptOn ? (
-        <Panel title="People I care for" testId="ws-family-home">
+      {home && probed && shellWs === "patient" && !ptOn ? (
+        <>
+          {show("home") ? (
+            <Panel title="Your health profile" testId="ws-patient-home">
+              {home.profiles?.length ? <p className="m-0 text-[16px]">{home.profiles.map((p) => p.name).join(", ")}</p> : <p className="m-0">No profile yet.</p>}
+              <p className="mt-1 text-[15px] text-muted">{home.active_consents ?? 0} permissions given. See them on Privacy.</p>
+              {healthToolsHref ? (
+                <a className={`${btnSecondary} mt-3`} href={healthToolsHref} data-testid="ws-health-tools">Open Ask AI, reports and medicines</a>
+              ) : null}
+            </Panel>
+          ) : null}
+          {show("records") && pid ? <RecordsHub client={client} tenant={tenant} pid={pid} name={home.profiles?.[0]?.name ?? ""} lang={lang} patientOn={false} /> : null}
+          {show("privacy") ? (
+            <div className="grid gap-4" data-testid="pa-privacy">
+              <Panel title="Who opened your records" testId="ws-history">
+                {history?.filter((h) => !h.by_me).length ? (
+                  <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
+                    {history.filter((h) => !h.by_me).map((h, i) => (
+                      <li key={i} data-testid="history-row">{fmtWhen(h.occurred_at)}: {h.outcome === "success" ? "opened" : "tried to open"} your records ({h.actor_roles ? "clinic staff" : "MedBridge"})</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="m-0">{empty("privacy")}</p>
+                )}
+              </Panel>
+              <Panel title="Your permissions" testId="ws-consents">
+                <ul className="m-0 grid list-none gap-2 p-0">
+                  {(consents ?? []).map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 p-3" data-testid="consent-row">
+                      <span className="grid gap-1">
+                        <span className="font-semibold">{PURPOSE_LABEL[c.purpose] ?? "A permission you gave"}</span>
+                        {c.scopes.length ? <CanSee items={c.scopes.map((s) => SCOPE_LABEL[s] ?? "Shared item")} lang={lang} /> : null}
+                        <span className="text-[13px] text-muted">Agreed on {fmtDay(c.given_at)}{c.withdrawn_at ? ", withdrawn" : ""}</span>
+                      </span>
+                      {!c.withdrawn_at && pid ? (
+                        <button type="button" className={btnQuiet} onClick={async () => (await client.withdrawConsent(c.id), await load())} data-testid={`withdraw-${c.id.slice(-4)}`}>Withdraw</button>
+                      ) : (
+                        <span className="text-[14px] font-semibold text-muted">Withdrawn</span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mb-0 mt-2 text-[14px] text-muted">Withdrawing works straight away: anyone who relied on that permission loses access.</p>
+              </Panel>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      {/* ---------------- family member ---------------- */}
+      {home && probed && shellWs === "family" && ptOn && client.patient ? (
+        <>
+          {show("people") ? (
+            <FamilyPeopleView
+              api={client.patient}
+              lang={lang}
+              emptyText={empty("people")}
+              care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
+            />
+          ) : null}
+          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} /> : null}
+          {show("updates") ? <Updates client={client} lang={lang} full /> : null}
+        </>
+      ) : null}
+      {home && probed && shellWs === "family" && !ptOn ? (
+        <Panel title={tabText("family", "people", lang)!.label} testId="ws-family-home">
           {home.people?.length ? (
-            <ul className="grid gap-2">
+            <ul className="m-0 grid list-none gap-2 p-0">
               {home.people.map((p) => (
-                <li key={p.id} className="grid gap-2 rounded-[10px] border border-line p-3" data-testid="family-row">
-                  <span className="font-semibold">{p.relationship[0].toUpperCase() + p.relationship.slice(1)} {p.is_nri ? "(you live abroad)" : ""}, {p.status}</span>
-                  <Chips items={p.scopes} />
+                <li key={p.id} className="grid gap-2 rounded-[10px] border border-brand-200 p-3" data-testid="family-row">
+                  <span className="font-semibold">{p.relationship[0].toUpperCase() + p.relationship.slice(1)} {p.is_nri ? "(you live abroad)" : ""}, {p.status === "active" ? "active" : "invited"}</span>
+                  <CanSee items={p.scopes.map((s) => SCOPE_LABEL[s] ?? "Shared item")} lang={lang} />
                   {p.status === "active" ? (
                     <span className="flex flex-wrap gap-2">
                       <AreaButton client={client} pid={p.patient_id} area="reports" tenant={tenant} />
@@ -303,69 +403,68 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
                       ) : null}
                     </span>
                   ) : null}
-                  {careFor === p.patient_id && client.clinical ? <PatientCare api={client.clinical} tenant={tenant} pid={p.patient_id} name={p.relationship} view="care" family /> : null}
+                  {careFor === p.patient_id && client.clinical ? <PatientCare api={client.clinical} tenant={tenant} pid={p.patient_id} name={p.relationship} view="care" lang={lang} family /> : null}
                 </li>
               ))}
             </ul>
           ) : (
-            <p>No one has shared their records with you yet.</p>
+            <p className="m-0">{empty("people")}</p>
           )}
         </Panel>
       ) : null}
-      {home && ws === "doctor" && tab === "clinical" && client.clinical ? <DoctorClinical api={client.clinical} tenant={tenant} doctorName={me.display_name} /> : null}
-      {home && ws === "doctor" && tab !== "clinical" ? (
-        <Panel title={tab === "home" ? "Today" : "My patients"} testId="ws-doctor-home">
-          {home.patients?.length ? (
-            <ul className="grid gap-2">
-              {home.patients.map((p) => (
-                <li key={p.patient_id} className="grid gap-2 rounded-[10px] border border-line p-3" data-testid="doctor-patient-row">
-                  <span className="font-semibold">Patient {p.patient_id.slice(-4)} (access until {new Date(p.valid_until).toLocaleString("en-IN")})</span>
-                  <Chips items={p.scopes} />
-                  <span className="flex flex-wrap gap-2">
-                    <AreaButton client={client} pid={p.patient_id} area="reports" tenant={tenant} />
-                    <AreaButton client={client} pid={p.patient_id} area="medicines" tenant={tenant} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p data-testid="doctor-no-patients">No patients have shared access with you in this organisation.</p>
-          )}
-        </Panel>
+
+      {/* ---------------- clinic admin and platform admin ---------------- */}
+      {home && probed && ws === "admin" ? (
+        <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{shellWs === "platform_admin" ? "Platform admins see counts and settings. Patient records open only through emergency access." : ta(lang, "noPatientData")}</p>
       ) : null}
-      {home && adminOn && overview ? (
-        <div className="flex flex-wrap items-center gap-2 text-[15px]" data-testid="adm-bar">
-          <label className="flex items-center gap-1">
-            <span className="text-muted">Language</span>
-            <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={alang} onChange={(e) => setAlang(e.target.value as AdminLang)} data-testid="adm-lang">
-              <option value="en">English</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिंदी</option>
-            </select>
-          </label>
-          {alang !== "en" ? <span className="text-[13px] text-muted" data-testid="adm-lang-note">{ta(alang, "langNote")}</span> : null}
-        </div>
+      {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("appointments") ? (
+        <>
+          <AdminOverview o={overview} lang={lang} onNav={setTab} />
+          {roles.some((r) => QUEUE_ROLES.includes(r)) ? <AdminSection api={client.admin!} tenant={tenant} tab="appointments" lang={lang} roles={roles} overview={overview} /> : null}
+        </>
       ) : null}
-      {home && adminOn && overview && tab === "home" ? <AdminOverview o={overview} lang={alang} /> : null}
-      {home && adminOn && overview && tab !== "home" && !(tab === "appointments" && !roles.some((r) => ["front_desk", "tenant_admin", "doctor_assistant"].includes(r))) ? (
-        <AdminSection api={client.admin!} tenant={tenant} tab={tab} lang={alang} roles={roles} overview={overview} />
+      {home && probed && adminOn && overview && shellWs === "platform_admin" && show("home") ? (
+        <>
+          <AdminOverview o={overview} lang={lang} onNav={setTab} />
+          {roles.includes("platform_admin") ? <AdminSection api={client.admin!} tenant={tenant} tab="analytics" lang={lang} roles={roles} overview={overview} /> : null}
+        </>
       ) : null}
-      {home && ws === "admin" && (!adminOn || tab === "home" || (tab === "appointments" && !roles.some((r) => ["front_desk", "tenant_admin", "doctor_assistant"].includes(r)))) ? (
-        <Panel title={tab === "members" ? "Members" : "Appointments"} testId="ws-admin-home">
-          {tab === "members" ? (
-            <p data-testid="admin-members">{home.member_count ?? 0} members in this organisation.</p>
-          ) : home.appointments?.length ? (
-            <ul className="grid gap-1 text-[15px]">
+      {home && probed && adminOn && overview && !["appointments", "home"].includes(tab) && items.some((n) => n.id === tab) ? (
+        <AdminSection api={client.admin!} tenant={tenant} tab={tab} lang={lang} roles={roles} overview={overview} />
+      ) : null}
+      {home && probed && ws === "admin" && (!adminOn ? ["appointments", "home"].includes(tab) : shellWs === "clinic_admin" && tab === "appointments" && !roles.some((r) => QUEUE_ROLES.includes(r))) ? (
+        <Panel title="Coming up" testId="ws-admin-home">
+          {home.appointments?.length ? (
+            <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
               {home.appointments.map((a) => (
-                <li key={a.id} data-testid="admin-appt-row">{new Date(a.starts_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} India time, {a.doctor_name}, {a.mode}, {a.status}</li>
+                <li key={a.id} data-testid="admin-appt-row">{fmtWhen(a.starts_at)} India time, {a.doctor_name}, {MODE_WORD[a.mode] ?? a.mode}, {a.status === "confirmed" ? "confirmed" : a.status.replace(/_/g, " ")}</li>
               ))}
             </ul>
           ) : (
-            <p>No appointments.</p>
+            <p className="m-0">{empty("appointments")}</p>
           )}
-          <p className="mt-2 text-[14px] text-muted">Admins see times, doctor and status only. Patient names, reasons and notes are never shown here.</p>
         </Panel>
       ) : null}
-    </div>
+      {home && probed && ws === "admin" && !adminOn && tab === "members" ? (
+        <Panel title={tabText(shellWs, "members", lang)!.label} testId="ws-admin-members">
+          <p className="m-0" data-testid="admin-members">{home.member_count ?? 0} people in this organisation.</p>
+        </Panel>
+      ) : null}
+    </WorkspaceShell>
   );
+}
+
+/**
+ * A workspace that can switch to another of the person's authorised workspaces in the same page
+ * (same signed-in session, nothing stored). The page address follows the fixed allowlist of
+ * signinRoutes.DESTINATIONS, never the URL, so no link can choose where anyone lands.
+ */
+export function SwitchableWorkspace({ client, me, ws, section, onSignOut, healthToolsHref, extraHeader, updateUrl }: { client: SaasClient; me: Me; ws: Ws; section?: SignInSection; onSignOut?: () => void; healthToolsHref?: (ws: Ws) => string | undefined; extraHeader?: React.ReactNode; updateUrl?: (d: Dest) => void }) {
+  const [cur, setCur] = useState<{ ws: Ws; section?: SignInSection }>({ ws, section });
+  const switchTo = (w: ShellWs) => {
+    const d = destOf(w);
+    updateUrl?.(d);
+    setCur({ ws: d.ws, section: d.section });
+  };
+  return <WorkspaceView key={`${cur.ws}-${cur.section ?? ""}`} client={client} me={me} ws={cur.ws} section={cur.section} onSignOut={onSignOut} healthToolsHref={healthToolsHref?.(cur.ws)} extraHeader={extraHeader} onSwitch={switchTo} />;
 }
