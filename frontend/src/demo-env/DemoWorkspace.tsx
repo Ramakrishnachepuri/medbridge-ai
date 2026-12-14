@@ -1,7 +1,7 @@
 // Demo environment only: the four SaaS workspaces with simulated sign-in (pick a persona),
 // on the in-browser PostgreSQL with the real schema and RLS. Never part of the patient build.
 import { useEffect, useMemo, useState } from "react";
-import type { PGlite } from "@electric-sql/pglite";
+import type { DemoDb } from "./db";
 import { href } from "../app/lib/router";
 import { Notice, Spinner } from "../app/ui/kit";
 import { type Me, type Ws, WORKSPACES, WS_LABEL } from "../saas/types";
@@ -10,7 +10,7 @@ import { bootDemoDb } from "./boot";
 import { PERSONAS, PgliteClient } from "./pglite";
 
 export default function DemoWorkspace({ ws }: { ws: string }) {
-  const [db, setDb] = useState<PGlite | null>(null);
+  const [db, setDb] = useState<DemoDb | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const valid = (WORKSPACES as string[]).includes(ws);
   const [persona, setPersona] = useState(valid ? PERSONAS[ws as Ws][0].id : "");
