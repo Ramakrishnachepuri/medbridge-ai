@@ -1,7 +1,7 @@
 // Demo-only admin adapter: the same adm_* database functions the FastAPI admin routes call, inside
 // PGlite, as mb_app with the RLS context set per transaction (two-step sign-in treated as done for the
 // demo personas). A refusal is audited with outcome "denied", as on the server. Synthetic data only.
-import type { PGlite } from "@electric-sql/pglite";
+import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
 import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
@@ -35,7 +35,7 @@ export class PgliteAdmin implements AdminApi {
   readonly offline = true;
   private stepUpAt = 0;
   constructor(
-    private db: PGlite,
+    private db: DemoDb,
     private userId: string,
   ) {}
 

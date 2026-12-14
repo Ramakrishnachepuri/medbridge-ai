@@ -1,7 +1,7 @@
 // Demo-only clinical adapter: the same SQL the FastAPI clinical routes run, inside PGlite, as
 // mb_app (and mb_ai for AI drafts) with the RLS context set per transaction. The database
 // triggers and policies make every decision, exactly as on the server. Synthetic data only.
-import type { PGlite } from "@electric-sql/pglite";
+import type { DemoDb } from "./db";
 import { askKeyword, draftNoteMock, noteLabel, rxLabel, SCRIPTS, transcribeMock } from "../saas/clinical/logic";
 import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "../saas/clinical/types";
 import { ApiError } from "../saas/types";
@@ -46,7 +46,7 @@ export class PgliteClinical implements ClinicalApi {
   readonly offline = true;
   private stepUpAt = 0;
   constructor(
-    private db: PGlite,
+    private db: DemoDb,
     private userId: string,
   ) {}
 

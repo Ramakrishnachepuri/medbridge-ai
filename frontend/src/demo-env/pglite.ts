@@ -2,20 +2,16 @@
 // (PostgreSQL compiled to WebAssembly), and every workspace query runs as mb_app with the RLS
 // context set by SET LOCAL, exactly like the API. So the policies the demo shows are the same
 // policies the server enforces. No network, no account, synthetic data only.
-import type { PGlite } from "@electric-sql/pglite";
+import type { DemoDb } from "./db";
 import type { AdminApi } from "../saas/admin/types";
 import type { ClinicalApi } from "../saas/clinical/types";
 import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
 import type { PatientApi } from "../saas/patient/types";
+export { demoSeedSql, migrate, MIGRATIONS, SEED, SEEDS } from "./migrations";
 import type { AccessEvent, Area, AreaResult, Consent, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
 
-// Every versioned migration and seed file, in order (the same files medbridge.saas.migrate applies).
-const byName = (g: Record<string, string>) => Object.keys(g).sort().map((k) => g[k]);
-export const MIGRATIONS = byName(import.meta.glob("../../../db/migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
-export const SEEDS = byName(import.meta.glob("../../../db/seed/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>);
-export const SEED = SEEDS[0];
 export const PLATFORM = "00000000-0000-0000-0000-000000000001";
 
 export interface Persona {
@@ -45,21 +41,6 @@ export const PERSONAS: Record<Ws, Persona[]> = {
   ],
 };
 
-// The server seeds encrypt *_enc values with SAAS_FIELD_KEY (backend fieldcrypt.seal_seed_sql). This
-// in-browser demo has no server and no key, so its synthetic copies of those values stay UTF-8.
-const SEAL_CALL = /mb_seal\(\s*'[a-z_]+\.[a-z_]+'\s*,\s*'[0-9a-fA-F-]{36}'\s*,\s*('(?:[^']|'')*')\s*\)/g;
-export function demoSeedSql(sql: string): string {
-  const out = sql.replace(SEAL_CALL, "convert_to($1,'UTF8')");
-  if (out.includes("mb_seal(")) throw new Error("malformed mb_seal call in a seed file");
-  return out;
-}
-
-export async function migrate(db: PGlite): Promise<void> {
-  for (const sql of [...MIGRATIONS, ...SEEDS.map(demoSeedSql)]) {
-    await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
-  }
-}
-
 type Row = Record<string, unknown>;
 
 export class PgliteClient implements SaasClient {
@@ -68,7 +49,7 @@ export class PgliteClient implements SaasClient {
   readonly admin: AdminApi;
   readonly patient: PatientApi;
   constructor(
-    private db: PGlite,
+    private db: DemoDb,
     private userId: string,
     private aal: "aal1" | "aal2" = "aal2", // demo personas are treated as having finished two-step sign-in
   ) {

@@ -3,7 +3,7 @@
 // transaction. A refusal is audited with outcome "denied", as on the server. Synthetic data only.
 // Ask runs in this tab: the same privacy guard (a personal question goes to no AI at all), then the
 // keyword search over the cached MedlinePlus passages.
-import type { PGlite } from "@electric-sql/pglite";
+import type { DemoDb } from "./db";
 import { check as safetyCheck } from "../demo/safety";
 import { DOCTORS } from "../app/proto/doctors";
 import { askKeyword, sha256hex } from "../saas/clinical/logic";
@@ -30,7 +30,7 @@ function refusal(msg: string): ApiError {
 export class PglitePatient implements PatientApi {
   readonly offline = true;
   constructor(
-    private db: PGlite,
+    private db: DemoDb,
     private userId: string,
   ) {}
 
