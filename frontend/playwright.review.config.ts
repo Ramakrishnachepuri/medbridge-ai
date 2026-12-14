@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { firefoxPrefs } from "./e2e-firefox";
 
 /**
  * M3 review site: the review build (dist-review, VITE_REVIEW_ENV=1) against a real local SaaS API
@@ -22,7 +23,7 @@ const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 const all = [
   { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
   { name: "mobile", use: { ...devices["Pixel 7"] } },
-  { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: { firefoxUserPrefs: firefoxPrefs } } },
   { name: "webkit", use: { ...devices["Desktop Safari"] } },
   { name: "iphone", use: { ...devices["iPhone 13"] } },
   { name: "tablet", use: { ...devices["iPad (gen 7)"] } },

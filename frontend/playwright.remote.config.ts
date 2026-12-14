@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { firefoxPrefs } from "./e2e-firefox";
 
 /**
  * The app built with a server configured (VITE_API_BASE=https://api.medbridge.test). That host does
@@ -19,7 +20,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+    { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: { firefoxUserPrefs: firefoxPrefs } } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
     { name: "iphone", use: { ...devices["iPhone 13"] } },

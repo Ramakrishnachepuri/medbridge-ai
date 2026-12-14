@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { firefoxPrefs } from "./e2e-firefox";
 
 /** SaaS M1: the production patient build (dist-demo) has no role switching, and the four workspace entry points sign in against a mocked /api/v2. Build first: npm run build:demo */
 const PORT = Number(process.env.E2E_PORT ?? 4178);
@@ -9,7 +10,7 @@ const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 // A fake microphone (no real device on CI) so the scribe's record -> stop flow runs end to end where the
 // browser has MediaRecorder; nothing else in the suite uses media.
 const fakeMicChromium = { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] };
-const fakeMicFirefox = { firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
+const fakeMicFirefox = { firefoxUserPrefs: { ...firefoxPrefs, "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
 const all = [
   { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium } },
   { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium } },
