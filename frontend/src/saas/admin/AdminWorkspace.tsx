@@ -7,7 +7,7 @@ import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
-import { actionText, AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
+import { actionText, AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
 import { fmtDay, fmtWhen } from "../shell/format";
 import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
@@ -851,7 +851,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </label>
         <label className="grid gap-1 text-[15px] font-semibold">
           For
-          <select className={input} value={off.doctor_id} onChange={(e) => setOff({ ...off, doctor_id: e.target.value })}>
+          <select className={input} value={off.doctor_id} onChange={(e) => setOff({ ...off, doctor_id: e.target.value })} aria-label="Day off for" data-testid="dayoff-doctor">
             <option value="">Whole clinic</option>
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
@@ -862,7 +862,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </label>
         <label className="grid gap-1 text-[15px] font-semibold">
           Reason
-          <input className={input} value={off.reason} maxLength={80} onChange={(e) => setOff({ ...off, reason: e.target.value })} />
+          <input className={input} value={off.reason} maxLength={80} onChange={(e) => setOff({ ...off, reason: e.target.value })} aria-label="Reason for the day off" data-testid="dayoff-reason" />
         </label>
         <button type="submit" className={bQuiet} data-testid="dayoff-add">
           Add day off
@@ -1237,7 +1237,7 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
 }
 
 // ---------------------------------------------------------------- platform settings (was feature flags)
-const show = (v: unknown) => (v === null || v === undefined ? "Default" : typeof v === "boolean" ? (v ? "On" : "Off") : String(v));
+const show = (v: unknown) => (v === null || v === undefined ? "Default" : typeof v === "boolean" ? (v ? "On" : "Off") : (SERVICE_NAME[String(v)] ?? String(v)));
 
 function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
   const [fl, err, reload] = useLoad<Flags>(() => api.flags(t), [t]);
@@ -1283,10 +1283,10 @@ function FlagRow({ f, editable, onSet, onClear }: { f: Flag; editable: boolean; 
         {editable ? (
           opts ? (
             <>
-              <select className={`${input} w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${FEATURE_NAME[f.key] ?? f.key}: choose`} data-testid="flag-select" data-tech="1">
+              <select className={`${input} w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${FEATURE_NAME[f.key] ?? f.key}: choose`} data-testid="flag-select">
                 {opts.map((o) => (
                   <option key={o} value={o}>
-                    {o}
+                    {SERVICE_NAME[o] ?? o}
                   </option>
                 ))}
               </select>

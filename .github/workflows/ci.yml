@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -77,7 +77,7 @@ jobs:
         run: python -m pytest tests_hosted -v -s
 
   saas-backend:
-    name: SaaS M1-M6 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, patient and family, integrations, AI safeguards, security)
+    name: SaaS M1-M7 (PostgreSQL 16 migrations, RLS matrix, auth, consent, clinical, clinic and admin, patient and family, integrations, M7 roles and feature change requests, AI safeguards, security)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -186,7 +186,80 @@ jobs:
         run: npm run test:unit
 
   e2e:
-    name: Playwright v2 (Chromium, Firefox, WebKit, Pixel, iPhone, iPad; APIs mocked) + remote-mode contract tests
+    # M7 (tracker 18): the v2 + remote + sandbox job used 26 to 27 of its 30 minutes on M6, and the
+    # SaaS suite grows with the M7 specs, so both are split by browser into more jobs. Same tests, same
+    # six browsers in total, same builds and bundle guard in every job, same 30-minute limit; no
+    # timeout, retry, skip or assertion was changed.
+    #   e2e             v2 on Chromium, Pixel 7, Firefox
+    #   e2e-v2-webkit   v2 on WebKit, iPhone 13, iPad
+    #   e2e-remote      remote-mode contract + sandboxed single-file preview, all six browsers
+    #   e2e-saas        SaaS M1, M2, M4, M5, M7 on Chromium, Pixel 7, Firefox
+    #   e2e-saas-webkit SaaS M1, M2, M4, M5, M7 on WebKit, iPhone 13, iPad
+    name: Playwright v2 part 1 (desktop Chromium, Pixel 7, desktop Firefox; APIs mocked)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:remote-test
+      - run: npm run build:preview
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - run: npx playwright install --with-deps chromium firefox
+      - name: App end-to-end (local mode; desktop Chromium, Pixel 7, desktop Firefox)
+        run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:v2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-v2-webkit:
+    name: Playwright v2 part 2 (desktop WebKit, iPhone 13, iPad; APIs mocked)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:remote-test
+      - run: npm run build:preview
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - run: npx playwright install --with-deps webkit
+      - name: App end-to-end (local mode; desktop WebKit, iPhone 13, iPad)
+        run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:v2
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-v2-webkit
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-remote:
+    name: Playwright remote-mode contract tests + sandboxed single-file preview (Chromium, Firefox, WebKit, Pixel, iPhone, iPad)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -208,10 +281,7 @@ jobs:
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
       - run: npx playwright install --with-deps chromium firefox webkit
-      - name: App end-to-end (local mode; desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:v2
       - name: Assistant against the API contract (mocked server; same six browsers)
-        if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:remote
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
@@ -219,7 +289,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-traces
+          name: playwright-traces-remote
           path: frontend/test-results/
           retention-days: 7
 
@@ -229,7 +299,9 @@ jobs:
     # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
     # M5 adds the patient and family specs to this same job (one e2e-saas job, same 30-minute limit).
     # M6 (provider adapters) changes no frontend file and adds no Playwright spec; its contracts run in saas-backend.
-    name: Playwright SaaS M1, M2, M4, M5 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family flows; six browsers)
+    # M7 adds the feature inventory, common tasks, emergency access and copy/accessibility specs and
+    # splits the suite by browser (this job: Chromium, Pixel 7, Firefox; e2e-saas-webkit: the rest).
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7, desktop Firefox)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -248,13 +320,43 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - name: SaaS M1+M2+M4+M5 production patient bundle, workspace entry points, clinical flows, clinic and admin workspace, patient and family workspace (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
+      - run: npx playwright install --with-deps chromium firefox
+      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox)
+        run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-traces-saas
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-saas-webkit:
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit, iPhone 13, iPad)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - run: npx playwright install --with-deps webkit
+      - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit, iPhone 13, iPad)
+        run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:saas
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-saas-webkit
           path: frontend/test-results/
           retention-days: 7
 

@@ -71,7 +71,10 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric" }).format(now));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const pending = pendingOf(d);
-  const nothing = !coming.length && !pending.length && !d.follow_ups.length;
+  // Today shows follow-ups due in the next 14 days (as before M7); the Follow-ups tab shows all of them
+  const soon = dayKey(new Date(now + 14 * 86_400_000));
+  const dueSoon = d.follow_ups.filter((f) => f.due_on <= soon);
+  const nothing = !coming.length && !pending.length && !dueSoon.length;
   return (
     <div className="grid gap-4" data-testid="dr-today">
       <p className="m-0 text-[18px] font-semibold text-brand-600" data-testid="dr-greeting">{greet}, {doctorName.replace(/\s*\(.*\)$/, "")}.</p>
@@ -133,9 +136,9 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
         </section>
         <section className={card} data-testid="dash-followups">
           <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, "followUps")}</h2>
-          {d.follow_ups.length ? (
+          {dueSoon.length ? (
             <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
-              {d.follow_ups.map((f) => (
+              {dueSoon.map((f) => (
                 <li key={f.id}>{fmtDay(f.due_on)}: {f.title} ({name(f.patient_id)})</li>
               ))}
             </ul>
@@ -188,6 +191,7 @@ function AppointmentsView({ api, tenant, openChart, startFor, empty }: { api: Cl
 }
 
 // ---------------------------------------------------------------- Consultation, five steps
+const LOCKED = ["signed", "amended", "discarded"];
 const STEP_NAMES = ["Patient and permission", "Listen", "Review note", "Prescription", "Follow-up and finish"];
 
 function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api: ClinicalApi; tenant: string; lang: Lang; pid: string; eid: string; onPick: () => void; onDone: () => void }) {
@@ -230,6 +234,28 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   if (!enc) return <EmptyState icon="stethoscope" text="This consultation could not be found. Pick the patient again." action="Go to patients" onAction={onPick} />;
   const open = enc.status === "open";
   const current = note ?? rec.notes.find((n) => n.encounter_id === eid && n.status !== "discarded" && n.status !== "amended") ?? null;
+  // A note's care plan can change only before it is signed (0004 care_plan_guard), so the follow-up
+  // form sits with the note in step 3 and stays in step 5 only while the note is unsigned.
+  const canPlan = Boolean(current && !LOCKED.includes(current.status) && open);
+  const fuForm = current ? (
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = new Date(Date.now() + Number(fuDays) * 864e5).toISOString().slice(0, 10); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
+              <label className="grid gap-1 text-[14px] font-semibold">Ask the patient to come back in
+                <select className="min-h-11 rounded-[10px] border border-ink/35 px-2 font-normal" value={fuDays} onChange={(e) => setFuDays(e.target.value)} data-testid="fu-days">
+                  <option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option>
+                </select>
+              </label>
+              <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">What for
+                <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
+              </label>
+              <button type="submit" className={bSecondary} disabled={fuTitle.trim().length < 3} data-testid="fu-add">Add follow-up</button>
+            </form>
+  ) : null;
+  const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");
+  const fuList = fuFollow.length ? (
+    <ul className="m-0 grid list-none gap-1 p-0 text-[15px]" data-testid="fu-list">
+      {fuFollow.map((c) => <li key={c.id}>{c.title}{c.due_on ? `, by ${fmtDay(c.due_on)}` : ""}</li>)}
+    </ul>
+  ) : null;
   const nav = (
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="consult-nav">
       <button type="button" className={bQuiet} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} data-testid="consult-back"><ShellIcon name="arrowLeft" size={18} /> Back</button>
@@ -332,6 +358,13 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
                     ))}
                   </div>
                 ) : null}
+                {canPlan ? (
+                  <div className="grid gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="fu-before-sign">
+                    <p className="m-0 text-[15px] font-semibold">Follow-up (optional). Add it before you sign: a signed note's care plan is locked.</p>
+                    {fuForm}
+                    {fuList}
+                  </div>
+                ) : null}
               </div>
             ) : (
               <div className="grid gap-2">
@@ -353,24 +386,8 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
       {step === 4 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-5">
           <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="timeline" /> Follow-up and finish</h2>
-          {current && (current.status === "signed" || current.status === "approved") && open ? (
-            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = new Date(Date.now() + Number(fuDays) * 864e5).toISOString().slice(0, 10); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
-              <label className="grid gap-1 text-[14px] font-semibold">Ask the patient to come back in
-                <select className="min-h-11 rounded-[10px] border border-ink/35 px-2 font-normal" value={fuDays} onChange={(e) => setFuDays(e.target.value)} data-testid="fu-days">
-                  <option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option>
-                </select>
-              </label>
-              <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">What for
-                <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
-              </label>
-              <button type="submit" className={bSecondary} disabled={fuTitle.trim().length < 3} data-testid="fu-add">Add follow-up</button>
-            </form>
-          ) : <p className="m-0 text-[15px] text-muted">Sign the note in step 3 to add a follow-up to the patient's care plan.</p>}
-          {rec.care_plan.filter((c) => c.kind === "follow_up").length ? (
-            <ul className="m-0 grid list-none gap-1 p-0 text-[15px]" data-testid="fu-list">
-              {rec.care_plan.filter((c) => c.kind === "follow_up").map((c) => <li key={c.id}>{c.title}{c.due_on ? `, by ${fmtDay(c.due_on)}` : ""}</li>)}
-            </ul>
-          ) : null}
+          {canPlan ? fuForm : current && LOCKED.includes(current.status) ? <p className="m-0 text-[15px] text-muted" data-testid="fu-locked">The note is signed, so its care plan is locked. Follow-ups are added in step 3, before you sign.</p> : <p className="m-0 text-[15px] text-muted">Write the note in step 3, then add a follow-up there before you sign it.</p>}
+          {fuList}
           {open ? (
             <button type="button" className={`${bPrimary} justify-self-start`} data-testid="close-consult" onClick={() => run(async () => { await api.closeEncounter(tenant, eid); setFinished(true); })}><ShellIcon name="check" size={18} /> Finish consultation</button>
           ) : <p className="m-0 text-[15px] font-semibold" data-testid="consult-closed">This consultation is finished.</p>}

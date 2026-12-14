@@ -117,7 +117,7 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
     followups: {
       label: ["Follow-ups", "ఫాలో-అప్‌లు", "फ़ॉलो-अप"],
       purpose: ["Who should come back, and when.", "ఎవరు మళ్లీ రావాలి, ఎప్పుడు.", "किसे दोबारा आना है, और कब।"],
-      empty: ["No follow-ups planned. Add one in the last step of a consultation.", "ఫాలో-అప్‌లు ఏవీ లేవు. సంప్రదింపు చివరి దశలో జోడించండి.", "कोई फ़ॉलो-अप तय नहीं। परामर्श के आख़िरी कदम में जोड़ें।"],
+      empty: ["No follow-ups planned. Add one with the note in step 3 of a consultation, before you sign it.", "ఫాలో-అప్‌లు ఏవీ లేవు. సంప్రదింపులో 3వ దశలో, నోట్‌పై సంతకం చేసే ముందు జోడించండి.", "कोई फ़ॉलो-अप तय नहीं। परामर्श के तीसरे कदम में, नोट पर हस्ताक्षर करने से पहले जोड़ें।"],
     },
     documents: {
       label: ["Documents", "పత్రాలు", "दस्तावेज़"],

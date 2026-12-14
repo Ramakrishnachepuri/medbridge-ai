@@ -456,11 +456,11 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
       {canBook ? (
         <Section title={tp(lang, "findDoctor")} icon="search" testId="pa-directory">
           <div className="flex flex-wrap gap-2">
-            <select aria-label="Specialty" className={`${input} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="dir-specialty">
+            <select aria-label="Doctor's specialty" className={`${input} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="dir-specialty">
               <option value="">All specialties</option>
               {specialties.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select aria-label="Language" className={`${input} w-auto`} value={lng} onChange={(e) => setLng(e.target.value)} data-testid="dir-language">
+            <select aria-label="Language the doctor speaks" className={`${input} w-auto`} value={lng} onChange={(e) => setLng(e.target.value)} data-testid="dir-language">
               <option value="">Any language</option>
               <option value="en">English</option>
               <option value="te">Telugu</option>

@@ -54,7 +54,7 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await expect(page.getByTestId("chart-medicines").or(page.getByTestId("chart-no-medicines")).first()).toBeVisible();
     await page.getByTestId("start-consult").click();
     // step 1: consent; step 2: listen (microphone and practice conversation); step 3: note and entries;
-    // step 4: prescription; step 5: follow-up and finish
+    // step 4: prescription; step 5: follow-ups and finish
     await seeAll(page, ["consult-flow", "consult-header", "scribe-consent", "scribe-consent-check", "scribe-consent-save"]);
     await page.getByTestId("scribe-consent-check").check();
     await page.getByTestId("scribe-consent-save").click();
@@ -65,6 +65,8 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await seeAll(page, ["note-panel", "note-label", "soap-subjective", "soap-plan", "note-save", "note-approve", "entries-panel", "vital-kind", "vital-value", "problem-input"]);
     await expect(page.getByTestId("consult-step-label")).toContainText("Step 3 of 5");
     await page.getByTestId("soap-plan").fill("Continue metformin 500 mg twice a day. Review in 3 months.");
+    // the follow-up is part of the note's care plan, so it is added before signing (0004 care_plan_guard)
+    await seeAll(page, ["fu-before-sign", "fu-form", "fu-days", "fu-title", "fu-add"]);
     await page.getByTestId("note-approve").click(); // signing still asks for the authenticator code
     await expect(page.getByTestId("stepup-dialog")).toBeVisible();
     await page.getByTestId("stepup-code").fill("246810");
@@ -75,7 +77,7 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await page.getByTestId("rx-new").click();
     await seeAll(page, ["rx-diagnosis", "rx-diagnosis-save", "rx-med", "rx-add"]);
     await page.getByTestId("consult-next").click();
-    await seeAll(page, ["fu-form", "fu-days", "fu-title", "fu-add", "close-consult"]);
+    await seeAll(page, ["consult-step-5", "fu-locked", "close-consult"]);
   });
 
   test("solo practice owner (Dr Kiran): role badge note and Switch workspace to his clinic admin side", async ({ page }) => {
@@ -155,6 +157,11 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
 
   test("front desk and billing keep their parts: queue with check in, schedules, doctors, clinic details read only; payments with refunds, reports", async ({ page }) => {
     await openWs(page, "admin", "frontdesk", /Front desk/);
+    // The seeded visit is two hours from now, which is tomorrow in India time late in the evening
+    // there: pick that day in the queue (as saas-m4-admin does) instead of assuming today.
+    const inTwoHours = new Date(Date.now() + 2 * 3600_000);
+    const visitDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(inTwoHours);
+    await page.getByTestId("queue-day").fill(visitDay);
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
     await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
     await openTab(page, "schedules");

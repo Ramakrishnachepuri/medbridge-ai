@@ -204,7 +204,7 @@ export function WorkspaceShell(p: ShellProps) {
           {p.places.length > 1 ? (
             <label className="flex min-w-0 max-w-full items-center gap-1 text-[15px] max-md:w-full">
               <span className="text-muted">{ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation")}</span>
-              <select className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 bg-white px-2 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} data-testid="ws-tenant">
+              <select className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 bg-white px-2 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} aria-label={ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation")} data-testid="ws-tenant">
                 {p.places.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}

@@ -132,7 +132,7 @@ export class PgliteClinical implements ClinicalApi {
         )
       )[0] as unknown as Dashboard;
       d.pending_notes = (await q("SELECT id::text, patient_id::text, status::text FROM clinical_notes WHERE author_doctor_id = my_doctor_id() AND status IN ('ai_draft','draft') ORDER BY created_at")) as unknown as Dashboard["follow_ups"] & Dashboard["pending_notes"];
-      d.follow_ups = (await q("SELECT id::text, patient_id::text, title, due_on::text FROM care_plan_items WHERE tenant_id = ctx_tenant() AND kind = 'follow_up' AND status = 'open' AND due_on IS NOT NULL AND due_on <= current_date + 14 ORDER BY due_on")) as unknown as Dashboard["follow_ups"];
+      d.follow_ups = (await q("SELECT id::text, patient_id::text, title, due_on::text FROM care_plan_items WHERE tenant_id = ctx_tenant() AND kind = 'follow_up' AND status = 'open' AND due_on IS NOT NULL ORDER BY due_on LIMIT 200")) as unknown as Dashboard["follow_ups"];
       await this.audit(q, "doctor.dashboard", "dashboard", null, null);
       return d;
     });

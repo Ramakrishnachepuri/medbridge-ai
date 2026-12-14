@@ -1048,7 +1048,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             out["pending_notes"] = cur.fetchall()
             cur.execute(
                 "SELECT cp.id, cp.patient_id, cp.title, cp.due_on, cp.status FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up'"
-                " AND cp.status = 'open' AND cp.due_on IS NOT NULL AND cp.due_on <= current_date + 14 ORDER BY cp.due_on"
+                " AND cp.status = 'open' AND cp.due_on IS NOT NULL ORDER BY cp.due_on LIMIT 200"  # M7: every open follow-up (Follow-ups tab); Today shows the next 14 days
             )
             out["follow_ups"] = cur.fetchall()
             h.audit(cur, c, "doctor.dashboard", "dashboard", None)

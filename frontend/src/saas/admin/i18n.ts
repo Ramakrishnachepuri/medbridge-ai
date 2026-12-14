@@ -93,6 +93,28 @@ export const CHECK_NAME: Record<string, string> = {
   blacklist_check: "Removed or suspended list check",
 };
 /** Plain names for plan features and platform settings (the technical key stays for the platform team only). */
+/** M7: plain names for the service choices in Platform settings (the technical value stays in small grey text). */
+export const SERVICE_NAME: Record<string, string> = {
+  mock: "Test mode, nothing is sent",
+  resend: "Resend email service",
+  demo_hash: "Demo seal",
+  esign_sandbox: "E-sign test service",
+  esign_live: "E-sign live service",
+  dsc: "Digital signature certificate",
+  groq: "Cloud AI service (synthetic data only)",
+  offline: "Offline, no AI service",
+  whatsapp_test: "WhatsApp test",
+  whatsapp_live: "WhatsApp live",
+  sms_dlt: "SMS",
+  razorpay_test: "Razorpay test",
+  razorpay_live: "Razorpay live",
+  doctor_direct_link: "Doctor's own payment link",
+  whisper_groq: "Cloud speech to text",
+  whisper_self: "Speech to text on our own server",
+  jitsi_link: "Jitsi video link",
+  meet: "Google Meet link",
+};
+
 export const FEATURE_NAME: Record<string, string> = {
   scribe: "AI Medical Scribe",
   "scribe.enabled": "AI Medical Scribe",

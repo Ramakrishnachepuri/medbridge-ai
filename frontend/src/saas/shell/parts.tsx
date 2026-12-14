@@ -54,25 +54,35 @@ export function CanSee({ items, notShared = [], lang = "en", testId = "can-see" 
   );
 }
 
-/** "Step 2 of 5" with the five step names; the current one is marked for screen readers too. */
+/** "Step 2 of 5" with the step names; the current one is marked for screen readers too. Steps are
+ * buttons only when the person may jump between them (the consultation); otherwise they are plain
+ * text, so a screen reader never hears a second, disabled "Send for approval" button. */
 export function Steps({ steps, current, onPick, testId = "steps" }: { steps: string[]; current: number; onPick?: (i: number) => void; testId?: string }) {
   return (
-    <ol className="m-0 grid list-none grid-cols-5 gap-1 p-0" aria-label={`Step ${current + 1} of ${steps.length}`} data-testid={testId}>
-      {steps.map((s, i) => (
-        <li key={s} className="min-w-0">
-          <button
-            type="button"
-            disabled={!onPick}
-            onClick={() => onPick?.(i)}
-            aria-current={i === current ? "step" : undefined}
-            className={`flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center text-[12px] font-semibold leading-tight ${i === current ? "bg-brand-600 text-white" : i < current ? "bg-brand-100 text-brand-600" : "bg-white text-muted"} border border-brand-200`}
-            data-testid={`${testId}-${i + 1}`}
-          >
-            <span className="text-[15px]">{i < current ? "\u2713" : i + 1}</span>
+    <ol className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={`Step ${current + 1} of ${steps.length}`} data-testid={testId}>
+      {steps.map((s, i) => {
+        const cls = `flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center text-[12px] font-semibold leading-tight ${i === current ? "bg-brand-600 text-white" : i < current ? "bg-brand-100 text-brand-600" : "bg-white text-muted"} border border-brand-200`;
+        const body = (
+          <>
+            <span className="text-[15px]" aria-hidden={i < current ? true : undefined}>{i < current ? "\u2713" : i + 1}</span>
             <span className="hidden sm:block">{s}</span>
-          </button>
-        </li>
-      ))}
+            <span className="sr-only sm:hidden">{s}</span>
+          </>
+        );
+        return (
+          <li key={s} className="min-w-0" aria-current={!onPick && i === current ? "step" : undefined}>
+            {onPick ? (
+              <button type="button" onClick={() => onPick(i)} aria-current={i === current ? "step" : undefined} className={cls} data-testid={`${testId}-${i + 1}`}>
+                {body}
+              </button>
+            ) : (
+              <span className={cls} data-testid={`${testId}-${i + 1}`}>
+                {body}
+              </span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 }
