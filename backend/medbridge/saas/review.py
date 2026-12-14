@@ -165,7 +165,9 @@ def router(provider, s: SaasSettings) -> APIRouter:
         cards = []
         with tx("mb_auth") as cur:
             cur.execute(
-                "SELECT ra.user_id, ra.label, ra.issued_at, u.email FROM mb_auth.review_accounts ra JOIN mb.users u ON u.id = ra.user_id ORDER BY ra.created_at FOR UPDATE OF ra"
+                "SELECT ra.user_id, ra.label, ra.issued_at, u.email FROM mb_auth.review_accounts ra JOIN mb.users u ON u.id = ra.user_id"
+                " WHERE u.email = ANY(%s) ORDER BY ra.created_at FOR UPDATE OF ra",
+                ([e for e, _ in REVIEW_ACCOUNTS],),  # only the five original accounts; Dr Farah has her own page (review_farah.py)
             )
             for a in cur.fetchall():
                 email = str(a["email"])
