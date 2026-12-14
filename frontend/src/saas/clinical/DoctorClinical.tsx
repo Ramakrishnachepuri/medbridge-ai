@@ -192,7 +192,7 @@ export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }
     const t = setInterval(() => setSecs(Math.round((Date.now() - started.current) / 1000)), 500);
     return () => clearInterval(t);
   }, [state]);
-  if (state === "unsupported") return <p className="text-[14px] text-muted">Microphone recording is not available in this browser. Use a practice conversation below.</p>;
+  if (state === "unsupported") return <p className="text-[14px] text-muted" data-testid="rec-unsupported">Microphone recording is not available in this browser. Use a practice conversation below.</p>;
   const mm = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   return state === "rec" ? (
     <div className="flex flex-wrap items-center gap-3" data-testid="rec-live">

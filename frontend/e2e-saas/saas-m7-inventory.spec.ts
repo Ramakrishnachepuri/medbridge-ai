@@ -58,7 +58,10 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await seeAll(page, ["consult-flow", "consult-header", "scribe-consent", "scribe-consent-check", "scribe-consent-save"]);
     await page.getByTestId("scribe-consent-check").check();
     await page.getByTestId("scribe-consent-save").click();
-    await seeAll(page, ["scribe-panel", "scribe-consent-on", "rec-start", "scribe-script", "scribe-transcribe", "scribe-withdraw", "scribe-draft"]);
+    await seeAll(page, ["scribe-panel", "scribe-consent-on", "scribe-script", "scribe-transcribe", "scribe-withdraw", "scribe-draft"]);
+    // the microphone button where the browser can record (MediaRecorder); otherwise the page says so
+    // and offers the practice conversation (Playwright WebKit on Linux has no MediaRecorder)
+    await expect(page.getByTestId("rec-start").or(page.getByTestId("rec-unsupported")).first()).toBeVisible();
     await page.getByTestId("scribe-transcribe").click();
     await seeAll(page, ["scribe-transcript"]);
     await page.getByTestId("scribe-draft").click();
