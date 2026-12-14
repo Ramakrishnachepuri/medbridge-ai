@@ -216,13 +216,40 @@ jobs:
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox
-      - name: SaaS M1+M2 production patient bundle, workspace entry points and clinical flows (same six browsers)
-        if: success() || failure()
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
+
+  # Its own job since M5: with the patient and family specs the six-browser SaaS run no longer fits in the
+  # 30-minute budget of the v2 job above (v2 + remote + sandbox already take ~23 to 25 minutes there).
+  e2e-saas:
+    name: Playwright SaaS M1-M5 (production patient bundle, workspace entry points, clinical, admin, patient and family flows; six browsers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: SaaS M1-M5 production patient bundle, workspace entry points and demo-environment flows (same six browsers)
+        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-saas-traces
           path: frontend/test-results/
           retention-days: 7
 

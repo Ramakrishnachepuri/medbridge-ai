@@ -129,6 +129,8 @@ The M1 routes (`/api/v2/consents`, `/api/v2/family-links`, `/api/v2/grants/{id}/
 | `frontend/src/demo-env/workerDb.test.ts` | the demo database worker protocol (commit, roll back, error messages, concurrent transactions, the demo client on top, a failed start) with a real PGlite |
 | `frontend/e2e-saas/saas-m5-patient.spec.ts` | the patient, clinic cancellation and rebooking, Ask, sharing and family view, emergency review, narrow screens; chromium and mobile |
 
+In CI the e2e-saas specs run in their own job, `e2e-saas` (six browsers), since M5: inside the v2 job they pushed it past its 30-minute limit.
+
 Run locally (two PostgreSQL 16 servers, one superuser and one non-superuser owner):
 
 ```bash
