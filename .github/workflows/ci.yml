@@ -228,6 +228,7 @@ jobs:
     # saas in one job took 28-29 of its 30 minutes and ran out of time on a slower runner (run
     # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
     # M5 adds the patient and family specs to this same job (one e2e-saas job, same 30-minute limit).
+    # M6 (provider adapters) changes no frontend file and adds no Playwright spec; its contracts run in saas-backend.
     name: Playwright SaaS M1, M2, M4, M5 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family flows; six browsers)
     runs-on: ubuntu-latest
     timeout-minutes: 30
