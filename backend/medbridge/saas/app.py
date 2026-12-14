@@ -640,6 +640,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         from . import review
 
         app.include_router(review.router(provider, s))
+        from . import review_farah  # single-use, doctor-only enrolment for Dr Farah (404 unless REVIEW_ENROL_FARAH is open)
+
+        app.include_router(review_farah.router(provider, s))
 
     # ---------------- clinical workspace (M2) ----------------
     from . import clinical

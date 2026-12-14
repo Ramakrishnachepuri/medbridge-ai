@@ -31,6 +31,7 @@ LIMITS = {
     "otp_start_ip": (20, 900),
     "otp_verify_ip": (30, 900),
     "totp_user": (5, 300),
+    "review_enrol_ip": (10, 900),  # review_farah.py: the single-use Dr Farah enrolment
 }
 
 

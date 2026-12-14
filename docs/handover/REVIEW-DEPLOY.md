@@ -123,6 +123,44 @@ Render web addresses are unique worldwide, so a name may get a suffix (productio
 5. In Render, API > Environment, **delete `REVIEW_BOOTSTRAP_TOKEN`** and save. The enrolment page
    now answers "Not found". (Lost a phone or a password later? Add the token back, enter that one
    email under "Re-issue", then delete the token again. Re-issue rotates both factors.)
+   Decision of 14 December 2026: the bootstrap token stays deleted. The sixth account has its own,
+   much narrower page (section 6a), and that page can never issue or rotate any of these five.
+
+## 6a. The sixth account: Dr Farah, doctor only (15 minutes, once)
+
+Dr Farah (`farah.doctor@example.test`, synthetic) is a plain clinic doctor: **Doctor** role only, in
+Synthetic City Clinic (and, as seeded, Synthetic Group Clinic). No Clinic admin, no Platform admin.
+She shows the difference between a regular doctor and Dr Kiran, who runs his own solo practice and so
+is also its Clinic admin.
+
+Her page is single-purpose: it can set up **only** Dr Farah, **only** as a doctor (it refuses if her
+account holds any other role), works **once**, and only for the **30 minutes** after you make its
+one-time value. Render holds only a hash of your enrolment code. Code: `backend/medbridge/saas/review_farah.py`.
+
+1. Make sure the API runs the commit with this page: medbridge-review-api > **Manual Deploy >
+   Deploy latest commit**, wait for **Live**. (The web site has no change for this.)
+2. In your password manager: generate a random **enrolment code** of 32 or more characters, save it
+   as `MB review Farah enrolment code`. Generate a second random value of 16 to 64 characters, save
+   it as the **password** of `MB review Doctor-only (Farah)` with username `farah.doctor@example.test`.
+3. On your computer, in the repository folder (branch `saas-review`):
+   `python3 scripts/review-enrol-farah-value.py` (Windows: `py scripts\review-enrol-farah-value.py`).
+   Paste the enrolment code at the two hidden prompts. It prints one line starting with `mbfe1.`:
+   that is the **Render value**. It works for 30 minutes from now.
+4. Render > medbridge-review-api > **Environment** > **Add Environment Variable**: key
+   `REVIEW_ENROL_FARAH`, value the `mbfe1.` line. Choose **Save and deploy**, wait for **Live**.
+5. In a **private window** open `https://<api>/review/enrol-farah` (the **API** address). Paste the
+   **enrolment code** (not the `mbfe1.` value), then Dr Farah's password twice, press **Set up Dr Farah**.
+6. Scan the QR code into your authenticator app (name it `MB review Doctor-only`). The page shows it
+   only this once. "Not found" in step 5 means the 30 minutes passed or a step was skipped: start
+   again at step 3 with a new enrolment code.
+7. Sign in at `https://<web>/` with `farah.doctor@example.test`, her password and the 6-digit code.
+   You land straight in the **Doctor** workspace (no chooser).
+8. Render > medbridge-review-api > Environment: **delete `REVIEW_ENROL_FARAH`**, **Save and deploy**.
+   Then open `https://<api>/review/enrol-farah` again: it says **Not found**. Delete the enrolment
+   code from your password manager; it can never be used again.
+
+Lost phone or password later: repeat steps 2 to 8 with a **new** enrolment code. That replaces both
+her password and her authenticator and signs her out everywhere. An old code or value never works again.
 
 ## 7. Backup login and first backup (25 minutes, from your own computer)
 
@@ -148,6 +186,7 @@ Do each on **desktop** (Chrome or Edge) and **mobile** (Android Chrome and iPhon
 | 2 | Patient signs in there with **email + password + authenticator code** (all three on one screen) and lands on `patient.html` | | |
 | 2a | Family (Meena) signs in on `/`: chooser shows only **Patient** and **Family**; Family opens `family.html` | | |
 | 2b | Doctor (Dr Kiran) signs in on `/`: chooser shows only **Doctor** and **Clinic admin**; Doctor opens `doctor.html` | | |
+| 2f | Dr Farah (doctor only) signs in on `/`: no chooser, lands on `doctor.html`, no Members tab. On `/admin.html` (and `/clinic-admin.html`) her sign-in shows only "You have no access to the Clinic and platform admin workspace" and no data (M7 wording) | | |
 | 2c | Clinic admin lands on `admin.html#clinic`; Platform admin lands on `admin.html#platform` (no chooser) | | |
 | 2d | `/clinic-admin.html` and `/platform-admin.html` open `admin.html`; each per-page sign-in (`/doctor.html` and so on) still works | | |
 | 2e | `/?next=https://example.com` then sign in: you still land on your MedBridge workspace page, never on example.com | | |

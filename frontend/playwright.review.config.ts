@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 import { firefoxPrefs } from "./e2e-firefox";
 
@@ -13,11 +14,17 @@ import { firefoxPrefs } from "./e2e-firefox";
  * npm run test:e2e:review runs review.spec.ts (per-page sign-in), then signin.spec.ts (the common
  * sign-in page at the site root) with REVIEW_E2E_RESET=1, so each file starts on a fresh database
  * and has its own sign-in rate-limit budget (one IP, 30 tries per 15 minutes).
+ * A third invocation (farah.spec.ts, REVIEW_E2E_FARAH=1) opens the single-use Dr Farah enrolment
+ * (REVIEW_ENROL_FARAH, review_farah.py) with a throwaway code and checks doctor-only role separation.
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);
 // Throwaway token for the local, synthetic e2e database only (never a deployed value).
 export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-only-review-bootstrap-token-0123456789abcdef";
+// Throwaway Dr Farah enrolment code for the local, synthetic e2e database only (never a deployed value).
+export const E2E_FARAH_CODE = "e2e-only-farah-enrol-code-0123456789abcdefghij";
+// The value the owner would set in Render: expiry (30 minutes) and the SHA-256 of the code, never the code.
+const farahValue = () => `mbfe1.${Math.floor(Date.now() / 1000) + 30 * 60}.${createHash("sha256").update(E2E_FARAH_CODE).digest("hex")}`;
 Object.assign(globalThis, { __DEMO_ENV__: false, __REVIEW_ENV__: true });
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 const all = [
@@ -46,7 +53,11 @@ export default defineConfig({
       timeout: 180_000,
       reuseExistingServer: false,
       stdout: "pipe",
-      env: { REVIEW_BOOTSTRAP_TOKEN: E2E_BOOTSTRAP_TOKEN, SAAS_ALLOWED_ORIGINS: `http://127.0.0.1:${REVIEW_WEB_PORT}` },
+      env: {
+        REVIEW_BOOTSTRAP_TOKEN: E2E_BOOTSTRAP_TOKEN,
+        SAAS_ALLOWED_ORIGINS: `http://127.0.0.1:${REVIEW_WEB_PORT}`,
+        ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
+      },
     },
     {
       command: `npx vite preview --outDir dist-review --base / --host 127.0.0.1 --port ${REVIEW_WEB_PORT} --strictPort --bypass-lock`,

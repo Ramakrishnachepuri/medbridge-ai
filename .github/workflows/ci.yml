@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -655,9 +655,10 @@ jobs:
     # M3: the review build (VITE_REVIEW_ENV=1) against a real API in review mode on PostgreSQL 16 with
     # a non-superuser owner: banner, brand, email + password + authenticator sign-in, same error for
     # any wrong factor; six browsers, one worker (shared accounts, one IP, one-use codes).
-    # test:e2e:review runs two invocations: the per-page sign-in (review.spec.ts), then the common
+    # test:e2e:review runs three invocations: the per-page sign-in (review.spec.ts), then the common
     # sign-in page at the site root (signin.spec.ts) on a freshly reset database (REVIEW_E2E_RESET=1),
-    # so each stays inside the real per-account and per-IP sign-in rate limits.
+    # then Dr Farah's single-use doctor-only enrolment (farah.spec.ts, REVIEW_E2E_FARAH=1) on another
+    # fresh database, so each stays inside the real per-account and per-IP sign-in rate limits.
     name: Playwright review site (six browsers) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
