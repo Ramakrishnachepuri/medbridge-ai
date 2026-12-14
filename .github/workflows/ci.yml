@@ -216,13 +216,43 @@ jobs:
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox
-      - name: SaaS M1+M2 production patient bundle, workspace entry points and clinical flows (same six browsers)
-        if: success() || failure()
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-traces
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-saas:
+    # Split out of the e2e job when M4 grew the SaaS suite (78 -> 114 tests): v2 + remote + sandbox +
+    # saas in one job took 28-29 of its 30 minutes and ran out of time on a slower runner (run
+    # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
+    name: Playwright SaaS (M1 production patient bundle and workspace entry points, M2 clinical, M4 clinic and admin; six browsers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - name: SaaS M1+M2+M4 production patient bundle, workspace entry points, clinical flows, clinic and admin workspace (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
+        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:saas
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-saas
           path: frontend/test-results/
           retention-days: 7
 
