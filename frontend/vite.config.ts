@@ -84,8 +84,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html" } },
   },
-  // The demo database worker (src/demo-env/pglite.worker.ts) is an ES module inlined as a blob: worker,
-  // so it also runs in the single-file preview; one chunk, because a blob: worker cannot fetch siblings.
-  worker: { format: "es", plugins: () => [pgliteNoDefaultAssets()], rollupOptions: { output: { codeSplitting: false } } },
+  // The demo database worker (src/demo-env/pglite.worker.ts) is inlined as a blob: worker so it also runs
+  // in the single-file preview: one chunk (a blob: worker cannot fetch siblings), classic format because
+  // Chrome refuses a blob: *module* worker from file:// (opaque origin) while a classic one starts.
+  worker: { format: "iife", plugins: () => [pgliteNoDefaultAssets()], rollupOptions: { output: { codeSplitting: false } } },
   optimizeDeps: { exclude: ["@electric-sql/pglite"] },
 });
