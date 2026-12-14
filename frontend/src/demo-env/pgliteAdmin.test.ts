@@ -108,4 +108,19 @@ describe("admin demo adapter (PGlite, same database functions as the API)", () =
     const n = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM mb.audit_log WHERE action = 'member.list' AND outcome = 'denied' AND actor_user_id = $1", [uid("frontdesk")])).rows[0].n;
     expect(n).toBeGreaterThanOrEqual(1);
   });
+  it("M7: migration 0016 applies in PGlite; a clinic admin asks for a feature change, which changes nothing and is logged (tracker 7)", async () => {
+    const applied = (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace WHERE s.nspname = 'mb' AND p.proname IN ('adm_feature_request', 'adm_feature_requests')")).rows[0].n;
+    expect(applied).toBe(2);
+    const overrides = async () => (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM mb.flag_overrides")).rows[0].n;
+    const before = await overrides();
+    const ca = as("clinicadmin");
+    await ca.requestFeatureChange(T.clinic, "scribe.enabled", "off", "Synthetic: our doctors prefer typing");
+    expect(await overrides()).toBe(before);
+    const mine = await ca.featureRequests(T.clinic);
+    expect(mine.map((i) => [i.key, i.wanted, i.by_me])).toEqual([["scribe.enabled", "off", true]]);
+    await expect(ca.requestFeatureChange(T.clinic, "adapter.payment", "on", "")).rejects.toMatchObject({ status: 404 });
+    await expect(as("frontdesk").requestFeatureChange(T.clinic, "scribe.enabled", "off", "")).rejects.toMatchObject({ status: 403 });
+    const seen = await as("padmin1").featureRequests(T.platform);
+    expect(seen.some((i) => i.tenant_name === "Synthetic City Clinic" && i.key === "scribe.enabled")).toBe(true);
+  });
 });

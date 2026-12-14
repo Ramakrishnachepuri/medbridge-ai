@@ -1,0 +1,206 @@
+// SaaS M7 feature inventory (m7/FEATURE-INVENTORY.md): every feature that existed before M7 (saas-m6
+// c6095d7) is still reachable, through the M7 navigation only (sidebar, phone bottom bar or More).
+// Demo environment (PGlite with the real migrations, seed and RLS; simulated sign-in by persona), so
+// each test has its own in-browser database. Nothing here changes an existing assertion.
+import { expect, type Page, test } from "@playwright/test";
+import { openTab } from "./nav";
+
+const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
+test.use({ baseURL: DEMO });
+
+async function openWs(page: Page, ws: string, persona?: string, who?: RegExp) {
+  await page.goto("./");
+  await page.getByTestId("start-demo").click();
+  await page.goto(`./#/w/${ws}`);
+  await expect(page.getByTestId(`ws-${ws}`)).toBeVisible({ timeout: 45_000 });
+  if (persona) {
+    await page.getByTestId("demo-persona").selectOption(persona);
+    await expect(page.getByTestId("ws-user")).toContainText(who ?? new RegExp(persona, "i"), { timeout: 45_000 });
+  }
+  await expect(page.getByTestId("ws-nav").first()).toBeVisible({ timeout: 45_000 });
+}
+
+/** Every id is on screen (the first match is visible). */
+async function seeAll(page: Page, ids: string[]) {
+  for (const id of ids) await expect(page.getByTestId(id).first(), id).toBeVisible();
+}
+
+test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
+  test("doctor (Dr Farah): Today, appointments, chart, five-step consultation, scribe, notes, prescriptions with check, follow-ups, documents, Medical reference", async ({ page }) => {
+    await openWs(page, "doctor");
+    await seeAll(page, ["dr-today", "kpi-today", "kpi-pending", "kpi-consults", "kpi-followups", "dash-patient", "dr-next-start", "dc-lang", "ws-tenant"]);
+    await openTab(page, "appointments");
+    await seeAll(page, ["dr-appointments", "appt-row", "appt-open", "appt-start"]);
+    await openTab(page, "scribe");
+    await seeAll(page, ["dr-scribe", "kpi-scribe", "scribe-start"]);
+    await openTab(page, "notes");
+    await seeAll(page, ["dr-notes", "notes-filter-waiting", "notes-filter-signed"]);
+    await openTab(page, "prescriptions");
+    await seeAll(page, ["dr-prescriptions", "dr-check-rx", "verify-input", "verify-submit"]);
+    await openTab(page, "followups");
+    await expect(page.getByTestId("dr-followups").or(page.getByTestId("fu-empty")).first()).toBeVisible();
+    await openTab(page, "documents");
+    await seeAll(page, ["docs-patient-row"]);
+    // Medical reference: one tap from any doctor page (was the Ask MedBridge tab)
+    await page.getByTestId("dc-nav-assistant").click();
+    await seeAll(page, ["medref-panel", "ask-input", "ask-submit"]);
+    await page.getByTestId("medref-close").click();
+    await expect(page.getByTestId("medref-panel")).toHaveCount(0);
+    // Patients: search and the full chart (was Clinical workspace > Patients and My patients)
+    await openTab(page, "patients");
+    await seeAll(page, ["pt-search", "pt-row"]);
+    await page.getByTestId("pt-row").first().click();
+    await seeAll(page, ["chart-header", "chart-problems", "chart-vitals", "chart-reports", "chart-history", "consult-mode", "start-consult"]);
+    await expect(page.getByTestId("chart-medicines").or(page.getByTestId("chart-no-medicines")).first()).toBeVisible();
+    await page.getByTestId("start-consult").click();
+    // step 1: consent; step 2: listen (microphone and practice conversation); step 3: note and entries;
+    // step 4: prescription; step 5: follow-up and finish
+    await seeAll(page, ["consult-flow", "consult-header", "scribe-consent", "scribe-consent-check", "scribe-consent-save"]);
+    await page.getByTestId("scribe-consent-check").check();
+    await page.getByTestId("scribe-consent-save").click();
+    await seeAll(page, ["scribe-panel", "scribe-consent-on", "rec-start", "scribe-script", "scribe-transcribe", "scribe-withdraw", "scribe-draft"]);
+    await page.getByTestId("scribe-transcribe").click();
+    await seeAll(page, ["scribe-transcript"]);
+    await page.getByTestId("scribe-draft").click();
+    await seeAll(page, ["note-panel", "note-label", "soap-subjective", "soap-plan", "note-save", "note-approve", "entries-panel", "vital-kind", "vital-value", "problem-input"]);
+    await expect(page.getByTestId("consult-step-label")).toContainText("Step 3 of 5");
+    await page.getByTestId("soap-plan").fill("Continue metformin 500 mg twice a day. Review in 3 months.");
+    await page.getByTestId("note-approve").click(); // signing still asks for the authenticator code
+    await expect(page.getByTestId("stepup-dialog")).toBeVisible();
+    await page.getByTestId("stepup-code").fill("246810");
+    await page.getByTestId("stepup-submit").click();
+    await seeAll(page, ["note-signed"]);
+    await page.getByTestId("consult-next").click();
+    await seeAll(page, ["rx-panel", "rx-new"]);
+    await page.getByTestId("rx-new").click();
+    await seeAll(page, ["rx-diagnosis", "rx-diagnosis-save", "rx-med", "rx-add"]);
+    await page.getByTestId("consult-next").click();
+    await seeAll(page, ["fu-form", "fu-days", "fu-title", "fu-add", "close-consult"]);
+  });
+
+  test("solo practice owner (Dr Kiran): role badge note and Switch workspace to his clinic admin side", async ({ page }) => {
+    await openWs(page, "doctor", "kiran");
+    await seeAll(page, ["role-badge", "role-solo-note", "switch-workspace-button", "dr-today"]);
+    await page.getByTestId("switch-workspace-button").click();
+    await page.getByTestId("switch-to-clinic_admin").click();
+    await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
+    await seeAll(page, ["adm-overview", "adm-queue", "role-solo-note"]);
+    for (const [tab, ids] of [
+      ["schedules", ["adm-schedules", "sched-form"]],
+      ["members", ["adm-members", "invite-send"]],
+      ["clinics", ["adm-clinics", "plan-features", "freq-open"]],
+      ["billing", ["adm-billing", "plan-card"]],
+      ["analytics", ["adm-analytics"]],
+      ["audit", ["adm-audit", "audit-row"]],
+    ] as const) {
+      await openTab(page, tab);
+      await seeAll(page, [...ids]);
+    }
+  });
+
+  test("patient (Asha): home, visits and directory, records with passport and care journey, ask, sharing, privacy with permissions, history and emergency access notices", async ({ page }) => {
+    await openWs(page, "patient");
+    await seeAll(page, ["pa-home", "pa-next", "pa-tile-reports", "pa-tile-medicines", "pa-tile-family", "ws-health-tools", "pa-lang"]);
+    await openTab(page, "bookings");
+    await seeAll(page, ["pa-bookings", "pa-visits", "pa-appt", "pa-appt-cancel", "pa-directory", "dir-specialty", "dir-language", "dir-drafts", "pa-doctor", "pa-doctor-times"]);
+    await openTab(page, "records");
+    await seeAll(page, ["pa-records-hub", "rec-tab-reports", "pa-report", "pa-flag", "pa-add-report", "pa-medicines", "med-name", "med-schedule", "med-save", "pa-rx"]);
+    await page.getByTestId("pa-add-report").click();
+    await seeAll(page, ["rep-date", "rep-lab", "rep-name", "rep-value", "rep-unit", "rep-save"]);
+    await page.getByTestId("rec-tab-passport").click();
+    await seeAll(page, ["passport", "passport-problems", "passport-vitals"]);
+    await page.getByTestId("rec-tab-care").click();
+    await seeAll(page, ["care-journey", "timeline"]);
+    await openTab(page, "ask");
+    await seeAll(page, ["pa-ask", "pa-ask-input", "pa-ask-submit", "pa-ask-privacy"]);
+    await openTab(page, "sharing");
+    await seeAll(page, ["pa-sharing", "pa-family", "pa-link", "pa-link-scopes", "pa-link-save", "pa-link-remove", "pa-invite"]);
+    await page.getByTestId("pa-invite").locator("summary").click();
+    await seeAll(page, ["inv-email", "inv-rel", "inv-nri", "inv-scopes", "inv-consent", "inv-send", "pa-grants", "pa-grant", "pa-grant-revoke"]);
+    await openTab(page, "privacy");
+    await seeAll(page, ["pa-privacy", "pa-history", "pa-events", "pa-consents", "pa-consent", "pa-consent-withdraw", "pa-emergency"]);
+    // "Download my records" (M6) is drawn only where the server offers the export (API sites, not this demo)
+    await expect(page.getByTestId("pa-download")).toHaveCount(0);
+  });
+
+  test("family member (Meena): people I care for, the shared view of a person, care plan, your access, visits, updates, Switch workspace", async ({ page }) => {
+    await openWs(page, "family");
+    await seeAll(page, ["family-row", "fam-name", "fam-status", "fam-next", "fam-open", "pa-can-see", "switch-workspace-button"]);
+    await page.getByTestId("fam-open").first().click();
+    await seeAll(page, ["fam-view-summary", "fam-access", "fam-leave"]);
+    await openTab(page, "visits");
+    await seeAll(page, ["fam-visits", "pa-local-time"]);
+    await openTab(page, "updates");
+    await expect(page.getByTestId("updates-list").or(page.getByTestId("updates-empty")).first()).toBeVisible();
+    await page.getByTestId("switch-workspace-button").click();
+    await expect(page.getByTestId("switch-to-patient")).toBeVisible();
+  });
+
+  test("clinic admin: today at the clinic with the queue, schedules and days off, doctors, staff and invitations, clinic details with plan features and request, payments, reports, activity log", async ({ page }) => {
+    await openWs(page, "admin");
+    await seeAll(page, ["adm-overview", "kpi-today", "kpi-invites", "adm-queue", "queue-day", "adm-lang"]);
+    for (const [tab, ids] of [
+      ["schedules", ["adm-schedules", "sched-form", "sched-doctor", "sched-day", "sched-start", "sched-end", "sched-add", "sched-generate", "sched-weeks", "sched-open-slots", "dayoff-date", "dayoff-add"]],
+      ["doctors", ["adm-doctors", "doc-filter-all", "doc-filter-verified", "doctor-row", "doctor-status", "doctor-open"]],
+      ["members", ["adm-members", "member-row", "member-suspend", "invite-email", "invite-role", "invite-send", "invite-row", "invite-revoke"]],
+      ["clinics", ["adm-clinics", "clinic-row", "clinic-edit", "clinic-new", "plan-features", "plan-setting-row", "freq-open"]],
+      ["billing", ["adm-billing", "plan-card", "plan-feature", "billing-inactive", "payment-row"]],
+      ["analytics", ["adm-analytics", "analytics-days", "an-suppression"]],
+      ["audit", ["adm-audit", "audit-action", "audit-outcome", "audit-apply", "audit-download", "audit-row"]],
+    ] as const) {
+      await openTab(page, tab);
+      await seeAll(page, [...ids]);
+    }
+  });
+
+  test("front desk and billing keep their parts: queue with check in, schedules, doctors, clinic details read only; payments with refunds, reports", async ({ page }) => {
+    await openWs(page, "admin", "frontdesk", /Front desk/);
+    await expect(page.getByTestId("queue-row").first()).toBeVisible();
+    await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
+    await openTab(page, "schedules");
+    await seeAll(page, ["adm-schedules", "sched-form", "dayoff-add"]);
+    await openTab(page, "doctors");
+    await seeAll(page, ["adm-doctors", "doctor-row"]);
+    await openTab(page, "clinics");
+    await seeAll(page, ["adm-clinics", "clinic-row"]);
+    await expect(page.getByTestId("clinic-edit")).toHaveCount(0);
+    await page.getByTestId("demo-persona").selectOption("billing");
+    await expect(page.getByTestId("ws-user")).toContainText(/Billing/, { timeout: 45_000 });
+    await seeAll(page, ["adm-overview", "admin-appt-row"]);
+    await openTab(page, "billing");
+    await seeAll(page, ["adm-billing", "payment-row", "payment-status", "refund-open"]);
+    await openTab(page, "analytics");
+    await seeAll(page, ["adm-analytics"]);
+  });
+
+  test("platform admin: overview with analytics, doctor verification checks, organisations, emergency access, platform settings with clinic requests, platform team, activity log with chain check", async ({ page }) => {
+    await openWs(page, "admin", "padmin1", /Platform admin 1/);
+    await seeAll(page, ["adm-overview", "kpi-tenants", "kpi-bg-waiting", "kpi-bg-review", "adm-analytics", "analytics-days"]);
+    await openTab(page, "doctors");
+    await seeAll(page, ["adm-doctors", "doc-filter-under_review", "doctor-row", "doctor-open"]);
+    await page.getByTestId("doctor-open").first().click();
+    await seeAll(page, ["doctor-checks"]);
+    for (const [tab, ids] of [
+      ["organisations", ["adm-orgs", "org-row", "org-status", "org-form", "org-kind", "org-name", "org-slug", "org-create"]],
+      ["breakglass", ["adm-breakglass", "bg-form", "bg-steps", "bg-patient"]],
+      ["flags", ["adm-flags", "flag-row", "flag-effective", "flag-toggle", "freq-empty"]],
+      ["members", ["adm-members", "member-row", "invite-send"]],
+      ["audit", ["adm-audit", "audit-row", "audit-download", "audit-chain"]],
+    ] as const) {
+      await openTab(page, tab);
+      await seeAll(page, [...ids]);
+    }
+    await page.getByTestId("audit-chain").click();
+    await seeAll(page, ["audit-chain-result"]);
+  });
+
+  test("auditor: overview, doctors and the activity log with the chain check, nothing else", async ({ page }) => {
+    await openWs(page, "admin", "auditor", /Auditor/);
+    await seeAll(page, ["adm-overview"]);
+    await openTab(page, "doctors");
+    await seeAll(page, ["adm-doctors"]);
+    await openTab(page, "audit");
+    await seeAll(page, ["adm-audit", "audit-row", "audit-chain", "audit-download"]);
+    for (const id of ["breakglass", "flags", "organisations", "members"]) await expect(page.getByTestId(`ws-nav-${id}`)).toHaveCount(0);
+  });
+});

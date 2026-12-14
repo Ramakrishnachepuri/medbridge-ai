@@ -97,7 +97,6 @@ ADMIN_READS = (
     "/api/v2/admin/billing/payments",
     "/api/v2/admin/doctors",
     "/api/v2/admin/analytics",
-    "/api/v2/admin/audit",
     "/api/v2/admin/flags",
     "/api/v2/admin/feature-requests",
     "/api/v2/admin/break-glass",
@@ -116,6 +115,12 @@ def test_regular_doctor_has_no_admin_workspace_and_every_admin_api_is_403(login)
             assert r.status_code == 403, (tenant, path, r.status_code, r.text)
         r = farah.get("/api/v2/workspaces/admin", tenant=tenant)
         assert r.status_code == 403, (tenant, r.text)
+        # Since M1 (0003 role_permissions) every doctor may read their OWN activity rows (audit.read 'own');
+        # that is not admin access: in any organisation the answer holds only rows Dr Farah made herself.
+        r = farah.get("/api/v2/admin/audit", tenant=tenant)
+        assert r.status_code in (200, 403), (tenant, r.status_code, r.text)
+        if r.status_code == 200:
+            assert {row["actor_user_id"] for row in r.json()["items"]} <= {U["farah"]}, (tenant, r.text)
     for path, body in (
         ("/api/v2/admin/members/invite", {"email": "x.m7@example.test", "role": "front_desk"}),
         ("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off", "note": ""}),
