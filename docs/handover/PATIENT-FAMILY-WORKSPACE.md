@@ -126,6 +126,7 @@ The M1 routes (`/api/v2/consents`, `/api/v2/family-links`, `/api/v2/grants/{id}/
 | `backend/tests_saas/test_admin.py` | M4, with one changed line: a clinic-cancelled future slot is now `open` |
 | `frontend/src/saas/patient/logic.test.ts` | privacy guard parity, flags, India and local time across a US DST change, fixed texts equal to Python, drafts equal to the prototype, no em dash |
 | `frontend/src/demo-env/pglitePatient.test.ts` | the demo adapter on the real migrations and seed |
+| `frontend/src/demo-env/workerDb.test.ts` | the demo database worker protocol (commit, roll back, error messages, concurrent transactions, the demo client on top, a failed start) with a real PGlite |
 | `frontend/e2e-saas/saas-m5-patient.spec.ts` | the patient, clinic cancellation and rebooking, Ask, sharing and family view, emergency review, narrow screens; chromium and mobile |
 
 Run locally (two PostgreSQL 16 servers, one superuser and one non-superuser owner):
@@ -141,6 +142,8 @@ cd ../frontend && npm run build:demo-env && CI=1 npx playwright test -c playwrig
 
 Open the demo environment build, press Start demo, then `#/w/patient` (Asha or Ravi) or `#/w/family` (Meena). The single-file preview (`npm run build:preview`) runs the same screens from `file://` with no network.
 
+The demo database (PGlite) runs in a Web Worker (`frontend/src/demo-env/pglite.worker.ts`, protocol in `workerProtocol.ts`, page side `WorkerDb` in `workerDb.ts`). Starting PGlite (initdb, about 2 s) and applying the 14 migrations and 4 seeds (about 1 s) is synchronous WebAssembly; on the main thread it froze the page for several seconds on phones (found as an M2 e2e timeout on the mobile profile in M5). The worker is inlined as a classic `blob:` worker, because Chrome refuses a `blob:` module worker from `file://`. The demo adapters take a `DemoDb` (`db.ts`): a PGlite instance in the unit tests, `WorkerDb` in the browser.
+
 ## 10. Troubleshooting
 
 | Symptom | Cause and fix |
@@ -150,6 +153,7 @@ Open the demo environment build, press Start demo, then `#/w/patient` (Asha or R
 | A booking says the time was just taken | Someone else booked it first (J1), or it starts within 15 minutes. Pick another time. |
 | The directory is empty in production | Only verified doctors of real organisations are listed; verify a doctor in the Admin workspace (two platform admins, six checks). |
 | A family member sees "not shared with you" | Expected: the patient has not ticked that scope. The patient changes it in Sharing. |
+| The demo says "The demo database could not start: the demo database worker failed" | The worker script did not load. In the preview this happens if the worker is built as an ES module (`worker.format` in `vite.config.ts` must stay `iife`). On a site, check the CSP allows `worker-src blob:` (`src/build/csp.ts`). |
 
 ## 11. Limitations
 
