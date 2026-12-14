@@ -149,3 +149,12 @@ export const VITAL_LABEL: Record<string, string> = {
   weight_kg: "Weight (kg)",
   glucose_mg_dl: "Glucose (mg/dL)",
 };
+
+/** Plain feature detection (no user-agent sniffing): the browser can record when it has MediaRecorder
+ * and navigator.mediaDevices.getUserMedia. Safari 14.1+ (iPhone, iPad, Mac) has both, so it gets the
+ * microphone button; a browser without them (for example Playwright's WebKit build on Linux) gets the
+ * not-available note and the practice conversation. A refused or failing microphone at runtime also
+ * falls back to the note (see Recorder). */
+export function canRecordAudio(w: { MediaRecorder?: unknown; navigator?: { mediaDevices?: { getUserMedia?: unknown } } } | undefined = typeof window === "undefined" ? undefined : (window as never)): boolean {
+  return !!w && typeof w.MediaRecorder === "function" && typeof w.navigator?.mediaDevices?.getUserMedia === "function";
+}

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "./brand";
 import { type Lang, tr } from "./i18n";
 import { Icon, type IconName, Initials } from "./Icon";
-import { sha256hex, VITAL_LABEL } from "./logic";
+import { canRecordAudio, sha256hex, VITAL_LABEL } from "./logic";
 import { ageOf, fmtDay, LANG_WORD, MODE_WORD } from "../shell/format";
 import { errText, SEX_WORD, SOURCE_WORD, STATUS_WORD } from "./words";
 import { tip } from "../shell/i18n";
@@ -183,7 +183,7 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult }: { api: Cli
 }
 
 export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }) {
-  const [state, setState] = useState<"idle" | "rec" | "unsupported">(typeof navigator !== "undefined" && navigator.mediaDevices && "MediaRecorder" in window ? "idle" : "unsupported");
+  const [state, setState] = useState<"idle" | "rec" | "unsupported">(() => (canRecordAudio() ? "idle" : "unsupported"));
   const [secs, setSecs] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
   const started = useRef(0);
@@ -198,7 +198,7 @@ export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }
     <div className="flex flex-wrap items-center gap-3" data-testid="rec-live">
       <span className="flex items-center gap-2 font-semibold text-danger"><span className="h-3 w-3 rounded-full bg-danger" aria-hidden="true" /> Recording (with consent)</span>
       <span className="rounded-[8px] bg-brand-100 px-2 py-1 font-mono text-[16px]" aria-live="off">{mm}</span>
-      <button type="button" className={bDanger} onClick={() => {
+      <button type="button" className={bDanger} data-testid="rec-stop" onClick={() => {
         rec.current?.stop();
         rec.current?.stream.getTracks().forEach((t) => t.stop());
         rec.current = null; // the recorded audio is never kept or uploaded in this build

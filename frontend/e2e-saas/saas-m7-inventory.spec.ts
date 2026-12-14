@@ -59,13 +59,25 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await page.getByTestId("scribe-consent-check").check();
     await page.getByTestId("scribe-consent-save").click();
     await seeAll(page, ["scribe-panel", "scribe-consent-on", "scribe-script", "scribe-transcribe", "scribe-withdraw", "scribe-draft"]);
-    // the microphone button where the browser can record (MediaRecorder); otherwise the page says so
-    // and offers the practice conversation (Playwright WebKit on Linux has no MediaRecorder)
-    const canRecord = await page.evaluate(() => !!navigator.mediaDevices && "MediaRecorder" in window);
+    // the microphone button wherever the browser reports MediaRecorder + getUserMedia (the product's own
+    // feature detection, no user-agent check); then the full flow: record (fake microphone, see
+    // playwright.saas.config.ts), stop, transcript. Only a browser without the APIs (Playwright WebKit on
+    // Linux) gets the not-available note and uses the practice conversation instead.
+    const canRecord = await page.evaluate(() => typeof window.MediaRecorder === "function" && typeof navigator.mediaDevices?.getUserMedia === "function");
+    console.log(`[recorder-capability] ${test.info().project.name}: MediaRecorder+getUserMedia=${canRecord}`); // evidence in the CI log
     await expect(page.getByTestId(canRecord ? "rec-start" : "rec-unsupported")).toBeVisible();
     await expect(page.getByTestId(canRecord ? "rec-unsupported" : "rec-start")).toHaveCount(0);
-    await page.getByTestId("scribe-transcribe").click();
-    await seeAll(page, ["scribe-transcript"]);
+    if (canRecord) {
+      await page.getByTestId("rec-start").click();
+      await expect(page.getByTestId("rec-live")).toContainText("Recording (with consent)");
+      await page.getByTestId("rec-stop").click();
+      await expect(page.getByTestId("rec-live")).toHaveCount(0);
+      await expect(page.getByTestId("rec-start")).toBeVisible();
+      await seeAll(page, ["scribe-transcript"]);
+    } else {
+      await page.getByTestId("scribe-transcribe").click();
+      await seeAll(page, ["scribe-transcript"]);
+    }
     await page.getByTestId("scribe-draft").click();
     await seeAll(page, ["note-panel", "note-label", "soap-subjective", "soap-plan", "note-save", "note-approve", "entries-panel", "vital-kind", "vital-value", "problem-input"]);
     await expect(page.getByTestId("consult-step-label")).toContainText("Step 3 of 5");

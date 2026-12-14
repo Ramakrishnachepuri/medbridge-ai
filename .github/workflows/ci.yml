@@ -216,7 +216,9 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps chromium firefox
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox
       - name: App end-to-end (local mode; desktop Chromium, Pixel 7, desktop Firefox)
         run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:v2
       - uses: actions/upload-artifact@v4
@@ -248,7 +250,9 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps webkit
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
       - name: App end-to-end (local mode; desktop WebKit, iPhone 13, iPad)
         run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:v2
       - uses: actions/upload-artifact@v4
@@ -280,7 +284,9 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox webkit
       - name: Assistant against the API contract (mocked server; same six browsers)
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:remote
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
@@ -320,7 +326,9 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps chromium firefox
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox
       - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox)
         run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
@@ -350,7 +358,9 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - run: npx playwright install --with-deps webkit
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
       - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit, iPhone 13, iPad)
         run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
@@ -690,7 +700,9 @@ jobs:
         run: VITE_API_BASE=http://127.0.0.1:8766 npm run build:review
       - name: Production builds carry no review code (negative control)
         run: "! node scripts/check-bundle.mjs dist-review production"
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox webkit
       - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
         run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review
       - uses: actions/upload-artifact@v4

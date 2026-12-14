@@ -6,10 +6,14 @@ const PORT = Number(process.env.E2E_PORT ?? 4178);
 export const DEMO_ENV_PORT = Number(process.env.E2E_DEMOENV_PORT ?? 4179);
 const BASE_PATH = "/";
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
+// A fake microphone (no real device on CI) so the scribe's record -> stop flow runs end to end where the
+// browser has MediaRecorder; nothing else in the suite uses media.
+const fakeMicChromium = { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] };
+const fakeMicFirefox = { firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
 const all = [
-  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } },
-  { name: "mobile", use: { ...devices["Pixel 7"] } },
-  { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium } },
+  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium } },
+  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox } },
   { name: "webkit", use: { ...devices["Desktop Safari"] } },
   { name: "iphone", use: { ...devices["iPhone 13"] } },
   { name: "tablet", use: { ...devices["iPad (gen 7)"] } },

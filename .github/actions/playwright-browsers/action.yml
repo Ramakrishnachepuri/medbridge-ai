@@ -1,0 +1,62 @@
+name: Playwright browsers and system dependencies (cached)
+description: >
+  Installs the Playwright browsers and their apt dependencies. The browser directory and the
+  downloaded .deb files are cached (free GitHub actions/cache) under a key made of the runner image,
+  the installed Playwright version and the browser list. On a cache hit the browsers are already in
+  place and apt installs the dependencies from the restored .deb files, so a slow apt mirror no longer
+  costs 15-20 minutes. The install command is the same on hit and miss, so a changed package version
+  is still fetched. Test timeouts and job limits are not touched.
+inputs:
+  browsers:
+    description: Space-separated Playwright browsers (for example "chromium firefox").
+    required: true
+  working-directory:
+    description: Directory with node_modules/@playwright/test.
+    default: frontend
+runs:
+  using: composite
+  steps:
+    - id: v
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        echo "pw=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        echo "set=$(echo '${{ inputs.browsers }}' | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/pw-apt-debs
+        key: pw-${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ steps.v.outputs.pw }}-${{ steps.v.outputs.set }}
+        restore-keys: |
+          pw-${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-${{ env.ImageVersion }}-${{ steps.v.outputs.pw }}-
+          pw-${{ runner.os }}-${{ runner.arch }}-${{ env.ImageOS }}-
+    - name: Restore cached .deb files into the apt cache and keep downloaded packages
+      shell: bash
+      run: |
+        echo 'Binary::apt::APT::Keep-Downloaded-Packages "true"; APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-keep-debs >/dev/null
+        sudo rm -f /etc/apt/apt.conf.d/docker-clean
+        if compgen -G "$HOME/.cache/pw-apt-debs/*.deb" >/dev/null; then sudo cp "$HOME"/.cache/pw-apt-debs/*.deb /var/cache/apt/archives/; echo "restored $(ls "$HOME"/.cache/pw-apt-debs/*.deb | wc -l) .deb files (cache hit: ${{ steps.cache.outputs.cache-hit }})"; else echo "no cached .deb files"; fi
+    - name: npx playwright install --with-deps ${{ inputs.browsers }}
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        SECONDS=0
+        npx playwright install --with-deps ${{ inputs.browsers }}
+        echo "playwright install --with-deps took ${SECONDS}s (cache hit: ${{ steps.cache.outputs.cache-hit }})"
+    - name: Collect .deb files for the cache
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.cache/pw-apt-debs"
+        cp /var/cache/apt/archives/*.deb "$HOME/.cache/pw-apt-debs/" 2>/dev/null || true
+        echo "caching $(ls "$HOME"/.cache/pw-apt-debs/*.deb 2>/dev/null | wc -l) .deb files"
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      continue-on-error: true
+      with:
+        path: |
+          ~/.cache/ms-playwright
+          ~/.cache/pw-apt-debs
+        key: ${{ steps.cache.outputs.cache-primary-key }}
