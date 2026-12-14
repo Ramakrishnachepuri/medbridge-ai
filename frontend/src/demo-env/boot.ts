@@ -1,6 +1,7 @@
 // Starts the demo database: PGlite in a Web Worker (pglite.worker.ts), fed the gzip-compressed runtime
 // files (inlined as data: URLs in the single-file preview, so it works from file:// and in a sandboxed
-// iframe with no network). The worker itself is inlined too (a blob: worker, allowed by the CSP).
+// iframe with no network). The worker itself is inlined too (a classic blob: worker, allowed by
+// the CSP worker-src blob:; see vite.config.ts for why classic).
 import citextUrl from "./pglite-assets/citext.tar.gz?url";
 import initdbUrl from "./pglite-assets/initdb.wasm.gz?url";
 import dataUrl from "./pglite-assets/pglite.data.gz?url";
