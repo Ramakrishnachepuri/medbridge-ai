@@ -11,13 +11,18 @@ const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 // browser has MediaRecorder; nothing else in the suite uses media.
 const fakeMicChromium = { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] };
 const fakeMicFirefox = { firefoxUserPrefs: { ...firefoxPrefs, "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
+/** Runs only in the firefox-formfill project (and is ignored by every other project). */
+const FORMFILL_SPEC = /saas-m8-firefox-formfill\.spec\.ts/;
 const all = [
-  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium } },
-  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium } },
-  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox } },
-  { name: "webkit", use: { ...devices["Desktop Safari"] } },
-  { name: "iphone", use: { ...devices["iPhone 13"] } },
-  { name: "tablet", use: { ...devices["iPad (gen 7)"] } },
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
+  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
+  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: FORMFILL_SPEC },
+  // M8 (tracker 17): Firefox as a real person has it, form history ON (Firefox's default), for the sign-in
+  // spec only. Every other project keeps form history off (e2e-firefox.ts, B7) and does not run this spec.
+  { name: "firefox-formfill", use: { ...devices["Desktop Firefox"], launchOptions: { firefoxUserPrefs: { "browser.formfill.enable": true } } }, testMatch: FORMFILL_SPEC },
+  { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: FORMFILL_SPEC },
+  { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: FORMFILL_SPEC },
+  { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: FORMFILL_SPEC },
 ];
 
 export default defineConfig({

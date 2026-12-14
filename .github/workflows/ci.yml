@@ -307,7 +307,7 @@ jobs:
     # M6 (provider adapters) changes no frontend file and adds no Playwright spec; its contracts run in saas-backend.
     # M7 adds the feature inventory, common tasks, emergency access and copy/accessibility specs and
     # splits the suite by browser (this job: Chromium, Pixel 7, Firefox; e2e-saas-webkit: the rest).
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7, desktop Firefox)
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7, desktop Firefox, Firefox with form history on)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -329,8 +329,8 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: chromium firefox
-      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox)
-        run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:saas
+      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox; plus Firefox with form history on for the sign-in spec)
+        run: PW_BROWSERS=chromium,mobile,firefox,firefox-formfill npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
