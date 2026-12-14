@@ -61,7 +61,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await seeAll(page, ["scribe-panel", "scribe-consent-on", "scribe-script", "scribe-transcribe", "scribe-withdraw", "scribe-draft"]);
     // the microphone button where the browser can record (MediaRecorder); otherwise the page says so
     // and offers the practice conversation (Playwright WebKit on Linux has no MediaRecorder)
-    await expect(page.getByTestId("rec-start").or(page.getByTestId("rec-unsupported")).first()).toBeVisible();
+    const canRecord = await page.evaluate(() => !!navigator.mediaDevices && "MediaRecorder" in window);
+    await expect(page.getByTestId(canRecord ? "rec-start" : "rec-unsupported")).toBeVisible();
+    await expect(page.getByTestId(canRecord ? "rec-unsupported" : "rec-start")).toHaveCount(0);
     await page.getByTestId("scribe-transcribe").click();
     await seeAll(page, ["scribe-transcript"]);
     await page.getByTestId("scribe-draft").click();
