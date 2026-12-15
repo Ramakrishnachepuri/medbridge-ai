@@ -39,10 +39,24 @@ const REVIEW_ONLY = [
   ["review-signin", "review password + authenticator sign-in"],
   ["review-common-signin", "review common sign-in page"],
 ];
+// M9 DEC-7: auth tokens stay in memory. No built file may put a token name next to a browser storage API
+// (the v1.1.1 app's own IndexedDB and localStorage hold health data and settings, never a token).
+const TOKEN_NAMES = /access_token|csrf_token|refresh_token|mb_refresh|X-MB-CSRF/;
+const STORAGE_APIS = /localStorage|sessionStorage|indexedDB|document\.cookie/g;
+function tokenNearStorage(t) {
+  const hits = [];
+  for (const m of t.matchAll(STORAGE_APIS)) {
+    const around = t.slice(Math.max(0, m.index - 400), m.index + 400);
+    if (TOKEN_NAMES.test(around)) hits.push(`${m[0]} within 400 characters of ${around.match(TOKEN_NAMES)[0]}`);
+  }
+  return hits;
+}
 const LIVE_ADAPTERS = ["razorpay_live", "whatsapp_live", "esign_live"];
 let bad = [];
 if (kind === "production" || kind === "review") {
   for (const [needle, what] of FORBIDDEN_IN_PRODUCTION) for (const [f, t] of text) if (t.includes(needle)) bad.push(`${what} ("${needle}") in ${f}`);
+  for (const [f, t] of text) for (const h of tokenNearStorage(t)) bad.push(`auth token name next to browser storage (${h}) in ${f}`);
+  if (!text.some(([, t]) => t.includes("/auth/session") && t.includes("X-MB-CSRF"))) bad.push("no in-memory session client (POST /auth/session + X-MB-CSRF) in the build");
   if (kind === "production") for (const [needle, what] of REVIEW_ONLY) for (const [f, t] of text) if (t.includes(needle)) bad.push(`${what} ("${needle}") in production build ${f}`);
   if (kind === "review") {
     for (const [needle, what] of REVIEW_ONLY) if (!text.some(([, t]) => t.includes(needle))) bad.push(`review build has no ${what}`);

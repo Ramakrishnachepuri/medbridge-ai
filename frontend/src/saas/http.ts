@@ -1,8 +1,11 @@
-// HttpClient: talks to the FastAPI SaaS API (/api/v2). The access token lives in memory only
-// (architecture.md 4.2: no tokens in localStorage for doctor and admin apps). The refresh token is
-// never visible to JavaScript: the API keeps it in an httpOnly, Secure, SameSite cookie scoped to
-// /api/v2/auth (hardening S7). A refresh needs that cookie plus the CSRF value the API returned
-// with the last token response (kept in memory), sent as the X-MB-CSRF header.
+// HttpClient: talks to the FastAPI SaaS API (/api/v2). The access token and the CSRF value live in
+// memory only (architecture.md 4.2: never in localStorage, sessionStorage or IndexedDB). The refresh
+// token is never visible to JavaScript: the API keeps it in an httpOnly, Secure, SameSite cookie scoped
+// to /api/v2/auth (hardening S7). A refresh needs that cookie plus the CSRF value, sent as X-MB-CSRF.
+// M9 DEC-7: after a page reload (memory is empty) resume() asks POST /auth/session for the CSRF value
+// of the cookie this browser holds (the API answers only an allow-listed Origin), then refreshes once.
+// Tabs of one browser share the cookie, so every rotation runs under one Web Lock: two tabs never
+// present the same refresh token (which the server would treat as theft and end the session).
 import { HttpAdmin } from "./admin/http";
 import type { AdminApi } from "./admin/types";
 import { HttpClinical } from "./clinical/http";
@@ -24,6 +27,8 @@ export interface Tokens {
 export class HttpClient implements SaasClient {
   readonly kind = "http" as const;
   private tokens: Tokens | null = null;
+  private rotating: Promise<boolean> | null = null;
+  private resuming: Promise<boolean> | null = null;
   readonly clinical: ClinicalApi = new HttpClinical(this);
   readonly admin: AdminApi = new HttpAdmin(this);
   readonly patient: PatientApi = new HttpPatient(this);
@@ -45,16 +50,59 @@ export class HttpClient implements SaasClient {
     return data as T;
   }
 
+  /** One tab of this browser at a time touches the refresh cookie (Web Locks; plain call where absent). */
+  private exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+    return locks && typeof locks.request === "function" ? (locks.request("mb-auth-session", fn) as Promise<T>) : fn();
+  }
+
+  /** The CSRF value for the refresh cookie this browser holds now (POST /auth/session, Origin-checked). */
+  private async currentCsrf(): Promise<string> {
+    return (await this.call<{ csrf_token: string }>("POST", "/auth/session")).csrf_token;
+  }
+
   /** Rotate the session with the httpOnly refresh cookie. False (and signed out) when it fails. */
   async refresh(): Promise<boolean> {
     if (!this.tokens) return false;
+    // one rotation at a time in this tab: parallel 401s share it
+    this.rotating ??= this.exclusive(() => this.rotate()).finally(() => (this.rotating = null));
+    return this.rotating;
+  }
+
+  private async rotate(): Promise<boolean> {
     try {
-      this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": this.tokens.csrf_token });
+      this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": this.tokens?.csrf_token ?? "" });
       return true;
-    } catch {
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "csrf_failed") {
+        // another tab of this browser rotated the cookie since this tab's last token: use the current one
+        try {
+          this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": await this.currentCsrf() });
+          return true;
+        } catch {
+          /* signed out below */
+        }
+      }
       this.tokens = null;
       return false;
     }
+  }
+
+  /** M9 DEC-7: after a page load, continue the session the refresh cookie belongs to. False when there is
+   * none (signed out, expired, revoked): the page shows its sign-in. MFA state comes from the server, so
+   * a session that has not passed its authenticator step resumes at that step, never past it. */
+  async resume(): Promise<boolean> {
+    this.resuming ??= this.exclusive(async () => {
+      if (this.tokens) return true;
+      try {
+        this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": await this.currentCsrf() });
+        return true;
+      } catch {
+        this.tokens = null;
+        return false;
+      }
+    }).finally(() => (this.resuming = null));
+    return this.resuming;
   }
 
   /** Used by the M2 clinical adapter. */
@@ -106,9 +154,21 @@ export class HttpClient implements SaasClient {
     this.tokens = await this.call<Tokens>("POST", "/auth/mfa/verify", { code });
     return this.tokens;
   }
+  /** Ends the session on the server and clears its cookies, so a reload stays signed out. Sends the access
+   * token and the CSRF header: either one is enough, so an expired access token or another tab's rotation
+   * cannot leave the session alive. Never throws: the page always returns to its sign-in. */
   async signOut() {
     try {
-      await this.call("POST", "/auth/logout");
+      await this.exclusive(async () => {
+        try {
+          await this.call("POST", "/auth/logout", undefined, this.tokens ? { "X-MB-CSRF": this.tokens.csrf_token } : {});
+        } catch {
+          this.tokens = null; // no expired bearer on the second try
+          await this.call("POST", "/auth/logout", undefined, { "X-MB-CSRF": await this.currentCsrf() });
+        }
+      });
+    } catch {
+      /* nothing left to end (no cookie), or offline */
     } finally {
       this.tokens = null;
     }

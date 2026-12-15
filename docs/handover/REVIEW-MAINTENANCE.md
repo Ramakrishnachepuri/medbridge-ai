@@ -87,9 +87,16 @@ per 15 minutes. Do not add sign-in attempts to `e2e-review/review.spec.ts` witho
   by granting `pg_signal_backend` or superuser to the owner.
 - The database's external access is open (password protected) so GitHub can run the export. If you
   stop using the export, set `ipAllowList: []`.
-- Web and API are on two `onrender.com` sites, so the refresh cookie is `SameSite=None`. Browsers
-  that block third-party cookies (Safari by default) refuse it: the session then lasts the 10-minute
-  access token and the person signs in again. A custom domain for both fixes this.
+- Web and API are on two `onrender.com` sites (`onrender.com` is on the Public Suffix List, so each
+  subdomain is its own site), so the refresh cookie is `SameSite=None; Secure; Partitioned` and the API
+  answers the CSRF bootstrap (`/api/v2/auth/session`) only for the origin in `SAAS_ALLOWED_ORIGINS`.
+  Partitioned (CHIPS) cookies are kept by Chrome and Edge even when third-party cookies are blocked,
+  and Firefox keeps them in its per-site partition. Browsers that block every third-party cookie,
+  partitioned or not (Safari by default, and any browser set to "block all cookies"), refuse it: there
+  a reload shows the sign-in again and a session lasts the 10-minute access token, exactly as before
+  DEC-7 (nothing breaks, nothing is stored instead). Putting web and API on one site (a custom domain
+  for both, or a same-origin `/api` proxy) fixes this; see
+  [../security/session-persistence.md](../security/session-persistence.md).
 - On review the scripted AI (scribe draft, prescription suggestions) answers "AI unavailable" by
   design (simulation runs only in `demo` and `test`). The doctor assistant uses the local FAISS index.
 - The one-time enrolment page shows secrets once. Treat its screen as sensitive.

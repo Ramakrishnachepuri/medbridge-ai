@@ -389,3 +389,23 @@ One notice under the chat box (educational only, emergency numbers, made-up data
 Privacy), one server status line, and the loading stages "Server is starting up (free hosting...)" (health check not
 answered yet) / "Writing your answer from trusted sources" / "Still working on it...". The Privacy page has the AI
 provider details ("AI services and your questions").
+
+## 12. SaaS sign-in sessions: staying signed in after a reload (M9, owner decision DEC-7)
+
+Applies to the SaaS workspaces and the review site only; the v1.1.1 app (`frontend/src/app/**`) has no
+sign-in and is unchanged. The design pack's architecture.md section 4.2 is updated to match.
+
+- The access token (10 minutes) and the CSRF value live in memory only (`frontend/src/saas/http.ts`).
+  Nothing goes to localStorage, sessionStorage, IndexedDB or Cache Storage.
+- The refresh token lives only in the API's `mb_refresh` cookie: `HttpOnly; Secure; Path=/api/v2/auth`,
+  host-only, `Max-Age` 1800 (the idle window), SameSite `Strict` on one site, `None; Partitioned` when web
+  and API are two sites (the review site's two `onrender.com` subdomains are two sites).
+- After a reload: `POST /api/v2/auth/session` (allow-listed Origin only) returns the CSRF value of the
+  cookie the browser holds; `POST /api/v2/auth/refresh` with `X-MB-CSRF` rotates the token and returns
+  a new access token. Tabs of one browser take turns through a Web Lock.
+- Server side (`mb_auth.sessions`, `mb_auth.refresh_tokens`): rotation with reuse detection, idle
+  timeout 30 minutes, absolute limit 12 hours, server-side logout, "sign out everywhere else", and the
+  5-minute fresh identity check for security changes. MFA, roles and workspaces come from the server on
+  every request, so a reload never skips the authenticator step or widens access.
+
+Details, cookie table, threats and tests: [../security/session-persistence.md](../security/session-persistence.md).

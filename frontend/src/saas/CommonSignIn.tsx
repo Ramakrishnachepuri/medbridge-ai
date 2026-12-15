@@ -4,9 +4,12 @@
 // roles the server says this user holds. One role: go straight to its workspace page. Several: a
 // chooser that lists only this user's own roles. The page address changes to the workspace page
 // (history.replaceState with an allowlisted same-origin path from signinRoutes.ts, never from the
-// URL) and that workspace opens in this document, so the session stays in memory exactly as on the
-// per-page sign-in (nothing goes to localStorage or sessionStorage). Reloading that page shows its
-// own per-page sign-in, as before. The server checks every request; this page only picks a page.
+// URL) and that workspace opens in this document. The server checks every request; this page only
+// picks a page.
+// M9 DEC-7: the access token and CSRF value stay in memory only (nothing goes to localStorage,
+// sessionStorage or IndexedDB). A reload continues the session through the httpOnly refresh cookie
+// (HttpClient.resume): the workspace page opens again signed in, and this root page sends a person who
+// is still signed in to their workspace (or the chooser), exactly as after signing in.
 import { useEffect, useState } from "react";
 import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
@@ -18,8 +21,9 @@ import { ShellIcon } from "./shell/icons";
 import { Waves } from "./shell/ui";
 import { tl } from "./landing/landingText";
 import { SwitchableWorkspace } from "./WorkspaceView";
+import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
 
-type State = { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
+type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
 function Brand() {
   return (
@@ -56,8 +60,10 @@ function WelcomePanel({ lang }: { lang: SignInLang }) {
 
 export default function CommonSignIn() {
   const [client] = useState(() => new HttpClient());
+  // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
+  const [security] = useState(() => httpAccountSecurity(client));
   const [lang, setLang] = useState<SignInLang>("en");
-  const [state, setState] = useState<State>({ kind: "form" });
+  const [state, setState] = useState<State>({ kind: "checking" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -75,6 +81,35 @@ export default function CommonSignIn() {
     setState({ kind: "open", me, dest });
   };
 
+  const land = (me: Me) => {
+    const dests = destinationsFor(me);
+    if (dests.length === 1) open(me, dests[0]);
+    else if (dests.length === 0) setState({ kind: "none", me });
+    else setState({ kind: "choose", me, dests });
+  };
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        // review sessions are always past the authenticator (password + code together); anything else
+        // shows the form
+        if ((await client.resume()) && (client.mfaState === "done" || client.mfaState === "not_required")) {
+          const me = await client.me();
+          if (live) land(me);
+          return;
+        }
+      } catch {
+        /* no session to continue */
+      }
+      if (live) setState((s) => (s.kind === "checking" ? { kind: "form" } : s));
+    })();
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [client]);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr(null);
@@ -82,12 +117,9 @@ export default function CommonSignIn() {
     try {
       await client.reviewLogin(email.trim(), password, code.replace(/\s+/g, ""));
       const me = await client.me();
-      const dests = destinationsFor(me);
       setPassword("");
       setCode("");
-      if (dests.length === 1) open(me, dests[0]);
-      else if (dests.length === 0) setState({ kind: "none", me });
-      else setState({ kind: "choose", me, dests });
+      land(me);
     } catch (x) {
       setErr(x ?? new Error("failed"));
       setCode("");
@@ -106,17 +138,19 @@ export default function CommonSignIn() {
 
   if (state.kind === "open") {
     return (
-      <SwitchableWorkspace
-        client={client}
-        me={state.me}
-        ws={state.dest.ws}
-        section={state.dest.section}
-        onSignOut={signOut}
-        updateUrl={(d) => {
-          window.history.replaceState(null, "", hrefFor(d));
-          document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
-        }}
-      />
+      <AccountSecurityCtx.Provider value={security}>
+        <SwitchableWorkspace
+          client={client}
+          me={state.me}
+          ws={state.dest.ws}
+          section={state.dest.section}
+          onSignOut={signOut}
+          updateUrl={(d) => {
+            window.history.replaceState(null, "", hrefFor(d));
+            document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
+          }}
+        />
+      </AccountSecurityCtx.Provider>
     );
   }
 
@@ -146,6 +180,11 @@ export default function CommonSignIn() {
           <p className="text-[13px] text-muted" data-testid="signin-ai-note">{st(lang, "aiNote")}</p>
         ) : null}
 
+        {state.kind === "checking" ? (
+          <p className="m-0 text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
+            {st(lang, "checking")}
+          </p>
+        ) : null}
         {state.kind === "form" ? (
           <>
             <h1 className="text-[24px] font-semibold text-ink">{st(lang, "title")}</h1>

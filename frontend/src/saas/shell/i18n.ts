@@ -300,6 +300,31 @@ export const SOLO_TEXT = Object.freeze({
   noHelp: ["Invite the person who manages it as Clinic admin. The doctor only gets the Doctor workspace.", "దీన్ని చూసుకునే వ్యక్తిని క్లినిక్ అడ్మిన్‌గా ఆహ్వానించండి. డాక్టర్‌కు డాక్టర్ వర్క్‌స్పేస్ మాత్రమే.", "जो इसे संभालते हैं, उन्हें क्लिनिक एडमिन के रूप में आमंत्रित करें। डॉक्टर को सिर्फ़ डॉक्टर वर्कस्पेस मिलेगा।"],
 } satisfies Record<string, T3>);
 
+/** M9 DEC-7: "Sign out on other devices" (OtherDevices.tsx). Telugu and Hindi are AI-written and NOT
+ * reviewed by a translator; the header's AI note says so whenever they are in use. */
+export const DEVICES_TEXT = Object.freeze({
+  open: ["Other devices", "ఇతర పరికరాలు", "दूसरे डिवाइस"],
+  title: ["Sign out on other devices", "ఇతర పరికరాల్లో సైన్ అవుట్ చేయండి", "दूसरे डिवाइस पर साइन आउट करें"],
+  explain: ["This ends your sign-in on every other phone, tablet and computer. You stay signed in here.", "ఇది మీ ఇతర ఫోన్‌లు, టాబ్లెట్‌లు, కంప్యూటర్లన్నింటిలో మీ సైన్ ఇన్‌ను ముగిస్తుంది. ఇక్కడ మీరు సైన్ ఇన్‌లోనే ఉంటారు.", "इससे आपके हर दूसरे फ़ोन, टैबलेट और कंप्यूटर पर साइन इन खत्म हो जाता है। यहाँ आप साइन इन रहते हैं।"],
+  go: ["Sign out other devices", "ఇతర పరికరాల్లో సైన్ అవుట్", "दूसरे डिवाइस से साइन आउट"],
+  who: ["First, confirm it is you.", "ముందుగా, ఇది మీరేనని నిర్ధారించండి.", "पहले पुष्टि करें कि यह आप ही हैं।"],
+  send: ["Confirm it is me", "ఇది నేనేనని నిర్ధారించు", "पुष्टि करें कि यह मैं हूँ"],
+  codeApp: ["Enter the 6-digit code your authenticator app shows now.", "మీ ఆథెంటికేటర్ యాప్ ఇప్పుడు చూపే 6 అంకెల కోడ్ నమోదు చేయండి.", "अपने ऑथेंटिकेटर ऐप में अभी दिख रहा 6 अंकों का कोड डालें।"],
+  codeEmail: ["We sent a 6-digit code to your email. Enter it here.", "మీ ఈమెయిల్‌కు 6 అంకెల కోడ్ పంపాము. దాన్ని ఇక్కడ నమోదు చేయండి.", "हमने आपके ईमेल पर 6 अंकों का कोड भेजा है। उसे यहाँ डालें।"],
+  codeLabel: ["Code", "కోడ్", "कोड"],
+  check: ["Confirm and sign out other devices", "నిర్ధారించి ఇతర పరికరాల్లో సైన్ అవుట్ చేయండి", "पुष्टि करें और दूसरे डिवाइस से साइन आउट करें"],
+  doneMany: ["Done. {n} other sign-ins were ended. You are still signed in here.", "పూర్తయింది. మరో {n} సైన్ ఇన్‌లు ముగిశాయి. ఇక్కడ మీరు ఇంకా సైన్ ఇన్‌లోనే ఉన్నారు.", "हो गया। {n} दूसरे साइन इन खत्म कर दिए गए। यहाँ आप अब भी साइन इन हैं।"],
+  doneOne: ["Done. One other sign-in was ended. You are still signed in here.", "పూర్తయింది. మరో ఒక సైన్ ఇన్ ముగిసింది. ఇక్కడ మీరు ఇంకా సైన్ ఇన్‌లోనే ఉన్నారు.", "हो गया। एक दूसरा साइन इन खत्म कर दिया गया। यहाँ आप अब भी साइन इन हैं।"],
+  doneNone: ["Done. You were not signed in anywhere else.", "పూర్తయింది. మీరు వేరే ఎక్కడా సైన్ ఇన్ అయి లేరు.", "हो गया। आप कहीं और साइन इन नहीं थे।"],
+  close: ["Close", "మూసివేయండి", "बंद करें"],
+  cancel: ["Cancel", "రద్దు చేయండి", "रद्द करें"],
+  badCode: ["That code is not right. Please try again.", "ఆ కోడ్ సరైనది కాదు. దయచేసి మళ్లీ ప్రయత్నించండి.", "यह कोड सही नहीं है। कृपया फिर से कोशिश करें।"],
+  oldCode: ["This code has expired or was tried too many times. Please ask for a new one.", "ఈ కోడ్ గడువు ముగిసింది లేదా చాలా సార్లు ప్రయత్నించారు. దయచేసి కొత్తది అడగండి.", "इस कोड की समय-सीमा खत्म हो गई या बहुत बार कोशिश हो चुकी है। कृपया नया कोड माँगें।"],
+  tooMany: ["Too many tries. Please wait a few minutes and try again.", "చాలా ప్రయత్నాలు. దయచేసి కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.", "बहुत सारी कोशिशें। कृपया कुछ मिनट रुककर फिर कोशिश करें।"],
+  noApp: ["Please set up your authenticator app first.", "దయచేసి ముందుగా మీ ఆథెంటికేటర్ యాప్‌ను సెటప్ చేయండి.", "कृपया पहले अपना ऑथेंटिकेटर ऐप सेट करें।"],
+  failed: ["Something went wrong. Please try again.", "ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.", "कुछ गलत हो गया। कृपया फिर से कोशिश करें।"],
+} satisfies Record<string, T3>);
+
 /** Every string table in this file, for the copy and language checks. */
 export function allShellTexts(): { key: string; t: T3 }[] {
   const out: { key: string; t: T3 }[] = [];
@@ -312,5 +337,6 @@ export function allShellTexts(): { key: string; t: T3 }[] {
     }
   for (const [k, t] of Object.entries(TIP_TEXT)) out.push({ key: `tip.${k}`, t });
   for (const [k, t] of Object.entries(SOLO_TEXT)) out.push({ key: `solo.${k}`, t });
+  for (const [k, t] of Object.entries(DEVICES_TEXT)) out.push({ key: `devices.${k}`, t });
   return out;
 }

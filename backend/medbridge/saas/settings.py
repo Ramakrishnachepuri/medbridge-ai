@@ -47,7 +47,11 @@ class SaasSettings:
     jwt_secret: str
     auth_provider: str
     access_ttl_s: int = 600  # 10 minutes
-    session_max_s: int = 12 * 3600  # architecture.md 4.2 (proposal)
+    session_max_s: int = 12 * 3600  # absolute session lifetime (architecture.md 4.2): sign in again after 12 hours
+    # M9 DEC-7: idle expiry. A refresh token not used within this window ends its session (SAAS_SESSION_IDLE_S,
+    # 5 minutes .. session_max_s). Every page load and every expired 10-minute access token refreshes, so
+    # an active person never meets it; 30 minutes of no activity signs them out.
+    session_idle_s: int = 30 * 60
     otp_ttl_s: int = 600
     otp_max_attempts: int = 5
     step_up_window_s: int = 300
@@ -82,6 +86,8 @@ class SaasSettings:
                 raise ValueError("SAAS_ALLOWED_ORIGINS: exact https origins only (no '*', no trailing slash)")
         if self.cookie_samesite not in ("strict", "lax", "none"):
             raise ValueError("SAAS_COOKIE_SAMESITE must be strict, lax or none")
+        if not (300 <= self.session_idle_s <= self.session_max_s):
+            raise ValueError("SAAS_SESSION_IDLE_S must be between 300 seconds and the 12-hour session limit")
         if self.env == "prod" and self.auth_provider == "local":
             raise ValueError("the local/dev auth provider cannot run in prod")
 
@@ -98,6 +104,7 @@ def get_saas_settings() -> SaasSettings:
         auth_provider=os.environ.get("AUTH_PROVIDER", "local"),
         totp_key_b64=os.environ.get("SAAS_TOTP_KEY", ""),
         field_key_b64=os.environ.get("SAAS_FIELD_KEY", ""),
+        session_idle_s=int(os.environ.get("SAAS_SESSION_IDLE_S", "1800").strip() or "1800"),
         cookie_samesite=os.environ.get("SAAS_COOKIE_SAMESITE", "strict").strip().lower(),
         allowed_origins=tuple(o.strip() for o in os.environ.get("SAAS_ALLOWED_ORIGINS", "").split(",") if o.strip()),
         robots_noindex=os.environ.get("SAAS_ROBOTS", "").strip().lower() == "noindex" or os.environ.get("SAAS_ENV", "dev") == "review",

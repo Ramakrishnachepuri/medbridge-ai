@@ -15,6 +15,7 @@ Last changed by the pre-M3 security-hardening pass (branch `saas-hardening`, 13 
 | `SAAS_TOTP_KEY` | demo, review, prod | base64 of 32 random bytes | AES-256-GCM key for TOTP secrets at rest. |
 | `SAAS_FIELD_KEY` | demo, review, prod (**new**) | base64 of 32 random bytes | AES-256-GCM key for every `*_enc` column (names, appointment reasons, diagnoses, notes, prescriptions, transcripts). Must differ from `SAAS_TOTP_KEY`. dev/test use a fixed, labelled dev key. **Losing it makes the encrypted columns unreadable; there is no recovery.** |
 | `SAAS_COOKIE_SAMESITE` | optional (**new**) | `strict` (default), `lax` or `none` | SameSite of the refresh-token cookie. Use `none` only when the web app and the API are on different sites (for example two `onrender.com` subdomains, which are different sites); the cookie stays httpOnly + Secure and the CSRF header is still required. |
+| `SAAS_SESSION_IDLE_S` | optional (**new**, M9 DEC-7) | seconds, default `1800` (30 minutes), allowed 300 to 43200 | Idle sign-out: a session whose refresh token was not used for this long ends at its next refresh (a reload or an expired 10-minute access token). The absolute limit stays 12 hours from sign-in. Leave it unset on Render. |
 | `SAAS_ALLOWED_ORIGINS` | review; any split-origin deploy (**new**) | comma-separated exact origins, e.g. `https://medbridge-review.onrender.com` | CORS allow-list with credentials. `*`, plain `http://` (except localhost) and trailing slashes are refused. Empty = no CORS headers at all. A refresh call from an origin not on the list is refused (`origin_not_allowed`). |
 | `SAAS_DB_SSLMODE` | optional (**new**, review: `require`) | `require`, `verify-ca` or `verify-full` | added to `SAAS_DATABASE_URL` when it has no `sslmode`; the API refuses to start when the URL asks for `disable`, `allow` or `prefer`. Render internal connections use self-signed certificates, so review uses `require`. |
 | `SAAS_ROBOTS` | optional (**new**) | `noindex` | adds `X-Robots-Tag: noindex, nofollow` to every response. Always on when `SAAS_ENV=review`. |
@@ -40,6 +41,17 @@ Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode
   The value is an HMAC of the refresh token under `SAAS_JWT_SECRET`, so it changes on every
   rotation and a cross-site page cannot compute it. Logout clears both cookies.
 - The web client sends credentials only on `/api/v2/auth/*` calls and refreshes once on a 401.
+- M9 DEC-7 (stay signed in after a reload): `POST /api/v2/auth/session` (no body, credentialed)
+  returns `{"csrf_token": ...}` for the refresh cookie the browser holds, only to an Origin on
+  `SAAS_ALLOWED_ORIGINS` (or the API's own origin when the list is empty); a missing or foreign Origin
+  gets 403 `origin_not_allowed`, no cookie 401 `no_session`. The page then refreshes with it. The
+  refresh cookie's `Max-Age` is the idle window; with `SAAS_COOKIE_SAMESITE=none` both cookies are
+  also `Partitioned`. `POST /api/v2/auth/logout` works with the access token or with the refresh
+  cookie + `X-MB-CSRF` alone. `POST /api/v2/auth/sessions/revoke-others` signs out every other session
+  (needs a code entered within 5 minutes, like device revoke). Refusals: `session_expired` (idle or
+  12-hour limit), `session_ended` (revoked session or device, inactive account), `refresh_reused`
+  (a rotated token was presented again: the whole session ends). Full design:
+  [../security/session-persistence.md](../security/session-persistence.md).
 
 ## Review environment (`SAAS_ENV=review`)
 

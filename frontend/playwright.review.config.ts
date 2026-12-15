@@ -24,6 +24,12 @@ import { firefoxPrefs } from "./e2e-firefox";
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);
+// M9 DEC-7: REVIEW_E2E_CROSS_SITE=1 opens the web site as http://localhost:<port> while the API stays on
+// http://127.0.0.1:<port>: two different SITES (not only origins), like medbridge-review-web.onrender.com
+// and medbridge-review-api.onrender.com (onrender.com is on the Public Suffix List). The API then runs
+// with SAAS_COOKIE_SAMESITE=none exactly as render.review.yaml sets it (session.spec.ts only).
+export const REVIEW_CROSS_SITE = process.env.REVIEW_E2E_CROSS_SITE === "1";
+export const REVIEW_WEB_ORIGIN = `http://${REVIEW_CROSS_SITE ? "localhost" : "127.0.0.1"}:${REVIEW_WEB_PORT}`;
 // Throwaway token for the local, synthetic e2e database only (never a deployed value).
 export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-only-review-bootstrap-token-0123456789abcdef";
 // Throwaway Dr Farah enrolment code for the local, synthetic e2e database only (never a deployed value).
@@ -49,7 +55,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   globalSetup: "./e2e-review/global-setup.ts",
-  use: { baseURL: `http://127.0.0.1:${REVIEW_WEB_PORT}/`, trace: "retain-on-failure" },
+  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {
@@ -60,7 +66,8 @@ export default defineConfig({
       stdout: "pipe",
       env: {
         REVIEW_BOOTSTRAP_TOKEN: E2E_BOOTSTRAP_TOKEN,
-        SAAS_ALLOWED_ORIGINS: `http://127.0.0.1:${REVIEW_WEB_PORT}`,
+        SAAS_ALLOWED_ORIGINS: REVIEW_WEB_ORIGIN,
+        ...(REVIEW_CROSS_SITE ? { SAAS_COOKIE_SAMESITE: "none" } : {}),
         ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
       },
     },
