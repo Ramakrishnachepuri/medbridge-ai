@@ -5,7 +5,9 @@
 // Authorization; c6c460a's API refused the Idempotency-Key preflight, so Chrome showed "Failed to fetch".
 // The M5 booking specs run on the demo environment (in-browser database, no HTTP at all), and the other
 // review specs only sign in, which is why CI never sent that preflight before.
-// Run on its own freshly reset database (package.json test:e2e:review, 4th invocation).
+// Run on its own freshly reset database, one invocation per browser (package.json test:e2e:review, 4th and
+// 5th invocations): Asha signs in four times per browser, and the API allows five sign-ins per account per
+// five minutes, so Chromium and Firefox each get their own budget.
 import { expect, type Page, type Request, test } from "@playwright/test";
 import { openTab } from "../e2e-saas/nav";
 import { accounts, claimCode } from "./creds";
@@ -212,9 +214,11 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
   const fromDouble = sent.slice(before);
   expect(fromDouble.length).toBeGreaterThanOrEqual(1);
   expect(new Set(fromDouble).size).toBe(1); // a second press, if it got through at all, carried the same key
-  await page.reload();
+  // a fresh read from the server: leave Visits and open it again (a reload would sign out by design,
+  // the review session lives in memory only, CommonSignIn.tsx)
+  await openTab(page, "home");
   await openTab(page, "bookings");
-  await expect(active).toHaveCount(2); // also after a fresh load from the server
+  await expect(active).toHaveCount(2);
 
   // 3. Dr Kiran sees Asha's visit in his schedule (his next visit with each patient)
   expect(await ashaInKiransSchedule()).toBe(1);
@@ -276,7 +280,7 @@ test("cross-origin: a time someone else has just booked is refused in plain word
   await expect(asha.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText(/just taken or is no longer open/i);
   await expect(asha.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText(/pick another time/i);
   await noRawErrors(asha);
-  await asha.reload();
+  await openTab(asha, "home"); // fresh read from the server (no reload: that signs out by design)
   await openTab(asha, "bookings");
   await expect(asha.getByTestId("pa-visits")).toBeVisible();
   await expect(ashaActive).toHaveCount(ashaBefore);
