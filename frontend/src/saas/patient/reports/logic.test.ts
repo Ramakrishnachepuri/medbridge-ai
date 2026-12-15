@@ -13,8 +13,7 @@ import type { Report } from "../types";
 import { canUseCamera } from "./camera";
 import { applyEdit, countsOf, fixOf, newEditRow, plainDates, SAMPLE_REPORTS, sampleLabel, toEdit, toLabResult, toReportIn, toV1, trendSentences, trendsOf, validate } from "./logic";
 import { R_STRINGS, rt } from "./text";
-import { confirmedCountry } from "../../../app/lib/country";
-import { emergencyEdu } from "./emergency";
+import { countryFor, emergencyEdu, viewerCountry } from "./emergency";
 
 const DIR = "../data/samples/reports";
 const family = JSON.parse(readFileSync("../data/samples/family.json", "utf8")) as { members: { id: string; reports: { date: string; panels: (string | number)[][] }[] }[] };
@@ -184,25 +183,27 @@ describe("M9 reports: results over time and explanations", () => {
     expect(rt("hi", "langNote")).toMatch(/AI/);
     expect(rt("en", "noDiagnosis")).toMatch(/does not diagnose/);
   });
-  it("emergency numbers only for a country the person chose or confirmed (v1.1.1): none or 'other' gives no number at all", () => {
+  it("emergency numbers only for a confirmed country (v1.1.1; SaaS: the viewer's own profile says in India, as Ask MedBridge); not known gives no number at all", () => {
+    // not known: no profile (a brand-new sign-up), a profile not in India, or no answer
+    for (const profiles of [[], [{ in_india: false, guardian: false }]]) expect(viewerCountry(profiles)).toBeNull();
+    expect(countryFor(null)).toBeNull();
+    // the viewer's own profile counts, not a profile they look after; with only a dependant, that one
+    expect(viewerCountry([{ in_india: false, guardian: true }, { in_india: true, guardian: false }])).toBe("IN");
+    expect(viewerCountry([{ in_india: true, guardian: true }, { in_india: false, guardian: false }])).toBeNull();
+    expect(viewerCountry([{ in_india: true, guardian: true }])).toBe("IN");
     for (const lang of ["en", "te", "hi"] as const) {
-      // not chosen yet (the time zone or language is only a suggestion) and "other / not listed": no phone number
-      for (const choice of [null, "other"] as const) {
-        const line = emergencyEdu(confirmedCountry(choice), lang);
+      for (const c of [null, undefined, "XX"]) {
+        const line = emergencyEdu(c, lang);
         expect(line.length).toBeGreaterThan(10);
         expect(line).not.toMatch(/\d/);
       }
-      // a confirmed country gives its own numbers, never another country's
-      const india = emergencyEdu(confirmedCountry("IN"), lang);
+      const india = emergencyEdu("IN", lang);
       expect(india).toMatch(/112/);
       expect(india).toMatch(/108/);
       expect(india).not.toMatch(/911/);
-      const us = emergencyEdu(confirmedCountry("US"), lang);
-      expect(us).toMatch(/911/);
-      expect(us).not.toMatch(/108|112/);
     }
     expect(emergencyEdu(null, "en")).toBe("In an emergency, contact your local emergency services straight away.");
-    expect(emergencyEdu("GB", "en")).toBe("In an emergency, call 999 or 112 straight away.");
+    expect(emergencyEdu("IN", "en")).toBe("In an emergency, call 112 or 108 straight away.");
   });
   it("the new words have English, Telugu and Hindi, plain words, no long dashes and no technical terms", () => {
     for (const [k, v] of Object.entries(R_STRINGS)) {

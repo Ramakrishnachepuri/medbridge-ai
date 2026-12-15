@@ -9,8 +9,7 @@ import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
-import { COUNTRIES, confirmedCountry, detectCountry, isCountry, setCountryChoice, type CountryChoice } from "../../../app/lib/country";
-import { countryName, emergencyEdu, useCountryChoice } from "./emergency";
+import { emergencyEdu } from "./emergency";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -22,7 +21,7 @@ function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typ
 
 const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
 
-export function SavedReports({ api, lang, reports, person, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onChanged: (msg: string) => void }) {
+export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string) => void }) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const all = toV1(reports);
@@ -42,7 +41,7 @@ export function SavedReports({ api, lang, reports, person, canEdit, onChanged }:
               <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-brand-600">{rt(lang, "results")}</summary>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {rep.values.map((v, i) => (
-                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
+                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} country={country} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
                 ))}
               </ul>
             </details>
@@ -85,7 +84,7 @@ function rangeOf(v: ReportValue): string {
   return v.ref_text ?? "";
 }
 
-function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onFixed: () => void }) {
+function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void }) {
   const [open, setOpen] = useState<"explain" | "fix" | null>(null);
   const [fix, setFix] = useState<ValueFix>(() => fixOf(v));
   const [err, setErr] = useState<string | null>(null);
@@ -131,7 +130,7 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
               <ul className="m-0 list-disc pl-5">{ex.questions.map((q) => <li key={q}>{q}</li>)}</ul>
             </div>
           ) : null}
-          <ReportSafety lang={lang} />
+          <ReportSafety lang={lang} country={country} />
         </div>
       ) : null}
       {open === "fix" ? (
@@ -172,44 +171,13 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
   );
 }
 
-/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers for a confirmed country only (v1.1.1; none confirmed: no number), and the AI-written language note in Telugu and Hindi. `picker` adds the country choice (once, under the records). */
-export function ReportSafety({ lang, picker = false }: { lang: Lang; picker?: boolean }) {
-  const choice = useCountryChoice();
+/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers only for a confirmed country (none: no number, `reports/emergency.ts`), and the AI-written language note in Telugu and Hindi. */
+export function ReportSafety({ lang, country }: { lang: Lang; country: string | null }) {
   return (
-    <div className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
+    <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
       <span data-testid="pa-disclaimer">{tr("disclaimer_short", lang)} {rt(lang, "noDiagnosis")}</span>
-      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line">{emergencyEdu(confirmedCountry(choice), lang)}</span>
+      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line">{emergencyEdu(country, lang)}</span>
       {lang !== "en" ? <span data-testid="pa-ai-language-note">{rt(lang, "langNote")}</span> : null}
-      {picker ? <CountryPicker lang={lang} choice={choice} /> : null}
-    </div>
-  );
-}
-
-/** v1.1.1 Ask-page country choice: the browser time zone or language only suggests a country; numbers appear once the person says yes or picks one. */
-function CountryPicker({ lang, choice }: { lang: Lang; choice: CountryChoice }) {
-  const [hint] = useState(() => detectCountry().country);
-  return (
-    <div className="mt-1 grid gap-1" data-testid="pa-country">
-      {choice === null && hint ? (
-        <span className="flex flex-wrap items-center gap-2" data-testid="pa-country-suggest">
-          {rt(lang, "countrySuggest").replace("{name}", countryName(hint, lang))}
-          <button type="button" className={bQuiet} onClick={() => setCountryChoice(hint)} data-testid="pa-country-yes">{rt(lang, "countryYes")}</button>
-        </span>
-      ) : null}
-      <label className="flex flex-wrap items-center gap-2">
-        <span>{choice === null && hint ? rt(lang, "countryChoose") : rt(lang, "countryLabel")}</span>
-        <select
-          className={input}
-          value={choice ?? ""}
-          onChange={(e) => setCountryChoice(e.target.value === "" ? null : e.target.value === "other" ? "other" : isCountry(e.target.value) ? e.target.value : null)}
-          data-testid="pa-country-select"
-        >
-          <option value="">{rt(lang, "countryNone")}</option>
-          {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
-          <option value="other">{rt(lang, "countryOther")}</option>
-        </select>
-      </label>
-      <span>{rt(lang, "countryNote")}</span>
-    </div>
+    </p>
   );
 }

@@ -53,13 +53,6 @@ const S = {
   sample: ["Sample data for review, made up", "సమీక్ష కోసం కల్పిత నమూనా డేటా", "समीक्षा के लिए बनावटी नमूना डेटा"],
   typed: ["Typed in and confirmed by the person", "వ్యక్తి టైప్ చేసి సరిచూశారు", "व्यक्ति ने टाइप करके जाँचा"],
   read: ["Read on the device and confirmed", "పరికరంలో చదివి సరిచూశారు", "डिवाइस पर पढ़ा और जाँचा गया"],
-  countryLabel: ["Your country (for emergency numbers)", "మీ దేశం (అత్యవసర నంబర్ల కోసం)", "आपका देश (इमरजेंसी नंबरों के लिए)"],
-  countryNone: ["Not chosen", "ఎంచుకోలేదు", "नहीं चुना"],
-  countryOther: ["Other / not listed", "ఇతర దేశం / జాబితాలో లేదు", "कोई और देश / सूची में नहीं"],
-  countrySuggest: ["Is this your country? {name}", "ఇది మీ దేశమేనా? {name}", "क्या यह आपका देश है? {name}"],
-  countryYes: ["Yes", "అవును", "हाँ"],
-  countryChoose: ["Choose another", "వేరే దేశం ఎంచుకోండి", "दूसरा देश चुनें"],
-  countryNote: ["Only you choose this, and it is kept on this device.", "దీన్ని మీరే ఎంచుకుంటారు, ఇది ఈ పరికరంలోనే ఉంటుంది.", "इसे सिर्फ़ आप चुनते हैं और यह इसी डिवाइस पर रहता है।"],
   langNote: ["", "తెలుగు పాఠం AI సహాయంతో రాసింది, వైద్యులు లేదా అనువాదకులు ఇంకా సరిచూడలేదు.", "हिन्दी पाठ AI की मदद से लिखा गया है, डॉक्टर या अनुवादक ने अभी जाँचा नहीं है।"],
   noDiagnosis: [
     "MedBridge explains what the report says. It does not diagnose and does not tell you which medicine or dose to take.",
