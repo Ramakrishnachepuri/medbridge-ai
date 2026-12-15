@@ -1,0 +1,81 @@
+{
+  "note": "Common symptom topics for the SaaS patient Ask MedBridge (M9 UAT-02). Same shape as data/topics.json. Each summary is written only from the cached MedlinePlus page (data/corpus/medlineplus-symptoms.jsonl) and cites it. Telugu and Hindi written with AI help, not reviewed by a medical translator.",
+  "topics": [
+    {
+      "id": "fever",
+      "url": "https://medlineplus.gov/fever.html",
+      "title": "Fever",
+      "kind": "health-topic",
+      "section": "Summary",
+      "urgent_topic": false,
+      "name": {"en": "Fever", "te": "జ్వరం", "hi": "बुखार"},
+      "aliases": {
+        "en": ["fever", "fevers", "feverish", "temperature", "high temperature", "body temperature", "jwaram", "jvaram", "bukhar", "bukhaar"],
+        "te": ["జ్వరం", "జ్వరము", "జ్వరా", "జొరం"],
+        "hi": ["बुखार", "बुख़ार", "ज्वर"]
+      },
+      "summary": {
+        "en": "A fever is a body temperature that is higher than normal. A normal temperature is usually around 98.6 °F (37 °C). [1] A fever is not a disease. It is usually a sign that your body is trying to fight an illness or infection, and infections cause most fevers. [1] It is important to drink enough liquids, to prevent dehydration. [1]",
+        "te": "జ్వరం అంటే శరీర ఉష్ణోగ్రత మామూలు కంటే ఎక్కువగా ఉండటం. మామూలు ఉష్ణోగ్రత సాధారణంగా సుమారు 98.6 °F (37 °C) ఉంటుంది. [1] జ్వరం ఒక వ్యాధి కాదు. శరీరం ఏదైనా జబ్బు లేదా ఇన్ఫెక్షన్‌తో పోరాడుతోందని ఇది సాధారణంగా సూచిస్తుంది. ఎక్కువ జ్వరాలకు కారణం ఇన్ఫెక్షన్లే. [1] డీహైడ్రేషన్ (ఒంట్లో నీరు తగ్గడం) రాకుండా తగినంత నీళ్లు, ద్రవాలు తాగడం ముఖ్యం. [1]",
+        "hi": "बुखार का मतलब है शरीर का तापमान सामान्य से ज़्यादा होना। सामान्य तापमान आमतौर पर लगभग 98.6 °F (37 °C) होता है। [1] बुखार अपने आप में कोई बीमारी नहीं है। यह आमतौर पर इस बात का संकेत है कि शरीर किसी बीमारी या संक्रमण (इन्फेक्शन) से लड़ रहा है, और ज़्यादातर बुखार संक्रमण की वजह से होते हैं। [1] डिहाइड्रेशन (पानी की कमी) से बचने के लिए पर्याप्त पानी और तरल पदार्थ पीना ज़रूरी है। [1]"
+      }
+    },
+    {
+      "id": "headache",
+      "url": "https://medlineplus.gov/headache.html",
+      "title": "Headache",
+      "kind": "health-topic",
+      "section": "Summary",
+      "urgent_topic": false,
+      "name": {"en": "Headache", "te": "తలనొప్పి", "hi": "सिरदर्द"},
+      "aliases": {
+        "en": ["headache", "headaches", "head ache", "head pain", "migraine", "migraines", "talanoppi", "sardard", "sar dard", "sir dard"],
+        "te": ["తలనొప్పి", "తల నొప్పి", "తలపోటు", "మైగ్రేన్"],
+        "hi": ["सिरदर्द", "सिर दर्द", "सर दर्द", "सरदर्द", "माइग्रेन"]
+      },
+      "summary": {
+        "en": "Headache is the most common form of pain, and the most common type of headache is a tension headache. [1] Tension headaches are due to tight muscles in your shoulders, neck, scalp and jaw, and they are often related to stress, depression or anxiety. [1] Get medical help right away if you have a headache after a blow to your head, or a headache along with a stiff neck, fever, confusion, loss of consciousness, or pain in the eye or ear. [1]",
+        "te": "తలనొప్పి అనేది అతి సాధారణమైన నొప్పి. ఎక్కువగా కనిపించేది టెన్షన్ తలనొప్పి (tension headache). [1] భుజాలు, మెడ, తల, దవడ కండరాలు బిగుసుకుపోవడం వల్ల ఇది వస్తుంది. ఇది తరచుగా ఒత్తిడి, డిప్రెషన్ లేదా ఆందోళనతో ముడిపడి ఉంటుంది. [1] తలకు దెబ్బ తగిలిన తర్వాత తలనొప్పి వస్తే, లేదా తలనొప్పితో పాటు మెడ బిగుసుకుపోవడం, జ్వరం, అయోమయం, స్పృహ కోల్పోవడం, కంటిలో లేదా చెవిలో నొప్పి ఉంటే వెంటనే వైద్య సహాయం తీసుకోండి. [1]",
+        "hi": "सिरदर्द सबसे आम तरह का दर्द है, और सबसे आम प्रकार टेंशन सिरदर्द (tension headache) है। [1] यह कंधों, गर्दन, सिर और जबड़े की मांसपेशियों के कसने से होता है, और अक्सर तनाव, डिप्रेशन या चिंता से जुड़ा होता है। [1] अगर सिर पर चोट लगने के बाद सिरदर्द हो, या सिरदर्द के साथ गर्दन में अकड़न, बुखार, उलझन, होश खोना, या आँख या कान में दर्द हो, तो तुरंत डॉक्टर की मदद लें। [1]"
+      }
+    },
+    {
+      "id": "cough",
+      "url": "https://medlineplus.gov/cough.html",
+      "title": "Cough",
+      "kind": "health-topic",
+      "section": "Summary",
+      "urgent_topic": false,
+      "name": {"en": "Cough", "te": "దగ్గు", "hi": "खांसी"},
+      "aliases": {
+        "en": ["cough", "coughs", "coughing", "daggu", "khansi", "khaansi"],
+        "te": ["దగ్గు"],
+        "hi": ["खांसी", "खाँसी", "खासी"]
+      },
+      "summary": {
+        "en": "Coughing is a reflex that keeps your throat and airways clear, and it helps your body heal or protect itself. [1] Acute coughs begin suddenly and usually last no more than 2 to 3 weeks; they are the kind you most often get with a cold, flu, or acute bronchitis. [1] Chronic coughs last longer than 2 to 3 weeks, and their causes include asthma, allergies, smoking and acid reflux (GERD). [1]",
+        "te": "దగ్గు అనేది గొంతు, శ్వాస మార్గాలను శుభ్రంగా ఉంచే శరీర సహజ ప్రతిచర్య. ఇది శరీరం కోలుకోవడానికి లేదా తనను తాను కాపాడుకోవడానికి సహాయపడుతుంది. [1] హఠాత్తుగా మొదలయ్యే దగ్గు సాధారణంగా 2 నుంచి 3 వారాల కంటే ఎక్కువ ఉండదు. జలుబు, ఫ్లూ లేదా బ్రాంకైటిస్ (bronchitis) తో ఎక్కువగా ఇలాంటి దగ్గు వస్తుంది. [1] 2 నుంచి 3 వారాల కంటే ఎక్కువ రోజులు ఉండే దగ్గుకు ఆస్తమా, అలర్జీలు, పొగతాగడం, ఎసిడిటీ (GERD) వంటివి కారణాలు కావచ్చు. [1]",
+        "hi": "खांसी एक सहज प्रतिक्रिया है जो गले और सांस की नलियों को साफ़ रखती है, और शरीर को ठीक होने या अपनी रक्षा करने में मदद करती है। [1] अचानक शुरू होने वाली खांसी आमतौर पर 2 से 3 हफ़्ते से ज़्यादा नहीं रहती; ऐसी खांसी अक्सर ज़ुकाम, फ्लू या ब्रोंकाइटिस (bronchitis) में होती है। [1] 2 से 3 हफ़्ते से ज़्यादा चलने वाली खांसी के कारणों में अस्थमा, एलर्जी, धूम्रपान और एसिड रिफ्लक्स (GERD) शामिल हैं। [1]"
+      }
+    },
+    {
+      "id": "chest-pain",
+      "url": "https://medlineplus.gov/chestpain.html",
+      "title": "Chest Pain",
+      "kind": "health-topic",
+      "section": "Summary",
+      "urgent_topic": true,
+      "name": {"en": "Chest pain", "te": "ఛాతీ నొప్పి", "hi": "सीने में दर्द"},
+      "aliases": {
+        "en": ["chest pain", "chest pains", "pain in chest", "pain in the chest", "chest tightness"],
+        "te": ["ఛాతీ నొప్పి", "ఛాతి నొప్పి", "ఛాతీలో నొప్పి"],
+        "hi": ["सीने में दर्द", "छाती में दर्द", "सीने का दर्द"]
+      },
+      "summary": {
+        "en": "Having a pain in your chest does not always mean that you are having a heart attack; there can be many other causes, such as heartburn, sore muscles or lung diseases. [1] Some of these problems can be serious. [1] Get immediate medical care if you have chest pain that does not go away, crushing pain or pressure in the chest, or chest pain along with nausea, sweating, dizziness or shortness of breath. [1]",
+        "te": "ఛాతీలో నొప్పి అంటే ఎప్పుడూ గుండెపోటు అని కాదు. గుండెల్లో మంట (heartburn), కండరాల నొప్పి, ఊపిరితిత్తుల వ్యాధులు వంటి ఇతర కారణాలు కూడా ఉండవచ్చు. [1] వీటిలో కొన్ని తీవ్రమైనవి కావచ్చు. [1] ఛాతీ నొప్పి తగ్గకపోతే, ఛాతీలో నలిపేసినట్టు నొప్పి లేదా ఒత్తిడి ఉంటే, లేదా నొప్పితో పాటు వికారం, చెమట, తల తిరగడం, ఊపిరి ఆడకపోవడం ఉంటే వెంటనే వైద్య సహాయం తీసుకోండి. [1]",
+        "hi": "सीने में दर्द का मतलब हमेशा दिल का दौरा नहीं होता; इसके कई और कारण हो सकते हैं, जैसे सीने में जलन (heartburn), मांसपेशियों में दर्द या फेफड़ों की बीमारी। [1] इनमें से कुछ समस्याएँ गंभीर हो सकती हैं। [1] अगर सीने का दर्द ठीक न हो, सीने में दबाने वाला तेज़ दर्द या दबाव हो, या दर्द के साथ जी मिचलाना, पसीना, चक्कर या सांस फूलना हो, तो तुरंत डॉक्टर की मदद लें। [1]"
+      }
+    }
+  ]
+}

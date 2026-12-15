@@ -8,8 +8,12 @@ https://medlineplus.gov/about/using/usingcontent/):
 A.D.A.M. encyclopedia articles and ASHP drug monographs are copyrighted, so they are
 never cached. Medicines come from openFDA labels and RxNav instead (scripts/fetch_medicines.py).
 
-Usage:  python scripts/fetch_medlineplus.py
-Output: data/corpus/medlineplus.jsonl  (one JSON object per section)
+Usage:  python scripts/fetch_medlineplus.py              -> data/corpus/medlineplus.jsonl (one JSON object per section)
+        python scripts/fetch_medlineplus.py --symptoms   -> data/corpus/medlineplus-symptoms.jsonl
+
+The symptom pages (fever, headache, cough, chest pain) are a separate file used only by the SaaS
+patient Ask MedBridge (backend/medbridge/saas/ask_library.py), so the shared corpus, the hosted FAISS
+index and the v1/v2 apps are unchanged.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data" / "corpus" / "medlineplus.jsonl"
+OUT_SYMPTOMS = ROOT / "data" / "corpus" / "medlineplus-symptoms.jsonl"
 
 LAB_TESTS = [
     "complete-blood-count-cbc",
@@ -85,6 +90,9 @@ HEALTH_TOPICS = [
     "gout",
 ]
 
+# Common symptoms patients ask about (M9 UAT-02: "What is fever?" had no page of its own).
+SYMPTOM_TOPICS = ["fever", "headache", "cough", "chestpain"]
+
 UA = {"User-Agent": "medbridge-ai-corpus/1.0 (portfolio project; educational use)"}
 
 
@@ -121,6 +129,10 @@ def parse_lab_test(html: str, url: str) -> list[dict]:
     return sections
 
 
+# The agency credit line under a topic summary ("NIH: National Institute of ...") is not health text.
+_ATTRIBUTION = re.compile(r"^(?:NIH|CDC|FDA|NLM|AHRQ|HHS)\s*:")
+
+
 def parse_topic(html: str, url: str) -> list[dict]:
     soup = BeautifulSoup(html, "lxml") if _has_lxml() else BeautifulSoup(html, "html.parser")
     title = clean(soup.find("h1").get_text(" "))
@@ -137,7 +149,7 @@ def parse_topic(html: str, url: str) -> list[dict]:
             current, buf = clean(el.get_text(" ")), []
         elif el.name == "p" or el.parent.name in ("ul", "ol"):
             t = clean(el.get_text(" "))
-            if t and t not in buf:
+            if t and t not in buf and not _ATTRIBUTION.match(t):
                 buf.append(t)
     if buf:
         sections.append({"url": url, "title": title, "section": current, "text": "\n".join(buf), "kind": "health-topic"})
@@ -157,9 +169,15 @@ def main() -> int:
     rows: list[dict] = []
     failed: list[str] = []
     today = date.today().isoformat()
+    symptoms = "--symptoms" in sys.argv[1:]
+    out = OUT_SYMPTOMS if symptoms else OUT
+    prefix = "mps" if symptoms else "mp"
     with httpx.Client(headers=UA, follow_redirects=True, timeout=30) as client:
-        targets = [(f"https://medlineplus.gov/lab-tests/{s}/", parse_lab_test) for s in LAB_TESTS]
-        targets += [(f"https://medlineplus.gov/{s}.html", parse_topic) for s in HEALTH_TOPICS]
+        if symptoms:
+            targets = [(f"https://medlineplus.gov/{s}.html", parse_topic) for s in SYMPTOM_TOPICS]
+        else:
+            targets = [(f"https://medlineplus.gov/lab-tests/{s}/", parse_lab_test) for s in LAB_TESTS]
+            targets += [(f"https://medlineplus.gov/{s}.html", parse_topic) for s in HEALTH_TOPICS]
         for url, parser in targets:
             try:
                 r = client.get(url)
@@ -175,12 +193,12 @@ def main() -> int:
                 failed.append(f"{url} ({exc})")
                 print(f"FAIL {url}: {exc}", file=sys.stderr)
             time.sleep(0.4)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUT.open("w", encoding="utf-8") as f:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as f:
         for i, row in enumerate(rows):
-            row = {"id": f"mp-{i:04d}", **row}
+            row = {"id": f"{prefix}-{i:04d}", **row}
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
-    print(f"\n{len(rows)} sections from {len({r['url'] for r in rows})} pages -> {OUT.relative_to(ROOT)}")
+    print(f"\n{len(rows)} sections from {len({r['url'] for r in rows})} pages -> {out.relative_to(ROOT)}")
     if failed:
         print("Failed:", *failed, sep="\n  ")
     return 0
