@@ -194,7 +194,8 @@ jobs:
     #   e2e-v2-webkit   v2 on WebKit, iPhone 13, iPad
     #   e2e-remote      remote-mode contract + sandboxed single-file preview, all six browsers
     #   e2e-saas        SaaS M1, M2, M4, M5, M7 on Chromium, Pixel 7, Firefox
-    #   e2e-saas-webkit SaaS M1, M2, M4, M5, M7 on WebKit, iPhone 13
+    #   e2e-saas-webkit SaaS M1, M2, M4, M5, M7 on WebKit
+    #   e2e-saas-iphone SaaS M1, M2, M4, M5, M7 on iPhone 13 (split out in the M9 integration, part 2 reached 20.7 min)
     #   e2e-saas-tablet SaaS M1, M2, M4, M5, M7 on iPad (split out in M9 restore, part 2 reached 21.6 min)
     name: Playwright v2 part 1 (desktop Chromium, Pixel 7, desktop Firefox; APIs mocked)
     runs-on: ubuntu-latest
@@ -307,7 +308,7 @@ jobs:
     # M5 adds the patient and family specs to this same job (one e2e-saas job, same 30-minute limit).
     # M6 (provider adapters) changes no frontend file and adds no Playwright spec; its contracts run in saas-backend.
     # M7 adds the feature inventory, common tasks, emergency access and copy/accessibility specs and
-    # splits the suite by browser (this job: Chromium, Pixel 7, Firefox; e2e-saas-webkit and e2e-saas-tablet: the rest).
+    # splits the suite by browser (this job: Chromium, Pixel 7, Firefox; e2e-saas-webkit, e2e-saas-tablet and e2e-saas-iphone: the rest).
     name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7, desktop Firefox, Firefox with form history on)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -342,8 +343,9 @@ jobs:
   e2e-saas-webkit:
     # M9 restore: the WP-D specs took this job (WebKit, iPhone 13, iPad) to 21.6 min (run 49482985767,
     # every test passed); iPad moves to e2e-saas-tablet so each job stays well under 20 minutes.
-    # Same tests, same browsers, same builds.
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit, iPhone 13)
+    # M9 int: with every M9 branch merged, WebKit + iPhone 13 took 20.7 min (run 49500238511, every test
+    # passed); iPhone 13 moves to e2e-saas-iphone (part 4). Same tests, same browsers, same builds.
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -365,8 +367,8 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: webkit
-      - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit, iPhone 13)
-        run: PW_BROWSERS=webkit,iphone npm run test:e2e:saas
+      - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit)
+        run: PW_BROWSERS=webkit npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -403,6 +405,39 @@ jobs:
         if: failure()
         with:
           name: playwright-traces-saas-tablet
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-saas-iphone:
+    # Split out of e2e-saas-webkit in the M9 integration (that job reached 20.7 min with WebKit + iPhone 13).
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 4 (same specs; iPhone 13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: SaaS M1+M2+M4+M5+M7 (iPhone 13)
+        run: PW_BROWSERS=iphone npm run test:e2e:saas
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-saas-iphone
           path: frontend/test-results/
           retention-days: 7
 
