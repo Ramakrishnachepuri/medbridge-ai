@@ -102,7 +102,7 @@ def seeded_at() -> None:
     The specs turn it into the visit's India day with the seed's rounding (seedClock.ts), M9 WP-O."""
     admin, db = _target()
     with psycopg.connect(admin, dbname=db, autocommit=True) as c:
-        row = c.execute("SELECT created_at FROM slots WHERE id = %s", (SEED_FARAH_SLOT_ID,)).fetchone()
+        row = c.execute("SELECT created_at FROM mb.slots WHERE id = %s", (SEED_FARAH_SLOT_ID,)).fetchone()
     if not row:
         _fail(f"no seeded slot {SEED_FARAH_SLOT_ID} in {db}")
     print(row[0].isoformat())
