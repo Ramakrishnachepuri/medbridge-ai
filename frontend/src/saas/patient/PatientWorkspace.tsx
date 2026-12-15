@@ -3,9 +3,9 @@
 // doctors with access), consents and access history with emergency notices. The family side shows only
 // what each patient shares. The database functions (0014) make the final decision; these screens only
 // show what they return. Synthetic data only.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Avatar } from "../admin/AdminWorkspace";
-import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "../clinical/brand";
+import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ACTION_TEXT, MODE_TEXT, SCOPE_TEXT, STATUS_TEXT, tp } from "./i18n";
 import { istText, localText, newBookingKey, rupeesOf } from "./logic";
@@ -13,15 +13,12 @@ import { errText, useAction, useLoad } from "./hooks";
 import { Chip, Loading, NotShared, Section } from "./parts";
 import { RecordsView } from "./RecordsView";
 import { fmtDay } from "../shell/format";
-import { toSpeech } from "../../app/lib/richtext";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { td } from "../shell/dashText";
 import { Card, cardCls, StatCard } from "../shell/ui";
 import { HelpTip } from "../shell/parts";
-import { SpeakButton, VoiceInput } from "../voice/voice";
-import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
-import { EDUCATIONAL, emergencyEdu } from "./emergency";
+import { type AccessEvent, type Appointment, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
 
 
 /** What someone can see or do, as one line with check marks (never pills that look like buttons). */
@@ -311,67 +308,6 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
 }
 
 // ---------------------------------------------------------------- Ask MedBridge
-export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
-  const [q, setQ] = useState("");
-  const [a, setA] = useState<AskAnswer | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // The emergency numbers for the asker's country (M9); until known, the line names no number.
-  const [country, setCountry] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.emergency().then((e) => live && setCountry(e.country), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [api]);
-  return (
-    <Section title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
-      <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
-        {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
-      </p>
-      <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">{tp(lang, "askPrivacy")}</p>
-      <form
-        className="grid gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setErr(null);
-          setBusy(true);
-          try {
-            setA(await api.ask(q, lang));
-          } catch (x) {
-            setErr(errText(x));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <textarea aria-label={tp(lang, "askLabel")} className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp(lang, "askExample")} data-testid="pa-ask-input" />
-        <VoiceInput lang={lang} onText={(t) => setQ((x) => (x ? `${x} ${t}` : t).slice(0, 500))} />{/* M9 restore WP-V */}
-        <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy || q.trim().length < 2} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
-      </form>
-      {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
-      {a ? (
-        <div className={`grid gap-2 rounded-[12px] p-3 ${a.kind === "emergency" ? "border-2 border-danger bg-danger-soft" : "border border-brand-200"}`} data-testid="pa-ask-answer" data-kind={a.kind}>
-          <span className="flex flex-wrap gap-1">
-            {a.ai_used ? <span className={chipAi} data-testid="pa-ask-ai-chip">{tp(lang, "askAiChip")}</span> : <Chip tone="ok" testId="pa-ask-noai">{tp(lang, a.private ? "askKeptPrivate" : "askNoAi")}</Chip>}
-            {a.language_note ? <Chip tone="muted">{a.language_note}</Chip> : null}
-          </span>
-          <p className="whitespace-pre-line text-[16px]" data-testid="pa-ask-text">{a.answer}</p>
-          <SpeakButton text={toSpeech(a.answer)} lang={lang} />{/* M9 restore WP-V; spoken without the [1] markers, as v1.1.1 */}
-          {a.citations.length ? (
-            <ol className="grid gap-1 text-[14px]" data-testid="pa-ask-citations">
-              {a.citations.map((c) => (
-                <li key={c.n}>[{c.n}] <a className="text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}, {c.section}</a>{c.url.startsWith("https://medlineplus.gov/") ? " (MedlinePlus)" : ""}</li>
-              ))}
-            </ol>
-          ) : null}
-        </div>
-      ) : null}
-    </Section>
-  );
-}
-
 // ---------------------------------------------------------------- sharing: family, caregivers, doctors
 function ScopePicker({ value, onChange, testId }: { value: string[]; onChange: (v: string[]) => void; testId: string }) {
   return (

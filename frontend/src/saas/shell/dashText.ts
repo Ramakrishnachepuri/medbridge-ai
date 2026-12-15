@@ -12,7 +12,7 @@ export const DASH_TEXT = Object.freeze({
   doctorSummary: ["Your day at a glance and what needs you next.", "ఒక్క చూపులో మీ రోజు, తర్వాత మీరు చేయాల్సింది.", "एक नज़र में आपका दिन और आगे क्या करना है।"],
   quickActions: ["Quick actions", "త్వరిత చర్యలు", "जल्दी के काम"],
   addReport: ["Add a report", "రిపోర్ట్ జోడించండి", "रिपोर्ट जोड़ें"],
-  addReportSub: ["Type the values from your lab report", "మీ ల్యాబ్ రిపోర్ట్‌లోని విలువలు నమోదు చేయండి", "अपनी लैब रिपोर्ट के मान लिखें"],
+  addReportSub: ["Upload a PDF or photo, or use the camera", "PDF లేదా ఫోటో అప్‌లోడ్ చేయండి, లేదా కెమెరా వాడండి", "PDF या फ़ोटो अपलोड करें, या कैमरा इस्तेमाल करें"],
   bookVisit: ["Book a visit", "సందర్శన బుక్ చేయండి", "मुलाक़ात बुक करें"],
   bookVisitSub: ["Pick a doctor and a time", "డాక్టర్‌ను, సమయాన్ని ఎంచుకోండి", "डॉक्टर और समय चुनें"],
   askSub: ["General health questions with sources", "మూలాలతో సాధారణ ఆరోగ్య ప్రశ్నలు", "स्रोतों के साथ सामान्य स्वास्थ्य सवाल"],
@@ -25,6 +25,42 @@ export const DASH_TEXT = Object.freeze({
   trendsTitle: ["Recent health trends", "ఇటీవలి ఆరోగ్య ధోరణులు", "हाल के स्वास्थ्य रुझान"],
   trendsEmpty: ["Your trends appear here once you have two or more reports with the same test.", "ఒకే పరీక్షతో రెండు లేదా అంతకంటే ఎక్కువ రిపోర్టులు ఉన్నప్పుడు మీ ధోరణులు ఇక్కడ కనిపిస్తాయి.", "एक ही जाँच की दो या ज़्यादा रिपोर्ट होने पर आपके रुझान यहाँ दिखेंगे।"],
   yourPrivacy: ["Your privacy", "మీ గోప్యత", "आपकी निजता"],
+  // M9 parity: the rest of the patient Home in three languages
+  trendsLoading: ["Loading your results.", "మీ ఫలితాలు లోడ్ అవుతున్నాయి.", "आपके नतीजे लोड हो रहे हैं।"],
+  trendsOpen: ["See all your results", "మీ అన్ని ఫలితాలు చూడండి", "अपने सभी नतीजे देखें"],
+  healthTools: [
+    "Your health tools: reports by PDF, photo or camera, medicines and reminders",
+    "మీ ఆరోగ్య సాధనాలు: PDF, ఫోటో లేదా కెమెరాతో రిపోర్టులు, మందులు, రిమైండర్లు",
+    "आपके स्वास्थ्य टूल: PDF, फ़ोटो या कैमरे से रिपोर्ट, दवाइयाँ और रिमाइंडर",
+  ],
+  reportsNone: ["No reports yet. Add one.", "ఇంకా రిపోర్టులు లేవు. ఒకటి జోడించండి.", "अभी कोई रिपोर्ट नहीं। एक जोड़ें।"],
+  reportsOne: ["1 report. See results and add a new one.", "1 రిపోర్ట్. ఫలితాలు చూడండి, కొత్తది జోడించండి.", "1 रिपोर्ट। नतीजे देखें और नई जोड़ें।"],
+  reportsMany: ["{n} reports. See results and add a new one.", "{n} రిపోర్టులు. ఫలితాలు చూడండి, కొత్తది జోడించండి.", "{n} रिपोर्ट। नतीजे देखें और नई जोड़ें।"],
+  medsNone: ["No medicines added yet.", "ఇంకా మందులు జోడించలేదు.", "अभी कोई दवा नहीं जोड़ी गई।"],
+  medsOne: ["1 medicine you take.", "మీరు వేసుకునే 1 మందు.", "1 दवा जो आप लेते हैं।"],
+  medsMany: ["{n} medicines you take.", "మీరు వేసుకునే {n} మందులు.", "{n} दवाइयाँ जो आप लेते हैं।"],
+  familyNone: ["Not shared with anyone. Invite family.", "ఎవరితోనూ పంచుకోలేదు. కుటుంబాన్ని ఆహ్వానించండి.", "किसी से साझा नहीं। परिवार को बुलाएँ।"],
+  familyOne: ["Shared with 1 person. Change what they see.", "1 వ్యక్తితో పంచుకున్నారు. వారు ఏమి చూడాలో మార్చండి.", "1 व्यक्ति से साझा। वे क्या देखें, बदलें।"],
+  familyMany: ["Shared with {n} people. Change what they see.", "{n} మందితో పంచుకున్నారు. వారు ఏమి చూడాలో మార్చండి.", "{n} लोगों से साझा। वे क्या देखें, बदलें।"],
+  doctorsTitle: ["Doctors who can see your records", "మీ రికార్డులు చూడగల డాక్టర్లు", "डॉक्टर जो आपके रिकॉर्ड देख सकते हैं"],
+  doctorsNone: ["No doctor right now.", "ఇప్పుడు ఏ డాక్టర్ లేరు.", "अभी कोई डॉक्टर नहीं।"],
+  doctorsOne: ["1 doctor for now. Stop access any time.", "ప్రస్తుతం 1 డాక్టర్. ఎప్పుడైనా యాక్సెస్ ఆపవచ్చు.", "अभी 1 डॉक्टर। कभी भी पहुँच रोकें।"],
+  doctorsMany: ["{n} doctors for now. Stop access any time.", "ప్రస్తుతం {n} డాక్టర్లు. ఎప్పుడైనా యాక్సెస్ ఆపవచ్చు.", "अभी {n} डॉक्टर। कभी भी पहुँच रोकें।"],
+  privacyLine: ["You decide who sees your health records.", "మీ ఆరోగ్య రికార్డులు ఎవరు చూడాలో మీరే నిర్ణయిస్తారు.", "आपके स्वास्थ्य रिकॉर्ड कौन देखे, यह आप तय करते हैं।"],
+  emergencyAccess: ["Emergency access", "అత్యవసర యాక్సెస్", "आपातकालीन पहुँच"],
+  emergencyNone: ["No emergency access to your records.", "మీ రికార్డులకు అత్యవసర యాక్సెస్ జరగలేదు.", "आपके रिकॉर्ड तक कोई आपातकालीन पहुँच नहीं हुई।"],
+  emergencyOne: ["1 emergency review of your records. Read what happened.", "మీ రికార్డుల 1 అత్యవసర పరిశీలన. ఏమి జరిగిందో చదవండి.", "आपके रिकॉर्ड की 1 आपातकालीन जाँच। पढ़ें क्या हुआ।"],
+  emergencyMany: ["{n} emergency reviews of your records. Read what happened.", "మీ రికార్డుల {n} అత్యవసర పరిశీలనలు. ఏమి జరిగిందో చదవండి.", "आपके रिकॉर्ड की {n} आपातकालीन जाँचें। पढ़ें क्या हुआ।"],
+  changeCancel: ["Change or cancel", "మార్చండి లేదా రద్దు చేయండి", "बदलें या रद्द करें"],
+  yourTime: ["Your time:", "మీ సమయం:", "आपका समय:"],
+  indiaTime: ["India time", "భారత సమయం", "भारत का समय"],
+  noVisits: ["You have no visits booked.", "మీకు బుక్ చేసిన సందర్శనలు లేవు.", "आपकी कोई मुलाक़ात बुक नहीं है।"],
+  notInIndia: [
+    "Online consults are only for patients who are in India at the time of the consult.",
+    "ఆన్‌లైన్ సంప్రదింపులు, ఆ సమయంలో భారతదేశంలో ఉన్న రోగులకు మాత్రమే.",
+    "ऑनलाइन परामर्श सिर्फ़ उन मरीज़ों के लिए है जो परामर्श के समय भारत में हैं।",
+  ],
+  loading: ["Loading.", "లోడ్ అవుతోంది.", "लोड हो रहा है।"],
   todaysSchedule: ["Your schedule", "మీ షెడ్యూల్", "आपका कार्यक्रम"],
   scheduleEmpty: ["No visits coming up. Patients book the open times your clinic sets.", "రాబోయే సందర్శనలు లేవు. మీ క్లినిక్ ఇచ్చిన ఖాళీ సమయాల్లో రోగులు బుక్ చేస్తారు.", "कोई आने वाली मुलाक़ात नहीं। मरीज़ आपके क्लिनिक के खुले समय में बुक करते हैं।"],
   viewAll: ["View all", "అన్నీ చూడండి", "सब देखें"],
@@ -66,6 +102,9 @@ export const DASH_TEXT = Object.freeze({
 
 export type DashKey = keyof typeof DASH_TEXT;
 export const td = (lang: Lang, k: DashKey): string => pick(DASH_TEXT[k], lang);
+/** A count line: the None, One or Many form of a key family ("reports" -> reportsNone / reportsOne / reportsMany). */
+export const tdn = (lang: Lang, base: "reports" | "meds" | "family" | "doctors" | "emergency", n: number): string =>
+  td(lang, `${base}${n === 0 ? "None" : n === 1 ? "One" : "Many"}` as DashKey).replace("{n}", String(n));
 
 /** Morning, afternoon or evening in India time (the clinics' clock), whatever the device's zone. */
 export function greetingKey(now: number): "goodMorning" | "goodAfternoon" | "goodEvening" {

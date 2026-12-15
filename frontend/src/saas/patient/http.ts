@@ -1,6 +1,6 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "./types";
+import type { AccessHistory, Appointment, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "./types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -84,8 +84,11 @@ export class HttpPatient implements PatientApi {
   rebook(id: string, b: BookIn, key: string) {
     return this.h.send<Appointment>("POST", `/patient/appointments/${e(id)}/rebook`, b, PLATFORM, { "Idempotency-Key": key });
   }
-  ask(question: string, language: Lang) {
-    return this.h.request<AskAnswer>("POST", "/patient/ask", { question, language });
+  ask(question: string, language: Lang, opts: AskOpts = {}) {
+    // Only the question, the language and (when set) the confirmed country and earlier questions: the
+    // person's report values never leave the device with a question (M9 parity #24).
+    const history = (opts.history ?? []).slice(-6).map((x) => x.slice(0, 500));
+    return this.h.request<AskAnswer>("POST", "/patient/ask", { question, language, ...(opts.country ? { country: opts.country } : {}), ...(history.length ? { history } : {}) });
   }
   emergency() {
     return this.h.request<EmergencyNumbers>("GET", "/patient/emergency");

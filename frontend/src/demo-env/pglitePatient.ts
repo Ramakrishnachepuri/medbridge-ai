@@ -7,12 +7,12 @@ import type { DemoDb } from "./db";
 import { check as safetyCheck } from "../demo/safety";
 import { DOCTORS } from "../app/proto/doctors";
 import { sha256hex } from "../saas/clinical/logic";
-import { askPatient } from "../saas/patient/askLibrary";
-import { countryFor, emergencyNumbers, emergencyText } from "../saas/patient/emergency";
+import { askPatient, followupQuestion } from "../saas/patient/askLibrary";
+import { confirmedChoice, countryFor, emergencyNumbers, emergencyText } from "../saas/patient/emergency";
 import { ApiError } from "../saas/types";
 import { ASK_TEXT, DRAFT_LABEL, LANG_NOTE } from "../saas/patient/i18n";
 import { isPrivateQuestion } from "../saas/patient/logic";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "../saas/patient/types";
+import type { AccessHistory, Appointment, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "../saas/patient/types";
 import { mapRefusal } from "./pgliteAdmin";
 
 type Row = Record<string, unknown>;
@@ -157,8 +157,9 @@ export class PglitePatient implements PatientApi {
     return this.call<Appointment>("appointment.rebook", "pt_rebook($1, $2, $3::jsonb, $4)", [ENV, id, JSON.stringify(p), this.reason(b.reason)]);
   }
 
-  /** Same rule as the API (emergency.country_for): the asker's own profile, else one they look after. */
-  private async country(): Promise<string | null> {
+  /** Same rule as the API (emergency.confirmed / country_for): the country the person confirmed, else the asker's own profile, else one they look after. */
+  private async country(choice?: string | null): Promise<string | null> {
+    if (choice) return confirmedChoice(choice);
     return this.tx(async (q) => {
       const profs = ((await q("SELECT pt_profiles() AS p"))[0].p ?? []) as { in_india: boolean; guardian: boolean }[];
       const mine = profs.find((x) => !x.guardian) ?? profs[0] ?? null;
@@ -171,26 +172,28 @@ export class PglitePatient implements PatientApi {
     return { country, numbers: emergencyNumbers(country) };
   }
 
-  async ask(question: string, lang: Lang): Promise<AskAnswer> {
+  async ask(question: string, lang: Lang, opts: AskOpts = {}): Promise<AskAnswer> {
     const q = question.split(/\s+/).filter(Boolean).join(" ");
+    const earlier = (opts.history ?? []).map((x) => x.split(/\s+/).filter(Boolean).join(" ")).filter(Boolean).slice(-6);
     const base = { language: lang, language_note: lang === "en" ? null : LANG_NOTE, citations: [] as AskAnswer["citations"] };
     const audit = (action: string, details: Record<string, unknown>) =>
       this.tx((x) => x("INSERT INTO audit_log (tenant_id, actor_user_id, actor_roles, action, entity_type, outcome, details) VALUES ($1, ctx_user(), (SELECT string_agg(role_code, ',') FROM memberships WHERE user_id = ctx_user() AND status = 'active'), $2, 'assistant', 'success', $3::jsonb)", [PLATFORM, action, JSON.stringify(details)]));
     const s = safetyCheck(q);
     if (s.emergency) {
       await audit("assistant.ask", { kind: "emergency", ai_used: false });
-      const country = await this.country();
+      const country = await this.country(opts.country);
       return { ...base, kind: "emergency", private: false, ai_used: false, answer: emergencyText(country, lang), emergency_country: country };
     }
     if (s.scope) {
       await audit("assistant.ask", { kind: "out_of_scope", ai_used: false });
       return { ...base, kind: "refusal", private: false, ai_used: false, answer: ASK_TEXT.scope[lang] };
     }
-    if (isPrivateQuestion(q)) {
+    if (isPrivateQuestion(q) || earlier.some(isPrivateQuestion)) {
       await audit("assistant.ask_private", { kind: "private", ai_used: false });
       return { ...base, kind: "private", private: true, ai_used: false, answer: ASK_TEXT.private[lang] };
     }
-    const res = askPatient(q, lang, await this.country());
+    const follow = followupQuestion(q, earlier);
+    const res = askPatient(follow ?? q, lang, await this.country(opts.country));
     if (res.route === "fixed") {
       await audit("assistant.ask", { kind: "guidance", ai_used: false });
       return { ...base, kind: "guidance", private: false, ai_used: false, answer: res.answer, citations: res.citations };
@@ -199,7 +202,7 @@ export class PglitePatient implements PatientApi {
     await this.tx(async (x) => {
       await x("INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, model_version, input_sha256, outcome) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', 'keyword', $3, 'medlineplus-corpus-2026-12', decode($1, 'hex'), $2)", [hex, res.covered ? "ok" : "refused", res.route === "topic" ? "topic-aliases" : "bm25"]);
     });
-    await audit("assistant.ask", { kind: "library", covered: res.covered, citations: res.citations.length });
-    return { ...base, kind: res.covered ? "library" : "not_covered", private: false, ai_used: true, answer: res.covered ? res.answer : ASK_TEXT.notCovered[lang], citations: res.citations };
+    await audit("assistant.ask", { kind: "library", covered: res.covered, citations: res.citations.length, followup: follow !== null });
+    return { ...base, followup: follow !== null, kind: res.covered ? "library" : "not_covered", private: false, ai_used: true, answer: res.covered ? res.answer : ASK_TEXT.notCovered[lang], citations: res.citations };
   }
 }

@@ -8,8 +8,10 @@ The texts are built the same way as v1.1.1 (backend/medbridge/hosted/emergency.p
 
 The country is used only when the person has confirmed it (v1.1.1 decision 2026-12-13). In the SaaS
 workspace that is the patient's own profile: patients.in_india (asked at sign-up, consults are only for
-patients in India). Not in India, or no profile: the country is not known, and the text gives no phone
-number at all, only "contact your local emergency services". A phone number's country code is not used:
+patients in India), unless the person confirmed another country on the Ask screen (M9 parity #26:
+India, the United States, the United Kingdom and every other country in the table; "other" = none of
+them). Not in India and nothing confirmed, or no profile: the country is not known, and the text gives
+no phone number at all, only "contact your local emergency services". A phone number's country code is not used:
 it says where the number was issued, not where the person is now.
 The browser copy (frontend/src/saas/patient/emergency.ts) reads the same table (vitest checks).
 """
@@ -48,6 +50,15 @@ def _country(country: str | None) -> dict | None:
 def country_for(in_india: bool | None) -> str | None:
     """The confirmed country for emergency numbers, or None when it is not known."""
     return "IN" if in_india is True else None
+
+
+def confirmed(choice: str | None, in_india: bool | None) -> str | None:
+    """M9 parity #26: the country the person confirmed (v1.1.1: the person picks, the time zone only
+    suggests). A code from the table wins; "other" (or anything not in the table) means confirmed but not
+    listed, so no number; no choice at all falls back to the profile rule (country_for)."""
+    if choice is None or choice == "":
+        return country_for(in_india)
+    return choice if choice in table()["countries"] else None
 
 
 def numbers(country: str | None) -> list[str]:

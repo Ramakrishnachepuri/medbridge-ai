@@ -275,6 +275,15 @@ export interface AskAnswer {
   language_note: string | null;
   /** Only on an emergency answer: the country whose numbers it names (null: not known). */
   emergency_country?: string | null;
+  /** M9 parity #25: answered together with an earlier question of the conversation (a follow-up). */
+  followup?: boolean;
+}
+/** M9 parity: what Ask sends besides the question. Never a value from the person's reports. */
+export interface AskOpts {
+  /** The country the person confirmed on this device (a code of data/emergency.json, or "other"); none: the profile rule. */
+  country?: string | null;
+  /** The person's earlier general questions in this conversation, newest last (at most 6). Questions only. */
+  history?: string[];
 }
 export interface EmergencyNumbers {
   country: string | null;
@@ -309,7 +318,7 @@ export interface PatientApi {
   book(pid: string, b: BookIn, key: string): Promise<Appointment>;
   cancel(apptId: string): Promise<void>;
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
-  ask(question: string, lang: Lang): Promise<AskAnswer>;
+  ask(question: string, lang: Lang, opts?: AskOpts): Promise<AskAnswer>;
   emergency(): Promise<EmergencyNumbers>;
 }
 

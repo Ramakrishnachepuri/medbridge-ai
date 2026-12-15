@@ -474,3 +474,22 @@ export function askPatient(question: string, language: string, country: string |
   if (us) lines.push(us);
   return { ...base, covered: true, answer: lines.join("\n"), citations: cites, route, topics: found.map((t) => t.id) };
 }
+
+// ---------------------------------------------------------------- follow-up questions (M9 parity #25)
+// Same rule as ask_library.followup_question: a question that points back ("what are its symptoms?",
+// "దాని లక్షణాలు ఏమిటి?", "इसके लक्षण क्या हैं?") and names no topic of its own is answered with the newest
+// earlier question of the conversation that names one.
+const FOLLOW_EN = /\b(?:it|its|this|that|these|those|they|them|their)\b|^\s*(?:and|also|what about|how about)\b/i;
+const FOLLOW_INDIC = new Set("ఇది అది దీని దాని దీన్ని దాన్ని దీనికి దానికి ఇవి అవి వాటి వీటి यह ये वह वो इस इसका इसकी इसके इसे इसमें उस उसका उसकी उसके उसे उसमें".split(" "));
+const INDIC_WORD = /(?:[\u0900-\u097f]|[\u0c00-\u0c7f]|\u200c|\u200d)+/g;
+
+export function isFollowup(question: string): boolean {
+  if (FOLLOW_EN.test(question)) return true;
+  return (question.match(INDIC_WORD) ?? []).some((w) => FOLLOW_INDIC.has(w.replace(ZW, "")));
+}
+
+export function followupQuestion(question: string, history: string[]): string | null {
+  if (!history.length || matchTopics(question).length || !isFollowup(question)) return null;
+  for (const prev of history.slice(-6).reverse()) if (matchTopics(prev).length) return `${prev} ${question}`;
+  return null;
+}

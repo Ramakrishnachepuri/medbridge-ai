@@ -153,6 +153,8 @@ export interface ShellProps {
   heading?: { title: string; purpose: string };
   /** Shown under the page title (for example the privacy line of the clinic queue). */
   children: React.ReactNode;
+  /** M9 parity #4: the line at the foot of every page (disclaimer and emergency numbers). */
+  footer?: React.ReactNode;
 }
 
 export function WorkspaceShell(p: ShellProps) {
@@ -272,6 +274,7 @@ export function WorkspaceShell(p: ShellProps) {
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-3 py-4 outline-none md:px-6 md:py-6" id="ws-main" tabIndex={-1} data-testid="shell-main">
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {p.children}
+          {p.footer ? <footer className="mt-2 border-t border-brand-200 pt-3" data-testid="ws-footer">{p.footer}</footer> : null}
         </main>
         {!desktop ? <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
       </div>

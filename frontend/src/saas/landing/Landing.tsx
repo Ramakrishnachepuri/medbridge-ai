@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { ShellIcon, type ShellIconName } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
+import { rememberLang, storedLang } from "../shell/prefs";
 import { Waves } from "../shell/ui";
 import { type LandingKey, landingLinks, tl } from "./landingText";
 
@@ -65,7 +66,9 @@ const AUDIENCES: [LandingKey, LandingKey, ShellIconName, string][] = [
 ];
 
 export default function Landing({ review = false }: { review?: boolean }) {
-  const [lang, setLang] = useState<Lang>("en");
+  // M9 parity #3: the same remembered language as the workspaces ("en", "te" or "hi" only)
+  const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
+  const setLang = (l: Lang) => (rememberLang(l), setLangState(l));
   const links = landingLinks(review);
   useEffect(() => {
     document.documentElement.lang = lang;

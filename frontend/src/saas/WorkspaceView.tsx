@@ -12,8 +12,9 @@ import { ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
 import { PatientHomeView } from "./patient/PatientHome";
+import { AskView } from "./patient/AskView";
 import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
 import { DataRightsSection } from "./patient/DataRightsSection";
@@ -28,6 +29,10 @@ import { ShellIcon } from "./shell/icons";
 import { navFor, type NavItem, tabText } from "./shell/navConfig";
 import { CanSee, EmptyState } from "./shell/parts";
 import { WorkspaceShell } from "./shell/WorkspaceShell";
+import { rememberLang, storedLang } from "./shell/prefs";
+import { conversations } from "./patient/askLocal";
+import { SafetyFooter } from "./patient/SafetyFooter";
+import { HomeTrends } from "./patient/reports/HomeTrends";
 import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
@@ -178,7 +183,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   // admin.html serves clinic and platform admins: a fixed section picks the organisation it opens on.
   const [tenant, setTenant] = useState(() => tenantForSection(places, ws === "admin" ? section : undefined));
   const [tab, setTab] = useState(DEFAULT_TAB[shellWs]);
-  const [lang, setLang] = useState<Lang>("en");
+  // M9 parity #3: the language this device chose last (only "en", "te" or "hi" is ever stored), else
+  // English. Kept across reloads, tabs and workspaces. (The profile's language is the language for
+  // messages and consent notices; following it would switch screens without the person choosing.)
+  const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
+  const setLang = useCallback((l: Lang) => (rememberLang(l), setLangState(l)), []);
   // M9: keep <html lang> in step with the picker (screen readers, and plain-words network errors in that language).
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -292,8 +301,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       tab={tab}
       onTab={(t) => (setRecSub(undefined), setTab(t))}
       onSwitch={onSwitch}
-      onSignOut={onSignOut}
+      onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
+      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
       extraHeader={extraHeader}
       heading={heading}
     >
@@ -347,17 +357,19 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
           {people ? <PersonSwitcher people={people} pid={pid} lang={lang} onPick={setPidSel} /> : null}
-          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} /> : null}
+          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} slots={{ trends: <HomeTrends api={client.patient} pid={pid} lang={lang} onOpen={() => (setRecSub("reports"), setTab("records"))} /> }} /> : null}
+          {/* M9 parity: the health tools (reports by photo or PDF, medicines and reminders) are inside this
+              workspace now, so the demo's link opens them here instead of the old v1 device app. */}
           {show("home") && healthToolsHref ? (
-            <a className="flex min-h-14 items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-[15px] font-semibold text-brand-600 hover:border-brand-600" href={healthToolsHref} data-testid="ws-health-tools">
+            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-left text-[15px] font-semibold text-brand-600 hover:border-brand-600" onClick={() => (setRecSub("reports"), setTab("records"))} data-testid="ws-health-tools">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-600 text-white"><ShellIcon name="heartPulse" /></span>
-              <span className="flex-1">Open health tools on this phone (reports by photo or PDF, medicine reminders)</span>
+              <span className="flex-1">{td(lang, "healthTools")}</span>
               <ShellIcon name="arrowRight" />
-            </a>
+            </button>
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} /> : null}
-          {show("ask") ? <AskView api={client.patient} lang={lang} /> : null}
+          {show("ask") ? <AskView key={pid} api={client.patient} lang={lang} pid={pid} name={pname} /> : null}
           {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (
