@@ -10,6 +10,7 @@ import { ReviewSignIn } from "./ReviewSignIn";
 import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
+import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -109,6 +110,8 @@ export function SessionCheck() {
 
 export default function WorkspaceApp({ ws }: { ws: Ws }) {
   const [client] = useState(() => new HttpClient());
+  // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
+  const [security] = useState(() => httpAccountSecurity(client));
   const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);
   const [atMfa, setAtMfa] = useState(false);
@@ -140,18 +143,20 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
     // M7: the shell draws its own header and main region; Switch workspace stays in this page and
     // moves the address to the allowlisted page of the chosen workspace (same session, nothing stored).
     return (
-      <SwitchableWorkspace
-        client={client}
-        me={me}
-        ws={ws}
-        section={section}
-        healthToolsHref={(w) => (w === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined)}
-        updateUrl={(d) => {
-          window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
-          if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
-        }}
-        onSignOut={async () => (await client.signOut(), setAtMfa(false), setMe(null))}
-      />
+      <AccountSecurityCtx.Provider value={security}>
+        <SwitchableWorkspace
+          client={client}
+          me={me}
+          ws={ws}
+          section={section}
+          healthToolsHref={(w) => (w === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined)}
+          updateUrl={(d) => {
+            window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
+            if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
+          }}
+          onSignOut={async () => (await client.signOut(), setAtMfa(false), setMe(null))}
+        />
+      </AccountSecurityCtx.Provider>
     );
   }
   return (

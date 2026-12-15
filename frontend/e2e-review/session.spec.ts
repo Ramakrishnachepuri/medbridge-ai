@@ -5,7 +5,7 @@
 // are different origins, as on Render. Every test starts on its own fresh copy of the database
 // (fixtures.ts), so its sign-ins, sessions and rate-limit buckets never reach another test; the sign-in
 // limit (5 per 5 minutes per account) is unchanged. Synthetic accounts only.
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
 import { expect, reviewSessions, test } from "./fixtures";
 import { accounts, claimCode, wrongCode } from "./creds";
 import { REVIEW_API_PORT, REVIEW_CROSS_SITE, REVIEW_WEB_ORIGIN, REVIEW_WEB_PORT } from "../playwright.review.config";
@@ -288,4 +288,105 @@ test("roles and workspaces after a reload: the patient opens no doctor, family o
     await expect(k.getByTestId("ws-no-access")).toBeVisible({ timeout: 30_000 });
   }
   await kctx.close();
+});
+
+/** Opens "Sign out on other devices" in the workspace header. */
+async function openOtherDevices(page: Page) {
+  await page.getByTestId("ws-devices").click();
+  await expect(page.getByTestId("ws-devices-dialog")).toBeVisible();
+}
+
+/** Another device (its own browser context) signed in as the same person on the same workspace page. */
+async function otherDevice(browser: Browser, path: string, email: string) {
+  const ctx = await browser.newContext();
+  const p = await ctx.newPage();
+  await signInOn(p, path, email);
+  return { ctx, p };
+}
+
+test("sign out on other devices (patient): a stale identity goes through the confirm step; the other device is signed out, this one stays", async ({ page, context, browser, request }) => {
+  const other = await otherDevice(browser, "/patient.html", ASHA);
+  const otherCookie = (await refreshCookie(other.ctx))!.value;
+  await signInOn(page, "/patient.html", ASHA);
+  reviewSessions(ASHA, "stale"); // the codes were entered more than 5 minutes ago
+  await openOtherDevices(page);
+  await page.getByTestId("ws-devices-go").click();
+  await expect(page.getByTestId("ws-devices-reauth")).toBeVisible({ timeout: 30_000 }); // the server asked for the check
+  await expect(page.getByTestId("ws-devices-done")).toHaveCount(0);
+  await page.getByTestId("ws-devices-reauth-send").click();
+  const a = accounts()[ASHA];
+  await page.getByTestId("ws-devices-reauth-code").fill(wrongCode(a));
+  await page.getByTestId("ws-devices-reauth-check").click();
+  await expect(page.getByTestId("ws-devices-error")).toHaveText("That code is not right. Please try again.", { timeout: 30_000 });
+  await reloadAndSettle(other.p); // a wrong code ended nothing
+  await expect(other.p.getByTestId("ws-header")).toBeVisible();
+  await page.getByTestId("ws-devices-reauth-code").fill(await claimCode(a)); // the right code, same dialog
+  await page.getByTestId("ws-devices-reauth-check").click();
+  await expect(page.getByTestId("ws-devices-done")).toHaveText("Done. One other sign-in was ended. You are still signed in here.", { timeout: 30_000 });
+  await page.getByTestId("ws-devices-close").click();
+  await expect(page.getByTestId("ws-devices-dialog")).toHaveCount(0);
+  // the other device is signed out at its next reload, and its old cookie is refused by the API
+  await reloadAndSettle(other.p);
+  await expect(other.p.getByTestId("review-signin")).toBeVisible();
+  await expect(other.p.getByTestId("ws-header")).toHaveCount(0);
+  const b = await bootstrapCsrf(request, otherCookie);
+  if (b.status() === 200) {
+    const r = await request.post(`${API}/api/v2/auth/refresh`, { headers: { Cookie: `mb_refresh=${otherCookie}`, "X-MB-CSRF": ((await b.json()) as { csrf_token: string }).csrf_token, Origin: WEB } });
+    expect(r.status()).toBe(401);
+  } else expect(b.status()).toBe(401);
+  // this device stays signed in, also after a reload
+  await reloadAndSettle(page);
+  await expect(page.getByTestId("ws-patient")).toBeVisible();
+  expect(await refreshCookie(context)).toBeTruthy();
+  expect(await page.locator("body").innerText()).not.toContain("\u2014");
+  await other.ctx.close();
+});
+
+test("sign out on other devices (doctor, in his clinic): the confirm step with the authenticator, in Telugu; MFA and roles kept", async ({ page, browser }) => {
+  const other = await otherDevice(browser, "/doctor.html", KIRAN);
+  await signInOn(page, "/doctor.html", KIRAN);
+  await expect(page.getByTestId("ws-doctor")).toBeVisible();
+  reviewSessions(KIRAN, "stale");
+  await page.getByTestId("dc-lang").selectOption("te");
+  await openOtherDevices(page);
+  await expect(page.getByTestId("ws-devices-dialog")).toContainText("ఇతర పరికరాల్లో సైన్ అవుట్ చేయండి");
+  await page.getByTestId("ws-devices-go").click();
+  await expect(page.getByTestId("ws-devices-reauth")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("ws-devices-reauth-send").click();
+  await expect(page.getByTestId("ws-devices-reauth")).toContainText("ఆథెంటికేటర్");
+  await page.getByTestId("ws-devices-reauth-code").fill(await claimCode(accounts()[KIRAN]));
+  await page.getByTestId("ws-devices-reauth-check").click();
+  await expect(page.getByTestId("ws-devices-done")).toHaveText("పూర్తయింది. మరో ఒక సైన్ ఇన్ ముగిసింది. ఇక్కడ మీరు ఇంకా సైన్ ఇన్‌లోనే ఉన్నారు.", { timeout: 30_000 });
+  await reloadAndSettle(other.p);
+  await expect(other.p.getByTestId("review-signin")).toBeVisible();
+  await reloadAndSettle(page);
+  await expect(page.getByTestId("ws-doctor")).toBeVisible({ timeout: 30_000 });
+  for (const path of ["/patient.html", "/family.html"]) {
+    await page.goto(path);
+    await expect(page.getByTestId("ws-no-access")).toBeVisible({ timeout: 30_000 });
+  }
+  await other.ctx.close();
+});
+
+test("sign out on other devices is in the family, clinic admin and platform admin workspaces too (fresh identity: no extra step; Hindi)", async ({ browser }) => {
+  for (const [email, path, root] of [["meena.family@example.test", "/family.html", "ws-family"], ["clinic.admin@example.test", "/admin.html#clinic", "ws-admin"], ["platform.admin1@example.test", "/admin.html#platform", "ws-admin"]] as const) {
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    await signInOn(p, path, email);
+    await expect(p.getByTestId(root)).toBeVisible({ timeout: 30_000 });
+    await openOtherDevices(p);
+    await expect(p.getByTestId("ws-devices-dialog")).toContainText("Sign out on other devices");
+    await p.getByTestId("ws-devices-go").click(); // signed in a moment ago: the code from sign-in counts
+    await expect(p.getByTestId("ws-devices-done")).toHaveText("Done. You were not signed in anywhere else.", { timeout: 30_000 });
+    await expect(p.getByTestId("ws-devices-reauth")).toHaveCount(0);
+    await p.getByTestId("ws-devices-close").click();
+    await p.locator("select[data-testid$='-lang']").first().selectOption("hi");
+    await openOtherDevices(p);
+    await expect(p.getByTestId("ws-devices-dialog")).toContainText("दूसरे डिवाइस पर साइन आउट करें");
+    expect(await p.locator("body").innerText(), email).not.toContain("\u2014");
+    await p.getByTestId("ws-devices-cancel").click();
+    await reloadAndSettle(p);
+    await expect(p.getByTestId(root)).toBeVisible();
+    await ctx.close();
+  }
 });

@@ -798,7 +798,8 @@ jobs:
     # M9 DEC-7: staying signed in after a reload (e2e-review/session.spec.ts) on desktop Chromium and
     # Firefox: reload and navigation keep the session, no token in any browser storage, cookie flags,
     # sign out then reload stays out, idle and absolute expiry, revoked session, refresh-token reuse,
-    # CSRF / Origin refusals, MFA on a fresh sign-in, roles after a reload. Matrix: one site (web and API
+    # CSRF / Origin refusals, MFA on a fresh sign-in, roles after a reload, Sign out on other devices
+    # (confirm step when the identity check is stale; all five workspaces). Matrix: one site (web and API
     # both on 127.0.0.1, SameSite=Strict) and two sites (web on localhost, API on 127.0.0.1,
     # SameSite=None + Partitioned, as on the two onrender.com review sites). Its own job (same per-test
     # fresh database as e2e-review) so neither job comes near 20 minutes.

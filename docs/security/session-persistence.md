@@ -94,6 +94,20 @@ HMAC. The custom header also forces a CORS preflight, which only the allow-liste
 | Fresh identity check | a code entered for this session within 5 minutes (`mfa_at` or `reauth_at`): irreversible deletes (M9 WP-D), and now device revoke and sign out everywhere else; a reload does not refresh it | `app.py recent_identity`, `restore.py fresh` |
 | Sign-in rate limit | unchanged: 5 per 5 minutes per account, 30 per 15 minutes per IP | `auth.py LIMITS` |
 
+### Sign out on other devices (every workspace)
+
+Every workspace header (patient, family member, doctor, clinic admin, platform admin) has an
+**Other devices** button next to Sign out (`frontend/src/saas/shell/OtherDevices.tsx`, drawn by the
+shared `WorkspaceShell`; the pages that talk to the API, `WorkspaceApp` and the review site's
+`CommonSignIn`, provide it through `AccountSecurityCtx`; the in-browser practice site has no server
+sessions and does not show it). Its dialog calls `POST /api/v2/auth/sessions/revoke-others`. When the
+server answers `step_up_required` (no code entered for this session in the last 5 minutes) it shows the
+existing confirm step (`/auth/reauth/start` + `/auth/reauth/verify`: an authenticator code, or a new
+code to the account's own email), sent in the workspace's own organisation (`X-MB-Tenant`, because a
+doctor or clinic admin is a member of the clinic, not of the platform), then ends the other sessions.
+A wrong code ends nothing. This device stays signed in. English, Telugu and Hindi (Telugu and Hindi
+AI-written, not reviewed; the header's AI note says so), no em dashes, burgundy `#800020` action.
+
 An active person meets the idle timeout never: every page load and every expired access token
 refreshes. After 30 minutes without any call the next reload or call shows the sign-in.
 
@@ -153,3 +167,5 @@ tested same-origin `/api` rewrite), then `SAAS_COOKIE_SAMESITE=strict`, which al
 | No token name next to a storage API in any build | `frontend/scripts/check-bundle.mjs` |
 | Browser: reload + navigation (address bar, root, back/forward, second tab) stay signed in, storage scan, cookie flags; sign out then reload stays out; idle and absolute expiry; revoked session; reuse; CSRF / Origin; MFA on fresh sign-in; roles after reload. Chromium and Firefox, one site and two sites (`REVIEW_E2E_CROSS_SITE=1`: web on `localhost`, API on `127.0.0.1`, SameSite=None) | `frontend/e2e-review/session.spec.ts` |
 | Booking e2e: Meena reloads mid-booking and stays signed in | `frontend/e2e-review/booking.spec.ts` |
+| Sign out on other devices: API calls (organisation header, no code taken from a response), dialog flow (fresh identity one call; stale identity confirm step first; wrong code ends nothing), three languages, drawn in all five workspace headers and only with the API | `frontend/src/saas/shell/otherDevices.test.ts` |
+| Browser: Sign out on other devices. Patient with a stale identity (wrong code refused, then the authenticator code; the other browser is signed out and its cookie refused; this one stays after a reload); doctor in his clinic in Telugu (roles kept); family, clinic admin and platform admin with a fresh identity (no extra step) and in Hindi | `frontend/e2e-review/session.spec.ts` (3 tests; `review-e2e-db.py sessions <email> stale` moves the last code entry 6 minutes back, the window is unchanged) |

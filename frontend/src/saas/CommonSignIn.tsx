@@ -21,6 +21,7 @@ import { ShellIcon } from "./shell/icons";
 import { Waves } from "./shell/ui";
 import { tl } from "./landing/landingText";
 import { SwitchableWorkspace } from "./WorkspaceView";
+import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
 
 type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
@@ -59,6 +60,8 @@ function WelcomePanel({ lang }: { lang: SignInLang }) {
 
 export default function CommonSignIn() {
   const [client] = useState(() => new HttpClient());
+  // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
+  const [security] = useState(() => httpAccountSecurity(client));
   const [lang, setLang] = useState<SignInLang>("en");
   const [state, setState] = useState<State>({ kind: "checking" });
   const [email, setEmail] = useState("");
@@ -135,17 +138,19 @@ export default function CommonSignIn() {
 
   if (state.kind === "open") {
     return (
-      <SwitchableWorkspace
-        client={client}
-        me={state.me}
-        ws={state.dest.ws}
-        section={state.dest.section}
-        onSignOut={signOut}
-        updateUrl={(d) => {
-          window.history.replaceState(null, "", hrefFor(d));
-          document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
-        }}
-      />
+      <AccountSecurityCtx.Provider value={security}>
+        <SwitchableWorkspace
+          client={client}
+          me={state.me}
+          ws={state.dest.ws}
+          section={state.dest.section}
+          onSignOut={signOut}
+          updateUrl={(d) => {
+            window.history.replaceState(null, "", hrefFor(d));
+            document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
+          }}
+        />
+      </AccountSecurityCtx.Provider>
     );
   }
 

@@ -18,8 +18,9 @@ export function reviewDb(cmd: "snapshot" | "restore"): void {
 }
 
 /** M9 DEC-7 (session.spec.ts): move one account's live sessions past the idle window or the absolute
- * limit, or revoke them, in this test's own database copy (scripts/review-e2e-db.py sessions). */
-export function reviewSessions(email: string, what: "idle" | "absolute" | "revoke"): void {
+ * limit, revoke them, or move their last code entry past the 5-minute fresh identity window (stale), in
+ * this test's own database copy (scripts/review-e2e-db.py sessions). */
+export function reviewSessions(email: string, what: "idle" | "absolute" | "revoke" | "stale"): void {
   const r = spawnSync(process.env.PYTHON ?? "python", [SCRIPT, "sessions", email, what], { encoding: "utf8", env: process.env });
   if (r.status !== 0) throw new Error(`review-e2e-db.py sessions ${what} failed (${r.status}): ${r.stderr || r.error}`);
 }

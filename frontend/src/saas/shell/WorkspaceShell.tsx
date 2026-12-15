@@ -9,6 +9,7 @@ import type { Me } from "../types";
 import { type Lang, pick, ts, WS_TEXT } from "./i18n";
 import { ShellIcon } from "./icons";
 import { mobileSplit, type NavItem } from "./navConfig";
+import { OtherDevicesButton } from "./OtherDevices";
 import { HelpTip } from "./parts";
 import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
@@ -240,6 +241,7 @@ export function WorkspaceShell(p: ShellProps) {
             {p.topActions}
             {desktop ? lang : null}
             {user}
+            {desktop && p.onSignOut ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide /> : null}
             {signOut}
           </span>
         </div>
@@ -248,6 +250,8 @@ export function WorkspaceShell(p: ShellProps) {
             <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
             {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
             <span className="ml-auto">{lang}</span>
+            {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width */}
+            {p.onSignOut ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide={false} /> : null}
             {placePicker}
           </div>
         ) : null}
