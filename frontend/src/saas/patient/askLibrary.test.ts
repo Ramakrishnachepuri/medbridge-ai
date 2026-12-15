@@ -16,12 +16,19 @@ describe("patient Ask MedBridge (browser port)", () => {
   });
 
   it("relevance eval: the first source is the expected topic (or the library says it does not cover it)", () => {
-    const cases = (evalSet as { cases: { lang: string; q: string; expect: string }[] }).cases;
+    const { cases, thresholds } = evalSet as { cases: { lang: string; q: string; expect: string }[]; thresholds: { first_source: Record<string, number>; answer_in_chosen_script: number } };
     expect(cases.length).toBeGreaterThanOrEqual(30);
     const wrong = cases.filter((c) => {
       const r = askPatient(c.q, c.lang, "IN");
       return (r.covered ? r.citations[0].url : "not_covered") !== c.expect;
     });
+    for (const [lang, need] of Object.entries(thresholds.first_source)) {
+      const n = cases.filter((c) => c.lang === lang).length;
+      expect((n - wrong.filter((c) => c.lang === lang).length) / n, lang).toBeGreaterThanOrEqual(need);
+    }
+    const indic = cases.filter((c) => c.lang !== "en" && c.expect !== "not_covered");
+    const inScript = indic.filter((c) => (c.lang === "te" ? /[\u0c00-\u0c7f]/ : /[\u0900-\u097f]/).test(askPatient(c.q, c.lang, "IN").answer));
+    expect(inScript.length / indic.length).toBeGreaterThanOrEqual(thresholds.answer_in_chosen_script);
     expect(wrong).toEqual([]);
   });
 

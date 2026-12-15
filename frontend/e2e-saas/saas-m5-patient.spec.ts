@@ -144,6 +144,28 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("ws-nav-ask")).toHaveAccessibleName("MedBridge से पूछें"); // M7: phones show the short label "पूछें" on the bar
   });
 
+  test("Ask MedBridge (M9 UAT-02): 'What is fever?' is answered from the fever page once, in English, Telugu and Hindi; the emergency line follows the patient's country", async ({ page }) => {
+    await start(page, "patient");
+    await openTab(page, "ask");
+    await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "IN"); // Asha's profile: in India
+    await expect(page.getByTestId("pa-ask-emergency-line")).toContainText("112");
+    const fever = "https://medlineplus.gov/fever.html";
+    for (const [lang, q, words] of [
+      ["en", "What is fever?", "A fever is a body temperature that is higher than normal."],
+      ["te", "జ్వరం అంటే ఏమిటి?", "జ్వరం అంటే శరీర ఉష్ణోగ్రత"],
+      ["hi", "bukhar kya hai?", "बुखार का मतलब है"],
+    ] as const) {
+      if (lang !== "en") await page.getByTestId("pa-lang").selectOption(lang);
+      await page.getByTestId("pa-ask-input").fill(q);
+      await page.getByTestId("pa-ask-submit").click();
+      await expect(page.getByTestId("pa-ask-text")).toContainText(words);
+      await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "library");
+      await expect(page.getByTestId("pa-ask-text")).not.toContainText(/ferritin|white blood/i);
+      await expect(page.getByTestId("pa-ask-citations").getByRole("link")).toHaveCount(1);
+      await expect(page.getByTestId("pa-ask-citations").getByRole("link")).toHaveAttribute("href", fever);
+    }
+  });
+
   test("sharing: the patient narrows what family sees; the family view shows only what is shared", async ({ page }) => {
     await start(page, "family");
     await expect.poll(() => navLabels(page)).toEqual(["People I care for", "Upcoming visits", "Updates"]); // M7: no Home duplicate

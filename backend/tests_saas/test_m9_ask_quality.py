@@ -28,7 +28,9 @@ from medbridge.safety import check as safety_check
 
 from .conftest import P, T, U
 
-EVAL = json.loads(al.EVAL_PATH.read_text(encoding="utf-8"))["cases"]
+EVAL_SET = json.loads(al.EVAL_PATH.read_text(encoding="utf-8"))
+EVAL = EVAL_SET["cases"]
+THRESHOLDS = EVAL_SET["thresholds"]
 FEVER = "https://medlineplus.gov/fever.html"
 _SPLIT = re.compile(r"\s*\[\d+\]\s*|(?<=[.!?\u0964])\s+|\n")
 
@@ -67,6 +69,10 @@ def test_relevance_eval_first_source_is_the_expected_topic(monkeypatch, retrieve
         assert r["retrieval"] == retriever and "fallback_reason" not in r
         site = "https://www.nhs.uk/" if r["route"] == "fixed" else "https://medlineplus.gov/"
         assert all(x["url"].startswith(site) for x in r["citations"])
+    for lang, need in THRESHOLDS["first_source"].items():
+        n = sum(1 for c in EVAL if c["lang"] == lang)
+        score = (n - sum(1 for w in wrong if w[0] == lang)) / n
+        assert score >= need, (lang, score, [w for w in wrong if w[0] == lang])
     assert wrong == []
 
 
@@ -101,12 +107,16 @@ def test_what_is_fever_is_about_fever(monkeypatch, retriever):
 
 
 def test_telugu_hindi_tenglish_hinglish_questions_are_answered_in_the_chosen_language():
+    asked, ok = 0, 0
     for c in EVAL:
         if c["lang"] == "en" or c["expect"] == "not_covered":
             continue
         r = clinical_ai.ask(c["q"], patient_lang=c["lang"])
         script = r"[\u0c00-\u0c7f]" if c["lang"] == "te" else r"[\u0900-\u097f]"
+        asked += 1
+        ok += bool(r["covered"] and re.search(script, r["answer"]))
         assert r["covered"] and re.search(script, r["answer"]), c["q"]
+    assert asked >= 20 and ok / asked >= THRESHOLDS["answer_in_chosen_script"]
 
 
 def test_off_library_questions_are_not_covered_instead_of_a_near_miss(monkeypatch):

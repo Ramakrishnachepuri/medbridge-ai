@@ -1,5 +1,14 @@
 {
  "note": "M9 UAT-02 Ask MedBridge relevance eval (synthetic questions in English, Telugu, Hindi, Tenglish and Hinglish, no personal data). expect = the page (MedlinePlus, or the NHS page for fever in pregnancy) the first citation must come from, or not_covered. Checked by backend/tests_saas/test_m9_ask_quality.py on both retrievers and by the browser port (frontend/src/saas/patient/askLibrary.test.ts).",
+ "thresholds": {
+  "note": "Pass thresholds (automated in backend/tests_saas/test_m9_ask_quality.py and frontend/src/saas/patient/askLibrary.test.ts): share of questions per language whose first source is the expected page (or not_covered), on both retrievers; share of covered Telugu/Hindi answers written in that script. Before the fix (f186d5d, /api/v2 Ask): keyword 15/58, FAISS 17/58, Telugu/Hindi 0 answered in their script.",
+  "first_source": {
+   "en": 1.0,
+   "te": 1.0,
+   "hi": 1.0
+  },
+  "answer_in_chosen_script": 1.0
+ },
  "cases": [
   {
    "lang": "en",
