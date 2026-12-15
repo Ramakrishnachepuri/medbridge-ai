@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mockMedicineApis, noHorizontalScroll, openNotifications, pickLang, selectPerson, watchConsole, dobFor } from "./helpers";
+import { confirmCountry, mockMedicineApis, noHorizontalScroll, openNotifications, pickLang, selectPerson, watchConsole, dobFor } from "./helpers";
 
 // v2.0 prototype: new Home, the eight service cards and MedBridge Global, the simulated commercial
 // workflow (doctor search -> slot -> test payment -> consultation -> signed e-prescription -> mock
@@ -277,7 +277,13 @@ test.describe("v2 home and navigation", () => {
     await expect(page.getByTestId("about-github")).toHaveAttribute("href", "https://github.com/Ramakrishnachepuri/medbridge-ai");
     await expect(page.getByTestId("about-info")).toContainText("synthetic data");
     await expect(page.getByTestId("about-info")).toContainText("private drafts, pending verification");
+    // v1.1.1: no confirmed country, no number; once India is confirmed, India's numbers
+    await expect(page.getByTestId("about-info")).toContainText("contact your local emergency services");
+    await expect(page.getByTestId("about-info")).not.toContainText("108");
+    await confirmCountry(page, "IN");
+    await page.goto("./#/about");
     await expect(page.getByTestId("about-info")).toContainText("108");
+    await expect(page.getByTestId("about-info")).not.toContainText("911");
     await expect(page.locator("main")).not.toContainText(NO_CLAIMS);
   });
 
@@ -295,11 +301,17 @@ test.describe("v2 home and navigation", () => {
       await expect(page.getByTestId("proto-disclaimer")).toHaveCount(0);
       await expect(page.getByTestId("safety-note"), r).toHaveCount(withNote.includes(r) ? 1 : 0);
     }
+    // v1.1.1: the note names no number until the person confirms a country
+    await page.goto(`./#/${withNote[0]}`);
+    await expect(page.getByTestId("safety-note")).toContainText("contact your local emergency services");
+    await expect(page.getByTestId("safety-note")).not.toHaveText(/[0-9]/);
+    await confirmCountry(page, "IN");
     for (const r of withNote.slice(0, 3)) {
       await page.goto(`./#/${r}`);
       const note = page.getByTestId("safety-note");
       await expect(note).toContainText("Not medical advice");
       await expect(note).toContainText("108");
+      await expect(note).not.toContainText("911");
       expect((await note.innerText()).length, "short").toBeLessThan(160);
     }
     expect(errors).toEqual([]);

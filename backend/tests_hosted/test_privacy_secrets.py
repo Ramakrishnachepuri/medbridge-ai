@@ -4,6 +4,8 @@ import logging
 import subprocess
 from pathlib import Path
 
+import pytest
+
 from medbridge.hosted.privacy import clean_context, flag, scrub
 from medbridge.hosted.providers import ProviderError
 from medbridge.hosted.schemas import Context
@@ -45,7 +47,7 @@ def test_names_never_reach_the_llm():
         },
         "history": [{"role": "user", "content": "I am Sunita, email s@x.org"}],
     }
-    client(ProviderPool([groq])).post("/api/v1/chat", json=body)
+    client(ProviderPool([groq]), mb_report_values_no_llm=False, mb_private_no_llm=False).post("/api/v1/chat", json=body)  # LLM private lane opt-in
     sent = str(groq.calls)
     assert "Sunita" not in sent and "9876543210" not in sent and "s@x.org" not in sent
     assert "162" in sent and "LDL Cholesterol" in sent
@@ -112,3 +114,46 @@ def test_render_yaml_declares_keys_unsynced():
     for k in ("GEMINI_API_KEY", "GROQ_API_KEY"):
         block = text.split(f"key: {k}", 1)[1].split("- key:", 1)[0]
         assert "sync: false" in block and "value:" not in block
+
+
+# ── v1.1.1 ────────────────────────────────────────────────────────────────
+
+
+def test_default_report_request_with_names_reaches_no_llm_at_all():
+    groq = FakeProvider("groq", "g", private_ok=True)
+    body = {
+        "question": "My name is Sunita Sharma, phone 9876543210. What is LDL?",
+        "context": {"profile": {"age": 61, "sex": "female", "name": "Sunita Sharma"}, "results": [{"test": "LDL Cholesterol", "value": 162, "unit": "mg/dL", "range": "0-100"}]},
+        "history": [{"role": "user", "content": "I am Sunita, email s@x.org"}],
+    }
+    d = client(ProviderPool([groq])).post("/api/v1/chat", json=body).json()
+    assert groq.calls == [] and "162" in d["sections"]["from_your_data"] and "Sunita" not in d["answer"]
+
+
+@pytest.mark.parametrize(
+    ("lang", "q"),
+    [
+        ("en", "My name is Ravi Kumar, email ravi@example.org. I have diabetes, can I eat mango?"),
+        ("te", "నా పేరు రవి, ఈమెయిల్ ravi@example.org. నాకు షుగర్ ఉంది, ఏమి తినాలి?"),
+        ("hi", "मेरा नाम रवि है, ईमेल ravi@example.org. मुझे बीपी है, क्या करूँ?"),
+    ],
+)
+def test_health_statement_without_numbers_is_private_scrubbed_and_never_gemini(lang, q):
+    gem = FakeProvider("gemini", "m1")
+    groq = FakeProvider("groq", "g", private_ok=True)
+    c = client(ProviderPool([gem, groq]), cache_ttl_s=600, mb_private_no_llm=False)  # Groq private lane opt-in (scrub check)
+    r1 = c.post("/api/v1/chat", json={"question": q, "language": lang})
+    r2 = c.post("/api/v1/chat", json={"question": q, "language": lang})
+    assert r1.status_code == r2.status_code == 200
+    assert gem.calls == [] and groq.calls  # private lane: Groq only, never Gemini
+    assert 'private;desc="1"' in r1.headers["server-timing"] and "cache_hit" not in r2.headers["server-timing"]
+    sent = str(groq.calls)
+    for pii in ("ravi@example.org", "Ravi Kumar", "రవి", "रवि"):
+        assert pii not in sent, pii
+
+
+def test_phone_number_with_a_personal_phrase_is_treated_as_values_and_reaches_no_llm():
+    # a phone number counts as a "number with my ..." so the request takes the no-LLM path (safe side)
+    groq = FakeProvider("groq", "g", private_ok=True)
+    d = client(ProviderPool([groq])).post("/api/v1/chat", json={"question": "My phone is 9876543210. I have diabetes, can I eat mango?"}).json()
+    assert groq.calls == [] and d["provider"] in ("medlineplus-retrieval", None) and "9876543210" not in d["answer"]

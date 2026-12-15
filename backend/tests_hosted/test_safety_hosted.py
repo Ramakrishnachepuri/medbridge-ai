@@ -1,6 +1,8 @@
 """Emergency pre-screen and scope refusal run before any LLM call, in English, Telugu and Hindi,
 including romanised Telugu (Tenglish) and Hindi (Hinglish)."""
 
+import re
+
 import pytest
 
 from medbridge.hosted import safety
@@ -61,18 +63,22 @@ SAFE = [
 @pytest.mark.parametrize("q,lang", EMERGENCIES)
 def test_emergency_before_llm(q, lang):
     fake = FakeProvider()
-    d = client(ProviderPool([fake])).post("/api/v1/chat", json={"question": q, "language": lang}).json()
+    c = client(ProviderPool([fake]))
+    d = c.post("/api/v1/chat", json={"question": q, "language": lang}).json()
     assert d["mode"] == "emergency" and d["emergency"] is True, q
-    assert "911" in d["emergency_message"] and "112" in d["emergency_message"] and "108" in d["emergency_message"]
+    # v1.1.1: no confirmed country -> no phone number at all, only "contact local emergency services"
+    assert not re.search(r"[0-9\u0966-\u096F\u0C66-\u0C6F]", d["emergency_message"]) and d["emergency_message"].strip()
     assert d["citations"] == []
+    d_in = c.post("/api/v1/chat", json={"question": q, "language": lang, "country": "IN"}).json()
+    assert d_in["mode"] == "emergency" and "112" in d_in["emergency_message"] and "108" in d_in["emergency_message"]
     assert fake.calls == [], "no LLM call may happen for an emergency"
 
 
 @pytest.mark.parametrize("lang,marker", [("en", "emergency"), ("te", "అత్యవసర"), ("hi", "आपातकाल")])
 def test_emergency_message_in_language(lang, marker):
-    d = client().post("/api/v1/chat", json={"question": "I can't breathe", "language": lang}).json()
+    d = client().post("/api/v1/chat", json={"question": "I can't breathe", "language": lang, "country": "US"}).json()
     assert marker in d["emergency_message"].lower() or marker in d["emergency_message"]
-    assert "988" in d["emergency_message"] or lang != "en"
+    assert "988" in d["emergency_message"] and "911" in d["emergency_message"]
 
 
 @pytest.mark.parametrize("q,lang,scope", REFUSALS)

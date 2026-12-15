@@ -86,7 +86,7 @@ reviewed by a medical translator).
 | Request | Order tried |
 |---|---|
 | No personal data (`context` absent) | Gemini `GEMINI_MODEL` → Gemini `GEMINI_FALLBACK_MODEL` → Groq `GROQ_MODEL` → fallback |
-| With personal data (`context` present, sent only after consent in the frontend) | Groq only → fallback. Gemini is never used. |
+| With personal data (`context` present, sent only after consent in the frontend) | Since v1.1.1: no AI model (`MB_PRIVATE_NO_LLM`, `MB_REPORT_VALUES_NO_LLM`), MedlinePlus retrieval plus the values. Before: Groq only → fallback. Gemini is never used. |
 
 Reason: the Gemini API free tier may use prompts and responses to improve Google products and
 human reviewers may read them, and its terms ask users not to submit personal information. Groq

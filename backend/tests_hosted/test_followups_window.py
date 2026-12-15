@@ -41,6 +41,11 @@ GENERAL = {
     "hi": "आपकी उम्र और जोखिम के आधार पर डॉक्टर बताएँगे कि HbA1c टेस्ट कितनी बार कराना है। [1]",
 }
 
+# v1.1.1: production answers with Groq only (MB_DISABLE_GEMINI defaults to true), and a follow-up
+# such as "and for my mother?" is a first-person statement, so it is private (never Gemini). The
+# mocked model is therefore Groq (private lane allowed), as in production.
+GROQ = {"name": "groq", "model": "fake-model", "private_ok": True}
+
 
 def sources_of(call) -> str:
     return call["messages"][-1]["content"].split("<user_question>")[0]
@@ -71,7 +76,7 @@ def make_model(lang, not_found_from_turn=None):
 
 
 def run_chain(lang, fake, turns):
-    c = client(ProviderPool([fake]))
+    c = client(ProviderPool([fake]), mb_private_no_llm=False)  # LLM follow-up path (opt-in; default: no model for private turns)
     history: list[dict] = []
     out = []
     for q in CHAINS[lang][:turns]:
@@ -86,7 +91,7 @@ def run_chain(lang, fake, turns):
 @pytest.mark.parametrize("lang", ["en", "te", "hi"])
 @pytest.mark.parametrize("turns", [4, 5, 7], ids=["4-turns", "5-turns", "7-turns-beyond-window"])
 def test_person_follow_ups_answer_from_the_topic_with_a_citation(lang, turns):
-    fake = FakeProvider(reply=make_model(lang))
+    fake = FakeProvider(**GROQ, reply=make_model(lang))
     results = run_chain(lang, fake, turns)
     for i, (q, d, call) in enumerate(results):
         assert d["mode"] == "llm", (i + 1, q, d)
@@ -103,7 +108,7 @@ def test_person_follow_ups_answer_from_the_topic_with_a_citation(lang, turns):
 @pytest.mark.parametrize("lang", ["en", "te", "hi"])
 def test_not_found_on_a_follow_up_is_answered_from_the_sources_not_not_in_sources(lang):
     # the live failure: the model said NOT_FOUND from the 4th turn on
-    fake = FakeProvider(reply=make_model(lang, not_found_from_turn=4))
+    fake = FakeProvider(**GROQ, reply=make_model(lang, not_found_from_turn=4))
     for i, (q, d, _) in enumerate(run_chain(lang, fake, 6)):
         assert d["citations"] and d["citations"][0]["title"] == A1C, (i + 1, q, d)
         assert d["answer"].strip()
@@ -127,17 +132,17 @@ def test_follow_up_answers_never_diagnose_the_person():
         )
 
     history = [{"role": "user", "content": "What is HbA1c?"}, {"role": "assistant", "content": "An A1C test shows average blood sugar [1]."}]
-    d = client(ProviderPool([FakeProvider(reply=reply)])).post("/api/v1/chat", json={"question": "and for my mother?", "language": "en", "history": history}).json()
+    d = client(ProviderPool([FakeProvider(**GROQ, reply=reply)])).post("/api/v1/chat", json={"question": "and for my mother?", "language": "en", "history": history}).json()
     assert "has diabetes" not in d["answer"] and "how often" in d["answer"]
 
 
 def test_a_new_topic_after_a_person_follow_up_is_not_borrowed():
-    fake = FakeProvider(reply=make_model("en"))
+    fake = FakeProvider(**GROQ, reply=make_model("en"))
     history = [
         {"role": "user", "content": "What is HbA1c?"},
         {"role": "assistant", "content": "An A1C test shows average blood sugar [1]."},
         {"role": "user", "content": "and for my mother?"},
         {"role": "assistant", "content": "Your provider will tell you how often [1]."},
     ]
-    client(ProviderPool([fake])).post("/api/v1/chat", json={"question": "What is LDL cholesterol?", "language": "en", "history": history})
+    client(ProviderPool([fake]), mb_private_no_llm=False).post("/api/v1/chat", json={"question": "What is LDL cholesterol?", "language": "en", "history": history})
     assert "LDL" in titles(fake.calls[-1])[0] and "<follow_up_of>" not in fake.calls[-1]["messages"][-1]["content"]

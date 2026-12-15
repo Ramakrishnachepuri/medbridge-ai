@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { check } from "../../demo/safety";
 import { suggestionsFor } from "../../lib/suggestions";
 import { displayAge } from "../data/validate";
@@ -15,6 +15,8 @@ import { toSpeech } from "../lib/richtext";
 import { SpeakButton, VoiceInput } from "../ui/voice";
 import { clearAskPrefill, peekAskPrefill } from "../proto/prefill";
 import { safeSession } from "../lib/safeStorage";
+import { COUNTRIES, confirmedCountry, detectCountry, isCountry, setCountryChoice, type CountryChoice } from "../lib/country";
+import { countryName, emergencyEdu, emergencyNumbers, localizeEmergency, useCountryChoice } from "../lib/emergency";
 
 // pending: "warming" = the free server is still starting (health check not answered yet),
 // "thinking" = the server is up and writing the answer, "waking" = still waiting after a few seconds.
@@ -39,12 +41,16 @@ export default function Ask() {
   const nextId = useRef(1);
   // Ask the server for its health as soon as the page opens: it shows the server's notice and
   // also wakes a sleeping free-tier server before the first question.
-  const [health, setHealth] = useState<{ state: "waking" | "ready" | "down"; h: Health | null }>({ state: "waking", h: null });
+  const [health, setHealth] = useState<{ state: "waking" | "ready" | "basic" | "down"; h: Health | null }>({ state: "waking", h: null });
+  const choice = useCountryChoice();
+  const country = confirmedCountry(choice);
   useEffect(() => {
     if (!remote) return;
     let live = true;
     remoteHealth().then(
-      (h) => live && setHealth({ state: h.status === "ok" && h.llm_available ? "ready" : "down", h }),
+      // "basic": the server answers, but no AI model is available (no key, or every limit used): its
+      // answers then come straight from MedlinePlus pages, so it is not "unavailable"
+      (h) => live && setHealth({ state: h.status === "ok" ? (h.llm_available ? "ready" : "basic") : "down", h }),
       () => live && setHealth({ state: "down", h: null }),
     );
     return () => {
@@ -130,7 +136,8 @@ export default function Ask() {
     const reports = useData ? own?.reports ?? [] : [];
     const yours = useData ? fromYourData(text, reports, lang) : null;
     const safety = check(text);
-    const local = () => localAnswer(text, lang, yours);
+    // every reply made on the device gets the emergency text for the confirmed country (none: no numbers)
+    const local = async () => localizeEmergency(await localAnswer(text, lang, yours, country), lang, country);
     let reply: ChatReply;
     let notice: string | null = null;
     let timing: ChatTiming | undefined;
@@ -142,7 +149,7 @@ export default function Ask() {
         // never from what happens to be on screen.
         const history: ChatTurn[] = pid ? historyFromTurns(saved.current.get(pid) ?? []) : [];
         reply = await remoteChat(
-          { question: text, language: lang, history, context },
+          { question: text, language: lang, history, context, country },
           {
             // a question that is waiting for the server to start keeps saying so
             onWaking: () => setItems((xs) => xs.map((x) => (x.id === id && x.pending === "thinking" ? { ...x, pending: "waking" } : x))),
@@ -151,7 +158,7 @@ export default function Ask() {
         );
       } catch (e) {
         const re = e instanceof RemoteError ? e : new RemoteError("network");
-        reply = re.fallback ?? (await local());
+        reply = re.fallback ? localizeEmergency(re.fallback, lang, country) : await local();
         // Saved as a code, so the message follows the language the person picks later.
         notice = re.kind === "rate_limited" ? `rate:${re.retryAfter ?? 60}` : re.kind === "timeout" ? "timeout" : re.kind === "network" ? "offline" : "unavailable";
       }
@@ -252,17 +259,19 @@ export default function Ask() {
             void guard(() => write);
           }} data-testid="ask-clear">{t("ask_new")}</button> : null}
         </div>
+        {/* No footer in this app: this notice is the Ask page's emergency line (emergency-line, v1.1.1 country rule). */}
         {/* One notice: educational only, emergency numbers, made-up data only, and where questions go. Details are on the Privacy page. */}
         <p className="mt-3 text-[16px] leading-[1.5] text-muted" role="note" data-testid="ask-note">
-          <span className="font-semibold text-ink">{t("ask_notice_edu")}</span>{" "}
+          <span className="font-semibold text-ink">{t("ask_notice_edu")} <span data-testid="ask-note-emergency"><span data-testid="emergency-line">{emergencyEdu(country, lang)}</span></span></span>{" "}
           <span data-testid="adult-line">{t("ask_adult", { age: health.h?.min_age ?? 18 })}</span>{" "}
           {remote ? t("ask_remote_note") : t("ask_local_note")}{" "}
           <a className="font-medium text-accent underline" href={href("/privacy")} data-testid="ask-privacy-link">{t("ask_notice_privacy_link")}</a>
         </p>
+        <CountryPicker />
         {remote ? (
           <div className="mt-1 text-[16px] leading-[1.5]" data-testid="server-status">
             <p className={health.state === "down" ? "text-[#5c4000]" : "text-muted"} role="status" data-testid={`server-${health.state}`}>
-              {health.state === "waking" ? t("ask_server_waking") : health.state === "ready" ? t("ask_server_ready") : t("ask_server_down")}
+              {health.state === "waking" ? t("ask_server_waking") : health.state === "ready" ? t("ask_server_ready") : health.state === "basic" ? t("ask_server_basic") : t("ask_server_down")}
             </p>
             {/* Kept because e2e-remote/remote.spec.ts:129 asserts it; it repeats the notice above (reported as a test conflict). */}
             {health.h?.notice ? <p className="text-muted" lang="en" data-testid="server-notice">{t("server_notice")}: {health.h.notice}</p> : null}
@@ -301,6 +310,45 @@ export default function Ask() {
   );
 }
 
+/**
+ * "Your country": the browser time zone (then language) only SUGGESTS a country ("Is this your
+ * country?"). Nothing is used until the person confirms or picks one; the choice wins and is stored on
+ * this device only. Without a confirmed country, emergency texts give no number at all.
+ */
+function CountryPicker() {
+  const { t, lang } = useApp();
+  const choice = useCountryChoice();
+  const suggestion = useMemo(() => detectCountry().country, []);
+  const [picking, setPicking] = useState(false);
+  const askConfirm = choice === null && suggestion && !picking;
+  return (
+    <div className="mt-3 text-[16px]" data-testid="country-picker" data-country={choice ?? ""}>
+      {askConfirm ? (
+        <div className="flex flex-wrap items-center gap-2" data-testid="country-suggest" data-suggested={suggestion}>
+          <span>{t("country_suggest", { name: countryName(suggestion, lang) })}</span>
+          <button type="button" className={`${btnQuiet} min-h-11`} onClick={() => setCountryChoice(suggestion)} data-testid="country-confirm">{t("country_yes")}</button>
+          <button type="button" className={`${btnQuiet} min-h-11`} onClick={() => setPicking(true)} data-testid="country-choose">{t("country_choose")}</button>
+        </div>
+      ) : (
+        <label className="flex flex-wrap items-center gap-2">
+          <span>{t("country_label")}</span>
+          <select
+            className={`${inputCls} w-auto min-w-[200px]`}
+            value={choice ?? ""}
+            onChange={(e) => setCountryChoice(isCountry(e.target.value) || e.target.value === "other" ? (e.target.value as CountryChoice) : null)}
+            data-testid="country-select"
+          >
+            <option value="">{t("country_none")}</option>
+            {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
+            <option value="other">{t("country_other")}</option>
+          </select>
+        </label>
+      )}
+      <p className="mt-1 text-muted">{t("country_note")}</p>
+    </div>
+  );
+}
+
 /** Emergencies are answered on the device at once, so they never show a server stage. */
 function safetyFirst(text: string): boolean {
   return check(text).emergency;
@@ -317,6 +365,8 @@ function noticeText(code: string, t: ReturnType<typeof useApp>["t"]): string {
 
 function Answer({ item }: { item: Item }) {
   const { t, lang } = useApp();
+  const country = confirmedCountry(useCountryChoice());
+  const numbers = emergencyNumbers(country);
   const r = item.reply!;
   const box = useRef<HTMLDivElement>(null);
   const fresh = item.id > 0 && r.emergency;
@@ -335,10 +385,14 @@ function Answer({ item }: { item: Item }) {
       {r.emergency ? (
         <div className="mt-3" data-testid="emergency">
           {/* the numbers come first, so they are on screen without scrolling on a small phone */}
-          <p className="flex flex-wrap items-center gap-2 text-[17px]" data-testid="emergency-numbers">
-            <span className="font-semibold">{t("emergency_call")}</span>
-            {["108", "112", "911", "14416", "988"].map((n) => <a key={n} href={`tel:${n}`} className="min-h-11 rounded-full bg-[#a3262a] px-4 py-2 font-semibold text-white">{n}</a>)}
-          </p>
+          {numbers.length ? (
+            <p className="flex flex-wrap items-center gap-2 text-[17px]" data-testid="emergency-numbers">
+              <span className="font-semibold">{t("emergency_call")}</span>
+              {numbers.map((n) => <a key={n} href={`tel:${n}`} className="min-h-11 rounded-full bg-[#a3262a] px-4 py-2 font-semibold text-white">{n}</a>)}
+            </p>
+          ) : (
+            <p className="text-[16px]" data-testid="emergency-pick-country">{t("country_pick_hint")}</p>
+          )}
           <p className="mt-3 whitespace-pre-line text-[18px] font-semibold leading-[1.55] text-[#7a1c1f]">{general}</p>
         </div>
       ) : (

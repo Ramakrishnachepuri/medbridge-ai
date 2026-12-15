@@ -30,6 +30,6 @@ def test_cors_preflight_allows_new_domain_and_old_origin_rejects_lookalikes():
 
 
 def test_health_reports_version_1_1_0():
-    assert __version__ == "1.1.0"
+    assert __version__ == "1.1.1"
     d = client().get("/api/v1/health").json()
-    assert d["version"] == "1.1.0-v1"
+    assert d["version"] == "1.1.1-v1"

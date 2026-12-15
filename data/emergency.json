@@ -1,0 +1,275 @@
+{
+  "_about": "Emergency numbers by country (v1.1.1). One source for the hosted API (backend/medbridge/hosted/emergency.py) and the web app (frontend/src/app/lib/emergency.ts). Each number has the official page it was checked against on 2026-12-13. No em dashes. A country is used only when the person chose or confirmed it (the browser time zone/language is only a suggestion); otherwise no numbers are shown. Telugu/Hindi written for this project, not reviewed by a professional translator.",
+  "common": {
+    "wait": {
+      "en": "Do not wait for an app or a chat reply.",
+      "te": "యాప్ లేదా చాట్ సమాధానం కోసం ఎదురుచూడకండి.",
+      "hi": "किसी ऐप या चैट के जवाब का इंतज़ार न करें।"
+    },
+    "stay": {
+      "en": "If you can, ask someone near you to stay with you.",
+      "te": "వీలైతే మీ దగ్గర ఉన్న ఎవరినైనా మీతో ఉండమని అడగండి.",
+      "hi": "हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।"
+    },
+    "crisis_generic": {
+      "en": "If you are thinking about suicide or hurting yourself, call {n} or a local crisis helpline.",
+      "te": "ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, {n} కి లేదా స్థానిక క్రైసిస్ హెల్ప్‌లైన్‌కి కాల్ చేయండి.",
+      "hi": "अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो {n} पर या किसी स्थानीय क्राइसिस हेल्पलाइन पर कॉल करें।"
+    },
+    "topic": {
+      "en": "If this is happening to you or someone near you right now, call {n} instead of reading on.",
+      "te": "ఇది ఇప్పుడు మీకు లేదా మీ దగ్గర ఎవరికైనా జరుగుతుంటే, చదవడం ఆపి {n} కి కాల్ చేయండి.",
+      "hi": "अगर यह अभी आपके या आपके पास किसी के साथ हो रहा है, तो आगे पढ़ने के बजाय {n} पर कॉल करें।"
+    },
+    "unknown_body": {
+      "en": "Contact your local emergency services immediately. Do not wait for an app or a chat reply. If you are thinking about suicide or hurting yourself, contact a local crisis helpline or emergency services now. If you can, ask someone near you to stay with you.",
+      "te": "వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి. యాప్ లేదా చాట్ సమాధానం కోసం ఎదురుచూడకండి. ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, ఇప్పుడే స్థానిక క్రైసిస్ హెల్ప్‌లైన్‌ను లేదా అత్యవసర సేవలను సంప్రదించండి. వీలైతే మీ దగ్గర ఉన్న ఎవరినైనా మీతో ఉండమని అడగండి.",
+      "hi": "तुरंत अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें। किसी ऐप या चैट के जवाब का इंतज़ार न करें। अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो अभी किसी स्थानीय क्राइसिस हेल्पलाइन या इमरजेंसी सेवाओं से संपर्क करें। हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।"
+    },
+    "unknown_topic": {
+      "en": "If this is happening to you or someone near you right now, contact your local emergency services instead of reading on.",
+      "te": "ఇది ఇప్పుడు మీకు లేదా మీ దగ్గర ఎవరికైనా జరుగుతుంటే, చదవడం ఆపి మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి.",
+      "hi": "अगर यह अभी आपके या आपके पास किसी के साथ हो रहा है, तो आगे पढ़ने के बजाय अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।"
+    },
+    "edu": {
+      "en": "In an emergency, call {n} straight away.",
+      "te": "అత్యవసరమైతే వెంటనే {n} కి కాల్ చేయండి.",
+      "hi": "इमरजेंसी में तुरंत {n} पर कॉल करें।"
+    },
+    "unknown_edu": {
+      "en": "In an emergency, contact your local emergency services straight away.",
+      "te": "అత్యవసరమైతే వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి.",
+      "hi": "इमरजेंसी में तुरंत अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।"
+    },
+    "prompt": {
+      "en": "tell them to call {n} now"
+    },
+    "unknown_prompt": {
+      "en": "tell them to contact their local emergency services now, and do not give any phone number"
+    },
+    "us_source": {
+      "en": "This source is from the US. For an emergency, use your local emergency number.",
+      "te": "ఈ మూలం అమెరికాకు చెందినది. అత్యవసరమైతే, మీ స్థానిక అత్యవసర నంబర్‌కు కాల్ చేయండి.",
+      "hi": "यह स्रोत अमेरिका का है। इमरजेंसी में अपने स्थानीय इमरजेंसी नंबर पर कॉल करें।"
+    },
+    "us_source_known": {
+      "en": "This source is from the US. For an emergency, use your local emergency number: {n}.",
+      "te": "ఈ మూలం అమెరికాకు చెందినది. అత్యవసరమైతే, మీ స్థానిక అత్యవసర నంబర్ {n} కి కాల్ చేయండి.",
+      "hi": "यह स्रोत अमेरिका का है। इमरजेंसी में अपने स्थानीय इमरजेंसी नंबर {n} पर कॉल करें।"
+    },
+    "pregnancy_call": {
+      "en": "If you think it is a life-threatening emergency, call {n} now.",
+      "te": "ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే {n} కి కాల్ చేయండి.",
+      "hi": "अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी {n} पर कॉल करें।"
+    },
+    "pregnancy_unknown": {
+      "en": "If you think it is a life-threatening emergency, contact your local emergency services now.",
+      "te": "ప్రాణాపాయ అత్యవసర పరిస్థితి అనిపిస్తే, వెంటనే మీ ప్రాంతంలోని అత్యవసర సేవలను సంప్రదించండి.",
+      "hi": "अगर आपको लगे कि यह जान के लिए खतरनाक इमरजेंसी है, तो अभी अपने इलाके की इमरजेंसी सेवाओं से संपर्क करें।"
+    }
+  },
+  "countries": {
+    "IN": {
+      "name": {
+        "en": "India",
+        "te": "భారతదేశం",
+        "hi": "भारत"
+      },
+      "numbers": [
+        "112",
+        "108",
+        "14416"
+      ],
+      "call": {
+        "en": "Call 112 (national emergency number) or 108 (ambulance) now.",
+        "te": "వెంటనే 112 (జాతీయ అత్యవసర నంబర్) లేదా 108 (అంబులెన్స్) కి కాల్ చేయండి.",
+        "hi": "अभी 112 (राष्ट्रीय आपातकालीन नंबर) या 108 (एम्बुलेंस) पर कॉल करें।"
+      },
+      "crisis": {
+        "en": "If you are thinking about suicide or hurting yourself, call Tele-MANAS on 14416.",
+        "te": "ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, టెలీ-మానస్ 14416 కి కాల్ చేయండి.",
+        "hi": "अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो टेली-मानस 14416 पर कॉल करें।"
+      },
+      "topic_numbers": {
+        "en": "112 or 108",
+        "te": "112 లేదా 108",
+        "hi": "112 या 108"
+      },
+      "sources": {
+        "112": "https://112.gov.in/ (Emergency Response Support System, pan-India single number 112)",
+        "108": "https://nhm.gov.in/index1.php?lang=1&level=2&lid=189&sublinkid=1217 (National Ambulance Service, Dial 108 emergency response)",
+        "14416": "https://telemanas.mohfw.gov.in/ (Tele MANAS, MoHFW, toll-free 14416)"
+      }
+    },
+    "US": {
+      "name": {
+        "en": "United States",
+        "te": "అమెరికా",
+        "hi": "अमेरिका"
+      },
+      "numbers": [
+        "911",
+        "988"
+      ],
+      "call": {
+        "en": "Call 911 now.",
+        "te": "వెంటనే 911 కి కాల్ చేయండి.",
+        "hi": "अभी 911 पर कॉल करें।"
+      },
+      "crisis": {
+        "en": "If you are thinking about suicide or hurting yourself, call or text 988.",
+        "te": "ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, 988 కి కాల్ లేదా టెక్స్ట్ చేయండి.",
+        "hi": "अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो 988 पर कॉल या टेक्स्ट करें।"
+      },
+      "topic_numbers": {
+        "en": "911",
+        "te": "911",
+        "hi": "911"
+      },
+      "sources": {
+        "911": "https://www.911.gov/calling-911/",
+        "988": "https://988lifeline.org/ (988 Suicide & Crisis Lifeline, call or text 988)"
+      }
+    },
+    "CA": {
+      "name": {
+        "en": "Canada",
+        "te": "కెనడా",
+        "hi": "कनाडा"
+      },
+      "numbers": [
+        "911",
+        "988"
+      ],
+      "call": {
+        "en": "Call 911 now.",
+        "te": "వెంటనే 911 కి కాల్ చేయండి.",
+        "hi": "अभी 911 पर कॉल करें।"
+      },
+      "crisis": {
+        "en": "If you are thinking about suicide or hurting yourself, call or text 988.",
+        "te": "ఆత్మహత్య లేదా మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు ఉంటే, 988 కి కాల్ లేదా టెక్స్ట్ చేయండి.",
+        "hi": "अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो 988 पर कॉल या टेक्स्ट करें।"
+      },
+      "topic_numbers": {
+        "en": "911",
+        "te": "911",
+        "hi": "911"
+      },
+      "sources": {
+        "911": "https://988.ca/ (\"If your safety is at risk, call 9-1-1 right away\")",
+        "988": "https://988.ca/ (9-8-8 Suicide Crisis Helpline, call or text 9-8-8)"
+      }
+    },
+    "GB": {
+      "name": {
+        "en": "United Kingdom",
+        "te": "యునైటెడ్ కింగ్‌డమ్",
+        "hi": "यूनाइटेड किंगडम"
+      },
+      "numbers": [
+        "999",
+        "112"
+      ],
+      "call": {
+        "en": "Call 999 or 112 now.",
+        "te": "వెంటనే 999 లేదా 112 కి కాల్ చేయండి.",
+        "hi": "अभी 999 या 112 पर कॉल करें।"
+      },
+      "crisis": null,
+      "crisis_number": "999",
+      "topic_numbers": {
+        "en": "999 or 112",
+        "te": "999 లేదా 112",
+        "hi": "999 या 112"
+      },
+      "sources": {
+        "999": "https://www.nhs.uk/nhs-services/urgent-and-emergency-care-services/when-to-call-999/",
+        "112": "https://www.gov.uk/guidance/999-and-112-the-uks-national-emergency-numbers"
+      }
+    },
+    "AU": {
+      "name": {
+        "en": "Australia",
+        "te": "ఆస్ట్రేలియా",
+        "hi": "ऑस्ट्रेलिया"
+      },
+      "numbers": [
+        "000"
+      ],
+      "call": {
+        "en": "Call Triple Zero (000) now.",
+        "te": "వెంటనే ట్రిపుల్ జీరో (000) కి కాల్ చేయండి.",
+        "hi": "अभी ट्रिपल ज़ीरो (000) पर कॉल करें।"
+      },
+      "crisis": null,
+      "crisis_number": "000",
+      "topic_numbers": {
+        "en": "000",
+        "te": "000",
+        "hi": "000"
+      },
+      "sources": {
+        "000": "https://www.triplezero.gov.au/ (\"Triple Zero (000) is Australia's main emergency number\")"
+      }
+    },
+    "AE": {
+      "name": {
+        "en": "United Arab Emirates",
+        "te": "యూఏఈ",
+        "hi": "यूएई"
+      },
+      "numbers": [
+        "998",
+        "999"
+      ],
+      "call": {
+        "en": "Call 998 for an ambulance or 999 for the police now.",
+        "te": "అంబులెన్స్ కోసం 998 కి, పోలీసుల కోసం 999 కి వెంటనే కాల్ చేయండి.",
+        "hi": "एम्बुलेंस के लिए 998 पर या पुलिस के लिए 999 पर अभी कॉल करें।"
+      },
+      "crisis": null,
+      "crisis_number": "998",
+      "topic_numbers": {
+        "en": "998 (ambulance) or 999 (police)",
+        "te": "998 (అంబులెన్స్) లేదా 999 (పోలీసు)",
+        "hi": "998 (एम्बुलेंस) या 999 (पुलिस)"
+      },
+      "sources": {
+        "998": "https://u.ae/en/information-and-services/justice-safety-and-the-law/Safety/handling-emergencies (998 ambulance)",
+        "999": "https://u.ae/en/information-and-services/justice-safety-and-the-law/Safety/handling-emergencies (999 police)"
+      }
+    },
+    "SG": {
+      "name": {
+        "en": "Singapore",
+        "te": "సింగపూర్",
+        "hi": "सिंगापुर"
+      },
+      "numbers": [
+        "995",
+        "999"
+      ],
+      "call": {
+        "en": "Call 995 for an ambulance now (999 for the police).",
+        "te": "అంబులెన్స్ కోసం వెంటనే 995 కి కాల్ చేయండి (పోలీసుల కోసం 999).",
+        "hi": "एम्बुलेंस के लिए अभी 995 पर कॉल करें (पुलिस के लिए 999)।"
+      },
+      "crisis": null,
+      "crisis_number": "995",
+      "topic_numbers": {
+        "en": "995",
+        "te": "995",
+        "hi": "995"
+      },
+      "sources": {
+        "995": "https://www.scdf.gov.sg/home/about-scdf/emergency-medical-services (\"Call 995 only for Emergency\")",
+        "999": "https://www.gov.sg/contact-us (Police Emergencies 999)"
+      }
+    }
+  },
+  "unknown": {
+    "numbers": [],
+    "_note": "Unknown, unconfirmed or invalid country: no number is shown anywhere in the emergency text (user decision 2026-12-13), only advice to contact local emergency services."
+  }
+}
