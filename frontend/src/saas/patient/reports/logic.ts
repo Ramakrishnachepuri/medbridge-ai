@@ -41,6 +41,13 @@ export function trendsOf(reports: Report[]): Trend[] {
   return buildTrends(toV1(reports));
 }
 
+/** The tests with two or more results, the one with most results first (ties: the newest result first). */
+export function homeTrends(reports: Report[]) {
+  return trendsOf(reports)
+    .filter((t) => t.points.length >= 2)
+    .sort((a, b) => b.points.length - a.points.length || b.points[b.points.length - 1].date.localeCompare(a.points[a.points.length - 1].date));
+}
+
 export function fmtDate(iso: string, lang: Lang): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
   const [y, m, d] = iso.split("-").map(Number);
@@ -170,4 +177,17 @@ export function countsOf(r: Report): { high: number; low: number; normal: number
   const c = { high: 0, low: 0, normal: 0, unknown: 0 };
   for (const v of r.values) c[v.unreadable ? "unknown" : v.flag]++;
   return c;
+}
+
+/** What Read aloud says for one explanation: the headings and their text, in the screen's order. */
+export function explainSpeech(name: string, ex: { what: string | null; meaning: string[]; previous: string | null; questions: string[] }, t: (k: Key) => string): string {
+  return [
+    name,
+    `${t("ex_what")}. ${ex.what ?? t("ex_not_in_list")}`,
+    `${t("ex_meaning")}. ${ex.meaning.join(" ")}`,
+    ex.previous ? `${t("ex_previous")}. ${ex.previous}` : "",
+    ex.questions.length ? `${t("ex_questions")}. ${ex.questions.join(" ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
 }

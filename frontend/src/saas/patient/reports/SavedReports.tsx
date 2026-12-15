@@ -7,9 +7,10 @@ import { explainResult } from "../../../app/lib/explain";
 import { bDanger, bPrimary, bQuiet, input } from "../../clinical/brand";
 import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
-import { countsOf, fixOf, plainDates, toLabResult, toV1 } from "./logic";
+import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
 import { emergencyEdu } from "../emergency";
+import { SpeakButton } from "../../voice/voice";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -130,6 +131,8 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
               <ul className="m-0 list-disc pl-5">{ex.questions.map((q) => <li key={q}>{q}</li>)}</ul>
             </div>
           ) : null}
+          {/* M9 parity #33: read the explanation aloud in the chosen language (v1.1.1 ReportDetail) */}
+          <SpeakButton text={explainSpeech(v.name, ex, t)} lang={lang} testId="pa-explain-speak" />
           <ReportSafety lang={lang} country={country} />
         </div>
       ) : null}

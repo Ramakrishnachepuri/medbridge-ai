@@ -3,6 +3,7 @@
 // (telemedicine list rules, safety checks, approval, demo PDF), medical reference and checking a
 // printed prescription. Every rule is enforced by the database; these screens only show what it allows.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { dx, dxs, type DXKey } from "./drText";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "./brand";
 import { type Lang, tr } from "./i18n";
 import { Icon, type IconName, Initials } from "./Icon";
@@ -16,25 +17,25 @@ import { buildRxPdf, parseQrPayload, qrPayload } from "./pdf";
 import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, Rx, Soap } from "./types";
 
 
-export function SimBadge({ on }: { on: boolean | undefined }) {
-  return on ? <span className="inline-flex items-center rounded-full border-2 border-danger bg-white px-2 py-0.5 text-[13px] font-bold uppercase text-danger" data-testid="sim-badge">Simulated</span> : null;
+export function SimBadge({ on, lang = "en" }: { on: boolean | undefined; lang?: Lang }) {
+  return on ? <span className="inline-flex items-center rounded-full border-2 border-danger bg-white px-2 py-0.5 text-[13px] font-bold uppercase text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null;
 }
 
-export function AiItemEdit({ dose, freq, onSave, disabled }: { dose: string; freq: string; onSave: (d: string, f: string) => void; disabled: boolean }) {
+export function AiItemEdit({ dose, freq, onSave, disabled, lang = "en" }: { dose: string; freq: string; onSave: (d: string, f: string) => void; disabled: boolean; lang?: Lang }) {
   const [d, setD] = useState(dose);
   const [f, setF] = useState(freq);
   const changed = d !== dose || f !== freq;
   return (
     <span className="flex w-full flex-wrap items-end gap-2" data-testid="rx-item-edit">
-      <label className="grid gap-1 text-[13px] font-semibold">Dose<input className={input} value={d} onChange={(e) => setD(e.target.value)} data-testid="rx-item-dose" /></label>
-      <label className="grid gap-1 text-[13px] font-semibold">How often<input className={input} value={f} onChange={(e) => setF(e.target.value)} /></label>
-      <button type="button" className={bQuiet} disabled={disabled || !changed} onClick={() => onSave(d, f)} data-testid="rx-item-save">Save my edit and mark reviewed</button>
-      <span className="text-[13px] text-muted">A simulated AI suggestion must be edited by you before it can be signed.</span>
+      <label className="grid gap-1 text-[13px] font-semibold">{dx(lang, "Dose")}<input className={input} value={d} onChange={(e) => setD(e.target.value)} data-testid="rx-item-dose" /></label>
+      <label className="grid gap-1 text-[13px] font-semibold">{dx(lang, "How often")}<input className={input} value={f} onChange={(e) => setF(e.target.value)} /></label>
+      <button type="button" className={bQuiet} disabled={disabled || !changed} onClick={() => onSave(d, f)} data-testid="rx-item-save">{dx(lang, "Save my edit and mark reviewed")}</button>
+      <span className="text-[13px] text-muted">{dx(lang, "A simulated AI suggestion must be edited by you before it can be signed.")}</span>
     </span>
   );
 }
 
-export function StepUpDialog({ api, onDone, onCancel }: { api: Pick<ClinicalApi, "stepUp" | "stepUpHint">; onDone: () => void; onCancel: () => void }) {
+export function StepUpDialog({ api, onDone, onCancel, lang = "en" }: { api: Pick<ClinicalApi, "stepUp" | "stepUpHint">; onDone: () => void; onCancel: () => void; lang?: Lang }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const hint = api.stepUpHint();
@@ -52,17 +53,17 @@ export function StepUpDialog({ api, onDone, onCancel }: { api: Pick<ClinicalApi,
           }
         }}
       >
-        <h2 id="stepup-title" className="flex items-center gap-2 text-[18px] font-semibold text-brand-600"><Icon name="shield" /> Confirm it is you</h2>
-        <p className="text-[15px]">This step needs your authenticator code again (valid for 5 minutes).</p>
+        <h2 id="stepup-title" className="flex items-center gap-2 text-[18px] font-semibold text-brand-600"><Icon name="shield" /> {dx(lang, "Confirm it is you")}</h2>
+        <p className="text-[15px]">{dx(lang, "This step needs your authenticator code again (valid for 5 minutes).")}</p>
         {hint ? <p className="rounded-[10px] bg-brand-100 p-2 text-[14px]" data-testid="stepup-hint">{hint}</p> : null}
         <label className="grid gap-1 text-[15px] font-semibold">
-          Authenticator code
+          {dx(lang, "Authenticator code")}
           <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} data-testid="stepup-code" />
         </label>
         {err ? <p className="text-[15px] text-danger" role="alert">{err}</p> : null}
         <div className="flex gap-2">
-          <button type="submit" className={bPrimary} data-testid="stepup-submit">Confirm</button>
-          <button type="button" className={bQuiet} onClick={onCancel}>Cancel</button>
+          <button type="submit" className={bPrimary} data-testid="stepup-submit">{dx(lang, "Confirm")}</button>
+          <button type="button" className={bQuiet} onClick={onCancel}>{dx(lang, "Cancel")}</button>
         </div>
       </form>
     </div>
@@ -81,13 +82,13 @@ export function Kpi({ label, value, icon, testId }: { label: string; value: numb
   );
 }
 
-export function SoapEditor({ value, onChange, readOnly }: { value: Soap; onChange: (s: Soap) => void; readOnly: boolean }) {
-  const rows: [keyof Soap, string][] = [["subjective", "S  Subjective"], ["objective", "O  Objective"], ["assessment", "A  Assessment"], ["plan", "P  Plan"]];
+export function SoapEditor({ value, onChange, readOnly, lang = "en" }: { value: Soap; onChange: (s: Soap) => void; readOnly: boolean; lang?: Lang }) {
+  const rows: [keyof Soap, DXKey][] = [["subjective", "S  Subjective"], ["objective", "O  Objective"], ["assessment", "A  Assessment"], ["plan", "P  Plan"]];
   return (
     <div className="grid gap-2">
       {rows.map(([k, label]) => (
         <label key={k} className="grid gap-1 text-[14px] font-semibold text-brand-600">
-          {label}
+          {dx(lang, label)}
           <textarea className="min-h-16 rounded-[10px] border border-ink/30 p-2 text-[15px] font-normal text-ink" readOnly={readOnly} value={String(value[k] ?? "")} onChange={(e) => onChange({ ...value, [k]: e.target.value })} data-testid={`soap-${k}`} />
         </label>
       ))}
@@ -95,7 +96,7 @@ export function SoapEditor({ value, onChange, readOnly }: { value: Soap; onChang
   );
 }
 
-export function PatientsView({ api, tenant, pid, setPid, onConsult }: { api: ClinicalApi; tenant: string; pid: string | null; setPid: (p: string) => void; onConsult: (eid: string) => void }) {
+export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" }: { api: ClinicalApi; tenant: string; pid: string | null; setPid: (p: string) => void; onConsult: (eid: string) => void; lang?: Lang }) {
   const [q, setQ] = useState("");
   const [list, setList] = useState<DoctorPatient[]>([]);
   const [rec, setRec] = useState<PatientRecord | null>(null);
@@ -115,63 +116,63 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult }: { api: Cli
       <section className={card}>
         <label className="flex items-center gap-2 rounded-[10px] border border-brand-200 px-2">
           <Icon name="search" size={18} />
-          <span className="sr-only">Search patients</span>
-          <input className="min-h-11 w-full bg-transparent outline-none" placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} data-testid="pt-search" />
+          <span className="sr-only">{dx(lang, "Search patients")}</span>
+          <input className="min-h-11 w-full bg-transparent outline-none" placeholder={dx(lang, "Search by name")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pt-search" />
         </label>
         <ul className="mt-2 grid gap-1">
           {list.map((p) => (
             <li key={p.patient_id}>
               <button type="button" onClick={() => setPid(p.patient_id)} aria-current={p.patient_id === pid ? "true" : undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-[10px] px-2 text-left ${p.patient_id === pid ? "bg-brand-100" : "hover:bg-brand-50"}`} data-testid="pt-row">
                 <Initials name={p.name} />
-                <span className="grid min-w-0"><span className="font-semibold">{p.name}</span><span className="text-[13px] text-muted">Access until {fmtDay(p.valid_until)}</span></span>
+                <span className="grid min-w-0"><span className="font-semibold">{p.name}</span><span className="text-[13px] text-muted">{dx(lang, "Access until {date}", { date: fmtDay(p.valid_until) })}</span></span>
               </button>
             </li>
           ))}
-          {!list.length ? <li className="text-[15px] text-muted" data-testid="pt-empty">{q ? "No patient with that name has shared records with you." : "No patients yet. When a patient books with you or shares their records, they appear here."}</li> : null}
+          {!list.length ? <li className="text-[15px] text-muted" data-testid="pt-empty">{q ? dx(lang, "No patient with that name has shared records with you.") : dx(lang, "No patients yet. When a patient books with you or shares their records, they appear here.")}</li> : null}
         </ul>
       </section>
       <section className="grid content-start gap-3">
         {err ? <p role="alert">{err}</p> : null}
-        {!rec ? <p className={card} data-testid="pt-pick">Pick a patient on the left to see their chart.</p> : (
+        {!rec ? <p className={card} data-testid="pt-pick">{dx(lang, "Pick a patient on the left to see their chart.")}</p> : (
           <>
             <div className={`${card} flex flex-wrap items-center gap-3`} data-testid="chart-header">
               <Initials name={rec.patient.name} />
               <span className="flex flex-1 flex-col">
                 <span className="text-[18px] font-semibold">{rec.patient.name}</span>
-                <span className="text-[14px] text-muted">{rec.patient.dob ? `Born ${fmtDay(rec.patient.dob)} (${ageOf(rec.patient.dob)} years)` : "Date of birth not shared"}{rec.patient.sex ? `, ${SEX_WORD[rec.patient.sex] ?? rec.patient.sex}` : ""}, speaks {LANG_WORD[rec.patient.language] ?? rec.patient.language}</span>
+                <span className="text-[14px] text-muted">{rec.patient.dob ? dx(lang, "Born {date} ({age} years)", { date: fmtDay(rec.patient.dob), age: ageOf(rec.patient.dob) ?? "" }) : dx(lang, "Date of birth not shared")}{rec.patient.sex ? `, ${dxs(lang, SEX_WORD[rec.patient.sex] ?? rec.patient.sex)}` : ""}{dx(lang, ", speaks {language}", { language: dxs(lang, LANG_WORD[rec.patient.language] ?? rec.patient.language) })}</span>
               </span>
-              <label className="flex items-center gap-1 text-[14px]">Mode
+              <label className="flex items-center gap-1 text-[14px]">{dx(lang, "Mode")}
                 <select className="min-h-11 rounded-[10px] border border-brand-200 px-2" value={mode} onChange={(e) => setMode(e.target.value)} data-testid="consult-mode">
-                  <option value="video">Video</option><option value="audio">Audio</option><option value="text">Text</option><option value="in_person">In person</option>
+                  <option value="video">{dx(lang, "Video")}</option><option value="audio">{dx(lang, "Audio")}</option><option value="text">{dx(lang, "Text")}</option><option value="in_person">{dx(lang, "In person")}</option>
                 </select>
               </label>
               <button type="button" className={bPrimary} data-testid="start-consult" onClick={async () => {
                 try {
                   onConsult(await api.openEncounter(tenant, rec.patient.id, mode, appt?.id ?? null));
                 } catch (e) { setErr(errText(e)); }
-              }}><Icon name="stethoscope" size={18} /> Start consultation</button>
+              }}><Icon name="stethoscope" size={18} /> {dx(lang, "Start consultation")}</button>
             </div>
             <div className={`${card} flex flex-wrap items-center gap-2`} data-testid="chart-access">
-              <CanSee items={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => rec.areas[a]).map((a) => AREA_WORD[a])} notShared={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => !rec.areas[a]).map((a) => AREA_WORD[a])} />
-              {list.find((p) => p.patient_id === pid) ? <span className="flex items-center text-[14px] text-muted">Access until {fmtDay(list.find((p) => p.patient_id === pid)!.valid_until)}<HelpTip text={tip("en", "accessUntil")} /></span> : null}
+              <CanSee items={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} notShared={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => !rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} />
+              {list.find((p) => p.patient_id === pid) ? <span className="flex items-center text-[14px] text-muted">{dx(lang, "Access until {date}", { date: fmtDay(list.find((p) => p.patient_id === pid)!.valid_until) })}<HelpTip text={tip("en", "accessUntil")} /></span> : null}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <section className={card} data-testid="chart-problems"><h3 className="mb-1 font-semibold">Problems</h3>{rec.problems.length ? <ul className="text-[15px]">{rec.problems.map((p) => <li key={p.id}>{p.description}{p.code ? ` (${p.code})` : ""}, {STATUS_WORD[p.status] ?? p.status}</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</section>
-              <section className={card} data-testid="chart-vitals"><h3 className="mb-1 font-semibold">Vitals</h3>{rec.vitals.length ? <ul className="text-[15px]">{rec.vitals.slice(0, 6).map((v) => <li key={v.id}>{VITAL_LABEL[v.kind] ?? "Reading"}: {v.value} ({SOURCE_WORD[v.source] ?? "recorded"}, {fmtDay(v.measured_at)})</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</section>
-              <section className={card} data-testid="chart-medicines"><h3 className="mb-1 font-semibold">Medicines and allergies</h3>{rec.areas.medicines ? <ul className="text-[15px]">{rec.medicines?.map((m) => <li key={m.id}>{m.name_as_written}</li>)}{rec.allergies?.map((a) => <li key={a.id} className="font-semibold text-danger">Allergy: {a.substance}</li>)}</ul> : <p className="text-[15px] text-muted" data-testid="chart-no-medicines">Not shared with you.</p>}</section>
-              <section className={card} data-testid="chart-reports"><h3 className="mb-1 font-semibold">Reports</h3>{rec.areas.reports ? <ul className="text-[15px]">{rec.reports?.map((r) => <li key={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? "Report"}</li>)}</ul> : <p className="text-[15px] text-muted">Not shared with you.</p>}</section>
+              <section className={card} data-testid="chart-problems"><h3 className="mb-1 font-semibold">{dx(lang, "Problems")}</h3>{rec.problems.length ? <ul className="text-[15px]">{rec.problems.map((p) => <li key={p.id}>{p.description}{p.code ? ` (${p.code})` : ""}, {dxs(lang, STATUS_WORD[p.status]) ?? p.status}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "None recorded.")}</p>}</section>
+              <section className={card} data-testid="chart-vitals"><h3 className="mb-1 font-semibold">{dx(lang, "Vitals")}</h3>{rec.vitals.length ? <ul className="text-[15px]">{rec.vitals.slice(0, 6).map((v) => <li key={v.id}>{VITAL_LABEL[v.kind] ?? dx(lang, "Reading")}: {v.value} ({dxs(lang, SOURCE_WORD[v.source]) ?? "recorded"}, {fmtDay(v.measured_at)})</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "None recorded.")}</p>}</section>
+              <section className={card} data-testid="chart-medicines"><h3 className="mb-1 font-semibold">{dx(lang, "Medicines and allergies")}</h3>{rec.areas.medicines ? <ul className="text-[15px]">{rec.medicines?.map((m) => <li key={m.id}>{m.name_as_written}</li>)}{rec.allergies?.map((a) => <li key={a.id} className="font-semibold text-danger">{dx(lang, "Allergy: {x}", { x: a.substance })}</li>)}</ul> : <p className="text-[15px] text-muted" data-testid="chart-no-medicines">{dx(lang, "Not shared with you.")}</p>}</section>
+              <section className={card} data-testid="chart-reports"><h3 className="mb-1 font-semibold">{dx(lang, "Reports")}</h3>{rec.areas.reports ? <ul className="text-[15px]">{rec.reports?.map((r) => <li key={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "Not shared with you.")}</p>}</section>
             </div>
             <section className={card} data-testid="chart-history">
-              <h3 className="mb-2 font-semibold">Consultation history</h3>
+              <h3 className="mb-2 font-semibold">{dx(lang, "Consultation history")}</h3>
               <ul className="grid gap-2 text-[15px]">
                 {rec.encounters.map((e) => (
                   <li key={e.id} className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{fmtDay(e.started_at)}</span> {e.doctor_name}, {MODE_WORD[e.mode_used] ?? e.mode_used}, {STATUS_WORD[e.status] ?? e.status}{e.follow_up ? ", follow-up" : ""}
-                    {e.mine && e.status === "open" ? <button type="button" className={bQuiet} onClick={() => onConsult(e.id)} data-testid="chart-continue">Continue</button> : null}
+                    <span className="font-semibold">{fmtDay(e.started_at)}</span> {e.doctor_name}, {dxs(lang, MODE_WORD[e.mode_used]) ?? e.mode_used}, {dxs(lang, STATUS_WORD[e.status]) ?? e.status}{e.follow_up ? ", follow-up" : ""}
+                    {e.mine && e.status === "open" ? <button type="button" className={bQuiet} onClick={() => onConsult(e.id)} data-testid="chart-continue">{dx(lang, "Continue")}</button> : null}
                   </li>
                 ))}
                 {rec.notes.filter((n) => n.status === "signed" || n.status === "amended").map((n) => (
-                  <li key={n.id} className="rounded-[10px] bg-brand-50 p-2"><span className="font-semibold">Note, version {n.version}</span>: {n.label}. {n.body.assessment ?? ""}</li>
+                  <li key={n.id} className="rounded-[10px] bg-brand-50 p-2"><span className="font-semibold">{dx(lang, "Note, version {n}", { n: n.version })}</span>: {n.label}. {n.body.assessment ?? ""}</li>
                 ))}
               </ul>
             </section>
@@ -182,7 +183,7 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult }: { api: Cli
   );
 }
 
-export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }) {
+export function Recorder({ onStopped, lang = "en" }: { onStopped: (seconds: number) => void; lang?: Lang }) {
   const [state, setState] = useState<"idle" | "rec" | "unsupported">(() => (canRecordAudio() ? "idle" : "unsupported"));
   const [secs, setSecs] = useState(0);
   const rec = useRef<MediaRecorder | null>(null);
@@ -192,11 +193,11 @@ export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }
     const t = setInterval(() => setSecs(Math.round((Date.now() - started.current) / 1000)), 500);
     return () => clearInterval(t);
   }, [state]);
-  if (state === "unsupported") return <p className="text-[14px] text-muted" data-testid="rec-unsupported">Microphone recording is not available in this browser. Use a practice conversation below.</p>;
+  if (state === "unsupported") return <p className="text-[14px] text-muted" data-testid="rec-unsupported">{dx(lang, "Microphone recording is not available in this browser. Use a practice conversation below.")}</p>;
   const mm = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   return state === "rec" ? (
     <div className="flex flex-wrap items-center gap-3" data-testid="rec-live">
-      <span className="flex items-center gap-2 font-semibold text-danger"><span className="h-3 w-3 rounded-full bg-danger" aria-hidden="true" /> Recording (with consent)</span>
+      <span className="flex items-center gap-2 font-semibold text-danger"><span className="h-3 w-3 rounded-full bg-danger" aria-hidden="true" /> {dx(lang, "Recording (with consent)")}</span>
       <span className="rounded-[8px] bg-brand-100 px-2 py-1 font-mono text-[16px]" aria-live="off">{mm}</span>
       <button type="button" className={bDanger} data-testid="rec-stop" onClick={() => {
         rec.current?.stop();
@@ -204,7 +205,7 @@ export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }
         rec.current = null; // the recorded audio is never kept or uploaded in this build
         setState("idle");
         onStopped(secs);
-      }}><Icon name="stop" size={18} /> Stop</button>
+      }}><Icon name="stop" size={18} /> {dx(lang, "Stop")}</button>
     </div>
   ) : (
     <button type="button" className={bSecondary} data-testid="rec-start" onClick={async () => {
@@ -220,11 +221,11 @@ export function Recorder({ onStopped }: { onStopped: (seconds: number) => void }
       } catch {
         setState("unsupported");
       }
-    }}><Icon name="mic" size={18} /> Record with microphone</button>
+    }}><Icon name="mic" size={18} /> {dx(lang, "Record with microphone")}</button>
   );
 }
 
-export function EntriesPanel({ api, tenant, eid, rec, onChange, onError }: { api: ClinicalApi; tenant: string; eid: string; rec: PatientRecord | null; onChange: () => Promise<void>; onError: (s: string) => void }) {
+export function EntriesPanel({ api, tenant, eid, rec, onChange, onError, lang = "en" }: { api: ClinicalApi; tenant: string; eid: string; rec: PatientRecord | null; onChange: () => Promise<void>; onError: (s: string) => void; lang?: Lang }) {
   const [problem, setProblem] = useState("");
   const [kind, setKind] = useState("bp_systolic");
   const [value, setValue] = useState("");
@@ -245,28 +246,28 @@ export function EntriesPanel({ api, tenant, eid, rec, onChange, onError }: { api
     <div className="@container min-w-0">
     <section className={`${card} grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3`} data-testid="entries-panel">
       <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addProblem(tenant, eid, problem, ""); setProblem(""); }))}>
-        <label className="text-[14px] font-semibold" htmlFor="pb">Add a problem</label>
+        <label className="text-[14px] font-semibold" htmlFor="pb">{dx(lang, "Add a problem")}</label>
         <input id="pb" className={input} value={problem} onChange={(e) => setProblem(e.target.value)} data-testid="problem-input" />
-        <button type="submit" className={bQuiet} disabled={problem.trim().length < 2}>Add problem</button>
+        <button type="submit" className={bQuiet} disabled={problem.trim().length < 2}>{dx(lang, "Add problem")}</button>
       </form>
       <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addVital(tenant, eid, kind, Number(value)); setValue(""); }))}>
-        <span className="text-[14px] font-semibold">Record a vital</span>
+        <span className="text-[14px] font-semibold">{dx(lang, "Record a vital")}</span>
         <span className="flex min-w-0 gap-1">
-          <select aria-label="Vital" className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 px-1" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="vital-kind">
+          <select aria-label={dx(lang, "Vital")} className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 px-1" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="vital-kind">
             {Object.entries(VITAL_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-          <input aria-label="Value" className={`${input} min-w-0 flex-1`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} data-testid="vital-value" />
+          <input aria-label={dx(lang, "Value")} className={`${input} min-w-0 flex-1`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} data-testid="vital-value" />
         </span>
-        <button type="submit" className={bQuiet} disabled={!value}>Save vital</button>
+        <button type="submit" className={bQuiet} disabled={!value}>{dx(lang, "Save vital")}</button>
       </form>
       <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.attach(tenant, eid, report, ""); setReport(""); }))}>
-        <label className="text-[14px] font-semibold" htmlFor="att">Attach a shared report</label>
+        <label className="text-[14px] font-semibold" htmlFor="att">{dx(lang, "Attach a shared report")}</label>
         <select id="att" className="min-h-11 w-full min-w-0 rounded-[10px] border border-ink/35 px-1" value={report} onChange={(e) => setReport(e.target.value)} data-testid="attach-report">
-          <option value="">Choose a report</option>
-          {rec?.reports?.map((r) => <option key={r.id} value={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? "Report"}</option>)}
+          <option value="">{dx(lang, "Choose a report")}</option>
+          {rec?.reports?.map((r) => <option key={r.id} value={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}</option>)}
         </select>
-        <button type="submit" className={bQuiet} disabled={!report}>Attach</button>
-        <p className="m-0 text-[13px] text-muted [overflow-wrap:anywhere]" data-testid="attach-count">{rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0} attached to this consultation</p>
+        <button type="submit" className={bQuiet} disabled={!report}>{dx(lang, "Attach")}</button>
+        <p className="m-0 text-[13px] text-muted [overflow-wrap:anywhere]" data-testid="attach-count">{dx(lang, "{n} attached to this consultation", { n: rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0 })}</p>
       </form>
     </section>
     </div>
@@ -322,63 +323,63 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
   };
   return (
     <section className={card} data-testid="rx-panel">
-      <h3 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold"><Icon name="pill" /> Prescription {cur ? <span className={chipAi} data-testid="rx-label">{cur.label}</span> : null} <SimBadge on={cur?.is_simulated} /></h3>
+      <h3 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold"><Icon name="pill" /> {dx(lang, "Prescription")} {cur ? <span className={chipAi} data-testid="rx-label">{cur.label}</span> : null} <SimBadge lang={lang} on={cur?.is_simulated} /></h3>
       {!cur ? (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={bSecondary} disabled={!open} data-testid="rx-ai" onClick={() => run(async () => setRx(await api.aiRx(tenant, eid)))}><Icon name="sparkle" size={18} /> Draft from consultation</button>
-          <button type="button" className={bQuiet} disabled={!open} data-testid="rx-new" onClick={() => run(async () => setRx(await api.createRx(tenant, eid, "")))}>New prescription</button>
+          <button type="button" className={bSecondary} disabled={!open} data-testid="rx-ai" onClick={() => run(async () => setRx(await api.aiRx(tenant, eid)))}><Icon name="sparkle" size={18} /> {dx(lang, "Draft from consultation")}</button>
+          <button type="button" className={bQuiet} disabled={!open} data-testid="rx-new" onClick={() => run(async () => setRx(await api.createRx(tenant, eid, "")))}>{dx(lang, "New prescription")}</button>
         </div>
       ) : (
         <div className="grid gap-3">
-          {cur.skipped?.length ? <p className="text-[14px] text-danger" data-testid="rx-skipped">Not added: {cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ")}</p> : null}
-          {cur.status === "ai_draft" ? <button type="button" className={bPrimary} data-testid="rx-review" onClick={() => run(async () => setRx(await api.reviewRx(tenant, cur.id)))}>Start reviewing this AI draft</button> : null}
+          {cur.skipped?.length ? <p className="text-[14px] text-danger" data-testid="rx-skipped">{dx(lang, "Not added: {list}", { list: cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ") })}</p> : null}
+          {cur.status === "ai_draft" ? <button type="button" className={bPrimary} data-testid="rx-review" onClick={() => run(async () => setRx(await api.reviewRx(tenant, cur.id)))}>{dx(lang, "Start reviewing this AI draft")}</button> : null}
           {draftish ? (
-            <label className="grid gap-1 text-[14px] font-semibold">Diagnosis or provisional diagnosis
-              <span className="flex gap-2"><input className={input} value={diag} onChange={(e) => editDiag(e.target.value)} data-testid="rx-diagnosis" /><button type="button" className={bQuiet} disabled={cur.status !== "draft"} onClick={() => run(async () => { const r = await api.updateRx(tenant, cur.id, diag, cur.advice); setDiagDirty(false); setRx(r); })} data-testid="rx-diagnosis-save">Save</button></span>
+            <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Diagnosis or provisional diagnosis")}
+              <span className="flex gap-2"><input className={input} value={diag} onChange={(e) => editDiag(e.target.value)} data-testid="rx-diagnosis" /><button type="button" className={bQuiet} disabled={cur.status !== "draft"} onClick={() => run(async () => { const r = await api.updateRx(tenant, cur.id, diag, cur.advice); setDiagDirty(false); setRx(r); })} data-testid="rx-diagnosis-save">{dx(lang, "Save")}</button></span>
             </label>
-          ) : <p className="text-[15px]"><span className="font-semibold">Diagnosis:</span> {cur.diagnosis}</p>}
+          ) : <p className="text-[15px]"><span className="font-semibold">{dx(lang, "Diagnosis:")}</span> {cur.diagnosis}</p>}
           <ul className="grid gap-2" data-testid="rx-items">
             {cur.items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="rx-item">
-                <span className="flex-1"><span className="font-semibold">{i.name_as_written} {i.strength ?? ""}</span>, {i.dose_text}, {i.frequency_text}{i.duration_days ? `, ${i.duration_days} days` : ""} <span className="text-[13px] text-muted">Telemedicine list {i.tm_list_at_issue}{i.provenance !== "human" ? ", AI suggested" : ""}</span></span>
+                <span className="flex-1"><span className="font-semibold">{i.name_as_written} {i.strength ?? ""}</span>, {i.dose_text}, {i.frequency_text}{i.duration_days ? dx(lang, ", {n} days", { n: i.duration_days }) : ""} <span className="text-[13px] text-muted">{dx(lang, "Telemedicine list {x}", { x: i.tm_list_at_issue })}{i.provenance !== "human" ? dx(lang, ", AI suggested") : ""}</span></span>
                 {i.provenance === "ai" && cur.status === "draft" ? (
-                  <AiItemEdit dose={i.dose_text} freq={i.frequency_text} disabled={false} onSave={(d, f) => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id, { dose: d, frequency: f })))} />
-                ) : i.doctor_reviewed ? <span className="flex items-center gap-1 text-[14px] font-semibold text-brand-600"><Icon name="check" size={16} /> Reviewed{i.provenance === "ai_edited" ? " (edited by you)" : ""}</span> : <button type="button" className={bQuiet} disabled={cur.status !== "draft"} data-testid="rx-item-review" onClick={() => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id)))}>Mark reviewed</button>}
+                  <AiItemEdit lang={lang} dose={i.dose_text} freq={i.frequency_text} disabled={false} onSave={(d, f) => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id, { dose: d, frequency: f })))} />
+                ) : i.doctor_reviewed ? <span className="flex items-center gap-1 text-[14px] font-semibold text-brand-600"><Icon name="check" size={16} /> {dx(lang, "Reviewed")}{i.provenance === "ai_edited" ? dx(lang, " (edited by you)") : ""}</span> : <button type="button" className={bQuiet} disabled={cur.status !== "draft"} data-testid="rx-item-review" onClick={() => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id)))}>{dx(lang, "Mark reviewed")}</button>}
               </li>
             ))}
           </ul>
           {cur.status === "draft" ? (
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const r = await api.addItem(tenant, cur.id, { medicine_id: med, dose, frequency: freq, days: days ? Number(days) : null }); setRx(r); setMed(""); }))}>
-              <label className="grid gap-1 text-[14px] font-semibold">Medicine (synthetic catalogue)
+              <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Medicine (synthetic catalogue)")}
                 <select className="min-h-11 rounded-[10px] border border-ink/35 px-1 font-normal" value={med} onChange={(e) => setMed(e.target.value)} data-testid="rx-med">
-                  <option value="">Choose</option>
-                  {cat.map((m) => <option key={m.id} value={m.id}>{m.generic_name} {m.default_strength ?? ""} (List {m.tm_list})</option>)}
+                  <option value="">{dx(lang, "Choose")}</option>
+                  {cat.map((m) => <option key={m.id} value={m.id}>{m.generic_name} {m.default_strength ?? ""} {dx(lang, "(List {x})", { x: m.tm_list })}</option>)}
                 </select>
               </label>
-              <label className="grid gap-1 text-[14px] font-semibold">Dose<input className={input} value={dose} onChange={(e) => setDose(e.target.value)} /></label>
-              <label className="grid gap-1 text-[14px] font-semibold">How often<input className={input} value={freq} onChange={(e) => setFreq(e.target.value)} /></label>
-              <label className="grid w-24 gap-1 text-[14px] font-semibold">Days<input className={input} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></label>
-              <button type="submit" className={bQuiet} disabled={!med} data-testid="rx-add">Add</button>
+              <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Dose")}<input className={input} value={dose} onChange={(e) => setDose(e.target.value)} /></label>
+              <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "How often")}<input className={input} value={freq} onChange={(e) => setFreq(e.target.value)} /></label>
+              <label className="grid w-24 gap-1 text-[14px] font-semibold">{dx(lang, "Days")}<input className={input} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /></label>
+              <button type="submit" className={bQuiet} disabled={!med} data-testid="rx-add">{dx(lang, "Add")}</button>
             </form>
           ) : null}
           {cur.status === "draft" ? (
             <div className="grid gap-2 rounded-[10px] bg-brand-50 p-2" data-testid="rx-checks">
-              <button type="button" className={bQuiet} data-testid="rx-run-checks" onClick={() => run(async () => refreshChecks(cur))}><Icon name="alert" size={18} /> Run safety checks</button>
+              <button type="button" className={bQuiet} data-testid="rx-run-checks" onClick={() => run(async () => refreshChecks(cur))}><Icon name="alert" size={18} /> {dx(lang, "Run safety checks")}</button>
               {checks ? (checks.length ? (
-                <ul className="grid gap-1 text-[15px]">{checks.map((c, i) => <li key={i} data-testid="rx-check"><span className="font-semibold">{c.kind === "data_gap" ? "Check incomplete" : c.kind[0].toUpperCase() + c.kind.slice(1)}:</span> {c.message} {c.source_url ? <a className="text-brand-600 underline" href={c.source_url} target="_blank" rel="noreferrer">Source</a> : null}</li>)}</ul>
-              ) : <p className="text-[15px]" data-testid="rx-checks-clear">No allergy, interaction or duplicate found in the data shared with you.</p>) : null}
-              {checks?.length ? <label className="flex items-start gap-2 text-[15px]"><input type="checkbox" className="mt-1 h-5 w-5" checked={ack} onChange={(e) => setAck(e.target.checked)} data-testid="rx-ack" /> I have reviewed these checks.</label> : null}
-              <button type="button" className={bPrimary} data-testid="rx-approve" onClick={() => run(async () => { if (diag !== cur.diagnosis) await api.updateRx(tenant, cur.id, diag, cur.advice); setRx(await api.approveRx(tenant, cur.id, ack)); })}>Approve and sign</button>
+                <ul className="grid gap-1 text-[15px]">{checks.map((c, i) => <li key={i} data-testid="rx-check"><span className="font-semibold">{c.kind === "data_gap" ? dx(lang, "Check incomplete") : c.kind[0].toUpperCase() + c.kind.slice(1)}:</span> {c.message} {c.source_url ? <a className="text-brand-600 underline" href={c.source_url} target="_blank" rel="noreferrer">{dx(lang, "Source")}</a> : null}</li>)}</ul>
+              ) : <p className="text-[15px]" data-testid="rx-checks-clear">{dx(lang, "No allergy, interaction or duplicate found in the data shared with you.")}</p>) : null}
+              {checks?.length ? <label className="flex items-start gap-2 text-[15px]"><input type="checkbox" className="mt-1 h-5 w-5" checked={ack} onChange={(e) => setAck(e.target.checked)} data-testid="rx-ack" /> {dx(lang, "I have reviewed these checks.")}</label> : null}
+              <button type="button" className={bPrimary} data-testid="rx-approve" onClick={() => run(async () => { if (diag !== cur.diagnosis) await api.updateRx(tenant, cur.id, diag, cur.advice); setRx(await api.approveRx(tenant, cur.id, ack)); })}>{dx(lang, "Approve and sign")}</button>
             </div>
           ) : null}
           {cur.status === "signed" || cur.status === "issued" ? (
             <div className="grid gap-2 rounded-[10px] border-2 border-dashed border-brand-500 p-3" data-testid="rx-signed">
               <p className="font-bold text-brand-600">{tr(lang, "demoRx")}</p>
-              <p className="break-all text-[13px]">Code printed under the QR code: <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
+              <p className="break-all text-[13px]">{dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
               <div className="flex flex-wrap gap-2">
-                {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> Issue demo PDF</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => pdf(cur, false)}><Icon name="download" size={18} /> Download demo PDF again</button>}
+                {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => pdf(cur, false)}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</button>}
               </div>
-              {cur.status === "issued" ? <p className="text-[14px]" data-testid="rx-issued">Issued (demo only). MedBridge keeps only a fingerprint of the PDF to check it later; the file itself is not uploaded.</p> : null}
+              {cur.status === "issued" ? <p className="text-[14px]" data-testid="rx-issued">{dx(lang, "Issued (demo only). MedBridge keeps only a fingerprint of the PDF to check it later; the file itself is not uploaded.")}</p> : null}
             </div>
           ) : null}
         </div>
@@ -393,11 +394,11 @@ export function AssistantView({ api, tenant, lang }: { api: ClinicalApi; tenant:
   const [err, setErr] = useState<string | null>(null);
   return (
     <section className={`${card} grid gap-3`} data-testid="assistant">
-      <p className="text-[15px]">Answers come only from the MedlinePlus reference pages saved in MedBridge, with citations. If they do not cover it, it says so. {tr(lang, "notSubstitute")}</p>
+      <p className="text-[15px]">{dx(lang, "Answers come only from the MedlinePlus reference pages saved in MedBridge, with citations. If they do not cover it, it says so.")} {tr(lang, "notSubstitute")}</p>
       <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); setErr(null); try { setA(await api.ask(tenant, q)); } catch (x) { setErr(errText(x)); } }}>
-        <label className="sr-only" htmlFor="ask">Question</label>
-        <input id="ask" className={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: what does a high HbA1c mean?" data-testid="ask-input" />
-        <button type="submit" className={bPrimary} disabled={q.trim().length < 3} data-testid="ask-submit">Ask</button>
+        <label className="sr-only" htmlFor="ask">{dx(lang, "Question")}</label>
+        <input id="ask" className={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder={dx(lang, "For example: what does a high HbA1c mean?")} data-testid="ask-input" />
+        <button type="submit" className={bPrimary} disabled={q.trim().length < 3} data-testid="ask-submit">{dx(lang, "Ask")}</button>
       </form>
       {err ? <p role="alert">{err}</p> : null}
       {a ? (
@@ -412,21 +413,21 @@ export function AssistantView({ api, tenant, lang }: { api: ClinicalApi; tenant:
   );
 }
 
-export function VerifyView({ api, tenant }: { api: ClinicalApi; tenant: string }) {
+export function VerifyView({ api, tenant, lang = "en" }: { api: ClinicalApi; tenant: string; lang?: Lang }) {
   const [s, setS] = useState("");
   const [res, setRes] = useState<string | null>(null);
   return (
     <section className={`${card} grid gap-2`} data-testid="verify">
-      <p className="text-[15px]">Type or paste the code printed under the QR code of a MedBridge prescription. We check that a doctor signed it in MedBridge and that nobody changed it since.</p>
+      <p className="text-[15px]">{dx(lang, "Type or paste the code printed under the QR code of a MedBridge prescription. We check that a doctor signed it in MedBridge and that nobody changed it since.")}</p>
       <form className="flex gap-2" onSubmit={async (e) => {
         e.preventDefault();
         const p = parseQrPayload(s);
-        if (!p) return setRes("This is not a MedBridge demo prescription code.");
-        setRes((await api.verifyRx(tenant, p.id, p.hash)) ? "Matches a signed demo prescription. Demo only, never valid for dispensing." : "Does not match. The prescription was changed or does not exist.");
+        if (!p) return setRes(dx(lang, "This is not a MedBridge demo prescription code."));
+        setRes((await api.verifyRx(tenant, p.id, p.hash)) ? dx(lang, "Matches a signed demo prescription. Demo only, never valid for dispensing.") : dx(lang, "Does not match. The prescription was changed or does not exist."));
       }}>
-        <label className="sr-only" htmlFor="vq">Code printed on the prescription</label>
+        <label className="sr-only" htmlFor="vq">{dx(lang, "Code printed on the prescription")}</label>
         <input id="vq" className={input} value={s} onChange={(e) => setS(e.target.value)} data-testid="verify-input" />
-        <button type="submit" className={bPrimary} data-testid="verify-submit">Check</button>
+        <button type="submit" className={bPrimary} data-testid="verify-submit">{dx(lang, "Check")}</button>
       </form>
       {res ? <p className="font-semibold" data-testid="verify-result">{res}</p> : null}
     </section>

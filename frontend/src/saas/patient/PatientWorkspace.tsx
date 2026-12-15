@@ -3,106 +3,55 @@
 // doctors with access), consents and access history with emergency notices. The family side shows only
 // what each patient shares. The database functions (0014) make the final decision; these screens only
 // show what they return. Synthetic data only.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Avatar } from "../admin/AdminWorkspace";
-import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "../clinical/brand";
-import { Icon, type IconName } from "../clinical/Icon";
-import { ACTION_TEXT, MODE_TEXT, SCOPE_TEXT, STATUS_TEXT, tp } from "./i18n";
+import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
+import { tp } from "./i18n";
+import { actionText, modeText, pt, SCOPE_T3, scopeText, statusText } from "./ptText";
 import { istText, localText, newBookingKey, rupeesOf } from "./logic";
 import { errText, useAction, useLoad } from "./hooks";
 import { Chip, Loading, NotShared, Section } from "./parts";
 import { RecordsView } from "./RecordsView";
 import { fmtDay } from "../shell/format";
-import { toSpeech } from "../../app/lib/richtext";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { td } from "../shell/dashText";
 import { Card, cardCls, StatCard } from "../shell/ui";
 import { HelpTip } from "../shell/parts";
-import { SpeakButton, VoiceInput } from "../voice/voice";
-import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
-import { EDUCATIONAL, emergencyEdu } from "./emergency";
-import type { OfflineAskAnswer } from "../offline/offlineAsk";
-import { ot } from "../offline/offlineText";
+import { type AccessEvent, type Appointment, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type Person, SHARE_SCOPES, type Slot } from "./types";
 
 
 /** What someone can see or do, as one line with check marks (never pills that look like buttons). */
-function Scopes({ items, who = "Can see and do:" }: { items: string[]; who?: string }) {
+function Scopes({ items, who, lang = "en" }: { items: string[]; who?: string; lang?: Lang }) {
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px]" data-testid="pa-can-see">
-      <span className="font-bold">{who}</span>
+      <span className="font-bold">{who ?? pt(lang, "canSeeDo")}</span>
       {items.map((s) => (
-        <span key={s} className="inline-flex items-center gap-1 text-[#1d6b3a]" data-testid="pa-scope"><ShellIcon name="check" size={14} />{SCOPE_TEXT[s] ?? "Something they shared"}</span>
+        <span key={s} className="inline-flex items-center gap-1 text-[#1d6b3a]" data-testid="pa-scope"><ShellIcon name="check" size={14} />{SCOPE_TEXT_OR(lang, s)}</span>
       ))}
     </span>
   );
 }
 
 /** India time first, then the viewer's own clock when it differs (family abroad). */
-function When({ iso, testId }: { iso: string; testId?: string }) {
+function When({ iso, testId, lang = "en" }: { iso: string; testId?: string; lang?: Lang }) {
   const here = localText(iso);
   return (
     <span className="grid" data-testid={testId}>
-      <span>{istText(iso)} India time</span>
-      {here ? <span className="flex items-center text-[14px] text-muted" data-testid="pa-local-time">Your time: {here}<HelpTip text={tip("en", "nriTime")} /></span> : null}
+      <span>{istText(iso)} {pt(lang, "indiaTime")}</span>
+      {here ? <span className="flex flex-wrap items-center text-[14px] text-muted" data-testid="pa-local-time">{pt(lang, "yourTime")} {here}<HelpTip text={tip(lang, "nriTime")} lang={lang} /></span> : null}
     </span>
   );
 }
 
-// ---------------------------------------------------------------- home
-export function PatientHomeView({ api, pid, lang, onNav }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab) => void }) {
-  const [h, err] = useLoad<PatientHome>(() => api.home(pid), [api, pid]);
-  if (!h) return <Loading err={err} />;
-  const tile = (k: string, label: string, value: number | null, line: (n: number) => string, tab: PatientTab, icon: IconName) => (
-    <button type="button" className="grid gap-1 rounded-[14px] border border-brand-200 bg-white p-3 text-left hover:border-brand-600" onClick={() => onNav(tab)} data-testid={`pa-tile-${k}`}>
-      <span className="flex items-center gap-1 text-[15px] font-semibold text-brand-600"><Icon name={icon} size={18} /> {label}</span>
-      <span className="text-[15px] text-ink">{line(value ?? 0)}</span>
-    </button>
-  );
-  const first = (h.name ?? "").replace(/\s*\(.*\)$/, "");
-  return (
-    <div className="grid gap-4" data-testid="pa-home">
-      <section className={`${card} flex flex-wrap items-center gap-3`}>
-        <Avatar name={h.name ?? "Patient"} size={48} />
-        <span className="grid">
-          <span className="text-[15px] text-muted">Namaste{first ? `, ${first}` : ""}</span>
-          <span className="text-[20px] font-bold text-brand-600" data-testid="pa-name">{h.name}</span>
-          <span className="text-[15px] text-muted">You decide who sees your health records.</span>
-        </span>
-      </section>
-      <Section title={tp(lang, "nextVisit")} icon="calendar" testId="pa-next">
-        {h.next_appointment ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Avatar name={h.next_appointment.doctor_name} />
-            <span className="grid flex-1 gap-1">
-              <span className="font-semibold">{h.next_appointment.doctor_name}, {h.next_appointment.clinic}</span>
-              <When iso={h.next_appointment.starts_at} />
-              <span className="text-[14px]">{MODE_TEXT[h.next_appointment.mode] ?? h.next_appointment.mode}, {STATUS_TEXT[h.next_appointment.status] ?? h.next_appointment.status}</span>
-            </span>
-            <button type="button" className={bQuiet} onClick={() => onNav("bookings")} data-testid="pa-home-change">Change or cancel</button>
-          </div>
-        ) : (
-          <p className="m-0">You have no visits booked. <button type="button" className="min-h-11 font-semibold text-brand-600 underline" onClick={() => onNav("bookings")} data-testid="pa-home-book">{tp(lang, "findDoctor")}</button></p>
-        )}
-      </Section>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-        {tile("reports", tp(lang, "reports"), h.reports, (n) => (n ? `${n} report${n === 1 ? "" : "s"}. See results and add a new one.` : "No reports yet. Add one."), "records", "clipboard")}
-        {tile("medicines", tp(lang, "medicines"), h.medicines, (n) => (n ? `${n} medicine${n === 1 ? "" : "s"} you take.` : "No medicines added yet."), "records", "pill")}
-        {tile("family", tp(lang, "familyTitle"), h.family_links, (n) => (n ? `Shared with ${n} ${n === 1 ? "person" : "people"}. Change what they see.` : "Not shared with anyone. Invite family."), "sharing", "users")}
-        {tile("doctors", "Doctors who can see your records", h.doctors_with_access, (n) => (n ? `${n} doctor${n === 1 ? "" : "s"} for now. Stop access any time.` : "No doctor right now."), "sharing", "stethoscope")}
-        {tile("emergency", "Emergency access", h.emergency_notices, (n) => (n ? `${n} emergency review${n === 1 ? "" : "s"} of your records. Read what happened.` : "No emergency access to your records."), "privacy", "alert")}
-        {tile("ask", tp(lang, "ask"), null, () => "Ask a general health question.", "ask", "sparkle")}
-      </div>
-      {!h.in_india ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="pa-not-in-india">Online consults are only for patients who are in India at the time of the consult.</p> : null}
-    </div>
-  );
-}
+const SCOPE_KNOWN = (s: string) => Object.prototype.hasOwnProperty.call(SCOPE_T3, s);
+const SCOPE_TEXT_OR = (lang: Lang, s: string) => (SCOPE_KNOWN(s) ? scopeText(lang, s) : pt(lang, "somethingShared"));
 
 // ---------------------------------------------------------------- records and reports: patient/RecordsView.tsx (M9 reports)
 export { RecordsView };
 
 // ---------------------------------------------------------------- bookings
-function ApptRow({ a, onCancel, onRebook }: { a: Appointment; onCancel?: () => void; onRebook?: () => void }) {
+function ApptRow({ a, lang, onCancel, onRebook }: { a: Appointment; lang: Lang; onCancel?: () => void; onRebook?: () => void }) {
   const tone = a.status === "confirmed" || a.status === "completed" ? "ok" : a.status.startsWith("cancelled") || a.status === "no_show" ? "warn" : "brand";
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-appt" data-appt-id={a.id}>
@@ -110,28 +59,28 @@ function ApptRow({ a, onCancel, onRebook }: { a: Appointment; onCancel?: () => v
         <Avatar name={a.doctor_name} />
         <span className="grid gap-1 text-[15px]">
           <span className="font-semibold">{a.doctor_name}, {a.clinic ?? a.organisation}</span>
-          <When iso={a.starts_at} />
-          <span>{MODE_TEXT[a.mode] ?? a.mode}{a.fee_paise ? `, fee ${rupeesOf(a.fee_paise)} (not collected in this test environment)` : ""}{a.booked_by === "family" ? ", booked by family" : a.booked_by === "patient" ? ", booked by the patient" : ""}{a.rebooked_from ? ", rebooked" : ""}</span>
+          <When iso={a.starts_at} lang={lang} />
+          <span>{modeText(lang, a.mode)}{a.fee_paise ? pt(lang, "fee", { fee: rupeesOf(a.fee_paise) }) : ""}{a.booked_by === "family" ? pt(lang, "bookedByFamily") : a.booked_by === "patient" ? pt(lang, "bookedByPatient") : ""}{a.rebooked_from ? pt(lang, "rebooked") : ""}</span>
         </span>
       </span>
       <span className="flex flex-wrap items-center gap-2">
-        <Chip tone={tone} testId="pa-appt-status">{STATUS_TEXT[a.status] ?? a.status}</Chip>
-        {a.can_cancel && onCancel ? <button type="button" className={bDanger} onClick={onCancel} data-testid="pa-appt-cancel">Cancel visit</button> : null}
-        {a.can_rebook && onRebook ? <button type="button" className={bSecondary} onClick={onRebook} data-testid="pa-appt-rebook">{a.status === "cancelled_by_clinic" ? "Rebook" : "Change time"}</button> : null}
+        <Chip tone={tone} testId="pa-appt-status">{statusText(lang, a.status)}</Chip>
+        {a.can_cancel && onCancel ? <button type="button" className={bDanger} onClick={onCancel} data-testid="pa-appt-cancel">{pt(lang, "cancelVisit")}</button> : null}
+        {a.can_rebook && onRebook ? <button type="button" className={bSecondary} onClick={onRebook} data-testid="pa-appt-rebook">{a.status === "cancelled_by_clinic" ? pt(lang, "rebook") : pt(lang, "changeTime")}</button> : null}
       </span>
     </li>
   );
 }
 
-function SlotPicker({ api, doctor, onPick }: { api: PatientApi; doctor: string; onPick: (s: Slot) => void }) {
+function SlotPicker({ api, doctor, lang, onPick }: { api: PatientApi; doctor: string; lang: Lang; onPick: (s: Slot) => void }) {
   const [slots, err] = useLoad<Slot[]>(() => api.slots(doctor, 14), [api, doctor]);
   if (!slots) return <Loading err={err} />;
-  if (!slots.length) return <p data-testid="pa-no-slots">No open times in the next two weeks.</p>;
+  if (!slots.length) return <p data-testid="pa-no-slots">{pt(lang, "noSlots")}</p>;
   return (
     <div className="flex flex-wrap gap-2" data-testid="pa-slots">
       {slots.slice(0, 18).map((s) => (
         <button key={s.id} type="button" className={bQuiet} onClick={() => onPick(s)} data-testid="pa-slot">
-          {istText(s.starts_at)}, {MODE_TEXT[s.mode] ?? s.mode}
+          {istText(s.starts_at)}, {modeText(lang, s.mode)}
         </button>
       ))}
     </div>
@@ -152,14 +101,14 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
   return (
     <div className="grid gap-2 rounded-[12px] border-2 border-brand-600 p-3" data-testid="pa-book-form">
       <p className="font-semibold">{doctorName}</p>
-      <When iso={slot.starts_at} testId="pa-book-when" />
-      <p className="text-[15px]">{MODE_TEXT[slot.mode] ?? slot.mode}{slot.clinic ? `, ${slot.clinic}, ${slot.city}` : ""}{slot.fee_paise ? `, fee ${rupeesOf(slot.fee_paise)}. Billing is not active: nothing is charged here.` : ""}</p>
-      <label className="grid gap-1 text-[15px]">Reason for the visit (optional, only the doctor sees it)<input className={input} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="pa-book-reason" /></label>
-      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareR} onChange={(e) => setShareR(e.target.checked)} data-testid="pa-book-share-reports" /> Let this doctor see the reports until 3 days after the visit</label>
-      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareM} onChange={(e) => setShareM(e.target.checked)} data-testid="pa-book-share-medicines" /> Let this doctor see the medicines until 3 days after the visit</label>
+      <When iso={slot.starts_at} testId="pa-book-when" lang={lang} />
+      <p className="text-[15px]">{modeText(lang, slot.mode)}{slot.clinic ? `, ${slot.clinic}, ${slot.city}` : ""}{slot.fee_paise ? pt(lang, "feeNotCharged", { fee: rupeesOf(slot.fee_paise) }) : ""}</p>
+      <label className="grid gap-1 text-[15px]">{pt(lang, "reason")}<input className={input} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="pa-book-reason" /></label>
+      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareR} onChange={(e) => setShareR(e.target.checked)} data-testid="pa-book-share-reports" /> {pt(lang, "shareReports")}</label>
+      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareM} onChange={(e) => setShareM(e.target.checked)} data-testid="pa-book-share-medicines" /> {pt(lang, "shareMedicines")}</label>
       <label className="flex items-start gap-2 rounded-[10px] bg-brand-50 p-2 text-[15px]">
         <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="pa-book-consent" />
-        <span>{family ? "I am booking for a family member with their permission. " : ""}I agree to consult this doctor online. The doctor sees only what is ticked above, and only for the time shown. The doctor decides on care; the AI assistant does not. This is a test environment with synthetic data only.</span>
+        <span>{family ? pt(lang, "bookingForFamily") : ""}{pt(lang, "bookConsent")}</span>
       </label>
       {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
       <div className="flex flex-wrap gap-2">
@@ -177,7 +126,7 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
             const b = { slot_id: slot.id, consent, language: lang, reason, share_reports: shareR, share_medicines: shareM };
             try {
               const a = rebookOf ? await api.rebook(rebookOf, b, key) : await api.book(pid, b, key);
-              onDone(`${rebookOf ? "Rebooked" : "Booked"}: ${a.doctor_name}, ${istText(a.starts_at)} India time.`);
+              onDone(pt(lang, rebookOf ? "rebookedOk" : "booked", { doctor: a.doctor_name, when: istText(a.starts_at) }));
             } catch (e) {
               setErr(errText(e));
             } finally {
@@ -188,13 +137,13 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
         >
           {rebookOf ? tp(lang, "rebook") : tp(lang, "book")}
         </button>
-        <button type="button" className={bQuiet} onClick={onClose} data-testid="pa-book-close">Back</button>
+        <button type="button" className={bQuiet} onClick={onClose} data-testid="pa-book-close">{pt(lang, "back")}</button>
       </div>
     </div>
   );
 }
 
-function DoctorCard({ d, onTimes }: { d: DirectoryDoctor; onTimes: () => void }) {
+function DoctorCard({ d, lang, onTimes }: { d: DirectoryDoctor; lang: Lang; onTimes: () => void }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-doctor">
       <span className="flex items-start gap-3">
@@ -202,15 +151,15 @@ function DoctorCard({ d, onTimes }: { d: DirectoryDoctor; onTimes: () => void })
         <span className="grid gap-1 text-[15px]">
           <span className="font-semibold text-brand-600" data-testid="pa-doctor-name">{d.display_name}</span>
           <span>{d.specialties.join(", ")}{d.cities.length ? `, ${d.cities.join(", ")}` : ""}, {d.organisation}</span>
-          <span>Languages: {d.languages.map((l) => ({ en: "English", te: "Telugu", hi: "Hindi" })[l] ?? l).join(", ")}</span>
-          <span>Registration {d.council} {d.registration_number}{d.synthetic ? " (made-up, for testing)" : ""}</span>
+          <span>{pt(lang, "languages", { list: d.languages.map((l) => (l === "en" ? pt(lang, "english") : l === "te" ? pt(lang, "telugu") : l === "hi" ? pt(lang, "hindi") : l)).join(", ") })}</span>
+          <span>{pt(lang, "registration", { council: d.council, number: d.registration_number })}{d.synthetic ? pt(lang, "madeUp") : ""}</span>
           <span className="flex flex-wrap gap-1">
-            <Chip tone="ok" testId="pa-doctor-label">{d.synthetic ? "Checked test doctor (not a real doctor)" : "Registration checked by MedBridge"}</Chip>
+            <Chip tone="ok" testId="pa-doctor-label">{d.synthetic ? pt(lang, "testDoctor") : pt(lang, "regChecked")}</Chip>
           </span>
-          {d.next_slot ? <span className="text-[14px] text-muted">Next open time: {istText(d.next_slot)} India time</span> : <span className="text-[14px] text-muted">No open times right now</span>}
+          {d.next_slot ? <span className="text-[14px] text-muted">{pt(lang, "nextOpen", { when: istText(d.next_slot) })}</span> : <span className="text-[14px] text-muted">{pt(lang, "noOpen")}</span>}
         </span>
       </span>
-      <button type="button" className={bSecondary} onClick={onTimes} data-testid="pa-doctor-times">See times</button>
+      <button type="button" className={bSecondary} onClick={onTimes} data-testid="pa-doctor-times">{pt(lang, "seeTimes")}</button>
     </li>
   );
 }
@@ -228,11 +177,11 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
   const specialties = [...new Set((dir?.items ?? []).flatMap((d) => d.specialties))].sort();
   const picker = open ? (
     <div className="grid gap-2" data-testid="pa-picker">
-      <p className="font-semibold">{open.rebookOf ? "Pick a new time with" : "Open times with"} {open.doctorName}</p>
+      <p className="font-semibold">{pt(lang, open.rebookOf ? "pickNew" : "openTimes")} {open.doctorName}</p>
       {slot ? (
         <BookForm api={api} pid={pid} lang={lang} slot={slot} doctorName={open.doctorName} rebookOf={open.rebookOf} family={family} onClose={() => setSlot(null)} onDone={(m) => (setOk(m), setOpen(null), setSlot(null), reloadA())} />
       ) : (
-        <SlotPicker api={api} doctor={open.doctorId} onPick={setSlot} />
+        <SlotPicker api={api} doctor={open.doctorId} lang={lang} onPick={setSlot} />
       )}
     </div>
   ) : null;
@@ -245,19 +194,19 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
           {!appts ? (
             <Loading err={aErr} />
           ) : appts.length === 0 ? (
-            <p>No visits yet.</p>
+            <p>{pt(lang, "noVisitsYet")}</p>
           ) : (
             <ul className="grid gap-2">
               {appts.map((a) => (
-                <ApptRow key={a.id} a={a} onCancel={canBook ? () => setConfirm(a.id) : undefined} onRebook={canBook ? () => (setOk(null), setSlot(null), setOpen({ doctorId: a.doctor_id, doctorName: a.doctor_name, rebookOf: a.id })) : undefined} />
+                <ApptRow key={a.id} a={a} lang={lang} onCancel={canBook ? () => setConfirm(a.id) : undefined} onRebook={canBook ? () => (setOk(null), setSlot(null), setOpen({ doctorId: a.doctor_id, doctorName: a.doctor_name, rebookOf: a.id })) : undefined} />
               ))}
             </ul>
           )}
           {confirm ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label="Cancel this visit?" data-testid="pa-cancel-confirm">
-              <span>Cancel this visit? The time opens for others and the doctor's access ends.</span>
-              <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={async () => (setOk(null), await run(() => api.cancel(confirm), "Visit cancelled. The doctor's access to the records has ended."), setConfirm(null))}>Yes, cancel</button>
-              <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-cancel-no">Keep it</button>
+            <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label={pt(lang, "cancelQLabel")} data-testid="pa-cancel-confirm">
+              <span>{pt(lang, "cancelQ")}</span>
+              <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={async () => (setOk(null), await run(() => api.cancel(confirm), pt(lang, "cancelled")), setConfirm(null))}>{pt(lang, "yesCancel")}</button>
+              <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-cancel-no">{pt(lang, "keepIt")}</button>
             </div>
           ) : null}
           {open?.rebookOf ? picker : null}
@@ -266,32 +215,32 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
       {canBook ? (
         <Section title={tp(lang, "findDoctor")} icon="search" testId="pa-directory">
           <div className="flex flex-wrap gap-2">
-            <select aria-label="Doctor's specialty" className={`${input} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="dir-specialty">
-              <option value="">All specialties</option>
+            <select aria-label={pt(lang, "specialty")} className={`${input} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="dir-specialty">
+              <option value="">{pt(lang, "allSpecialties")}</option>
               {specialties.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
-            <select aria-label="Language the doctor speaks" className={`${input} w-auto`} value={lng} onChange={(e) => setLng(e.target.value)} data-testid="dir-language">
-              <option value="">Any language</option>
-              <option value="en">English</option>
-              <option value="te">Telugu</option>
-              <option value="hi">Hindi</option>
+            <select aria-label={pt(lang, "docLanguage")} className={`${input} w-auto`} value={lng} onChange={(e) => setLng(e.target.value)} data-testid="dir-language">
+              <option value="">{pt(lang, "anyLanguage")}</option>
+              <option value="en">{pt(lang, "english")}</option>
+              <option value="te">{pt(lang, "telugu")}</option>
+              <option value="hi">{pt(lang, "hindi")}</option>
             </select>
           </div>
-          {dir?.synthetic_only ? <p className="text-[14px] text-muted" data-testid="dir-synthetic-note">Test environment: only verified synthetic test doctors can be booked. Synthetic data only, no real consultation takes place.</p> : null}
+          {dir?.synthetic_only ? <p className="text-[14px] text-muted" data-testid="dir-synthetic-note">{pt(lang, "dirSynthetic")}</p> : null}
           {!dir ? (
             <Loading err={dErr} />
           ) : (
             <ul className="grid gap-2">
               {dir.items.map((d) => (
-                <DoctorCard key={d.id} d={d} onTimes={() => (setOk(null), setSlot(null), setOpen({ doctorId: d.id, doctorName: d.display_name }))} />
+                <DoctorCard key={d.id} d={d} lang={lang} onTimes={() => (setOk(null), setSlot(null), setOpen({ doctorId: d.id, doctorName: d.display_name }))} />
               ))}
-              {dir.items.length === 0 ? <p data-testid="dir-empty">No verified doctors match. Try another filter.</p> : null}
+              {dir.items.length === 0 ? <p data-testid="dir-empty">{pt(lang, "dirEmpty")}</p> : null}
             </ul>
           )}
           {open && !open.rebookOf ? picker : null}
           {dir?.drafts.length ? (
             <div className="grid gap-2" data-testid="dir-drafts">
-              <h3 className="text-[16px] font-semibold">Draft profiles (cannot be booked)</h3>
+              <h3 className="text-[16px] font-semibold">{pt(lang, "drafts")}</h3>
               <ul className="grid gap-2 md:grid-cols-2">
                 {dir.drafts.map((d) => (
                   <li key={d.id} className="flex items-start gap-3 rounded-[12px] border border-dashed border-brand-300 p-3" data-testid="dir-draft">
@@ -313,96 +262,34 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
 }
 
 // ---------------------------------------------------------------- Ask MedBridge
-export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
-  const [q, setQ] = useState("");
-  const [a, setA] = useState<AskAnswer | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // The emergency numbers for the asker's country (M9); until known, the line names no number.
-  const [country, setCountry] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.emergency().then((e) => live && setCountry(e.country), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [api]);
-  return (
-    <Section title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
-      <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
-        {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
-      </p>
-      <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">{tp(lang, "askPrivacy")}</p>
-      <form
-        className="grid gap-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          setErr(null);
-          setBusy(true);
-          try {
-            setA(await api.ask(q, lang));
-          } catch (x) {
-            setErr(errText(x));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <textarea aria-label={tp(lang, "askLabel")} className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp(lang, "askExample")} data-testid="pa-ask-input" />
-        <VoiceInput lang={lang} onText={(t) => setQ((x) => (x ? `${x} ${t}` : t).slice(0, 500))} />{/* M9 restore WP-V */}
-        <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy || q.trim().length < 2} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
-      </form>
-      {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
-      {a ? (
-        <div className={`grid gap-2 rounded-[12px] p-3 ${a.kind === "emergency" ? "border-2 border-danger bg-danger-soft" : "border border-brand-200"}`} data-testid="pa-ask-answer" data-kind={a.kind} data-offline={(a as OfflineAskAnswer).offline ? "1" : undefined}>
-          <span className="flex flex-wrap gap-1">
-            {a.ai_used ? <span className={chipAi} data-testid="pa-ask-ai-chip">{tp(lang, "askAiChip")}</span> : <Chip tone="ok" testId="pa-ask-noai">{tp(lang, a.private ? "askKeptPrivate" : "askNoAi")}</Chip>}
-            {a.language_note ? <Chip tone="muted">{a.language_note}</Chip> : null}
-            {(a as OfflineAskAnswer).offline ? <Chip tone="brand" testId="pa-ask-offline">{ot(lang, "offlineChip")}</Chip> : null}{/* M9 WP-O */}
-          </span>
-          <p className="whitespace-pre-line text-[16px]" data-testid="pa-ask-text">{a.answer}</p>
-          <SpeakButton text={toSpeech(a.answer)} lang={lang} />{/* M9 restore WP-V; spoken without the [1] markers, as v1.1.1 */}
-          {a.citations.length ? (
-            <ol className="grid gap-1 text-[14px]" data-testid="pa-ask-citations">
-              {a.citations.map((c) => (
-                <li key={c.n}>[{c.n}] <a className="text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}, {c.section}</a>{c.url.startsWith("https://medlineplus.gov/") ? " (MedlinePlus)" : ""}</li>
-              ))}
-            </ol>
-          ) : null}
-        </div>
-      ) : null}
-    </Section>
-  );
-}
-
 // ---------------------------------------------------------------- sharing: family, caregivers, doctors
-function ScopePicker({ value, onChange, testId }: { value: string[]; onChange: (v: string[]) => void; testId: string }) {
+function ScopePicker({ value, onChange, testId, lang }: { value: string[]; onChange: (v: string[]) => void; testId: string; lang: Lang }) {
   return (
     <span className="flex flex-wrap gap-x-4 gap-y-1" data-testid={testId}>
       {SHARE_SCOPES.map((s) => (
         <label key={s} className="flex min-h-11 items-center gap-2 text-[15px]">
           <input type="checkbox" checked={value.includes(s)} onChange={(e) => onChange(e.target.checked ? [...value, s] : value.filter((x) => x !== s))} data-testid={`scope-${s}`} />
-          {SCOPE_TEXT[s]}
+          {scopeText(lang, s)}
         </label>
       ))}
     </span>
   );
 }
 
-function LinkRow({ l, onSave, onRemove }: { l: FamilyLink; onSave: (s: string[]) => void; onRemove: () => void }) {
+function LinkRow({ l, lang, onSave, onRemove }: { l: FamilyLink; lang: Lang; onSave: (s: string[]) => void; onRemove: () => void }) {
   const [sc, setSc] = useState<string[]>(l.scopes);
   return (
     <li className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-link">
       <span className="flex flex-wrap items-center gap-2">
         <Avatar name={l.member_name} />
         <span className="font-semibold">{l.member_name}</span>
-        <span className="text-[15px] text-muted">{l.relationship}{l.is_nri ? ", lives abroad" : ""}</span>
-        <Chip tone={l.status === "active" ? "ok" : "brand"} testId="pa-link-status">{l.status === "active" ? "Active" : "Invited, waiting for them to accept"}</Chip>
+        <span className="text-[15px] text-muted">{l.relationship}{l.is_nri ? pt(lang, "livesAbroad") : ""}</span>
+        <Chip tone={l.status === "active" ? "ok" : "brand"} testId="pa-link-status">{l.status === "active" ? pt(lang, "active") : pt(lang, "invitedWaiting")}</Chip>
       </span>
-      <ScopePicker value={sc} onChange={setSc} testId="pa-link-scopes" />
+      <ScopePicker value={sc} onChange={setSc} testId="pa-link-scopes" lang={lang} />
       <span className="flex flex-wrap gap-2">
-        <button type="button" className={bSecondary} onClick={() => onSave(sc)} data-testid="pa-link-save">Save what they see</button>
-        <button type="button" className={bDanger} onClick={onRemove} data-testid="pa-link-remove">Remove</button>
+        <button type="button" className={bSecondary} onClick={() => onSave(sc)} data-testid="pa-link-save">{pt(lang, "saveWhat")}</button>
+        <button type="button" className={bDanger} onClick={onRemove} data-testid="pa-link-remove">{pt(lang, "remove")}</button>
       </span>
     </li>
   );
@@ -422,30 +309,30 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
     <div className="grid gap-4" data-testid="pa-sharing">
       {banner}
       <Section title={tp(lang, "familyTitle")} icon="users" testId="pa-family">
-        <p className="text-[15px]">They see only what you tick, and the change works straight away. You can remove anyone at any time.</p>
-        {!links ? <Loading err={lErr} /> : links.filter((l) => l.status !== "revoked").length === 0 ? <p>You are not sharing with anyone yet.</p> : (
+        <p className="text-[15px]">{pt(lang, "sharingIntro")}</p>
+        {!links ? <Loading err={lErr} /> : links.filter((l) => l.status !== "revoked").length === 0 ? <p>{pt(lang, "notSharing")}</p> : (
           <ul className="grid gap-2">
             {links.filter((l) => l.status !== "revoked").map((l) => (
-              <LinkRow key={`${l.id}-${l.scopes.join()}`} l={l} onSave={(s) => run(() => api.setScopes(l.id, s), "Saved. They now see only what you ticked.")} onRemove={() => run(() => api.revokeLink(l.id), "Removed. They can no longer see your records.")} />
+              <LinkRow key={`${l.id}-${l.scopes.join()}`} l={l} lang={lang} onSave={(s) => run(() => api.setScopes(l.id, s), pt(lang, "savedScopes"))} onRemove={() => run(() => api.revokeLink(l.id), pt(lang, "removed"))} />
             ))}
           </ul>
         )}
         <details className="rounded-[12px] border border-brand-200 p-3" data-testid="pa-invite">
-          <summary className="cursor-pointer font-semibold text-brand-600">Invite a family member or caregiver</summary>
+          <summary className="cursor-pointer font-semibold text-brand-600">{pt(lang, "inviteTitle")}</summary>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
-            <label className="grid gap-1 text-[15px]">Their email (they need a MedBridge account)<input type="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="inv-email" /></label>
-            <label className="grid gap-1 text-[15px]">How they are related to you<input className={input} value={rel} onChange={(e) => setRel(e.target.value)} placeholder="daughter, son, caregiver" data-testid="inv-rel" /></label>
+            <label className="grid gap-1 text-[15px]">{pt(lang, "theirEmail")}<input type="email" className={input} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="inv-email" /></label>
+            <label className="grid gap-1 text-[15px]">{pt(lang, "related")}<input className={input} value={rel} onChange={(e) => setRel(e.target.value)} placeholder={pt(lang, "relatedEg")} data-testid="inv-rel" /></label>
           </div>
-          <ScopePicker value={sc} onChange={setSc} testId="inv-scopes" />
-          <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" checked={nri} onChange={(e) => setNri(e.target.checked)} data-testid="inv-nri" /> They live outside India</label>
-          <label className="flex items-start gap-2 rounded-[10px] bg-brand-50 p-2 text-[15px]"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="inv-consent" /> <span>I allow this person to see or do only the things I ticked. I can change or remove this at any time, and I can see on my Privacy page when they looked.</span></label>
+          <ScopePicker value={sc} onChange={setSc} testId="inv-scopes" lang={lang} />
+          <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" checked={nri} onChange={(e) => setNri(e.target.checked)} data-testid="inv-nri" /> {pt(lang, "outsideIndia")}</label>
+          <label className="flex items-start gap-2 rounded-[10px] bg-brand-50 p-2 text-[15px]"><input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-testid="inv-consent" /> <span>{pt(lang, "inviteConsent")}</span></label>
           <button
             type="button"
             className={`${bPrimary} mt-2`}
             disabled={!agree}
             data-testid="inv-send"
             onClick={async () => {
-              if (await run(() => api.invite(pid, email, rel, sc, nri, lang), `Invitation sent to ${email}. They see nothing until they accept.`)) {
+              if (await run(() => api.invite(pid, email, rel, sc, nri, lang), pt(lang, "invited", { email }))) {
                 setEmail("");
                 setRel("");
                 setAgree(false);
@@ -457,7 +344,7 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
         </details>
       </Section>
       <Section title={tp(lang, "doctorsTitle")} icon="stethoscope" testId="pa-grants">
-        {!grants ? <Loading err={gErr} /> : grants.length === 0 ? <p>No doctor can see your records right now.</p> : (
+        {!grants ? <Loading err={gErr} /> : grants.length === 0 ? <p>{pt(lang, "noDoctor")}</p> : (
           <ul className="grid gap-2">
             {grants.map((g) => (
               <li key={g.id} className="flex flex-wrap items-start justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-grant">
@@ -465,13 +352,13 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
                   <Avatar name={g.doctor_name} />
                   <span className="grid gap-1 text-[15px]">
                     <span className="font-semibold">{g.doctor_name}, {g.tenant_name}</span>
-                    <span>{g.state === "active" ? `Until ${istText(g.valid_until)} India time` : g.state === "revoked" ? "You stopped this access" : g.state === "upcoming" ? `From ${istText(g.valid_from)} India time` : "Ended"}</span>
-                    <Scopes items={g.scopes} />
+                    <span>{g.state === "active" ? pt(lang, "until", { when: istText(g.valid_until) }) : g.state === "revoked" ? pt(lang, "youStopped") : g.state === "upcoming" ? pt(lang, "from", { when: istText(g.valid_from) }) : pt(lang, "ended")}</span>
+                    <Scopes items={g.scopes} lang={lang} />
                   </span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <Chip tone={g.state === "active" ? "ok" : "muted"} testId="pa-grant-state">{{ active: "Active", upcoming: "Starts later", ended: "Ended", revoked: "Stopped" }[g.state]}</Chip>
-                  {g.state === "active" || g.state === "upcoming" ? <button type="button" className={bDanger} onClick={() => run(() => api.revokeGrant(g.id), "Access stopped. The doctor can no longer open your records.")} data-testid="pa-grant-revoke">{tp(lang, "revoke")}</button> : null}
+                  <Chip tone={g.state === "active" ? "ok" : "muted"} testId="pa-grant-state">{pt(lang, ({ active: "active", upcoming: "startsLater", ended: "ended", revoked: "stopped" } as const)[g.state])}</Chip>
+                  {g.state === "active" || g.state === "upcoming" ? <button type="button" className={bDanger} onClick={() => run(() => api.revokeGrant(g.id), pt(lang, "accessStopped"))} data-testid="pa-grant-revoke">{tp(lang, "revoke")}</button> : null}
                 </span>
               </li>
             ))}
@@ -483,12 +370,13 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
 }
 
 // ---------------------------------------------------------------- consents
-const PURPOSE: Record<string, string> = {
-  health_record_storage: "Keeping your health records",
-  family_sharing: "Sharing with a family member",
-  telemedicine_consult: "Consulting a doctor online",
-  consult_recording: "Recording a consultation",
+const PURPOSE_KEY: Record<string, "p_health_record_storage" | "p_family_sharing" | "p_telemedicine_consult" | "p_consult_recording"> = {
+  health_record_storage: "p_health_record_storage",
+  family_sharing: "p_family_sharing",
+  telemedicine_consult: "p_telemedicine_consult",
+  consult_recording: "p_consult_recording",
 };
+const purposeText = (lang: Lang, p: string) => (PURPOSE_KEY[p] ? pt(lang, PURPOSE_KEY[p]) : p);
 
 export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string; lang: Lang }) {
   const [items, err, reload] = useLoad<ConsentRow[]>(() => api.consents(pid), [api, pid]);
@@ -497,32 +385,32 @@ export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string;
   if (!items) return <Loading err={err} />;
   const storeLive = items.some((c) => c.purpose === "health_record_storage" && !c.withdrawn_at);
   return (
-    <Section title="Your permissions" icon="check" testId="pa-consents">
+    <Section title={pt(lang, "yourPermissions")} icon="check" testId="pa-consents">
       {banner}
-      <p className="text-[15px]">Withdrawing works straight away: anyone who relied on that consent loses access.</p>
+      <p className="text-[15px]">{pt(lang, "withdrawNow")}</p>
       {!storeLive ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-[#fff4df] p-2" data-testid="pa-consent-give-box">
-          <span>We are not keeping your health records for you right now.</span>
-          <button type="button" className={bPrimary} onClick={() => run(() => api.giveConsent(pid, "health_record_storage", lang), "Thank you. Consent recorded with the notice in your language.")} data-testid="pa-consent-give">{tp(lang, "give")}</button>
+          <span>{pt(lang, "notKeeping")}</span>
+          <button type="button" className={bPrimary} onClick={() => run(() => api.giveConsent(pid, "health_record_storage", lang), pt(lang, "consentThanks"))} data-testid="pa-consent-give">{tp(lang, "give")}</button>
         </div>
       ) : null}
       <ul className="grid gap-2">
         {items.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-consent">
             <span className="grid gap-1 text-[15px]">
-              <span className="font-semibold">{c.title ?? PURPOSE[c.purpose] ?? c.purpose}</span>
-              <span className="flex flex-wrap items-center text-muted">{c.tenant_name === "RSPRS AI platform" ? "MedBridge" : c.tenant_name}, agreed on {fmtDay(c.given_at)} in {({ en: "English", te: "Telugu", hi: "Hindi" } as Record<string, string>)[c.language] ?? "your language"}{c.given_by_me ? "" : " by a family member"}{c.used_by ? ", in use now" : ""}<HelpTip text={`The notice you agreed to, version ${c.notice_version}.`} /></span>
-              {c.scopes.length ? <Scopes items={c.scopes} /> : null}
+              <span className="font-semibold">{c.title ?? purposeText(lang, c.purpose)}</span>
+              <span className="flex flex-wrap items-center text-muted">{c.tenant_name === "RSPRS AI platform" ? "MedBridge" : c.tenant_name}{pt(lang, "agreedOn", { date: fmtDay(c.given_at), language: c.language === "en" ? pt(lang, "english") : c.language === "te" ? pt(lang, "telugu") : c.language === "hi" ? pt(lang, "hindi") : pt(lang, "yourLanguage") })}{c.given_by_me ? "" : pt(lang, "byFamily")}{c.used_by ? pt(lang, "inUse") : ""}<HelpTip text={pt(lang, "noticeVersion", { v: c.notice_version })} lang={lang} /></span>
+              {c.scopes.length ? <Scopes items={c.scopes} lang={lang} /> : null}
             </span>
-            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">Withdrawn</Chip> : <button type="button" className={bQuiet} onClick={() => setConfirm(c)} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
+            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">{pt(lang, "withdrawn")}</Chip> : <button type="button" className={bQuiet} onClick={() => setConfirm(c)} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
           </li>
         ))}
       </ul>
       {confirm ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label="Withdraw this consent?" data-testid="pa-withdraw-confirm">
-          <span>Withdraw "{confirm.title ?? PURPOSE[confirm.purpose]}"?{confirm.used_by ? " Access that depends on it ends now." : ""}</span>
-          <button type="button" className={bDanger} data-testid="pa-withdraw-yes" onClick={async () => (await run(() => api.withdrawConsent(confirm.id), "Consent withdrawn."), setConfirm(null))}>Yes, withdraw</button>
-          <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-withdraw-no">Keep it</button>
+        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label={pt(lang, "withdrawQLabel")} data-testid="pa-withdraw-confirm">
+          <span>{pt(lang, "withdrawQ", { what: confirm.title ?? purposeText(lang, confirm.purpose) })}{confirm.used_by ? pt(lang, "dependsEnds") : ""}</span>
+          <button type="button" className={bDanger} data-testid="pa-withdraw-yes" onClick={async () => (await run(() => api.withdrawConsent(confirm.id), pt(lang, "consentWithdrawn")), setConfirm(null))}>{pt(lang, "yesWithdraw")}</button>
+          <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-withdraw-no">{pt(lang, "keepIt")}</button>
         </div>
       ) : null}
     </Section>
@@ -530,14 +418,14 @@ export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string;
 }
 
 // ---------------------------------------------------------------- access history
-const ROLE_WORD: Record<string, string> = { front_desk: "Front desk", tenant_admin: "Clinic admin", doctor_assistant: "Doctor's assistant", billing_admin: "Billing admin", doctor: "Doctor" };
-function who(e: AccessEvent): string {
+const ROLE_KEY: Record<string, "r_front_desk" | "r_tenant_admin" | "r_doctor_assistant" | "r_billing_admin" | "r_doctor"> = { front_desk: "r_front_desk", tenant_admin: "r_tenant_admin", doctor_assistant: "r_doctor_assistant", billing_admin: "r_billing_admin", doctor: "r_doctor" };
+function who(e: AccessEvent, lang: Lang = "en"): string {
   if (e.actor_kind === "doctor") return `${e.actor_name}, ${e.organisation}`;
-  if (e.actor_kind === "family") return `Your ${e.relationship ?? "family member"}`;
-  if (e.actor_kind === "emergency") return "MedBridge platform admin (emergency review)";
-  if (e.actor_kind === "platform") return "MedBridge platform team";
+  if (e.actor_kind === "family") return pt(lang, "yourFamily", { rel: e.relationship ?? pt(lang, "familyMember") });
+  if (e.actor_kind === "emergency") return pt(lang, "emergencyAdmin");
+  if (e.actor_kind === "platform") return pt(lang, "platformTeam");
   if (e.actor_kind === "system") return "MedBridge";
-  const r = (e.roles ?? "").split(",").map((x) => ROLE_WORD[x]).filter(Boolean)[0] ?? "Clinic staff";
+  const r = (e.roles ?? "").split(",").map((x) => (ROLE_KEY[x] ? pt(lang, ROLE_KEY[x]) : "")).filter(Boolean)[0] ?? pt(lang, "clinicStaff");
   return `${r}, ${e.organisation}`;
 }
 
@@ -548,33 +436,33 @@ export function HistoryView({ api, pid, lang }: { api: PatientApi; pid: string; 
     <div className="grid gap-4" data-testid="pa-history">
       <Section title={tp(lang, "emergencyTitle")} icon="alert" testId="pa-emergency">
         {h.emergency.length === 0 ? (
-          <p data-testid="pa-emergency-none">There has been no emergency access to your records.</p>
+          <p data-testid="pa-emergency-none">{pt(lang, "noEmergency")}</p>
         ) : (
           <ul className="grid gap-2">
             {h.emergency.map((b) => (
               <li key={b.id} className="grid gap-1 rounded-[12px] border-2 border-[#8a5a00] bg-[#fff4df] p-3 text-[15px]" data-testid="pa-emergency-row">
-                <span className="font-semibold">On {istText(b.approved_at)} India time, a MedBridge platform admin opened your records for an emergency review, approved by a second admin.</span>
-                <span>Reason given: {b.reason}</span>
-                <span>{b.reads} record view{b.reads === 1 ? "" : "s"} were recorded. Access ended {istText(b.expires_at)} India time.</span>
-                <Chip tone={b.state === "reviewed" ? "ok" : "warn"} testId="pa-emergency-state">{b.state === "reviewed" ? "Reviewed afterwards by another admin" : b.state === "active" ? "Access open now (at most 60 minutes)" : "Ended, review pending"}</Chip>
+                <span className="font-semibold">{pt(lang, "emergencyOpened", { when: istText(b.approved_at) })}</span>
+                <span>{pt(lang, "reasonGiven", { reason: b.reason })}</span>
+                <span>{pt(lang, b.reads === 1 ? "viewRecorded" : "viewsRecorded", { n: b.reads, when: istText(b.expires_at) })}</span>
+                <Chip tone={b.state === "reviewed" ? "ok" : "warn"} testId="pa-emergency-state">{pt(lang, b.state === "reviewed" ? "reviewed" : b.state === "active" ? "openNow" : "reviewPending")}</Chip>
               </li>
             ))}
           </ul>
         )}
       </Section>
-      <Section title="Who opened your records" icon="timeline" testId="pa-events">
+      <Section title={pt(lang, "whoOpened")} icon="timeline" testId="pa-events">
         {h.events.length === 0 ? (
-          <p>No one else has opened your records yet.</p>
+          <p>{pt(lang, "noOneOpened")}</p>
         ) : (
           <ul className="grid gap-1 text-[15px]">
             {h.events.slice(0, 80).map((e) => (
               <li key={e.id} className={`rounded-[8px] px-2 py-1 ${e.actor_kind === "emergency" ? "bg-[#fff4df]" : ""}`} data-testid="pa-event" data-kind={e.actor_kind}>
-                {istText(e.occurred_at)}: {ACTION_TEXT[e.action] ?? e.action}, by {who(e)}{e.outcome === "denied" ? " (refused)" : ""}
+                {istText(e.occurred_at)}: {actionText(lang, e.action)}, {pt(lang, "by")} {who(e, lang)}{e.outcome === "denied" ? pt(lang, "refused") : ""}
               </li>
             ))}
           </ul>
         )}
-        <p className="text-[14px] text-muted">Your own actions are not listed. Only you can see this page.</p>
+        <p className="text-[14px] text-muted">{pt(lang, "ownNotListed")}</p>
       </Section>
     </div>
   );
@@ -585,29 +473,29 @@ type PersonView = "summary" | "care" | "book";
 function PersonPanel({ api, p, lang, view, setView, care, onLeave }: { api: PatientApi; p: Person; lang: Lang; view: PersonView; setView: (v: PersonView) => void; care?: React.ReactNode; onLeave: () => void }) {
   const [leaving, setLeaving] = useState(false);
   const has = (s: string) => p.scopes.includes(s);
-  const who = p.name ?? "This person";
+  const who = p.name ?? pt(lang, "thisPerson");
   return (
     <div className="grid gap-3" data-testid="fam-person">
-      <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="fam-access">What {who} lets you see and do: {p.scopes.map((s) => SCOPE_TEXT[s] ?? "something they shared").join(", ")}.</p>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-        <button type="button" aria-pressed={view === "summary"} className={view === "summary" ? bPrimary : bQuiet} onClick={() => setView("summary")} data-testid="fam-view-summary">What they share</button>
-        {care ? <button type="button" aria-pressed={view === "care"} className={view === "care" ? bPrimary : bQuiet} onClick={() => setView("care")} data-testid="fam-view-care">Care plan and summary</button> : null}
-        {has("book_appointments") ? <button type="button" aria-pressed={view === "book"} className={view === "book" ? bPrimary : bQuiet} onClick={() => setView("book")} data-testid="fam-view-book">Book a doctor for them</button> : null}
+      <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="fam-access">{pt(lang, "whatLets", { who, list: p.scopes.map((s) => (SCOPE_KNOWN(s) ? scopeText(lang, s) : pt(lang, "somethingTheyShared"))).join(", ") })}</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={pt(lang, "show")}>
+        <button type="button" aria-pressed={view === "summary"} className={view === "summary" ? bPrimary : bQuiet} onClick={() => setView("summary")} data-testid="fam-view-summary">{pt(lang, "whatShare")}</button>
+        {care ? <button type="button" aria-pressed={view === "care"} className={view === "care" ? bPrimary : bQuiet} onClick={() => setView("care")} data-testid="fam-view-care">{pt(lang, "carePlan")}</button> : null}
+        {has("book_appointments") ? <button type="button" aria-pressed={view === "book"} className={view === "book" ? bPrimary : bQuiet} onClick={() => setView("book")} data-testid="fam-view-book">{pt(lang, "bookForThem")}</button> : null}
       </div>
       {view === "summary" ? <RecordsView api={api} pid={p.patient_id} lang={lang} family canAddReport={has("manage_records")} canAddMedicine={has("manage_medicines")} /> : null}
       {view === "care" ? care : null}
       {view === "book" ? <BookingsView api={api} pid={p.patient_id} lang={lang} family canBook showVisits={has("view_appointments")} /> : null}
-      {!has("view_appointments") && view === "summary" ? <NotShared what="Visits" testId="fam-visits-not-shared" /> : null}
+      {!has("view_appointments") && view === "summary" ? <NotShared what={pt(lang, "visits")} testId="fam-visits-not-shared" lang={lang} /> : null}
       <div className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="fam-your-access">
-        <p className="m-0 font-semibold">Your access</p>
-        <p className="m-0 text-[14px] text-muted">{who} decides what you see and can change it in their Family and sharing page. You can also stop helping.</p>
+        <p className="m-0 font-semibold">{pt(lang, "yourAccess")}</p>
+        <p className="m-0 text-[14px] text-muted">{pt(lang, "decides", { who })}</p>
         {!leaving ? (
           <button type="button" className={`${bDanger} justify-self-start`} onClick={() => setLeaving(true)} data-testid="fam-leave">{tp(lang, "leave")}</button>
         ) : (
-          <span className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label="Stop helping?" data-testid="fam-leave-confirm">
-            <span className="text-[15px]">Stop helping {who}? You will no longer see their records. They can invite you again.</span>
-            <button type="button" className={bDanger} onClick={onLeave} data-testid="fam-leave-yes">Yes, stop helping</button>
-            <button type="button" className={bQuiet} onClick={() => setLeaving(false)} data-testid="fam-leave-no">Keep helping</button>
+          <span className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={pt(lang, "stopHelpingQLabel")} data-testid="fam-leave-confirm">
+            <span className="text-[15px]">{pt(lang, "stopHelpingQ", { who })}</span>
+            <button type="button" className={bDanger} onClick={onLeave} data-testid="fam-leave-yes">{pt(lang, "yesStop")}</button>
+            <button type="button" className={bQuiet} onClick={() => setLeaving(false)} data-testid="fam-leave-no">{pt(lang, "keepHelping")}</button>
           </span>
         )}
       </div>
@@ -647,29 +535,29 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
                 <span className="flex flex-wrap items-center gap-3">
                   <Avatar name={p.name ?? p.relationship} size={48} />
                   <span className="grid min-w-0 flex-1">
-                    <span className="text-[17px] font-bold" data-testid="fam-name">{p.name ?? (p.status === "invited" ? "Someone invited you" : "Name not shared")}</span>
-                    <span className="text-[15px] text-muted">You are their {p.relationship}{p.is_nri ? ", living abroad" : ""}</span>
+                    <span className="text-[17px] font-bold" data-testid="fam-name">{p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"))}</span>
+                    <span className="text-[15px] text-muted">{pt(lang, "youAreTheir", { rel: p.relationship })}{p.is_nri ? pt(lang, "livingAbroad") : ""}</span>
                   </span>
-                  <Chip tone={p.status === "active" ? "ok" : "brand"} testId="fam-status">{p.status === "active" ? "Active" : "Invitation"}</Chip>
+                  <Chip tone={p.status === "active" ? "ok" : "brand"} testId="fam-status">{p.status === "active" ? pt(lang, "active") : pt(lang, "invitation")}</Chip>
                 </span>
-                <Scopes items={p.scopes} who="You can see and do:" />
+                <Scopes items={p.scopes} who={pt(lang, "youCanSeeDo")} lang={lang} />
                 {p.next_appointment ? (
-                  <span className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-[12px] bg-brand-50 p-2 text-[15px]" data-testid="fam-next"><ShellIcon name="calendar" size={18} className="mt-1 text-brand-600" /><span className="grid">{tp(lang, "nextVisit")}: {p.next_appointment.doctor_name}, <When iso={p.next_appointment.starts_at} /></span></span>
+                  <span className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-[12px] bg-brand-50 p-2 text-[15px]" data-testid="fam-next"><ShellIcon name="calendar" size={18} className="mt-1 text-brand-600" /><span className="grid">{tp(lang, "nextVisit")}: {p.next_appointment.doctor_name}, <When iso={p.next_appointment.starts_at} lang={lang} /></span></span>
                 ) : null}
                 <span className="flex flex-wrap gap-2">
                   {p.status === "invited" ? (
                     <>
-                      <button type="button" className={bPrimary} onClick={() => run(() => api.accept(p.id), "Accepted. You now see only what they chose to share.")} data-testid="fam-accept">{tp(lang, "accept")}</button>
-                      <button type="button" className={bQuiet} onClick={() => run(() => api.revokeLink(p.id), "Declined.")} data-testid="fam-decline">{tp(lang, "decline")}</button>
+                      <button type="button" className={bPrimary} onClick={() => run(() => api.accept(p.id), pt(lang, "acceptedOk"))} data-testid="fam-accept">{tp(lang, "accept")}</button>
+                      <button type="button" className={bQuiet} onClick={() => run(() => api.revokeLink(p.id), pt(lang, "declinedOk"))} data-testid="fam-decline">{tp(lang, "decline")}</button>
                     </>
                   ) : (
                     <>
-                      <button type="button" className={bSecondary} aria-expanded={openId === p.id} onClick={() => open(p.id, "summary")} data-testid="fam-open">{openId === p.id ? "Close" : "Open"}</button>
-                      {care ? <button type="button" className={bQuiet} onClick={() => open(p.id, "care")} data-testid={`family-care-${p.patient_id.slice(-4)}`}>Care plan and summary</button> : null}
+                      <button type="button" className={bSecondary} aria-expanded={openId === p.id} onClick={() => open(p.id, "summary")} data-testid="fam-open">{openId === p.id ? pt(lang, "close") : pt(lang, "open")}</button>
+                      {care ? <button type="button" className={bQuiet} onClick={() => open(p.id, "care")} data-testid={`family-care-${p.patient_id.slice(-4)}`}>{pt(lang, "carePlan")}</button> : null}
                     </>
                   )}
                 </span>
-                {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), "You stopped helping. You no longer see their records."))} /> : null}
+                {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), pt(lang, "stoppedHelping")))} /> : null}
               </li>
             ))}
           </ul>
@@ -678,13 +566,13 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
               <Card title={td(lang, "sharedSummary")} icon="shield" testId="fam-summary">
                 <span className="flex items-center gap-2">
                   <Avatar name={focus.name ?? focus.relationship} size={36} />
-                  <span className="font-bold">{focus.name ?? "Someone you care for"}</span>
+                  <span className="font-bold">{focus.name ?? pt(lang, "someoneYouCare")}</span>
                 </span>
                 <ul className="m-0 grid list-none gap-1.5 p-0 text-[15px]">
                   {SHARE_SCOPES.map((sc) => (
                     <li key={sc} className="flex items-center justify-between gap-2 rounded-[10px] bg-brand-50 px-3 py-2">
-                      <span>{SCOPE_TEXT[sc] ?? sc}</span>
-                      {focus.scopes.includes(sc) ? <span className="inline-flex items-center gap-1 font-semibold text-[#1d6b3a]"><ShellIcon name="check" size={14} />Shared</span> : <span className="text-muted">Not shared</span>}
+                      <span>{scopeText(lang, sc)}</span>
+                      {focus.scopes.includes(sc) ? <span className="inline-flex items-center gap-1 font-semibold text-[#1d6b3a]"><ShellIcon name="check" size={14} />{pt(lang, "shared")}</span> : <span className="text-muted">{pt(lang, "notSharedShort")}</span>}
                     </li>
                   ))}
                 </ul>
@@ -707,7 +595,7 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
 }
 
 /** Family: the next visit of everyone who shares their visits, India time and the viewer's own time. */
-export function FamilyVisitsView({ api, emptyText }: { api: PatientApi; emptyText: string }) {
+export function FamilyVisitsView({ api, emptyText, lang = "en" }: { api: PatientApi; emptyText: string; lang?: Lang }) {
   const [people, err] = useLoad<Person[]>(() => api.people(), [api]);
   if (!people) return <Loading err={err} />;
   const withVisit = people.filter((p) => p.status === "active" && p.next_appointment).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
@@ -720,14 +608,14 @@ export function FamilyVisitsView({ api, emptyText }: { api: PatientApi; emptyTex
             <li key={p.id} className={`${card} flex flex-wrap items-start gap-3`} data-testid="fam-visit-row">
               <Avatar name={p.name ?? p.relationship} />
               <span className="grid gap-1 text-[15px]">
-                <span className="font-semibold">{p.name ?? "Someone you care for"} with {p.next_appointment!.doctor_name}</span>
-                <When iso={p.next_appointment!.starts_at} />
+                <span className="font-semibold">{pt(lang, "withDoctor", { who: p.name ?? pt(lang, "someoneYouCare"), doctor: p.next_appointment!.doctor_name })}</span>
+                <When iso={p.next_appointment!.starts_at} lang={lang} />
               </span>
             </li>
           ))}
         </ul>
       )}
-      {noShare.length ? <p className="m-0 text-[14px] text-muted">{noShare.map((p) => p.name ?? "Someone").join(", ")} {noShare.length === 1 ? "has" : "have"} not shared visits with you.</p> : null}
+      {noShare.length ? <p className="m-0 text-[14px] text-muted">{pt(lang, noShare.length === 1 ? "notSharedVisitsOne" : "notSharedVisitsMany", { names: noShare.map((p) => p.name ?? pt(lang, "someone")).join(", ") })}</p> : null}
     </div>
   );
 }

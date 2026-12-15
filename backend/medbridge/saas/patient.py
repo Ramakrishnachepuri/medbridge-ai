@@ -22,7 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, Header
@@ -131,6 +131,13 @@ class BookIn(BaseModel):
 class AskIn(BaseModel):
     question: str = Field(min_length=2, max_length=500)
     language: str = Field(default="en", max_length=2)
+    # M9 parity #26: the country the person confirmed on the Ask screen (a code of data/emergency.json, or
+    # "other"); missing = the profile rule. Used only to pick the emergency numbers.
+    country: str | None = Field(default=None, max_length=8)
+    # M9 parity #25: the person's earlier general questions in this conversation (newest last, at most 6),
+    # so a follow-up such as "what are its symptoms?" stays on the same topic. Questions only, never an
+    # answer or a "From your report" part; a private one makes the whole question private (v1.1.1 rule).
+    history: list[Annotated[str, Field(max_length=500)]] = Field(default_factory=list, max_length=6)
 
 
 def _lang(v: str) -> str:
@@ -369,31 +376,36 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
 
     # ---------------- Ask MedBridge (privacy guard first) ----------------
-    def ask_country(cur) -> str | None:
-        """The asker's confirmed country for emergency numbers: their own patient profile (in India or
-        not), else a profile they look after (emergency.country_for). No profile: not known."""
+    def ask_country(cur, choice: str | None = None) -> str | None:
+        """The asker's confirmed country for emergency numbers: the one they confirmed on the Ask screen
+        (M9 parity #26), else their own patient profile (in India or not), else a profile they look after
+        (emergency.confirmed / country_for). Nothing confirmed and no profile: not known."""
+        if choice:
+            return emergency.confirmed(choice, None)
         cur.execute("SELECT pt_profiles() AS p")
         profs = cur.fetchone()["p"] or []
         mine = next((x for x in profs if not x.get("guardian")), profs[0] if profs else None)
         return emergency.country_for(mine["in_india"] if mine else None)
 
     @app.get("/api/v2/patient/emergency")
-    def emergency_numbers(c: Ctx = ctx_dep):
+    def emergency_numbers(c: Ctx = ctx_dep, country: str = ""):
         with tx("mb_app", c.db()) as cur:
-            country = ask_country(cur)
-        return {"country": country, "numbers": emergency.numbers(country)}
+            got = ask_country(cur, country[:8] or None)
+        return {"country": got, "numbers": emergency.numbers(got)}
 
     @app.post("/api/v2/patient/ask")
     def ask(body: AskIn, c: Ctx = ctx_dep):
         from ..safety import check as safety_check
+        from .ask_library import followup_question
 
         lang = _lang(body.language)
         q = " ".join(body.question.split())
+        earlier = [" ".join(x.split()) for x in body.history if x.strip()][-6:]
         base = {"language": lang, "language_note": None if lang == "en" else LANG_NOTE}
         sfy = safety_check(q)
         with tx("mb_app", c.db()) as cur:
             if sfy.emergency:
-                country = ask_country(cur)
+                country = ask_country(cur, body.country)
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "emergency", "ai_used": False})
                 return {
                     **base,
@@ -407,11 +419,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if sfy.scope is not None:
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "out_of_scope", "ai_used": False})
                 return {**base, "kind": "refusal", "private": False, "ai_used": False, "answer": SCOPE_TEXT[lang], "citations": []}
-            if is_private(q):
+            if is_private(q) or any(is_private(x) for x in earlier):
                 # The privacy guard: nothing about this question goes to any AI provider, and no ai_runs row exists.
+                # An earlier question with the person's own details makes a follow-up private too (v1.1.1).
                 h.audit(cur, c, "assistant.ask_private", "assistant", None, details={"kind": "private", "ai_used": False})
                 return {**base, "kind": "private", "private": True, "ai_used": False, "answer": PRIVATE_TEXT[lang], "citations": []}
-            res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur))
+            # M9 parity #25: a follow-up ("what are its symptoms?") is answered together with the newest
+            # earlier question that names a library topic; a question with its own topic stands alone.
+            follow = followup_question(q, earlier)
+            if follow:
+                q = follow
+            res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur, body.country))
             if res.get("route") == "fixed":  # fixed pregnancy guidance (v1.1.1 text): no AI and no search
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "guidance", "ai_used": False})
                 return {**base, "kind": "guidance", "private": False, "ai_used": False, "answer": res["answer"], "citations": res["citations"]}
@@ -425,9 +443,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                     "medlineplus-corpus-2026-12",
                 ),
             )
-            h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "library", "covered": res["covered"], "citations": len(res["citations"])})
+            h.audit(
+                cur,
+                c,
+                "assistant.ask",
+                "assistant",
+                None,
+                details={"kind": "library", "covered": res["covered"], "citations": len(res["citations"]), "followup": follow is not None},
+            )
         return {
             **base,
+            "followup": follow is not None,
             "kind": "library" if res["covered"] else "not_covered",
             "private": False,
             "ai_used": True,

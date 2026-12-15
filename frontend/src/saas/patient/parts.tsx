@@ -1,6 +1,8 @@
 // Small shared pieces of the patient and family screens (moved out of PatientWorkspace.tsx in M9 so each
 // restored feature can live in its own file): section card, chip, loading and not-shared notes (hooks in hooks.ts).
 import { card } from "../clinical/brand";
+import { pt } from "./ptText";
+import type { Lang } from "./types";
 import { Icon, type IconName } from "../clinical/Icon";
 
 
@@ -27,10 +29,10 @@ export function Chip({ children, tone = "brand", testId }: { children: React.Rea
   );
 }
 
-export function Loading({ err }: { err: string | null }) {
-  return err ? <p className={`${card} text-danger`} role="alert" data-testid="pa-error">{err}</p> : <p className={card}>Loading.</p>;
+export function Loading({ err, lang = "en" }: { err: string | null; lang?: Lang }) {
+  return err ? <p className={`${card} text-danger`} role="alert" data-testid="pa-error">{err}</p> : <p className={card}>{pt(lang, "loading")}</p>;
 }
 
-export function NotShared({ what, testId }: { what: string; testId: string }) {
-  return <p className="rounded-[10px] bg-brand-50 p-2 text-[15px] text-muted" data-testid={testId}>{what}: not shared with you. Ask them to share it if you need it.</p>;
+export function NotShared({ what, testId, lang = "en" }: { what: string; testId: string; lang?: Lang }) {
+  return <p className="rounded-[10px] bg-brand-50 p-2 text-[15px] text-muted" data-testid={testId}>{pt(lang, "notSharedWith", { what })}</p>;
 }

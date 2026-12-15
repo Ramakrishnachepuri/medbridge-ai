@@ -13,7 +13,7 @@ import { askPatient } from "../patient/askLibrary";
 import { emergencyNumbers, emergencyText } from "../patient/emergency";
 import { ASK_TEXT, LANG_NOTE } from "../patient/i18n";
 import { isPrivateQuestion } from "../patient/logic";
-import type { AskAnswer, EmergencyNumbers, Lang, PatientApi } from "../patient/types";
+import type { AskAnswer, AskOpts, EmergencyNumbers, Lang, PatientApi } from "../patient/types";
 import { ApiError } from "../types";
 import table from "../../../../data/emergency.json";
 import { isOnline } from "./online";
@@ -73,21 +73,22 @@ const isNetworkError = (e: unknown) => e instanceof ApiError && e.status === 0;
 
 const wrapped = new WeakMap<PatientApi, PatientApi>();
 /**
- * The patient API with an offline Ask: offline (or when the API cannot be reached at all) Ask answers
- * from the built-in library; online, nothing changes. Every other call is the API's own.
+ * The patient API with an offline Ask: with the device offline, Ask answers from the built-in library;
+ * online, nothing changes (an unreachable API is Ask's own outage answer, askLocal.ts). Every other call
+ * is the API's own.
  */
 export function offlineAware(api: PatientApi): PatientApi {
   const hit = wrapped.get(api);
   if (hit) return hit;
   const out: PatientApi = Object.create(api);
-  out.ask = async (question: string, lang: Lang) => {
-    if (!isOnline()) return offlineLibraryAnswer(question, lang, offlineCountry());
-    try {
-      return await api.ask(question, lang);
-    } catch (e) {
-      if (isNetworkError(e)) return offlineLibraryAnswer(question, lang, offlineCountry());
-      throw e;
-    }
+  // M9 final (with saas-m9-parity): with the device offline, the library answer without calling the API.
+  // Online, the API's own answer with parity's options (the country picked in Ask, the conversation so far)
+  // unchanged; when it cannot be reached (status 0, 429, 5xx) parity's Ask makes its own outage answer
+  // (patient/askLocal.ts askOnce: "MedBridge could not be reached", red flags get the emergency text), so
+  // there is one outage path and one offline path. Offline, the country picked in Ask wins, as online.
+  out.ask = async (question: string, lang: Lang, opts?: AskOpts) => {
+    if (!isOnline()) return offlineLibraryAnswer(question, lang, offlineCountry(opts?.country ?? deviceCountryChoice()));
+    return api.ask(question, lang, opts);
   };
   out.emergency = async (): Promise<EmergencyNumbers> => {
     const local = () => {

@@ -14,12 +14,13 @@ import { tu } from "../shell/ui2Text";
 import { RestoreCtx } from "./restoreParts";
 import { Avatar } from "../admin/AdminWorkspace";
 import { bQuiet } from "../clinical/brand";
-import { td } from "../shell/dashText";
+import { td, tdn } from "../shell/dashText";
 import { tip } from "../shell/i18n";
 import { HelpTip } from "../shell/parts";
 import { ActionTile, Card, ModeChip, StatCard } from "../shell/ui";
 import { ApiError } from "../types";
-import { MODE_TEXT, STATUS_TEXT, tp } from "./i18n";
+import { tp } from "./i18n";
+import { modeText, statusText } from "./ptText";
 import { istText, localText } from "./logic";
 import type { Lang, PatientApi, PatientHome, PatientTab } from "./types";
 
@@ -31,12 +32,12 @@ export interface PatientHomeSlots {
   ask?: React.ReactNode;
 }
 
-function When({ iso }: { iso: string }) {
+function When({ iso, lang }: { iso: string; lang: Lang }) {
   const here = localText(iso);
   return (
     <span className="grid">
-      <span>{istText(iso)} India time</span>
-      {here ? <span className="flex items-center text-[14px] text-muted" data-testid="pa-local-time">Your time: {here}<HelpTip text={tip("en", "nriTime")} /></span> : null}
+      <span>{istText(iso)} {td(lang, "indiaTime")}</span>
+      {here ? <span className="flex flex-wrap items-center text-[14px] text-muted" data-testid="pa-local-time">{td(lang, "yourTime")} {here}<HelpTip text={tip(lang, "nriTime")} lang={lang} /></span> : null}
     </span>
   );
 }
@@ -56,7 +57,7 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
       live = false;
     };
   }, [api, pid]);
-  if (!h) return err ? <p className="rounded-[16px] border border-brand-200 bg-white p-4 text-danger" role="alert" data-testid="pa-error">{err}</p> : <p className="rounded-[16px] border border-brand-200 bg-white p-4">Loading.</p>;
+  if (!h) return err ? <p className="rounded-[16px] border border-brand-200 bg-white p-4 text-danger" role="alert" data-testid="pa-error">{err}</p> : <p className="rounded-[16px] border border-brand-200 bg-white p-4">{td(lang, "loading")}</p>;
   const stat = (k: string, label: string, value: number | null, line: (n: number) => string, tab: PatientTab, icon: Parameters<typeof StatCard>[0]["icon"], sub?: string) => (
     <StatCard key={k} label={label} value={value ?? 0} sub={line(value ?? 0)} icon={icon} onClick={() => onNav(tab, sub)} testId={`pa-tile-${k}`} lang={lang} />
   );
@@ -66,10 +67,10 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
     <div className="grid gap-5" data-testid="pa-home">
       <p className="sr-only" data-testid="pa-name">{h.name}</p>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {stat("reports", tp(lang, "reports"), h.reports, (x) => (x ? `${x} report${x === 1 ? "" : "s"}. See results and add a new one.` : "No reports yet. Add one."), "records", "clipboard", "reports")}
-        {stat("medicines", tp(lang, "medicines"), h.medicines, (x) => (x ? `${x} medicine${x === 1 ? "" : "s"} you take.` : "No medicines added yet."), "records", "pill", "reports")}
-        {stat("family", tp(lang, "familyTitle"), h.family_links, (x) => (x ? `Shared with ${x} ${x === 1 ? "person" : "people"}. Change what they see.` : "Not shared with anyone. Invite family."), "sharing", "users")}
-        {stat("doctors", "Doctors who can see your records", h.doctors_with_access, (x) => (x ? `${x} doctor${x === 1 ? "" : "s"} for now. Stop access any time.` : "No doctor right now."), "sharing", "stethoscope")}
+        {stat("reports", tp(lang, "reports"), h.reports, (x) => tdn(lang, "reports", x), "records", "clipboard", "reports")}
+        {stat("medicines", tp(lang, "medicines"), h.medicines, (x) => tdn(lang, "meds", x), "records", "pill", "reports")}
+        {stat("family", tp(lang, "familyTitle"), h.family_links, (x) => tdn(lang, "family", x), "sharing", "users")}
+        {stat("doctors", td(lang, "doctorsTitle"), h.doctors_with_access, (x) => tdn(lang, "doctors", x), "sharing", "stethoscope")}
       </div>
       <section className="grid gap-3" aria-labelledby="pa-quick-title" data-testid="pa-quick">
         <h2 id="pa-quick-title" className="m-0 text-[18px] font-bold text-ink">{td(lang, "quickActions")}</h2>
@@ -88,20 +89,21 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
         <div className="grid content-start gap-5">
           <Card title={tp(lang, "nextVisit")} icon="calendar" testId="pa-next">
             {n ? (
-              <div className="flex flex-wrap items-center gap-3">
+              // M9 parity: the text keeps at least 14rem; on a narrow card the button wraps under it (390 px phone)
+              <div className="flex flex-wrap items-center gap-3" data-testid="pa-next-row">
                 <Avatar name={n.doctor_name} size={48} />
-                <span className="grid flex-1 gap-1">
+                <span className="grid min-w-0 flex-1 basis-[14rem] gap-1" data-testid="pa-next-text">
                   <span className="font-semibold">{n.doctor_name}, {n.clinic}</span>
-                  <When iso={n.starts_at} />
+                  <When iso={n.starts_at} lang={lang} />
                   <span className="flex flex-wrap items-center gap-2 text-[14px]">
-                    <ModeChip mode={n.mode} label={MODE_TEXT[n.mode] ?? n.mode} />
-                    {STATUS_TEXT[n.status] ?? n.status}
+                    <ModeChip mode={n.mode} label={modeText(lang, n.mode)} />
+                    {statusText(lang, n.status)}
                   </span>
                 </span>
-                <button type="button" className={bQuiet} onClick={() => onNav("bookings")} data-testid="pa-home-change">Change or cancel</button>
+                <button type="button" className={bQuiet} onClick={() => onNav("bookings")} data-testid="pa-home-change">{td(lang, "changeCancel")}</button>
               </div>
             ) : (
-              <p className="m-0">You have no visits booked. <button type="button" className="min-h-11 font-semibold text-brand-600 underline" onClick={() => onNav("bookings")} data-testid="pa-home-book">{tp(lang, "findDoctor")}</button></p>
+              <p className="m-0">{td(lang, "noVisits")} <button type="button" className="min-h-11 font-semibold text-brand-600 underline" onClick={() => onNav("bookings")} data-testid="pa-home-book">{tp(lang, "findDoctor")}</button></p>
             )}
           </Card>
           <Card title={td(lang, "trendsTitle")} icon="activity" testId="pa-trends">
@@ -109,11 +111,11 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
           </Card>
         </div>
         <Card title={td(lang, "yourPrivacy")} icon="shield" testId="pa-privacy-card">
-          <p className="m-0 text-[15px] text-muted">You decide who sees your health records.</p>
-          {stat("emergency", "Emergency access", h.emergency_notices, (x) => (x ? `${x} emergency review${x === 1 ? "" : "s"} of your records. Read what happened.` : "No emergency access to your records."), "privacy", "alert")}
+          <p className="m-0 text-[15px] text-muted">{td(lang, "privacyLine")}</p>
+          {stat("emergency", td(lang, "emergencyAccess"), h.emergency_notices, (x) => tdn(lang, "emergency", x), "privacy", "alert")}
         </Card>
       </div>
-      {!h.in_india ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="pa-not-in-india">Online consults are only for patients who are in India at the time of the consult.</p> : null}
+      {!h.in_india ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="pa-not-in-india">{td(lang, "notInIndia")}</p> : null}
     </div>
   );
 }

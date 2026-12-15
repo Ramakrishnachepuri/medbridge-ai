@@ -12,8 +12,9 @@ import { ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
 import { PatientHomeView } from "./patient/PatientHome";
+import { AskView } from "./patient/AskView";
 import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
 import { DataRightsSection } from "./patient/DataRightsSection";
@@ -28,6 +29,12 @@ import { ShellIcon } from "./shell/icons";
 import { navFor, type NavItem, tabText } from "./shell/navConfig";
 import { CanSee, EmptyState } from "./shell/parts";
 import { WorkspaceShell } from "./shell/WorkspaceShell";
+import { rememberLang, storedLang } from "./shell/prefs";
+import { conversations } from "./patient/askLocal";
+import { pt } from "./patient/ptText";
+import { tp } from "./patient/i18n";
+import { SafetyFooter } from "./patient/SafetyFooter";
+import { HomeTrends } from "./patient/reports/HomeTrends";
 import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
@@ -121,14 +128,14 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
 /** Patient: My health records with its parts as sub-tabs (Health Passport and My Care Journey kept whole). */
 function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean; initial?: string }) {
   const subs = [
-    ...(patientOn ? [["reports", "Reports and medicines"] as const] : []),
+    ...(patientOn ? [["reports", pt(lang, "recReports")] as const] : []),
     ...(patientOn ? [["visit", v1(lang, "prepare_visit")] as const] : []), // M9 restore WP-H
-    ...(client.clinical ? [["passport", "Health Passport"] as const, ["care", "My Care Journey: notes, care plan and timeline"] as const] : []),
+    ...(client.clinical ? [["passport", pt(lang, "recPassport")] as const, ["care", pt(lang, "recCare")] as const] : []),
   ];
   const [sub, setSub] = useState<string>(subs.some(([id]) => id === initial) ? initial! : (subs[0]?.[0] ?? "reports"));
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="My health records">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={tp(lang, "records")}>
         {subs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={sub === id} className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white text-ink hover:border-brand-600"}`} onClick={() => setSub(id)} data-testid={`rec-tab-${id}`}>
             {label}
@@ -142,13 +149,13 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { c
   );
 }
 
-function DownloadRecord({ client, pid }: { client: SaasClient; pid: string }) {
+function DownloadRecord({ client, pid, lang }: { client: SaasClient; pid: string; lang: Lang }) {
   const [msg, setMsg] = useState<string | null>(null);
   if (!client.exportRecord) return null;
   return (
     <section className="grid gap-2 rounded-[16px] border border-brand-200 bg-white p-4" data-testid="pa-download">
-      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> Download my records</h2>
-      <p className="m-0 text-[15px]">One file with your health records, in a standard format other health apps can read.</p>
+      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> {pt(lang, "download")}</h2>
+      <p className="m-0 text-[15px]">{pt(lang, "downloadLine")}</p>
       <button
         type="button"
         className={`${btnSecondary} justify-self-start`}
@@ -161,14 +168,14 @@ function DownloadRecord({ client, pid }: { client: SaasClient; pid: string }) {
             a.download = "my-medbridge-records.json";
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
-            setMsg("Downloaded.");
+            setMsg(pt(lang, "downloaded"));
           } catch (e) {
-            setMsg(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+            setMsg(e instanceof Error ? e.message : pt(lang, "error"));
           }
         }}
         data-testid="pa-download-button"
       >
-        Download my records
+        {pt(lang, "download")}
       </button>
       {msg ? <p className="m-0 text-[14px]" role="status">{msg}</p> : null}
     </section>
@@ -181,7 +188,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   // admin.html serves clinic and platform admins: a fixed section picks the organisation it opens on.
   const [tenant, setTenant] = useState(() => tenantForSection(places, ws === "admin" ? section : undefined));
   const [tab, setTab] = useState(DEFAULT_TAB[shellWs]);
-  const [lang, setLang] = useState<Lang>("en");
+  // M9 parity #3: the language this device chose last (only "en", "te" or "hi" is ever stored), else
+  // English. Kept across reloads, tabs and workspaces. (The profile's language is the language for
+  // messages and consent notices; following it would switch screens without the person choosing.)
+  const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
+  const setLang = useCallback((l: Lang) => (rememberLang(l), setLangState(l)), []);
   // M9: keep <html lang> in step with the picker (screen readers, and plain-words network errors in that language).
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -295,8 +306,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       tab={tab}
       onTab={(t) => (setRecSub(undefined), setTab(t))}
       onSwitch={onSwitch}
-      onSignOut={onSignOut}
+      onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
+      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
       extraHeader={extraHeader}
       heading={heading}
     >
@@ -350,17 +362,19 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
           {people ? <PersonSwitcher people={people} pid={pid} lang={lang} onPick={setPidSel} /> : null}
-          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} /> : null}
+          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} slots={{ trends: <HomeTrends api={client.patient} pid={pid} lang={lang} onOpen={() => (setRecSub("reports"), setTab("records"))} /> }} /> : null}
+          {/* M9 parity: the health tools (reports by photo or PDF, medicines and reminders) are inside this
+              workspace now, so the demo's link opens them here instead of the old v1 device app. */}
           {show("home") && healthToolsHref ? (
-            <a className="flex min-h-14 items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-[15px] font-semibold text-brand-600 hover:border-brand-600" href={healthToolsHref} data-testid="ws-health-tools">
+            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-left text-[15px] font-semibold text-brand-600 hover:border-brand-600" onClick={() => (setRecSub("reports"), setTab("records"))} data-testid="ws-health-tools">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-600 text-white"><ShellIcon name="heartPulse" /></span>
-              <span className="flex-1">Open health tools on this phone (reports by photo or PDF, medicine reminders)</span>
+              <span className="flex-1">{td(lang, "healthTools")}</span>
               <ShellIcon name="arrowRight" />
-            </a>
+            </button>
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} /> : null}
-          {show("ask") ? <AskView api={offlineAware(client.patient)} lang={lang} /> : null}{/* M9 WP-O: offline answers from the built-in library */}
+          {show("ask") ? <AskView key={pid} api={offlineAware(client.patient)} lang={lang} pid={pid} name={pname} /> : null}{/* M9 WP-O: offline answers from the built-in library */}
           {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (
@@ -368,7 +382,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               {client.restore ? <PrivacyExplainer lang={lang} /> : null}
               <HistoryView api={client.patient} pid={pid} lang={lang} />
               <ConsentsView api={client.patient} pid={pid} lang={lang} />
-              <DownloadRecord client={client} pid={pid} />
+              <DownloadRecord client={client} pid={pid} lang={lang} />
               {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())} /> : null}
             </div>
           ) : null}
@@ -434,7 +448,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
             />
           ) : null}
-          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} /> : null}
+          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
           {show("updates") ? <Updates client={client} lang={lang} full /> : null}
         </>
       ) : null}

@@ -6,6 +6,7 @@
 // Lists that need a patient's record are opened one patient at a time, on purpose: every record read
 // is recorded in that patient's access history.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { dx, dxs } from "./drText";
 import { ApiError } from "../types";
 import { type Lang, tip, ts } from "../shell/i18n";
 import { dayKey, fmtDay, fmtTime, fmtWhen, MODE_WORD } from "../shell/format";
@@ -66,7 +67,7 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
   const soon = dayKey(new Date(now + 14 * 86_400_000));
   const dueSoon = d.follow_ups.filter((f) => f.due_on <= soon);
   const nothing = !coming.length && !pending.length && !dueSoon.length;
-  const modeLabel = (m: string) => (m === "in_person" || m === "in_clinic" ? td(lang, "inClinic") : m === "video" ? td(lang, "video") : MODE_WORD[m] ?? m);
+  const modeLabel = (m: string) => (m === "in_person" || m === "in_clinic" ? td(lang, "inClinic") : m === "video" ? td(lang, "video") : dxs(lang, MODE_WORD[m]) ?? m);
   const quick: [string, Parameters<typeof ShellIcon>[0]["name"], DoctorTab, string][] = [
     [td(lang, "newConsult"), "stethoscope", "consultations", "consultations"],
     [td(lang, "notes"), "note", "notes", "notes"],
@@ -92,7 +93,7 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
                 <Initials name={next.name} size={44} />
                 <span className="grid min-w-0 flex-1 basis-[14rem]" data-testid="dr-next-text">
                   <span className="text-[18px] font-semibold">{next.name}</span>
-                  <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
+                  <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {dxs(lang, MODE_WORD[next.next_appointment!.mode]) ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
                 </span>
                 <span className="flex flex-wrap gap-2">
                   <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">{tr(lang, "openChart")}</button>
@@ -205,7 +206,7 @@ function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { a
                 <span className="inline-flex min-w-20 items-center justify-center rounded-[10px] bg-brand-100 px-2 py-2 text-[16px] font-bold text-brand-600">{fmtTime(p.next_appointment!.starts_at)}</span>
                 <span className="grid min-w-0 flex-1">
                   <span className="font-semibold">{p.name}</span>
-                  <span className="text-[14px] text-muted">{fmtDay(p.next_appointment!.starts_at)}, {MODE_WORD[p.next_appointment!.mode] ?? p.next_appointment!.mode}, {kindWord(p.next_appointment!.kind)}</span>
+                  <span className="text-[14px] text-muted">{fmtDay(p.next_appointment!.starts_at)}, {dxs(lang, MODE_WORD[p.next_appointment!.mode]) ?? p.next_appointment!.mode}, {kindWord(p.next_appointment!.kind)}</span>
                 </span>
                 <span className="flex flex-wrap gap-2">
                   <button type="button" className={bQuiet} onClick={() => openChart(p.patient_id)} data-testid="appt-open">{tr(lang, "openPatient")}</button>
@@ -262,8 +263,8 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
       else setMsg(errText(e));
     }
   };
-  if (!rec) return <p className={card}>Opening the consultation.</p>;
-  if (!enc) return <EmptyState icon="stethoscope" text="This consultation could not be found. Pick the patient again." action="Go to patients" onAction={onPick} />;
+  if (!rec) return <p className={card}>{dx(lang, "Opening the consultation.")}</p>;
+  if (!enc) return <EmptyState icon="stethoscope" text={dx(lang, "This consultation could not be found. Pick the patient again.")} action={dx(lang, "Go to patients")} onAction={onPick} />;
   const open = enc.status === "open";
   const current = note ?? rec.notes.find((n) => n.encounter_id === eid && n.status !== "discarded" && n.status !== "amended") ?? null;
   // A note's care plan can change only before it is signed (0004 care_plan_guard), so the follow-up
@@ -271,15 +272,15 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   const canPlan = Boolean(current && !LOCKED.includes(current.status) && open);
   const fuForm = current ? (
             <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = daysFromToday(CLINIC_TZ, Number(fuDays)); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
-              <label className="grid gap-1 text-[14px] font-semibold">Ask the patient to come back in
+              <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Ask the patient to come back in")}
                 <select className="min-h-11 rounded-[10px] border border-ink/35 px-2 font-normal" value={fuDays} onChange={(e) => setFuDays(e.target.value)} data-testid="fu-days">
-                  <option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option>
+                  <option value="7">{dx(lang, "1 week")}</option><option value="14">{dx(lang, "2 weeks")}</option><option value="30">{dx(lang, "1 month")}</option><option value="90">{dx(lang, "3 months")}</option><option value="180">{dx(lang, "6 months")}</option>
                 </select>
               </label>
-              <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">What for
+              <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">{dx(lang, "What for")}
                 <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
               </label>
-              <button type="submit" className={bSecondary} disabled={fuTitle.trim().length < 3} data-testid="fu-add">Add follow-up</button>
+              <button type="submit" className={bSecondary} disabled={fuTitle.trim().length < 3} data-testid="fu-add">{dx(lang, "Add follow-up")}</button>
             </form>
   ) : null;
   const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");
@@ -300,21 +301,21 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   if (finished)
     return (
       <section className={`${card} grid gap-3`} data-testid="consult-finished">
-        <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-brand-600"><ShellIcon name="check" /> Consultation finished</h2>
-        <p className="m-0 text-[16px]">The patient can now see the signed note and prescription in their health records.</p>
+        <h2 className="m-0 flex items-center gap-2 text-[20px] font-semibold text-brand-600"><ShellIcon name="check" /> {dx(lang, "Consultation finished")}</h2>
+        <p className="m-0 text-[16px]">{dx(lang, "The patient can now see the signed note and prescription in their health records.")}</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={bPrimary} onClick={onDone} data-testid="consult-done">Back to today</button>
+          <button type="button" className={bPrimary} onClick={onDone} data-testid="consult-done">{dx(lang, "Back to today")}</button>
         </div>
       </section>
     );
   return (
     <div className="grid gap-4" data-testid="consult-flow">
-      {stepUp ? <StepUpDialog api={api} onCancel={() => setStepUp(null)} onDone={() => { const f = stepUp; setStepUp(null); void run(f); }} /> : null}
+      {stepUp ? <StepUpDialog lang={lang} api={api} onCancel={() => setStepUp(null)} onDone={() => { const f = stepUp; setStepUp(null); void run(f); }} /> : null}
       <div className={`${card} flex flex-wrap items-center gap-3`} data-testid="consult-header">
         <Initials name={rec.patient.name} size={44} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-[18px] font-semibold">{rec.patient.name}</span>
-          <span className="text-[14px] text-muted">{MODE_WORD[enc.mode_used] ?? enc.mode_used}, {enc.follow_up ? "follow-up consultation" : "first consultation"}, {open ? "in progress" : "finished"}</span>
+          <span className="text-[14px] text-muted">{dxs(lang, MODE_WORD[enc.mode_used]) ?? enc.mode_used}, {enc.follow_up ? "follow-up consultation" : "first consultation"}, {open ? "in progress" : "finished"}</span>
         </span>
       </div>
       <Steps steps={stepNames} current={step} onPick={setStep} testId="consult-steps" />
@@ -322,16 +323,16 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
 
       {step === 0 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-1">
-          <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="shield" /> Ask the patient before you record</h2>
+          <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="shield" /> {dx(lang, "Ask the patient before you record")}</h2>
           {!consented ? (
             <div className="grid gap-2" data-testid="scribe-consent">
-              <p className="m-0 text-[15px]">Read this to the patient. Record only if they clearly say yes. You can also skip recording and write the note yourself.</p>
-              {notice ? <div className="rounded-[10px] bg-brand-50 p-3 text-[15px]"><p className="m-0 font-semibold">{notice.title}</p><p className="m-0">{notice.body}</p>{notice.ai_written ? <p className="m-0 mt-1 text-[13px] text-muted">AI-written, not medically or legally reviewed. The English notice is the reference.</p> : null}</div> : null}
-              <label className="flex items-start gap-2 text-[15px]"><input type="checkbox" className="mt-1 h-5 w-5" checked={said} onChange={(e) => setSaid(e.target.checked)} data-testid="scribe-consent-check" /> I read this to the patient and they clearly said yes to recording.</label>
-              <button type="button" disabled={!said || !open} className={`${bPrimary} justify-self-start`} data-testid="scribe-consent-save" onClick={() => run(async () => { await api.recordingConsent(tenant, eid, lang); setConsented(true); setStep(1); })}>Save the patient's yes</button>
+              <p className="m-0 text-[15px]">{dx(lang, "Read this to the patient. Record only if they clearly say yes. You can also skip recording and write the note yourself.")}</p>
+              {notice ? <div className="rounded-[10px] bg-brand-50 p-3 text-[15px]"><p className="m-0 font-semibold">{notice.title}</p><p className="m-0">{notice.body}</p>{notice.ai_written ? <p className="m-0 mt-1 text-[13px] text-muted">{dx(lang, "AI-written, not medically or legally reviewed. The English notice is the reference.")}</p> : null}</div> : null}
+              <label className="flex items-start gap-2 text-[15px]"><input type="checkbox" className="mt-1 h-5 w-5" checked={said} onChange={(e) => setSaid(e.target.checked)} data-testid="scribe-consent-check" /> {dx(lang, "I read this to the patient and they clearly said yes to recording.")}</label>
+              <button type="button" disabled={!said || !open} className={`${bPrimary} justify-self-start`} data-testid="scribe-consent-save" onClick={() => run(async () => { await api.recordingConsent(tenant, eid, lang); setConsented(true); setStep(1); })}>{dx(lang, "Save the patient's yes")}</button>
             </div>
           ) : (
-            <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-brand-600"><ShellIcon name="check" size={18} /> The patient said yes to recording. Audio is never kept.</p>
+            <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-brand-600"><ShellIcon name="check" size={18} /> {dx(lang, "The patient said yes to recording. Audio is never kept.")}</p>
           )}
         </section>
       ) : null}
@@ -341,24 +342,24 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
           <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="mic" /> {tr(lang, "scribe")}</h2>
           {!consented ? (
             <div className="grid gap-2">
-              <p className="m-0 text-[15px]">Recording needs the patient's yes first (step 1). Or skip to step 3 and write the note yourself.</p>
-              <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => setStep(0)}>Go to step 1</button>
+              <p className="m-0 text-[15px]">{dx(lang, "Recording needs the patient's yes first (step 1). Or skip to step 3 and write the note yourself.")}</p>
+              <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => setStep(0)}>{dx(lang, "Go to step 1")}</button>
             </div>
           ) : (
             <div className="grid gap-3">
-              <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-brand-600" data-testid="scribe-consent-on"><ShellIcon name="shield" size={18} /> The patient said yes to recording. Audio is never kept.</p>
-              <Recorder onStopped={(s) => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "browser_audio_mock", s)); })} />
+              <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-brand-600" data-testid="scribe-consent-on"><ShellIcon name="shield" size={18} /> {dx(lang, "The patient said yes to recording. Audio is never kept.")}</p>
+              <Recorder lang={lang} onStopped={(s) => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "browser_audio_mock", s)); })} />
               <div className="flex flex-wrap items-end gap-2">
-                <label className="grid gap-1 text-[14px] font-semibold">Practice conversation (demo, no microphone)
+                <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Practice conversation (demo, no microphone)")}
                   <select className="min-h-11 rounded-[10px] border border-brand-200 px-2 font-normal" value={script} onChange={(e) => setScript(e.target.value)} data-testid="scribe-script">
                     {SCRIPTS.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
                   </select>
                 </label>
-                <button type="button" className={bSecondary} data-testid="scribe-transcribe" onClick={() => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "mock_script", 0)); })}>Write out the conversation</button>
-                <button type="button" className={bDanger} data-testid="scribe-withdraw" onClick={() => run(async () => { await api.withdrawRecording(tenant, eid); setConsented(false); setSaid(false); setTranscript(null); setNote(null); setStep(0); })}>Patient changed their mind: stop and delete</button>
+                <button type="button" className={bSecondary} data-testid="scribe-transcribe" onClick={() => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "mock_script", 0)); })}>{dx(lang, "Write out the conversation")}</button>
+                <button type="button" className={bDanger} data-testid="scribe-withdraw" onClick={() => run(async () => { await api.withdrawRecording(tenant, eid); setConsented(false); setSaid(false); setTranscript(null); setNote(null); setStep(0); })}>{dx(lang, "Patient changed their mind: stop and delete")}</button>
               </div>
-              {transcript ? <TranscriptBox t={transcript} /> : null}
-              <button type="button" className={`${bPrimary} justify-self-start`} disabled={!transcript && !open} data-testid="scribe-draft" onClick={() => run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); })}><ShellIcon name="note" size={18} /> Draft the note</button>
+              {transcript ? <TranscriptBox lang={lang} t={transcript} /> : null}
+              <button type="button" className={`${bPrimary} justify-self-start`} disabled={!transcript && !open} data-testid="scribe-draft" onClick={() => run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); })}><ShellIcon name="note" size={18} /> {dx(lang, "Draft the note")}</button>
             </div>
           )}
         </section>
@@ -367,32 +368,32 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
       {step === 2 ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <section className={`${card} grid min-w-0 gap-2`} data-testid="note-panel">
-            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[18px] font-semibold"><ShellIcon name="note" /> Note (SOAP) {current ? <span className={chipAi} data-testid="note-label">{current.label}</span> : null} <SimBadge on={current?.is_simulated} /> {current && current.status !== "signed" ? <HelpTip text={tip(lang, "aiDraft")} lang={lang} /> : null}</h2>
+            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[18px] font-semibold"><ShellIcon name="note" /> Note (SOAP) {current ? <span className={chipAi} data-testid="note-label">{current.label}</span> : null} <SimBadge lang={lang} on={current?.is_simulated} /> {current && current.status !== "signed" ? <HelpTip text={tip(lang, "aiDraft")} lang={lang} /> : null}</h2>
             {current ? (
               <div className="grid gap-2">
-                <SoapEditor value={note ? soap : (current.body as Soap)} readOnly={current.status === "signed"} onChange={(s) => (setNote(current), setSoap(s))} />
+                <SoapEditor lang={lang} value={note ? soap : (current.body as Soap)} readOnly={current.status === "signed"} onChange={(s) => (setNote(current), setSoap(s))} />
                 {current.status === "signed" ? (
-                  <p className="m-0 text-[14px] font-semibold text-brand-600" data-testid="note-signed">Signed and locked. Any change needs an amendment.</p>
+                  <p className="m-0 text-[14px] font-semibold text-brand-600" data-testid="note-signed">{dx(lang, "Signed and locked. Any change needs an amendment.")}</p>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    <button type="button" className={bQuiet} data-testid="note-save" onClick={() => run(async () => { const n = await api.saveNote(tenant, current.id, soap); setNote(n); setSoap(n.body as Soap); })}>Save edits</button>
+                    <button type="button" className={bQuiet} data-testid="note-save" onClick={() => run(async () => { const n = await api.saveNote(tenant, current.id, soap); setNote(n); setSoap(n.body as Soap); })}>{dx(lang, "Save edits")}</button>
                     <button type="button" className={bPrimary} data-testid="note-approve" onClick={() => run(async () => { if (note) await api.saveNote(tenant, current.id, soap); const n = await api.approveNote(tenant, current.id); setNote(n); })}>{tr(lang, "reviewApprove")}</button>
                     <HelpTip text={tip(lang, "stepUp")} lang={lang} />
                   </div>
                 )}
                 {current.care_plan_suggestions?.length && current.status !== "signed" ? (
                   <div className="rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="careplan-suggest">
-                    <p className="m-0 font-semibold">Suggested care plan (AI draft)</p>
+                    <p className="m-0 font-semibold">{dx(lang, "Suggested care plan (AI draft)")}</p>
                     {current.care_plan_suggestions.map((c) => (
                       <p key={c.title} className="m-0 flex flex-wrap items-center gap-2">{c.title}
-                        <button type="button" className={bQuiet} onClick={() => run(async () => { const due = c.due_days ? daysFromToday(CLINIC_TZ, c.due_days) : null; await api.addCarePlan(tenant, eid, current.id, c.kind, c.title, due); })}>Add</button>
+                        <button type="button" className={bQuiet} onClick={() => run(async () => { const due = c.due_days ? daysFromToday(CLINIC_TZ, c.due_days) : null; await api.addCarePlan(tenant, eid, current.id, c.kind, c.title, due); })}>{dx(lang, "Add")}</button>
                       </p>
                     ))}
                   </div>
                 ) : null}
                 {canPlan ? (
                   <div className="grid gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="fu-before-sign">
-                    <p className="m-0 text-[15px] font-semibold">Follow-up (optional). Add it before you sign: a signed note's care plan is locked.</p>
+                    <p className="m-0 text-[15px] font-semibold">{dx(lang, "Follow-up (optional). Add it before you sign: a signed note's care plan is locked.")}</p>
                     {fuForm}
                     {fuList}
                   </div>
@@ -400,15 +401,15 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
               </div>
             ) : (
               <div className="grid gap-2">
-                <p className="m-0 text-[15px] text-muted">Draft with the AI Medical Scribe in step 2, or write the note yourself.</p>
-                <button type="button" className={`${bQuiet} justify-self-start`} disabled={!open} data-testid="note-manual" onClick={() => run(async () => { const n = await api.manualNote(tenant, eid, { subjective: "", objective: "", assessment: "", plan: "" }); setNote(n); setSoap(n.body as Soap); })}>Write a note</button>
+                <p className="m-0 text-[15px] text-muted">{dx(lang, "Draft with the AI Medical Scribe in step 2, or write the note yourself.")}</p>
+                <button type="button" className={`${bQuiet} justify-self-start`} disabled={!open} data-testid="note-manual" onClick={() => run(async () => { const n = await api.manualNote(tenant, eid, { subjective: "", objective: "", assessment: "", plan: "" }); setNote(n); setSoap(n.body as Soap); })}>{dx(lang, "Write a note")}</button>
               </div>
             )}
-            <p className="m-0 mt-1 text-[13px] text-muted">Every AI output is a draft until you sign it. {tr(lang, "notSubstitute")}</p>
+            <p className="m-0 mt-1 text-[13px] text-muted">{dx(lang, "Every AI output is a draft until you sign it.")} {tr(lang, "notSubstitute")}</p>
           </section>
           <div className="grid min-w-0 content-start gap-4">
-            {transcript ? <TranscriptBox t={transcript} /> : null}
-            {open ? <EntriesPanel api={api} tenant={tenant} eid={eid} rec={rec} onChange={reload} onError={setMsg} /> : null}
+            {transcript ? <TranscriptBox lang={lang} t={transcript} /> : null}
+            {open ? <EntriesPanel lang={lang} api={api} tenant={tenant} eid={eid} rec={rec} onChange={reload} onError={setMsg} /> : null}
           </div>
         </div>
       ) : null}
@@ -417,12 +418,12 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
 
       {step === 4 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-5">
-          <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="timeline" /> Follow-up and finish</h2>
-          {canPlan ? fuForm : current && LOCKED.includes(current.status) ? <p className="m-0 text-[15px] text-muted" data-testid="fu-locked">The note is signed, so its care plan is locked. Follow-ups are added in step 3, before you sign.</p> : <p className="m-0 text-[15px] text-muted">Write the note in step 3, then add a follow-up there before you sign it.</p>}
+          <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold"><ShellIcon name="timeline" /> {dx(lang, "Follow-up and finish")}</h2>
+          {canPlan ? fuForm : current && LOCKED.includes(current.status) ? <p className="m-0 text-[15px] text-muted" data-testid="fu-locked">{dx(lang, "The note is signed, so its care plan is locked. Follow-ups are added in step 3, before you sign.")}</p> : <p className="m-0 text-[15px] text-muted">{dx(lang, "Write the note in step 3, then add a follow-up there before you sign it.")}</p>}
           {fuList}
           {open ? (
-            <button type="button" className={`${bPrimary} justify-self-start`} data-testid="close-consult" onClick={() => run(async () => { await api.closeEncounter(tenant, eid); setFinished(true); })}><ShellIcon name="check" size={18} /> Finish consultation</button>
-          ) : <p className="m-0 text-[15px] font-semibold" data-testid="consult-closed">This consultation is finished.</p>}
+            <button type="button" className={`${bPrimary} justify-self-start`} data-testid="close-consult" onClick={() => run(async () => { await api.closeEncounter(tenant, eid); setFinished(true); })}><ShellIcon name="check" size={18} /> {dx(lang, "Finish consultation")}</button>
+          ) : <p className="m-0 text-[15px] font-semibold" data-testid="consult-closed">{dx(lang, "This consultation is finished.")}</p>}
         </section>
       ) : null}
       {nav}
@@ -430,17 +431,17 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   );
 }
 
-function TranscriptBox({ t }: { t: Transcript }) {
+function TranscriptBox({ t, lang = "en" }: { t: Transcript; lang?: Lang }) {
   return (
     <div className="max-h-56 overflow-auto rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="scribe-transcript">
-      <p className="m-0 mb-1 flex items-center gap-2 text-[13px] text-muted"><SimBadge on={t.is_simulated} /> {t.label}</p>
-      {t.segments.map((s, i) => <p key={i} className="m-0"><span className="font-semibold">{s.speaker === "doctor" ? "Doctor" : "Patient"}:</span> {s.text}</p>)}
+      <p className="m-0 mb-1 flex items-center gap-2 text-[13px] text-muted"><SimBadge lang={lang} on={t.is_simulated} /> {t.label}</p>
+      {t.segments.map((s, i) => <p key={i} className="m-0"><span className="font-semibold">{s.speaker === "doctor" ? dx(lang, "Doctor") : dx(lang, "Patient")}:</span> {s.text}</p>)}
     </div>
   );
 }
 
 // ---------------------------------------------------------------- per-patient lists (one record at a time)
-function PerPatient({ api, tenant, title, testId, render, empty }: { api: ClinicalApi; tenant: string; title: (p: DoctorPatient) => string; testId: string; render: (rec: PatientRecord, p: DoctorPatient) => React.ReactNode; empty: string }) {
+function PerPatient({ api, tenant, title, testId, render, empty, lang = "en" }: { api: ClinicalApi; tenant: string; title: (p: DoctorPatient) => string; testId: string; render: (rec: PatientRecord, p: DoctorPatient) => React.ReactNode; empty: string; lang?: Lang }) {
   const { pts, err } = useDoctorData(api, tenant);
   const [open, setOpen] = useState<string | null>(null);
   const [rec, setRec] = useState<PatientRecord | null>(null);
@@ -451,7 +452,7 @@ function PerPatient({ api, tenant, title, testId, render, empty }: { api: Clinic
     if (open) api.record(tenant, open).then(setRec, (e) => setRErr(errText(e)));
   }, [api, tenant, open]);
   if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!pts) return <p className={card}>Loading.</p>;
+  if (!pts) return <p className={card}>{dx(lang, "Loading.")}</p>;
   if (!pts.length) return <EmptyState icon="users" text={empty} testId={`${testId}-empty`} />;
   return (
     <ul className="m-0 grid list-none gap-2 p-0" data-testid={testId}>
@@ -462,7 +463,7 @@ function PerPatient({ api, tenant, title, testId, render, empty }: { api: Clinic
             <span className="flex-1 font-semibold">{title(p)}</span>
             <ShellIcon name={open === p.patient_id ? "check" : "arrowRight"} size={18} className="text-brand-600" />
           </button>
-          {open === p.patient_id ? (rErr ? <p role="alert" className="m-0">{rErr}</p> : rec ? render(rec, p) : <p className="m-0">Opening.</p>) : null}
+          {open === p.patient_id ? (rErr ? <p role="alert" className="m-0">{rErr}</p> : rec ? render(rec, p) : <p className="m-0">{dx(lang, "Opening.")}</p>) : null}
         </li>
       ))}
     </ul>
@@ -481,9 +482,9 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
   };
   return (
     <div className="grid gap-3" data-testid="dr-notes">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
-        <button type="button" aria-pressed={filter === "waiting"} className={filter === "waiting" ? bPrimary : bQuiet} onClick={() => setFilter("waiting")} data-testid="notes-filter-waiting">Waiting for your signature ({pending.length})</button>
-        <button type="button" aria-pressed={filter === "signed"} className={filter === "signed" ? bPrimary : bQuiet} onClick={() => setFilter("signed")} data-testid="notes-filter-signed">Signed notes</button>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={dx(lang, "Show")}>
+        <button type="button" aria-pressed={filter === "waiting"} className={filter === "waiting" ? bPrimary : bQuiet} onClick={() => setFilter("waiting")} data-testid="notes-filter-waiting">{dx(lang, "Waiting for your signature ({n})", { n: pending.length })}</button>
+        <button type="button" aria-pressed={filter === "signed"} className={filter === "signed" ? bPrimary : bQuiet} onClick={() => setFilter("signed")} data-testid="notes-filter-signed">{dx(lang, "Signed notes")}</button>
       </div>
       {filter === "waiting" ? (
         pending.length ? (
@@ -491,22 +492,22 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
             {pending.map((n) => (
               <li key={n.id} className={`${card} flex flex-wrap items-center gap-3`} data-testid="notes-waiting-row">
                 <Initials name={name(n.patient_id)} />
-                <span className="grid flex-1"><span className="font-semibold">{name(n.patient_id)}</span><span className="text-[14px] text-muted">{n.status === "ai_draft" ? "AI draft, written by the AI Medical Scribe" : "Your draft"}</span></span>
+                <span className="grid flex-1"><span className="font-semibold">{name(n.patient_id)}</span><span className="text-[14px] text-muted">{n.status === "ai_draft" ? dx(lang, "AI draft, written by the AI Medical Scribe") : dx(lang, "Your draft")}</span></span>
                 {n.status === "ai_draft" ? <HelpTip text={tip(lang, "aiDraft")} lang={lang} /> : null}
-                <button type="button" className={bPrimary} onClick={() => void openPending(n.patient_id, n.id)} data-testid="notes-open">Check and sign</button>
+                <button type="button" className={bPrimary} onClick={() => void openPending(n.patient_id, n.id)} data-testid="notes-open">{dx(lang, "Check and sign")}</button>
               </li>
             ))}
           </ul>
-        ) : <EmptyState icon="note" text="No notes are waiting for your signature." testId="notes-waiting-empty" />
+        ) : <EmptyState icon="note" text={dx(lang, "No notes are waiting for your signature.")} testId="notes-waiting-empty" />
       ) : (
-        <PerPatient api={api} tenant={tenant} testId="notes-patient" empty={empty} title={(p) => `Signed notes for ${p.name}`} render={(rec) => {
+        <PerPatient lang={lang} api={api} tenant={tenant} testId="notes-patient" empty={empty} title={(p) => dx(lang, "Signed notes for {name}", { name: p.name })} render={(rec) => {
           const signed = rec.notes.filter((n) => n.status === "signed" || n.status === "amended");
-          if (!rec.areas.notes && !signed.length) return <p className="m-0 text-muted">This patient has not shared notes with you.</p>;
+          if (!rec.areas.notes && !signed.length) return <p className="m-0 text-muted">{dx(lang, "This patient has not shared notes with you.")}</p>;
           return signed.length ? (
             <ul className="m-0 grid list-none gap-2 p-0 text-[15px]">
-              {signed.map((n) => <li key={n.id} className="rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}, version {n.version}</span> <span className={chipAi}>{n.label}</span><p className="m-0 mt-1">{n.body.assessment}</p></li>)}
+              {signed.map((n) => <li key={n.id} className="rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.label}</span><p className="m-0 mt-1">{n.body.assessment}</p></li>)}
             </ul>
-          ) : <p className="m-0 text-muted">No signed notes yet.</p>;
+          ) : <p className="m-0 text-muted">{dx(lang, "No signed notes yet.")}</p>;
         }} />
       )}
     </div>
@@ -523,36 +524,36 @@ function downloadRx(r: PatientRecord["prescriptions"][number], name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function PrescriptionsView({ api, tenant, empty }: { api: ClinicalApi; tenant: string; empty: string }) {
+function PrescriptionsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; tenant: string; empty: string; lang?: Lang }) {
   return (
     <div className="grid gap-4" data-testid="dr-prescriptions">
       <div className="grid gap-2" data-testid="dr-check-rx">
-        <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="shield" /> Check a printed prescription</h2>
-        <VerifyView api={api} tenant={tenant} />
+        <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="shield" /> {dx(lang, "Check a printed prescription")}</h2>
+        <VerifyView lang={lang} api={api} tenant={tenant} />
       </div>
-      <h2 className="m-0 text-[18px] font-semibold">Prescriptions by patient</h2>
-      <PerPatient api={api} tenant={tenant} testId="rx-patient" empty={empty} title={(p) => `Prescriptions for ${p.name}`} render={(rec, p) =>
+      <h2 className="m-0 text-[18px] font-semibold">{dx(lang, "Prescriptions by patient")}</h2>
+      <PerPatient lang={lang} api={api} tenant={tenant} testId="rx-patient" empty={empty} title={(p) => dx(lang, "Prescriptions for {name}", { name: p.name })} render={(rec, p) =>
         rec.prescriptions.length ? (
           <ul className="m-0 grid list-none gap-2 p-0 text-[15px]">
             {rec.prescriptions.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="rx-list-row">
-                <span className="grid"><span className="font-semibold">{r.items.map((i) => i.name_as_written).join(", ") || "No medicines yet"}</span><span className="text-[14px] text-muted">{r.signed_at ? `Signed ${fmtDay(r.signed_at)}` : "Not signed yet"}, {r.items.length} medicine{r.items.length === 1 ? "" : "s"}</span></span>
-                {r.status === "signed" || r.status === "issued" ? <button type="button" className={bQuiet} onClick={() => downloadRx(r, p.name)} data-testid="rx-list-pdf"><ShellIcon name="download" size={16} /> Download PDF (demo)</button> : <span className="text-[14px] text-muted">Draft</span>}
+                <span className="grid"><span className="font-semibold">{r.items.map((i) => i.name_as_written).join(", ") || dx(lang, "No medicines yet")}</span><span className="text-[14px] text-muted">{r.signed_at ? dx(lang, "Signed {date}", { date: fmtDay(r.signed_at) }) : dx(lang, "Not signed yet")}, {r.items.length === 1 ? dx(lang, "1 medicine") : dx(lang, "{n} medicines", { n: r.items.length })}</span></span>
+                {r.status === "signed" || r.status === "issued" ? <button type="button" className={bQuiet} onClick={() => downloadRx(r, p.name)} data-testid="rx-list-pdf"><ShellIcon name="download" size={16} /> {dx(lang, "Download PDF (demo)")}</button> : <span className="text-[14px] text-muted">{dx(lang, "Draft")}</span>}
               </li>
             ))}
           </ul>
-        ) : <p className="m-0 text-muted">No prescriptions for this patient yet.</p>
+        ) : <p className="m-0 text-muted">{dx(lang, "No prescriptions for this patient yet.")}</p>
       } />
     </div>
   );
 }
 
-function FollowUpsView({ api, tenant, empty }: { api: ClinicalApi; tenant: string; empty: string }) {
+function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; tenant: string; empty: string; lang?: Lang }) {
   const { d, pts, err, reload } = useDoctorData(api, tenant);
   const [msg, setMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!d || !pts) return <p className={card}>Loading follow-ups.</p>;
+  if (!d || !pts) return <p className={card}>{dx(lang, "Loading follow-ups.")}</p>;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
   const today = dayKey(new Date(now));
   const week = dayKey(new Date(now + 7 * 86_400_000));
@@ -561,37 +562,37 @@ function FollowUpsView({ api, tenant, empty }: { api: ClinicalApi; tenant: strin
   return (
     <div className="grid gap-4" data-testid="dr-followups">
       {msg ? <p role="status" className="m-0 rounded-[10px] bg-brand-100 p-2">{msg}</p> : null}
-      {["Overdue", "This week", "Later"].map((k) => {
+      {(["Overdue", "This week", "Later"] as const).map((k) => {
         const items = d.follow_ups.filter((f) => g(f.due_on) === k);
         return items.length ? (
           <section key={k} className={card}>
-            <h2 className="mb-2 mt-0 text-[17px] font-semibold">{k}</h2>
+            <h2 className="mb-2 mt-0 text-[17px] font-semibold">{dx(lang, k)}</h2>
             <ul className="m-0 grid list-none gap-2 p-0">
               {items.map((f) => (
                 <li key={f.id} className="flex flex-wrap items-center gap-3" data-testid="fu-row">
                   <Initials name={name(f.patient_id)} />
                   <span className="grid flex-1"><span className="font-semibold">{name(f.patient_id)}</span><span className="text-[14px] text-muted">{f.title}, by {fmtDay(f.due_on)}</span></span>
-                  <button type="button" className={bQuiet} onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg("Marked as done."); reload(); } catch (e) { setMsg(errText(e)); } }} data-testid="fu-done">Mark done</button>
+                  <button type="button" className={bQuiet} onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } }} data-testid="fu-done">{dx(lang, "Mark done")}</button>
                 </li>
               ))}
             </ul>
           </section>
         ) : null;
       })}
-      <p className="m-0 text-[14px] text-muted">Follow-ups planned for the next 14 days at this clinic.</p>
+      <p className="m-0 text-[14px] text-muted">{dx(lang, "Follow-ups planned for the next 14 days at this clinic.")}</p>
     </div>
   );
 }
 
-function DocumentsView({ api, tenant, empty }: { api: ClinicalApi; tenant: string; empty: string }) {
+function DocumentsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; tenant: string; empty: string; lang?: Lang }) {
   return (
-    <PerPatient api={api} tenant={tenant} testId="docs-patient" empty={empty} title={(p) => `Reports from ${p.name}`} render={(rec) => {
-      if (!rec.areas.reports) return <p className="m-0 text-muted" data-testid="docs-not-shared">This patient has not shared reports with you.</p>;
+    <PerPatient lang={lang} api={api} tenant={tenant} testId="docs-patient" empty={empty} title={(p) => dx(lang, "Reports from {name}", { name: p.name })} render={(rec) => {
+      if (!rec.areas.reports) return <p className="m-0 text-muted" data-testid="docs-not-shared">{dx(lang, "This patient has not shared reports with you.")}</p>;
       return rec.reports?.length ? (
         <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
-          {rec.reports.map((r) => <li key={r.id} data-testid="docs-row">{fmtDay(r.report_date)}, {r.lab_name ?? "Report"}{rec.attachments.some((a) => a.report_id === r.id) ? ", attached to a consultation" : ""}</li>)}
+          {rec.reports.map((r) => <li key={r.id} data-testid="docs-row">{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}{rec.attachments.some((a) => a.report_id === r.id) ? ", attached to a consultation" : ""}</li>)}
         </ul>
-      ) : <p className="m-0 text-muted">No reports yet.</p>;
+      ) : <p className="m-0 text-muted">{dx(lang, "No reports yet.")}</p>;
     }} />
   );
 }
@@ -602,19 +603,19 @@ function ScribeView({ api, tenant, lang, onTab }: { api: ClinicalApi; tenant: st
   return (
     <div className="grid gap-4" data-testid="dr-scribe">
       <section className={`${card} grid gap-2`}>
-        <h2 className="m-0 text-[18px] font-semibold">How it works</h2>
+        <h2 className="m-0 text-[18px] font-semibold">{dx(lang, "How it works")}</h2>
         <ul className="m-0 grid gap-1 pl-5 text-[15px]">
-          <li>It asks the patient's permission first, in their language. Without a clear yes, nothing is recorded.</li>
-          <li>Audio is never kept. Only the written conversation is used to draft the note.</li>
-          <li>You check and change every word. Nothing reaches the patient until you sign it.</li>
+          <li>{dx(lang, "It asks the patient's permission first, in their language. Without a clear yes, nothing is recorded.")}</li>
+          <li>{dx(lang, "Audio is never kept. Only the written conversation is used to draft the note.")}</li>
+          <li>{dx(lang, "You check and change every word. Nothing reaches the patient until you sign it.")}</li>
         </ul>
-        <p className="m-0 text-[14px] text-muted">If the scribe is not part of your clinic's plan, step 2 of a consultation says so. Ask your clinic admin.</p>
+        <p className="m-0 text-[14px] text-muted">{dx(lang, "If the scribe is not part of your clinic's plan, step 2 of a consultation says so. Ask your clinic admin.")}</p>
       </section>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Tile label="AI drafts waiting for your review" value={drafts} icon="note" testId="scribe-drafts" onClick={() => onTab("notes")} help={tip(lang, "aiDraft")} lang={lang} />
-        <Tile label="Recordings in progress" value={d?.scribe_active ?? 0} icon="mic" testId="kpi-scribe" onClick={() => onTab("consultations")} lang={lang} />
+        <Tile label={dx(lang, "AI drafts waiting for your review")} value={drafts} icon="note" testId="scribe-drafts" onClick={() => onTab("notes")} help={tip(lang, "aiDraft")} lang={lang} />
+        <Tile label={dx(lang, "Recordings in progress")} value={d?.scribe_active ?? 0} icon="mic" testId="kpi-scribe" onClick={() => onTab("consultations")} lang={lang} />
       </div>
-      <button type="button" className={`${bPrimary} justify-self-start`} onClick={() => onTab("appointments")} data-testid="scribe-start">Start from an appointment</button>
+      <button type="button" className={`${bPrimary} justify-self-start`} onClick={() => onTab("appointments")} data-testid="scribe-start">{dx(lang, "Start from an appointment")}</button>
     </div>
   );
 }
@@ -663,13 +664,13 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
       {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
-      {tab === "patients" ? <PatientsView api={api} tenant={tenant} pid={pid} setPid={setPid} onConsult={(e) => (setEid(e), setTab("consultations"))} /> : null}
-      {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action="Go to appointments" onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
+      {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={pid} setPid={setPid} onConsult={(e) => (setEid(e), setTab("consultations"))} /> : null}
+      {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}
       {tab === "notes" ? <NotesView api={api} tenant={tenant} lang={lang} empty={emptyFor("notes")} openConsult={openConsult} /> : null}
-      {tab === "prescriptions" ? <PrescriptionsView api={api} tenant={tenant} empty={emptyFor("prescriptions")} /> : null}
-      {tab === "followups" ? <FollowUpsView api={api} tenant={tenant} empty={emptyFor("followups")} /> : null}
-      {tab === "documents" ? <DocumentsView api={api} tenant={tenant} empty={emptyFor("documents")} /> : null}
+      {tab === "prescriptions" ? <PrescriptionsView lang={lang} api={api} tenant={tenant} empty={emptyFor("prescriptions")} /> : null}
+      {tab === "followups" ? <FollowUpsView lang={lang} api={api} tenant={tenant} empty={emptyFor("followups")} /> : null}
+      {tab === "documents" ? <DocumentsView lang={lang} api={api} tenant={tenant} empty={emptyFor("documents")} /> : null}
     </div>
   );
 }

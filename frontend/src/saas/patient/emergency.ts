@@ -27,6 +27,14 @@ export const EDUCATIONAL: L = {
 export function countryFor(inIndia: boolean | null): string | null {
   return inIndia === true ? "IN" : null;
 }
+/** Same rule as emergency.confirmed with a choice: a code of the table, else ("other") not known. */
+export function confirmedChoice(choice: string): string | null {
+  return get(choice) ? choice : null;
+}
+/** The country's name in the chosen language (from the table). */
+export function countryName(country: string, lang: Lang): string {
+  return get(country)?.name[lang] ?? country;
+}
 export function emergencyNumbers(country: string | null | undefined): string[] {
   const c = get(country);
   return c ? [...c.numbers] : [];

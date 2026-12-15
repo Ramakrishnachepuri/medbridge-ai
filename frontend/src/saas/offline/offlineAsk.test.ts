@@ -4,6 +4,7 @@ import table from "../../../../data/emergency.json";
 import { ASK_TEXT } from "../patient/i18n";
 import type { AskAnswer, PatientApi } from "../patient/types";
 import { ApiError } from "../types";
+import { askOnce } from "../patient/askLocal";
 import { COUNTRY_KEY, deviceCountryChoice, offlineAware, offlineCountry, offlineLibraryAnswer, rememberServerCountry, resetOfflineState } from "./offlineAsk";
 
 const IN = (table.countries as Record<string, { numbers: string[] }>).IN.numbers;
@@ -127,12 +128,31 @@ describe("offlineAware(api)", () => {
     resetOfflineState(); // sign-out
     expect(await o.emergency()).toEqual({ country: null, numbers: [] });
   });
-  it("the API cannot be reached (status 0): the library answer; a real refusal still shows", async () => {
+  it("online but the API cannot be reached (status 0): Ask's own outage answer (saas-m9-parity), never a blank; a real refusal still shows", async () => {
+    // M9 final: one outage path. Online, an unreachable API goes to parity's askOnce (askLocal.ts), which
+    // answers on the device with "MedBridge could not be reached" (and the emergency text for red flags).
     setOnline(true);
-    const { api } = fakeApi({ ask: async () => Promise.reject(new ApiError(0, "network", "x")) });
-    expect(((await offlineAware(api).ask("What is HbA1c?", "en")) as { offline?: true }).offline).toBe(true);
+    const { api, calls } = fakeApi({ ask: async () => Promise.reject(new ApiError(0, "network", "x")) });
+    await expect(offlineAware(api).ask("What is HbA1c?", "en")).rejects.toMatchObject({ status: 0 });
+    expect(calls).toEqual([]);
+    const r = await askOnce(offlineAware(api), "What is HbA1c?", "en", null, null, []);
+    expect(r.offline).toBe("network");
+    expect(r.a.kind).toBe("guidance");
+    expect((r.a as { offline?: true }).offline).toBeUndefined();
     const { api: api2 } = fakeApi({ ask: async () => Promise.reject(new ApiError(403, "forbidden", "no")) });
     await expect(offlineAware(api2).ask("What is HbA1c?", "en")).rejects.toThrow("no");
+    await expect(askOnce(offlineAware(api2), "What is HbA1c?", "en", null, null, [])).rejects.toThrow("no");
+  });
+  it("offline: the country picked in Ask (parity's option) names the numbers, without calling the API", async () => {
+    setOnline(false);
+    const { api, calls } = fakeApi();
+    const a = (await offlineAware(api).ask("chest pain right now", "en", { country: "US", history: [] })) as AskAnswer & { offline?: true };
+    expect(a.offline).toBe(true);
+    expect(a.kind).toBe("emergency");
+    expect(a.emergency_country).toBe("US");
+    expect(a.answer).toContain("911");
+    expect(calls).toEqual([]);
+    setOnline(true);
   });
   it("rememberServerCountry ignores codes outside data/emergency.json", () => {
     rememberServerCountry("ZZ");
