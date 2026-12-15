@@ -5,6 +5,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from .client_ip import ClientIp, parse_trusted
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
 SEED_DIR = REPO_ROOT / "db" / "seed"
@@ -67,6 +69,9 @@ class SaasSettings:
     # M4 adapters (medbridge.saas.adapters). Unset in prod means none: the call fails closed (L5).
     email_adapter: str = "mock"
     payment_adapter: str = "mock"
+    # M9 security fix (forged X-Forwarded-For): whose forwarding headers count for the per-IP limits.
+    # Default: nobody's (the TCP peer is the IP). medbridge/saas/client_ip.py; docs/security/client-ip.md.
+    client_ip: ClientIp = ClientIp()
 
     def __post_init__(self) -> None:
         if self.env not in ENVIRONMENTS:
@@ -110,4 +115,9 @@ def get_saas_settings() -> SaasSettings:
         robots_noindex=os.environ.get("SAAS_ROBOTS", "").strip().lower() == "noindex" or os.environ.get("SAAS_ENV", "dev") == "review",
         email_adapter=os.environ.get("SAAS_EMAIL_ADAPTER", "" if os.environ.get("SAAS_ENV", "dev") == "prod" else "mock").strip().lower(),
         payment_adapter=os.environ.get("SAAS_PAYMENT_ADAPTER", "" if os.environ.get("SAAS_ENV", "dev") == "prod" else "mock").strip().lower(),
+        client_ip=ClientIp(
+            trusted=parse_trusted(os.environ.get("SAAS_TRUSTED_PROXIES", "")),
+            header=os.environ.get("SAAS_CLIENT_IP_HEADER", "").strip().lower(),
+            hops=int(os.environ.get("SAAS_TRUSTED_PROXY_HOPS", "0").strip() or "0"),
+        ),
     )

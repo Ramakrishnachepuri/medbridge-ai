@@ -48,3 +48,19 @@ def test_two_site_mode_stays_until_the_owner_switches():
     assert web["VITE_API_BASE"].get("sync") is False  # the API URL today; "/" after the switch
     for s in bp["services"]:
         assert not s.get("domains"), "no custom domain: the rewrite needs no DNS change"
+
+
+def test_api_trusts_forwarding_headers_only_from_render():
+    """M9 security fix: never uvicorn --forwarded-allow-ips "*" (left-most, client-written X-Forwarded-For);
+    the API reads the client IP itself and trusts only Render's private hop (medbridge/saas/client_ip.py)."""
+    bp = _bp()
+    api = _svc(bp, "medbridge-review-api")
+    start = " ".join(api["startCommand"].split())
+    assert "--forwarded-allow-ips" not in start and "--proxy-headers" not in start and "--no-proxy-headers" in start
+    env = {e["key"]: e for e in api["envVars"]}
+    assert env["SAAS_TRUSTED_PROXIES"]["value"] == "10.0.0.0/8,127.0.0.1/32"
+    assert env["SAAS_CLIENT_IP_HEADER"]["value"] == "true-client-ip"
+    assert env["SAAS_TRUSTED_PROXY_HOPS"]["value"] == "3"
+    for f in ("docker/saas-api.Dockerfile", "scripts/review-local-api.sh"):
+        text = (REVIEW.parent / f).read_text(encoding="utf-8")
+        assert "--forwarded-allow-ips" not in text and "--no-proxy-headers" in text, f

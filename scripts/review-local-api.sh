@@ -17,6 +17,9 @@ export REVIEW_BOOTSTRAP_TOKEN="${REVIEW_BOOTSTRAP_TOKEN:?set REVIEW_BOOTSTRAP_TO
 export SAAS_ALLOWED_ORIGINS="${SAAS_ALLOWED_ORIGINS:-http://127.0.0.1:4180}"
 export AUTH_PROVIDER=local SAAS_TRANSCRIBER=mock SAAS_NOTE_PROVIDER=mock SAAS_NOTE_FALLBACK=none
 export SAAS_ASSISTANT_RETRIEVER="${SAAS_ASSISTANT_RETRIEVER:-keyword}"
+# Client IP as on Render (medbridge/saas/client_ip.py): uvicorn --no-proxy-headers; forwarding headers count
+# only from the local https proxy (scripts/review-tls-proxy.mjs on 127.0.0.1, which appends one hop).
+export SAAS_TRUSTED_PROXIES="${SAAS_TRUSTED_PROXIES:-127.0.0.1/32}" SAAS_TRUSTED_PROXY_HOPS="${SAAS_TRUSTED_PROXY_HOPS:-1}"
 cd "$ROOT/backend"
 if [ "${REVIEW_E2E_RESET:-}" = "1" ]; then
   SAAS_ENV=test "$PY" -m medbridge.saas.migrate --reset > /dev/null
@@ -24,4 +27,4 @@ fi
 export SAAS_ENV=review
 "$PY" -m medbridge.saas.migrate --seed > /dev/null
 "$PY" -m medbridge.saas.review bootstrap
-exec "$PY" -m uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port "$PORT" --workers 1 --no-access-log --no-server-header --log-level warning
+exec "$PY" -m uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port "$PORT" --workers 1 --no-proxy-headers --no-access-log --no-server-header --log-level warning

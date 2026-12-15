@@ -53,6 +53,13 @@ and the cookie lives 30 minutes); the 7-day deletion of script-writable storage
 (https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/) covers localStorage,
 IndexedDB and similar, never a server-set httpOnly cookie, and the app stores nothing there.
 
+Through the rewrite the API trusts nothing the proxy hop adds: the client IP for the per-IP sign-in
+limits comes from `medbridge/saas/client_ip.py` (uvicorn `--no-proxy-headers`, forwarding headers only from
+Render's own hop; see `docs/security/client-ip.md`), the browser's `Origin` is checked against the allow-list
+(the rewrite's `Host` is the API's own host, so the own-origin rule never decides), and authentication,
+CSRF, the per-account limit and tenant membership are unchanged (`backend/tests_saas/test_m9_client_ip.py`,
+`frontend/e2e-review/samesite.spec.ts`).
+
 ## 3. Modes, side by side
 
 | | Two sites (today) | One site (after the switch) |

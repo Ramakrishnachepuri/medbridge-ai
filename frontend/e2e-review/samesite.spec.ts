@@ -10,7 +10,7 @@
 //                             and a reload signs the person out (the documented limitation); Chromium and
 //                             Firefox stay signed in.
 // Every test starts on its own fresh copy of the database (fixtures.ts). Synthetic accounts only; the
-// sign-in limit is unchanged.
+// sign-in limits are unchanged.
 import type { BrowserContext, Page, Request } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { accounts, claimCode } from "./creds";
@@ -161,5 +161,53 @@ test("the API as the page reaches it still refuses foreign Origins, a missing Or
     expect(refresh).toContain("samesite=none");
     expect(refresh).toContain("partitioned");
   }
+  await api.dispose();
+});
+
+test("through the path the page uses: no sign-in is 401, another organisation is 403, forged client IP headers do not escape the per-IP limit, the 6th try on one account is refused", async ({ playwright }) => {
+  // What the proxy hop adds (Host, X-Forwarded-For, X-Forwarded-Proto) and every header a client can forge
+  // grant nothing: the API trusts only the hop it is configured for (medbridge/saas/client_ip.py).
+  const api = await playwright.request.newContext({ ignoreHTTPSErrors: true });
+  const at = (p: string) => `${REVIEW_BROWSER_API}${p}`;
+  const forged = (i: number) => ({
+    "X-Forwarded-For": `203.0.113.${(i % 250) + 1}`,
+    "X-Real-IP": `192.0.2.${(i % 250) + 1}`,
+    Forwarded: `for=198.18.0.${(i % 250) + 1}`,
+    "True-Client-IP": `198.18.1.${(i % 250) + 1}`,
+  });
+  for (const p of ["/api/v2/workspaces/patient", "/api/v2/patient/profiles"]) {
+    expect((await api.get(at(p), { headers: { Origin: WEB, ...forged(0) } })).status(), p).toBe(401);
+    expect((await api.get(at(p), { headers: { Origin: WEB, Authorization: "Bearer not-a-token" } })).status(), p).toBe(401);
+  }
+  const asha = accounts()[ASHA];
+  const li = await api.post(at("/api/v2/auth/review/login"), { headers: { Origin: WEB }, data: { email: asha.email, password: asha.password, code: await claimCode(asha) } });
+  expect(li.status()).toBe(200);
+  const auth = { Origin: WEB, Authorization: `Bearer ${((await li.json()) as { access_token: string }).access_token}` };
+  expect((await api.get(at("/api/v2/workspaces/patient"), { headers: auth })).status()).toBe(200);
+  for (const tenant of ["00000000-0000-0000-0000-0000000000c1", "00000000-0000-0000-0000-0000000000d1", "00000000-0000-0000-0000-0000000000e1"]) {
+    const r = await api.get(at("/api/v2/workspaces/patient"), { headers: { ...auth, "X-MB-Tenant": tenant } });
+    expect(r.status(), tenant).toBe(403);
+    expect(((await r.json()) as { error: string }).error).toBe("not_a_member");
+  }
+  // per account: 5 per 5 minutes, unchanged; the 6th is refused even with the right password and code
+  const kiran = accounts()["kiran.doctor@example.test"];
+  for (let i = 0; i < 5; i++) {
+    const r = await api.post(at("/api/v2/auth/review/login"), { headers: { Origin: WEB, ...forged(i) }, data: { email: kiran.email, password: "not-the-password-123", code: "000000" } });
+    expect(r.status(), `try ${i + 1}`).toBe(400);
+  }
+  const sixth = await api.post(at("/api/v2/auth/review/login"), { headers: { Origin: WEB, ...forged(9) }, data: { email: kiran.email, password: kiran.password, code: await claimCode(kiran) } });
+  expect(sixth.status()).toBe(429);
+  // per IP: 30 per 15 minutes, unchanged. A new forged IP on every try still lands in this client's one
+  // bucket (7 tries used above), so it is refused within 30 tries and stays refused.
+  const codes: number[] = [];
+  for (let i = 0; i < 31; i++) {
+    const r = await api.post(at("/api/v2/auth/review/login"), { headers: { Origin: WEB, ...forged(100 + i) }, data: { email: `nobody${i}@example.test`, password: "not-the-password-123", code: "000000" } });
+    codes.push(r.status());
+  }
+  const first = codes.indexOf(429);
+  expect(first, codes.join(",")).toBeGreaterThanOrEqual(0);
+  expect(first, codes.join(",")).toBeLessThan(30);
+  expect(codes.slice(first).every((c) => c === 429), codes.join(",")).toBe(true);
+  expect(codes.slice(0, first).every((c) => c === 400), codes.join(",")).toBe(true);
   await api.dispose();
 });

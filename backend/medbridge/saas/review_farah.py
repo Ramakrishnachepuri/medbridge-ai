@@ -47,7 +47,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from starlette.concurrency import run_in_threadpool
 
-from . import secretbox, totp
+from . import client_ip, secretbox, totp
 from .db import DbContext, tx
 from .review import NO_STORE, _page, _qr_svg, hash_password
 from .settings import SaasSettings
@@ -256,7 +256,7 @@ def router(provider, s: SaasSettings) -> APIRouter:
         a = await run_in_threadpool(current_activation)
         if a is None:
             return _not_found()
-        ip = request.client.host if request.client else "0.0.0.0"
+        ip = client_ip.of(request, s)
         await run_in_threadpool(limit_ip, ip)
         form = await request.form()
         keys = set(form.keys())

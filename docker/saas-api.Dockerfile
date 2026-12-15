@@ -18,4 +18,4 @@ WORKDIR /app/backend
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=10 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v2/health')"
-CMD ["sh", "-c", "python -m medbridge.saas.migrate --seed && python -m medbridge.saas.review bootstrap && exec uvicorn medbridge.saas.app:create_app --factory --host 0.0.0.0 --port ${PORT} --workers 1 --proxy-headers --no-access-log --no-server-header"]
+CMD ["sh", "-c", "python -m medbridge.saas.migrate --seed && python -m medbridge.saas.review bootstrap && exec uvicorn medbridge.saas.app:create_app --factory --host 0.0.0.0 --port ${PORT} --workers 1 --no-proxy-headers --no-access-log --no-server-header"]

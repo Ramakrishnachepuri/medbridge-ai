@@ -37,7 +37,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Query, Request
 from pydantic import BaseModel, Field
 
-from . import fieldcrypt
+from . import client_ip, fieldcrypt
 from .admin import _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT, AuthError
@@ -280,7 +280,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return run(cur, c, action, sql, params)
 
     def ip_of(request: Request) -> str:
-        return request.client.host if request.client else "0.0.0.0"
+        return client_ip.of(request, h.s)
 
     def auth_call(fn, *a):
         try:

@@ -50,7 +50,7 @@ services:
       python -m medbridge.saas.migrate --seed &&
       python -m medbridge.saas.review bootstrap &&
       exec uvicorn medbridge.saas.app:create_app --factory --host 0.0.0.0 --port $PORT
-      --workers 1 --proxy-headers --forwarded-allow-ips "*" --no-access-log --no-server-header
+      --workers 1 --no-proxy-headers --no-access-log --no-server-header
     healthCheckPath: /api/v2/health
     envVars:
       - key: PYTHON_VERSION
@@ -80,6 +80,18 @@ services:
       # so the httpOnly refresh cookie needs SameSite=None (still Secure, CSRF header required).
       - key: SAAS_COOKIE_SAMESITE
         value: none
+      # Client IP for the per-IP sign-in limits (medbridge/saas/client_ip.py, docs/security/client-ip.md).
+      # uvicorn runs with --no-proxy-headers (never --forwarded-allow-ips "*": that takes the left-most,
+      # client-written X-Forwarded-For). Headers count only when the TCP peer is Render's own hop
+      # (private 10.0.0.0/8 load balancer, or a proxy inside the container on 127.0.0.1), and then:
+      # True-Client-IP (Cloudflare, Render's edge, overwrites a client value), else the 3rd
+      # X-Forwarded-For entry from the right (client, Cloudflare edge, Render load balancer).
+      - key: SAAS_TRUSTED_PROXIES
+        value: "10.0.0.0/8,127.0.0.1/32"
+      - key: SAAS_CLIENT_IP_HEADER
+        value: true-client-ip
+      - key: SAAS_TRUSTED_PROXY_HOPS
+        value: "3"
       - key: SAAS_ROBOTS
         value: noindex # X-Robots-Tag: noindex, nofollow (also forced on by SAAS_ENV=review)
       # Self-hosted AI adapters only; review is not a simulation environment, so the scripted
