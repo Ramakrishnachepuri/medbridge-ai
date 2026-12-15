@@ -26,9 +26,8 @@ import pytest
 from medbridge.saas import ask_library as al
 from medbridge.saas import clinical_ai, emergency
 from medbridge.saas import patient as patient_mod
-from medbridge.safety import check as safety_check
-
 from medbridge.saas.settings import REPO_ROOT
+from medbridge.safety import check as safety_check
 
 from .conftest import P
 
@@ -253,7 +252,15 @@ def test_personal_questions_reach_neither_the_library_nor_any_search(login, owne
     def boom(*a, **k):
         raise AssertionError("a personal question went past the privacy guard")
 
-    for target, name in ((clinical_ai, "ask"), (clinical_ai, "ask_faiss"), (clinical_ai, "ask_keyword"), (al, "ask_patient"), (al, "_faiss_candidates"), (al, "_keyword_candidates"), (al, "match_topics")):
+    for target, name in (
+        (clinical_ai, "ask"),
+        (clinical_ai, "ask_faiss"),
+        (clinical_ai, "ask_keyword"),
+        (al, "ask_patient"),
+        (al, "_faiss_candidates"),
+        (al, "_keyword_candidates"),
+        (al, "match_topics"),
+    ):
         monkeypatch.setattr(target, name, boom)
     asha = login("asha")
     runs = owner.execute("SELECT count(*) FROM mb.ai_runs").fetchone()[0]
@@ -266,7 +273,9 @@ def test_personal_questions_reach_neither_the_library_nor_any_search(login, owne
 
 
 PATIENT_ASK_MODULES = ("medbridge/saas/patient.py", "medbridge/saas/ask_library.py", "medbridge/saas/emergency.py", "medbridge/safety.py", "medbridge/hosted/rag.py")
-_PROVIDER = re.compile(r"api\.groq\.com|groq|openai|anthropic|generativelanguage|googleapis|gemini|vertex|huggingface\.co/api|\bhttpx\b|\brequests\b|urllib\.request|aiohttp|http\.client", re.I)
+_PROVIDER = re.compile(
+    r"api\.groq\.com|groq|openai|anthropic|generativelanguage|googleapis|gemini|vertex|huggingface\.co/api|\bhttpx\b|\brequests\b|urllib\.request|aiohttp|http\.client", re.I
+)
 
 
 def test_no_provider_call_is_reachable_from_the_patient_ask_route():
@@ -354,7 +363,7 @@ def test_red_flags_come_first_with_the_emergency_text_even_off_library(login, mo
     def boom(*a, **k):
         raise AssertionError("an emergency question reached the library")
 
-    for lang, q, reason in RED_FLAGS:
+    for _lang, q, reason in RED_FLAGS:
         s = safety_check(q)
         assert s.emergency and s.emergency_reason == reason, (q, s)
     monkeypatch.setattr(clinical_ai, "ask", boom)

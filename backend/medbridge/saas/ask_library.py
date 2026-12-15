@@ -71,8 +71,7 @@ _SPACE_PUNCT = re.compile(r"\s+([,.;:!?)])")
 # covered" (M9 Ask verification), in English, romanised, Telugu and Hindi.
 OTHER_CONDITIONS = frozenset(
     _ZW.sub("", w)
-    for w in "dengue dengu typhoid malaria malarial chikungunya yellow scarlet hay rheumatic glandular valley lassa ebola zika "
-    "whooping kennel ".split()
+    for w in "dengue dengu typhoid malaria malarial chikungunya yellow scarlet hay rheumatic glandular valley lassa ebola zika whooping kennel ".split()
     + ["డెంగ్యూ", "డెంగీ", "డెంగ్యు", "టైఫాయిడ్", "మలేరియా", "చికున్‌గున్యా", "చికున్గున్యా", "डेंगू", "डेंगी", "टाइफाइड", "मलेरिया", "चिकनगुनिया", "पीला", "काली"]
 )
 
