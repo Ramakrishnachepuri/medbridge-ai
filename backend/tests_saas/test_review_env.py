@@ -175,3 +175,22 @@ def test_review_needs_real_secrets():
         SaasSettings(**base, jwt_secret="z" * 40, field_key_b64="b")
     with pytest.raises(ValueError, match="SAAS_FIELD_KEY"):
         SaasSettings(**base, jwt_secret="z" * 40, totp_key_b64="a")
+
+
+def test_review_confirm_it_is_you_never_returns_a_code(rclient):
+    """M9 WP-D security rule: the confirm-it-is-you code is shown on screen only in the in-browser demo
+    (PGlite) build. On the review API the step is authenticator-only and no response body carries a code,
+    a challenge or the authenticator secret; there is no email code and no dev mailbox to read one from."""
+    creds = _enrol(rclient)
+    pw, secret = creds[EMAIL["asha"]]
+    r = _login(rclient, EMAIL["asha"], pw, _code(secret))
+    assert r.status_code == 200, r.text
+    hdr = {"Authorization": f"Bearer {r.json()['access_token']}"}
+    st = rclient.post("/api/v2/auth/reauth/start", headers=hdr)
+    assert st.status_code == 200, st.text
+    assert st.json() == {"method": "authenticator"}
+    assert not re.search(r"\b\d{6}\b", st.text) and "code" not in st.text and secret not in st.text
+    v = rclient.post("/api/v2/auth/reauth/verify", json={"code": _code(secret, 1)}, headers=hdr)
+    assert v.status_code == 200, v.text
+    assert set(v.json()) == {"ok", "method", "fresh_for_s"} and not re.search(r"\b\d{6}\b", v.text) and secret not in v.text
+    assert rclient.get("/api/v2/dev/mailbox", params={"email": EMAIL["asha"]}).status_code == 404

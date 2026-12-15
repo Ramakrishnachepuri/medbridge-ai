@@ -55,7 +55,9 @@ async function confirmDelete(page: Page) {
   await expect(dlg).toHaveCount(0);
 }
 
-const card = (page: Page, name: string) => page.getByTestId("med-card").filter({ hasText: name });
+const exact = (t: string) => new RegExp(`^${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`);
+/** One medicine card by its exact name (Asha's seed already has "Metformin 500 mg (synthetic)"). */
+const card = (page: Page, name: string) => page.getByTestId("med-card").filter({ has: page.getByTestId("med-card-name").filter({ hasText: exact(name) }) });
 
 test.describe("M9 restore (demo env)", () => {
   test("medicines: add, edit, reminder notice, calendar file, delete", async ({ page }) => {
@@ -192,9 +194,11 @@ test.describe("M9 restore (demo env)", () => {
     await expect(page.getByTestId("pa-person-switch")).toBeVisible();
     const people = page.getByTestId("pa-person");
     const values = await people.locator("option").evaluateAll((os) => os.map((o) => [(o as HTMLOptionElement).value, o.textContent ?? ""]));
-    const asha = values[0][0];
+    const asha = values.find(([, t]) => t.includes("Asha"))![0];
     const nani = values.find(([, t]) => t.includes("Nani (synthetic)"))![0];
-    // download Asha's records
+    // saving a new profile makes it the active person (v1.1.1); switch back to download Asha's records
+    await expect(people).toHaveValue(nani);
+    await people.selectOption(asha);
     await openTab(page, "privacy");
     await expect(page.getByTestId("pv-explainer")).toBeVisible();
     for (const id of ["dr-items", "dr-delete-person-block", "dr-delete-all-block", "dr-close-block"]) await expect(page.getByTestId(id)).toBeVisible();

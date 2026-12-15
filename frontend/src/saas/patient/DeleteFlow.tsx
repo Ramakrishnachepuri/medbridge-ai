@@ -79,7 +79,8 @@ export function DeleteFlow({ what, name, lang, onCancel, onDone, testId = "dr-co
           ) : (
             <>
               <p className="m-0 text-[15px]">{rt(lang, start.method === "authenticator" ? "dr_c_code_app" : "dr_c_code_email")}</p>
-              {start.demo_code ? <p className="m-0 text-[15px]" data-testid="dr-reauth-demo-code">{rt(lang, "dr_c_demo_code", { code: start.demo_code })}</p> : null}
+              {/* Security rule: the code is shown on screen only in the in-browser demo (PGlite) build; the bundler drops this from review and production builds and check-bundle fails if it is there. */}
+              {__DEMO_ENV__ && start.demo_code ? <p className="m-0 text-[15px]" data-testid="dr-reauth-demo-code">{rt(lang, "dr_c_demo_code", { code: start.demo_code })}</p> : null}
               <label className="grid gap-1 text-[15px]">
                 {rt(lang, "dr_c_code")}
                 <input className="min-h-11 max-w-[200px] rounded-[10px] border border-brand-200 px-2" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} data-testid="dr-reauth-code" />

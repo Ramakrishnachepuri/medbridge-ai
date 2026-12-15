@@ -34,8 +34,10 @@ export class HttpRestore implements RestoreApi {
   importRecords(pid: string, p: ImportPayload) {
     return this.h.request<ImportResult>("POST", `/patient/${e(pid)}/import`, p);
   }
-  reauthStart() {
-    return this.h.request<ReauthStart>("POST", "/auth/reauth/start");
+  async reauthStart(): Promise<ReauthStart> {
+    // Only what the confirm step needs; a code is never taken from an API response (the demo build alone shows one).
+    const r = await this.h.request<ReauthStart>("POST", "/auth/reauth/start");
+    return r.method === "email_code" ? { method: "email_code", challenge_id: r.challenge_id } : { method: "authenticator" };
   }
   async reauthVerify(challengeId: string, code: string) {
     await this.h.request("POST", "/auth/reauth/verify", { challenge_id: challengeId, code });

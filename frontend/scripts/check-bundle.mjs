@@ -32,6 +32,7 @@ const FORBIDDEN_IN_PRODUCTION = [
   ["demo-persona", "simulated sign-in"],
   ["Switch role to see each side", "simulated role dashboards page"],
   ["pglite.wasm", "in-browser demo database"],
+  ["dr-reauth-demo-code", "confirm-it-is-you code shown on screen (in-browser demo only)"],
 ];
 const REVIEW_ONLY = [
   ["review-banner", "REVIEW environment banner"],
