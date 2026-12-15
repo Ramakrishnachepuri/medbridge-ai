@@ -181,7 +181,10 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await openWs(page, "admin", "frontdesk", /Front desk/);
     // The seeded visit is two hours from now, which is tomorrow in India time late in the evening
     // there: pick that day in the queue (as saas-m4-admin does) instead of assuming today.
-    const inTwoHours = new Date(Date.now() + 2 * 3600_000);
+    // M9 WP-O: the seed starts it at date_trunc('hour', now()) + 2 hours (db/seed/0001_synthetic.sql,
+    // PGlite runs in UTC), so take the same hour; plain now + 2 hours named the next India day for the
+    // half hour from 16:30 to 17:00 UTC each day, when the seeded visit was still today in India.
+    const inTwoHours = new Date(Math.floor(Date.now() / 3600_000) * 3600_000 + 2 * 3600_000);
     const visitDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(inTwoHours);
     await page.getByTestId("queue-day").fill(visitDay);
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
