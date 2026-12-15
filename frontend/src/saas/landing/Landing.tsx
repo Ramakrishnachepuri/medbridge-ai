@@ -123,13 +123,14 @@ export default function Landing({ review = false }: { review?: boolean }) {
           <Waves className="pointer-events-none absolute inset-0 h-full w-full max-lg:top-auto max-lg:h-1/2 max-md:opacity-40" />
           <div className="relative mx-auto grid max-w-[1280px] items-center gap-8 px-4 pb-24 pt-10 md:px-6 md:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-32">
             <div className="grid gap-5">
-              <h1 className="m-0 text-[38px] font-bold leading-[1.08] tracking-[-0.02em] text-brand-700 sm:text-[48px] lg:text-[56px]" data-testid="landing-title">{t("heroTitle")}</h1>
+              {/* M9 UI-2: a little smaller and narrower (mockup), so the heading never reaches the dark wave */}
+              <h1 className="m-0 max-w-[620px] text-balance text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-brand-700 sm:text-[46px] lg:text-[48px] xl:text-[52px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[18px] leading-relaxed text-ink">{t("heroLine")}</p>
               <div className="flex flex-wrap gap-3">
                 <a href={links.getStarted} className={`${btnP} min-h-12 px-6 text-[17px]`} data-testid="landing-hero-start">{t("getStarted")}</a>
                 <a href="#patients" className={`${btnS} min-h-12 px-6 text-[17px]`}>{t("learnMore")}</a>
               </div>
-              <p className="m-0 flex items-center gap-2 text-[15px] text-muted"><ShellIcon name="shield" size={18} className="text-brand-600" />{t("heroNote")}</p>
+              <p className="m-0 flex w-fit max-w-full items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[15px] text-muted shadow-[0_4px_14px_-10px_rgba(128,0,32,0.6)]" data-testid="landing-hero-note"><ShellIcon name="shield" size={18} className="shrink-0 text-brand-600" />{t("heroNote")}</p>
             </div>
             <div className="mx-auto w-full max-w-[560px]">
               <Devices label={t("deviceLabel")} />

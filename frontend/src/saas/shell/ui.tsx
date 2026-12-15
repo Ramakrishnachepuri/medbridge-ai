@@ -2,6 +2,7 @@
 // card, stat card, quick action tile, mode chip, a hand-drawn SVG bar chart and line chart (no chart
 // library: a few hundred bytes instead of 50 to 200 KB), and the soft wave used behind headers. Every
 // chart also renders its numbers as a table for screen readers, and shows only the data it is given.
+import { useEffect, useRef, useState } from "react";
 import { ShellIcon, type ShellIconName } from "./icons";
 import { HelpTip } from "./parts";
 import type { Lang } from "./i18n";
@@ -79,15 +80,29 @@ export function ModeChip({ mode, label, testId }: { mode: string; label: string;
 }
 
 /** Grouped bars (two series per day), drawn in SVG. The numbers are also given as a table for screen readers. */
-export function BarChart({ data, aLabel, bLabel, caption, testId = "bar-chart" }: { data: BarDatum[]; aLabel: string; bLabel: string; caption: string; testId?: string }) {
-  const W = 560, H = 200, L = 30, B = 26, T = 10;
-  const max = niceMax(Math.max(0, ...data.map((d) => Math.max(d.a, d.b))));
+export function BarChart({ data, aLabel, bLabel, caption, testId = "bar-chart", highlight, highlightLabel, values = false }: { data: BarDatum[]; aLabel: string; bLabel: string; caption: string; testId?: string; highlight?: number; highlightLabel?: string; values?: boolean }) {
+  // M9 UI-2: `highlight` shades one column (today) and `values` writes each bar's number over it, so a
+  // week with very few visits still reads clearly; a zero stays a zero (a short grey mark on the axis).
+  // M9 UI-2: the drawing is as wide as its box (1 unit = 1 px), so day names and numbers stay 12 px on a phone
+  const ref = useRef<HTMLElement>(null);
+  const [boxW, setBoxW] = useState(560);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => setBoxW(Math.round(Math.max(280, Math.min(900, el.clientWidth || 560)))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const W = boxW, H = 200, L = 30, B = highlight === undefined ? 26 : 40, T = values ? 22 : 10;
+  const top = Math.max(0, ...data.map((d) => Math.max(d.a, d.b)));
+  // with numbers on the bars (a quiet week) the axis stops just above the busiest day: 1 visit is half the height, not a sliver
+  const max = values ? Math.max(2, top + 1) : niceMax(top);
   const step = (W - L) / Math.max(1, data.length);
   const bw = Math.min(18, step / 3);
   const y = (v: number) => T + (H - T - B) * (1 - v / max);
-  const ticks = [0, max / 2, max];
+  const ticks = values ? Array.from({ length: max + 1 }, (_, i) => i) : [0, max / 2, max];
   return (
-    <figure className="m-0 grid gap-2" data-testid={testId}>
+    <figure ref={ref} className="m-0 grid gap-2" data-testid={testId}>
       <div className="flex flex-wrap items-center gap-4 text-[14px] text-ink" aria-hidden="true">
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-brand-600" />{aLabel}</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#d98ca0]" />{bLabel}</span>
@@ -101,11 +116,17 @@ export function BarChart({ data, aLabel, bLabel, caption, testId = "bar-chart" }
         ))}
         {data.map((d, i) => {
           const cx = L + step * i + step / 2;
+          const on = i === highlight;
           return (
-            <g key={d.label}>
+            <g key={d.label} data-today={on ? "true" : undefined}>
+              {on ? <rect x={cx - step / 2 + 3} y={2} width={step - 6} height={H - 4} rx="8" fill="#f5ebed" /> : null}
+              {values && !d.a && !d.b ? <rect x={cx - bw} y={H - B - 3} width={bw * 2 + 1} height={3} rx="1.5" fill="#c9b3b9" /> : null}
               <rect x={cx - bw - 1} y={y(d.a)} width={bw} height={Math.max(0, H - B - y(d.a))} rx="4" fill="#800020" />
               <rect x={cx + 1} y={y(d.b)} width={bw} height={Math.max(0, H - B - y(d.b))} rx="4" fill="#d98ca0" />
-              <text x={cx} y={H - 8} textAnchor="middle" fontSize="12" fill="#5f5458">{d.label}</text>
+              {values && d.a ? <text x={cx - bw / 2 - 1} y={y(d.a) - 5} textAnchor="middle" fontSize="12" fontWeight="700" fill="#800020">{d.a}</text> : null}
+              {values && d.b ? <text x={cx + bw / 2 + 1} y={y(d.b) - 5} textAnchor="middle" fontSize="12" fontWeight="700" fill="#6d001b">{d.b}</text> : null}
+              <text x={cx} y={highlight === undefined ? H - 8 : H - 22} textAnchor="middle" fontSize="12" fontWeight={on ? "700" : undefined} fill={on ? "#800020" : "#5f5458"}>{d.label}</text>
+              {on && highlightLabel ? <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#800020">{highlightLabel}</text> : null}
             </g>
           );
         })}

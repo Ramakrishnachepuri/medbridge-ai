@@ -9,7 +9,9 @@
 //   reminders "Reminders" tile. Default: none (medicine reminders are not in the SaaS workspace yet).
 //   trends    body of the Recent health trends card (saas-m9-reports). Default: a plain sentence.
 //   ask       "Ask MedBridge" tile. Default: opens the Ask MedBridge tab.
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { tu } from "../shell/ui2Text";
+import { RestoreCtx } from "./restoreParts";
 import { Avatar } from "../admin/AdminWorkspace";
 import { bQuiet } from "../clinical/brand";
 import { td } from "../shell/dashText";
@@ -42,6 +44,7 @@ function When({ iso }: { iso: string }) {
 export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, slots = {} }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; hasPassport?: boolean; slots?: PatientHomeSlots }) {
   const [h, setH] = useState<PatientHome | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const restore = useContext(RestoreCtx);
   useEffect(() => {
     let live = true;
     setErr(null);
@@ -58,6 +61,7 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
     <StatCard key={k} label={label} value={value ?? 0} sub={line(value ?? 0)} icon={icon} onClick={() => onNav(tab, sub)} testId={`pa-tile-${k}`} lang={lang} />
   );
   const n = h.next_appointment;
+  const remindersOn = restore !== null;
   return (
     <div className="grid gap-5" data-testid="pa-home">
       <p className="sr-only" data-testid="pa-name">{h.name}</p>
@@ -69,12 +73,13 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
       </div>
       <section className="grid gap-3" aria-labelledby="pa-quick-title" data-testid="pa-quick">
         <h2 id="pa-quick-title" className="m-0 text-[18px] font-bold text-ink">{td(lang, "quickActions")}</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3">
           {slots.upload ?? <ActionTile label={td(lang, "addReport")} sub={td(lang, "addReportSub")} icon="upload" onClick={() => onNav("records", "reports")} testId="pa-quick-report" />}
           <ActionTile label={td(lang, "bookVisit")} sub={td(lang, "bookVisitSub")} icon="calendar" onClick={() => onNav("bookings")} testId="pa-quick-book" />
           {slots.ask ?? <ActionTile label={tp(lang, "ask")} sub={td(lang, "askSub")} icon="chat" onClick={() => onNav("ask")} testId="pa-tile-ask" />}
           {slots.medicines ?? <ActionTile label={td(lang, "myMedicines")} sub={td(lang, "myMedicinesSub")} icon="pill" onClick={() => onNav("records", "reports")} testId="pa-quick-medicines" />}
-          {slots.reminders ?? null}
+          {/* M9 UI-2: medicine reminders are restored (MedicinesSection, WP-M), so the tile opens them where they live */}
+          {slots.reminders ?? (remindersOn ? <ActionTile label={tu(lang, "reminders")} sub={tu(lang, "remindersSub")} icon="clock" onClick={() => onNav("records", "reports")} testId="pa-quick-reminders" /> : null)}
           {hasPassport ? <ActionTile label={td(lang, "passport")} sub={td(lang, "passportSub")} icon="idCard" onClick={() => onNav("records", "passport")} testId="pa-quick-passport" /> : null}
           <ActionTile label={td(lang, "shareFamily")} sub={td(lang, "shareFamilySub")} icon="users" onClick={() => onNav("sharing")} testId="pa-quick-share" />
         </div>

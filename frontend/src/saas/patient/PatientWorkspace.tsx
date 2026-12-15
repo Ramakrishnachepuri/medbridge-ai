@@ -612,6 +612,9 @@ function PersonPanel({ api, p, lang, view, setView, care, onLeave }: { api: Pati
   );
 }
 
+// M9 UI-2 words (own file, so this import stays clear of the parity edits at the top of this file)
+import { tu } from "../shell/ui2Text";
+
 export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientApi; lang: Lang; care?: (p: Person) => React.ReactNode; emptyText: string }) {
   const [people, err, reload] = useLoad<Person[]>(() => api.people(), [api]);
   const { run, banner } = useAction(reload);
@@ -629,12 +632,12 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
   const active = people.filter((p) => p.status === "active");
   const focus = active.find((p) => p.id === openId) ?? active[0];
   return (
-    <div className="grid gap-5" data-testid="ws-family-home">
+    <div className="@container grid gap-5" data-testid="ws-family-home">
       {banner}
       {people.length === 0 ? (
         <p className="m-0 text-muted" data-testid="fam-empty">{emptyText}</p>
       ) : (
-        <div className={`grid gap-5 ${focus ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
+        <div className={`grid gap-5 ${focus ? "@2xl:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]" : ""}`}>
           <ul className="m-0 grid min-w-0 list-none content-start gap-3 p-0">
             {people.map((p) => (
               <li key={p.id} className={`${cardCls} grid gap-3`} data-testid="family-row">
@@ -682,6 +685,14 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
                     </li>
                   ))}
                 </ul>
+                {/* M9 UI-2 (mockup Shared Summary): since when, and the care plan one tap away (Care Journeys stay inside the person, DEC-5 #6) */}
+                <p className="m-0 text-[14px] text-muted" data-testid="fam-summary-since">{tu(lang, "linkedSince", { d: fmtDay(focus.invited_at) })}</p>
+                {care ? (
+                  <span className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 px-3 py-1.5 text-[15px]" data-testid="fam-summary-care">
+                    <span className="flex items-center gap-2 font-semibold"><ShellIcon name="timeline" size={18} className="text-brand-600" />{tu(lang, "carePlanRow")}</span>
+                    <button type="button" className={`${bQuiet} !min-h-11 !px-3 !text-[15px]`} aria-label={`${tu(lang, "carePlanOpen")}: ${tu(lang, "carePlanRow")}`} onClick={() => (openId === focus.id && view === "care" ? null : open(focus.id, "care"))}>{tu(lang, "carePlanOpen")}</button>
+                  </span>
+                ) : null}
               </Card>
               <StatCard label={td(lang, "peopleCount")} value={active.length} icon="users" testId="fam-count" lang={lang} />
             </aside>

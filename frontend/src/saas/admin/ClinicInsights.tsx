@@ -9,6 +9,7 @@ import { td } from "../shell/dashText";
 import { ShellIcon } from "../shell/icons";
 import { isOnline, weekBars, weekOf } from "../shell/chart";
 import { BarChart, Card, ModeChip } from "../shell/ui";
+import { lowData, tu, weekLine } from "../shell/ui2Text";
 import type { Lang } from "./i18n";
 import { type AdminApi, todayIst, type QueueItem } from "./types";
 
@@ -34,12 +35,28 @@ export function ClinicInsights({ api, tenant, lang }: { api: AdminApi; tenant: s
   if (!byDay) return null;
   const days = weekOf(today);
   const bars = weekBars(days, byDay, DAY_NAME[lang]);
+  const inClinic = bars.reduce((n, d) => n + d.a, 0);
+  const online = bars.reduce((n, d) => n + d.b, 0);
+  const low = lowData(Math.max(0, ...bars.map((d) => Math.max(d.a, d.b))));
+  const todayIdx = days.indexOf(today);
   const list = [...(byDay[today] ?? [])].sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const modeLabel = (m: string) => (isOnline(m) ? td(lang, "video") : td(lang, "inClinic"));
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" data-testid="adm-insights">
       <Card title={td(lang, "visitsThisWeek")} icon="chart" testId="adm-week-chart">
-        <BarChart data={bars} aLabel={td(lang, "inClinic")} bLabel={td(lang, "video")} caption={td(lang, "visitsThisWeek")} testId="adm-week-bars" />
+        {/* M9 UI-2: the week's real totals in words first; an empty week says so instead of drawing empty axes,
+            and a quiet week (busiest day 3 or fewer) writes each bar's number and marks today. */}
+        <p className="m-0 text-[15px] font-semibold text-ink" data-testid="adm-week-total">{weekLine(lang, inClinic, online)}</p>
+        {inClinic + online ? (
+          <>
+            <BarChart data={bars} aLabel={td(lang, "inClinic")} bLabel={td(lang, "video")} caption={td(lang, "visitsThisWeek")} testId="adm-week-bars" highlight={todayIdx} highlightLabel={tu(lang, "today")} values={low} />
+            {low ? <p className="m-0 text-[13px] text-muted" data-testid="adm-week-low">{tu(lang, "weekLow")}</p> : null}
+          </>
+        ) : (
+          <div className="grid justify-items-center gap-2 rounded-[14px] border border-dashed border-brand-200 bg-brand-50 px-4 py-8 text-center" data-testid="adm-week-empty">
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand-600"><ShellIcon name="chart" size={24} /></span>
+          </div>
+        )}
         <p className="m-0 text-[13px] text-muted">{td(lang, "visitsChartHelp")}</p>
       </Card>
       <Card title={td(lang, "todayActivity")} icon="activity" testId="adm-activity">

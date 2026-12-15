@@ -30,23 +30,24 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
   if (!valid) return <Notice kind="error">This page does not exist.</Notice>;
   return (
     <div className="grid" data-testid="demo-workspace">
-      <div className="flex flex-wrap items-center gap-2 border-b border-brand-200 bg-brand-100 px-3 py-1.5 text-[14px]" data-testid="demo-ws-switcher">
-        <span className="font-semibold text-brand-600">Demo sign-in:</span>
+      {/* M9 UI-2: one slim bar (was two rows): who you are signed in as, and the made-up data note, still always shown */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-brand-200 bg-brand-50 px-3 py-1 text-[14px]" data-testid="demo-ws-switcher">
+        <span className="font-semibold text-brand-600">Demo<span className="max-sm:sr-only"> sign-in</span>:</span>
         {WORKSPACES.map((w) => (
-          <a key={w} href={href(`/w/${w}`)} aria-current={w === ws ? "page" : undefined} className={`inline-flex min-h-11 items-center rounded-[10px] px-2.5 font-semibold ${w === ws ? "bg-brand-600 text-white" : "text-ink hover:bg-white"}`} data-testid={`demo-ws-${w}`}>
+          <a key={w} href={href(`/w/${w}`)} aria-current={w === ws ? "page" : undefined} className={`inline-flex min-h-9 items-center rounded-[10px] px-2 font-semibold sm:px-2.5 ${w === ws ? "bg-brand-600 text-white" : "text-ink hover:bg-white"}`} data-testid={`demo-ws-${w}`}>
             {DEMO_LABEL[w]}
           </a>
         ))}
-        <label className="flex items-center gap-1 sm:ml-auto">
+        <label className="flex items-center gap-1 sm:ml-auto lg:order-1">
           <span className="text-muted">As</span>
-          <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={persona} onChange={(e) => setPersona(e.target.value)} data-testid="demo-persona">
+          <select className="min-h-9 rounded-[10px] border border-ink/35 bg-white px-2 text-[14px]" value={persona} onChange={(e) => setPersona(e.target.value)} data-testid="demo-persona">
             {PERSONAS[ws as Ws].map((x) => (
               <option key={x.id} value={x.id}>{x.label}</option>
             ))}
           </select>
         </label>
+        <p className="m-0 text-[12px] text-muted max-lg:basis-full sm:text-[13px] lg:ml-2" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
       </div>
-      <p className="m-0 border-b border-brand-200 bg-white px-3 py-1 text-[13px] text-muted" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
       {err ? <Notice kind="error">The demo could not start: {err}</Notice> : null}
       {!err && (!db || !me || me.user_id !== p?.user_id) ? <Spinner label="Starting the demo in your browser" /> : null}
       {/* Mount only once `me` belongs to the chosen persona: right after a switch, `client` is already the
