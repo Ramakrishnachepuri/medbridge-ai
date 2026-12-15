@@ -17,6 +17,13 @@ export function reviewDb(cmd: "snapshot" | "restore"): void {
   if (r.status !== 0) throw new Error(`review-e2e-db.py ${cmd} failed (${r.status}): ${r.stderr || r.error}`);
 }
 
+/** M9 DEC-7 (session.spec.ts): move one account's live sessions past the idle window or the absolute
+ * limit, or revoke them, in this test's own database copy (scripts/review-e2e-db.py sessions). */
+export function reviewSessions(email: string, what: "idle" | "absolute" | "revoke"): void {
+  const r = spawnSync(process.env.PYTHON ?? "python", [SCRIPT, "sessions", email, what], { encoding: "utf8", env: process.env });
+  if (r.status !== 0) throw new Error(`review-e2e-db.py sessions ${what} failed (${r.status}): ${r.stderr || r.error}`);
+}
+
 export const test = base.extend<{ freshReviewDb: void }>({
   freshReviewDb: [
     // eslint-disable-next-line no-empty-pattern

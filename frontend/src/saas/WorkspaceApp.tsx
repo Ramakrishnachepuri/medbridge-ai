@@ -1,7 +1,9 @@
 // Standalone workspace app (patient.html, family.html, doctor.html, admin.html): sign-in with an
 // email code, TOTP for doctor and admin roles, then the workspace. M7: a person with two or more
 // authorised workspaces can switch between them here (the server checks every request).
-import { useState } from "react";
+// M9 DEC-7: a reload continues the session (HttpClient.resume: httpOnly refresh cookie + CSRF bootstrap);
+// nothing is kept in browser storage. A session still at its authenticator step resumes at that step.
+import { useEffect, useRef, useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
@@ -11,7 +13,7 @@ import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
-export function SignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void }) {
+export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean }) {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -43,6 +45,18 @@ export function SignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onD
       setStep("mfa");
     } else onDone(await client.me());
   };
+
+  const resumeOnce = useRef(false);
+  useEffect(() => {
+    // a reloaded page whose session still needs its authenticator step goes straight to that step (once)
+    if (!resumed || resumeOnce.current) return;
+    resumeOnce.current = true;
+    setBusy(true);
+    after()
+      .catch((x) => setErr(x instanceof ApiError ? x.message : "Something went wrong. Please try again."))
+      .finally(() => setBusy(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resumed]);
 
   return (
     <div className="mx-auto grid max-w-[460px] gap-4 rounded-[16px] border border-line bg-white p-5" data-testid="signin">
@@ -84,9 +98,42 @@ export function SignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onD
   );
 }
 
+/** While the page checks for a session to continue (one or two quick calls after a load). */
+export function SessionCheck() {
+  return (
+    <p className="mx-auto max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
+      Checking your sign-in...
+    </p>
+  );
+}
+
 export default function WorkspaceApp({ ws }: { ws: Ws }) {
   const [client] = useState(() => new HttpClient());
   const [me, setMe] = useState<Me | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [atMfa, setAtMfa] = useState(false);
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        if (await client.resume()) {
+          if (client.mfaState === "enrol_required" || client.mfaState === "verify_required") {
+            if (live) setAtMfa(true);
+          } else {
+            const m = await client.me();
+            if (live) setMe(m);
+          }
+        }
+      } catch {
+        /* no session to continue: the sign-in shows */
+      } finally {
+        if (live) setChecking(false);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [client]);
   // admin.html#clinic or #platform (fixed values only) opens that admin section first.
   const [section] = useState(() => (ws === "admin" ? adminSectionFrom(window.location.hash) : undefined));
   if (me && me.workspaces.includes(ws)) {
@@ -103,17 +150,19 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
           if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
         }}
-        onSignOut={async () => (await client.signOut(), setMe(null))}
+        onSignOut={async () => (await client.signOut(), setAtMfa(false), setMe(null))}
       />
     );
   }
   return (
     <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
-      {!me ? (
+      {checking ? (
+        <SessionCheck />
+      ) : !me ? (
         __REVIEW_ENV__ ? (
           <ReviewSignIn client={client} ws={ws} onDone={setMe} />
         ) : (
-          <SignIn client={client} ws={ws} onDone={setMe} />
+          <SignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />
         )
       ) : (
         <NoAccess ws={ws} client={client} />

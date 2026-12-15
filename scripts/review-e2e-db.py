@@ -2,6 +2,11 @@
 
     python scripts/review-e2e-db.py snapshot   # once, in global-setup, after the five accounts are enrolled
     python scripts/review-e2e-db.py restore    # before EVERY test (e2e-review/fixtures.ts, auto fixture)
+    python scripts/review-e2e-db.py sessions <email> idle|absolute|revoke   # M9 DEC-7 (session.spec.ts)
+
+sessions moves one account's live sessions past the idle window (their refresh tokens become 31 minutes
+old) or past the absolute limit (expires_at in the past), or revokes them, so the session e2e can check
+that a reload then signs the person out, without waiting 30 minutes or changing any limit.
 
 snapshot copies the freshly migrated, seeded, bootstrapped and enrolled review database
 (SAAS_DATABASE_URL) to <db>_pristine with CREATE DATABASE ... TEMPLATE. restore drops the test database
@@ -93,11 +98,31 @@ def restore() -> None:
     print(f"restored {db} from {pristine}")
 
 
+def sessions(email: str, what: str) -> None:
+    admin, db = _target()
+    sets = {
+        "idle": "UPDATE mb_auth.refresh_tokens t SET created_at = now() - interval '31 minutes' FROM mb_auth.sessions s, mb.users u"
+        " WHERE s.id = t.session_id AND u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
+        "absolute": "UPDATE mb_auth.sessions s SET expires_at = now() - interval '1 second' FROM mb.users u WHERE u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
+        "revoke": "UPDATE mb_auth.sessions s SET revoked_at = now() FROM mb.users u WHERE u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
+    }
+    if what not in sets or not email.endswith("@example.test"):
+        _fail("usage: review-e2e-db.py sessions <synthetic @example.test email> idle|absolute|revoke")
+    url = admin.rsplit("/", 1)[0] + "/" + db
+    with psycopg.connect(url, autocommit=True) as c:
+        n = c.execute(sets[what], (email,)).rowcount
+    if n < 1:
+        _fail(f"no live session of {email} to change")
+    print(f"sessions {what}: {n}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "snapshot":
         snapshot()
     elif cmd == "restore":
         restore()
+    elif cmd == "sessions" and len(sys.argv) == 4:
+        sessions(sys.argv[2], sys.argv[3])
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore")
+        _fail("usage: review-e2e-db.py snapshot|restore|sessions <email> idle|absolute|revoke")

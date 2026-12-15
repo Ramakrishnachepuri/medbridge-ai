@@ -21,6 +21,8 @@
     "test:e2e:remote": "playwright test -c playwright.remote.config.ts",
     "test:e2e:sandbox": "playwright test -c playwright.sandbox.config.ts",
     "test:e2e:live": "playwright test -c playwright.live.config.ts",
+    "test:e2e:review:session": "cross-env REVIEW_E2E_RESET=1 playwright test -c playwright.review.config.ts session.spec.ts",
+    "test:e2e:review:session:cross-site": "cross-env REVIEW_E2E_RESET=1 REVIEW_E2E_CROSS_SITE=1 playwright test -c playwright.review.config.ts session.spec.ts",
     "ux:audit": "node scripts/ux-audit.mjs",
     "build:preview": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 VITE_DEMO_ENV=1 VITE_SINGLEFILE=1 vite build --outDir dist-preview && node scripts/check-bundle.mjs dist-preview demo",
     "build:demo-env": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 VITE_DEMO_ENV=1 vite build --outDir dist-demoenv && node scripts/check-bundle.mjs dist-demoenv demo",

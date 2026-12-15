@@ -187,9 +187,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         )
 
     def origin_ok(request: Request) -> None:
-        """Defence in depth for cookie-carrying calls: a browser Origin must be on the allow-list."""
-        o = request.headers.get("origin")
-        if o and s.allowed_origins and o not in s.allowed_origins:
+        """Defence in depth for cookie-carrying calls: a browser Origin must be on the allow-list (or,
+        with no allow-list, be the API's own origin). A missing Origin passes here (the CSRF header is
+        the control); the CSRF bootstrap (/auth/session) requires one."""
+        if not cookies.origin_allowed(s, request, required=False):
             raise Problem(403, "origin_not_allowed", "This site may not call the API.")
 
     @app.get("/api/v2/health")
@@ -304,6 +305,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             # the session is over: tell the browser to drop the cookies too
             return cookies.clear(s, JSONResponse({"error": e.code, "message": e.message}, status_code=e.status))
 
+    @app.post("/api/v2/auth/session")
+    def session_bootstrap(request: Request):
+        """M9 DEC-7: after a page reload the web app has no CSRF value (memory only). This returns the
+        value for the refresh cookie the browser holds, only to an allow-listed Origin (a missing Origin
+        is refused), and nothing else: no token, no user. The page then calls /auth/refresh with it."""
+        return {"csrf_token": cookies.csrf_bootstrap(s, request)}
+
     @app.post("/api/v2/auth/mfa/enrol")
     def mfa_enrol(p: Principal = Depends(principal)):
         return provider.mfa_enrol(p)
@@ -313,9 +321,36 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         return cookies.token_response(s, provider.mfa_verify(p, body.code))
 
     @app.post("/api/v2/auth/logout")
-    def logout(p: Principal = Depends(principal)):
-        provider.logout(p)
+    def logout(request: Request, authorization: str = Header(default="")):
+        """Ends the session server-side and clears both cookies. M9 DEC-7: works with the access token,
+        or with the refresh cookie + CSRF header alone (an expired access token, a reloaded page), so a
+        sign-out can never leave a session that a reload would bring back."""
+        origin_ok(request)
+        ended = False
+        if authorization.lower().startswith("bearer "):
+            try:
+                provider.logout(provider.authenticate(authorization[7:].strip()))
+                ended = True
+            except AuthError:
+                pass
+        if request.cookies.get(cookies.REFRESH_COOKIE):
+            try:
+                ended = provider.logout_refresh(cookies.refresh_from(s, request)) or ended
+            except cookies.CookieError:
+                pass
+        if not ended:
+            return cookies.clear(s, JSONResponse({"error": "unauthenticated", "message": "unauthenticated"}, status_code=401))
         return cookies.clear(s, JSONResponse({"ok": True}))
+
+    def recent_identity(p: Principal, action: str) -> None:
+        """M9 DEC-7: account and security changes need the same fresh identity check as an irreversible
+        delete: a code entered for this session within the step-up window (5 minutes), either at
+        sign-in (mfa_at) or through /auth/reauth (reauth_at). A page reload does not refresh it."""
+        last = max(p.reauth_at or 0.0, p.mfa_at or 0.0)
+        if not last or time.time() - last > s.step_up_window_s:
+            with tx("mb_auth") as cur:
+                provider._audit(cur, action, p.user_id, "denied", {"reason": "step_up_required"})  # type: ignore[attr-defined]
+            raise Problem(403, "step_up_required", "Please confirm it is you again first.")
 
     @app.get("/api/v2/devices")
     def devices(p: Principal = Depends(principal)):
@@ -323,8 +358,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/devices/{device_id}/revoke")
     def revoke_device(device_id: str, p: Principal = Depends(principal)):
+        recent_identity(p, "device.revoke")
         provider.revoke_device(p, _uuid(device_id))
         return {"ok": True}
+
+    @app.post("/api/v2/auth/sessions/revoke-others")
+    def revoke_other_sessions(p: Principal = Depends(principal)):
+        """M9 DEC-7: sign out everywhere else. Every other session of this person ends at once (their
+        access tokens stop working on the next call, their refresh cookies are refused)."""
+        recent_identity(p, "session.revoke_others")
+        return {"ok": True, "revoked": provider.revoke_other_sessions(p)}
 
     if s.env in ("dev", "test"):
 

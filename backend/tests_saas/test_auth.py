@@ -180,6 +180,11 @@ def test_a5_revoked_device_gets_401_on_next_call(login, client):
     b = login("asha")
     devices = a.get("/api/v2/devices").json()["items"]
     other = next(d for d in devices if not d["current"] and d["revoked_at"] is None)
+    # M9 DEC-7: a security change needs a fresh identity check (5-minute step-up window)
+    r = a.post(f"/api/v2/devices/{other['id']}/revoke")
+    assert r.status_code == 403 and r.json()["error"] == "step_up_required"
+    assert b.get("/api/v2/me").status_code == 200
+    a.reauth()
     assert a.post(f"/api/v2/devices/{other['id']}/revoke").status_code == 200
     assert b.get("/api/v2/me").status_code == 401
     assert b.refresh().status_code == 401
@@ -190,6 +195,7 @@ def test_cannot_revoke_someone_elses_device(login):
     a = login("asha")
     r = login("ravi")
     dev = r.get("/api/v2/devices").json()["items"][0]["id"]
+    a.reauth()
     assert a.post(f"/api/v2/devices/{dev}/revoke").status_code == 404
 
 

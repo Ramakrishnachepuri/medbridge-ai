@@ -185,8 +185,8 @@ async function openKiranTimes(page: Page) {
   await expect(page.getByTestId("pa-slot").first()).toBeVisible();
 }
 
-/** A fresh read from the server: leave Visits and open it again. (A reload signs out by design: the
- * review session lives in memory only, CommonSignIn.tsx.) */
+/** A fresh read from the server: leave Visits and open it again (in this page, without a reload; the
+ * Meena test reloads instead, which since M9 DEC-7 keeps the session). */
 async function reopenVisits(page: Page) {
   await openTab(page, "home");
   await openTab(page, "bookings");
@@ -343,12 +343,13 @@ test("cross-origin: Meena refreshes mid-booking (one visit, the time is gone); A
   await meena.getByTestId("pa-book-submit").click();
   await expect(meena.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("We couldn't reach MedBridge");
   expect(meenaId).not.toBe("");
-  // she refreshes with the form still open (its key is lost with it); the review session is in memory
-  // only, so she signs in again
-  await meena.reload();
+  // she refreshes with the form still open (its key is lost with it). M9 DEC-7: the reload keeps her
+  // signed in (httpOnly refresh cookie + CSRF bootstrap; nothing in browser storage), so she does not
+  // sign in again
   await meena.unroute(BOOK_URL);
-  await expect(meena.getByTestId("review-signin")).toBeVisible();
-  await signIn(meena, "patient", "meena.family@example.test");
+  await meena.reload();
+  await expect(meena.getByTestId("ws-header")).toBeVisible({ timeout: 30_000 });
+  await expect(meena.getByTestId("review-signin")).toHaveCount(0);
   await openTab(meena, "bookings");
   await expect(meena.getByTestId("pa-visits")).toBeVisible();
   const meenaLive = await liveKiranIds(meena);

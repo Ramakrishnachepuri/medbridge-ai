@@ -227,13 +227,21 @@ class LocalDevAuthProvider:
             return self._issue(cur, sid, user_id, "aal1")
 
     def refresh(self, refresh_token: str) -> dict:
+        """Rotate: the presented token is marked used and a new one is issued for the same session.
+        A second use of a used token means it was copied: the whole session ends (reuse detection).
+        M9 DEC-7: a token unused for the idle window (session_idle_s) or a session past its absolute
+        limit (sessions.expires_at, 12 hours from sign-in) ends the session too; so does a revoked
+        session or device and an inactive account."""
         reused = False
+        ended: AuthError | None = None
         with tx("mb_auth") as cur:
             cur.execute(
-                "SELECT t.id, t.used_at, s.id AS sid, s.user_id, s.aal, s.revoked_at, s.expires_at, d.revoked_at AS dev_revoked"
-                " FROM mb_auth.refresh_tokens t JOIN mb_auth.sessions s ON s.id = t.session_id LEFT JOIN mb.user_devices d ON d.id = s.device_id"
+                "SELECT t.id, t.used_at, (t.created_at <= now() - make_interval(secs => %s)) AS idle, s.id AS sid, s.user_id, s.aal, s.revoked_at,"
+                " (s.expires_at <= now()) AS expired, d.revoked_at AS dev_revoked, u.status"
+                " FROM mb_auth.refresh_tokens t JOIN mb_auth.sessions s ON s.id = t.session_id JOIN mb.users u ON u.id = s.user_id"
+                " LEFT JOIN mb.user_devices d ON d.id = s.device_id"
                 " WHERE t.token_hash = %s FOR UPDATE OF t",
-                (tokens.hash_refresh(refresh_token),),
+                (self.s.session_idle_s, tokens.hash_refresh(refresh_token)),
             )
             row = cur.fetchone()
             if not row:
@@ -243,13 +251,21 @@ class LocalDevAuthProvider:
                 cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE id = %s AND revoked_at IS NULL", (row["sid"],))
                 self._audit(cur, "session.refresh_reuse", str(row["user_id"]), "denied")
                 reused = True
-            elif row["revoked_at"] or row["dev_revoked"] or row["expires_at"].timestamp() <= time.time():
-                raise AuthError("session_ended", 401)
+            elif row["revoked_at"] or row["dev_revoked"] or row["status"] != "active":
+                raise AuthError("session_ended", 401, "Please sign in again.")
+            elif row["expired"] or row["idle"]:
+                # past the idle window or the absolute limit: end it for good (commit, then refuse)
+                cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE id = %s AND revoked_at IS NULL", (row["sid"],))
+                cur.execute("UPDATE mb_auth.refresh_tokens SET used_at = now() WHERE id = %s", (row["id"],))
+                self._audit(cur, "session.expire", str(row["user_id"]), "denied", {"reason": "absolute" if row["expired"] else "idle"})
+                ended = AuthError("session_expired", 401, "You were signed out after a while without activity. Please sign in again.")
             else:
                 cur.execute("UPDATE mb_auth.refresh_tokens SET used_at = now() WHERE id = %s", (row["id"],))
                 return self._issue(cur, str(row["sid"]), str(row["user_id"]), row["aal"])
         if reused:
-            raise AuthError("refresh_reused", 401)
+            raise AuthError("refresh_reused", 401, "Please sign in again.")
+        if ended:
+            raise ended
         raise AuthError("invalid_refresh", 401)
 
     def authenticate(self, access_token: str) -> Principal:
@@ -366,6 +382,38 @@ class LocalDevAuthProvider:
         with tx("mb_auth") as cur:
             cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE id = %s", (p.session_id,))
             self._audit(cur, "session.end", p.user_id)
+
+    def logout_refresh(self, refresh_token: str) -> bool:
+        """M9 DEC-7: sign out with the refresh cookie alone (the access token may have expired, or the
+        page was reloaded). Ends the session that token belongs to, used or not."""
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "UPDATE mb_auth.sessions s SET revoked_at = coalesce(s.revoked_at, now()) FROM mb_auth.refresh_tokens t"
+                " WHERE t.session_id = s.id AND t.token_hash = %s RETURNING s.user_id",
+                (tokens.hash_refresh(refresh_token),),
+            )
+            row = cur.fetchone()
+            if not row:
+                return False
+            self._audit(cur, "session.end", str(row["user_id"]), details={"via": "cookie"})
+            return True
+
+    def revoke_other_sessions(self, p: Principal) -> int:
+        """M9 DEC-7: end every other session of this person (and sign out their devices); this one stays."""
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "UPDATE mb_auth.sessions SET revoked_at = now() WHERE user_id = %s AND id <> %s AND revoked_at IS NULL RETURNING device_id",
+                (p.user_id, p.session_id),
+            )
+            rows = cur.fetchall()
+            devices = [r["device_id"] for r in rows if r["device_id"]]
+            cur.execute("SELECT device_id FROM mb_auth.sessions WHERE id = %s", (p.session_id,))
+            mine = cur.fetchone()["device_id"]
+            others = [d for d in devices if d != mine]
+            if others:
+                cur.execute("UPDATE mb.user_devices SET revoked_at = now() WHERE user_id = %s AND id = ANY(%s) AND revoked_at IS NULL", (p.user_id, others))
+            self._audit(cur, "session.revoke_others", p.user_id, details={"sessions": len(rows)})
+            return len(rows)
 
     def devices(self, p: Principal) -> list[dict]:
         with tx("mb_auth") as cur:

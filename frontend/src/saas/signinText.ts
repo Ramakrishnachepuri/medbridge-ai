@@ -26,6 +26,7 @@ const S = {
   code: ["6-digit code from your authenticator app", "మీ ఆథెంటికేటర్ యాప్‌లోని 6 అంకెల కోడ్", "आपके ऑथेंटिकेटर ऐप का 6 अंकों का कोड"],
   submit: ["Sign in", "సైన్ ఇన్", "साइन इन"],
   busy: ["Signing in...", "సైన్ ఇన్ అవుతోంది...", "साइन इन हो रहा है..."],
+  checking: ["Checking your sign-in...", "మీ సైన్ ఇన్‌ను తనిఖీ చేస్తోంది...", "आपका साइन इन जाँचा जा रहा है..."],
   invite: [
     "Invite-only review. Accounts were set up by the project owner. Every sign-in needs the password and a fresh authenticator code.",
     "ఆహ్వానం ఉన్నవారికి మాత్రమే రివ్యూ. ఖాతాలను ప్రాజెక్ట్ యజమాని సెటప్ చేశారు. ప్రతి సైన్ ఇన్‌కు పాస్‌వర్డ్ మరియు కొత్త ఆథెంటికేటర్ కోడ్ కావాలి.",

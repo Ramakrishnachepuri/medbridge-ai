@@ -98,9 +98,12 @@ Render web addresses are unique worldwide, so a name may get a suffix (productio
   chooser that lists only its own roles.
 - The destinations are a fixed list in the code (`frontend/src/saas/signinRoutes.ts`); nothing in the
   link (`?next=`, `#...`) can change where you land. The server still checks every request.
-- The address bar changes to the workspace page and the workspace opens in the same tab; the session
-  stays in memory only, as before. Reloading a workspace page shows that page's own sign-in box,
-  which still works on its own (`/patient.html`, `/family.html`, `/doctor.html`, `/admin.html`).
+- The address bar changes to the workspace page and the workspace opens in the same tab. Since M9
+  DEC-7 a reload or typing the address again keeps you signed in (the API's httpOnly refresh cookie;
+  no token is ever stored in the browser), and opening the site root while signed in takes you to
+  your workspace. You are signed out by Sign out, after 30 minutes without activity, or 12 hours
+  after signing in. Each workspace page still has its own sign-in box when you are signed out
+  (`/patient.html`, `/family.html`, `/doctor.html`, `/admin.html`).
 - `/clinic-admin.html` and `/platform-admin.html` forward to `admin.html#clinic` and
   `admin.html#platform` (static pages, no script).
 - Telugu and Hindi on the sign-in page were written with AI help and are not reviewed yet; the page

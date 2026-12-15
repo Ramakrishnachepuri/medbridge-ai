@@ -242,6 +242,18 @@ class Session:
         self.tokens = self._keep(r)
         return self
 
+    def reauth(self) -> Session:
+        """M9: confirm it is you (authenticator code when set up, else a new code to the account's email)."""
+        r = self.post("/api/v2/auth/reauth/start")
+        assert r.status_code == 200, r.text
+        if r.json()["method"] == "authenticator":
+            v = self.post("/api/v2/auth/reauth/verify", {"code": self.totp_code()})
+        else:
+            code = self.c.get("/api/v2/dev/mailbox", params={"email": self.email}).json()["code"]
+            v = self.post("/api/v2/auth/reauth/verify", {"challenge_id": r.json()["challenge_id"], "code": code})
+        assert v.status_code == 200, v.text
+        return self
+
     def get(self, path, **kw):
         return self.c.get(path, headers=self.h(kw.pop("tenant", None), **kw.pop("headers", {})), **kw)
 

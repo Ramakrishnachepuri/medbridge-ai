@@ -19,6 +19,24 @@ and S7; they are listed under "Fixed in the hardening pass" with what remains.
 | S13 | **Dependency advisories without a fix.** chromadb 1.5.9 (4 advisories) and orjson 3.13.0 (4) are the latest releases and still affected. | Legacy v1 backend only (local Docker mode). | Not installed by the hosted or SaaS API; chromadb runs in-process with no server. `docs/security/dependency-audit.md`. | Re-check before any release that ships the legacy backend; replace Chroma/LangGraph there if no fix appears. |
 | S14 | **Review sign-in has no email factor.** Review accounts use password + TOTP (two factors) because Render free blocks SMTP. | Weaker than the production design (email code + TOTP for clinicians). | Invite-only, five synthetic accounts, rate limits, uniform errors, one-time enrolment page. | Production keeps the full flow; `review.py` is mounted only when `SAAS_ENV=review`. |
 
+## Session persistence (M9, owner decision DEC-7, 15 December 2026)
+
+- **Stay signed in after a reload, safely.** Access token and CSRF value in memory only; refresh token
+  only in the `mb_refresh` cookie (`HttpOnly; Secure; Path=/api/v2/auth`, SameSite `Strict`, or `None`
+  + `Partitioned` when web and API are two sites). After a reload the page asks
+  `POST /api/v2/auth/session` (Origin must be allow-listed; missing Origin refused) for the CSRF value
+  of its cookie, then refreshes. Rotation on every refresh with reuse detection, idle timeout 30 min
+  (`SAAS_SESSION_IDLE_S`), absolute 12 h, server-side logout (access token or cookie + CSRF), "sign out
+  everywhere else", and the 5-minute fresh identity check now also guards device revoke and sign out
+  everywhere else. No token in localStorage, sessionStorage, IndexedDB or Cache Storage (source test,
+  bundle guard, e2e storage scan). Design, threats and tests:
+  [security/session-persistence.md](security/session-persistence.md). No migration was needed.
+- **Remaining (S15):** browsers that block every third-party cookie (Safari's default) cannot keep a
+  cross-site refresh cookie at all: on the two-`onrender.com` review site they sign in again after a
+  reload, as before. Fix: one site for web and API (custom domain or a same-origin `/api` proxy), then
+  `SAAS_COOKIE_SAMESITE=strict`. Needs an owner decision (a domain costs money; a Render static-site
+  rewrite to the API is untested).
+
 ## Fixed in the hardening pass (13 December 2026)
 
 - **S7 (refresh token).** The refresh token is no longer in any JSON body. It lives in an
