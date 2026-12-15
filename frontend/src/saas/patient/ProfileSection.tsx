@@ -9,7 +9,8 @@ import { computedAge } from "../../app/lib/age";
 import type { Key } from "../../app/i18n/strings";
 import { bDanger, bPrimary, bQuiet, input } from "../clinical/brand";
 import { Avatar } from "../admin/AdminWorkspace";
-import { Box, ConfirmDialog, errText, Msg, RestoreCtx } from "./restoreParts";
+import { DeleteFlow } from "./DeleteFlow";
+import { Box, errText, Msg, RestoreCtx } from "./restoreParts";
 import { rt, v1 } from "./restoreText";
 import { type ProfileIn, RELATIONSHIPS, type RestoreApi } from "./restoreTypes";
 import type { Lang, Profile } from "./types";
@@ -173,25 +174,22 @@ export function ProfileSection({ people, pid, lang, onPick, onChanged }: { peopl
           {!hasSelf ? <button type="button" className={bQuiet} onClick={() => setForm({ init: blankProfile("self", lang) })} data-testid="prof-add-self">{rt(lang, "prof_add_self")}</button> : null}
         </span>
       )}
-      <ConfirmDialog
-        open={!!del}
-        message={del ? v1(lang, "delete_person_q", { name: del.name }) : ""}
-        yes={v1(lang, "yes_delete")}
-        no={v1(lang, "cancel")}
-        onNo={() => setDel(null)}
-        onYes={async () => {
-          const p = del!;
-          setDel(null);
-          try {
-            await api.erasePerson(p.id);
+      {del ? (
+        <DeleteFlow
+          what={{ kind: "person" }}
+          name={del.name}
+          lang={lang}
+          onCancel={() => setDel(null)}
+          onDone={async (word) => {
+            const p = del;
+            await api.erasePerson(p.id, word);
+            setDel(null);
             setOk(v1(lang, "person_deleted", { name: p.name }));
             onChanged();
-          } catch (e) {
-            setFail(errText(e));
-          }
-        }}
-        testId="prof-delete-confirm"
-      />
+          }}
+          testId="prof-delete-confirm"
+        />
+      ) : null}
     </Box>
   );
 }

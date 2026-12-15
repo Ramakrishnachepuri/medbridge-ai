@@ -7,6 +7,10 @@
   provenance design of its own). Plain JSON, no FHIR server, no network.
   Not exported: drafts (never a clinical record) and anything simulated (demo-only content is not a
   clinical record, ai-eval SPEC section 6); the Bundle lists how many were left out and why.
+  M9 restore (row 36) adds the person's medicine list (MedicationStatement, what they or their family
+  typed, read from a prescription photo or imported, and the lines copied from a signed prescription),
+  visits (Appointment, without the reason typed), care plan items (CarePlan) and doctor-signed visit
+  notes (DocumentReference with the note as plain text).
 * ``mock`` (demo/test only): a fixed one-Patient Bundle tagged as a mock.
 
 Codes: LOINC for vital signs, UCUM units, HL7 v3 ObservationInterpretation for low/normal/high,
@@ -16,6 +20,7 @@ the meta tag http://terminology.hl7.org/CodeSystem/v3-ActReason HTEST ("test hea
 
 from __future__ import annotations
 
+import base64
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
@@ -24,7 +29,33 @@ from ..adapters import AdapterRefused
 FHIR_JSON = "application/fhir+json"
 SYNTHETIC_TAG = {"system": "http://terminology.hl7.org/CodeSystem/v3-ActReason", "code": "HTEST", "display": "test health data"}
 MAX_ENTRIES = 2000
-SUPPORTED = ("Patient", "Consent", "DiagnosticReport", "Observation", "Condition", "MedicationRequest")
+SUPPORTED = (
+    "Patient",
+    "Consent",
+    "DiagnosticReport",
+    "Observation",
+    "Condition",
+    "MedicationRequest",
+    "MedicationStatement",
+    "Appointment",
+    "CarePlan",
+    "DocumentReference",
+)
+MB_EXT = "https://medbridge.rsprsai.com/fhir/StructureDefinition"
+# appointments.status -> FHIR R4 Appointment.status
+_APPT = {
+    "pending_payment": "pending",
+    "confirmed": "booked",
+    "checked_in": "checked-in",
+    "in_progress": "arrived",
+    "completed": "fulfilled",
+    "cancelled_by_patient": "cancelled",
+    "cancelled_by_clinic": "cancelled",
+    "refunded": "cancelled",
+    "no_show": "noshow",
+}
+_PLAN = {"open": "active", "done": "completed", "cancelled": "revoked"}
+_NOTE_PARTS = (("subjective", "What the patient said"), ("objective", "What the doctor found"), ("assessment", "Assessment"), ("plan", "Plan"))
 
 VITALS = {  # kind: (LOINC, display, UCUM unit)
     "bp_systolic": ("8480-6", "Systolic blood pressure", "mm[Hg]"),
@@ -73,6 +104,10 @@ class ExportRecords:
     prescriptions: list[dict] = field(default_factory=list)  # each with "items": [...]
     problems: list[dict] = field(default_factory=list)
     vitals: list[dict] = field(default_factory=list)
+    medicines: list[dict] = field(default_factory=list)  # patient_medications
+    appointments: list[dict] = field(default_factory=list)  # with starts_at, ends_at, doctor_name
+    care_plan: list[dict] = field(default_factory=list)
+    notes: list[dict] = field(default_factory=list)  # signed or amended, each with "body": {...}
 
 
 class R4Json:
@@ -216,6 +251,83 @@ class R4Json:
                         "dosageInstruction": [{"text": dose}] if dose else None,
                     }
                 )
+        today = (generated_at or date.today().isoformat())[:10]
+        for m in rec.medicines:
+            times = [f"{str(t)[:5]}:00" for t in (m.get("times_local") or [])]
+            ended = bool(m.get("end_on")) and _d(m["end_on"]) < today
+            add(
+                {
+                    "resourceType": "MedicationStatement",
+                    "id": str(m["id"]),
+                    "status": "completed" if ended else "active",
+                    "medicationCodeableConcept": {"text": " ".join(x for x in (m.get("name_as_written"), m.get("strength")) if x)},
+                    "subject": subj,
+                    "effectivePeriod": {"start": _d(m.get("start_on")), "end": _d(m.get("end_on"))},
+                    "dateAsserted": _d(m.get("created_at")),
+                    "dosage": [{"text": m.get("schedule_text") or None, "timing": {"repeat": {"timeOfDay": times}} if times else None}],
+                    "note": [{"text": m["notes"]}] if m.get("notes") else None,
+                    "extension": [
+                        {"url": f"{MB_EXT}/medicine-source", "valueCode": str(m.get("source") or "self")},
+                        {"url": f"{MB_EXT}/medicine-name", "valueString": m.get("name_as_written")},
+                        {"url": f"{MB_EXT}/medicine-strength", "valueString": m.get("strength") or None},
+                        {"url": f"{MB_EXT}/provenance", "valueCode": str(m.get("provenance") or "human")},
+                    ],
+                }
+            )
+        for a in rec.appointments:
+            add(
+                {
+                    "resourceType": "Appointment",
+                    "id": str(a["id"]),
+                    "status": _APPT.get(str(a.get("status")), "proposed"),
+                    "appointmentType": {"text": "Follow-up visit" if a.get("kind") == "follow_up" else "First visit"},
+                    "description": {"video": "Video visit", "audio": "Phone visit", "text": "Chat visit", "in_person": "Visit at the clinic"}.get(str(a.get("mode") or ""), None),
+                    "start": _d(a.get("starts_at")),
+                    "end": _d(a.get("ends_at")),
+                    "participant": [
+                        {"actor": subj, "status": "accepted"},
+                        {"actor": {"display": a.get("doctor_name")}, "status": "accepted"},
+                    ],
+                }
+            )
+        for cp in rec.care_plan:
+            add(
+                {
+                    "resourceType": "CarePlan",
+                    "id": str(cp["id"]),
+                    "status": _PLAN.get(str(cp.get("status")), "unknown"),
+                    "intent": "plan",
+                    "title": cp.get("title"),
+                    "category": [{"text": str(cp.get("kind") or "task").replace("_", " ")}],
+                    "subject": subj,
+                    "period": {"end": _d(cp.get("due_on"))},
+                    "created": _d(cp.get("created_at")),
+                }
+            )
+        for n in rec.notes:
+            if n.get("is_simulated"):
+                excluded["simulated"] += 1
+                continue
+            if n.get("status") not in ("signed", "amended"):
+                continue  # a draft is never a clinical record
+            body = n.get("body") or {}
+            text = "\n\n".join(f"{label}: {body[k]}" for k, label in _NOTE_PARTS if body.get(k))
+            add(
+                {
+                    "resourceType": "DocumentReference",
+                    "id": str(n["id"]),
+                    "status": "current",
+                    "docStatus": "amended" if n["status"] == "amended" else "final",
+                    "type": {"text": "Visit note"},
+                    "subject": subj,
+                    "date": _d(n.get("signed_at")),
+                    "author": [{"display": n.get("doctor_name")}],
+                    "description": f"Signed by {n.get('doctor_name')}" if n.get("doctor_name") else None,
+                    "content": [
+                        {"attachment": {"contentType": "text/plain; charset=utf-8", "data": base64.b64encode(text.encode("utf-8")).decode("ascii"), "title": "Visit note"}}
+                    ],
+                }
+            )
         bundle = {"resourceType": "Bundle", "type": "collection", "timestamp": generated_at or None, "entry": entries}
         if meta:
             bundle["meta"] = meta

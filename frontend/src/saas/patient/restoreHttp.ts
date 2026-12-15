@@ -1,7 +1,7 @@
 // HttpRestore: the M9 restored patient features against the FastAPI API (backend/medbridge/saas/restore.py).
 import type { HttpClient } from "../http";
 import type { MedicineView } from "../../lib/types";
-import type { EraseResult, ImportPayload, ImportResult, MedicineIn, MedicineList, ProfileFull, ProfileIn, RestoreApi } from "./restoreTypes";
+import type { EraseKind, EraseResult, ImportPayload, ImportResult, MedicineIn, MedicineList, ProfileFull, ProfileIn, ReauthStart, RestoreApi, RetentionView } from "./restoreTypes";
 
 const e = encodeURIComponent;
 
@@ -34,13 +34,25 @@ export class HttpRestore implements RestoreApi {
   importRecords(pid: string, p: ImportPayload) {
     return this.h.request<ImportResult>("POST", `/patient/${e(pid)}/import`, p);
   }
-  erasePerson(pid: string) {
-    return this.h.request<EraseResult>("POST", `/patient/${e(pid)}/erase`, { confirm: true });
+  reauthStart() {
+    return this.h.request<ReauthStart>("POST", "/auth/reauth/start");
   }
-  async eraseAll() {
-    return (await this.h.request<{ items: EraseResult[] }>("POST", "/patient/erase-all", { confirm: true })).items;
+  async reauthVerify(challengeId: string, code: string) {
+    await this.h.request("POST", "/auth/reauth/verify", { challenge_id: challengeId, code });
   }
-  async keepSigned() {
-    return (await this.h.request<{ keep_signed: boolean }>("GET", "/patient/data-rights")).keep_signed;
+  eraseItems(pid: string, kinds: EraseKind[], word: string) {
+    return this.h.request<EraseResult>("POST", `/patient/${e(pid)}/erase-items`, { kinds, confirm_text: word });
+  }
+  erasePerson(pid: string, word: string) {
+    return this.h.request<EraseResult>("POST", `/patient/${e(pid)}/erase`, { confirm_text: word });
+  }
+  async eraseAll(word: string) {
+    return (await this.h.request<{ items: EraseResult[] }>("POST", "/patient/erase-all", { confirm_text: word })).items;
+  }
+  closeAccount(word: string) {
+    return this.h.request<{ closed: boolean }>("POST", "/account/close", { confirm_text: word });
+  }
+  retention() {
+    return this.h.request<RetentionView>("GET", "/patient/data-rights");
   }
 }

@@ -9,10 +9,11 @@ import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
 import { PgliteRestore } from "./pgliteRestore";
+import { demoFhirExport } from "./pgliteExport";
 import type { RestoreApi } from "../saas/patient/restoreTypes";
 import type { PatientApi } from "../saas/patient/types";
 export { demoSeedSql, migrate, MIGRATIONS, SEED, SEEDS } from "./migrations";
-import type { AccessEvent, Area, AreaResult, Consent, InAppNotice, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
+import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "../saas/types";
 
 export const PLATFORM = "00000000-0000-0000-0000-000000000001";
 
@@ -80,6 +81,21 @@ export class PgliteClient implements SaasClient {
     );
   }
 
+  /** M9 restore (row 36): "Download my records" in the demo, owner or guardian only, audited (pgliteExport.ts). */
+  async exportRecord(patientId: string): Promise<string> {
+    try {
+      return await this.as(PLATFORM, async (q) => {
+        const out = await demoFhirExport(q, patientId);
+        await q("INSERT INTO audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, patient_id, outcome, details) VALUES ($1, ctx_user(), 'fhir.export', 'patient', $2::text, $3::uuid, 'success', $4::jsonb)", [PLATFORM, patientId, patientId, JSON.stringify({ adapter: "demo", counts: out.counts })]);
+        return out.text;
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.startsWith("forbidden: ")) throw new ApiError(403, "no_access", "Only the person, or the one who looks after their profile, can download the whole record.");
+      throw e;
+    }
+  }
+
   /** M7: my in-app notices, read under RLS exactly like GET /api/v2/me/notifications. */
   async notifications(): Promise<InAppNotice[]> {
     return this.as(PLATFORM, async (q) => (await q("SELECT pt_reminders_fire()"), await q("SELECT id::text, channel, template, subject, body, status, created_at::text, read_at::text FROM notification_outbox ORDER BY created_at DESC, id LIMIT 50")) as unknown as InAppNotice[]);
@@ -108,7 +124,7 @@ export class PgliteClient implements SaasClient {
       const roles = (await q("SELECT DISTINCT m.role_code FROM memberships m JOIN tenants t ON t.id = $1 WHERE m.user_id = ctx_user() AND m.status = 'active' AND (m.tenant_id = $1 OR (m.scope = 'subtree' AND m.tenant_id = t.parent_tenant_id))", [tenant]).catch(() => [])).map((r) => r.role_code as string);
       const out: WorkspaceHome = { workspace: ws, tenant_id: tenant, roles };
       if (ws === "patient") {
-        out.profiles = (await q("SELECT id::text, convert_from(display_name_enc, 'UTF8') AS name, dob::text FROM patients WHERE is_owner(id) ORDER BY created_at")) as WorkspaceHome["profiles"];
+        out.profiles = (await q("SELECT id::text, convert_from(display_name_enc, 'UTF8') AS name, dob::text FROM patients WHERE is_owner(id) AND status = 'active' ORDER BY created_at")) as WorkspaceHome["profiles"];
         out.active_consents = Number((await q("SELECT count(*)::int AS n FROM consents WHERE is_owner(patient_id) AND withdrawn_at IS NULL"))[0].n);
       } else if (ws === "family") {
         out.people = (await q("SELECT id::text, patient_id::text, relationship, scopes, status::text, is_nri FROM family_links WHERE member_user_id = ctx_user() AND status IN ('invited','active') ORDER BY created_at")) as WorkspaceHome["people"];

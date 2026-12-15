@@ -104,7 +104,10 @@ BEGIN
     'language', x.language, 'sex', coalesce(x.sex, ''), 'in_india', x.in_india, 'guardian', x.guardian_user_id = ctx_user() AND x.owner_user_id IS DISTINCT FROM ctx_user());
 END $$;
 
--- 0014 pt_profiles, now also with relationship, age and kind (the person switcher shows them).
+-- 0014 pt_profiles, now also with relationship, age and kind (the person switcher shows them). It already
+-- exists and belongs to mb_definer, so it is replaced as its owner (as 0014 section 2 and 0017), which
+-- also works on a non-superuser owner.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION pt_profiles() RETURNS JSONB LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
 BEGIN
   IF ctx_user() IS NULL THEN RAISE EXCEPTION 'forbidden: please sign in'; END IF;
@@ -115,10 +118,13 @@ BEGIN
       'age', pt_age(x.dob, x.age_years)) ORDER BY (x.owner_user_id IS NOT DISTINCT FROM ctx_user()) DESC, x.created_at)
     FROM patients x WHERE ctx_user() IN (x.owner_user_id, x.guardian_user_id) AND x.status = 'active'), '[]'::jsonb);
 END $$;
+REVOKE ALL ON FUNCTION pt_profiles() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION pt_profiles() TO mb_app, mb_definer;
+RESET ROLE;
 
 DO $$ DECLARE f RECORD; BEGIN
   FOR f IN SELECT p.oid::regprocedure AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
-           WHERE n.nspname = 'mb' AND p.proname IN ('pt_age','pt_profile_check','pt_profile_create','pt_profile_update','pt_profile_get','pt_profiles') LOOP
+           WHERE n.nspname = 'mb' AND p.proname IN ('pt_age','pt_profile_check','pt_profile_create','pt_profile_update','pt_profile_get') LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC', f.sig);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO mb_app, mb_definer', f.sig);
   END LOOP;
