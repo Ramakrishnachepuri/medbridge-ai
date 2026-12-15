@@ -297,13 +297,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         doctor_ctx(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "profile.read")
+            # M9: one row per patient. A doctor holds one grant per booked visit, so a patient with two live
+            # visits used to be listed twice (the same next visit on both rows). Scopes are the union of the
+            # active grants, valid_until the latest one; the next visit is the earliest live one.
             cur.execute(
-                "SELECT g.patient_id, p.display_name_enc, p.dob, p.sex, p.language, g.scopes, g.valid_until,"
+                "WITH live AS (SELECT patient_id, scopes, valid_until FROM access_grants"
+                "   WHERE grantee_user_id = ctx_user() AND tenant_id = ctx_tenant() AND status = 'active' AND now() >= valid_from AND now() < valid_until)"
+                " SELECT l.patient_id, p.display_name_enc, p.dob, p.sex, p.language,"
+                " (SELECT array_agg(DISTINCT sc ORDER BY sc) FROM live l2, unnest(l2.scopes) sc WHERE l2.patient_id = l.patient_id) AS scopes,"
+                " max(l.valid_until) AS valid_until,"
                 " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
-                "   WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
-                " FROM access_grants g JOIN patients p ON p.id = g.patient_id"
-                " WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() >= g.valid_from AND now() < g.valid_until"
-                " AND has_grant(g.patient_id, 'demographics')",
+                "   WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
+                " FROM live l JOIN patients p ON p.id = l.patient_id"
+                " WHERE has_grant(l.patient_id, 'demographics') GROUP BY l.patient_id, p.id",
             )
             # S6: names are ciphertext in the database, so the search and the sort run here.
             needle = q.strip()[:60].casefold()

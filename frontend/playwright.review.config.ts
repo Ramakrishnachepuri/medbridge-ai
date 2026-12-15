@@ -16,6 +16,11 @@ import { firefoxPrefs } from "./e2e-firefox";
  * and has its own sign-in rate-limit budget (one IP, 30 tries per 15 minutes).
  * A third invocation (farah.spec.ts, REVIEW_E2E_FARAH=1) opens the single-use Dr Farah enrolment
  * (REVIEW_ENROL_FARAH, review_farah.py) with a throwaway code and checks doctor-only role separation.
+ *
+ * M9 test isolation: global-setup.ts snapshots the enrolled database and the auto fixture in
+ * e2e-review/fixtures.ts restores it before EVERY test (scripts/review-e2e-db.py; needs
+ * REVIEW_E2E_ADMIN_URL, a CREATE/DROP DATABASE login on the same throwaway server). Every spec takes
+ * `test` from ./fixtures, so no test sees another test's bookings, sessions or rate-limit buckets.
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);

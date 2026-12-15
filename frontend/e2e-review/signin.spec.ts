@@ -1,11 +1,11 @@
 // M3 review site: the common sign-in page at the site root (build:review index.html) against the
-// real SaaS API in review mode. Runs in its own Playwright invocation on a freshly reset database
-// (package.json test:e2e:review, REVIEW_E2E_RESET=1), so its sign-ins have their own rate-limit
-// budget: per account at most 4 of 5 tries per 5 minutes, and 13 of 30 tries per 15 minutes for
-// the one IP (enrolment + 6 browsers x (1 wrong code + 1 success)).
+// real SaaS API in review mode. M9: every test starts on its own fresh copy of the database (fixtures.ts),
+// so its sign-ins never share a rate-limit bucket with another test (limits unchanged: 5 tries per 5
+// minutes per account, 30 per 15 minutes per IP).
 // Each browser project lands one role; together the six cover all five review roles, both role
 // choosers (Meena: family + patient; Dr Kiran: doctor + clinic admin) and a wrong code.
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
 import { accounts, claimCode, wrongCode } from "./creds";
 

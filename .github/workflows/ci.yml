@@ -695,8 +695,9 @@ jobs:
     # sign-in page at the site root (signin.spec.ts) on a freshly reset database (REVIEW_E2E_RESET=1),
     # then Dr Farah's single-use doctor-only enrolment (farah.spec.ts, REVIEW_E2E_FARAH=1) on another
     # fresh database, then the cross-origin booking spec (booking.spec.ts) once on Chromium and once on
-    # Firefox, each on its own fresh database (M9), so each stays inside the real per-account and per-IP
-    # sign-in rate limits.
+    # Firefox (M9). M9 test isolation: inside every invocation each TEST starts on its own copy of the
+    # pristine enrolled database (e2e-review/fixtures.ts), so no booking, session or sign-in rate-limit
+    # bucket carries from one test to the next; the limits themselves are unchanged.
     name: Playwright review site (six browsers) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -710,6 +711,10 @@ jobs:
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
+      # M9 test isolation: the e2e harness (scripts/review-e2e-db.py, e2e-review/fixtures.ts) restores
+      # review_e2e from a snapshot before EVERY test with this throwaway service login (CREATE/DROP
+      # DATABASE). The API itself keeps the non-superuser owner above.
+      REVIEW_E2E_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
     defaults:
       run:
         working-directory: frontend

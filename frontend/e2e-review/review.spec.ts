@@ -1,8 +1,10 @@
 // M3 review site against the real SaaS API in review mode (playwright.review.config.ts).
 // Each browser project signs in as its own invited synthetic account; the tablet shares the
-// patient account with Chromium and only tries an unknown email, so no account passes its
-// rate limit (5 tries per 5 minutes) and the IP stays under 30 tries per 15 minutes.
-import { expect, type Page, test } from "@playwright/test";
+// patient account with Chromium and only tries an unknown email. M9: every test starts on its own fresh
+// copy of the database (fixtures.ts), so no sign-in try or rate-limit bucket carries over between tests;
+// the limits (5 tries per 5 minutes per account, 30 per 15 minutes per IP) are unchanged.
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
 import { accounts, claimCode, codeAt, stepNow, wrongCode } from "./creds";
 

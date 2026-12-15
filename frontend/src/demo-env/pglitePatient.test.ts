@@ -7,7 +7,7 @@ import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "./pglite";
 import { PgliteAdmin } from "./pgliteAdmin";
-import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
+import { DEMO_STEP_UP_CODE, PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
 
 const ASHA = "10000000-0000-0000-0000-000000000001";
@@ -62,6 +62,22 @@ describe("patient demo adapter (PGlite, same database functions as the API)", ()
     const s = (await as(ASHA).slots(FARAH)).at(-1)!;
     const n = await as(ASHA).rebook(old.id, { ...bk, slot_id: s.id }, "demo-key-0005");
     expect(n.rebooked_from).toBe(old.id);
+  });
+
+  it("M9: Dr Kiran's patient list shows a patient once with two live visits; a rebook sent again with its key returns the same visit", async () => {
+    const KIRAN_USER = "10000000-0000-0000-0000-000000000004";
+    const KIRAN = "40000000-0000-0000-0000-0000000000d1";
+    const SOLO = "00000000-0000-0000-0000-0000000000d1";
+    const [s1, s2, s3] = (await as(RAVI).slots(KIRAN)).slice(0, 3);
+    const a1 = await as(RAVI).book(P_RAVI, { ...bk, slot_id: s1.id }, "demo-key-m9-01");
+    await as(RAVI).book(P_RAVI, { ...bk, slot_id: s2.id }, "demo-key-m9-02");
+    const ravi = (await new PgliteClinical(db, KIRAN_USER).patients(SOLO)).filter((p) => p.patient_id === P_RAVI);
+    const live = (await as(RAVI).appointments(P_RAVI)).filter((x) => x.doctor_id === KIRAN && x.status === "confirmed").sort((x, y) => x.starts_at.localeCompare(y.starts_at));
+    expect(live.map((x) => x.id)).toContain(a1.id);
+    expect(ravi.map((p) => p.next_appointment?.id)).toEqual([live[0].id]); // one row, the earliest live visit
+    const moved = await as(RAVI).rebook(a1.id, { ...bk, slot_id: s3.id }, "demo-key-m9-03");
+    expect((await as(RAVI).rebook(a1.id, { ...bk, slot_id: s3.id }, "demo-key-m9-03")).id).toBe(moved.id);
+    expect((await as(RAVI).appointments(P_RAVI)).filter((x) => x.starts_at === moved.starts_at && x.doctor_id === KIRAN && x.status === "confirmed")).toHaveLength(1);
   });
 
   it("family sees only what is shared; invite, accept, scope change and leave", async () => {
