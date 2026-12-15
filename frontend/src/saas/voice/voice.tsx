@@ -9,9 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { bQuiet } from "../clinical/brand";
 import type { Lang } from "../patient/types";
-import { recognitionCtor, SPEECH_LANG, type Rec, voiceFor, VT, vt } from "./voiceCore";
-
-export { recognitionCtor, SPEECH_LANG, voiceFor } from "./voiceCore";
+import { recognitionCtor, SPEECH_LANG, type Rec, voiceFor, vt } from "./voiceCore";
 
 const MIC = "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-7 9a7 7 0 0 0 14 0M12 19v3";
 const SPK = "M4 9v6h4l5 4V5L8 9H4Zm12.5-1.5a5 5 0 0 1 0 9M19 5a9 9 0 0 1 0 14";
@@ -95,5 +93,3 @@ export function SpeakButton({ text, lang, testId = "speak" }: { text: string; la
     </span>
   );
 }
-
-export { VT };
