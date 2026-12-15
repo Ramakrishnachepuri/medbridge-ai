@@ -13,6 +13,12 @@ calls the same functions.
   times, dates and notes; add, edit, delete; in-app reminders in the reminders table; medicine information
   from RxNorm, openFDA and MedlinePlus Connect through this server (only a medicine name is sent, words
   only, never a person, with the saved copy when the services are down). No AI, no dose advice.
+* Data rights (WP-D, migration 0021): delete one person, delete all my data (every person the caller owns
+  or looks after), each recorded in deletion_requests and audited; a confirmed import of reports and
+  medicines from a backup file the browser read (a FHIR export or a v1.1.1 backup). Draft behaviour until
+  the owner decides (legal advice pending, no legal claim): doctor-signed records are kept by default
+  (setting privacy.keep_doctor_signed_records) with the name and date of birth so they still say whose
+  they are; deleting everything does not close the sign-in account; the delete happens at once.
 """
 
 from __future__ import annotations
@@ -45,6 +51,7 @@ class Helpers:
     s: SaasSettings
     context: Callable
     audit: Callable
+    require_mfa: Callable = lambda c: None
 
 
 class MedicineIn(BaseModel):
@@ -70,6 +77,37 @@ class ProfileIn(BaseModel):
     in_india: bool = True
     conditions: str = Field(default="", max_length=500)
     notes: str = Field(default="", max_length=500)
+
+
+class ConfirmIn(BaseModel):
+    confirm: bool = False
+
+
+class ImportValueIn(BaseModel):
+    name: str = Field(max_length=80)
+    value_text: str = Field(default="", max_length=40)
+    unit: str = Field(default="", max_length=20)
+    ref_low: float | None = None
+    ref_high: float | None = None
+    unreadable: bool = False
+
+
+class ImportReportIn(BaseModel):
+    legacy_id: str | None = Field(default=None, max_length=80)
+    report_date: str = Field(max_length=10)
+    lab_name: str = Field(default="", max_length=120)
+    values: list[ImportValueIn] = Field(max_length=60)
+
+
+class ImportMedicineIn(MedicineIn):
+    legacy_id: str | None = Field(default=None, max_length=80)
+    origin: str = Field(default="imported", max_length=20)
+
+
+class ImportIn(BaseModel):
+    format: str = Field(max_length=12)
+    reports: list[ImportReportIn] = Field(default_factory=list, max_length=200)
+    medicines: list[ImportMedicineIn] = Field(default_factory=list, max_length=200)
 
 
 class ReminderIn(BaseModel):
@@ -205,3 +243,41 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         pid = _uuid(pid)
         p, name, notes = profile_values(pid, body)
         return call(c, "patient.update", "pt_profile_update(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
+
+    # ---------------- WP-D data rights ----------------
+    def confirmed(body: ConfirmIn) -> None:
+        if not body.confirm:
+            raise Problem(409, "refused", "Please confirm the delete first.")
+
+    @app.get("/api/v2/patient/data-rights")
+    def data_rights(c: Ctx = ctx_dep):
+        """What a delete keeps in this environment (the owner's setting), shown before the person decides."""
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT pt_keep_signed(%s) AS k", (S.env,))
+            return {"keep_signed": bool(cur.fetchone()["k"]), "closes_account": False, "grace_days": 0}
+
+    @app.post("/api/v2/patient/{pid}/erase")
+    def erase_person(pid: str, body: ConfirmIn, c: Ctx = ctx_dep):
+        """Delete one person: the person themself or the guardian of a family profile (the database checks)."""
+        pid = _uuid(pid)
+        h.require_mfa(c)
+        confirmed(body)
+        return call(c, "patient.erase", "pt_erase_person(%s, %s)", (S.env, pid))
+
+    @app.post("/api/v2/patient/erase-all")
+    def erase_all(body: ConfirmIn, c: Ctx = ctx_dep):
+        """Delete every person the caller owns or looks after. The sign-in account stays (owner decision)."""
+        h.require_mfa(c)
+        confirmed(body)
+        return {"items": call(c, "patient.erase_all", "pt_erase_all(%s)", (S.env,))}
+
+    @app.post("/api/v2/patient/{pid}/import")
+    def import_records(pid: str, body: ImportIn, c: Ctx = ctx_dep):
+        """Add what the person ticked from a backup file the browser read. The file itself is never sent."""
+        pid = _uuid(pid)
+        h.require_mfa(c)
+        if body.format not in ("fhir", "v1_backup"):
+            raise Problem(422, "not_a_backup", "This is not a MedBridge or FHIR backup file.")
+        if not body.reports and not body.medicines:
+            raise Problem(409, "refused", "Please tick at least one report or medicine to add.")
+        return call(c, "record.import", "pt_import(%s, %s::jsonb)", (pid, body.model_dump_json()))

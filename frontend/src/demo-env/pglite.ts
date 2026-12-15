@@ -108,7 +108,7 @@ export class PgliteClient implements SaasClient {
       const roles = (await q("SELECT DISTINCT m.role_code FROM memberships m JOIN tenants t ON t.id = $1 WHERE m.user_id = ctx_user() AND m.status = 'active' AND (m.tenant_id = $1 OR (m.scope = 'subtree' AND m.tenant_id = t.parent_tenant_id))", [tenant]).catch(() => [])).map((r) => r.role_code as string);
       const out: WorkspaceHome = { workspace: ws, tenant_id: tenant, roles };
       if (ws === "patient") {
-        out.profiles = (await q("SELECT id::text, convert_from(display_name_enc, 'UTF8') AS name, dob::text FROM patients WHERE is_owner(id) ORDER BY created_at")) as WorkspaceHome["profiles"];
+        out.profiles = (await q("SELECT id::text, convert_from(display_name_enc, 'UTF8') AS name, dob::text FROM patients WHERE is_owner(id) AND status = 'active' ORDER BY created_at")) as WorkspaceHome["profiles"];
         out.active_consents = Number((await q("SELECT count(*)::int AS n FROM consents WHERE is_owner(patient_id) AND withdrawn_at IS NULL"))[0].n);
       } else if (ws === "family") {
         out.people = (await q("SELECT id::text, patient_id::text, relationship, scopes, status::text, is_nri FROM family_links WHERE member_user_id = ctx_user() AND status IN ('invited','active') ORDER BY created_at")) as WorkspaceHome["people"];

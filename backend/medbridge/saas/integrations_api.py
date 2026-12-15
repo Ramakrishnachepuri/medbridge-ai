@@ -182,7 +182,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     # ---------------- FHIR ----------------
     @app.get("/api/v2/patients/{pid}/fhir")
     def fhir_export(pid: str, c: Ctx = ctx_dep):
-        from .clinical import ITEM_SQL, PROBLEM_SQL, RX_SQL, VITAL_SQL, _rx
+        from .clinical import ITEM_SQL, NOTE_SQL, PROBLEM_SQL, RX_SQL, VITAL_SQL, _note, _rx
 
         pid = _uuid(pid)
         h.require_mfa(c)
@@ -217,8 +217,31 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             problems = cur.fetchall()
             cur.execute(VITAL_SQL, (pid,))
             vitals = cur.fetchall()
+            cur.execute(
+                "SELECT id, name_as_written, strength, schedule_text, times_local::text[] AS times_local, start_on, end_on, notes, source, provenance::text AS provenance, created_at"
+                " FROM patient_medications WHERE patient_id = %s ORDER BY created_at, id",
+                (pid,),
+            )
+            medicines = cur.fetchall()
+            cur.execute("SELECT pt_appointments(%s) AS a", (pid,))  # the same rules as the Visits screen (slots live in the clinic's tenant)
+            appointments = sorted(cur.fetchone()["a"] or [], key=lambda a: str(a.get("starts_at") or ""))
+            cur.execute("SELECT id, kind, title, due_on, status, created_at FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
+            care_plan = cur.fetchall()
+            cur.execute(NOTE_SQL + " WHERE n.patient_id = %s AND n.status IN ('signed','amended') ORDER BY n.signed_at", (pid,))
+            notes = [_note(x, S) for x in cur.fetchall()]
             bundle = fx.export(
-                ExportRecords(patient=p, consents=consents, reports=reports, prescriptions=rxs, problems=problems, vitals=vitals),
+                ExportRecords(
+                    patient=p,
+                    consents=consents,
+                    reports=reports,
+                    prescriptions=rxs,
+                    problems=problems,
+                    vitals=vitals,
+                    medicines=medicines,
+                    appointments=appointments,
+                    care_plan=care_plan,
+                    notes=notes,
+                ),
                 generated_at=datetime.now(UTC).isoformat(timespec="seconds"),
             )
             counts: dict[str, int] = {}

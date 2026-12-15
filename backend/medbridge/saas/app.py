@@ -374,7 +374,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 raise Problem(403, "no_workspace_access", "You have no access to this workspace.")
             out: dict = {"workspace": ws, "tenant_id": c.tenant_id, "roles": list(c.roles)}
             if ws == "patient":
-                cur.execute("SELECT id, display_name_enc, dob FROM patients WHERE is_owner(id) ORDER BY created_at")
+                cur.execute("SELECT id, display_name_enc, dob FROM patients WHERE is_owner(id) AND status = 'active' ORDER BY created_at")
                 out["profiles"] = [{"id": r["id"], "name": name_of(r["id"], r["display_name_enc"]), "dob": r["dob"]} for r in cur.fetchall()]
                 cur.execute("SELECT count(*) AS n FROM consents WHERE is_owner(patient_id) AND withdrawn_at IS NULL")
                 out["active_consents"] = cur.fetchone()["n"]
@@ -680,7 +680,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- M9 restore of the v1.1.1 patient features ----------------
     from . import restore
 
-    restore.register(app, restore.Helpers(s=s, context=context, audit=audit))
+    restore.register(app, restore.Helpers(s=s, context=context, audit=audit, require_mfa=require_mfa))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

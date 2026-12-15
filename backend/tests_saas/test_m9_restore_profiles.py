@@ -11,7 +11,16 @@ from medbridge.saas import fieldcrypt, settings
 
 from .conftest import P, U
 
-ME = {"kind": "self", "name": "Stranger Self (synthetic)", "dob": "1990-05-04", "relationship": "self", "language": "te", "sex": "female", "conditions": "Thyroid (synthetic)", "notes": "Prefers mornings"}
+ME = {
+    "kind": "self",
+    "name": "Stranger Self (synthetic)",
+    "dob": "1990-05-04",
+    "relationship": "self",
+    "language": "te",
+    "sex": "female",
+    "conditions": "Thyroid (synthetic)",
+    "notes": "Prefers mornings",
+}
 AMMA = {"kind": "dependent", "name": "Amma (synthetic)", "dob": "", "age": 78, "relationship": "mother", "language": "te"}
 
 
@@ -21,7 +30,10 @@ def test_a_new_person_starts_without_a_profile_makes_one_and_it_is_empty(login, 
     r = s.post("/api/v2/patient/profiles", ME)
     assert r.status_code == 201, r.text
     pid = r.json()["id"]
-    row = owner.execute("SELECT owner_user_id::text, guardian_user_id, dob::text, age_years, relationship, language::text, sex, is_synthetic, display_name_enc, notes_enc FROM mb.patients WHERE id = %s", (pid,)).fetchone()
+    row = owner.execute(
+        "SELECT owner_user_id::text, guardian_user_id, dob::text, age_years, relationship, language::text, sex, is_synthetic, display_name_enc, notes_enc FROM mb.patients WHERE id = %s",
+        (pid,),
+    ).fetchone()
     assert row[:8] == (U["stranger"], None, "1990-05-04", None, "self", "te", "female", True)
     assert bytes(row[8])[:2] == b"f1" and b"Stranger" not in bytes(row[8]) and b"Thyroid" not in bytes(row[9])  # sealed
     prof = s.get("/api/v2/patient/profiles").json()["items"]
