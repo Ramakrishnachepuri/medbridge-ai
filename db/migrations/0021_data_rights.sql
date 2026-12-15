@@ -62,8 +62,8 @@ ALTER TABLE record_keep_marks ENABLE ROW LEVEL SECURITY; ALTER TABLE record_keep
 ALTER TABLE deletion_tombstones ENABLE ROW LEVEL SECURITY; ALTER TABLE deletion_tombstones FORCE ROW LEVEL SECURITY;
 -- clinic staff read their own clinic's rows; writes only through the functions below. The API role may
 -- query the tombstones table but no policy gives it any row: only mb_definer (the cores, the replay) sees them.
-CREATE POLICY crr_read ON clinic_record_retention FOR SELECT USING (tenant_id = ctx_tenant());
-CREATE POLICY rkm_read ON record_keep_marks FOR SELECT USING (tenant_id = ctx_tenant());
+CREATE POLICY crr_read ON clinic_record_retention FOR SELECT USING (tenant_id = ctx_tenant() AND ctx_is_member());  -- 0018 rule: a membership, never the organisation context alone
+CREATE POLICY rkm_read ON record_keep_marks FOR SELECT USING (tenant_id = ctx_tenant() AND ctx_is_member());
 GRANT SELECT ON clinic_record_retention, record_keep_marks, deletion_tombstones TO mb_app;
 
 -- 0014 pt_rel, one change: a deleted person is nobody's any more. Every patient route asks pt_need (which
