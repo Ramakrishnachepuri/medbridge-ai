@@ -300,7 +300,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             cur.execute(
                 "SELECT g.patient_id, p.display_name_enc, p.dob, p.sex, p.language, g.scopes, g.valid_until,"
                 " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
-                "   WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
+                "   WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
                 " FROM access_grants g JOIN patients p ON p.id = g.patient_id"
                 " WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() >= g.valid_from AND now() < g.valid_until"
                 " AND has_grant(g.patient_id, 'demographics')",

@@ -5,12 +5,16 @@
 // Authorization; c6c460a's API refused the Idempotency-Key preflight, so Chrome showed "Failed to fetch".
 // The M5 booking specs run on the demo environment (in-browser database, no HTTP at all), and the other
 // review specs only sign in, which is why CI never sent that preflight before.
-// Run on its own freshly reset database, one invocation per browser (package.json test:e2e:review, 4th and
-// 5th invocations): Asha signs in four times per browser, and the API allows five sign-ins per account per
-// five minutes, so Chromium and Firefox each get their own budget.
-import { expect, type Page, type Request, test } from "@playwright/test";
+// M9 test isolation: every test starts on its own fresh copy of the database (fixtures.ts restores the
+// snapshot global-setup.ts took after enrolment), so a booking, a cancelled visit or a used-up sign-in
+// budget from one test (or one that failed half-way) never reaches the next. The last two tests prove it.
+// The sign-in limit is unchanged (5 per 5 minutes per account).
+import type { Page, Request } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { openTab } from "../e2e-saas/nav";
-import { accounts, claimCode } from "./creds";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { accounts, claimCode, STATE_DIR, wrongCode } from "./creds";
 import { REVIEW_API_PORT, REVIEW_WEB_PORT } from "../playwright.review.config";
 
 const API = `http://127.0.0.1:${REVIEW_API_PORT}`;
@@ -40,6 +44,30 @@ function watch(page: Page) {
   return { failed, posts };
 }
 
+const BOOK_URL = /\/api\/v2\/patient\/[^/]+\/appointments$/;
+
+/** Runs the action (a press on Book) and returns the id of the booking the server made for it (201). */
+async function bookedId(page: Page, action: () => Promise<unknown>): Promise<string> {
+  const res = page.waitForResponse((r) => BOOK_URL.test(r.url()) && r.request().method() === "POST" && r.status() === 201);
+  await action();
+  return ((await (await res).json()) as { id: string }).id;
+}
+
+/** One visit in the patient's list, by its own id. */
+function apptRow(page: Page, id: string) {
+  return page.getByTestId("pa-visits").locator(`[data-testid="pa-appt"][data-appt-id="${id}"]`);
+}
+
+/** Ids of the patient's live Dr Kiran visits as the list shows them (newest first, like the API). */
+async function liveKiranIds(page: Page): Promise<string[]> {
+  return page
+    .getByTestId("pa-visits")
+    .getByTestId("pa-appt")
+    .filter({ hasText: "Dr Kiran" })
+    .filter({ has: page.getByTestId("pa-appt-cancel") })
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-appt-id") ?? ""));
+}
+
 async function noRawErrors(page: Page) {
   const text = await page.locator("body").innerText();
   expect(text).not.toMatch(/Failed to fetch|NetworkError|Load failed|TypeError/);
@@ -66,14 +94,18 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await page.getByTestId("pa-book-submit").click();
   await expect(page.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("accept the online consultation notice");
   await page.getByTestId("pa-book-consent").check();
-  await page.getByTestId("pa-book-submit").click();
+  const kiranId = await bookedId(page, () => page.getByTestId("pa-book-submit").click());
   await expect(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Kiran" }).first()).toBeVisible();
-  const kiran = page.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" }).filter({ has: page.getByTestId("pa-appt-cancel") });
+  // this test's own booking, by its id: one row, live, with its Cancel (other visits do not matter here)
+  const kiran = apptRow(page, kiranId);
   await expect(kiran).toHaveCount(1);
+  await expect(kiran.getByTestId("pa-appt-cancel")).toHaveCount(1);
   await kiran.getByTestId("pa-appt-cancel").click();
   await page.getByTestId("pa-cancel-yes").click();
   await expect(page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" }).first()).toBeVisible();
-  await expect(kiranCancelled).toHaveCount(cancelledBefore + 1); // each browser project adds one on the shared database
+  await expect(kiran.getByTestId("pa-appt-status")).toHaveText("Cancelled by you");
+  await expect(kiran.getByTestId("pa-appt-cancel")).toHaveCount(0);
+  await expect(kiranCancelled).toHaveCount(cancelledBefore + 1);
 
   // 2. Patient: book Dr Farah at Synthetic City Clinic (the clinic's queue is checked next)
   await page.getByTestId("pa-doctor").filter({ hasText: "Synthetic City Clinic" }).first().getByTestId("pa-doctor-times").click();
@@ -138,7 +170,7 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
 function bookingPosts(page: Page) {
   const sent: string[] = [];
   page.on("request", async (r) => {
-    if (r.method() === "POST" && r.url().startsWith(API) && /\/api\/v2\/patient\/[^/]+\/appointments$/.test(r.url())) sent.push((await r.headerValue("idempotency-key")) ?? "");
+    if (r.method() === "POST" && r.url().startsWith(API) && BOOK_URL.test(r.url())) sent.push((await r.headerValue("idempotency-key")) ?? "");
   });
   return sent;
 }
@@ -148,9 +180,19 @@ async function openKiranTimes(page: Page) {
   await expect(page.getByTestId("pa-slot").first()).toBeVisible();
 }
 
-test("cross-origin: no duplicate bookings (lost reply retried with the same key, double click) and Dr Kiran sees the visit in his schedule", async ({ browser }) => {
+/** A fresh read from the server: leave Visits and open it again. (A reload signs out by design: the
+ * review session lives in memory only, CommonSignIn.tsx.) */
+async function reopenVisits(page: Page) {
+  await openTab(page, "home");
+  await openTab(page, "bookings");
+  await expect(page.getByTestId("pa-visits").getByTestId("pa-appt").first()).toBeVisible();
+}
+
+test("cross-origin: no duplicate bookings (lost reply retried with the same key, double click held in flight) and Dr Kiran sees the visit in his schedule", async ({ browser }) => {
   const errors: string[] = [];
-  // Dr Kiran, signed in once; his Appointments tab is opened again (fresh data) at each check
+  // Dr Kiran, signed in once. His doctor shell's menu ids are "today" and "appointments" (the same
+  // DoctorWorkspace as the demo; CI 49466109357's trace shows both clicks passing). The schedule lists
+  // each patient's NEXT live visit, so the row for Asha carries the id of her earliest live visit.
   const dctx = await browser.newContext();
   const doc = await dctx.newPage();
   doc.on("pageerror", (e) => errors.push(String(e)));
@@ -161,9 +203,8 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
     await openTab(doc, "today");
     await openTab(doc, "appointments");
     await expect(doc.getByTestId("dr-appointments").or(doc.getByTestId("dr-appts-empty"))).toBeVisible({ timeout: 30_000 });
-    return doc.getByTestId("appt-row").filter({ hasText: "Asha" }).count();
+    return doc.getByTestId("appt-row").filter({ hasText: "Asha" }).evaluateAll((els) => els.map((e) => e.getAttribute("data-appt-id") ?? ""));
   };
-  expect(await ashaInKiransSchedule()).toBe(0); // the first test cancelled its own visit
 
   const pctx = await browser.newContext();
   const page = await pctx.newPage();
@@ -173,8 +214,8 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
   await signIn(page, "patient", "asha.patient@example.test");
   await openTab(page, "bookings");
   await expect(page.getByTestId("pa-visits")).toBeVisible();
-  const active = page.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" }).filter({ has: page.getByTestId("pa-appt-cancel") });
-  await expect(active).toHaveCount(0);
+  const before = await liveKiranIds(page);
+  expect(before).toEqual([]); // its own fresh database (fixtures.ts): nothing from an earlier test
 
   // 1. The booking reaches the server but the reply is lost on the way back (the connection drops). The
   //    person sees plain words, presses Book again, and the form re-sends the SAME Idempotency-Key: the
@@ -183,8 +224,7 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
   await page.getByTestId("pa-slot").first().click();
   await page.getByTestId("pa-book-consent").check();
   let firstId = "";
-  const bookUrl = /\/api\/v2\/patient\/[^/]+\/appointments$/;
-  await page.route(bookUrl, async (route) => {
+  await page.route(BOOK_URL, async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     const res = await route.fetch(); // really sent to the API: the booking is made
     if (res.status() === 201) firstId = ((await res.json()) as { id: string }).id;
@@ -192,47 +232,64 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
   });
   await page.getByTestId("pa-book-submit").click();
   await expect(page.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("We couldn't reach MedBridge");
-  await page.unroute(bookUrl);
+  await page.unroute(BOOK_URL);
   expect(firstId).not.toBe("");
-  const replay = page.waitForResponse((r) => bookUrl.test(r.url()) && r.request().method() === "POST");
+  const replay = page.waitForResponse((r) => BOOK_URL.test(r.url()) && r.request().method() === "POST");
   await page.getByTestId("pa-book-submit").click();
   const again = await replay;
-  expect(again.status()).toBeLessThan(300);
-  expect(((await again.json()) as { id: string }).id).toBe(firstId); // the same booking, not a new one
-  await expect(active).toHaveCount(1);
+  expect(again.status()).toBe(201);
+  expect(((await again.json()) as { id: string; replayed: boolean }).id).toBe(firstId); // the same booking, not a new one
+  expect(((await again.json()) as { replayed: boolean }).replayed).toBe(true);
+  await expect(apptRow(page, firstId)).toHaveCount(1);
+  expect((await liveKiranIds(page)).filter((id) => !before.includes(id))).toEqual([firstId]);
   expect(sent.length).toBe(2);
   expect(sent[0]).not.toBe("");
   expect(sent[1]).toBe(sent[0]);
 
-  // 2. Double click on Book: exactly one more visit
+  // 2. Double click on Book while the request is still in flight: the button is disabled (and busy)
+  //    until the answer comes, only ONE request is sent, and exactly one more visit exists.
   await openKiranTimes(page);
   await page.getByTestId("pa-slot").first().click();
   await page.getByTestId("pa-book-consent").check();
-  const before = sent.length;
+  const sentBefore = sent.length;
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route(BOOK_URL, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held; // the request waits here, so the button state can be checked mid-flight
+    await route.continue();
+  });
+  const second = page.waitForResponse((r) => BOOK_URL.test(r.url()) && r.request().method() === "POST" && r.status() === 201);
   await page.getByTestId("pa-book-submit").dblclick();
-  await expect(active).toHaveCount(2);
-  const fromDouble = sent.slice(before);
-  expect(fromDouble.length).toBeGreaterThanOrEqual(1);
-  expect(new Set(fromDouble).size).toBe(1); // a second press, if it got through at all, carried the same key
-  // a fresh read from the server: leave Visits and open it again (a reload would sign out by design,
-  // the review session lives in memory only, CommonSignIn.tsx)
-  await openTab(page, "home");
-  await openTab(page, "bookings");
-  await expect(active).toHaveCount(2);
+  await expect(page.getByTestId("pa-book-submit")).toBeDisabled();
+  await expect(page.getByTestId("pa-book-submit")).toHaveAttribute("aria-busy", "true");
+  release();
+  const secondId = ((await (await second).json()) as { id: string }).id;
+  await page.unroute(BOOK_URL);
+  await expect(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Kiran" }).first()).toBeVisible();
+  expect(sent.length - sentBefore).toBe(1); // the second press never left the browser
+  expect(secondId).not.toBe(firstId);
+  await expect(apptRow(page, secondId)).toHaveCount(1);
+  expect((await liveKiranIds(page)).filter((id) => !before.includes(id)).sort()).toEqual([firstId, secondId].sort());
+  await reopenVisits(page); // also after a fresh read from the server
+  const live = await liveKiranIds(page);
+  expect(live.filter((id) => !before.includes(id)).sort()).toEqual([firstId, secondId].sort());
+  expect(new Set(live).size).toBe(live.length); // no row shown twice
 
-  // 3. Dr Kiran sees Asha's visit in his schedule (his next visit with each patient)
-  expect(await ashaInKiransSchedule()).toBe(1);
+  // 3. Dr Kiran's schedule shows Asha once, with her earliest live visit (the list is newest first)
+  expect(await ashaInKiransSchedule()).toEqual([live[live.length - 1]]);
 
-  // 4. Asha cancels both: each shows "Cancelled by you", and Dr Kiran's schedule no longer has her
-  const cancelledByYou = page.getByTestId("pa-appt").filter({ hasText: "Dr Kiran" }).getByTestId("pa-appt-status").filter({ hasText: "Cancelled by you" });
-  const cancelledBefore = await cancelledByYou.count();
-  for (const left of [1, 0]) {
-    await active.first().getByTestId("pa-appt-cancel").click();
+  // 4. Asha cancels her two visits: each shows "Cancelled by you", and Dr Kiran's schedule no longer
+  //    shows either of them
+  for (const id of [firstId, secondId]) {
+    await apptRow(page, id).getByTestId("pa-appt-cancel").click();
     await page.getByTestId("pa-cancel-yes").click();
-    await expect(active).toHaveCount(left);
+    await expect(apptRow(page, id).getByTestId("pa-appt-status")).toHaveText("Cancelled by you");
+    await expect(apptRow(page, id).getByTestId("pa-appt-cancel")).toHaveCount(0);
   }
-  await expect(cancelledByYou).toHaveCount(cancelledBefore + 2);
-  expect(await ashaInKiransSchedule()).toBe(0);
+  const left = await liveKiranIds(page);
+  expect(left.filter((id) => !before.includes(id))).toEqual([]);
+  expect(await ashaInKiransSchedule()).toEqual(left.length ? [left[left.length - 1]] : []);
   await noRawErrors(page);
   await noRawErrors(doc);
   expect(w.failed.length).toBe(1); // only the reply this test dropped on purpose
@@ -243,7 +300,7 @@ test("cross-origin: no duplicate bookings (lost reply retried with the same key,
   expect(errors).toEqual([]);
 });
 
-test("cross-origin: a time someone else has just booked is refused in plain words, with no second visit", async ({ browser }) => {
+test("cross-origin: Meena refreshes mid-booking (one visit, the time is gone); Asha, holding that time open, is refused in plain words", async ({ browser }) => {
   const errors: string[] = [];
   // Asha opens Dr Kiran's first open time and fills in the form ...
   const actx = await browser.newContext();
@@ -252,47 +309,113 @@ test("cross-origin: a time someone else has just booked is refused in plain word
   const wa = watch(asha);
   await signIn(asha, "patient", "asha.patient@example.test");
   await openTab(asha, "bookings");
-  const ashaActive = asha.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" }).filter({ has: asha.getByTestId("pa-appt-cancel") });
   await expect(asha.getByTestId("pa-visits")).toBeVisible();
-  const ashaBefore = await ashaActive.count();
+  const ashaBefore = await liveKiranIds(asha);
+  expect(ashaBefore).toEqual([]); // its own fresh database (fixtures.ts)
   await openKiranTimes(asha);
   const time = (await asha.getByTestId("pa-slot").first().innerText()).trim();
   await asha.getByTestId("pa-slot").first().click();
   await asha.getByTestId("pa-book-consent").check();
 
-  // ... while Meena (another patient) books that same time first
+  // ... while Meena (another patient) books that same time first, and refreshes the page while her
+  // request is on its way: the server books it, her page never sees the answer.
   const mctx = await browser.newContext();
   const meena = await mctx.newPage();
   meena.on("pageerror", (e) => errors.push(String(e)));
-  const wm = watch(meena);
   await signIn(meena, "patient", "meena.family@example.test");
   await openTab(meena, "bookings");
   await openKiranTimes(meena);
   await expect(meena.getByTestId("pa-slot").first()).toHaveText(time);
   await meena.getByTestId("pa-slot").first().click();
   await meena.getByTestId("pa-book-consent").check();
+  let meenaId = "";
+  await meena.route(BOOK_URL, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const res = await route.fetch();
+    if (res.status() === 201) meenaId = ((await res.json()) as { id: string }).id;
+    await route.abort("connectionreset"); // the answer never reaches her page
+  });
   await meena.getByTestId("pa-book-submit").click();
-  const meenaActive = meena.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" }).filter({ has: meena.getByTestId("pa-appt-cancel") });
-  await expect(meenaActive).toHaveCount(1);
+  await expect(meena.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("We couldn't reach MedBridge");
+  expect(meenaId).not.toBe("");
+  // she refreshes with the form still open (its key is lost with it); the review session is in memory
+  // only, so she signs in again
+  await meena.reload();
+  await meena.unroute(BOOK_URL);
+  await expect(meena.getByTestId("review-signin")).toBeVisible();
+  await signIn(meena, "patient", "meena.family@example.test");
+  await openTab(meena, "bookings");
+  await expect(meena.getByTestId("pa-visits")).toBeVisible();
+  const meenaLive = await liveKiranIds(meena);
+  expect(meenaLive.filter((id) => id === meenaId)).toEqual([meenaId]); // exactly one visit, the one the server made
+  expect(new Set(meenaLive).size).toBe(meenaLive.length);
+  await openKiranTimes(meena);
+  await expect(meena.getByTestId("pa-slot").filter({ hasText: new RegExp(`^\\s*${time.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`) })).toHaveCount(0); // that time is no longer offered
 
   // Asha presses Book: refused in plain words, the form stays open, and she has no new visit
   await asha.getByTestId("pa-book-submit").click();
   await expect(asha.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText(/just taken or is no longer open/i);
   await expect(asha.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText(/pick another time/i);
   await noRawErrors(asha);
-  await openTab(asha, "home"); // fresh read from the server (no reload: that signs out by design)
-  await openTab(asha, "bookings");
-  await expect(asha.getByTestId("pa-visits")).toBeVisible();
-  await expect(ashaActive).toHaveCount(ashaBefore);
+  await reopenVisits(asha);
+  expect(await liveKiranIds(asha)).toEqual(ashaBefore);
   expect(wa.failed).toEqual([]);
   await actx.close();
 
-  // Meena cancels, so the next browser project starts from the same place
-  await meenaActive.first().getByTestId("pa-appt-cancel").click();
+  // Meena cancels her visit (the next test starts from its own fresh database either way)
+  await apptRow(meena, meenaId).getByTestId("pa-appt-cancel").click();
   await meena.getByTestId("pa-cancel-yes").click();
-  await expect(meenaActive).toHaveCount(0);
+  await expect(apptRow(meena, meenaId).getByTestId("pa-appt-status")).toHaveText("Cancelled by you");
   await noRawErrors(meena);
-  expect(wm.failed).toEqual([]);
   await mctx.close();
   expect(errors).toEqual([]);
+});
+
+// ---------------------------------------------------------------- test isolation proof (M9)
+// The first test plays a test that fails before its clean-up: it books a visit and never cancels it, and
+// uses up Asha's whole sign-in budget (5 tries per 5 minutes, refused with 429 after that). The second
+// test, next in the same browser project and the same API process, must see none of it: Asha signs in
+// at once, has no visit, and that time is offered again.
+const LEFT = (project: string) => join(STATE_DIR, `isolation-left-${project}.json`);
+
+test("isolation 1/2: a test leaves a live booking and an exhausted sign-in budget behind", async ({ browser, request }, info) => {
+  rmSync(LEFT(info.project.name), { force: true });
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page, "patient", "asha.patient@example.test"); // try 1 of 5
+  await openTab(page, "bookings");
+  await expect(page.getByTestId("pa-visits")).toBeVisible();
+  expect(await liveKiranIds(page)).toEqual([]); // this test, too, started from the pristine copy
+  await openKiranTimes(page);
+  const time = (await page.getByTestId("pa-slot").first().innerText()).trim();
+  await page.getByTestId("pa-slot").first().click();
+  await page.getByTestId("pa-book-consent").check();
+  const id = await bookedId(page, () => page.getByTestId("pa-book-submit").click());
+  await expect(apptRow(page, id)).toHaveCount(1);
+  await ctx.close(); // ... and no cancel: the booking stays
+  const a = accounts()["asha.patient@example.test"];
+  const tries: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const r = await request.post(`${API}/api/v2/auth/review/login`, { data: { email: a.email, password: a.password, code: wrongCode(a) } });
+    tries.push(r.status());
+  }
+  expect(tries).toEqual([400, 400, 400, 400, 429]); // tries 2-5 refused as wrong, the 6th over the limit
+  writeFileSync(LEFT(info.project.name), JSON.stringify({ id, time }));
+});
+
+test("isolation 2/2: the next test sees none of it (Asha signs in at once, no visit, the time is open again)", async ({ browser }, info) => {
+  expect(existsSync(LEFT(info.project.name))).toBe(true); // isolation 1/2 ran first and left its state
+  const left = JSON.parse(readFileSync(LEFT(info.project.name), "utf8")) as { id: string; time: string };
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page, "patient", "asha.patient@example.test"); // would be 429 if the budget had carried over
+  await openTab(page, "bookings");
+  await expect(page.getByTestId("pa-visits")).toBeVisible();
+  await expect(apptRow(page, left.id)).toHaveCount(0);
+  expect(await liveKiranIds(page)).toEqual([]);
+  await openKiranTimes(page);
+  await expect(page.getByTestId("pa-slot").first()).toHaveText(left.time); // the time it took is free again
+  await noRawErrors(page);
+  await ctx.close();
+  rmSync(LEFT(info.project.name), { force: true });
 });

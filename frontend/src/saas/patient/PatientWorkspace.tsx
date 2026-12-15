@@ -3,7 +3,7 @@
 // doctors with access), consents and access history with emergency notices. The family side shows only
 // what each patient shares. The database functions (0014) make the final decision; these screens only
 // show what they return. Synthetic data only.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "../admin/AdminWorkspace";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "../clinical/brand";
 import { Icon, type IconName } from "../clinical/Icon";
@@ -302,7 +302,7 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
 function ApptRow({ a, onCancel, onRebook }: { a: Appointment; onCancel?: () => void; onRebook?: () => void }) {
   const tone = a.status === "confirmed" || a.status === "completed" ? "ok" : a.status.startsWith("cancelled") || a.status === "no_show" ? "warn" : "brand";
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-appt">
+    <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-appt" data-appt-id={a.id}>
       <span className="flex items-start gap-3">
         <Avatar name={a.doctor_name} />
         <span className="grid gap-1 text-[15px]">
@@ -343,6 +343,9 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
   const [key] = useState(newBookingKey);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // M9: one booking request at a time. `busy` disables the button on the next render; the ref also
+  // stops a second press that lands before that render (a fast double click or a double tap).
+  const inFlight = useRef(false);
   return (
     <div className="grid gap-2 rounded-[12px] border-2 border-brand-600 p-3" data-testid="pa-book-form">
       <p className="font-semibold">{doctorName}</p>
@@ -362,7 +365,10 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
           className={bPrimary}
           disabled={busy}
           data-testid="pa-book-submit"
+          aria-busy={busy}
           onClick={async () => {
+            if (inFlight.current) return;
+            inFlight.current = true;
             setErr(null);
             setBusy(true);
             const b = { slot_id: slot.id, consent, language: lang, reason, share_reports: shareR, share_medicines: shareM };
@@ -372,6 +378,7 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
             } catch (e) {
               setErr(errText(e));
             } finally {
+              inFlight.current = false;
               setBusy(false);
             }
           }}

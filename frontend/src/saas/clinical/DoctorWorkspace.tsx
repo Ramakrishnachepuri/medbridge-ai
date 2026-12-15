@@ -171,7 +171,7 @@ function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { a
           <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, GROUP_KEY[g])}</h2>
           <ul className="m-0 grid list-none gap-2 p-0">
             {l.map((p) => (
-              <li key={p.patient_id} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="appt-row">
+              <li key={p.patient_id} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="appt-row" data-appt-id={p.next_appointment!.id}>
                 <span className="inline-flex min-w-20 items-center justify-center rounded-[10px] bg-brand-100 px-2 py-2 text-[16px] font-bold text-brand-600">{fmtTime(p.next_appointment!.starts_at)}</span>
                 <span className="grid min-w-0 flex-1">
                   <span className="font-semibold">{p.name}</span>
