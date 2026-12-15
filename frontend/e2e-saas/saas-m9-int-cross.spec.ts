@@ -1,0 +1,90 @@
+// M9 integration (saas-m9-int): the features built on separate M9 branches, used together on one build of
+// the demo environment (PGlite with the real migrations 0001-0022, seed and row security). Each branch has
+// its own spec; this one covers the combinations no single branch could: the new patient Home (saas-m9-ui)
+// opening the restored Records parts (saas-m9-restore: medicines, visit preparation, person switcher) and
+// the report upload with on-device reading (saas-m9-reports), with the v1.1.1 emergency rule (saas-m9-v111:
+// the confirmed country's numbers only) on both the report safety lines and Ask. Synthetic data only.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { expect, type Page, test } from "@playwright/test";
+
+const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
+test.use({ baseURL: DEMO });
+const SAMPLES = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../data/samples/reports");
+
+async function patientHome(page: Page, errors: string[], requests: string[]) {
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("request", (r) => {
+    if (r.method() !== "GET") requests.push(`${r.method()} ${r.url()} ${r.postData()?.slice(0, 200) ?? ""}`);
+  });
+  await page.goto("./");
+  await page.getByTestId("start-demo").click();
+  await page.goto("./#/w/patient");
+  await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId("pa-home")).toBeVisible();
+}
+
+const count = async (page: Page, testId: string) => Number((await page.getByTestId(testId).innerText()).match(/\d+/)?.[0] ?? NaN);
+
+test.describe("M9 integration: new Home, restored Records, report upload and the v1.1.1 emergency rule together", () => {
+  test("Add a report from the new Home: the PDF is read on the device, saved, and counted on Home; safety line names India's numbers", async ({ page }) => {
+    const errors: string[] = [];
+    const requests: string[] = [];
+    await patientHome(page, errors, requests);
+    const before = await count(page, "pa-tile-reports");
+    expect(Number.isFinite(before)).toBe(true);
+
+    // the new Home's quick action opens My health records on its Reports part, with the upload ready
+    await page.getByTestId("pa-quick-report").click();
+    await expect(page.getByTestId("ws-nav-records")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("rep-upload")).toBeVisible();
+    // the restored medicines block sits in the same Records screen (saas-m9-restore WP-M)
+    await expect(page.getByTestId("pa-medicines")).toBeVisible();
+
+    await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
+    await expect(page.getByTestId("rep-review")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("rv-row")).toHaveCount(8);
+    await page.getByTestId("rv-save").click();
+    await expect(page.getByTestId("pa-reports-ok")).toHaveText("Report saved. Every value is as you confirmed it.");
+    const saved = page.locator('[data-testid=pa-report][data-date="2025-12-12"]');
+    await expect(saved).toBeVisible();
+
+    // explanation safety line: the confirmed country's numbers (India), never a hard-coded list
+    const hb = saved.getByTestId("pa-value").filter({ hasText: "HbA1c" });
+    await hb.getByTestId("pa-value-explain").click();
+    const line = hb.getByTestId("pa-emergency-line");
+    await expect(line).toHaveAttribute("data-country", "IN");
+    await expect(line).toContainText("108");
+    await expect(line).not.toContainText("911");
+
+    // back on the new Home, the saved report is counted
+    const home = page.getByTestId("ws-nav-home");
+    if (!(await home.isVisible())) await page.getByTestId("ws-nav-more").click();
+    await home.click();
+    await expect(page.getByTestId("pa-home")).toBeVisible();
+    await expect.poll(() => count(page, "pa-tile-reports")).toBe(before + 1);
+
+    // the file itself never left the device (same check as saas-m9-reports.spec.ts)
+    expect(requests.join("\n")).not.toMatch(/%PDF|sita-2025|Sita Rao|DEMO-SITA/);
+    expect(errors).toEqual([]);
+  });
+
+  test("the new Home's Medicines and Ask actions land on the restored medicines block and Ask with the country's numbers", async ({ page }) => {
+    const errors: string[] = [];
+    const requests: string[] = [];
+    await patientHome(page, errors, requests);
+    await page.getByTestId("pa-quick-medicines").click();
+    await expect(page.getByTestId("ws-nav-records")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("pa-medicines")).toBeVisible();
+    await expect(page.getByTestId("med-add")).toBeVisible();
+
+    const home = page.getByTestId("ws-nav-home");
+    if (!(await home.isVisible())) await page.getByTestId("ws-nav-more").click();
+    await home.click();
+    await page.getByTestId("pa-tile-ask").click();
+    await expect(page.getByTestId("ws-nav-ask")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "IN");
+    await expect(page.getByTestId("pa-ask-emergency-line")).toContainText("112");
+    expect(errors).toEqual([]);
+  });
+});
