@@ -48,23 +48,26 @@ CREATE OR REPLACE FUNCTION pt_rel(p UUID) RETURNS TEXT LANGUAGE sql STABLE SECUR
          END $$;
 RESET ROLE;
 
--- 0001 rx_item_guard, unchanged except one case: the erasure function (running as mb_definer, inside
--- rights_erase_core, which sets app.erasing to the patient for this transaction only) may delete the
--- items of that patient's prescriptions when the owner turned the keep setting off. The API role mb_app
--- can never take this path, and no other function deletes prescription items.
+-- 0004 rx_item_guard (the current version: tenant match, TPG check, list at issue, ai_edited), unchanged
+-- except one case: the erasure function (running as mb_definer, inside rights_erase_core, which sets
+-- app.erasing to the patient for this transaction only) may delete the items of that patient's
+-- prescriptions when the owner turned the keep setting off. The API role mb_app can never take this
+-- path, and no other function deletes prescription items.
 CREATE OR REPLACE FUNCTION rx_item_guard() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE st rx_status; lst tm_list; pid UUID;
+DECLARE r prescriptions; lst tm_list; v TEXT;
 BEGIN
-  SELECT status, patient_id INTO st, pid FROM prescriptions WHERE id = coalesce(NEW.prescription_id, OLD.prescription_id);
-  IF TG_OP = 'DELETE' AND current_user = 'mb_definer' AND current_setting('app.erasing', true) = pid::text THEN RETURN OLD; END IF;
-  IF st NOT IN ('ai_draft','draft') THEN RAISE EXCEPTION 'items are locked once a prescription is approved'; END IF;
-  IF TG_OP <> 'DELETE' AND NEW.medicine_id IS NOT NULL THEN
+  SELECT * INTO r FROM prescriptions WHERE id = coalesce(NEW.prescription_id, OLD.prescription_id);
+  IF TG_OP = 'DELETE' AND current_user = 'mb_definer' AND current_setting('app.erasing', true) = r.patient_id::text THEN RETURN OLD; END IF;
+  IF r.status NOT IN ('ai_draft','draft') THEN RAISE EXCEPTION 'items are locked once a prescription is approved'; END IF;
+  IF TG_OP <> 'DELETE' THEN
+    IF NEW.tenant_id <> r.tenant_id THEN RAISE EXCEPTION 'item tenant does not match its prescription'; END IF;
+    v := tpg_check(NEW.medicine_id, r.encounter_id);
+    IF v IS NOT NULL THEN RAISE EXCEPTION '%', v; END IF;
     SELECT tm_list INTO lst FROM medicine_catalog WHERE id = NEW.medicine_id;
-    IF lst = 'prohibited' THEN RAISE EXCEPTION 'prohibited medicine for telemedicine (Schedule X / NDPS)'; END IF;
     NEW.tm_list_at_issue := lst;
-  END IF;
-  IF TG_OP = 'UPDATE' AND NEW.provenance = 'ai' AND (NEW.dose_text, NEW.frequency_text, NEW.name_as_written) IS DISTINCT FROM (OLD.dose_text, OLD.frequency_text, OLD.name_as_written) THEN
-    NEW.provenance := 'ai_edited';
+    IF TG_OP = 'UPDATE' AND NEW.provenance = 'ai' AND (NEW.dose_text, NEW.frequency_text, NEW.name_as_written, NEW.medicine_id) IS DISTINCT FROM (OLD.dose_text, OLD.frequency_text, OLD.name_as_written, OLD.medicine_id) THEN
+      NEW.provenance := 'ai_edited';
+    END IF;
   END IF;
   RETURN coalesce(NEW, OLD);
 END $$;

@@ -14,6 +14,8 @@ import { PatientCare } from "./clinical/PatientCare";
 import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
 import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
+import { DataRightsSection } from "./patient/DataRightsSection";
+import { PrivacyExplainer } from "./patient/PrivacyExplainer";
 import { v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
 import { FirstProfile, type PersonRow, PersonSwitcher, ProfileSection } from "./patient/ProfileSection";
@@ -187,6 +189,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [ptOn, setPtOn] = useState(false);
   const [people, setPeople] = useState<PersonRow[] | null>(null);
   const [pidSel, setPidSel] = useState<string | null>(null);
+  const [rightsNotice, setRightsNotice] = useState<string | null>(null); // M9 restore WP-D: what a delete did, shown after the list reloads
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
@@ -318,6 +321,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
 
       {/* ---------------- patient ---------------- */}
+      {rightsNotice && shellWs === "patient" ? (
+        <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-3 text-[15px] text-[#245a3f]" role="status" data-testid="dr-notice">{rightsNotice}</p>
+      ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && people && people.length === 0 && client.restore ? (
         <FirstProfile lang={lang} onDone={(id) => (setPidSel(id), void load())} />
       ) : null}
@@ -335,9 +341,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (
             <div className="grid gap-4" data-testid="pa-privacy">
+              {client.restore ? <PrivacyExplainer lang={lang} /> : null}
               <HistoryView api={client.patient} pid={pid} lang={lang} />
               <ConsentsView api={client.patient} pid={pid} lang={lang} />
               <DownloadRecord client={client} pid={pid} />
+              {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} /> : null}
             </div>
           ) : null}
         </>

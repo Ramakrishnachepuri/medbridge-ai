@@ -9,10 +9,11 @@ import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
 import { PgliteRestore } from "./pgliteRestore";
+import { demoFhirExport } from "./pgliteExport";
 import type { RestoreApi } from "../saas/patient/restoreTypes";
 import type { PatientApi } from "../saas/patient/types";
 export { demoSeedSql, migrate, MIGRATIONS, SEED, SEEDS } from "./migrations";
-import type { AccessEvent, Area, AreaResult, Consent, InAppNotice, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
+import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "../saas/types";
 
 export const PLATFORM = "00000000-0000-0000-0000-000000000001";
 
@@ -78,6 +79,21 @@ export class PgliteClient implements SaasClient {
       "INSERT INTO audit_log (tenant_id, actor_user_id, actor_roles, action, entity_type, patient_id, outcome) VALUES ($1, ctx_user(), (SELECT string_agg(role_code, ',') FROM memberships WHERE user_id = ctx_user() AND status = 'active'), $2, $3, $4, $5)",
       [tenant, action, entity, patient, outcome],
     );
+  }
+
+  /** M9 restore (row 36): "Download my records" in the demo, owner or guardian only, audited (pgliteExport.ts). */
+  async exportRecord(patientId: string): Promise<string> {
+    try {
+      return await this.as(PLATFORM, async (q) => {
+        const out = await demoFhirExport(q, patientId);
+        await q("INSERT INTO audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, patient_id, outcome, details) VALUES ($1, ctx_user(), 'fhir.export', 'patient', $2::text, $3::uuid, 'success', $4::jsonb)", [PLATFORM, patientId, patientId, JSON.stringify({ adapter: "demo", counts: out.counts })]);
+        return out.text;
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (msg.startsWith("forbidden: ")) throw new ApiError(403, "no_access", "Only the person, or the one who looks after their profile, can download the whole record.");
+      throw e;
+    }
   }
 
   /** M7: my in-app notices, read under RLS exactly like GET /api/v2/me/notifications. */
