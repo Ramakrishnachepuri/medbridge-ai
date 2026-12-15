@@ -74,7 +74,7 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en" }: { it
     return (
       <nav aria-label={label} className="sticky top-0 flex max-h-screen flex-col gap-1 overflow-y-auto px-3 py-5 text-white" data-testid="ws-nav">
         {items.map((n) => (
-          <button key={n.id} type="button" title={n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center gap-3 rounded-[12px] px-3 py-2 text-left text-[15px] font-semibold transition-colors ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
+          <button key={n.id} type="button" title={n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center gap-3 rounded-[12px] px-3 py-2 text-left text-[15px] font-semibold ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
             <ShellIcon name={n.icon} />
             <span className="min-w-0 leading-snug">{n.label}</span>
           </button>
@@ -265,7 +265,7 @@ export function WorkspaceShell(p: ShellProps) {
       </header>
       <div className={desktop ? "flex min-h-[calc(100vh-66px)] items-stretch" : ""}>
         {desktop ? (
-          <aside className="w-[232px] shrink-0 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700 lg:w-[248px]" data-testid="ws-sidebar">
+          <aside className="w-[232px] shrink-0 bg-brand-600 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700 lg:w-[248px]" data-testid="ws-sidebar">
             <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} />
           </aside>
         ) : null}
