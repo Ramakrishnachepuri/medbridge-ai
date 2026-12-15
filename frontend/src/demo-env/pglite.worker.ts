@@ -2,28 +2,83 @@
 // applying the migrations and seeds is several seconds of synchronous WebAssembly; on the page's
 // main thread that froze the tab (no spinner, no taps, no scrolling), most visibly on phones. Here
 // it runs off the main thread, and the page only exchanges queries and rows with it (WorkerDb, boot.ts).
+// M9 final (CI #161 a2): every step of the start is posted to the page as progress (bytes of each file
+// as they arrive, each compiled module, the extensions, PGlite created, each migration and seed file),
+// so the page's startup watchdog (bootWatchdog.ts) can tell a slow start from a stalled one.
 import { type Extension, PGlite } from "@electric-sql/pglite";
-import type { BootAssets, FromWorker, ToWorker } from "./db";
+import type { BootAssets, BootProgress, FromWorker, ToWorker } from "./db";
 import { followPageClock, workerHandler } from "./workerProtocol";
 
-async function gunzip(url: string): Promise<ArrayBuffer> {
+type Progress = (m: BootProgress) => void;
+
+/** At most one "files" progress message per this many milliseconds while bodies stream in. */
+const BYTES_EVERY_MS = 250;
+
+async function gunzip(url: string, onBytes: (n: number) => void): Promise<ArrayBuffer> {
   // Some static servers (vite preview / sirv) send .gz files with Content-Encoding: gzip, so the
   // browser has already decompressed them. Only decompress when the gzip magic bytes are present.
-  const buf = await (await fetch(url)).arrayBuffer();
-  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
-  if (b[0] !== 0x1f || b[1] !== 0x8b) return buf;
+  // The body is read chunk by chunk so a slow connection still reports steady progress.
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`could not load ${url.replace(/^.*\//, "")} (${res.status})`);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  const reader = res.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    size += value.byteLength;
+    onBytes(value.byteLength);
+  }
+  const buf = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    buf.set(p, at);
+    at += p.byteLength;
+  }
+  if (buf[0] !== 0x1f || buf[1] !== 0x8b) return buf.buffer;
   return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
 }
-const ext = (name: string, url: string): Extension => ({ name, setup: async () => ({ bundlePath: new URL(url) }) });
 
-async function start(a: BootAssets): Promise<PGlite> {
-  const [wasm, initdb, data] = await Promise.all([gunzip(a.wasm), gunzip(a.initdb), gunzip(a.data)]);
-  return PGlite.create({
-    pgliteWasmModule: await WebAssembly.compile(wasm),
-    initdbWasmModule: await WebAssembly.compile(initdb),
+async function start(a: BootAssets, progress: Progress): Promise<PGlite> {
+  let loaded = 0;
+  let last = 0;
+  const onBytes = (n: number) => {
+    loaded += n;
+    const now = performance.now();
+    if (now - last >= BYTES_EVERY_MS) {
+      last = now;
+      progress({ step: "files", done: loaded });
+    }
+  };
+  const files = [a.wasm, a.initdb, a.data];
+  let filesDone = 0;
+  const one = async (u: string) => {
+    const b = await gunzip(u, onBytes);
+    progress({ step: "files", done: ++filesDone, total: files.length });
+    return b;
+  };
+  const [wasm, initdb, data] = await Promise.all(files.map(one));
+  const pgliteWasmModule = await WebAssembly.compile(wasm);
+  progress({ step: "compiled", done: 1, total: 2 });
+  const initdbWasmModule = await WebAssembly.compile(initdb);
+  progress({ step: "compiled", done: 2, total: 2 });
+  let extDone = 0;
+  const ext = (name: string, url: string): Extension => ({
+    name,
+    setup: async () => {
+      progress({ step: "extensions", done: ++extDone, total: 2 });
+      return { bundlePath: new URL(url) };
+    },
+  });
+  const db = await PGlite.create({
+    pgliteWasmModule,
+    initdbWasmModule,
     fsBundle: new Blob([data]),
     extensions: { pgcrypto: ext("pgcrypto", a.pgcrypto), citext: ext("citext", a.citext) },
   });
+  progress({ step: "created" });
+  return db;
 }
 
 const scope = self as unknown as { postMessage(m: FromWorker): void; onmessage: ((ev: MessageEvent<ToWorker>) => void) | null };

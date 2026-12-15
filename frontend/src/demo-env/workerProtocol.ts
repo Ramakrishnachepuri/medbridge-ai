@@ -2,7 +2,7 @@
 // migrations, then run each transaction the page opens and the queries it sends inside it. Kept apart
 // from pglite.worker.ts so a unit test can drive it with a real PGlite in Node.
 import type { PGlite, Transaction } from "@electric-sql/pglite";
-import type { BootAssets, FromWorker, ToWorker } from "./db";
+import type { BootAssets, BootProgress, FromWorker, ToWorker } from "./db";
 import { migrate } from "./migrations";
 
 /** M9-TZ: one clock for the page and its database. A Web Worker keeps the machine's clock even when the
@@ -16,15 +16,19 @@ export function followPageClock(pageNow: number, real: () => number = Date.now.b
 }
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function workerHandler(post: (m: FromWorker) => void, start: (assets: BootAssets) => Promise<PGlite>) {
+/** `start` gets a `progress` callback for its own steps (files, compile, extensions, create); the
+ * handler adds "started", each migration and seed file, then "ready" (or "failed"). */
+export function workerHandler(post: (m: FromWorker) => void, start: (assets: BootAssets, progress: (m: BootProgress) => void) => Promise<PGlite>) {
+  const progress = (m: BootProgress) => post({ op: "progress", ...m });
   let db: PGlite | null = null;
   // Open transactions and the signal that ends each one (commit or roll back).
   const open = new Map<number, { tx: Transaction; end: (commit: boolean) => void }>();
   return async (m: ToWorker): Promise<void> => {
     if (m.op === "boot") {
       try {
-        db = await start(m.assets);
-        await migrate(db);
+        progress({ step: "started" });
+        db = await start(m.assets, progress);
+        await migrate(db, { onStep: (step, done, total) => progress({ step, done, total }) });
         post({ op: "ready" });
       } catch (e) {
         post({ op: "failed", message: msg(e) });

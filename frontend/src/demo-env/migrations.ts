@@ -18,10 +18,19 @@ export function demoSeedSql(sql: string): string {
 
 /** M9-TZ: `seedNow` fixes the one moment the seed's relative times come from (mb.seed_now(), migration
  * 0027); without it the seed uses the database's own now() once, for every seed file. */
-export async function migrate(db: Pick<PGlite, "exec">, opts: { seedNow?: Date } = {}): Promise<void> {
-  for (const sql of MIGRATIONS) await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
+/** M9 final: `onStep` hears each applied file (the demo worker posts it as startup progress). */
+export async function migrate(db: Pick<PGlite, "exec">, opts: { seedNow?: Date; onStep?: (step: "migrations" | "seed", done: number, total: number) => void } = {}): Promise<void> {
+  const step = opts.onStep ?? (() => {});
+  for (const [i, sql] of MIGRATIONS.entries()) {
+    await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
+    step("migrations", i + 1, MIGRATIONS.length);
+  }
   const at = opts.seedNow ? `'${opts.seedNow.toISOString()}'` : "now()::text";
   await db.exec(`SELECT set_config('mb.seed_now', ${at}, false);`);
-  for (const sql of SEEDS.map(demoSeedSql)) await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
+  const seeds = SEEDS.map(demoSeedSql);
+  for (const [i, sql] of seeds.entries()) {
+    await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
+    step("seed", i + 1, seeds.length);
+  }
 }
 

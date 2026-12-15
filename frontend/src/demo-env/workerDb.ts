@@ -1,13 +1,14 @@
 // The page's side of the demo database: DemoDb over postMessage to the PGlite worker. Each transaction
 // and each query in it is forwarded; rows come back by structured clone. Errors keep their message,
 // which is all the demo adapters read (refusal mapping).
-import type { BootAssets, DemoDb, DemoTx, FromWorker, ToWorker } from "./db";
+import type { BootAssets, BootProgress, DemoDb, DemoTx, FromWorker, ToWorker } from "./db";
 
 /** The part of a Worker WorkerDb uses (a unit test passes an in-memory channel). */
 export interface WorkerPort {
   postMessage(m: ToWorker): void;
   onmessage: ((ev: MessageEvent<FromWorker>) => void) | null;
   onerror: ((ev: ErrorEvent) => void) | null;
+  terminate(): void;
 }
 
 /** DemoDb over postMessage: each transaction and query is forwarded to the worker's PGlite. */
@@ -18,13 +19,18 @@ export class WorkerDb implements DemoDb {
   private ended = new Map<number, (error?: string) => void>();
   private results = new Map<number, (r: { rows?: unknown[]; error?: string }) => void>();
   private ready: Promise<void>;
+  private fail: (e: Error) => void = () => {};
+  private closed = false;
 
-  constructor(private worker: WorkerPort, assets: BootAssets) {
+  /** `onProgress` hears each step of the worker's start (the startup watchdog, boot.ts). */
+  constructor(private worker: WorkerPort, assets: BootAssets, onProgress?: (p: BootProgress) => void) {
     this.ready = new Promise((resolve, reject) => {
+      this.fail = reject;
       worker.onerror = (e) => reject(new Error(e.message || "the demo database worker failed"));
       worker.onmessage = (ev: MessageEvent<FromWorker>) => {
         const m = ev.data;
-        if (m.op === "ready") resolve();
+        if (m.op === "progress") onProgress?.({ step: m.step, done: m.done, total: m.total });
+        else if (m.op === "ready") resolve();
         else if (m.op === "failed") reject(new Error(m.message));
         else if (m.op === "began") this.began.get(m.tx)?.();
         else if (m.op === "result") {
@@ -42,7 +48,22 @@ export class WorkerDb implements DemoDb {
   }
 
   private send(m: ToWorker) {
-    this.worker.postMessage(m);
+    if (!this.closed) this.worker.postMessage(m);
+  }
+
+  /** M9 final: ends this database for good. The worker is terminated (its PGlite, files and memory go
+   * with it; the demo database lives in that worker's memory only, nothing on disk is touched), its
+   * listeners are removed, and a start still waiting rejects with `reason`. */
+  close(reason: Error): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.worker.onmessage = null;
+    this.worker.onerror = null;
+    this.worker.terminate();
+    this.fail(reason);
+    this.began.clear();
+    this.ended.clear();
+    this.results.clear();
   }
 
   /** Resolves once PGlite has started and every migration and seed has been applied. */

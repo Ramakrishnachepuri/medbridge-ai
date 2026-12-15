@@ -6,7 +6,8 @@ import { PGlite } from "@electric-sql/pglite";
 import { citext } from "@electric-sql/pglite/contrib/citext";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { FromWorker, ToWorker } from "./db";
+import type { BootProgress, FromWorker, ToWorker } from "./db";
+import { MIGRATIONS, SEEDS } from "./migrations";
 import { PERSONAS, PgliteClient } from "./pglite";
 import { WorkerDb, type WorkerPort } from "./workerDb";
 import { workerHandler } from "./workerProtocol";
@@ -14,14 +15,15 @@ import { workerHandler } from "./workerProtocol";
 const assets = { wasm: "w", initdb: "i", data: "d", pgcrypto: "p", citext: "c" };
 
 function channel(start: () => Promise<PGlite>): WorkerPort {
-  const port: WorkerPort = { onmessage: null, onerror: null, postMessage: (m: ToWorker) => setTimeout(() => void handle(structuredClone(m))) };
+  const port: WorkerPort = { onmessage: null, onerror: null, terminate: () => {}, postMessage: (m: ToWorker) => setTimeout(() => void handle(structuredClone(m))) };
   const handle = workerHandler((m: FromWorker) => setTimeout(() => port.onmessage?.({ data: structuredClone(m) } as MessageEvent<FromWorker>)), start);
   return port;
 }
 
 let db: WorkerDb;
+const steps: BootProgress[] = [];
 beforeAll(async () => {
-  db = new WorkerDb(channel(() => PGlite.create({ extensions: { pgcrypto, citext } })), assets);
+  db = new WorkerDb(channel(() => PGlite.create({ extensions: { pgcrypto, citext } })), assets, (p) => steps.push(p));
   await db.whenReady();
 }, 90_000);
 
@@ -57,6 +59,30 @@ describe("WorkerDb: the demo database in a worker", () => {
     const asha = PERSONAS.patient[0];
     const me = await new PgliteClient(db, asha.user_id).me();
     expect(me.user_id).toBe(asha.user_id);
+  });
+
+  it("M9 final: reports every step of the start as progress, in order (the startup watchdog's signal)", () => {
+    expect(steps[0]).toEqual({ step: "started", done: undefined, total: undefined });
+    const mig = steps.filter((s) => s.step === "migrations");
+    const seed = steps.filter((s) => s.step === "seed");
+    expect(mig.map((s) => s.done)).toEqual(MIGRATIONS.map((_, i) => i + 1));
+    expect(mig.every((s) => s.total === MIGRATIONS.length)).toBe(true);
+    expect(seed.map((s) => s.done)).toEqual(SEEDS.map((_, i) => i + 1));
+    expect(steps.indexOf(mig[0])).toBeLessThan(steps.indexOf(seed[0]));
+    expect(steps.at(-1)).toEqual({ step: "seed", done: SEEDS.length, total: SEEDS.length });
+  });
+
+  it("M9 final: close() terminates the worker, removes its listeners and rejects a start still waiting", async () => {
+    let terminated = 0;
+    const port: WorkerPort = { onmessage: null, onerror: null, terminate: () => void terminated++, postMessage: () => {} };
+    const w = new WorkerDb(port, assets);
+    expect(port.onmessage).not.toBeNull();
+    w.close(new Error("gave up"));
+    w.close(new Error("twice"));
+    await expect(w.whenReady()).rejects.toThrow("gave up");
+    expect(terminated).toBe(1);
+    expect(port.onmessage).toBeNull();
+    expect(port.onerror).toBeNull();
   });
 
   it("reports a failed start instead of hanging", async () => {
