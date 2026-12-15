@@ -31,6 +31,8 @@ import { CanSee, EmptyState } from "./shell/parts";
 import { WorkspaceShell } from "./shell/WorkspaceShell";
 import { rememberLang, storedLang } from "./shell/prefs";
 import { conversations } from "./patient/askLocal";
+import { pt } from "./patient/ptText";
+import { tp } from "./patient/i18n";
 import { SafetyFooter } from "./patient/SafetyFooter";
 import { HomeTrends } from "./patient/reports/HomeTrends";
 import { destOf, shellWsFor } from "./shell/route";
@@ -123,14 +125,14 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
 /** Patient: My health records with its parts as sub-tabs (Health Passport and My Care Journey kept whole). */
 function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean; initial?: string }) {
   const subs = [
-    ...(patientOn ? [["reports", "Reports and medicines"] as const] : []),
+    ...(patientOn ? [["reports", pt(lang, "recReports")] as const] : []),
     ...(patientOn ? [["visit", v1(lang, "prepare_visit")] as const] : []), // M9 restore WP-H
-    ...(client.clinical ? [["passport", "Health Passport"] as const, ["care", "My Care Journey: notes, care plan and timeline"] as const] : []),
+    ...(client.clinical ? [["passport", pt(lang, "recPassport")] as const, ["care", pt(lang, "recCare")] as const] : []),
   ];
   const [sub, setSub] = useState<string>(subs.some(([id]) => id === initial) ? initial! : (subs[0]?.[0] ?? "reports"));
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="My health records">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={tp(lang, "records")}>
         {subs.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={sub === id} className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white text-ink hover:border-brand-600"}`} onClick={() => setSub(id)} data-testid={`rec-tab-${id}`}>
             {label}
@@ -144,13 +146,13 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { c
   );
 }
 
-function DownloadRecord({ client, pid }: { client: SaasClient; pid: string }) {
+function DownloadRecord({ client, pid, lang }: { client: SaasClient; pid: string; lang: Lang }) {
   const [msg, setMsg] = useState<string | null>(null);
   if (!client.exportRecord) return null;
   return (
     <section className="grid gap-2 rounded-[16px] border border-brand-200 bg-white p-4" data-testid="pa-download">
-      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> Download my records</h2>
-      <p className="m-0 text-[15px]">One file with your health records, in a standard format other health apps can read.</p>
+      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> {pt(lang, "download")}</h2>
+      <p className="m-0 text-[15px]">{pt(lang, "downloadLine")}</p>
       <button
         type="button"
         className={`${btnSecondary} justify-self-start`}
@@ -163,14 +165,14 @@ function DownloadRecord({ client, pid }: { client: SaasClient; pid: string }) {
             a.download = "my-medbridge-records.json";
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
-            setMsg("Downloaded.");
+            setMsg(pt(lang, "downloaded"));
           } catch (e) {
-            setMsg(e instanceof Error ? e.message : "Something went wrong. Please try again.");
+            setMsg(e instanceof Error ? e.message : pt(lang, "error"));
           }
         }}
         data-testid="pa-download-button"
       >
-        Download my records
+        {pt(lang, "download")}
       </button>
       {msg ? <p className="m-0 text-[14px]" role="status">{msg}</p> : null}
     </section>
@@ -377,7 +379,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               {client.restore ? <PrivacyExplainer lang={lang} /> : null}
               <HistoryView api={client.patient} pid={pid} lang={lang} />
               <ConsentsView api={client.patient} pid={pid} lang={lang} />
-              <DownloadRecord client={client} pid={pid} />
+              <DownloadRecord client={client} pid={pid} lang={lang} />
               {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())} /> : null}
             </div>
           ) : null}
@@ -443,7 +445,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
             />
           ) : null}
-          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} /> : null}
+          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
           {show("updates") ? <Updates client={client} lang={lang} full /> : null}
         </>
       ) : null}

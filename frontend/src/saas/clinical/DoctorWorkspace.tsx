@@ -85,9 +85,10 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
           {next ? (
             <section className="grid gap-2 rounded-[14px] border-2 border-brand-600 bg-brand-50 p-3" data-testid="dash-patient">
               <h3 className="m-0 flex items-center gap-2 text-[16px] font-bold text-brand-600"><ShellIcon name="clock" size={18} /> {tr(lang, "nextUp")}</h3>
-              <div className="flex flex-wrap items-center gap-3">
+              {/* M9 parity: the name and time keep at least 14rem; on a narrower card the buttons wrap under them (820 px iPad) */}
+              <div className="flex flex-wrap items-center gap-3" data-testid="dr-next-row">
                 <Initials name={next.name} size={44} />
-                <span className="grid min-w-0 flex-1">
+                <span className="grid min-w-0 flex-1 basis-[14rem]" data-testid="dr-next-text">
                   <span className="text-[18px] font-semibold">{next.name}</span>
                   <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
                 </span>

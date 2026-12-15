@@ -427,7 +427,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             # M9 parity #25: a follow-up ("what are its symptoms?") is answered together with the newest
             # earlier question that names a library topic; a question with its own topic stands alone.
             follow = followup_question(q, earlier)
-            res = clinical_ai.ask(follow or q, patient_lang=lang, country=ask_country(cur, body.country))
+            if follow:
+                q = follow
+            res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur, body.country))
             if res.get("route") == "fixed":  # fixed pregnancy guidance (v1.1.1 text): no AI and no search
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "guidance", "ai_used": False})
                 return {**base, "kind": "guidance", "private": False, "ai_used": False, "answer": res["answer"], "citations": res["citations"]}

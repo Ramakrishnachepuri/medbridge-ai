@@ -58,6 +58,7 @@ export function useProfileCountry(api: PatientApi | undefined): { country: strin
   const [st, setSt] = useState<{ country: string | null; loaded: boolean }>({ country: null, loaded: false });
   useEffect(() => {
     let live = true;
+    setSt({ country: null, loaded: false }); // another person's API: nothing of the previous one is kept
     if (!api) return;
     api.emergency().then(
       (e) => live && setSt({ country: e.country, loaded: true }),
