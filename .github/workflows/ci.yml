@@ -872,11 +872,18 @@ jobs:
     # https://127.0.0.1, SameSite=None + Partitioned): WebKit refuses the third-party cookie and a reload
     # signs the person out (the documented Safari limitation, asserted); Chromium and Firefox stay signed in.
     # WebKit keeps Secure cookies on https only, hence TLS (a throwaway self-signed certificate per run).
+    # The same-origin layout runs session.spec + samesite.spec (15 tests per browser), one job per browser so
+    # each job stays well under 20 minutes (all three in one job took 24 min in CI run 49595924470); the
+    # two-site layout runs samesite.spec only (4 tests per browser) in one job. Same tests, same timeouts.
     strategy:
       fail-fast: false
       matrix:
-        layout: [same-origin, cross-site-tls]
-    name: Playwright review Safari same-site (${{ matrix.layout }}; Chromium, Firefox, WebKit) against a local API in review mode
+        include:
+          - { layout: same-origin, browsers: "chromium", install: "chromium", label: "Chromium" }
+          - { layout: same-origin, browsers: "firefox", install: "firefox", label: "Firefox" }
+          - { layout: same-origin, browsers: "webkit", install: "webkit", label: "WebKit" }
+          - { layout: cross-site-tls, browsers: "chromium,firefox,webkit", install: "chromium firefox webkit", label: "Chromium, Firefox, WebKit" }
+    name: Playwright review Safari same-site (${{ matrix.layout }}; ${{ matrix.label }}) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -921,12 +928,12 @@ jobs:
         run: VITE_API_BASE=${{ matrix.layout == 'same-origin' && '/' || 'https://127.0.0.1:8776' }} npm run build:review
       - uses: ./.github/actions/playwright-browsers
         with:
-          browsers: chromium firefox webkit
-      - name: Safari same-site end-to-end (${{ matrix.layout }}; desktop Chromium, desktop Firefox, desktop WebKit)
-        run: PW_BROWSERS=chromium,firefox,webkit npm run test:e2e:review:${{ matrix.layout == 'same-origin' && 'samesite' || 'cross-site-tls' }}
+          browsers: ${{ matrix.install }}
+      - name: Safari same-site end-to-end (${{ matrix.layout }}; ${{ matrix.label }})
+        run: PW_BROWSERS=${{ matrix.browsers }} npm run test:e2e:review:${{ matrix.layout == 'same-origin' && 'samesite' || 'cross-site-tls' }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-review-samesite-traces-${{ matrix.layout }}
+          name: playwright-review-samesite-traces-${{ matrix.layout }}-${{ matrix.install == 'chromium firefox webkit' && 'all' || matrix.install }}
           path: frontend/test-results/
           retention-days: 7
