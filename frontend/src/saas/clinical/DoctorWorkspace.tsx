@@ -64,12 +64,12 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
   const { d, pts, err } = useDoctorData(api, tenant);
   const [now] = useState(() => Date.now());
   if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!d || !pts) return <p className={card}>Loading your day.</p>;
+  if (!d || !pts) return <p className={card}>{tr(lang, "loadingDay")}</p>;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
   const coming = pts.filter((p) => p.next_appointment && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
   const next = coming[0];
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric" }).format(now));
-  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const greet = tr(lang, hour < 12 ? "goodMorning" : hour < 17 ? "goodAfternoon" : "goodEvening"); // QA-M9-03: was English in every language
   const pending = pendingOf(d);
   // Today shows follow-ups due in the next 14 days (as before M7); the Follow-ups tab shows all of them
   const soon = dayKey(new Date(now + 14 * 86_400_000));
@@ -80,14 +80,14 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
       <p className="m-0 text-[18px] font-semibold text-brand-600" data-testid="dr-greeting">{greet}, {doctorName.replace(/\s*\(.*\)$/, "")}.</p>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Tile label={tr(lang, "todays")} value={d.todays_appointments} icon="calendar" testId="kpi-today" onClick={() => onTab("appointments")} lang={lang} />
-        <Tile label="Notes to sign" value={pendingCount(d)} icon="note" testId="kpi-pending" onClick={() => onTab("notes")} help={tip(lang, "notesToSign")} lang={lang} />
-        <Tile label="Follow-ups due soon" value={d.follow_ups_due} icon="timeline" testId="kpi-followups" onClick={() => onTab("followups")} help={tip(lang, "followUpsDue")} lang={lang} />
-        <Tile label="Consultations this week" value={d.consultations_7d} icon="stethoscope" testId="kpi-consults" onClick={() => onTab("consultations")} lang={lang} />
+        <Tile label={tr(lang, "pending")} value={pendingCount(d)} icon="note" testId="kpi-pending" onClick={() => onTab("notes")} help={tip(lang, "notesToSign")} lang={lang} />
+        <Tile label={tr(lang, "followUpsSoon")} value={d.follow_ups_due} icon="timeline" testId="kpi-followups" onClick={() => onTab("followups")} help={tip(lang, "followUpsDue")} lang={lang} />
+        <Tile label={tr(lang, "consults7")} value={d.consultations_7d} icon="stethoscope" testId="kpi-consults" onClick={() => onTab("consultations")} lang={lang} />
       </div>
       {nothing ? <EmptyState icon="dashboard" text={empty} testId="dr-today-empty" /> : null}
       {next ? (
         <section className={`${card} grid gap-2 border-2 border-brand-600`} data-testid="dash-patient">
-          <h2 className="m-0 flex items-center gap-2 text-[17px] font-semibold text-brand-600"><ShellIcon name="calendar" /> Next up</h2>
+          <h2 className="m-0 flex items-center gap-2 text-[17px] font-semibold text-brand-600"><ShellIcon name="calendar" /> {tr(lang, "nextUp")}</h2>
           <div className="flex flex-wrap items-center gap-3">
             <Initials name={next.name} size={44} />
             <span className="grid min-w-0 flex-1">
@@ -95,15 +95,15 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
               <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
             </span>
             <span className="flex flex-wrap gap-2">
-              <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">Open chart</button>
-              <button type="button" className={bPrimary} onClick={() => startFor(next)} data-testid="dr-next-start"><ShellIcon name="stethoscope" size={18} /> Start consultation</button>
+              <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">{tr(lang, "openChart")}</button>
+              <button type="button" className={bPrimary} onClick={() => startFor(next)} data-testid="dr-next-start"><ShellIcon name="stethoscope" size={18} /> {tr(lang, "startConsult")}</button>
             </span>
           </div>
         </section>
       ) : null}
       {coming.length > 1 ? (
         <section className={card} data-testid="dr-coming">
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">Later</h2>
+          <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, "later")}</h2>
           <ul className="m-0 grid list-none gap-2 p-0">
             {coming.slice(1).map((p) => (
               <li key={p.patient_id} className="flex flex-wrap items-center gap-3" data-testid="dash-patient">
@@ -112,7 +112,7 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
                   <span className="font-semibold">{p.name}</span>
                   <span className="text-[14px] text-muted">{fmtWhen(p.next_appointment!.starts_at)}, {MODE_WORD[p.next_appointment!.mode] ?? p.next_appointment!.mode}, {kindWord(p.next_appointment!.kind)}</span>
                 </span>
-                <button type="button" className={bSecondary} onClick={() => openChart(p.patient_id)}>Open chart</button>
+                <button type="button" className={bSecondary} onClick={() => openChart(p.patient_id)}>{tr(lang, "openChart")}</button>
               </li>
             ))}
           </ul>
@@ -120,18 +120,18 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
       ) : null}
       <div className="grid gap-4 lg:grid-cols-2">
         <section className={card} data-testid="dr-attention">
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">Notes waiting for your signature</h2>
+          <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, "notesWaiting")}</h2>
           {pending.length ? (
             <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
               {pending.map((n) => (
                 <li key={n.id} className="flex flex-wrap items-center justify-between gap-2" data-testid="dr-pending-row">
-                  <span>{name(n.patient_id)}: {n.status === "ai_draft" ? "AI draft, check and sign" : "your draft, finish and sign"}</span>
-                  <button type="button" className={bQuiet} onClick={() => onTab("notes")}>Open notes</button>
+                  <span>{name(n.patient_id)}: {n.status === "ai_draft" ? tr(lang, "aiDraftCheck") : tr(lang, "yourDraftFinish")}</span>
+                  <button type="button" className={bQuiet} onClick={() => onTab("notes")}>{tr(lang, "openNotes")}</button>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="m-0 text-[15px] text-muted">No notes waiting. Well done.</p>
+            <p className="m-0 text-[15px] text-muted">{tr(lang, "noNotesWaiting")}</p>
           )}
         </section>
         <section className={card} data-testid="dash-followups">
@@ -143,7 +143,7 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
               ))}
             </ul>
           ) : (
-            <p className="m-0 text-[15px] text-muted">Nothing due in the next 14 days.</p>
+            <p className="m-0 text-[15px] text-muted">{tr(lang, "nothingDue14")}</p>
           )}
         </section>
       </div>
@@ -152,22 +152,23 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
 }
 
 // ---------------------------------------------------------------- Appointments
-function AppointmentsView({ api, tenant, openChart, startFor, empty }: { api: ClinicalApi; tenant: string; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
+function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { api: ClinicalApi; tenant: string; lang: Lang; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
   const { pts, err } = useDoctorData(api, tenant);
   const [now] = useState(() => Date.now());
   if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!pts) return <p className={card}>Loading appointments.</p>;
+  if (!pts) return <p className={card}>{tr(lang, "loadingAppts")}</p>;
   const list = pts.filter((p) => p.next_appointment).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
   if (!list.length) return <EmptyState icon="calendar" text={empty} testId="dr-appts-empty" />;
   const today = dayKey(new Date(now));
   const tomorrow = dayKey(new Date(now + 86_400_000));
   const group = (iso: string) => (dayKey(iso) === today ? "Today" : dayKey(iso) === tomorrow ? "Tomorrow" : dayKey(iso) < today ? "Earlier" : "Later");
-  const groups = ["Today", "Tomorrow", "Later", "Earlier"].map((g) => [g, list.filter((p) => group(p.next_appointment!.starts_at) === g)] as const).filter(([, l]) => l.length);
+  const GROUP_KEY = { Today: "apptToday", Tomorrow: "tomorrow", Later: "later", Earlier: "earlier" } as const;
+  const groups = (["Today", "Tomorrow", "Later", "Earlier"] as const).map((g) => [g, list.filter((p) => group(p.next_appointment!.starts_at) === g)] as const).filter(([, l]) => l.length);
   return (
     <div className="grid gap-4" data-testid="dr-appointments">
       {groups.map(([g, l]) => (
         <section key={g} className={card}>
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">{g}</h2>
+          <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, GROUP_KEY[g])}</h2>
           <ul className="m-0 grid list-none gap-2 p-0">
             {l.map((p) => (
               <li key={p.patient_id} className="flex flex-wrap items-center gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="appt-row">
@@ -177,26 +178,27 @@ function AppointmentsView({ api, tenant, openChart, startFor, empty }: { api: Cl
                   <span className="text-[14px] text-muted">{fmtDay(p.next_appointment!.starts_at)}, {MODE_WORD[p.next_appointment!.mode] ?? p.next_appointment!.mode}, {kindWord(p.next_appointment!.kind)}</span>
                 </span>
                 <span className="flex flex-wrap gap-2">
-                  <button type="button" className={bQuiet} onClick={() => openChart(p.patient_id)} data-testid="appt-open">Open patient</button>
-                  <button type="button" className={bPrimary} onClick={() => startFor(p)} data-testid="appt-start"><ShellIcon name="stethoscope" size={18} /> Start consultation</button>
+                  <button type="button" className={bQuiet} onClick={() => openChart(p.patient_id)} data-testid="appt-open">{tr(lang, "openPatient")}</button>
+                  <button type="button" className={bPrimary} onClick={() => startFor(p)} data-testid="appt-start"><ShellIcon name="stethoscope" size={18} /> {tr(lang, "startConsult")}</button>
                 </span>
               </li>
             ))}
           </ul>
         </section>
       ))}
-      <p className="m-0 text-[14px] text-muted">Times are India time. Only your next visit with each patient is listed here.</p>
+      <p className="m-0 text-[14px] text-muted">{tr(lang, "timesIndia")}</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- Consultation, five steps
 const LOCKED = ["signed", "amended", "discarded"];
-const STEP_NAMES = ["Patient and permission", "Listen", "Review note", "Prescription", "Follow-up and finish"];
+const STEP_KEYS = ["stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish"] as const;
 
 function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api: ClinicalApi; tenant: string; lang: Lang; pid: string; eid: string; onPick: () => void; onDone: () => void }) {
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [step, setStep] = useState(0);
+  const stepNames = STEP_KEYS.map((k) => tr(lang, k));
   const [consented, setConsented] = useState(false);
   const [notice, setNotice] = useState<{ title: string; body: string; ai_written: boolean } | null>(null);
   const [said, setSaid] = useState(false);
@@ -258,10 +260,10 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   ) : null;
   const nav = (
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="consult-nav">
-      <button type="button" className={bQuiet} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} data-testid="consult-back"><ShellIcon name="arrowLeft" size={18} /> Back</button>
-      <span className="text-[14px] font-semibold text-muted" data-testid="consult-step-label">Step {step + 1} of 5: {STEP_NAMES[step]}</span>
+      <button type="button" className={bQuiet} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} data-testid="consult-back"><ShellIcon name="arrowLeft" size={18} /> {tr(lang, "back")}</button>
+      <span className="text-[14px] font-semibold text-muted" data-testid="consult-step-label">{tr(lang, "stepOf").replace("{n}", String(step + 1))}: {stepNames[step]}</span>
       {step < 4 ? (
-        <button type="button" className={bSecondary} onClick={() => setStep((s) => Math.min(4, s + 1))} data-testid="consult-next">{step === 3 && !rec.prescriptions.some((r) => r.encounter_id === eid) ? "Skip, no prescription needed" : step === 0 && !consented ? "Skip recording" : "Next"} <ShellIcon name="arrowRight" size={18} /></button>
+        <button type="button" className={bSecondary} onClick={() => setStep((s) => Math.min(4, s + 1))} data-testid="consult-next">{step === 3 && !rec.prescriptions.some((r) => r.encounter_id === eid) ? tr(lang, "skipRx") : step === 0 && !consented ? tr(lang, "skipRec") : tr(lang, "next")} <ShellIcon name="arrowRight" size={18} /></button>
       ) : <span />}
     </div>
   );
@@ -285,7 +287,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
           <span className="text-[14px] text-muted">{MODE_WORD[enc.mode_used] ?? enc.mode_used}, {enc.follow_up ? "follow-up consultation" : "first consultation"}, {open ? "in progress" : "finished"}</span>
         </span>
       </div>
-      <Steps steps={STEP_NAMES} current={step} onPick={setStep} testId="consult-steps" />
+      <Steps steps={stepNames} current={step} onPick={setStep} testId="consult-steps" />
       {msg ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px]" data-testid="consult-error">{msg}</p> : null}
 
       {step === 0 ? (
@@ -334,7 +336,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
 
       {step === 2 ? (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <section className={`${card} grid gap-2`} data-testid="note-panel">
+          <section className={`${card} grid min-w-0 gap-2`} data-testid="note-panel">
             <h2 className="m-0 flex flex-wrap items-center gap-2 text-[18px] font-semibold"><ShellIcon name="note" /> Note (SOAP) {current ? <span className={chipAi} data-testid="note-label">{current.label}</span> : null} <SimBadge on={current?.is_simulated} /> {current && current.status !== "signed" ? <HelpTip text={tip(lang, "aiDraft")} lang={lang} /> : null}</h2>
             {current ? (
               <div className="grid gap-2">
@@ -374,7 +376,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
             )}
             <p className="m-0 mt-1 text-[13px] text-muted">Every AI output is a draft until you sign it. {tr(lang, "notSubstitute")}</p>
           </section>
-          <div className="grid content-start gap-4">
+          <div className="grid min-w-0 content-start gap-4">
             {transcript ? <TranscriptBox t={transcript} /> : null}
             {open ? <EntriesPanel api={api} tenant={tenant} eid={eid} rec={rec} onChange={reload} onError={setMsg} /> : null}
           </div>
@@ -630,7 +632,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
     <div className="grid gap-4" data-testid="doctor-clinical" key={key}>
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
-      {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
+      {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
       {tab === "patients" ? <PatientsView api={api} tenant={tenant} pid={pid} setPid={setPid} onConsult={(e) => (setEid(e), setTab("consultations"))} /> : null}
       {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action="Go to appointments" onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}

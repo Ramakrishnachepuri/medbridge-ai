@@ -24,6 +24,39 @@ const S = {
   timeline: ["Timeline", "కాలక్రమం", "समय-रेखा"],
   done: ["Done", "పూర్తయింది", "हो गया"],
   demoRx: ["DEMO ONLY - NOT A VALID PRESCRIPTION", "డెమో మాత్రమే - ఇది చెల్లుబాటు అయ్యే ప్రిస్క్రిప్షన్ కాదు", "केवल डेमो - यह मान्य पर्चा नहीं है"],
+  // M9 QA-M9-03: the doctor's Today, Appointments and consultation step bar. Telugu and Hindi are
+  // AI-written and NOT reviewed by a native speaker or a clinician (see M9_DOCTOR_KEYS below).
+  goodMorning: ["Good morning", "శుభోదయం", "सुप्रभात"],
+  goodAfternoon: ["Good afternoon", "శుభ మధ్యాహ్నం", "शुभ दोपहर"],
+  goodEvening: ["Good evening", "శుభ సాయంత్రం", "शुभ संध्या"],
+  loadingDay: ["Loading your day.", "మీ రోజు లోడ్ అవుతోంది.", "आपका दिन लोड हो रहा है।"],
+  followUpsSoon: ["Follow-ups due soon", "త్వరలో ఉన్న ఫాలో-అప్‌లు", "जल्द होने वाले फ़ॉलो-अप"],
+  nextUp: ["Next up", "తదుపరి రోగి", "अगला मरीज़"],
+  openChart: ["Open chart", "చార్ట్ తెరవండి", "चार्ट खोलें"],
+  startConsult: ["Start consultation", "సంప్రదింపు ప్రారంభించండి", "परामर्श शुरू करें"],
+  later: ["Later", "తర్వాత", "बाद में"],
+  notesWaiting: ["Notes waiting for your signature", "మీ సంతకం కోసం వేచి ఉన్న నోట్స్", "आपके हस्ताक्षर की प्रतीक्षा में नोट्स"],
+  aiDraftCheck: ["AI draft, check and sign", "AI డ్రాఫ్ట్, తనిఖీ చేసి సంతకం చేయండి", "AI ड्राफ़्ट, जाँचें और हस्ताक्षर करें"],
+  yourDraftFinish: ["your draft, finish and sign", "మీ డ్రాఫ్ట్, పూర్తి చేసి సంతకం చేయండి", "आपका ड्राफ़्ट, पूरा करें और हस्ताक्षर करें"],
+  openNotes: ["Open notes", "నోట్స్ తెరవండి", "नोट्स खोलें"],
+  noNotesWaiting: ["No notes waiting. Well done.", "వేచి ఉన్న నోట్స్ లేవు. బాగా చేశారు.", "कोई नोट बाकी नहीं। बहुत बढ़िया।"],
+  nothingDue14: ["Nothing due in the next 14 days.", "రాబోయే 14 రోజుల్లో ఏమీ లేదు.", "अगले 14 दिनों में कुछ बाकी नहीं।"],
+  loadingAppts: ["Loading appointments.", "అపాయింట్‌మెంట్లు లోడ్ అవుతున్నాయి.", "अपॉइंटमेंट लोड हो रहे हैं।"],
+  apptToday: ["Today", "ఈ రోజు", "आज"],
+  tomorrow: ["Tomorrow", "రేపు", "कल"],
+  earlier: ["Earlier", "ఇంతకు ముందు", "पहले"],
+  openPatient: ["Open patient", "రోగిని తెరవండి", "मरीज़ खोलें"],
+  timesIndia: ["Times are India time. Only your next visit with each patient is listed here.", "సమయాలు భారత కాలమానంలో ఉన్నాయి. ప్రతి రోగితో మీ తదుపరి సందర్శన మాత్రమే ఇక్కడ ఉంటుంది.", "समय भारत के समय में हैं। यहाँ हर मरीज़ के साथ आपकी केवल अगली मुलाक़ात दिखती है।"],
+  stepPatient: ["Patient and permission", "రోగి మరియు అనుమతి", "मरीज़ और अनुमति"],
+  stepListen: ["Listen", "వినడం", "सुनें"],
+  stepReview: ["Review note", "నోట్ సమీక్ష", "नोट जाँचें"],
+  stepRx: ["Prescription", "ప్రిస్క్రిప్షన్", "पर्चा"],
+  stepFinish: ["Follow-up and finish", "ఫాలో-అప్ మరియు ముగింపు", "फ़ॉलो-अप और समाप्त"],
+  stepOf: ["Step {n} of 5", "దశ {n} / 5", "चरण {n} / 5"],
+  back: ["Back", "వెనుకకు", "पीछे"],
+  next: ["Next", "తదుపరి", "आगे"],
+  skipRx: ["Skip, no prescription needed", "దాటవేయండి, ప్రిస్క్రిప్షన్ అవసరం లేదు", "छोड़ें, पर्चे की ज़रूरत नहीं"],
+  skipRec: ["Skip recording", "రికార్డింగ్ దాటవేయండి", "रिकॉर्डिंग छोड़ें"],
   langNote: ["", "తెలుగు పాఠం AI సహాయంతో రాయబడింది, వైద్యపరంగా సమీక్షించలేదు.", "हिंदी पाठ AI की मदद से लिखा गया है, चिकित्सकीय रूप से जाँचा नहीं गया।"],
 } as const;
 export type Key = keyof typeof S;
@@ -33,3 +66,11 @@ export function tr(lang: Lang, k: Key): string {
 }
 export const ALL_KEYS = Object.keys(S) as Key[];
 export const RAW = S;
+/** M9 (QA-M9-03): doctor Today, Appointments and consultation step-bar strings. Telugu and Hindi are
+ * AI-written and unreviewed; the key-coverage test in logic.test.ts checks every one is translated and wired. */
+export const M9_DOCTOR_KEYS = [
+  "goodMorning", "goodAfternoon", "goodEvening", "loadingDay", "followUpsSoon", "nextUp", "openChart", "startConsult", "later",
+  "notesWaiting", "aiDraftCheck", "yourDraftFinish", "openNotes", "noNotesWaiting", "nothingDue14", "loadingAppts", "apptToday",
+  "tomorrow", "earlier", "openPatient", "timesIndia", "stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish", "stepOf",
+  "back", "next", "skipRx", "skipRec",
+] as const satisfies readonly Key[];

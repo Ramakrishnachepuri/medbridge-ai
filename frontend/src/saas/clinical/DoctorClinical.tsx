@@ -238,32 +238,38 @@ export function EntriesPanel({ api, tenant, eid, rec, onChange, onError }: { api
     }
   };
   return (
-    <section className={`${card} grid gap-3 md:grid-cols-3`} data-testid="entries-panel">
-      <form className="grid gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addProblem(tenant, eid, problem, ""); setProblem(""); }))}>
+    // QA-M9-04 (M9): columns follow the panel's OWN width (container query), not the screen's. With
+    // md:grid-cols-3 an iPad-size screen split this narrow panel in three, the vital and report forms
+    // spilled past the right edge, a mobile browser zoomed the page out to fit, and the spill covered the
+    // consultation's Next button. min-w-0 keeps every form, select and input inside its column.
+    <div className="@container min-w-0">
+    <section className={`${card} grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3`} data-testid="entries-panel">
+      <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addProblem(tenant, eid, problem, ""); setProblem(""); }))}>
         <label className="text-[14px] font-semibold" htmlFor="pb">Add a problem</label>
         <input id="pb" className={input} value={problem} onChange={(e) => setProblem(e.target.value)} data-testid="problem-input" />
         <button type="submit" className={bQuiet} disabled={problem.trim().length < 2}>Add problem</button>
       </form>
-      <form className="grid gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addVital(tenant, eid, kind, Number(value)); setValue(""); }))}>
+      <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.addVital(tenant, eid, kind, Number(value)); setValue(""); }))}>
         <span className="text-[14px] font-semibold">Record a vital</span>
-        <span className="flex gap-1">
-          <select aria-label="Vital" className="min-h-11 rounded-[10px] border border-ink/35 px-1" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="vital-kind">
+        <span className="flex min-w-0 gap-1">
+          <select aria-label="Vital" className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 px-1" value={kind} onChange={(e) => setKind(e.target.value)} data-testid="vital-kind">
             {Object.entries(VITAL_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
           </select>
-          <input aria-label="Value" className={input} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} data-testid="vital-value" />
+          <input aria-label="Value" className={`${input} min-w-0 flex-1`} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} data-testid="vital-value" />
         </span>
         <button type="submit" className={bQuiet} disabled={!value}>Save vital</button>
       </form>
-      <form className="grid gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.attach(tenant, eid, report, ""); setReport(""); }))}>
+      <form className="grid min-w-0 gap-1" onSubmit={(e) => (e.preventDefault(), act(async () => { await api.attach(tenant, eid, report, ""); setReport(""); }))}>
         <label className="text-[14px] font-semibold" htmlFor="att">Attach a shared report</label>
-        <select id="att" className="min-h-11 rounded-[10px] border border-ink/35 px-1" value={report} onChange={(e) => setReport(e.target.value)} data-testid="attach-report">
+        <select id="att" className="min-h-11 w-full min-w-0 rounded-[10px] border border-ink/35 px-1" value={report} onChange={(e) => setReport(e.target.value)} data-testid="attach-report">
           <option value="">Choose a report</option>
           {rec?.reports?.map((r) => <option key={r.id} value={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? "Report"}</option>)}
         </select>
         <button type="submit" className={bQuiet} disabled={!report}>Attach</button>
-        <p className="text-[13px] text-muted" data-testid="attach-count">{rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0} attached to this consultation</p>
+        <p className="m-0 text-[13px] text-muted [overflow-wrap:anywhere]" data-testid="attach-count">{rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0} attached to this consultation</p>
       </form>
     </section>
+    </div>
   );
 }
 
