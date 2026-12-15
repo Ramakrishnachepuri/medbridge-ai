@@ -298,6 +298,17 @@ def test_a_replay_that_cannot_put_everything_in_force_changes_nothing_and_stays_
         _drop_database(name)
 
 
+def test_an_unreachable_database_fails_closed_without_blocking_the_start(db_url, restored):
+    """The gate cannot be read: the API still starts (a database outage is not a restore), but no request is
+    served until it can read an open gate."""
+    app = restored(db_url.rsplit("/", 1)[0] + "/mb_saas_no_such_database_" + uuid.uuid4().hex[:6])
+    with TestClient(app) as c:
+        r = c.get("/api/v2/me")
+        assert r.status_code == 503 and r.json()["error"] == "database_unavailable"
+        h = c.get("/api/v2/health")
+        assert h.status_code == 503 and h.json()["database"] == "unavailable"
+
+
 # ----------------------------------------------------------------------------- 3. replay semantics
 def test_revoked_after_the_backup_is_revoked_after_the_restore_and_a_second_replay_changes_nothing(login, db_url, template_db):
     asha = login("asha")
