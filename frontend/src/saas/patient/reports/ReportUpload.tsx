@@ -8,10 +8,12 @@ import { tr, type Key } from "../../../app/i18n/strings";
 import { ExtractError, extractFile, plausibility, type Draft } from "../../../app/lib/extract";
 import { bPrimary, bQuiet, bSecondary } from "../../clinical/brand";
 import { Icon } from "../../clinical/Icon";
+import { safeFetch } from "../../networkError";
+import { ApiError } from "../../types";
 import type { Lang } from "../types";
 import { canUseCamera } from "./camera";
 import { CameraCapture } from "./CameraCapture";
-import { SAMPLE_REPORTS } from "./logic";
+import { SAMPLE_REPORTS, sampleLabel } from "./logic";
 import { rt } from "./text";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
@@ -42,12 +44,13 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
     setError(null);
     setStage(tr("stage_reading", lang));
     try {
-      const r = await fetch(`${DEMO_BASE}/reports/${name}`);
+      const r = await safeFetch(`${DEMO_BASE}/reports/${name}`, {});
       if (!r.ok) throw new Error(String(r.status));
       await run(new File([await r.blob()], name, { type: name.endsWith(".png") ? "image/png" : "application/pdf" }));
-    } catch {
+    } catch (e) {
       setStage(null);
-      setError(tr("error_generic", lang));
+      // no connection: the same plain words as every other SaaS screen (networkError.ts)
+      setError(e instanceof ApiError && e.code === "network" ? e.message : tr("error_generic", lang));
     }
   };
   const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,7 +90,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
           <p className="m-0 text-[14px] text-muted">{rt(lang, "samples")}</p>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_REPORTS.map((s) => (
-              <button key={s} type="button" className={bQuiet} disabled={busy} onClick={() => void sample(s)} data-testid={`rep-sample-${s}`}>{s}</button>
+              <button key={s} type="button" className={bQuiet} disabled={busy} onClick={() => void sample(s)} data-testid={`rep-sample-${s}`}>{sampleLabel(s, lang)}</button>
             ))}
           </div>
         </div>
