@@ -30,8 +30,10 @@ from __future__ import annotations
 
 import ipaddress
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from starlette.requests import Request
+if TYPE_CHECKING:  # settings.py imports this module; the Blueprint guard job runs without the web stack
+    from starlette.requests import Request
 
 
 def _ip(value: str) -> str | None:
