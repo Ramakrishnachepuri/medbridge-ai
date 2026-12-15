@@ -2,6 +2,7 @@
 // (care plan with ticks, signed notes and prescriptions, timeline). Only signed items reach here;
 // the database decides what each person may see (family needs the matching delegated scope).
 import { useCallback, useEffect, useState } from "react";
+import { dx } from "./drText";
 import { bQuiet, card, chipAi } from "./brand";
 import { type Lang, tr } from "./i18n";
 import { Icon, Initials } from "./Icon";
@@ -27,7 +28,7 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
     void load();
   }, [load]);
   if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!c) return <p className={card}>Loading.</p>;
+  if (!c) return <p className={card}>{dx(lang, "Loading.")}</p>;
   const latest = (k: string) => c.vitals.find((v) => v.kind === k);
   if (view === "passport")
     return (
@@ -37,11 +38,11 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
           <span className="flex flex-col"><span className="text-[20px] font-bold text-brand-600">{tr(lang, "passport")}</span><span className="text-[15px]">{name}</span></span>
         </div>
         <div className="grid gap-3 md:grid-cols-3">
-          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-problems"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="clipboard" size={18} /> Problems</p>{c.problems.length ? <ul className="text-[15px]">{c.problems.map((p) => <li key={p.id}>{p.description}, {STATE_WORD[p.status] ?? "noted"}</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</div>
-          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-vitals"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="activity" size={18} /> Latest readings</p>{c.vitals.length ? <ul className="text-[15px]">{Object.keys(READING).map((k) => latest(k)).filter(Boolean).map((v) => <li key={v!.id}>{readingText(v!.kind, v!.value)}</li>)}</ul> : <p className="text-[15px] text-muted">None recorded.</p>}</div>
-          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-rx"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="pill" size={18} /> Prescriptions from doctors</p>{c.prescriptions.length ? <ul className="text-[15px]">{c.prescriptions.map((r) => <li key={r.id}>{r.items.map((i) => i.name_as_written).join(", ")} ({r.doctor_name})</li>)}</ul> : <p className="text-[15px] text-muted">{family ? "None shared with you." : "None yet."}</p>}</div>
+          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-problems"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="clipboard" size={18} /> {dx(lang, "Problems")}</p>{c.problems.length ? <ul className="text-[15px]">{c.problems.map((p) => <li key={p.id}>{p.description}, {STATE_WORD[p.status] ?? "noted"}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "None recorded.")}</p>}</div>
+          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-vitals"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="activity" size={18} /> {dx(lang, "Latest readings")}</p>{c.vitals.length ? <ul className="text-[15px]">{Object.keys(READING).map((k) => latest(k)).filter(Boolean).map((v) => <li key={v!.id}>{readingText(v!.kind, v!.value)}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "None recorded.")}</p>}</div>
+          <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-rx"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="pill" size={18} /> {dx(lang, "Prescriptions from doctors")}</p>{c.prescriptions.length ? <ul className="text-[15px]">{c.prescriptions.map((r) => <li key={r.id}>{r.items.map((i) => i.name_as_written).join(", ")} ({r.doctor_name})</li>)}</ul> : <p className="text-[15px] text-muted">{family ? dx(lang, "None shared with you.") : dx(lang, "None yet.")}</p>}</div>
         </div>
-        <p className="text-[13px] text-muted">Only notes and prescriptions your doctor has signed appear here. This test site has made-up people only.</p>
+        <p className="text-[13px] text-muted">{dx(lang, "Only notes and prescriptions your doctor has signed appear here. This test site has made-up people only.")}</p>
       </section>
     );
   return (
@@ -54,27 +55,27 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
               <li key={i.id} className="flex flex-wrap items-center gap-2 text-[15px]" data-testid="care-item">
                 <span className={`flex-1 ${i.status === "done" ? "line-through text-muted" : ""}`}>{i.title}{i.due_on ? ` (by ${fmtDay(i.due_on)})` : ""}</span>
                 <button type="button" className={bQuiet} data-testid="care-toggle" onClick={async () => { try { await api.carePlanStatus(tenant, i.id, i.status === "done" ? "open" : "done"); await load(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } }}>
-                  {i.status === "done" ? "Mark not done" : <><Icon name="check" size={16} /> {tr(lang, "done")}</>}
+                  {i.status === "done" ? dx(lang, "Mark not done") : <><Icon name="check" size={16} /> {tr(lang, "done")}</>}
                 </button>
               </li>
             ))}
           </ul>
-        ) : <p className="text-[15px] text-muted">No care plan yet.</p>}
+        ) : <p className="text-[15px] text-muted">{dx(lang, "No care plan yet.")}</p>}
       </section>
       <section className={card} data-testid="signed-records">
         <h3 className="mb-2 text-[17px] font-semibold">{tr(lang, "fromDoctors")}</h3>
-        {!c.notes.length && !c.prescriptions.length ? <p className="text-[15px] text-muted">{family ? "Nothing shared with you yet. The patient decides what you can see." : "Nothing yet."}</p> : null}
+        {!c.notes.length && !c.prescriptions.length ? <p className="text-[15px] text-muted">{family ? dx(lang, "Nothing shared with you yet. The patient decides what you can see.") : dx(lang, "Nothing yet.")}</p> : null}
         <ul className="grid gap-2">
           {c.notes.map((n) => (
             <li key={n.id} className="rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="signed-note">
-              <span className={chipAi}>{n.label}</span>{n.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">Simulated</span> : null}
-              <p className="mt-1"><span className="font-semibold">Assessment:</span> {n.body.assessment}</p>
-              <p><span className="font-semibold">Plan:</span> {n.body.plan}</p>
+              <span className={chipAi}>{n.label}</span>{n.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null}
+              <p className="mt-1"><span className="font-semibold">{dx(lang, "Assessment:")}</span> {n.body.assessment}</p>
+              <p><span className="font-semibold">{dx(lang, "Plan:")}</span> {n.body.plan}</p>
             </li>
           ))}
           {c.prescriptions.map((r) => (
             <li key={r.id} className="rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="signed-rx">
-              <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">Simulated</span> : null}
+              <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null}
               <ul className="mt-1">{r.items.map((i) => <li key={i.id}>{i.name_as_written}: {i.dose_text}, {i.frequency_text}</li>)}</ul>
               <button type="button" className={`${bQuiet} mt-2`} onClick={() => {
                 const bytes = buildRxPdf(r, name, new Date(r.signed_at ?? Date.now()));
@@ -84,7 +85,7 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
                 a.download = `MedBridge-demo-prescription-${r.id.slice(0, 8)}.pdf`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 5000);
-              }}><Icon name="download" size={16} /> Demo PDF (not valid)</button>
+              }}><Icon name="download" size={16} /> {dx(lang, "Demo PDF (not valid)")}</button>
             </li>
           ))}
         </ul>
