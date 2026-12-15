@@ -5,7 +5,7 @@
 // Data comes from a SaasClient, so the same screens run against the FastAPI API or, in the demo, the
 // in-browser database. The server checks every request; this file only decides what is offered.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
+import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
 import { ClinicInsights } from "./admin/ClinicInsights";
 import { ta } from "./admin/i18n";
@@ -33,6 +33,7 @@ import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 import { offlineAware } from "./offline/offlineAsk";
+import { dropStaleV1Database } from "./offline/register";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -516,6 +517,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 export function SwitchableWorkspace({ client, me, ws, section, onSignOut, healthToolsHref, extraHeader, updateUrl }: { client: SaasClient; me: Me; ws: Ws; section?: SignInSection; onSignOut?: () => void; healthToolsHref?: (ws: Ws) => string | undefined; extraHeader?: React.ReactNode; updateUrl?: (d: Dest) => void }) {
   const [cur, setCur] = useState<{ ws: Ws; section?: SignInSection }>({ ws, section });
   const switchTo = (w: ShellWs) => {
+    void dropStaleV1Database(); // M9 WP-O: defence in depth, see offline/register.ts
     const d = destOf(w);
     updateUrl?.(d);
     setCur({ ws: d.ws, section: d.section });

@@ -8,7 +8,7 @@
 // per-page sign-in (nothing goes to localStorage or sessionStorage). Reloading that page shows its
 // own per-page sign-in, as before. The server checks every request; this page only picks a page.
 import { useEffect, useState } from "react";
-import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "../app/ui/kit";
+import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";

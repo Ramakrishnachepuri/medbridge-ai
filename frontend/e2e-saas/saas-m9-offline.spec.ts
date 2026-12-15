@@ -99,6 +99,8 @@ async function signIn(page: Page) {
 /** Everything the browser keeps for this site, as text: Cache Storage (URLs and bodies), IndexedDB (every record), localStorage, sessionStorage. */
 async function storageDump(page: Page) {
   return page.evaluate(async () => {
+    (window as unknown as { __idbTest: number }).__idbTest = ((window as unknown as { __idbTest?: number }).__idbTest ?? 0) + 1; // the test's own reads, not the page's
+    try {
     const out: { caches: { name: string; url: string; body: string }[]; idb: { db: string; store: string; data: string }[]; local: string; session: string; idbNames: string[] } = { caches: [], idb: [], local: "", session: "", idbNames: [] };
     for (const name of await caches.keys()) {
       const c = await caches.open(name);
@@ -129,6 +131,9 @@ async function storageDump(page: Page) {
     out.local = JSON.stringify(Object.fromEntries(Object.entries(localStorage)));
     out.session = JSON.stringify(Object.fromEntries(Object.entries(sessionStorage)));
     return out;
+    } finally {
+      (window as unknown as { __idbTest: number }).__idbTest--;
+    }
   });
 }
 
@@ -138,6 +143,8 @@ function expectNoPersonalData(d: Awaited<ReturnType<typeof storageDump>>) {
     expect(new URL(c.url).pathname, "nothing from the API in Cache Storage").not.toContain("/api/");
     for (const m of MARKERS) expect(c.body.includes(m), `${m} in cached ${c.url}`).toBe(false);
   }
+  expect(d.idbNames, `IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual([]);
+  for (const k of [...Object.keys(JSON.parse(d.local) as object), ...Object.keys(JSON.parse(d.session) as object)]) expect(["mb.lang", "mb.country"], `storage key ${k}`).toContain(k);
   const rest = [d.local, d.session, ...d.idb.map((x) => x.data)].join("\n");
   for (const m of MARKERS) expect(rest.includes(m), `${m} in IndexedDB / localStorage / sessionStorage`).toBe(false);
   expect(rest).not.toMatch(/access_token|csrf_token|Bearer /);
@@ -420,7 +427,7 @@ async function shellFiles(page: Page): Promise<string[]> {
 
 /** Only the static app shell in Cache Storage (exactly /sw.js's files, no API response, no marker), only
  * mb.lang / mb.country in localStorage and sessionStorage, nothing at all in IndexedDB. */
-async function expectShellOnly(page: Page, files: string[], when: string, opts: { emptied?: boolean } = {}) {
+async function expectShellOnly(page: Page, files: string[], when: string, opts: { emptied?: boolean; legacy?: string } = {}) {
   const d = await storageDump(page);
   const names = [...new Set(d.caches.map((c) => c.name))];
   const cacheNames = await page.evaluate(() => caches.keys());
@@ -442,11 +449,118 @@ async function expectShellOnly(page: Page, files: string[], when: string, opts: 
   const session = JSON.parse(d.session) as Record<string, string>;
   for (const k of Object.keys(local)) expect(ALLOWED_KEYS, `${when}: localStorage key ${k}`).toContain(k);
   for (const k of Object.keys(session)) expect(ALLOWED_KEYS, `${when}: sessionStorage key ${k}`).toContain(k);
-  // IndexedDB: nothing at all (the dump of every database and store is in the message, as evidence)
-  expect(d.idbNames, `${when}: IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual([]);
+  // IndexedDB: nothing at all (the dump of every database and store is in the message, as evidence);
+  // with a pre-seeded v1.1.1 database, exactly that one, byte for byte as it was seeded
+  expect(d.idbNames, `${when}: IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual(opts.legacy ? [V1_DB] : []);
+  if (opts.legacy) expect(await v1Dump(page), `${when}: the v1.1.1 database is unchanged`).toBe(opts.legacy);
+  // the page itself never created, upgraded, deleted or read a database (open with a version, a
+  // deletion, or any record read; see idbSpy)
+  const acc = await idbAccess(page);
+  expect(acc.opens.filter((o) => o.version !== null || o.name !== V1_DB), `${when}: page opened ${JSON.stringify(acc.opens)}`).toEqual([]);
+  expect(acc.deletes, `${when}: page deleted a database`).toEqual([]);
+  expect(acc.reads, `${when}: page read records`).toEqual([]);
   const rest = [d.local, d.session, ...d.idb.map((x) => x.data)].join("\n");
   for (const m of PHI_MARKERS) expect(rest.includes(m), `${when}: "${m}" in localStorage / sessionStorage / IndexedDB`).toBe(false);
   expect(rest).not.toMatch(/access_token|csrf_token|Bearer /);
+}
+
+// ---------------------------------------------------------------------------------------------------
+// IndexedDB access by the page (owner rule 15 Dec 12:30): the SaaS pages never open, create or read a
+// database for their own work. The only allowed access is the sign-out / workspace-switch check for a
+// stale empty "medbridge-personal" (offline/register.ts dropStaleV1Database): indexedDB.databases(),
+// then, only when it is listed, an open WITHOUT a version and count() per store. Recorded here per
+// page load (the test's own storage dumps are excluded).
+// ---------------------------------------------------------------------------------------------------
+const V1_DB = "medbridge-personal";
+type IdbAccess = { opens: { name: string; version: number | null }[]; lists: number; deletes: string[]; counts: string[]; reads: string[] };
+async function idbSpy(context: BrowserContext) {
+  await context.addInitScript(() => {
+    const w = window as unknown as { __idbAcc: IdbAccess; __idbTest?: number };
+    type IdbAccess = { opens: { name: string; version: number | null }[]; lists: number; deletes: string[]; counts: string[]; reads: string[] };
+    w.__idbAcc = { opens: [], lists: 0, deletes: [], counts: [], reads: [] };
+    const mine = () => !w.__idbTest;
+    const F = IDBFactory.prototype;
+    const open = F.open;
+    F.open = function (this: IDBFactory, name: string, version?: number) {
+      if (mine()) w.__idbAcc.opens.push({ name, version: version ?? null });
+      return version === undefined ? open.call(this, name) : open.call(this, name, version);
+    };
+    const del = F.deleteDatabase;
+    F.deleteDatabase = function (this: IDBFactory, name: string) {
+      if (mine()) w.__idbAcc.deletes.push(name);
+      return del.call(this, name);
+    };
+    const list = F.databases;
+    if (list)
+      F.databases = function (this: IDBFactory) {
+        if (mine()) w.__idbAcc.lists++;
+        return list.call(this);
+      };
+    for (const P of [IDBObjectStore.prototype, IDBIndex.prototype] as unknown as Record<string, (...a: unknown[]) => unknown>[])
+      for (const m of ["get", "getAll", "getAllKeys", "getKey", "openCursor", "openKeyCursor", "count"]) {
+        const orig = P[m];
+        if (typeof orig !== "function") continue;
+        P[m] = function (this: IDBObjectStore | IDBIndex, ...a: unknown[]) {
+          if (mine()) {
+            const os = "objectStore" in this ? this.objectStore : this;
+            (m === "count" ? w.__idbAcc.counts : w.__idbAcc.reads).push(`${os.transaction.db.name}/${os.name}.${m}`);
+          }
+          return orig.apply(this, a);
+        };
+      }
+  });
+}
+const idbAccess = (page: Page) => page.evaluate(() => (window as unknown as { __idbAcc: IdbAccess }).__idbAcc);
+
+/** A populated synthetic v1.1.1 "medbridge-personal" (db.ts schema v2), as the v1.1.1 app leaves it on a device. */
+const V1_PERSON = "Legacina Devicekeep";
+async function seedV1(page: Page) {
+  await page.evaluate(async (person) => {
+    (window as unknown as { __idbTest: number }).__idbTest = 1;
+    const req = indexedDB.open("medbridge-personal", 2);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      d.createObjectStore("profiles", { keyPath: "id" });
+      d.createObjectStore("reports", { keyPath: "id" }).createIndex("byProfile", "profileId");
+      d.createObjectStore("medicines", { keyPath: "id" }).createIndex("byProfile", "profileId");
+      d.createObjectStore("meta", { keyPath: "key" });
+      d.createObjectStore("threads", { keyPath: "profileId" });
+    };
+    const d = await new Promise<IDBDatabase>((ok, ko) => ((req.onsuccess = () => ok(req.result)), (req.onerror = () => ko(req.error))));
+    const tx = d.transaction(["profiles", "reports", "medicines", "meta", "threads"], "readwrite");
+    tx.objectStore("profiles").put({ id: "p-legacy-1", name: person, dob: "1948-05-06", sex: "female", relation: "self" });
+    tx.objectStore("reports").put({ id: "r-legacy-1", profileId: "p-legacy-1", date: "2026-10-01", lab: "Synthetic Device Lab", results: [{ name: "Legacyglobin", value: 6.9, unit: "%" }] });
+    tx.objectStore("medicines").put({ id: "m-legacy-1", profileId: "p-legacy-1", name: "Devicemycin 100 mg (synthetic)", times: ["09:00"] });
+    tx.objectStore("meta").put({ key: "seenWelcome", value: true });
+    tx.objectStore("threads").put({ profileId: "p-legacy-1", turns: [{ q: "what is hba1c", reply: "synthetic", notice: null, at: "2026-10-02" }], updatedAt: "2026-10-02" });
+    await new Promise((ok) => (tx.oncomplete = ok));
+    d.close();
+    (window as unknown as { __idbTest: number }).__idbTest = 0;
+  }, V1_PERSON);
+}
+/** Version, stores (key path, indexes) and every record of the v1.1.1 database, read by the test. */
+async function v1Dump(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const w = window as unknown as { __idbTest: number };
+    w.__idbTest = (w.__idbTest ?? 0) + 1;
+    try {
+      const d = await new Promise<IDBDatabase>((ok, ko) => {
+        const r = indexedDB.open("medbridge-personal");
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ko(r.error);
+      });
+      const out: unknown[] = [d.version];
+      for (const s of Array.from(d.objectStoreNames)) {
+        const os = d.transaction(s, "readonly").objectStore(s);
+        const rows = await new Promise((ok) => (os.getAll().onsuccess = (e) => ok((e.target as IDBRequest).result)));
+        out.push([s, os.keyPath, Array.from(os.indexNames), rows]);
+      }
+      d.close();
+      return JSON.stringify(out);
+    } finally {
+      w.__idbTest--;
+    }
+  });
 }
 
 /** The page each workspace lives on (shell/workspaces.ts PAGE_OF): its shell is ws-<page>, data-workspace=<w>. */
@@ -502,19 +616,32 @@ async function offlineThenOnline(page: Page, context: BrowserContext, st: State)
 }
 
 test.describe("M9 WP-O offline: no health data in browser storage across workspace switches and sign-out", () => {
-  test("patient -> family: records, reports and medicines viewed; offline and back online; sign-out", async ({ page, context }) => {
+  test("patient -> family: records, reports and medicines viewed; offline and back online; reload; sign-out", async ({ page, context }) => {
     const st = await mockRoles(context, PERSONA.family);
+    await idbSpy(context);
     await signInAs(page, PERSONA.family, "patient.html");
     await shellReady(page);
     const files = await shellFiles(page);
     await viewOwnRecords(page);
     await expectShellOnly(page, files, "patient, records viewed");
+    // loading the page, signing in and drawing records touched no IndexedDB at all (not even databases())
+    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out").toBe(0);
     await switchTo(page, "family");
     await viewFamilyRecords(page);
     await expectShellOnly(page, files, "after switching to family");
     await offlineThenOnline(page, context, st);
-    await expect(page.getByTestId("pa-records")).toContainText(MED); // drawn again online
+    // back online the gate draws the workspace again from the API (OfflineGate remount): the people list, then the records
+    await viewFamilyRecords(page);
     await expectShellOnly(page, files, "family, offline then back online");
+    // refresh: the token was in memory only, so the reloaded page asks to sign in again
+    await page.reload();
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await expectShellOnly(page, files, "after reload (signed out by the reload)");
+    expect(await idbAccess(page), "the reloaded page touched no IndexedDB").toEqual({ opens: [], lists: 0, deletes: [], counts: [], reads: [] });
+    await signInAs(page, PERSONA.family, "patient.html");
+    await switchTo(page, "family");
+    await viewFamilyRecords(page);
+    await expectShellOnly(page, files, "signed in again after the reload, family");
     await switchTo(page, "patient");
     await viewOwnRecords(page);
     await expectShellOnly(page, files, "after switching back to patient");
@@ -526,6 +653,7 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
 
   test("doctor -> clinic admin (one solo practice owner): patient reports and medicines read; offline sign-out; back online", async ({ page, context }) => {
     const st = await mockRoles(context, PERSONA.solo);
+    await idbSpy(context);
     await signInAs(page, PERSONA.solo, "doctor.html");
     await shellReady(page);
     const files = await shellFiles(page);
@@ -552,6 +680,7 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
 
   test("one person with all four workspaces: patient -> doctor -> clinic admin -> family -> patient, then sign-out", async ({ page, context }) => {
     const st = await mockRoles(context, PERSONA.multi);
+    await idbSpy(context);
     await signInAs(page, PERSONA.multi, "patient.html");
     await shellReady(page);
     const files = await shellFiles(page);
@@ -575,5 +704,52 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
     await expect(page.getByTestId("signin")).toBeVisible();
     await shellReady(page);
     await expectShellOnly(page, files, "multi: after sign-out");
+  });
+  test("a populated v1.1.1 medbridge-personal on the same origin is never read, changed or deleted by the SaaS pages", async ({ page, context }) => {
+    // M10 runs the SaaS on the v1.1.1 origin: a person's own v1.1.1 records may already be on the device
+    const st = await mockRoles(context, PERSONA.multi);
+    await idbSpy(context);
+    await page.goto("patient.html");
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await seedV1(page);
+    const legacy = await v1Dump(page);
+    expect(legacy).toContain(V1_PERSON);
+    await page.reload(); // a fresh page load with the v1.1.1 database present
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await shellReady(page);
+    const files = await shellFiles(page);
+    expect(await idbAccess(page), "page load with v1.1.1 data: no IndexedDB access").toEqual({ opens: [], lists: 0, deletes: [], counts: [], reads: [] });
+    await signInAs(page, PERSONA.multi, "patient.html");
+    await viewOwnRecords(page);
+    await expectShellOnly(page, files, "legacy: patient", { legacy });
+    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out").toBe(0);
+    await switchTo(page, "doctor");
+    await viewDoctorReads(page, st);
+    await expectShellOnly(page, files, "legacy: doctor", { legacy });
+    await switchTo(page, "clinic_admin");
+    await viewClinicQueue(page);
+    await expectShellOnly(page, files, "legacy: clinic admin", { legacy });
+    await switchTo(page, "family");
+    await viewFamilyRecords(page);
+    await offlineThenOnline(page, context, st);
+    await expectShellOnly(page, files, "legacy: family, offline then back online", { legacy });
+    // the switch check found it populated: it opened it without a version, counted, and kept it
+    const acc = await idbAccess(page);
+    expect(acc.lists, "one databases() per switch").toBe(3);
+    expect(acc.opens.every((o) => o.name === V1_DB && o.version === null)).toBe(true);
+    expect(acc.counts.every((c) => c.startsWith(`${V1_DB}/`))).toBe(true);
+    await page.reload();
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await expectShellOnly(page, files, "legacy: after reload", { legacy });
+    await signInAs(page, PERSONA.multi, "patient.html");
+    await switchTo(page, "family");
+    await goOffline(context, st, true);
+    await page.getByTestId("ws-signout").click(); // sign-out offline: caches emptied, the v1.1.1 data kept
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await expectShellOnly(page, files, "legacy: after sign-out while offline", { emptied: true, legacy });
+    await goOffline(context, st, false);
+    await shellReady(page);
+    await expectShellOnly(page, files, "legacy: after sign-out, back online", { legacy });
+    expect(await v1Dump(page)).toBe(legacy);
   });
 });

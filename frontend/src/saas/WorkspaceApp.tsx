@@ -2,7 +2,7 @@
 // email code, TOTP for doctor and admin roles, then the workspace. M7: a person with two or more
 // authorised workspaces can switch between them here (the server checks every request).
 import { useState } from "react";
-import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
+import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
 import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
