@@ -17,25 +17,21 @@ import type { AskAnswer, AskOpts, EmergencyNumbers, Lang, PatientApi } from "../
 import { ApiError } from "../types";
 import table from "../../../../data/emergency.json";
 import { isOnline } from "./online";
+import { COUNTRY_KEY, storedCountry } from "../shell/prefs";
 
 export type OfflineAskAnswer = AskAnswer & { offline?: true };
 
 const COUNTRIES = Object.keys(table.countries);
-/** localStorage key saas-m9-parity uses for the country the person confirmed (shell/prefs.ts COUNTRY_KEY). */
-export const COUNTRY_KEY = "mb.country";
+/** The key saas-m9-parity keeps the confirmed country under (shell/prefs.ts, the only place that touches it). */
+export { COUNTRY_KEY };
 
 /**
- * The confirmed country choice on this device (read only, the same rule as saas-m9-parity
- * shell/prefs.ts storedCountry): a code of data/emergency.json, "other" (confirmed: none of them), or
- * null (not confirmed). Anything else under the key is ignored.
+ * The confirmed country choice on this device: shell/prefs.ts storedCountry (M9 final: one reader of
+ * mb.country): a code of data/emergency.json, "other" (confirmed: none of them), or null (not confirmed).
+ * Anything else under the key is ignored.
  */
 export function deviceCountryChoice(): string | null {
-  try {
-    const v = typeof window !== "undefined" ? window.localStorage.getItem(COUNTRY_KEY) : null;
-    return v !== null && (v === "other" || COUNTRIES.includes(v)) ? v : null;
-  } catch {
-    return null;
-  }
+  return storedCountry();
 }
 
 // The country the server said for this signed-in person (GET /patient/emergency), in this tab's memory

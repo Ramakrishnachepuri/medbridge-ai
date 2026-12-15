@@ -25,9 +25,49 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(files.length).toBeGreaterThan(20);
   });
 
-  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie", () => {
-    const bad = files.filter((f) => /\b(localStorage|sessionStorage|indexedDB|IDBFactory|document\.cookie)\b/.test(code(readFileSync(f, "utf8"))));
+  // M9 final integration: two later owner-approved features each need one browser API, each in one file,
+  // never for a token: saas-m9-parity's language and country choice (localStorage keys mb.lang and
+  // mb.country, a language code and a country code only, shell/prefs.ts) and saas-m9-offline's removal of
+  // the provably empty v1 "medbridge-personal" database (IndexedDB, offline/register.ts, owner rule
+  // 15 Dec 12:30). Every other SaaS source still touches none of them, and those two are pinned below.
+  const STORAGE = /\b(localStorage|sessionStorage|indexedDB|IDBFactory|document\.cookie)\b/;
+  const PREFS = join(ROOT, "shell", "prefs.ts");
+  const LEGACY_DB = join(ROOT, "offline", "register.ts");
+
+  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie (except the two pinned below)", () => {
+    const bad = files.filter((f) => f !== PREFS && f !== LEGACY_DB && STORAGE.test(code(readFileSync(f, "utf8"))));
     expect(bad).toEqual([]);
+    expect(files).toContain(PREFS);
+    expect(files).toContain(LEGACY_DB);
+  });
+
+  it("shell/prefs.ts: localStorage only, for the keys mb.lang and mb.country only, with checked values", () => {
+    const src = code(readFileSync(PREFS, "utf8"));
+    expect(src).not.toMatch(/\b(sessionStorage|indexedDB|IDBFactory|document\.cookie|caches)\b/);
+    expect(src.match(/localStorage\.\w+\([^)]*\)/g)).toEqual([
+      "localStorage.getItem(key)",
+      "localStorage.removeItem(key)",
+      "localStorage.removeItem(key)",
+      "localStorage.setItem(key, v)",
+    ]);
+    expect(src).toMatch(/export const LANG_KEY = "mb\.lang";/);
+    expect(src).toMatch(/export const COUNTRY_KEY = "mb\.country";/);
+    // read() and write() are only ever called with those two keys, and a value is stored only after its check
+    expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY)$/.test(c))).toEqual([]);
+    expect(src).toMatch(/if \(isLang\(l\)\) write\(LANG_KEY, l\);/);
+    expect(src).toMatch(/write\(COUNTRY_KEY, c !== null && isCountryChoice\(c\) \? c : null\);/);
+    expect(src).not.toMatch(/token|csrf|refresh|bearer|session/i);
+  });
+
+  it("offline/register.ts: IndexedDB only, for the v1 database medbridge-personal only, records never read", () => {
+    const src = code(readFileSync(LEGACY_DB, "utf8"));
+    expect(src).not.toMatch(/\b(localStorage|sessionStorage|document\.cookie)\b/);
+    expect(src).toMatch(/export const V1_PERSONAL_DB = "medbridge-personal";/);
+    expect(src.match(/idb\.\w+\([^)]*\)/g)).toEqual(["idb.databases()", "idb.open(V1_PERSONAL_DB)", "idb.deleteDatabase(V1_PERSONAL_DB)"]);
+    expect(src).not.toMatch(/\.(get|getAll|getAllKeys|openCursor|openKeyCursor|put)\(/);
+    expect(src.match(/objectStore\([^)]*\)\.\w+\(/g)).toEqual(["objectStore(n).count("]); // counted only
+    expect(src).toMatch(/db\.transaction\(names, "readonly"\)/);
+    expect(src).not.toMatch(/token|csrf|refresh_token|bearer/i);
   });
 
   it("HttpClient keeps tokens in a private in-memory field only", () => {
