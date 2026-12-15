@@ -16,6 +16,7 @@ import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
 import { v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
+import { FirstProfile, type PersonRow, PersonSwitcher, ProfileSection } from "./patient/ProfileSection";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
 import { ShellIcon } from "./shell/icons";
@@ -184,6 +185,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [careFor, setCareFor] = useState<string | null>(null);
   const [overview, setOverview] = useState<Overview | null>(null);
   const [ptOn, setPtOn] = useState(false);
+  const [people, setPeople] = useState<PersonRow[] | null>(null);
+  const [pidSel, setPidSel] = useState<string | null>(null);
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
@@ -203,7 +206,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       if ((ws === "patient" || ws === "family") && client.patient) {
         // M5: the patient and family sections appear only when this server offers the patient API
         const probe = ws === "patient" ? client.patient.profiles() : client.patient.people();
-        setPtOn(await probe.then(() => true, () => false));
+        const got = await probe.then((x) => x, () => null);
+        setPtOn(got !== null);
+        if (ws === "patient") setPeople((got as PersonRow[] | null) ?? null); // M9 restore WP-P: the person switcher
       }
       if (ws === "doctor") {
         // M2: the doctor sections appear only when this server offers the clinical API
@@ -236,7 +241,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   }, [probed, shellWs, clinOn, ptOn, adminOn, roles, lang, client.clinical]);
 
   if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} />;
-  const pid = home?.profiles?.[0]?.id;
+  // M9 restore WP-P: the chosen person (own profile first), else the first profile the home lists.
+  const pid = (pidSel && people?.some((p) => p.id === pidSel) ? pidSel : people?.[0]?.id) ?? home?.profiles?.[0]?.id;
+  const pname = people?.find((p) => p.id === pid)?.name ?? home?.profiles?.[0]?.name ?? "";
   const empty = (id: string) => tabText(shellWs, id, lang)?.empty ?? "";
   const show = (id: string) => tab === id && items.some((n) => n.id === id);
   const topActions = (
@@ -311,16 +318,21 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
 
       {/* ---------------- patient ---------------- */}
+      {home && probed && shellWs === "patient" && ptOn && client.patient && people && people.length === 0 && client.restore ? (
+        <FirstProfile lang={lang} onDone={(id) => (setPidSel(id), void load())} />
+      ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
+          {people ? <PersonSwitcher people={people} pid={pid} lang={lang} onPick={setPidSel} /> : null}
           {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} onNav={(t: PatientTab) => setTab(t)} /> : null}
           {show("home") && healthToolsHref ? (
             <a className={`${btnSecondary} justify-self-start`} href={healthToolsHref} data-testid="ws-health-tools">Open health tools on this phone (reports by photo or PDF, medicine reminders)</a>
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
-          {show("records") ? <RecordsHub client={client} tenant={tenant} pid={pid} name={home.profiles?.[0]?.name ?? ""} lang={lang} patientOn /> : null}
+          {show("records") ? <RecordsHub key={pid} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn /> : null}
           {show("ask") ? <AskView api={client.patient} lang={lang} /> : null}
           {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
+          {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (
             <div className="grid gap-4" data-testid="pa-privacy">
               <HistoryView api={client.patient} pid={pid} lang={lang} />

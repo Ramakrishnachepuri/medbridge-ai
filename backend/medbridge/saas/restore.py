@@ -6,6 +6,9 @@ the caller is to the person (owner or guardian, or a family member with an activ
 and the scope), validates, changes and audits. The in-browser demo (frontend/src/demo-env/pgliteRestore.ts)
 calls the same functions.
 
+* Profiles (WP-P, migration 0020): create and edit one's own profile (date of birth or age, the date of
+  birth wins; relationship, language, optional sex, conditions and notes) and family profiles a guardian
+  looks after for people without an account. The name and the notes are sealed here (fieldcrypt).
 * Medicines (WP-M, migration 0019): the full list with strength, the doctor's instructions as written,
   times, dates and notes; add, edit, delete; in-app reminders in the reminders table; medicine information
   from RxNorm, openFDA and MedlinePlus Connect through this server (only a medicine name is sent, words
@@ -14,7 +17,9 @@ calls the same functions.
 
 from __future__ import annotations
 
+import json
 import re
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
@@ -23,6 +28,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Query
 from pydantic import BaseModel, Field
 
+from . import fieldcrypt
 from .admin import _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
@@ -51,6 +57,19 @@ class MedicineIn(BaseModel):
     end_on: str = Field(default="", max_length=10)
     notes: str = Field(default="", max_length=300)
     origin: str = Field(default="typed", max_length=20)
+
+
+class ProfileIn(BaseModel):
+    kind: str = Field(default="self", max_length=10)
+    name: str = Field(max_length=200)
+    dob: str = Field(default="", max_length=10)
+    age: int | None = None
+    relationship: str = Field(default="", max_length=20)
+    language: str = Field(default="en", max_length=2)
+    sex: str = Field(default="", max_length=10)
+    in_india: bool = True
+    conditions: str = Field(default="", max_length=500)
+    notes: str = Field(default="", max_length=500)
 
 
 class ReminderIn(BaseModel):
@@ -125,8 +144,6 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def medicine_save(pid: str, body: MedicineIn, c: Ctx = ctx_dep):
         mid = _uuid(body.id) if body.id else None
         p = body.model_dump(exclude={"id"})
-        import json
-
         return call(c, "medicine.save", "pt_medicine_save(%s, %s, %s::jsonb)", (_uuid(pid), mid, json.dumps(p)))
 
     @app.delete("/api/v2/patient/medicines/{mid}")
@@ -151,3 +168,40 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.audit(cur, c, "medicine_info.lookup", "medicine_info", None, details={"found": bool(view.get("found")), "origin": view.get("origin")})
         return view
+
+    # ---------------- WP-P profiles ----------------
+    def profile_values(pid: str, body: ProfileIn) -> tuple[str, bytes, bytes | None]:
+        name = " ".join(body.name.split())
+        if not name:
+            raise Problem(409, "refused", "Please type a name.")
+        if len(name) > 60:
+            raise Problem(409, "refused", "Please keep the name under 60 letters.")
+        extra = {"conditions": body.conditions.strip(), "notes": body.notes.strip()}
+        notes = fieldcrypt.seal(S, "patients.notes_enc", pid, json.dumps(extra, ensure_ascii=False)) if any(extra.values()) else None
+        p = body.model_dump(exclude={"name", "conditions", "notes"})
+        return json.dumps(p), fieldcrypt.seal(S, "patients.display_name_enc", pid, name), notes
+
+    @app.post("/api/v2/patient/profiles", status_code=201)
+    def profile_create(body: ProfileIn, c: Ctx = Depends(h.context)):
+        if c.tenant_id != PLATFORM_TENANT or "patient" not in c.roles:
+            raise Problem(403, "no_workspace_access", "Profiles are made from the patient workspace.")
+        pid = str(uuid.uuid4())
+        p, name, notes = profile_values(pid, body)
+        return call(c, "patient.create", "pt_profile_create(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
+
+    @app.get("/api/v2/patient/{pid}/profile")
+    def profile_get(pid: str, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        with tx("mb_app", c.db()) as cur:
+            out = run(cur, c, "patient.profile", "pt_profile_get(%s)", (pid,))
+            cur.execute("SELECT display_name_enc, notes_enc FROM patients WHERE id = %s", (pid,))
+            row = cur.fetchone()
+        extra = json.loads(fieldcrypt.open_(S, "patients.notes_enc", pid, row["notes_enc"]) or "{}") if row else {}
+        name = fieldcrypt.open_(S, "patients.display_name_enc", pid, row["display_name_enc"]) if row else ""
+        return {**out, "name": name, "conditions": extra.get("conditions", ""), "notes": extra.get("notes", "")}
+
+    @app.put("/api/v2/patient/{pid}/profile")
+    def profile_update(pid: str, body: ProfileIn, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        p, name, notes = profile_values(pid, body)
+        return call(c, "patient.update", "pt_profile_update(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))

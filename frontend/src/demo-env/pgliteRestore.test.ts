@@ -59,3 +59,27 @@ describe("restored medicines in the demo (PGlite)", () => {
     expect((await rs(ASHA).setReminder(id, false, "Asia/Kolkata")).on).toBe(false);
   });
 });
+
+describe("restored profiles in the demo (PGlite)", () => {
+  const me = { kind: "self" as const, name: "Stranger (synthetic)", dob: "1990-05-04", age: null, relationship: "self" as const, language: "te" as const, sex: "" as const, in_india: true, conditions: "Thyroid (synthetic)", notes: "" };
+  it("a new person makes their profile; it starts empty; edit works; others see nothing", async () => {
+    const { id } = await rs(STRANGER).createProfile(me);
+    const full = await rs(STRANGER).profile(id);
+    expect([full.name, full.conditions, full.kind, full.dob]).toEqual(["Stranger (synthetic)", "Thyroid (synthetic)", "self", "1990-05-04"]);
+    const rec = await new PglitePatient(db, STRANGER).records(id);
+    expect([rec.reports, rec.medicines, rec.prescriptions]).toEqual([[], [], []]);
+    await rs(STRANGER).updateProfile(id, { ...me, name: "Stranger Two (synthetic)", dob: "", age: 40 });
+    expect((await rs(STRANGER).profile(id)).age_shown).toBe(40);
+    await expect(rs(ASHA).profile(id)).rejects.toMatchObject({ status: 404 });
+    await expect(rs(STRANGER).createProfile(me)).rejects.toMatchObject({ status: 409 });
+    await expect(rs(STRANGER).createProfile({ ...me, kind: "dependent", relationship: "mother", dob: "2999-01-01" })).rejects.toMatchObject({ status: 409 });
+  });
+  it("a guardian adds a family profile; the switcher lists it after her own", async () => {
+    const { id } = await rs(ASHA).createProfile({ ...me, kind: "dependent", name: "Amma (synthetic)", dob: "", age: 78, relationship: "mother" });
+    const list = await new PglitePatient(db, ASHA).profiles();
+    expect(list.map((p) => p.id)).toEqual([P_ASHA, id]);
+    expect(list[1]).toMatchObject({ guardian: true, name: "Amma (synthetic)" });
+    await expect(rs(MEENA).profile(id)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
