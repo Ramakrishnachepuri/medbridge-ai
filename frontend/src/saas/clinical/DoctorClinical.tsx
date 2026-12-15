@@ -282,7 +282,26 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
   }, [api, tenant]);
   const existing = rec?.prescriptions.find((r) => r.encounter_id === eid && r.status !== "discarded") ?? null;
   const cur = rx && rx.id === existing?.id ? rx : (existing ?? rx);
-  useEffect(() => setDiag(cur?.diagnosis ?? ""), [cur?.id, cur?.diagnosis]);
+  // Tracker 20 (M9): copy the saved diagnosis into the input during render, never from a useEffect.
+  // A passive effect runs after paint, so on a slow device a doctor could type before it ran and lose the
+  // text. A new prescription always loads its own diagnosis; a refresh of the same prescription updates the
+  // input only while the doctor has no unsaved typing in it.
+  const [diagSrc, setDiagSrc] = useState<{ id: string | null; diagnosis: string }>({ id: null, diagnosis: "" });
+  const [diagDirty, setDiagDirty] = useState(false);
+  const srcId = cur?.id ?? null;
+  const srcDiag = cur?.diagnosis ?? "";
+  if (diagSrc.id !== srcId || diagSrc.diagnosis !== srcDiag) {
+    const newRx = diagSrc.id !== srcId;
+    setDiagSrc({ id: srcId, diagnosis: srcDiag });
+    if (newRx || !diagDirty || srcDiag === diag) {
+      setDiag(srcDiag);
+      setDiagDirty(false);
+    }
+  }
+  const editDiag = (v: string) => {
+    setDiag(v);
+    setDiagDirty(true);
+  };
   const refreshChecks = async (r: Rx) => setChecks(await api.checks(tenant, r.id));
   const draftish = cur && (cur.status === "draft" || cur.status === "ai_draft");
   const pdf = async (r: Rx, issue: boolean) => {
@@ -309,7 +328,7 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
           {cur.status === "ai_draft" ? <button type="button" className={bPrimary} data-testid="rx-review" onClick={() => run(async () => setRx(await api.reviewRx(tenant, cur.id)))}>Start reviewing this AI draft</button> : null}
           {draftish ? (
             <label className="grid gap-1 text-[14px] font-semibold">Diagnosis or provisional diagnosis
-              <span className="flex gap-2"><input className={input} value={diag} onChange={(e) => setDiag(e.target.value)} data-testid="rx-diagnosis" /><button type="button" className={bQuiet} disabled={cur.status !== "draft"} onClick={() => run(async () => setRx(await api.updateRx(tenant, cur.id, diag, cur.advice)))} data-testid="rx-diagnosis-save">Save</button></span>
+              <span className="flex gap-2"><input className={input} value={diag} onChange={(e) => editDiag(e.target.value)} data-testid="rx-diagnosis" /><button type="button" className={bQuiet} disabled={cur.status !== "draft"} onClick={() => run(async () => { const r = await api.updateRx(tenant, cur.id, diag, cur.advice); setDiagDirty(false); setRx(r); })} data-testid="rx-diagnosis-save">Save</button></span>
             </label>
           ) : <p className="text-[15px]"><span className="font-semibold">Diagnosis:</span> {cur.diagnosis}</p>}
           <ul className="grid gap-2" data-testid="rx-items">
