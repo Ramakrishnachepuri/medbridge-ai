@@ -1,0 +1,180 @@
+// M9 reports: the saved reports with each value's range and result, a plain-language explanation of each
+// value in English, Telugu or Hindi (v1 explain.ts: built only from the saved values and the MedlinePlus
+// text cached in the lab catalog, no AI), a correction form for a misread value, and Remove report.
+import { useState } from "react";
+import { tr } from "../../../app/i18n/strings";
+import { explainResult } from "../../../app/lib/explain";
+import { bDanger, bPrimary, bQuiet, input } from "../../clinical/brand";
+import { fmtDay } from "../../shell/format";
+import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
+import { countsOf, fixOf, toLabResult, toV1 } from "./logic";
+import { rt } from "./text";
+
+const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
+const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
+const tone = (f: string, unreadable: boolean) => (unreadable ? "warn" : f === "high" || f === "low" ? "warn" : f === "normal" ? "ok" : "muted");
+const CHIP = { ok: "border-[#2f6f4f] bg-[#eaf5ef] text-[#245a3f]", warn: "border-[#8a5a00] bg-[#fff4df] text-[#6b4600]", muted: "border-ink/20 bg-white text-muted" } as const;
+function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typeof CHIP; testId?: string }) {
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-semibold ${CHIP[t]}`} data-testid={testId}>{children}</span>;
+}
+
+const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
+
+export function SavedReports({ api, lang, reports, person, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onChanged: (msg: string) => void }) {
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const all = toV1(reports);
+  return (
+    <>
+      {err ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
+      <ul className="m-0 grid list-none gap-3 p-0">
+        {reports.map((rep) => (
+          <li key={rep.id} className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-report" data-date={rep.report_date}>
+            <span className="flex flex-wrap items-center gap-2 font-semibold">
+              {fmtDay(rep.report_date)}
+              {rep.lab_name ? `, ${rep.lab_name}` : ""}
+              <Chip t={rep.label === "sample_data" ? "warn" : "muted"} testId="pa-report-label">{labelText(rep.label, lang)}</Chip>
+            </span>
+            <p className="m-0 text-[15px]" data-testid="pa-report-summary">{tr("summary_counts", lang, countsOf(rep))}</p>
+            <details open className="grid gap-2" data-testid="pa-report-detail">
+              <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-brand-600">{rt(lang, "results")}</summary>
+              <ul className="m-0 grid list-none gap-2 p-0">
+                {rep.values.map((v, i) => (
+                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
+                ))}
+              </ul>
+            </details>
+            {canEdit ? (
+              removing === rep.id ? (
+                <span className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={rt(lang, "removeReport")} data-testid="pa-report-remove-confirm">
+                  <span className="text-[15px]">{rt(lang, "removeQ")}</span>
+                  <button
+                    type="button"
+                    className={bDanger}
+                    data-testid="pa-report-remove-yes"
+                    onClick={async () => {
+                      setErr(null);
+                      try {
+                        await api.deleteReport(rep.id);
+                        setRemoving(null);
+                        onChanged(rt(lang, "removedOk"));
+                      } catch (e) {
+                        setErr(e instanceof Error ? e.message : tr("error_generic", lang));
+                      }
+                    }}
+                  >
+                    {rt(lang, "removeYes")}
+                  </button>
+                  <button type="button" className={bQuiet} onClick={() => setRemoving(null)} data-testid="pa-report-remove-no">{rt(lang, "cancel")}</button>
+                </span>
+              ) : (
+                <button type="button" className="min-h-11 justify-self-start text-[15px] font-medium text-danger underline" onClick={() => setRemoving(rep.id)} data-testid="pa-report-remove">{rt(lang, "removeReport")}</button>
+              )
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function rangeOf(v: ReportValue): string {
+  if (v.ref_low !== null || v.ref_high !== null) return `${v.ref_low ?? ""} to ${v.ref_high ?? ""} ${v.unit}`.trim();
+  return v.ref_text ?? "";
+}
+
+function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onFixed: () => void }) {
+  const [open, setOpen] = useState<"explain" | "fix" | null>(null);
+  const [fix, setFix] = useState<ValueFix>(() => fixOf(v));
+  const [err, setErr] = useState<string | null>(null);
+  const t = (k: Parameters<typeof tr>[0], x?: Record<string, string | number>) => tr(k, lang, x);
+  const flagText = v.unreadable ? (lang === "en" ? "Unreadable" : t("flag_unreadable")) : lang === "en" ? FLAG_EN[v.flag] : t(FLAG_KEY[v.flag]);
+  const range = rangeOf(v);
+  const ex = open === "explain" ? explainResult(toLabResult(v, rep.id, i), { id: rep.id, date: rep.report_date }, all.map((r) => ({ ...r, profileId: "", lab: "", patientName: "", source: "manual", fileName: "", createdAt: "" })), person, lang) : null;
+  const num = (s: string) => (s.trim() === "" ? null : Number(s));
+  return (
+    <li className="grid gap-2 border-t border-brand-100 pt-2" data-testid="pa-value">
+      <div className="grid grid-cols-[1fr_auto] items-start gap-2 text-[15px] sm:grid-cols-[2fr_1fr_1.5fr_auto]">
+        <span className="font-semibold" data-testid="pa-value-name">{v.name}{v.corrected ? <span className="ml-2 text-[13px] font-normal text-muted" data-testid="pa-value-corrected">({rt(lang, "corrected")})</span> : null}</span>
+        <span data-testid="pa-value-result">{v.unreadable ? <Chip t="warn">Unreadable, not guessed</Chip> : `${v.value_text} ${v.unit}`.trim()}</span>
+        <span className="text-muted" data-testid="pa-value-range">{range || "Not on the report"}</span>
+        <span data-testid="pa-flag"><Chip t={tone(v.flag, v.unreadable)}>{flagText}</Chip></span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "explain"} onClick={() => setOpen(open === "explain" ? null : "explain")} data-testid="pa-value-explain">{rt(lang, "explain")}</button>
+        {canEdit ? <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "fix"} onClick={() => (setFix(fixOf(v)), setErr(null), setOpen(open === "fix" ? null : "fix"))} data-testid="pa-value-correct">{rt(lang, "correct")}</button> : null}
+      </div>
+      {ex ? (
+        <div className="grid gap-2 rounded-[10px] bg-brand-50 p-3 text-[15px] leading-[1.55]" lang={lang} data-testid="pa-explain">
+          <div>
+            <h4 className="m-0 text-[15px] font-semibold">{t("ex_what")}</h4>
+            <p className="m-0" data-testid="pa-explain-what">{ex.what ?? t("ex_not_in_list")}</p>
+            {ex.source ? <a href={ex.source} target="_blank" rel="noreferrer" className="text-brand-600 underline">{t("ex_source")}</a> : null}
+          </div>
+          <div>
+            <h4 className="m-0 text-[15px] font-semibold">{t("ex_meaning")}</h4>
+            <p className="m-0" data-testid="pa-explain-meaning">{ex.meaning.join(" ")}</p>
+          </div>
+          {ex.previous ? (
+            <div>
+              <h4 className="m-0 text-[15px] font-semibold">{t("ex_previous")}</h4>
+              <p className="m-0" data-testid="pa-explain-previous">{ex.previous}</p>
+            </div>
+          ) : null}
+          {ex.questions.length ? (
+            <div>
+              <h4 className="m-0 text-[15px] font-semibold">{t("ex_questions")}</h4>
+              <ul className="m-0 list-disc pl-5">{ex.questions.map((q) => <li key={q}>{q}</li>)}</ul>
+            </div>
+          ) : null}
+          <ReportSafety lang={lang} />
+        </div>
+      ) : null}
+      {open === "fix" ? (
+        <div className="grid gap-2 rounded-[10px] border border-brand-200 p-3" data-testid="pa-fix">
+          <p className="m-0 font-semibold">{rt(lang, "correctTitle")}</p>
+          {err ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-fix-error">{err}</p> : null}
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+            <label className="col-span-2 grid gap-1 text-[14px] md:col-span-1">{t("col_test")}<input className={input} value={fix.name} onChange={(e) => setFix({ ...fix, name: e.target.value })} data-testid="fix-name" /></label>
+            <label className="grid gap-1 text-[14px]">{t("col_value")}<input inputMode="decimal" className={input} value={fix.value_text} disabled={fix.unreadable} onChange={(e) => setFix({ ...fix, value_text: e.target.value })} data-testid="fix-value" /></label>
+            <label className="grid gap-1 text-[14px]">{t("col_unit")}<input className={input} value={fix.unit} onChange={(e) => setFix({ ...fix, unit: e.target.value })} data-testid="fix-unit" /></label>
+            <label className="grid gap-1 text-[14px]">{t("range_low")}<input inputMode="decimal" className={input} value={fix.ref_low ?? ""} onChange={(e) => setFix({ ...fix, ref_low: num(e.target.value) })} data-testid="fix-low" /></label>
+            <label className="grid gap-1 text-[14px]">{t("range_high")}<input inputMode="decimal" className={input} value={fix.ref_high ?? ""} onChange={(e) => setFix({ ...fix, ref_high: num(e.target.value) })} data-testid="fix-high" /></label>
+          </div>
+          <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="checkbox" checked={fix.unreadable} onChange={(e) => setFix({ ...fix, unreadable: e.target.checked, value_text: e.target.checked ? "" : fix.value_text })} data-testid="fix-unreadable" /> {rt(lang, "unreadableBox")}</label>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={bPrimary}
+              data-testid="fix-save"
+              onClick={async () => {
+                setErr(null);
+                try {
+                  await api.correctValue(v.id!, fix);
+                  setOpen(null);
+                  onFixed();
+                } catch (e) {
+                  setErr(e instanceof Error ? e.message : t("error_generic"));
+                }
+              }}
+            >
+              {rt(lang, "saveFix")}
+            </button>
+            <button type="button" className={bQuiet} onClick={() => setOpen(null)} data-testid="fix-cancel">{rt(lang, "cancel")}</button>
+          </div>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers, and the AI-written language note in Telugu and Hindi. */
+export function ReportSafety({ lang }: { lang: Lang }) {
+  return (
+    <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
+      <span data-testid="pa-disclaimer">{tr("disclaimer_short", lang)} {rt(lang, "noDiagnosis")}</span>
+      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line">{tr("emergency_line", lang)}</span>
+      {lang !== "en" ? <span data-testid="pa-ai-language-note">{rt(lang, "langNote")}</span> : null}
+    </p>
+  );
+}
