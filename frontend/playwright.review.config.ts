@@ -45,9 +45,10 @@ export const REVIEW_WEB_ORIGIN = `${REVIEW_TLS ? "https" : "http"}://${REVIEW_CR
 /** The API base as the browser sees it: the web origin itself (same origin), the TLS API, or the plain API. */
 export const REVIEW_BROWSER_API = REVIEW_SAME_ORIGIN ? REVIEW_WEB_ORIGIN : REVIEW_TLS ? `https://127.0.0.1:${REVIEW_API_TLS_PORT}` : `http://127.0.0.1:${REVIEW_API_PORT}`;
 const REVIEW_DIST = process.env.E2E_REVIEW_DIST ?? "dist-review";
-const proxy = (listenPort: number, routes: string[]) => ({
+// `ready`: a path that answers 200 once the proxy and what it fronts are up (the API has no page at "/")
+const proxy = (listenPort: number, routes: string[], ready: string) => ({
   command: `node ../scripts/review-tls-proxy.mjs --listen 127.0.0.1:${listenPort} ${routes.map((r) => `--route ${r}`).join(" ")}`,
-  url: `https://127.0.0.1:${listenPort}${routes.some((r) => r.startsWith("/=")) ? "/" : "/api/v2/health"}`,
+  url: `https://127.0.0.1:${listenPort}${ready}`,
   ignoreHTTPSErrors: true,
   timeout: 60_000,
   reuseExistingServer: false,
@@ -55,8 +56,8 @@ const proxy = (listenPort: number, routes: string[]) => ({
 const tlsProxies = !REVIEW_TLS
   ? []
   : REVIEW_SAME_ORIGIN
-    ? [proxy(REVIEW_WEB_PORT, [`/api/=http://127.0.0.1:${REVIEW_API_PORT}`, `/=http://127.0.0.1:${INNER_WEB_PORT}`])]
-    : [proxy(REVIEW_WEB_PORT, [`/=http://127.0.0.1:${INNER_WEB_PORT}`]), proxy(REVIEW_API_TLS_PORT, [`/=http://127.0.0.1:${REVIEW_API_PORT}`])];
+    ? [proxy(REVIEW_WEB_PORT, [`/api/=http://127.0.0.1:${REVIEW_API_PORT}`, `/=http://127.0.0.1:${INNER_WEB_PORT}`], "/api/v2/health")]
+    : [proxy(REVIEW_WEB_PORT, [`/=http://127.0.0.1:${INNER_WEB_PORT}`], "/"), proxy(REVIEW_API_TLS_PORT, [`/=http://127.0.0.1:${REVIEW_API_PORT}`], "/api/v2/health")];
 // Throwaway token for the local, synthetic e2e database only (never a deployed value).
 export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-only-review-bootstrap-token-0123456789abcdef";
 // Throwaway Dr Farah enrolment code for the local, synthetic e2e database only (never a deployed value).
