@@ -142,8 +142,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await seeAll(page, ["inv-email", "inv-rel", "inv-nri", "inv-scopes", "inv-consent", "inv-send", "pa-grants", "pa-grant", "pa-grant-revoke"]);
     await openTab(page, "privacy");
     await seeAll(page, ["pa-privacy", "pa-history", "pa-events", "pa-consents", "pa-consent", "pa-consent-withdraw", "pa-emergency"]);
-    // "Download my records" (M6) is drawn only where the server offers the export (API sites, not this demo)
-    await expect(page.getByTestId("pa-download")).toHaveCount(0);
+    // "Download my records" (M6): since M9 restore WP-D the demo offers it too (PGlite export, the owner's own records)
+    await expect(page.getByTestId("pa-download")).toBeVisible();
+    await expect(page.getByTestId("pa-download-button")).toBeVisible();
   });
 
   test("family member (Meena): people I care for, the shared view of a person, care plan, your access, visits, updates, Switch workspace", async ({ page }) => {

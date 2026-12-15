@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import base64
 import json
+import uuid
 
 import psycopg
 import pytest
@@ -135,8 +136,12 @@ def test_every_delete_needs_a_fresh_identity_check_and_the_typed_word(login, own
         r = asha.post(path, {**body, **WORD})
         assert r.status_code == 403 and r.json()["error"] == "step_up_required", (path, r.text)
     # a wrong code, or a code sent to someone else, does not count
-    start = asha.post("/api/v2/auth/reauth/start").json()
-    assert start["method"] == "email_code"
+    sr = asha.post("/api/v2/auth/reauth/start")
+    start = sr.json()
+    assert start["method"] == "email_code" and set(start) == {"method", "challenge_id", "expires_in"}
+    # the emailed code is never in the response body (only the in-browser demo build shows a code on screen)
+    uuid.UUID(start["challenge_id"])
+    assert isinstance(start["expires_in"], int) and "demo_code" not in sr.text
     assert asha.post("/api/v2/auth/reauth/verify", {"challenge_id": start["challenge_id"], "code": "000000"}).status_code == 400
     ravi = login("ravi")
     ravi_start = ravi.post("/api/v2/auth/reauth/start").json()
