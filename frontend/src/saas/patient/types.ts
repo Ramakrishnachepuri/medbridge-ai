@@ -39,6 +39,11 @@ export interface PatientHome {
   emergency_notices: number | null;
 }
 export interface ReportValue {
+  /** M9 reports (0017): the value's id (to correct it), its lab catalog id, and whether it was corrected. */
+  id?: string;
+  test_id?: string | null;
+  comparator?: "<" | ">" | null;
+  corrected?: boolean;
   name: string;
   value: number | null;
   value_text: string;
@@ -55,6 +60,7 @@ export interface Report {
   report_date: string;
   lab_name: string | null;
   source: string;
+  /** patient_entered (typed), device_ocr_confirmed (read on the device and confirmed), sample_data (seeded, made up). */
   label: string;
   values: ReportValue[];
 }
@@ -90,11 +96,26 @@ export interface ReportValueIn {
   ref_low: number | null;
   ref_high: number | null;
   unreadable: boolean;
+  /** M9 reports: what the device reader matched and whether the person changed what it read. */
+  ref_text?: string;
+  test_id?: string;
+  edited?: boolean;
 }
 export interface ReportIn {
   report_date: string;
   lab_name: string;
+  /** Where the values were read on the device. The file itself never leaves the device. */
+  source?: "manual" | "pdf" | "image";
   values: ReportValueIn[];
+}
+/** A correction of one saved value. */
+export interface ValueFix {
+  name: string;
+  value_text: string;
+  unit: string;
+  ref_low: number | null;
+  ref_high: number | null;
+  unreadable: boolean;
 }
 export interface ConsentRow {
   id: string;
@@ -260,6 +281,9 @@ export interface PatientApi {
   home(pid: string): Promise<PatientHome>;
   records(pid: string): Promise<Records>;
   addReport(pid: string, r: ReportIn): Promise<{ id: string; values: number }>;
+  /** M9 reports: correct one saved value, remove a report saved by mistake. */
+  correctValue(valueId: string, v: ValueFix): Promise<{ id: string; flag: string; changed: string[] }>;
+  deleteReport(reportId: string): Promise<void>;
   addMedicine(pid: string, name: string, schedule: string): Promise<{ id: string }>;
   consents(pid: string): Promise<ConsentRow[]>;
   giveConsent(pid: string, purpose: string, lang: Lang): Promise<void>;
