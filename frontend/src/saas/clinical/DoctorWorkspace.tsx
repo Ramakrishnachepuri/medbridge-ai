@@ -88,14 +88,16 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
           {next ? (
             <section className="grid gap-2 rounded-[14px] border-2 border-brand-600 bg-brand-50 p-3" data-testid="dash-patient">
               <h3 className="m-0 flex items-center gap-2 text-[16px] font-bold text-brand-600"><ShellIcon name="clock" size={18} /> {tr(lang, "nextUp")}</h3>
-              {/* M9 UI-2: the name and time keep at least 14rem; on a narrower card (820 px iPad) the buttons wrap under them */}
+              {/* M9 UI-2: the name and time keep at least 14rem; below the two-column layout (820 px iPad, phones) the
+                  buttons always sit under them. M9 final: the full-width card at 820 px had room for both on one line
+                  after the UI-2 grid change, so the wrap is now set by screen size, not by how wide the text renders. */}
               <div className="flex flex-wrap items-center gap-3" data-testid="dr-next-row">
                 <Initials name={next.name} size={44} />
                 <span className="grid min-w-0 flex-1 basis-[14rem]" data-testid="dr-next-text">
                   <span className="text-[18px] font-semibold">{next.name}</span>
                   <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {dxs(lang, MODE_WORD[next.next_appointment!.mode]) ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
                 </span>
-                <span className="flex flex-wrap gap-2">
+                <span className="flex flex-wrap gap-2 max-lg:basis-full">
                   <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">{tr(lang, "openChart")}</button>
                   <button type="button" className={bPrimary} onClick={() => startFor(next)} data-testid="dr-next-start"><ShellIcon name="stethoscope" size={18} /> {tr(lang, "startConsult")}</button>
                 </span>

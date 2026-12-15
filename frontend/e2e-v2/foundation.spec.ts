@@ -119,6 +119,7 @@ test.describe("onboarding, profiles, routing, language", () => {
     const errors = watchConsole(page);
     await page.goto("./");
     await page.getByTestId("start-demo").click();
+    await expect(page.getByTestId("active-person")).toBeVisible(); // as in notice.spec.ts: the menu is complete once the person is loaded
     for (const lang of ["en", "te", "hi"]) {
       await pickLang(page, lang);
       for (const r of ["", "family", "family/new", "reports", "reports/new", "reports/new?method=manual", "reports/demo-sita-2026-11-22", "timeline", "doctor", "privacy", "data", "medicines", "ask"]) {

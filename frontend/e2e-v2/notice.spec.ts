@@ -10,6 +10,10 @@ test("local mode: one short notice in English, Telugu and Hindi, and no server l
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto("./#/ask");
+  // M9 final (run 49628570740, Firefox): the menu gains its "Showing for" line when the demo person loads,
+  // which moved the language buttons down under a click already aimed at them. Open the menu once the
+  // person is loaded (the header chip shows the same person).
+  await expect(page.getByTestId("active-person")).toBeVisible();
   for (const lang of ["en", "te", "hi"] as Lang[]) {
     await pickLang(page, lang);
     const form = page.getByTestId("ask-form");
