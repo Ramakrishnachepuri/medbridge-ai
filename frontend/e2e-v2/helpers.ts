@@ -136,6 +136,8 @@ export async function openNotifications(page: Page) {
  */
 export async function confirmCountry(page: Page, code: string) {
   await page.goto("./#/ask");
+  // the picker shows either the suggestion (time zone / browser language) or the list; wait for it first
+  await expect(page.getByTestId("country-picker")).toBeVisible();
   if (await page.getByTestId("country-choose").isVisible()) await page.getByTestId("country-choose").click();
   await page.getByTestId("country-select").selectOption(code);
   await expect(page.getByTestId("country-select")).toHaveValue(code);
