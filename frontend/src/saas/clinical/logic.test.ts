@@ -1,7 +1,8 @@
 // M2 clinical helpers: keyword retrieval parity with Python, mock SOAP, labels, PDF, i18n.
 import { describe, expect, it } from "vitest";
 import parity from "../../../../data/synthetic/assistant-parity.json";
-import { ALL_KEYS, RAW, tr } from "./i18n";
+import { readFileSync } from "node:fs";
+import { ALL_KEYS, M9_DOCTOR_KEYS, RAW, tr } from "./i18n";
 import { askKeyword, draftNoteMock, noteLabel, rxLabel, SCRIPTS, sha256hex, transcribeMock } from "./logic";
 import { buildRxPdf, parseQrPayload, PDF_WATERMARK, qrPayload, SIMULATED_PDF_LABEL } from "./pdf";
 import type { Rx } from "./types";
@@ -89,5 +90,36 @@ describe("M2 strings", () => {
     }
     expect(tr("te", "passport")).not.toBe(tr("en", "passport"));
     expect(tr("hi", "langNote")).toContain("AI");
+  });
+});
+
+describe("M9 doctor strings (QA-M9-03): Today, Appointments and the consultation step bar", () => {
+  const src = readFileSync(new URL("./DoctorWorkspace.tsx", import.meta.url), "utf8");
+  it("every key has its own Telugu and Hindi, with the same placeholders as English", () => {
+    for (const k of M9_DOCTOR_KEYS) {
+      const [en, te, hi] = RAW[k];
+      for (const [lang, v] of [["te", te], ["hi", hi]] as const) {
+        expect(v.trim(), `${k} ${lang}`).not.toBe("");
+        expect(v, `${k} ${lang} is still English`).not.toBe(en);
+        expect(v, `${k} ${lang} has Latin words`).not.toMatch(/[A-Za-z]{3,}/); // "AI" (two letters) is allowed
+        expect(v.match(/\{\w+\}/g) ?? [], `${k} ${lang} placeholders`).toEqual(en.match(/\{\w+\}/g) ?? []);
+      }
+    }
+  });
+  it("every key is used on the doctor's screens, and the English text is not hard-coded there", () => {
+    for (const k of M9_DOCTOR_KEYS) {
+      if (k === "apptToday" || k === "later" || k === "tomorrow" || k === "earlier") expect(src).toContain(`"${k}"`);
+      else if (k.startsWith("step") && k !== "stepOf") expect(src).toContain(`"${k}"`);
+      else expect(src).toContain(`tr(lang, ${k.startsWith("good") ? "" : `"${k}"`}`);
+    }
+    for (const en of ["Loading your day.", "Notes waiting for your signature", "No notes waiting. Well done.", "Loading appointments.", "Open patient", "Skip recording", "Patient and permission", "Times are India time."]) {
+      expect(src, en).not.toContain(en);
+    }
+    expect(src).not.toMatch(/>\s*Step \{step/);
+  });
+  it("Telugu and Hindi step labels fill the step number", () => {
+    expect(tr("te", "stepOf").replace("{n}", "2")).toBe("దశ 2 / 5");
+    expect(tr("hi", "stepOf").replace("{n}", "4")).toBe("चरण 4 / 5");
+    expect(tr("en", "stepOf").replace("{n}", "3")).toBe("Step 3 of 5");
   });
 });

@@ -13,6 +13,8 @@ const fakeMicChromium = { args: ["--use-fake-ui-for-media-stream", "--use-fake-d
 const fakeMicFirefox = { firefoxUserPrefs: { ...firefoxPrefs, "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
 /** Runs only in the firefox-formfill project (and is ignored by every other project). */
 const FORMFILL_SPEC = /saas-m8-firefox-formfill\.spec\.ts/;
+/** Specs that also run on the two Chromium tablet projects (M9, QA-M9-04). */
+const TABLET_SPECS = /saas-m2-clinical\.spec\.ts|saas-m9-tablet-layout\.spec\.ts/;
 const all = [
   { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
   { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
@@ -23,6 +25,10 @@ const all = [
   { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: FORMFILL_SPEC },
   { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: FORMFILL_SPEC },
   { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: FORMFILL_SPEC },
+  // M9 (QA-M9-04): iPad size and touch in Chromium (what Chrome on an iPad-size screen lays out, and close
+  // to an Android tablet), plus an Android tablet profile. The doctor's consultation specs only, in CI part 1.
+  { name: "tablet-chromium", use: { ...devices["iPad (gen 7)"], defaultBrowserType: "chromium" as const, launchOptions: fakeMicChromium }, testMatch: TABLET_SPECS },
+  { name: "android-tablet", use: { ...devices["Galaxy Tab S4"], launchOptions: fakeMicChromium }, testMatch: TABLET_SPECS },
 ];
 
 export default defineConfig({
