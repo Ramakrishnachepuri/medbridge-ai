@@ -13,13 +13,13 @@ import { errText, useAction, useLoad } from "./hooks";
 import { Chip, Loading, NotShared, Section } from "./parts";
 import { RecordsView } from "./RecordsView";
 import { fmtDay } from "../shell/format";
+import { toSpeech } from "../../app/lib/richtext";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { HelpTip } from "../shell/parts";
 import { SpeakButton, VoiceInput } from "../voice/voice";
 import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
 import { EDUCATIONAL, emergencyEdu } from "./emergency";
-import { toSpeech } from "../../app/lib/richtext";
 
 
 /** What someone can see or do, as one line with check marks (never pills that look like buttons). */
