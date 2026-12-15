@@ -1,6 +1,6 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "./types";
+import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "./types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -20,6 +20,12 @@ export class HttpPatient implements PatientApi {
   }
   addReport(pid: string, r: ReportIn) {
     return this.h.request<{ id: string; values: number }>("POST", `/patient/${e(pid)}/reports`, r);
+  }
+  correctValue(vid: string, v: ValueFix) {
+    return this.h.request<{ id: string; flag: string; changed: string[] }>("POST", `/patient/values/${e(vid)}/correct`, v);
+  }
+  async deleteReport(rid: string) {
+    await this.h.request("POST", `/patient/reports/${e(rid)}/delete`);
   }
   addMedicine(pid: string, name: string, schedule: string) {
     return this.h.request<{ id: string }>("POST", `/patient/${e(pid)}/medicines`, { name, schedule });

@@ -1,0 +1,69 @@
+// M9 reports: the new words on the reports screens in English, Telugu and Hindi. Telugu and Hindi were
+// written with AI help and are not reviewed by a translator or a doctor (the screen says so). Everything
+// the v1 app already said (reading stages, errors, review, explanations, trends) comes from the v1
+// strings (src/app/i18n/strings.ts) so both say the same thing.
+import type { Lang } from "../types";
+
+const S = {
+  addTitle: ["Add a report from a file or photo", "ఫైల్ లేదా ఫోటో నుంచి రిపోర్ట్ జోడించండి", "फ़ाइल या फ़ोटो से रिपोर्ट जोड़ें"],
+  addIntro: [
+    "The file is read on this device. Only the values you check and save are kept in your health records. The file itself is not uploaded.",
+    "ఫైల్‌ను ఈ పరికరంలోనే చదువుతాము. మీరు సరిచూసి సేవ్ చేసిన విలువలు మాత్రమే మీ ఆరోగ్య రికార్డుల్లో ఉంటాయి. ఫైల్ అప్‌లోడ్ కాదు.",
+    "फ़ाइल इसी डिवाइस पर पढ़ी जाती है। सिर्फ़ वे मान जो आप जाँचकर सहेजते हैं, आपके स्वास्थ्य रिकॉर्ड में रहते हैं। फ़ाइल अपलोड नहीं होती।",
+  ],
+  pdf: ["Upload a PDF", "PDF అప్‌లోడ్ చేయండి", "PDF चुनें"],
+  photo: ["Choose a photo or screenshot", "ఫోటో లేదా స్క్రీన్‌షాట్ ఎంచుకోండి", "फ़ोटो या स्क्रीनशॉट चुनें"],
+  camera: ["Take a photo of the report", "రిపోర్ట్ ఫోటో తీయండి", "रिपोर्ट की फ़ोटो लें"],
+  webcam: ["Use this computer's camera", "ఈ కంప్యూటర్ కెమెరా వాడండి", "इस कंप्यूटर का कैमरा इस्तेमाल करें"],
+  cameraHint: [
+    "Lay the report flat in good light and fill the frame with the table of results.",
+    "రిపోర్ట్‌ను మంచి వెలుతురులో సమంగా పెట్టి, ఫలితాల పట్టిక ఫ్రేమ్ నిండేలా ఫోటో తీయండి.",
+    "रिपोर्ट को अच्छी रोशनी में सीधा रखें और नतीजों की तालिका पूरे फ़्रेम में लें।",
+  ],
+  capture: ["Take the photo", "ఫోటో తీయండి", "फ़ोटो लें"],
+  closeCamera: ["Close the camera", "కెమెరా మూసివేయండి", "कैमरा बंद करें"],
+  cameraFailed: [
+    "The camera could not start. You can choose a photo instead, or type the values.",
+    "కెమెరా మొదలవలేదు. బదులుగా ఫోటో ఎంచుకోవచ్చు, లేదా విలువలు టైప్ చేయవచ్చు.",
+    "कैमरा शुरू नहीं हुआ। आप फ़ोटो चुन सकते हैं, या मान टाइप कर सकते हैं।",
+  ],
+  unreadableNotGuessed: ["Unreadable, not guessed", "చదవలేదు, ఊహించలేదు", "पढ़ा नहीं जा सका, अंदाज़ा नहीं लगाया"],
+  notOnReport: ["Not on the report", "రిపోర్ట్‌లో లేదు", "रिपोर्ट पर नहीं है"],
+  samplePdf: ["Sample PDF", "నమూనా PDF", "नमूना PDF"],
+  samplePhoto: ["Sample photo", "నమూనా ఫోటో", "नमूना फ़ोटो"],
+  samples: ["No report handy? Try a made-up sample report:", "రిపోర్ట్ దగ్గర లేదా? కల్పిత నమూనా రిపోర్ట్ ప్రయత్నించండి:", "रिपोर्ट पास नहीं है? एक बनावटी नमूना रिपोर्ट आज़माएँ:"],
+  cancelReview: ["Start again", "మళ్ళీ మొదలుపెట్టండి", "फिर से शुरू करें"],
+  unreadableBox: ["Unreadable on the report", "రిపోర్ట్‌లో చదవలేనిది", "रिपोर्ट पर पढ़ा नहीं जा सकता"],
+  savedOk: ["Report saved. Every value is as you confirmed it.", "రిపోర్ట్ సేవ్ అయింది. ప్రతి విలువ మీరు సరిచూసినట్లే ఉంది.", "रिपोर्ट सहेजी गई। हर मान वैसा ही है जैसा आपने जाँचा।"],
+  correct: ["Correct", "సరిచేయండి", "ठीक करें"],
+  correctTitle: ["Correct this value", "ఈ విలువను సరిచేయండి", "यह मान ठीक करें"],
+  saveFix: ["Save the correction", "సవరణ సేవ్ చేయండి", "सुधार सहेजें"],
+  cancel: ["Cancel", "రద్దు", "रद्द करें"],
+  corrected: ["Corrected by you", "మీరు సరిచేశారు", "आपने ठीक किया"],
+  fixedOk: ["Correction saved.", "సవరణ సేవ్ అయింది.", "सुधार सहेजा गया।"],
+  results: ["Results on this report", "ఈ రిపోర్ట్‌లోని ఫలితాలు", "इस रिपोर्ट के नतीजे"],
+  explain: ["What this means", "దీని అర్థం ఏమిటి", "इसका क्या मतलब है"],
+  removeReport: ["Remove this report", "ఈ రిపోర్ట్ తీసేయండి", "यह रिपोर्ट हटाएँ"],
+  removeQ: ["Remove this report and its values? This cannot be undone.", "ఈ రిపోర్ట్, దాని విలువలు తీసేయాలా? దీన్ని వెనక్కి తీసుకోలేరు.", "यह रिपोर्ट और इसके मान हटाएँ? यह वापस नहीं होगा।"],
+  removeYes: ["Yes, remove it", "అవును, తీసేయండి", "हाँ, हटाएँ"],
+  removedOk: ["Report removed.", "రిపోర్ట్ తీసేశాము.", "रिपोर्ट हटा दी गई।"],
+  trends: ["Your results over time", "కాలక్రమంలో మీ ఫలితాలు", "समय के साथ आपके नतीजे"],
+  trendsEmpty: ["Save a report to see your results over time.", "కాలక్రమంలో ఫలితాలు చూడటానికి ఒక రిపోర్ట్ సేవ్ చేయండి.", "समय के साथ नतीजे देखने के लिए एक रिपोर्ट सहेजें।"],
+  chooseTest: ["Test", "టెస్ట్", "जाँच"],
+  sample: ["Sample data for review, made up", "సమీక్ష కోసం కల్పిత నమూనా డేటా", "समीक्षा के लिए बनावटी नमूना डेटा"],
+  typed: ["Typed in and confirmed by the person", "వ్యక్తి టైప్ చేసి సరిచూశారు", "व्यक्ति ने टाइप करके जाँचा"],
+  read: ["Read on the device and confirmed", "పరికరంలో చదివి సరిచూశారు", "डिवाइस पर पढ़ा और जाँचा गया"],
+  langNote: ["", "తెలుగు పాఠం AI సహాయంతో రాసింది, వైద్యులు లేదా అనువాదకులు ఇంకా సరిచూడలేదు.", "हिन्दी पाठ AI की मदद से लिखा गया है, डॉक्टर या अनुवादक ने अभी जाँचा नहीं है।"],
+  noDiagnosis: [
+    "MedBridge explains what the report says. It does not diagnose and does not tell you which medicine or dose to take.",
+    "రిపోర్ట్‌లో ఏముందో MedBridge వివరిస్తుంది. ఇది రోగనిర్ధారణ చేయదు, ఏ మందు లేదా ఎంత మోతాదు తీసుకోవాలో చెప్పదు.",
+    "MedBridge बताता है कि रिपोर्ट में क्या लिखा है। यह बीमारी तय नहीं करता और कौन सी दवा या कितनी खुराक लेनी है, यह नहीं बताता।",
+  ],
+} satisfies Record<string, [string, string, string]>;
+
+export type RKey = keyof typeof S;
+const IDX: Record<Lang, number> = { en: 0, te: 1, hi: 2 };
+export function rt(lang: Lang, k: RKey): string {
+  return S[k][IDX[lang]] || S[k][0];
+}
+export const R_STRINGS = S;
