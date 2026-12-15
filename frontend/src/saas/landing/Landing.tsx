@@ -11,12 +11,12 @@ import { type LandingKey, landingLinks, tl } from "./landingText";
 function Logo() {
   return (
     <a href="#top" className="flex items-center gap-2.5" data-testid="landing-brand">
-      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[13px] bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.9)]">
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_18px_-10px_rgba(128,0,32,0.9)]">
         <ShellIcon name="heartPulse" size={26} />
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-[22px] font-bold tracking-[-0.01em] text-brand-600">MedBridge</span>
-        <span className="text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
+        <span className="whitespace-nowrap text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
       </span>
     </a>
   );
@@ -97,13 +97,13 @@ export default function Landing({ review = false }: { review?: boolean }) {
           <span className="ml-auto flex items-center gap-2 lg:ml-2">
             <label className="flex items-center gap-1">
               <span className="sr-only">{t("language")}</span>
-              <select className="min-h-11 rounded-[12px] border border-brand-200 bg-white px-2 text-[15px] font-semibold" value={lang} onChange={(e) => setLang(e.target.value as Lang)} data-testid="landing-lang">
+              <select className="min-h-11 rounded-[12px] border border-brand-200 bg-white px-2 text-[15px] font-semibold max-sm:px-1" value={lang} onChange={(e) => setLang(e.target.value as Lang)} data-testid="landing-lang">
                 <option value="en">English</option>
                 <option value="te">తెలుగు</option>
                 <option value="hi">हिंदी</option>
               </select>
             </label>
-            <a href={links.signIn} className={`${btnS} max-sm:px-3`} data-testid="landing-signin">{t("signIn")}</a>
+            <a href={links.signIn} className={`${btnS} whitespace-nowrap max-sm:px-3`} data-testid="landing-signin">{t("signIn")}</a>
             <a href={links.getStarted} className={`${btnP} max-sm:hidden`} data-testid="landing-get-started">{t("getStarted")}</a>
           </span>
         </div>
@@ -120,7 +120,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
 
       <main>
         <section className="relative overflow-hidden bg-gradient-to-br from-brand-50 via-white to-brand-100">
-          <Waves className="pointer-events-none absolute inset-0 h-full w-full max-md:opacity-40" />
+          <Waves className="pointer-events-none absolute inset-0 h-full w-full max-lg:top-auto max-lg:h-1/2 max-md:opacity-40" />
           <div className="relative mx-auto grid max-w-[1280px] items-center gap-8 px-4 pb-24 pt-10 md:px-6 md:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:pb-32">
             <div className="grid gap-5">
               <h1 className="m-0 text-[38px] font-bold leading-[1.08] tracking-[-0.02em] text-brand-700 sm:text-[48px] lg:text-[56px]" data-testid="landing-title">{t("heroTitle")}</h1>
