@@ -12,7 +12,7 @@ import { countryFor, emergencyNumbers, emergencyText } from "../saas/patient/eme
 import { ApiError } from "../saas/types";
 import { ASK_TEXT, DRAFT_LABEL, LANG_NOTE } from "../saas/patient/i18n";
 import { isPrivateQuestion } from "../saas/patient/logic";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "../saas/patient/types";
+import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "../saas/patient/types";
 import { mapRefusal } from "./pgliteAdmin";
 
 type Row = Record<string, unknown>;
@@ -82,6 +82,12 @@ export class PglitePatient implements PatientApi {
   }
   addReport(pid: string, r: ReportIn) {
     return this.call<{ id: string; values: number }>("report.add", "pt_report_add($1, $2::jsonb)", [pid, JSON.stringify(r)]);
+  }
+  correctValue(vid: string, v: ValueFix) {
+    return this.call<{ id: string; flag: string; changed: string[] }>("report.value.correct", "pt_report_value_correct($1, $2::jsonb)", [vid, JSON.stringify(v)]);
+  }
+  async deleteReport(rid: string) {
+    await this.call("report.delete", "pt_report_delete($1)", [rid]);
   }
   addMedicine(pid: string, name: string, schedule: string) {
     return this.call<{ id: string }>("medicine.add", "pt_medicine_add($1, $2, $3)", [pid, name, schedule]);

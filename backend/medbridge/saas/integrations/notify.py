@@ -25,6 +25,8 @@ TEMPLATES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "appointment_reminder": ("Appointment reminder", "You have a MedBridge appointment on {when}. Open MedBridge for the details.", ("when",)),
     "record_shared": ("A record was shared with you", "Someone shared a health record with you on MedBridge. Open MedBridge to see it.", ()),
     "break_glass_reviewed": ("Emergency access to your record was reviewed", "An emergency access to your record was reviewed. See Access history in MedBridge.", ()),
+    # M9 restore (0019 pt_reminders_fire writes this text in the database): never the medicine name
+    "medicine_reminder": ("Medicine reminder", "It is time for a medicine on your list. Open MedBridge to see which one.", ()),
     "test_notice": ("Test notice", "This is a test notice from MedBridge ({label}).", ("label",)),
 }
 _VAR = re.compile(r"^[A-Za-z0-9 :,./+-]{1,40}$")

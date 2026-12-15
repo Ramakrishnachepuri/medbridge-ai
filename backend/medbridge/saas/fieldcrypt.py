@@ -27,6 +27,7 @@ VERSION = b"f1"
 COLUMNS = (
     "patients.display_name_enc",
     "patients.abha_number_enc",
+    "patients.notes_enc",  # M9 restore 0020: conditions and notes of a profile
     "appointments.reason_enc",
     "appointments.video_ref_enc",
     "encounters.provisional_diagnosis_enc",

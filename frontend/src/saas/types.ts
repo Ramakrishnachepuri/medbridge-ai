@@ -74,6 +74,8 @@ export interface SaasClient {
   readonly admin?: import("./admin/types").AdminApi;
   /** M5 Patient and Family workspace. */
   readonly patient?: import("./patient/types").PatientApi;
+  /** M9 restore: medicines, profiles and data rights of v1.1.1 in the patient and family workspaces. */
+  readonly restore?: import("./patient/restoreTypes").RestoreApi;
   me(): Promise<Me>;
   home(ws: Ws, tenantId: string): Promise<WorkspaceHome>;
   consents(patientId: string): Promise<Consent[]>;
@@ -82,7 +84,7 @@ export interface SaasClient {
   accessHistory(patientId: string): Promise<AccessEvent[]>;
   /** M7: my in-app notices (M6 outbox; RLS shows only my own). */
   notifications?(): Promise<InAppNotice[]>;
-  /** M7: download my own record (M6 FHIR export; patient-initiated, owner only). HTTP only. */
+  /** M7: download my own record (M6 FHIR export; patient-initiated, owner only). The demo builds the same shape for reports and medicines (M9 restore). */
   exportRecord?(patientId: string): Promise<string>;
 }
 

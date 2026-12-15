@@ -7,6 +7,8 @@ import { HttpAdmin } from "./admin/http";
 import type { AdminApi } from "./admin/types";
 import { HttpClinical } from "./clinical/http";
 import { HttpPatient } from "./patient/http";
+import { HttpRestore } from "./patient/restoreHttp";
+import type { RestoreApi } from "./patient/restoreTypes";
 import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
 import { safeFetch } from "./networkError";
@@ -25,6 +27,7 @@ export class HttpClient implements SaasClient {
   readonly clinical: ClinicalApi = new HttpClinical(this);
   readonly admin: AdminApi = new HttpAdmin(this);
   readonly patient: PatientApi = new HttpPatient(this);
+  readonly restore: RestoreApi = new HttpRestore(this);
   constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false): Promise<T> {
