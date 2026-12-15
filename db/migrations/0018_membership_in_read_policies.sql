@@ -23,6 +23,10 @@
 -- superuser owner, a non-superuser owner (Render, 0010) and in the browser demo (PGlite).
 SET search_path = mb, public;
 
+-- Created and replaced as its owner, mb_definer (as 0013 does for has_role), so running this body again
+-- works on a non-superuser owner too: after the first run apply_definer_exemptions() leaves the helper
+-- owned by mb_definer, and the login user (INHERIT FALSE, 0010) is not its owner.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION ctx_is_member() RETURNS BOOLEAN LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   SELECT ctx_user() IS NOT NULL AND ctx_tenant() IS NOT NULL AND EXISTS (
     SELECT 1 FROM memberships m
@@ -30,6 +34,7 @@ CREATE OR REPLACE FUNCTION ctx_is_member() RETURNS BOOLEAN LANGUAGE sql STABLE S
       AND (m.tenant_id = ctx_tenant()
            OR (m.scope = 'subtree' AND EXISTS (SELECT 1 FROM tenants t WHERE t.id = ctx_tenant() AND t.parent_tenant_id = m.tenant_id)))
   ) $$;
+RESET ROLE;
 
 -- The five rules named in the M9 security review.
 DROP POLICY IF EXISTS clinics_tenant ON clinics;
