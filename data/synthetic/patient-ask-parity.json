@@ -113,10 +113,9 @@
     "covered": true,
     "route": "topic",
     "urls": [
-     "https://medlineplus.gov/diabetes.html",
      "https://medlineplus.gov/diabetes.html"
     ],
-    "answer": "Diabetes, also known as diabetes mellitus, is a disease in which your blood glucose, or blood sugar, levels are too high. Glucose is your body's main source of energy. [1]\nThe symptoms of diabetes may include: feeling very thirsty, feeling very hungry, urinating (peeing) more often, including at night, fatigue, blurry vision, numbness or tingling in the feet or hands, sores that do not heal, losing weight without trying. The symptoms of type 1 diabetes usually come on quickly and can be severe. [2]"
+    "answer": "Diabetes, also known as diabetes mellitus, is a disease in which your blood glucose, or blood sugar, levels are too high. Glucose is your body's main source of energy. The symptoms of diabetes may include: feeling very thirsty, feeling very hungry, urinating (peeing) more often, including at night, fatigue, blurry vision, numbness or tingling in the feet or hands, sores that do not heal, losing weight without trying. The symptoms of type 1 diabetes usually come on quickly and can be severe. [1]"
    }
   },
   {
@@ -140,10 +139,9 @@
     "covered": true,
     "route": "topic",
     "urls": [
-     "https://medlineplus.gov/highbloodpressure.html",
      "https://medlineplus.gov/highbloodpressure.html"
     ],
-    "answer": "Blood pressure is the force of your blood pushing against the walls of your arteries. Each time your heart beats, it pumps blood into the arteries. Your blood pressure is highest when your heart beats, pumping the blood. [1]\nWhen your blood pressure stays high over time, it causes the heart to pump harder and work overtime, possibly leading to serious health problems such as heart attack, stroke, heart failure, and kidney failure. [2]"
+    "answer": "Blood pressure is the force of your blood pushing against the walls of your arteries. Each time your heart beats, it pumps blood into the arteries. Your blood pressure is highest when your heart beats, pumping the blood. When your blood pressure stays high over time, it causes the heart to pump harder and work overtime, possibly leading to serious health problems such as heart attack, stroke, heart failure, and kidney failure. [1]"
    }
   },
   {
@@ -193,10 +191,9 @@
     "covered": true,
     "route": "topic",
     "urls": [
-     "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/",
      "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
     ],
-    "answer": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months. Glucose is a type of sugar in your blood that comes from the foods you eat. [1]\nYour blood glucose level changes all the time. If you're checking it at home, you are measuring what your blood glucose level is at that time. [2]"
+    "answer": "A hemoglobin A1C (HbA1C) test is a blood test that shows your average level of blood glucose, also called blood sugar, over the past two to three months. Glucose is a type of sugar in your blood that comes from the foods you eat. Your blood glucose level changes all the time. If you're checking it at home, you are measuring what your blood glucose level is at that time. [1]"
    }
   },
   {
@@ -233,10 +230,9 @@
     "covered": true,
     "route": "topic",
     "urls": [
-     "https://medlineplus.gov/dehydration.html",
      "https://medlineplus.gov/dehydration.html"
     ],
-    "answer": "Dehydration is a condition caused by the loss of too much fluid from the body. It happens when you are losing more fluids than you are taking in, and your body does not have enough fluids to work properly. [1]\nIn adults, the symptoms of dehydration include: feeling very thirsty, dry mouth, urinating and sweating less than usual, dark-colored urine, dry skin, feeling tired, dizziness. In infants and young children, the symptoms of dehydration include: dry mouth and tongue, crying without tears, no wet diapers for 3 hours or more, A high fever, being unusually sleepy or drowsy, irritability, eyes that look sunken. [2]"
+    "answer": "Dehydration is a condition caused by the loss of too much fluid from the body. It happens when you are losing more fluids than you are taking in, and your body does not have enough fluids to work properly. In adults, the symptoms of dehydration include: feeling very thirsty, dry mouth, urinating and sweating less than usual, dark-colored urine, dry skin, feeling tired, dizziness. In infants and young children, the symptoms of dehydration include: dry mouth and tongue, crying without tears, no wet diapers for 3 hours or more, A high fever, being unusually sleepy or drowsy, irritability, eyes that look sunken. [1]"
    }
   },
   {
@@ -292,12 +288,10 @@
    "country": "IN",
    "question": "What is dengue fever?",
    "expected": {
-    "covered": true,
-    "route": "topic",
-    "urls": [
-     "https://medlineplus.gov/fever.html"
-    ],
-    "answer": "A fever is a body temperature that is higher than normal. A normal temperature can vary from person to person, but it is usually around 98.6 °F (37 °C). A fever is not a disease. [1]"
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
    }
   },
   {
@@ -873,6 +867,96 @@
      "https://medlineplus.gov/headache.html"
     ],
     "answer": "सिरदर्द सबसे आम तरह का दर्द है, और सबसे आम प्रकार टेंशन सिरदर्द (tension headache) है। यह कंधों, गर्दन, सिर और जबड़े की मांसपेशियों के कसने से होता है, और अक्सर तनाव, डिप्रेशन या चिंता से जुड़ा होता है। अगर सिर पर चोट लगने के बाद सिरदर्द हो, या सिरदर्द के साथ गर्दन में अकड़न, बुखार, उलझन, होश खोना, या आँख या कान में दर्द हो, तो तुरंत डॉक्टर की मदद लें। [1]"
+   }
+  },
+  {
+   "lang": "en",
+   "country": "IN",
+   "question": "What is whooping cough?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "te",
+   "country": "IN",
+   "question": "డెంగ్యూ జ్వరం అంటే ఏమిటి?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "hi",
+   "country": "IN",
+   "question": "डेंगू बुखार क्या है?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "hi",
+   "country": "IN",
+   "question": "mujhe tez bukhar hai",
+   "expected": {
+    "covered": true,
+    "route": "topic",
+    "urls": [
+     "https://medlineplus.gov/fever.html"
+    ],
+    "answer": "बुखार का मतलब है शरीर का तापमान सामान्य से ज़्यादा होना। सामान्य तापमान आमतौर पर लगभग 98.6 °F (37 °C) होता है। बुखार अपने आप में कोई बीमारी नहीं है। यह आमतौर पर इस बात का संकेत है कि शरीर किसी बीमारी या संक्रमण (इन्फेक्शन) से लड़ रहा है, और ज़्यादातर बुखार संक्रमण की वजह से होते हैं। डिहाइड्रेशन (पानी की कमी) से बचने के लिए पर्याप्त पानी और तरल पदार्थ पीना ज़रूरी है। [1]"
+   }
+  },
+  {
+   "lang": "en",
+   "country": "IN",
+   "question": "What is Fabry disease?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "en",
+   "country": "IN",
+   "question": "Xyzzy plugh frobnicate?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "te",
+   "country": "IN",
+   "question": "మెదడు వాపు వ్యాధి అంటే ఏమిటి?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "hi",
+   "country": "IN",
+   "question": "कुष्ठ रोग क्या है?",
+   "expected": {
+    "covered": false,
+    "route": "none",
+    "urls": [],
+    "answer": ""
    }
   },
   {

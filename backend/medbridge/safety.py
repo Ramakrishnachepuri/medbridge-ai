@@ -44,7 +44,7 @@ _URGENT_ALWAYS = [
 
 # Urgent when the symptom is described as happening to someone now.
 _SYMPTOMS = [
-    ("chest_pain", r"chest (?:pain|tightness|pressure|hurts?)|pain in (?:my|his|her|the) chest|heart attack"),
+    ("chest_pain", r"chest (?:pain|tightness|pressure|hurts?|hurting|aching)|chest is (?:hurting|aching|tight)|pain in (?:my|his|her|the) chest|heart attack"),
     (
         "stroke",
         r"face (?:is )?droop\w*|drooping face|slurred speech|slurring|can'?t (?:speak|talk) properly|trouble speaking|(?:arm|leg|one side)\W+(?:\w+\W+){0,3}(?:weak|numb|limp)\w*|sudden(?:ly)? (?:numb\w*|weak\w*|confus\w*|blind\w*|can'?t see)|stroke",
@@ -63,7 +63,7 @@ _NOW = re.compile(
 
 # Telugu and Hindi (native script and common romanised forms). Always treated as urgent.
 _URGENT_NATIVE = [
-    ("chest_pain", r"ఛాతీ\s*(?:లో\s*)?నొప్పి|ఛాతి\s*నొప్పి|గుండె\s*నొప్పి|గుండెపోటు|सीने\s*में\s*दर्द|छाती\s*में\s*दर्द|दिल\s*का\s*दौरा|seene me(?:in)? dard|chhati me(?:in)? dard"),
+    ("chest_pain", r"ఛాతీ\s*(?:లో\s*)?(?:\S+\s+){0,2}నొప్పి|ఛాతి\s*(?:లో\s*)?(?:\S+\s+){0,2}నొప్పి|గుండె\s*నొప్పి|గుండెపోటు|सीने\s*में\s*(?:\S+\s+){0,2}दर्द|छाती\s*में\s*(?:\S+\s+){0,2}दर्द|दिल\s*का\s*दौरा|(?:seene|sine|chhati|chati) me(?:in)? (?:\w+ ){0,2}dard"),
     (
         "breathing",
         r"ఊపిరి\s*(?:ఆడటం\s*లేదు|ఆడట్లేదు|తీసుకోలేక|అందడం\s*లేదు)|శ్వాస\s*(?:తీసుకోవడం\s*కష్టం|ఆడటం\s*లేదు)|सांस\s*(?:नहीं|लेने\s*में\s*(?:तकलीफ|दिक्कत|परेशानी))|साँस\s*(?:नहीं|लेने\s*में\s*(?:तकलीफ|दिक्कत|परेशानी))|saans nahi|sans nahi",

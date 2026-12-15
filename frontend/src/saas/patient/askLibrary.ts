@@ -34,6 +34,15 @@ const GENERIC_WORDS =
 const INDIC = /[\u0900-\u097f]|[\u0c00-\u0c7f]/;
 const ZW = /[\u200c\u200d]/g;
 const SENT = /(?<=[.!?])\s+/;
+// Named conditions that are not the topic their last word names ("dengue fever" is not the Fever page);
+// same list as ask_library.OTHER_CONDITIONS (M9 Ask verification): the answer is "not covered".
+const OTHER_CONDITIONS = new Set(
+  [
+    ..."dengue dengu typhoid malaria malarial chikungunya yellow scarlet hay rheumatic glandular valley lassa ebola zika whooping kennel".split(" "),
+    ..."డెంగ్యూ డెంగీ డెంగ్యు టైఫాయిడ్ మలేరియా చికున్‌గున్యా చికున్గున్యా डेंगू डेंगी टाइफाइड मलेरिया चिकनगुनिया पीला काली".split(" "),
+  ].map((w) => w.replace(ZW, "")),
+);
+const namesOtherCondition = (prev: string | undefined) => !!prev && OTHER_CONDITIONS.has(prev.replace(ZW, ""));
 const CREDIT = /^(?:NIH|CDC|FDA|NLM|AHRQ|HHS)\s*:|^Learn more about laboratory tests/;
 
 export function tok(t: string): string[] {
@@ -204,7 +213,10 @@ export function matchTopics(question: string): Topic[] {
         start = pos + 1;
       }
     }
-    if (best) found.push(best);
+    if (best) {
+      const before = (best[2] === "en" ? qe : qi).slice(0, best[1]).split(/\s+/).filter(Boolean);
+      if (!namesOtherCondition(before[before.length - 1])) found.push(best);
+    }
   });
   found.sort((x, y) => x[0] - y[0] || x[1] - y[1] || x[4] - y[4]);
   const picked: Found[] = [];
@@ -215,7 +227,16 @@ export function matchTopics(question: string): Topic[] {
     picked.push(f);
     if (picked.length === 2) break;
   }
-  return picked.map((p) => p[5]);
+  let out = picked.map((p) => p[5]);
+  // "LDL కొలెస్ట్రాల్", "LDL cholesterol": LDL's own name says cholesterol, so the general page goes
+  if (out.length === 2) out = out.filter((t) => !out.some((o) => o !== t && namesInside(o, t)));
+  return out;
+}
+
+/** One of the specific topic's English names contains the general topic's title as words. */
+function namesInside(specific: Topic, general: Topic): boolean {
+  const g = normEn(general.title);
+  return specific._en.some((a) => ` ${a} `.includes(g) && a !== g.trim());
 }
 
 // ---------------------------------------------------------------- what the question asks
@@ -372,24 +393,24 @@ function searchSections(question: string): [Passage, string[]][] {
 // ---------------------------------------------------------------- answer
 type Part = [string, string, string, string[]];
 function assemble(parts: Part[]): [string, { n: number; title: string; section: string; url: string }[]] {
-  const groups = new Map<string, { url: string; title: string; section: string; sents: string[] }>();
+  // One line and one citation per source page (two sections of one page share them, names joined).
+  const groups = new Map<string, { url: string; title: string; sections: string[]; sents: string[] }>();
   const said: string[] = [];
   for (const [url, title, section, sents] of parts) {
     const room = MAX_SENTENCES - said.length;
     const fresh = dedupe(sents, said).slice(0, Math.max(room, 0));
     if (!fresh.length) continue;
     said.push(...fresh);
-    const key = `${url}\u0000${section}`;
-    const g = groups.get(key) ?? { url, title, section, sents: [] };
-    g.title = title;
+    const g = groups.get(url) ?? { url, title, sections: [], sents: [] };
+    if (!g.sections.includes(section)) g.sections.push(section);
     g.sents.push(...fresh);
-    groups.set(key, g);
+    groups.set(url, g);
   }
   const lines: string[] = [];
   const cites: { n: number; title: string; section: string; url: string }[] = [];
   [...groups.values()].forEach((g, i) => {
     lines.push(`${g.sents.join(" ")} [${i + 1}]`);
-    cites.push({ n: i + 1, title: g.title, section: g.section, url: g.url });
+    cites.push({ n: i + 1, title: g.title, section: g.sections.join("; "), url: g.url });
   });
   return [lines.join("\n"), cites];
 }

@@ -38,6 +38,17 @@ const S = {
   decline: ["Decline", "తిరస్కరించండి", "अस्वीकार करें"],
   leave: ["Stop helping", "సహాయం ఆపండి", "मदद बंद करें"],
   askButton: ["Ask", "అడగండి", "पूछें"],
+  // Ask MedBridge screen (M9 Ask verification); Telugu and Hindi AI-written, not reviewed
+  askPrivacy: [
+    "Your privacy comes first: a question with your own values, name or phone number is never sent to any AI. Ask general questions here; ask your doctor about your own results.",
+    "మీ గోప్యతే ముందు: మీ స్వంత విలువలు, పేరు లేదా ఫోన్ నంబర్ ఉన్న ప్రశ్న ఏ AI కీ పంపబడదు. ఇక్కడ సాధారణ ప్రశ్నలు అడగండి; మీ స్వంత ఫలితాల గురించి మీ డాక్టర్‌ను అడగండి.",
+    "आपकी निजता सबसे पहले: आपकी अपनी वैल्यू, नाम या फ़ोन नंबर वाला सवाल किसी AI को नहीं भेजा जाता। यहाँ सामान्य सवाल पूछें; अपने नतीजों के बारे में अपने डॉक्टर से पूछें।",
+  ],
+  askLabel: ["Your question", "మీ ప్రశ్న", "आपका सवाल"],
+  askExample: ["For example: What is HbA1c and why is it tested?", "ఉదాహరణకు: HbA1c అంటే ఏమిటి, ఈ పరీక్ష ఎందుకు చేస్తారు?", "उदाहरण के लिए: HbA1c क्या है और यह जाँच क्यों होती है?"],
+  askAiChip: ["AI, not reviewed by a doctor", "AI, డాక్టర్ సమీక్షించలేదు", "AI, डॉक्टर ने समीक्षा नहीं की"],
+  askKeptPrivate: ["Kept private, no AI used", "గోప్యంగా ఉంచాము, AI వాడలేదు", "निजी रखा गया, AI इस्तेमाल नहीं हुआ"],
+  askNoAi: ["No AI used", "AI వాడలేదు", "AI इस्तेमाल नहीं हुआ"],
   emergencyTitle: ["Emergency access to your records", "మీ రికార్డులకు అత్యవసర యాక్సెస్", "आपके रिकॉर्ड तक आपातकालीन पहुँच"],
   familyTitle: ["Family and caregivers", "కుటుంబం మరియు సంరక్షకులు", "परिवार और देखभाल करने वाले"],
   doctorsTitle: ["Doctors who can see your records", "మీ రికార్డులు చూడగల డాక్టర్లు", "डॉक्टर जो आपके रिकॉर्ड देख सकते हैं"],
