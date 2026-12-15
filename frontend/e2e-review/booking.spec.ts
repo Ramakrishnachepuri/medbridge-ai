@@ -135,10 +135,17 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await signIn(admin, "admin", "clinic.admin@example.test");
   await openTab(admin, "appointments");
   const row = admin.getByTestId("queue-row").filter({ hasText: "Dr Farah" }).filter({ has: admin.getByTestId("queue-cancel") });
-  if ((await row.count()) === 0) {
-    // M9-TZ: the seeded Dr Farah visit is on the India day of the seed's own moment (MB_SEED_NOW, the one
-    // clock the API's seed used), never this test's "now + 2 hours" (CI run 49589711882)
-    await admin.getByTestId("queue-day").fill(seededVisitDay(Date.parse(SEED_NOW)));
+  // M9-TZ: the seeded Dr Farah visit is on the India day of the seed's own moment (MB_SEED_NOW, the one
+  // clock the API's seed used), never this test's "now + 2 hours" (CI run 49589711882).
+  // M9 WP-O (CI 49594370019, 16:56 UTC): count() could read the queue before it had loaded, a stale list
+  // was then acted on while the filled day's list arrived, so the queue is read once it has loaded and,
+  // when another day is shown, the spec waits for the visit day's queue response after filling it in.
+  await expect(admin.getByTestId("queue-row").first().or(admin.getByTestId("queue-empty"))).toBeVisible();
+  const visitDay = seededVisitDay(Date.parse(SEED_NOW));
+  if ((await admin.getByTestId("queue-day").inputValue()) !== visitDay) {
+    const dayQueue = admin.waitForResponse((r) => r.url().startsWith(API) && r.url().includes(`/admin/queue?day=${visitDay}`) && r.ok());
+    await admin.getByTestId("queue-day").fill(visitDay);
+    await dayQueue;
   }
   await expect(row.first()).toBeVisible();
   await row.first().getByTestId("queue-cancel").click();

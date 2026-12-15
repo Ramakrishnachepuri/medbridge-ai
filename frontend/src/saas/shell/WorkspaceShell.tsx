@@ -14,6 +14,8 @@ import { OtherDevicesButton } from "./OtherDevices";
 import { HelpTip } from "./parts";
 import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
+import { OfflineGate } from "../offline/OfflineGate";
+import { offlineAllowed } from "../offline/rules";
 
 export function Initials({ name, size = 36 }: { name: string; size?: number }) {
   const words = name.replace(/\(.*?\)/g, "").replace(/^Dr\.?\s+/i, "").trim().split(/\s+/).filter(Boolean);
@@ -291,7 +293,8 @@ export function WorkspaceShell(p: ShellProps) {
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-3 py-4 outline-none md:px-6 md:py-6" id="ws-main" tabIndex={-1} data-testid="shell-main">
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
-          {p.children}
+          {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
+          <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
         </main>
         {!desktop ? <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
       </div>

@@ -7,18 +7,28 @@ import "@fontsource/noto-sans-devanagari/400.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { applySaasBrand } from "../app/lib/brandName";
-import { AppProvider } from "../app/state";
 import "../index.css";
 import CommonSignIn from "./CommonSignIn";
 import { ReviewBanner } from "./ReviewBanner";
+import { SaasStringsProvider } from "./strings";
+import { OfflineAskPanel } from "./offline/OfflineAskPanel";
+import { OfflineBanner } from "./offline/OfflineBanner";
+import { OfflineGate } from "./offline/OfflineGate";
+import { registerShellWorker } from "./offline/register";
 
 applySaasBrand();
 document.title = "MedBridge review: Sign in";
+registerShellWorker(); // M9 WP-O
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AppProvider>
+    <SaasStringsProvider>
       <ReviewBanner />
-      <CommonSignIn />
-    </AppProvider>
+      <OfflineBanner />
+      {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
+      <OfflineGate notice="signin" testId="signin-offline-gate">
+        <CommonSignIn />
+      </OfflineGate>
+      <OfflineAskPanel />
+    </SaasStringsProvider>
   </StrictMode>,
 );

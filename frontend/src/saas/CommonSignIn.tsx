@@ -11,7 +11,7 @@
 // (HttpClient.resume): the workspace page opens again signed in, and this root page sends a person who
 // is still signed in to their workspace (or the chooser), exactly as after signing in.
 import { useEffect, useState } from "react";
-import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "../app/ui/kit";
+import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";

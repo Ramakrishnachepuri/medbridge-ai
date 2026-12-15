@@ -4,13 +4,16 @@
 // M9 DEC-7: a reload continues the session (HttpClient.resume: httpOnly refresh cookie + CSRF bootstrap);
 // nothing is kept in browser storage. A session still at its authenticator step resumes at that step.
 import { useEffect, useRef, useState } from "react";
-import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
+import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
 import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
+import { OfflineAskPanel } from "./offline/OfflineAskPanel";
+import { OfflineGate } from "./offline/OfflineGate";
+import { clearOfflineData } from "./offline/register";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -154,7 +157,19 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
             window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
             if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
           }}
-          onSignOut={async () => (await client.signOut(), setAtMfa(false), setMe(null))}
+          onSignOut={async () => {
+            // M9 WP-O: sign-out also works offline (the in-memory token is dropped even when the logout
+            // call cannot reach the API) and clears every Cache Storage entry and the offline memory.
+            try {
+              await client.signOut();
+            } catch {
+              /* offline: signed out on this device */
+            } finally {
+              await clearOfflineData();
+              setAtMfa(false);
+              setMe(null);
+            }
+          }}
         />
       </AccountSecurityCtx.Provider>
     );
@@ -164,11 +179,13 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       {checking ? (
         <SessionCheck />
       ) : !me ? (
-        __REVIEW_ENV__ ? (
-          <ReviewSignIn client={client} ws={ws} onDone={setMe} />
-        ) : (
-          <SignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />
-        )
+        <>
+          {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
+          <OfflineGate notice="signin" testId="signin-offline-gate">
+            {__REVIEW_ENV__ ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <SignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />}
+          </OfflineGate>
+          <OfflineAskPanel />
+        </>
       ) : (
         <NoAccess ws={ws} client={client} />
       )}

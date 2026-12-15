@@ -5,6 +5,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { embedDemoData } from "./scripts/embed-demo-data.ts";
 import { cspMetaTag } from "./src/build/csp.ts";
 import { ADMIN_ALIASES, adminAliasHtml, reviewIndexHtml } from "./src/build/reviewHtml.ts";
+import { saasServiceWorker } from "./src/build/swPlugin.ts";
 
 // VITE_DEMO=1 builds the static browser demo (no backend); its data files are copied into
 // public/demo-data by scripts/build-demo-data.mjs. The demo is published on GitHub Pages at
@@ -35,6 +36,9 @@ function contentSecurityPolicy(): Plugin {
 // clinic-admin.html and platform-admin.html, forward to admin.html#clinic and admin.html#platform
 // (fixed targets, no script). Every other build is untouched.
 const review = process.env.VITE_REVIEW_ENV === "1";
+// M9 WP-O: the SaaS app-shell service worker (/sw.js, src/build/swPlugin.ts) ships in the production
+// builds only: not the single-file preview and not the demo environment build (its own in-browser database).
+const saasSw = !single && process.env.VITE_DEMO_ENV !== "1";
 function reviewSignInRoot(): Plugin {
   return {
     name: "medbridge-review-signin-root",
@@ -68,10 +72,10 @@ function pgliteNoDefaultAssets(): Plugin {
 
 export default defineConfig({
   // __REVIEW_ENV__ (build:review): the invite-only review site; review banner + password/TOTP sign-in.
-  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1") },
+  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1"), __SAAS_SW__: JSON.stringify(saasSw) },
   base: single ? "./" : base,
   publicDir: single ? false : "public",
-  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : [])],
+  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : []), ...(saasSw ? [saasServiceWorker(review)] : [])],
   server: {
     port: 5173,
     fs: { allow: [".."] },

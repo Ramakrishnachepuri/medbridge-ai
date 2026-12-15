@@ -87,7 +87,10 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   globalSetup: "./e2e-review/global-setup.ts",
-  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure", ...(REVIEW_TLS ? { ignoreHTTPSErrors: true } : {}) },
+  // M9 WP-O: the review build ships the app-shell service worker and these specs talk to the real API
+  // (no page.route mocks), so they run WITH the worker active, as a reviewer's browser does; review.spec.ts
+  // checks that it is. (The mocked SaaS suite, playwright.saas.config.ts, blocks it; see OFFLINE-DESIGN.md.)
+  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure", serviceWorkers: "allow", ...(REVIEW_TLS ? { ignoreHTTPSErrors: true } : {}) },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {

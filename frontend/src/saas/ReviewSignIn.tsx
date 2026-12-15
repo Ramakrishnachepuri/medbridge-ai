@@ -2,7 +2,7 @@
 // POST /api/v2/auth/review/login. Both factors are checked together on the server, and this screen
 // shows the same message for any wrong email, password or code (it never says which one).
 import { useState } from "react";
-import { btnPrimary, Field, inputCls, Notice } from "../app/ui/kit";
+import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import type { HttpClient } from "./http";
 import { reviewErrorText } from "./reviewText";
 import { type Me, type Ws, WS_LABEL } from "./types";

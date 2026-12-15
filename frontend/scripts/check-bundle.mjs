@@ -73,6 +73,28 @@ if (kind === "production" || kind === "review") {
   if (!text.some(([, t]) => t.includes("demo-env-banner"))) bad.push("demo build has no DEMO banner");
   for (const a of LIVE_ADAPTERS) for (const [f, t] of text) if (new RegExp(`VITE_[A-Z_]*PROVIDER[^\\n]{0,40}${a}`).test(t) || t.includes(`"${a}"`)) bad.push(`live adapter ${a} referenced in demo build ${f}`);
 }
+// M9 WP-O: the SaaS app-shell service worker. Production and review builds that have the patient
+// workspace ship /sw.js; its precache list names only static files (never /api/, a source map or a
+// worker module) and the worker never touches web storage or stores a run-time response. Demo builds
+// (single-file preview, demo environment) ship no service worker.
+const sw = text.find(([f]) => f === join(dir, "sw.js"))?.[1];
+const hasPatient = text.some(([f]) => f === join(dir, "patient.html"));
+if (kind === "production" || kind === "review") {
+  if (hasPatient && !sw) bad.push("no sw.js (SaaS app-shell service worker) in a production build");
+  if (sw) {
+    const m = sw.match(/\(self, (\{.*\})\);/s);
+    let files = [];
+    try {
+      files = JSON.parse(m ? m[1] : "null").files;
+    } catch {
+      bad.push("sw.js has no readable precache list");
+    }
+    if (!Array.isArray(files) || !files.includes("/patient.html")) bad.push("sw.js does not precache /patient.html");
+    else for (const f of files) if (f.includes("/api/") || f.endsWith(".map") || f.endsWith(".mjs")) bad.push(`sw.js precaches ${f}`);
+    for (const needle of ["localStorage", "sessionStorage", "indexedDB", ".put(", "access_token"]) if (sw.includes(needle)) bad.push(`sw.js contains ${needle}`);
+    if (kind === "review" && !files.includes("/index.html")) bad.push("review sw.js does not precache the common sign-in page");
+  }
+} else if (sw) bad.push("demo build ships a service worker (sw.js)");
 if (bad.length) {
   console.error(`check-bundle (${kind}) FAILED:\n  ${bad.join("\n  ")}`);
   process.exit(1);

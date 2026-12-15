@@ -22,6 +22,8 @@ import { HelpTip } from "../shell/parts";
 import { SpeakButton, VoiceInput } from "../voice/voice";
 import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
 import { EDUCATIONAL, emergencyEdu } from "./emergency";
+import type { OfflineAskAnswer } from "../offline/offlineAsk";
+import { ot } from "../offline/offlineText";
 
 
 /** What someone can see or do, as one line with check marks (never pills that look like buttons). */
@@ -352,10 +354,11 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
       </form>
       {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
       {a ? (
-        <div className={`grid gap-2 rounded-[12px] p-3 ${a.kind === "emergency" ? "border-2 border-danger bg-danger-soft" : "border border-brand-200"}`} data-testid="pa-ask-answer" data-kind={a.kind}>
+        <div className={`grid gap-2 rounded-[12px] p-3 ${a.kind === "emergency" ? "border-2 border-danger bg-danger-soft" : "border border-brand-200"}`} data-testid="pa-ask-answer" data-kind={a.kind} data-offline={(a as OfflineAskAnswer).offline ? "1" : undefined}>
           <span className="flex flex-wrap gap-1">
             {a.ai_used ? <span className={chipAi} data-testid="pa-ask-ai-chip">{tp(lang, "askAiChip")}</span> : <Chip tone="ok" testId="pa-ask-noai">{tp(lang, a.private ? "askKeptPrivate" : "askNoAi")}</Chip>}
             {a.language_note ? <Chip tone="muted">{a.language_note}</Chip> : null}
+            {(a as OfflineAskAnswer).offline ? <Chip tone="brand" testId="pa-ask-offline">{ot(lang, "offlineChip")}</Chip> : null}{/* M9 WP-O */}
           </span>
           <p className="whitespace-pre-line text-[16px]" data-testid="pa-ask-text">{a.answer}</p>
           <SpeakButton text={toSpeech(a.answer)} lang={lang} />{/* M9 restore WP-V; spoken without the [1] markers, as v1.1.1 */}

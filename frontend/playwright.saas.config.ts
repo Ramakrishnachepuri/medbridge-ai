@@ -18,13 +18,16 @@ const FORMFILL_SPEC = /saas-m8-firefox-formfill\.spec\.ts/;
 const TZ_SPEC = /saas-m9-tz\.spec\.ts/;
 /** M9 UI-2: the layout spec sets its own screen sizes (1440, 820, 390), so it runs in the chromium project only. */
 const UI2_SPEC = /saas-m9-ui2-layout\.spec\.ts/;
-/** M9 final: the one ignore list for the projects that run neither the formfill, layout nor tz spec. */
-const NOT_HERE = [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC];
+/** M9 WP-O offline (service worker + context.setOffline): Chromium desktop and Pixel 7 only, as the owner asked. */
+const OFFLINE_SPEC = /saas-m9-offline\.spec\.ts/;
+/** M9 final: the one ignore list. Firefox, WebKit, iPhone and iPad run none of the formfill, layout, tz and
+ * offline specs; Pixel 7 runs the offline spec; desktop Chromium runs the layout and offline specs. */
+const NOT_HERE = [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC, OFFLINE_SPEC];
 /** Specs that also run on the two Chromium tablet projects (M9, QA-M9-04). */
 const TABLET_SPECS = /saas-m2-clinical\.spec\.ts|saas-m9-tablet-layout\.spec\.ts/;
 const all = [
   { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
-  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: NOT_HERE },
+  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC] },
   { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: NOT_HERE },
   // M8 (tracker 17): Firefox as a real person has it, form history ON (Firefox's default), for the sign-in
   // spec only. Every other project keeps form history off (e2e-firefox.ts, B7) and does not run this spec.
@@ -46,7 +49,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
+  // M9 WP-O: the production build now ships an app-shell service worker. The specs mock /api/v2 with
+  // page.route, which Playwright cannot see once a service worker controls the page (WebKit), so the
+  // suite runs as it always has, without one; saas-m9-offline.spec.ts turns it back on and tests it.
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure", serviceWorkers: "block" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {
