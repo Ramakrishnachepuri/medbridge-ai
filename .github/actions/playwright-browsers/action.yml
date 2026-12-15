@@ -38,6 +38,13 @@ runs:
         echo 'Binary::apt::APT::Keep-Downloaded-Packages "true"; APT::Keep-Downloaded-Packages "true";' | sudo tee /etc/apt/apt.conf.d/99-keep-debs >/dev/null
         sudo rm -f /etc/apt/apt.conf.d/docker-clean
         if compgen -G "$HOME/.cache/pw-apt-debs/*.deb" >/dev/null; then sudo cp "$HOME"/.cache/pw-apt-debs/*.deb /var/cache/apt/archives/; echo "restored $(ls "$HOME"/.cache/pw-apt-debs/*.deb | wc -l) .deb files (cache hit: ${{ steps.cache.outputs.cache-hit }})"; else echo "no cached .deb files"; fi
+    # M9 final (run 49633328845 attempt 3): the runner image's packages.microsoft.com apt source answered
+    # 403 ("no longer signed"), so apt-get update inside --with-deps failed before any test ran. Nothing here
+    # comes from that source; drop it so apt reads only the Ubuntu mirrors. Same packages, same command.
+    - name: Drop the runner's unused packages.microsoft.com apt source
+      shell: bash
+      run: |
+        for f in $(grep -rls "packages.microsoft.com" /etc/apt/sources.list.d/ 2>/dev/null); do echo "removing apt source $f"; sudo rm -f "$f"; done
     - name: npx playwright install --with-deps ${{ inputs.browsers }}
       shell: bash
       working-directory: ${{ inputs.working-directory }}
