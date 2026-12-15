@@ -16,6 +16,7 @@ import { fmtDay } from "../shell/format";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { HelpTip } from "../shell/parts";
+import { SpeakButton, VoiceInput } from "../voice/voice";
 import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, SHARE_SCOPES, type Slot } from "./types";
 import { EDUCATIONAL, emergencyEdu } from "./emergency";
 
@@ -336,6 +337,7 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
         }}
       >
         <textarea aria-label="Your question" className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: What is HbA1c and why is it tested?" data-testid="pa-ask-input" />
+        <VoiceInput lang={lang} onText={(t) => setQ((x) => (x ? `${x} ${t}` : t).slice(0, 500))} />{/* M9 restore WP-V */}
         <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy || q.trim().length < 2} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
       </form>
       {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
@@ -346,6 +348,7 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
             {a.language_note ? <Chip tone="muted">{a.language_note}</Chip> : null}
           </span>
           <p className="whitespace-pre-line text-[16px]" data-testid="pa-ask-text">{a.answer}</p>
+          <SpeakButton text={a.answer} lang={lang} />{/* M9 restore WP-V */}
           {a.citations.length ? (
             <ol className="grid gap-1 text-[14px]" data-testid="pa-ask-citations">
               {a.citations.map((c) => (

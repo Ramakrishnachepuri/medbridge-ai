@@ -1,26 +1,26 @@
 // My health records (patient, and a family member's scoped view): reports with upload, on-device reading,
 // review, corrections, trends and explanations (M9 reports, patient/reports/*), typed-in reports,
-// medicines (a slot for the medicines package) and signed prescriptions. Moved out of
+// medicines (the slot renders MedicinesSection.tsx) and signed prescriptions. Moved out of
 // PatientWorkspace.tsx in M9 so each restored feature lives in its own file.
 import { useState } from "react";
-import { bPrimary, bQuiet, bSecondary, input } from "../clinical/brand";
+import { bPrimary, bQuiet, input } from "../clinical/brand";
 import { tp } from "./i18n";
 import { istText } from "./logic";
 import { useAction, useLoad } from "./hooks";
 import { Loading, NotShared, Section } from "./parts";
 import { todayIndia } from "./reports/logic";
 import { ReportsPanel } from "./reports/ReportsPanel";
+import { MedicinesSlot } from "./MedicinesSection";
 import type { Lang, PatientApi, Records, ReportValueIn } from "./types";
 
 const blankValue = (): ReportValueIn => ({ name: "", value_text: "", unit: "", ref_low: null, ref_high: null, unreadable: false });
 
-export function RecordsView({ api, pid, lang, family = false, canAddReport = true, canAddMedicine = true }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean }) {
+export function RecordsView({ api, pid, lang, family = false, canAddReport = true }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean }) {
   const [r, err, reload] = useLoad<Records>(() => api.records(pid), [api, pid]);
   const { run, banner } = useAction(reload);
   const [date, setDate] = useState("");
   const [lab, setLab] = useState("");
   const [vals, setVals] = useState<ReportValueIn[]>([blankValue()]);
-  const [med, setMed] = useState({ name: "", schedule: "" });
   if (!r) return <Loading err={err} />;
   const setV = (i: number, p: Partial<ReportValueIn>) => setVals(vals.map((v, j) => (j === i ? { ...v, ...p } : v)));
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -71,30 +71,8 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
           </details>
         ) : null}
       </Section>
-      {/* Medicines slot: the medicines package (WP-M) moves this block to its own Medicines sub-tab in
-          RecordsHub (WorkspaceView.tsx) and removes it here in one edit. Reports code above does not depend on it. */}
-      <Section title={tp(lang, "medicines")} icon="pill" testId="pa-medicines">
-        {r.medicines === null ? (
-          <NotShared what={tp(lang, "medicines")} testId="pa-medicines-not-shared" />
-        ) : r.medicines.length === 0 ? (
-          <p>No medicines yet.</p>
-        ) : (
-          <ul className="grid gap-1 text-[15px]">
-            {r.medicines.map((m) => (
-              <li key={m.id} data-testid="pa-medicine"><span className="font-semibold">{m.name_as_written}</span>: {m.schedule_text} <span className="text-muted">(as written)</span></li>
-            ))}
-          </ul>
-        )}
-        {r.medicines !== null && canAddMedicine ? (
-          <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
-            <input aria-label="Medicine name" placeholder="Medicine name as on the strip" className={input} value={med.name} onChange={(e) => setMed({ ...med, name: e.target.value })} data-testid="med-name" />
-            <input aria-label="When to take it" placeholder="When to take it, as written" className={input} value={med.schedule} onChange={(e) => setMed({ ...med, schedule: e.target.value })} data-testid="med-schedule" />
-            <button type="button" className={bSecondary} data-testid="med-save" onClick={async () => (await run(() => api.addMedicine(pid, med.name, med.schedule), "Medicine added.")) && setMed({ name: "", schedule: "" })}>
-              {tp(lang, "addMedicine")}
-            </button>
-          </div>
-        ) : null}
-      </Section>
+      {/* Medicines slot (M9 restore WP-M): the full medicine list, MedicinesSection.tsx; the database decides who may change it. */}
+      <MedicinesSlot pid={pid} lang={lang} />
       <Section title={tp(lang, "prescriptions")} icon="note" testId="pa-rx">
         {r.prescriptions === null ? (
           <NotShared what={tp(lang, "prescriptions")} testId="pa-rx-not-shared" />

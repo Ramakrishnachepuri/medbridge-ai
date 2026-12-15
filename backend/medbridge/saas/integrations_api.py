@@ -73,6 +73,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.get("/api/v2/me/notifications")
     def my_notifications(c: Ctx = ctx_dep, limit: int = Query(default=50, ge=1, le=200)):
         with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT pt_reminders_fire() AS n")  # M9 restore: due in-app medicine reminders first
             cur.execute(
                 "SELECT id, channel, template, subject, body, status, created_at, read_at FROM notification_outbox ORDER BY created_at DESC, id LIMIT %s",
                 (limit,),

@@ -8,6 +8,8 @@ import type { ClinicalApi } from "../saas/clinical/types";
 import { PgliteAdmin } from "./pgliteAdmin";
 import { PgliteClinical } from "./pgliteClinical";
 import { PglitePatient } from "./pglitePatient";
+import { PgliteRestore } from "./pgliteRestore";
+import type { RestoreApi } from "../saas/patient/restoreTypes";
 import type { PatientApi } from "../saas/patient/types";
 export { demoSeedSql, migrate, MIGRATIONS, SEED, SEEDS } from "./migrations";
 import type { AccessEvent, Area, AreaResult, Consent, InAppNotice, Me, SaasClient, WorkspaceHome, Ws } from "../saas/types";
@@ -49,6 +51,7 @@ export class PgliteClient implements SaasClient {
   readonly clinical: ClinicalApi;
   readonly admin: AdminApi;
   readonly patient: PatientApi;
+  readonly restore: RestoreApi;
   constructor(
     private db: DemoDb,
     private userId: string,
@@ -57,6 +60,7 @@ export class PgliteClient implements SaasClient {
     this.clinical = new PgliteClinical(db, userId);
     this.admin = new PgliteAdmin(db, userId);
     this.patient = new PglitePatient(db, userId);
+    this.restore = new PgliteRestore(db, userId);
   }
 
   /** One transaction as mb_app with the request context, like medbridge.saas.db.tx. */
@@ -78,7 +82,7 @@ export class PgliteClient implements SaasClient {
 
   /** M7: my in-app notices, read under RLS exactly like GET /api/v2/me/notifications. */
   async notifications(): Promise<InAppNotice[]> {
-    return this.as(PLATFORM, async (q) => (await q("SELECT id::text, channel, template, subject, body, status, created_at::text, read_at::text FROM notification_outbox ORDER BY created_at DESC, id LIMIT 50")) as unknown as InAppNotice[]);
+    return this.as(PLATFORM, async (q) => (await q("SELECT pt_reminders_fire()"), await q("SELECT id::text, channel, template, subject, body, status, created_at::text, read_at::text FROM notification_outbox ORDER BY created_at DESC, id LIMIT 50")) as unknown as InAppNotice[]);
   }
 
   async me(): Promise<Me> {

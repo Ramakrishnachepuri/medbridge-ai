@@ -74,6 +74,8 @@ export interface SaasClient {
   readonly admin?: import("./admin/types").AdminApi;
   /** M5 Patient and Family workspace. */
   readonly patient?: import("./patient/types").PatientApi;
+  /** M9 restore: medicines, profiles and data rights of v1.1.1 in the patient and family workspaces. */
+  readonly restore?: import("./patient/restoreTypes").RestoreApi;
   me(): Promise<Me>;
   home(ws: Ws, tenantId: string): Promise<WorkspaceHome>;
   consents(patientId: string): Promise<Consent[]>;

@@ -123,7 +123,11 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await openTab(page, "bookings");
     await seeAll(page, ["pa-bookings", "pa-visits", "pa-appt", "pa-appt-cancel", "pa-directory", "dir-specialty", "dir-language", "dir-drafts", "pa-doctor", "pa-doctor-times"]);
     await openTab(page, "records");
-    await seeAll(page, ["pa-records-hub", "rec-tab-reports", "pa-report", "pa-flag", "pa-add-report", "pa-medicines", "med-name", "med-schedule", "med-save", "pa-rx"]);
+    await seeAll(page, ["pa-records-hub", "rec-tab-reports", "pa-report", "pa-flag", "pa-add-report", "pa-medicines", "med-card", "med-add", "rx-photo", "pa-rx"]);
+    // M9 restore: the medicine form (v1.1.1 fields) replaced the two-box form of M5
+    await page.getByTestId("med-add").click();
+    await seeAll(page, ["med-name", "med-strength", "med-instructions", "med-add-time", "med-start", "med-end", "med-notes", "med-save"]);
+    await page.getByTestId("med-cancel").click();
     await page.getByTestId("pa-add-report").click();
     await seeAll(page, ["rep-date", "rep-lab", "rep-name", "rep-value", "rep-unit", "rep-save"]);
     await page.getByTestId("rec-tab-passport").click();
