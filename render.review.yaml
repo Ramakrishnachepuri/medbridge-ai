@@ -146,6 +146,14 @@ services:
         name: Cache-Control
         value: no-cache
     routes:
+      # M9 S15 (Safari): /api/* on this site is proxied by Render to the review API (a rewrite, not a
+      # redirect: the browser stays on this origin). It lets the owner switch the review to ONE site
+      # (VITE_API_BASE=/ here, SAAS_COOKIE_SAMESITE=strict on the API), which Safari needs to keep the
+      # refresh cookie. Until that switch the web app still calls the API on its own host (VITE_API_BASE
+      # = the API URL, SameSite=None) and nothing uses this path. docs/security/safari-same-site.md.
+      - type: rewrite
+        source: /api/*
+        destination: https://medbridge-review-api.onrender.com/api/*
       - type: rewrite
         source: /patient/*
         destination: /patient.html

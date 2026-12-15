@@ -29,7 +29,34 @@ export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);
 // and medbridge-review-api.onrender.com (onrender.com is on the Public Suffix List). The API then runs
 // with SAAS_COOKIE_SAMESITE=none exactly as render.review.yaml sets it (session.spec.ts only).
 export const REVIEW_CROSS_SITE = process.env.REVIEW_E2E_CROSS_SITE === "1";
-export const REVIEW_WEB_ORIGIN = `http://${REVIEW_CROSS_SITE ? "localhost" : "127.0.0.1"}:${REVIEW_WEB_PORT}`;
+// M9 S15 (Safari): REVIEW_E2E_SAME_ORIGIN=1 emulates the Render static-site rewrite of /api/* to the API
+// (render.review.yaml): one https origin, https://127.0.0.1:<web port>, serves the pages AND /api/*
+// (scripts/review-tls-proxy.mjs in front of vite preview and the API), so the refresh cookie is
+// first-party and SameSite=Strict. Build with VITE_API_BASE=/ (same origin). REVIEW_E2E_TLS=1 with
+// REVIEW_E2E_CROSS_SITE=1 runs the two-site layout over https (web https://localhost:<web port>, API
+// https://127.0.0.1:<api tls port>; build with VITE_API_BASE=https://127.0.0.1:<api tls port>): WebKit
+// keeps Secure cookies on https only, so this is the layout that shows its third-party cookie blocking.
+export const REVIEW_SAME_ORIGIN = process.env.REVIEW_E2E_SAME_ORIGIN === "1";
+if (REVIEW_SAME_ORIGIN && REVIEW_CROSS_SITE) throw new Error("REVIEW_E2E_SAME_ORIGIN and REVIEW_E2E_CROSS_SITE exclude each other");
+export const REVIEW_TLS = REVIEW_SAME_ORIGIN || process.env.REVIEW_E2E_TLS === "1";
+const INNER_WEB_PORT = REVIEW_TLS ? Number(process.env.E2E_REVIEW_INNER_PORT ?? REVIEW_WEB_PORT + 10) : REVIEW_WEB_PORT; // vite preview
+export const REVIEW_API_TLS_PORT = Number(process.env.E2E_REVIEW_API_TLS_PORT ?? REVIEW_API_PORT + 10);
+export const REVIEW_WEB_ORIGIN = `${REVIEW_TLS ? "https" : "http"}://${REVIEW_CROSS_SITE ? "localhost" : "127.0.0.1"}:${REVIEW_WEB_PORT}`;
+/** The API base as the browser sees it: the web origin itself (same origin), the TLS API, or the plain API. */
+export const REVIEW_BROWSER_API = REVIEW_SAME_ORIGIN ? REVIEW_WEB_ORIGIN : REVIEW_TLS ? `https://127.0.0.1:${REVIEW_API_TLS_PORT}` : `http://127.0.0.1:${REVIEW_API_PORT}`;
+const REVIEW_DIST = process.env.E2E_REVIEW_DIST ?? "dist-review";
+const proxy = (listenPort: number, routes: string[]) => ({
+  command: `node ../scripts/review-tls-proxy.mjs --listen 127.0.0.1:${listenPort} ${routes.map((r) => `--route ${r}`).join(" ")}`,
+  url: `https://127.0.0.1:${listenPort}${routes.some((r) => r.startsWith("/=")) ? "/" : "/api/v2/health"}`,
+  ignoreHTTPSErrors: true,
+  timeout: 60_000,
+  reuseExistingServer: false,
+});
+const tlsProxies = !REVIEW_TLS
+  ? []
+  : REVIEW_SAME_ORIGIN
+    ? [proxy(REVIEW_WEB_PORT, [`/api/=http://127.0.0.1:${REVIEW_API_PORT}`, `/=http://127.0.0.1:${INNER_WEB_PORT}`])]
+    : [proxy(REVIEW_WEB_PORT, [`/=http://127.0.0.1:${INNER_WEB_PORT}`]), proxy(REVIEW_API_TLS_PORT, [`/=http://127.0.0.1:${REVIEW_API_PORT}`])];
 // Throwaway token for the local, synthetic e2e database only (never a deployed value).
 export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-only-review-bootstrap-token-0123456789abcdef";
 // Throwaway Dr Farah enrolment code for the local, synthetic e2e database only (never a deployed value).
@@ -55,7 +82,7 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   globalSetup: "./e2e-review/global-setup.ts",
-  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure" },
+  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure", ...(REVIEW_TLS ? { ignoreHTTPSErrors: true } : {}) },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {
@@ -72,10 +99,11 @@ export default defineConfig({
       },
     },
     {
-      command: `npx vite preview --outDir dist-review --base / --host 127.0.0.1 --port ${REVIEW_WEB_PORT} --strictPort --bypass-lock`,
-      url: `http://127.0.0.1:${REVIEW_WEB_PORT}/`,
+      command: `npx vite preview --outDir ${REVIEW_DIST} --base / --host 127.0.0.1 --port ${INNER_WEB_PORT} --strictPort --bypass-lock`,
+      url: `http://127.0.0.1:${INNER_WEB_PORT}/`,
       timeout: 60_000,
       reuseExistingServer: false,
     },
+    ...tlsProxies,
   ],
 });

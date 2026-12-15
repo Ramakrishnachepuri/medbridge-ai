@@ -14,10 +14,11 @@
 /** Medicine services the browser calls directly (src/demo/medicines.ts). */
 export const MEDICINE_HOSTS = ["https://rxnav.nlm.nih.gov", "https://api.fda.gov", "https://connect.medlineplus.gov"];
 
-/** The origin of the API base URL, or null when the app is built without a server. */
+/** The origin of the API base URL, or null when the app is built without a server or calls its own
+ * origin ("/": the review site with the Render rewrite of /api/* to the API, M9 S15; 'self' covers it). */
 export function apiOrigin(apiBase: string | undefined): string | null {
   const v = (apiBase ?? "").trim();
-  if (!v) return null;
+  if (!v || v === "/") return null;
   const u = new URL(v);
   if (u.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) throw new Error(`VITE_API_BASE must use https: ${v}`);
   return u.origin;
