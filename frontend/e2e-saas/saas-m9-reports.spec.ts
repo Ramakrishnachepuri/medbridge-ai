@@ -30,6 +30,7 @@ async function records(page: Page, errors: string[], requests: string[]) {
 async function plainCopy(page: Page) {
   const text = await page.locator("[data-testid=pa-records]").innerText();
   expect(text).not.toContain("\u2014");
+  expect(text).not.toMatch(/\b\d{4}-\d{2}-\d{2}\b/); // dates in plain words, never ISO
   expect(text).not.toMatch(/tenant|RLS|\bscope\b|HIPAA|DPDP compliant|clinically validated/i);
 }
 

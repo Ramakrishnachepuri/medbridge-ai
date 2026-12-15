@@ -7,7 +7,7 @@ import { explainResult } from "../../../app/lib/explain";
 import { bDanger, bPrimary, bQuiet, input } from "../../clinical/brand";
 import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
-import { countsOf, fixOf, toLabResult, toV1 } from "./logic";
+import { countsOf, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
@@ -90,14 +90,16 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
   const t = (k: Parameters<typeof tr>[0], x?: Record<string, string | number>) => tr(k, lang, x);
   const flagText = v.unreadable ? (lang === "en" ? "Unreadable" : t("flag_unreadable")) : lang === "en" ? FLAG_EN[v.flag] : t(FLAG_KEY[v.flag]);
   const range = rangeOf(v);
-  const ex = open === "explain" ? explainResult(toLabResult(v, rep.id, i), { id: rep.id, date: rep.report_date }, all.map((r) => ({ ...r, profileId: "", lab: "", patientName: "", source: "manual", fileName: "", createdAt: "" })), person, lang) : null;
+  const raw = open === "explain" ? explainResult(toLabResult(v, rep.id, i), { id: rep.id, date: rep.report_date }, all.map((r) => ({ ...r, profileId: "", lab: "", patientName: "", source: "manual", fileName: "", createdAt: "" })), person, lang) : null;
+  const pd = (x: string) => plainDates(x, lang);
+  const ex = raw ? { ...raw, meaning: raw.meaning.map(pd), previous: raw.previous ? pd(raw.previous) : null, questions: raw.questions.map(pd) } : null;
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
   return (
     <li className="grid gap-2 border-t border-brand-100 pt-2" data-testid="pa-value">
       <div className="grid grid-cols-[1fr_auto] items-start gap-2 text-[15px] sm:grid-cols-[2fr_1fr_1.5fr_auto]">
         <span className="font-semibold" data-testid="pa-value-name">{v.name}{v.corrected ? <span className="ml-2 text-[13px] font-normal text-muted" data-testid="pa-value-corrected">({rt(lang, "corrected")})</span> : null}</span>
-        <span data-testid="pa-value-result">{v.unreadable ? <Chip t="warn">Unreadable, not guessed</Chip> : `${v.value_text} ${v.unit}`.trim()}</span>
-        <span className="text-muted" data-testid="pa-value-range">{range || "Not on the report"}</span>
+        <span data-testid="pa-value-result">{v.unreadable ? <Chip t="warn">{rt(lang, "unreadableNotGuessed")}</Chip> : `${v.value_text} ${v.unit}`.trim()}</span>
+        <span className="text-muted" data-testid="pa-value-range">{range || rt(lang, "notOnReport")}</span>
         <span data-testid="pa-flag"><Chip t={tone(v.flag, v.unreadable)}>{flagText}</Chip></span>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -150,6 +150,11 @@ export const savedForDuplicate = (reports: Report[]) => toV1(reports).map((r) =>
 
 /** Made-up sample reports of one synthetic person on three dates (data/samples/reports). */
 export const SAMPLE_REPORTS = ["sita-2025-12-12.pdf", "sita-2026-06-18.pdf", "sita-2026-11-22.pdf", "sita-2026-11-22.png"];
+/** Dates inside a sentence (the v1 explanation says "from 6.1 % on 2025-12-12") in plain words in the
+ * person's language, as everywhere else on the screen ("12 Dec 2025"). */
+export function plainDates(text: string, lang: Lang): string {
+  return text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (d) => fmtDate(d, lang));
+}
 /** A sample button's words: the kind of file and the date on it in the person's language (never the
  * file name, whose ISO date is not plain words), e.g. "Sample PDF, 12 Dec 2025". */
 export function sampleLabel(file: string, lang: Lang): string {
