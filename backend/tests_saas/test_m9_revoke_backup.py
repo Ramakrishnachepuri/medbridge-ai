@@ -454,6 +454,35 @@ def test_a_record_never_acts_on_another_organisations_or_persons_row(login, db_u
     assert _q(db_url, "SELECT tenant_id::text, target_id::text FROM revocation_records ORDER BY recorded_at") == [(T["clinic"], GRANT_FARAH), (T["solo"], GRANT_KIRAN)]
 
 
+def test_a_staff_member_suspended_after_the_backup_stays_suspended_and_a_later_reactivation_survives(login, db_url, template_db):
+    mid = _one(db_url, "SELECT id::text FROM memberships WHERE user_id = %s AND tenant_id = %s AND role_code = 'front_desk'", U["frontdesk"], T["clinic"])
+    ca = login("clinicadmin", T["clinic"], mfa=True)
+    assert ca.post(f"/api/v2/admin/members/{mid}/status", {"status": "suspended"}).status_code == 200
+    ledger = _ledger(db_url)
+    assert [(x["kind"], x["target_id"], x["tenant_id"]) for x in ledger["revocations"]] == [("membership", mid, T["clinic"])]
+    name, url = _copy(template_db, "mem")
+    try:
+        assert _one(url, "SELECT status::text FROM memberships WHERE id = %s", mid) == "active"
+        _seal(url)
+        assert _replay(url, ledger)["revocations"]["applied"] == 1
+        assert _one(url, "SELECT status::text FROM memberships WHERE id = %s", mid) == "suspended"
+        assert _replay(url, ledger)["revocations"]["skipped"] == 1
+    finally:
+        _drop_database(name)
+    # a copy in which the clinic switched the member back on after the suspension keeps them on
+    name, url = _copy(template_db, "mem2")
+    try:
+        # the clinic's switch back on (adm_member_set_status 'active') touches updated_at (memberships_touch, 0001)
+        _q(url, "UPDATE memberships SET status = 'active' WHERE id = %s", mid)
+        assert _one(url, "SELECT updated_at > %s::timestamptz FROM memberships WHERE id = %s", ledger["revocations"][0]["revoked_at"], mid) is True
+        _seal(url)
+        out = _replay(url, ledger)
+        assert out["revocations"]["newer"] == 1 and out["gate"] == "open"
+        assert _one(url, "SELECT status::text FROM memberships WHERE id = %s", mid) == "active"
+    finally:
+        _drop_database(name)
+
+
 # ----------------------------------------------------------------------------- 4. prescriptions
 def test_restored_drafts_stay_drafts_and_approving_needs_a_fresh_doctor_sign_in(login, db_url, restored):
     farah = login("farah", T["clinic"], mfa=True)

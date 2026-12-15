@@ -5,7 +5,9 @@
 --   1. A doctor's access, a family link, a consent or a staff invitation that was revoked can never come
 --      back from an older backup. 0021/0023 made deletes durable (deletion_tombstones); revocations were
 --      status changes with no durable record (pt_grant_revoke, pt_family_revoke, pt_consent_withdraw,
---      adm_invite_revoke, and the API's own routes that do the same). Now every revocation, by any path
+--      adm_invite_revoke, and the API's own routes that do the same). A clinic admin suspending a staff
+--      member (adm_member_set_status, membership) is the same kind of loss of access and is covered too.
+--      Now every revocation, by any path
 --      (functions, API routes, the consent cascade, cancelling a visit, erasing a person), writes an
 --      append-only revocation_records row from a trigger on the table itself, so no path can forget it.
 --   2. A restored database is SEALED (mb_gate.restore_seal has a row; scripts/review-restore.sh writes it
@@ -102,10 +104,10 @@ SET LOCAL ROLE mb_definer;
 CREATE TABLE IF NOT EXISTS revocation_records (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id   UUID NOT NULL,              -- the organisation of the revoked row; no foreign key (it outlives rows)
-  kind        TEXT NOT NULL CHECK (kind IN ('access_grant','family_link','consent','invitation','prescription')),
+  kind        TEXT NOT NULL CHECK (kind IN ('access_grant','family_link','consent','invitation','prescription','membership')),
   target_id   UUID NOT NULL,              -- the revoked row's id
   patient_id  UUID,                       -- the person it was about (NULL for a staff invitation)
-  revoked_at  TIMESTAMPTZ NOT NULL,       -- the revocation time stamped on the row itself
+  revoked_at  TIMESTAMPTZ NOT NULL,       -- the revocation time stamped on the row itself (a membership has none: the time of the change)
   revoked_by  UUID,                       -- who did it (NULL for a job or a restore replay)
   recorded_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (kind, target_id, revoked_at)
@@ -153,6 +155,9 @@ CREATE TRIGGER zz_revocation_record_trg AFTER UPDATE OF withdrawn_at ON consents
 DROP TRIGGER IF EXISTS zz_revocation_record_trg ON member_invitations;
 CREATE TRIGGER zz_revocation_record_trg AFTER UPDATE OF status ON member_invitations FOR EACH ROW
   WHEN (NEW.status = 'revoked' AND OLD.status IS DISTINCT FROM 'revoked') EXECUTE FUNCTION revocation_capture('invitation');
+DROP TRIGGER IF EXISTS zz_revocation_record_trg ON memberships;
+CREATE TRIGGER zz_revocation_record_trg AFTER UPDATE OF status ON memberships FOR EACH ROW
+  WHEN (OLD.status = 'active' AND NEW.status <> 'active') EXECUTE FUNCTION revocation_capture('membership');
 DROP TRIGGER IF EXISTS zz_revocation_record_trg ON prescriptions;
 CREATE TRIGGER zz_revocation_record_trg AFTER UPDATE OF status ON prescriptions FOR EACH ROW
   WHEN (NEW.status = 'revoked' AND OLD.status IS DISTINCT FROM 'revoked') EXECUTE FUNCTION revocation_capture('prescription');
@@ -175,7 +180,7 @@ BEGIN
     rid := (r->>'id')::uuid; k := r->>'kind'; tg := (r->>'target_id')::uuid; ten := (r->>'tenant_id')::uuid;
     pid := nullif(r->>'patient_id', '')::uuid; at := (r->>'revoked_at')::timestamptz; who := nullif(r->>'revoked_by', '')::uuid;
     IF rid IS NULL OR tg IS NULL OR ten IS NULL OR at IS NULL OR k IS NULL
-       OR k NOT IN ('access_grant','family_link','consent','invitation','prescription') THEN
+       OR k NOT IN ('access_grant','family_link','consent','invitation','prescription','membership') THEN
       RAISE EXCEPTION 'refused: a revocation record in the list is incomplete';
     END IF;
     IF EXISTS (SELECT 1 FROM revocation_records WHERE id = rid) THEN skipped := skipped + 1; CONTINUE; END IF;
@@ -184,6 +189,7 @@ BEGIN
     ELSIF k = 'family_link' THEN SELECT tenant_id, patient_id INTO rt, rp FROM family_links WHERE id = tg;
     ELSIF k = 'consent' THEN SELECT tenant_id, patient_id INTO rt, rp FROM consents WHERE id = tg;
     ELSIF k = 'invitation' THEN SELECT tenant_id INTO rt FROM member_invitations WHERE id = tg;
+    ELSIF k = 'membership' THEN SELECT tenant_id INTO rt FROM memberships WHERE id = tg;
     ELSE SELECT tenant_id, patient_id INTO rt, rp FROM prescriptions WHERE id = tg;
     END IF;
     -- a record only ever acts on a row of its own organisation and person
@@ -211,6 +217,11 @@ BEGIN
       UPDATE member_invitations SET status = 'revoked', revoked_at = at WHERE id = tg AND status = 'invited' AND created_at <= at;
       GET DIAGNOSTICS n = ROW_COUNT;
       IF n = 0 AND EXISTS (SELECT 1 FROM member_invitations WHERE id = tg AND status = 'invited' AND created_at > at) THEN newer := newer + 1; CONTINUE; END IF;
+    ELSIF k = 'membership' THEN
+      -- a member switched back on after the suspension has a newer updated_at (memberships_touch, 0001)
+      UPDATE memberships SET status = 'suspended' WHERE id = tg AND status = 'active' AND updated_at <= at;
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF n = 0 AND EXISTS (SELECT 1 FROM memberships WHERE id = tg AND status = 'active' AND updated_at > at) THEN newer := newer + 1; CONTINUE; END IF;
     ELSE
       UPDATE prescriptions SET status = 'revoked', revoked_at = at WHERE id = tg AND status IN ('signed','issued') AND signed_at <= at;
       GET DIAGNOSTICS n = ROW_COUNT;
@@ -231,7 +242,8 @@ CREATE OR REPLACE FUNCTION restore_unreplayed() RETURNS INT LANGUAGE sql STABLE 
          OR (rr.kind = 'family_link' AND EXISTS (SELECT 1 FROM family_links f WHERE f.id = rr.target_id AND f.tenant_id = rr.tenant_id AND f.status IN ('invited','active') AND f.invited_at <= rr.revoked_at))
          OR (rr.kind = 'consent' AND EXISTS (SELECT 1 FROM consents c WHERE c.id = rr.target_id AND c.tenant_id = rr.tenant_id AND c.withdrawn_at IS NULL AND c.given_at <= rr.revoked_at))
          OR (rr.kind = 'invitation' AND EXISTS (SELECT 1 FROM member_invitations i WHERE i.id = rr.target_id AND i.tenant_id = rr.tenant_id AND i.status = 'invited' AND i.created_at <= rr.revoked_at))
-         OR (rr.kind = 'prescription' AND EXISTS (SELECT 1 FROM prescriptions x WHERE x.id = rr.target_id AND x.tenant_id = rr.tenant_id AND x.status IN ('signed','issued') AND x.signed_at <= rr.revoked_at)))::int
+         OR (rr.kind = 'prescription' AND EXISTS (SELECT 1 FROM prescriptions x WHERE x.id = rr.target_id AND x.tenant_id = rr.tenant_id AND x.status IN ('signed','issued') AND x.signed_at <= rr.revoked_at))
+         OR (rr.kind = 'membership' AND EXISTS (SELECT 1 FROM memberships m WHERE m.id = rr.target_id AND m.tenant_id = rr.tenant_id AND m.status = 'active' AND m.updated_at <= rr.revoked_at)))::int
        + (SELECT count(*) FROM deletion_tombstones d WHERE
             (d.scope = 'person' AND EXISTS (SELECT 1 FROM patients p WHERE p.id = d.patient_id AND p.status <> 'deleted'))
          OR (d.scope = 'account' AND EXISTS (SELECT 1 FROM users u WHERE u.id = d.user_id AND u.status <> 'deleted'))
