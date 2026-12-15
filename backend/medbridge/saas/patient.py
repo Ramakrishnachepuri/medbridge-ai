@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from functools import lru_cache
+from typing import Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, Header
@@ -75,13 +76,29 @@ class ReportValueIn(BaseModel):
     unit: str = Field(default="", max_length=20)
     ref_low: float | None = None
     ref_high: float | None = None
+    ref_text: str = Field(default="", max_length=60)
     unreadable: bool = False
+    # M9 reports (0017): the lab catalog id the device reader matched, and whether the person changed
+    # what the reader found (then the value counts as typed by the person).
+    test_id: str = Field(default="", max_length=40)
+    edited: bool = False
 
 
 class ReportIn(BaseModel):
     report_date: date
     lab_name: str = Field(default="", max_length=120)
+    # where the values were read on the device; the file itself never reaches the server
+    source: Literal["manual", "pdf", "image"] = "manual"
     values: list[ReportValueIn] = Field(min_length=1, max_length=60)
+
+
+class ValueCorrectIn(BaseModel):
+    name: str = Field(max_length=80)
+    value_text: str = Field(default="", max_length=40)
+    unit: str = Field(default="", max_length=20)
+    ref_low: float | None = None
+    ref_high: float | None = None
+    unreadable: bool = False
 
 
 class MedicineIn(BaseModel):
@@ -241,6 +258,14 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.post("/api/v2/patient/{pid}/reports", status_code=201)
     def add_report(pid: str, body: ReportIn, c: Ctx = ctx_dep):
         return call(c, "report.add", "pt_report_add(%s, %s::jsonb)", (pid_of(pid), body.model_dump_json()))
+
+    @app.post("/api/v2/patient/values/{vid}/correct")
+    def correct_value(vid: str, body: ValueCorrectIn, c: Ctx = ctx_dep):
+        return call(c, "report.value.correct", "pt_report_value_correct(%s, %s::jsonb)", (_uuid(vid), body.model_dump_json()))
+
+    @app.post("/api/v2/patient/reports/{rid}/delete")
+    def delete_report(rid: str, c: Ctx = ctx_dep):
+        return call(c, "report.delete", "pt_report_delete(%s)", (_uuid(rid),))
 
     @app.post("/api/v2/patient/{pid}/medicines", status_code=201)
     def add_medicine(pid: str, body: MedicineIn, c: Ctx = ctx_dep):
