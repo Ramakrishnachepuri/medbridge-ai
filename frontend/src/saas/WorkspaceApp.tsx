@@ -8,6 +8,9 @@ import { ReviewSignIn } from "./ReviewSignIn";
 import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
+import { OfflineAskPanel } from "./offline/OfflineAskPanel";
+import { OfflineGate } from "./offline/OfflineGate";
+import { clearOfflineData } from "./offline/register";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -103,18 +106,31 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
           if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
         }}
-        onSignOut={async () => (await client.signOut(), setMe(null))}
+        onSignOut={async () => {
+          // M9 WP-O: sign-out also works offline (the in-memory token is dropped even when the logout
+          // call cannot reach the API) and clears every Cache Storage entry and the offline memory.
+          try {
+            await client.signOut();
+          } catch {
+            /* offline: signed out on this device */
+          } finally {
+            await clearOfflineData();
+            setMe(null);
+          }
+        }}
       />
     );
   }
   return (
     <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
       {!me ? (
-        __REVIEW_ENV__ ? (
-          <ReviewSignIn client={client} ws={ws} onDone={setMe} />
-        ) : (
-          <SignIn client={client} ws={ws} onDone={setMe} />
-        )
+        <>
+          {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
+          <OfflineGate notice="signin" testId="signin-offline-gate">
+            {__REVIEW_ENV__ ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <SignIn client={client} ws={ws} onDone={setMe} />}
+          </OfflineGate>
+          <OfflineAskPanel />
+        </>
       ) : (
         <NoAccess ws={ws} client={client} />
       )}

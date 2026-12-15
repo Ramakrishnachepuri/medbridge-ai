@@ -32,6 +32,7 @@ import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
+import { offlineAware } from "./offline/offlineAsk";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -357,7 +358,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} /> : null}
-          {show("ask") ? <AskView api={client.patient} lang={lang} /> : null}
+          {show("ask") ? <AskView api={offlineAware(client.patient)} lang={lang} /> : null}{/* M9 WP-O: offline answers from the built-in library */}
           {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (

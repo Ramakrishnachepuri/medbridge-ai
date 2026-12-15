@@ -11,14 +11,24 @@ import { AppProvider } from "../app/state";
 import "../index.css";
 import CommonSignIn from "./CommonSignIn";
 import { ReviewBanner } from "./ReviewBanner";
+import { OfflineAskPanel } from "./offline/OfflineAskPanel";
+import { OfflineBanner } from "./offline/OfflineBanner";
+import { OfflineGate } from "./offline/OfflineGate";
+import { registerShellWorker } from "./offline/register";
 
 applySaasBrand();
 document.title = "MedBridge review: Sign in";
+registerShellWorker(); // M9 WP-O
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppProvider>
       <ReviewBanner />
-      <CommonSignIn />
+      <OfflineBanner />
+      {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
+      <OfflineGate notice="signin" testId="signin-offline-gate">
+        <CommonSignIn />
+      </OfflineGate>
+      <OfflineAskPanel />
     </AppProvider>
   </StrictMode>,
 );
