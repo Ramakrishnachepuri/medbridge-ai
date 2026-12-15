@@ -14,6 +14,8 @@ import { PatientCare } from "./clinical/PatientCare";
 import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
 import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
+import { v1 } from "./patient/restoreText";
+import { VisitPrepSection } from "./patient/VisitPrepSection";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
 import { ShellIcon } from "./shell/icons";
@@ -111,6 +113,7 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
 function RecordsHub({ client, tenant, pid, name, lang, patientOn }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean }) {
   const subs = [
     ...(patientOn ? [["reports", "Reports and medicines"] as const] : []),
+    ...(patientOn ? [["visit", v1(lang, "prepare_visit")] as const] : []), // M9 restore WP-H
     ...(client.clinical ? [["passport", "Health Passport"] as const, ["care", "My Care Journey: notes, care plan and timeline"] as const] : []),
   ];
   const [sub, setSub] = useState<string>(subs[0]?.[0] ?? "reports");
@@ -124,6 +127,7 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn }: { client: Sa
         ))}
       </div>
       {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} /> : null}
+      {sub === "visit" && patientOn && client.patient ? <VisitPrepSection api={client.patient} pid={pid} lang={lang} name={name} onAddReport={() => setSub("reports")} /> : null}
       {(sub === "passport" || sub === "care") && client.clinical ? <PatientCare key={sub} api={client.clinical} tenant={tenant} pid={pid} name={name} view={sub} lang={lang} /> : null}
     </div>
   );

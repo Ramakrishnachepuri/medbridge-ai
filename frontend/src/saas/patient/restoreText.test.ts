@@ -7,7 +7,7 @@ import { VT } from "../voice/voiceCore";
 import { RT } from "./restoreText";
 
 const TECH = /\b(API|RLS|JSON|SQL|database|server error|endpoint|token|null|undefined|OCR)\b/;
-const sources = ["MedicinesSection.tsx"].map((f) => readFileSync(new URL(`./${f}`, import.meta.url), "utf8"));
+const sources = ["MedicinesSection.tsx", "VisitPrepSection.tsx"].map((f) => readFileSync(new URL(`./${f}`, import.meta.url), "utf8"));
 
 describe("restored screens: words", () => {
   it("every key has English, Telugu and Hindi (lang_note is only shown in TE/HI)", () => {
