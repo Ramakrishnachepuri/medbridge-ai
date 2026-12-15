@@ -160,7 +160,7 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
         <h2 className="m-0 flex items-center gap-2 text-[18px] font-bold text-brand-600"><Icon name="dashboard" /> {o.tenant.name}</h2>
         {o.tenant.is_synthetic ? <Chip tone="muted">Made-up test data</Chip> : null}
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {o.platform ? null : k("Appointments today", o.appointments_today, "calendar", "today")}
         {o.platform ? null : k("Checked in today", o.checked_in_today, "check", "checked-in")}
         {k(o.platform ? "Doctors waiting for checks" : "Doctors waiting for MedBridge checks", (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0), "shield", "doctors-review", "doctors", tip(lang, "doctorChecks"))}

@@ -3,7 +3,8 @@
 // only for two or more clinics, one language picker for the whole workspace, burgundy sidebar on
 // desktop, bottom bar (4 tabs + More) on phones. The caller owns the data and routing.
 import { useEffect, useState } from "react";
-import { useDesktop } from "./useDesktop";
+import { useDesktop, useTablet } from "./useDesktop";
+import { tu } from "./ui2Text";
 import { PRODUCT_NAME } from "../../app/lib/brandName";
 import type { Me } from "../types";
 import { type Lang, pick, ts, WS_TEXT } from "./i18n";
@@ -66,17 +67,20 @@ export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en" }: { me: 
 
 /** Desktop sidebar (icon and label; the purpose is the tooltip and the page subtitle) or the phone bottom
  * bar with "More". Every tab is one button with the test id ws-nav-<id>, in either layout. */
-export function WorkspaceNav({ items, current, onTab, label, lang = "en" }: { items: NavItem[]; current: string; onTab: (id: string) => void; label: string; lang?: Lang }) {
+export function WorkspaceNav({ items, current, onTab, label, lang = "en", compact = false, toggle }: { items: NavItem[]; current: string; onTab: (id: string) => void; label: string; lang?: Lang; compact?: boolean; toggle?: React.ReactNode }) {
   const desktop = useDesktop();
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [current, desktop]);
+  // M9 UI-2: on a tablet the menu is a compact column of icons (each keeps its full name for screen
+  // readers and as its tooltip); the toggle at the top widens it to icons and names.
   if (desktop)
     return (
-      <nav aria-label={label} className="sticky top-0 flex max-h-screen flex-col gap-1 overflow-y-auto px-3 py-5 text-white" data-testid="ws-nav">
+      <nav aria-label={label} className={`sticky top-0 flex max-h-screen flex-col gap-1 overflow-y-auto py-5 text-white ${compact ? "items-center px-2" : "px-3"}`} data-testid="ws-nav" data-compact={compact ? "true" : undefined}>
+        {toggle}
         {items.map((n) => (
-          <button key={n.id} type="button" title={n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center gap-3 rounded-[12px] px-3 py-2 text-left text-[15px] font-semibold ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
+          <button key={n.id} type="button" title={compact ? n.label : n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center rounded-[12px] py-2 text-left text-[15px] font-semibold ${compact ? "w-12 min-w-11 justify-center px-0" : "gap-3 px-3"} ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
             <ShellIcon name={n.icon} />
-            <span className="min-w-0 leading-snug">{n.label}</span>
+            <span className={compact ? "sr-only" : "min-w-0 leading-snug"}>{n.label}</span>
           </button>
         ))}
       </nav>
@@ -160,6 +164,17 @@ export function WorkspaceShell(p: ShellProps) {
   const badge = roleBadgeText(p.me, p.ws, p.tenantId, p.lang);
   const place = p.places.find((x) => x.id === p.tenantId) ?? p.places[0];
   const desktop = useDesktop();
+  const tablet = useTablet();
+  const [wideMenu, setWideMenu] = useState(false);
+  const rail = desktop && tablet && !wideMenu;
+  // M9 UI-2: on a tablet with a clinic picker, the role and the picker get their own row under the brand (one row would wrap unevenly)
+  const splitHeader = desktop && tablet && p.places.length > 1;
+  const menuToggle = desktop && tablet ? (
+    <button type="button" aria-expanded={wideMenu} aria-controls="ws-sidebar" aria-label={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} title={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} onClick={() => setWideMenu((w) => !w)} className={`mb-2 flex min-h-11 items-center rounded-[12px] border border-white/40 text-[14px] font-semibold text-white hover:bg-white/10 ${wideMenu ? "gap-2 self-start px-3" : "w-12 justify-center"}`} data-testid="ws-menu-toggle">
+      <ShellIcon name={wideMenu ? "arrowLeft" : "arrowRight"} size={18} />
+      {wideMenu ? <span>{tu(p.lang, "menuHide")}</span> : null}
+    </button>
+  ) : null;
   const clinicWord = ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation");
   const lang = (
     <span className="flex items-center gap-1 text-[15px]" data-testid={p.langIds.bar}>
@@ -227,7 +242,7 @@ export function WorkspaceShell(p: ShellProps) {
       <header className="relative z-20 border-b border-brand-200/80 bg-white shadow-[0_4px_18px_-14px_rgba(128,0,32,0.5)]" data-testid="ws-header">
         <div className="flex items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5">
           <span className={desktop ? "shrink-0 lg:w-[224px]" : "min-w-0"}>{brand}</span>
-          {desktop ? (
+          {desktop && !splitHeader ? (
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" data-testid="ws-context">
               <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
               {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
@@ -243,11 +258,11 @@ export function WorkspaceShell(p: ShellProps) {
             {signOut}
           </span>
         </div>
-        {!desktop ? (
-          <div className="flex flex-wrap items-center gap-2 px-3 pb-2" data-testid="ws-context">
+        {!desktop || splitHeader ? (
+          <div className={`flex flex-wrap items-center gap-2 px-3 pb-2 ${splitHeader ? "md:px-5" : ""}`} data-testid="ws-context">
             <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
             {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
-            <span className="ml-auto">{lang}</span>
+            {splitHeader ? null : <span className="ml-auto">{lang}</span>}
             {placePicker}
           </div>
         ) : null}
@@ -265,8 +280,8 @@ export function WorkspaceShell(p: ShellProps) {
       </header>
       <div className={desktop ? "flex min-h-[calc(100vh-66px)] items-stretch" : ""}>
         {desktop ? (
-          <aside className="w-[232px] shrink-0 bg-brand-600 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700 lg:w-[248px]" data-testid="ws-sidebar">
-            <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} />
+          <aside id="ws-sidebar" className={`${rail ? "w-[76px]" : "w-[232px] lg:w-[248px]"} shrink-0 bg-brand-600 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700`} data-testid="ws-sidebar">
+            <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} compact={rail} toggle={menuToggle} />
           </aside>
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-3 py-4 outline-none md:px-6 md:py-6" id="ws-main" tabIndex={-1} data-testid="shell-main">

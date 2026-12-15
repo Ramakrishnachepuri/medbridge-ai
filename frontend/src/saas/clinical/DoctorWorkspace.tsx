@@ -13,6 +13,7 @@ import { ShellIcon } from "../shell/icons";
 import { EmptyState, HelpTip, Steps } from "../shell/parts";
 import { Initials } from "../shell/WorkspaceShell";
 import { td } from "../shell/dashText";
+import { tu } from "../shell/ui2Text";
 import { Card, ModeChip, StatCard } from "../shell/ui";
 import { bPrimary, bQuiet, bSecondary, bDanger, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
@@ -85,9 +86,10 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
           {next ? (
             <section className="grid gap-2 rounded-[14px] border-2 border-brand-600 bg-brand-50 p-3" data-testid="dash-patient">
               <h3 className="m-0 flex items-center gap-2 text-[16px] font-bold text-brand-600"><ShellIcon name="clock" size={18} /> {tr(lang, "nextUp")}</h3>
-              <div className="flex flex-wrap items-center gap-3">
+              {/* M9 UI-2: the name and time keep at least 14rem; on a narrower card (820 px iPad) the buttons wrap under them */}
+              <div className="flex flex-wrap items-center gap-3" data-testid="dr-next-row">
                 <Initials name={next.name} size={44} />
-                <span className="grid min-w-0 flex-1">
+                <span className="grid min-w-0 flex-1 basis-[14rem]" data-testid="dr-next-text">
                   <span className="text-[18px] font-semibold">{next.name}</span>
                   <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
                 </span>
@@ -100,22 +102,25 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
           ) : (
             <p className="m-0 text-[15px] text-muted" data-testid="dr-schedule-empty">{td(lang, "scheduleEmpty")}</p>
           )}
-          {coming.length > 1 ? (
-            <div className="grid" data-testid="dr-coming" role="group" aria-label={tr(lang, "later")}>
-              <div className="hidden grid-cols-[6.5rem_minmax(0,1fr)_7rem_7rem_auto] gap-3 border-b border-brand-200 px-2 pb-2 text-[13px] font-semibold text-muted sm:grid" aria-hidden="true">
-                <span>{td(lang, "time")}</span><span>{td(lang, "patient")}</span><span>{td(lang, "visit")}</span><span>{td(lang, "mode")}</span><span />
-              </div>
-              <ul className="m-0 grid list-none p-0">
-                {coming.slice(1).map((p) => (
-                  <li key={p.patient_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-brand-100 px-2 py-2.5 last:border-0 sm:grid-cols-[6.5rem_minmax(0,1fr)_7rem_7rem_auto]" data-testid="dash-patient">
-                    <span className="text-[15px] font-semibold text-ink">{fmtTime(p.next_appointment!.starts_at)}<span className="block text-[13px] font-normal text-muted">{fmtDay(p.next_appointment!.starts_at)}</span></span>
-                    <span className="flex min-w-0 items-center gap-2 max-sm:order-first max-sm:col-span-2"><Initials name={p.name} size={30} /><span className="truncate font-semibold">{p.name}</span></span>
-                    <span className="text-[14px] text-muted">{kindWord(p.next_appointment!.kind)}</span>
-                    <span><ModeChip mode={p.next_appointment!.mode} label={modeLabel(p.next_appointment!.mode)} /></span>
-                    <button type="button" className={bSecondary} onClick={() => openChart(p.patient_id)}>{tr(lang, "openChart")}</button>
-                  </li>
+          {coming.length ? (
+            // M9 UI-2 (mockup "Today's Schedule"): every visit coming up as a table (time, patient, visit,
+            // in clinic or video) when the card is wide enough, and as stacked cards on a phone. One list
+            // in the page either way (ARIA table roles), so nothing is read twice.
+            <div className="@container" data-testid="dr-coming">
+              <div role="table" aria-label={tu(lang, "schedTable")} className="grid" data-testid="dr-sched-table">
+                <div role="row" className="hidden gap-3 border-b border-brand-200 px-2 pb-2 text-[13px] font-semibold text-muted @xl:grid @xl:grid-cols-[6.5rem_minmax(0,1fr)_7rem_7.5rem_auto]">
+                  <span role="columnheader">{td(lang, "time")}</span><span role="columnheader">{td(lang, "patient")}</span><span role="columnheader">{td(lang, "visit")}</span><span role="columnheader">{td(lang, "mode")}</span><span role="columnheader"><span className="sr-only">{tr(lang, "openChart")}</span></span>
+                </div>
+                {coming.map((p, i) => (
+                  <div key={p.patient_id} role="row" className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 rounded-[14px] border border-brand-200 bg-white p-3 @xl:mt-0 @xl:grid-cols-[6.5rem_minmax(0,1fr)_7rem_7.5rem_auto] @xl:rounded-none @xl:border-0 @xl:border-b @xl:border-brand-100 @xl:px-2 @xl:py-2.5 @xl:last:border-0" data-testid="dr-sched-row">
+                    <span role="cell" className="grid justify-items-start text-[15px] font-semibold text-ink">{fmtTime(p.next_appointment!.starts_at)}<span className="block text-[13px] font-normal text-muted">{fmtDay(p.next_appointment!.starts_at)}</span>{i === 0 ? <span className="mt-1 rounded-full bg-brand-600 px-2 py-0.5 text-[12px] font-bold text-white" data-testid="dr-sched-next">{tu(lang, "nextChip")}</span> : null}</span>
+                    <span role="cell" className="flex min-w-0 items-center gap-2 @max-xl:order-first @max-xl:col-span-2"><Initials name={p.name} size={30} /><span className="min-w-0 font-semibold leading-snug [overflow-wrap:anywhere]">{p.name}</span></span>
+                    <span role="cell" className="text-[14px] text-muted">{kindWord(p.next_appointment!.kind)}</span>
+                    <span role="cell"><ModeChip mode={p.next_appointment!.mode} label={modeLabel(p.next_appointment!.mode)} /></span>
+                    <span role="cell" className="@max-xl:col-span-2"><button type="button" className={`${bQuiet} !min-h-11 !px-3 !text-[15px]`} onClick={() => openChart(p.patient_id)} data-testid="dr-sched-open">{tr(lang, "openChart")}</button></span>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
           ) : null}
         </Card>
