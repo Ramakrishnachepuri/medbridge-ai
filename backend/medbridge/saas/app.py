@@ -169,7 +169,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             allow_origins=list(s.allowed_origins),
             allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "DELETE"],
-            allow_headers=["Authorization", "Content-Type", "X-MB-Tenant", "X-MB-Break-Glass", cookies.CSRF_HEADER],
+            # Every header the web app sends. M9: Idempotency-Key (book, rebook, refund) was missing, so a
+            # cross-origin browser refused those POSTs at the preflight ("Failed to fetch"). The list is
+            # checked against the frontend sources by tests_saas/test_m9_cors_frontend.py.
+            allow_headers=["Authorization", "Content-Type", "X-MB-Tenant", "X-MB-Break-Glass", cookies.CSRF_HEADER, "Idempotency-Key"],
             max_age=600,
         )
 

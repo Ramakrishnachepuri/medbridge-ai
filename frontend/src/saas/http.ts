@@ -9,6 +9,7 @@ import { HttpClinical } from "./clinical/http";
 import { HttpPatient } from "./patient/http";
 import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
+import { safeFetch } from "./networkError";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
 export interface Tokens {
@@ -32,7 +33,7 @@ export class HttpClient implements SaasClient {
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
     // Only the auth endpoints send or receive the refresh cookie.
     const credentials: RequestCredentials = path.startsWith("/auth/") ? "include" : "omit";
-    const r = await fetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials });
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials });
     const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (r.status === 401 && !retried && this.tokens && !path.startsWith("/auth/") && (await this.refresh())) {
       return this.call<T>(method, path, body, headers, true); // access token expired: one silent refresh
@@ -67,7 +68,7 @@ export class HttpClient implements SaasClient {
   async text(path: string, tenantId: string, retried = false): Promise<string> {
     const h: Record<string, string> = { "X-MB-Tenant": tenantId };
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
-    const r = await fetch(`${this.base}/api/v2${path}`, { method: "GET", headers: h, credentials: "omit" });
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "GET", headers: h, credentials: "omit" });
     if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.text(path, tenantId, true);
     if (!r.ok) {
       const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;

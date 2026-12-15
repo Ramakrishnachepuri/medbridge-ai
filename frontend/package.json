@@ -26,7 +26,7 @@
     "build:demo-env": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 VITE_DEMO_ENV=1 vite build --outDir dist-demoenv && node scripts/check-bundle.mjs dist-demoenv demo",
     "test:e2e:saas": "playwright test -c playwright.saas.config.ts",
     "build:review": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 VITE_REVIEW_ENV=1 vite build --outDir dist-review && node scripts/check-bundle.mjs dist-review review",
-    "test:e2e:review": "playwright test -c playwright.review.config.ts review.spec.ts && cross-env REVIEW_E2E_RESET=1 playwright test -c playwright.review.config.ts signin.spec.ts && cross-env REVIEW_E2E_RESET=1 REVIEW_E2E_FARAH=1 playwright test -c playwright.review.config.ts farah.spec.ts"
+    "test:e2e:review": "playwright test -c playwright.review.config.ts review.spec.ts && cross-env REVIEW_E2E_RESET=1 playwright test -c playwright.review.config.ts signin.spec.ts && cross-env REVIEW_E2E_RESET=1 REVIEW_E2E_FARAH=1 playwright test -c playwright.review.config.ts farah.spec.ts && cross-env REVIEW_E2E_RESET=1 PW_BROWSERS=chromium,firefox playwright test -c playwright.review.config.ts booking.spec.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.3",

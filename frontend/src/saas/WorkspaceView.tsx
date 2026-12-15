@@ -168,6 +168,10 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [tenant, setTenant] = useState(() => tenantForSection(places, ws === "admin" ? section : undefined));
   const [tab, setTab] = useState(DEFAULT_TAB[shellWs]);
   const [lang, setLang] = useState<Lang>("en");
+  // M9: keep <html lang> in step with the picker (screen readers, and plain-words network errors in that language).
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
   const [home, setHome] = useState<WorkspaceHome | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [consents, setConsents] = useState<Consent[] | null>(null);
