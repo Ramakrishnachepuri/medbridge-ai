@@ -13,6 +13,8 @@ import type { Report } from "../types";
 import { canUseCamera } from "./camera";
 import { applyEdit, countsOf, fixOf, newEditRow, plainDates, SAMPLE_REPORTS, sampleLabel, toEdit, toLabResult, toReportIn, toV1, trendSentences, trendsOf, validate } from "./logic";
 import { R_STRINGS, rt } from "./text";
+import { confirmedCountry } from "../../../app/lib/country";
+import { emergencyEdu } from "./emergency";
 
 const DIR = "../data/samples/reports";
 const family = JSON.parse(readFileSync("../data/samples/family.json", "utf8")) as { members: { id: string; reports: { date: string; panels: (string | number)[][] }[] }[] };
@@ -176,12 +178,31 @@ describe("M9 reports: results over time and explanations", () => {
   it("the safety lines exist in all three languages; Telugu and Hindi say they are AI-written and not reviewed", () => {
     for (const lang of ["en", "te", "hi"] as const) {
       expect(tr("disclaimer_short", lang).length).toBeGreaterThan(10);
-      expect(tr("emergency_line", lang)).toMatch(/108/);
       expect(rt(lang, "noDiagnosis").length).toBeGreaterThan(10);
     }
     expect(rt("te", "langNote")).toMatch(/AI/);
     expect(rt("hi", "langNote")).toMatch(/AI/);
     expect(rt("en", "noDiagnosis")).toMatch(/does not diagnose/);
+  });
+  it("emergency numbers only for a country the person chose or confirmed (v1.1.1): none or 'other' gives no number at all", () => {
+    for (const lang of ["en", "te", "hi"] as const) {
+      // not chosen yet (the time zone or language is only a suggestion) and "other / not listed": no phone number
+      for (const choice of [null, "other"] as const) {
+        const line = emergencyEdu(confirmedCountry(choice), lang);
+        expect(line.length).toBeGreaterThan(10);
+        expect(line).not.toMatch(/\d/);
+      }
+      // a confirmed country gives its own numbers, never another country's
+      const india = emergencyEdu(confirmedCountry("IN"), lang);
+      expect(india).toMatch(/112/);
+      expect(india).toMatch(/108/);
+      expect(india).not.toMatch(/911/);
+      const us = emergencyEdu(confirmedCountry("US"), lang);
+      expect(us).toMatch(/911/);
+      expect(us).not.toMatch(/108|112/);
+    }
+    expect(emergencyEdu(null, "en")).toBe("In an emergency, contact your local emergency services straight away.");
+    expect(emergencyEdu("GB", "en")).toBe("In an emergency, call 999 or 112 straight away.");
   });
   it("the new words have English, Telugu and Hindi, plain words, no long dashes and no technical terms", () => {
     for (const [k, v] of Object.entries(R_STRINGS)) {

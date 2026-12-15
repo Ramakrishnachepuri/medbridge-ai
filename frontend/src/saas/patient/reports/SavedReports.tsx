@@ -9,6 +9,8 @@ import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
+import { COUNTRIES, confirmedCountry, detectCountry, isCountry, setCountryChoice, type CountryChoice } from "../../../app/lib/country";
+import { countryName, emergencyEdu, useCountryChoice } from "./emergency";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -170,13 +172,44 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
   );
 }
 
-/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers, and the AI-written language note in Telugu and Hindi. */
-export function ReportSafety({ lang }: { lang: Lang }) {
+/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers for a confirmed country only (v1.1.1; none confirmed: no number), and the AI-written language note in Telugu and Hindi. `picker` adds the country choice (once, under the records). */
+export function ReportSafety({ lang, picker = false }: { lang: Lang; picker?: boolean }) {
+  const choice = useCountryChoice();
   return (
-    <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
+    <div className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
       <span data-testid="pa-disclaimer">{tr("disclaimer_short", lang)} {rt(lang, "noDiagnosis")}</span>
-      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line">{tr("emergency_line", lang)}</span>
+      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line">{emergencyEdu(confirmedCountry(choice), lang)}</span>
       {lang !== "en" ? <span data-testid="pa-ai-language-note">{rt(lang, "langNote")}</span> : null}
-    </p>
+      {picker ? <CountryPicker lang={lang} choice={choice} /> : null}
+    </div>
+  );
+}
+
+/** v1.1.1 Ask-page country choice: the browser time zone or language only suggests a country; numbers appear once the person says yes or picks one. */
+function CountryPicker({ lang, choice }: { lang: Lang; choice: CountryChoice }) {
+  const [hint] = useState(() => detectCountry().country);
+  return (
+    <div className="mt-1 grid gap-1" data-testid="pa-country">
+      {choice === null && hint ? (
+        <span className="flex flex-wrap items-center gap-2" data-testid="pa-country-suggest">
+          {rt(lang, "countrySuggest").replace("{name}", countryName(hint, lang))}
+          <button type="button" className={bQuiet} onClick={() => setCountryChoice(hint)} data-testid="pa-country-yes">{rt(lang, "countryYes")}</button>
+        </span>
+      ) : null}
+      <label className="flex flex-wrap items-center gap-2">
+        <span>{choice === null && hint ? rt(lang, "countryChoose") : rt(lang, "countryLabel")}</span>
+        <select
+          className={input}
+          value={choice ?? ""}
+          onChange={(e) => setCountryChoice(e.target.value === "" ? null : e.target.value === "other" ? "other" : isCountry(e.target.value) ? e.target.value : null)}
+          data-testid="pa-country-select"
+        >
+          <option value="">{rt(lang, "countryNone")}</option>
+          {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
+          <option value="other">{rt(lang, "countryOther")}</option>
+        </select>
+      </label>
+      <span>{rt(lang, "countryNote")}</span>
+    </div>
   );
 }

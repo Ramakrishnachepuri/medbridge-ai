@@ -47,7 +47,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { 
       {canEdit && draft ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
       {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} canEdit={canEdit} onChanged={(m) => (setOk(m), onChanged())} /> : null}
       <ReportTrends reports={reports} lang={lang} />
-      <ReportSafety lang={lang} />
+      <ReportSafety lang={lang} picker />
     </div>
   );
 }
