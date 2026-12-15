@@ -63,6 +63,28 @@ BEGIN
   END LOOP;
 END $$;
 
+-- Tables that belong to mb_definer (0024: the append-only revocation_records): only their owner can grant
+-- on them or add a policy, so this one block runs as mb_definer (the owner may SET ROLE to it, 0010). Same
+-- grant and policy as above, nothing else.
+SET ROLE mb_definer;
+DO $$
+DECLARE o RECORD;
+BEGIN
+  FOR o IN SELECT n.nspname, c.relname, c.relrowsecurity
+           FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE n.nspname IN ('mb', 'mb_auth', 'mb_meta') AND c.relkind IN ('r', 'p')
+             AND pg_get_userbyid(c.relowner) = 'mb_definer' LOOP
+    EXECUTE format('GRANT SELECT ON TABLE %I.%I TO mb_backup', o.nspname, o.relname);
+    IF o.relrowsecurity AND NOT EXISTS (
+         SELECT 1 FROM pg_policies p WHERE p.schemaname = o.nspname AND p.tablename = o.relname
+           AND p.policyname = 'zz_backup_read') THEN
+      EXECUTE format('CREATE POLICY zz_backup_read ON %I.%I AS PERMISSIVE FOR SELECT TO mb_backup USING (true)',
+                     o.nspname, o.relname);
+    END IF;
+  END LOOP;
+END $$;
+RESET ROLE;
+
 -- Self-check: mb_backup must hold no write privilege and no MedBridge role membership.
 DO $$
 DECLARE bad TEXT;
@@ -87,7 +109,7 @@ BEGIN
   SELECT string_agg(format('%I.%I', n.nspname, c.relname), ', ') INTO bad
   FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
   WHERE n.nspname IN ('mb', 'mb_auth', 'mb_meta') AND c.relkind IN ('r', 'p')
-    AND pg_has_role(current_user, c.relowner, 'USAGE')
+    AND (pg_has_role(current_user, c.relowner, 'USAGE') OR pg_get_userbyid(c.relowner) = 'mb_definer')
     AND (NOT has_table_privilege('mb_backup', c.oid, 'SELECT')
          OR (c.relrowsecurity AND NOT EXISTS (SELECT 1 FROM pg_policies p WHERE p.schemaname = n.nspname
                AND p.tablename = c.relname AND p.policyname = 'zz_backup_read' AND p.roles = '{mb_backup}' AND p.cmd = 'SELECT')));

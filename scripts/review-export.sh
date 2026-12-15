@@ -61,6 +61,11 @@ grep -q "TABLE DATA mb users" "$f.toc"
 openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$f" -out "$f.enc" -pass env:DUMP_PASSPHRASE
 mb_sha256 "$f.enc" > "$f.enc.sha256"
 rm -f "$f" "$f.toc"
+# M9 revoke: the restore ledger (deletion tombstones + revocation records, no health details) beside the
+# export, encrypted the same way. After restoring an OLDER export, replay the NEWEST ledger
+# (scripts/review-replay.sh), so nothing deleted or revoked since that older export comes back.
+bash "$here/review-ledger.sh" "$url" | openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -out "${f%.dump}.ledger.enc" -pass env:DUMP_PASSPHRASE
+mb_sha256 "${f%.dump}.ledger.enc" > "${f%.dump}.ledger.enc.sha256"
 # Row counts right after the dump (not secret: table names and numbers). Compare them with
 # scripts/review-table-counts.sh on the restored database. Exact when the API is suspended.
 bash "$here/review-table-counts.sh" "$url" > "$f.enc.counts"

@@ -12,9 +12,11 @@ import logging
 import re
 import time
 import uuid
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Header, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -132,7 +134,35 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     logging.getLogger("medbridge").addFilter(RedactingFilter())
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
     local_docs = s.env in ("dev", "test", "local")
+    # M9 revoke (0024): a database restored from a backup is sealed until scripts/review-replay.sh has
+    # replayed every deletion and revocation since that backup. Open is final for this process (a new
+    # database means a new deploy); sealed or unknown is checked again on the next request.
+    gate = {"open": False}
+
+    def gate_state() -> str:
+        """'open', 'sealed', or 'unknown' (database unreachable or not migrated)."""
+        if gate["open"]:
+            return "open"
+        try:
+            with tx("mb_auth") as cur:
+                cur.execute("SELECT mb.restore_gate_open() AS open")
+                gate["open"] = bool(cur.fetchone()["open"])
+        except Exception:  # noqa: BLE001 - fail closed, never leak
+            return "unknown"
+        return "open" if gate["open"] else "sealed"
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        # Refuse to start on a sealed database: nothing of a restored backup is served before the replay.
+        # An unreachable database does not stop the start (the per-request check below fails closed).
+        if await run_in_threadpool(gate_state) == "sealed":
+            raise RuntimeError(
+                "restore_pending: this database was restored from a backup and is sealed; run scripts/review-replay.sh with the newest ledger, then start the API again"
+            )
+        yield
+
     app = FastAPI(
+        lifespan=lifespan,
         title="MedBridge AI SaaS API (M1, synthetic data only)",
         version="2.0.0-m1",
         docs_url="/api/v2/docs" if local_docs else None,
@@ -153,6 +183,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     @app.exception_handler(cookies.CookieError)
     async def _cookie(_: Request, e: cookies.CookieError):
         return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+
+    @app.middleware("http")
+    async def _restore_gate(request: Request, call_next):
+        # Registered before _headers, so the security headers (and CORS, added later) wrap this reply too.
+        if request.url.path != "/api/v2/health" and request.method != "OPTIONS":
+            st = "open" if gate["open"] else await run_in_threadpool(gate_state)
+            if st != "open":
+                code = "restore_pending" if st == "sealed" else "database_unavailable"
+                return JSONResponse({"error": code, "message": "The service is not open yet. Please try again later."}, status_code=503)
+        return await call_next(request)
 
     @app.middleware("http")
     async def _headers(request: Request, call_next):
@@ -201,6 +241,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 ok = cur.fetchone()["ok"] == 1
         except Exception:  # noqa: BLE001 - report, never leak
             ok = False
+        if ok and gate_state() != "open":  # M9 revoke: a sealed restored database is not healthy yet
+            return JSONResponse({"status": "restore_pending", "env": s.env, "database": "sealed"}, status_code=503)
         body = {"status": "ok" if ok else "degraded", "env": s.env, "database": "ok" if ok else "unavailable"}
         return JSONResponse(body, status_code=200 if ok else 503)
 
