@@ -72,11 +72,11 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en" }: { it
   useEffect(() => setMore(false), [current, desktop]);
   if (desktop)
     return (
-      <nav aria-label={label} className="sticky top-4 flex max-h-[calc(100vh-32px)] flex-col gap-1 self-start overflow-y-auto rounded-[16px] bg-brand-600 p-2 text-white" data-testid="ws-nav">
+      <nav aria-label={label} className="sticky top-0 flex max-h-screen flex-col gap-1 overflow-y-auto px-3 py-5 text-white" data-testid="ws-nav">
         {items.map((n) => (
-          <button key={n.id} type="button" title={n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center gap-2 rounded-[12px] px-3 py-2 text-left text-[15px] font-semibold ${n.id === current ? "bg-white text-brand-600" : "text-white hover:bg-brand-700"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
+          <button key={n.id} type="button" title={n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center gap-3 rounded-[12px] px-3 py-2 text-left text-[15px] font-semibold ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
             <ShellIcon name={n.icon} />
-            <span className="min-w-0">{n.label}</span>
+            <span className="min-w-0 leading-snug">{n.label}</span>
           </button>
         ))}
       </nav>
@@ -85,17 +85,17 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en" }: { it
   const inMore = rest.some((n) => n.id === current);
   const tiny = lang !== "en" ? "text-[11px]" : "text-[12px]";
   return (
-    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-brand-200 bg-white pb-[env(safe-area-inset-bottom)]" data-testid="ws-nav">
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-brand-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(128,0,32,0.45)]" data-testid="ws-nav">
       <div className="flex gap-0.5 p-1">
         {bar.map((n) => (
-          <button key={n.id} type="button" aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${n.id === current ? "bg-brand-100 text-brand-600" : "text-muted"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
-            <ShellIcon name={n.icon} size={22} />
+          <button key={n.id} type="button" aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${n.id === current ? "text-brand-600" : "text-muted"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
+            <span className={`inline-flex h-8 w-12 items-center justify-center rounded-full ${n.id === current ? "bg-brand-100" : ""}`}><ShellIcon name={n.icon} size={22} /></span>
             <span className="max-w-full whitespace-nowrap">{n.short}</span>
           </button>
         ))}
         {rest.length ? (
-          <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${inMore || more ? "bg-brand-100 text-brand-600" : "text-muted"}`} data-testid="ws-nav-more">
-            <ShellIcon name="more" size={22} />
+          <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${inMore || more ? "text-brand-600" : "text-muted"}`} data-testid="ws-nav-more">
+            <span className={`inline-flex h-8 w-12 items-center justify-center rounded-full ${inMore || more ? "bg-brand-100" : ""}`}><ShellIcon name="more" size={22} /></span>
             <span className="whitespace-nowrap">{ts(lang, "more")}</span>
           </button>
         ) : null}
@@ -120,8 +120,8 @@ export function PageHeader({ title, purpose, action }: { title: string; purpose:
   return (
     <div className="flex flex-wrap items-start justify-between gap-3" data-testid="page-header">
       <div className="min-w-0">
-        <h1 className="m-0 text-[24px] font-bold leading-tight text-ink md:text-[26px]" data-testid="page-title">{title}</h1>
-        <p className="m-0 mt-1 text-[15px] text-muted" data-testid="page-purpose">{purpose}</p>
+        <h1 className="m-0 text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink md:text-[30px]" data-testid="page-title">{title}</h1>
+        <p className="m-0 mt-1 text-[15px] text-muted md:text-[16px]" data-testid="page-purpose">{purpose}</p>
       </div>
       {action}
     </div>
@@ -149,6 +149,8 @@ export interface ShellProps {
   topActions?: React.ReactNode;
   /** Anything the page puts under the top bar (review banner extras). */
   extraHeader?: React.ReactNode;
+  /** M9: a dashboard's own heading ("Good evening, Asha") in place of the tab name. */
+  heading?: { title: string; purpose: string };
   /** Shown under the page title (for example the privacy line of the clinic queue). */
   children: React.ReactNode;
 }
@@ -158,81 +160,120 @@ export function WorkspaceShell(p: ShellProps) {
   const badge = roleBadgeText(p.me, p.ws, p.tenantId, p.lang);
   const place = p.places.find((x) => x.id === p.tenantId) ?? p.places[0];
   const desktop = useDesktop();
+  const clinicWord = ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation");
+  const lang = (
+    <span className="flex items-center gap-1 text-[15px]" data-testid={p.langIds.bar}>
+      <label className="flex items-center gap-1">
+        <ShellIcon name="globe" size={18} className="text-muted" />
+        <span className="sr-only">{ts(p.lang, "language")}</span>
+        <select className="min-h-11 rounded-[12px] border border-brand-200 bg-white px-2 font-semibold text-ink hover:border-brand-600" value={p.lang} onChange={(e) => p.onLang(e.target.value as Lang)} data-testid={p.langIds.select}>
+          <option value="en">English</option>
+          <option value="te">తెలుగు</option>
+          <option value="hi">हिंदी</option>
+        </select>
+      </label>
+    </span>
+  );
+  const placePicker =
+    p.places.length > 1 ? (
+      <label className="flex min-w-0 max-w-full items-center gap-1 text-[15px] max-md:w-full">
+        <ShellIcon name={p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "building"} size={18} className="text-brand-600" />
+        <span className="text-muted">{clinicWord}</span>
+        <select className="min-h-11 min-w-0 flex-1 rounded-[12px] border border-brand-200 bg-white px-2 font-semibold hover:border-brand-600 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} aria-label={clinicWord} data-testid="ws-tenant">
+          {p.places.map((t) => (
+            <option key={t.id} value={t.id}>{t.name}</option>
+          ))}
+        </select>
+        <HelpTip text={ts(p.lang, "clinicHelp")} lang={p.lang} testId="ws-tenant-help" />
+      </label>
+    ) : place && (p.ws === "doctor" || p.ws === "clinic_admin") ? (
+      <span className="inline-flex items-center gap-1 text-[15px] font-semibold text-ink" data-testid="ws-tenant-name">
+        <ShellIcon name="clinic" size={18} className="text-brand-600" />
+        {place.name}
+      </span>
+    ) : null;
+  const brand = (
+    <span className="flex min-w-0 items-center gap-2.5" data-testid="mb-brand">
+      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_14px_-8px_rgba(128,0,32,0.8)]">
+        <ShellIcon name="heartPulse" size={24} />
+      </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="text-[20px] font-bold tracking-[-0.01em] text-brand-600" data-testid="ws-brand">{PRODUCT_NAME}</span>
+        <span className="whitespace-nowrap text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
+      </span>
+    </span>
+  );
+  const user = (
+    <span className={`items-center gap-2 text-[15px] ${desktop ? "flex" : "sr-only"}`} data-testid="ws-user">
+      <Initials name={p.me.display_name} size={36} />
+      <span className="hidden max-w-[14rem] leading-tight xl:grid">
+        <span className="truncate font-semibold">{p.me.display_name}</span>
+        <span className="truncate text-[13px] text-muted">{badge.name}</span>
+      </span>
+    </span>
+  );
+  const signOut = p.onSignOut ? (
+    <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[12px] border border-brand-200 bg-white px-2 text-[15px] font-semibold text-ink hover:border-brand-600 hover:text-brand-600 md:px-3" onClick={p.onSignOut} aria-label={ts(p.lang, "signOut")} data-testid="ws-signout">
+      <ShellIcon name="logout" size={18} />
+      <span className={desktop ? "sr-only lg:not-sr-only" : "sr-only"}>{ts(p.lang, "signOut")}</span>
+    </button>
+  ) : null;
+  const heading = cur ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
   return (
-    <div className={`min-h-screen bg-brand-50 ${desktop ? "" : "pb-[84px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
+    <div className={`min-h-screen bg-[#fbf7f8] ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
       <a href="#ws-main" onClick={(e) => (e.preventDefault(), document.getElementById("ws-main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {ts(p.lang, "skip")}
       </a>
-      <header className="border-b border-brand-200 bg-white" data-testid="ws-header">
-        <div className="mx-auto flex max-w-[1280px] items-center gap-2 px-3 py-2 md:px-4">
-          <span className="flex min-w-0 items-center gap-2" data-testid="mb-brand">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-600 text-white">
-              <ShellIcon name="heartPulse" size={24} />
-            </span>
-            <span className="flex min-w-0 flex-col leading-tight">
-              <span className="text-[19px] font-bold text-brand-600" data-testid="ws-brand">{PRODUCT_NAME}</span>
-              <span className="whitespace-nowrap text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
-            </span>
+      <header className="relative z-20 border-b border-brand-200/80 bg-white shadow-[0_4px_18px_-14px_rgba(128,0,32,0.5)]" data-testid="ws-header">
+        <div className="flex items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5">
+          <span className={desktop ? "shrink-0 lg:w-[224px]" : "min-w-0"}>{brand}</span>
+          {desktop ? (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" data-testid="ws-context">
+              <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
+              {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
+              {placePicker}
+            </div>
+          ) : (
+            <span className="flex-1" />
+          )}
+          <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {p.topActions}
+            {desktop ? lang : null}
+            {user}
+            {signOut}
           </span>
-          <span className="flex-1" />
-          {p.topActions}
-          <span className={`items-center gap-2 text-[15px] ${desktop ? "flex" : "sr-only"}`} data-testid="ws-user">
-            <Initials name={p.me.display_name} size={34} />
-            <span className="max-w-[16rem] truncate font-semibold">{p.me.display_name}</span>
-          </span>
-          {p.onSignOut ? (
-            <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[12px] border border-brand-200 bg-white px-2 text-[15px] font-semibold text-ink hover:border-brand-600 hover:text-brand-600 md:px-3" onClick={p.onSignOut} aria-label={ts(p.lang, "signOut")} data-testid="ws-signout">
-              <ShellIcon name="logout" size={18} />
-              <span className={desktop ? "" : "sr-only"}>{ts(p.lang, "signOut")}</span>
-            </button>
-          ) : null}
         </div>
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-2 px-3 pb-2 md:px-4" data-testid="ws-context">
-          <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
-          {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
-          <span className="flex items-center gap-1 text-[15px] ml-auto" data-testid={p.langIds.bar}>
-            <label className="flex items-center gap-1">
-              <ShellIcon name="globe" size={18} className="text-muted" />
-              <span className="sr-only">{ts(p.lang, "language")}</span>
-              <select className="min-h-11 rounded-[10px] border border-ink/35 bg-white px-2" value={p.lang} onChange={(e) => p.onLang(e.target.value as Lang)} data-testid={p.langIds.select}>
-                <option value="en">English</option>
-                <option value="te">తెలుగు</option>
-                <option value="hi">हिंदी</option>
-              </select>
-            </label>
-          </span>
-          {p.places.length > 1 ? (
-            <label className="flex min-w-0 max-w-full items-center gap-1 text-[15px] max-md:w-full">
-              <span className="text-muted">{ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation")}</span>
-              <select className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-ink/35 bg-white px-2 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} aria-label={ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation")} data-testid="ws-tenant">
-                {p.places.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
-              </select>
-              <HelpTip text={ts(p.lang, "clinicHelp")} lang={p.lang} testId="ws-tenant-help" />
-            </label>
-          ) : place && (p.ws === "doctor" || p.ws === "clinic_admin") ? (
-            <span className="text-[15px] text-muted" data-testid="ws-tenant-name">{place.name}</span>
-          ) : null}
-        </div>
+        {!desktop ? (
+          <div className="flex flex-wrap items-center gap-2 px-3 pb-2" data-testid="ws-context">
+            <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
+            {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
+            <span className="ml-auto">{lang}</span>
+            {placePicker}
+          </div>
+        ) : null}
         {badge.solo ? (
-          <p className="mx-auto m-0 max-w-[1280px] px-3 pb-2 text-[14px] font-semibold text-brand-600 md:px-4" data-testid="role-solo-note">
+          <p className="m-0 px-3 pb-2 text-[14px] font-semibold text-brand-600 md:px-5" data-testid="role-solo-note">
             {ts(p.lang, "soloOwner")}
           </p>
         ) : null}
         {p.lang !== "en" ? (
-          <p className="mx-auto m-0 max-w-[1280px] px-3 pb-2 text-[13px] text-muted md:px-4" data-testid={p.langIds.note}>
+          <p className="m-0 px-3 pb-2 text-[13px] text-muted md:px-5" data-testid={p.langIds.note}>
             {ts(p.lang, "aiNote")}
           </p>
         ) : null}
         {p.extraHeader}
       </header>
-      <div className="mx-auto grid max-w-[1280px] gap-4 px-3 py-4 md:grid-cols-[232px_minmax(0,1fr)] md:px-4 md:py-5">
-        <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} />
-        <main className="flex min-w-0 flex-col gap-4 outline-none" id="ws-main" tabIndex={-1} data-testid="shell-main">
-          {cur ? <PageHeader title={cur.label} purpose={cur.purpose} /> : null}
+      <div className={desktop ? "flex min-h-[calc(100vh-66px)] items-stretch" : ""}>
+        {desktop ? (
+          <aside className="w-[232px] shrink-0 bg-brand-600 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700 lg:w-[248px]" data-testid="ws-sidebar">
+            <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} />
+          </aside>
+        ) : null}
+        <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-3 py-4 outline-none md:px-6 md:py-6" id="ws-main" tabIndex={-1} data-testid="shell-main">
+          {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {p.children}
         </main>
+        {!desktop ? <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
       </div>
     </div>
   );

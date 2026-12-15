@@ -11,6 +11,8 @@ import { actionText, AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang
 import { fmtDay, fmtWhen } from "../shell/format";
 import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
+import type { ShellIconName } from "../shell/icons";
+import { StatCard } from "../shell/ui";
 import { has } from "./nav";
 import {
   type AdminApi,
@@ -151,23 +153,14 @@ const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e
 // ---------------------------------------------------------------- overview
 export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onNav?: (tab: string) => void }) {
   const k = (label: string, value: number | string | null, icon: IconName, id: string, tab?: string, help?: string) =>
-    value === null ? null : (
-      <div className="relative" key={id}>
-        <button type="button" disabled={!onNav || !tab} onClick={() => tab && onNav?.(tab)} className="flex w-full items-center gap-3 rounded-[14px] border border-brand-200 bg-white p-3 text-left enabled:hover:border-brand-600 disabled:cursor-default" data-testid={`kpi-${id}`}>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-100 text-brand-600">
-            <Icon name={icon} />
-          </span>
-          <span className="grid min-w-0 pr-8 leading-tight">
-            <span className="text-[22px] font-semibold text-ink">{value}</span>
-            <span className="text-[14px] text-muted">{label}</span>
-          </span>
-        </button>
-        {help ? <span className="absolute right-0 top-0"><HelpTip text={help} lang={lang} /></span> : null}
-      </div>
-    );
+    value === null ? null : <StatCard key={id} label={label} value={value} icon={SHELL_OF[icon] ?? "dashboard"} testId={`kpi-${id}`} onClick={onNav && tab ? () => onNav(tab) : undefined} help={help} lang={lang} />;
   return (
-    <Section title={o.tenant.name} icon="dashboard" testId="adm-overview" right={o.tenant.is_synthetic ? <Chip tone="muted">Made-up test data</Chip> : null}>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <section className="grid gap-3" data-testid="adm-overview" aria-label={o.tenant.name}>
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="m-0 flex items-center gap-2 text-[18px] font-bold text-brand-600"><Icon name="dashboard" /> {o.tenant.name}</h2>
+        {o.tenant.is_synthetic ? <Chip tone="muted">Made-up test data</Chip> : null}
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {o.platform ? null : k("Appointments today", o.appointments_today, "calendar", "today")}
         {o.platform ? null : k("Checked in today", o.checked_in_today, "check", "checked-in")}
         {k(o.platform ? "Doctors waiting for checks" : "Doctors waiting for MedBridge checks", (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0), "shield", "doctors-review", "doctors", tip(lang, "doctorChecks"))}
@@ -179,9 +172,11 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
         {o.platform ? k("Emergency requests waiting", o.break_glass_waiting, "alert", "bg-waiting", "breakglass", tip(lang, "emergencyAccess")) : null}
         {o.platform ? k("Emergency sessions to review", o.break_glass_to_review, "alert", "bg-review", "breakglass") : null}
       </div>
-    </Section>
+    </section>
   );
 }
+/** The admin overview's icons in the shell set (M9 stat cards). */
+const SHELL_OF: Partial<Record<IconName, ShellIconName>> = { calendar: "calendar", check: "check", shield: "shield", stethoscope: "stethoscope", users: "users", bell: "bell", clipboard: "clinic", book: "building", alert: "alert" };
 
 // ---------------------------------------------------------------- front desk
 export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {

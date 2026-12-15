@@ -1,0 +1,65 @@
+// M9 public landing page words in English, Telugu and Hindi. English is the reference; Telugu and
+// Hindi were written with AI help and are NOT reviewed by a translator (the page says so). No
+// compliance claims, no em dashes, no technical words (checked by landing.test.ts with the copy rules).
+import { type Lang, pick, type T3 } from "../shell/i18n";
+
+export const LANDING_TEXT = Object.freeze({
+  navHome: ["Home", "హోమ్", "होम"],
+  navPatients: ["For Patients", "రోగుల కోసం", "मरीज़ों के लिए"],
+  navDoctors: ["For Doctors", "డాక్టర్ల కోసం", "डॉक्टरों के लिए"],
+  navClinics: ["For Clinics", "క్లినిక్‌ల కోసం", "क्लिनिकों के लिए"],
+  navPricing: ["Pricing", "ధరలు", "कीमतें"],
+  navAbout: ["About", "మా గురించి", "हमारे बारे में"],
+  signIn: ["Sign in", "సైన్ ఇన్", "साइन इन"],
+  getStarted: ["Get started", "ప్రారంభించండి", "शुरू करें"],
+  learnMore: ["Learn more", "మరింత తెలుసుకోండి", "और जानें"],
+  menu: ["Menu", "మెనూ", "मेनू"],
+  heroTitle: ["Your health, connected for life", "మీ ఆరోగ్యం, జీవితాంతం అనుసంధానంగా", "आपकी सेहत, हमेशा जुड़ी हुई"],
+  heroLine: [
+    "Keep your health records in one place, get clear answers with trusted sources, see your doctor and care for your family, all in plain words.",
+    "మీ ఆరోగ్య రికార్డులను ఒకే చోట ఉంచుకోండి, నమ్మదగిన మూలాలతో స్పష్టమైన సమాధానాలు పొందండి, మీ డాక్టర్‌ను కలవండి, మీ కుటుంబాన్ని చూసుకోండి, అన్నీ సులభమైన మాటల్లో.",
+    "अपने स्वास्थ्य रिकॉर्ड एक जगह रखें, भरोसेमंद स्रोतों के साथ साफ़ जवाब पाएँ, अपने डॉक्टर से मिलें और परिवार का ध्यान रखें, सब आसान शब्दों में।",
+  ],
+  heroNote: ["English, Telugu and Hindi. You decide who sees your records.", "ఇంగ్లీష్, తెలుగు, హిందీ. మీ రికార్డులు ఎవరు చూడాలో మీరే నిర్ణయిస్తారు.", "अंग्रेज़ी, तेलुगु और हिंदी। आपके रिकॉर्ड कौन देखे, यह आप तय करते हैं।"],
+  patients: ["Patients", "రోగులు", "मरीज़"],
+  patientsLine: ["Track and manage your health", "మీ ఆరోగ్యాన్ని గమనించి, నిర్వహించండి", "अपनी सेहत पर नज़र रखें"],
+  doctors: ["Doctors", "డాక్టర్లు", "डॉक्टर"],
+  doctorsLine: ["Consult, note and prescribe", "సంప్రదించండి, నోట్ రాయండి, మందులు రాయండి", "परामर्श, नोट और पर्चा"],
+  clinics: ["Clinics", "క్లినిక్‌లు", "क्लिनिक"],
+  clinicsLine: ["Run visits, schedules and staff", "సందర్శనలు, షెడ్యూల్‌లు, సిబ్బందిని నడపండి", "मुलाक़ातें, समय-सारणी और स्टाफ़ संभालें"],
+  family: ["Family and NRI", "కుటుంబం, NRI", "परिवार और NRI"],
+  familyLine: ["Stay connected, care from anywhere", "ఎక్కడి నుంచైనా అనుసంధానంగా ఉండి చూసుకోండి", "कहीं से भी जुड़े रहें, देखभाल करें"],
+  forPatientsTitle: ["For patients", "రోగుల కోసం", "मरीज़ों के लिए"],
+  forPatients1: ["Reports, medicines, prescriptions and your doctors' notes in one place", "రిపోర్టులు, మందులు, ప్రిస్క్రిప్షన్లు, మీ డాక్టర్ల నోట్స్ ఒకే చోట", "रिपोर्ट, दवाइयाँ, पर्चे और डॉक्टरों के नोट्स एक जगह"],
+  forPatients2: ["Book, change or cancel visits in clinic or by video", "క్లినిక్‌లో లేదా వీడియోలో సందర్శనలు బుక్ చేయండి, మార్చండి, రద్దు చేయండి", "क्लिनिक या वीडियो से मुलाक़ात बुक करें, बदलें या रद्द करें"],
+  forPatients3: ["Ask general health questions and see the sources", "సాధారణ ఆరోగ్య ప్రశ్నలు అడిగి, మూలాలు చూడండి", "सामान्य स्वास्थ्य सवाल पूछें और स्रोत देखें"],
+  forDoctorsTitle: ["For doctors", "డాక్టర్ల కోసం", "डॉक्टरों के लिए"],
+  forDoctors1: ["Your day at a glance, with the next patient ready", "తర్వాతి రోగితో సిద్ధంగా, ఒక్క చూపులో మీ రోజు", "अगले मरीज़ के साथ, एक नज़र में आपका दिन"],
+  forDoctors2: ["AI Medical Scribe writes a draft note after the patient agrees; you check and sign", "రోగి ఒప్పుకున్నాక AI మెడికల్ స్క్రైబ్ డ్రాఫ్ట్ నోట్ రాస్తుంది; మీరు తనిఖీ చేసి సంతకం చేస్తారు", "मरीज़ की सहमति के बाद AI मेडिकल स्क्राइब नोट का मसौदा लिखता है; आप जाँचकर हस्ताक्षर करते हैं"],
+  forDoctors3: ["Prescriptions with safety checks, signed only by you", "భద్రతా తనిఖీలతో ప్రిస్క్రిప్షన్లు, మీ సంతకంతో మాత్రమే", "सुरक्षा जाँच के साथ पर्चे, सिर्फ़ आपके हस्ताक्षर से"],
+  forClinicsTitle: ["For clinics", "క్లినిక్‌ల కోసం", "क्लिनिकों के लिए"],
+  forClinics1: ["Today's queue with check in, in one screen", "ఈ రోజు క్యూ, చెక్-ఇన్ ఒకే స్క్రీన్‌లో", "आज की कतार और चेक-इन एक ही स्क्रीन पर"],
+  forClinics2: ["Doctors' hours, open times and days off", "డాక్టర్ల సమయాలు, ఖాళీ సమయాలు, సెలవులు", "डॉक्टरों के घंटे, खुले समय और छुट्टियाँ"],
+  forClinics3: ["Staff invitations and an activity log nobody can change", "సిబ్బంది ఆహ్వానాలు, ఎవరూ మార్చలేని కార్యకలాపాల లాగ్", "स्टाफ़ के निमंत्रण और ऐसा गतिविधि लॉग जिसे कोई बदल नहीं सकता"],
+  pricingTitle: ["Pricing", "ధరలు", "कीमतें"],
+  comingSoon: ["Coming soon", "త్వరలో", "जल्द ही"],
+  pricingLine: ["Plans and prices for doctors and clinics will be shared before launch.", "డాక్టర్లు, క్లినిక్‌ల ప్లాన్‌లు, ధరలు ప్రారంభానికి ముందు తెలియజేస్తాం.", "डॉक्टरों और क्लिनिकों के प्लान और कीमतें लॉन्च से पहले बताई जाएँगी।"],
+  aboutTitle: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
+  aboutLine: [
+    "MedBridge brings patients, families, doctors and clinics together in one place. It is built by RSPRS AI. This preview uses made-up people and data only.",
+    "MedBridge రోగులు, కుటుంబాలు, డాక్టర్లు, క్లినిక్‌లను ఒకే చోటకు తెస్తుంది. దీన్ని RSPRS AI తయారు చేసింది. ఈ ప్రివ్యూలో కల్పిత వ్యక్తులు, డేటా మాత్రమే ఉన్నాయి.",
+    "MedBridge मरीज़ों, परिवारों, डॉक्टरों और क्लिनिकों को एक जगह लाता है। इसे RSPRS AI ने बनाया है। इस प्रीव्यू में सिर्फ़ काल्पनिक लोग और डेटा हैं।",
+  ],
+  footerNote: ["Health information here is for learning, not medical advice. Emergency? Call 108 or 112.", "ఇక్కడి ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే, వైద్య సలహా కాదు. అత్యవసరమా? 108 లేదా 112కి కాల్ చేయండి.", "यहाँ की स्वास्थ्य जानकारी सीखने के लिए है, चिकित्सा सलाह नहीं। आपात स्थिति? 108 या 112 पर कॉल करें।"],
+  aiNote: ["", "ఈ తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా సమీక్షించలేదు. ఇంగ్లీష్ ప్రామాణికం.", "यह हिंदी पाठ AI की मदद से लिखा गया है, अभी समीक्षा नहीं हुई। अंग्रेज़ी ही मानक है।"],
+  language: ["Language", "భాష", "भाषा"],
+  deviceLabel: ["Drawing of the MedBridge dashboard on a laptop and a phone", "ల్యాప్‌టాప్, ఫోన్‌లో MedBridge డాష్‌బోర్డ్ చిత్రం", "लैपटॉप और फ़ोन पर MedBridge डैशबोर्ड का चित्र"],
+} satisfies Record<string, T3>);
+
+export type LandingKey = keyof typeof LANDING_TEXT;
+export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], lang);
+
+/** Where Sign in and Get started go: the review site's root is its sign-in page; elsewhere the patient page signs in. */
+export function landingLinks(review: boolean): { signIn: string; getStarted: string } {
+  return review ? { signIn: "/", getStarted: "/" } : { signIn: "./patient.html", getStarted: "./" };
+}

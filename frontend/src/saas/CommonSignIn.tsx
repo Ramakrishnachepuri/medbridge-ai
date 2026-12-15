@@ -13,20 +13,44 @@ import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";
 import type { Me } from "./types";
+import { type Lang } from "./shell/i18n";
+import { ShellIcon } from "./shell/icons";
+import { Waves } from "./shell/ui";
+import { tl } from "./landing/landingText";
 import { SwitchableWorkspace } from "./WorkspaceView";
 
 type State = { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
 function Brand() {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0 text-brand-600">
-        <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-      <span className="text-[19px] font-semibold text-brand-600" data-testid="signin-brand">MedBridge</span>
-      <span className="text-[13px] text-muted">Powered by RSPRS AI</span>
+    <div className="flex flex-wrap items-center gap-2.5">
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-brand-500 to-brand-700 text-white">
+        <ShellIcon name="heartPulse" size={26} />
+      </span>
+      <span className="flex flex-col leading-tight">
+        <span className="text-[22px] font-bold text-brand-600" data-testid="signin-brand">MedBridge</span>
+        <span className="text-[13px] text-muted">Powered by RSPRS AI</span>
+      </span>
     </div>
+  );
+}
+
+/** M9: the burgundy welcome panel beside the sign-in form (wide screens only; shapes, no photos). */
+function WelcomePanel({ lang }: { lang: SignInLang }) {
+  const l: Lang = lang === "te" || lang === "hi" ? lang : "en";
+  return (
+    <aside className="relative hidden overflow-hidden rounded-[24px] bg-gradient-to-br from-brand-600 to-brand-800 p-8 text-white lg:flex lg:flex-col lg:justify-between" data-testid="signin-welcome">
+      <Waves className="pointer-events-none absolute inset-0 h-full w-full opacity-30" />
+      <div className="relative grid gap-3">
+        <p className="m-0 text-[32px] font-bold leading-tight">{tl(l, "heroTitle")}</p>
+        <p className="m-0 text-[16px] text-white">{tl(l, "heroNote")}</p>
+      </div>
+      <ul className="relative m-0 grid list-none gap-2 p-0 text-[15px]">
+        {(["patientsLine", "doctorsLine", "clinicsLine", "familyLine"] as const).map((k) => (
+          <li key={k} className="flex items-center gap-2"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/20"><ShellIcon name="check" size={14} /></span>{tl(l, k)}</li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 
@@ -97,8 +121,10 @@ export default function CommonSignIn() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-[1040px] px-3 py-6 sm:px-4">
-      <div className="mx-auto grid max-w-[460px] gap-4 rounded-[16px] border border-brand-200 bg-white p-4 sm:p-5" data-testid="review-common-signin">
+    <main className="min-h-[calc(100vh-40px)] bg-gradient-to-br from-brand-50 via-white to-brand-100 px-3 py-6 sm:px-4 lg:py-10">
+      <div className="mx-auto grid max-w-[1040px] gap-6 lg:grid-cols-[minmax(0,1fr)_460px]">
+      <WelcomePanel lang={lang} />
+      <div className="mx-auto grid w-full max-w-[460px] content-start gap-4 rounded-[22px] border border-brand-200 bg-white p-4 shadow-[0_24px_48px_-28px_rgba(128,0,32,0.55)] sm:p-6" data-testid="review-common-signin">
         <Brand />
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={st(lang, "language")} data-testid="signin-lang">
           <span className="text-[14px] text-muted">{st(lang, "language")}:</span>
@@ -176,6 +202,8 @@ export default function CommonSignIn() {
             </button>
           </div>
         ) : null}
+        <a href="/welcome.html" className="justify-self-start text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
+      </div>
       </div>
     </main>
   );
