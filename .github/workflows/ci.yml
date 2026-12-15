@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-sec]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -329,8 +329,8 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: chromium firefox
-      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox; plus Firefox with form history on for the sign-in spec)
-        run: PW_BROWSERS=chromium,mobile,firefox,firefox-formfill npm run test:e2e:saas
+      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7, desktop Firefox; plus Firefox with form history on for the sign-in spec; plus iPad-size Chromium and an Android tablet for the consultation specs, M9)
+        run: PW_BROWSERS=chromium,mobile,firefox,firefox-formfill,tablet-chromium,android-tablet npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
