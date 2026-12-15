@@ -11,7 +11,7 @@ import { explainResult } from "../../../app/lib/explain";
 import { tr } from "../../../app/i18n/strings";
 import type { Report } from "../types";
 import { canUseCamera } from "./camera";
-import { applyEdit, countsOf, fixOf, newEditRow, SAMPLE_REPORTS, toEdit, toLabResult, toReportIn, toV1, trendSentences, trendsOf, validate } from "./logic";
+import { applyEdit, countsOf, fixOf, newEditRow, SAMPLE_REPORTS, sampleLabel, toEdit, toLabResult, toReportIn, toV1, trendSentences, trendsOf, validate } from "./logic";
 import { R_STRINGS, rt } from "./text";
 
 const DIR = "../data/samples/reports";
@@ -80,6 +80,16 @@ describe("M9 reports: reading the synthetic sample reports", () => {
   });
   it("the sample buttons name files that exist", () => {
     for (const s of SAMPLE_REPORTS) expect(readdirSync(DIR)).toContain(s);
+  });
+  it("the sample buttons say the kind of file and its date in plain words, never the file name or an ISO date", () => {
+    expect(sampleLabel("sita-2025-12-12.pdf", "en")).toBe("Sample PDF, 12 Dec 2025");
+    expect(sampleLabel("sita-2026-11-22.png", "en")).toBe("Sample photo, 22 Nov 2026");
+    for (const lang of ["en", "te", "hi"] as const)
+      for (const s of SAMPLE_REPORTS) {
+        const l = sampleLabel(s, lang);
+        expect(l).not.toMatch(/\d{4}-\d{2}-\d{2}|sita|\.pdf|\.png/i);
+        expect(l).toContain(rt(lang, s.endsWith(".png") ? "samplePhoto" : "samplePdf"));
+      }
   });
 });
 

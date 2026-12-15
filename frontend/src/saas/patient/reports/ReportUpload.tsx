@@ -13,7 +13,7 @@ import { ApiError } from "../../types";
 import type { Lang } from "../types";
 import { canUseCamera } from "./camera";
 import { CameraCapture } from "./CameraCapture";
-import { SAMPLE_REPORTS } from "./logic";
+import { SAMPLE_REPORTS, sampleLabel } from "./logic";
 import { rt } from "./text";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
@@ -90,7 +90,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
           <p className="m-0 text-[14px] text-muted">{rt(lang, "samples")}</p>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_REPORTS.map((s) => (
-              <button key={s} type="button" className={bQuiet} disabled={busy} onClick={() => void sample(s)} data-testid={`rep-sample-${s}`}>{s}</button>
+              <button key={s} type="button" className={bQuiet} disabled={busy} onClick={() => void sample(s)} data-testid={`rep-sample-${s}`}>{sampleLabel(s, lang)}</button>
             ))}
           </div>
         </div>
