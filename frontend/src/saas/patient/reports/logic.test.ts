@@ -10,10 +10,10 @@ import { draftFromText, plausibility, sniff } from "../../../app/lib/extract";
 import { explainResult } from "../../../app/lib/explain";
 import { tr } from "../../../app/i18n/strings";
 import type { Report } from "../types";
-import { emergencyEdu } from "../emergency";
 import { canUseCamera } from "./camera";
 import { applyEdit, countsOf, fixOf, newEditRow, plainDates, SAMPLE_REPORTS, sampleLabel, toEdit, toLabResult, toReportIn, toV1, trendSentences, trendsOf, validate } from "./logic";
 import { R_STRINGS, rt } from "./text";
+import { countryFor, emergencyEdu, viewerCountry } from "./emergency";
 
 const DIR = "../data/samples/reports";
 const family = JSON.parse(readFileSync("../data/samples/family.json", "utf8")) as { members: { id: string; reports: { date: string; panels: (string | number)[][] }[] }[] };
@@ -187,6 +187,28 @@ describe("M9 reports: results over time and explanations", () => {
     expect(rt("te", "langNote")).toMatch(/AI/);
     expect(rt("hi", "langNote")).toMatch(/AI/);
     expect(rt("en", "noDiagnosis")).toMatch(/does not diagnose/);
+  });
+  it("emergency numbers only for a confirmed country (v1.1.1; SaaS: the viewer's own profile says in India, as Ask MedBridge); not known gives no number at all", () => {
+    // not known: no profile (a brand-new sign-up), a profile not in India, or no answer
+    for (const profiles of [[], [{ in_india: false, guardian: false }]]) expect(viewerCountry(profiles)).toBeNull();
+    expect(countryFor(null)).toBeNull();
+    // the viewer's own profile counts, not a profile they look after; with only a dependant, that one
+    expect(viewerCountry([{ in_india: false, guardian: true }, { in_india: true, guardian: false }])).toBe("IN");
+    expect(viewerCountry([{ in_india: true, guardian: true }, { in_india: false, guardian: false }])).toBeNull();
+    expect(viewerCountry([{ in_india: true, guardian: true }])).toBe("IN");
+    for (const lang of ["en", "te", "hi"] as const) {
+      for (const c of [null, undefined, "XX"]) {
+        const line = emergencyEdu(c, lang);
+        expect(line.length).toBeGreaterThan(10);
+        expect(line).not.toMatch(/\d/);
+      }
+      const india = emergencyEdu("IN", lang);
+      expect(india).toMatch(/112/);
+      expect(india).toMatch(/108/);
+      expect(india).not.toMatch(/911/);
+    }
+    expect(emergencyEdu(null, "en")).toBe("In an emergency, contact your local emergency services straight away.");
+    expect(emergencyEdu("IN", "en")).toBe("In an emergency, call 112 or 108 straight away.");
   });
   it("the new words have English, Telugu and Hindi, plain words, no long dashes and no technical terms", () => {
     for (const [k, v] of Object.entries(R_STRINGS)) {

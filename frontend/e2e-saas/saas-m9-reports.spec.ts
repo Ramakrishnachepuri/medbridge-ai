@@ -3,7 +3,8 @@
 // file input with capture="environment"; a real camera is a manual check), the report is read on the
 // device (pdf.js text layer, tesseract.js OCR served from this site), every value is checked and
 // corrected before saving, a saved value is corrected later, results over time are drawn, and each value
-// is explained in English, Telugu and Hindi with the safety lines. Synthetic sample reports only.
+// is explained in English, Telugu and Hindi with the safety lines (emergency numbers only for a
+// confirmed country, v1.1.1). Synthetic sample reports only.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -123,7 +124,9 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(hb.getByTestId("pa-explain-meaning")).toContainText("This is above the range printed on your report.");
     await expect(hb.getByTestId("pa-explain-previous")).toContainText("6.1");
     await expect(hb.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
-    await expect(hb.getByTestId("pa-emergency-line")).toContainText("108");
+    // emergency numbers only for a confirmed country (v1.1.1 rule; SaaS: Asha's own profile says in India, as Ask MedBridge)
+    await expect(hb.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");
+    await expect(hb.getByTestId("pa-emergency-line")).not.toContainText("911");
     await expect(hb.getByTestId("pa-ai-language-note")).toHaveCount(0);
     await plainCopy(page);
     for (const [lang, high, script] of [
@@ -135,7 +138,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
       if (!(await h.getByTestId("pa-explain").isVisible())) await h.getByTestId("pa-value-explain").click();
       await expect(h.getByTestId("pa-explain-meaning")).toContainText(high);
       await expect(h.getByTestId("pa-explain-what")).toHaveText(script);
-      await expect(h.getByTestId("pa-emergency-line")).toContainText("108");
+      await expect(h.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language
       await expect(h.getByTestId("pa-ai-language-note")).toContainText("AI");
     }
     await page.getByTestId("pa-lang").selectOption("en");

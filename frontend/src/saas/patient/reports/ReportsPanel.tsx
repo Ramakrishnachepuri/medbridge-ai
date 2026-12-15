@@ -9,6 +9,7 @@ import type { Lang, PatientApi, Report } from "../types";
 import { ReportReview } from "./ReportReview";
 import { ReportTrends } from "./ReportTrends";
 import { ReportUpload } from "./ReportUpload";
+import { useEmergencyCountry } from "../hooks";
 import { ReportSafety, SavedReports } from "./SavedReports";
 
 type Person = { name: string; sex: "female" | "male" | "other" | null };
@@ -35,6 +36,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const person = usePerson(api, pid);
+  const country = useEmergencyCountry(api); // the same confirmed country as Ask MedBridge (GET emergency, emergency.country_for)
   const done = (msg: string) => {
     setDraft(null);
     setOk(msg);
@@ -45,9 +47,9 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { 
       {ok ? <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="pa-reports-ok">{ok}</p> : null}
       {canEdit && !draft ? <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} /> : null}
       {canEdit && draft ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
-      {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} canEdit={canEdit} onChanged={(m) => (setOk(m), onChanged())} /> : null}
+      {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m) => (setOk(m), onChanged())} /> : null}
       <ReportTrends reports={reports} lang={lang} />
-      <ReportSafety api={api} lang={lang} />
+      <ReportSafety lang={lang} country={country} />
     </div>
   );
 }

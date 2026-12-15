@@ -10,7 +10,6 @@ import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
 import { emergencyEdu } from "../emergency";
-import { useEmergencyCountry } from "../hooks";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -22,7 +21,7 @@ function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typ
 
 const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
 
-export function SavedReports({ api, lang, reports, person, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onChanged: (msg: string) => void }) {
+export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string) => void }) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const all = toV1(reports);
@@ -42,7 +41,7 @@ export function SavedReports({ api, lang, reports, person, canEdit, onChanged }:
               <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-brand-600">{rt(lang, "results")}</summary>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {rep.values.map((v, i) => (
-                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
+                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} country={country} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
                 ))}
               </ul>
             </details>
@@ -85,7 +84,7 @@ function rangeOf(v: ReportValue): string {
   return v.ref_text ?? "";
 }
 
-function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onFixed: () => void }) {
+function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void }) {
   const [open, setOpen] = useState<"explain" | "fix" | null>(null);
   const [fix, setFix] = useState<ValueFix>(() => fixOf(v));
   const [err, setErr] = useState<string | null>(null);
@@ -131,7 +130,7 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
               <ul className="m-0 list-disc pl-5">{ex.questions.map((q) => <li key={q}>{q}</li>)}</ul>
             </div>
           ) : null}
-          <ReportSafety api={api} lang={lang} />
+          <ReportSafety lang={lang} country={country} />
         </div>
       ) : null}
       {open === "fix" ? (
@@ -172,10 +171,8 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed }: { api
   );
 }
 
-/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, the emergency numbers of the
- * person's confirmed country only (v1.1.1: no number until the country is known), and the AI-written language note in Telugu and Hindi. */
-export function ReportSafety({ api, lang }: { api: PatientApi; lang: Lang }) {
-  const country = useEmergencyCountry(api);
+/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers only for a confirmed country (none: no number; the country comes from ReportsPanel, the same one Ask MedBridge uses), and the AI-written language note in Telugu and Hindi. */
+export function ReportSafety({ lang, country }: { lang: Lang; country: string | null }) {
   return (
     <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
       <span data-testid="pa-disclaimer">{tr("disclaimer_short", lang)} {rt(lang, "noDiagnosis")}</span>
