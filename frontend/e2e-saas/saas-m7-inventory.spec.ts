@@ -3,12 +3,17 @@
 // Demo environment (PGlite with the real migrations, seed and RLS; simulated sign-in by persona), so
 // each test has its own in-browser database. Nothing here changes an existing assertion.
 import { expect, type Page, test } from "@playwright/test";
+import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 
+/** When each page's in-browser database was seeded (it seeds on start-demo, a moment after this). */
+const seededAt = new WeakMap<Page, Date>();
+
 async function openWs(page: Page, ws: string, persona?: string, who?: RegExp) {
+  seededAt.set(page, new Date());
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto(`./#/w/${ws}`);
@@ -179,17 +184,11 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
 
   test("front desk and billing keep their parts: queue with check in, schedules, doctors, clinic details read only; payments with refunds, reports", async ({ page }) => {
     await openWs(page, "admin", "frontdesk", /Front desk/);
-    // The seeded visit starts at the top of the hour two hours ahead (db/seed/0001_synthetic.sql:
-    // date_trunc('hour', now()) + 2 hours, UTC in the in-browser database), so it is on the queue's own
-    // day (today in India time) or, late in the evening there, on the day after. The day of "now + 2 h"
-    // is not always its day: CI run 49590377152 at 16:3x UTC had now + 2 h already tomorrow in India
-    // while the visit, truncated to the hour first, was still today (23:30), and the queue showed none.
+    // The seeded visit is at the current UTC hour rounded down + 2 h (db/seed/0001_synthetic.sql), which is
+    // tomorrow in India time late in the evening there: read the queue once it has loaded, then fill in the
+    // visit's day with the seed's own rounding (src/demo-env/seedClock.ts, as saas-m4-admin does).
     await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
-    if (await page.getByTestId("queue-empty").isVisible()) {
-      const next = new Date(`${await page.getByTestId("queue-day").inputValue()}T00:00:00Z`);
-      next.setUTCDate(next.getUTCDate() + 1);
-      await page.getByTestId("queue-day").fill(next.toISOString().slice(0, 10));
-    }
+    await page.getByTestId("queue-day").fill(seededFarahVisitDay(seededAt.get(page) ?? new Date()));
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
     await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
     await openTab(page, "schedules");

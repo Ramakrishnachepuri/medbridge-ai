@@ -1,13 +1,18 @@
 // SaaS M4: Clinic and Admin workspace on the demo environment (PGlite with the real migrations, seed
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
+import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { navLabels, openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 const PATIENT_NAMES = /Asha \(synthetic\)|Ravi \(synthetic\)|Meena \(synthetic\)/;
 
+/** When each page's in-browser database was seeded (it seeds on start-demo, a moment after this). */
+const seededAt = new WeakMap<Page, Date>();
+
 async function openAdmin(page: Page, persona: string) {
+  seededAt.set(page, new Date());
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto("./#/w/admin");
@@ -25,24 +30,16 @@ async function stepUp(page: Page) {
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
 
-/** The seeded Dr Farah appointment in the front desk queue. It starts at the top of the hour two hours
- * ahead (db/seed/0001_synthetic.sql: date_trunc('hour', now()) + 2 hours), so it is on the queue's own day
- * (today in India time) or, late in the evening there, on the day after. The queue is read once it has
- * loaded, and the day after is the queue's own day + 1: the day of "now + 2 h" is not always the visit's
- * day (CI run 49590377152 at 16:3x UTC: now + 2 h was already tomorrow in India, the visit 23:30 today). */
+/** The seeded Dr Farah appointment in the front desk queue. The seed puts it at the current UTC hour rounded
+ *  down + 2 h (db/seed/0001_synthetic.sql: date_trunc('hour', now()) + 2 hours); its queue day (India time) is
+ *  computed with the seed's own rounding from when this page's database was seeded (src/demo-env/seedClock.ts).
+ *  The queue is read only once it has loaded (count() does not wait), then the visit's day is always filled in. */
 async function farahQueueRow(page: Page) {
   const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
   await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
-  if ((await row.count()) === 0) await page.getByTestId("queue-day").fill(await nextQueueDay(page));
+  await page.getByTestId("queue-day").fill(seededFarahVisitDay(seededAt.get(page) ?? new Date()));
   await expect(row).toHaveCount(1);
   return row;
-}
-
-/** The day after the front desk queue's own day (YYYY-MM-DD, as the date input takes it). */
-async function nextQueueDay(page: Page) {
-  const next = new Date(`${await page.getByTestId("queue-day").inputValue()}T00:00:00Z`);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString().slice(0, 10);
 }
 
 async function noPatientData(page: Page) {
