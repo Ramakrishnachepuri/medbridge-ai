@@ -12,9 +12,10 @@ import { test as base } from "@playwright/test";
 
 const SCRIPT = join(import.meta.dirname, "..", "..", "scripts", "review-e2e-db.py");
 
-export function reviewDb(cmd: "snapshot" | "restore"): void {
+export function reviewDb(cmd: "snapshot" | "restore" | "seeded-at"): string {
   const r = spawnSync(process.env.PYTHON ?? "python", [SCRIPT, cmd], { encoding: "utf8", env: process.env });
   if (r.status !== 0) throw new Error(`review-e2e-db.py ${cmd} failed (${r.status}): ${r.stderr || r.error}`);
+  return r.stdout.trim();
 }
 
 export const test = base.extend<{ freshReviewDb: void }>({

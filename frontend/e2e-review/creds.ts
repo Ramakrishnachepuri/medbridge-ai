@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 export const STATE_DIR = join(import.meta.dirname, "..", ".review-e2e");
 export const CREDS_FILE = join(STATE_DIR, "creds.json");
+/** When the API's synthetic seed ran (ISO 8601 UTC), written once by global-setup.ts (scripts/review-e2e-db.py seeded-at). */
+export const SEEDED_AT_FILE = join(STATE_DIR, "seeded-at.txt");
 const STEPS_FILE = join(STATE_DIR, "steps.json");
 const LOCK = join(STATE_DIR, "steps.lock");
 
@@ -18,6 +20,13 @@ export interface Account {
 
 export function accounts(): Record<string, Account> {
   return JSON.parse(readFileSync(CREDS_FILE, "utf8")) as Record<string, Account>;
+}
+
+/** When the synthetic seed ran: the clock the seeded visit times come from (src/demo-env/seedClock.ts). */
+export function seededAt(): Date {
+  const t = new Date(readFileSync(SEEDED_AT_FILE, "utf8").trim());
+  if (Number.isNaN(t.getTime())) throw new Error(`${SEEDED_AT_FILE}: not a time`);
+  return t;
 }
 
 function b32(s: string): Buffer {

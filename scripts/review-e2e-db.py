@@ -2,6 +2,7 @@
 
     python scripts/review-e2e-db.py snapshot   # once, in global-setup, after the five accounts are enrolled
     python scripts/review-e2e-db.py restore    # before EVERY test (e2e-review/fixtures.ts, auto fixture)
+    python scripts/review-e2e-db.py seeded-at  # once, in global-setup: when the synthetic seed ran (read only)
 
 snapshot copies the freshly migrated, seeded, bootstrapped and enrolled review database
 (SAAS_DATABASE_URL) to <db>_pristine with CREATE DATABASE ... TEMPLATE. restore drops the test database
@@ -28,6 +29,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from datetime import UTC
 from urllib.parse import urlparse
 
 import psycopg
@@ -93,11 +95,31 @@ def restore() -> None:
     print(f"restored {db} from {pristine}")
 
 
+# The seeded Dr Farah slot (db/seed/0001_synthetic.sql). Its created_at is the seed transaction's now(),
+# the clock its starts_at (date_trunc('hour', now()) + interval '2 hours') was computed from.
+SEED_FARAH_SLOT_ID = "12000000-0000-0000-0000-000000000001"
+
+
+def seeded_at() -> None:
+    """Print, as ISO 8601 UTC, when the synthetic seed ran (time-of-day RCA, m9/UI2-REPORT.md). Read only:
+    the specs compute the clinic queue day of the seeded visit from it with the seed's own rounding
+    (frontend/src/demo-env/seedClock.ts), instead of from the time the test happens to run."""
+    admin, db = _target()
+    u = urlparse(admin)
+    with psycopg.connect(u._replace(path="/" + db).geturl(), autocommit=True) as c:
+        row = c.execute("SELECT created_at FROM mb.slots WHERE id = %s", (SEED_FARAH_SLOT_ID,)).fetchone()
+    if not row:
+        _fail("the seeded Dr Farah slot is missing (seed not loaded?)")
+    print(row[0].astimezone(UTC).isoformat().replace("+00:00", "Z"))
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "snapshot":
         snapshot()
     elif cmd == "restore":
         restore()
+    elif cmd == "seeded-at":
+        seeded_at()
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore")
+        _fail("usage: review-e2e-db.py snapshot|restore|seeded-at")

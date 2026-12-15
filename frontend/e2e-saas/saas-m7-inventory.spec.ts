@@ -3,12 +3,17 @@
 // Demo environment (PGlite with the real migrations, seed and RLS; simulated sign-in by persona), so
 // each test has its own in-browser database. Nothing here changes an existing assertion.
 import { expect, type Page, test } from "@playwright/test";
+import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 
+/** When each page's in-browser database was seeded (it seeds on start-demo, a moment after this). */
+const seededAt = new WeakMap<Page, Date>();
+
 async function openWs(page: Page, ws: string, persona?: string, who?: RegExp) {
+  seededAt.set(page, new Date());
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto(`./#/w/${ws}`);
@@ -179,10 +184,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
 
   test("front desk and billing keep their parts: queue with check in, schedules, doctors, clinic details read only; payments with refunds, reports", async ({ page }) => {
     await openWs(page, "admin", "frontdesk", /Front desk/);
-    // The seeded visit is two hours from now, which is tomorrow in India time late in the evening
-    // there: pick that day in the queue (as saas-m4-admin does) instead of assuming today.
-    const inTwoHours = new Date(Date.now() + 2 * 3600_000);
-    const visitDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(inTwoHours);
+    // The seeded visit is at the current UTC hour rounded down + 2 h, which is tomorrow in India time late
+    // in the evening there: pick that day in the queue (as saas-m4-admin does) with the seed's own rounding.
+    const visitDay = seededFarahVisitDay(seededAt.get(page) ?? new Date());
     await page.getByTestId("queue-day").fill(visitDay);
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
     await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
