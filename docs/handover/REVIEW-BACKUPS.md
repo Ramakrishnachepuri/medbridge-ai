@@ -1,6 +1,6 @@
 # Review database: backups, restore and the monthly renewal
 
-Updated 13 December 2026 (M3, branch `saas-review`). Scope: the review database
+Updated 13 December 2026 (M3, branch `saas-review`); restore gate 15 December 2026 (M9 revoke, migration 0024). Scope: the review database
 `medbridge-review-db` (Render free PostgreSQL 16, synthetic data only). Render keeps **no backups**
 of free databases and deletes them 30 days after creation (plus a 14-day grace period), so the
 review keeps its own encrypted exports. Production is not involved.
@@ -19,7 +19,8 @@ Hark never needs them: you run every step below yourself.
 | Read-only backup login | `scripts/review-backup-role.sql` (`mb_backup`) | Reads every row (one SELECT-only policy per table, for this login only), cannot write, cannot switch to any MedBridge role, read-only transactions by default, 3 connections at most. You set its password; nobody else ever sees it |
 | No partial backups | `scripts/review-export.sh` | Refuses (exit 4) and names the table when the login cannot read every row of every MedBridge table |
 | Encrypted backups | `scripts/review-export.sh` | `openssl enc -aes-256-cbc -pbkdf2 -iter 600000` with **your** passphrase; the plain dump is deleted at once; `.sha256` checksum and `.counts` row counts beside it |
-| Safe restore | `scripts/review-restore.sh` | Checks the checksum, **refuses (exit 2) any database that already has MedBridge data**, restores in one transaction |
+| Safe restore | `scripts/review-restore.sh` | Checks the checksum, **refuses (exit 2) any database that already has MedBridge data**, restores in one transaction, and leaves the copy **sealed** (M9 revoke, below) |
+| Restore gate (M9, migration 0024) | `scripts/review-restore-seal.sql`, `scripts/review-replay.sh`, `scripts/review-ledger.sh` | The seal is written **before** the data arrives (schema `mb_gate`, never inside a backup). While sealed the API **refuses to start**, `/api/v2/health` answers 503 `restore_pending` and every request gets 503. `review-replay.sh` replays the **newest** ledger (every deletion tombstone and revocation record since the backup), checks each one is in force, ends every session that came back with the backup and only then removes the seal, in one transaction; any error leaves it sealed (exit 6). Running it again changes nothing |
 | Verification | `scripts/review-verify-export.sh`, `scripts/review-table-counts.sh` | Opens an export without any database (checksum, passphrase, table list); exact row counts to compare after a restore |
 | Smoke test over HTTPS | `scripts/review-smoke.py` | Refuses plain `http://` to anything but `localhost` |
 | CI proof | job `backup-roundtrip` in `.github/workflows/ci.yml` | Two PostgreSQL 16 servers with Render-like owners that **reject every non-TLS connection**; the backup role is created and shown to add no privilege to any other role (one checksum over every policy, grant, role and RLS flag, before and after); 13 write and role-switch attempts by `mb_backup` fail with "permission denied"; export as `mb_backup`; plain text, a wrong passphrase, a partial export and a non-empty target are refused; identical row counts for every table; all five accounts sign in again on the restored copy |
@@ -52,7 +53,10 @@ Limits that remain, plainly:
   and Admin workspace) adds five tables (`member_invitations`, `clinic_settings`,
   `schedule_exceptions`, `appointment_checkins`, `payment_refunds`): after deploying M4, run section 2
   step 4 again (the password stays as it is). **M6** (migration 0015, provider adapters) adds one more,
-  `notification_outbox`: run step 4 again after deploying M6 too. The setup file now also checks at the end that every
+  `notification_outbox`: run step 4 again after deploying M6 too. **M9 revoke** (migration 0024) adds
+  `revocation_records`, which belongs to the internal `mb_definer` role (append-only); the setup file
+  covers it in its own block (it switches to `mb_definer` for that table only): run step 4 again after
+  deploying it. The setup file now also checks at the end that every
   table is fully readable and stops with the table names if one is not. The tests
   `backend/tests_saas/test_backup_coverage.py` prove this on the migrated schema.
 - Render's dashboard does not create or show this login; it exists only inside the database.
@@ -110,8 +114,10 @@ Windows use WSL), `openssl`, `bash`, and a copy of the repository on branch `saa
    read -rs DUMP_PASSPHRASE && export DUMP_PASSPHRASE   # paste MB review dump passphrase
    bash scripts/review-export.sh ~/mb-review-backups    # prints the path of the .dump.enc file
    ```
-   It writes three files: `medbridge-review-<time>.dump.enc` (the encrypted backup),
-   `.dump.enc.sha256` (checksum) and `.dump.enc.counts` (row count per table, not secret).
+   It writes five files: `medbridge-review-<time>.dump.enc` (the encrypted backup),
+   `.dump.enc.sha256` (checksum), `.dump.enc.counts` (row count per table, not secret), and
+   `medbridge-review-<time>.ledger.enc` + `.sha256` (M9 revoke: the restore ledger, every deletion
+   tombstone and revocation record, ids and times only, encrypted with the same passphrase).
    A line "note: exporting with the owner login" means you pasted the owner URL by mistake: it still
    works, but use the backup URL next time.
 3. **Verify** (no database needed):
@@ -145,8 +151,24 @@ The free database expires 30 days after creation. Put a calendar reminder at **d
    read -rs DUMP_PASSPHRASE && export DUMP_PASSPHRASE
    bash scripts/review-restore.sh ~/mb-review-backups/medbridge-review-<time>.dump.enc
    ```
-   Expected last line: `restored users=13, all synthetic=true` (the number may differ).
+   Expected last line: `restored users=13, all synthetic=true` (the number may differ), then
+   `SEALED: the API stays closed until scripts/review-replay.sh <newest ledger> succeeds`.
    Exit `2` = the database is not empty (step 2 was missed: delete it and repeat from step 3).
+6b. **Replay and open (M9 revoke).** The restored copy is sealed: the API will not start on it. Replay
+   the **newest** ledger, which is the `.ledger.enc` beside your **newest** export (for the monthly
+   renewal that is the export you just restored; after restoring an OLDER export, still use the newest
+   ledger, or run `bash scripts/review-ledger.sh "<old database URL>" > ledger.json` on the old database
+   if it is still reachable). Same owner URL and passphrase:
+   ```bash
+   bash scripts/review-replay.sh ~/mb-review-backups/medbridge-review-<newest time>.ledger.enc
+   ```
+   Expected: `replayed: {...}` and `restore gate open: start (resume) the API now`. Anything else (exit
+   6) means nothing changed and the database stays sealed; do not resume the API, and tell Hark the
+   message. The replay re-applies every delete (Your data, a single report or medicine, a draft
+   prescription item) and every revocation (a doctor's access, a family link, a consent, a staff
+   invitation, a voided prescription) made since that backup, never one of a later re-grant, and signs
+   every device out: everyone signs in again, and a doctor approves a restored draft only with a fresh
+   sign-in and authenticator code.
 7. **Compare row counts** with the export:
    ```bash
    bash scripts/review-table-counts.sh "$DATABASE_URL" | diff ~/mb-review-backups/medbridge-review-<time>.dump.enc.counts - && echo "counts identical"
@@ -162,7 +184,7 @@ The free database expires 30 days after creation. Put a calendar reminder at **d
     data, and `SAAS_TOTP_KEY` / `SAAS_FIELD_KEY` belong to the API service, not to the database.
 11. Move the calendar reminder to day 25 of the new database.
 
-Clean start instead of a restore: skip steps 4 to 8, resume the API; it seeds fresh synthetic data.
+Clean start instead of a restore: skip steps 4 to 8 (and 6b), resume the API; it seeds fresh synthetic data.
 Then repeat the enrolment ([REVIEW-DEPLOY.md](REVIEW-DEPLOY.md), section 6) and section 2 here;
 old authenticator entries stop working.
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -661,6 +661,70 @@ jobs:
           rc=$?
           set -e
           [ "$rc" -eq 2 ]
+      - name: The restored copy is SEALED and the API refuses to start on it (M9 revoke, migration 0024)
+        run: |
+          [ "$(psql "$DST" -tAc "SELECT count(*) FROM mb_gate.restore_seal")" = "1" ]
+          [ "$(psql "$DST" -tAc "SET ROLE mb_definer; SELECT mb.restore_gate_open()" | tail -1)" = "f" ]
+          # pg_restore --no-owner handed every table to dst_owner; the append-only revocation records are mb_definer's again
+          [ "$(psql "$DST" -tAc "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = 'mb.revocation_records'::regclass")" = "mb_definer" ]
+          set +e
+          SAAS_DB_SSLMODE=require SAAS_DATABASE_URL="$DST" timeout 180 bash scripts/review-local-api.sh 8773 > api-sealed.log 2>&1; rc=$?
+          set -e
+          echo "API on the sealed copy exited with $rc"
+          [ "$rc" -ne 0 ] && [ "$rc" -ne 124 ]
+          grep -q "restore_pending" api-sealed.log
+          ! curl -fsS http://127.0.0.1:8773/api/v2/health > /dev/null 2>&1
+      - name: After the backup, on the source - revoke a doctor's access, a family link, a consent and an invitation, delete a report; the restore ledger
+        run: |
+          psql "$SRC" -v ON_ERROR_STOP=1 -qtA <<'SQL' | tee revoke-src.txt
+          SET search_path = mb, public;
+          SET ROLE mb_definer;
+          WITH x AS (UPDATE mb.access_grants SET status = 'revoked', revoked_at = now() WHERE id = '32000000-0000-0000-0000-000000000001' AND status = 'active' RETURNING 1) SELECT 'grant=' || count(*) FROM x;
+          WITH x AS (UPDATE mb.family_links SET status = 'revoked', revoked_at = now() WHERE id = '31000000-0000-0000-0000-000000000001' AND status = 'active' RETURNING 1) SELECT 'link=' || count(*) FROM x;
+          WITH x AS (UPDATE mb.consents SET withdrawn_at = now() WHERE id = '30000000-0000-0000-0000-000000000001' AND withdrawn_at IS NULL RETURNING 1) SELECT 'consent=' || count(*) FROM x;
+          WITH x AS (UPDATE mb.member_invitations SET status = 'revoked', revoked_at = now() WHERE id = '16000000-0000-0000-0000-000000000001' AND status = 'invited' RETURNING 1) SELECT 'invite=' || count(*) FROM x;
+          RESET ROLE; SET ROLE mb_app;
+          SELECT set_config('app.user_id', '10000000-0000-0000-0000-000000000001', false), set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', false);
+          SELECT 'report=' || (mb.pt_report_delete('50000000-0000-0000-0000-000000000001')->>'ok');
+          SQL
+          grep -qx "grant=1" revoke-src.txt && grep -qx "link=1" revoke-src.txt && grep -qx "consent=1" revoke-src.txt && grep -qx "invite=1" revoke-src.txt && grep -qx "report=true" revoke-src.txt
+          bash scripts/review-ledger.sh "$SRC" > ledger.json
+          bash scripts/review-ledger.sh "$BK" > ledger-bk.json
+          diff ledger.json ledger-bk.json   # the owner and the read-only backup login read the same ledger
+          python3 -c "import json; d = json.load(open('ledger.json')); k = sorted(r['kind'] for r in d['revocations']); print('ledger', k, [t['scope'] for t in d['tombstones']]); assert k == ['access_grant','consent','family_link','invitation'], k; assert [t['kinds'] for t in d['tombstones']] == [['report']]"
+          # the export wrote its own ledger (before these changes) beside the dump, encrypted
+          l=$(ls export/*.ledger.enc | head -1)
+          [ "$(sha256sum "$l" | cut -d' ' -f1)" = "$(cat "$l.sha256")" ]
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$l" -pass env:DUMP_PASSPHRASE | python3 -c "import json,sys; d = json.load(sys.stdin); assert d['format'] == 'medbridge-restore-ledger' and d['revocations'] == [], d"
+      - name: Replay the newest ledger (scripts/review-replay.sh) - refused ledgers change nothing; then revoked and deleted stay gone, the gate opens, a second replay changes nothing
+        run: |
+          echo '{"format": "something-else"}' > bad.json
+          set +e; DATABASE_URL="$DST" bash scripts/review-replay.sh bad.json; rc=$?; set -e
+          [ "$rc" -eq 6 ]
+          [ "$(psql "$DST" -tAc "SELECT count(*) FROM mb_gate.restore_seal")" = "1" ]
+          set +e; DATABASE_URL="$BK" bash scripts/review-replay.sh ledger.json; rc=$?; set -e
+          [ "$rc" -eq 2 ]   # the read-only backup login is refused: only the owner login of a restored database replays
+          before=$(psql "$DST" -tAc "SET ROLE mb_definer; SELECT status FROM mb.access_grants WHERE id = '32000000-0000-0000-0000-000000000001'" | tail -1)
+          [ "$before" = "active" ]
+          DATABASE_URL="$DST" bash scripts/review-replay.sh ledger.json | tee replay-1.txt
+          grep -q '"applied": 4' replay-1.txt && grep -q '"replayed": 1' replay-1.txt && grep -q '"was_sealed": true' replay-1.txt
+          psql "$DST" -v ON_ERROR_STOP=1 -tA <<'SQL' | tail -1 | tee dst-state.txt
+          SET ROLE mb_definer;
+          SELECT (SELECT status FROM mb.access_grants WHERE id = '32000000-0000-0000-0000-000000000001') || ',' ||
+                 (SELECT status FROM mb.family_links WHERE id = '31000000-0000-0000-0000-000000000001') || ',' ||
+                 (SELECT (withdrawn_at IS NOT NULL)::text FROM mb.consents WHERE id = '30000000-0000-0000-0000-000000000001') || ',' ||
+                 (SELECT status FROM mb.member_invitations WHERE id = '16000000-0000-0000-0000-000000000001') || ',' ||
+                 (SELECT count(*) FROM mb.reports WHERE id = '50000000-0000-0000-0000-000000000001') || ',' ||
+                 mb.restore_gate_open() || ',' || mb.restore_unreplayed() || ',' ||
+                 (SELECT count(*) FROM mb_auth.sessions WHERE revoked_at IS NULL);
+          SQL
+          [ "$(cat dst-state.txt)" = "revoked,revoked,true,revoked,0,true,0,0" ]
+          bash scripts/review-table-counts.sh "$DST" | grep -v '^mb\.audit_log=' > counts-replay-1.txt
+          DATABASE_URL="$DST" bash scripts/review-replay.sh ledger.json | tee replay-2.txt
+          grep -q '"applied": 0' replay-2.txt && grep -q '"replayed": 0' replay-2.txt && grep -q '"was_sealed": false' replay-2.txt
+          bash scripts/review-table-counts.sh "$DST" | grep -v '^mb\.audit_log=' > counts-replay-2.txt
+          diff counts-replay-1.txt counts-replay-2.txt   # every table but the append-only audit log: unchanged
+          echo "REPLAY OK: revoked and deleted after the backup stay so on the restored copy; second replay changed nothing"
       - name: API on the restored copy (same keys, TLS); all five accounts sign in again
         run: |
           SAAS_DB_SSLMODE=require SAAS_DATABASE_URL="$DST" nohup bash scripts/review-local-api.sh 8772 > api-dst.log 2>&1 &
@@ -671,8 +735,8 @@ jobs:
       - name: Logs never contain a TOTP secret, password or token
         if: always()
         run: |
-          cat api-src.log api-dst.log 2>/dev/null || true
-          ! grep -E -q '[A-Z2-7]{32}|eyJ[A-Za-z0-9_-]{20,}|ci-only-' api-src.log api-dst.log
+          cat api-src.log api-dst.log api-sealed.log 2>/dev/null || true
+          ! grep -E -q '[A-Z2-7]{32}|eyJ[A-Za-z0-9_-]{20,}|ci-only-' api-src.log api-dst.log api-sealed.log
 
   docker:
     # M3 host portability: the SaaS images (docker/saas-api.Dockerfile, docker/saas-web.Dockerfile)

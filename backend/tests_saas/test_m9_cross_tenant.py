@@ -35,6 +35,9 @@ STRANGER_VISIBLE = {"users", "memberships", "tenants"}  # doctors and slots: pub
 # claiming an organisation sees none of its rows at all (tests_saas/test_m9_membership_rls.py has the rest).
 # The public directory: verified doctors and open times are readable across organisations by design.
 PUBLIC_ROWS = {"doctors": "status = 'verified'", "slots": "status = 'open'", "flag_overrides": "tenant_id IS NULL"}
+# M9 revoke (0024): tables the API role has no privilege on at all (stronger than seeing no rows). Each is
+# listed by name and asserted to be unreadable, so a table can only be here on purpose.
+NO_API_ACCESS = {"revocation_records"}
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 
@@ -62,6 +65,13 @@ def test_stranger_sees_no_tenant_rows_anywhere(owner, tenant, aal):
     seen = {}
     for t in tables:
         owner.execute("RESET ROLE")
+        if t in NO_API_ACCESS:
+            assert not owner.execute("SELECT has_table_privilege('mb_app', %s, 'SELECT')", (f"mb.{t}",)).fetchone()[0], t
+            as_user(owner, U["stranger"], T[tenant], aal)
+            with pytest.raises(psycopg.errors.InsufficientPrivilege):
+                with owner.transaction():
+                    owner.execute(f"SELECT count(*) FROM mb.{t}")
+            continue
         as_user(owner, U["stranger"], T[tenant], aal)
         public = f" WHERE NOT ({PUBLIC_ROWS[t]})" if t in PUBLIC_ROWS else ""
         n = owner.execute(f"SELECT count(*) FROM mb.{t}{public}").fetchone()[0]

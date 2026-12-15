@@ -841,6 +841,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             r = _rx_or_404(cur, c, rid)
             with guarded(cur, c, "rx.item.delete", "prescription", rid, str(r["patient_id"])):
                 cur.execute("DELETE FROM prescription_items WHERE id = %s AND prescription_id = %s", (iid, rid))
+                if cur.rowcount == 1:  # M9 revoke (0024): a deletion tombstone, so a backup restore cannot bring it back
+                    cur.execute("SELECT rx_item_tombstone(%s, %s)", (rid, iid))
             h.audit(cur, c, "rx.item.delete", "prescription", rid, str(r["patient_id"]))
             return _rx_or_404(cur, c, rid)
 
