@@ -58,8 +58,13 @@ function apptRow(page: Page, id: string) {
   return page.getByTestId("pa-visits").locator(`[data-testid="pa-appt"][data-appt-id="${id}"]`);
 }
 
-/** Ids of the patient's live Dr Kiran visits as the list shows them (newest first, like the API). */
+/** Ids of the patient's live Dr Kiran visits as the list shows them (newest first, like the API).
+ * Waits until the list has loaded: the "My visits" section is visible while it still says "Loading.",
+ * and CI 49478627722 read Meena's list in that moment (GET /appointments answered 40 ms after the read)
+ * and saw no visit at all. A loaded list shows either its rows or "No visits yet.". */
 async function liveKiranIds(page: Page): Promise<string[]> {
+  const visits = page.getByTestId("pa-visits");
+  await expect(visits.getByTestId("pa-appt").first().or(visits.getByText("No visits yet.", { exact: true }))).toBeVisible();
   return page
     .getByTestId("pa-visits")
     .getByTestId("pa-appt")
