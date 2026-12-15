@@ -4,6 +4,7 @@
 // device (pdf.js text layer, tesseract.js OCR served from this site), every value is checked and
 // corrected before saving, a saved value is corrected later, results over time are drawn, and each value
 // is explained in English, Telugu and Hindi with the safety lines. Synthetic sample reports only.
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
@@ -182,6 +183,49 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(page.getByTestId("pa-reports-ok")).toHaveText("Report removed.");
     await expect(page.getByTestId("pa-report")).toHaveCount(1);
     expect(requests.join("\n")).not.toMatch(/PNG|sita-2026|Sita Rao/);
+    expect(errors).toEqual([]);
+  });
+
+  // v1.1.1 e2e-v2/reports.spec.ts 'bad files give clear errors and offer typing instead' and 'scanned PDF
+  // with no text layer is read with OCR', on the SaaS Records tab (UAT-03, owner 23:06 CST)
+  test("bad files give clear errors in plain words and offer typing instead; a scanned PDF with no text layer is read with OCR", async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors: string[] = [];
+    const requests: string[] = [];
+    await records(page, errors, requests);
+    const pdf = page.getByTestId("rep-file-pdf");
+    const err = page.getByTestId("rep-extract-error");
+    await pdf.setInputFiles({ name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+    await expect(err).toContainText("This file is empty.");
+    await pdf.setInputFiles({ name: "notes.pdf", mimeType: "application/pdf", buffer: Buffer.from("hello, this is not a pdf at all") });
+    await expect(err).toContainText("not supported");
+    await pdf.setInputFiles({ name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 7)]) });
+    await expect(err).toContainText("could not be opened");
+    await page.getByTestId("rep-file-photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is a text file, not a picture") });
+    await expect(err).toContainText("not supported");
+    // the same message in Telugu and Hindi
+    for (const [lang, empty] of [["te", "ఈ ఫైల్ ఖాళీగా ఉంది."], ["hi", "यह फ़ाइल ख़ाली है।"]] as const) {
+      await page.getByTestId("pa-lang").selectOption(lang);
+      await pdf.setInputFiles({ name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
+      await expect(err).toContainText(empty);
+    }
+    await page.getByTestId("pa-lang").selectOption("en");
+    const half = fs.readFileSync(path.join(SAMPLES, "sita-2026-06-18.pdf")).subarray(0, 600);
+    await pdf.setInputFiles({ name: "cut.pdf", mimeType: "application/pdf", buffer: half });
+    await expect(err).toBeVisible();
+    await page.getByTestId("rep-type-instead").click();
+    await expect(page.getByTestId("rep-review")).toBeVisible();
+    await page.getByTestId("rv-cancel").click();
+    await expect(page.getByTestId("rep-upload")).toBeVisible();
+
+    // a scanned PDF (pictures of pages, no text layer) is read with OCR on the device and must be reviewed
+    await pdf.setInputFiles(path.join(SAMPLES, "venkat-2026-11-18-scanned.pdf"));
+    await expect(page.getByTestId("rep-review")).toBeVisible({ timeout: 120_000 });
+    await expect(page.getByTestId("rep-ocr-note")).toContainText("read from a picture");
+    expect(await page.getByTestId("rv-row").count()).toBeGreaterThanOrEqual(5);
+    await page.getByTestId("rv-cancel").click();
+    await expect(page.getByTestId("pa-report")).toHaveCount(1);
+    expect(requests.join("\n")).not.toMatch(/%PDF|venkat-2026|Venkat Rao/);
     expect(errors).toEqual([]);
   });
 });
