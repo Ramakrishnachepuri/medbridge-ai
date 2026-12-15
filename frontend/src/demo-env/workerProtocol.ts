@@ -5,6 +5,15 @@ import type { PGlite, Transaction } from "@electric-sql/pglite";
 import type { BootAssets, FromWorker, ToWorker } from "./db";
 import { migrate } from "./migrations";
 
+/** M9-TZ: one clock for the page and its database. A Web Worker keeps the machine's clock even when the
+ * page's clock differs (a test's page.clock, or a page that has been asleep); PostgreSQL's now() reads
+ * Date.now() here, so the worker follows the page's clock from the moment it boots. A difference under a
+ * second is message latency, not a different clock, and is left alone. */
+export function followPageClock(pageNow: number, real: () => number = Date.now.bind(Date), target: { now: () => number } = Date): number {
+  const skew = pageNow - real();
+  if (Math.abs(skew) >= 1000) target.now = () => real() + skew;
+  return skew;
+}
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export function workerHandler(post: (m: FromWorker) => void, start: (assets: BootAssets) => Promise<PGlite>) {

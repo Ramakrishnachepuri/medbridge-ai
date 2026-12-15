@@ -7,6 +7,7 @@ import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
 import { tr, type Key } from "../../../app/i18n/strings";
 import type { Lang, Report, ReportIn, ReportValue, ValueFix } from "../types";
 import { rt } from "./text";
+import { dayIn, deviceZone } from "../../shell/zone";
 
 /** A saved SaaS report in the shape the v1 helpers read. */
 export type V1Report = { id: string; date: string; results: LabResult[] };
@@ -140,9 +141,10 @@ export function fixOf(v: ReportValue): ValueFix {
   return { name: v.name, value_text: v.unreadable ? "" : v.value_text, unit: v.unit, ref_low: v.ref_low, ref_high: v.ref_high, unreadable: v.unreadable };
 }
 
-/** Today in India (report dates are Indian lab dates). */
-export function todayIndia(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+/** Today on the patient's own device (M9-TZ: the latest report date they may type; the server refuses
+ * only a date later than today anywhere, 0027 latest_today). India for a patient in India. */
+export function todayIndia(now = new Date(), tz: string = deviceZone()): string {
+  return dayIn(now, tz);
 }
 
 /** Saved reports as the v1 duplicate check reads them. */

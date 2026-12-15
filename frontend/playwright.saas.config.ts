@@ -13,21 +13,26 @@ const fakeMicChromium = { args: ["--use-fake-ui-for-media-stream", "--use-fake-d
 const fakeMicFirefox = { firefoxUserPrefs: { ...firefoxPrefs, "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } };
 /** Runs only in the firefox-formfill project (and is ignored by every other project). */
 const FORMFILL_SPEC = /saas-m8-firefox-formfill\.spec\.ts/;
+/** M9-TZ: fixed clocks and browser zones (the spec sets its own timezoneId per test); desktop Chromium and
+ * a phone, in their own projects so every other project's run is unchanged. */
+const TZ_SPEC = /saas-m9-tz\.spec\.ts/;
 /** Specs that also run on the two Chromium tablet projects (M9, QA-M9-04). */
 const TABLET_SPECS = /saas-m2-clinical\.spec\.ts|saas-m9-tablet-layout\.spec\.ts/;
 const all = [
-  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
-  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: FORMFILL_SPEC },
-  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: FORMFILL_SPEC },
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
+  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
+  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
   // M8 (tracker 17): Firefox as a real person has it, form history ON (Firefox's default), for the sign-in
   // spec only. Every other project keeps form history off (e2e-firefox.ts, B7) and does not run this spec.
   { name: "firefox-formfill", use: { ...devices["Desktop Firefox"], launchOptions: { firefoxUserPrefs: { "browser.formfill.enable": true } } }, testMatch: FORMFILL_SPEC },
-  { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: FORMFILL_SPEC },
-  { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: FORMFILL_SPEC },
-  { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: FORMFILL_SPEC },
+  { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
+  { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
+  { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
   // M9 (QA-M9-04): iPad size and touch in Chromium (what Chrome on an iPad-size screen lays out, and close
   // to an Android tablet), plus an Android tablet profile. The doctor's consultation specs only, in CI part 1.
   { name: "tablet-chromium", use: { ...devices["iPad (gen 7)"], defaultBrowserType: "chromium" as const, launchOptions: fakeMicChromium }, testMatch: TABLET_SPECS },
+  { name: "tz", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } }, testMatch: TZ_SPEC },
+  { name: "tz-mobile", use: { ...devices["Pixel 7"] }, testMatch: TZ_SPEC },
   { name: "android-tablet", use: { ...devices["Galaxy Tab S4"], launchOptions: fakeMicChromium }, testMatch: TABLET_SPECS },
 ];
 

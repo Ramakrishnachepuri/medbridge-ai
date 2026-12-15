@@ -4,6 +4,7 @@
 // each test has its own in-browser database. Nothing here changes an existing assertion.
 import { expect, type Page, test } from "@playwright/test";
 import { openTab } from "./nav";
+import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -178,12 +179,11 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
   });
 
   test("front desk and billing keep their parts: queue with check in, schedules, doctors, clinic details read only; payments with refunds, reports", async ({ page }) => {
+    await pinClock(page); // M9-TZ: the seed moment is known (the demo database follows the page's clock)
     await openWs(page, "admin", "frontdesk", /Front desk/);
-    // The seeded visit is two hours from now, which is tomorrow in India time late in the evening
-    // there: pick that day in the queue (as saas-m4-admin does) instead of assuming today.
-    const inTwoHours = new Date(Date.now() + 2 * 3600_000);
-    const visitDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(inTwoHours);
-    await page.getByTestId("queue-day").fill(visitDay);
+    // The seeded visit is late in the evening or after midnight in India for part of every day: open its
+    // own day in the queue (the seed's formula, mb.seed_visit_start), not today and not "now + 2 hours".
+    await page.getByTestId("queue-day").fill(seededVisitDayOf(page));
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
     await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
     await openTab(page, "schedules");

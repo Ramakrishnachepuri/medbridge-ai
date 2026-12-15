@@ -17,7 +17,7 @@ export interface BootAssets {
   citext: string;
 }
 export type ToWorker =
-  | { op: "boot"; assets: BootAssets }
+  | { op: "boot"; assets: BootAssets; clock?: number }
   | { op: "begin"; tx: number }
   | { op: "query"; tx: number; id: number; sql: string; params?: unknown[] }
   | { op: "end"; tx: number; commit: boolean };

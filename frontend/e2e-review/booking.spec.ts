@@ -15,7 +15,8 @@ import { openTab } from "../e2e-saas/nav";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { accounts, claimCode, STATE_DIR, wrongCode } from "./creds";
-import { REVIEW_API_PORT, REVIEW_WEB_PORT } from "../playwright.review.config";
+import { REVIEW_API_PORT, REVIEW_WEB_PORT, SEED_NOW } from "../playwright.review.config";
+import { seededVisitDay } from "../e2e-saas/clock";
 
 const API = `http://127.0.0.1:${REVIEW_API_PORT}`;
 
@@ -135,8 +136,9 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await openTab(admin, "appointments");
   const row = admin.getByTestId("queue-row").filter({ hasText: "Dr Farah" }).filter({ has: admin.getByTestId("queue-cancel") });
   if ((await row.count()) === 0) {
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 2 * 3600_000));
-    await admin.getByTestId("queue-day").fill(day);
+    // M9-TZ: the seeded Dr Farah visit is on the India day of the seed's own moment (MB_SEED_NOW, the one
+    // clock the API's seed used), never this test's "now + 2 hours" (CI run 49589711882)
+    await admin.getByTestId("queue-day").fill(seededVisitDay(Date.parse(SEED_NOW)));
   }
   await expect(row.first()).toBeVisible();
   await row.first().getByTestId("queue-cancel").click();

@@ -4,6 +4,7 @@
 // an emergency (break-glass) review that the patient sees in Access history.
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
+import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -97,13 +98,13 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
   });
 
   test("clinic cancels a visit, the time opens again and the patient rebooks", async ({ page }) => {
+    await pinClock(page); // M9-TZ: the seed moment is known, so is the seeded visit's day
     await start(page, "admin");
     await go(page, "admin", "frontdesk");
     await openTab(page, "appointments");
     const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
     if ((await row.count()) === 0) {
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 2 * 3600_000));
-      await page.getByTestId("queue-day").fill(day);
+      await page.getByTestId("queue-day").fill(seededVisitDayOf(page));
     }
     await expect(row).toHaveCount(1);
     await row.getByTestId("queue-cancel").click();

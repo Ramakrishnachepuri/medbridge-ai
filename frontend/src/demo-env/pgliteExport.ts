@@ -3,6 +3,7 @@
 // in the browser for the person's own profile, reports with their values and the medicine list, read as
 // mb_app under row security (owner or guardian only, audited). The doctor's records are left to the server
 // export. Synthetic data only; every resource carries the HTEST "test health data" tag.
+import { dayIn, deviceZone } from "../saas/shell/zone";
 type Row = Record<string, unknown>;
 type Q = (sql: string, params?: unknown[]) => Promise<Row[]>;
 
@@ -71,7 +72,7 @@ export async function demoFhirExport(q: Q, pid: string): Promise<{ text: string;
     "SELECT id::text, name_as_written, strength, schedule_text, times_local::text[] AS times, start_on::text, end_on::text, notes, source, provenance::text AS provenance, created_at::text FROM patient_medications WHERE patient_id = $1 ORDER BY created_at, id",
     [pid],
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayIn(Date.now(), deviceZone()); // the patient's own day, not the UTC day (M9-TZ)
   for (const m of meds) {
     const times = ((m.times as string[] | null) ?? []).map((t) => `${t.slice(0, 5)}:00`);
     add({

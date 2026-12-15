@@ -23,6 +23,10 @@ import { firefoxPrefs } from "./e2e-firefox";
  * `test` from ./fixtures, so no test sees another test's bookings, sessions or rate-limit buckets.
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
+// M9-TZ: the one moment the API's synthetic seed takes every relative time from (migrate.py MB_SEED_NOW,
+// mb.seed_now). Set once here, in the runner; the API (webServer env) and the workers inherit it, so a spec
+// works out the seeded visit's day from the same moment (e2e-saas/clock.ts seededVisitDay).
+export const SEED_NOW = (process.env.MB_SEED_NOW ??= new Date().toISOString());
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);
 // Throwaway token for the local, synthetic e2e database only (never a deployed value).
 export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-only-review-bootstrap-token-0123456789abcdef";
@@ -60,6 +64,7 @@ export default defineConfig({
       stdout: "pipe",
       env: {
         REVIEW_BOOTSTRAP_TOKEN: E2E_BOOTSTRAP_TOKEN,
+        MB_SEED_NOW: SEED_NOW,
         SAAS_ALLOWED_ORIGINS: `http://127.0.0.1:${REVIEW_WEB_PORT}`,
         ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
       },

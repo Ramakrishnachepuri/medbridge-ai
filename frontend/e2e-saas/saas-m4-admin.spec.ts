@@ -2,12 +2,14 @@
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
+import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 const PATIENT_NAMES = /Asha \(synthetic\)|Ravi \(synthetic\)|Meena \(synthetic\)/;
 
 async function openAdmin(page: Page, persona: string) {
+  await pinClock(page);
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto("./#/w/admin");
@@ -25,13 +27,13 @@ async function stepUp(page: Page) {
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
 
-/** The seeded Dr Farah appointment in the front desk queue (it starts two hours from now; pick its day in India time). */
+/** The seeded Dr Farah appointment in the front desk queue. M9-TZ: it is on the India day of the seed's
+ * visit (clinic hour at the seed moment + 2 hours, from the page clock openAdmin pinned), not of this
+ * test's own "now + 2 hours" (CI run 49589711882). */
 async function farahQueueRow(page: Page) {
   const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
   if ((await row.count()) === 0) {
-    const d = new Date(Date.now() + 2 * 3600_000);
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-    await page.getByTestId("queue-day").fill(day);
+    await page.getByTestId("queue-day").fill(seededVisitDayOf(page));
   }
   await expect(row).toHaveCount(1);
   return row;

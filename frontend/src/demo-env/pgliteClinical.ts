@@ -125,10 +125,10 @@ export class PgliteClinical implements ClinicalApi {
     return this.as(t, async (q) => {
       const d = (
         await q(
-          "SELECT (SELECT count(*)::int FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now()) AND s.starts_at < date_trunc('day', now()) + interval '1 day' AND a.status IN ('confirmed','checked_in','in_progress')) AS todays_appointments," +
+          "SELECT (SELECT count(*)::int FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.doctor_id = my_doctor_id() AND zone_day(s.starts_at, ctx_tz()) = ctx_today() AND a.status IN ('confirmed','checked_in','in_progress')) AS todays_appointments," +
             " (SELECT count(*)::int FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.started_at >= now() - interval '7 days') AS consultations_7d," +
             " (SELECT count(*)::int FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.status = 'open' AND EXISTS (SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL)) AS scribe_active," +
-            " (SELECT count(*)::int FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up' AND cp.status = 'open' AND cp.due_on <= current_date + 14) AS follow_ups_due",
+            " (SELECT count(*)::int FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up' AND cp.status = 'open' AND cp.due_on <= ctx_today() + 14) AS follow_ups_due",
         )
       )[0] as unknown as Dashboard;
       d.pending_notes = (await q("SELECT id::text, patient_id::text, status::text FROM clinical_notes WHERE author_doctor_id = my_doctor_id() AND status IN ('ai_draft','draft') ORDER BY created_at")) as unknown as Dashboard["follow_ups"] & Dashboard["pending_notes"];
@@ -146,7 +146,7 @@ export class PgliteClinical implements ClinicalApi {
         "WITH live AS (SELECT patient_id, scopes, valid_until FROM access_grants WHERE grantee_user_id = ctx_user() AND tenant_id = ctx_tenant() AND status = 'active' AND now() >= valid_from AND now() < valid_until)" +
           " SELECT l.patient_id::text, convert_from(p.display_name_enc, 'UTF8') AS name, p.dob::text, p.sex," +
           " (SELECT array_agg(DISTINCT sc ORDER BY sc) FROM live l2, unnest(l2.scopes) sc WHERE l2.patient_id = l.patient_id) AS scopes, max(l.valid_until)::text AS valid_until," +
-          " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment" +
+          " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND zone_day(s.starts_at, ctx_tz()) >= ctx_today() ORDER BY s.starts_at LIMIT 1) x) AS next_appointment" +
           " FROM live l JOIN patients p ON p.id = l.patient_id WHERE has_grant(l.patient_id, 'demographics') AND ($1 = '' OR convert_from(p.display_name_enc, 'UTF8') ILIKE '%' || $1 || '%')" +
           " GROUP BY l.patient_id, p.id ORDER BY 2",
         [s],

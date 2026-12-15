@@ -1,6 +1,7 @@
 // M4 Clinic and Admin workspace: one interface, two adapters (HttpAdmin -> FastAPI /api/v2/admin,
 // PgliteAdmin -> the demo's in-browser PostgreSQL). Both call the same adm_* database functions
 // (db/migrations/0013_clinic_admin_workspace.sql), so the rules are the same in both.
+import { CLINIC_TZ, dayIn } from "../shell/zone";
 export type Json = Record<string, unknown>;
 
 export interface Overview {
@@ -174,6 +175,8 @@ export interface QueueItem {
 }
 export interface Queue {
   day: string;
+  /** M9-TZ (0027): the clinic's zone; the queue's day and times are in it. */
+  timezone?: string;
   items: QueueItem[];
 }
 export interface Subscription {
@@ -403,9 +406,10 @@ export function initials(name: string): string {
 
 /** Today's date in India (the clinics are in Asia/Kolkata), as YYYY-MM-DD. */
 export function todayIst(now = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  return dayIn(now, CLINIC_TZ);
 }
 
-export function timeIst(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" });
+/** A visit's time on the clinic's clock (India unless the clinic's zone says otherwise). */
+export function timeIst(iso: string, tz: string = CLINIC_TZ): string {
+  return new Date(iso).toLocaleTimeString("en-IN", { timeZone: tz, hour: "numeric", minute: "2-digit" });
 }

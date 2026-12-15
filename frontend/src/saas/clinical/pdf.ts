@@ -3,6 +3,7 @@
 // details only, and a QR + SHA-256 hash that the demo can verify. Nothing is uploaded.
 import qrcode from "qrcode-generator";
 import type { Rx } from "./types";
+import { CLINIC_TZ, dayIn } from "../shell/zone";
 
 const W = 595;
 const H = 842; // A4 in points
@@ -63,7 +64,7 @@ export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Ar
   line("Registration", `${rx.council ?? ""} ${rx.registration_number ?? ""} (synthetic, demo)`);
   line("Patient", patientName);
   line("Consultation", `${rx.mode_used ?? ""}${rx.follow_up ? ", follow-up" : ", first consultation"}`);
-  line("Date", issuedAt.toISOString().slice(0, 10));
+  line("Date", dayIn(issuedAt, CLINIC_TZ)); // the clinic's calendar day (M9-TZ), not the UTC day
   line("Diagnosis", rx.diagnosis || "-");
   y -= 6;
   c += `q ${BURGUNDY} RG 1 w 40 ${y + 8} m ${W - 40} ${y + 8} l S Q\n`;
