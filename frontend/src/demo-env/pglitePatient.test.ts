@@ -122,5 +122,13 @@ describe("patient demo adapter (PGlite, same database functions as the API)", ()
     expect([e.kind, e.emergency_country, e.answer.includes("local emergency services"), /\d/.test(e.answer)]).toEqual(["emergency", null, true, false]);
     expect(await as(ASHA).emergency()).toEqual({ country: null, numbers: [] });
     await db.query("UPDATE mb.patients SET in_india = true WHERE owner_user_id = $1", [ASHA]);
+    // M9 Ask verification: the change back takes effect on the next question too, in every language
+    expect(await as(ASHA).emergency()).toEqual({ country: "IN", numbers: ["112", "108", "14416"] });
+    for (const l of ["en", "te", "hi"] as const) {
+      const back = await as(ASHA).ask("I have severe chest pain right now", l);
+      expect([back.kind, back.emergency_country, back.answer.includes("112"), back.answer.includes("108"), back.answer.includes("911")]).toEqual(["emergency", "IN", true, true, false]);
+    }
+    const lib = await as(ASHA).ask("What causes chest pain?", "en");
+    expect(lib.answer.split("\n")[0]).toContain("112 or 108");
   });
 });

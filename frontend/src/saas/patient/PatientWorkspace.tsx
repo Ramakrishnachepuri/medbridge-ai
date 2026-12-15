@@ -13,6 +13,7 @@ import { errText, useAction, useLoad } from "./hooks";
 import { Chip, Loading, NotShared, Section } from "./parts";
 import { RecordsView } from "./RecordsView";
 import { fmtDay } from "../shell/format";
+import { toSpeech } from "../../app/lib/richtext";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { td } from "../shell/dashText";
@@ -329,7 +330,7 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
       <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
         {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
       </p>
-      <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">Your privacy comes first: a question with your own values, name or phone number is never sent to any AI. Ask general questions here; ask your doctor about your own results.</p>
+      <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">{tp(lang, "askPrivacy")}</p>
       <form
         className="grid gap-2"
         onSubmit={async (e) => {
@@ -345,7 +346,7 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
           }
         }}
       >
-        <textarea aria-label="Your question" className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder="For example: What is HbA1c and why is it tested?" data-testid="pa-ask-input" />
+        <textarea aria-label={tp(lang, "askLabel")} className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp(lang, "askExample")} data-testid="pa-ask-input" />
         <VoiceInput lang={lang} onText={(t) => setQ((x) => (x ? `${x} ${t}` : t).slice(0, 500))} />{/* M9 restore WP-V */}
         <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy || q.trim().length < 2} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
       </form>
@@ -353,11 +354,11 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
       {a ? (
         <div className={`grid gap-2 rounded-[12px] p-3 ${a.kind === "emergency" ? "border-2 border-danger bg-danger-soft" : "border border-brand-200"}`} data-testid="pa-ask-answer" data-kind={a.kind}>
           <span className="flex flex-wrap gap-1">
-            {a.ai_used ? <span className={chipAi} data-testid="pa-ask-ai-chip">AI, not reviewed by a doctor</span> : <Chip tone="ok" testId="pa-ask-noai">{a.private ? "Kept private, no AI used" : "No AI used"}</Chip>}
+            {a.ai_used ? <span className={chipAi} data-testid="pa-ask-ai-chip">{tp(lang, "askAiChip")}</span> : <Chip tone="ok" testId="pa-ask-noai">{tp(lang, a.private ? "askKeptPrivate" : "askNoAi")}</Chip>}
             {a.language_note ? <Chip tone="muted">{a.language_note}</Chip> : null}
           </span>
           <p className="whitespace-pre-line text-[16px]" data-testid="pa-ask-text">{a.answer}</p>
-          <SpeakButton text={a.answer} lang={lang} />{/* M9 restore WP-V */}
+          <SpeakButton text={toSpeech(a.answer)} lang={lang} />{/* M9 restore WP-V; spoken without the [1] markers, as v1.1.1 */}
           {a.citations.length ? (
             <ol className="grid gap-1 text-[14px]" data-testid="pa-ask-citations">
               {a.citations.map((c) => (

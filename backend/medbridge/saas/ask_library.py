@@ -66,6 +66,14 @@ _ZW = re.compile(r"[\u200c\u200d]")
 _SENT = re.compile(r"(?<=[.!?])\s+")
 _CREDIT = re.compile(r"^(?:NIH|CDC|FDA|NLM|AHRQ|HHS)\s*:|^Learn more about laboratory tests")
 _SPACE_PUNCT = re.compile(r"\s+([,.;:!?)])")
+# Named conditions that are not the topic their last word names ("dengue fever" is not the Fever page,
+# "whooping cough" is not the Cough page). The library has no page for them, so the answer is "not
+# covered" (M9 Ask verification), in English, romanised, Telugu and Hindi.
+OTHER_CONDITIONS = frozenset(
+    _ZW.sub("", w)
+    for w in "dengue dengu typhoid malaria malarial chikungunya yellow scarlet hay rheumatic glandular valley lassa ebola zika whooping kennel ".split()
+    + ["డెంగ్యూ", "డెంగీ", "డెంగ్యు", "టైఫాయిడ్", "మలేరియా", "చికున్‌గున్యా", "చికున్గున్యా", "डेंगू", "डेंगी", "टाइफाइड", "मलेरिया", "चिकनगुनिया", "पीला", "काली"]
+)
 
 
 def tok(t: str) -> list[str]:
@@ -200,6 +208,12 @@ def topics() -> tuple[dict, ...]:
     return tuple(out)
 
 
+def _names_other_condition(prev: str | None) -> bool:
+    """The word right before the topic name makes it another condition the library has no page for
+    ('dengue fever', 'whooping cough', 'డెంగ్యూ జ్వరం'). Words like 'high', 'mild', 'tez' or 'tension' do not."""
+    return bool(prev) and _ZW.sub("", prev) in OTHER_CONDITIONS
+
+
 def match_topics(question: str) -> list[dict]:
     """Topics the question names, most specific first (the longest alias wins: 'type 2 diabetes' over
     'diabetes', 'cholesterol test' over 'cholesterol'). At most two, with no overlapping words."""
@@ -225,6 +239,9 @@ def match_topics(question: str) -> list[dict]:
                     break
                 start = pos + 1
         if best:
+            before = (qe if best[2] == "en" else qi)[: best[1]].split()
+            if _names_other_condition(before[-1] if before else None):
+                continue
             found.append(best)
     found.sort(key=lambda x: (x[0], x[1], x[4]))
     picked: list[tuple] = []
@@ -240,7 +257,16 @@ def match_topics(question: str) -> list[dict]:
         picked.append(f)
         if len(picked) == 2:
             break
-    return [p[5] for p in picked]
+    out = [p[5] for p in picked]
+    if len(out) == 2:  # "LDL కొలెస్ట్రాల్", "LDL cholesterol": LDL's own name says cholesterol, so the general page goes
+        out = [t for t in out if not any(_names_inside(o, t) for o in out if o is not t)]
+    return out
+
+
+def _names_inside(specific: dict, general: dict) -> bool:
+    """One of the specific topic's English names contains the general topic's title as words."""
+    g = _norm_en(general["title"])
+    return any(g in f" {a} " and a != g.strip() for a in specific["_en"])
 
 
 # ---------------------------------------------------------------- what the question asks
@@ -405,11 +431,11 @@ def _search_sections(question: str, retriever: str) -> list[tuple[Passage, list[
 
 # ---------------------------------------------------------------- answer
 def _assemble(parts: list[tuple[str, str, str, list[str]]]) -> tuple[str, list[dict]]:
-    """parts: (url, title, section, sentences). One line per source section, ending with its marker
-    (two parts from the same section share one line and one marker); a sentence already said, in any
-    words, is not said again; at most MAX_SENTENCES in all."""
-    groups: dict[tuple[str, str], list[str]] = {}
-    meta: dict[tuple[str, str], str] = {}
+    """parts: (url, title, section, sentences). One line and one citation per source page, ending with
+    its marker (two sections of the same page share them, the section names joined); a sentence already
+    said, in any words, is not said again; at most MAX_SENTENCES in all."""
+    groups: dict[str, list[str]] = {}
+    meta: dict[str, tuple[str, list[str]]] = {}
     said: list[str] = []
     for url, title, section, sents in parts:
         room = MAX_SENTENCES - len(said)
@@ -417,12 +443,14 @@ def _assemble(parts: list[tuple[str, str, str, list[str]]]) -> tuple[str, list[d
         if not fresh:
             continue
         said.extend(fresh)
-        groups.setdefault((url, section), []).extend(fresh)
-        meta[(url, section)] = title
+        groups.setdefault(url, []).extend(fresh)
+        t, secs = meta.setdefault(url, (title, []))
+        if section not in secs:
+            secs.append(section)
     lines, cites = [], []
-    for n, ((url, section), sents) in enumerate(groups.items(), 1):
+    for n, (url, sents) in enumerate(groups.items(), 1):
         lines.append(" ".join(sents) + f" [{n}]")
-        cites.append({"n": n, "title": meta[(url, section)], "section": section, "url": url})
+        cites.append({"n": n, "title": meta[url][0], "section": "; ".join(meta[url][1]), "url": url})
     return "\n".join(lines), cites
 
 
@@ -503,6 +531,15 @@ PARITY_EXTRA = (
     ("en", "Can dehydration cause headache?"),
     ("te", "What is insulin?"),
     ("hi", "What is a migraine?"),
+    # out of the library (M9 Ask verification): a named condition, nonsense, Telugu and Hindi
+    ("en", "What is whooping cough?"),
+    ("te", "డెంగ్యూ జ్వరం అంటే ఏమిటి?"),
+    ("hi", "डेंगू बुखार क्या है?"),
+    ("hi", "mujhe tez bukhar hai"),
+    ("en", "What is Fabry disease?"),
+    ("en", "Xyzzy plugh frobnicate?"),
+    ("te", "మెదడు వాపు వ్యాధి అంటే ఏమిటి?"),
+    ("hi", "कुष्ठ रोग क्या है?"),
 )
 # (lang, question, confirmed country): the emergency and pregnancy lines follow the country
 PARITY_COUNTRY = (

@@ -123,7 +123,7 @@
   {
    "lang": "en",
    "q": "What is dengue fever?",
-   "expect": "https://medlineplus.gov/fever.html"
+   "expect": "not_covered"
   },
   {
    "lang": "te",
