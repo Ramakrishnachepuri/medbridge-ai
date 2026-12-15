@@ -49,6 +49,7 @@ jobs:
           [ ${#PASS} -ge 20 ] || { echo "::error::Secret REVIEW_DUMP_PASSPHRASE is missing or shorter than 20 characters"; exit 1; }
       - name: PostgreSQL 16 client
         run: |
+          for f in $(grep -rls "packages.microsoft.com" /etc/apt/sources.list.d/ 2>/dev/null); do sudo rm -f "$f"; done # unused source, 403 in run 49633328845 a3
           sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-16
           echo "/usr/lib/postgresql/16/bin" >> "$GITHUB_PATH"
       - name: Size against the 1 GB limit
