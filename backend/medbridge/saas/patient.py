@@ -27,7 +27,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
-from . import clinical_ai, fieldcrypt
+from . import clinical_ai, emergency, fieldcrypt
 from .admin import PREFIX, _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
@@ -44,11 +44,7 @@ PRIVATE_TEXT = {
     "te": "మీ ప్రశ్నలో మీ స్వంత వివరాలు ఉన్నాయి, అందుకే దీన్ని గోప్యంగా ఉంచాము: ఏ AI కూ ఇది చూపలేదు. మీ విలువల గురించి మీ డాక్టర్‌ను అడగండి, లేదా మీ సంఖ్యలు, పేరు లేకుండా సాధారణ ప్రశ్న అడగండి.",
     "hi": "आपके सवाल में आपकी अपनी जानकारी है, इसलिए हमने इसे निजी रखा: किसी AI ने इसे नहीं देखा। अपनी वैल्यू के बारे में अपने डॉक्टर से पूछें, या अपने नंबर और नाम के बिना सामान्य सवाल पूछें।",
 }
-EMERGENCY_TEXT = {
-    "en": "This may be an emergency. Please call 108 or 112 now, or go to the nearest hospital. Do not wait for an online answer.",
-    "te": "ఇది అత్యవసర పరిస్థితి కావచ్చు. వెంటనే 108 లేదా 112 కు కాల్ చేయండి, లేదా దగ్గరలోని ఆసుపత్రికి వెళ్ళండి. ఆన్‌లైన్ సమాధానం కోసం ఆగకండి.",
-    "hi": "यह आपात स्थिति हो सकती है। अभी 108 या 112 पर कॉल करें, या नज़दीकी अस्पताल जाएँ। ऑनलाइन जवाब का इंतज़ार न करें।",
-}
+# The emergency answer is country-specific (M9 UAT-02): medbridge/saas/emergency.py.
 SCOPE_TEXT = {
     "en": "MedBridge cannot advise on doses, medicine changes, diagnosis or prescriptions. Please ask your doctor or pharmacist.",
     "te": "మోతాదు, మందుల మార్పు, రోగ నిర్ధారణ లేదా ప్రిస్క్రిప్షన్ గురించి MedBridge సలహా ఇవ్వదు. దయచేసి మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడగండి.",
@@ -348,6 +344,20 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
 
     # ---------------- Ask MedBridge (privacy guard first) ----------------
+    def ask_country(cur) -> str | None:
+        """The asker's confirmed country for emergency numbers: their own patient profile (in India or
+        not), else a profile they look after (emergency.country_for). No profile: not known."""
+        cur.execute("SELECT pt_profiles() AS p")
+        profs = cur.fetchone()["p"] or []
+        mine = next((x for x in profs if not x.get("guardian")), profs[0] if profs else None)
+        return emergency.country_for(mine["in_india"] if mine else None)
+
+    @app.get("/api/v2/patient/emergency")
+    def emergency_numbers(c: Ctx = ctx_dep):
+        with tx("mb_app", c.db()) as cur:
+            country = ask_country(cur)
+        return {"country": country, "numbers": emergency.numbers(country)}
+
     @app.post("/api/v2/patient/ask")
     def ask(body: AskIn, c: Ctx = ctx_dep):
         from ..safety import check as safety_check
@@ -358,8 +368,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         sfy = safety_check(q)
         with tx("mb_app", c.db()) as cur:
             if sfy.emergency:
+                country = ask_country(cur)
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "emergency", "ai_used": False})
-                return {**base, "kind": "emergency", "private": False, "ai_used": False, "answer": EMERGENCY_TEXT[lang], "citations": []}
+                return {
+                    **base,
+                    "kind": "emergency",
+                    "private": False,
+                    "ai_used": False,
+                    "answer": emergency.emergency_text(country, lang),
+                    "citations": [],
+                    "emergency_country": country,
+                }
             if sfy.scope is not None:
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "out_of_scope", "ai_used": False})
                 return {**base, "kind": "refusal", "private": False, "ai_used": False, "answer": SCOPE_TEXT[lang], "citations": []}
@@ -367,12 +386,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 # The privacy guard: nothing about this question goes to any AI provider, and no ai_runs row exists.
                 h.audit(cur, c, "assistant.ask_private", "assistant", None, details={"kind": "private", "ai_used": False})
                 return {**base, "kind": "private", "private": True, "ai_used": False, "answer": PRIVATE_TEXT[lang], "citations": []}
-            res = clinical_ai.ask(q)
+            res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur))
+            if res.get("route") == "fixed":  # fixed pregnancy guidance (v1.1.1 text): no AI and no search
+                h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "guidance", "ai_used": False})
+                return {**base, "kind": "guidance", "private": False, "ai_used": False, "answer": res["answer"], "citations": res["citations"]}
             cur.execute(
                 "INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, input_sha256, outcome, model_version) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', %s, %s, %s, %s, %s)",
                 (
                     res["retrieval"],
-                    "all-MiniLM-L6-v2+faiss" if res["retrieval"] == "faiss" else "bm25",
+                    "topic-aliases" if res.get("route") == "topic" else "all-MiniLM-L6-v2+faiss" if res["retrieval"] == "faiss" else "bm25",
                     hashlib.sha256(q.encode()).digest(),
                     "ok" if res["covered"] else "refused",
                     "medlineplus-corpus-2026-12",

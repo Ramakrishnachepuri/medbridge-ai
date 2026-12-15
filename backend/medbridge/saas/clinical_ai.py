@@ -406,11 +406,18 @@ def _extract(question: str, text: str) -> str:
     return " ".join(best)
 
 
-def ask(question: str, k: int = 3) -> dict:
+def ask(question: str, k: int = 3, *, patient_lang: str | None = None, country: str | None = None) -> dict:
     """Retrieval over the existing FAISS index of the cached MedlinePlus passages (the hosted
     assistant's LangChain retriever, fastembed ONNX embeddings). If the index or its libraries are
     not available, or SAAS_ASSISTANT_RETRIEVER=keyword, it falls back to the keyword (BM25) search
-    below. Either way the answer only quotes the cited passages."""
+    below. Either way the answer only quotes the cited passages.
+
+    patient_lang set: the patient Ask MedBridge (M9, ask_library.ask_patient): topic first, a strict
+    relevance check for anything else, and no repeated sentences. Same retriever setting."""
+    if patient_lang is not None:
+        from .ask_library import ask_patient
+
+        return ask_patient(question, patient_lang, provider("retriever"), country)
     if provider("retriever") == "faiss":
         try:
             return ask_faiss(question, k)

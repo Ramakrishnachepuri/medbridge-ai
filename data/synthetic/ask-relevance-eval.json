@@ -1,0 +1,295 @@
+{
+ "note": "M9 UAT-02 Ask MedBridge relevance eval (synthetic questions in English, Telugu, Hindi, Tenglish and Hinglish, no personal data). expect = the page (MedlinePlus, or the NHS page for fever in pregnancy) the first citation must come from, or not_covered. Checked by backend/tests_saas/test_m9_ask_quality.py on both retrievers and by the browser port (frontend/src/saas/patient/askLibrary.test.ts).",
+ "cases": [
+  {
+   "lang": "en",
+   "q": "What is fever?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "en",
+   "q": "What causes a fever?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "en",
+   "q": "My child has high fever",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "en",
+   "q": "What causes headache?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "en",
+   "q": "When is a headache serious?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "en",
+   "q": "How to treat a cough?",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "en",
+   "q": "Why do I keep coughing for weeks?",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "en",
+   "q": "What is diabetes?",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "en",
+   "q": "What are the symptoms of diabetes?",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "en",
+   "q": "What is type 2 diabetes?",
+   "expect": "https://medlineplus.gov/diabetestype2.html"
+  },
+  {
+   "lang": "en",
+   "q": "What is high blood pressure?",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "en",
+   "q": "How is high blood pressure treated?",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "en",
+   "q": "What causes chest pain?",
+   "expect": "https://medlineplus.gov/chestpain.html"
+  },
+  {
+   "lang": "en",
+   "q": "What does a high HbA1c mean?",
+   "expect": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "lang": "en",
+   "q": "What is HbA1c and why is it tested?",
+   "expect": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "lang": "en",
+   "q": "What is anemia?",
+   "expect": "https://medlineplus.gov/anemia.html"
+  },
+  {
+   "lang": "en",
+   "q": "What is LDL cholesterol?",
+   "expect": "https://medlineplus.gov/ldlthebadcholesterol.html"
+  },
+  {
+   "lang": "en",
+   "q": "What are the symptoms of dehydration?",
+   "expect": "https://medlineplus.gov/dehydration.html"
+  },
+  {
+   "lang": "en",
+   "q": "What is a TSH test?",
+   "expect": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  },
+  {
+   "lang": "en",
+   "q": "What is gout?",
+   "expect": "https://medlineplus.gov/gout.html"
+  },
+  {
+   "lang": "en",
+   "q": "How to treat a snake bite?",
+   "expect": "not_covered"
+  },
+  {
+   "lang": "en",
+   "q": "What is malaria?",
+   "expect": "not_covered"
+  },
+  {
+   "lang": "en",
+   "q": "What is dengue fever?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "te",
+   "q": "జ్వరం అంటే ఏమిటి?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "te",
+   "q": "నా బిడ్డకు ఎక్కువ జ్వరం ఉంది",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "te",
+   "q": "తలనొప్పి ఎందుకు వస్తుంది?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "te",
+   "q": "దగ్గు ఎలా తగ్గుతుంది?",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "te",
+   "q": "మధుమేహం అంటే ఏమిటి?",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "te",
+   "q": "షుగర్ వ్యాధి లక్షణాలు ఏమిటి?",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "te",
+   "q": "అధిక రక్తపోటు అంటే ఏమిటి?",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "te",
+   "q": "రక్తహీనత అంటే ఏమిటి?",
+   "expect": "https://medlineplus.gov/anemia.html"
+  },
+  {
+   "lang": "te",
+   "q": "jwaram ante enti?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "te",
+   "q": "What is fever?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "te",
+   "q": "మలేరియా అంటే ఏమిటి?",
+   "expect": "not_covered"
+  },
+  {
+   "lang": "hi",
+   "q": "बुखार क्या है?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "hi",
+   "q": "मेरे बच्चे को तेज़ बुखार है",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "hi",
+   "q": "सिरदर्द क्यों होता है?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "hi",
+   "q": "खांसी कैसे ठीक करें?",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "hi",
+   "q": "मधुमेह क्या है?",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "hi",
+   "q": "हाई ब्लड प्रेशर क्या है?",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "hi",
+   "q": "खून की कमी क्या है?",
+   "expect": "https://medlineplus.gov/anemia.html"
+  },
+  {
+   "lang": "hi",
+   "q": "bukhar kya hai?",
+   "expect": "https://medlineplus.gov/fever.html"
+  },
+  {
+   "lang": "hi",
+   "q": "थायराइड टेस्ट क्या है?",
+   "expect": "https://medlineplus.gov/lab-tests/tsh-thyroid-stimulating-hormone-test/"
+  },
+  {
+   "lang": "hi",
+   "q": "मलेरिया क्या है?",
+   "expect": "not_covered"
+  },
+  {
+   "lang": "en",
+   "q": "What is HbA1c?",
+   "expect": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "lang": "en",
+   "q": "I am pregnant and have a fever",
+   "expect": "https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/"
+  },
+  {
+   "lang": "te",
+   "q": "talanoppi enduku vastundi?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "te",
+   "q": "madhumeham ante enti",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "te",
+   "q": "bp ante enti",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "te",
+   "q": "daggu ela taggutundi",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "te",
+   "q": "HbA1c ante enti?",
+   "expect": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "lang": "te",
+   "q": "నేను గర్భవతిని, జ్వరం ఉంది",
+   "expect": "https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/"
+  },
+  {
+   "lang": "hi",
+   "q": "sardard kyon hota hai?",
+   "expect": "https://medlineplus.gov/headache.html"
+  },
+  {
+   "lang": "hi",
+   "q": "khansi kaise thik kare",
+   "expect": "https://medlineplus.gov/cough.html"
+  },
+  {
+   "lang": "hi",
+   "q": "madhumeh kya hai",
+   "expect": "https://medlineplus.gov/diabetes.html"
+  },
+  {
+   "lang": "hi",
+   "q": "high bp kya hai",
+   "expect": "https://medlineplus.gov/highbloodpressure.html"
+  },
+  {
+   "lang": "hi",
+   "q": "HbA1c kya hota hai?",
+   "expect": "https://medlineplus.gov/lab-tests/hemoglobin-a1c-hba1c-test/"
+  },
+  {
+   "lang": "hi",
+   "q": "मैं गर्भवती हूँ और मुझे बुखार है",
+   "expect": "https://www.nhs.uk/pregnancy/common-symptoms/pregnancy-symptoms-you-need-to-get-help-for/"
+  }
+ ]
+}
