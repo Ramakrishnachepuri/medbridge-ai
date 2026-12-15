@@ -680,7 +680,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- M9 restore of the v1.1.1 patient features ----------------
     from . import restore
 
-    restore.register(app, restore.Helpers(s=s, context=context, audit=audit, require_mfa=require_mfa))
+    restore.register(app, restore.Helpers(s=s, context=context, audit=audit, require_mfa=require_mfa, step_up=step_up, provider=provider))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

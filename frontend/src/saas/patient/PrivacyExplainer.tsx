@@ -1,7 +1,7 @@
 // M9 restore WP-D (row 5): the plain-words privacy page of v1.1.1, rewritten for MedBridge with an
 // account: where the data is kept, what is read on the phone, who can see it, AI rules, what leaves
 // MedBridge, what MedBridge is not, and the controls below it. Headings reuse the v1.1.1 strings.
-// No legal claim is made; the delete rules are marked as a draft (owner decision pending).
+// No legal claim is made; how long a clinic keeps a record it marked is that clinic's own setting.
 import { Box } from "./restoreParts";
 import { rt, v1 } from "./restoreText";
 import type { Lang } from "./types";

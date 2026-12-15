@@ -48,6 +48,7 @@ class Principal:
     aal: str
     mfa_at: float | None
     email: str
+    reauth_at: float | None = None  # M9 WP-D: sign-in code or authenticator code re-entered for an irreversible action
 
 
 class AuthProvider(Protocol):
@@ -258,7 +259,7 @@ class LocalDevAuthProvider:
             raise AuthError("unauthenticated", 401, str(e)) from e
         with tx("mb_auth") as cur:
             cur.execute(
-                "SELECT s.revoked_at, s.expires_at, s.aal, s.mfa_at, d.revoked_at AS dev_revoked, u.email, u.status"
+                "SELECT s.revoked_at, s.expires_at, s.aal, s.mfa_at, s.reauth_at, d.revoked_at AS dev_revoked, u.email, u.status"
                 " FROM mb_auth.sessions s JOIN mb.users u ON u.id = s.user_id LEFT JOIN mb.user_devices d ON d.id = s.device_id WHERE s.id = %s AND s.user_id = %s",
                 (c["sid"], c["sub"]),
             )
@@ -266,7 +267,7 @@ class LocalDevAuthProvider:
         if not s or s["revoked_at"] or s["dev_revoked"] or s["expires_at"].timestamp() <= time.time() or s["status"] != "active":
             raise AuthError("unauthenticated", 401, "session ended")
         aal = "aal2" if (c["aal"] == "aal2" and s["aal"] == "aal2") else "aal1"
-        return Principal(c["sub"], c["sid"], aal, s["mfa_at"].timestamp() if s["mfa_at"] else None, s["email"] or "")
+        return Principal(c["sub"], c["sid"], aal, s["mfa_at"].timestamp() if s["mfa_at"] else None, s["email"] or "", s["reauth_at"].timestamp() if s["reauth_at"] else None)
 
     # -- TOTP MFA --
     def mfa_enrol(self, p: Principal) -> dict:
@@ -302,6 +303,63 @@ class LocalDevAuthProvider:
                 self._audit(cur, "mfa.verify", p.user_id)
                 return self._issue(cur, p.session_id, p.user_id, "aal2")
         raise AuthError("mfa_invalid", 400, "That code is not right.")
+
+    # -- confirm it is you again, before an irreversible action (M9 WP-D) --
+    def reauth_start(self, p: Principal, ip: str) -> dict:
+        """With an authenticator set up (every review account, every staff account) the person types its
+        code; otherwise a new one-time code goes to the account's own email address."""
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT confirmed_at FROM mb_auth.totp_factors WHERE user_id = %s", (p.user_id,))
+            f = cur.fetchone()
+        if f and f["confirmed_at"]:
+            return {"method": "authenticator"}
+        if self.s.env == "review" or not p.email:
+            raise AuthError("reauth_unavailable", 409, "Please set up your authenticator first.")
+        return {"method": "email_code", **self.start_otp(p.email, ip)}
+
+    def reauth_verify(self, p: Principal, challenge_id: str, code: str, ip: str) -> dict:
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT confirmed_at FROM mb_auth.totp_factors WHERE user_id = %s", (p.user_id,))
+            f = cur.fetchone()
+        if f and f["confirmed_at"]:
+            with tx("mb_auth") as cur:
+                self._limit(cur, "totp_user", p.user_id)
+                cur.execute("SELECT * FROM mb_auth.totp_factors WHERE user_id = %s FOR UPDATE", (p.user_id,))
+                f = cur.fetchone()
+                secret = secretbox.open_(self.s, f["secret_enc"], p.user_id) if f["secret_enc"] else f["secret_b32"]
+                step = totp.match(secret, code.strip(), f["last_used_step"])
+                if step is not None:
+                    cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, p.user_id))
+                    cur.execute("UPDATE mb_auth.sessions SET reauth_at = now(), mfa_at = now() WHERE id = %s", (p.session_id,))
+                self._audit(cur, "session.reauth", p.user_id, "success" if step is not None else "denied", {"method": "authenticator"})
+            if step is None:
+                raise AuthError("code_invalid", 400, "That code is not right.")
+            return {"ok": True, "method": "authenticator", "fresh_for_s": self.s.step_up_window_s}
+        try:
+            uuid.UUID(challenge_id)
+        except ValueError as e:
+            raise AuthError("code_invalid", 400, "That code is not right.") from e
+        bad: AuthError | None = None
+        with tx("mb_auth") as cur:
+            self._limit(cur, "otp_verify_ip", ip)
+            cur.execute("SELECT * FROM mb_auth.otp_challenges WHERE id = %s FOR UPDATE", (challenge_id,))
+            ch = cur.fetchone()
+            if not ch or ch["consumed_at"] is not None or str(ch["email"]).lower() != p.email.lower():
+                bad = AuthError("code_invalid", 400, "That code is not right.")
+            elif ch["attempts"] >= self.s.otp_max_attempts:
+                bad = AuthError("code_locked", 400, "Too many wrong tries. Please ask for a new code.")
+            elif ch["expires_at"].timestamp() <= time.time():
+                bad = AuthError("code_expired", 400, "This code has expired. Please ask for a new code.")
+            elif not hmac.compare_digest(_hash_code(code.strip(), bytes(ch["salt"])), bytes(ch["code_hash"])):
+                cur.execute("UPDATE mb_auth.otp_challenges SET attempts = attempts + 1 WHERE id = %s", (challenge_id,))
+                bad = AuthError("code_invalid", 400, "That code is not right.")
+            else:
+                cur.execute("UPDATE mb_auth.otp_challenges SET consumed_at = now() WHERE id = %s", (challenge_id,))
+                cur.execute("UPDATE mb_auth.sessions SET reauth_at = now() WHERE id = %s", (p.session_id,))
+            self._audit(cur, "session.reauth", p.user_id, "denied" if bad else "success", {"method": "email_code"})
+        if bad:
+            raise bad
+        return {"ok": True, "method": "email_code", "fresh_for_s": self.s.step_up_window_s}
 
     # -- sessions and devices --
     def logout(self, p: Principal) -> None:

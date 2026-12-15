@@ -345,7 +345,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               <HistoryView api={client.patient} pid={pid} lang={lang} />
               <ConsentsView api={client.patient} pid={pid} lang={lang} />
               <DownloadRecord client={client} pid={pid} />
-              {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} /> : null}
+              {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())} /> : null}
             </div>
           ) : null}
         </>

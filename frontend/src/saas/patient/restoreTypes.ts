@@ -67,11 +67,27 @@ export interface ImportResult {
 }
 export interface EraseResult {
   patient_id: string;
-  request_id: string;
-  status: "done" | "partially_retained";
+  request_id: string | null;
+  status?: "done" | "partially_retained";
   deleted: Record<string, number>;
   kept: string[];
-  keep_signed: boolean;
+  kept_until?: string | null;
+}
+/** What can be deleted on its own for one person. */
+export type EraseKind = "reports" | "medicines" | "readings" | "chats";
+/** The word typed to confirm a delete (any of these is accepted). */
+export const DELETE_WORDS = { en: "DELETE", te: "తొలగించు", hi: "हटाएं" } as const;
+/** Confirm it is you: a code from the authenticator app, or a new code sent to the account's email. */
+export interface ReauthStart {
+  method: "authenticator" | "email_code";
+  challenge_id?: string;
+  /** Practice site only: there is no email there, so the code is shown on screen. */
+  demo_code?: string;
+}
+export interface RetentionView {
+  /** Records a clinic marked as needed to keep (with a keeping period set by that clinic). */
+  kept_records: number;
+  keep_days: number | null;
 }
 
 export interface RestoreApi {
@@ -85,8 +101,12 @@ export interface RestoreApi {
   createProfile(p: ProfileIn): Promise<{ id: string }>;
   updateProfile(pid: string, p: ProfileIn): Promise<void>;
   importRecords(pid: string, p: ImportPayload): Promise<ImportResult>;
-  erasePerson(pid: string): Promise<EraseResult>;
-  eraseAll(): Promise<EraseResult[]>;
-  /** The owner's setting: keep doctor-signed records when a person deletes their data (default on). */
-  keepSigned(): Promise<boolean>;
+  reauthStart(): Promise<ReauthStart>;
+  reauthVerify(challengeId: string, code: string): Promise<void>;
+  eraseItems(pid: string, kinds: EraseKind[], word: string): Promise<EraseResult>;
+  erasePerson(pid: string, word: string): Promise<EraseResult>;
+  eraseAll(word: string): Promise<EraseResult[]>;
+  closeAccount(word: string): Promise<{ closed: boolean }>;
+  /** What a delete keeps for the people of this account. */
+  retention(): Promise<RetentionView>;
 }
