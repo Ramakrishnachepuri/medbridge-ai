@@ -1,6 +1,6 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "./types";
+import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "./types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -80,5 +80,8 @@ export class HttpPatient implements PatientApi {
   }
   ask(question: string, language: Lang) {
     return this.h.request<AskAnswer>("POST", "/patient/ask", { question, language });
+  }
+  emergency() {
+    return this.h.request<EmergencyNumbers>("GET", "/patient/emergency");
   }
 }

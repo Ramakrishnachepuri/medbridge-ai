@@ -245,13 +245,19 @@ export interface BookIn {
   share_medicines: boolean;
 }
 export interface AskAnswer {
-  kind: "library" | "not_covered" | "private" | "emergency" | "refusal";
+  kind: "library" | "not_covered" | "private" | "emergency" | "refusal" | "guidance";
   private: boolean;
   ai_used: boolean;
   answer: string;
   citations: { n: number; title: string; section: string; url: string }[];
   language: Lang;
   language_note: string | null;
+  /** Only on an emergency answer: the country whose numbers it names (null: not known). */
+  emergency_country?: string | null;
+}
+export interface EmergencyNumbers {
+  country: string | null;
+  numbers: string[];
 }
 
 export interface PatientApi {
@@ -280,6 +286,7 @@ export interface PatientApi {
   cancel(apptId: string): Promise<void>;
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
   ask(question: string, lang: Lang): Promise<AskAnswer>;
+  emergency(): Promise<EmergencyNumbers>;
 }
 
 /** Family scopes a patient can share (the same list as family_links.scopes in 0001). */

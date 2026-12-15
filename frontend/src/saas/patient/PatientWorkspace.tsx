@@ -15,6 +15,7 @@ import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
 import { HelpTip } from "../shell/parts";
 import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, type Records, type ReportValueIn, SHARE_SCOPES, type Slot } from "./types";
+import { EDUCATIONAL, emergencyEdu } from "./emergency";
 
 
 const errText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Something went wrong. Please try again.");
@@ -508,9 +509,20 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
   const [a, setA] = useState<AskAnswer | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The emergency numbers for the asker's country (M9); until known, the line names no number.
+  const [country, setCountry] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.emergency().then((e) => live && setCountry(e.country), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
   return (
     <Section title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
-      <p className="text-[15px]">Educational only, not medical advice. Emergency? Call 108 or 112.</p>
+      <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
+        {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
+      </p>
       <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">Your privacy comes first: a question with your own values, name or phone number is never sent to any AI. Ask general questions here; ask your doctor about your own results.</p>
       <form
         className="grid gap-2"
@@ -541,7 +553,7 @@ export function AskView({ api, lang }: { api: PatientApi; lang: Lang }) {
           {a.citations.length ? (
             <ol className="grid gap-1 text-[14px]" data-testid="pa-ask-citations">
               {a.citations.map((c) => (
-                <li key={c.n}>[{c.n}] <a className="text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}, {c.section}</a> (MedlinePlus)</li>
+                <li key={c.n}>[{c.n}] <a className="text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}, {c.section}</a>{c.url.startsWith("https://medlineplus.gov/") ? " (MedlinePlus)" : ""}</li>
               ))}
             </ol>
           ) : null}

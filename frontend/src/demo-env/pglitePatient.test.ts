@@ -91,4 +91,20 @@ describe("patient demo adapter (PGlite, same database functions as the API)", ()
     expect(g.ai_used).toBe(true);
     expect((await as(ASHA).ask("I have severe chest pain right now", "te")).answer).toContain("108");
   });
+
+  it("Ask (M9 UAT-02): 'What is fever?' answers from the fever page, without repeats; emergency numbers follow the confirmed country; fever in pregnancy is fixed guidance", async () => {
+    const f = await as(ASHA).ask("What is fever?", "en");
+    expect([f.kind, f.citations.map((c) => c.url)]).toEqual(["library", ["https://medlineplus.gov/fever.html"]]);
+    expect(f.answer).not.toMatch(/ferritin|white blood/i);
+    const te = await as(ASHA).ask("జ్వరం అంటే ఏమిటి?", "te");
+    expect([te.kind, te.citations[0].url, /[\u0c00-\u0c7f]/.test(te.answer)]).toEqual(["library", "https://medlineplus.gov/fever.html", true]);
+    expect(await as(ASHA).emergency()).toEqual({ country: "IN", numbers: ["112", "108", "14416"] });
+    const g = await as(ASHA).ask("I am pregnant and have a fever", "en");
+    expect([g.kind, g.ai_used, g.citations[0].url.startsWith("https://www.nhs.uk/"), g.answer.includes("112 or 108")]).toEqual(["guidance", false, true, true]);
+    await db.query("UPDATE mb.patients SET in_india = false WHERE owner_user_id = $1", [ASHA]);
+    const e = await as(ASHA).ask("I have severe chest pain right now", "en");
+    expect([e.kind, e.emergency_country, e.answer.includes("local emergency services"), /\d/.test(e.answer)]).toEqual(["emergency", null, true, false]);
+    expect(await as(ASHA).emergency()).toEqual({ country: null, numbers: [] });
+    await db.query("UPDATE mb.patients SET in_india = true WHERE owner_user_id = $1", [ASHA]);
+  });
 });

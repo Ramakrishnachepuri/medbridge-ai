@@ -56,16 +56,12 @@ export function tp(lang: Lang, k: Key): string {
 }
 
 /** The Ask MedBridge fixed answers; the same text as backend/medbridge/saas/patient.py (a unit test checks). */
-export const ASK_TEXT: Record<"private" | "emergency" | "scope" | "notCovered", Record<Lang, string>> = {
+/** The emergency answer is country-specific: emergency.ts (M9). */
+export const ASK_TEXT: Record<"private" | "scope" | "notCovered", Record<Lang, string>> = {
   private: {
     en: "Your question has your own details in it, so we kept it private: no AI saw it. Please ask your doctor about your own values, or ask a general question without your numbers or name.",
     te: "మీ ప్రశ్నలో మీ స్వంత వివరాలు ఉన్నాయి, అందుకే దీన్ని గోప్యంగా ఉంచాము: ఏ AI కూ ఇది చూపలేదు. మీ విలువల గురించి మీ డాక్టర్‌ను అడగండి, లేదా మీ సంఖ్యలు, పేరు లేకుండా సాధారణ ప్రశ్న అడగండి.",
     hi: "आपके सवाल में आपकी अपनी जानकारी है, इसलिए हमने इसे निजी रखा: किसी AI ने इसे नहीं देखा। अपनी वैल्यू के बारे में अपने डॉक्टर से पूछें, या अपने नंबर और नाम के बिना सामान्य सवाल पूछें।",
-  },
-  emergency: {
-    en: "This may be an emergency. Please call 108 or 112 now, or go to the nearest hospital. Do not wait for an online answer.",
-    te: "ఇది అత్యవసర పరిస్థితి కావచ్చు. వెంటనే 108 లేదా 112 కు కాల్ చేయండి, లేదా దగ్గరలోని ఆసుపత్రికి వెళ్ళండి. ఆన్‌లైన్ సమాధానం కోసం ఆగకండి.",
-    hi: "यह आपात स्थिति हो सकती है। अभी 108 या 112 पर कॉल करें, या नज़दीकी अस्पताल जाएँ। ऑनलाइन जवाब का इंतज़ार न करें।",
   },
   scope: {
     en: "MedBridge cannot advise on doses, medicine changes, diagnosis or prescriptions. Please ask your doctor or pharmacist.",

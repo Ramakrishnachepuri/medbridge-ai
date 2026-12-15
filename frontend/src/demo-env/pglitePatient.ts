@@ -2,15 +2,17 @@
 // (db/migrations/0014_patient_family_workspace.sql), inside PGlite, as mb_app with the RLS context set per
 // transaction. A refusal is audited with outcome "denied", as on the server. Synthetic data only.
 // Ask runs in this tab: the same privacy guard (a personal question goes to no AI at all), then the
-// keyword search over the cached MedlinePlus passages.
+// patient library answer (saas/patient/askLibrary.ts, the port of ask_library.py, keyword retrieval).
 import type { DemoDb } from "./db";
 import { check as safetyCheck } from "../demo/safety";
 import { DOCTORS } from "../app/proto/doctors";
-import { askKeyword, sha256hex } from "../saas/clinical/logic";
+import { sha256hex } from "../saas/clinical/logic";
+import { askPatient } from "../saas/patient/askLibrary";
+import { countryFor, emergencyNumbers, emergencyText } from "../saas/patient/emergency";
 import { ApiError } from "../saas/types";
 import { ASK_TEXT, DRAFT_LABEL, LANG_NOTE } from "../saas/patient/i18n";
 import { isPrivateQuestion } from "../saas/patient/logic";
-import type { AccessHistory, Appointment, AskAnswer, BookIn, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "../saas/patient/types";
+import type { AccessHistory, Appointment, AskAnswer, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot } from "../saas/patient/types";
 import { mapRefusal } from "./pgliteAdmin";
 
 type Row = Record<string, unknown>;
@@ -149,6 +151,20 @@ export class PglitePatient implements PatientApi {
     return this.call<Appointment>("appointment.rebook", "pt_rebook($1, $2, $3::jsonb, $4)", [ENV, id, JSON.stringify(p), this.reason(b.reason)]);
   }
 
+  /** Same rule as the API (emergency.country_for): the asker's own profile, else one they look after. */
+  private async country(): Promise<string | null> {
+    return this.tx(async (q) => {
+      const profs = ((await q("SELECT pt_profiles() AS p"))[0].p ?? []) as { in_india: boolean; guardian: boolean }[];
+      const mine = profs.find((x) => !x.guardian) ?? profs[0] ?? null;
+      return countryFor(mine ? mine.in_india : null);
+    });
+  }
+
+  async emergency(): Promise<EmergencyNumbers> {
+    const country = await this.country();
+    return { country, numbers: emergencyNumbers(country) };
+  }
+
   async ask(question: string, lang: Lang): Promise<AskAnswer> {
     const q = question.split(/\s+/).filter(Boolean).join(" ");
     const base = { language: lang, language_note: lang === "en" ? null : LANG_NOTE, citations: [] as AskAnswer["citations"] };
@@ -157,7 +173,8 @@ export class PglitePatient implements PatientApi {
     const s = safetyCheck(q);
     if (s.emergency) {
       await audit("assistant.ask", { kind: "emergency", ai_used: false });
-      return { ...base, kind: "emergency", private: false, ai_used: false, answer: ASK_TEXT.emergency[lang] };
+      const country = await this.country();
+      return { ...base, kind: "emergency", private: false, ai_used: false, answer: emergencyText(country, lang), emergency_country: country };
     }
     if (s.scope) {
       await audit("assistant.ask", { kind: "out_of_scope", ai_used: false });
@@ -167,10 +184,14 @@ export class PglitePatient implements PatientApi {
       await audit("assistant.ask_private", { kind: "private", ai_used: false });
       return { ...base, kind: "private", private: true, ai_used: false, answer: ASK_TEXT.private[lang] };
     }
-    const res = askKeyword(q);
+    const res = askPatient(q, lang, await this.country());
+    if (res.route === "fixed") {
+      await audit("assistant.ask", { kind: "guidance", ai_used: false });
+      return { ...base, kind: "guidance", private: false, ai_used: false, answer: res.answer, citations: res.citations };
+    }
     const hex = await sha256hex(q);
     await this.tx(async (x) => {
-      await x("INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, model_version, input_sha256, outcome) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', 'keyword', 'bm25', 'medlineplus-corpus-2026-12', decode($1, 'hex'), $2)", [hex, res.covered ? "ok" : "refused"]);
+      await x("INSERT INTO ai_runs (tenant_id, user_id, purpose, lane, provider, model, model_version, input_sha256, outcome) VALUES (ctx_tenant(), ctx_user(), 'ask', 'non_personal', 'keyword', $3, 'medlineplus-corpus-2026-12', decode($1, 'hex'), $2)", [hex, res.covered ? "ok" : "refused", res.route === "topic" ? "topic-aliases" : "bm25"]);
     });
     await audit("assistant.ask", { kind: "library", covered: res.covered, citations: res.citations.length });
     return { ...base, kind: res.covered ? "library" : "not_covered", private: false, ai_used: true, answer: res.covered ? res.answer : ASK_TEXT.notCovered[lang], citations: res.citations };
