@@ -32,6 +32,7 @@ import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
+import { deviceZone } from "./shell/zone";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -271,7 +272,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const first = shellWs === "patient" ? (home?.profiles?.[0]?.name ?? me.display_name) : me.display_name;
   const heading =
     shellWs === "patient" && tab === "home"
-      ? { title: greeting(lang, first, now), purpose: td(lang, "patientSummary") }
+      ? { title: greeting(lang, first, now, deviceZone()), purpose: td(lang, "patientSummary") }
       : shellWs === "doctor" && tab === "today" && clinOn
         ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
         : shellWs === "family" && tab === "people" && ptOn

@@ -11,6 +11,7 @@ import { v1 } from "./restoreText";
 import type { MedicineRow, ProfileFull } from "./restoreTypes";
 import type { Lang, PatientApi, Records } from "./types";
 import { buildPrep, summaryText } from "./visitPrep";
+import { dayIn, deviceZone } from "../shell/zone";
 
 export function VisitPrepSection({ api, pid, lang, name, onAddReport }: { api: PatientApi; pid: string; lang: Lang; name: string; onAddReport?: () => void }) {
   const restore = useContext(RestoreCtx);
@@ -39,7 +40,7 @@ export function VisitPrepSection({ api, pid, lang, name, onAddReport }: { api: P
   const who = data.prof?.name || name;
   const age = data.prof?.age_shown ?? null;
   const conditions = data.prof?.conditions ?? "";
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const today = dayIn(new Date(), deviceZone()); // the patient's own day (M9-TZ)
   const text = summaryText({ name: who, age, conditions, reports, meds, symptoms, prep, lang, today });
   const toggle = (s: Set<string>, id: string, on: boolean) => {
     const n = new Set(s);

@@ -44,6 +44,7 @@ import {
   timeIst,
   todayIst,
 } from "./types";
+import { CLINIC_TZ, zoneLabel } from "../shell/zone";
 
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   return (
@@ -191,7 +192,7 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
       testId="adm-queue"
       right={
         <label className="flex flex-wrap items-center gap-2 text-[15px]">
-          <span>Day (India time){day ? `: ${fmtDay(day)}` : ""}</span>
+          <span>Day ({zoneLabel(q?.timezone ?? CLINIC_TZ)}){day ? `: ${fmtDay(day)}` : ""}</span>
           <input type="date" className={`${input} w-auto`} value={day} onChange={(e) => setDay(e.target.value)} data-testid="queue-day" />
         </label>
       }
@@ -208,7 +209,7 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
               </span>
               <span className="grid min-w-0">
                 <span className="font-semibold">
-                  {timeIst(a.starts_at)}, {a.doctor_name}
+                  {timeIst(a.starts_at, q.timezone)}, {a.doctor_name}
                 </span>
                 <span className="text-[14px] text-muted">
                   {MODE_NAME[a.mode] ?? a.mode}, {a.kind === "follow_up" ? "follow-up" : "first visit"}

@@ -30,7 +30,9 @@ class DbContext:
 
 
 def connect(url: str | None = None) -> psycopg.Connection:
-    return psycopg.connect(url or get_saas_settings().database_url, row_factory=dict_row)
+    # M9-TZ: the session zone is pinned to UTC, so nothing the database returns or compares depends on the
+    # server's configured zone. Every calendar day is taken in a named zone in SQL (0027 zone_day/ctx_today).
+    return psycopg.connect(url or get_saas_settings().database_url, row_factory=dict_row, options="-c TimeZone=UTC")
 
 
 @contextmanager

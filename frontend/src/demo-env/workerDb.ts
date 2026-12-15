@@ -36,7 +36,9 @@ export class WorkerDb implements DemoDb {
         }
       };
     });
-    this.send({ op: "boot", assets });
+    // M9-TZ: the page's clock goes with it, so the database's now() and the seed follow the same clock
+    // as the page (one clock source; a test that sets the page's clock sets the database's too).
+    this.send({ op: "boot", assets, clock: Date.now() });
   }
 
   private send(m: ToWorker) {

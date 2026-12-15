@@ -4,7 +4,7 @@
 // it runs off the main thread, and the page only exchanges queries and rows with it (WorkerDb, boot.ts).
 import { type Extension, PGlite } from "@electric-sql/pglite";
 import type { BootAssets, FromWorker, ToWorker } from "./db";
-import { workerHandler } from "./workerProtocol";
+import { followPageClock, workerHandler } from "./workerProtocol";
 
 async function gunzip(url: string): Promise<ArrayBuffer> {
   // Some static servers (vite preview / sirv) send .gz files with Content-Encoding: gzip, so the
@@ -28,4 +28,7 @@ async function start(a: BootAssets): Promise<PGlite> {
 
 const scope = self as unknown as { postMessage(m: FromWorker): void; onmessage: ((ev: MessageEvent<ToWorker>) => void) | null };
 const handle = workerHandler((m) => scope.postMessage(m), start);
-scope.onmessage = (ev) => void handle(ev.data);
+scope.onmessage = (ev) => {
+  if (ev.data.op === "boot" && typeof ev.data.clock === "number") followPageClock(ev.data.clock);
+  void handle(ev.data);
+};

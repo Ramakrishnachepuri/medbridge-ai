@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import sys
+from datetime import datetime
 
 import psycopg
 
@@ -29,10 +31,27 @@ def _seed_as_definer(conn) -> bool:
     return bool(has) and not su
 
 
-def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSettings | None = None) -> list[str]:
+def seed_clock(raw: str | None) -> datetime | None:
+    """M9-TZ: the one moment every relative time in the synthetic seed comes from (mb.seed_now(), 0027).
+    MB_SEED_NOW lets a test harness fix it (ISO 8601 WITH an offset, e.g. 2026-12-15T16:45:00Z); a time
+    without a zone is refused, because its moment would depend on the machine's zone."""
+    if not raw:
+        return None
+    at = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    if at.tzinfo is None or at.utcoffset() is None:
+        raise ValueError("MB_SEED_NOW needs a zone offset (for example 2026-12-15T16:45:00Z)")
+    return at
+
+
+def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSettings | None = None, seed_now: datetime | None = None) -> list[str]:
     applied: list[str] = []
     st = settings or get_saas_settings()
-    with psycopg.connect(url, autocommit=True) as conn:
+    seed_now = seed_now or seed_clock(os.environ.get("MB_SEED_NOW"))
+    with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
+        if seed:
+            # One seed clock for every seed file (each runs in its own transaction, so its own now()).
+            at = seed_now or conn.execute("SELECT now()").fetchone()[0]
+            conn.execute("SELECT set_config('mb.seed_now', %s, false)", (at.isoformat(),))
         if reset:
             conn.execute("DROP SCHEMA IF EXISTS mb CASCADE; DROP SCHEMA IF EXISTS mb_auth CASCADE; DROP SCHEMA IF EXISTS mb_meta CASCADE")
         conn.execute(

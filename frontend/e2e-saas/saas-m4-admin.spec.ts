@@ -1,18 +1,15 @@
 // SaaS M4: Clinic and Admin workspace on the demo environment (PGlite with the real migrations, seed
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
-import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { navLabels, openTab } from "./nav";
+import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 const PATIENT_NAMES = /Asha \(synthetic\)|Ravi \(synthetic\)|Meena \(synthetic\)/;
 
-/** When each page's in-browser database was seeded (it seeds on start-demo, a moment after this). */
-const seededAt = new WeakMap<Page, Date>();
-
 async function openAdmin(page: Page, persona: string) {
-  seededAt.set(page, new Date());
+  await pinClock(page);
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto("./#/w/admin");
@@ -30,14 +27,14 @@ async function stepUp(page: Page) {
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
 
-/** The seeded Dr Farah appointment in the front desk queue. The seed puts it at the current UTC hour rounded
- *  down + 2 h (db/seed/0001_synthetic.sql: date_trunc('hour', now()) + 2 hours); its queue day (India time) is
- *  computed with the seed's own rounding from when this page's database was seeded (src/demo-env/seedClock.ts).
- *  The queue is read only once it has loaded (count() does not wait), then the visit's day is always filled in. */
+/** The seeded Dr Farah appointment in the front desk queue. M9-TZ: it is on the India day of the seed's
+ * visit (clinic hour at the seed moment + 2 hours, from the page clock openAdmin pinned), not of this
+ * test's own "now + 2 hours" (CI run 49589711882). */
 async function farahQueueRow(page: Page) {
   const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
-  await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
-  await page.getByTestId("queue-day").fill(seededFarahVisitDay(seededAt.get(page) ?? new Date()));
+  if ((await row.count()) === 0) {
+    await page.getByTestId("queue-day").fill(seededVisitDayOf(page));
+  }
   await expect(row).toHaveCount(1);
   return row;
 }

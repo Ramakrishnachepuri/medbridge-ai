@@ -21,6 +21,7 @@ import { errText } from "./words";
 import { SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
 import type { ClinicalApi, Dashboard, DoctorPatient, Note, PatientRecord, Soap, Transcript } from "./types";
+import { CLINIC_TZ, daysFromToday } from "../shell/zone";
 
 export type DoctorTab = "today" | "appointments" | "patients" | "consultations" | "scribe" | "notes" | "prescriptions" | "followups" | "documents";
 
@@ -264,7 +265,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   // form sits with the note in step 3 and stays in step 5 only while the note is unsigned.
   const canPlan = Boolean(current && !LOCKED.includes(current.status) && open);
   const fuForm = current ? (
-            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = new Date(Date.now() + Number(fuDays) * 864e5).toISOString().slice(0, 10); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = daysFromToday(CLINIC_TZ, Number(fuDays)); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
               <label className="grid gap-1 text-[14px] font-semibold">Ask the patient to come back in
                 <select className="min-h-11 rounded-[10px] border border-ink/35 px-2 font-normal" value={fuDays} onChange={(e) => setFuDays(e.target.value)} data-testid="fu-days">
                   <option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option>
@@ -379,7 +380,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
                     <p className="m-0 font-semibold">Suggested care plan (AI draft)</p>
                     {current.care_plan_suggestions.map((c) => (
                       <p key={c.title} className="m-0 flex flex-wrap items-center gap-2">{c.title}
-                        <button type="button" className={bQuiet} onClick={() => run(async () => { const due = c.due_days ? new Date(Date.now() + c.due_days * 864e5).toISOString().slice(0, 10) : null; await api.addCarePlan(tenant, eid, current.id, c.kind, c.title, due); })}>Add</button>
+                        <button type="button" className={bQuiet} onClick={() => run(async () => { const due = c.due_days ? daysFromToday(CLINIC_TZ, c.due_days) : null; await api.addCarePlan(tenant, eid, current.id, c.kind, c.title, due); })}>Add</button>
                       </p>
                     ))}
                   </div>

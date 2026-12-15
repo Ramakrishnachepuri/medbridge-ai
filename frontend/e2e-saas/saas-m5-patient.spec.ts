@@ -3,18 +3,14 @@
 // and rebooking, Ask MedBridge with the privacy guard, sharing with family, the scoped family view, and
 // an emergency (break-glass) review that the patient sees in Access history.
 import { expect, type Page, test } from "@playwright/test";
-import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { navLabels, openTab } from "./nav";
+import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
 const ASHA_ID = "20000000-0000-0000-0000-000000000001";
 
-/** When each page's in-browser database was seeded (it seeds on start-demo, a moment after this). */
-const seededAt = new WeakMap<Page, Date>();
-
 async function start(page: Page, ws: string) {
-  seededAt.set(page, new Date());
   await page.goto("./");
   await page.getByTestId("start-demo").click();
   await page.goto(`./#/w/${ws}`);
@@ -102,14 +98,14 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
   });
 
   test("clinic cancels a visit, the time opens again and the patient rebooks", async ({ page }) => {
+    await pinClock(page); // M9-TZ: the seed moment is known, so is the seeded visit's day
     await start(page, "admin");
     await go(page, "admin", "frontdesk");
     await openTab(page, "appointments");
     const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
-    // The seeded visit is at the current UTC hour rounded down + 2 h (db/seed/0001_synthetic.sql); read the
-    // queue once it has loaded, then fill in its India day with the seed's own rounding (see saas-m4-admin).
-    await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
-    await page.getByTestId("queue-day").fill(seededFarahVisitDay(seededAt.get(page) ?? new Date()));
+    if ((await row.count()) === 0) {
+      await page.getByTestId("queue-day").fill(seededVisitDayOf(page));
+    }
     await expect(row).toHaveCount(1);
     await row.getByTestId("queue-cancel").click();
     await page.getByTestId("queue-cancel-yes").click();

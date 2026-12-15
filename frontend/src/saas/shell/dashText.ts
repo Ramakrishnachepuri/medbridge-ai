@@ -3,6 +3,7 @@
 // reviewed by a translator (the workspace shows the AI-written note whenever they are in use).
 // dashText.test.ts checks every key has three non-empty, different languages and passes the copy rules.
 import { type Lang, pick, type T3 } from "./i18n";
+import { CLINIC_TZ } from "./zone";
 
 export const DASH_TEXT = Object.freeze({
   goodMorning: ["Good morning", "శుభోదయం", "सुप्रभात"],
@@ -67,14 +68,15 @@ export const DASH_TEXT = Object.freeze({
 export type DashKey = keyof typeof DASH_TEXT;
 export const td = (lang: Lang, k: DashKey): string => pick(DASH_TEXT[k], lang);
 
-/** Morning, afternoon or evening in India time (the clinics' clock), whatever the device's zone. */
-export function greetingKey(now: number): "goodMorning" | "goodAfternoon" | "goodEvening" {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(now));
+/** Morning, afternoon or evening on a clock: the clinic's (India) for doctors and staff, the person's own
+ * device clock for a patient (M9-TZ: patient views use the patient's zone). */
+export function greetingKey(now: number, tz: string = CLINIC_TZ): "goodMorning" | "goodAfternoon" | "goodEvening" {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(now));
   return hour < 12 ? "goodMorning" : hour < 17 ? "goodAfternoon" : "goodEvening";
 }
 
 /** "Good evening, Asha": the first name only, without "(synthetic)" or similar notes in brackets. */
-export function greeting(lang: Lang, name: string, now: number): string {
+export function greeting(lang: Lang, name: string, now: number, tz: string = CLINIC_TZ): string {
   const first = name.replace(/\s*\(.*?\)/g, "").trim();
-  return `${td(lang, greetingKey(now))}${first ? `, ${first}` : ""}`;
+  return `${td(lang, greetingKey(now, tz))}${first ? `, ${first}` : ""}`;
 }

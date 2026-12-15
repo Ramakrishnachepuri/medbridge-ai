@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite, saas-m9-tz]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -348,7 +348,7 @@ jobs:
     # saas-m9-reports b7f6bc6 split this job as WebKit + (iPhone 13, iPad); with restore's e2e-saas-tablet and
     # e2e-saas-iphone above, each of WebKit, iPhone 13 and iPad already has its own job, so reports'
     # e2e-saas-webkit-mobile is not added (it would run iPhone 13 and iPad twice).
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit)
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit; plus M9-TZ fixed clocks and zones on desktop Chromium and Pixel 7)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -369,9 +369,11 @@ jobs:
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
       - uses: ./.github/actions/playwright-browsers
         with:
-          browsers: webkit
+          browsers: chromium webkit
       - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit)
         run: PW_BROWSERS=webkit npm run test:e2e:saas
+      - name: M9-TZ fixed clocks and browser zones (India midnight, the 16:30-17:00 UTC window, US clock changes, India clinic seen from the USA; desktop Chromium and Pixel 7)
+        run: PW_BROWSERS=tz,tz-mobile npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

@@ -164,13 +164,14 @@ ATTACH_SQL = (
 
 DASHBOARD_SQL = (
     "SELECT"
-    " (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.doctor_id = my_doctor_id() AND s.starts_at >= date_trunc('day', now())"
-    "   AND s.starts_at < date_trunc('day', now()) + interval '1 day' AND a.status IN ('confirmed','checked_in','in_progress')) AS todays_appointments,"
+    # M9-TZ: "today" is the clinic's calendar day (0027 ctx_today), not the UTC day of the database session
+    " (SELECT count(*) FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.doctor_id = my_doctor_id() AND zone_day(s.starts_at, ctx_tz()) = ctx_today()"
+    "   AND a.status IN ('confirmed','checked_in','in_progress')) AS todays_appointments,"
     " (SELECT count(*) FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.started_at >= now() - interval '7 days') AS consultations_7d,"
     " (SELECT count(*) FROM clinical_notes n WHERE n.author_doctor_id = my_doctor_id() AND n.status IN ('ai_draft','draft')) AS pending_notes,"
     " (SELECT count(*) FROM encounters e WHERE e.doctor_id = my_doctor_id() AND e.status = 'open' AND EXISTS (SELECT 1 FROM recording_consents rc"
     "   JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL)) AS scribe_active,"
-    " (SELECT count(*) FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up' AND cp.status = 'open' AND cp.due_on <= current_date + 14) AS follow_ups_due"
+    " (SELECT count(*) FROM care_plan_items cp WHERE cp.tenant_id = ctx_tenant() AND cp.kind = 'follow_up' AND cp.status = 'open' AND cp.due_on <= ctx_today() + 14) AS follow_ups_due"
 )
 # One chronological list; every branch runs under the caller's RLS, so each person sees only their part.
 TIMELINE_SQL = (
@@ -307,7 +308,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 " (SELECT array_agg(DISTINCT sc ORDER BY sc) FROM live l2, unnest(l2.scopes) sc WHERE l2.patient_id = l.patient_id) AS scopes,"
                 " max(l.valid_until) AS valid_until,"
                 " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
-                "   WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
+                "   WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND zone_day(s.starts_at, ctx_tz()) >= ctx_today() ORDER BY s.starts_at LIMIT 1) x) AS next_appointment"
                 " FROM live l JOIN patients p ON p.id = l.patient_id"
                 " WHERE has_grant(l.patient_id, 'demographics') GROUP BY l.patient_id, p.id",
             )
@@ -954,7 +955,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             pid = str(row["patient_id"])
             with guarded(cur, c, "problem.update", "problem", rid, pid):
                 cur.execute(
-                    "UPDATE patient_problems SET status = %s, resolved_on = CASE WHEN %s = 'resolved' THEN coalesce(%s, current_date) END WHERE id = %s",
+                    "UPDATE patient_problems SET status = %s, resolved_on = CASE WHEN %s = 'resolved' THEN coalesce(%s, ctx_today()) END WHERE id = %s",
                     (body.status, body.status, body.resolved_on, rid),
                 )
                 if cur.rowcount == 0:

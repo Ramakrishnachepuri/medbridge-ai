@@ -1,6 +1,8 @@
 // M7: one date and time style everywhere (M7-IA-SPEC.md ground rules): "Mon 14 Dec, 1:30 pm" in
 // India time, dates as "Mon 14 Dec" (with the year when it is not this year). No seconds, no ISO dates.
-const IST = "Asia/Kolkata";
+import { CLINIC_TZ, dayIn } from "./zone";
+
+const IST = CLINIC_TZ;
 
 function parts(d: Date, withYear: boolean): string {
   return d.toLocaleDateString("en-IN", { timeZone: IST, weekday: "short", day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}) }).replace(/,/g, "");
@@ -29,7 +31,7 @@ export function fmtTime(iso: string): string {
 
 /** The India-time calendar day of a moment, as YYYY-MM-DD (for grouping only, never shown). */
 export function dayKey(iso: string | Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: IST, year: "numeric", month: "2-digit", day: "2-digit" }).format(iso instanceof Date ? iso : new Date(iso));
+  return dayIn(iso, IST);
 }
 
 /** Age in whole years from a date of birth ("1958-03-14"). */

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import base64
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from ..adapters import AdapterRefused
 
@@ -251,7 +251,8 @@ class R4Json:
                         "dosageInstruction": [{"text": dose}] if dose else None,
                     }
                 )
-        today = (generated_at or date.today().isoformat())[:10]
+        # M9-TZ: the export's own moment (UTC); never the server machine's local day (date.today()).
+        today = (generated_at or datetime.now(UTC).isoformat())[:10]
         for m in rec.medicines:
             times = [f"{str(t)[:5]}:00" for t in (m.get("times_local") or [])]
             ended = bool(m.get("end_on")) and _d(m["end_on"]) < today

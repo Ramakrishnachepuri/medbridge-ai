@@ -23,6 +23,10 @@ import { firefoxPrefs } from "./e2e-firefox";
  * `test` from ./fixtures, so no test sees another test's bookings, sessions or rate-limit buckets.
  */
 export const REVIEW_WEB_PORT = Number(process.env.E2E_REVIEW_PORT ?? 4180);
+// M9-TZ: the one moment the API's synthetic seed takes every relative time from (migrate.py MB_SEED_NOW,
+// mb.seed_now). Set once here, in the runner; the API (webServer env) and the workers inherit it, so a spec
+// works out the seeded visit's day from the same moment (e2e-saas/clock.ts seededVisitDay).
+export const SEED_NOW = (process.env.MB_SEED_NOW ??= new Date().toISOString());
 export const REVIEW_API_PORT = Number(process.env.E2E_REVIEW_API_PORT ?? 8766);
 // M9 DEC-7: REVIEW_E2E_CROSS_SITE=1 opens the web site as http://localhost:<port> while the API stays on
 // http://127.0.0.1:<port>: two different SITES (not only origins), like medbridge-review-web.onrender.com
@@ -94,6 +98,7 @@ export default defineConfig({
       stdout: "pipe",
       env: {
         REVIEW_BOOTSTRAP_TOKEN: E2E_BOOTSTRAP_TOKEN,
+        MB_SEED_NOW: SEED_NOW,
         SAAS_ALLOWED_ORIGINS: REVIEW_WEB_ORIGIN,
         ...(REVIEW_CROSS_SITE ? { SAAS_COOKIE_SAMESITE: "none" } : {}),
         ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
