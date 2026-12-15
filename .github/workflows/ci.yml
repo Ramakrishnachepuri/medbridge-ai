@@ -339,7 +339,10 @@ jobs:
           retention-days: 7
 
   e2e-saas-webkit:
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit, iPhone 13, iPad)
+    # M9 reports splits part 2 by browser (as M7 split part 1 from it): WebKit, iPhone 13 and iPad in one
+    # job took 11.7 to 19.9 minutes of test time on the same commit (run 49469340628, runner speed varies
+    # about 2x), too close to the 20-minute job budget. Same specs, same three browsers, two jobs.
+    name: Playwright SaaS M1, M2, M4, M5, M7, M9 part 2 (same specs; desktop WebKit)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -361,12 +364,44 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: webkit
-      - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit, iPhone 13, iPad)
-        run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:saas
+      - name: SaaS M1+M2+M4+M5+M7+M9 (desktop WebKit)
+        run: PW_BROWSERS=webkit npm run test:e2e:saas
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: playwright-traces-saas-webkit
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-saas-webkit-mobile:
+    name: Playwright SaaS M1, M2, M4, M5, M7, M9 part 3 (same specs; iPhone 13, iPad)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: webkit
+      - name: SaaS M1+M2+M4+M5+M7+M9 (iPhone 13, iPad)
+        run: PW_BROWSERS=iphone,tablet npm run test:e2e:saas
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces-saas-webkit-mobile
           path: frontend/test-results/
           retention-days: 7
 

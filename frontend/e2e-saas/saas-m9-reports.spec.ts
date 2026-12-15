@@ -64,7 +64,13 @@ async function checkOcrRows(page: Page) {
 const report = (page: Page, date: string) => page.locator(`[data-testid=pa-report][data-date="${date}"]`);
 
 test.describe("M9 reports: upload, OCR on the device, review, save, trends, explanations", () => {
-  test("PDF: read on the device, correct during review, save, second PDF, trend, correct a saved value, explain in EN, TE and HI", async ({ page }) => {
+  // These tests read PDFs (pdf.js) and photos (tesseract.js) on top of the in-browser database; two of
+  // them at once on a two-core CI runner starved each other (run 49488718724, iPad: one page never finished
+  // starting the demo in 45 s while the other read its PDFs). They run one after another in one worker
+  // ('default' mode: a failure does not stop the others), each with its own page and fresh database.
+  test.describe.configure({ mode: "default" });
+
+  test("PDF: read on the device, correct during review, save; the same PDF again is noticed as a duplicate", async ({ page }) => {
     const errors: string[] = [];
     const requests: string[] = [];
     await records(page, errors, requests);
@@ -92,6 +98,31 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(saved).toContainText("fictional lab");
     await expect(saved.getByTestId("pa-report-label")).toHaveText("Read on the device and confirmed");
     await expect(saved.getByTestId("pa-value")).toHaveCount(7);
+
+    // the same PDF again is noticed as a duplicate (open nothing new, save anyway or not)
+    await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
+    await expect(page.getByTestId("rv-row")).toHaveCount(8, { timeout: 30_000 });
+    await (await row(page, "Ferritin")).getByTestId("rv-remove").click();
+    await page.getByTestId("rv-save").click();
+    await expect(page.getByTestId("rv-dup")).toContainText("looks the same as one already saved");
+    await page.getByTestId("rv-dup-cancel").click();
+    await page.getByTestId("rv-cancel").click();
+    await expect(page.getByTestId("pa-report")).toHaveCount(2);
+    // nothing but confirmed values went anywhere: no PDF bytes, no file name, no patient name from the file
+    expect(requests.join("\n")).not.toMatch(/%PDF|sita-2025|Sita Rao|DEMO-SITA/);
+    expect(errors).toEqual([]);
+  });
+
+  test("two PDFs: results over time, correct a saved value later, explain in EN, TE and HI with the safety lines", async ({ page }) => {
+    const errors: string[] = [];
+    const requests: string[] = [];
+    await records(page, errors, requests);
+    // its own fresh database: save the first PDF as read (review and correction are proven above)
+    await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
+    await expect(page.getByTestId("rv-row")).toHaveCount(8, { timeout: 30_000 });
+    await page.getByTestId("rv-save").click();
+    await expect(page.getByTestId("pa-reports-ok")).toHaveText("Report saved. Every value is as you confirmed it.");
+    await expect(page.getByTestId("pa-report")).toHaveCount(2);
 
     // a second report from a later date gives a trend line
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2026-06-18.pdf"));
@@ -142,14 +173,6 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
       await expect(h.getByTestId("pa-ai-language-note")).toContainText("AI");
     }
     await page.getByTestId("pa-lang").selectOption("en");
-    // the same PDF again is noticed as a duplicate (open nothing new, save anyway or not)
-    await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
-    await expect(page.getByTestId("rv-row")).toHaveCount(8, { timeout: 30_000 });
-    await (await row(page, "Ferritin")).getByTestId("rv-remove").click();
-    await page.getByTestId("rv-save").click();
-    await expect(page.getByTestId("rv-dup")).toContainText("looks the same as one already saved");
-    await page.getByTestId("rv-dup-cancel").click();
-    await page.getByTestId("rv-cancel").click();
     await expect(page.getByTestId("pa-report")).toHaveCount(3);
     // nothing but confirmed values went anywhere: no PDF bytes, no file name, no patient name from the file
     expect(requests.join("\n")).not.toMatch(/%PDF|sita-2025|Sita Rao|DEMO-SITA/);
