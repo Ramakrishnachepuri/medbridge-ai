@@ -8,7 +8,7 @@
 import type { APIRequestContext, Browser, BrowserContext, Page } from "@playwright/test";
 import { expect, reviewSessions, test } from "./fixtures";
 import { accounts, claimCode, wrongCode } from "./creds";
-import { REVIEW_API_PORT, REVIEW_CROSS_SITE, REVIEW_WEB_ORIGIN, REVIEW_WEB_PORT } from "../playwright.review.config";
+import { REVIEW_API_PORT, REVIEW_BROWSER_API, REVIEW_CROSS_SITE, REVIEW_WEB_ORIGIN, REVIEW_WEB_PORT } from "../playwright.review.config";
 import { REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
 
 const API = `http://127.0.0.1:${REVIEW_API_PORT}`;
@@ -21,7 +21,8 @@ const JWT = /eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/;
 function collectTokens(page: Page) {
   const seen: string[] = [];
   page.on("response", async (res) => {
-    if (!res.url().startsWith(`${API}/api/v2/auth/`) || res.status() !== 200) return;
+    // the API as the page calls it (its own origin with REVIEW_E2E_SAME_ORIGIN=1, the Render /api rewrite)
+    if (!res.url().startsWith(`${REVIEW_BROWSER_API}/api/v2/auth/`) || res.status() !== 200) return;
     const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
     for (const k of ["access_token", "csrf_token"]) if (typeof body[k] === "string") seen.push(body[k] as string);
   });

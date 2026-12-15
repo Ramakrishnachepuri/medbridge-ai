@@ -20,7 +20,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import cookies, fieldcrypt
+from . import client_ip, cookies, fieldcrypt
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings, get_saas_settings
@@ -256,7 +256,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         return (cur.fetchone() or {}).get("v") or NOTICE_VERSION
 
     def ip_of(request: Request) -> str:
-        return request.client.host if request.client else "0.0.0.0"
+        return client_ip.of(request, s)
 
     def principal(authorization: str = Header(default="")) -> Principal:
         if not authorization.lower().startswith("bearer "):

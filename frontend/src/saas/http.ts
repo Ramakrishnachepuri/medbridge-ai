@@ -24,6 +24,12 @@ export interface Tokens {
   mfa: "not_required" | "enrol_required" | "verify_required" | "done";
 }
 
+/** The API base URL calls are made against. "" or "/" (M9 S15: the review site with the Render rewrite of
+ * /api/* to the API) is the page's own origin; otherwise an absolute URL, trailing slashes removed. */
+export function apiBaseUrl(base: string): string {
+  return base.trim().replace(/\/+$/, "");
+}
+
 export class HttpClient implements SaasClient {
   readonly kind = "http" as const;
   private tokens: Tokens | null = null;
@@ -33,7 +39,10 @@ export class HttpClient implements SaasClient {
   readonly admin: AdminApi = new HttpAdmin(this);
   readonly patient: PatientApi = new HttpPatient(this);
   readonly restore: RestoreApi = new HttpRestore(this);
-  constructor(private base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {}
+  private base: string;
+  constructor(base: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "") {
+    this.base = apiBaseUrl(base);
+  }
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false): Promise<T> {
     const h: Record<string, string> = { ...headers };

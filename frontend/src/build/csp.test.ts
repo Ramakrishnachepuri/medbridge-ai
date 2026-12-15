@@ -15,6 +15,11 @@ describe("content security policy", () => {
     expect(directive(buildCsp(undefined), "connect-src")).toEqual(["'self'", ...MEDICINE_HOSTS]);
   });
 
+  it("same origin (VITE_API_BASE=/, the review site's /api rewrite, M9 S15): connections only to the site itself and the medicine services", () => {
+    expect(apiOrigin("/")).toBeNull();
+    expect(directive(buildCsp("/"), "connect-src")).toEqual(["'self'", ...MEDICINE_HOSTS]);
+  });
+
   it("never allows inline scripts, eval or plugins", () => {
     const csp = buildCsp("https://api.example.org");
     expect(directive(csp, "default-src")).toEqual(["'self'"]);

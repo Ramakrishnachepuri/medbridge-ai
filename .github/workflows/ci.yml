@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -924,5 +924,80 @@ jobs:
         if: failure()
         with:
           name: playwright-review-session-traces-${{ matrix.site }}
+          path: frontend/test-results/
+          retention-days: 7
+
+  e2e-review-samesite:
+    # M9 S15 (Safari session persistence): session.spec.ts and samesite.spec.ts over https on desktop
+    # Chromium, Firefox and WebKit. same-origin: the Render static-site rewrite of /api/* to the API
+    # (render.review.yaml), emulated by scripts/review-tls-proxy.mjs in front of vite preview and the API:
+    # one origin, SameSite=Strict, the build made with VITE_API_BASE=/ ; every browser, WebKit included,
+    # stays signed in after a reload. cross-site-tls: today's two review sites (web https://localhost, API
+    # https://127.0.0.1, SameSite=None + Partitioned): WebKit refuses the third-party cookie and a reload
+    # signs the person out (the documented Safari limitation, asserted); Chromium and Firefox stay signed in.
+    # WebKit keeps Secure cookies on https only, hence TLS (a throwaway self-signed certificate per run).
+    # The same-origin layout runs session.spec + samesite.spec (15 tests per browser), one job per browser so
+    # each job stays well under 20 minutes (all three in one job took 24 min in CI run 49595924470); the
+    # two-site layout runs samesite.spec only (4 tests per browser) in one job. Same tests, same timeouts.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { layout: same-origin, browsers: "chromium", install: "chromium", label: "Chromium" }
+          - { layout: same-origin, browsers: "firefox", install: "firefox", label: "Firefox" }
+          - { layout: same-origin, browsers: "webkit", install: "webkit", label: "WebKit" }
+          - { layout: cross-site-tls, browsers: "chromium,firefox,webkit", install: "chromium firefox webkit", label: "Chromium, Firefox, WebKit" }
+    name: Playwright review Safari same-site (${{ matrix.layout }}; ${{ matrix.label }}) against a local API in review mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
+      # M9 test isolation: the e2e harness restores review_e2e from a snapshot before EVERY test with this
+      # throwaway service login (CREATE/DROP DATABASE). The API itself keeps the non-superuser owner above.
+      REVIEW_E2E_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-saas.txt
+      - run: pip install -r ../requirements-saas.txt
+      - name: Render-like owner and an empty database
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres", autocommit=True) as c:
+              c.execute("CREATE ROLE review_owner LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS PASSWORD 'ci-only-review'")
+              c.execute("CREATE DATABASE review_e2e OWNER review_owner")
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Review build (check-bundle review; same origin VITE_API_BASE=/ or the https API of the two-site layout)
+        run: VITE_API_BASE=${{ matrix.layout == 'same-origin' && '/' || 'https://127.0.0.1:8776' }} npm run build:review
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: ${{ matrix.install }}
+      - name: Safari same-site end-to-end (${{ matrix.layout }}; ${{ matrix.label }})
+        run: PW_BROWSERS=${{ matrix.browsers }} npm run test:e2e:review:${{ matrix.layout == 'same-origin' && 'samesite' || 'cross-site-tls' }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-review-samesite-traces-${{ matrix.layout }}-${{ matrix.install == 'chromium firefox webkit' && 'all' || matrix.install }}
           path: frontend/test-results/
           retention-days: 7

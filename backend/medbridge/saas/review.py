@@ -26,7 +26,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import cookies, secretbox, totp
+from . import client_ip, cookies, secretbox, totp
 from .db import tx
 from .settings import SaasSettings, get_saas_settings
 
@@ -155,7 +155,7 @@ def router(provider, s: SaasSettings) -> APIRouter:
     def enrol(request: Request, token: str = Form(...), reissue: str = Form(default="")):
         if not os.environ.get("REVIEW_BOOTSTRAP_TOKEN"):
             return HTMLResponse("Not found", 404)
-        ip = request.client.host if request.client else "0.0.0.0"
+        ip = client_ip.of(request, s)
         with tx("mb_auth") as cur:
             provider._limit(cur, "otp_verify_ip", ip)  # shared DB rate limit (30 per 15 min per IP)
         if not _token_ok(token):
@@ -208,7 +208,7 @@ def router(provider, s: SaasSettings) -> APIRouter:
     def review_login(body: ReviewLogin, request: Request):
         """email + password + authenticator code -> aal2 session. Both factors are checked every time;
         the same refusal for every failure (no account probing, no hint which factor was wrong)."""
-        ip = request.client.host if request.client else "0.0.0.0"
+        ip = client_ip.of(request, s)
         email = body.email.strip().lower()
         deny = JSONResponse({"error": "login_invalid", "message": "That email, password or code is not right."}, 400)
         with tx("mb_auth") as cur:
