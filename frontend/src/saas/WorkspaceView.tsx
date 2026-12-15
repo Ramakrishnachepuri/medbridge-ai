@@ -13,6 +13,7 @@ import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/Do
 import { PatientCare } from "./clinical/PatientCare";
 import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
 import type { PatientTab } from "./patient/types";
+import { RestoreCtx } from "./patient/restoreParts";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
 import { ShellIcon } from "./shell/icons";
@@ -265,6 +266,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       topActions={topActions}
       extraHeader={extraHeader}
     >
+      <RestoreCtx.Provider value={client.restore ?? null}>
       {err ? <Notice kind="error">{err}</Notice> : null}
       {(!home || !probed) && !err ? <Spinner label={ts(lang, "loading")} /> : null}
       {medRef && client.clinical ? <MedicalReference api={client.clinical} tenant={tenant} lang={lang} onClose={() => setMedRef(false)} /> : null}
@@ -454,6 +456,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           <p className="m-0" data-testid="admin-members">{home.member_count ?? 0} people in this organisation.</p>
         </Panel>
       ) : null}
+      </RestoreCtx.Provider>
     </WorkspaceShell>
   );
 }
