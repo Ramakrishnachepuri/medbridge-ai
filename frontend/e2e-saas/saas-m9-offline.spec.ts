@@ -21,6 +21,9 @@ const TOKEN = "tok-offline-SECRET-7f3a";
 const CSRF = "csrf-offline-SECRET-91bd";
 const MARKERS = [NAME, "Zephyrine", DOCTOR, "Quillon", CLINIC, TOKEN, CSRF, "offline-patient@example.test"];
 
+// The rest of the suite blocks service workers (playwright.saas.config.ts); this spec is about one.
+test.use({ serviceWorkers: "allow" });
+
 type State = { offline: boolean; calls: string[] };
 
 async function mock(context: BrowserContext): Promise<State> {

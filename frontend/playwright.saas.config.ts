@@ -39,7 +39,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
   reporter: [["list"]],
-  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure" },
+  // M9 WP-O: the production build now ships an app-shell service worker. The specs mock /api/v2 with
+  // page.route, which Playwright cannot see once a service worker controls the page (WebKit), so the
+  // suite runs as it always has, without one; saas-m9-offline.spec.ts turns it back on and tests it.
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure", serviceWorkers: "block" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {
