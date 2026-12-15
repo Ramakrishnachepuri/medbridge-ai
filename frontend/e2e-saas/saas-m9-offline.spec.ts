@@ -396,7 +396,7 @@ async function mockRoles(context: BrowserContext, p: RolePersona): Promise<State
   return st;
 }
 
-async function signInAs(page: Page, p: RolePersona, pageName: string) {
+async function signInAs(page: Page, p: RolePersona, pageName: "patient.html" | "doctor.html") {
   await page.goto(pageName);
   await page.getByTestId("signin-email").fill(p.email);
   await page.getByTestId("signin-send").click();
@@ -406,7 +406,8 @@ async function signInAs(page: Page, p: RolePersona, pageName: string) {
     await page.getByTestId("mfa-code").fill("135790");
     await page.getByTestId("mfa-verify").click();
   }
-  await expect(page.locator("[data-workspace]")).toBeVisible();
+  // the workspace shell of that page (ws-patient / ws-doctor), not #root, which carries data-workspace too
+  await expect(page.getByTestId(`ws-${pageName.replace(".html", "")}`)).toBeVisible();
 }
 
 /** The static files the worker of this build precaches (read from /sw.js while online). */
@@ -441,16 +442,19 @@ async function expectShellOnly(page: Page, files: string[], when: string, opts: 
   const session = JSON.parse(d.session) as Record<string, string>;
   for (const k of Object.keys(local)) expect(ALLOWED_KEYS, `${when}: localStorage key ${k}`).toContain(k);
   for (const k of Object.keys(session)) expect(ALLOWED_KEYS, `${when}: sessionStorage key ${k}`).toContain(k);
-  expect(d.idbNames, `${when}: IndexedDB databases`).toEqual([]);
+  // IndexedDB: nothing at all (the dump of every database and store is in the message, as evidence)
+  expect(d.idbNames, `${when}: IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual([]);
   const rest = [d.local, d.session, ...d.idb.map((x) => x.data)].join("\n");
   for (const m of PHI_MARKERS) expect(rest.includes(m), `${when}: "${m}" in localStorage / sessionStorage / IndexedDB`).toBe(false);
   expect(rest).not.toMatch(/access_token|csrf_token|Bearer /);
 }
 
-async function switchTo(page: Page, w: "patient" | "family" | "doctor" | "clinic_admin") {
+/** The page each workspace lives on (shell/workspaces.ts PAGE_OF): its shell is ws-<page>, data-workspace=<w>. */
+const PAGE_OF = { patient: "patient", family: "family", doctor: "doctor", clinic_admin: "admin" } as const;
+async function switchTo(page: Page, w: keyof typeof PAGE_OF) {
   await page.getByTestId("switch-workspace-button").click();
   await page.getByTestId(`switch-to-${w}`).click();
-  await expect(page.locator(`[data-workspace="${w}"]`)).toBeVisible();
+  await expect(page.getByTestId(`ws-${PAGE_OF[w]}`)).toHaveAttribute("data-workspace", w);
 }
 
 /** Patient: health records, reports and medicines on screen. */
