@@ -25,16 +25,24 @@ async function stepUp(page: Page) {
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
 
-/** The seeded Dr Farah appointment in the front desk queue (it starts two hours from now; pick its day in India time). */
+/** The seeded Dr Farah appointment in the front desk queue. It starts at the top of the hour two hours
+ * ahead (db/seed/0001_synthetic.sql: date_trunc('hour', now()) + 2 hours), so it is on the queue's own day
+ * (today in India time) or, late in the evening there, on the day after. The queue is read once it has
+ * loaded, and the day after is the queue's own day + 1: the day of "now + 2 h" is not always the visit's
+ * day (CI run 49590377152 at 16:3x UTC: now + 2 h was already tomorrow in India, the visit 23:30 today). */
 async function farahQueueRow(page: Page) {
   const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
-  if ((await row.count()) === 0) {
-    const d = new Date(Date.now() + 2 * 3600_000);
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-    await page.getByTestId("queue-day").fill(day);
-  }
+  await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
+  if ((await row.count()) === 0) await page.getByTestId("queue-day").fill(await nextQueueDay(page));
   await expect(row).toHaveCount(1);
   return row;
+}
+
+/** The day after the front desk queue's own day (YYYY-MM-DD, as the date input takes it). */
+async function nextQueueDay(page: Page) {
+  const next = new Date(`${await page.getByTestId("queue-day").inputValue()}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
 }
 
 async function noPatientData(page: Page) {

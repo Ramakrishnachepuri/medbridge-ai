@@ -101,9 +101,13 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await go(page, "admin", "frontdesk");
     await openTab(page, "appointments");
     const row = page.getByTestId("queue-row").filter({ hasText: "Dr Farah (synthetic)" });
+    // The seeded visit (date_trunc('hour', now()) + 2 hours, db/seed/0001_synthetic.sql) is on the queue's
+    // own day (today in India time) or the day after; read the queue once it has loaded (see saas-m4-admin).
+    await expect(page.getByTestId("queue-row").first().or(page.getByTestId("queue-empty"))).toBeVisible();
     if ((await row.count()) === 0) {
-      const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 2 * 3600_000));
-      await page.getByTestId("queue-day").fill(day);
+      const next = new Date(`${await page.getByTestId("queue-day").inputValue()}T00:00:00Z`);
+      next.setUTCDate(next.getUTCDate() + 1);
+      await page.getByTestId("queue-day").fill(next.toISOString().slice(0, 10));
     }
     await expect(row).toHaveCount(1);
     await row.getByTestId("queue-cancel").click();
