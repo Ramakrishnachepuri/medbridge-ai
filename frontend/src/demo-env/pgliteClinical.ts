@@ -141,11 +141,14 @@ export class PgliteClinical implements ClinicalApi {
   patients(t: string, query = ""): Promise<DoctorPatient[]> {
     return this.as(t, async (q) => {
       const s = query.trim().slice(0, 60);
+      // M9: one row per patient (one grant per booked visit), as clinical.py doctor_patients
       const rows = await q(
-        "SELECT g.patient_id::text, convert_from(p.display_name_enc, 'UTF8') AS name, p.dob::text, p.sex, g.scopes, g.valid_until::text," +
-          " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.patient_id = g.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment" +
-          " FROM access_grants g JOIN patients p ON p.id = g.patient_id WHERE g.grantee_user_id = ctx_user() AND g.tenant_id = ctx_tenant() AND g.status = 'active' AND now() >= g.valid_from AND now() < g.valid_until" +
-          " AND has_grant(g.patient_id, 'demographics') AND ($1 = '' OR convert_from(p.display_name_enc, 'UTF8') ILIKE '%' || $1 || '%') ORDER BY 2",
+        "WITH live AS (SELECT patient_id, scopes, valid_until FROM access_grants WHERE grantee_user_id = ctx_user() AND tenant_id = ctx_tenant() AND status = 'active' AND now() >= valid_from AND now() < valid_until)" +
+          " SELECT l.patient_id::text, convert_from(p.display_name_enc, 'UTF8') AS name, p.dob::text, p.sex," +
+          " (SELECT array_agg(DISTINCT sc ORDER BY sc) FROM live l2, unnest(l2.scopes) sc WHERE l2.patient_id = l.patient_id) AS scopes, max(l.valid_until)::text AS valid_until," +
+          " (SELECT row_to_json(x) FROM (SELECT a.id, a.kind, a.mode, a.status, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id WHERE a.patient_id = l.patient_id AND a.doctor_id = my_doctor_id() AND a.status NOT IN ('cancelled_by_patient','cancelled_by_clinic','refunded') AND s.starts_at >= date_trunc('day', now()) ORDER BY s.starts_at LIMIT 1) x) AS next_appointment" +
+          " FROM live l JOIN patients p ON p.id = l.patient_id WHERE has_grant(l.patient_id, 'demographics') AND ($1 = '' OR convert_from(p.display_name_enc, 'UTF8') ILIKE '%' || $1 || '%')" +
+          " GROUP BY l.patient_id, p.id ORDER BY 2",
         [s],
       );
       await this.audit(q, "doctor.patients.list", "patient", null, null, { count: rows.length });

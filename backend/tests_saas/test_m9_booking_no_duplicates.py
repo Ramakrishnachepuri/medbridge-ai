@@ -7,7 +7,7 @@ Where the guarantee lives:
     patient + doctor + time. UNIQUE (tenant_id, idempotency_key) (0001) makes a booking key single-use.
   * pt_book_core (0014) locks the slot (FOR UPDATE), books it only while it is open, and replays a booking
     whose key it already holds for the same patient, slot and user (a different booking on that key: 409).
-  * 0019: requests carrying the same key are handled one at a time (advisory lock on tenant + key), so a
+  * 0022: requests carrying the same key are handled one at a time (advisory lock on tenant + key), so a
     simultaneous second request replays the first booking instead of hearing "just taken"; a rebook sent
     again with its key returns the new visit.
 These tests prove it at the DB layer (raw inserts from parallel connections, bypassing the function)
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import threading
 import uuid
+from datetime import datetime
 
 import psycopg
 import pytest
@@ -199,7 +200,7 @@ def test_api_simultaneous_same_patient_same_time_different_keys_one_booking(logi
 
 @pytest.mark.parametrize("n", [2, 3])
 def test_api_simultaneous_same_key_replays_the_one_booking(login, owner, n):
-    """A double press (or a retry sent while the first request is still running) carries one key. 0019:
+    """A double press (or a retry sent while the first request is still running) carries one key. 0022:
     the requests wait for each other on that key, so exactly one books and every other one gets that
     same appointment back (201, replayed) - never 409 "just taken" for the person's own booking, and
     never a second row. Five rounds, so a lucky ordering cannot pass it."""
@@ -271,3 +272,23 @@ def test_doctor_schedule_shows_the_next_live_visit_not_a_cancelled_one(login, ow
     kiran = login("kiran", T["solo"], mfa=True)
     rows = [p for p in kiran.get("/api/v2/doctor/patients").json()["items"] if p["patient_id"] == P["asha"]]
     assert len(rows) == 1 and rows[0]["next_appointment"]["id"] == a2["id"]
+
+
+def test_doctor_schedule_lists_a_patient_once_with_two_live_visits(login, owner):
+    """Found by the isolated review e2e (each test on a fresh database): the doctor holds one grant per
+    booked visit, so a patient with two live visits was listed twice, both rows carrying the same next
+    visit (the doctor's schedule showed Asha twice). Now one row per patient: the earliest live visit,
+    the union of the active grants' scopes and the latest end of access."""
+    asha = login("asha")
+    early, late = open_kiran_slots(owner, 2)
+    a1 = book(asha, P["asha"], early, share_reports=False).json()
+    book(asha, P["asha"], late, share_reports=True)
+    kiran = login("kiran", T["solo"], mfa=True)
+    rows = [p for p in kiran.get("/api/v2/doctor/patients").json()["items"] if p["patient_id"] == P["asha"]]
+    assert len(rows) == 1, rows
+    assert rows[0]["next_appointment"]["id"] == a1["id"]
+    assert "reports" in rows[0]["scopes"] and len(rows[0]["scopes"]) == len(set(rows[0]["scopes"]))
+    grants = owner.execute(
+        "SELECT max(valid_until) FROM mb.access_grants WHERE patient_id = %s AND grantee_user_id = %s AND status = 'active'", (P["asha"], U["kiran"])
+    ).fetchone()[0]
+    assert datetime.fromisoformat(str(rows[0]["valid_until"]).replace("Z", "+00:00")) == grants

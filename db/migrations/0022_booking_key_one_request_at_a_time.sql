@@ -1,4 +1,6 @@
--- MedBridge SaaS | 0019: a booking key is handled by one request at a time (M9 booking duplicates RCA).
+-- MedBridge SaaS | 0022: a booking key is handled by one request at a time (M9 booking duplicates RCA).
+-- Numbered 0022 (not 0019): 0019-0021 belong to saas-m9-restore (0019 medicines, 0020 profiles, 0021 data rights);
+-- this file touches only pt_book_core and pt_rebook, which none of those redefine.
 --
 -- Before: two requests with the SAME Idempotency-Key arriving together (a double press that got past
 -- the button, or a network retry sent while the first request was still running) both missed the key
