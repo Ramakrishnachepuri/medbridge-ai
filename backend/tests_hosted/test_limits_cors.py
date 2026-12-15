@@ -47,7 +47,7 @@ def test_cache_hits_skip_provider():
 
 def test_cache_never_used_with_context_or_history():
     fake = FakeProvider("groq", "g", private_ok=True)
-    c = client(ProviderPool([fake]), cache_ttl_s=600)
+    c = client(ProviderPool([fake]), cache_ttl_s=600, mb_report_values_no_llm=False, mb_private_no_llm=False)  # LLM private lane opt-in
     body = {"question": "What is LDL?", "context": {"results": [{"test": "LDL", "value": 150, "range": "0-100"}]}}
     c.post("/api/v1/chat", json=body)
     c.post("/api/v1/chat", json=body)
@@ -86,3 +86,13 @@ def test_cloudflare_client_ip_beats_forgeable_x_forwarded_for():
     assert codes == [200, 200, 429]  # a new forged XFF value per request does not reset the limit
     tci = [c.post("/api/v1/chat", json=Q, headers={"True-Client-IP": "198.51.100.21", "X-Forwarded-For": f"10.1.0.{i}"}).status_code for i in range(3)]
     assert tci == [200, 200, 429]
+
+
+def test_cache_never_used_with_context_by_default():
+    fake = FakeProvider("groq", "g", private_ok=True)
+    c = client(ProviderPool([fake]), cache_ttl_s=600)
+    body = {"question": "What is LDL?", "context": {"results": [{"test": "LDL", "value": 150, "range": "0-100"}]}}
+    for _ in range(2):
+        r = c.post("/api/v1/chat", json=body)
+        assert r.status_code == 200 and "cache_hit" not in r.headers["server-timing"]
+    assert fake.calls == []

@@ -42,7 +42,7 @@ def test_setting_default_and_env(monkeypatch):
     assert settings().global_daily_llm_cap == 250
     monkeypatch.setenv("GLOBAL_DAILY_LLM_CAP", "40")
     assert HostedSettings().global_daily_llm_cap == 40
-    pool = build_pool(settings(gemini_api_key="placeholder", groq_api_key="placeholder", global_daily_llm_cap=40))
+    pool = build_pool(settings(gemini_api_key="placeholder", groq_api_key="placeholder", global_daily_llm_cap=40, mb_disable_gemini=False))
     assert pool.global_cap is not None and pool.global_cap.cap == 40
 
 

@@ -7,7 +7,10 @@ import type { Medicine, Profile, Report } from "../data/model";
 import { tr } from "../i18n/strings";
 import type { ChatContext, ChatReply } from "../services/remote";
 import { localEngine } from "../services/local";
+import { t as t0 } from "../../demo/i18n";
+import type { Country } from "./country";
 import { rangeText } from "./explain";
+import { feverCitations, feverText, generalCitations, generalText, isPregnancyFever, mentionsPregnancy, PREGNANCY_NOTE } from "./pregnancy";
 
 /** Lab tests mentioned in a question (English words, abbreviations, multi-word names). */
 export function testsInQuestion(q: string): string[] {
@@ -55,10 +58,28 @@ export function buildContext(profile: Profile, reports: Report[], meds: Medicine
   return { profile: { age, sex: profile.sex }, results: results.slice(-40), medicines: meds.slice(0, 15).map((m) => [m.name, m.strength].filter(Boolean).join(" ").slice(0, 80)) };
 }
 
-export async function localAnswer(question: string, lang: Lang, yours: string | null): Promise<ChatReply> {
+/**
+ * The answer made on the device (no server, server asleep, 429, offline). Pregnancy follows the server
+ * (backend/medbridge/hosted/pregnancy.py): fever in pregnancy gets the fixed NHS-based guidance before
+ * any topic match, and a pregnancy question the saved pages do not cover gets the fixed "ask your
+ * doctor or midwife" text instead of "not in the saved pages". Both carry the emergency line for the
+ * confirmed country only (none: no phone number). No AI model is used for either.
+ */
+export async function localAnswer(question: string, lang: Lang, yours: string | null, country: Country | null = null): Promise<ChatReply> {
   const safety = check(question);
+  if (!safety.emergency && !safety.scope && isPregnancyFever(question)) {
+    const text = feverText(country, lang);
+    return { answer: text, sections: { general: text, from_your_data: null }, citations: feverCitations(), emergency: false, language: lang, mode: "fallback", provider: "fixed-guidance", notice: PREGNANCY_NOTE[lang] };
+  }
   const a = await localEngine().ask(question, lang, null);
   const mode: ChatReply["mode"] = safety.emergency || a.kind === "emergency" ? "emergency" : a.kind === "refusal" ? "refusal" : "fallback";
+  const missing = a.kind === "outside_demo" || a.kind === "not_found";
+  if (mode === "fallback" && missing && mentionsPregnancy(question)) {
+    // keep the urgent-topic note in front, as the server does (localizeEmergency sets its number)
+    const note = t0("emergency_topic_note", lang);
+    const text = (a.answer.startsWith(note) ? `${note}\n\n` : "") + generalText(country, lang);
+    return { answer: text, sections: { general: text, from_your_data: yours }, citations: generalCitations(), emergency: false, language: lang, mode, provider: "fixed-guidance", notice: PREGNANCY_NOTE[lang] };
+  }
   return {
     answer: a.answer,
     sections: { general: a.answer, from_your_data: mode === "emergency" || mode === "refusal" ? null : yours },
@@ -68,6 +89,6 @@ export async function localAnswer(question: string, lang: Lang, yours: string | 
     language: (a.answer_lang ?? lang) as Lang,
     mode,
     provider: "browser",
-    notice: a.kind === "outside_demo" || a.kind === "not_found" ? "not_found" : undefined,
+    notice: missing ? "not_found" : undefined,
   };
 }

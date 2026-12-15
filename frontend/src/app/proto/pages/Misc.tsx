@@ -2,6 +2,8 @@
 import { PRODUCT_NAME } from "../../lib/brandName";
 import { navigate, href } from "../../lib/router";
 import { useApp } from "../../state";
+import { confirmedCountry } from "../../lib/country";
+import { emergencyEdu, useCountryChoice } from "../../lib/emergency";
 import { btnPrimary, btnQuiet } from "../../ui/kit";
 import { LanguageSelector } from "../../ui/Layout";
 import { FEATURES } from "../features";
@@ -12,6 +14,7 @@ import { Badge, Card, LinkTile, ProtoTitle, SectionHead, STATUS_WORD, type Statu
 
 export function WhatsReal() {
   const { t, lang } = useApp();
+  const country = confirmedCountry(useCountryChoice());
   const order: Status[] = ["functional", "simulated", "future"];
   return (
     <div data-testid="about-page">
@@ -21,7 +24,7 @@ export function WhatsReal() {
         <ul className="grid gap-1 text-[15px] leading-[1.55]">
           <li>Prototype screens use synthetic data. Your people, reports and medicines are kept on this device. Ask and medicine look-ups use online services, as explained on the Privacy page.</li>
           <li>The six doctor profiles are private drafts, pending verification. Slots, payments, emails and messages are simulated; no real payment is taken and nothing is sent.</li>
-          <li>{t("disclaimer_short")} {t("emergency_line")}</li>
+          <li>{t("disclaimer_short")} {emergencyEdu(country, lang)}</li>
           {lang !== "en" ? <li>{t("ai_translation_note")}</li> : null}
         </ul>
       </Card>

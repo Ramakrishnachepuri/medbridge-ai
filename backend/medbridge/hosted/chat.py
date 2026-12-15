@@ -7,19 +7,29 @@ question
   -> safety check again on the English query
   -> retrieve MedlinePlus passages (FAISS + keyword re-rank, LangChain retriever)
   -> LLM answer as JSON {general, from_your_data}
-       lanes: no personal data -> Gemini, Gemini fallback model, Groq
-              personal data    -> Groq only
+       lanes: no personal data -> Groq (Gemini only when MB_DISABLE_GEMINI=false and a key is set)
+              personal data    -> no model by default (MB_PRIVATE_NO_LLM); with it off Groq only, never Gemini
+       report values (context or own values stated, MB_REPORT_VALUES_NO_LLM on by default) and
+       any other private request (MB_PRIVATE_NO_LLM on by default):
+              no model at all, retrieval + the user's own values
   -> post-generation checks: citations must point to retrieved passages, numbers must appear
      in the cited passage (general) or the user's data (from_your_data), English sentences
      must be supported by the cited passage (agent/verify.py), forbidden advice removed
   -> on any provider failure, quota, budget cap or failed check: retrieval-only answer,
      mode="fallback", with a notice saying so
 
-Privacy lane: a request is "private" (Groq only, never Gemini, never cached) when it carries
-report context OR its question or history states the user's own values (privacy.py
-states_personal_values / history_has_personal_data), e.g. a follow-up that sends back an earlier
-answer written from report data. When Groq is unavailable a private request is answered from
-MedlinePlus retrieval and the user's own values (no LLM), never by Gemini.
+Privacy lane: a request is "private" (never cached) when it carries report context, its question or
+a user turn makes a first-person health statement with or without a number (privacy.py
+states_personal_health), carries a personal identifier (has_identifier), OR its question or history
+states the user's own values (states_personal_values / history_has_personal_data), e.g. a follow-up
+that sends back an earlier answer written from report data. With MB_PRIVATE_NO_LLM (default on since
+v1.1.1) a private request is answered from MedlinePlus retrieval and the user's own values with no
+model call at all (no Groq, no Gemini) until the Groq terms are verified; with it off, Groq only,
+never Gemini.
+
+Pregnancy: fever in pregnancy gets fixed guidance (pregnancy.py, based on an NHS page) with the local
+emergency line and no model call; other pregnancy questions the pages here do not cover get a fixed
+"ask your doctor or midwife" text instead of "not in my sources".
 
 Formatting: the model may use short paragraphs, "- " bullets and at most two "### " headings.
 Each paragraph and bullet is checked sentence by sentence exactly as before (citations, numbers,
@@ -34,6 +44,7 @@ import json
 import logging
 import re
 import time
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
 
@@ -43,11 +54,21 @@ from ..agent.writer import ExtractiveWriter
 from ..config import DATA_DIR
 from ..i18n import t
 from ..knowledge.store import Hit, tokens
-from . import safety, timing
+from . import emergency, pregnancy, safety, timing
 from .glossary import fix_terms
 from .lang import needs_translation, notice, offline_english_query
 from .numbers import source_text_with_numbers, stated_numbers, supported
-from .privacy import clean_context, context_block, flag, history_has_personal_data, scrub, states_personal_values
+from .privacy import (
+    clean_context,
+    context_block,
+    flag,
+    has_identifier,
+    history_has_personal_data,
+    history_has_personal_values,
+    scrub,
+    states_personal_health,
+    states_personal_values,
+)
 from .prompts import QUERY_SYSTEM, build_messages, system_prompt
 from .providers import ProviderPool
 from .schemas import ChatRequest, ChatResponse, Citation, Context, Sections
@@ -62,6 +83,16 @@ _DEFINITIONAL = re.compile(
     re.I,
 )
 _SPLIT = re.compile(r"(?<=[.!?।])\s+")
+# Citation markers some models write instead of "[n]" (gpt-oss: "【2】", "【2†L1-L4】", "[2†source]";
+# others "［2］", "[^2]"). They are read as the plain "[n]" they stand for, so the sentence is then
+# checked against passage n exactly like any other cited sentence (no check is relaxed).
+_ALT_MARK = re.compile(r"【\s*(\d+)\s*(?:†[^】]*)?】|\[\s*(\d+)\s*†[^\]]*\]|［\s*(\d+)\s*］|\[\^(\d+)\]")
+
+
+def normalize_markers(text: str) -> str:
+    return _ALT_MARK.sub(lambda m: f"[{next(g for g in m.groups() if g)}]", text) if text else text
+
+
 # With report context, "general" must stay general MedlinePlus information: a sentence in it that
 # talks about the user's own result/value/level ("your result", "మీ ... స్థాయిలు", "आपका ... स्तर")
 # is an interpretation of their data without the from_your_data checks, so it is removed. (Seen live
@@ -88,7 +119,20 @@ class Trace:
     llm_calls: int = 0
     removed: int = 0
     private: bool = False
+    # the answer carries country-specific emergency text (emergency reply or urgent-topic note); such
+    # answers are never cached, so the country is never kept beyond the request
+    emergency_text: bool = False
+    # a short fixed code for why no model was asked (private_no_llm, report_values_no_llm,
+    # pregnancy_fever, ...). Never user text; this is what the request log shows.
+    reason: str = ""
     notes: list[str] = field(default_factory=list)
+
+
+# The request's country hint (schemas.ChatRequest.country), for the emergency texts of this request only.
+_COUNTRY: ContextVar[str | None] = ContextVar("mb_country", default=None)
+# The request's question mentions pregnancy: a "not in my sources" answer becomes the fixed pregnancy
+# guidance (pregnancy.py). Set per request, never kept.
+_PREGNANCY: ContextVar[bool] = ContextVar("mb_pregnancy", default=False)
 
 
 _PLACEHOLDER = re.compile(r"\[(?:name|email|phone|id-number)\]|\b(?:my name is|i am|i'm|phone|email)\b", re.I)
@@ -325,14 +369,23 @@ def split_blocks(draft: str) -> list[tuple[str, str]]:
 
 
 class ChatService:
-    def __init__(self, pool: ProviderPool, rag_factory, max_tokens: int = 900):
+    def __init__(self, pool: ProviderPool, rag_factory, max_tokens: int = 900, report_values_no_llm: bool = True, private_no_llm: bool = True):
         self.pool = pool
         self.rag_factory = rag_factory
         self.max_tokens = max_tokens
+        # MB_REPORT_VALUES_NO_LLM (default on, v1.1.1): a request with report context or the user's own
+        # values in its question/history is answered from MedlinePlus retrieval and the user's values
+        # only. No model call of any kind (no rewrite, no answer), so no value reaches any provider.
+        self.report_values_no_llm = report_values_no_llm
+        # MB_PRIVATE_NO_LLM (default on, v1.1.1): every request the privacy classifier marks private
+        # (report context, a first-person health statement, the user's own values, a personal
+        # identifier, in the question or history) is answered the same way, without any model, until
+        # the Groq privacy and commercial terms are verified. General questions may still use Groq.
+        self.private_no_llm = private_no_llm
 
     # ── fixed replies ─────────────────────────────────────────────────────
     def _emergency(self, lang: str, reason: str | None) -> ChatResponse:
-        msg = f"{t('emergency_title', lang)} {t('emergency_body', lang)}"
+        msg = emergency.message(_COUNTRY.get(), lang)
         return ChatResponse(
             answer=msg,
             sections=Sections(general=msg),
@@ -350,6 +403,8 @@ class ChatService:
     def answer_safe(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
         """answer(), but an unexpected error gives a retrieval-only answer instead of a 500."""
         trace = trace or Trace()
+        token = _COUNTRY.set(req.country)
+        ptoken = _PREGNANCY.set(pregnancy.mentions_pregnancy(req.question))
         try:
             return self.answer(req, trace)
         except Exception as exc:
@@ -367,9 +422,21 @@ class ChatService:
                 log.error("retrieval fallback failed too: %s", exc2.__class__.__name__)
             trace.mode = "fallback"
             return self._finish(lang, notice("could_not_answer", lang), [], None, "fallback", None, f"{notice('fallback', lang)} {notice('education', lang)}", False)
+        finally:
+            _PREGNANCY.reset(ptoken)
+            _COUNTRY.reset(token)
 
     def answer(self, req: ChatRequest, trace: Trace | None = None) -> ChatResponse:
         trace = trace or Trace()
+        token = _COUNTRY.set(req.country)
+        ptoken = _PREGNANCY.set(pregnancy.mentions_pregnancy(req.question))
+        try:
+            return self._answer(req, trace)
+        finally:
+            _PREGNANCY.reset(ptoken)
+            _COUNTRY.reset(token)
+
+    def _answer(self, req: ChatRequest, trace: Trace) -> ChatResponse:
         lang = req.language
         question = req.question.strip()
 
@@ -377,7 +444,7 @@ class ChatService:
             res = safety.check(question)
             injection = False if (res.emergency or res.scope) else safety.looks_like_injection(question)
         if res.emergency:
-            trace.mode, trace.notes = "emergency", [f"pre-screen:{res.emergency_reason}"]
+            trace.mode, trace.notes, trace.emergency_text = "emergency", [f"pre-screen:{res.emergency_reason}"], True
             return self._emergency(lang, res.emergency_reason)
         if res.scope:
             trace.mode, trace.notes = "refusal", [f"scope:{res.scope}"]
@@ -385,20 +452,35 @@ class ChatService:
         if injection:
             trace.mode, trace.notes = "refusal", ["injection"]
             return self._refusal(lang, notice("injection", lang))
+        # Fever in pregnancy: the pages here have no pregnancy topic, so fixed guidance (pregnancy.py,
+        # based on an NHS page) is given straight away, without any model, with the local emergency line.
+        if pregnancy.is_pregnancy_fever(question) or pregnancy.is_pregnancy_fever(offline_english_query(question)):
+            trace.mode, trace.reason, trace.emergency_text = "fallback", "pregnancy_fever", True
+            trace.private = is_private(req)
+            text = pregnancy.fever_text(_COUNTRY.get(), lang)
+            cites = [Citation(title=pregnancy.SOURCE_TITLE, url=pregnancy.SOURCE_URL), Citation(title=pregnancy.FEVER_TITLE, url=pregnancy.FEVER_URL)]
+            return self._finish(lang, text, cites, None, "fallback", "fixed-guidance", f"{notice('pregnancy_fixed', lang)} {notice('education', lang)}", False)
 
         ctx = clean_context(req.context)
         q_clean = scrub(question)
         history = [{"role": h.role, "content": scrub(h.content)[:1000]} for h in req.history[-6:] if h.content.strip()]
         # Personal data never goes to Gemini: report context, or the user's own values stated in the
         # question or anywhere in the history (e.g. an earlier answer written from report data).
-        private = ctx is not None or personal_text(req)
+        private = ctx is not None or is_private(req)
         trace.private = private
         if private and ctx is None:
-            trace.notes.append("personal values in question/history: private lane")
+            trace.notes.append("personal statement or values in question/history: private lane")
+        values_no_llm = self.report_values_no_llm and (ctx is not None or personal_values_text(req))
+        private_no_llm = self.private_no_llm and private
+        no_llm = values_no_llm or private_no_llm
+        no_llm_notice = notice("values_no_llm" if values_no_llm else "private_no_llm", lang)
+        if no_llm:
+            trace.reason = "report_values_no_llm" if values_no_llm else "private_no_llm"
+            trace.notes.append("private: answered without any AI model")
 
         # English search query
         query = None
-        if needs_translation(question, lang) and self.pool.lane(private):
+        if needs_translation(question, lang) and not no_llm and self.pool.lane(private):
             trace.llm_calls += 1
             with timing.stage("rewrite"):
                 r, fails, _ = self.pool.generate(
@@ -429,9 +511,10 @@ class ChatService:
                 trace.notes.append("follow-up about another person" if about_person else "follow-up")
         res2 = safety.check(query)
         if res2.emergency:
-            trace.mode, trace.notes = "emergency", [*trace.notes, f"query-screen:{res2.emergency_reason}"]
+            trace.mode, trace.notes, trace.emergency_text = "emergency", [*trace.notes, f"query-screen:{res2.emergency_reason}"], True
             return self._emergency(lang, res2.emergency_reason)
         topic_note = res.emergency_topic or res2.emergency_topic
+        trace.emergency_text = bool(topic_note)
 
         with timing.stage("retrieval"):
             rag = self.rag_factory()
@@ -444,12 +527,15 @@ class ChatService:
             trace.mode = "fallback"
             general = t("not_in_sources", lang)
             data_txt = self._data_summary(ctx, question + " " + query, lang) if ctx else None
-            return self._finish(lang, general, [], data_txt, "fallback", None, notice("education", lang), topic_note)
+            note = f"{no_llm_notice} {notice('education', lang)}" if no_llm else notice("education", lang)
+            return self._finish(lang, general, [], data_txt, "fallback", None, note, topic_note)
 
         with timing.stage("prompt"):
             data_block = context_block(ctx) if ctx else None
-            system = system_prompt(lang, bool(data_block))
+            system = system_prompt(lang, bool(data_block), _COUNTRY.get())
             messages = build_messages(q_clean, history, hits, data_block, follow_up_of)
+        if no_llm:
+            return self._fallback(lang, query, question, hits, ctx, rag, trace, no_llm_notice, topic_note, by_choice=True, prefer_summary=not follow_up_of)
         if self.pool.lane(private):
             trace.llm_calls += 1
         with timing.stage("llm"):
@@ -468,12 +554,18 @@ class ChatService:
         if parsed is None:
             trace.notes.append("unparseable model output")
             return self._fallback(lang, query, question, hits, ctx, rag, trace, notice("check_failed", lang), topic_note)
-        general_raw = str(parsed.get("general") or "").strip()
+        general_raw = normalize_markers(str(parsed.get("general") or "").strip())
         provider = f"{r.provider}:{r.model}"
         trace.provider = provider
 
         if general_raw.upper().startswith("NOT_FOUND") or not _MARK.sub("", general_raw).strip():
-            data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
+            data_txt = (
+                self._check_data(
+                    normalize_markers(parsed.get("from_your_data")) if isinstance(parsed.get("from_your_data"), str) else parsed.get("from_your_data"), data_block, trace, lang
+                )
+                if ctx
+                else None
+            )
             if follow_up_of and lang == "en":
                 # A follow-up ("and for my mother?") on a matched topic: answer from the passages the
                 # follow-up retrieved (who should be tested, how often...), checked like any answer.
@@ -506,7 +598,8 @@ class ChatService:
             ok = any(c for _, c in kept)
             if ok:
                 general, cites = _render_blocks(blocks, hits)
-                data_txt = self._check_data(parsed.get("from_your_data"), data_block, trace, lang) if ctx else None
+                raw_data = parsed.get("from_your_data")
+                data_txt = self._check_data(normalize_markers(raw_data) if isinstance(raw_data, str) else raw_data, data_block, trace, lang) if ctx else None
         if not ok:
             trace.notes.append("no supported sentence survived the checks")
             return self._fallback(lang, query, question, hits, ctx, rag, trace, notice("check_failed", lang), topic_note)
@@ -584,8 +677,18 @@ class ChatService:
         kept: list[tuple[str, list[int]]] = []
         if lang == "en" and not re.search(r"[\u0900-\u097F\u0C00-\u0C7F]", draft):
             ver = verify(draft, hits, rag.kb)  # existing verifier: citation validity + support + numbers
-            trace.removed += len(ver.removed)
-            for s in ver.kept:
+            kept_sents = list(ver.kept)
+            for s, why in zip(ver.removed, ver.reasons):
+                moved = _same_page_passage(s, why, hits, rag)
+                if moved is not None:
+                    kept_sents.append(moved)
+                    trace.notes.append("citation moved to the passage of the same page that states it")
+                else:
+                    trace.removed += 1
+            if len(kept_sents) > len(ver.kept):  # keep the draft's sentence order
+                flat = re.sub(r"\s+", " ", draft)
+                kept_sents.sort(key=lambda x: flat.find(x.text[:40]) if flat.find(x.text[:40]) >= 0 else len(flat))
+            for s in kept_sents:
                 if safety.forbidden_output(s.text):
                     trace.removed += 1
                     continue
@@ -627,10 +730,16 @@ class ChatService:
         return " ".join(ok) or None
 
     # ── fallback (no LLM) ─────────────────────────────────────────────────
-    def _fallback(self, lang, query, question, hits, ctx: Context | None, rag, trace: Trace, why: str, topic_note: bool) -> ChatResponse:
+    def _fallback(
+        self, lang, query, question, hits, ctx: Context | None, rag, trace: Trace, why: str, topic_note: bool, by_choice: bool = False, prefer_summary: bool = False
+    ) -> ChatResponse:
+        """Retrieval-only answer. by_choice: no model was asked on purpose (report values), so the
+        English-part note must not say the AI is unavailable."""
         trace.mode = "fallback"
         with timing.stage("fallback"):
-            general, cites, extra = self._retrieval_answer(lang, query, hits, rag, question)
+            general, cites, extra = self._retrieval_answer(lang, query, hits, rag, question, prefer_summary=prefer_summary)
+        if by_choice and extra == notice("fallback_english", lang):
+            extra = notice("english_part", lang)
         if not cites:
             # The AI did not answer and MedlinePlus has nothing that fits: say so plainly instead of
             # "not in my sources" (which would be wrong: the AI never looked).
@@ -639,9 +748,12 @@ class ChatService:
         note = " ".join(x for x in (why, extra, notice("education", lang)) if x)
         return self._finish(lang, general, cites, data_txt, "fallback", "medlineplus-retrieval", note, topic_note)
 
-    def _retrieval_answer(self, lang: str, query: str, hits: list[Hit], rag, question: str = "") -> tuple[str, list[Citation], str]:
+    def _retrieval_answer(self, lang: str, query: str, hits: list[Hit], rag, question: str = "", prefer_summary: bool = False) -> tuple[str, list[Citation], str]:
+        """prefer_summary (report-value questions answered without a model): the matched topic's saved
+        MedlinePlus summary, in English too, rather than extracted sentences (which can pick an
+        unrelated line such as the blood-draw risk)."""
         top = topics_by_url().get(hits[0].chunk.url)
-        definitional = bool(_DEFINITIONAL.search(question) or _DEFINITIONAL.search(query))
+        definitional = bool(_DEFINITIONAL.search(question) or _DEFINITIONAL.search(query)) or prefer_summary
         if top and top.get("summary", {}).get(lang) and (lang != "en" or definitional):
             text = top["summary"][lang]
             return re.sub(r"\[\d+\]", "[1]", text), [Citation(title=top["title"], url=top["url"])], notice("fallback_translated_summary", lang) if lang != "en" else ""
@@ -687,9 +799,21 @@ class ChatService:
     def _finish(self, lang, general, cites, data_txt, mode, provider, note, topic_note) -> ChatResponse:
         if not (general or "").strip():  # never send a blank answer
             general, cites = notice("could_not_answer", lang), []
+        # A pregnancy question the pages here do not cover gets fixed guidance (pregnancy.py) instead
+        # of "not in my sources" / "could not answer", with the local emergency line.
+        if _PREGNANCY.get() and not cites and general.strip() in (t("not_in_sources", lang).strip(), notice("could_not_answer", lang).strip()):
+            general = pregnancy.general_text(_COUNTRY.get(), lang)
+            cites = [Citation(title=pregnancy.SOURCE_TITLE, url=pregnancy.SOURCE_URL)]
+            provider, mode = "fixed-guidance", "fallback"
+            note = " ".join(x for x in (notice("pregnancy_fixed", lang), note) if x)
+        # Source text that says "call 911" (MedlinePlus is a US site) stays as quoted; when the
+        # person's confirmed country is not the US, or is unknown, a short note goes under it.
+        us_note = emergency.us_source_note(general, _COUNTRY.get(), lang)
+        if us_note:
+            general = f"{general.rstrip()}\n\n{us_note}"
         if topic_note:
             sep = "\n\n" if general.lstrip().startswith(("### ", "- ")) else " "
-            general = f"{t('emergency_topic_note', lang)}{sep}{general}"
+            general = f"{emergency.topic_note(_COUNTRY.get(), lang)}{sep}{general}"
         answer = general if not data_txt else f"{general}\n\n{data_txt}"
         return ChatResponse(
             answer=answer,
@@ -703,13 +827,48 @@ class ChatService:
         )
 
 
+def _same_page_passage(sentence, reason: str, hits: list[Hit], rag):
+    """A sentence the verifier removed because its cited passage does not support it, re-checked
+    against the OTHER retrieved passages of the same MedlinePlus page(s) it cited, one passage at a
+    time, with the unchanged verifier (same number, unknown-word, word-support and embedding rules).
+    If one passage fully supports it, the sentence is kept citing that passage. Models often cite a
+    page's first passage for a fact stated in another section of that page (seen live with
+    gpt-oss-120b on 2026-12-13); the shown citation is per page, so the reader sees the same source.
+    Never another page, never several passages pooled, never a sentence without a valid citation."""
+    if reason != "unsupported" or not sentence.citations:
+        return None
+    cited = [c for c in sentence.citations if 1 <= c <= len(hits)]
+    urls = {hits[c - 1].chunk.url for c in cited}
+    for j, h in enumerate(hits, 1):
+        if j in cited or h.chunk.url not in urls:
+            continue
+        ver = verify(f"{sentence.text} [{j}]", hits, rag.kb)
+        if len(ver.kept) == 1 and not ver.removed and ver.kept[0].text == sentence.text:
+            return ver.kept[0]
+    return None
+
+
 def personal_text(req: ChatRequest) -> bool:
-    """The question or any history turn states the user's own values (privacy.py)."""
-    return states_personal_values(req.question) or history_has_personal_data(req.history)
+    """The question or a user turn makes a first-person health statement, the question or any
+    history turn states the user's own values, or the question or a user turn carries a personal
+    identifier (email, phone, ID number, "my name is ...") (privacy.py)."""
+    return (
+        states_personal_values(req.question)
+        or states_personal_health(req.question)
+        or has_identifier(req.question)
+        or history_has_personal_data(req.history)
+        or any(h.role == "user" and has_identifier(h.content or "") for h in req.history)
+    )
+
+
+def personal_values_text(req: ChatRequest) -> bool:
+    """The question or any history turn states the user's own values (a number with my / your report...)."""
+    return states_personal_values(req.question) or history_has_personal_values(req.history)
 
 
 def is_private(req: ChatRequest) -> bool:
-    """True when a request must use the private (Groq-only) lane and must never be cached."""
+    """True when a request is private: never cached, answered without any model (MB_PRIVATE_NO_LLM,
+    default on), or Groq only with that flag off."""
     return req.context is not None or personal_text(req)
 
 

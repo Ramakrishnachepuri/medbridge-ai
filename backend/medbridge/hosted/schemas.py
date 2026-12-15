@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Lang = Literal["en", "te", "hi"]
 Mode = Literal["llm", "fallback", "emergency", "refusal"]
@@ -48,6 +48,16 @@ class ChatRequest(BaseModel):
     language: Lang = "en"
     history: list[Turn] = Field(default_factory=list, max_length=6)
     context: Context | None = None
+    # v1.1.1: country hint for emergency numbers (ISO 3166-1 alpha-2), worked out on the device. Only
+    # used for this request; never logged, cached or stored. Anything else is read as unknown (never a 422).
+    country: str | None = None
+
+    @field_validator("country", mode="before")
+    @classmethod
+    def _country(cls, v: object) -> str | None:
+        from .emergency import normalize_country
+
+        return normalize_country(v)
 
 
 class Citation(BaseModel):

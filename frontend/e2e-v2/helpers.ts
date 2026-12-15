@@ -129,3 +129,16 @@ export async function openNotifications(page: Page) {
   await page.getByTestId("account-menu").getByTestId("menu-notifications").click();
   await expect(page.getByTestId("notifications-page")).toBeVisible();
 }
+
+/**
+ * v1.1.1: emergency numbers appear only for a country the person confirmed. Picks it the way a person
+ * does, on the Ask page (stored on this device only), then returns to where the test was.
+ */
+export async function confirmCountry(page: Page, code: string) {
+  await page.goto("./#/ask");
+  // the picker shows either the suggestion (time zone / browser language) or the list; wait for it first
+  await expect(page.getByTestId("country-picker")).toBeVisible();
+  if (await page.getByTestId("country-choose").isVisible()) await page.getByTestId("country-choose").click();
+  await page.getByTestId("country-select").selectOption(code);
+  await expect(page.getByTestId("country-select")).toHaveValue(code);
+}

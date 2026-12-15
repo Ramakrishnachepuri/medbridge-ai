@@ -12,7 +12,7 @@ export function historyFromTurns(turns: ChatTurnRecord[]): HistoryTurn[] {
       const r = x.reply as { answer?: unknown; sections?: { general?: unknown; from_your_data?: unknown } } | null;
       // An answer that has a "From your report" part (written from saved values) is sent back as its
       // general part only, so the user's own values never travel with a later question. The server
-      // also treats any history that states the user's own values as private (Groq only).
+      // also treats any history that states the user's own values as private (answered without any AI model since v1.1.1).
       const ownData = typeof r?.sections?.from_your_data === "string" && r.sections.from_your_data.trim() !== "";
       const answer = ownData && typeof r?.sections?.general === "string" ? r.sections.general : r?.answer;
       return typeof answer === "string" ? [{ role: "user" as const, content: x.q.slice(0, MAX_HISTORY_CHARS) }, { role: "assistant" as const, content: answer.slice(0, MAX_HISTORY_CHARS) }] : [];

@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { href } from "../lib/router";
 import { useApp } from "../state";
+import { confirmedCountry } from "../lib/country";
+import { emergencyEdu, useCountryChoice } from "../lib/emergency";
 
 export type Status = "functional" | "simulated" | "future";
 export const STATUS_LABEL: Record<Status, string> = { functional: "Functional", simulated: "Prototype, simulated", future: "Requires future investment" };
@@ -79,9 +81,11 @@ export function LinkTile({ to, title, desc, badge, testId }: { to: string; title
 /** Short medical safety line, only on screens where it matters (reports, medicines, consult, prescriptions, emergency info). */
 export function SafetyNote() {
   const { t, lang } = useApp();
+  // v1.1.1: the emergency sentence names only the confirmed country's numbers (none until confirmed)
+  const country = confirmedCountry(useCountryChoice());
   return (
     <p className="mt-6 text-[14px] leading-[1.5] text-muted" role="note" data-testid="safety-note">
-      <span data-testid="disclaimer">{t("disclaimer_short")}</span> <span className="font-semibold text-accent" data-testid="emergency-line">{t("emergency_line")}</span>
+      <span data-testid="disclaimer">{t("disclaimer_short")}</span> <span className="font-semibold text-accent" data-testid="emergency-line">{emergencyEdu(country, lang)}</span>
       {lang !== "en" ? <span className="mt-1 block">{t("ai_translation_note")}</span> : null}
     </p>
   );

@@ -93,5 +93,9 @@ def test_citations_only_to_retrieved_pages():
 
 
 def test_emergency_topic_note_added_for_educational_question():
+    from medbridge.hosted.emergency import topic_note
+
     d = ask(FakeProvider(), {"question": "What is a heart attack?"})
+    assert d["mode"] in ("llm", "fallback") and d["sections"]["general"].startswith(topic_note(None, "en"))
+    d = ask(FakeProvider(), {"question": "What is a heart attack?", "country": "US"})
     assert d["mode"] in ("llm", "fallback") and "911" in d["sections"]["general"]

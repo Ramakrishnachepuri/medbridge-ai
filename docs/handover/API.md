@@ -183,7 +183,7 @@ Request schema (`ChatRequest` in `hosted/schemas.py`). Unknown fields are ignore
 | `question` | string | Required, at least 1 character. More than 1,000 characters gives `413` |
 | `language` | `"en"`, `"te"` or `"hi"` | Default `"en"`. Answer language |
 | `history` | list of `{role, content}` | At most 6 items (`422` above that). `role` is `"user"` or `"assistant"`. `content` max 4,000 by schema, but more than 1,000 characters in any item gives `413` |
-| `context` | object or omitted | Send only after the person's consent. Its presence routes the request to Groq only |
+| `context` | object or omitted | Send only after the person's consent. Its presence makes the request private: answered without any AI model since v1.1.1 (`MB_PRIVATE_NO_LLM`, `MB_REPORT_VALUES_NO_LLM`) |
 | `context.profile.age` | int 0 to 120 or null | |
 | `context.profile.sex` | `"male"`, `"female"`, `"other"`, `"unknown"`, `"M"`, `"F"`, `"m"`, `"f"` or null | |
 | `context.results[]` | max 40 items | Each: `test` (max 80 chars, required), `value` (string, number or null), `unit` (max 30), `range` (max 60), `date` (max 20) |
