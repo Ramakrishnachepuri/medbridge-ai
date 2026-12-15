@@ -6,7 +6,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { E2E_BOOTSTRAP_TOKEN, REVIEW_API_PORT } from "../playwright.review.config";
-import { type Account, CREDS_FILE, STATE_DIR } from "./creds";
+import { type Account, CREDS_FILE, SEEDED_AT_FILE, STATE_DIR } from "./creds";
 import { reviewDb } from "./fixtures";
 
 const decode = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'");
@@ -41,5 +41,7 @@ export default async function globalSetup() {
   }
   if (Object.keys(out).length !== 5) throw new Error(`expected 5 freshly enrolled review accounts, got ${Object.keys(out).length} (use a fresh database or REVIEW_E2E_RESET=1)`);
   writeFileSync(CREDS_FILE, JSON.stringify(out));
+  // M9 WP-O: when the synthetic seed ran (the snapshot keeps the seeded times), for seedClock.ts
+  writeFileSync(SEEDED_AT_FILE, reviewDb("seeded-at").trim());
   reviewDb("snapshot");
 }

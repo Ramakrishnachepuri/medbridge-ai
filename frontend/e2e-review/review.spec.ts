@@ -66,6 +66,18 @@ test("review banner, MedBridge burgundy brand and the three-factor sign-in form"
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
+test("M9 WP-O: the review build's app-shell service worker is active and controls the page (these specs run with it)", async ({ page }, info) => {
+  const { ws } = plan(info.project.name);
+  await page.goto(`/${ws}.html`);
+  await expect(page.getByTestId("review-signin")).toBeVisible();
+  const active = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL ?? "");
+  expect(new URL(active).pathname).toBe("/sw.js");
+  // the next load of the page goes through the worker (a reload signs nobody out here: no one is signed in)
+  await page.reload();
+  await expect(page.getByTestId("review-signin")).toBeVisible();
+  expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "")).toBe(active);
+});
+
 test("health and noindex headers from the API in review mode", async ({ request }) => {
   const r = await request.get("http://127.0.0.1:8766/api/v2/health");
   expect(r.status()).toBe(200);

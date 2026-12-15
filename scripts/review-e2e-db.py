@@ -2,6 +2,7 @@
 
     python scripts/review-e2e-db.py snapshot   # once, in global-setup, after the five accounts are enrolled
     python scripts/review-e2e-db.py restore    # before EVERY test (e2e-review/fixtures.ts, auto fixture)
+    python scripts/review-e2e-db.py seeded-at  # prints when the synthetic seed ran (read-only; global-setup)
 
 snapshot copies the freshly migrated, seeded, bootstrapped and enrolled review database
 (SAAS_DATABASE_URL) to <db>_pristine with CREATE DATABASE ... TEMPLATE. restore drops the test database
@@ -93,11 +94,27 @@ def restore() -> None:
     print(f"restored {db} from {pristine}")
 
 
+SEED_FARAH_SLOT_ID = "12000000-0000-0000-0000-000000000001"  # frontend/src/demo-env/seedClock.ts
+
+
+def seeded_at() -> None:
+    """Read-only: when the synthetic seed ran (the seeded Dr Farah slot's created_at, the seed's own now()).
+    The specs turn it into the visit's India day with the seed's rounding (seedClock.ts), M9 WP-O."""
+    admin, db = _target()
+    with psycopg.connect(admin, dbname=db, autocommit=True) as c:
+        row = c.execute("SELECT created_at FROM slots WHERE id = %s", (SEED_FARAH_SLOT_ID,)).fetchone()
+    if not row:
+        _fail(f"no seeded slot {SEED_FARAH_SLOT_ID} in {db}")
+    print(row[0].isoformat())
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "snapshot":
         snapshot()
     elif cmd == "restore":
         restore()
+    elif cmd == "seeded-at":
+        seeded_at()
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore")
+        _fail("usage: review-e2e-db.py snapshot|restore|seeded-at")

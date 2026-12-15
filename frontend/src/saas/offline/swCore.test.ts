@@ -230,3 +230,115 @@ describe("swSource: the generated /sw.js", () => {
     expect(await page.text()).toBe("body of /patient.html");
   });
 });
+
+// M9 WP-O, owner addition (15 Dec 11:07): whatever personal data passes through the worker's fetch
+// handler, none of it is ever written to Cache Storage. Here the network answers EVERY request with a
+// synthetic patient's health data and a token, for every kind of request the pages make, online, offline
+// and back online, and the cache must stay byte-for-byte the install-time static shell.
+describe("fetch handler: a response with personal data is never put in the cache", () => {
+  const PHI = {
+    name: "Zephyrine Offlinetest",
+    report: { lab_name: "Synthetic Offline Lab", values: [{ name: "HbA1c", value_text: "9.4", unit: "%" }] },
+    medicines: [{ name: "Metformin 500 mg", instructions: "twice a day" }],
+    access_token: "tok-offline-SECRET-7f3a",
+  };
+  const PHI_TEXT = JSON.stringify(PHI);
+  const PHI_MARKERS = ["Zephyrine", "Offlinetest", "Synthetic Offline Lab", "HbA1c", "Metformin", "tok-offline-SECRET", "access_token"];
+
+  function phiScope() {
+    const env = fakeScope();
+    const s = env.scope as unknown as { fetch: (r: Request | string) => Promise<Response> };
+    s.fetch = async (r: Request | string) => {
+      env.fetched.push(typeof r === "string" ? r : r.url);
+      if (!env.online.up) throw new TypeError("Failed to fetch");
+      return new Response(PHI_TEXT, { status: 200, headers: { "Content-Type": "application/json", "Set-Cookie": "mb_refresh=SECRET; HttpOnly" } });
+    };
+    return env;
+  }
+  // every request shape the SaaS pages send or a browser can send to this origin
+  const requests = () => [
+    req("/api/v2/patient/p1/records"),
+    req("/api/v2/patient/p1/records", { headers: { Authorization: "Bearer tok-offline-SECRET-7f3a" } }),
+    req("/api/v2/patient/p1/medicines", { headers: { Authorization: "Bearer tok-offline-SECRET-7f3a", "X-MB-Tenant": "t1" } }),
+    req("/api/v2/patients/p1/reports", { headers: { "X-MB-Tenant": "t1" } }),
+    req("/api/v2/family/people"),
+    req("/api/v2/admin/queue?day=2026-12-15"),
+    req("/api/v2/patient/ask", { method: "POST", body: PHI_TEXT }),
+    req("/sub/api/v2/patient/p1/records"),
+    req("/patient.html", { mode: "navigate" }), // pages are network first; the network copy is never kept
+    req("/patient/records", { mode: "navigate" }),
+    req("/doctor.html", { mode: "navigate" }),
+    req("/favicon.svg"), // unhashed precached file: network first, never stored
+    req("/assets/entry-abc.js"), // immutable: from the shell cache
+    req("/assets/entry-abc.js?pid=p1"), // query string: passed through
+    req("/assets/not-in-the-shell.json"), // unlisted: passed through
+    req("/records/p1.json"),
+    req("/api/v2/patient/p1/records", {}, "https://api.medbridge.test"), // the API on another origin
+    req("/patient.html", { mode: "navigate" }, "https://evil.test"),
+  ];
+
+  async function snapshot(env: ReturnType<typeof fakeScope>) {
+    const out: Record<string, Record<string, string>> = {};
+    for (const n of await env.caches.keys()) {
+      out[n] = {};
+      for (const [k, res] of env.caches.m.get(n)!.store) out[n][k] = await res.clone().text();
+    }
+    return out;
+  }
+  async function expectShellOnly(env: ReturnType<typeof fakeScope>, before: Record<string, Record<string, string>>) {
+    expect(env.caches.m.get("mb-shell-v1")!.puts).toEqual([]);
+    const now = await snapshot(env);
+    expect(now).toEqual(before); // the same keys and the same bodies as right after install
+    expect(Object.keys(now["mb-shell-v1"]).sort()).toEqual([...M.files].sort());
+    for (const body of Object.values(now["mb-shell-v1"])) for (const m of PHI_MARKERS) expect(body).not.toContain(m);
+  }
+  async function drive(env: ReturnType<typeof fakeScope>) {
+    for (const r of requests()) {
+      // the handler's answer, if it gave one (offline, a page outside the shell fails cleanly)
+      const res = (await env.ext("fetch", { request: r }).catch(() => null)) as Response | null;
+      if (res) await res.text();
+    }
+  }
+
+  it("online, offline and back online: the cache keeps only the install-time static shell", async () => {
+    const env = phiScope();
+    serviceWorkerMain(env.scope, M);
+    await env.ext("install");
+    await env.ext("activate");
+    const before = await snapshot(env);
+    for (const body of Object.values(before["mb-shell-v1"])) expect(body).not.toContain("Zephyrine");
+    await drive(env);
+    await expectShellOnly(env, before);
+    env.online.up = false;
+    await drive(env);
+    await expectShellOnly(env, before);
+    env.online.up = true;
+    await drive(env);
+    await expectShellOnly(env, before);
+    // the personal data did go through the handler (the pages got it), it simply was not kept
+    expect(env.fetched.some((u) => u.endsWith("/patient.html"))).toBe(true);
+  });
+
+  it("an immutable asset missing from the cache is fetched, and the (personal) network copy is not stored", async () => {
+    const env = phiScope();
+    serviceWorkerMain(env.scope, M);
+    await env.ext("install");
+    env.caches.m.get("mb-shell-v1")!.store.delete("/assets/entry-abc.js");
+    const res = await (await env.ext("fetch", { request: req("/assets/entry-abc.js") }))!;
+    expect(await res.text()).toBe(PHI_TEXT); // served to the page from the network...
+    expect(env.caches.m.get("mb-shell-v1")!.store.has("/assets/entry-abc.js")).toBe(false); // ...never kept
+    expect(env.caches.m.get("mb-shell-v1")!.puts).toEqual([]);
+  });
+
+  it("the generated /sw.js keeps the same rule", async () => {
+    const env = phiScope();
+    new Function("self", swSource(M))(env.scope);
+    await env.ext("install");
+    await env.ext("activate");
+    const before = await snapshot(env);
+    await drive(env);
+    env.online.up = false;
+    await drive(env);
+    await expectShellOnly(env, before);
+  });
+});

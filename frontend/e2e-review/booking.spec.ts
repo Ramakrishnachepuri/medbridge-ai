@@ -14,7 +14,8 @@ import { expect, test } from "./fixtures";
 import { openTab } from "../e2e-saas/nav";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { accounts, claimCode, STATE_DIR, wrongCode } from "./creds";
+import { accounts, claimCode, SEEDED_AT_FILE, STATE_DIR, wrongCode } from "./creds";
+import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 import { REVIEW_API_PORT, REVIEW_WEB_PORT } from "../playwright.review.config";
 
 const API = `http://127.0.0.1:${REVIEW_API_PORT}`;
@@ -134,9 +135,19 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await signIn(admin, "admin", "clinic.admin@example.test");
   await openTab(admin, "appointments");
   const row = admin.getByTestId("queue-row").filter({ hasText: "Dr Farah" }).filter({ has: admin.getByTestId("queue-cancel") });
-  if ((await row.count()) === 0) {
-    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + 2 * 3600_000));
-    await admin.getByTestId("queue-day").fill(day);
+  // The seeded Dr Farah visit (Asha's, booked by Meena) is at the seed's UTC hour rounded down + 2 h
+  // (db/seed/0001_synthetic.sql); its India day comes from the seed's own clock (seedClock.ts, seed time
+  // from global-setup.ts). CI 49594370019 (16:56 UTC) failed here: count() read the queue before it had
+  // loaded (0 rows), so the spec filled the day of now + 2 h (Wed 16 Dec in India) while the visit was
+  // 11:30 pm Tue 15 Dec; the stale Tue list was still on screen, its Cancel was pressed, then the Wed list
+  // arrived and "Yes, cancel" was gone (detached) until the test timed out. Now the queue is read once it
+  // has loaded, the visit's own day is filled in, and the spec waits for that day's queue to arrive.
+  await expect(admin.getByTestId("queue-row").first().or(admin.getByTestId("queue-empty"))).toBeVisible();
+  const visitDay = seededFarahVisitDay(new Date(readFileSync(SEEDED_AT_FILE, "utf8")));
+  if ((await admin.getByTestId("queue-day").inputValue()) !== visitDay) {
+    const dayQueue = admin.waitForResponse((r) => r.url().startsWith(API) && r.url().includes(`/admin/queue?day=${visitDay}`) && r.ok());
+    await admin.getByTestId("queue-day").fill(visitDay);
+    await dayQueue;
   }
   await expect(row.first()).toBeVisible();
   await row.first().getByTestId("queue-cancel").click();

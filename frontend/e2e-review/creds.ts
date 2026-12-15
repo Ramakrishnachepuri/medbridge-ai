@@ -6,6 +6,8 @@ import { join } from "node:path";
 
 export const STATE_DIR = join(import.meta.dirname, "..", ".review-e2e");
 export const CREDS_FILE = join(STATE_DIR, "creds.json");
+/** When the review database's synthetic seed ran (ISO time, written by global-setup.ts before the snapshot). */
+export const SEEDED_AT_FILE = join(STATE_DIR, "seeded-at.txt");
 const STEPS_FILE = join(STATE_DIR, "steps.json");
 const LOCK = join(STATE_DIR, "steps.lock");
 

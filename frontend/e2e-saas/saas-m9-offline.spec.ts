@@ -305,3 +305,271 @@ test.describe("M9 WP-O offline", () => {
     expectNoPersonalData(d);
   });
 });
+
+// ---------------------------------------------------------------------------------------------------
+// M9 WP-O, owner addition (15 Dec 11:07): offline mode never caches sensitive health information, also
+// after switching workspace (patient -> family, doctor -> clinic admin, one person with all four) and
+// after sign-out, offline and back online. Each person signs in, opens health records, reports and
+// medicines (the synthetic markers below are on screen, so the data really reached the page with the
+// worker active), then every browser store is read: Cache Storage must hold only the static app shell
+// (exactly the files /sw.js lists, nothing from the API), localStorage and sessionStorage only the
+// non-sensitive mb.lang / mb.country keys, and IndexedDB nothing at all.
+// ---------------------------------------------------------------------------------------------------
+const T_SOLO = "00000000-0000-0000-0000-0000000000f2";
+const FPID = "20000000-0000-0000-0000-0000000000f3"; // the family member's person
+const LAB = "Synthetic Offline Lab";
+const MED = "Offlinomycin 250 mg (synthetic)";
+const PERSON = "Ottoline Offlinekin";
+const VALUE = "Offlineglobin";
+const RX_REG = "SYN-OFF-REG-4471";
+const PHI_MARKERS = [...MARKERS, LAB, MED, "Offlinomycin", PERSON, "Ottoline", VALUE, RX_REG];
+const ALLOWED_KEYS = ["mb.lang", "mb.country"];
+
+type RolePersona = { email: string; mfa: boolean; workspaces: string[]; roles: { tenant: string; kind: string; name: string; role: string }[] };
+const PERSONA = {
+  family: { email: "offline-family@example.test", mfa: false, workspaces: ["patient", "family"], roles: [{ tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "patient" }, { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "family_member" }] },
+  solo: { email: "offline-solo@example.test", mfa: true, workspaces: ["doctor", "admin"], roles: [{ tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "doctor" }, { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "tenant_admin" }] },
+  multi: {
+    email: "offline-multi@example.test",
+    mfa: true,
+    workspaces: ["patient", "family", "doctor", "admin"],
+    roles: [
+      { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "patient" },
+      { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "family_member" },
+      { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "doctor" },
+      { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "tenant_admin" },
+    ],
+  },
+} satisfies Record<string, RolePersona>;
+
+/** A stand-in API for one person with several roles; every answer that carries health data carries the markers. */
+async function mockRoles(context: BrowserContext, p: RolePersona): Promise<State> {
+  const st: State = { offline: false, calls: [] };
+  let aal = "aal1";
+  const report = { id: "rep-off-1", report_date: "2026-11-02", lab_name: LAB, source: "manual", label: "patient_entered", values: [{ id: "v1", name: VALUE, value: 9.4, value_text: "9.4", unit: "%", ref_low: 4, ref_high: 5.6, ref_text: null, unreadable: false, flag: "high", provenance: "typed" }] };
+  const records = (pid: string, relation: "owner" | "family") => ({ patient_id: pid, relation, my_scopes: relation === "owner" ? null : ["view_summary", "view_reports"], reports: [report], medicines: [{ id: "med-off-1", name_as_written: MED, schedule_text: "twice a day", source: "self", start_on: "2026-11-01", end_on: null }], prescriptions: [{ id: "rx-off-1", status: "signed", signed_at: "Mon 2026-11-02 4:30 AM CST (UTC-06:00)", doctor_name: DOCTOR, registration: RX_REG, items: 1 }] });
+  const medList = (pid: string, relation: "owner" | "family") => ({ patient_id: pid, relation, can_edit: relation === "owner", can_remind: relation === "owner", items: [{ id: "med-off-1", name: MED, strength: "250 mg", instructions: "twice a day", times: ["08:00", "20:00"], start_on: "2026-11-01", end_on: "", notes: "", source: "self", provenance: "typed", can_edit: relation === "owner", reminder_on: false, created_at: "Sun 2026-11-01 12:00 AM CST (UTC-06:00)" }] });
+  const appt = { id: "ap-off-1", starts_at: "Tue 2027-01-19 10:30 PM CST (UTC-06:00)", ends_at: "Tue 2027-01-19 10:45 PM CST (UTC-06:00)", mode: "video", status: "confirmed", doctor_name: DOCTOR, clinic: CLINIC };
+  await context.route("**/api/v2/**", async (route: Route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^.*\/api\/v2/, "");
+    if (st.offline) return route.abort("internetdisconnected");
+    st.calls.push(`${req.method()} ${path}`);
+    const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
+    if (path === "/auth/otp/start") return json(200, { challenge_id: "c-off", expires_in: 600 });
+    if (path === "/auth/otp/verify") return json(200, { access_token: TOKEN, csrf_token: CSRF, aal: "aal1", mfa: p.mfa ? "verify_required" : "not_required" });
+    if (path === "/auth/logout") return json(200, { ok: true });
+    if (req.headers()["authorization"] !== `Bearer ${TOKEN}`) return json(401, { error: "unauthenticated", message: "unauthenticated" });
+    if (path === "/auth/mfa/verify") return (aal = "aal2"), json(200, { access_token: TOKEN, csrf_token: CSRF, aal: "aal2", mfa: "done" });
+    if (path === "/me")
+      return json(200, { user_id: "u-off", display_name: NAME, aal, mfa_required: p.mfa, mfa_satisfied: !p.mfa || aal === "aal2", workspaces: p.workspaces, memberships: p.roles.map((r) => ({ tenant_id: r.tenant, tenant_name: r.name, tenant_kind: r.kind, role: r.role, scope: "tenant" })) });
+    if (p.mfa && aal !== "aal2") return json(403, { error: "mfa_required", message: "Please finish two-step sign-in first." });
+    if (path === "/me/notifications") return json(200, { items: [] });
+    const roles = p.roles.map((r) => r.role);
+    if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles, profiles: [{ id: PID, name: NAME, dob: "1961-02-03" }], active_consents: 1 });
+    if (path === "/workspaces/family") return json(200, { workspace: "family", tenant_id: PLATFORM, roles, people: [{ id: "fl-off-1", patient_id: FPID, relationship: "mother", scopes: ["view_summary", "view_reports"], status: "active", is_nri: true }] });
+    if (path === "/workspaces/doctor") return json(200, { workspace: "doctor", tenant_id: T_SOLO, roles, patients: [{ patient_id: PID, scopes: ["demographics", "reports", "medicines"], valid_until: "Sat 2027-01-30 12:30 PM CST (UTC-06:00)", source: "appointment" }] });
+    if (path === "/workspaces/admin") return json(200, { workspace: "admin", tenant_id: T_SOLO, roles, appointments: [{ id: "ap-off-1", doctor_name: DOCTOR, mode: "video", status: "confirmed", kind: "first", starts_at: appt.starts_at }], member_count: 1 });
+    if (path === "/patient/profiles") return json(200, { items: [{ id: PID, name: NAME, dob: "1961-02-03", sex: "female", language: "en", in_india: true, guardian: false, kind: "self", relationship: "self" }] });
+    if (path === "/family/people") return json(200, { items: [{ id: "fl-off-1", patient_id: FPID, relationship: "mother", scopes: ["view_summary", "view_reports"], status: "active", is_nri: true, invited_at: "Tue 2026-12-01 12:00 AM CST (UTC-06:00)", show_name: true, name: PERSON, next_appointment: appt }] });
+    if (path.startsWith("/consents")) return json(200, { items: [] });
+    if (path.endsWith("/access-history")) return json(200, { items: [] });
+    if (path === `/patient/${PID}/home` || path === `/patient/${FPID}/home`) {
+      const own = path.includes(PID);
+      return json(200, { patient_id: own ? PID : FPID, relation: own ? "owner" : "family", my_scopes: own ? null : ["view_summary", "view_reports"], show_name: true, name: own ? NAME : PERSON, in_india: true, reports: 1, medicines: 1, prescriptions: 1, next_appointment: appt, active_consents: 1, family_links: 0, doctors_with_access: 0, emergency_notices: 0 });
+    }
+    if (path === `/patient/${PID}/records`) return json(200, records(PID, "owner"));
+    if (path === `/patient/${FPID}/records`) return json(200, records(FPID, "family"));
+    if (path === `/patient/${PID}/medicines`) return json(200, medList(PID, "owner"));
+    if (path === `/patient/${FPID}/medicines`) return json(200, medList(FPID, "family"));
+    if (path === `/patient/${PID}/appointments` || path === `/patient/${FPID}/appointments`) return json(200, { items: [] });
+    if (path === "/patient/emergency") return json(200, { country: "IN", numbers: IN });
+    // the doctor's read of a shared patient's reports and medicines (WorkspaceView AreaButton)
+    if (path === `/patients/${PID}/reports`) return json(200, { items: [report] });
+    if (path === `/patients/${PID}/medicines`) return json(200, { items: [{ id: "med-off-1", name: MED, instructions: "twice a day" }] });
+    if (path === "/admin/overview")
+      return json(200, { tenant: { id: T_SOLO, name: CLINIC, kind: "independent_doctor", status: "active", is_synthetic: true, parent_name: null }, roles, platform: false, members: 1, open_invites: 0, clinics: 1, doctors: { verified: 1 }, appointments_today: 1, checked_in_today: 0, break_glass_waiting: null, break_glass_to_review: null, tenants: null });
+    if (path === "/admin/queue") return json(200, { day: url.searchParams.get("day") ?? "2027-01-20", items: [{ id: "ap-off-1", starts_at: appt.starts_at, ends_at: appt.ends_at, doctor_name: DOCTOR, mode: "video", kind: "first", status: "confirmed", token: null, checked_in_at: null, can_check_in: true, can_no_show: false, can_cancel: true }] });
+    return json(404, { error: "not_found", message: "not found" });
+  });
+  return st;
+}
+
+async function signInAs(page: Page, p: RolePersona, pageName: string) {
+  await page.goto(pageName);
+  await page.getByTestId("signin-email").fill(p.email);
+  await page.getByTestId("signin-send").click();
+  await page.getByTestId("signin-code").fill("246810");
+  await page.getByTestId("signin-verify").click();
+  if (p.mfa) {
+    await page.getByTestId("mfa-code").fill("135790");
+    await page.getByTestId("mfa-verify").click();
+  }
+  await expect(page.locator("[data-workspace]")).toBeVisible();
+}
+
+/** The static files the worker of this build precaches (read from /sw.js while online). */
+async function shellFiles(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const src = await (await fetch("/sw.js", { cache: "no-store" })).text();
+    return (JSON.parse(src.match(/\(self, (\{.*\})\);/s)![1]) as { files: string[] }).files;
+  });
+}
+
+/** Only the static app shell in Cache Storage (exactly /sw.js's files, no API response, no marker), only
+ * mb.lang / mb.country in localStorage and sessionStorage, nothing at all in IndexedDB. */
+async function expectShellOnly(page: Page, files: string[], when: string, opts: { emptied?: boolean } = {}) {
+  const d = await storageDump(page);
+  const names = [...new Set(d.caches.map((c) => c.name))];
+  const cacheNames = await page.evaluate(() => caches.keys());
+  if (opts.emptied) expect(cacheNames, `${when}: Cache Storage emptied`).toEqual([]);
+  else {
+    expect(cacheNames.length, `${when}: one app-shell cache`).toBe(1);
+    expect(cacheNames[0], `${when}: cache name`).toMatch(/^mb-shell-[0-9a-f]+$/);
+    expect(names).toEqual(cacheNames);
+    // exactly the build's static file list: nothing added at run time
+    expect(d.caches.map((c) => new URL(c.url).pathname).sort(), `${when}: cached files`).toEqual([...files].sort());
+  }
+  for (const c of d.caches) {
+    const u = new URL(c.url);
+    expect(u.pathname.includes("/api/") || u.search !== "", `${when}: API response or query URL cached: ${c.url}`).toBe(false);
+    expect(c.body.trimStart().startsWith("{") && c.body.includes('"patient_id"'), `${when}: JSON health data cached at ${c.url}`).toBe(false);
+    for (const m of PHI_MARKERS) expect(c.body.includes(m), `${when}: "${m}" in cached ${c.url}`).toBe(false);
+  }
+  const local = JSON.parse(d.local) as Record<string, string>;
+  const session = JSON.parse(d.session) as Record<string, string>;
+  for (const k of Object.keys(local)) expect(ALLOWED_KEYS, `${when}: localStorage key ${k}`).toContain(k);
+  for (const k of Object.keys(session)) expect(ALLOWED_KEYS, `${when}: sessionStorage key ${k}`).toContain(k);
+  expect(d.idbNames, `${when}: IndexedDB databases`).toEqual([]);
+  const rest = [d.local, d.session, ...d.idb.map((x) => x.data)].join("\n");
+  for (const m of PHI_MARKERS) expect(rest.includes(m), `${when}: "${m}" in localStorage / sessionStorage / IndexedDB`).toBe(false);
+  expect(rest).not.toMatch(/access_token|csrf_token|Bearer /);
+}
+
+async function switchTo(page: Page, w: "patient" | "family" | "doctor" | "clinic_admin") {
+  await page.getByTestId("switch-workspace-button").click();
+  await page.getByTestId(`switch-to-${w}`).click();
+  await expect(page.locator(`[data-workspace="${w}"]`)).toBeVisible();
+}
+
+/** Patient: health records, reports and medicines on screen. */
+async function viewOwnRecords(page: Page) {
+  await openTab(page, "records");
+  await expect(page.getByTestId("pa-records")).toContainText(LAB);
+  await expect(page.getByTestId("pa-records")).toContainText(VALUE);
+  await expect(page.getByTestId("pa-records")).toContainText(MED);
+  await expect(page.getByTestId("pa-records")).toContainText(RX_REG);
+}
+
+/** Family: the shared person's name and, opened, their records and medicines on screen. */
+async function viewFamilyRecords(page: Page) {
+  await openTab(page, "people");
+  await expect(page.getByTestId("fam-name")).toHaveText(PERSON);
+  await page.getByTestId("fam-open").click();
+  await expect(page.getByTestId("pa-records")).toContainText(LAB);
+  await expect(page.getByTestId("pa-records")).toContainText(MED);
+}
+
+/** Doctor: the shared patient's reports and medicines read from the API. */
+async function viewDoctorReads(page: Page, st: State) {
+  await openTab(page, "patients");
+  await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
+  await page.getByTestId(`open-reports-${PID.slice(-4)}`).click();
+  await expect(page.getByTestId(`result-reports-${PID.slice(-4)}`)).toHaveText("1 item");
+  await page.getByTestId(`open-medicines-${PID.slice(-4)}`).click();
+  await expect(page.getByTestId(`result-medicines-${PID.slice(-4)}`)).toHaveText("1 item");
+  expect(st.calls).toContain(`GET /patients/${PID}/reports`);
+  expect(st.calls).toContain(`GET /patients/${PID}/medicines`);
+}
+
+/** Clinic admin: the front desk queue (the clinic and the visit on screen). */
+async function viewClinicQueue(page: Page) {
+  await expect(page.getByTestId("queue-row")).toContainText(DOCTOR);
+  await expect(page.locator("body")).toContainText(CLINIC);
+}
+
+/** Offline (the content stays on screen, read-only), then back online (drawn again from the API). */
+async function offlineThenOnline(page: Page, context: BrowserContext, st: State) {
+  await goOffline(context, st, true);
+  await expect(page.getByTestId("offline-banner")).toBeVisible();
+  await goOffline(context, st, false);
+  await expect(page.getByTestId("online-again")).toBeVisible();
+}
+
+test.describe("M9 WP-O offline: no health data in browser storage across workspace switches and sign-out", () => {
+  test("patient -> family: records, reports and medicines viewed; offline and back online; sign-out", async ({ page, context }) => {
+    const st = await mockRoles(context, PERSONA.family);
+    await signInAs(page, PERSONA.family, "patient.html");
+    await shellReady(page);
+    const files = await shellFiles(page);
+    await viewOwnRecords(page);
+    await expectShellOnly(page, files, "patient, records viewed");
+    await switchTo(page, "family");
+    await viewFamilyRecords(page);
+    await expectShellOnly(page, files, "after switching to family");
+    await offlineThenOnline(page, context, st);
+    await expect(page.getByTestId("pa-records")).toContainText(MED); // drawn again online
+    await expectShellOnly(page, files, "family, offline then back online");
+    await switchTo(page, "patient");
+    await viewOwnRecords(page);
+    await expectShellOnly(page, files, "after switching back to patient");
+    await page.getByTestId("ws-signout").click();
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await shellReady(page); // sign-out emptied every cache; the worker put back only the static shell
+    await expectShellOnly(page, files, "after sign-out");
+  });
+
+  test("doctor -> clinic admin (one solo practice owner): patient reports and medicines read; offline sign-out; back online", async ({ page, context }) => {
+    const st = await mockRoles(context, PERSONA.solo);
+    await signInAs(page, PERSONA.solo, "doctor.html");
+    await shellReady(page);
+    const files = await shellFiles(page);
+    await viewDoctorReads(page, st);
+    await expectShellOnly(page, files, "doctor, reports and medicines read");
+    await switchTo(page, "clinic_admin");
+    await viewClinicQueue(page);
+    await expectShellOnly(page, files, "after switching to clinic admin");
+    await offlineThenOnline(page, context, st);
+    await viewClinicQueue(page);
+    await expectShellOnly(page, files, "clinic admin, offline then back online");
+    await switchTo(page, "doctor");
+    await viewDoctorReads(page, st);
+    await expectShellOnly(page, files, "after switching back to doctor");
+    // sign out while offline: Cache Storage is emptied at once; back online, only the shell returns
+    await goOffline(context, st, true);
+    await page.getByTestId("ws-signout").click();
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await expectShellOnly(page, files, "after sign-out while offline", { emptied: true });
+    await goOffline(context, st, false);
+    await shellReady(page);
+    await expectShellOnly(page, files, "after sign-out, back online");
+  });
+
+  test("one person with all four workspaces: patient -> doctor -> clinic admin -> family -> patient, then sign-out", async ({ page, context }) => {
+    const st = await mockRoles(context, PERSONA.multi);
+    await signInAs(page, PERSONA.multi, "patient.html");
+    await shellReady(page);
+    const files = await shellFiles(page);
+    await viewOwnRecords(page);
+    await expectShellOnly(page, files, "multi: patient");
+    await switchTo(page, "doctor");
+    await viewDoctorReads(page, st);
+    await expectShellOnly(page, files, "multi: doctor");
+    await switchTo(page, "clinic_admin");
+    await viewClinicQueue(page);
+    await expectShellOnly(page, files, "multi: clinic admin");
+    await switchTo(page, "family");
+    await viewFamilyRecords(page);
+    await expectShellOnly(page, files, "multi: family");
+    await offlineThenOnline(page, context, st);
+    await expectShellOnly(page, files, "multi: family, offline then back online");
+    await switchTo(page, "patient");
+    await viewOwnRecords(page);
+    await expectShellOnly(page, files, "multi: back to patient");
+    await page.getByTestId("ws-signout").click();
+    await expect(page.getByTestId("signin")).toBeVisible();
+    await shellReady(page);
+    await expectShellOnly(page, files, "multi: after sign-out");
+  });
+});

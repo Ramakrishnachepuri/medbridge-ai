@@ -4,6 +4,7 @@
 // each test has its own in-browser database. Nothing here changes an existing assertion.
 import { expect, type Page, test } from "@playwright/test";
 import { openTab } from "./nav";
+import { seededFarahVisitDay } from "../src/demo-env/seedClock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -184,8 +185,8 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     // M9 WP-O: the seed starts it at date_trunc('hour', now()) + 2 hours (db/seed/0001_synthetic.sql,
     // PGlite runs in UTC), so take the same hour; plain now + 2 hours named the next India day for the
     // half hour from 16:30 to 17:00 UTC each day, when the seeded visit was still today in India.
-    const inTwoHours = new Date(Math.floor(Date.now() / 3600_000) * 3600_000 + 2 * 3600_000);
-    const visitDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(inTwoHours);
+    // One shared helper with the seed's rounding (src/demo-env/seedClock.ts), as e2e-review/booking.spec.ts.
+    const visitDay = seededFarahVisitDay(new Date());
     await page.getByTestId("queue-day").fill(visitDay);
     await expect(page.getByTestId("queue-row").first()).toBeVisible();
     await seeAll(page, ["adm-queue", "queue-checkin", "queue-cancel", "queue-status"]);
