@@ -7,14 +7,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "../app/ui/kit";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
+import { ClinicInsights } from "./admin/ClinicInsights";
 import { ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, PatientHomeView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { AskView, BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { PatientHomeView } from "./patient/PatientHome";
 import type { PatientTab } from "./patient/types";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
+import { greeting, td } from "./shell/dashText";
 import { ShellIcon } from "./shell/icons";
 import { navFor, type NavItem, tabText } from "./shell/navConfig";
 import { CanSee, EmptyState } from "./shell/parts";
@@ -107,12 +110,12 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
 }
 
 /** Patient: My health records with its parts as sub-tabs (Health Passport and My Care Journey kept whole). */
-function RecordsHub({ client, tenant, pid, name, lang, patientOn }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean }) {
+function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean; initial?: string }) {
   const subs = [
     ...(patientOn ? [["reports", "Reports and medicines"] as const] : []),
     ...(client.clinical ? [["passport", "Health Passport"] as const, ["care", "My Care Journey: notes, care plan and timeline"] as const] : []),
   ];
-  const [sub, setSub] = useState<string>(subs[0]?.[0] ?? "reports");
+  const [sub, setSub] = useState<string>(subs.some(([id]) => id === initial) ? initial! : (subs[0]?.[0] ?? "reports"));
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="My health records">
@@ -181,6 +184,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [ptOn, setPtOn] = useState(false);
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
+  // M9: a Home quick action can open My health records on one of its parts (Health Passport)
+  const [recSub, setRecSub] = useState<string | undefined>(undefined);
+  const [now] = useState(() => Date.now());
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
   // the navigation never flashes a shorter list first.
   const [probed, setProbed] = useState(false);
@@ -239,13 +245,23 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {shellWs === "doctor" && clinOn && client.clinical ? (
         <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-2 text-[15px] font-semibold text-brand-600 hover:bg-brand-100 md:px-3" onClick={() => setMedRef(true)} aria-label={ts(lang, "medRef")} title={ts(lang, "medRefPurpose")} data-testid="dc-nav-assistant">
           <ShellIcon name="book" size={18} />
-          <span className="hidden md:inline">{ts(lang, "medRef")}</span>
+          <span className="hidden xl:inline">{ts(lang, "medRef")}</span>
         </button>
       ) : null}
       <Bell client={client} lang={lang} />
     </>
   );
 
+  // M9: dashboards greet the person (India time) instead of repeating the tab name
+  const first = shellWs === "patient" ? (home?.profiles?.[0]?.name ?? me.display_name) : me.display_name;
+  const heading =
+    shellWs === "patient" && tab === "home"
+      ? { title: greeting(lang, first, now), purpose: td(lang, "patientSummary") }
+      : shellWs === "doctor" && tab === "today" && clinOn
+        ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
+        : shellWs === "family" && tab === "people" && ptOn
+          ? { title: td(lang, "familyTitle"), purpose: td(lang, "familySummary") }
+          : undefined;
   return (
     <WorkspaceShell
       me={me}
@@ -259,11 +275,12 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onTenant={(id) => (setProbed(false), setTenant(id), setTab(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
       items={items}
       tab={tab}
-      onTab={setTab}
+      onTab={(t) => (setRecSub(undefined), setTab(t))}
       onSwitch={onSwitch}
       onSignOut={onSignOut}
       topActions={topActions}
       extraHeader={extraHeader}
+      heading={heading}
     >
       {err ? <Notice kind="error">{err}</Notice> : null}
       {(!home || !probed) && !err ? <Spinner label={ts(lang, "loading")} /> : null}
@@ -307,12 +324,16 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {/* ---------------- patient ---------------- */}
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
-          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} onNav={(t: PatientTab) => setTab(t)} /> : null}
+          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} /> : null}
           {show("home") && healthToolsHref ? (
-            <a className={`${btnSecondary} justify-self-start`} href={healthToolsHref} data-testid="ws-health-tools">Open health tools on this phone (reports by photo or PDF, medicine reminders)</a>
+            <a className="flex min-h-14 items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-[15px] font-semibold text-brand-600 hover:border-brand-600" href={healthToolsHref} data-testid="ws-health-tools">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-600 text-white"><ShellIcon name="heartPulse" /></span>
+              <span className="flex-1">Open health tools on this phone (reports by photo or PDF, medicine reminders)</span>
+              <ShellIcon name="arrowRight" />
+            </a>
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
-          {show("records") ? <RecordsHub client={client} tenant={tenant} pid={pid} name={home.profiles?.[0]?.name ?? ""} lang={lang} patientOn /> : null}
+          {show("records") ? <RecordsHub key={recSub ?? "records"} client={client} tenant={tenant} pid={pid} name={home.profiles?.[0]?.name ?? ""} lang={lang} patientOn initial={recSub} /> : null}
           {show("ask") ? <AskView api={client.patient} lang={lang} /> : null}
           {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
           {show("privacy") ? (
@@ -424,6 +445,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("appointments") ? (
         <>
           <AdminOverview o={overview} lang={lang} onNav={setTab} />
+          {roles.some((r) => QUEUE_ROLES.includes(r)) ? <ClinicInsights api={client.admin!} tenant={tenant} lang={lang} /> : null}
           {roles.some((r) => QUEUE_ROLES.includes(r)) ? <AdminSection api={client.admin!} tenant={tenant} tab="appointments" lang={lang} roles={roles} overview={overview} /> : null}
         </>
       ) : null}

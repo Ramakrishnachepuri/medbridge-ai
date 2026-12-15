@@ -20,6 +20,7 @@ const S = {
     "MedBridge के सभी रिव्यू वर्कस्पेस के लिए एक ही साइन इन.",
   ],
   language: ["Language", "భాష", "भाषा"],
+  about: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
   email: ["Email", "ఈమెయిల్", "ईमेल"],
   password: ["Password", "పాస్‌వర్డ్", "पासवर्ड"],
   code: ["6-digit code from your authenticator app", "మీ ఆథెంటికేటర్ యాప్‌లోని 6 అంకెల కోడ్", "आपके ऑथेंटिकेटर ऐप का 6 अंकों का कोड"],

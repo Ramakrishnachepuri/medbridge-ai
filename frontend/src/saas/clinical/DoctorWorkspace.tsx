@@ -12,6 +12,8 @@ import { dayKey, fmtDay, fmtTime, fmtWhen, MODE_WORD } from "../shell/format";
 import { ShellIcon } from "../shell/icons";
 import { EmptyState, HelpTip, Steps } from "../shell/parts";
 import { Initials } from "../shell/WorkspaceShell";
+import { td } from "../shell/dashText";
+import { Card, ModeChip, StatCard } from "../shell/ui";
 import { bPrimary, bQuiet, bSecondary, bDanger, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
@@ -45,22 +47,11 @@ const pendingOf = (d: Dashboard | null) => (d ? (Array.isArray(d.pending_notes) 
 const pendingCount = (d: Dashboard | null) => (d ? (Array.isArray(d.pending_notes) ? d.pending_notes.length : d.pending_notes) : 0);
 
 function Tile({ label, value, icon, testId, onClick, help, lang }: { label: string; value: number | string; icon: Parameters<typeof ShellIcon>[0]["name"]; testId: string; onClick: () => void; help?: string; lang: Lang }) {
-  return (
-    <div className="relative">
-      <button type="button" onClick={onClick} className={`${card} flex h-full w-full flex-col items-start gap-2 text-left hover:border-brand-600 sm:flex-row sm:items-center sm:gap-3`} data-testid={testId}>
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-100 text-brand-600"><ShellIcon name={icon} /></span>
-        <span className="flex min-w-0 flex-col pr-6">
-          <span className="text-[24px] font-bold leading-tight text-ink">{value}</span>
-          <span className="text-[14px] font-semibold text-muted">{label}</span>
-        </span>
-      </button>
-      {help ? <span className="absolute right-1 top-1"><HelpTip text={help} lang={lang} /></span> : null}
-    </div>
-  );
+  return <StatCard label={label} value={value} icon={icon} testId={testId} onClick={onClick} help={help} lang={lang} />;
 }
 
 // ---------------------------------------------------------------- Today
-function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, empty }: { api: ClinicalApi; tenant: string; lang: Lang; doctorName: string; onTab: (t: DoctorTab) => void; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
+function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { api: ClinicalApi; tenant: string; lang: Lang; doctorName: string; onTab: (t: DoctorTab) => void; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
   const { d, pts, err } = useDoctorData(api, tenant);
   const [now] = useState(() => Date.now());
   if (err) return <p role="alert" className={card}>{err}</p>;
@@ -68,16 +59,20 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
   const coming = pts.filter((p) => p.next_appointment && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
   const next = coming[0];
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric" }).format(now));
-  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const pending = pendingOf(d);
   // Today shows follow-ups due in the next 14 days (as before M7); the Follow-ups tab shows all of them
   const soon = dayKey(new Date(now + 14 * 86_400_000));
   const dueSoon = d.follow_ups.filter((f) => f.due_on <= soon);
   const nothing = !coming.length && !pending.length && !dueSoon.length;
+  const modeLabel = (m: string) => (m === "in_person" || m === "in_clinic" ? td(lang, "inClinic") : m === "video" ? td(lang, "video") : MODE_WORD[m] ?? m);
+  const quick: [string, Parameters<typeof ShellIcon>[0]["name"], DoctorTab, string][] = [
+    [td(lang, "newConsult"), "stethoscope", "consultations", "consultations"],
+    [td(lang, "notes"), "note", "notes", "notes"],
+    [td(lang, "prescriptions"), "pill", "prescriptions", "prescriptions"],
+    [td(lang, "followUps"), "timeline", "followups", "followups"],
+  ];
   return (
-    <div className="grid gap-4" data-testid="dr-today">
-      <p className="m-0 text-[18px] font-semibold text-brand-600" data-testid="dr-greeting">{greet}, {doctorName.replace(/\s*\(.*\)$/, "")}.</p>
+    <div className="grid gap-5" data-testid="dr-today">
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Tile label={tr(lang, "todays")} value={d.todays_appointments} icon="calendar" testId="kpi-today" onClick={() => onTab("appointments")} lang={lang} />
         <Tile label="Notes to sign" value={pendingCount(d)} icon="note" testId="kpi-pending" onClick={() => onTab("notes")} help={tip(lang, "notesToSign")} lang={lang} />
@@ -85,42 +80,71 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
         <Tile label="Consultations this week" value={d.consultations_7d} icon="stethoscope" testId="kpi-consults" onClick={() => onTab("consultations")} lang={lang} />
       </div>
       {nothing ? <EmptyState icon="dashboard" text={empty} testId="dr-today-empty" /> : null}
-      {next ? (
-        <section className={`${card} grid gap-2 border-2 border-brand-600`} data-testid="dash-patient">
-          <h2 className="m-0 flex items-center gap-2 text-[17px] font-semibold text-brand-600"><ShellIcon name="calendar" /> Next up</h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <Initials name={next.name} size={44} />
-            <span className="grid min-w-0 flex-1">
-              <span className="text-[18px] font-semibold">{next.name}</span>
-              <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
-            </span>
-            <span className="flex flex-wrap gap-2">
-              <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">Open chart</button>
-              <button type="button" className={bPrimary} onClick={() => startFor(next)} data-testid="dr-next-start"><ShellIcon name="stethoscope" size={18} /> Start consultation</button>
-            </span>
-          </div>
-        </section>
-      ) : null}
-      {coming.length > 1 ? (
-        <section className={card} data-testid="dr-coming">
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">Later</h2>
-          <ul className="m-0 grid list-none gap-2 p-0">
-            {coming.slice(1).map((p) => (
-              <li key={p.patient_id} className="flex flex-wrap items-center gap-3" data-testid="dash-patient">
-                <Initials name={p.name} />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="text-[14px] text-muted">{fmtWhen(p.next_appointment!.starts_at)}, {MODE_WORD[p.next_appointment!.mode] ?? p.next_appointment!.mode}, {kindWord(p.next_appointment!.kind)}</span>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title={td(lang, "todaysSchedule")} icon="calendar" testId="dr-schedule" action={<button type="button" className={bQuiet} onClick={() => onTab("appointments")} data-testid="dr-schedule-all">{td(lang, "viewAll")}</button>}>
+          {next ? (
+            <section className="grid gap-2 rounded-[14px] border-2 border-brand-600 bg-brand-50 p-3" data-testid="dash-patient">
+              <h3 className="m-0 flex items-center gap-2 text-[16px] font-bold text-brand-600"><ShellIcon name="clock" size={18} /> Next up</h3>
+              <div className="flex flex-wrap items-center gap-3">
+                <Initials name={next.name} size={44} />
+                <span className="grid min-w-0 flex-1">
+                  <span className="text-[18px] font-semibold">{next.name}</span>
+                  <span className="text-[15px] text-muted">{fmtWhen(next.next_appointment!.starts_at)}, {MODE_WORD[next.next_appointment!.mode] ?? next.next_appointment!.mode}, {kindWord(next.next_appointment!.kind)}</span>
                 </span>
-                <button type="button" className={bSecondary} onClick={() => openChart(p.patient_id)}>Open chart</button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className={card} data-testid="dr-attention">
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">Notes waiting for your signature</h2>
+                <span className="flex flex-wrap gap-2">
+                  <button type="button" className={bQuiet} onClick={() => openChart(next.patient_id)} data-testid="dr-next-chart">Open chart</button>
+                  <button type="button" className={bPrimary} onClick={() => startFor(next)} data-testid="dr-next-start"><ShellIcon name="stethoscope" size={18} /> Start consultation</button>
+                </span>
+              </div>
+            </section>
+          ) : (
+            <p className="m-0 text-[15px] text-muted" data-testid="dr-schedule-empty">{td(lang, "scheduleEmpty")}</p>
+          )}
+          {coming.length > 1 ? (
+            <div className="grid" data-testid="dr-coming">
+              <div className="hidden grid-cols-[6.5rem_minmax(0,1fr)_7rem_7rem_auto] gap-3 border-b border-brand-200 px-2 pb-2 text-[13px] font-semibold text-muted sm:grid" aria-hidden="true">
+                <span>{td(lang, "time")}</span><span>{td(lang, "patient")}</span><span>{td(lang, "visit")}</span><span>{td(lang, "mode")}</span><span />
+              </div>
+              <ul className="m-0 grid list-none p-0">
+                {coming.slice(1).map((p) => (
+                  <li key={p.patient_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-brand-100 px-2 py-2.5 last:border-0 sm:grid-cols-[6.5rem_minmax(0,1fr)_7rem_7rem_auto]" data-testid="dash-patient">
+                    <span className="text-[15px] font-semibold text-ink">{fmtTime(p.next_appointment!.starts_at)}<span className="block text-[13px] font-normal text-muted">{fmtDay(p.next_appointment!.starts_at)}</span></span>
+                    <span className="flex min-w-0 items-center gap-2 max-sm:order-first max-sm:col-span-2"><Initials name={p.name} size={30} /><span className="truncate font-semibold">{p.name}</span></span>
+                    <span className="text-[14px] text-muted">{kindWord(p.next_appointment!.kind)}</span>
+                    <span><ModeChip mode={p.next_appointment!.mode} label={modeLabel(p.next_appointment!.mode)} /></span>
+                    <button type="button" className={bSecondary} onClick={() => openChart(p.patient_id)}>Open chart</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </Card>
+        <div className="grid content-start gap-5">
+          <Card testId="dr-scribe-card">
+            <div className="flex items-start gap-3">
+              <span className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_10px_20px_-10px_rgba(128,0,32,0.9)]"><ShellIcon name="mic" size={26} /></span>
+              <span className="grid gap-1">
+                <h2 className="m-0 text-[18px] font-bold text-brand-600">{td(lang, "scribeTitle")}</h2>
+                <p className="m-0 text-[14px] text-muted">{td(lang, "scribeLine")}</p>
+              </span>
+            </div>
+            <button type="button" className={`${bPrimary} justify-self-start`} onClick={() => onTab("scribe")} data-testid="dr-scribe-open"><ShellIcon name="mic" size={18} /> {td(lang, "scribeOpen")}</button>
+          </Card>
+          <Card title={td(lang, "quickActions")} icon="dashboard" testId="dr-quick">
+            <div className="grid grid-cols-2 gap-2">
+              {quick.map(([label, icon, t, id]) => (
+                <button key={id} type="button" onClick={() => onTab(t)} className="flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-[14px] border border-brand-200 bg-white p-2 text-[14px] font-semibold text-ink hover:border-brand-600 hover:text-brand-600" data-testid={`dr-quick-${id}`}>
+                  <ShellIcon name={icon} size={22} className="text-brand-600" />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card testId="dr-attention">
+          <h2 className="m-0 flex items-center gap-2 text-[17px] font-bold text-brand-600"><ShellIcon name="note" /> Notes waiting for your signature</h2>
           {pending.length ? (
             <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
               {pending.map((n) => (
@@ -133,9 +157,9 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
           ) : (
             <p className="m-0 text-[15px] text-muted">No notes waiting. Well done.</p>
           )}
-        </section>
-        <section className={card} data-testid="dash-followups">
-          <h2 className="mb-2 mt-0 text-[17px] font-semibold">{tr(lang, "followUps")}</h2>
+        </Card>
+        <Card testId="dash-followups">
+          <h2 className="m-0 flex items-center gap-2 text-[17px] font-bold text-brand-600"><ShellIcon name="timeline" /> {tr(lang, "followUps")}</h2>
           {dueSoon.length ? (
             <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
               {dueSoon.map((f) => (
@@ -145,7 +169,7 @@ function TodayView({ api, tenant, lang, doctorName, onTab, openChart, startFor, 
           ) : (
             <p className="m-0 text-[15px] text-muted">Nothing due in the next 14 days.</p>
           )}
-        </section>
+        </Card>
       </div>
     </div>
   );

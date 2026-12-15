@@ -13,6 +13,8 @@ import { istText, localText, newBookingKey, rupeesOf } from "./logic";
 import { fmtDay } from "../shell/format";
 import { tip } from "../shell/i18n";
 import { ShellIcon } from "../shell/icons";
+import { td } from "../shell/dashText";
+import { Card, cardCls, StatCard } from "../shell/ui";
 import { HelpTip } from "../shell/parts";
 import { type AccessEvent, type Appointment, type AskAnswer, type ConsentRow, type Directory, type DirectoryDoctor, type FamilyLink, type Grant, type Lang, type PatientApi, type PatientHome, type PatientTab, type Person, type Records, type ReportValueIn, SHARE_SCOPES, type Slot } from "./types";
 
@@ -805,44 +807,67 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
       setView(v);
     }
   };
+  const active = people.filter((p) => p.status === "active");
+  const focus = active.find((p) => p.id === openId) ?? active[0];
   return (
-    <div className="grid gap-3" data-testid="ws-family-home">
+    <div className="grid gap-5" data-testid="ws-family-home">
       {banner}
       {people.length === 0 ? (
         <p className="m-0 text-muted" data-testid="fam-empty">{emptyText}</p>
       ) : (
-        <ul className="m-0 grid list-none gap-3 p-0">
-          {people.map((p) => (
-            <li key={p.id} className={`${card} grid gap-2`} data-testid="family-row">
-              <span className="flex flex-wrap items-center gap-2">
-                <Avatar name={p.name ?? p.relationship} />
-                <span className="grid">
-                  <span className="font-semibold" data-testid="fam-name">{p.name ?? (p.status === "invited" ? "Someone invited you" : "Name not shared")}</span>
-                  <span className="text-[15px]">You are their {p.relationship}{p.is_nri ? ", living abroad" : ""}</span>
+        <div className={`grid gap-5 ${focus ? "xl:grid-cols-[minmax(0,1fr)_320px]" : ""}`}>
+          <ul className="m-0 grid min-w-0 list-none content-start gap-3 p-0">
+            {people.map((p) => (
+              <li key={p.id} className={`${cardCls} grid gap-3`} data-testid="family-row">
+                <span className="flex flex-wrap items-center gap-3">
+                  <Avatar name={p.name ?? p.relationship} size={48} />
+                  <span className="grid min-w-0 flex-1">
+                    <span className="text-[17px] font-bold" data-testid="fam-name">{p.name ?? (p.status === "invited" ? "Someone invited you" : "Name not shared")}</span>
+                    <span className="text-[15px] text-muted">You are their {p.relationship}{p.is_nri ? ", living abroad" : ""}</span>
+                  </span>
+                  <Chip tone={p.status === "active" ? "ok" : "brand"} testId="fam-status">{p.status === "active" ? "Active" : "Invitation"}</Chip>
                 </span>
-                <Chip tone={p.status === "active" ? "ok" : "brand"} testId="fam-status">{p.status === "active" ? "Active" : "Invitation"}</Chip>
-              </span>
-              <Scopes items={p.scopes} who="You can see and do:" />
-              {p.next_appointment ? (
-                <span className="text-[15px]" data-testid="fam-next">{tp(lang, "nextVisit")}: {p.next_appointment.doctor_name}, <When iso={p.next_appointment.starts_at} /></span>
-              ) : null}
-              <span className="flex flex-wrap gap-2">
-                {p.status === "invited" ? (
-                  <>
-                    <button type="button" className={bPrimary} onClick={() => run(() => api.accept(p.id), "Accepted. You now see only what they chose to share.")} data-testid="fam-accept">{tp(lang, "accept")}</button>
-                    <button type="button" className={bQuiet} onClick={() => run(() => api.revokeLink(p.id), "Declined.")} data-testid="fam-decline">{tp(lang, "decline")}</button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={bSecondary} aria-expanded={openId === p.id} onClick={() => open(p.id, "summary")} data-testid="fam-open">{openId === p.id ? "Close" : "Open"}</button>
-                    {care ? <button type="button" className={bQuiet} onClick={() => open(p.id, "care")} data-testid={`family-care-${p.patient_id.slice(-4)}`}>Care plan and summary</button> : null}
-                  </>
-                )}
-              </span>
-              {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), "You stopped helping. You no longer see their records."))} /> : null}
-            </li>
-          ))}
-        </ul>
+                <Scopes items={p.scopes} who="You can see and do:" />
+                {p.next_appointment ? (
+                  <span className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-[12px] bg-brand-50 p-2 text-[15px]" data-testid="fam-next"><ShellIcon name="calendar" size={18} className="mt-1 text-brand-600" /><span className="grid">{tp(lang, "nextVisit")}: {p.next_appointment.doctor_name}, <When iso={p.next_appointment.starts_at} /></span></span>
+                ) : null}
+                <span className="flex flex-wrap gap-2">
+                  {p.status === "invited" ? (
+                    <>
+                      <button type="button" className={bPrimary} onClick={() => run(() => api.accept(p.id), "Accepted. You now see only what they chose to share.")} data-testid="fam-accept">{tp(lang, "accept")}</button>
+                      <button type="button" className={bQuiet} onClick={() => run(() => api.revokeLink(p.id), "Declined.")} data-testid="fam-decline">{tp(lang, "decline")}</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className={bSecondary} aria-expanded={openId === p.id} onClick={() => open(p.id, "summary")} data-testid="fam-open">{openId === p.id ? "Close" : "Open"}</button>
+                      {care ? <button type="button" className={bQuiet} onClick={() => open(p.id, "care")} data-testid={`family-care-${p.patient_id.slice(-4)}`}>Care plan and summary</button> : null}
+                    </>
+                  )}
+                </span>
+                {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), "You stopped helping. You no longer see their records."))} /> : null}
+              </li>
+            ))}
+          </ul>
+          {focus ? (
+            <aside className="grid content-start gap-5">
+              <Card title={td(lang, "sharedSummary")} icon="shield" testId="fam-summary">
+                <span className="flex items-center gap-2">
+                  <Avatar name={focus.name ?? focus.relationship} size={36} />
+                  <span className="font-bold">{focus.name ?? "Someone you care for"}</span>
+                </span>
+                <ul className="m-0 grid list-none gap-1.5 p-0 text-[15px]">
+                  {SHARE_SCOPES.map((sc) => (
+                    <li key={sc} className="flex items-center justify-between gap-2 rounded-[10px] bg-brand-50 px-3 py-2">
+                      <span>{SCOPE_TEXT[sc] ?? sc}</span>
+                      {focus.scopes.includes(sc) ? <span className="inline-flex items-center gap-1 font-semibold text-[#1d6b3a]"><ShellIcon name="check" size={14} />Shared</span> : <span className="text-muted">Not shared</span>}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+              <StatCard label={td(lang, "peopleCount")} value={active.length} icon="users" testId="fam-count" lang={lang} />
+            </aside>
+          ) : null}
+        </div>
       )}
     </div>
   );

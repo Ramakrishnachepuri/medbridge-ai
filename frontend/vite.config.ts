@@ -82,7 +82,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1500,
-    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html" } },
+    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html" } },
   },
   // The demo database worker (src/demo-env/pglite.worker.ts) is inlined as a blob: worker so it also runs
   // in the single-file preview: one chunk (a blob: worker cannot fetch siblings), classic format because
