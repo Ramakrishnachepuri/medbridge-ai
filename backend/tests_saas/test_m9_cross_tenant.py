@@ -28,14 +28,13 @@ REFERENCE = {"roles", "permissions", "role_permissions", "plans", "plan_features
 # What any signed-in person may see by design (evidence: first run, stranger on platform aal1 saw exactly
 # these): their own user row, their own membership, the organisation of that membership, and the public
 # directory (listed doctors and their open times) that booking needs. Each is checked row by row below.
-STRANGER_VISIBLE = {"users", "memberships", "tenants", "doctors", "slots"}
-# M9 finding SEC-M9-03 (low, defence in depth): these read policies check only tenant_id = ctx_tenant(),
-# not membership. The API refuses a non-member before any context is set (403 not_a_member, app.py
-# context(); tested in test_access.py and test_patient.py), so this is reachable only through an API bug.
-# Until a migration adds a membership condition, the rows must at least never come from ANOTHER tenant.
-TENANT_CONTEXT_ONLY = {"clinics", "clinic_doctors", "schedules", "clinic_settings", "tenant_subscriptions"}
+STRANGER_VISIBLE = {"users", "memberships", "tenants"}  # doctors and slots: public rows only (PUBLIC_ROWS), since 0018
+# M9 finding SEC-M9-03 is fixed by migration 0018: the rules that trusted tenant_id = ctx_tenant() alone
+# (clinics, clinic_doctors, schedules, clinic_settings, tenant_subscriptions, and the same branch in
+# schedule_exceptions, doctors, slots, flag_overrides) now also need an active membership, so a stranger
+# claiming an organisation sees none of its rows at all (tests_saas/test_m9_membership_rls.py has the rest).
 # The public directory: verified doctors and open times are readable across organisations by design.
-PUBLIC_ROWS = {"doctors": "status = 'verified'", "slots": "status = 'open'"}
+PUBLIC_ROWS = {"doctors": "status = 'verified'", "slots": "status = 'open'", "flag_overrides": "tenant_id IS NULL"}
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 
@@ -64,9 +63,8 @@ def test_stranger_sees_no_tenant_rows_anywhere(owner, tenant, aal):
     for t in tables:
         owner.execute("RESET ROLE")
         as_user(owner, U["stranger"], T[tenant], aal)
-        n = owner.execute(f"SELECT count(*) FROM mb.{t}").fetchone()[0]
-        if t in TENANT_CONTEXT_ONLY:
-            n = owner.execute(f"SELECT count(*) FROM mb.{t} WHERE tenant_id <> %s", (T[tenant],)).fetchone()[0]
+        public = f" WHERE NOT ({PUBLIC_ROWS[t]})" if t in PUBLIC_ROWS else ""
+        n = owner.execute(f"SELECT count(*) FROM mb.{t}{public}").fetchone()[0]
         if n and t not in STRANGER_VISIBLE:
             seen[t] = n
     as_user(owner, U["stranger"], T[tenant], aal)
