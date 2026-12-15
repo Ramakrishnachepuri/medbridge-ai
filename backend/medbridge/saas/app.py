@@ -130,7 +130,15 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
         h.addFilter(RedactingFilter())
     logging.getLogger("medbridge").addFilter(RedactingFilter())
-    app = FastAPI(title="MedBridge AI SaaS API (M1, synthetic data only)", version="2.0.0-m1", docs_url=None if s.env == "prod" else "/api/v2/docs")
+    # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
+    local_docs = s.env in ("dev", "test", "local")
+    app = FastAPI(
+        title="MedBridge AI SaaS API (M1, synthetic data only)",
+        version="2.0.0-m1",
+        docs_url="/api/v2/docs" if local_docs else None,
+        redoc_url=None,
+        openapi_url="/openapi.json" if local_docs else None,
+    )
     app.state.provider = provider
     app.state.settings = s
 
@@ -153,6 +161,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["X-Frame-Options"] = "DENY"
         resp.headers["Referrer-Policy"] = "no-referrer"
+        if not local_docs:  # M9: HTTPS-only deployments (review, prod) also pin HTTPS for the API origin
+            resp.headers["Strict-Transport-Security"] = "max-age=31536000"
         # a page that sets its own stricter-for-its-purpose CSP keeps it (review enrolment page)
         resp.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
         if s.robots_noindex:

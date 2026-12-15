@@ -41,8 +41,7 @@ OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 def _rls_tables(owner) -> list[str]:
     rows = owner.execute(
-        "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace"
-        " WHERE n.nspname = 'mb' AND c.relkind = 'r' AND c.relrowsecurity ORDER BY 1"
+        "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'mb' AND c.relkind = 'r' AND c.relrowsecurity ORDER BY 1"
     ).fetchall()
     return [r[0] for r in rows if r[0] not in REFERENCE]
 

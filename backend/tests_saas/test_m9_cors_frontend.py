@@ -24,11 +24,11 @@ SRC = ROOT / "frontend" / "src" / "saas"
 CLIENTS = sorted(p for p in SRC.rglob("*.ts") if not p.name.endswith(".test.ts") and ("fetch(" in p.read_text() or p.name == "http.ts"))
 HEADER_RES = [
     re.compile(r'"([A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)"\s*:'),  # { "X-MB-Tenant": t }
-    re.compile(r'\bh\.([A-Z][A-Za-z0-9]+)\s*='),  # h.Authorization = ...
+    re.compile(r"\bh\.([A-Z][A-Za-z0-9]+)\s*="),  # h.Authorization = ...
     re.compile(r'\bh\["([A-Za-z0-9-]+)"\]\s*='),  # h["Content-Type"] = ...
 ]
 CALL_RE = re.compile(r'"(GET|POST|PUT|DELETE|PATCH|HEAD)",\s*[`"](/[^`"?]*)')
-TEXT_RE = re.compile(r'\.text\(`(/[^`?]*)')
+TEXT_RE = re.compile(r"\.text\(`(/[^`?]*)")
 
 
 def _clean(path: str) -> str:
@@ -85,3 +85,13 @@ def test_unknown_headers_methods_and_origins_stay_refused(rclient):  # noqa: F81
     assert rclient.options("/api/v2/patient/p1/appointments", headers={"Origin": SITE, "Access-Control-Request-Method": "PATCH"}).status_code == 400
     bad = rclient.options("/api/v2/patient/p1/appointments", headers={**base, "Origin": "https://evil.example", "Access-Control-Request-Headers": "idempotency-key"})
     assert "access-control-allow-origin" not in bad.headers
+
+
+def test_review_api_hides_schema_and_pins_https(rclient):  # noqa: F811
+    """M9 (tracker 11): no public /openapi.json or docs on review; HSTS on every API response."""
+    for path in ("/openapi.json", "/api/v2/docs", "/redoc"):
+        assert rclient.get(path).status_code == 404, path
+    h = rclient.get("/api/v2/health").headers
+    assert h["strict-transport-security"] == "max-age=31536000"
+    assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "DENY" and h["referrer-policy"] == "no-referrer"
+    assert "default-src 'none'" in h["content-security-policy"] and h["cache-control"] == "no-store"
