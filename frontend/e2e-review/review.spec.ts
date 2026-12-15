@@ -7,6 +7,9 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
 import { accounts, claimCode, codeAt, stepNow, wrongCode } from "./creds";
+import { REVIEW_API_PORT } from "../playwright.review.config";
+
+const API = `http://127.0.0.1:${REVIEW_API_PORT}`; // the port the config started the API on (default 8766)
 
 const PLAN: Record<string, { email: string; ws: "patient" | "family" | "doctor" | "admin"; wrongFactors: boolean }> = {
   chromium: { email: "asha.patient@example.test", ws: "patient", wrongFactors: true },
@@ -67,11 +70,11 @@ test("review banner, MedBridge burgundy brand and the three-factor sign-in form"
 });
 
 test("health and noindex headers from the API in review mode", async ({ request }) => {
-  const r = await request.get("http://127.0.0.1:8766/api/v2/health");
+  const r = await request.get(`${API}/api/v2/health`);
   expect(r.status()).toBe(200);
   expect(await r.json()).toEqual({ status: "ok", env: "review", database: "ok" });
   expect(r.headers()["x-robots-tag"]).toContain("noindex");
-  const otp = await request.post("http://127.0.0.1:8766/api/v2/auth/otp/start", { data: { email: "asha.patient@example.test" } });
+  const otp = await request.post(`${API}/api/v2/auth/otp/start`, { data: { email: "asha.patient@example.test" } });
   expect(otp.status()).toBe(404); // email codes are off on review
 });
 
