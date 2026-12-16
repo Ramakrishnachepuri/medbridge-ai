@@ -324,7 +324,8 @@ test.describe("M9 final: demo startup watchdog (CI #161 a2)", () => {
     await page.goto("./");
     await page.getByTestId("start-demo").click();
     await page.goto("./#/w/patient");
-    await expect.poll(() => phase(page)).toMatch(/^(started|files|compiled|extensions|created|migrations|seed)/);
+    // any start step before ready (BootStep in src/demo-env/db.ts, including "bundles", added in 70baf3b)
+    await expect.poll(() => phase(page)).toMatch(/^(started|files|compiled|extensions|bundles|created|migrations|seed)/);
     await page.reload();
     await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 45_000 });
     expect(await workers(page)).toEqual({ created: 1, terminated: 0, stalledSeen: false });
