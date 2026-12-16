@@ -8,6 +8,7 @@
 // so the page's startup watchdog (bootWatchdog.ts) can tell a slow start from a stalled one.
 import { type Extension, PGlite } from "@electric-sql/pglite";
 import { withBundleProgress } from "./bundleProgress";
+import { compileBoth } from "./compileModules";
 import type { BootAssets, BootProgress, FromWorker, ToWorker } from "./db";
 import { followPageClock, workerHandler } from "./workerProtocol";
 
@@ -61,10 +62,10 @@ async function start(a: BootAssets, progress: Progress): Promise<PGlite> {
     return b;
   };
   const [wasm, initdb, data] = await Promise.all(files.map(one));
-  const pgliteWasmModule = await WebAssembly.compile(wasm);
-  progress({ step: "compiled", done: 1, total: 2 });
-  const initdbWasmModule = await WebAssembly.compile(initdb);
-  progress({ step: "compiled", done: 2, total: 2 });
+  // Both modules compile together, never initdb after pglite has settled (compileModules.ts).
+  const [pgliteWasmModule, initdbWasmModule] = await compileBoth(wasm, initdb, (done) =>
+    progress({ step: "compiled", done, total: 2 }),
+  );
   let extDone = 0;
   const ext = (name: string, url: string): Extension => ({
     name,
