@@ -23,7 +23,7 @@ export type ToWorker =
   | { op: "end"; tx: number; commit: boolean };
 /** M9 final (CI #161 a2): each step of the worker's start, posted as it happens. The page's startup
  * watchdog (bootWatchdog.ts) counts any of these as progress; it never reads their values. */
-export type BootStep = "started" | "files" | "compiled" | "extensions" | "created" | "migrations" | "seed";
+export type BootStep = "started" | "files" | "compiled" | "extensions" | "bundles" | "created" | "migrations" | "seed";
 export type BootProgress = { step: BootStep; done?: number; total?: number };
 export type FromWorker =
   | ({ op: "progress" } & BootProgress)

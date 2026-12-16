@@ -3,9 +3,11 @@
 // main thread that froze the tab (no spinner, no taps, no scrolling), most visibly on phones. Here
 // it runs off the main thread, and the page only exchanges queries and rows with it (WorkerDb, boot.ts).
 // M9 final (CI #161 a2): every step of the start is posted to the page as progress (bytes of each file
-// as they arrive, each compiled module, the extensions, PGlite created, each migration and seed file),
+// as they arrive, each compiled module, the extensions, the bytes of the two extension bundles PGlite
+// downloads, PGlite created, each migration and seed file),
 // so the page's startup watchdog (bootWatchdog.ts) can tell a slow start from a stalled one.
 import { type Extension, PGlite } from "@electric-sql/pglite";
+import { withBundleProgress } from "./bundleProgress";
 import type { BootAssets, BootProgress, FromWorker, ToWorker } from "./db";
 import { followPageClock, workerHandler } from "./workerProtocol";
 
@@ -71,12 +73,23 @@ async function start(a: BootAssets, progress: Progress): Promise<PGlite> {
       return { bundlePath: new URL(url) };
     },
   });
-  const db = await PGlite.create({
-    pgliteWasmModule,
-    initdbWasmModule,
-    fsBundle: new Blob([data]),
-    extensions: { pgcrypto: ext("pgcrypto", a.pgcrypto), citext: ext("citext", a.citext) },
-  });
+  // PGlite fetches both bundles itself inside create (pgcrypto is about 1.1 MB); their bytes are progress
+  // too, so a slow connection is never silent there either (bundleProgress.ts). Two small bodies, a few
+  // dozen chunks in all, so every chunk is posted (no throttle), then each finished bundle.
+  let bundleBytes = 0;
+  let bundlesDone = 0;
+  const bundles = {
+    bytes: (n: number) => progress({ step: "bundles", done: (bundleBytes += n) }),
+    end: () => progress({ step: "bundles", done: ++bundlesDone, total: 2 }),
+  };
+  const db = await withBundleProgress(self, [a.pgcrypto, a.citext], bundles, () =>
+    PGlite.create({
+      pgliteWasmModule,
+      initdbWasmModule,
+      fsBundle: new Blob([data]),
+      extensions: { pgcrypto: ext("pgcrypto", a.pgcrypto), citext: ext("citext", a.citext) },
+    }),
+  );
   progress({ step: "created" });
   return db;
 }

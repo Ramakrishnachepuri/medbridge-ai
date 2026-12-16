@@ -130,6 +130,26 @@ async function openHeld(page: Page, context: BrowserContext, ws = "patient") {
 }
 
 test.describe("M9 final: demo startup watchdog (CI #161 a2)", () => {
+  // CI #166 a2: a rerun deletes the earlier attempt's trace, so a failure there could not be placed in a
+  // start step. Each test now records the page's start steps with their times, and a failed test prints
+  // them into the job log, which a rerun keeps. Recording only; nothing here changes what a test checks.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __steps: string[] };
+      w.__steps = [];
+      let last: string | null = null;
+      const note = () => {
+        const v = document.querySelector('[data-testid="demo-workspace"]')?.getAttribute("data-demo-boot") ?? null;
+        if (v !== null && v !== last) w.__steps.push(`${Math.round(performance.now())}ms ${(last = v)}`);
+      };
+      new MutationObserver(note).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-demo-boot"] });
+    });
+  });
+  test.afterEach(async ({ page }, info) => {
+    if (info.status === info.expectedStatus || page.isClosed()) return;
+    const steps = await page.evaluate(() => (window as unknown as { __steps?: string[] }).__steps ?? []).catch((e: unknown) => [`(steps not readable: ${String(e)})`]);
+    console.log(`[${info.project.name}] ${info.title}: start steps of this page (page time):\n  ${steps.join("\n  ") || "(none)"}`);
+  });
   test("a stalled start shows the message in English, Telugu and Hindi; Start again starts one new worker and keeps data, language and persona", async ({ page, context }) => {
     await watch(page);
     await seedPrefs(page, "en", "IN");
@@ -265,6 +285,36 @@ test.describe("M9 final: demo startup watchdog (CI #161 a2)", () => {
     await page.goto("./");
     await page.getByTestId("start-demo").click();
     await page.goto("./#/w/patient");
+    await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 45_000 });
+    expect(await workers(page)).toEqual({ created: 1, terminated: 0, stalledSeen: false });
+  });
+
+  test("slow connection: the two extension bundles PGlite downloads arrive one by one, each just inside the limit, never show the message", async ({ page, context }) => {
+    // CI #166 a2 follow-up: PGlite fetches these two bundles itself, inside PGlite.create; before, their
+    // bytes were no progress, so a slow download there showed the message on a start that was working.
+    await watch(page);
+    const bundles = await holdRequests(context, BUNDLES);
+    await page.clock.install();
+    await page.goto("./");
+    await page.getByTestId("start-demo").click();
+    await page.goto("./#/w/patient");
+    await expect.poll(() => bundles.hold.held.length, { timeout: 45_000 }).toBe(2);
+    await expect.poll(() => phase(page)).toBe("extensions:2/2");
+    // Test harness, not the app: Playwright's WebKit passes on a continued request of a worker it has not
+    // attached to only once the other held request moves too (measured: the first bundle stayed
+    // undelivered for 6 s until the second was continued). One evaluate in the worker attaches Playwright
+    // to it; it runs nothing in the page or the database.
+    await page.workers()[0]?.evaluate(() => 0);
+    bundles.hold.on = false;
+    // twice (limit - 10 s) of the page's time while the bundles download, over the limit in all, with one
+    // bundle arriving inside each limit
+    for (let i = 1; i <= 2; i++) {
+      await page.clock.fastForward(BOOT_STALL_MS - MARGIN);
+      await expect(page.getByTestId(STALLED)).toHaveCount(0);
+      await bundles.hold.held.shift()!.continue();
+      // the page has seen this bundle arrive before its clock moves on
+      if (i < 2) await expect.poll(() => phase(page)).toBe(`bundles:${i}/2`);
+    }
     await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 45_000 });
     expect(await workers(page)).toEqual({ created: 1, terminated: 0, stalledSeen: false });
   });

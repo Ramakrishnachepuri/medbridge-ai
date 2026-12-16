@@ -148,3 +148,47 @@ test("sign-in lands on the workspace page for the user's role (fixed allowlist, 
   await expect(page.getByTestId("review-common-signin")).toBeVisible({ timeout: 30_000 });
   expect(new URL(page.url()).pathname).toBe("/");
 });
+
+// CI #166 attempt 2 (Firefox): the doctor's top bar changed while the workspace was still loading (the
+// Medical reference button appeared once the clinical check answered, the context row wrapped and the
+// bar grew), so Sign out moved under the click. Every browser: from the first frame the top bar is drawn
+// until the workspace has finished loading, Sign out (and the bar around it) stays exactly where it was.
+test("the doctor's top bar does not move while the workspace loads: Sign out stays where it was first drawn", async ({ page }) => {
+  const account = accounts()["kiran.doctor@example.test"];
+  await page.addInitScript(() => {
+    const w = window as unknown as { __bar: string[]; __barOn: boolean };
+    w.__bar = [];
+    w.__barOn = true;
+    const note = () => {
+      const out = document.querySelector('[data-testid="ws-signout"]');
+      const bar = document.querySelector('[data-testid="ws-header"]');
+      if (!out || !bar) return;
+      const r = out.getBoundingClientRect();
+      const b = bar.getBoundingClientRect();
+      const at = `sign out ${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}; bar ${Math.round(b.width)}x${Math.round(b.height)}`;
+      if (w.__bar[w.__bar.length - 1] !== at) w.__bar.push(at);
+    };
+    // before every paint (each DOM change) and on every frame, so no position a person could see is missed
+    new MutationObserver(note).observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
+    const frame = () => (note(), w.__barOn && requestAnimationFrame(frame));
+    requestAnimationFrame(frame);
+  });
+  await page.goto("/");
+  await fill(page, account.email, account.password, await claimCode(account));
+  await expect(page.getByTestId("role-chooser")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("choose-doctor").click();
+  await expect(page.getByTestId("ws-doctor")).toBeVisible({ timeout: 30_000 });
+  // finished loading: the clinical check has answered (Medical reference) and the doctor's day is drawn
+  await expect(page.getByTestId("dc-nav-assistant")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("dc-nav-assistant-place")).toHaveCount(0);
+  await expect(page.getByTestId("doctor-clinical")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("kpi-today")).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  const seen = await page.evaluate(() => {
+    const w = window as unknown as { __bar: string[]; __barOn: boolean };
+    w.__barOn = false;
+    return w.__bar;
+  });
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen, `Sign out and the top bar as drawn, in order:\n${seen.join("\n")}`).toEqual([seen[0]]);
+});

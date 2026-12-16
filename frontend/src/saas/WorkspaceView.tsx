@@ -269,13 +269,28 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const pname = people?.find((p) => p.id === pid)?.name ?? home?.profiles?.[0]?.name ?? "";
   const empty = (id: string) => tabText(shellWs, id, lang)?.empty ?? "";
   const show = (id: string) => tab === id && items.some((n) => n.id === id);
+  // CI #166 a2: the Medical reference button used to appear only once the clinical probe answered, so the
+  // top bar changed under the doctor's first click (on a desktop the context row wrapped, the bar grew and
+  // Sign out moved down). Its place is now kept from the first frame: while the probe is out the same box
+  // is drawn invisible (not focusable, hidden from screen readers), then the button takes it. If the probe
+  // says there is no clinical part the place goes, as the rest of the doctor screen changes then anyway.
+  const medRefBox = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-2 text-[15px] font-semibold text-brand-600 md:px-3";
+  const medRefInner = (
+    <>
+      <ShellIcon name="book" size={18} />
+      <span className="hidden xl:inline">{ts(lang, "medRef")}</span>
+    </>
+  );
   const topActions = (
     <>
       {shellWs === "doctor" && clinOn && client.clinical ? (
-        <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-2 text-[15px] font-semibold text-brand-600 hover:bg-brand-100 md:px-3" onClick={() => setMedRef(true)} aria-label={ts(lang, "medRef")} title={ts(lang, "medRefPurpose")} data-testid="dc-nav-assistant">
-          <ShellIcon name="book" size={18} />
-          <span className="hidden xl:inline">{ts(lang, "medRef")}</span>
+        <button type="button" className={`${medRefBox} hover:bg-brand-100`} onClick={() => setMedRef(true)} aria-label={ts(lang, "medRef")} title={ts(lang, "medRefPurpose")} data-testid="dc-nav-assistant">
+          {medRefInner}
         </button>
+      ) : shellWs === "doctor" && clinOn === null && client.clinical ? (
+        <span className={`${medRefBox} invisible`} aria-hidden="true" data-testid="dc-nav-assistant-place">
+          {medRefInner}
+        </span>
       ) : null}
       <Bell client={client} lang={lang} />
     </>

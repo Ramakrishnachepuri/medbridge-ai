@@ -18,7 +18,15 @@
  *   silence 13.2 to 14.5 s; Chromium (Pixel 7) and Firefox: 2.6 to 6.7 s. Every longest silence is the same step, from the extensions
  *   being set up to PGlite.create returning (fetching the two bundles, starting the module and initdb:
  *   one block of WebAssembly that cannot report progress from inside).
- * - File downloads post their bytes every 250 ms, so a slow connection is never silent while bytes arrive.
+ * - File downloads post their bytes every 250 ms, and the two extension bundles PGlite downloads inside
+ *   PGlite.create post every chunk (bundleProgress.ts; before CI #166 that download was silent), so a slow
+ *   connection is never silent while bytes arrive.
+ * - CI #166 attempt 2 follow-up, iPad WebKit, every .gz delayed 3 s (the saas-m9-boot-watchdog spec's
+ *   real-time case): idle 10.0 to 13.2 s in all, longest silence 4.3 to 5.6 s (4 boots); with three busy
+ *   loops on this sandbox's two cores, 55.1 to 60.0 s in all, longest silence 32.8 to 36.5 s (5 boots), always
+ *   extensions to created (bundles, module start, initdb). That load is far beyond CI (the same case took
+ *   8.3 to 16.6 s on CI) but it is the thinnest margin measured: 45 s is 1.23 times it. It is not raised:
+ *   a working start under that load still never shows the message.
  * 45 s is 2.6 times the longest silence seen under heavy load and more than 8 times the slowest step on
  * CI, so a slow but working start never shows the message; a stalled worker (CI #161 a2 stayed silent for
  * 44 s and would have stayed silent for ever) shows it after 45 s instead of never.
