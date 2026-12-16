@@ -7,6 +7,10 @@ pydantic-settings==2.16.4
 httpx==0.29.0
 langgraph==1.2.25
 chromadb==1.5.9
+# chromadb 1.5.9 accepts any tokenizers >= 0.13.2. tokenizers 1.0.0 (PyPI, 15 Dec 2026) removed
+# Tokenizer.enable_truncation, which chromadb's ONNX MiniLM embedder calls (CI run 49711207034, Backend job:
+# AttributeError in every test that builds the index). Pinned to the version every earlier green run installed.
+tokenizers==0.23.3
 numpy==2.5.5
 pdfplumber==0.11.11
 pypdfium2==5.15.2
