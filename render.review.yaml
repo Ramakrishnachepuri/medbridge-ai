@@ -76,10 +76,13 @@ services:
         generateValue: true
       - key: SAAS_FIELD_KEY # encrypts names, reasons, notes; losing it makes them unreadable
         generateValue: true
-      # The web app and the API are on two onrender.com subdomains, which are different sites,
-      # so the httpOnly refresh cookie needs SameSite=None (still Secure, CSRF header required).
+      # M9 S15 (Safari): ONE site. The browser calls the API through the web site's /api/* rewrite
+      # (medbridge-review-web routes below, VITE_API_BASE=/ there), so the httpOnly refresh cookie is
+      # first-party: SameSite=Strict, Secure, HttpOnly, no Partitioned. CSRF header and the Origin
+      # allow-list (SAAS_ALLOWED_ORIGINS = the web origin) are unchanged. Undo (two sites):
+      # none here and the API URL in VITE_API_BASE (docs/security/safari-same-site.md).
       - key: SAAS_COOKIE_SAMESITE
-        value: none
+        value: strict
       # Client IP for the per-IP sign-in limits (medbridge/saas/client_ip.py, docs/security/client-ip.md).
       # uvicorn runs with --no-proxy-headers (never --forwarded-allow-ips "*": that takes the left-most,
       # client-written X-Forwarded-For). Headers count only when the TCP peer is Render's own hop
@@ -123,8 +126,11 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      # M9 S15 (Safari): "/" = the page's own origin. Every call goes to /api/v2/... on this site and
+      # the /api/* rewrite below forwards it to medbridge-review-api. Baked in at build time, so a change
+      # needs a web Manual Deploy. Two-site undo: the API URL, https://medbridge-review-api.onrender.com.
       - key: VITE_API_BASE
-        sync: false # the API URL, e.g. https://medbridge-review-api.onrender.com (no trailing slash)
+        value: "/"
       - key: VITE_REVIEW_ENV
         value: "1"
     headers:
@@ -149,8 +155,9 @@ services:
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin
-      # The page CSP is a <meta> tag from vite.config.ts (src/build/csp.ts) with connect-src set to
-      # VITE_API_BASE. frame-ancestors cannot be set by <meta>, hence X-Frame-Options above.
+      # The page CSP is a <meta> tag from vite.config.ts (src/build/csp.ts); with VITE_API_BASE=/ its
+      # connect-src is 'self' plus the medicine services (no API host). frame-ancestors cannot be set
+      # by <meta>, hence X-Frame-Options above.
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
@@ -159,10 +166,9 @@ services:
         value: no-cache
     routes:
       # M9 S15 (Safari): /api/* on this site is proxied by Render to the review API (a rewrite, not a
-      # redirect: the browser stays on this origin). It lets the owner switch the review to ONE site
-      # (VITE_API_BASE=/ here, SAAS_COOKIE_SAMESITE=strict on the API), which Safari needs to keep the
-      # refresh cookie. Until that switch the web app still calls the API on its own host (VITE_API_BASE
-      # = the API URL, SameSite=None) and nothing uses this path. docs/security/safari-same-site.md.
+      # redirect: the browser stays on this origin). The review runs as ONE site (VITE_API_BASE=/ here,
+      # SAAS_COOKIE_SAMESITE=strict on the API), which Safari needs to keep the refresh cookie.
+      # docs/security/safari-same-site.md.
       - type: rewrite
         source: /api/*
         destination: https://medbridge-review-api.onrender.com/api/*

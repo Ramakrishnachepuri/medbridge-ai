@@ -134,7 +134,8 @@ def test_secrets_are_generated_or_entered_never_written(bp):
     for k in ("SAAS_ALLOWED_ORIGINS", "REVIEW_BOOTSTRAP_TOKEN"):
         assert api[k].get("sync") is False, k
     assert api["SAAS_DATABASE_URL"]["fromDatabase"] == {"name": "medbridge-review-db", "property": "connectionString"}
-    assert _env(_web(bp))["VITE_API_BASE"].get("sync") is False
+    # M9 S15: same origin ("/"), a fixed value in the file, not an address someone types
+    assert _env(_web(bp))["VITE_API_BASE"] == {"key": "VITE_API_BASE", "value": "/"}
 
 
 def test_review_settings(bp):
@@ -142,7 +143,7 @@ def test_review_settings(bp):
     assert api["SAAS_ENV"]["value"] == "review"
     assert api["SAAS_ROBOTS"]["value"] == "noindex"
     assert api["AUTH_PROVIDER"]["value"] == "local"
-    assert api["SAAS_COOKIE_SAMESITE"]["value"] == "none"
+    assert api["SAAS_COOKIE_SAMESITE"]["value"] == "strict"  # M9 S15: one site (the /api/* rewrite)
     for k in ("SAAS_TRANSCRIBER", "SAAS_NOTE_PROVIDER"):
         assert api[k]["value"] == "mock", "review uses self-hosted adapters only, no external AI"
     assert "GROQ_API_KEY" not in api and "OPENAI_API_KEY" not in api and "GEMINI_API_KEY" not in api

@@ -104,6 +104,8 @@ export default defineConfig({
         MB_SEED_NOW: SEED_NOW,
         SAAS_ALLOWED_ORIGINS: REVIEW_WEB_ORIGIN,
         ...(REVIEW_CROSS_SITE ? { SAAS_COOKIE_SAMESITE: "none" } : {}),
+        // the value render.review.yaml sets (one site); pinned by backend/tests_render/test_render_review_samesite.py
+        ...(REVIEW_SAME_ORIGIN ? { SAAS_COOKIE_SAMESITE: "strict" } : {}),
         ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
       },
     },

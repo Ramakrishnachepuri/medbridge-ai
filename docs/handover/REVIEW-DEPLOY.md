@@ -48,12 +48,11 @@ monthly renewal), [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md), [PROVIDER-SWIT
    |---|---|---|
    | `SAAS_ALLOWED_ORIGINS` | medbridge-review-api | `https://medbridge-review-web.onrender.com` (no trailing slash; fix in section 4 if Render adds a suffix) |
    | `REVIEW_BOOTSTRAP_TOKEN` | medbridge-review-api | your 40+ character token from step 0 |
-   | `VITE_API_BASE` | medbridge-review-web | `https://medbridge-review-api.onrender.com` (no trailing slash; fix in section 4 if needed) |
 
    Render generates `SAAS_JWT_SECRET`, `SAAS_TOTP_KEY` and `SAAS_FIELD_KEY` itself (each a random
    256-bit value). You never need to see them, but **never delete or regenerate `SAAS_FIELD_KEY` or
    `SAAS_TOTP_KEY`**: the encrypted fields and authenticator secrets in the database depend on them.
-   Everything else (`SAAS_ENV=review`, `AUTH_PROVIDER=local`, `SAAS_COOKIE_SAMESITE=none`,
+   Everything else (`SAAS_ENV=review`, `AUTH_PROVIDER=local`, `SAAS_COOKIE_SAMESITE=strict`, `VITE_API_BASE=/` (one site through the web's `/api/*` rewrite, docs/security/safari-same-site.md),
    `SAAS_ROBOTS=noindex`, `SAAS_TRANSCRIBER=mock`, `SAAS_NOTE_PROVIDER=mock`, `SAAS_NOTE_FALLBACK=none`,
    `SAAS_ASSISTANT_RETRIEVER=faiss`, `PYTHON_VERSION`, `NODE_VERSION`, `VITE_REVIEW_ENV=1`) is set by the
    file and needs no input. `SAAS_DATABASE_URL` is linked to the database automatically.
@@ -78,9 +77,9 @@ Render web addresses are unique worldwide, so a name may get a suffix (productio
 
 1. Open each service and copy its real `onrender.com` URL.
 2. If different from what you typed: API > Environment: set `SAAS_ALLOWED_ORIGINS` to the real web
-   URL. Web > Environment: set `VITE_API_BASE` to the real API URL.
-3. Web > **Manual Deploy > Deploy latest commit** (the API URL is baked in at build time).
-   API > **Manual Deploy > Restart service**.
+   URL. If the API URL differs, the `/api/*` rewrite destination in `render.review.yaml` must be
+   changed to it (tell Hark; `VITE_API_BASE` stays `/`).
+3. API > **Manual Deploy > Restart service**; Web > **Manual Deploy > Deploy latest commit**.
 
 ## 5. First check (2 minutes)
 

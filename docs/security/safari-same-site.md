@@ -77,18 +77,22 @@ two-site mode (nothing calls `/api/*` on the web host).
 
 ## 4. Owner switch (Render dashboard, no DNS, $0)
 
-1. Merge the branch to `saas-review` (owner) and, in Render, sync the Blueprint so the web service gets
-   the `/api/*` rewrite (Static Site > Redirects/Rewrites shows it first).
-2. Check the rewrite before switching: open `https://medbridge-review-web.onrender.com/api/v2/health` -
-   it must show `{"status":"ok","env":"review",...}` (today it is a 404).
-3. medbridge-review-web > Environment: `VITE_API_BASE` = `/`. Manual Deploy > Clear build cache & deploy.
-4. In `render.review.yaml` change `SAAS_COOKIE_SAMESITE` from `none` to `strict` (and the guard
-   `backend/tests_render/test_render_review_samesite.py` / `test_render_review_yaml.py` with it), merge to
-   `saas-review`, sync, then medbridge-review-api > Manual Deploy. Leave `SAAS_ALLOWED_ORIGINS` as it is.
-5. Run the UAT in section 5 on real devices. Until step 4 is deployed, sign-in still works everywhere;
-   only the reload persistence waits for it.
+Both values are now in `render.review.yaml` (`SAAS_COOKIE_SAMESITE: strict` on medbridge-review-api,
+`VITE_API_BASE: "/"` on medbridge-review-web), pinned by `backend/tests_render/test_render_review_samesite.py`
+and `test_render_review_yaml.py`, so a Blueprint sync applies them and keeps them (a dashboard-only change
+would be reverted by the next sync).
 
-Undo: set `VITE_API_BASE` back to the API URL and `SAAS_COOKIE_SAMESITE` back to `none`, deploy both.
+1. Merge the branch to `saas-review` (owner). Keep Blueprint Auto Sync off and deploy by hand.
+2. medbridge-review-api > Manual Deploy; wait for `/api/v2/health` to show `"database":"ok"`.
+3. Blueprint > Manual Sync: the web service gets the `/api/*` rewrite (first rule) and `VITE_API_BASE=/`;
+   the API gets `SAAS_COOKIE_SAMESITE=strict`. Leave `SAAS_ALLOWED_ORIGINS` as it is.
+4. medbridge-review-web > Manual Deploy > Clear build cache & deploy (`VITE_API_BASE` is baked in at build
+   time); then check `https://medbridge-review-web.onrender.com/api/v2/health` shows `{"status":"ok","env":"review",...}`.
+5. Run the UAT in section 5 on real devices.
+
+Undo (two sites): `saas-review` back to the previous commit first (otherwise the next sync re-applies the
+file), then `VITE_API_BASE` = `https://medbridge-review-api.onrender.com` and `SAAS_COOKIE_SAMESITE` = `none`,
+deploy both (API first, then web).
 
 ## 5. What only real devices can prove
 
