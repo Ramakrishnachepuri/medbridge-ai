@@ -129,6 +129,54 @@ async function openHeld(page: Page, context: BrowserContext, ws = "patient") {
   return bundles;
 }
 
+/**
+ * The two extension bundles arrive one by one, each just inside the limit of page time, twice (limit -
+ * 10 s) in all, which is over the limit: the message must never show and one worker starts the demo.
+ *
+ * CI #171 a2: once both extensions are set up, PGlite runs its synchronous start (module start and initdb,
+ * one block of WebAssembly) before it reads the bundles, and the worker can run no JavaScript until that
+ * block ends: 15.3 s measured locally with two busy loops, more than 5 s on CI. Bytes released during the
+ * block are counted when it ends. So (1) the page's clock is paused once the bundles are held: from then
+ * on only fastForward moves it, and the real seconds the worker spends in that block are not page time;
+ * (2) the test waits for the page to see each bundle for as long as one silent step may take, the
+ * watchdog's own limit (BOOT_STALL_MS), in real time with the page's clock standing still. The page's
+ * time between two bundles stays limit - 10 s, as before.
+ * `busyMs` holds the worker in one synchronous step of that length right as the first bundle is released.
+ */
+async function bundlesOneByOne(page: Page, context: BrowserContext, busyMs: number) {
+  await watch(page);
+  const bundles = await holdRequests(context, BUNDLES);
+  await page.clock.install();
+  await page.goto("./");
+  await page.getByTestId("start-demo").click();
+  await page.goto("./#/w/patient");
+  await expect.poll(() => bundles.hold.held.length, { timeout: 45_000 }).toBe(2);
+  await expect.poll(() => phase(page)).toBe("extensions:2/2");
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000);
+  const worker = page.workers()[0];
+  bundles.hold.on = false;
+  for (let i = 1; i <= 2; i++) {
+    await page.clock.fastForward(BOOT_STALL_MS - MARGIN);
+    await expect(page.getByTestId(STALLED)).toHaveCount(0);
+    if (busyMs && i === 1) {
+      // one synchronous step of busyMs in the worker: it begins as soon as this evaluate has returned,
+      // before the bundle below is released
+      await worker.evaluate((ms) => {
+        setTimeout(() => {
+          const end = performance.now() + ms;
+          while (performance.now() < end);
+        }, 0);
+      }, busyMs);
+    }
+    await bundles.hold.held.shift()!.continue();
+    // the page has seen this bundle arrive before its clock moves on
+    if (i < 2) await expect.poll(() => phase(page), { timeout: BOOT_STALL_MS }).toBe(`bundles:${i}/2`);
+  }
+  await page.clock.resume();
+  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 45_000 });
+  expect(await workers(page)).toEqual({ created: 1, terminated: 0, stalledSeen: false });
+}
+
 test.describe("M9 final: demo startup watchdog (CI #161 a2)", () => {
   // CI #166 a2: a rerun deletes the earlier attempt's trace, so a failure there could not be placed in a
   // start step. Each test now records the page's start steps with their times, and a failed test prints
@@ -292,31 +340,16 @@ test.describe("M9 final: demo startup watchdog (CI #161 a2)", () => {
   test("slow connection: the two extension bundles PGlite downloads arrive one by one, each just inside the limit, never show the message", async ({ page, context }) => {
     // CI #166 a2 follow-up: PGlite fetches these two bundles itself, inside PGlite.create; before, their
     // bytes were no progress, so a slow download there showed the message on a start that was working.
-    await watch(page);
-    const bundles = await holdRequests(context, BUNDLES);
-    await page.clock.install();
-    await page.goto("./");
-    await page.getByTestId("start-demo").click();
-    await page.goto("./#/w/patient");
-    await expect.poll(() => bundles.hold.held.length, { timeout: 45_000 }).toBe(2);
-    await expect.poll(() => phase(page)).toBe("extensions:2/2");
-    // Test harness, not the app: Playwright's WebKit passes on a continued request of a worker it has not
-    // attached to only once the other held request moves too (measured: the first bundle stayed
-    // undelivered for 6 s until the second was continued). One evaluate in the worker attaches Playwright
-    // to it; it runs nothing in the page or the database.
-    await page.workers()[0]?.evaluate(() => 0);
-    bundles.hold.on = false;
-    // twice (limit - 10 s) of the page's time while the bundles download, over the limit in all, with one
-    // bundle arriving inside each limit
-    for (let i = 1; i <= 2; i++) {
-      await page.clock.fastForward(BOOT_STALL_MS - MARGIN);
-      await expect(page.getByTestId(STALLED)).toHaveCount(0);
-      await bundles.hold.held.shift()!.continue();
-      // the page has seen this bundle arrive before its clock moves on
-      if (i < 2) await expect.poll(() => phase(page)).toBe(`bundles:${i}/2`);
-    }
-    await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 45_000 });
-    expect(await workers(page)).toEqual({ created: 1, terminated: 0, stalledSeen: false });
+    await bundlesOneByOne(page, context, 0);
+  });
+
+  test("a bundle that arrives while the worker is inside one long synchronous step is counted when the step ends, never the message", async ({ page, context }) => {
+    // CI #171 a2 (run 49832634548, desktop WebKit): the first bundle was fully received 1.27 s after it was
+    // released, but the worker was still inside PGlite's synchronous start (module start and initdb, one
+    // block of WebAssembly that runs before PGlite reads the bundles), so its bytes were counted only when
+    // that block ended, after the 5 s the test waited. Here the worker is held busy for 8 s right as the
+    // first bundle is released, so this case runs on every machine, not only on a slow one.
+    await bundlesOneByOne(page, context, 8_000);
   });
 
   test("refresh while starting and after: each page load starts once, no message", async ({ page }) => {
