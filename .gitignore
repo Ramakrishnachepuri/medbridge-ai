@@ -21,6 +21,7 @@ frontend/dist-remote/
 frontend/public/demo-data/
 frontend/public/ocr/
 frontend/test-results/
+frontend/pw-logs/
 frontend/playwright-report/
 *.tsbuildinfo
 

@@ -85,12 +85,15 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // CI diagnostics: each Playwright step writes its own folder (PW_OUTPUT_DIR), so a later step in the same
+  // job cannot empty the folder holding an earlier step's trace; a failed test also keeps a screenshot.
+  outputDir: process.env.PW_OUTPUT_DIR || "test-results",
   reporter: [["list"]],
   globalSetup: "./e2e-review/global-setup.ts",
   // M9 WP-O: the review build ships the app-shell service worker and these specs talk to the real API
   // (no page.route mocks), so they run WITH the worker active, as a reviewer's browser does; review.spec.ts
   // checks that it is. (The mocked SaaS suite, playwright.saas.config.ts, blocks it; see OFFLINE-DESIGN.md.)
-  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure", serviceWorkers: "allow", ...(REVIEW_TLS ? { ignoreHTTPSErrors: true } : {}) },
+  use: { baseURL: `${REVIEW_WEB_ORIGIN}/`, trace: "retain-on-failure", screenshot: "only-on-failure", serviceWorkers: "allow", ...(REVIEW_TLS ? { ignoreHTTPSErrors: true } : {}) },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {

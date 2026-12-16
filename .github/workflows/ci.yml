@@ -224,12 +224,16 @@ jobs:
         with:
           browsers: chromium firefox
       - name: App end-to-end (local mode; desktop Chromium, Pixel 7, desktop Firefox)
-        run: PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:v2
+        env:
+          PW_OUTPUT_DIR: test-results/v2-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,firefox npm run test:e2e:v2 2>&1 | tee pw-logs/v2-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces
-          path: frontend/test-results/
+          name: playwright-traces-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-v2-webkit:
@@ -258,12 +262,16 @@ jobs:
         with:
           browsers: webkit
       - name: App end-to-end (local mode; desktop WebKit, iPhone 13, iPad)
-        run: PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:v2
+        env:
+          PW_OUTPUT_DIR: test-results/v2-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=webkit,iphone,tablet npm run test:e2e:v2 2>&1 | tee pw-logs/v2-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-v2-webkit
-          path: frontend/test-results/
+          name: playwright-traces-v2-webkit-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-remote:
@@ -292,15 +300,21 @@ jobs:
         with:
           browsers: chromium firefox webkit
       - name: Assistant against the API contract (mocked server; same six browsers)
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:remote
+        env:
+          PW_OUTPUT_DIR: test-results/remote-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:remote 2>&1 | tee pw-logs/remote-1.log
       - name: Single-file preview inside a sandboxed iframe (allow-scripts only; same six browsers)
         if: success() || failure()
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox
+        env:
+          PW_OUTPUT_DIR: test-results/sandbox-2
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:sandbox 2>&1 | tee pw-logs/sandbox-2.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-remote
-          path: frontend/test-results/
+          name: playwright-traces-remote-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-saas:
@@ -337,12 +351,16 @@ jobs:
         with:
           browsers: chromium
       - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7; plus iPad-size Chromium and an Android tablet for the consultation specs, M9)
-        run: PW_BROWSERS=chromium,mobile,tablet-chromium,android-tablet npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,tablet-chromium,android-tablet npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-saas
-          path: frontend/test-results/
+          name: playwright-traces-saas-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-saas-firefox:
@@ -368,12 +386,16 @@ jobs:
         with:
           browsers: firefox
       - name: SaaS M1+M2+M4+M5+M7 (desktop Firefox; plus Firefox with form history on for the sign-in spec)
-        run: PW_BROWSERS=firefox,firefox-formfill npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=firefox,firefox-formfill npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-saas-firefox
-          path: frontend/test-results/
+          name: playwright-traces-saas-firefox-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-saas-webkit:
@@ -407,14 +429,20 @@ jobs:
         with:
           browsers: chromium webkit
       - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit)
-        run: PW_BROWSERS=webkit npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=webkit npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - name: M9-TZ fixed clocks and browser zones (India midnight, the 16:30-17:00 UTC window, US clock changes, India clinic seen from the USA; desktop Chromium and Pixel 7)
-        run: PW_BROWSERS=tz,tz-mobile npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-2
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=tz,tz-mobile npm run test:e2e:saas 2>&1 | tee pw-logs/saas-2.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-saas-webkit
-          path: frontend/test-results/
+          name: playwright-traces-saas-webkit-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-saas-tablet:
@@ -441,12 +469,16 @@ jobs:
         with:
           browsers: webkit
       - name: SaaS M1+M2+M4+M5+M7 (iPad)
-        run: PW_BROWSERS=tablet npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=tablet npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-saas-tablet
-          path: frontend/test-results/
+          name: playwright-traces-saas-tablet-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-saas-iphone:
@@ -474,12 +506,16 @@ jobs:
         with:
           browsers: webkit
       - name: SaaS M1+M2+M4+M5+M7 (iPhone 13)
-        run: PW_BROWSERS=iphone npm run test:e2e:saas
+        env:
+          PW_OUTPUT_DIR: test-results/saas-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=iphone npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-traces-saas-iphone
-          path: frontend/test-results/
+          name: playwright-traces-saas-iphone-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   render-yaml:
@@ -889,12 +925,16 @@ jobs:
         with:
           browsers: chromium firefox webkit
       - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
-        run: PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review
+        env:
+          PW_OUTPUT_DIR: test-results/review-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review 2>&1 | tee pw-logs/review-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-review-traces
-          path: frontend/test-results/
+          name: playwright-review-traces-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-review-session:
@@ -958,12 +998,16 @@ jobs:
         with:
           browsers: chromium firefox
       - name: Session persistence end-to-end (${{ matrix.site }}; desktop Chromium, desktop Firefox)
-        run: PW_BROWSERS=chromium,firefox npm run test:e2e:review:session${{ matrix.site == 'cross-site' && ':cross-site' || '' }}
+        env:
+          PW_OUTPUT_DIR: test-results/review-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,firefox npm run test:e2e:review:session${{ matrix.site == 'cross-site' && ':cross-site' || '' }} 2>&1 | tee pw-logs/review-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-review-session-traces-${{ matrix.site }}
-          path: frontend/test-results/
+          name: playwright-review-session-traces-${{ matrix.site }}-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7
 
   e2e-review-samesite:
@@ -1033,10 +1077,14 @@ jobs:
         with:
           browsers: ${{ matrix.install }}
       - name: Safari same-site end-to-end (${{ matrix.layout }}; ${{ matrix.label }})
-        run: PW_BROWSERS=${{ matrix.browsers }} npm run test:e2e:review:${{ matrix.layout == 'same-origin' && 'samesite' || 'cross-site-tls' }}
+        env:
+          PW_OUTPUT_DIR: test-results/review-1
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=${{ matrix.browsers }} npm run test:e2e:review:${{ matrix.layout == 'same-origin' && 'samesite' || 'cross-site-tls' }} 2>&1 | tee pw-logs/review-1.log
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
-          name: playwright-review-samesite-traces-${{ matrix.layout }}-${{ matrix.install == 'chromium firefox webkit' && 'all' || matrix.install }}
-          path: frontend/test-results/
+          name: playwright-review-samesite-traces-${{ matrix.layout }}-${{ matrix.install == 'chromium firefox webkit' && 'all' || matrix.install }}-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
           retention-days: 7

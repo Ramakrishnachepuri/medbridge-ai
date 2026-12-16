@@ -48,11 +48,14 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   workers: process.env.CI ? 2 : 3,
+  // CI diagnostics: each Playwright step writes its own folder (PW_OUTPUT_DIR), so a later step in the same
+  // job cannot empty the folder holding an earlier step's trace; a failed test also keeps a screenshot.
+  outputDir: process.env.PW_OUTPUT_DIR || "test-results",
   reporter: [["list"]],
   // M9 WP-O: the production build now ships an app-shell service worker. The specs mock /api/v2 with
   // page.route, which Playwright cannot see once a service worker controls the page (WebKit), so the
   // suite runs as it always has, without one; saas-m9-offline.spec.ts turns it back on and tests it.
-  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure", serviceWorkers: "block" },
+  use: { baseURL: `http://127.0.0.1:${PORT}${BASE_PATH}`, trace: "retain-on-failure", screenshot: "only-on-failure", serviceWorkers: "block" },
   projects: all.filter((p) => browsers.includes(p.name)),
   webServer: [
     {
