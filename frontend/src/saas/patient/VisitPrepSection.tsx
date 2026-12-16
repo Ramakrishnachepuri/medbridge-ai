@@ -2,7 +2,7 @@
 // and types symptoms; questions and a visit summary are made from exactly that, in the browser with the
 // v1.1.1 fixed sentences (visitPrep.ts). Print (or save as PDF), share (the phone's share sheet) or copy
 // the summary. No AI, nothing is sent or saved. When there are no reports, it says what to do next.
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { bPrimary, bQuiet, input } from "../clinical/brand";
 import { fmtDay } from "../shell/format";
 import { SpeakButton } from "../voice/voice";
@@ -23,16 +23,20 @@ export function VisitPrepSection({ api, pid, lang, name, onAddReport }: { api: P
     }),
     [api, restore, pid],
   );
-  const [sel, setSel] = useState<Set<string>>(new Set());
-  const [medSel, setMedSel] = useState<Set<string>>(new Set());
+  // The ticks are the person's. Not touched yet (or ticked for another person) shows the default, the newest
+  // report and every medicine, from the very first frame the list is drawn. The default used to arrive in an
+  // effect after that frame, so a tap on the first frame was reversed by it (CI #167 iPad: a tick on the
+  // newest report turned it off), and every reload of the data threw away what the person had ticked.
+  const [selPicked, setSelPicked] = useState<{ pid: string; ids: Set<string> } | null>(null);
+  const [medPicked, setMedPicked] = useState<{ pid: string; ids: Set<string> } | null>(null);
   const [symptoms, setSymptoms] = useState("");
   const [copy, setCopy] = useState<"ok" | "fail" | null>(null);
-  useEffect(() => {
-    if (!data) return;
-    const reps = data.rec.reports ?? [];
-    setSel(new Set(reps[0] ? [reps[0].id] : [])); // the newest report (records come newest first)
-    setMedSel(new Set(data.meds.map((m) => m.id)));
-  }, [data]);
+  const sel = useMemo(() => {
+    if (selPicked?.pid === pid) return selPicked.ids;
+    const reps = data?.rec.reports ?? [];
+    return new Set(reps[0] ? [reps[0].id] : []); // the newest report (records come newest first)
+  }, [selPicked, pid, data]);
+  const medSel = useMemo(() => (medPicked?.pid === pid ? medPicked.ids : new Set((data?.meds ?? []).map((m) => m.id))), [medPicked, pid, data]);
   const reports = useMemo(() => (data?.rec.reports ?? []).filter((r) => sel.has(r.id)), [data, sel]);
   const meds = useMemo(() => (data?.meds ?? []).filter((m) => medSel.has(m.id)), [data, medSel]);
   const prep = useMemo(() => buildPrep(reports, meds, symptoms, lang), [reports, meds, symptoms, lang]);
@@ -80,7 +84,7 @@ export function VisitPrepSection({ api, pid, lang, name, onAddReport }: { api: P
             ) : (
               allReports.map((r) => (
                 <label key={r.id} className="flex min-h-11 items-center gap-3">
-                  <input type="checkbox" className="h-6 w-6 accent-brand-600" checked={sel.has(r.id)} onChange={(e) => setSel((s) => toggle(s, r.id, e.target.checked))} data-testid="doc-report" />
+                  <input type="checkbox" className="h-6 w-6 accent-brand-600" checked={sel.has(r.id)} onChange={(e) => setSelPicked({ pid, ids: toggle(sel, r.id, e.target.checked) })} data-testid="doc-report" />
                   {v1(lang, "report_of", { date: fmtDay(r.report_date) })}{r.lab_name ? `, ${r.lab_name}` : ""}, {v1(lang, "n_tests", { n: r.values.length })}
                 </label>
               ))
@@ -90,7 +94,7 @@ export function VisitPrepSection({ api, pid, lang, name, onAddReport }: { api: P
             <legend className="px-1 font-semibold">{v1(lang, "doc_meds")}</legend>
             {!data.meds.length ? <p className="m-0 text-muted">{v1(lang, "doc_no_meds")}</p> : data.meds.map((m) => (
               <label key={m.id} className="flex min-h-11 items-center gap-3">
-                <input type="checkbox" className="h-6 w-6 accent-brand-600" checked={medSel.has(m.id)} onChange={(e) => setMedSel((s) => toggle(s, m.id, e.target.checked))} data-testid="doc-med" />
+                <input type="checkbox" className="h-6 w-6 accent-brand-600" checked={medSel.has(m.id)} onChange={(e) => setMedPicked({ pid, ids: toggle(medSel, m.id, e.target.checked) })} data-testid="doc-med" />
                 {[m.name, m.strength].filter(Boolean).join(" ")}
               </label>
             ))}

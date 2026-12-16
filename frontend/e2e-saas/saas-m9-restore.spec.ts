@@ -172,6 +172,42 @@ test.describe("M9 restore (demo env)", () => {
     expect(w.offsite).toEqual([]);
   });
 
+  test("visit preparation: the newest report is ticked from the first frame it is drawn, and the person's ticks are never undone by the page", async ({ page }) => {
+    // CI #167 iPad: the list was first drawn with nothing ticked and the default tick (the newest report)
+    // came a moment later, so a tap in between was reversed. Record the newest report's tick on every DOM
+    // change and every frame from the moment it exists.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __ticks: boolean[] };
+      w.__ticks = [];
+      const look = () => {
+        const box = document.querySelector<HTMLInputElement>('[data-testid="doc-report"]');
+        if (box && w.__ticks[w.__ticks.length - 1] !== box.checked) w.__ticks.push(box.checked);
+      };
+      new MutationObserver(look).observe(document, { subtree: true, childList: true, attributes: true });
+      const frame = () => {
+        look();
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    const w = await start(page);
+    await openTab(page, "records");
+    await page.getByTestId("rec-tab-visit").click();
+    await expect(page.getByTestId("visit-prep")).toBeVisible();
+    const newest = page.getByTestId("doc-report").first();
+    await expect(newest).toBeChecked();
+    await expect(page.getByTestId("doc-outside").or(page.getByTestId("doc-none-outside"))).toBeVisible();
+    await newest.uncheck();
+    await expect(newest).not.toBeChecked();
+    await expect(page.getByTestId("doc-outside").or(page.getByTestId("doc-none-outside"))).toHaveCount(0);
+    await newest.check();
+    await expect(newest).toBeChecked();
+    // ticked when first drawn, then exactly the two taps, nothing else
+    expect(await page.evaluate(() => (window as unknown as { __ticks: boolean[] }).__ticks)).toEqual([true, false, true]);
+    expect(w.errors).toEqual([]);
+    expect(w.offsite).toEqual([]);
+  });
+
   test("profiles, family profile and switcher, download, load a backup with a confirm step, delete one person", async ({ page }) => {
     const w = await start(page);
     // a family profile with the v1.1.1 date of birth rules
