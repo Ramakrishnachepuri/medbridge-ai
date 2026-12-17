@@ -3,7 +3,9 @@
 // tab is not on the bar. navLabels reads every level-1 item's full name (aria-label), on any screen size.
 // M10 Phase 2a (O8): a tab inside a group (Profile, Team, Settings) is opened through its group first;
 // the group's menu item names its tabs in data-nav-children and the tab is a button of the switch on the
-// page (same test id ws-nav-<id>, aria-current="page" once open).
+// page (same test id ws-nav-<id>, aria-current="page" once open). M10 Phase 2b: the patient Profile group
+// has no switch; its first page lists Family and sharing and Privacy as rows (data-nav-open=<id>), and
+// the page opened is marked data-open-tab=<id>.
 import { expect, type Page } from "@playwright/test";
 
 async function press(page: Page, b: ReturnType<Page["getByTestId"]>) {
@@ -19,7 +21,15 @@ export async function openTab(page: Page, id: string) {
   else {
     // a tab inside a group: the group opens its first tab, then the tab is pressed if it is another one
     await press(page, group);
-    await expect(b).toBeVisible();
+    const row = page.locator(`[data-nav-open="${id}"]`);
+    // M10 Phase 2b: a group without a switch (patient Profile) opens its other pages from rows on its first page
+    await expect(b.or(row).first()).toBeVisible();
+    if ((await b.count()) === 0) {
+      await row.locator("button").first().click();
+      await expect(page.locator(`[data-open-tab="${id}"]`).first()).toBeVisible();
+      await expect(group).toHaveAttribute("aria-current", "page");
+      return;
+    }
     if ((await b.getAttribute("aria-current")) !== "page") await b.click();
   }
   await expect(b).toHaveAttribute("aria-current", "page");

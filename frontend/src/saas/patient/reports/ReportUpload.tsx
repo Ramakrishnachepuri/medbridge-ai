@@ -6,8 +6,8 @@ import { catalog } from "../../../demo/parse";
 import { DEMO_BASE } from "../../../demo/data";
 import { tr, type Key } from "../../../app/i18n/strings";
 import { ExtractError, extractFile, plausibility, type Draft } from "../../../app/lib/extract";
-import { bPrimary, bQuiet, bSecondary } from "../../clinical/brand";
-import { Icon } from "../../clinical/Icon";
+import { bQuiet, bSecondary } from "../../clinical/brand";
+import { DsIcon } from "../../ds/components";
 import { safeFetch } from "../../networkError";
 import { ApiError } from "../../types";
 import type { Lang } from "../types";
@@ -60,34 +60,49 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
   };
   const busy = !!stage;
 
+  // M10 Phase 2b (p-upload, O4): one drop area, Upload file (PDF or image) and Take photo. Take photo opens
+  // the phone's camera; on a computer with a camera the live camera opens, and without one (or when the
+  // site turns cameras off) the photo file picker opens instead, so a photo can always be added.
+  const fine = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
+  const webcam = fine && canUseCamera();
   return (
-    <div className="grid gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="rep-upload">
-      <h3 className="m-0 flex items-center gap-2 text-[17px] font-semibold text-brand-600"><Icon name="clipboard" /> {rt(lang, "addTitle")}</h3>
-      <p className="m-0 text-[15px]" data-testid="rep-upload-privacy">{rt(lang, "addIntro")}</p>
-      <input ref={pdfIn} type="file" className="sr-only" accept="application/pdf,.pdf" onChange={pick} aria-label={rt(lang, "pdf")} data-testid="rep-file-pdf" />
+    <div className="grid gap-3" data-testid="rep-upload">
+      <h2 className="sr-only">{rt(lang, "addTitle")}</h2>
+      <input ref={pdfIn} type="file" className="sr-only" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={pick} aria-label={rt(lang, "pdf")} data-testid="rep-file-pdf" />
       <input ref={photoIn} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={pick} aria-label={rt(lang, "photo")} data-testid="rep-file-photo" />
       {/* capture="environment" opens the back camera on iPhone and Android; desktop browsers show a file picker */}
       <input ref={cameraIn} type="file" className="sr-only" accept="image/*" capture="environment" onChange={pick} aria-label={rt(lang, "camera")} data-testid="rep-file-camera" />
-      <div className="grid gap-2 sm:flex sm:flex-wrap">
-        <button type="button" className={bPrimary} disabled={busy} onClick={() => pdfIn.current?.click()} data-testid="rep-choose-pdf">{rt(lang, "pdf")}</button>
-        <button type="button" className={bSecondary} disabled={busy} onClick={() => cameraIn.current?.click()} data-testid="rep-take-photo">{rt(lang, "camera")}</button>
-        <button type="button" className={bSecondary} disabled={busy} onClick={() => photoIn.current?.click()} data-testid="rep-choose-photo">{rt(lang, "photo")}</button>
-        {canUseCamera() ? (
-          <button type="button" className={bQuiet} disabled={busy} onClick={() => setCam(true)} data-testid="rep-webcam">{rt(lang, "webcam")}</button>
-        ) : null}
+      <button type="button" disabled={busy} onClick={() => pdfIn.current?.click()} className="grid min-h-40 place-items-center gap-1 rounded-[14px] border-2 border-dashed border-[#d6cfd2] bg-[#fdfbfc] p-5 text-center hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="rep-drop">
+        <span className="text-[#800020]"><DsIcon name="upload" size={40} /></span>
+        <span className="text-[17px] font-semibold">{rt(lang, "dropTitle")}</span>
+        <span className="text-[14px] text-muted">{rt(lang, "dropTypes")}</span>
+      </button>
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" className={bSecondary} disabled={busy} onClick={() => pdfIn.current?.click()} data-testid="rep-choose-pdf">{rt(lang, "uploadFile")}</button>
+        <button type="button" className={bSecondary} disabled={busy} onClick={() => (webcam ? setCam(true) : cameraIn.current?.click())} data-testid="rep-take-photo" data-camera={webcam ? "live" : "file"}>{rt(lang, "takePhoto")}</button>
       </div>
+      <p className="m-0 text-[14px] text-muted" data-testid="rep-upload-privacy">{rt(lang, "addIntro")}</p>
       <p className="m-0 text-[14px] text-muted">{rt(lang, "cameraHint")}</p>
       {cam ? <CameraCapture lang={lang} onPhoto={(f) => void run(f)} onClose={() => setCam(false)} /> : null}
+      {cam ? <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => (setCam(false), photoIn.current?.click())} data-testid="rep-choose-photo">{rt(lang, "photo")}</button> : null}
       {stage ? <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" role="status" aria-live="polite" data-testid="rep-stage">{stage}</p> : null}
       {error ? (
         <div className="grid gap-2" data-testid="rep-extract-error">
           <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert">{error}</p>
-          <button type="button" className={`${bQuiet} justify-self-start`} onClick={onTypeInstead} data-testid="rep-type-instead">{tr("type_instead", lang)}</button>
         </div>
       ) : null}
+      <div className="flex items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3 text-[14.5px]">
+        <span className="mt-px text-[#800020]"><DsIcon name="camera" size={20} /></span>
+        <span><b>{rt(lang, "tipsTitle")}</b><br />{rt(lang, "tipsBody")}</span>
+      </div>
+      <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-left text-[16px] font-semibold hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" onClick={onTypeInstead} data-testid="rep-type-instead">
+        <span className="text-[#800020]"><DsIcon name="edit" /></span>
+        <span className="flex-1">{tr("type_instead", lang)}</span>
+      </button>
       {SHOW_SAMPLES ? (
-        <div className="grid gap-2 border-t border-brand-100 pt-2">
-          <p className="m-0 text-[14px] text-muted">{rt(lang, "samples")}</p>
+        <div className="grid gap-2 rounded-[12px] border border-[#e4dfe1] p-3" data-testid="rep-samples">
+          <p className="m-0 text-[15px] font-semibold">{rt(lang, "samples")}</p>
+          <p className="m-0 text-[14px] text-muted">{rt(lang, "samplesNote")}</p>
           <div className="flex flex-wrap gap-2">
             {SAMPLE_REPORTS.map((s) => (
               <button key={s} type="button" className={bQuiet} disabled={busy} onClick={() => void sample(s)} data-testid={`rep-sample-${s}`}>{sampleLabel(s, lang)}</button>

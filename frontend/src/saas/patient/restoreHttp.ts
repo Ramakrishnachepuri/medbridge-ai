@@ -57,4 +57,8 @@ export class HttpRestore implements RestoreApi {
   retention() {
     return this.h.request<RetentionView>("GET", "/patient/data-rights");
   }
+  /** M10 (O3): GET /api/v2/patient/data-rights/exceptions (scheduling.py, the seven retention exceptions). */
+  deletionExceptions() {
+    return this.h.request<{ immediate: boolean; exceptions: { key: string; title: string; detail: string; applies_to: string[] }[]; note: string }>("GET", "/patient/data-rights/exceptions");
+  }
 }

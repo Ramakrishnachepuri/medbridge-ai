@@ -16,7 +16,7 @@ import { type ProfileIn, RELATIONSHIPS, type RestoreApi } from "./restoreTypes";
 import type { Lang, Profile } from "./types";
 
 export type PersonRow = Profile & { kind?: "self" | "dependent"; relationship?: string; age?: number | null };
-const blankProfile = (kind: "self" | "dependent", lang: Lang): ProfileIn => ({ kind, name: "", dob: "", age: null, relationship: kind === "self" ? "self" : "mother", language: lang, sex: "", in_india: true, conditions: "", notes: "" });
+export const blankProfile = (kind: "self" | "dependent", lang: Lang): ProfileIn => ({ kind, name: "", dob: "", age: null, relationship: kind === "self" ? "self" : "mother", language: lang, sex: "", in_india: true, conditions: "", notes: "" });
 
 /** Client checks with the v1 validator (app/data/validate.ts); the database checks again. */
 export function profileErrors(p: ProfileIn): Record<string, Key> {

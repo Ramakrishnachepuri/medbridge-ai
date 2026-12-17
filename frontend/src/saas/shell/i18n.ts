@@ -153,6 +153,11 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       purpose: ["Book, change or cancel visits with your doctors.", "మీ డాక్టర్లతో సందర్శనలు బుక్ చేయండి, మార్చండి లేదా రద్దు చేయండి.", "अपने डॉक्टरों के साथ मुलाक़ात बुक करें, बदलें या रद्द करें।"],
       empty: ["No visits booked. Find a doctor and pick a time that suits you.", "సందర్శనలు బుక్ కాలేదు. డాక్టర్‌ను వెతికి, మీకు సరిపడే సమయం ఎంచుకోండి.", "कोई मुलाक़ात बुक नहीं। डॉक्टर खोजें और अपनी सुविधा का समय चुनें।"],
     },
+    account: {
+      label: ["Profile", "ప్రొఫైల్", "प्रोफ़ाइल"],
+      purpose: ["Your details, the people you manage, language and settings.", "మీ వివరాలు, మీరు చూసుకునే వ్యక్తులు, భాష, సెట్టింగ్‌లు.", "आपकी जानकारी, जिनकी देखभाल आप करते हैं, भाषा और सेटिंग।"],
+      empty: ["No details yet.", "ఇంకా వివరాలు లేవు.", "अभी कोई जानकारी नहीं।"],
+    },
     records: {
       label: ["My health records", "నా ఆరోగ్య రికార్డులు", "मेरे स्वास्थ्य रिकॉर्ड"],
       short: ["Records", "రికార్డులు", "रिकॉर्ड"],

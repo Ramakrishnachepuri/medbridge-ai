@@ -45,7 +45,10 @@ function UploadBox({ focus, children }: { focus: boolean; children: React.ReactN
   );
 }
 
-export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean }) {
+/** M10 Phase 2b (O5): which part a screen shows; "all" is the one-page view the family workspace keeps. */
+export type ReportsPart = "all" | "list" | "upload" | "trend";
+
+export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false, part = "all", after }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean; part?: ReportsPart; after?: React.ReactNode }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   // M10 Phase 1 (FUNC-08): the result is shown where it happened (a corrected value: at that value;
   // otherwise at the top of this panel, next to where the review was) and brought into view.
@@ -63,14 +66,15 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
   return (
     <div className="grid gap-3" data-testid="pa-reports-panel">
       {res && res.at === undefined ? line : null}
-      {canEdit && !draft ? (
+      {canEdit && !draft && (part === "all" || part === "upload") ? (
         <UploadBox focus={focusUpload}>
           <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
         </UploadBox>
       ) : null}
-      {canEdit && draft ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
-      {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
-      <ReportTrends reports={reports} lang={lang} />
+      {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
+      {res && part === "upload" && !draft ? after : null}
+      {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
+      {part === "all" || part === "trend" ? <ReportTrends reports={reports} lang={lang} /> : null}
       <ReportSafety lang={lang} country={country} />
     </div>
   );

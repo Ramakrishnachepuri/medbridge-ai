@@ -15,6 +15,7 @@ import { tr } from "../../app/i18n/strings";
 import { toSpeech } from "../../app/lib/richtext";
 import { suggestionsFor } from "../../lib/suggestions";
 import { bPrimary, bQuiet, chipAi, input } from "../clinical/brand";
+import { vt } from "./v2/text";
 import { COUNTRIES, type CountryChoice, confirmedCountry, rememberCountry, suggestCountry, useCountryChoice } from "../shell/prefs";
 import { SpeakButton, VoiceInput } from "../voice/voice";
 import { at } from "./askText";
@@ -31,7 +32,7 @@ import { ot } from "../offline/offlineText";
 export const MIN_AGE = 18;
 const WAKING_AFTER_MS = 4000;
 
-function CountryPicker({ lang, choice, profileCountry }: { lang: Lang; choice: CountryChoice | null; profileCountry: string | null }) {
+export function CountryPicker({ lang, choice, profileCountry }: { lang: Lang; choice: CountryChoice | null; profileCountry: string | null }) {
   const suggestion = useMemo(() => suggestCountry(), []);
   const [picking, setPicking] = useState(false);
   const shown = confirmedCountry(choice, profileCountry);
@@ -116,9 +117,12 @@ function Pending({ t, lang, now }: { t: Turn; lang: Lang; now: number }) {
   );
 }
 
-export function AskView({ api, lang, pid, name = "" }: { api: PatientApi; lang: Lang; pid?: string; name?: string }) {
+export function AskView({ api, lang, pid, name = "", bare = false }: { api: PatientApi; lang: Lang; pid?: string; name?: string; bare?: boolean }) {
   const key = pid ?? "-";
   const [q, setQ] = useState("");
+  // M10 Phase 2b: Ask is always pressable; a question that is too short is said at the box, not by a pale button
+  const [short, setShort] = useState(false);
+  const box = useRef<HTMLTextAreaElement>(null);
   const [err, setErr] = useState<string | null>(null);
   const [consentOpen, setConsentOpen] = useState(false);
   const th = useSyncExternalStore(conversations.subscribe, () => conversations.get(key), () => conversations.get(key));
@@ -173,8 +177,9 @@ export function AskView({ api, lang, pid, name = "" }: { api: PatientApi; lang: 
   };
 
   const lastId = th.turns.at(-1)?.id;
+  const Wrap = bare ? Bare : Section;
   return (
-    <Section title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
+    <Wrap title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
       <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
         {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
       </p>
@@ -203,7 +208,7 @@ export function AskView({ api, lang, pid, name = "" }: { api: PatientApi; lang: 
         </div>
       )}
 
-      <form className="grid gap-2" onSubmit={(e) => (e.preventDefault(), void ask(q))}>
+      <form className="grid gap-2" onSubmit={(e) => (e.preventDefault(), q.trim().length < 2 ? (setShort(true), box.current?.focus()) : (setShort(false), void ask(q)))}>
         {pid ? (
           <label className="flex min-h-11 items-start gap-3 text-[15px]">
             <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={th.useData} onChange={(e) => toggleData(e.target.checked)} data-testid="pa-ask-use-data" data-reports={own ? "loaded" : "not-loaded"} />
@@ -214,10 +219,11 @@ export function AskView({ api, lang, pid, name = "" }: { api: PatientApi; lang: 
           </label>
         ) : null}
         {th.useData && own && !own.length ? <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="pa-ask-no-reports">{tr("ask_no_reports_hint", lang, { name: name || "" })}</p> : null}
-        <textarea aria-label={tp(lang, "askLabel")} className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp(lang, "askExample")} data-testid="pa-ask-input" />
+        <textarea ref={box} aria-label={tp(lang, "askLabel")} aria-invalid={short && q.trim().length < 2 ? true : undefined} aria-describedby={short && q.trim().length < 2 ? "pa-ask-short" : undefined} className={`${input} min-h-24 py-2`} maxLength={500} value={q} onChange={(e) => setQ(e.target.value)} placeholder={tp(lang, "askExample")} data-testid="pa-ask-input" />
+        {short && q.trim().length < 2 ? <p id="pa-ask-short" className="m-0 text-[14px] font-semibold text-[#800020]" role="alert" data-testid="pa-ask-short">{vt(lang, "askShort")}</p> : null}
         <VoiceInput lang={lang} onText={(t) => setQ((x) => (x ? `${x} ${t}` : t).slice(0, 500))} />{/* M9 restore WP-V */}
         <span className="flex flex-wrap gap-2">
-          <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy || q.trim().length < 2} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
+          <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
           {th.turns.length ? <button type="button" className={bQuiet} onClick={() => conversations.clear(key)} data-testid="pa-ask-clear">{tr("ask_new", lang)}</button> : null}
         </span>
         {th.turns.length ? <p className="m-0 text-[13px] text-muted" data-testid="pa-ask-kept">{at(lang, "kept")}</p> : null}
@@ -237,6 +243,11 @@ export function AskView({ api, lang, pid, name = "" }: { api: PatientApi; lang: 
           </div>
         </div>
       ) : null}
-    </Section>
+    </Wrap>
   );
+}
+
+/** Ask without its own card and heading, inside the redesigned Ask screen (which has the title). */
+function Bare({ children, testId }: { title: string; icon: string; testId: string; children: React.ReactNode }) {
+  return <div className="grid max-w-[760px] gap-3" data-testid={testId}>{children}</div>;
 }

@@ -1,0 +1,87 @@
+// M10 Phase 2b: the redesigned patient workspace (approved mockups p-*, owner decisions O1 to O11). Five
+// level-1 items (O8): Home, Visits, Ask, Records, Profile; Family and sharing and Privacy open from Profile.
+// Each tab keeps its own stack of screens (useStack.ts); a move to a tab (menu, Home tile) starts
+// that tab again at the screen asked for. The shell (WorkspaceShell) keeps the header, the menu, the
+// offline gate and the safety line at the foot of every page.
+import { Chip } from "../../ds";
+import type { Lang } from "../../shell/i18n";
+import { offlineAware } from "../../offline/offlineAsk";
+import type { SaasClient } from "../../types";
+import { AskView } from "../AskView";
+import { tp } from "../i18n";
+import { type PersonRow, PersonSwitcher } from "../ProfileSection";
+import type { PatientTab } from "../types";
+import { HomeScreen } from "./Home";
+import { PrivacyTab } from "./Privacy";
+import { ProfileTab } from "./Profile";
+import { RecordsTab } from "./Records";
+import { SharingTab } from "./Sharing";
+import { vt } from "./text";
+import { Screen } from "./ui";
+import { VisitsTab } from "./Visits";
+
+export interface PatientAppProps {
+  client: SaasClient;
+  tenant: string;
+  pid: string;
+  name: string;
+  people: PersonRow[] | null;
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  tab: string;
+  sub?: string;
+  navKey: number;
+  go: (t: PatientTab, sub?: string) => void;
+  onPick: (id: string) => void;
+  /** Profiles changed (saved, added, deleted); the id is the person to show next, if any. */
+  onChanged: (pickId?: string) => void;
+  /** A delete finished: what it did, shown after the list reloads. */
+  onRights: (notice: string) => void;
+  onClosed: (notice: string) => void;
+  onSignOut?: () => void;
+}
+
+const LANGS: { id: Lang; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "te", label: "తెలుగు" },
+  { id: "hi", label: "हिंदी" },
+];
+
+export function PatientApp(p: PatientAppProps) {
+  const api = p.client.patient!;
+  const k = `${p.pid}:${p.navKey}`;
+  const switcher = p.people && p.people.length > 1 && ["home", "records", "ask", "bookings"].includes(p.tab) ? <div className="mb-4"><PersonSwitcher people={p.people} pid={p.pid} lang={p.lang} onPick={p.onPick} /></div> : null;
+  const body = (() => {
+    switch (p.tab) {
+      case "home":
+        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} />;
+      case "bookings":
+        return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
+      case "records":
+        return <RecordsTab key={k} api={api} clinical={p.client.clinical} tenant={p.tenant} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onNav={p.go} />;
+      case "ask":
+        return (
+          <Screen key={p.pid} title={tp(p.lang, "ask")} lead={vt(p.lang, "askLead")} lang={p.lang} testId="pa-ask-screen" tab="ask">
+            <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={vt(p.lang, "language")} data-testid="pa-ask-langs">
+              {LANGS.map((l) => <Chip key={l.id} on={p.lang === l.id} lang={l.id} onClick={() => p.setLang(l.id)} testId={`pa-ask-lang-${l.id}`}>{l.label}</Chip>)}
+            </div>
+            <AskView api={offlineAware(api)} lang={p.lang} pid={p.pid} name={p.name} bare />
+          </Screen>
+        );
+      case "account":
+        return p.people ? <ProfileTab key={k} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} /> : null;
+      case "sharing":
+        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account")} />;
+      case "privacy":
+        return <PrivacyTab key={k} client={p.client} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onBack={() => p.go("account")} onChanged={p.onRights} onClosed={p.onClosed} />;
+      default:
+        return null;
+    }
+  })();
+  return (
+    <div className="min-w-0" data-testid="pa-app" data-tab={p.tab}>
+      {switcher}
+      {body}
+    </div>
+  );
+}
