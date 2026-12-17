@@ -17,3 +17,11 @@ numpy==2.5.5
 faiss-cpu==1.16.1
 fastembed==0.9.1
 langchain-core==1.9.2
+# M10 Phase 3 passkeys (WebAuthn): py_webauthn (Duo Labs, BSD-3-Clause) and its pinned dependencies
+# cbor2 (MIT), pyasn1 + pyasn1-modules (BSD-2-Clause), pyOpenSSL (Apache-2.0). All free. Imported only when
+# SAAS_FLAG_PASSKEYS is on (medbridge/saas/passkeys.py).
+webauthn==3.0.1
+cbor2==6.3.0
+pyasn1==0.6.5
+pyasn1-modules==0.4.2
+pyOpenSSL==26.5.1

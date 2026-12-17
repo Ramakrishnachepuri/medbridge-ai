@@ -20,7 +20,8 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import client_ip, cookies, fieldcrypt
+from . import client_ip, cookies, fieldcrypt, stepup
+from . import flags as m10_flags
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings, get_saas_settings
@@ -129,6 +130,11 @@ def _uuid(v: str) -> str:
 def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None = None) -> FastAPI:
     s = settings or get_saas_settings()
     provider = make_provider(s, mailbox)
+    # M10 Phase 3: feature flags (all OFF by default) and the account email sender. A bad flag stops the start.
+    flags = m10_flags.load(s.env)
+    from .mailer import Mailer
+
+    mailer = Mailer(flags, s.env)
     for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
         h.addFilter(RedactingFilter())
     logging.getLogger("medbridge").addFilter(RedactingFilter())
@@ -171,6 +177,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     )
     app.state.provider = provider
     app.state.settings = s
+    app.state.flags = flags
+    app.state.mailer = mailer
 
     @app.exception_handler(Problem)
     async def _problem(_: Request, e: Problem):
@@ -286,6 +294,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         bg = _uuid(x_mb_break_glass) if x_mb_break_glass else ""
         return Ctx(p, tenant, tuple(sorted({r["role_code"] for r in rows})), need, bg)
 
+    def fresh_identity(c: Ctx, action: str) -> None:
+        """M10 (FR-19): consent changes and exports need a fresh identity check (stepup.py)."""
+        stepup.require(provider, c.p, s.step_up_window_s, action)
+
     def require_mfa(c: Ctx) -> None:
         if c.mfa_required and c.p.aal != "aal2":
             raise Problem(403, "mfa_required", "Please finish two-step sign-in first.")
@@ -356,6 +368,22 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/auth/mfa/enrol")
     def mfa_enrol(p: Principal = Depends(principal)):
+        # M10 (FR-19): adding an authenticator is a factor change and needs a fresh identity check, except
+        # a staff account's first factor (it cannot reach anything before it has one).
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "SELECT coalesce(bool_or(r.requires_mfa), false) AS staff FROM memberships m JOIN roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'",
+                (p.user_id,),
+            )
+            staff = bool(cur.fetchone()["staff"])
+            cur.execute(
+                "SELECT (SELECT count(*) FROM mb_auth.totp_factors WHERE user_id = %s AND confirmed_at IS NOT NULL)"
+                " + (SELECT count(*) FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL) AS n",
+                (p.user_id, p.user_id),
+            )
+            has_factor = cur.fetchone()["n"] > 0
+        if not (staff and not has_factor):
+            stepup.require(provider, p, s.step_up_window_s, "mfa.enrol")
         return provider.mfa_enrol(p)
 
     @app.post("/api/v2/auth/mfa/verify")
@@ -571,6 +599,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/consents", status_code=201)
     def give_consent(body: ConsentIn, c: Ctx = Depends(context)):
+        fresh_identity(c, "consent.give")  # M10 step-up: consent change
         if body.purpose not in CONSENT_PURPOSES:
             raise Problem(422, "invalid_purpose")
         if body.purpose == "family_sharing" and not set(body.scopes) <= FAMILY_SCOPES:
@@ -592,6 +621,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/consents/{cid}/withdraw")
     def withdraw(cid: str, c: Ctx = Depends(context)):
+        fresh_identity(c, "consent.withdraw")  # M10 step-up: consent change
         cid = _uuid(cid)
         with tx("mb_app", c.db()) as cur:
             need(cur, c, "consent.manage")
@@ -605,6 +635,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- family delegation ----------------
     @app.post("/api/v2/family-links", status_code=201)
     def invite(body: FamilyInvite, c: Ctx = Depends(context)):
+        fresh_identity(c, "family.invite")  # M10 step-up: consent change
         if not body.scopes or not set(body.scopes) <= FAMILY_SCOPES:
             raise Problem(422, "invalid_scope")
         member = provider.user_id_for_email(body.member_email)
@@ -642,6 +673,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/family-links/{lid}/scopes")
     def change_scopes(lid: str, body: ScopesIn, c: Ctx = Depends(context)):
+        fresh_identity(c, "family.scopes")  # M10 step-up: consent change
         lid = _uuid(lid)
         if not body.scopes or not set(body.scopes) <= FAMILY_SCOPES:
             raise Problem(422, "invalid_scope")
@@ -665,6 +697,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.post("/api/v2/family-links/{lid}/revoke")
     def revoke_link(lid: str, c: Ctx = Depends(context)):
+        fresh_identity(c, "family.revoke")  # M10 step-up: consent change
         lid = _uuid(lid)
         with tx("mb_app", c.db()) as cur:
             cur.execute(
@@ -680,6 +713,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- doctor grants ----------------
     @app.post("/api/v2/grants/{gid}/revoke")
     def revoke_grant(gid: str, c: Ctx = Depends(context)):
+        fresh_identity(c, "grant.revoke")  # M10 step-up: consent change
         gid = _uuid(gid)
         with tx("mb_app", c.db()) as cur:
             cur.execute(
@@ -755,17 +789,25 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- patient and family workspace (M5) ----------------
     from . import patient
 
-    patient.register(app, patient.Helpers(s=s, context=context, audit=audit))
+    patient_helpers = patient.Helpers(s=s, context=context, audit=audit, fresh=fresh_identity)
+    patient.register(app, patient_helpers)
 
     # ---------------- provider adapters / integrations (M6) ----------------
     from . import integrations_api
 
-    integrations_api.register(app, integrations_api.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, patient_or_404=patient_or_404))
+    integrations_api.register(app, integrations_api.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, patient_or_404=patient_or_404, fresh=fresh_identity))
 
     # ---------------- M9 restore of the v1.1.1 patient features ----------------
     from . import restore
 
     restore.register(app, restore.Helpers(s=s, context=context, audit=audit, require_mfa=require_mfa, step_up=step_up, provider=provider))
+
+    # ---------------- M10 Phase 3: accounts, Google, passkeys (flags), scheduling integrations ----------------
+    from . import accounts, scheduling
+
+    accounts.register(app, accounts.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, principal=principal, step_up=step_up, audit=audit))
+    sched = scheduling.register(app, scheduling.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, require_mfa=require_mfa))
+    patient_helpers.sched = sched
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

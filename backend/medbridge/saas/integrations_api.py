@@ -36,6 +36,13 @@ from .settings import SaasSettings
 MAX_IMPORT_BYTES = 1_000_000
 
 
+def _no_fresh_check(c, action: str) -> None:
+    """Fail closed when no step-up check was wired in: the sensitive action is refused."""
+    from .auth import AuthError
+
+    raise AuthError("step_up_required", 403, "Please confirm it is you again first.")
+
+
 @dataclass(frozen=True)
 class Helpers:
     s: SaasSettings
@@ -43,6 +50,7 @@ class Helpers:
     require_mfa: Callable
     audit: Callable
     patient_or_404: Callable
+    fresh: Callable = _no_fresh_check  # M10 step-up (app.fresh_identity): exporting the whole record needs a fresh identity check (default refuses: fail closed)
 
 
 def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the integration routes
@@ -186,6 +194,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
         pid = _uuid(pid)
         h.require_mfa(c)
+        h.fresh(c, "fhir.export")  # M10 step-up: export
         fx = adapter("fhir")
         with tx("mb_app", c.db()) as cur:
             h.patient_or_404(cur, c, pid)

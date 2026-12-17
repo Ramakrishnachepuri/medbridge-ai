@@ -1,0 +1,197 @@
+"""M10 Phase 3 feature flags. Every flag is OFF by default, and OFF on the review environment unless the
+owner sets it there. With every flag off the API is exactly the M9 API: the new routes answer 404 and the
+review sign-in (password + authenticator, review.py) is unchanged.
+
+    SAAS_FLAG_GOOGLE_SIGNIN       off | on          Continue with Google (needs SAAS_GOOGLE_CLIENT_ID)
+    SAAS_FLAG_PUBLIC_REGISTRATION off | invite | public
+                                  invite: an account can be created only from an admin's invitation email.
+                                  public: anyone may create a patient account. The owner must approve
+                                  before ANY environment turns it on: SAAS_PUBLIC_REGISTRATION_APPROVAL
+                                  must name that approval (a date or message reference), else start-up fails.
+    SAAS_EMAIL_SENDER             none | resend | capture
+                                  resend: Resend's HTTPS API (RESEND_API_KEY, SAAS_EMAIL_FROM). capture: keeps
+                                  messages in memory for tests (dev/test only).
+    SAAS_FLAG_PASSKEYS            off | on          passkeys (SAAS_WEBAUTHN_RP_ID, SAAS_WEBAUTHN_ORIGINS)
+    SAAS_FLAG_GOOGLE_CALENDAR     off | on          optional doctor Google Calendar + Meet sync
+
+A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from urllib.parse import urlsplit
+
+TRUE = ("on", "true", "1", "yes")
+FALSE = ("", "off", "false", "0", "no")
+REGISTRATION = ("off", "invite", "public")
+SENDERS = ("none", "resend", "capture")
+GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
+GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
+_CLIENT_ID = re.compile(r"^[0-9A-Za-z._-]{8,200}$")
+_FROM = re.compile(r"^[^<>@\s]{1,60} <[^<>@\s]+@[a-z0-9.-]+\.[a-z]{2,}>$")
+
+
+class FlagError(RuntimeError):
+    """A feature flag or its settings are wrong; the API does not start."""
+
+
+def _bool(name: str) -> bool:
+    v = os.environ.get(name, "").strip().lower()
+    if v in TRUE:
+        return True
+    if v in FALSE:
+        return False
+    raise FlagError(f"{name}: use on or off")
+
+
+def _https_origin_ok(o: str, env: str) -> bool:
+    if o.startswith("https://") and not o.endswith("/"):
+        return True
+    return env in ("dev", "test") and bool(re.match(r"^http://(localhost|127\.0\.0\.1)(:\d+)?$", o))
+
+
+@dataclass(frozen=True)
+class Flags:
+    env: str = "dev"
+    google_signin: bool = False
+    registration: str = "off"
+    email_sender: str = "none"
+    passkeys: bool = False
+    google_calendar: bool = False
+    # settings the flags need (never a secret: the API keys are read where they are used)
+    google_client_id: str = ""
+    google_issuers: tuple[str, ...] = GOOGLE_ISSUERS
+    google_jwks_url: str = GOOGLE_JWKS
+    webauthn_rp_id: str = ""
+    webauthn_rp_name: str = "MedBridge"
+    webauthn_origins: tuple[str, ...] = ()
+    app_base_url: str = ""
+    email_from: str = ""
+    email_daily_cap: int = 100
+    email_monthly_cap: int = 3000
+    email_auth_reserve: int = 20
+    recovery_delay_s: int = 24 * 3600
+    gcal_redirect_uri: str = ""
+    gcal_adapter: str = "google"
+    registration_approval: str = field(default="", repr=False)
+
+    @property
+    def accounts(self) -> bool:
+        """Email + password accounts (registration, password sign-in, reset, recovery) are on."""
+        return self.registration in ("invite", "public")
+
+    @property
+    def email(self) -> bool:
+        return self.email_sender != "none"
+
+    def public_view(self) -> dict:
+        """What the sign-in page may know (GET /api/v2/auth/options). No secret, no address."""
+        return {
+            "google": {"enabled": self.google_signin, "client_id": self.google_client_id if self.google_signin else None},
+            "registration": self.registration,
+            "password_sign_in": self.accounts,
+            "password_reset": self.accounts and self.email,
+            "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
+            "google_calendar": self.google_calendar,
+        }
+
+
+def load(env: str) -> Flags:
+    """Read and check the flags for this environment (called by create_app; not cached)."""
+    g = os.environ.get
+    reg = g("SAAS_FLAG_PUBLIC_REGISTRATION", "off").strip().lower() or "off"
+    if reg not in REGISTRATION:
+        raise FlagError(f"SAAS_FLAG_PUBLIC_REGISTRATION must be one of {REGISTRATION}")
+    sender = g("SAAS_EMAIL_SENDER", "none").strip().lower() or "none"
+    if sender not in SENDERS:
+        raise FlagError(f"SAAS_EMAIL_SENDER must be one of {SENDERS}")
+    approval = g("SAAS_PUBLIC_REGISTRATION_APPROVAL", "").strip()
+    if reg == "public" and len(approval) < 6:
+        raise FlagError("SAAS_FLAG_PUBLIC_REGISTRATION=public needs the owner's approval (SAAS_PUBLIC_REGISTRATION_APPROVAL)")
+    if sender == "capture" and env not in ("dev", "test"):
+        raise FlagError("SAAS_EMAIL_SENDER=capture is for dev and test only")
+    email_from = g("SAAS_EMAIL_FROM", "").strip()
+    if sender == "resend":
+        if not g("RESEND_API_KEY", "").strip():
+            raise FlagError("SAAS_EMAIL_SENDER=resend needs RESEND_API_KEY")
+        if not _FROM.match(email_from):
+            raise FlagError('SAAS_EMAIL_FROM must look like "MedBridge <no-reply@mail.example.com>"')
+    if sender != "none" and not email_from:
+        email_from = "MedBridge <no-reply@example.test>"
+    base = g("SAAS_APP_BASE_URL", "").strip().rstrip("/")
+    if reg != "off" and sender == "none":
+        raise FlagError("SAAS_FLAG_PUBLIC_REGISTRATION needs an email sender (SAAS_EMAIL_SENDER) for verification and recovery")
+    if (reg != "off" or sender != "none") and not _https_origin_ok(base, env):
+        raise FlagError("SAAS_APP_BASE_URL (the web app origin for links in emails) must be an https origin")
+
+    def ints(name: str, default: int, lo: int, hi: int) -> int:
+        try:
+            v = int(g(name, str(default)).strip() or default)
+        except ValueError as e:
+            raise FlagError(f"{name} must be a number") from e
+        if not lo <= v <= hi:
+            raise FlagError(f"{name} must be between {lo} and {hi}")
+        return v
+
+    google = _bool("SAAS_FLAG_GOOGLE_SIGNIN")
+    gcal = _bool("SAAS_FLAG_GOOGLE_CALENDAR")
+    client_id = g("SAAS_GOOGLE_CLIENT_ID", "").strip()
+    if (google or gcal) and not _CLIENT_ID.match(client_id):
+        raise FlagError("Google sign-in and Google Calendar need SAAS_GOOGLE_CLIENT_ID")
+    issuers, jwks = GOOGLE_ISSUERS, GOOGLE_JWKS
+    if env in ("dev", "test"):  # a local fake issuer for tests; never anywhere else
+        if g("SAAS_GOOGLE_ISSUER"):
+            issuers = (g("SAAS_GOOGLE_ISSUER", "").strip(),)
+        jwks = g("SAAS_GOOGLE_JWKS_URL", GOOGLE_JWKS).strip()
+    elif g("SAAS_GOOGLE_ISSUER") or g("SAAS_GOOGLE_JWKS_URL"):
+        raise FlagError("SAAS_GOOGLE_ISSUER / SAAS_GOOGLE_JWKS_URL may be set only in dev and test")
+
+    passkeys = _bool("SAAS_FLAG_PASSKEYS")
+    rp_id = g("SAAS_WEBAUTHN_RP_ID", "").strip().lower()
+    origins = tuple(o.strip() for o in g("SAAS_WEBAUTHN_ORIGINS", "").split(",") if o.strip())
+    if passkeys:
+        if not re.match(r"^[a-z0-9.-]{1,253}$", rp_id) or not origins:
+            raise FlagError("SAAS_FLAG_PASSKEYS needs SAAS_WEBAUTHN_RP_ID and SAAS_WEBAUTHN_ORIGINS")
+        for o in origins:
+            host = (urlsplit(o).hostname or "").lower()
+            if not _https_origin_ok(o, env) or not (host == rp_id or host.endswith("." + rp_id)):
+                raise FlagError("SAAS_WEBAUTHN_ORIGINS: exact https origins on the RP ID's domain")
+
+    gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
+    redirect = g("SAAS_GCAL_REDIRECT_URI", "").strip()
+    if gcal:
+        if gcal_adapter not in ("google", "fake") or (gcal_adapter == "fake" and env not in ("dev", "test")):
+            raise FlagError("SAAS_GCAL_ADAPTER must be google (fake only in dev and test)")
+        if not _https_origin_ok(base, env):
+            raise FlagError("SAAS_FLAG_GOOGLE_CALENDAR needs SAAS_APP_BASE_URL (the link in the event goes to MedBridge)")
+        if gcal_adapter == "google" and not g("SAAS_GOOGLE_CLIENT_SECRET", "").strip():
+            raise FlagError("SAAS_FLAG_GOOGLE_CALENDAR needs SAAS_GOOGLE_CLIENT_SECRET")
+        u = urlsplit(redirect)
+        if not u.netloc or not _https_origin_ok(f"{u.scheme}://{u.netloc}", env) or u.query or u.fragment:
+            raise FlagError("SAAS_GCAL_REDIRECT_URI must be an https URL")
+
+    return Flags(
+        env=env,
+        google_signin=google,
+        registration=reg,
+        email_sender=sender,
+        passkeys=passkeys,
+        google_calendar=gcal,
+        google_client_id=client_id,
+        google_issuers=issuers,
+        google_jwks_url=jwks,
+        webauthn_rp_id=rp_id,
+        webauthn_origins=origins,
+        app_base_url=base,
+        email_from=email_from,
+        email_daily_cap=ints("SAAS_EMAIL_DAILY_CAP", 100, 1, 100000),
+        email_monthly_cap=ints("SAAS_EMAIL_MONTHLY_CAP", 3000, 1, 10000000),
+        email_auth_reserve=ints("SAAS_EMAIL_AUTH_RESERVE", 20, 0, 1000),
+        recovery_delay_s=ints("SAAS_RECOVERY_DELAY_S", 24 * 3600, 3600 if env not in ("dev", "test") else 0, 7 * 24 * 3600),
+        gcal_redirect_uri=redirect,
+        gcal_adapter=gcal_adapter,
+        registration_approval=approval,
+    )

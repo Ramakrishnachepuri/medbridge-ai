@@ -33,6 +33,24 @@ LIMITS = {
     "totp_user": (5, 300),
     "review_enrol_ip": (10, 900),  # review_farah.py: the single-use Dr Farah enrolment
 }
+# M10 Phase 3 (accounts.py), kept apart so the M1-M9 limits above stay exactly as they were. Every one of
+# these is checked before the account is looked up (no enumeration through a different refusal).
+M10_LIMITS = {
+    "pw_login_ip": (20, 900),
+    "pw_login_email": (10, 900),
+    "reg_start_email": (3, 3600),
+    "reg_start_ip": (10, 3600),
+    "forgot_email": (3, 3600),
+    "forgot_ip": (10, 3600),
+    "flow_code_send": (3, 900),
+    "code_verify_ip": (30, 900),
+    "google_ip": (30, 900),
+    "passkey_ip": (30, 900),
+    "email_change_user": (3, 3600),
+    "recovery_user": (3, 86400),
+    "admin_reset_actor": (10, 3600),
+    "invite_actor": (20, 3600),
+}
 
 
 class AuthError(CommitAndRaise):
@@ -49,6 +67,8 @@ class Principal:
     mfa_at: float | None
     email: str
     reauth_at: float | None = None  # M9 WP-D: sign-in code or authenticator code re-entered for an irreversible action
+    auth_at: float | None = None  # M10: when this session's sign-in step was verified
+    auth_method: str = ""  # M10: how (email_code, password, password+totp, passkey, google, ...)
 
 
 class AuthProvider(Protocol):
@@ -99,7 +119,7 @@ class LocalDevAuthProvider:
 
     # -- rate limiting (shared through the database, so it holds across API processes) --
     def _limit(self, cur, kind: str, key: str) -> None:
-        mx, window = LIMITS[kind]
+        mx, window = LIMITS[kind] if kind in LIMITS else M10_LIMITS[kind]
         bucket = f"{kind}:{hashlib.sha256(key.encode()).hexdigest()[:24]}"
         cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
         if cur.fetchone()["n"] >= mx:
@@ -165,7 +185,7 @@ class LocalDevAuthProvider:
         if outcome:
             raise outcome
         user_id = self._find_or_create_user(email)
-        return self._new_session(user_id, device_label, ip)
+        return self._new_session(user_id, device_label, ip, method="email_code")
 
     def _find_or_create_user(self, email: str) -> str:
         with tx("mb_auth", DbContext(signup=True)) as cur:
@@ -211,7 +231,7 @@ class LocalDevAuthProvider:
             "mfa": self._mfa_state(cur, user_id) if aal == "aal1" else "done",
         }
 
-    def _new_session(self, user_id: str, device_label: str, ip: str) -> dict:
+    def _new_session(self, user_id: str, device_label: str, ip: str, method: str | None = None) -> dict:
         with tx("mb_auth") as cur:
             cur.execute(
                 "INSERT INTO mb.user_devices (tenant_id, user_id, label, ua_family, ip_hash) VALUES (%s, %s, %s, %s, %s) RETURNING id",
@@ -219,8 +239,9 @@ class LocalDevAuthProvider:
             )
             device_id = cur.fetchone()["id"]
             cur.execute(
-                "INSERT INTO mb_auth.sessions (user_id, device_id, env, expires_at) VALUES (%s, %s, %s, now() + make_interval(secs => %s)) RETURNING id",
-                (user_id, device_id, self.s.env, self.s.session_max_s),
+                "INSERT INTO mb_auth.sessions (user_id, device_id, env, expires_at, auth_at, auth_method)"
+                " VALUES (%s, %s, %s, now() + make_interval(secs => %s), CASE WHEN %s::text IS NULL THEN NULL ELSE now() END, %s) RETURNING id",
+                (user_id, device_id, self.s.env, self.s.session_max_s, method, method),
             )
             sid = str(cur.fetchone()["id"])
             self._audit(cur, "session.start", user_id, details={"device": str(device_id)})
@@ -275,7 +296,7 @@ class LocalDevAuthProvider:
             raise AuthError("unauthenticated", 401, str(e)) from e
         with tx("mb_auth") as cur:
             cur.execute(
-                "SELECT s.revoked_at, s.expires_at, s.aal, s.mfa_at, s.reauth_at, d.revoked_at AS dev_revoked, u.email, u.status"
+                "SELECT s.revoked_at, s.expires_at, s.aal, s.mfa_at, s.reauth_at, s.auth_at, s.auth_method, d.revoked_at AS dev_revoked, u.email, u.status"
                 " FROM mb_auth.sessions s JOIN mb.users u ON u.id = s.user_id LEFT JOIN mb.user_devices d ON d.id = s.device_id WHERE s.id = %s AND s.user_id = %s",
                 (c["sid"], c["sub"]),
             )
@@ -283,7 +304,16 @@ class LocalDevAuthProvider:
         if not s or s["revoked_at"] or s["dev_revoked"] or s["expires_at"].timestamp() <= time.time() or s["status"] != "active":
             raise AuthError("unauthenticated", 401, "session ended")
         aal = "aal2" if (c["aal"] == "aal2" and s["aal"] == "aal2") else "aal1"
-        return Principal(c["sub"], c["sid"], aal, s["mfa_at"].timestamp() if s["mfa_at"] else None, s["email"] or "", s["reauth_at"].timestamp() if s["reauth_at"] else None)
+        return Principal(
+            c["sub"],
+            c["sid"],
+            aal,
+            s["mfa_at"].timestamp() if s["mfa_at"] else None,
+            s["email"] or "",
+            s["reauth_at"].timestamp() if s["reauth_at"] else None,
+            auth_at=s["auth_at"].timestamp() if s["auth_at"] else None,
+            auth_method=s["auth_method"] or "",
+        )
 
     # -- TOTP MFA --
     def mfa_enrol(self, p: Principal) -> dict:
@@ -327,8 +357,17 @@ class LocalDevAuthProvider:
         with tx("mb_auth") as cur:
             cur.execute("SELECT confirmed_at FROM mb_auth.totp_factors WHERE user_id = %s", (p.user_id,))
             f = cur.fetchone()
+            staff = self._mfa_state(cur, p.user_id) != "not_required"
+            cur.execute("SELECT count(*) AS n FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (p.user_id,))
+            has_passkey = cur.fetchone()["n"] > 0
         if f and f["confirmed_at"]:
             return {"method": "authenticator"}
+        if staff:
+            # M10 (FR-18): an email code never counts as a staff second factor, so a staff account without an
+            # authenticator confirms with its passkey (POST /auth/passkeys/reauth/...) or not at all.
+            if has_passkey:
+                return {"method": "passkey"}
+            raise AuthError("reauth_unavailable", 409, "Please set up your authenticator or passkey first.")
         if self.s.env == "review" or not p.email:
             raise AuthError("reauth_unavailable", 409, "Please set up your authenticator first.")
         return {"method": "email_code", **self.start_otp(p.email, ip)}
@@ -351,6 +390,10 @@ class LocalDevAuthProvider:
             if step is None:
                 raise AuthError("code_invalid", 400, "That code is not right.")
             return {"ok": True, "method": "authenticator", "fresh_for_s": self.s.step_up_window_s}
+        with tx("mb_auth") as cur:
+            if self._mfa_state(cur, p.user_id) != "not_required":  # M10: never an email code for staff
+                self._audit(cur, "session.reauth", p.user_id, "denied", {"method": "email_code", "reason": "staff"})
+                raise AuthError("reauth_unavailable", 409, "Please set up your authenticator or passkey first.")
         try:
             uuid.UUID(challenge_id)
         except ValueError as e:
