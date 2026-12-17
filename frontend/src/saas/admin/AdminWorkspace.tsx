@@ -120,7 +120,10 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
   const line = <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
   const banner = res.at === undefined ? line : null;
   const here = (key: string) => (res.at === key ? line : null);
-  return { run, dialog, banner, here };
+  // A result whose row is no longer listed (a doctor verified, rejected or suspended leaves the filter it was
+  // pressed in when the list reloads) is shown where the banner would be, never dropped with its row.
+  const orphan = (keys: string[] | null) => (res.at !== undefined && keys !== null && !keys.includes(res.at) ? line : null);
+  return { run, dialog, banner, here, orphan };
 }
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string | null, () => void] {
@@ -531,9 +534,10 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
   const [status, setStatus] = useState(platform ? "under_review" : "");
   const [ds, err, reload] = useLoad<Doctor[]>(() => api.doctors(t, status), [t, status]);
   const [open, setOpen] = useState<string | null>(null);
-  const { run, dialog, banner, here } = useAction(api, reload, lang);
+  const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const isAdmin = roles.includes("tenant_admin");
-  // M10 Phase 1: a check, approval or profile change shows its result at the doctor it is about
+  // M10 Phase 1: a check, approval or profile change shows its result at the doctor it is about (CI #175:
+  // "Doctor verified." went with the row when the reloaded Under review list no longer held that doctor)
   const runAt = (id: string): Run => (f, done) => run(f, done, `doc:${id}`);
   return (
     <Section title={ta(lang, "doctors")} icon="stethoscope" testId="adm-doctors">
@@ -545,6 +549,7 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
         ))}
       </div>
       {banner}
+      {orphan(ds ? ds.map((d) => `doc:${d.id}`) : null)}
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       {ds && ds.length === 0 ? <p className="m-0 text-muted" data-testid="doctors-empty">{platform && status === "under_review" ? ax(lang, "No doctors are waiting for checks.") : ax(lang, "No doctors with this status.")}</p> : null}
       <ul className="grid gap-2">

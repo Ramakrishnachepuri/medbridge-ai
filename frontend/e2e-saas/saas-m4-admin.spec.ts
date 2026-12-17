@@ -2,6 +2,7 @@
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
+import { expectInView } from "./inView";
 import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -163,6 +164,11 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await g2.getByTestId("doctor-verify").click();
     await stepUp(page);
     await expect(page.getByTestId("adm-ok")).toContainText("Doctor verified");
+    // M10 Phase 1 (CI #175): once the Under review list has reloaded without Dr Gopal, the confirmation is
+    // still there and on screen (it used to go with his row)
+    await expect(g2).toHaveCount(0);
+    await expect(page.getByTestId("doctors-empty")).toBeVisible();
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "Doctor verified" }));
   });
 
   test("break-glass needs a second admin and an after-review; organisations and flags", async ({ page }) => {

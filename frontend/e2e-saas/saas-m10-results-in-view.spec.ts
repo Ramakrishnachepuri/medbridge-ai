@@ -210,6 +210,7 @@ eachSize(() => {
     // FUNC-06 (data loss): Add clinic, then Edit on another clinic, Save without changes
     await openTab(page, "clinics");
     const rows = page.getByTestId("clinic-row");
+    await expect(rows.first()).toBeVisible(); // the list has loaded (CI #175: read before it had, 0 rows)
     // each clinic's name, fee, modes, tokens, doctors and hours (the row without any result line)
     const facts = () => rows.evaluateAll((els) => els.map((e) => [...e.children].filter((c) => c.tagName === "SPAN").map((c) => (c as HTMLElement).innerText).join(" | ")));
     const before = await facts();

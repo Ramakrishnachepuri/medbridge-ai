@@ -111,23 +111,32 @@ test("a wrong authenticator code shows the same generic message and opens nothin
 // the page says "We couldn't reach MedBridge. Check your connection and try again." (networkError.ts), in the language chosen, and never "wrong password", so
 // nobody retries their password and codes during an outage. The request is aborted in the browser; no
 // code is used (wrongCode never reaches the server).
-for (const lang of ["en", "te", "hi"] as const) {
-  test(`no answer from the server: "could not reach" in ${lang}, never the wrong-password message`, async ({ page }, info) => {
-    const { account } = plan(info.project.name);
-    let aborted = 0;
-    await page.route("**/api/v2/auth/review/login", (route) => (aborted++, route.abort("internetdisconnected")));
-    await page.goto("/");
-    await page.getByTestId(`signin-lang-${lang}`).click();
-    await fill(page, account.email, account.password, wrongCode(account));
-    const err = page.getByTestId("review-signin-error");
-    await expect(err).toHaveText(NETWORK_MESSAGES[lang]);
-    await expect(err).not.toContainText(st(lang, "invalid"));
-    await expectInView(err);
-    expect(aborted).toBe(1);
-    await expect(page.getByTestId("ws-header")).toHaveCount(0);
-    expect(new URL(page.url()).pathname).toBe("/");
-  });
-}
+// These three run with the app-shell service worker blocked (every other review spec keeps it active, and
+// review.spec.ts checks that it is): in Playwright WebKit (Desktop Safari, iPhone, iPad) neither page.route
+// nor context.route sees a request from a page the worker controls, even a POST the worker passes through
+// untouched (swCore.ts swRoute: never a non-GET request, never /api/). CI #175 (run 49995832367), WebKit:
+// the abort never ran, the login reached the API and its refusal was shown. Taking the browser offline is
+// not this case: the page then knows it is offline and pauses sign-in before any request (M9 offline mode).
+test.describe("a sign-in request that gets no answer", () => {
+  test.use({ serviceWorkers: "block" });
+  for (const lang of ["en", "te", "hi"] as const) {
+    test(`no answer from the server: "could not reach" in ${lang}, never the wrong-password message`, async ({ page }, info) => {
+      const { account } = plan(info.project.name);
+      let aborted = 0;
+      await page.route("**/api/v2/auth/review/login", (route) => (aborted++, route.abort("internetdisconnected")));
+      await page.goto("/");
+      await page.getByTestId(`signin-lang-${lang}`).click();
+      await fill(page, account.email, account.password, wrongCode(account));
+      const err = page.getByTestId("review-signin-error");
+      await expect(err).toHaveText(NETWORK_MESSAGES[lang]);
+      await expect(err).not.toContainText(st(lang, "invalid"));
+      await expectInView(err);
+      expect(aborted).toBe(1);
+      await expect(page.getByTestId("ws-header")).toHaveCount(0);
+      expect(new URL(page.url()).pathname).toBe("/");
+    });
+  }
+});
 
 test("sign-in lands on the workspace page for the user's role (fixed allowlist, hostile URL parameters ignored)", async ({ page }, info) => {
   const { account, choose, pick, path, hash, ws } = plan(info.project.name);

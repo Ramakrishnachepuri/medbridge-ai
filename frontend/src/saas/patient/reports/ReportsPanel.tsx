@@ -11,7 +11,7 @@ import { ReportTrends } from "./ReportTrends";
 import { ReportUpload } from "./ReportUpload";
 import { useEmergencyCountry } from "../hooks";
 import { ReportSafety, SavedReports } from "./SavedReports";
-import { ResultLine } from "../../ui/reveal";
+import { REVEAL_MARGIN, ResultLine, useRevealOnMount } from "../../ui/reveal";
 
 type Person = { name: string; sex: "female" | "male" | "other" | null };
 
@@ -33,7 +33,19 @@ function usePerson(api: PatientApi, pid: string): Person {
   return p;
 }
 
-export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void }) {
+/** M10 Phase 1 (FUNC-04 pattern): Home's "Add a report" opens My health records at this box, brought into view once. */
+function UploadBox({ focus, children }: { focus: boolean; children: React.ReactNode }) {
+  const ref = useRevealOnMount<HTMLDivElement>({ focus: false, block: "start" });
+  return focus ? (
+    <div ref={ref} className={REVEAL_MARGIN}>
+      {children}
+    </div>
+  ) : (
+    <>{children}</>
+  );
+}
+
+export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   // M10 Phase 1 (FUNC-08): the result is shown where it happened (a corrected value: at that value;
   // otherwise at the top of this panel, next to where the review was) and brought into view.
@@ -51,7 +63,11 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { 
   return (
     <div className="grid gap-3" data-testid="pa-reports-panel">
       {res && res.at === undefined ? line : null}
-      {canEdit && !draft ? <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} /> : null}
+      {canEdit && !draft ? (
+        <UploadBox focus={focusUpload}>
+          <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
+        </UploadBox>
+      ) : null}
       {canEdit && draft ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
       {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
       <ReportTrends reports={reports} lang={lang} />

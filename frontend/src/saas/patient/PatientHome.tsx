@@ -75,7 +75,7 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
       <section className="grid gap-3" aria-labelledby="pa-quick-title" data-testid="pa-quick">
         <h2 id="pa-quick-title" className="m-0 text-[18px] font-bold text-ink">{td(lang, "quickActions")}</h2>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3">
-          {slots.upload ?? <ActionTile label={td(lang, "addReport")} sub={td(lang, "addReportSub")} icon="upload" onClick={() => onNav("records", "reports")} testId="pa-quick-report" />}
+          {slots.upload ?? <ActionTile label={td(lang, "addReport")} sub={td(lang, "addReportSub")} icon="upload" onClick={() => onNav("records", "upload")} testId="pa-quick-report" />}
           <ActionTile label={td(lang, "bookVisit")} sub={td(lang, "bookVisitSub")} icon="calendar" onClick={() => onNav("bookings")} testId="pa-quick-book" />
           {slots.ask ?? <ActionTile label={tp(lang, "ask")} sub={td(lang, "askSub")} icon="chat" onClick={() => onNav("ask")} testId="pa-tile-ask" />}
           {slots.medicines ?? <ActionTile label={td(lang, "myMedicines")} sub={td(lang, "myMedicinesSub")} icon="pill" onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />}

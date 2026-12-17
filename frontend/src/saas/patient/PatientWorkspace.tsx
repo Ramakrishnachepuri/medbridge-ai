@@ -192,6 +192,11 @@ function DoctorCard({ g, lang, place, onPlace, onTimes, children }: { g: DoctorG
   const specialties = [...new Set(g.places.flatMap((x) => x.specialties))];
   const languages = [...new Set(g.places.flatMap((x) => x.languages))];
   const opened = (x: DirectoryDoctor) => (x.next_slot ? pt(lang, "nextOpen", { when: istText(x.next_slot) }) : pt(lang, "noOpenHere"));
+  // M10 Phase 1 (FUNC-03): after the person picks a place, its "no open times here" line (drawn under the
+  // places) is brought into view; never on first draw, so opening Visits still starts at its top. Focus
+  // stays on the place chosen (CI #175, iPad: the line was below the screen).
+  const [picked, setPicked] = useState(0);
+  const noneRef = useReveal<HTMLParagraphElement>(picked && !cur.next_slot ? picked : null, { focus: false });
   return (
     <li className="grid gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-doctor">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -214,7 +219,7 @@ function DoctorCard({ g, lang, place, onPlace, onTimes, children }: { g: DoctorG
           <legend className="mb-1 text-[15px] font-semibold">{pt(lang, "wherePlaces")}</legend>
           {g.places.map((x) => (
             <label key={x.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-[10px] border p-2 text-[15px] ${x.id === cur.id ? "border-brand-600 bg-brand-50" : "border-brand-200"}`} data-testid="pa-doctor-place" data-place-id={x.id}>
-              <input type="radio" className="mt-1" name={`place-${g.key}`} checked={x.id === cur.id} onChange={() => onPlace(x.id)} />
+              <input type="radio" className="mt-1" name={`place-${g.key}`} checked={x.id === cur.id} onChange={() => (setPicked((n) => n + 1), onPlace(x.id))} />
               <span className="grid">
                 <span className="font-semibold">{where(x)}</span>
                 <span className="text-[14px] text-muted">{x.modes.map((m) => modeText(lang, m)).join(", ")}</span>
@@ -229,7 +234,7 @@ function DoctorCard({ g, lang, place, onPlace, onTimes, children }: { g: DoctorG
           <span className="text-[14px] text-muted" data-testid="pa-doctor-next">{opened(cur)}</span>
         </p>
       )}
-      {!cur.next_slot ? <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="pa-doctor-none-here">{pt(lang, "noOpenHere")}{g.places.some((x) => x.next_slot) ? ` ${pt(lang, "tryOtherPlace")}` : ""}</p> : null}
+      {!cur.next_slot ? <p ref={noneRef} className={`m-0 rounded-[10px] bg-brand-50 p-2 text-[15px] ${REVEAL_MARGIN}`} data-testid="pa-doctor-none-here">{pt(lang, "noOpenHere")}{g.places.some((x) => x.next_slot) ? ` ${pt(lang, "tryOtherPlace")}` : ""}</p> : null}
       {children}
     </li>
   );

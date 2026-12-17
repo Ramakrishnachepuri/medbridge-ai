@@ -16,7 +16,7 @@ import type { Lang, PatientApi, Records, ReportValueIn } from "./types";
 
 const blankValue = (): ReportValueIn => ({ name: "", value_text: "", unit: "", ref_low: null, ref_high: null, unreadable: false });
 
-export function RecordsView({ api, pid, lang, family = false, canAddReport = true, focusMedicines = false }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean; focusMedicines?: boolean }) {
+export function RecordsView({ api, pid, lang, family = false, canAddReport = true, focusMedicines = false, focusUpload = false }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean; focusMedicines?: boolean; focusUpload?: boolean }) {
   const [r, err, reload] = useLoad<Records>(() => api.records(pid), [api, pid]);
   const { run, banner, here } = useAction(reload);
   const [date, setDate] = useState("");
@@ -34,7 +34,7 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
         ) : r.reports.length === 0 ? (
           <p className="m-0 text-muted" data-testid="pa-reports-empty">{pt(lang, family ? "noReportsFamily" : "noReportsOwn")}</p>
         ) : null}
-        {r.reports !== null ? <ReportsPanel api={api} pid={pid} lang={lang} reports={r.reports} canEdit={canAddReport} onChanged={reload} /> : null}
+        {r.reports !== null ? <ReportsPanel api={api} pid={pid} lang={lang} reports={r.reports} canEdit={canAddReport} onChanged={reload} focusUpload={focusUpload} /> : null}
         {r.reports !== null && canAddReport ? (
           <details className="rounded-[12px] border border-brand-200 p-3" data-testid="pa-add-report">
             <summary className="cursor-pointer font-semibold text-brand-600">{tp(lang, "addReport")}</summary>

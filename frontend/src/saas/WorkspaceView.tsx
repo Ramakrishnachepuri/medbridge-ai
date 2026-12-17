@@ -139,8 +139,9 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profi
     ...(profile ? [["profile", rt(lang, "prof_title")] as const] : []),
   ];
   // M10 Phase 1 (FUNC-04): "medicines" (Home: My medicines, Reminders, the Medicines number) opens Reports
-  // and medicines scrolled to the Medicines part, which reveals itself once it has loaded.
-  const want = initial === "medicines" ? "reports" : initial;
+  // and medicines scrolled to the Medicines part, which reveals itself once it has loaded. "upload" (Home:
+  // Add a report) opens it at the box that adds a report (CI #175, iPhone 13: below the bottom bar).
+  const want = initial === "medicines" || initial === "upload" ? "reports" : initial;
   const [sub, setSub] = useState<string>(subs.some(([id]) => id === want) ? want! : (subs[0]?.[0] ?? "reports"));
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
@@ -151,7 +152,7 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profi
           </button>
         ))}
       </div>
-      {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} focusMedicines={initial === "medicines"} /> : null}
+      {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} focusMedicines={initial === "medicines"} focusUpload={initial === "upload"} /> : null}
       {sub === "visit" && patientOn && client.patient ? <VisitPrepSection api={client.patient} pid={pid} lang={lang} name={name} onAddReport={() => setSub("reports")} /> : null}
       {(sub === "passport" || sub === "care") && client.clinical ? <PatientCare key={sub} api={client.clinical} tenant={tenant} pid={pid} name={name} view={sub} lang={lang} /> : null}
       {sub === "profile" ? profile : null}
