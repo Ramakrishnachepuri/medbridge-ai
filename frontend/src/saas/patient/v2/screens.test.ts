@@ -105,6 +105,71 @@ describe("p-home (O1)", () => {
   });
 });
 
+describe("p-home in Telugu and Hindi (ported from the retired PatientHome tests, M9 parity)", () => {
+  const ENGLISH = ["Upcoming appointment", "Recent reports", "Medicines today", "Book a doctor", "Upload report", "My medicines", "Health records", "My family", "India time", "Your time", "Video", "outside range", "medicine", "Next at", "View all", "Blood test"];
+  const full = () => {
+    const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [{ id: "m", name: "Metformin", times: ["23:59"], start_on: "", end_on: "" }] }) } as unknown as RestoreApi;
+    const api = patientApi({
+      home: async () => home({ next_appointment: { id: "a1", starts_at: "Wed 2026-12-16 11:00 PM CST (UTC-06:00)", ends_at: "Wed 2026-12-16 11:15 PM CST (UTC-06:00)", mode: "video", status: "confirmed", doctor_name: "Dr Kiran (synthetic)", clinic: "Synthetic Solo Practice" } }),
+      records: async () => records({ reports: [{ id: "r", report_date: "2026-11-22", lab_name: "Synthetic City Lab", source: "manual", label: "patient_entered", values: [{ name: "HbA1c", value: 7.2, value_text: "7.2", unit: "%", ref_low: 4, ref_high: 5.6, ref_text: null, unreadable: false, flag: "high", provenance: "" }] }] }),
+    });
+    return { restore, api };
+  };
+  for (const lang of ["te", "hi"] as const) {
+    it(`${lang}: the Home has no hard-coded English, with a visit, a report and medicines`, async () => {
+      const { restore, api } = full();
+      await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang, onNav: () => undefined, onVisit: () => undefined })));
+      const text = q("pa-home")!.textContent!;
+      expect(text).toContain("Dr Kiran (synthetic)");
+      for (const w of ENGLISH) expect(text, w).not.toContain(w);
+    });
+  }
+  it("en: the upload tile opens the upload screen (PDF, photo or camera live there, O4)", async () => {
+    const onNav = vi.fn();
+    const { restore, api } = full();
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang: "en", onNav, onVisit: () => undefined })));
+    expect(q("pa-quick-report")!.textContent).toBe("Upload report");
+    await click(q("pa-quick-report"));
+    expect(onNav).toHaveBeenCalledWith("records", "upload");
+  });
+  it("the next visit text has room to wrap on a narrow screen (never clipped)", async () => {
+    const { restore, api } = full();
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang: "en", onNav: () => undefined, onVisit: () => undefined })));
+    const text = q("pa-next-row")!.querySelector("span.min-w-0") as HTMLElement;
+    expect(text.className).toContain("flex-1");
+    expect(text.innerHTML).not.toContain("truncate");
+  });
+});
+
+describe("p-visit-detail: Join consultation only with a real link", () => {
+  const video = (): Appointment => ({ id: "a1", patient_id: PID, doctor_id: "k1", doctor_name: "Dr Kiran (synthetic)", organisation: "Synthetic Solo Practice", clinic: "Synthetic Solo Practice", city: "Hyderabad", starts_at: new Date(Date.now() + 5 * 60_000).toISOString(), ends_at: new Date(Date.now() + 20 * 60_000).toISOString(), mode: "video", status: "confirmed", fee_paise: 50000, cancelled_at: null, can_cancel: true, can_rebook: true }) as unknown as Appointment;
+  const open = async (api: PatientApi) => {
+    await render(createElement(VisitsTab, { api, pid: PID, lang: "en", initial: "visit:a1", onNav: () => undefined }));
+    if (!q("pa-visit")) await click(qa("pa-appt-open")[0] ?? null);
+    expect(q("pa-visit")).not.toBeNull();
+  };
+  it("no join endpoint (demo build): no Join button and no future-feature text", async () => {
+    await open(patientApi({ appointments: async () => [video()] }));
+    expect(q("pa-join")).toBeNull();
+    expect(host.textContent).not.toMatch(/Future feature|Join consultation/);
+  });
+  it("the server says not open yet: still no button", async () => {
+    const join = vi.fn(async () => ({ can_join_now: false, join_url: null }));
+    await open(patientApi({ appointments: async () => [video()], join }));
+    expect(join).toHaveBeenCalledWith("a1");
+    expect(q("pa-join")).toBeNull();
+  });
+  it("the server hands over the link: Join opens it in a new tab", async () => {
+    await open(patientApi({ appointments: async () => [video()], join: async () => ({ can_join_now: true, join_url: "https://meet.google.com/abc-defg-hij" }) }));
+    const a = q("pa-join") as HTMLAnchorElement;
+    expect(a.tagName).toBe("A");
+    expect(a.href).toBe("https://meet.google.com/abc-defg-hij");
+    expect(a.target).toBe("_blank");
+    expect(a.rel).toContain("noopener");
+    expect(a.textContent).toBe("Join consultation");
+  });
+});
+
 describe("booking (p-book-1 to p-book-5, O11)", () => {
   it("doctor > location (two places) > date strip and times > a time opens Confirm with fee, length, place and type; sharing unticked; consent checked on press", async () => {
     const book = vi.fn(async (_pid: string, b: BookIn): Promise<Appointment> => ({ id: "new", patient_id: PID, doctor_id: "f1", doctor_name: "Dr Farah (synthetic)", organisation: "Clinic f1", clinic: "Synthetic City Clinic", city: "Hyderabad", starts_at: "2026-12-17T03:30:00Z", ends_at: "2026-12-17T03:50:00Z", mode: "in_person", status: "confirmed", kind: "consult", fee_paise: 50000, booked_by: "me", booked_by_me: true, rebooked_from: null, cancelled_at: null, can_cancel: true, can_rebook: true, ...{ _b: b } }));

@@ -81,6 +81,9 @@ export class HttpPatient implements PatientApi {
   async cancel(id: string) {
     await this.h.request("POST", `/patient/appointments/${e(id)}/cancel`);
   }
+  join(id: string) {
+    return this.h.request<{ can_join_now: boolean; join_url: string | null }>("GET", `/appointments/${e(id)}/join`, undefined, PLATFORM);
+  }
   rebook(id: string, b: BookIn, key: string) {
     return this.h.send<Appointment>("POST", `/patient/appointments/${e(id)}/rebook`, b, PLATFORM, { "Idempotency-Key": key });
   }

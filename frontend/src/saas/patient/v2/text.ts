@@ -58,7 +58,6 @@ export const V2 = Object.freeze({
   status: ["Status", "స్థితి", "स्थिति"],
   bookedBy: ["Booked by", "బుక్ చేసినవారు", "बुक किसने की"],
   join: ["Join consultation", "కన్సల్టేషన్‌లో చేరండి", "परामर्श में जुड़ें"],
-  joinHint: ["Future feature. Opens 10 minutes before the start.", "రాబోయే సదుపాయం. మొదలయ్యే 10 నిమిషాల ముందు తెరుచుకుంటుంది.", "आने वाली सुविधा। शुरू होने से 10 मिनट पहले खुलेगी।"],
   prepare: ["Prepare for this visit", "ఈ విజిట్‌కు సిద్ధం అవ్వండి", "इस विज़िट की तैयारी करें"],
   prepareSub: ["Questions from your reports", "మీ రిపోర్టుల నుండి ప్రశ్నలు", "आपकी रिपोर्ट से सवाल"],
   addCal: ["Add to my calendar", "నా క్యాలెండర్‌లో చేర్చండి", "मेरे कैलेंडर में जोड़ें"],

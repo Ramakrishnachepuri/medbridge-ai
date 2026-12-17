@@ -319,6 +319,9 @@ export interface PatientApi {
   appointments(pid: string): Promise<Appointment[]>;
   book(pid: string, b: BookIn, key: string): Promise<Appointment>;
   cancel(apptId: string): Promise<void>;
+  /** M10 (scheduling.py GET /api/v2/appointments/{id}/join): the video link, only once it is open. A build
+   * without the endpoint (the demo environment) has no join, and the visit shows no Join button. */
+  join?(apptId: string): Promise<{ can_join_now: boolean; join_url: string | null }>;
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
   ask(question: string, lang: Lang, opts?: AskOpts): Promise<AskAnswer>;
   emergency(): Promise<EmergencyNumbers>;

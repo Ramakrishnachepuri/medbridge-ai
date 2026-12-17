@@ -4,8 +4,8 @@
 // sharing boxes start unticked; the consent is checked when Book visit is pressed and the message shows at
 // the box. One booking request at a time (idempotency key, M9). The server decides everything.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, Chip, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, Segmented, Sheet, StatusLine, SuccessState, Tag, TextField } from "../../ds";
-import { FOCUS } from "../../ds/tokens";
+import { Button, Checkbox, Chip, DsIcon, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, Segmented, Sheet, StatusLine, SuccessState, Tag, TextField } from "../../ds";
+import { BTN, FOCUS } from "../../ds/tokens";
 import type { Lang } from "../../shell/i18n";
 import { useLoad, errText } from "../hooks";
 import { type DoctorGroup, defaultPlace, groupDirectory, istText, localText, newBookingKey, rupeesOf, slotMinutes } from "../logic";
@@ -149,6 +149,16 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
   const here = localText(a.starts_at);
   const mins = slotMinutes(a);
   const live = !a.status.startsWith("cancelled") && a.status !== "completed" && a.status !== "no_show" && Date.parse(a.ends_at || a.starts_at) >= Date.now();
+  // Join only when the server hands over a real link (the video visit is open and its link is ready); a
+  // build without the endpoint, an in-person visit or a link not ready yet shows no button at all.
+  const [joinUrl, setJoinUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let on = true;
+    if (live && a.mode === "video" && api.join) api.join(a.id).then((j) => on && setJoinUrl(j.can_join_now && j.join_url && /^https:\/\//.test(j.join_url) ? j.join_url : null), () => on && setJoinUrl(null));
+    return () => {
+      on = false;
+    };
+  }, [api, a.id, a.mode, live]);
   const rows = [
     { k: "when", label: vt(lang, "when"), value: `${istText(a.starts_at)} ${pt(lang, "indiaTime")}` },
     { k: "yourtime", label: vt(lang, "yourTime"), value: here ?? vt(lang, "sameIndia") },
@@ -163,10 +173,9 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
       <Narrow>
         <Row title={a.doctor_name} sub={a.organisation} lead={<InitialsAvatar name={a.doctor_name} />} end={null} />
         <div className="mt-3"><KV rows={rows} testId="pa-visit-kv" /></div>
-        {live && a.mode !== "in_person" ? (
+        {joinUrl ? (
           <div className="mt-4 grid gap-1">
-            <Button full disabled icon="video" testId="pa-join">{vt(lang, "join")}</Button>
-            <Hint className="text-center" testId="pa-join-hint">{vt(lang, "joinHint")}</Hint>
+            <a href={joinUrl} target="_blank" rel="noopener noreferrer" className={`${BTN.primary} w-full no-underline`} data-testid="pa-join"><DsIcon name="video" size={20} /><span className="min-w-0 truncate">{vt(lang, "join")}</span></a>
           </div>
         ) : null}
         <div className="mt-4">
@@ -308,7 +317,7 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
     <Screen title={vt(lang, "pickTime")} onBack={onBack} lang={lang} testId="pa-picker" tab="bookings">
       <ActionRow lead={<InitialsAvatar name={doctorName} />} title={doctorName} sub={place} end={canChange ? <button type="button" className={`inline-flex min-h-11 items-center px-1 text-[15px] font-semibold text-[#800020] hover:underline ${FOCUS}`} onClick={onBack} data-testid="pa-times-change">{vt(lang, "change")}</button> : undefined} />
       {!slots ? (
-        <div className="mt-4">{err ? <p className="m-0 rounded-[10px] bg-[#fbeaea] p-3 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <p className="m-0" role="status" data-testid="pa-slots-loading"><LoadingState text={pt(lang, "loadingTimes")} lang={lang} testId="pa-slots-loading-line" /></p>}</div>
+        <div className="mt-4">{err ? <p className="m-0 rounded-[10px] bg-[#fbeaea] p-3 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <div data-testid="pa-slots-loading"><LoadingState text={pt(lang, "loadingTimes")} lang={lang} testId="pa-slots-loading-line" /></div>}</div>
       ) : !slots.length ? (
         <div className="mt-4"><Note testId="pa-no-slots">{vt(lang, "noTimesHere")}</Note></div>
       ) : (
