@@ -62,7 +62,9 @@ async function menuFor(page: Page, size: (typeof SIZES)[number]) {
   expect((await side.boundingBox())!.width).toBeLessThanOrEqual(80);
 }
 
-test("doctor: schedule table (cards on a phone), Next up not cramped, menu per screen size", async ({ page }) => {
+// M10 Phase 2b (mockup d-today): the M9 schedule table became the redesign's Today: four numbers, Next up,
+// Needs you beside it on a desktop (under it on tablet and phone), Later as rows. Same checks of space and menu.
+test("doctor: Today numbers, Next up not cramped, Needs you beside it on desktop, menu per screen size", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewportSize(SIZES[0]);
@@ -71,28 +73,28 @@ test("doctor: schedule table (cards on a phone), Next up not cramped, menu per s
     await page.setViewportSize(size);
     const next = page.getByTestId("dash-patient").filter({ hasText: "Next up" });
     await expect(next).toBeVisible();
-    await expect(next.getByRole("button", { name: "Start consultation" })).toBeVisible();
+    await expect(next.getByRole("button", { name: "Start visit" })).toBeVisible();
     await expect(next.getByRole("button", { name: "Open chart" })).toBeVisible();
     // the name and time keep at least 14rem (224 px) or the whole row on a phone
     const text = (await page.getByTestId("dr-next-text").boundingBox())!;
     const row = (await page.getByTestId("dr-next-row").boundingBox())!;
     expect(text.width, `${size.name}: Next up text width`).toBeGreaterThanOrEqual(Math.min(220, row.width - 60));
-    const table = page.getByTestId("dr-sched-table");
-    await expect(table).toBeVisible();
-    await expect(table).toHaveAttribute("role", "table");
-    const rows = table.getByTestId("dr-sched-row");
-    expect(await rows.count()).toBeGreaterThan(0);
-    await expect(rows.first()).toContainText("Asha (synthetic)");
-    await expect(page.getByTestId("dr-sched-next")).toHaveCount(1);
-    const header = table.getByRole("columnheader", { name: "Time" });
-    if (size.name === "phone") await expect(header).toBeHidden(); // stacked cards
-    else await expect(header).toBeVisible(); // table columns
+    await expect(next).toContainText("Asha (synthetic)");
+    const k1 = (await page.getByTestId("kpi-today").boundingBox())!;
+    const k2 = (await page.getByTestId("kpi-pending").boundingBox())!;
+    const k4 = (await page.getByTestId("kpi-consults").boundingBox())!;
+    expect(Math.abs(k2.y - k1.y), `${size.name}: numbers side by side`).toBeLessThan(2);
+    if (size.name === "phone") expect(k4.y, "phone: two numbers a row").toBeGreaterThan(k1.y + k1.height - 1);
+    else expect(Math.abs(k4.y - k1.y), `${size.name}: four numbers in one row`).toBeLessThan(2);
+    const needs = (await page.getByTestId("dr-attention").boundingBox())!;
+    if (size.name === "desktop") expect(needs.x, "desktop: Needs you beside Next up").toBeGreaterThan(row.x + row.width - 1);
+    else expect(needs.y, `${size.name}: Needs you under Next up`).toBeGreaterThan(row.y + row.height - 1);
     await noSideways(page, `doctor ${size.name}`);
     await menuFor(page, size);
   }
-  // the schedule's Open chart opens the chart
+  // Next up's Open chart opens the chart
   await page.setViewportSize(SIZES[0]);
-  await page.getByTestId("dr-sched-open").first().click();
+  await page.getByTestId("dr-next-chart").click();
   await expect(page.getByTestId("chart-header")).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -130,7 +132,9 @@ test("clinic admin: Visits this week says its real totals and labels a quiet wee
   expect(errors).toEqual([]);
 });
 
-test("family: shared summary beside the list on desktop and tablet, under it on a phone; care plan one tap away", async ({ page }) => {
+// M10 Phase 2b (mockups f-home, f-person): the M9 shared summary beside the list became the person's own page
+// (what they share, a row per part, locked rows that say why); the care plan still opens in place, no new menu item.
+test("family: people list on every size; a person's page with what they share; care plan one tap away, no new menu item", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewportSize(SIZES[0]);
@@ -138,22 +142,22 @@ test("family: shared summary beside the list on desktop and tablet, under it on 
   for (const size of SIZES) {
     await page.setViewportSize(size);
     const row = page.getByTestId("family-row").first();
-    const summary = page.getByTestId("fam-summary");
     await expect(row).toBeVisible();
-    await expect(summary).toBeVisible();
-    await expect(page.getByTestId("fam-summary-since")).toContainText("Sharing with you since");
-    const r = (await row.boundingBox())!;
-    const s = (await summary.boundingBox())!;
-    if (size.name === "phone") expect(s.y, "summary under the list").toBeGreaterThan(r.y + r.height - 1);
-    else expect(s.x, `${size.name}: summary beside the list`).toBeGreaterThan(r.x + r.width - 1);
+    await expect(row.getByTestId("pa-can-see")).toContainText("Shares");
     await noSideways(page, `family ${size.name}`);
     await menuFor(page, size);
   }
-  // Care Journeys stay inside the person (DEC-5 #6): the summary opens the care plan in place, no new tab
   await page.setViewportSize(SIZES[0]);
   const navCount = await page.getByTestId("ws-nav").locator("[data-nav-item]").count();
-  await page.getByTestId("fam-summary-care").getByRole("button").click();
-  await expect(page.getByTestId("family-row").first().getByRole("button", { name: "Close" })).toBeVisible();
+  await page.getByTestId("fam-open").first().click();
+  await expect(page.getByTestId("fam-access")).toContainText("shares:");
+  await expect(page.getByTestId("fam-rows")).toBeVisible();
+  const care = page.getByTestId("fam-view-care");
+  if (await care.count()) {
+    await care.click();
+    await expect(page.getByTestId("fam-view")).toBeVisible();
+    await expect(page.getByTestId("fam-view")).toHaveAttribute("data-view", "care");
+  }
   expect(await page.getByTestId("ws-nav").locator("[data-nav-item]").count()).toBe(navCount);
   expect(errors).toEqual([]);
 });

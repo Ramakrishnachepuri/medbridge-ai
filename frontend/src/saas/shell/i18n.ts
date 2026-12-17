@@ -82,6 +82,16 @@ export const GROUP_TEXT: Readonly<Record<string, { label: T3; short?: T3; purpos
     label: ["Team", "టీమ్", "टीम"],
     purpose: ["Doctors and staff of this clinic.", "ఈ క్లినిక్ డాక్టర్లు, సిబ్బంది.", "इस क्लिनिक के डॉक्टर और स्टाफ़।"],
   },
+  // M10 Phase 2b (NAVIGATION-MAP.md section 4): the doctor's Schedule (appointments and the visit steps) and
+  // Patients (the patient list, follow-ups and shared documents) groups
+  schedule: {
+    label: ["Schedule", "షెడ్యూల్", "शेड्यूल"],
+    purpose: ["Your appointments and the visit you are in.", "మీ అపాయింట్‌మెంట్లు, మీరు చేస్తున్న సందర్శన.", "आपके अपॉइंटमेंट और चल रही मुलाक़ात।"],
+  },
+  charts: {
+    label: ["Patients", "రోగులు", "मरीज़"],
+    purpose: ["Your patients, follow-ups due and the documents they shared.", "మీ రోగులు, రావాల్సిన ఫాలో-అప్‌లు, వారు పంచుకున్న పత్రాలు.", "आपके मरीज़, बाकी फ़ॉलो-अप और उनके साझा दस्तावेज़।"],
+  },
   settings: {
     label: ["Settings", "సెట్టింగ్‌లు", "सेटिंग"],
     purpose: ["Settings, team and the activity log.", "సెట్టింగ్‌లు, టీమ్, యాక్టివిటీ లాగ్.", "सेटिंग, टीम और गतिविधि लॉग।"],
@@ -108,8 +118,7 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       empty: ["No patients yet. When a patient books with you or shares their records, they appear here.", "ఇంకా రోగులు లేరు. రోగి మీతో బుక్ చేసినప్పుడు లేదా రికార్డులు పంచుకున్నప్పుడు ఇక్కడ కనిపిస్తారు.", "अभी कोई मरीज़ नहीं। जब कोई मरीज़ आपके साथ बुक करे या रिकॉर्ड साझा करे, तो यहाँ दिखेगा।"],
     },
     consultations: {
-      label: ["Consultations", "సంప్రదింపులు", "परामर्श"],
-      short: ["Consult", "సంప్రదింపు", "परामर्श"],
+      label: ["Visit", "సందర్శన", "मुलाक़ात"],
       purpose: ["A visit step by step: permission, listening, note, prescription and follow-up.", "సందర్శన ఒక్కో దశగా: అనుమతి, వినడం, నోట్, ప్రిస్క్రిప్షన్, ఫాలో-అప్.", "मुलाक़ात एक-एक कदम: अनुमति, सुनना, नोट, पर्चा और फ़ॉलो-अप।"],
       empty: ["No consultation is open. Start one from Today, Appointments or Patients.", "ఏ సంప్రదింపూ తెరవలేదు. ఈ రోజు, అపాయింట్‌మెంట్లు లేదా రోగులు నుండి ప్రారంభించండి.", "कोई परामर्श खुला नहीं है। आज, अपॉइंटमेंट या मरीज़ से शुरू करें।"],
     },
@@ -120,13 +129,13 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       empty: ["No recordings yet. Start one in step 2 of a consultation.", "ఇంకా రికార్డింగ్‌లు లేవు. సంప్రదింపు 2వ దశలో ప్రారంభించండి.", "अभी कोई रिकॉर्डिंग नहीं। परामर्श के दूसरे कदम में शुरू करें।"],
     },
     notes: {
-      label: ["Clinical notes", "క్లినికల్ నోట్స్", "क्लिनिकल नोट्स"],
-      short: ["Notes", "నోట్స్", "नोट्स"],
+      label: ["Notes", "నోట్స్", "नोट्स"],
       purpose: ["Notes waiting for your signature, and notes you signed.", "మీ సంతకం కోసం ఎదురుచూస్తున్న నోట్స్, మీరు సంతకం చేసిన నోట్స్.", "आपके हस्ताक्षर का इंतज़ार कर रहे नोट्स, और आपके हस्ताक्षर किए नोट्स।"],
       empty: ["No notes yet. Notes appear here after a consultation.", "ఇంకా నోట్స్ లేవు. సంప్రదింపు తర్వాత నోట్స్ ఇక్కడ కనిపిస్తాయి.", "अभी कोई नोट नहीं। परामर्श के बाद नोट्स यहाँ दिखेंगे।"],
     },
     prescriptions: {
       label: ["Prescriptions", "ప్రిస్క్రిప్షన్లు", "पर्चे"],
+      short: ["Rx", "ప్రిస్క్రిప్షన్", "पर्चे"],
       purpose: ["Prescriptions you signed, and checking a printed one.", "మీరు సంతకం చేసిన ప్రిస్క్రిప్షన్లు, ముద్రించిన దాన్ని తనిఖీ చేయడం.", "आपके हस्ताक्षर किए पर्चे, और छपे पर्चे की जाँच।"],
       empty: ["No prescriptions yet. You can write one in step 4 of a consultation.", "ఇంకా ప్రిస్క్రిప్షన్లు లేవు. సంప్రదింపు 4వ దశలో రాయవచ్చు.", "अभी कोई पर्चा नहीं। परामर्श के चौथे कदम में लिख सकते हैं।"],
     },
@@ -179,14 +188,12 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
   },
   family: {
     people: {
-      label: ["People I care for", "నేను చూసుకునే వారు", "जिनकी मैं देखभाल करता/करती हूँ"],
-      short: ["People", "వ్యక్తులు", "लोग"],
+      label: ["People", "వ్యక్తులు", "लोग"],
       purpose: ["Everyone who shared their records with you. Open a person to help them.", "తమ రికార్డులను మీతో పంచుకున్న అందరూ. సహాయం చేయడానికి ఒకరిని తెరవండి.", "जिन्होंने अपने रिकॉर्ड आपसे साझा किए। मदद के लिए किसी को खोलें।"],
       empty: ["No one has shared their records with you yet. When someone invites you, the invitation appears here.", "ఇంకా ఎవరూ తమ రికార్డులను మీతో పంచుకోలేదు. ఎవరైనా ఆహ్వానిస్తే, ఆహ్వానం ఇక్కడ కనిపిస్తుంది.", "अभी किसी ने अपने रिकॉर्ड आपसे साझा नहीं किए। कोई आपको बुलाए तो निमंत्रण यहाँ दिखेगा।"],
     },
     visits: {
-      label: ["Upcoming visits", "రాబోయే సందర్శనలు", "आने वाली मुलाक़ातें"],
-      short: ["Visits", "సందర్శనలు", "मुलाक़ातें"],
+      label: ["Visits", "సందర్శనలు", "मुलाक़ातें"],
       purpose: ["Visits for the people you care for, in India time and your time.", "మీరు చూసుకునే వారి సందర్శనలు, భారత సమయంలో మరియు మీ సమయంలో.", "जिनकी आप देखभाल करते हैं उनकी मुलाक़ातें, भारत के समय और आपके समय में।"],
       empty: ["No upcoming visits you can see. A person decides whether you see their visits.", "మీరు చూడగలిగే రాబోయే సందర్శనలు లేవు. మీరు వారి సందర్శనలు చూడాలా వద్దా అన్నది వారే నిర్ణయిస్తారు.", "आपको दिखने वाली कोई आने वाली मुलाक़ात नहीं। आप उनकी मुलाक़ातें देखें या नहीं, यह वही तय करते हैं।"],
     },
@@ -194,6 +201,12 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       label: ["Updates", "అప్‌డేట్‌లు", "अपडेट"],
       purpose: ["New notices for you, such as a prescription or an invitation.", "మీ కోసం కొత్త సమాచారం, ఉదాహరణకు ప్రిస్క్రిప్షన్ లేదా ఆహ్వానం.", "आपके लिए नई सूचनाएँ, जैसे कोई पर्चा या निमंत्रण।"],
       empty: ["No updates yet. New notices for you appear here.", "ఇంకా అప్‌డేట్‌లు లేవు. మీ కోసం కొత్త సమాచారం ఇక్కడ కనిపిస్తుంది.", "अभी कोई अपडेट नहीं। आपके लिए नई सूचनाएँ यहाँ दिखेंगी।"],
+    },
+    // M10 Phase 2b (NAVIGATION-MAP.md section 3): the family member's own account page
+    profile: {
+      label: ["Profile", "ప్రొఫైల్", "प्रोफ़ाइल"],
+      purpose: ["Your language, your devices and signing out.", "మీ భాష, మీ పరికరాలు, సైన్ అవుట్.", "आपकी भाषा, आपके डिवाइस और साइन आउट।"],
+      empty: ["Nothing to show here yet.", "ఇక్కడ చూపడానికి ఇంకా ఏమీ లేదు.", "यहाँ दिखाने के लिए अभी कुछ नहीं।"],
     },
   },
   clinic_admin: {

@@ -180,15 +180,21 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
 
   test("sharing: the patient narrows what family sees; the family view shows only what is shared", async ({ page }) => {
     await start(page, "family");
-    await expect.poll(() => navLabels(page)).toEqual(["People I care for", "Upcoming visits", "Updates"]); // M7: no Home duplicate
+    await expect.poll(() => navLabels(page)).toEqual(["People", "Visits", "Updates", "Profile"]); // M10 Phase 2b (O8, NAVIGATION-MAP.md section 3)
     const asha = page.getByTestId("family-row").filter({ hasText: "Asha (synthetic)" });
     await expect(asha.getByTestId("fam-status")).toHaveText("Active");
     await asha.getByTestId("fam-open").click();
     await expect(page.getByTestId("fam-access")).toContainText("Reports");
+    // M10 Phase 2b (f-person > f-records): the person's page lists what they share; Reports opens the reports
+    await expect(page.getByTestId("fam-medicines-locked")).toContainText("has not shared this");
+    await page.getByTestId("fam-view-summary").click();
+    await expect(page.getByTestId("fam-records-note")).toContainText("has not allowed changes");
     await expect(page.getByTestId("pa-value").filter({ hasText: "HbA1c (synthetic)" })).toHaveCount(1);
     await expect(page.getByTestId("pa-medicines-not-shared")).toContainText("not shared with you");
     await expect(page.getByTestId("pa-rx-not-shared")).toBeVisible();
     await expect(page.getByTestId("pa-add-report")).toHaveCount(0); // no manage_records scope
+    await page.getByTestId("fam-sub-back").click();
+    await expect(page.getByTestId("fam-add-locked")).toContainText("has not allowed this");
     await page.getByTestId("fam-view-book").click();
     await expect(page.getByTestId("pa-directory")).toBeVisible();
     // the patient removes reports from what the daughter sees
@@ -212,7 +218,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await go(page, "family");
     const asha2 = page.getByTestId("family-row").filter({ hasText: "Asha (synthetic)" });
     await asha2.getByTestId("fam-open").click();
-    await expect(page.getByTestId("pa-reports-not-shared")).toBeVisible();
+    await expect(page.getByTestId("fam-reports-locked")).toContainText("has not shared this"); // M10 Phase 2b: the locked row says why
     await plainCopy(page);
     // the patient's access history shows the family reads
     await go(page, "patient");

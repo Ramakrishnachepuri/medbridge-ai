@@ -84,11 +84,13 @@ test("regular doctor (Dr Farah) vs solo practice owner (Dr Kiran): workspace and
     await expect(page.getByTestId("ws-nav")).not.toContainText("Members");
     await expect(page.getByTestId("ws-admin")).toHaveCount(0);
     // M7 shell: one authorised workspace (doctor, in two clinics), so no Switch workspace, and none of the
-    // clinic admin or platform admin tabs; the nine doctor tabs are the whole navigation
+    // clinic admin or platform admin tabs; M10 Phase 2b (O8): the nine doctor pages sit in five level-1 items
+    // (Schedule holds appointments, the visit and the scribe; Patients holds the list, follow-ups and documents)
     await expect(page.getByTestId("switch-workspace")).toHaveCount(0);
     await expect(page.getByTestId("role-solo-note")).toHaveCount(0);
     for (const id of ["members", "schedules", "billing", "analytics", "audit", "organisations", "breakglass", "flags"]) await expect(page.getByTestId(`ws-nav-${id}`)).toHaveCount(0);
-    expect(await page.locator("[data-nav-item]").evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-item")))).toEqual(["today", "appointments", "patients", "consultations", "scribe", "notes", "prescriptions", "followups", "documents"]);
+    expect(await page.locator("[data-nav-item]").evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-item")))).toEqual(["today", "schedule", "charts", "notes", "prescriptions"]);
+    expect(await page.getByTestId("ws-nav").locator("[data-nav-children]").evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-children")))).toEqual(["appointments consultations scribe", "patients followups documents"]);
   } else if (pl.expect === "no_admin") {
     // admin.html for a doctor-only account: a plain "no access" notice and no admin data at all
     await expect(page.getByTestId("ws-no-access")).toBeVisible({ timeout: 30_000 });

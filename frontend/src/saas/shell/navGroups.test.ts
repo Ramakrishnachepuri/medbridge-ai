@@ -59,6 +59,26 @@ describe("two-level navigation", () => {
     expect(e[4].children!.map((c) => c.id)).toEqual(["sharing", "privacy"]);
     expect(mobileSplit(e).more).toEqual([]);
   });
+  it("M10 Phase 2b doctor: Today, Schedule (appointments, visit, scribe), Patients (list, follow-ups, documents), Notes, Prescriptions", () => {
+    const e = groupNav("doctor", navFor("doctor", ["doctor"]));
+    expect(e.map((x) => x.id)).toEqual(["today", "schedule", "charts", "notes", "prescriptions"]);
+    expect(e.map((x) => x.label)).toEqual(["Today", "Schedule", "Patients", "Notes", "Prescriptions"]);
+    expect(e.map((x) => x.short)).toEqual(["Today", "Schedule", "Patients", "Notes", "Rx"]);
+    expect(e[1].children!.map((c) => c.id)).toEqual(["appointments", "consultations", "scribe"]);
+    expect(e[2].children!.map((c) => c.id)).toEqual(["patients", "followups", "documents"]);
+    expect(entryOf(e, "consultations")!.id).toBe("schedule");
+    expect(entryOf(e, "documents")!.id).toBe("charts");
+    expect(mobileSplit(e).more).toEqual([]);
+    // without the clinical part (Today and Patients only) the Patients group is the plain tab, as before
+    const plain = groupNav("doctor", navFor("doctor", ["doctor"]).filter((t) => ["today", "patients"].includes(t.id)));
+    expect(plain.map((x) => x.id)).toEqual(["today", "patients"]);
+  });
+  it("M10 Phase 2b family: People, Visits, Updates, Profile on the phone bar, no More", () => {
+    const e = groupNav("family", navFor("family", ["family_member"]));
+    expect(e.map((x) => x.id)).toEqual(["people", "visits", "updates", "profile"]);
+    expect(e.map((x) => x.label)).toEqual(["People", "Visits", "Updates", "Profile"]);
+    expect(mobileSplit(e).more).toEqual([]);
+  });
   it("the map names only tabs that exist, once each, and every group has words in three languages", () => {
     for (const ws of SHELL_WORKSPACES) {
       const ids = NAV_LEVEL1[ws].flatMap((d) => (typeof d === "string" ? [d] : d.children));

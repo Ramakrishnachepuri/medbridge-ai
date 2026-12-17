@@ -79,13 +79,17 @@ test.describe("M7 common tasks, patient and family", () => {
     // F3
     await openTab(page, "people");
     await asha.getByTestId("fam-open").click();
+    // M10 Phase 2b (f-person): a locked row says what is not shared and why; the reports open on their own page
+    await expect(page.getByTestId("fam-medicines-locked")).toContainText("has not shared this");
+    await expect(page.getByTestId("fam-access")).toContainText("shares:");
+    await page.getByTestId("fam-view-summary").click();
     await expect(page.getByTestId("pa-medicines-not-shared")).toContainText("not shared with you");
-    await expect(page.getByTestId("fam-access")).toContainText("lets you see");
-    // F5 (then F4 from the same session)
+    await page.getByTestId("fam-sub-back").click();
+    // F5 (then F4 from the same session): Stop helping asks first, in one sheet over the page
     await page.getByRole("button", { name: /Stop helping/ }).click();
-    await expect(page.getByRole("alertdialog", { name: "Stop helping?" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /Stop helping .*\?/ })).toBeVisible();
     await page.getByRole("button", { name: "Keep helping" }).click();
-    await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: /Stop helping/ }).click();
     await page.getByRole("button", { name: "Yes, stop helping" }).click();
     await expect(page.getByTestId("family-row").filter({ hasText: "Asha" })).toHaveCount(0);
@@ -110,7 +114,7 @@ test.describe("M7 common tasks, doctors", () => {
     await expect(page.getByTestId("ws-chip")).toContainText("Doctor");
     for (const id of ["schedules", "members", "billing", "audit", "flags"]) await expect(page.getByTestId(`ws-nav-${id}`)).toHaveCount(0);
     // D5: sign the note, then ask the patient to come back in 3 months
-    await next.getByRole("button", { name: "Start consultation" }).click();
+    await next.getByRole("button", { name: "Start visit" }).click(); // M10 Phase 2b (d-today)
     await page.getByRole("button", { name: /Skip recording/ }).click();
     await expect(page.getByTestId("consult-step-label")).toContainText("Step 2 of 5");
     await page.getByTestId("consult-next").click();
@@ -118,9 +122,10 @@ test.describe("M7 common tasks, doctors", () => {
     await page.getByTestId("soap-assessment").fill("Type 2 diabetes, stable (synthetic)");
     await page.getByTestId("soap-plan").fill("Continue metformin. Review in 3 months.");
     // the follow-up goes with the note, before signing (a signed note's care plan is locked)
-    await page.getByLabel("Ask the patient to come back in").selectOption("90");
-    await page.getByLabel("What for").fill("Repeat HbA1c and review");
-    await page.getByRole("button", { name: "Add follow-up" }).click();
+    // M10 Phase 2b (d-visit-5-followup words): Come back in, Reason, Add to care plan for the patient
+    await page.getByLabel("Come back in").selectOption("90");
+    await page.getByLabel("Reason").fill("Repeat HbA1c and review");
+    await page.getByRole("button", { name: "Add to care plan for Asha (synthetic)" }).click();
     await expect(page.getByTestId("fu-list")).toContainText("Repeat HbA1c and review");
     await page.getByTestId("note-approve").click();
     await stepUp(page);
@@ -128,7 +133,7 @@ test.describe("M7 common tasks, doctors", () => {
     await page.getByTestId("consult-next").click();
     await page.getByRole("button", { name: /Skip, no prescription needed/ }).click();
     await expect(page.getByTestId("consult-step-5").getByTestId("fu-list")).toContainText("Repeat HbA1c and review");
-    await page.getByRole("button", { name: "Finish consultation" }).click();
+    await page.getByRole("button", { name: "Finish visit" }).click(); // M10 Phase 2b (d-visit-5-followup)
     await expect(page.getByTestId("consult-finished")).toBeVisible();
     await openTab(page, "followups");
     await expect(page.getByTestId("fu-row").filter({ hasText: "Repeat HbA1c and review" })).toHaveCount(1);

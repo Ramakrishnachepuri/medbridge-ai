@@ -47,11 +47,11 @@ const S = {
   earlier: ["Earlier", "ఇంతకు ముందు", "पहले"],
   openPatient: ["Open patient", "రోగిని తెరవండి", "मरीज़ खोलें"],
   timesIndia: ["Times are India time. Only your next visit with each patient is listed here.", "సమయాలు భారత కాలమానంలో ఉన్నాయి. ప్రతి రోగితో మీ తదుపరి సందర్శన మాత్రమే ఇక్కడ ఉంటుంది.", "समय भारत के समय में हैं। यहाँ हर मरीज़ के साथ आपकी केवल अगली मुलाक़ात दिखती है।"],
-  stepPatient: ["Patient and permission", "రోగి మరియు అనుమతి", "मरीज़ और अनुमति"],
+  stepPatient: ["Permission", "అనుమతి", "अनुमति"],
   stepListen: ["Listen", "వినడం", "सुनें"],
-  stepReview: ["Review note", "నోట్ సమీక్ష", "नोट जाँचें"],
-  stepRx: ["Prescription", "ప్రిస్క్రిప్షన్", "पर्चा"],
-  stepFinish: ["Follow-up and finish", "ఫాలో-అప్ మరియు ముగింపు", "फ़ॉलो-अप और समाप्त"],
+  stepReview: ["Note", "నోట్", "नोट"],
+  stepRx: ["Prescribe", "ప్రిస్క్రైబ్", "पर्चा लिखें"],
+  stepFinish: ["Follow-up", "ఫాలో-అప్", "फ़ॉलो-अप"],
   stepOf: ["Step {n} of 5", "దశ {n} / 5", "चरण {n} / 5"],
   back: ["Back", "వెనుకకు", "पीछे"],
   next: ["Next", "తదుపరి", "आगे"],
@@ -68,9 +68,13 @@ export const ALL_KEYS = Object.keys(S) as Key[];
 export const RAW = S;
 /** M9 (QA-M9-03): doctor Today, Appointments and consultation step-bar strings. Telugu and Hindi are
  * AI-written and unreviewed; the key-coverage test in logic.test.ts checks every one is translated and wired. */
+// M10 Phase 2b: the redesigned Today and Schedule (d-today, d-appointments) say "Needs you", "Later" and the
+// day strip in visitText.ts (all three languages checked by visitText.test.ts), so the M9 keys they replaced
+// (followUpsSoon, startConsult, later, notesWaiting, yourDraftFinish, openNotes, noNotesWaiting, nothingDue14,
+// apptToday, tomorrow, earlier, openPatient, aiDraftCheck) are no longer drawn on those screens.
 export const M9_DOCTOR_KEYS = [
-  "goodMorning", "goodAfternoon", "goodEvening", "loadingDay", "followUpsSoon", "nextUp", "openChart", "startConsult", "later",
-  "notesWaiting", "aiDraftCheck", "yourDraftFinish", "openNotes", "noNotesWaiting", "nothingDue14", "loadingAppts", "apptToday",
-  "tomorrow", "earlier", "openPatient", "timesIndia", "stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish", "stepOf",
+  "goodMorning", "goodAfternoon", "goodEvening", "loadingDay", "nextUp", "openChart",
+  "loadingAppts",
+  "timesIndia", "stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish", "stepOf",
   "back", "next", "skipRx", "skipRec",
 ] as const satisfies readonly Key[];

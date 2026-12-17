@@ -188,7 +188,9 @@ export interface ShellProps {
   /** Anything the page puts under the top bar (review banner extras). */
   extraHeader?: React.ReactNode;
   /** M9: a dashboard's own heading ("Good evening, Asha") in place of the tab name. */
-  heading?: { title: string; purpose: string };
+  heading?: { title: string; purpose: string } | null;
+  /** M10 Phase 2b: a page that is a step inside its group (the doctor's visit) hides the level-2 switch. */
+  hideSubNav?: boolean;
   /** Shown under the page title (for example the privacy line of the clinic queue). */
   children: React.ReactNode;
   /** M9 parity #4: the line at the foot of every page (disclaimer and emergency numbers). */
@@ -273,7 +275,8 @@ export function WorkspaceShell(p: ShellProps) {
       <span className={desktop ? "sr-only lg:not-sr-only" : "sr-only"}>{ts(p.lang, "signOut")}</span>
     </button>
   ) : null;
-  const heading = cur ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
+  // M10 Phase 2b: null hides the page heading while a subpage draws its own back header (family person)
+  const heading = cur && p.heading !== null ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
   return (
     <div className={`min-h-screen bg-white ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
       <a href="#ws-main" onClick={(e) => (e.preventDefault(), document.getElementById("ws-main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
@@ -314,7 +317,7 @@ export function WorkspaceShell(p: ShellProps) {
           </aside>
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-4 py-[18px] outline-none md:px-7 md:py-[26px] xl:px-12 xl:py-[34px]" id="ws-main" tabIndex={-1} data-testid="shell-main">
-          {entry?.children && cur ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
+          {entry?.children && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
           <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>

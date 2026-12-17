@@ -1,7 +1,7 @@
 // HttpClinical: the M2 clinical screens against the FastAPI API (/api/v2). Step-up re-verifies the
 // authenticator code, which refreshes the session's MFA time on the server.
 import type { HttpClient } from "../http";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
 
 const e = encodeURIComponent;
 export class HttpClinical implements ClinicalApi {
@@ -16,6 +16,9 @@ export class HttpClinical implements ClinicalApi {
   async recordingNotice(lang: string) {
     const r = await this.h.request<{ items: { purpose: string; title: string; body: string; ai_written: boolean }[] }>("GET", `/consent-notices?language=${e(lang)}`);
     return r.items.find((i) => i.purpose === "consult_recording") ?? { title: "", body: "", ai_written: false };
+  }
+  join(t: string, apptId: string) {
+    return this.h.request<JoinInfo>("GET", `/appointments/${e(apptId)}/join`, undefined, t);
   }
   dashboard(t: string) {
     return this.h.request<Dashboard>("GET", "/doctor/dashboard", undefined, t);

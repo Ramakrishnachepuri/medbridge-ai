@@ -124,7 +124,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("signin-code").fill(CODE);
     await page.getByTestId("signin-verify").click();
     await expect(page.getByTestId("family-row")).toContainText("Daughter");
-    await expect.poll(() => navLabels(page)).toEqual(["People I care for"]); // M7: no separate Home (it repeated People I care for)
+    await expect.poll(() => navLabels(page)).toEqual(["People"]); // M7: no separate Home; M10 Phase 2b: the mockup's name "People"
     const page2 = await page.context().newPage();
     await mockApi(page2);
     await page2.goto("./admin.html");
