@@ -219,9 +219,15 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await openAdmin(page, "clinicadmin");
     await page.getByTestId("adm-lang").selectOption("te");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
-    await expect(page.getByTestId("ws-nav-schedules")).toHaveText("షెడ్యూల్‌లు");
+    // M10 Phase 2b (mockups c-*): the phone bottom bar (below 768 px) shows the short name "Hours" and keeps the
+    // full name as the button's accessible name; the side menu shows the full name.
+    const phoneBar = (page.viewportSize()?.width ?? 1280) < 768;
+    const sched = page.getByTestId("ws-nav-schedules");
+    await expect(sched).toHaveAccessibleName("షెడ్యూల్‌లు");
+    await expect(sched).toHaveText(phoneBar ? "సమయాలు" : "షెడ్యూల్‌లు");
     await page.getByTestId("adm-lang").selectOption("hi");
-    await expect(page.getByTestId("ws-nav-schedules")).toHaveText("समय-सारणी");
+    await expect(sched).toHaveAccessibleName("समय-सारणी");
+    await expect(sched).toHaveText(phoneBar ? "समय" : "समय-सारणी");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0);
     // narrow screens: nothing wider than the viewport
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
