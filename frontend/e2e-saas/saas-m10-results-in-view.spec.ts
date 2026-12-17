@@ -195,9 +195,10 @@ eachSize(() => {
     // Later list holds only the visits after the next one); Next up keeps Open chart and Start visit
     await openTab(page, "appointments");
     await toBottom(page);
-    await pressAndSee(page.getByTestId("appt-open").first(), page.getByTestId("page-title")); // FUNC-05 / FUNC-24
-    await expectInView(page.getByTestId("chart-back-header"));
-    for (const [btn, top] of [["dr-next-chart", "page-title"], ["dr-next-start", "consult-back-header"]] as const) {
+    // d-chart: an open chart is its own page; its back header "Patient chart" is the page heading (no shell title)
+    await pressAndSee(page.getByTestId("appt-open").first(), page.getByTestId("chart-back-header")); // FUNC-05 / FUNC-24
+    await expect(page.getByTestId("page-title")).toHaveCount(0);
+    for (const [btn, top] of [["dr-next-chart", "chart-back-header"], ["dr-next-start", "consult-back-header"]] as const) {
       await openTab(page, "today");
       await expect(page.getByTestId("dr-today")).toBeVisible();
       await toBottom(page);
