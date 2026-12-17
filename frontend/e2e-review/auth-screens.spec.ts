@@ -13,6 +13,7 @@ import { expect, reviewSessions, test } from "./fixtures";
 import { expectInView, SIZES, type SizeName } from "../e2e-saas/inView";
 import { AUTH_TEXT } from "../src/saas/auth/authText";
 import { accounts, claimCode } from "./creds";
+import { openPrivacy } from "../e2e-saas/patient";
 
 test.use({ serviceWorkers: "block" });
 const SHOTS = process.env.M10_SHOTS;
@@ -184,8 +185,10 @@ test("FR-19 on the real API: a consent change after the 5-minute window asks Con
   reviewSessions(asha.email, "stale"); // the sign-in codes were entered more than 5 minutes ago
   const withdraws: number[] = [];
   page.on("response", (r) => /\/patient\/consents\/[^/]+\/withdraw$/.test(r.url()) && withdraws.push(r.status()));
-  await page.getByTestId("ws-nav-profile").click();
-  await page.getByTestId("ws-nav-privacy").click();
+  // M10 Phase 2b (approved p-profile, p-privacy): Profile lists Privacy as a row, and Privacy lists
+  // "Consents" as a row that opens its own screen (no level-2 switch any more)
+  await openPrivacy(page, "consents");
+  await expect(page.getByTestId("pa-consents")).toBeVisible();
   const row = page.getByTestId("pa-consent").filter({ has: page.getByTestId("pa-consent-withdraw") }).first();
   await row.getByTestId("pa-consent-withdraw").click();
   await page.getByTestId("pa-withdraw-yes").click();
