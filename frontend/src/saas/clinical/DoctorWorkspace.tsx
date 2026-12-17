@@ -13,12 +13,10 @@ import { type Lang, tip, ts } from "../shell/i18n";
 import { dayKey, fmtDay, fmtTime, fmtWhen, MODE_WORD } from "../shell/format";
 import { ShellIcon } from "../shell/icons";
 import { EmptyState, HelpTip } from "../shell/parts";
-import { Initials } from "../shell/WorkspaceShell";
-import { BackHeader, Button, Checkbox, Chip, DsIcon, InitialsAvatar, LoadingState, Note as DsNote, Row, Segmented } from "../ds";
+import { BackHeader, Button, Checkbox, Chip, DsIcon, ErrorState, InitialsAvatar, LoadingState, Note as DsNote, Row, SectionHeader, Segmented } from "../ds";
 import { dv, modeWord, sharedLine } from "./visitText";
 import { td } from "../shell/dashText";
 import { tu } from "../shell/ui2Text";
-import { StatCard } from "../shell/ui";
 import { bPrimary, bQuiet, bSecondary, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
@@ -51,10 +49,6 @@ function useDoctorData(api: ClinicalApi, tenant: string) {
 const kindWord = (k: string) => (k === "follow_up" ? "follow-up" : "first visit");
 const pendingOf = (d: Dashboard | null) => (d ? (Array.isArray(d.pending_notes) ? d.pending_notes : []) : []);
 const pendingCount = (d: Dashboard | null) => (d ? (Array.isArray(d.pending_notes) ? d.pending_notes.length : d.pending_notes) : 0);
-
-function Tile({ label, value, icon, testId, onClick, help, lang }: { label: string; value: number | string; icon: Parameters<typeof ShellIcon>[0]["name"]; testId: string; onClick: () => void; help?: string; lang: Lang }) {
-  return <StatCard label={label} value={value} icon={icon} testId={testId} onClick={onClick} help={help} lang={lang} />;
-}
 
 // ---------------------------------------------------------------- Today (mockup d-today)
 /** A number on Today that opens where it counts (the mockup's .kpi, as a button). */
@@ -565,34 +559,38 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
   const { d, pts, err, reload } = useDoctorData(api, tenant);
   const [msg, setMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
-  if (err) return <p role="alert" className={card}>{err}</p>;
-  if (!d || !pts) return <p className={card}>{dx(lang, "Loading follow-ups.")}</p>;
+  if (err) return <ErrorState text={err} lang={lang} testId="fu-error" />;
+  if (!d || !pts) return <LoadingState text={dx(lang, "Loading follow-ups.")} lang={lang} />;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
   const today = dayKey(new Date(now));
   const week = dayKey(new Date(now + 7 * 86_400_000));
   const g = (due: string) => (due < today ? "Overdue" : due <= week ? "This week" : "Later");
   if (!d.follow_ups.length) return <EmptyState icon="timeline" text={empty} testId="fu-empty" />;
   return (
-    <div className="grid gap-4" data-testid="dr-followups">
-      {msg ? <p role="status" className="m-0 rounded-[10px] bg-brand-100 p-2">{msg}</p> : null}
+    <div className="grid gap-1" data-testid="dr-followups">
+      {msg ? <div role="status" className="mb-2"><DsNote icon="checkc">{msg}</DsNote></div> : null}
       {(["Overdue", "This week", "Later"] as const).map((k) => {
         const items = d.follow_ups.filter((f) => g(f.due_on) === k);
         return items.length ? (
-          <section key={k} className={card}>
-            <h2 className="mb-2 mt-0 text-[17px] font-semibold">{dx(lang, k)}</h2>
-            <ul className="m-0 grid list-none gap-2 p-0">
+          <section key={k} aria-label={dx(lang, k)}>
+            <SectionHeader title={dx(lang, k)} />
+            <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
               {items.map((f) => (
-                <li key={f.id} className="flex flex-wrap items-center gap-3" data-testid="fu-row">
-                  <Initials name={name(f.patient_id)} />
-                  <span className="grid flex-1"><span className="font-semibold">{name(f.patient_id)}</span><span className="text-[14px] text-muted">{f.title}, by {fmtDay(f.due_on)}</span></span>
-                  <button type="button" className={bQuiet} onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } }} data-testid="fu-done">{dx(lang, "Mark done")}</button>
+                <li key={f.id}>
+                  <Row
+                    lead={<InitialsAvatar name={name(f.patient_id)} light />}
+                    title={name(f.patient_id)}
+                    sub={`${f.title}, by ${fmtDay(f.due_on)}`}
+                    end={<Button kind="secondary" small icon="check" onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } }} testId="fu-done">{dx(lang, "Mark done")}</Button>}
+                    testId="fu-row"
+                  />
                 </li>
               ))}
             </ul>
           </section>
         ) : null;
       })}
-      <p className="m-0 text-[14px] text-muted">{dx(lang, "Follow-ups planned for the next 14 days at this clinic.")}</p>
+      <p className="m-0 mt-4 text-[14px] text-[#5f6166]">{dx(lang, "Follow-ups planned for the next 14 days at this clinic.")}</p>
     </div>
   );
 }
@@ -600,12 +598,20 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
 function DocumentsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; tenant: string; empty: string; lang?: Lang }) {
   return (
     <PerPatient lang={lang} api={api} tenant={tenant} testId="docs-patient" empty={empty} title={(p) => dx(lang, "Reports from {name}", { name: p.name })} render={(rec) => {
-      if (!rec.areas.reports) return <p className="m-0 text-muted" data-testid="docs-not-shared">{dx(lang, "This patient has not shared reports with you.")}</p>;
+      if (!rec.areas.reports) return <p className="m-0 pb-2 text-[15px] text-[#5f6166]" data-testid="docs-not-shared">{dx(lang, "This patient has not shared reports with you.")}</p>;
       return rec.reports?.length ? (
-        <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
-          {rec.reports.map((r) => <li key={r.id} data-testid="docs-row">{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}{rec.attachments.some((a) => a.report_id === r.id) ? ", attached to a consultation" : ""}</li>)}
+        <ul className="m-0 grid list-none gap-2 p-0 pb-2">
+          {rec.reports.map((r) => (
+            <li key={r.id} className="flex min-w-0 items-center gap-3 rounded-[10px] bg-[#faf3f5] px-3 py-2.5" data-testid="docs-row">
+              <span className="text-[#800020]"><DsIcon name="flask" size={22} /></span>
+              <span className="grid min-w-0 flex-1">
+                <span className="text-[15px] font-semibold">{r.lab_name ?? dx(lang, "Report")}</span>
+                <span className="text-[14px] text-[#5f6166]">{fmtDay(r.report_date)}{rec.attachments.some((a) => a.report_id === r.id) ? ", attached to a consultation" : ""}</span>
+              </span>
+            </li>
+          ))}
         </ul>
-      ) : <p className="m-0 text-muted">{dx(lang, "No reports yet.")}</p>;
+      ) : <p className="m-0 pb-2 text-[15px] text-[#5f6166]">{dx(lang, "No reports yet.")}</p>;
     }} />
   );
 }
@@ -615,20 +621,20 @@ function ScribeView({ api, tenant, lang, onTab }: { api: ClinicalApi; tenant: st
   const drafts = pendingOf(d).filter((n) => n.status === "ai_draft").length;
   return (
     <div className="grid gap-4" data-testid="dr-scribe">
-      <section className={`${card} grid gap-2`}>
-        <h2 className="m-0 text-[18px] font-semibold">{dx(lang, "How it works")}</h2>
-        <ul className="m-0 grid gap-1 pl-5 text-[15px]">
+      <div className="grid grid-cols-2 gap-2.5">
+        <KpiButton value={drafts} label={dx(lang, "AI drafts waiting for your review")} testId="scribe-drafts" onClick={() => onTab("notes")} />
+        <KpiButton value={d?.scribe_active ?? 0} label={dx(lang, "Recordings in progress")} testId="kpi-scribe" onClick={() => onTab("consultations")} />
+      </div>
+      <section className="grid gap-2 rounded-[14px] border border-[#e4dfe1] bg-white p-4">
+        <h2 className="m-0 flex items-center gap-2 text-[18px] font-bold"><span className="text-[#800020]"><DsIcon name="mic" size={22} /></span>{dx(lang, "How it works")}<HelpTip text={tip(lang, "aiDraft")} lang={lang} /></h2>
+        <ul className="m-0 grid gap-1.5 pl-5 text-[15px]">
           <li>{dx(lang, "It asks the patient's permission first, in their language. Without a clear yes, nothing is recorded.")}</li>
           <li>{dx(lang, "Audio is never kept. Only the written conversation is used to draft the note.")}</li>
           <li>{dx(lang, "You check and change every word. Nothing reaches the patient until you sign it.")}</li>
         </ul>
-        <p className="m-0 text-[14px] text-muted">{dx(lang, "If the scribe is not part of your clinic's plan, step 2 of a consultation says so. Ask your clinic admin.")}</p>
       </section>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Tile label={dx(lang, "AI drafts waiting for your review")} value={drafts} icon="note" testId="scribe-drafts" onClick={() => onTab("notes")} help={tip(lang, "aiDraft")} lang={lang} />
-        <Tile label={dx(lang, "Recordings in progress")} value={d?.scribe_active ?? 0} icon="mic" testId="kpi-scribe" onClick={() => onTab("consultations")} lang={lang} />
-      </div>
-      <button type="button" className={`${bPrimary} justify-self-start`} onClick={() => onTab("appointments")} data-testid="scribe-start">{dx(lang, "Start from an appointment")}</button>
+      <DsNote>{dx(lang, "If the scribe is not part of your clinic's plan, step 2 of a consultation says so. Ask your clinic admin.")}</DsNote>
+      <Button className="justify-self-start" icon="calendar" onClick={() => onTab("appointments")} testId="scribe-start">{dx(lang, "Start from an appointment")}</Button>
     </div>
   );
 }
