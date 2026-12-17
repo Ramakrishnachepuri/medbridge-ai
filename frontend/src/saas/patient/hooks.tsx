@@ -4,6 +4,7 @@ import { ApiError } from "../types";
 import { confirmedCountry, useCountryChoice } from "../shell/prefs";
 import type { PatientApi } from "./types";
 import { ResultLine } from "../ui/reveal";
+import { whenNotPressing } from "../ui/pressHold";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
@@ -46,9 +47,11 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, 
   useEffect(() => {
     let live = true;
     setErr(null);
+    // M10 Phase 4 (CI #186): data that arrives during a press is drawn once the press ends, so a list
+    // growing above a button never moves it between pointerdown and the click (ui/pressHold.ts)
     load().then(
-      (x) => live && setV(x),
-      (e) => live && setErr(errText(e)),
+      (x) => whenNotPressing(() => live && setV(x)),
+      (e) => whenNotPressing(() => live && setErr(errText(e))),
     );
     return () => {
       live = false;

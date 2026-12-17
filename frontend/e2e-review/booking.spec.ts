@@ -500,6 +500,43 @@ test("cross-origin: Meena refreshes mid-booking (one visit, the time is gone); A
 // at once, has no visit, and that time is offered again.
 const LEFT = (project: string) => join(STATE_DIR, `isolation-left-${project}.json`);
 
+// M10 Phase 4 (CI #186, Firefox): Visits had just been pressed again, its list was still loading, and the
+// press on See all doctors went down while the visits answered. The new row pushed the button down, the
+// pointer came up on the row, and the press was lost (the directory never opened). Here the answer is
+// held until the pointer is down on the button, then let through; the press must still open the directory.
+const APPTS_URL = /\/api\/v2\/patient\/[^/]+\/appointments$/;
+test("cross-origin: a press on See all doctors is not lost when the visits list loads in under it", async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signIn(page, "patient", "asha.patient@example.test");
+  await openTab(page, "home");
+  let letThrough: () => void = () => {};
+  const held = new Promise<void>((r) => (letThrough = r));
+  await page.route(APPTS_URL, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const res = await route.fetch();
+    await held; // the visits answer only once the press has begun
+    await route.fulfill({ response: res });
+  });
+  await openTab(page, "bookings");
+  await expect(page.getByTestId("pa-visits").getByTestId("pa-appt")).toHaveCount(0); // still loading
+  const box = (await page.getByTestId("pa-see-all-doctors").boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const answered = page.waitForResponse((r) => APPTS_URL.test(r.url()) && r.request().method() === "GET");
+  letThrough();
+  await answered;
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); // a drawn frame
+  await page.mouse.up();
+  await expect(page.getByTestId("pa-directory")).toBeVisible();
+  await page.unroute(APPTS_URL);
+  await page.getByTestId("pa-back").click(); // and the list the press waited for is there behind it
+  await visitsLoaded(page);
+  await expect(page.getByTestId("pa-visits").getByTestId("pa-appt")).not.toHaveCount(0);
+  await noRawErrors(page);
+  await ctx.close();
+});
+
 test("isolation 1/2: a test leaves a live booking and an exhausted sign-in budget behind", async ({ browser, request }, info) => {
   rmSync(LEFT(info.project.name), { force: true });
   const ctx = await browser.newContext();
