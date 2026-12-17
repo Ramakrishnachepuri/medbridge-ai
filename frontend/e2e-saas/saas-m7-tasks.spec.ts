@@ -256,6 +256,9 @@ test.describe("M7 Emergency access (all controls kept)", () => {
     await openTab(page, "organisations");
     const org = page.getByTestId("org-row").filter({ hasText: "Synthetic Group Clinic" }).first();
     await org.getByRole("button", { name: /Pause/ }).click();
+    // M10 Phase 2b (approved design, FUNC-17 family): pausing an organisation asks first, at its row
+    await expect(org.getByTestId("org-status-confirm")).toBeVisible();
+    await org.getByTestId("org-status-yes").click();
     await expect(page.getByTestId("adm-ok")).toContainText("is paused");
     await expectInView(page.getByTestId("adm-ok").filter({ hasText: "is paused" }));
     await org.getByRole("button", { name: "Start again" }).click();
