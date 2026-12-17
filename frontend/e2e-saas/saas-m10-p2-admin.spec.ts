@@ -7,7 +7,7 @@
 // (local runs only).
 import { expect, type Page, test } from "@playwright/test";
 import { pinClock, seededVisitDayOf } from "./clock";
-import { eachSize, expectInView, pressAndSee } from "./inView";
+import { eachSize, expectInView, pageOverflow, pressAndSee } from "./inView";
 import { navLabels, openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -36,7 +36,7 @@ async function stepUp(page: Page) {
   await page.getByTestId("stepup-submit").click();
   await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
 }
-const noSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+const noSideways = async (page: Page) => expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
 
 eachSize((size) => {
   test("clinic admin opens on Appointments (O9); Home has the numbers and what needs attention; five menu items (O8)", async ({ page }) => {

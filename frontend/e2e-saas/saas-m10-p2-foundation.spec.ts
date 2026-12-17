@@ -5,7 +5,7 @@
 // redrawn in the same style (O7). Synthetic data only. Screenshots for the mockup comparison go to
 // M10_SHOTS (local runs only).
 import { expect, type Page, test } from "@playwright/test";
-import { eachSize, expectInView, pressAndSee } from "./inView";
+import { eachSize, expectInView, pageOverflow, pressAndSee } from "./inView";
 import { CODE, mockApi } from "./mockApi";
 import { navLabels, openTab } from "./nav";
 
@@ -25,7 +25,7 @@ async function startDemo(page: Page, ws: "patient" | "family" | "doctor" | "admi
   }
   await expect(page.getByTestId("page-title")).toBeVisible({ timeout: 45_000 });
 }
-const noSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+const noSideways = async (page: Page) => expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
 
 eachSize((size) => {
   test("shell: burgundy bar with MedBridge only, five menu items at most, Activity log inside Settings (O8)", async ({ page }) => {

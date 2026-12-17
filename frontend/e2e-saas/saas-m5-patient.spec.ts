@@ -4,7 +4,7 @@
 // an emergency (break-glass) review that the patient sees in Access history.
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
-import { expectInView } from "./inView";
+import { expectInView, pageOverflow } from "./inView";
 import { openDoctors, openPrivacy, openRecords, typeReport } from "./patient";
 import { pinClock, seededVisitDayOf } from "./clock";
 
@@ -295,8 +295,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
       else await openTab(page, t);
       await expect(page.getByTestId(`ws-nav-${["account", "sharing", "privacy"].includes(t) ? "profile" : t}`)).toHaveAttribute("aria-current", "page");
       await expect(page.getByTestId(panel === "privacy-delete" ? "dr-section" : `pa-${panel}`)).toBeVisible();
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow, t).toBeLessThanOrEqual(0);
+      expect(await pageOverflow(page), t).toBeLessThanOrEqual(0);
     }
   });
 });

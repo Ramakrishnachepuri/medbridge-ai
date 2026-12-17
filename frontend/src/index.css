@@ -47,3 +47,18 @@ body {
   --color-accent: var(--color-brand-600);
   --color-accent-soft: var(--color-brand-100);
 }
+
+/* M10 Phase 2b phone audit (2026-12-17): inside the SaaS workspaces a form control never makes the page wider
+   than the phone. A select is as wide as its longest option by default (Platform settings: "Cloud AI service
+   (synthetic data only)" widened a 390 px iPhone 13 to 395 px); with max-width 100% it fits its row and the
+   row wraps. A grid's rows and cells may shrink to the grid's width (a grid cell is otherwise at least as wide
+   as its widest content, so one long control in a list row widened the whole list and the page). Base layer,
+   so any width a screen sets on its own control or cell still wins. */
+@layer base {
+  [data-workspace] :where(select, input, textarea) {
+    max-width: 100%;
+  }
+  [data-workspace] :where(.grid > *) {
+    min-width: 0;
+  }
+}

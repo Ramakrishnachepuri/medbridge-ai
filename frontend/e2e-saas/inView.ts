@@ -2,7 +2,7 @@
 // is true for an element 3,000 px below the fold, so the old specs passed while the person saw nothing
 // change. These helpers check what the person sees: right after a press, with no scrolling in between,
 // the result is inside the viewport and not hidden under the phone's fixed bottom bar.
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 /** The three sizes the owner's acceptance names (phone, tablet, desktop). */
 export const SIZES = {
@@ -76,3 +76,14 @@ export function eachSize(body: (size: SizeName | "native") => void) {
     body("native");
   });
 }
+
+/**
+ * How much wider than the screen the page is (0 or less when it fits). M10 Phase 2b phone audit: a phone
+ * browser (Playwright isMobile: Pixel 7, iPhone 13) widens its layout to fit a page that is too wide, so
+ * scrollWidth - innerWidth read 0 on a 390 px iPhone 13 whose page was 395 px wide. Measured against the
+ * screen itself as well as the window.
+ */
+export function pageOverflow(page: Page): Promise<number> {
+  return page.evaluate(() => document.documentElement.scrollWidth - Math.min(window.innerWidth, window.screen.width));
+}
+

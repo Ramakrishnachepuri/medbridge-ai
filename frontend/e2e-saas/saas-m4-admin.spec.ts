@@ -2,7 +2,7 @@
 // and RLS; simulated sign-in by persona). Front desk, clinic admin, billing, two platform admins.
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
-import { expectInView } from "./inView";
+import { expectInView, pageOverflow } from "./inView";
 import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -230,7 +230,6 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await expect(sched).toHaveText(phoneBar ? "समय" : "समय-सारणी");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0);
     // narrow screens: nothing wider than the viewport
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
   });
 });

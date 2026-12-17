@@ -11,6 +11,7 @@
 //   Next visit (390 px) and doctor Next up (820 px) not cramped.
 import { expect, type Page, test } from "@playwright/test";
 import { blockOutbound, fakeSpeaker, spoken } from "./fakes";
+import { pageOverflow } from "./inView";
 import { openTab } from "./nav";
 import { openRecords, typeReport } from "./patient";
 
@@ -31,7 +32,7 @@ async function ask(page: Page, text: string) {
   await expect(page.getByTestId("pa-ask-answer")).toBeVisible({ timeout: 30_000 });
 }
 const noEmDash = async (page: Page) => expect(await page.locator("body").innerText()).not.toContain("\u2014");
-const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const overflow = (page: Page) => pageOverflow(page);
 
 test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
   test("the landing page opens with its sections, sign-in link and remembered language", async ({ page }) => {
