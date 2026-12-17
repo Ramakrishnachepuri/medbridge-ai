@@ -81,6 +81,10 @@ test("regular doctor (Dr Farah) vs solo practice owner (Dr Kiran): workspace and
     expect(new URL(page.url()).pathname).toBe("/doctor.html");
     await expect(page.getByTestId("ws-doctor")).toBeVisible();
     await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
+    // M10 Phase 4 (CI #187): the menu is drawn only once the clinical probe (GET /doctor/dashboard) has
+    // answered (WorkspaceView `probed`), after the header. The checks below read the menu once, and the
+    // "none of these tabs" checks pass on a menu not drawn yet, so wait until it is drawn: five items.
+    await expect(page.getByTestId("ws-nav").locator("[data-nav-item]")).toHaveCount(5);
     await expect(page.getByTestId("ws-nav")).not.toContainText("Members");
     await expect(page.getByTestId("ws-admin")).toHaveCount(0);
     // M7 shell: one authorised workspace (doctor, in two clinics), so no Switch workspace, and none of the
