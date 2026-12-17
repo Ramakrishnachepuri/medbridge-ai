@@ -3,6 +3,7 @@
 // reference; Telugu and Hindi need a human reviewer before real patient use (O10). Every key has all three
 // languages (famText.test.ts checks). {x} is filled in.
 import { type Lang, pick, type T3 } from "../shell/i18n";
+import { pt, SCOPE_T3, scopeText } from "../patient/ptText";
 
 export const FAM_TEXT = Object.freeze({
   hello: ["Hello, {name}", "నమస్కారం, {name}", "नमस्ते, {name}"],
@@ -54,4 +55,11 @@ export function ft(lang: Lang, k: FamKey, vars: Record<string, string | number> 
   let s = pick(FAM_TEXT[k], lang) || FAM_TEXT[k][0];
   for (const [n, v] of Object.entries(vars)) s = s.split(`{${n}}`).join(String(v));
   return s;
+}
+
+const known = (s: string) => Object.prototype.hasOwnProperty.call(SCOPE_T3, s);
+/** What a person shares, as the mockup's short words (Reports, Medicines, Visits), the rest in full. */
+export function shareWords(lang: Lang, scopes: readonly string[]): string[] {
+  const short: Record<string, string> = { view_reports: ft(lang, "reports"), view_medicines: ft(lang, "medicines"), view_appointments: ft(lang, "visits") };
+  return scopes.map((s) => short[s] ?? (known(s) ? scopeText(lang, s) : pt(lang, "somethingShared")));
 }

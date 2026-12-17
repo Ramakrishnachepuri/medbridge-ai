@@ -2,11 +2,14 @@
 // patients and chart, scribe recorder, SOAP editor, problems/vitals/attachments, prescription panel
 // (telemedicine list rules, safety checks, approval, demo PDF), medical reference and checking a
 // printed prescription. Every rule is enforced by the database; these screens only show what it allows.
-import { useCallback, useEffect, useRef, useState } from "react";
-import { dx, dxs, type DXKey } from "./drText";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BackHeader, Button, DsIcon, InitialsAvatar, Segmented } from "../ds";
+import { revealPageTop } from "../ui/reveal";
+import { dv, type DvKey } from "./visitText";
+import { dx, dxs } from "./drText";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "./brand";
 import { type Lang, tr } from "./i18n";
-import { Icon, type IconName, Initials } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { canRecordAudio, sha256hex, VITAL_LABEL } from "./logic";
 import { ageOf, fmtDay, LANG_WORD, MODE_WORD } from "../shell/format";
 import { errText, SEX_WORD, SOURCE_WORD, STATUS_WORD } from "./words";
@@ -83,61 +86,84 @@ export function Kpi({ label, value, icon, testId }: { label: string; value: numb
 }
 
 export function SoapEditor({ value, onChange, readOnly, lang = "en" }: { value: Soap; onChange: (s: Soap) => void; readOnly: boolean; lang?: Lang }) {
-  const rows: [keyof Soap, DXKey][] = [["subjective", "S  Subjective"], ["objective", "O  Objective"], ["assessment", "A  Assessment"], ["plan", "P  Plan"]];
+  // M10 Phase 2b (d-visit-3-note): the SOAP parts in plain words (Symptoms, Findings, Assessment, Plan)
+  const rows: [keyof Soap, DvKey][] = [["subjective", "symptoms"], ["objective", "findings"], ["assessment", "assessment"], ["plan", "plan"]];
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       {rows.map(([k, label]) => (
-        <label key={k} className="grid gap-1 text-[14px] font-semibold text-brand-600">
-          {dx(lang, label)}
-          <textarea className="min-h-16 rounded-[10px] border border-ink/30 p-2 text-[15px] font-normal text-ink" readOnly={readOnly} value={String(value[k] ?? "")} onChange={(e) => onChange({ ...value, [k]: e.target.value })} data-testid={`soap-${k}`} />
+        <label key={k} className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+          {dv(lang, label)}
+          <textarea className="min-h-24 rounded-[12px] border border-[#cdc6c9] bg-white px-3.5 py-2.5 text-[16px] font-normal text-ink focus:border-[#800020] focus:outline-none focus:ring-1 focus:ring-[#800020]" readOnly={readOnly} value={String(value[k] ?? "")} onChange={(e) => onChange({ ...value, [k]: e.target.value })} data-testid={`soap-${k}`} />
         </label>
       ))}
     </div>
   );
 }
 
-export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" }: { api: ClinicalApi; tenant: string; pid: string | null; setPid: (p: string) => void; onConsult: (eid: string) => void; lang?: Lang }) {
+export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" }: { api: ClinicalApi; tenant: string; pid: string | null; setPid: (p: string | null) => void; onConsult: (eid: string) => void; lang?: Lang }) {
   const [q, setQ] = useState("");
   const [list, setList] = useState<DoctorPatient[]>([]);
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState("video");
+  // M10 Phase 2b (d-patients): All, or only the patients with a follow-up due (from the doctor's dashboard)
+  const [only, setOnly] = useState<"all" | "due">("all");
+  const [due, setDue] = useState<Set<string>>(new Set());
   useEffect(() => {
     const t = setTimeout(() => api.patients(tenant, q).then(setList, (e) => setErr(errText(e))), 150);
     return () => clearTimeout(t);
   }, [api, tenant, q]);
+  useEffect(() => {
+    api.dashboard(tenant).then((d) => setDue(new Set(d.follow_ups.map((f) => f.patient_id))), () => setDue(new Set()));
+  }, [api, tenant]);
   const load = useCallback(() => {
+    setRec(null);
     if (pid) api.record(tenant, pid).then(setRec, (e) => setErr(errText(e)));
   }, [api, tenant, pid]);
   useEffect(load, [load]);
+  // a chart opened from the list (or Today) starts at its top, focus on its heading (FUNC-05 rule)
+  const opened = useRef(false);
+  useLayoutEffect(() => {
+    if (pid && opened.current) revealPageTop("chart-title");
+    opened.current = true;
+  }, [pid]);
   const appt = list.find((p) => p.patient_id === pid)?.next_appointment;
-  return (
-    <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-      <section className={card}>
-        <label className="flex items-center gap-2 rounded-[10px] border border-brand-200 px-2">
-          <Icon name="search" size={18} />
+  const shown = only === "due" ? list.filter((p) => due.has(p.patient_id)) : list;
+  const shareWords = (p: DoctorPatient) => [p.scopes.some((x) => x.includes("report")) ? dv(lang, "reportsWord") : null, p.scopes.some((x) => x.includes("medic")) ? dv(lang, "medicinesWord") : null].filter(Boolean).join(", ");
+  if (!pid)
+    return (
+      <section className="grid gap-3" data-testid="pt-list">
+        <label className="flex min-h-12 items-center gap-2 rounded-[12px] border border-[#cdc6c9] bg-white px-3.5 focus-within:border-[#800020] focus-within:ring-1 focus-within:ring-[#800020]">
+          <DsIcon name="search" size={20} className="text-[#5f6166]" />
           <span className="sr-only">{dx(lang, "Search patients")}</span>
-          <input className="min-h-11 w-full bg-transparent outline-none" placeholder={dx(lang, "Search by name")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pt-search" />
+          <input className="min-h-11 w-full bg-transparent text-[16px] outline-none" placeholder={dx(lang, "Search by name")} value={q} onChange={(e) => setQ(e.target.value)} data-testid="pt-search" />
         </label>
-        <ul className="mt-2 grid gap-1">
-          {list.map((p) => (
-            <li key={p.patient_id}>
-              <button type="button" onClick={() => setPid(p.patient_id)} aria-current={p.patient_id === pid ? "true" : undefined} className={`flex min-h-12 w-full items-center gap-2 rounded-[10px] px-2 text-left ${p.patient_id === pid ? "bg-brand-100" : "hover:bg-brand-50"}`} data-testid="pt-row">
-                <Initials name={p.name} />
-                <span className="grid min-w-0"><span className="font-semibold">{p.name}</span><span className="text-[13px] text-muted">{dx(lang, "Access until {date}", { date: fmtDay(p.valid_until) })}</span></span>
+        <Segmented label={dv(lang, "filterAll")} value={only} onChange={setOnly} options={[{ id: "all", label: dv(lang, "filterAll"), testId: "pt-filter-all" }, { id: "due", label: dv(lang, "filterDue"), testId: "pt-filter-due" }]} />
+        {err ? <p role="alert" className="m-0 text-[15px] text-danger">{err}</p> : null}
+        <ul className="m-0 grid list-none gap-2.5 p-0">
+          {shown.map((p) => (
+            <li key={p.patient_id} className="min-w-0">
+              <button type="button" onClick={() => setPid(p.patient_id)} className="flex min-h-12 w-full min-w-0 items-center gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-[13px] text-left hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="pt-row">
+                <InitialsAvatar name={p.name} light />
+                <span className="grid min-w-0 flex-1"><span className="text-[16px] font-semibold">{p.name}</span><span className="text-[14px] text-[#5f6166]">{[p.dob ? String(ageOf(p.dob) ?? "") : "", dv(lang, "accessUntil", { list: shareWords(p) || dv(lang, "nothingShared"), date: fmtDay(p.valid_until) }), due.has(p.patient_id) ? dv(lang, "filterDue") : ""].filter(Boolean).join(" · ")}</span></span>
+                <DsIcon name="chevr" size={22} className="text-[#5f6166]" />
               </button>
             </li>
           ))}
-          {!list.length ? <li className="text-[15px] text-muted" data-testid="pt-empty">{q ? dx(lang, "No patient with that name has shared records with you.") : dx(lang, "No patients yet. When a patient books with you or shares their records, they appear here.")}</li> : null}
+          {!shown.length ? <li className="text-[15px] text-muted" data-testid="pt-empty">{only === "due" && list.length ? dv(lang, "noneDue") : q ? dx(lang, "No patient with that name has shared records with you.") : dx(lang, "No patients yet. When a patient books with you or shares their records, they appear here.")}</li> : null}
         </ul>
       </section>
+    );
+  return (
+    <div className="grid gap-4">
+      <BackHeader id="chart-title" title={dv(lang, "chartTitle")} onBack={() => setPid(null)} lang={lang} testId="chart-back-header" />
       <section className="grid content-start gap-3">
         {err ? <p role="alert">{err}</p> : null}
-        {!rec ? <p className={card} data-testid="pt-pick">{dx(lang, "Pick a patient on the left to see their chart.")}</p> : (
+        {!rec ? <p className={card} data-testid="pt-pick">{dx(lang, "Opening.")}</p> : (
           <>
             <div className={`${card} flex flex-wrap items-center gap-3`} data-testid="chart-header">
-              <Initials name={rec.patient.name} />
-              <span className="flex flex-1 flex-col">
+              <InitialsAvatar name={rec.patient.name} />
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[18px] font-semibold">{rec.patient.name}</span>
                 <span className="text-[14px] text-muted">{rec.patient.dob ? dx(lang, "Born {date} ({age} years)", { date: fmtDay(rec.patient.dob), age: ageOf(rec.patient.dob) ?? "" }) : dx(lang, "Date of birth not shared")}{rec.patient.sex ? `, ${dxs(lang, SEX_WORD[rec.patient.sex] ?? rec.patient.sex)}` : ""}{dx(lang, ", speaks {language}", { language: dxs(lang, LANG_WORD[rec.patient.language] ?? rec.patient.language) })}</span>
               </span>
@@ -146,11 +172,11 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" 
                   <option value="video">{dx(lang, "Video")}</option><option value="audio">{dx(lang, "Audio")}</option><option value="text">{dx(lang, "Text")}</option><option value="in_person">{dx(lang, "In person")}</option>
                 </select>
               </label>
-              <button type="button" className={bPrimary} data-testid="start-consult" onClick={async () => {
+              <Button testId="start-consult" onClick={async () => {
                 try {
                   onConsult(await api.openEncounter(tenant, rec.patient.id, mode, appt?.id ?? null));
                 } catch (e) { setErr(errText(e)); }
-              }}><Icon name="stethoscope" size={18} /> {dx(lang, "Start consultation")}</button>
+              }}>{dv(lang, "startVisit")}</Button>
             </div>
             <div className={`${card} flex flex-wrap items-center gap-2`} data-testid="chart-access">
               <CanSee items={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} notShared={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => !rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} />

@@ -12,23 +12,16 @@ import { DsIcon } from "../ds";
 import { BookingsView, RecordsView } from "../patient/PatientWorkspace";
 import { useAction, useLoad } from "../patient/hooks";
 import { istText, localText } from "../patient/logic";
-import { pt, SCOPE_T3, scopeText } from "../patient/ptText";
+import { pt } from "../patient/ptText";
 import { tp } from "../patient/i18n";
 import type { Lang, PatientApi, Person, Records } from "../patient/types";
 import { OtherDevicesButton } from "../shell/OtherDevices";
 import { fmtWhen } from "../shell/format";
 import type { InAppNotice } from "../types";
 import { REVEAL_MARGIN, revealPageTop } from "../ui/reveal";
-import { ft } from "./famText";
+import { ft, shareWords } from "./famText";
 
 const SUB_TITLE = "fam-sub-title"; // the subpage heading (the shell's page heading is hidden while a person is open)
-const known = (s: string) => Object.prototype.hasOwnProperty.call(SCOPE_T3, s);
-const scopeWord = (lang: Lang, s: string) => (known(s) ? scopeText(lang, s) : pt(lang, "somethingShared"));
-/** What a person shares, as the mockup's short words (Reports, Medicines, Visits), the rest in full. */
-function shareWords(lang: Lang, scopes: readonly string[]): string[] {
-  const short: Record<string, string> = { view_reports: ft(lang, "reports"), view_medicines: ft(lang, "medicines"), view_appointments: ft(lang, "visits") };
-  return scopes.map((s) => short[s] ?? scopeWord(lang, s));
-}
 const whoOf = (p: Person, lang: Lang) => p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"));
 
 /** India time first, then the viewer's own clock when it differs (family abroad, NAVIGATION-MAP rule). */

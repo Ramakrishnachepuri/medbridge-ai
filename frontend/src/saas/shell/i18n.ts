@@ -118,8 +118,7 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       empty: ["No patients yet. When a patient books with you or shares their records, they appear here.", "ఇంకా రోగులు లేరు. రోగి మీతో బుక్ చేసినప్పుడు లేదా రికార్డులు పంచుకున్నప్పుడు ఇక్కడ కనిపిస్తారు.", "अभी कोई मरीज़ नहीं। जब कोई मरीज़ आपके साथ बुक करे या रिकॉर्ड साझा करे, तो यहाँ दिखेगा।"],
     },
     consultations: {
-      label: ["Consultations", "సంప్రదింపులు", "परामर्श"],
-      short: ["Consult", "సంప్రదింపు", "परामर्श"],
+      label: ["Visit", "సందర్శన", "मुलाक़ात"],
       purpose: ["A visit step by step: permission, listening, note, prescription and follow-up.", "సందర్శన ఒక్కో దశగా: అనుమతి, వినడం, నోట్, ప్రిస్క్రిప్షన్, ఫాలో-అప్.", "मुलाक़ात एक-एक कदम: अनुमति, सुनना, नोट, पर्चा और फ़ॉलो-अप।"],
       empty: ["No consultation is open. Start one from Today, Appointments or Patients.", "ఏ సంప్రదింపూ తెరవలేదు. ఈ రోజు, అపాయింట్‌మెంట్లు లేదా రోగులు నుండి ప్రారంభించండి.", "कोई परामर्श खुला नहीं है। आज, अपॉइंटमेंट या मरीज़ से शुरू करें।"],
     },
@@ -136,7 +135,7 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
     },
     prescriptions: {
       label: ["Prescriptions", "ప్రిస్క్రిప్షన్లు", "पर्चे"],
-      short: ["Rx", "Rx", "Rx"],
+      short: ["Rx", "ప్రిస్క్రిప్షన్", "पर्चे"],
       purpose: ["Prescriptions you signed, and checking a printed one.", "మీరు సంతకం చేసిన ప్రిస్క్రిప్షన్లు, ముద్రించిన దాన్ని తనిఖీ చేయడం.", "आपके हस्ताक्षर किए पर्चे, और छपे पर्चे की जाँच।"],
       empty: ["No prescriptions yet. You can write one in step 4 of a consultation.", "ఇంకా ప్రిస్క్రిప్షన్లు లేవు. సంప్రదింపు 4వ దశలో రాయవచ్చు.", "अभी कोई पर्चा नहीं। परामर्श के चौथे कदम में लिख सकते हैं।"],
     },

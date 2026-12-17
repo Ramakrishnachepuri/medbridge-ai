@@ -120,16 +120,17 @@ describe("regular doctor (Dr Farah) and solo practice owner (Dr Kiran) stay sepa
 
 describe("navigation", () => {
   it("doctor workspace: Today plus the owner's eight sections, no Home or My patients duplicate", () => {
-    expect(allTabs("doctor").map((n) => n.label)).toEqual(["Today", "Appointments", "Patients", "Consultations", "AI Medical Scribe", "Clinical notes", "Prescriptions", "Follow-ups", "Documents"]);
+    // M10 Phase 2b: the nine pages keep their ids; Consultations is now the Visit (d-visit-1 to 5) and Clinical notes is Notes (d-notes)
+    expect(allTabs("doctor").map((n) => n.label)).toEqual(["Today", "Appointments", "Patients", "Visit", "AI Medical Scribe", "Notes", "Prescriptions", "Follow-ups", "Documents"]);
     const labels = allTabs("doctor").map((n) => n.label.toLowerCase());
     expect(labels).not.toContain("home");
     expect(labels).not.toContain("my patients");
     expect(labels).not.toContain("medical reference"); // in the top bar, one click from every doctor screen
   });
 
-  it("patient workspace has six tabs; family three, with no Home duplicate", () => {
+  it("patient workspace has six tabs; family four (M10 Phase 2b: People, Visits, Updates, Profile), with no Home duplicate", () => {
     expect(allTabs("patient").map((n) => n.label)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy"]);
-    expect(allTabs("family").map((n) => n.label)).toEqual(["People I care for", "Upcoming visits", "Updates"]);
+    expect(allTabs("family").map((n) => n.label)).toEqual(["People", "Visits", "Updates", "Profile"]);
   });
 
   it("every tab has a known icon, a unique id and label, a one-line purpose and an empty state, in all three languages", () => {

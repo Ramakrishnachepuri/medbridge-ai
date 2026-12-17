@@ -188,9 +188,22 @@ export interface TimelineItem {
   status: string;
 }
 
+/** M10 Phase 4 (/api/v2/appointments/{id}/join): the video link of an online visit, only while it is open. */
+export interface JoinInfo {
+  appointment_id: string;
+  mode: string;
+  provider: string;
+  opens_at: string;
+  closes_at: string;
+  can_join_now: boolean;
+  join_url: string | null;
+  link_status: "ready" | "none" | "pending";
+}
 export interface ClinicalApi {
   readonly offline: boolean; // true in the PGlite demo (keyword retrieval, demo step-up)
   stepUpHint(): string | null;
+  /** Join video for a visit (server-side Meet or Jitsi when its flag is on; native visits have no link). Absent in the demo. */
+  join?(t: string, apptId: string): Promise<JoinInfo>;
   stepUp(code: string): Promise<void>;
   recordingNotice(lang: string): Promise<{ title: string; body: string; ai_written: boolean }>;
   dashboard(t: string): Promise<Dashboard>;
