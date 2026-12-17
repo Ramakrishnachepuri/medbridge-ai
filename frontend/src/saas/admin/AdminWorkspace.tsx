@@ -2,8 +2,8 @@
 // doctor verification, schedules, plan and refunds, analytics, audit log, break-glass, feature flags and
 // organisations. Every screen shows only what the caller's role allows; the database functions make
 // the final decision (db/migrations/0013_clinic_admin_workspace.sql). No patient names anywhere here.
-import { useCallback, useEffect, useState } from "react";
-import { REVEAL_MARGIN, ResultLine, useReveal, useRevealOnMount } from "../ui/reveal";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { REVEAL_MARGIN, ResultLine, reveal, useReveal, useRevealOnMount } from "../ui/reveal";
 import { ax, axs } from "./adText";
 import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Sheet } from "../ds";
 import { StepUpDialog } from "../clinical/DoctorClinical";
@@ -271,15 +271,39 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
   const [today] = useState(todayIst());
   const [day, setDay] = useState(today);
   const [doc, setDoc] = useState("");
-  const [q, err, reload] = useLoad<Queue>(() => api.queue(t, day), [t, day]);
+  // a fresh object per answer, so a day picked by the person is shown once its own answer is in (below)
+  const [q, err, reload] = useLoad<Queue>(() => api.queue(t, day).then((x) => ({ ...x })), [t, day]);
   const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const [confirming, setConfirming] = useState<string | null>(null);
   const zone = zoneLabel(q?.timezone ?? CLINIC_TZ);
   const doctors = [...new Set((q?.items ?? []).map((a) => a.doctor_name))].sort();
   const items = (q?.items ?? []).filter((a) => !doc || a.doctor_name === doc);
   const asked = confirming ? q?.items.find((a) => a.id === confirming) : undefined;
+  // M10 Phase 2b (CI #182, iPhone 13 at 390x664): a day or a doctor picked by the person shows that day's
+  // visits on screen. With a visit listed the Doctor menu wraps onto its own line and the first row starts
+  // under the phone bottom bar, so Tomorrow seemed to do nothing. Once the chosen day's queue has loaded
+  // (or at once for the doctor filter, which does not reload), the first row or the "No visits" line is
+  // brought just above the bar; nothing moves when it is already readable, and focus stays where it was.
+  const results = useRef<HTMLDivElement>(null);
+  const shown = useRef<{ from: Queue | null } | null>(null);
+  const pickDay = (d: string) => {
+    if (d === day) return;
+    shown.current = { from: q };
+    setDay(d);
+  };
+  const pickDoc = (d: string) => {
+    shown.current = { from: null };
+    setDoc(d);
+  };
+  useEffect(() => {
+    const want = shown.current;
+    if (!want || !q || (want.from !== null && q === want.from)) return;
+    shown.current = null;
+    const first = results.current?.firstElementChild?.matches("ul") ? results.current.firstElementChild.firstElementChild : results.current?.firstElementChild;
+    if (first instanceof HTMLElement) reveal(first, { focus: false, block: "nearest" });
+  }, [q, doc]);
   const dayChip = (d: string, label: string, id: string) => (
-    <button type="button" aria-pressed={day === d} onClick={() => setDay(d)} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] ${day === d ? "border-[#800020] bg-[#800020] font-semibold text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} data-testid={id}>
+    <button type="button" aria-pressed={day === d} onClick={() => pickDay(d)} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] ${day === d ? "border-[#800020] bg-[#800020] font-semibold text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} data-testid={id}>
       {label}
     </button>
   );
@@ -290,11 +314,11 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
         {dayChip(nextDay(today), ax(lang, "Tomorrow"), "queue-tomorrow")}
         <label className="grid gap-1 text-[14px] font-semibold text-[#38363a]">
           <span>{zone === "India time" ? ax(lang, "Day (India time)") : `${ax(lang, "Day")} (${zone})`}{day ? `: ${fmtDay(day)}` : ""}</span>
-          <input type="date" className={`${input} !w-auto`} value={day} onChange={(e) => setDay(e.target.value)} data-testid="queue-day" />
+          <input type="date" className={`${input} !w-auto`} value={day} onChange={(e) => pickDay(e.target.value)} data-testid="queue-day" />
         </label>
         <label className="grid gap-1 text-[14px] font-semibold text-[#38363a]">
           <span>{ax(lang, "Doctor")}</span>
-          <select className={`${input} !w-auto`} value={doc} onChange={(e) => setDoc(e.target.value)} data-testid="queue-doctor">
+          <select className={`${input} !w-auto`} value={doc} onChange={(e) => pickDoc(e.target.value)} data-testid="queue-doctor">
             <option value="">{ax(lang, "All doctors")}</option>
             {doctors.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
@@ -303,10 +327,11 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
       {banner}
       {orphan(q ? items.map((a) => `q:${a.id}`) : null)}
       {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
-      {q && items.length === 0 ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="queue-empty">{ax(lang, "No visits booked on this day. Open more times in Schedules so patients can book.")}</p> : null}
+      <div ref={results} className="contents">
+      {q && items.length === 0 ? <p className={`m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166] ${REVEAL_MARGIN}`} data-testid="queue-empty">{ax(lang, "No visits booked on this day. Open more times in Schedules so patients can book.")}</p> : null}
       <ul className="m-0 grid list-none gap-2.5 p-0">
         {items.map((a) => (
-          <li key={a.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="queue-row">
+          <li key={a.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX} ${REVEAL_MARGIN}`} data-testid="queue-row">
             <span className="grid h-12 min-w-14 shrink-0 place-items-center rounded-[10px] bg-[#f8edf0] px-2 text-[17px] font-bold text-[#800020]" data-testid="queue-token" title={ax(lang, "Token")}>
               {a.token ?? "--"}
             </span>
@@ -340,6 +365,7 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
           </li>
         ))}
       </ul>
+      </div>
       {asked ? (
         <Sheet title={ax(lang, "Cancel this visit?")} onClose={() => setConfirming(null)} lang={lang} testId="queue-cancel-confirm">
           <p className="m-0 text-[16px] font-semibold">{ax(lang, "{time} with {doctor}, {day}.", { time: timeIst(asked.starts_at, q!.timezone), doctor: asked.doctor_name, day: fmtDay(day) })}</p>

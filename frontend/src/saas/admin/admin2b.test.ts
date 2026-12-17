@@ -96,6 +96,47 @@ describe("Appointments (c-queue, c-cancel)", () => {
     expect(q("queue-row")!.textContent).toContain("Dr Rao (synthetic)");
     expect(q("queue-token")!.textContent).toBe("C-5");
   });
+  it("a day or doctor the person picks brings that day's first visit, or No visits, just on screen (CI #182, 390x664)", async () => {
+    const seen: string[] = [];
+    const spy = vi.fn(function (this: HTMLElement) {
+      seen.push(this.dataset.testid ?? this.tagName);
+    });
+    const was = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = spy as unknown as typeof was;
+    try {
+      let answer: (x: Queue) => void = () => {};
+      // the page opens on today's India date from the real clock, so "today" is the first day asked for (not
+      // QUEUE.day: after 18:30 UTC India is already on the next date); any other day waits for answer()
+      let today: string | undefined;
+      const queue = (_t: string, d?: string) => {
+        today ??= d;
+        return d !== today ? new Promise<Queue>((r) => (answer = r)) : Promise.resolve(QUEUE);
+      };
+      await mount(createElement(FrontDesk, { api: fake({ queue }), t: "t", lang: "en" }));
+      expect(all("queue-row")).toHaveLength(2);
+      expect(spy).not.toHaveBeenCalled(); // opening the page moves nothing
+      q("queue-tomorrow")!.focus();
+      await click(q("queue-tomorrow"));
+      expect(spy).not.toHaveBeenCalled(); // not before tomorrow's answer is in
+      await act(async () => answer({ ...QUEUE, day: "2026-12-18", items: [] }));
+      await flush();
+      expect(seen).toEqual(["queue-empty"]);
+      expect(spy).toHaveBeenLastCalledWith({ block: "nearest", inline: "nearest" });
+      expect(document.activeElement).toBe(q("queue-tomorrow")); // focus stays on the day pressed
+      await click(q("queue-today"));
+      expect(seen).toEqual(["queue-empty", "queue-row"]);
+      const pickDoc = q<HTMLSelectElement>("queue-doctor")!;
+      await act(async () => {
+        pickDoc.value = "Dr Rao (synthetic)";
+        pickDoc.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await flush();
+      expect(seen).toEqual(["queue-empty", "queue-row", "queue-row"]);
+      expect(q("queue-row")!.textContent).toContain("Dr Rao (synthetic)");
+    } finally {
+      Element.prototype.scrollIntoView = was;
+    }
+  });
   it("Cancel opens one sheet; Keep changes nothing; Cancel visit cancels and the result shows at the row", async () => {
     const calls: [string, string][] = [];
     await mount(createElement(FrontDesk, { api: fake({ queue: async () => QUEUE, setAppointmentStatus: async (_t: string, id: string, s: string) => void calls.push([id, s]) }), t: "t", lang: "en" }));
