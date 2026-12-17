@@ -1,0 +1,239 @@
+// M10 Phase 3: the API client for the new sign-in and account routes (backend/medbridge/saas/accounts.py,
+// scheduling.py). Wiring only: the redesigned screens (a-signin, a-code, a-passkey, a-create*, a-forgot*)
+// come in Phase 2 and call these functions. Every route sits behind a server flag that is OFF by default;
+// options() tells the screen which choices to draw, and a 404 from a route means "not offered here".
+//
+// Security rules kept here (the server enforces them too):
+// * nothing secret is stored: the access token goes to the caller's in-memory adopt(); the refresh and
+//   "known browser" values are httpOnly cookies the page never sees;
+// * a code or link token is never read from a response (the API never sends one); the flow id that a
+//   link needs is kept by the caller in memory for the browser that asked;
+// * passkeys: user verification is required by the server; this file only converts between the JSON the
+//   API speaks and the ArrayBuffers navigator.credentials wants (no extra library).
+
+export interface Requester {
+  request<T>(method: string, path: string, body?: unknown, tenantId?: string): Promise<T>;
+}
+
+export interface SignInOptions {
+  google: { enabled: boolean; client_id: string | null };
+  registration: "off" | "invite" | "public";
+  password_sign_in: boolean;
+  password_reset: boolean;
+  passkeys: { enabled: boolean; rp_id: string | null };
+  google_calendar: boolean;
+}
+
+export interface SessionTokens {
+  access_token: string;
+  csrf_token: string;
+  aal: "aal1" | "aal2";
+  mfa: "not_required" | "enrol_required" | "verify_required" | "done";
+}
+
+export type SecondStepMethod = "passkey" | "totp" | "email_code";
+
+/** The sign-in passed its first step and needs a second one (risk-based for patients, always for staff). */
+export interface SecondStep {
+  step: "verify";
+  flow_id: string;
+  methods: SecondStepMethod[];
+  reasons: string[];
+  expires_in: number;
+}
+
+export interface LinkRequired {
+  step: "link_required";
+  link_ticket: string;
+  message: string;
+}
+
+export type SignInResult = { kind: "session"; tokens: SessionTokens } | { kind: "second_step"; step: SecondStep } | { kind: "link_required"; link: LinkRequired };
+
+export interface FlowStarted {
+  flow_id: string;
+  expires_in: number;
+  message: string;
+}
+
+export interface RecoveryPending {
+  status: "recovery_pending";
+  recovery_id: string;
+  not_before: string;
+  message: string;
+}
+
+export interface JoinInfo {
+  appointment_id: string;
+  mode: string;
+  provider: "native" | "google_meet" | "jitsi";
+  opens_at: string;
+  closes_at: string;
+  can_join_now: boolean;
+  join_url: string | null;
+  link_status: "ready" | "pending" | "none";
+}
+
+export interface DeletionException {
+  key: string;
+  title: string;
+  detail: string;
+  applies_to: string[];
+}
+
+/** Only the fields a started flow has: nothing else from the answer is kept (a code never is). */
+function flowOnly(r: FlowStarted): FlowStarted {
+  return { flow_id: String(r.flow_id), expires_in: Number(r.expires_in), message: String(r.message ?? "") };
+}
+
+function asSignIn(r: Record<string, unknown>): SignInResult {
+  if (r.step === "verify") return { kind: "second_step", step: r as unknown as SecondStep };
+  if (r.step === "link_required") return { kind: "link_required", link: r as unknown as LinkRequired };
+  const { access_token, csrf_token, aal, mfa } = r as unknown as SessionTokens;
+  return { kind: "session", tokens: { access_token, csrf_token, aal, mfa } };
+}
+
+// ---------------------------------------------------------------- WebAuthn JSON <-> ArrayBuffer
+export function b64urlToBytes(s: string): Uint8Array<ArrayBuffer> {
+  const pad = "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+export function bytesToB64url(b: ArrayBuffer | Uint8Array): string {
+  const u = b instanceof Uint8Array ? b : new Uint8Array(b);
+  let bin = "";
+  for (const x of u) bin += String.fromCharCode(x);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+type Json = Record<string, unknown>;
+
+/** The server's creation options (py_webauthn JSON) as navigator.credentials.create() wants them. */
+export function creationOptions(o: Json): PublicKeyCredentialCreationOptions {
+  const user = o.user as Json;
+  return {
+    ...(o as unknown as PublicKeyCredentialCreationOptions),
+    challenge: b64urlToBytes(String(o.challenge)),
+    user: { ...(user as unknown as PublicKeyCredentialUserEntity), id: b64urlToBytes(String(user.id)) },
+    excludeCredentials: ((o.excludeCredentials as Json[] | undefined) ?? []).map((c) => ({ ...(c as unknown as PublicKeyCredentialDescriptor), id: b64urlToBytes(String(c.id)) })),
+  };
+}
+
+export function requestOptions(o: Json): PublicKeyCredentialRequestOptions {
+  return {
+    ...(o as unknown as PublicKeyCredentialRequestOptions),
+    challenge: b64urlToBytes(String(o.challenge)),
+    allowCredentials: ((o.allowCredentials as Json[] | undefined) ?? []).map((c) => ({ ...(c as unknown as PublicKeyCredentialDescriptor), id: b64urlToBytes(String(c.id)) })),
+  };
+}
+
+/** A created or asserted credential as the JSON the API verifies. */
+export function credentialJson(c: PublicKeyCredential): Json {
+  const r = c.response as AuthenticatorAttestationResponse & AuthenticatorAssertionResponse;
+  const response: Json = { clientDataJSON: bytesToB64url(r.clientDataJSON) };
+  if ("attestationObject" in r && r.attestationObject) {
+    response.attestationObject = bytesToB64url(r.attestationObject);
+    response.transports = typeof r.getTransports === "function" ? r.getTransports() : [];
+  } else {
+    response.authenticatorData = bytesToB64url(r.authenticatorData);
+    response.signature = bytesToB64url(r.signature);
+    if (r.userHandle) response.userHandle = bytesToB64url(r.userHandle);
+  }
+  return { id: c.id, rawId: bytesToB64url(c.rawId), type: c.type, response, clientExtensionResults: c.getClientExtensionResults?.() ?? {} };
+}
+
+// ---------------------------------------------------------------- the client
+export interface AccountsApi {
+  options(): Promise<SignInOptions>;
+  passwordSignIn(email: string, password: string, deviceLabel?: string): Promise<SignInResult>;
+  sendEmailCode(flowId: string): Promise<void>;
+  verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
+  registerStart(email: string, password: string, displayName?: string, invite?: string): Promise<FlowStarted>;
+  registerVerify(flowId: string, codeOrLink: { code?: string; link?: string }): Promise<SessionTokens>;
+  forgot(email: string): Promise<FlowStarted>;
+  reset(flowId: string, codeOrLink: { code?: string; link?: string }, newPassword: string, extra?: { totp_code?: string; lost_factor?: boolean }): Promise<{ ok: true } | RecoveryPending>;
+  recoveryCancel(token: string): Promise<void>;
+  recoveryFinishStart(recoveryId: string): Promise<void>;
+  recoveryFinishVerify(recoveryId: string, code: string): Promise<void>;
+  googleNonce(): Promise<{ nonce: string; client_id: string }>;
+  googleSignIn(credential: string, invite?: string): Promise<SignInResult>;
+  googleLink(linkTicket: string): Promise<void>;
+  passkeySignIn(get: (o: PublicKeyCredentialRequestOptions) => Promise<PublicKeyCredential>, flowId?: string): Promise<SessionTokens>;
+  passkeyAdd(create: (o: PublicKeyCredentialCreationOptions) => Promise<PublicKeyCredential>, label: string): Promise<SessionTokens>;
+  passkeyConfirm(get: (o: PublicKeyCredentialRequestOptions) => Promise<PublicKeyCredential>): Promise<void>;
+  passkeys(): Promise<{ id: string; label: string; created_at: string; last_used_at: string | null }[]>;
+  passkeyRemove(id: string): Promise<void>;
+  changePassword(current: string, next: string): Promise<void>;
+  emailChangeStart(newEmail: string): Promise<FlowStarted>;
+  emailChangeVerify(flowId: string, code: string): Promise<void>;
+  join(appointmentId: string, tenantId?: string): Promise<JoinInfo>;
+  deletionExceptions(): Promise<{ immediate: boolean; exceptions: DeletionException[]; note: string }>;
+}
+
+export function httpAccounts(h: Requester): AccountsApi {
+  const post = <T>(path: string, body?: unknown) => h.request<T>("POST", path, body);
+  return {
+    options: () => h.request<SignInOptions>("GET", "/auth/options"),
+    async passwordSignIn(email, password, deviceLabel = "Browser") {
+      return asSignIn(await post<Json>("/auth/password/login", { email: email.trim(), password, device_label: deviceLabel }));
+    },
+    async sendEmailCode(flowId) {
+      await post("/auth/login/email-code", { flow_id: flowId });
+    },
+    verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
+    registerStart: async (email, password, displayName = "", invite = "") => flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite })),
+    registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
+    forgot: async (email) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim() })),
+    reset: (flowId, c, newPassword, extra = {}) =>
+      post("/auth/password/reset", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "", new_password: newPassword, totp_code: extra.totp_code ?? "", lost_factor: !!extra.lost_factor }),
+    async recoveryCancel(token) {
+      await post("/auth/recovery/cancel", { token });
+    },
+    async recoveryFinishStart(recoveryId) {
+      await post("/auth/recovery/finish/start", { recovery_id: recoveryId });
+    },
+    async recoveryFinishVerify(recoveryId, code) {
+      await post("/auth/recovery/finish/verify", { recovery_id: recoveryId, code: code.trim() });
+    },
+    googleNonce: () => post("/auth/google/nonce"),
+    async googleSignIn(credential, invite = "") {
+      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite }));
+    },
+    async googleLink(linkTicket) {
+      await post("/auth/google/link", { link_ticket: linkTicket });
+    },
+    async passkeySignIn(get, flowId = "") {
+      const o = await post<{ challenge_id: string; publicKey: Json }>("/auth/passkeys/login/options", { flow_id: flowId });
+      const cred = await get(requestOptions(o.publicKey));
+      return post<SessionTokens>("/auth/passkeys/login/verify", { challenge_id: o.challenge_id, credential: credentialJson(cred) });
+    },
+    async passkeyAdd(create, label) {
+      const o = await post<{ challenge_id: string; publicKey: Json }>("/auth/passkeys/register/options");
+      const cred = await create(creationOptions(o.publicKey));
+      return post<SessionTokens>("/auth/passkeys/register/verify", { challenge_id: o.challenge_id, credential: credentialJson(cred), label: label.slice(0, 60) });
+    },
+    async passkeyConfirm(get) {
+      const o = await post<{ challenge_id: string; publicKey: Json }>("/auth/passkeys/reauth/options");
+      const cred = await get(requestOptions(o.publicKey));
+      await post("/auth/passkeys/reauth/verify", { challenge_id: o.challenge_id, credential: credentialJson(cred) });
+    },
+    async passkeys() {
+      return (await h.request<{ items: { id: string; label: string; created_at: string; last_used_at: string | null }[] }>("GET", "/auth/passkeys")).items;
+    },
+    async passkeyRemove(id) {
+      await post(`/auth/passkeys/${encodeURIComponent(id)}/remove`);
+    },
+    async changePassword(current, next) {
+      await post("/auth/password/change", { current_password: current, new_password: next });
+    },
+    emailChangeStart: async (newEmail) => flowOnly(await post<FlowStarted>("/auth/email/change/start", { new_email: newEmail.trim() })),
+    async emailChangeVerify(flowId, code) {
+      await post("/auth/email/change/verify", { flow_id: flowId, code: code.trim() });
+    },
+    join: (appointmentId, tenantId) => h.request<JoinInfo>("GET", `/appointments/${encodeURIComponent(appointmentId)}/join`, undefined, tenantId),
+    deletionExceptions: () => h.request("GET", "/patient/data-rights/exceptions"),
+  };
+}

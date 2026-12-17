@@ -31,6 +31,21 @@ Last changed by the pre-M3 security-hardening pass (branch `saas-hardening`, 13 
 Generate keys (any machine): `python -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`
 (run twice: one value for `SAAS_TOTP_KEY`, a different one for `SAAS_FIELD_KEY`).
 
+## M10 Phase 3 feature flags (all OFF by default; branch `saas-m10-auth`)
+
+With none of these set, the API behaves exactly as in M9 and the review sign-in is unchanged. A wrong value
+stops the API at start-up (`medbridge/saas/flags.py`). Owner steps: `mbsaas/m10/auth/OWNER-SETUP-CHECKLIST.md`.
+
+| Variable | Values | Notes |
+|---|---|---|
+| `SAAS_FLAG_PUBLIC_REGISTRATION` | `off` (default), `invite`, `public` | `public` needs `SAAS_PUBLIC_REGISTRATION_APPROVAL` (the owner's approval reference); both need an email sender and `SAAS_APP_BASE_URL`. |
+| `SAAS_EMAIL_SENDER` | `none` (default), `resend`, `capture` | `resend` needs `RESEND_API_KEY` (secret) and `SAAS_EMAIL_FROM` (`MedBridge <no-reply@...>`); `capture` dev/test only. Caps: `SAAS_EMAIL_DAILY_CAP` 100, `SAAS_EMAIL_MONTHLY_CAP` 3000, `SAAS_EMAIL_AUTH_RESERVE` 20. |
+| `SAAS_APP_BASE_URL` | https origin of the web app | links in emails and calendar events. |
+| `SAAS_RECOVERY_DELAY_S` | default 86400 | wait before a lost-authenticator recovery completes (at least 3600 outside dev/test). |
+| `SAAS_FLAG_GOOGLE_SIGNIN` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`. `SAAS_GOOGLE_ISSUER` / `SAAS_GOOGLE_JWKS_URL` (fake issuer) only in dev/test. |
+| `SAAS_FLAG_PASSKEYS` | `off` (default), `on` | needs `SAAS_WEBAUTHN_RP_ID` (the final domain) and `SAAS_WEBAUTHN_ORIGINS` (exact https origins). |
+| `SAAS_FLAG_GOOGLE_CALENDAR` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET` (secret), `SAAS_GCAL_REDIRECT_URI`, `SAAS_APP_BASE_URL`; `SAAS_GCAL_ADAPTER=fake` dev/test only. |
+
 ## Sign-in and sessions (what changed)
 
 - Token responses (`/auth/otp/verify`, `/auth/mfa/verify`, `/auth/refresh`, `/auth/review/login`)

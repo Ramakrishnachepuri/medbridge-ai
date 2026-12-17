@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite, saas-m9-tz, saas-m9-ui2, saas-m9-offline, saas-m9-parity, saas-m10-p1]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite, saas-m9-tz, saas-m9-ui2, saas-m9-offline, saas-m9-parity, saas-m10-p1, saas-m10-auth, saas-m10-p2]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 

@@ -1,0 +1,1266 @@
+"""M10 Phase 3 accounts: email registration and verification, password sign-in with risk-based second
+step, forgot password and lost-authenticator recovery, email change, staff reset through an admin,
+Continue with Google and passkeys. Every route here is behind a flag (flags.py), OFF by default; with
+the flags off they answer 404 and the M9 API (and the review sign-in) is exactly as before.
+
+Sign-in policy (eval 8.1, FR-17/18/20):
+
+* Patients and family: email + password, Google, or a passkey. A second step only when a risk signal
+  needs it: a browser this account has not finished a strong sign-in on (new_device), several wrong
+  passwords just now (recent_failures), a recent reset or an open recovery. The second step is a
+  passkey, an authenticator code, or an email code, in that order of preference.
+* Doctors, clinic admins, platform admins (any role with requires_mfa): a strong second factor at EVERY
+  sign-in, an authenticator code or a passkey with user verification. An email code never counts, by
+  design and by a CHECK constraint on mb_auth.login_flows. Google never replaces it. A staff account with
+  no factor yet gets an aal1 session that can only enrol one (as in M1-M9).
+* Roles never come from Google or from registration: a new account is a patient on the platform tenant
+  with no health records.
+
+Neutral answers (no account enumeration): registration start, forgot password and password sign-in give
+the same answer and do the same hashing work for known and unknown addresses; rate limits are checked
+before any lookup. Codes and links are single use, scrypt/SHA-256 hashed, 10 minutes (links 15), and a
+new request replaces the old one. A link works only together with the flow id the requesting browser
+holds (a forwarded link alone is useless); the code works the same way.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import logging
+import re
+import secrets
+import time
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import psycopg
+from fastapi import Depends, FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import client_ip, cookies, secretbox, stepup, totp
+from .auth import PLATFORM_TENANT, AuthError, Principal, _hash_code, _ip_hash
+from .db import DbContext, tx
+from .flags import Flags
+from .mailer import CHANGES, EmailUnavailable, Mailer
+from .review import hash_password, password_ok
+from .settings import SaasSettings
+
+log = logging.getLogger("medbridge.saas.accounts")
+
+DEVICE_COOKIE = "mb_device"
+GOOGLE_BIND_COOKIE = "mb_gbind"
+DEVICE_MAX_AGE = 180 * 24 * 3600
+CODE_TTL = 600
+LINK_TTL = 900
+FLOW_TTL = 600
+MAX_ATTEMPTS = 5
+STAFF_RESET_HOURS = 24
+INVITE_DAYS = 7
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+COMMON = {"password123", "1234567890", "qwertyuiop", "medbridge123", "iloveyou12", "password12", "123456789a", "abcdefghij"}
+TERMS_VERSION = "2026-12-m10-draft"  # the Terms and Privacy notice shown at account creation (pending legal review)
+NEUTRAL_LOGIN = {"error": "login_invalid", "message": "That email or password is not right."}
+
+
+# ---------------------------------------------------------------- request models
+class PasswordLogin(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+class FlowIn(BaseModel):
+    flow_id: str = Field(max_length=64)
+
+
+class FlowVerify(BaseModel):
+    flow_id: str = Field(max_length=64)
+    method: str = Field(max_length=20)
+    code: str = Field(max_length=12)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+class RegisterStart(BaseModel):
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
+    display_name: str = Field(default="", max_length=80)
+    invite: str = Field(default="", max_length=100)
+    accept_terms: bool = False  # the a-create screen's "I agree to the Terms and Privacy notice"
+
+
+class CodeOrLink(BaseModel):
+    flow_id: str = Field(max_length=64)
+    code: str = Field(default="", max_length=12)
+    link: str = Field(default="", max_length=100)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+class ForgotIn(BaseModel):
+    email: str = Field(max_length=254)
+
+
+class ResetIn(BaseModel):
+    flow_id: str = Field(max_length=64)
+    code: str = Field(default="", max_length=12)
+    link: str = Field(default="", max_length=100)
+    new_password: str = Field(max_length=128)
+    totp_code: str = Field(default="", max_length=8)
+    lost_factor: bool = False
+
+
+class RecoveryIn(BaseModel):
+    recovery_id: str = Field(max_length=64)
+    code: str = Field(default="", max_length=12)
+
+
+class TokenIn(BaseModel):
+    token: str = Field(max_length=100)
+
+
+class StaffResetComplete(BaseModel):
+    token: str = Field(max_length=100)
+    new_password: str = Field(max_length=128)
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(default="", max_length=128)
+    new_password: str = Field(max_length=128)
+
+
+class EmailChangeStart(BaseModel):
+    new_email: str = Field(max_length=254)
+
+
+class EmailChangeVerify(BaseModel):
+    flow_id: str = Field(max_length=64)
+    code: str = Field(max_length=12)
+
+
+class StaffResetIn(BaseModel):
+    reason: str = Field(default="", max_length=300)  # checked after the role check (10+ characters)
+    identity_checked: bool = False
+
+
+class InviteIn(BaseModel):
+    email: str = Field(default="", max_length=254)
+
+
+class GoogleIn(BaseModel):
+    credential: str = Field(max_length=4096)
+    device_label: str = Field(default="Browser", max_length=80)
+    invite: str = Field(default="", max_length=100)
+    accept_terms: bool = False  # needed only when this creates a new account
+
+
+class LinkTicketIn(BaseModel):
+    link_ticket: str = Field(max_length=100)
+
+
+class PasskeyOptionsIn(BaseModel):
+    flow_id: str = Field(default="", max_length=64)
+
+
+class PasskeyVerifyIn(BaseModel):
+    challenge_id: str = Field(max_length=64)
+    credential: dict
+    label: str = Field(default="Passkey", max_length=60)
+    device_label: str = Field(default="Browser", max_length=80)
+
+
+# ---------------------------------------------------------------- small helpers
+def sha(v: str) -> bytes:
+    return hashlib.sha256(("mb-m10:" + v).encode()).digest()
+
+
+def new_code() -> str:
+    return f"{secrets.randbelow(10**6):06d}"
+
+
+def password_problem(pw: str, email: str) -> str | None:
+    """Simple, explainable rules (elderly-friendly: length over symbols). None = acceptable."""
+    if len(pw) < 10:
+        return "Please use at least 10 characters."
+    if len(set(pw)) < 4 or pw.lower() in COMMON:
+        return "Please choose a password that is harder to guess."
+    local = email.split("@", 1)[0].lower()
+    if len(local) >= 4 and local in pw.lower():
+        return "Please do not use your email name in the password."
+    return None
+
+
+def _uuid_or_none(v: str) -> str | None:
+    try:
+        return str(uuid.UUID(v))
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+@dataclass
+class Helpers:
+    s: SaasSettings
+    flags: Flags
+    provider: object
+    mailer: Mailer
+    context: Callable
+    principal: Callable
+    step_up: Callable  # app.step_up(c): staff aal2 + authenticator within the window
+    audit: Callable
+
+
+def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the M10 account routes
+    S, F, P, M = h.s, h.flags, h.provider, h.mailer
+
+    def ip_of(request: Request) -> str:
+        return client_ip.of(request, S)
+
+    def fail(code: str, status: int, message: str) -> AuthError:
+        return AuthError(code, status, message)
+
+    def when(on: bool, deco):
+        """Register the route only while its flag is on: with the flag off it does not exist (404)."""
+        return deco if on else (lambda fn: fn)
+
+    def gate(on: bool) -> None:
+        if not on:
+            raise fail("not_found", 404, "not_found")
+
+    def same_site(request: Request) -> None:
+        """Defence in depth for the routes that read or set sign-in cookies (device, Google binding, refresh):
+        a browser Origin that is not ours is refused (the JSON body already rules out a plain form post)."""
+        if not cookies.origin_allowed(S, request, required=False):
+            raise fail("origin_not_allowed", 403, "This site may not call the API.")
+
+    def link_for(path: str, token: str) -> str:
+        # The token sits in the URL fragment: never sent to a server, never in a Referer header.
+        return f"{F.app_base_url}/#/{path}?t={token}"
+
+    def send(to: str, template: str, params: dict, priority: str = "auth") -> bool:
+        try:
+            M.send(to, template, params, priority)
+            return True
+        except EmailUnavailable as e:
+            log.warning("account email not sent: %s", e.code)
+            return False
+
+    def notify(uid: str, what: str) -> None:
+        """Change notice to the account's own address (best effort, never blocks the change)."""
+        if not M.enabled:
+            return
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT email FROM mb.users WHERE id = %s AND status = 'active'", (uid,))
+            r = cur.fetchone()
+        if r and r["email"] and M.accepts(str(r["email"])):
+            send(str(r["email"]), "account_changed", {"what": CHANGES[what]})
+
+    # -------------------------------------------------- account facts
+    def is_staff(cur, uid: str) -> bool:
+        cur.execute(
+            "SELECT coalesce(bool_or(r.requires_mfa), false) AS staff FROM mb.memberships m JOIN mb.roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'",
+            (uid,),
+        )
+        return bool(cur.fetchone()["staff"])
+
+    def factors(cur, uid: str) -> dict:
+        cur.execute("SELECT confirmed_at IS NOT NULL AS ok FROM mb_auth.totp_factors WHERE user_id = %s", (uid,))
+        t = cur.fetchone()
+        cur.execute("SELECT count(*) AS n FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+        return {"totp": bool(t and t["ok"]), "passkey": cur.fetchone()["n"] > 0}
+
+    def strong_methods(f: dict) -> list[str]:
+        out = []
+        if f["passkey"] and F.passkeys:
+            out.append("passkey")
+        if f["totp"]:
+            out.append("totp")
+        return out
+
+    def risk(cur, uid: str, device_token: str) -> list[str]:
+        reasons = []
+        cur.execute(
+            "SELECT 1 FROM mb_auth.known_devices WHERE user_id = %s AND token_hash = %s AND revoked_at IS NULL",
+            (uid, sha(device_token) if device_token else b"\0"),
+        )
+        if not cur.fetchone():
+            reasons.append("new_device")
+        cur.execute(
+            "SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - interval '15 minutes'",
+            ("pw_fail:" + hashlib.sha256(uid.encode()).hexdigest()[:24],),
+        )
+        if cur.fetchone()["n"] >= 3:
+            reasons.append("recent_failures")
+        cur.execute("SELECT 1 FROM mb_auth.passwords WHERE user_id = %s AND set_reason IN ('reset','recovery') AND set_at > now() - interval '24 hours'", (uid,))
+        if cur.fetchone():
+            reasons.append("recent_reset")
+        cur.execute("SELECT 1 FROM mb_auth.recoveries WHERE user_id = %s AND cancelled_at IS NULL AND completed_at IS NULL", (uid,))
+        if cur.fetchone():
+            reasons.append("recovery_open")
+        return reasons
+
+    # -------------------------------------------------- sessions
+    def session(uid: str, label: str, ip: str, aal: str, method: str, remember: bool, request: Request, status: int = 200) -> JSONResponse:
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb.user_devices (tenant_id, user_id, label, ua_family, ip_hash) VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                (PLATFORM_TENANT, uid, (label or "Browser")[:80], (label or "")[:40], _ip_hash(ip)),
+            )
+            device_id = cur.fetchone()["id"]
+            cur.execute(
+                "INSERT INTO mb_auth.sessions (user_id, device_id, env, expires_at, aal, mfa_at, auth_at, auth_method)"
+                " VALUES (%s, %s, %s, now() + make_interval(secs => %s), %s, CASE WHEN %s THEN now() END, now(), %s) RETURNING id",
+                (uid, device_id, S.env, S.session_max_s, aal, aal == "aal2", method),
+            )
+            sid = str(cur.fetchone()["id"])
+            P._audit(cur, "session.start", uid, details={"device": str(device_id), "method": method})
+            out = P._issue(cur, sid, uid, aal)
+            token = ""
+            if remember:
+                token = secrets.token_urlsafe(32)
+                cur.execute("INSERT INTO mb_auth.known_devices (user_id, token_hash) VALUES (%s, %s)", (uid, sha(token)))
+            else:
+                dt = request.cookies.get(DEVICE_COOKIE, "")
+                if dt:
+                    cur.execute("UPDATE mb_auth.known_devices SET last_seen_at = now() WHERE user_id = %s AND token_hash = %s", (uid, sha(dt)))
+        resp = cookies.token_response(S, out, status)
+        if token:
+            resp.set_cookie(DEVICE_COOKIE, token, max_age=DEVICE_MAX_AGE, path=cookies.REFRESH_PATH, secure=True, httponly=True, samesite=S.cookie_samesite)
+            cookies._mark_partitioned(S, resp)
+        return resp
+
+    def after_first_factor(uid: str, first: str, label: str, ip: str, request: Request) -> JSONResponse:
+        """Password or Google passed: a session now, or the second step the policy asks for."""
+        with tx("mb_auth") as cur:
+            staff = is_staff(cur, uid)
+            f = factors(cur, uid)
+            if staff:
+                methods, reasons = strong_methods(f), ["staff_mfa"]
+            else:
+                reasons = risk(cur, uid, request.cookies.get(DEVICE_COOKIE, ""))
+                methods = strong_methods(f) + (["email_code"] if reasons and M.enabled else [])
+            if staff and not methods:  # no factor yet: an aal1 session that can only enrol one (mfa: enrol_required)
+                flow = None
+            elif reasons:
+                if not methods:
+                    raise fail("second_step_unavailable", 503, "We cannot check it is you right now. Please try again later.")
+                cur.execute(
+                    "INSERT INTO mb_auth.login_flows (user_id, first_factor, reasons, methods, staff, device_label, expires_at)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, now() + make_interval(secs => %s)) RETURNING id",
+                    (uid, first, reasons, methods, staff, (label or "Browser")[:80], FLOW_TTL),
+                )
+                flow = str(cur.fetchone()["id"])
+                P._audit(cur, "login.second_step", uid, details={"first": first, "reasons": reasons, "methods": methods})
+            else:
+                flow = None
+        if flow:
+            return JSONResponse({"step": "verify", "flow_id": flow, "methods": methods, "reasons": reasons, "expires_in": FLOW_TTL})
+        return session(uid, label, ip, "aal1", first, False, request)
+
+    def open_flow(cur, flow_id: str) -> dict:
+        fid = _uuid_or_none(flow_id)
+        cur.execute("SELECT * FROM mb_auth.login_flows WHERE id = %s FOR UPDATE", (fid,))
+        fl = cur.fetchone() if fid else None
+        if not fl or fl["consumed_at"] is not None or fl["expires_at"].timestamp() <= time.time():
+            raise fail("flow_invalid", 400, "Please sign in again.")
+        if fl["attempts"] >= MAX_ATTEMPTS:
+            raise fail("code_locked", 400, "Too many wrong tries. Please sign in again.")
+        return fl
+
+    # -------------------------------------------------- email codes and links
+    def issue_token(cur, purpose: str, email: str, uid: str | None, flow: str | None, with_link: bool, ttl: int, pending: bytes | None = None, extra: dict | None = None):
+        import json
+
+        code = new_code()
+        salt = secrets.token_bytes(16)
+        link = secrets.token_urlsafe(24) if with_link else ""
+        cur.execute(
+            "UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = %s AND email = %s AND consumed_at IS NULL AND (%s::uuid IS NULL OR user_id = %s::uuid OR user_id IS NULL)",
+            (purpose, email, uid, uid),
+        )
+        cur.execute(
+            "INSERT INTO mb_auth.email_tokens (purpose, email, user_id, flow_id, code_hash, salt, link_hash, pending_hash, extra, expires_at)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, now() + make_interval(secs => %s)) RETURNING id",
+            (purpose, email, uid, flow, _hash_code(code, salt), salt, sha(link) if link else None, pending, json.dumps(extra or {}), ttl),
+        )
+        return code, link
+
+    def check_token(cur, purpose: str, flow: str | None, code: str, link: str, ip: str) -> dict:
+        """The token for this flow; the code (or link) must match. Wrong tries are counted and kept."""
+        P._limit(cur, "code_verify_ip", ip)
+        fid = _uuid_or_none(flow or "")
+        if not fid:
+            raise fail("code_invalid", 400, "That code is not right.")
+        cur.execute(
+            "SELECT * FROM mb_auth.email_tokens WHERE purpose = %s AND flow_id = %s AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+            (purpose, fid),
+        )
+        t = cur.fetchone()
+        if not t:
+            raise fail("code_invalid", 400, "That code is not right.")
+        if t["attempts"] >= MAX_ATTEMPTS:
+            raise fail("code_locked", 400, "Too many wrong tries. Please ask for a new code.")
+        limit = LINK_TTL if link else CODE_TTL
+        if t["expires_at"].timestamp() <= time.time() or t["created_at"].timestamp() + limit <= time.time():
+            raise fail("code_expired", 400, "This code has expired. Please ask for a new code.")
+        ok = False
+        if link and t["link_hash"]:
+            ok = hmac.compare_digest(sha(link.strip()), bytes(t["link_hash"]))
+        elif code and t["code_hash"]:
+            ok = hmac.compare_digest(_hash_code(code.strip(), bytes(t["salt"])), bytes(t["code_hash"]))
+        if not ok:
+            cur.execute("UPDATE mb_auth.email_tokens SET attempts = attempts + 1 WHERE id = %s", (t["id"],))
+            raise fail("code_invalid", 400, "That code is not right.")
+        cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (t["id"],))
+        return t
+
+    def set_password(cur, uid: str, pw_hash: bytes, reason: str) -> None:
+        cur.execute(
+            "INSERT INTO mb_auth.passwords (user_id, hash, set_reason) VALUES (%s, %s, %s)"
+            " ON CONFLICT (user_id) DO UPDATE SET hash = EXCLUDED.hash, set_reason = EXCLUDED.set_reason, set_at = now()",
+            (uid, pw_hash, reason),
+        )
+
+    def end_everything(cur, uid: str, keep_session: str | None = None) -> None:
+        """Every session and known browser of the account ends (after a reset or a recovery)."""
+        cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL AND id IS DISTINCT FROM %s", (uid, keep_session))
+        cur.execute("UPDATE mb_auth.known_devices SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+        cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE user_id = %s AND consumed_at IS NULL", (uid,))
+
+    def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None) -> str:
+        try:
+            return _create_patient_account(email, display, pw_hash, google)
+        except psycopg.errors.UniqueViolation:  # the address (or Google account) was taken a moment ago
+            raise fail("code_invalid", 400, "That code is not right.") from None
+
+    def _create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None) -> str:
+        uid = str(uuid.uuid4())
+        with tx("mb_auth", DbContext(signup=True)) as cur:
+            cur.execute(
+                "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
+                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod"),
+            )
+            # roles never come from registration or Google: a patient on the platform tenant, no records
+            cur.execute("INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'patient')", (PLATFORM_TENANT, uid))
+            if pw_hash:
+                set_password(cur, uid, pw_hash, "register")
+            if google:
+                cur.execute("INSERT INTO mb_auth.google_identities (sub, user_id, email, last_used_at) VALUES (%s, %s, %s, now())", (google["sub"], uid, email))
+            P._audit(cur, "user.register", uid, details={"via": "google" if google else "email", "terms": TERMS_VERSION})
+        return uid
+
+    def invite_ok(cur, invite: str, email: str) -> dict | None:
+        if not invite:
+            return None
+        cur.execute(
+            "SELECT * FROM mb_auth.email_tokens WHERE purpose = 'invite' AND link_hash = %s AND consumed_at IS NULL AND expires_at > now() FOR UPDATE",
+            (sha(invite.strip()),),
+        )
+        t = cur.fetchone()
+        return t if t and str(t["email"]).lower() == email else None
+
+    def valid_email(raw: str) -> str:
+        email = raw.strip().lower()
+        if not _EMAIL.match(email) or len(email) > 254:
+            raise fail("invalid_email", 422, "Please enter a valid email address.")
+        if S.env != "prod" and not email.endswith("@example.test"):
+            raise fail("synthetic_only", 422, "This test environment accepts only @example.test addresses.")
+        return email
+
+    # ================================================== public options (always on; describes the flags)
+    @app.get("/api/v2/auth/options")
+    def options():
+        return F.public_view()
+
+    if S.env in ("dev", "test") and F.email_sender == "capture":
+
+        @app.get("/api/v2/dev/email-capture")
+        def dev_capture(email: str):
+            m = M.latest(email)
+            if not m:
+                raise fail("not_found", 404, "not_found")
+            return {"template": m["template"], "subject": m["subject"], "text": m["text"], "params": m["params"], "note": "Test capture. Test environments only."}
+
+    # ================================================== password sign-in and the second step
+    @when(F.accounts, app.post("/api/v2/auth/password/login"))
+    def password_login(body: PasswordLogin, request: Request):
+        gate(F.accounts)
+        same_site(request)
+        ip = ip_of(request)
+        email = body.email.strip().lower()[:254]
+        with tx("mb_auth") as cur:
+            P._limit(cur, "pw_login_ip", ip)
+            P._limit(cur, "pw_login_email", email)
+            cur.execute(
+                "SELECT u.id, p.hash FROM mb.users u LEFT JOIN mb_auth.passwords p ON p.user_id = u.id WHERE u.email = %s AND u.status = 'active'",
+                (email,),
+            )
+            row = cur.fetchone()
+        ok = password_ok(body.password, row["hash"] if row and row["hash"] else None)  # same work for unknown accounts
+        if not row or not ok:
+            if row:
+                with tx("mb_auth") as cur:
+                    cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", ("pw_fail:" + hashlib.sha256(str(row["id"]).encode()).hexdigest()[:24],))
+                    P._audit(cur, "login.password", str(row["id"]), "denied")
+            return JSONResponse(NEUTRAL_LOGIN, 400)
+        return after_first_factor(str(row["id"]), "password", body.device_label, ip, request)
+
+    @when(F.accounts or F.google_signin, app.post("/api/v2/auth/login/email-code"))
+    def login_email_code(body: FlowIn, request: Request):
+        gate(F.accounts or F.google_signin)
+        with tx("mb_auth") as cur:
+            fl = open_flow(cur, body.flow_id)
+            if fl["staff"] or "email_code" not in fl["methods"]:
+                P._audit(cur, "login.email_code", str(fl["user_id"]), "denied", {"reason": "not_allowed"})
+                raise fail("method_not_allowed", 403, "Please use your authenticator app or passkey.")
+            P._limit(cur, "flow_code_send", str(fl["id"]))
+            cur.execute("SELECT email FROM mb.users WHERE id = %s", (fl["user_id"],))
+            email = str(cur.fetchone()["email"])
+            code, _ = issue_token(cur, "login", email, str(fl["user_id"]), str(fl["id"]), False, CODE_TTL)
+        if not send(email, "login_code", {"code": code, "minutes": CODE_TTL // 60}):
+            raise fail("email_busy", 503, "We could not send the code right now. Please try again later or use another way.")
+        return {"ok": True, "expires_in": CODE_TTL}
+
+    @when(F.accounts or F.google_signin, app.post("/api/v2/auth/login/verify"))
+    def login_verify(body: FlowVerify, request: Request):
+        gate(F.accounts or F.google_signin)
+        same_site(request)
+        ip = ip_of(request)
+        method = body.method
+        with tx("mb_auth") as cur:
+            P._limit(cur, "code_verify_ip", ip)
+            fl = open_flow(cur, body.flow_id)
+            uid = str(fl["user_id"])
+            if method not in fl["methods"] or method not in ("totp", "email_code") or (fl["staff"] and method == "email_code"):
+                P._audit(cur, "login.verify", uid, "denied", {"method": method, "reason": "method_not_allowed"})
+                raise fail("method_not_allowed", 403, "Please use your authenticator app or passkey.")
+            ok = False
+            if method == "totp":
+                P._limit(cur, "totp_user", uid)
+                cur.execute("SELECT * FROM mb_auth.totp_factors WHERE user_id = %s AND confirmed_at IS NOT NULL FOR UPDATE", (uid,))
+                f = cur.fetchone()
+                secret = (secretbox.open_(S, f["secret_enc"], uid) if f["secret_enc"] else f["secret_b32"]) if f else None
+                step = totp.match(secret, body.code.strip(), f["last_used_step"]) if f else None
+                if step is not None:
+                    cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))
+                    ok = True
+            else:
+                cur.execute(
+                    "SELECT * FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+                    (str(fl["id"]),),
+                )
+                t = cur.fetchone()
+                if t and t["attempts"] < MAX_ATTEMPTS and t["expires_at"].timestamp() > time.time():
+                    if hmac.compare_digest(_hash_code(body.code.strip(), bytes(t["salt"])), bytes(t["code_hash"])):
+                        cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (t["id"],))
+                        ok = True
+                    else:
+                        cur.execute("UPDATE mb_auth.email_tokens SET attempts = attempts + 1 WHERE id = %s", (t["id"],))
+            if not ok:
+                cur.execute("UPDATE mb_auth.login_flows SET attempts = attempts + 1 WHERE id = %s", (fl["id"],))
+                P._audit(cur, "login.verify", uid, "denied", {"method": method})
+                raise fail("code_invalid", 400, "That code is not right.")
+            cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE id = %s", (fl["id"],))
+            first, label = fl["first_factor"], fl["device_label"]
+        aal = "aal2" if method == "totp" else "aal1"
+        return session(uid, body.device_label or label, ip, aal, f"{first}+{method}", True, request)
+
+    # ================================================== registration (PUBLIC_REGISTRATION invite | public)
+    @when(F.accounts, app.post("/api/v2/auth/register/start", status_code=202))
+    def register_start(body: RegisterStart, request: Request):
+        gate(F.accounts)
+        ip = ip_of(request)
+        email = valid_email(body.email)
+        if not body.accept_terms:
+            raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
+        problem = password_problem(body.password, email)
+        if problem:
+            raise fail("weak_password", 422, problem)
+        if M.remaining_today() <= 0:
+            raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
+        pending = hash_password(body.password)  # same work on every path
+        flow = str(uuid.uuid4())
+        with tx("mb_auth") as cur:
+            P._limit(cur, "reg_start_ip", ip)
+            P._limit(cur, "reg_start_email", email)
+            inv = invite_ok(cur, body.invite, email)
+            if F.registration == "invite" and not inv:
+                raise fail("invite_required", 403, "Creating an account needs an invitation right now.")
+            cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
+            exists = cur.fetchone() is not None
+            if exists:
+                code = link = ""
+                P._audit(cur, "register.start", None, details={"existing": True})
+            else:
+                extra = {"display_name": body.display_name.strip()[:80], "terms": TERMS_VERSION}
+                if inv:
+                    extra["invite_id"] = str(inv["id"])
+                code, link = issue_token(cur, "register", email, None, flow, True, LINK_TTL, pending, extra)
+                P._audit(cur, "register.start", None)
+        if exists:
+            send(email, "register_exists", {"link": f"{F.app_base_url}/#/signin"})
+        else:
+            send(email, "register_code", {"code": code, "link": link_for("create/verify", link), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
+        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
+
+    @when(F.accounts, app.post("/api/v2/auth/register/verify", status_code=201))
+    def register_verify(body: CodeOrLink, request: Request):
+        gate(F.accounts)
+        same_site(request)
+        ip = ip_of(request)
+        with tx("mb_auth") as cur:
+            t = check_token(cur, "register", body.flow_id, body.code, body.link, ip)
+            inv_id = (t["extra"] or {}).get("invite_id")
+            if F.registration == "invite":
+                cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s AND purpose = 'invite' AND consumed_at IS NULL RETURNING id", (inv_id,))
+                if not inv_id or not cur.fetchone():
+                    raise fail("invite_required", 403, "This invitation was already used or has expired.")
+            email, pending, display = str(t["email"]), bytes(t["pending_hash"]), (t["extra"] or {}).get("display_name", "")
+            cur.execute("SELECT 1 FROM mb.users WHERE email = %s", (email,))
+            if cur.fetchone():
+                raise fail("code_invalid", 400, "That code is not right.")
+        uid = create_patient_account(email, display, pending, None)
+        return session(uid, body.device_label, ip, "aal1", "email_code", True, request, 201)
+
+    # ================================================== forgot password, reset, recovery
+    @when(F.accounts, app.post("/api/v2/auth/password/forgot", status_code=202))
+    def forgot(body: ForgotIn, request: Request):
+        gate(F.accounts)
+        ip = ip_of(request)
+        email = valid_email(body.email)
+        if M.remaining_today() <= 0:  # checked before any lookup: the same answer for every address
+            raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
+        flow = str(uuid.uuid4())
+        template, params = None, {}
+        with tx("mb_auth") as cur:
+            P._limit(cur, "forgot_ip", ip)
+            P._limit(cur, "forgot_email", email)
+            cur.execute("SELECT id FROM mb.users WHERE email = %s AND status = 'active'", (email,))
+            row = cur.fetchone()
+            if row:
+                uid = str(row["id"])
+                if is_staff(cur, uid):
+                    template = "reset_staff"  # staff reset goes through their clinic admin
+                    P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset"})
+                else:
+                    code, link = issue_token(cur, "reset", email, uid, flow, True, LINK_TTL)
+                    template, params = "reset_code", {"code": code, "link": link_for("forgot/reset", link), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60}
+                    P._audit(cur, "password.forgot", uid)
+            else:
+                _hash_code(new_code(), secrets.token_bytes(16))  # same work for an unknown address
+        if template:
+            send(email, template, params)
+        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If an account uses this email, we sent a code to it."}
+
+    @when(F.accounts, app.post("/api/v2/auth/password/reset"))
+    def reset(body: ResetIn, request: Request):
+        gate(F.accounts)
+        ip = ip_of(request)
+        recovery = None
+        with tx("mb_auth") as cur:
+            P._limit(cur, "code_verify_ip", ip)
+            fid = _uuid_or_none(body.flow_id)
+            cur.execute("SELECT * FROM mb_auth.email_tokens WHERE purpose = 'reset' AND flow_id = %s AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1", (fid,))
+            peek = cur.fetchone() if fid else None
+            uid = str(peek["user_id"]) if peek else ""
+            email = str(peek["email"]) if peek else ""
+            problem = password_problem(body.new_password, email or "x@x")
+            if problem:
+                raise fail("weak_password", 422, problem)
+            f = factors(cur, uid) if uid else {"totp": False, "passkey": False}
+            if uid and (f["totp"] or f["passkey"]) and not body.totp_code and not body.lost_factor:
+                # the code itself is still unused; the person adds their authenticator code, or chooses recovery
+                ok_code = (
+                    peek["attempts"] < MAX_ATTEMPTS
+                    and peek["expires_at"].timestamp() > time.time()
+                    and (
+                        (body.link and peek["link_hash"] and hmac.compare_digest(sha(body.link.strip()), bytes(peek["link_hash"])))
+                        or (body.code and hmac.compare_digest(_hash_code(body.code.strip(), bytes(peek["salt"])), bytes(peek["code_hash"])))
+                    )
+                )
+                if not ok_code:
+                    cur.execute("UPDATE mb_auth.email_tokens SET attempts = attempts + 1 WHERE id = %s", (peek["id"],))
+                    raise fail("code_invalid", 400, "That code is not right.")
+                return JSONResponse(
+                    {
+                        "error": "factor_required",
+                        "message": "Please also enter the code from your authenticator app, or choose 'I lost it'.",
+                        "methods": strong_methods(f) + ["lost_factor"],
+                    },
+                    409,
+                )
+            t = check_token(cur, "reset", body.flow_id, body.code, body.link, ip)
+            uid = str(t["user_id"])
+            if is_staff(cur, uid):
+                raise fail("code_invalid", 400, "That code is not right.")
+            new_hash = hash_password(body.new_password)
+            if f["totp"] or f["passkey"]:
+                if body.totp_code and f["totp"]:
+                    P._limit(cur, "totp_user", uid)
+                    cur.execute("SELECT * FROM mb_auth.totp_factors WHERE user_id = %s FOR UPDATE", (uid,))
+                    row = cur.fetchone()
+                    step = totp.match(secretbox.open_(S, row["secret_enc"], uid) if row["secret_enc"] else row["secret_b32"], body.totp_code.strip(), row["last_used_step"])
+                    if step is None:
+                        P._audit(cur, "password.reset", uid, "denied", {"reason": "totp"})
+                        raise fail("code_invalid", 400, "That code is not right.")
+                    cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))
+                elif body.lost_factor or not f["totp"]:
+                    P._limit(cur, "recovery_user", uid)
+                    cancel = secrets.token_urlsafe(24)
+                    cur.execute("SELECT 1 FROM mb_auth.recoveries WHERE user_id = %s AND cancelled_at IS NULL AND completed_at IS NULL", (uid,))
+                    if cur.fetchone():
+                        raise fail("recovery_open", 409, "A recovery is already waiting for this account.")
+                    cur.execute(
+                        "INSERT INTO mb_auth.recoveries (user_id, new_hash, cancel_hash, not_before) VALUES (%s, %s, %s, now() + make_interval(secs => %s)) RETURNING id, not_before",
+                        (uid, new_hash, sha(cancel), F.recovery_delay_s),
+                    )
+                    r = cur.fetchone()
+                    recovery = {"recovery_id": str(r["id"]), "not_before": r["not_before"].isoformat(), "cancel": cancel}
+                    P._audit(cur, "recovery.request", uid, details={"delay_s": F.recovery_delay_s})
+                else:
+                    raise fail("code_invalid", 400, "That code is not right.")
+            if not recovery:
+                set_password(cur, uid, new_hash, "reset")
+                end_everything(cur, uid)
+                P._audit(cur, "password.reset", uid)
+        if recovery:
+            send(email, "recovery_requested", {"hours": max(1, F.recovery_delay_s // 3600), "link": link_for("recovery/cancel", recovery.pop("cancel"))})
+            return JSONResponse({"status": "recovery_pending", **recovery, "message": "For your safety, recovery completes after the waiting time. We emailed you."}, 202)
+        notify(uid, "password")
+        return {"ok": True, "message": "Your password is changed. Please sign in."}
+
+    @when(F.accounts, app.post("/api/v2/auth/recovery/cancel"))
+    def recovery_cancel(body: TokenIn):
+        gate(F.accounts)
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "UPDATE mb_auth.recoveries SET cancelled_at = now() WHERE cancel_hash = %s AND cancelled_at IS NULL AND completed_at IS NULL RETURNING user_id",
+                (sha(body.token.strip()),),
+            )
+            r = cur.fetchone()
+            if r:
+                P._audit(cur, "recovery.cancel", str(r["user_id"]))
+        return {"ok": True, "message": "If a recovery was waiting, it is cancelled."}
+
+    @when(F.accounts, app.post("/api/v2/auth/recovery/finish/start"))
+    def recovery_finish_start(body: RecoveryIn):
+        gate(F.accounts)
+        rid = _uuid_or_none(body.recovery_id)
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT r.*, u.email FROM mb_auth.recoveries r JOIN mb.users u ON u.id = r.user_id WHERE r.id = %s AND u.status = 'active'", (rid,))
+            r = cur.fetchone() if rid else None
+            if not r or r["cancelled_at"] or r["completed_at"]:
+                raise fail("recovery_invalid", 400, "This recovery is not waiting any more.")
+            if r["not_before"].timestamp() > time.time():
+                return JSONResponse({"error": "recovery_waiting", "message": "Recovery is still in its waiting time.", "not_before": r["not_before"].isoformat()}, 409)
+            P._limit(cur, "flow_code_send", rid)
+            code, _ = issue_token(cur, "recovery", str(r["email"]), str(r["user_id"]), rid, False, CODE_TTL)
+        if not send(str(r["email"]), "recovery_code", {"code": code, "minutes": CODE_TTL // 60}):
+            raise fail("email_busy", 503, "We could not send the code right now. Please try again later.")
+        return {"ok": True, "expires_in": CODE_TTL}
+
+    @when(F.accounts, app.post("/api/v2/auth/recovery/finish/verify"))
+    def recovery_finish_verify(body: RecoveryIn, request: Request):
+        gate(F.accounts)
+        with tx("mb_auth") as cur:
+            t = check_token(cur, "recovery", body.recovery_id, body.code, "", ip_of(request))
+            cur.execute(
+                "UPDATE mb_auth.recoveries SET completed_at = now() WHERE id = %s AND cancelled_at IS NULL AND completed_at IS NULL AND not_before <= now() RETURNING user_id, new_hash",
+                (_uuid_or_none(body.recovery_id),),
+            )
+            r = cur.fetchone()
+            if not r or str(r["user_id"]) != str(t["user_id"]):
+                raise fail("recovery_invalid", 400, "This recovery is not waiting any more.")
+            uid = str(r["user_id"])
+            set_password(cur, uid, bytes(r["new_hash"]), "recovery")
+            cur.execute("DELETE FROM mb_auth.totp_factors WHERE user_id = %s", (uid,))
+            cur.execute("UPDATE mb.users SET mfa_enrolled = false WHERE id = %s", (uid,))
+            cur.execute("UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+            end_everything(cur, uid)
+            P._audit(cur, "recovery.complete", uid)
+        notify(uid, "recovered")
+        return {"ok": True, "message": "Your account is recovered. Please sign in and set up your second step again."}
+
+    # ================================================== signed-in account changes (step-up)
+    @when(F.accounts, app.post("/api/v2/auth/password/change"))
+    def password_change(body: PasswordChange, p: Principal = Depends(h.principal)):
+        gate(F.accounts)
+        stepup.require(P, p, S.step_up_window_s, "password.change")
+        problem = password_problem(body.new_password, p.email)
+        if problem:
+            raise fail("weak_password", 422, problem)
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT hash FROM mb_auth.passwords WHERE user_id = %s", (p.user_id,))
+            row = cur.fetchone()
+        if row and not password_ok(body.current_password, row["hash"]):
+            raise fail("password_invalid", 400, "Your current password is not right.")
+        with tx("mb_auth") as cur:
+            set_password(cur, p.user_id, hash_password(body.new_password), "change")
+            end_everything(cur, p.user_id, keep_session=p.session_id)
+            P._audit(cur, "password.change", p.user_id)
+        notify(p.user_id, "password")
+        return {"ok": True}
+
+    @when(F.accounts, app.post("/api/v2/auth/email/change/start", status_code=202))
+    def email_change_start(body: EmailChangeStart, p: Principal = Depends(h.principal)):
+        gate(F.accounts)
+        stepup.require(P, p, S.step_up_window_s, "email.change")
+        new = valid_email(body.new_email)
+        flow = str(uuid.uuid4())
+        with tx("mb_auth") as cur:
+            P._limit(cur, "email_change_user", p.user_id)
+            cur.execute("SELECT 1 FROM mb_auth.review_accounts WHERE user_id = %s", (p.user_id,))
+            if cur.fetchone():
+                raise fail("not_allowed", 409, "Review accounts keep their email address.")
+            cur.execute("SELECT 1 FROM mb.users WHERE email = %s", (new,))
+            taken = cur.fetchone() is not None
+            code = ""
+            if not taken:
+                code, _ = issue_token(cur, "email_change", new, p.user_id, flow, False, CODE_TTL, extra={"new_email": new})
+        if code:
+            send(new, "email_change_code", {"code": code, "minutes": CODE_TTL // 60})
+        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
+
+    @when(F.accounts, app.post("/api/v2/auth/email/change/verify"))
+    def email_change_verify(body: EmailChangeVerify, request: Request, p: Principal = Depends(h.principal)):
+        gate(F.accounts)
+        with tx("mb_auth") as cur:
+            t = check_token(cur, "email_change", body.flow_id, body.code, "", ip_of(request))
+            if str(t["user_id"]) != p.user_id:
+                raise fail("code_invalid", 400, "That code is not right.")
+            cur.execute("SELECT email FROM mb.users WHERE id = %s", (p.user_id,))
+            old = str(cur.fetchone()["email"] or "")
+            cur.execute("SELECT 1 FROM mb.users WHERE email = %s", (str(t["email"]),))
+            if cur.fetchone():
+                raise fail("code_invalid", 400, "That code is not right.")
+            cur.execute("UPDATE mb.users SET email = %s, updated_at = now() WHERE id = %s", (str(t["email"]), p.user_id))
+            P._audit(cur, "email.change", p.user_id)
+        if old and M.accepts(old):
+            send(old, "account_changed", {"what": CHANGES["email_changed"]})
+        return {"ok": True}
+
+    @when(F.accounts or F.passkeys, app.post("/api/v2/auth/mfa/remove"))
+    def mfa_remove(p: Principal = Depends(h.principal)):
+        gate(F.accounts or F.passkeys)
+        stepup.require(P, p, S.step_up_window_s, "mfa.remove")
+        with tx("mb_auth") as cur:
+            f = factors(cur, p.user_id)
+            if not f["totp"]:
+                raise fail("not_found", 404, "not_found")
+            if is_staff(cur, p.user_id) and not f["passkey"]:
+                raise fail("last_factor", 409, "Add a passkey first: a staff account always keeps a second step.")
+            cur.execute("DELETE FROM mb_auth.totp_factors WHERE user_id = %s", (p.user_id,))
+            cur.execute("UPDATE mb.users SET mfa_enrolled = false WHERE id = %s", (p.user_id,))
+            P._audit(cur, "mfa.remove", p.user_id)
+        notify(p.user_id, "authenticator_removed")
+        return {"ok": True}
+
+    # ================================================== staff reset through an admin; invitations
+    @when(F.accounts, app.post("/api/v2/admin/staff/{uid}/reset-sign-in"))
+    def staff_reset(uid: str, body: StaffResetIn, c=Depends(h.context)):
+        gate(F.accounts)
+        h.step_up(c)  # admin: aal2 + an authenticator code or passkey in the last 5 minutes
+        target = _uuid_or_none(uid)
+        if not {"tenant_admin", "platform_admin"} & set(c.roles) or not target:
+            raise fail("forbidden", 403, "You do not have access to this.")
+        if len(body.reason.strip()) < 10:
+            raise fail("reason_required", 422, "Please write why (at least 10 characters).")
+        if not body.identity_checked:
+            raise fail("identity_check_required", 422, "Confirm that you checked this person's identity first.")
+        if target == c.p.user_id:
+            raise fail("forbidden", 403, "Ask another admin to reset your own sign-in.")
+        if not M.enabled:
+            raise fail("email_unavailable", 503, "Email is not set up, so a reset link cannot be sent.")
+        with tx("mb_auth") as cur:
+            P._limit(cur, "admin_reset_actor", c.p.user_id)
+            cur.execute(
+                "SELECT u.email, bool_or(r.requires_mfa) AS staff, bool_or(m.role_code = 'platform_admin') AS padmin,"
+                " bool_or(m.tenant_id = %s) AS here FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id AND m.status = 'active'"
+                " JOIN mb.roles r ON r.code = m.role_code WHERE u.id = %s AND u.status = 'active' GROUP BY u.email",
+                (c.tenant_id, target),
+            )
+            t = cur.fetchone()
+            allowed = t and t["staff"] and ("platform_admin" in c.roles or (t["here"] and not t["padmin"]))
+            if not allowed:
+                P._audit(cur, "staff.reset", c.p.user_id, "denied", {"target": target})
+                raise fail("not_found", 404, "not_found")
+            cur.execute("DELETE FROM mb_auth.totp_factors WHERE user_id = %s", (target,))
+            cur.execute("DELETE FROM mb_auth.passwords WHERE user_id = %s", (target,))
+            cur.execute("UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (target,))
+            cur.execute("UPDATE mb.users SET mfa_enrolled = false WHERE id = %s", (target,))
+            end_everything(cur, target)
+            token = secrets.token_urlsafe(24)
+            cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'staff_reset' AND user_id = %s AND consumed_at IS NULL", (target,))
+            cur.execute(
+                "INSERT INTO mb_auth.email_tokens (purpose, email, user_id, link_hash, expires_at, extra) VALUES ('staff_reset', %s, %s, %s, now() + make_interval(hours => %s), %s::jsonb)",
+                (t["email"], target, sha(token), STAFF_RESET_HOURS, '{"by":"admin"}'),
+            )
+            P._audit(cur, "staff.reset", c.p.user_id, details={"target": target, "reason_len": len(body.reason), "identity_checked": True})
+        send(str(t["email"]), "staff_reset", {"link": link_for("staff/reset", token), "hours": STAFF_RESET_HOURS})
+        return {"ok": True, "message": "Their sign-in is reset and every device is signed out. They got a link to set a new password."}
+
+    @when(F.accounts, app.post("/api/v2/auth/staff-reset/complete"))
+    def staff_reset_complete(body: StaffResetComplete):
+        gate(F.accounts)
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'staff_reset' AND link_hash = %s AND consumed_at IS NULL AND expires_at > now() RETURNING user_id, email",
+                (sha(body.token.strip()),),
+            )
+            t = cur.fetchone()
+            if not t:
+                raise fail("link_invalid", 400, "This link was already used or has expired. Ask your clinic admin for a new one.")
+            problem = password_problem(body.new_password, str(t["email"]))
+            if problem:
+                raise fail("weak_password", 422, problem)
+            set_password(cur, str(t["user_id"]), hash_password(body.new_password), "staff_reset")
+            P._audit(cur, "staff.reset.complete", str(t["user_id"]))
+        return {"ok": True, "message": "Your new password is set. Sign in, then set up your authenticator or passkey."}
+
+    @when(F.registration == "invite", app.post("/api/v2/admin/registration-invites", status_code=201))
+    def registration_invite(body: InviteIn, c=Depends(h.context)):
+        gate(F.registration == "invite")
+        h.step_up(c)
+        if "platform_admin" not in c.roles:
+            raise fail("forbidden", 403, "You do not have access to this.")
+        email = valid_email(body.email)
+        token = secrets.token_urlsafe(24)
+        with tx("mb_auth") as cur:
+            P._limit(cur, "invite_actor", c.p.user_id)
+            cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'invite' AND email = %s AND consumed_at IS NULL", (email,))
+            cur.execute(
+                "INSERT INTO mb_auth.email_tokens (purpose, email, link_hash, expires_at) VALUES ('invite', %s, %s, now() + make_interval(days => %s))",
+                (email, sha(token), INVITE_DAYS),
+            )
+            P._audit(cur, "registration.invite", c.p.user_id)
+        if not send(email, "invite", {"link": link_for("create", token), "days": INVITE_DAYS}):
+            raise fail("email_busy", 503, "We could not send the invitation right now.")
+        return {"ok": True, "expires_in_days": INVITE_DAYS}
+
+    # ================================================== Continue with Google (GOOGLE_SIGNIN)
+    from .idtoken import GoogleTokenError, GoogleVerifier
+
+    verifier = GoogleVerifier(F.google_client_id, F.google_issuers, F.google_jwks_url)
+    app.state.google_verifier = verifier  # tests point its transport at a local fake issuer
+
+    @when(F.google_signin, app.post("/api/v2/auth/google/nonce"))
+    def google_nonce(request: Request):
+        gate(F.google_signin)
+        same_site(request)
+        with tx("mb_auth") as cur:
+            P._limit(cur, "google_ip", ip_of(request))
+            nonce, bind = secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+            cur.execute(
+                "INSERT INTO mb_auth.google_nonces (nonce_hash, binding_hash, expires_at) VALUES (%s, %s, now() + interval '10 minutes')",
+                (sha(nonce), sha(bind)),
+            )
+        resp = JSONResponse({"nonce": nonce, "client_id": F.google_client_id})
+        resp.set_cookie(GOOGLE_BIND_COOKIE, bind, max_age=600, path="/api/v2/auth/google", secure=True, httponly=True, samesite=S.cookie_samesite)
+        cookies._mark_partitioned(S, resp)
+        return resp
+
+    @when(F.google_signin, app.post("/api/v2/auth/google/signin"))
+    def google_signin(body: GoogleIn, request: Request):
+        gate(F.google_signin)
+        same_site(request)
+        ip = ip_of(request)
+        with tx("mb_auth") as cur:
+            P._limit(cur, "google_ip", ip)
+        try:
+            claims = verifier.verify(body.credential)
+        except GoogleTokenError as e:
+            with tx("mb_auth") as cur:
+                P._audit(cur, "login.google", None, "denied", {"reason": e.reason})
+            raise fail("google_invalid", 401, "Google sign-in did not work. Please try again.") from None
+        bind = request.cookies.get(GOOGLE_BIND_COOKIE, "")
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "UPDATE mb_auth.google_nonces SET used_at = now() WHERE nonce_hash = %s AND binding_hash = %s AND used_at IS NULL AND expires_at > now() RETURNING id",
+                (sha(claims["nonce"]), sha(bind) if bind else b"\0"),
+            )
+            if not cur.fetchone():
+                P._audit(cur, "login.google", None, "denied", {"reason": "nonce"})
+                raise fail("google_invalid", 401, "Google sign-in did not work. Please try again.")
+            cur.execute("SELECT g.user_id, u.status FROM mb_auth.google_identities g JOIN mb.users u ON u.id = g.user_id WHERE g.sub = %s", (claims["sub"],))
+            linked = cur.fetchone()
+            if linked:
+                if linked["status"] != "active":
+                    raise fail("account_inactive", 403, "This account is closed.")
+                cur.execute("UPDATE mb_auth.google_identities SET last_used_at = now() WHERE sub = %s", (claims["sub"],))
+            email = claims["email"]
+            existing = None
+            if not linked:
+                cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
+                existing = cur.fetchone()
+                if existing:
+                    ticket = secrets.token_urlsafe(24)
+                    cur.execute(
+                        "INSERT INTO mb_auth.google_link_tickets (ticket_hash, sub, email, user_id, expires_at) VALUES (%s, %s, %s, %s, now() + interval '15 minutes')",
+                        (sha(ticket), claims["sub"], email, existing["id"]),
+                    )
+                    P._audit(cur, "login.google", str(existing["id"]), "denied", {"reason": "link_required"})
+        if linked:
+            return after_first_factor(str(linked["user_id"]), "google", body.device_label, ip, request)
+        if existing:
+            return JSONResponse(
+                {"step": "link_required", "link_ticket": ticket, "message": "You already have a MedBridge account with this email. Sign in with it once to link Google."},
+                409,
+            )
+        if S.env != "prod" and not email.endswith("@example.test"):
+            raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
+        with tx("mb_auth") as cur:
+            inv = invite_ok(cur, body.invite, email)
+            if F.registration == "off" or (F.registration == "invite" and not inv):
+                raise fail("registration_closed", 403, "Creating a new account is not open right now.")
+            if not body.accept_terms:
+                raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
+            if inv:
+                cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (inv["id"],))
+        uid = create_patient_account(email, claims["name"], None, claims)
+        return session(uid, body.device_label, ip, "aal1", "google", True, request, 201)
+
+    @when(F.google_signin, app.post("/api/v2/auth/google/link"))
+    def google_link(body: LinkTicketIn, p: Principal = Depends(h.principal)):
+        """Link Google to an existing account only after that account's own sign-in: password (+ its
+        second step when it has one, always for staff) in this session within the step-up window."""
+        gate(F.google_signin)
+        with tx("mb_auth") as cur:
+            staff = is_staff(cur, p.user_id)
+            f = factors(cur, p.user_id)
+            needs_mfa = staff or f["totp"] or f["passkey"]
+            fresh = p.auth_at and time.time() - p.auth_at <= S.step_up_window_s
+            ok_signin = (p.auth_method or "").startswith("password") and fresh and (not needs_mfa or p.aal == "aal2")
+            if not ok_signin:
+                P._audit(cur, "google.link", p.user_id, "denied", {"reason": "password_signin_required"})
+                raise fail("step_up_required", 403, "Please sign in with your password (and second step) first, then link Google.")
+            cur.execute(
+                "UPDATE mb_auth.google_link_tickets SET used_at = now() WHERE ticket_hash = %s AND user_id = %s AND used_at IS NULL AND expires_at > now() RETURNING sub, email, user_id",
+                (sha(body.link_ticket.strip()), p.user_id),
+            )
+            t = cur.fetchone()
+            if not t or str(t["user_id"]) != p.user_id:
+                raise fail("link_invalid", 400, "This link request has expired. Please try Continue with Google again.")
+            cur.execute("SELECT 1 FROM mb_auth.google_identities WHERE sub = %s OR user_id = %s", (t["sub"], p.user_id))
+            if cur.fetchone():
+                raise fail("already_linked", 409, "A Google account is already linked.")
+            cur.execute("INSERT INTO mb_auth.google_identities (sub, user_id, email) VALUES (%s, %s, %s)", (t["sub"], p.user_id, t["email"]))
+            P._audit(cur, "google.link", p.user_id)
+        notify(p.user_id, "google_linked")
+        return {"ok": True}
+
+    # ================================================== passkeys (PASSKEYS)
+    def pk():
+        from . import passkeys
+
+        return passkeys
+
+    def challenge_row(cur, cid: str, purpose: str) -> dict:
+        c_id = _uuid_or_none(cid)
+        cur.execute(
+            "UPDATE mb_auth.webauthn_challenges SET used_at = now() WHERE id = %s AND purpose = %s AND used_at IS NULL AND expires_at > now() RETURNING *",
+            (c_id, purpose),
+        )
+        r = cur.fetchone() if c_id else None
+        if not r:
+            raise fail("passkey_invalid", 400, "That did not work. Please try again.")
+        return r
+
+    def bootstrap_or_fresh(cur, p: Principal, action: str) -> None:
+        """Adding a factor is a factor change (step-up), except a staff account's first factor."""
+        if is_staff(cur, p.user_id) and not any(factors(cur, p.user_id).values()):
+            return
+        if not stepup.is_fresh(p, S.step_up_window_s):
+            P._audit(cur, action, p.user_id, "denied", {"reason": "step_up_required"})
+            raise fail("step_up_required", 403, "Please confirm it is you again first.")
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/register/options"))
+    def passkey_register_options(p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        with tx("mb_auth") as cur:
+            bootstrap_or_fresh(cur, p, "passkey.add")
+            cur.execute("SELECT credential_id FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (p.user_id,))
+            exclude = [bytes(r["credential_id"]) for r in cur.fetchall()]
+            ch = pk().new_challenge()
+            cur.execute(
+                "INSERT INTO mb_auth.webauthn_challenges (purpose, user_id, session_id, challenge, expires_at) VALUES ('register', %s, %s, %s, now() + interval '5 minutes') RETURNING id",
+                (p.user_id, p.session_id, ch),
+            )
+            cid = str(cur.fetchone()["id"])
+        opts = pk().registration_options(F.webauthn_rp_id, F.webauthn_rp_name, uuid.UUID(p.user_id).bytes, p.email or "MedBridge user", ch, exclude)
+        return {"challenge_id": cid, "publicKey": opts}
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/register/verify", status_code=201))
+    def passkey_register_verify(body: PasskeyVerifyIn, p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        with tx("mb_auth") as cur:
+            ch = challenge_row(cur, body.challenge_id, "register")
+            if str(ch["user_id"]) != p.user_id or str(ch["session_id"]) != p.session_id:
+                raise fail("passkey_invalid", 400, "That did not work. Please try again.")
+        try:
+            v = pk().verify_registration(body.credential, bytes(ch["challenge"]), F.webauthn_rp_id, F.webauthn_origins)
+        except pk().PasskeyError as e:
+            with tx("mb_auth") as cur:
+                P._audit(cur, "passkey.add", p.user_id, "denied", {"reason": e.reason})
+            raise fail("passkey_invalid", 400, "That did not work. Please try again.") from None
+        transports = [t for t in (body.credential.get("response", {}).get("transports") or []) if isinstance(t, str)][:6]
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT 1 FROM mb_auth.webauthn_credentials WHERE credential_id = %s", (v.credential_id,))
+            if cur.fetchone():
+                raise fail("passkey_exists", 409, "This passkey is already saved.")
+            cur.execute(
+                "INSERT INTO mb_auth.webauthn_credentials (user_id, credential_id, public_key, sign_count, transports, aaguid, backed_up, label, rp_id)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                (
+                    p.user_id,
+                    v.credential_id,
+                    v.credential_public_key,
+                    v.sign_count,
+                    transports,
+                    str(v.aaguid),
+                    bool(v.credential_backed_up),
+                    body.label.strip()[:60] or "Passkey",
+                    F.webauthn_rp_id,
+                ),
+            )
+            kid = str(cur.fetchone()["id"])
+            # a passkey with user verification is a strong factor: this session now counts as two-step
+            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (p.session_id,))
+            P._audit(cur, "passkey.add", p.user_id, details={"passkey": kid})
+            out = P._issue(cur, p.session_id, p.user_id, "aal2")
+        notify(p.user_id, "passkey_added")
+        return cookies.token_response(S, {**out, "passkey_id": kid}, 201)
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/login/options"))
+    def passkey_login_options(body: PasskeyOptionsIn, request: Request):
+        gate(F.passkeys)
+        with tx("mb_auth") as cur:
+            P._limit(cur, "passkey_ip", ip_of(request))
+            allow: list[bytes] = []
+            flow = None
+            if body.flow_id:
+                fl = open_flow(cur, body.flow_id)
+                if "passkey" not in fl["methods"]:
+                    raise fail("method_not_allowed", 403, "Please use another way.")
+                flow = str(fl["id"])
+                cur.execute("SELECT credential_id FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (fl["user_id"],))
+                allow = [bytes(r["credential_id"]) for r in cur.fetchall()]
+            ch = pk().new_challenge()
+            cur.execute(
+                "INSERT INTO mb_auth.webauthn_challenges (purpose, flow_id, challenge, expires_at) VALUES ('login', %s, %s, now() + interval '5 minutes') RETURNING id",
+                (flow, ch),
+            )
+            cid = str(cur.fetchone()["id"])
+        return {"challenge_id": cid, "publicKey": pk().authentication_options(F.webauthn_rp_id, ch, allow)}
+
+    def check_assertion(cur, credential: dict, challenge: bytes, user_id: str | None) -> dict:
+        try:
+            cred_id = pk().credential_id_of(credential)
+        except pk().PasskeyError:
+            raise fail("passkey_invalid", 400, "That did not work. Please try again.") from None
+        cur.execute("SELECT * FROM mb_auth.webauthn_credentials WHERE credential_id = %s AND revoked_at IS NULL FOR UPDATE", (cred_id,))
+        row = cur.fetchone()
+        if not row or (user_id and str(row["user_id"]) != user_id):
+            raise fail("passkey_invalid", 400, "That did not work. Please try again.")
+        try:
+            v = pk().verify_authentication(credential, challenge, F.webauthn_rp_id, F.webauthn_origins, bytes(row["public_key"]), int(row["sign_count"]))
+        except pk().PasskeyError as e:
+            P._audit(cur, "passkey.use", str(row["user_id"]), "denied", {"reason": e.reason, "passkey": str(row["id"])})
+            raise fail("passkey_invalid", 400, "That did not work. Please try again.") from None
+        cur.execute("UPDATE mb_auth.webauthn_credentials SET sign_count = %s, last_used_at = now() WHERE id = %s", (v.new_sign_count, row["id"]))
+        return row
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/login/verify"))
+    def passkey_login_verify(body: PasskeyVerifyIn, request: Request):
+        gate(F.passkeys)
+        same_site(request)
+        ip = ip_of(request)
+        refusal: AuthError | None = None
+        with tx("mb_auth") as cur:
+            P._limit(cur, "passkey_ip", ip)
+            ch = challenge_row(cur, body.challenge_id, "login")
+            fl = None
+            if ch["flow_id"]:
+                cur.execute("SELECT * FROM mb_auth.login_flows WHERE id = %s AND consumed_at IS NULL AND expires_at > now() FOR UPDATE", (ch["flow_id"],))
+                fl = cur.fetchone()
+                if not fl:
+                    raise fail("flow_invalid", 400, "Please sign in again.")
+            try:
+                row = check_assertion(cur, body.credential, bytes(ch["challenge"]), str(fl["user_id"]) if fl else None)
+            except AuthError as e:
+                refusal = e  # keep the audit row and the used challenge
+            if not refusal:
+                uid = str(row["user_id"])
+                cur.execute("SELECT status FROM mb.users WHERE id = %s", (uid,))
+                if cur.fetchone()["status"] != "active":
+                    raise fail("passkey_invalid", 400, "That did not work. Please try again.")
+                if fl:
+                    cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE id = %s", (fl["id"],))
+        if refusal:
+            raise refusal
+        method = f"{fl['first_factor']}+passkey" if fl else "passkey"
+        return session(uid, body.device_label, ip, "aal2", method, True, request)
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/reauth/options"))
+    def passkey_reauth_options(p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT credential_id FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (p.user_id,))
+            allow = [bytes(r["credential_id"]) for r in cur.fetchall()]
+            if not allow:
+                raise fail("not_found", 404, "not_found")
+            ch = pk().new_challenge()
+            cur.execute(
+                "INSERT INTO mb_auth.webauthn_challenges (purpose, user_id, session_id, challenge, expires_at) VALUES ('reauth', %s, %s, %s, now() + interval '5 minutes') RETURNING id",
+                (p.user_id, p.session_id, ch),
+            )
+            cid = str(cur.fetchone()["id"])
+        return {"challenge_id": cid, "publicKey": pk().authentication_options(F.webauthn_rp_id, ch, allow)}
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/reauth/verify"))
+    def passkey_reauth_verify(body: PasskeyVerifyIn, p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        refusal: AuthError | None = None
+        with tx("mb_auth") as cur:
+            ch = challenge_row(cur, body.challenge_id, "reauth")
+            if str(ch["user_id"]) != p.user_id or str(ch["session_id"]) != p.session_id:
+                raise fail("passkey_invalid", 400, "That did not work. Please try again.")
+            try:
+                check_assertion(cur, body.credential, bytes(ch["challenge"]), p.user_id)
+            except AuthError as e:
+                refusal = e
+            if not refusal:
+                # a verified passkey is a strong factor: fresh for deletes (reauth_at) and staff step-up (mfa_at)
+                cur.execute("UPDATE mb_auth.sessions SET reauth_at = now(), mfa_at = CASE WHEN aal = 'aal2' THEN now() ELSE mfa_at END WHERE id = %s", (p.session_id,))
+                P._audit(cur, "session.reauth", p.user_id, details={"method": "passkey"})
+        if refusal:
+            raise refusal
+        return {"ok": True, "method": "passkey", "fresh_for_s": S.step_up_window_s}
+
+    @when(F.passkeys, app.get("/api/v2/auth/passkeys"))
+    def passkey_list(p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "SELECT id, label, created_at, last_used_at, backed_up FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL ORDER BY created_at",
+                (p.user_id,),
+            )
+            return {"items": [{**r, "id": str(r["id"])} for r in cur.fetchall()]}
+
+    @when(F.passkeys, app.post("/api/v2/auth/passkeys/{kid}/remove"))
+    def passkey_remove(kid: str, p: Principal = Depends(h.principal)):
+        gate(F.passkeys)
+        stepup.require(P, p, S.step_up_window_s, "passkey.remove")
+        with tx("mb_auth") as cur:
+            f = factors(cur, p.user_id)
+            cur.execute("SELECT count(*) AS n FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (p.user_id,))
+            n = cur.fetchone()["n"]
+            if is_staff(cur, p.user_id) and not f["totp"] and n <= 1:
+                raise fail("last_factor", 409, "Add another passkey or an authenticator first: a staff account always keeps a second step.")
+            cur.execute(
+                "UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE id = %s AND user_id = %s AND revoked_at IS NULL RETURNING id", (_uuid_or_none(kid), p.user_id)
+            )
+            if not cur.fetchone():
+                raise fail("not_found", 404, "not_found")
+            P._audit(cur, "passkey.remove", p.user_id, details={"passkey": kid})
+        notify(p.user_id, "passkey_removed")
+        return {"ok": True}

@@ -59,11 +59,20 @@ NOT_COVERED_TEXT = {
 LANG_NOTE = "AI-written, not medically or legally reviewed"
 
 
+def _no_fresh_check(c, action: str) -> None:
+    """Fail closed when no step-up check was wired in: the sensitive action is refused."""
+    from .auth import AuthError
+
+    raise AuthError("step_up_required", 403, "Please confirm it is you again first.")
+
+
 @dataclass
 class Helpers:
     s: SaasSettings
     context: Callable
     audit: Callable
+    sched: object = None  # M10 scheduling hooks (scheduling.Scheduling), set by app.py; None = none
+    fresh: Callable = _no_fresh_check  # M10 step-up (app.fresh_identity): consent changes need a fresh identity check (default refuses: fail closed)
 
 
 class ReportValueIn(BaseModel):
@@ -237,7 +246,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             except psycopg.errors.RaiseException as e:
                 st, code, msg = _map(str(e.diag.message_primary or "refused"))
                 raise Problem(st, code, msg) from e
-            return {"items": cur.fetchone()["r"]}
+            items = cur.fetchone()["r"]
+        if h.sched:  # M10: hide slots the doctor is busy in on their connected Google Calendar (flag)
+            items = h.sched.filter_slots(_uuid(did), items)
+        return {"items": items}
 
     # ---------------- patient: profiles, home, records ----------------
     @app.get("/api/v2/patient/profiles")
@@ -281,10 +293,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/patient/{pid}/consents", status_code=201)
     def consent_give(pid: str, body: ConsentGiveIn, c: Ctx = ctx_dep):
+        h.fresh(c, "consent.give")  # M10 step-up: consent change
         return call(c, "consent.give", "pt_consent_give(%s, %s, %s)", (pid_of(pid), body.purpose, _lang(body.language)))
 
     @app.post("/api/v2/patient/consents/{cid}/withdraw")
     def consent_withdraw(cid: str, c: Ctx = ctx_dep):
+        h.fresh(c, "consent.withdraw")  # M10 step-up: consent change
         return call(c, "consent.withdraw", "pt_consent_withdraw(%s)", (_uuid(cid),))
 
     # ---------------- doctors with access, family and caregivers ----------------
@@ -294,6 +308,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/patient/grants/{gid}/revoke")
     def grant_revoke(gid: str, c: Ctx = ctx_dep):
+        h.fresh(c, "grant.revoke")  # M10 step-up: consent change
         return call(c, "grant.revoke", "pt_grant_revoke(%s)", (_uuid(gid),))
 
     @app.get("/api/v2/patient/{pid}/family")
@@ -302,6 +317,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/patient/{pid}/family/invite", status_code=201)
     def family_invite(pid: str, body: InviteIn, c: Ctx = ctx_dep):
+        h.fresh(c, "family.invite")  # M10 step-up: consent change
         return call(
             c,
             "family.invite",
@@ -311,10 +327,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/patient/family/{lid}/scopes")
     def family_scopes(lid: str, body: ScopesIn, c: Ctx = ctx_dep):
+        h.fresh(c, "family.scopes")  # M10 step-up: consent change
         return call(c, "family.scopes", "pt_family_scopes(%s, %s::text[])", (_uuid(lid), body.scopes))
 
     @app.post("/api/v2/patient/family/{lid}/revoke")
     def family_revoke(lid: str, c: Ctx = ctx_dep):
+        h.fresh(c, "family.revoke")  # M10 step-up: consent change
         return call(c, "family.revoke", "pt_family_revoke(%s)", (_uuid(lid),))
 
     @app.get("/api/v2/patient/{pid}/access-history")
@@ -352,11 +370,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             "share_reports": body.share_reports,
             "share_medicines": body.share_medicines,
         }
-        return call(c, "appointment.book", "pt_book(%s, %s::jsonb, %s)", (S.env, json.dumps(p), reason_blob(pid, body.reason)))
+        if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
+            raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
+        r = call(c, "appointment.book", "pt_book(%s, %s::jsonb, %s)", (S.env, json.dumps(p), reason_blob(pid, body.reason)))
+        if h.sched:
+            h.sched.booked(c, r)  # M10: calendar + Meet (flag), neutral email (sender); never fails the booking
+        return r
 
     @app.post("/api/v2/patient/appointments/{aid}/cancel")
     def cancel(aid: str, c: Ctx = ctx_dep):
-        return call(c, "appointment.cancel", "pt_cancel(%s)", (_uuid(aid),))
+        r = call(c, "appointment.cancel", "pt_cancel(%s)", (_uuid(aid),))
+        if h.sched:
+            h.sched.cancelled(c, r if isinstance(r, dict) and r.get("id") else {"id": _uuid(aid)})
+        return r
 
     @app.post("/api/v2/patient/appointments/{aid}/rebook", status_code=201)
     def rebook(aid: str, body: BookIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
@@ -373,7 +399,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             cur.execute("SELECT patient_id::text FROM appointments WHERE id = %s", (aid,))
             row = cur.fetchone()
             blob = reason_blob(row["patient_id"], body.reason) if row else None
-            return run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
+            if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
+                raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
+            r = run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
+        if h.sched:
+            h.sched.rebooked(c, aid, r)
+        return r
 
     # ---------------- Ask MedBridge (privacy guard first) ----------------
     def ask_country(cur, choice: str | None = None) -> str | None:
