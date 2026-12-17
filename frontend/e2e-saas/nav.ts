@@ -15,8 +15,13 @@ export async function openTab(page: Page, id: string) {
   const b = page.getByTestId(`ws-nav-${id}`);
   const group = page.getByTestId("ws-nav").locator(`[data-nav-children~="${id}"]`);
   await expect(b.or(group).first()).toBeAttached();
-  if ((await b.count()) === 0) await press(page, group);
-  if ((await b.getAttribute("aria-current")) !== "page") await press(page, b);
+  if ((await b.count()) > 0) await press(page, b); // a person presses the item, even when it is the open one
+  else {
+    // a tab inside a group: the group opens its first tab, then the tab is pressed if it is another one
+    await press(page, group);
+    await expect(b).toBeVisible();
+    if ((await b.getAttribute("aria-current")) !== "page") await b.click();
+  }
   await expect(b).toHaveAttribute("aria-current", "page");
 }
 

@@ -221,7 +221,8 @@ export function WorkspaceShell(p: ShellProps) {
   // On the burgundy bar the controls are white with burgundy words (contrast 9.7:1).
   const onBar = "min-h-11 rounded-[12px] border border-white/70 bg-white font-semibold text-[#800020] hover:bg-[#f8edf0]";
   const lang = (
-    <span className="flex items-center gap-1 text-[15px]" data-testid={p.langIds.bar}>
+    // The hidden "Language" label takes the bar's colour too (white on burgundy on desktop), so no text of the bar is dark on burgundy.
+    <span className={`flex items-center gap-1 text-[15px] ${desktop ? "text-white" : "text-ink"}`} data-testid={p.langIds.bar}>
       <label className="flex items-center gap-1">
         <span className="sr-only">{ts(p.lang, "language")}</span>
         <select className={`${desktop ? onBar : "min-h-11 rounded-[12px] border border-[#cdc6c9] bg-white font-semibold text-ink"} px-2`} value={p.lang} onChange={(e) => p.onLang(e.target.value as Lang)} aria-label={ts(p.lang, "language")} data-testid={p.langIds.select}>
