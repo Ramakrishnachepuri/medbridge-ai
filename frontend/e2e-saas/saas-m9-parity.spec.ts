@@ -207,7 +207,11 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await patient(page);
     // M10 O1: the next visit is one short row that opens the visit; its words keep the row's width.
     // CI #180 (iPad): Home is drawn before the visits answer, so the row is measured once it is there.
+    // CI #182 (Pixel 7): until then the same row is a "Loading" line (a div); the visit replaces it with a
+    // button, so measuring the first one found could read an element already gone (boundingBox null). The
+    // row is measured once it shows the visit itself (its India time).
     await expect(page.getByTestId("pa-next-row")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("pa-next-row")).toContainText(/India time/, { timeout: 30_000 });
     const row = await page.getByTestId("pa-next-row").boundingBox();
     expect(row!.width).toBeGreaterThanOrEqual(340);
     expect(await page.getByTestId("pa-next-row").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
