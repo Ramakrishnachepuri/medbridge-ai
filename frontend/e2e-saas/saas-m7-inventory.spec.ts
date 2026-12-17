@@ -25,6 +25,12 @@ async function openWs(page: Page, ws: string, persona?: string, who?: RegExp) {
 async function seeAll(page: Page, ids: string[]) {
   for (const id of ids) await expect(page.getByTestId(id).first(), id).toBeVisible();
 }
+/** M10 Phase 2b (mockups c-staff, x-orgs, x-access): these pages open their form from a button beside the heading. */
+const FORM_BUTTON: Record<string, string> = { members: "invite-open", organisations: "org-add", breakglass: "bg-open" };
+async function openForm(page: Page, tab: string) {
+  const b = FORM_BUTTON[tab];
+  if (b) await page.getByTestId(b).click();
+}
 
 test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
   test("doctor (Dr Farah): Today, appointments, chart, five-step consultation, scribe, notes, prescriptions with check, follow-ups, documents, Medical reference", async ({ page }) => {
@@ -104,7 +110,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await page.getByTestId("switch-workspace-button").click();
     await page.getByTestId("switch-to-clinic_admin").click();
     await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
-    await seeAll(page, ["adm-overview", "adm-queue", "role-solo-note"]);
+    await seeAll(page, ["adm-queue", "role-solo-note"]); // M10 Phase 2b (O9): the clinic opens on Appointments
+    await openTab(page, "home");
+    await seeAll(page, ["adm-overview"]);
     for (const [tab, ids] of [
       ["schedules", ["adm-schedules", "sched-form"]],
       ["members", ["adm-members", "invite-send"]],
@@ -114,6 +122,7 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
       ["audit", ["adm-audit", "audit-row"]],
     ] as const) {
       await openTab(page, tab);
+      await openForm(page, tab);
       await seeAll(page, [...ids]);
     }
   });
@@ -163,7 +172,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
 
   test("clinic admin: today at the clinic with the queue, schedules and days off, doctors, staff and invitations, clinic details with plan features and request, payments, reports, activity log", async ({ page }) => {
     await openWs(page, "admin");
-    await seeAll(page, ["adm-overview", "kpi-today", "kpi-invites", "adm-queue", "queue-day", "adm-lang"]);
+    await seeAll(page, ["adm-queue", "queue-day", "adm-lang"]); // M10 Phase 2b (O9): Appointments first, the numbers on Home
+    await openTab(page, "home");
+    await seeAll(page, ["adm-overview", "kpi-today", "kpi-invites", "adm-insights"]);
     for (const [tab, ids] of [
       ["schedules", ["adm-schedules", "sched-form", "sched-doctor", "sched-day", "sched-start", "sched-end", "sched-add", "sched-generate", "sched-weeks", "sched-open-slots", "dayoff-date", "dayoff-add"]],
       ["doctors", ["adm-doctors", "doc-filter-all", "doc-filter-verified", "doctor-row", "doctor-status", "doctor-open"]],
@@ -174,6 +185,7 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
       ["audit", ["adm-audit", "audit-action", "audit-outcome", "audit-apply", "audit-download", "audit-row"]],
     ] as const) {
       await openTab(page, tab);
+      await openForm(page, tab);
       await seeAll(page, [...ids]);
     }
   });
@@ -195,7 +207,9 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await expect(page.getByTestId("clinic-edit")).toHaveCount(0);
     await page.getByTestId("demo-persona").selectOption("billing");
     await expect(page.getByTestId("ws-user")).toContainText(/Billing/, { timeout: 45_000 });
-    await seeAll(page, ["adm-overview", "admin-appt-row"]);
+    await seeAll(page, ["admin-appt-row"]); // M10 Phase 2b (O9): Appointments first (Coming up for billing), the numbers on Home
+    await openTab(page, "home");
+    await seeAll(page, ["adm-overview"]);
     await openTab(page, "billing");
     await seeAll(page, ["adm-billing", "payment-row", "payment-status", "refund-open"]);
     await openTab(page, "analytics");
@@ -217,6 +231,7 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
       ["audit", ["adm-audit", "audit-row", "audit-download", "audit-chain"]],
     ] as const) {
       await openTab(page, tab);
+      await openForm(page, tab);
       await seeAll(page, [...ids]);
     }
     await page.getByTestId("audit-chain").click();

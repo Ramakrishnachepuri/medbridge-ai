@@ -134,7 +134,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page2.getByTestId("signin-verify").click();
     await page2.getByTestId("mfa-code").fill(TOTP);
     await page2.getByTestId("mfa-verify").click();
-    await expect.poll(() => navLabels(page2)).toEqual(["Today at the clinic", "Staff and invitations"]); // M7: Home and Appointments merged; Members renamed
+    await expect.poll(() => navLabels(page2)).toEqual(["Appointments", "Staff"]); // M7: Home and Appointments merged; Members renamed. M10 Phase 2b (mockups c-*): plain names
     await expect(page2.getByTestId("admin-appt-row")).toContainText("Dr Farah (synthetic)");
   });
 

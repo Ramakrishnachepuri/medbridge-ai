@@ -54,6 +54,19 @@ const bQuiet = `${BTN.secondary} ${BTN_SMALL}`;
 const bDanger = `${BTN.danger} ${BTN_SMALL}`;
 const input = INPUT;
 const card = `${CARD} p-4`;
+/**
+ * M10 Phase 2b: after a form was checked on press, bring its first message on screen and put the cursor in
+ * the first field that needs a change (the owner: buttons are always pressable, the message is at the field).
+ */
+function showFirstError(root: Element | null) {
+  const later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
+  later(() => {
+    const msg = root?.querySelector<HTMLElement>("[data-field-error]");
+    if (!msg) return;
+    root?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus({ preventScroll: true });
+    if (typeof msg.scrollIntoView === "function") msg.scrollIntoView({ block: "center", inline: "nearest" });
+  });
+}
 /** One list row of the mockups (.row): white, light border, 12 px corners. */
 const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
 
@@ -396,7 +409,7 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
             const e = email.trim();
             const nb = { email: !e ? ax(lang, "Enter their email address.") : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? ax(lang, "That does not look like an email address.") : undefined, role: role ? undefined : ax(lang, "Choose what they will do.") };
             setBad(nb);
-            if (nb.email || nb.role) return;
+            if (nb.email || nb.role) return showFirstError(document.querySelector("[data-testid=invite-form]"));
             void run(async () => {
               await api.invite(t, e, role);
               setEmail("");
@@ -493,7 +506,7 @@ function InviteForm({ lang, roles, email, role, bad, onEmail, onRole, onSend, on
       <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
         {ax(lang, "Email")}
         <input className={`${input} ${bad.email ? "border-[#800020] ring-1 ring-[#800020]" : ""}`} type="email" value={email} onChange={(e) => onEmail(e.target.value)} placeholder="name@example.test" aria-invalid={bad.email ? true : undefined} aria-describedby={bad.email ? "invite-email-err" : undefined} data-testid="invite-email" />
-        {bad.email ? <span id="invite-email-err" className="text-[14px] font-semibold text-[#800020]" data-testid="invite-email-error">{bad.email}</span> : null}
+        {bad.email ? <span id="invite-email-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-email-error">{bad.email}</span> : null}
       </label>
       <fieldset className="m-0 grid gap-2 border-0 p-0" data-testid="invite-role" aria-invalid={bad.role ? true : undefined} aria-describedby={bad.role ? "invite-role-err" : undefined}>
         <legend className="mb-1.5 text-[14px] font-semibold text-[#38363a]">{ax(lang, "Role")}</legend>
@@ -506,7 +519,7 @@ function InviteForm({ lang, roles, email, role, bad, onEmail, onRole, onSend, on
             </span>
           </label>
         ))}
-        {bad.role ? <span id="invite-role-err" className="text-[14px] font-semibold text-[#800020]" data-testid="invite-role-error">{bad.role}</span> : null}
+        {bad.role ? <span id="invite-role-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-role-error">{bad.role}</span> : null}
       </fieldset>
       <div className="flex flex-wrap gap-2.5">
         <button type="submit" className={BTN.primary} data-testid="invite-send">{ax(lang, "Send invitation")}</button>
@@ -532,14 +545,14 @@ export function StaffResetForm({ lang, name, onReset, onCancel }: { lang: Lang; 
       <p className="m-0 text-[15px]">{ax(lang, "Reset sign-in for {name}? Their password and authenticator are removed, every device is signed out, and they get an email to set a new password.", { name })}</p>
       <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
         {ax(lang, "Why (at least 10 characters)")}
-        <input className={`${input} ${bad.reason ? "border-[#800020] ring-1 ring-[#800020]" : ""}`} value={reason} maxLength={300} onChange={(e) => (setReason(e.target.value), setBad((b) => ({ ...b, reason: undefined })))} data-testid="member-reset-reason" />
-        {bad.reason ? <span className="text-[14px] font-semibold text-[#800020]" data-testid="member-reset-reason-error">{bad.reason}</span> : null}
+        <input className={`${input} ${bad.reason ? "border-[#800020] ring-1 ring-[#800020]" : ""}`} aria-invalid={bad.reason ? true : undefined} value={reason} maxLength={300} onChange={(e) => (setReason(e.target.value), setBad((b) => ({ ...b, reason: undefined })))} data-testid="member-reset-reason" />
+        {bad.reason ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="member-reset-reason-error">{bad.reason}</span> : null}
       </label>
       <label className="flex min-h-11 items-start gap-3 text-[15px]">
         <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#800020]" checked={checked} onChange={(e) => (setChecked(e.target.checked), setBad((b) => ({ ...b, checked: undefined })))} data-testid="member-reset-checked" />
         <span>{ax(lang, "I checked it is really them, in person or by calling a number we already had.")}</span>
       </label>
-      {bad.checked ? <span className="text-[14px] font-semibold text-[#800020]" data-testid="member-reset-checked-error">{bad.checked}</span> : null}
+      {bad.checked ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="member-reset-checked-error">{bad.checked}</span> : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -548,6 +561,7 @@ export function StaffResetForm({ lang, name, onReset, onCancel }: { lang: Lang; 
             const nb = { reason: reason.trim().length < 10 ? ax(lang, "Please write why (at least 10 characters).") : undefined, checked: checked ? undefined : ax(lang, "Check who they are first.") };
             setBad(nb);
             if (!nb.reason && !nb.checked) onReset(reason.trim());
+            else showFirstError(ref.current);
           }}
           data-testid="member-reset-yes"
         >
@@ -639,7 +653,7 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
   const ref = useRevealOnMount<HTMLFormElement>();
   // M10 Phase 2b: checked when Save is pressed, each message under its field (no pale button, no browser bubble)
   const [bad, setBad] = useState<Record<string, string>>({});
-  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-testid={`clinic-${k}-error`}>{bad[k]}</span> : null);
+  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid={`clinic-${k}-error`}>{bad[k]}</span> : null);
   const ring = (k: string) => (bad[k] ? "border-[#800020] ring-1 ring-[#800020]" : "");
   const day = (d: number) => x.opening_hours[String(d)];
   const setDay = (d: number, v: [string, string] | null) => {
@@ -663,7 +677,7 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
         if (!/^[A-Za-z]{2}$/.test(x.state_code.trim())) nb.state = ax(lang, "Two letters, for example TG.");
         if (x.fee !== "" && !(Number(x.fee) >= 0)) nb.fee = ax(lang, "Enter the fee in rupees, for example 300.");
         setBad(nb);
-        if (Object.keys(nb).length) return;
+        if (Object.keys(nb).length) return showFirstError(ref.current);
         onSave({ name: x.name, city: x.city, state_code: x.state_code.toUpperCase(), timezone: "Asia/Kolkata", opening_hours: x.opening_hours, default_fee_paise: x.fee === "" ? null : Math.round(Number(x.fee) * 100), modes: x.modes, front_desk_phone: x.front_desk_phone || null, token_prefix: x.token_prefix.toUpperCase() });
       }}
       data-testid="clinic-form"
@@ -671,22 +685,22 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Name")}
-          <input className={`${input} ${ring("name")}`} value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} data-testid="clinic-name" />
+          <input className={`${input} ${ring("name")}`} aria-invalid={bad.name ? true : undefined} value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} data-testid="clinic-name" />
           {errOf("name")}
         </label>
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "City")}
-          <input className={`${input} ${ring("city")}`} value={x.city} onChange={(e) => setX({ ...x, city: e.target.value })} data-testid="clinic-city" />
+          <input className={`${input} ${ring("city")}`} aria-invalid={bad.city ? true : undefined} value={x.city} onChange={(e) => setX({ ...x, city: e.target.value })} data-testid="clinic-city" />
           {errOf("city")}
         </label>
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "State code")}
-          <input className={`${input} ${ring("state")}`} maxLength={2} value={x.state_code} onChange={(e) => setX({ ...x, state_code: e.target.value })} placeholder="TG" data-testid="clinic-state" />
+          <input className={`${input} ${ring("state")}`} aria-invalid={bad.state ? true : undefined} maxLength={2} value={x.state_code} onChange={(e) => setX({ ...x, state_code: e.target.value })} placeholder="TG" data-testid="clinic-state" />
           {errOf("state")}
         </label>
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Consultation fee (₹)")}
-          <input className={`${input} ${ring("fee")}`} inputMode="decimal" value={x.fee} onChange={(e) => setX({ ...x, fee: e.target.value })} data-testid="clinic-fee" />
+          <input className={`${input} ${ring("fee")}`} aria-invalid={bad.fee ? true : undefined} inputMode="decimal" value={x.fee} onChange={(e) => setX({ ...x, fee: e.target.value })} data-testid="clinic-fee" />
           {errOf("fee")}
         </label>
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
@@ -815,9 +829,12 @@ function ProfilePanel({ d, run, api, t, lang }: { d: Doctor; run: Run; api: Admi
   const [reg, setReg] = useState(d.registration_number ?? "");
   const [spec, setSpec] = useState(d.specialties.join(", "));
   const locked = d.status !== "applied";
+  const ref = useRevealOnMount<HTMLFormElement>(); // M10 Phase 2b: the profile opened under its row is brought on screen
   return (
     <form
-      className="grid gap-2 rounded-[12px] bg-[#faf7f8] p-3"
+      ref={ref}
+      tabIndex={-1}
+      className={`grid gap-3 rounded-[12px] bg-[#faf7f8] p-3.5 outline-none ${REVEAL_MARGIN}`}
       onSubmit={(e) => {
         e.preventDefault();
         const specialties = spec.split(",").map((s) => s.trim()).filter(Boolean);
@@ -864,8 +881,9 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
   const latest = new Map<string, Checks["checks"][number]>();
   for (const x of c?.checks ?? []) if (!latest.has(x.kind)) latest.set(x.kind, x);
   const act = (f: () => Promise<unknown>, done: string) => run(async () => (await f(), reload()), done);
+  const ref = useRevealOnMount<HTMLDivElement>(); // M10 Phase 2b (x-verify): the checks open on screen under the doctor
   return (
-    <div className="grid gap-3 rounded-[12px] bg-[#faf7f8] p-3" data-testid="checks-panel">
+    <div ref={ref} tabIndex={-1} className={`grid gap-3 rounded-[12px] bg-[#faf7f8] p-3.5 outline-none ${REVEAL_MARGIN}`} data-testid="checks-panel">
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       <ul className="grid gap-1">
         {(c?.required ?? []).map((k) => {
@@ -1289,6 +1307,8 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
   const [rows, err] = useLoad<AuditRow[]>(() => api.audit(t, applied), [t, JSON.stringify(applied)]);
   const [chain, setChain] = useState<string | null>(null);
   const [dl, setDl] = useState<string | null>(null);
+  // M10 Phase 2b: the check and the download say what happened next to the buttons, on screen (ui/reveal.tsx)
+  const [seq, setSeq] = useState(0);
   return (
     <Section title={ta(lang, "audit")} icon="shield" testId="adm-audit">
       <form
@@ -1339,8 +1359,10 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
               a.download = "medbridge-activity-log.csv";
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 10_000);
+              setSeq((n) => n + 1);
               setDl(ax(lang, "Downloaded {n} entries.", { n: csv.trim().split("\n").length - 1 }));
             } catch (e) {
+              setSeq((n) => n + 1);
               setDl(errText(e));
             }
           }}
@@ -1355,8 +1377,10 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
             onClick={async () => {
               try {
                 const r = await api.auditChain(t);
+                setSeq((n) => n + 1);
                 setChain(r.ok === null ? (r.note ?? "") : r.ok ? ax(lang, "The log has not been changed ({n} entries checked).", { n: r.rows }) : ax(lang, "The log may have been changed: {problems}", { problems: r.problems.join("; ") }));
               } catch (e) {
+                setSeq((n) => n + 1);
                 setChain(errText(e));
               }
             }}
@@ -1366,8 +1390,8 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
           </button>
         ) : null}
       </div>
-      {dl ? <p className="text-[15px]" data-testid="audit-dl">{dl}</p> : null}
-      {chain ? <p className="text-[15px]" data-testid="audit-chain-result">{chain}</p> : null}
+      <ResultLine ok={dl} seq={seq} okId="audit-dl" errId="audit-dl" />
+      <ResultLine ok={chain} seq={seq} okId="audit-chain-result" errId="audit-chain-result" />
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       {rows && rows.length === 0 ? <p className="m-0 text-muted" data-testid="audit-empty">{ax(lang, "Nothing recorded yet for the dates you picked.")}</p> : null}
       <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
@@ -1655,7 +1679,7 @@ function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: L
   const [runsIt, setRunsIt] = useState<"" | "yes" | "no">("");
   const [bad, setBad] = useState<Record<string, string>>({});
   const groups = (ts ?? []).filter((g) => g.kind === "organisation");
-  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-testid={`org-${k}-error`}>{bad[k]}</span> : null);
+  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid={`org-${k}-error`}>{bad[k]}</span> : null);
   const ring = (k: string) => (bad[k] ? "border-[#800020] ring-1 ring-[#800020]" : "");
   const kinds: [OrgKind, string][] = [["clinic", ax(lang, "Clinic")], ["organisation", ax(lang, "Group of clinics")], ["independent_doctor", ax(lang, "Solo doctor practice")]];
   const formRef = useReveal<HTMLFormElement>(adding ? 1 : null);
@@ -1678,7 +1702,7 @@ function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: L
             if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(x.slug.trim())) nb.slug = ax(lang, "Small letters, numbers and dashes, for example my-clinic.");
             if (x.kind === "independent_doctor" && !runsIt) nb.solo = ax(lang, "Choose Yes or No.");
             setBad(nb);
-            if (Object.keys(nb).length) return;
+            if (Object.keys(nb).length) return showFirstError(formRef.current);
             void run(async () => {
               await api.createTenant(t, { kind: x.kind, name: x.name.trim(), slug: x.slug.trim(), parent_id: x.kind === "clinic" && x.parent_id ? x.parent_id : null });
               setX({ ...x, name: "", slug: "" });
@@ -1689,12 +1713,12 @@ function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: L
           <h3 className="m-0 text-[18px] font-bold">{ax(lang, "Add organisation")}</h3>
           <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
             {ax(lang, "Name")}
-            <input className={`${input} ${ring("name")}`} value={x.name} onChange={(e) => (setX({ ...x, name: e.target.value }), setBad((b) => ({ ...b, name: "" })))} data-testid="org-name" />
+            <input className={`${input} ${ring("name")}`} aria-invalid={bad.name ? true : undefined} value={x.name} onChange={(e) => (setX({ ...x, name: e.target.value }), setBad((b) => ({ ...b, name: "" })))} data-testid="org-name" />
             {errOf("name")}
           </label>
           <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
             {ax(lang, "Short web name")}
-            <input className={`${input} ${ring("slug")}`} value={x.slug} onChange={(e) => (setX({ ...x, slug: e.target.value.toLowerCase() }), setBad((b) => ({ ...b, slug: "" })))} placeholder="my-clinic" data-testid="org-slug" />
+            <input className={`${input} ${ring("slug")}`} aria-invalid={bad.slug ? true : undefined} value={x.slug} onChange={(e) => (setX({ ...x, slug: e.target.value.toLowerCase() }), setBad((b) => ({ ...b, slug: "" })))} placeholder="my-clinic" data-testid="org-slug" />
             {errOf("slug")}
           </label>
           <fieldset className="m-0 border-0 p-0" data-testid="org-kind">

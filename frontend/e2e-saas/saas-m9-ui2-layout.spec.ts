@@ -5,6 +5,7 @@
 // than the screen and the key parts are visible. Chromium only (the sizes are set here); every test
 // starts its own in-browser demo database (start-demo), so no test shares data with another.
 import { expect, type Page, test } from "@playwright/test";
+import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -101,6 +102,7 @@ test("clinic admin: Visits this week says its real totals and labels a quiet wee
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.setViewportSize(SIZES[0]);
   await openWs(page, "admin");
+  await openTab(page, "home"); // M10 Phase 2b (O9): the clinic opens on Appointments; the week's visits are on Home
   for (const size of SIZES) {
     await page.setViewportSize(size);
     const total = page.getByTestId("adm-week-total");

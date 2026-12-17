@@ -34,7 +34,7 @@ eachSize((size) => {
     await expect(bar).toHaveCSS("background-color", "rgb(128, 0, 32)");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("ws-header")).not.toContainText(/RSPRS|Powered by|AI-written/);
-    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Organisations", "Doctor verification", "Emergency access", "Settings"]);
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]); // M10 Phase 2b (mockups x-*)
     if (await page.getByTestId("ws-nav-more").count()) throw new Error("no More button: five items fit");
     // Settings opens its first part; the switch on the page is in view and holds the Activity log
     await pressAndSee(page.getByTestId("ws-nav-settings"), page.getByTestId("ws-subnav"));
@@ -59,7 +59,7 @@ eachSize((size) => {
     await expect(page.getByTestId("ws-nav-profile")).toHaveAttribute("aria-current", "page");
     await page.getByTestId("demo-ws-admin").click();
     await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
-    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Team", "Schedules", "Settings"]);
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Appointments", "Team", "Schedules", "Settings"]); // M10 Phase 2b (O9, mockups c-*)
     await openTab(page, "audit"); // through Settings
     await expectInView(page.getByTestId("page-title"));
     await expect(page.getByTestId("page-title")).toHaveText("Activity log");
