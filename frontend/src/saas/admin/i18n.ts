@@ -3,7 +3,9 @@
 // Messages from the server (refusal reasons) stay in English for now.
 export type Lang = "en" | "te" | "hi";
 const S = {
+  todayWord: ["Today", "ఈ రోజు", "आज"],
   overview: ["Overview", "అవలోకనం", "सारांश"],
+  platformOverview: ["Platform overview", "ప్లాట్‌ఫారమ్ అవలోకనం", "प्लैटफ़ॉर्म का सारांश"],
   frontDesk: ["Today's queue", "ఈ రోజు క్యూ", "आज की कतार"],
   members: ["Staff and invitations", "సిబ్బంది మరియు ఆహ్వానాలు", "स्टाफ़ और निमंत्रण"],
   team: ["Platform team", "ప్లాట్‌ఫారమ్ బృందం", "प्लैटफ़ॉर्म टीम"],
@@ -163,3 +165,11 @@ export const AUDIT_KINDS: [string, string][] = [["", "Any action"], ["member", "
 
 export const WEEKDAY = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const MODE_NAME: Record<string, string> = { video: "Video", audio: "Phone call", text: "Chat", in_person: "In clinic" };
+
+/** "Today, Thu 17 Dec" on the clinic's clock (India), for the Home heading (mockup c-home). */
+export function adminToday(lang: Lang, now: number = Date.now()): string {
+  const loc = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-GB";
+  const d = new Date(now).toLocaleDateString(loc, { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
+  return `${S.todayWord[lang === "te" ? 1 : lang === "hi" ? 2 : 0]}, ${d}`;
+}
+

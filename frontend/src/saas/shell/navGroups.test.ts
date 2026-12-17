@@ -42,13 +42,16 @@ describe("two-level navigation", () => {
     expect(e.map((x) => x.id)).toEqual(["home", "doctors", "audit"]);
     expect(e.every((x) => !x.children)).toBe(true);
   });
-  it("clinic admin: Today, Team (doctors, staff), Schedules, Settings (details, payments, reports, activity log)", () => {
+  it("clinic admin: Home, Appointments, Team (doctors, staff), Schedules, Settings (details, payments, reports, activity log)", () => {
+    // M10 Phase 2b (O9, mockups c-*): Home keeps the overview, five items in all (O8)
     const e = groupNav("clinic_admin", navFor("clinic_admin", ["tenant_admin"]));
-    expect(e.map((x) => x.id)).toEqual(["appointments", "team", "schedules", "settings"]);
-    expect(e[1].children!.map((c) => c.id)).toEqual(["doctors", "members"]);
-    expect(e[3].children!.map((c) => c.id)).toEqual(["clinics", "billing", "analytics", "audit"]);
+    expect(e.map((x) => x.id)).toEqual(["home", "appointments", "team", "schedules", "settings"]);
+    expect(e.map((x) => x.label)).toEqual(["Home", "Appointments", "Team", "Schedules", "Settings"]);
+    expect(e.map((x) => x.short)).toEqual(["Home", "Visits", "Team", "Hours", "Settings"]);
+    expect(e[2].children!.map((c) => c.id)).toEqual(["doctors", "members"]);
+    expect(e[4].children!.map((c) => c.id)).toEqual(["clinics", "billing", "analytics", "audit"]);
     // front desk: no staff list, so Team is just Doctors; Settings is just Clinic details
-    expect(groupNav("clinic_admin", navFor("clinic_admin", ["front_desk"])).map((x) => x.id)).toEqual(["appointments", "doctors", "schedules", "clinics"]);
+    expect(groupNav("clinic_admin", navFor("clinic_admin", ["front_desk"])).map((x) => x.id)).toEqual(["home", "appointments", "doctors", "schedules", "clinics"]);
   });
   it("patient: Home, Visits, Ask, Records, Profile (Family and sharing, Privacy)", () => {
     const e = groupNav("patient", navFor("patient", ["patient"]));

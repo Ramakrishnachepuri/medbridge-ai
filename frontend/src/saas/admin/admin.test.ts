@@ -12,9 +12,9 @@ describe("admin navigation follows the role matrix", () => {
   const clinic = (roles: string[]) => navFor("clinic_admin", roles).map((t) => t.id);
   const platform = (roles: string[]) => navFor("platform_admin", roles).map((t) => t.id);
   it("clinic admin, front desk, billing, platform admin and auditor each get their own sections", () => {
-    expect(clinic(["tenant_admin"])).toEqual(["appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
-    expect(clinic(["front_desk"])).toEqual(["appointments", "schedules", "doctors", "clinics"]);
-    expect(clinic(["billing_admin"])).toEqual(["appointments", "doctors", "clinics", "billing", "analytics"]);
+    expect(clinic(["tenant_admin"])).toEqual(["home", "appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
+    expect(clinic(["front_desk"])).toEqual(["home", "appointments", "schedules", "doctors", "clinics"]);
+    expect(clinic(["billing_admin"])).toEqual(["home", "appointments", "doctors", "clinics", "billing", "analytics"]);
     expect(platform(["platform_admin"])).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
     expect(platform(["auditor"])).toEqual(["home", "doctors", "audit"]);
   });

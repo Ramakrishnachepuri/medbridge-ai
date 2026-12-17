@@ -8,7 +8,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
 import { ClinicInsights } from "./admin/ClinicInsights";
-import { ta } from "./admin/i18n";
+import { adminToday, ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
@@ -336,7 +336,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
         ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
         : shellWs === "family" && tab === "people" && ptOn
           ? { title: td(lang, "familyTitle"), purpose: td(lang, "familySummary") }
-          : undefined;
+          : shellWs === "clinic_admin" && tab === "home" && overview
+            ? { title: overview.tenant.name, purpose: adminToday(lang, now) }
+            : shellWs === "platform_admin" && tab === "home" && overview
+              ? { title: ta(lang, "platformOverview"), purpose: adminToday(lang, now) }
+              : undefined;
   return (
     <WorkspaceShell
       me={me}
@@ -530,17 +534,19 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
 
       {/* ---------------- clinic admin and platform admin ---------------- */}
-      {home && probed && ws === "admin" ? (
+      {/* M10 Phase 2b (O9): the clinic opens on Appointments (its queue first); Home keeps the day's numbers,
+          what needs attention and the week's visits. The privacy line stays on Home. */}
+      {home && probed && ws === "admin" && tab === "home" ? (
         <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{shellWs === "platform_admin" ? "Platform admins see counts and settings. Patient records open only through emergency access." : ta(lang, "noPatientData")}</p>
       ) : null}
-      {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("appointments") ? (
+      {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("home") ? (
         <>
-          <AdminOverview o={overview} lang={lang} onNav={go} queue={roles.some((r) => QUEUE_ROLES.includes(r))} />
-          {/* M10 Phase 1 (FUNC-21): today's queue right under the numbers that lead to it, so the insights
-              loading after it cannot push it off the screen once "Appointments today" brought it into view */}
-          {roles.some((r) => QUEUE_ROLES.includes(r)) ? <AdminSection api={client.admin!} tenant={tenant} tab="appointments" lang={lang} roles={roles} overview={overview} /> : null}
+          <AdminOverview o={overview} lang={lang} onNav={go} />
           {roles.some((r) => QUEUE_ROLES.includes(r)) ? <ClinicInsights api={client.admin!} tenant={tenant} lang={lang} /> : null}
         </>
+      ) : null}
+      {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("appointments") && roles.some((r) => QUEUE_ROLES.includes(r)) ? (
+        <AdminSection api={client.admin!} tenant={tenant} tab="appointments" lang={lang} roles={roles} overview={overview} />
       ) : null}
       {home && probed && adminOn && overview && shellWs === "platform_admin" && show("home") ? (
         <>

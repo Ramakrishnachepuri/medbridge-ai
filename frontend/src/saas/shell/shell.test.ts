@@ -153,14 +153,14 @@ describe("navigation", () => {
   });
 
   it("clinic and platform tabs follow the person's role", () => {
-    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.id)).toEqual(["appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
-    expect(navFor("clinic_admin", ["front_desk"]).map((n) => n.id)).toEqual(["appointments", "schedules", "doctors", "clinics"]);
-    expect(navFor("clinic_admin", ["billing_admin"]).map((n) => n.id)).toEqual(["appointments", "doctors", "clinics", "billing", "analytics"]);
-    expect(navFor("clinic_admin", ["auditor"]).map((n) => n.id)).toEqual(["appointments", "doctors", "audit"]);
+    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.id)).toEqual(["home", "appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
+    expect(navFor("clinic_admin", ["front_desk"]).map((n) => n.id)).toEqual(["home", "appointments", "schedules", "doctors", "clinics"]);
+    expect(navFor("clinic_admin", ["billing_admin"]).map((n) => n.id)).toEqual(["home", "appointments", "doctors", "clinics", "billing", "analytics"]);
+    expect(navFor("clinic_admin", ["auditor"]).map((n) => n.id)).toEqual(["home", "appointments", "doctors", "audit"]);
     expect(navFor("platform_admin", ["platform_admin"]).map((n) => n.id)).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
     expect(navFor("platform_admin", ["auditor"]).map((n) => n.id)).toEqual(["home", "doctors", "audit"]);
     expect(navFor("platform_admin", ["platform_support"]).map((n) => n.id)).toEqual(["home", "doctors"]);
-    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.label)).toEqual(["Today at the clinic", "Schedules", "Doctors", "Staff and invitations", "Clinic details", "Payments and plan", "Reports", "Activity log"]);
+    expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.label)).toEqual(["Home", "Appointments", "Schedules", "Doctors", "Staff", "Clinic details", "Payments and plan", "Reports", "Activity log"]); // M10 Phase 2b (O9, mockups c-*)
   });
 
   it("no tab is called feature flags, break-glass, audit log or members any more", () => {
