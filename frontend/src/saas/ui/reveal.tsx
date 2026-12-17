@@ -59,6 +59,24 @@ export function ResultLine({ ok, err, seq, okId, errId, className = "" }: { ok?:
   return null;
 }
 
+/** The phone's fixed bottom bar plus a gap: the same 104 px as the scroll-mb in REVEAL_MARGIN. */
+const BAR_CLEAR = 104;
+/** How much of a part that just opened must be readable above that line before nothing needs to move. */
+const START_SEEN = 64;
+
+/**
+ * M10 Phase 2a (CI #178, iPhone 13): bring the start of a part that just opened on screen, but only when it
+ * is not (it starts under the phone bottom bar, below the window, or above the top edge). Used for a
+ * sub-tab whose content is drawn under the tabs: on a phone the taller Phase 2a header pushed it under the
+ * bottom bar, so the press seemed to do nothing. Focus stays on the tab pressed unless `focus` is set.
+ */
+export function revealStart(el: HTMLElement | null, opts: { focus?: boolean } = {}) {
+  if (!el) return;
+  const top = el.getBoundingClientRect().top;
+  if (top >= 0 && top <= window.innerHeight - BAR_CLEAR - START_SEEN) return;
+  reveal(el, { focus: opts.focus ?? false, block: "start" });
+}
+
 /** Scroll to the top of the page and put focus on its heading (every tab or section change, FUNC-05). */
 export function revealPageTop(headingId: string) {
   window.scrollTo({ top: 0, left: 0 });

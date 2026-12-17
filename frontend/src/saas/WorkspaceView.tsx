@@ -4,7 +4,7 @@
 // one language picker, the sidebar or phone bottom bar, and the page title with its purpose line.
 // Data comes from a SaasClient, so the same screens run against the FastAPI API or, in the demo, the
 // in-browser database. The server checks every request; this file only decides what is offered.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
 import { ClinicInsights } from "./admin/ClinicInsights";
@@ -40,7 +40,7 @@ import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 import { deviceZone } from "./shell/zone";
-import { REVEAL_MARGIN, useReveal } from "./ui/reveal";
+import { REVEAL_MARGIN, revealStart, useReveal } from "./ui/reveal";
 import { offlineAware } from "./offline/offlineAsk";
 import { dropStaleV1Database } from "./offline/register";
 
@@ -143,19 +143,32 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profi
   // Add a report) opens it at the box that adds a report (CI #175, iPhone 13: below the bottom bar).
   const want = initial === "medicines" || initial === "upload" ? "reports" : initial;
   const [sub, setSub] = useState<string>(subs.some(([id]) => id === want) ? want! : (subs[0]?.[0] ?? "reports"));
+  // M10 Phase 2a (CI #178, iPhone 13): a pressed sub-tab shows its part where the person looks. Its start is
+  // brought above the phone bottom bar once the part is drawn (only when it is not already on screen).
+  const [opened, setOpened] = useState(0);
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (opened) revealStart(panel.current);
+  }, [opened]);
+  const open = (id: string) => {
+    setSub(id);
+    setOpened((n) => n + 1);
+  };
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={tp(lang, "records")}>
         {subs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={sub === id} className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white text-ink hover:border-brand-600"}`} onClick={() => setSub(id)} data-testid={`rec-tab-${id}`}>
+          <button key={id} type="button" role="tab" aria-selected={sub === id} className={`min-h-11 rounded-full border px-4 text-[15px] font-semibold ${sub === id ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white text-ink hover:border-brand-600"}`} onClick={() => open(id)} data-testid={`rec-tab-${id}`}>
             {label}
           </button>
         ))}
       </div>
+      <div ref={panel} className={`grid gap-3 ${REVEAL_MARGIN}`} data-testid="pa-records-part">
       {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} focusMedicines={initial === "medicines"} focusUpload={initial === "upload"} /> : null}
-      {sub === "visit" && patientOn && client.patient ? <VisitPrepSection api={client.patient} pid={pid} lang={lang} name={name} onAddReport={() => setSub("reports")} /> : null}
+      {sub === "visit" && patientOn && client.patient ? <VisitPrepSection api={client.patient} pid={pid} lang={lang} name={name} onAddReport={() => open("reports")} /> : null}
       {(sub === "passport" || sub === "care") && client.clinical ? <PatientCare key={sub} api={client.clinical} tenant={tenant} pid={pid} name={name} view={sub} lang={lang} /> : null}
       {sub === "profile" ? profile : null}
+      </div>
     </div>
   );
 }
