@@ -12,7 +12,9 @@ import { ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { BookingsView, ConsentsView, FamilyPeopleView, FamilyVisitsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { BookingsView, ConsentsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { FamilyPeople, FamilyProfile, FamilyUpdates, FamilyVisits } from "./family/FamilyWorkspace";
+import { ft } from "./family/famText";
 import { PatientHomeView } from "./patient/PatientHome";
 import { AskView } from "./patient/AskView";
 import type { PatientTab } from "./patient/types";
@@ -236,6 +238,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [fallbackErr, setFallbackErr] = useState<string | null>(null);
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
+  // M10 Phase 2b: while a family member has a person open, that page's own back header is the heading
+  const [famSub, setFamSub] = useState(false);
   // M9: a Home quick action can open My health records on one of its parts (Health Passport)
   const [recSub, setRecSub] = useState<string | undefined>(undefined);
   // M10 Phase 1 (FUNC-05, FUNC-24): every move to a tab (menu, Home tiles, doctor Open chart / Start
@@ -335,7 +339,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       : shellWs === "doctor" && tab === "today" && clinOn
         ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
         : shellWs === "family" && tab === "people" && ptOn
-          ? { title: td(lang, "familyTitle"), purpose: td(lang, "familySummary") }
+          ? famSub ? null : { title: ft(lang, "hello", { name: me.display_name }), purpose: ft(lang, "homeLine") }
           : undefined;
   return (
     <WorkspaceShell
@@ -488,16 +492,20 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {/* ---------------- family member ---------------- */}
       {home && probed && shellWs === "family" && ptOn && client.patient ? (
         <>
+          {/* M10 Phase 2b: the redesigned family screens (family/FamilyWorkspace.tsx, mockups f-*) */}
           {show("people") ? (
-            <FamilyPeopleView
+            <FamilyPeople
+              key={navKey}
               api={client.patient}
               lang={lang}
-              emptyText={empty("people")}
+              name={me.display_name}
+              onSubpage={setFamSub}
               care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
             />
           ) : null}
-          {show("visits") ? <FamilyVisitsView api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
-          {show("updates") ? <Updates client={client} lang={lang} full /> : null}
+          {show("visits") ? <FamilyVisits api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
+          {show("updates") ? <FamilyUpdates src={client} lang={lang} emptyText={ts(lang, "noUpdates")} /> : null}
+          {show("profile") ? <FamilyProfile name={me.display_name} lang={lang} onLang={setLang} tenantId={tenant} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} /> : null}
         </>
       ) : null}
       {home && probed && shellWs === "family" && !ptOn ? (

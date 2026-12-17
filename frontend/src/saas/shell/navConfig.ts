@@ -51,6 +51,7 @@ export const NAV_DEFS: Readonly<Record<ShellWs, readonly NavDef[]>> = Object.fre
     { id: "people", icon: "users" },
     { id: "visits", icon: "calendar" },
     { id: "updates", icon: "bell" },
+    { id: "profile", icon: "idCard" },
   ],
   clinic_admin: [
     { id: "appointments", icon: "dashboard" },
@@ -122,8 +123,11 @@ type Level1Def = string | NavGroupDef;
 
 export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Object.freeze({
   patient: ["home", "bookings", "ask", "records", { id: "profile", icon: "idCard", children: ["sharing", "privacy"] }],
-  family: ["people", "visits", "updates"],
-  doctor: ["today", "appointments", "patients", "consultations", "scribe", "notes", "prescriptions", "followups", "documents"],
+  // M10 Phase 2b (O8, NAVIGATION-MAP.md sections 3 and 4): family People, Visits, Updates, Profile; doctor
+  // Today, Schedule (appointments, the visit steps, the scribe), Patients (list and chart, follow-ups,
+  // documents), Notes, Prescriptions. Every old tab keeps its id, page and test id inside its group.
+  family: ["people", "visits", "updates", "profile"],
+  doctor: ["today", { id: "schedule", icon: "calendar", children: ["appointments", "consultations", "scribe"] }, { id: "charts", icon: "users", children: ["patients", "followups", "documents"] }, "notes", "prescriptions"],
   clinic_admin: ["appointments", { id: "team", icon: "users", children: ["doctors", "members"] }, "schedules", { id: "settings", icon: "settings", children: ["clinics", "billing", "analytics", "audit"] }],
   platform_admin: ["home", "organisations", "doctors", "breakglass", { id: "settings", icon: "settings", children: ["flags", "members", "audit"] }],
 });
