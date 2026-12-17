@@ -98,13 +98,17 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
         {clinical ? <PatientCare key="care" api={clinical} tenant={tenant} pid={pid} name={name} view="care" lang={lang} /> : null}
         {loading}
         {rec?.prescriptions === null ? <p className="m-0" data-testid="pa-rx-not-shared">{pt(lang, "notSharedWith", { what: vt(lang, "prescriptions") })}</p> : null}
-        {rec?.prescriptions && !rec.prescriptions.length && !clinical ? <p className="m-0" data-testid="pa-rx">{pt(lang, "noRx")}</p> : null}
-        {rec?.prescriptions?.length ? (
+        {rec?.prescriptions ? (
+          // prescriptions always have their place under Notes and care plan (M5 and M7 inventory), empty or not
           <section data-testid="pa-rx">
             <H2>{vt(lang, "prescriptions")}</H2>
-            <Rows>
-              {rec.prescriptions.map((x) => <Row key={x.id} icon="rx" title={pt(lang, x.items === 1 ? "rxSigned" : "rxSignedMany", { doctor: x.doctor_name, reg: x.registration, when: istText(x.signed_at), n: x.items })} testId="pa-rx-row" end={null} />)}
-            </Rows>
+            {rec.prescriptions.length ? (
+              <Rows>
+                {rec.prescriptions.map((x) => <Row key={x.id} icon="rx" title={pt(lang, x.items === 1 ? "rxSigned" : "rxSignedMany", { doctor: x.doctor_name, reg: x.registration, when: istText(x.signed_at), n: x.items })} testId="pa-rx-row" end={null} />)}
+              </Rows>
+            ) : (
+              <p className="m-0 text-muted">{pt(lang, "noRx")}</p>
+            )}
           </section>
         ) : null}
       </div>,
