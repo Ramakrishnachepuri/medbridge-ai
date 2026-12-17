@@ -12,6 +12,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { blockOutbound, fakeSpeaker, spoken } from "./fakes";
 import { openTab } from "./nav";
+import { openRecords, typeReport } from "./patient";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -61,7 +62,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     expect((await keys()).filter((k) => !before.includes(k))).toEqual(["mb.lang"]);
     expect(await page.evaluate(() => localStorage.getItem("mb.lang"))).toBe("te");
     await expect(page.getByTestId("pa-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
-    await expect(page.getByTestId("pa-home-change")).toHaveText("మార్చండి లేదా రద్దు చేయండి");
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("డాక్టర్‌ను బుక్ చేయండి"); // M10 O1 Home tile
     await openTab(page, "records");
     await expect(page.getByTestId("pa-lang")).toHaveValue("te");
     await page.getByTestId("demo-ws-family").click();
@@ -71,7 +72,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("demo-ws-patient").click();
     await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("pa-lang")).toHaveValue("hi");
-    await expect(page.getByTestId("pa-home-change")).toHaveText("बदलें या रद्द करें");
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("डॉक्टर बुक करें");
   });
 
   test("the disclaimer and the emergency line are in the footer of every patient and family page", async ({ page }) => {
@@ -164,7 +165,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
   test("report explanations are read aloud in English, Telugu and Hindi", async ({ page }) => {
     await fakeSpeaker(page);
     await patient(page);
-    await openTab(page, "records");
+    await openRecords(page, "reports"); // M10 O5: Records > Reports
     let n = 0;
     for (const [lang, rec, script] of [["en", "en-IN", /What it measures/], ["te", "te-IN", /[\u0c00-\u0c7f]/], ["hi", "hi-IN", /[\u0900-\u097f]/]] as const) {
       await page.getByTestId("pa-lang").selectOption(lang);
@@ -182,38 +183,31 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     }
   });
 
-  test("Home: real trends after a second report, the upload tile, the health tools inside the workspace", async ({ page }) => {
+  // M10 O1: Home is six tiles and three short rows; the trends moved to Records > Results over time
+  test("Results over time after a second report; the Upload tile opens the upload screen; Recent reports on Home", async ({ page }) => {
     await patient(page);
-    await expect(page.getByTestId("pa-quick-report")).toContainText("Upload a PDF or photo, or use the camera");
-    await expect(page.getByTestId("pa-trends-empty")).toBeVisible(); // one seeded report
-    await expect(page.getByTestId("ws-health-tools")).not.toHaveAttribute("href", /.*/);
-    await page.getByTestId("ws-health-tools").click();
+    await expect(page.getByTestId("pa-quick-report")).toHaveText("Upload report");
+    await page.getByTestId("pa-quick-report").click();
     await expect(page.getByTestId("ws-nav-records")).toHaveAttribute("aria-current", "page");
-    await page.getByTestId("pa-add-report").locator("summary").click();
-    await page.getByTestId("rep-date").fill("2026-12-01");
-    await page.getByTestId("rep-name").fill("HbA1c");
-    await page.getByTestId("rep-value").fill("6.8");
-    await page.getByTestId("rep-unit").fill("%");
-    await page.getByTestId("rep-low").fill("4");
-    await page.getByTestId("rep-high").fill("5.6");
-    await page.getByTestId("rep-save").click();
-    await expect(page.getByTestId("pa-ok")).toBeVisible();
+    await expect(page.getByTestId("rep-upload")).toBeVisible();
+    await openRecords(page, "trend");
+    await expect(page.getByTestId("pa-trend")).toHaveCount(1);
+    await typeReport(page, { date: "2026-12-01", lab: "", name: "HbA1c", value: "6.8", unit: "%", low: "4", high: "5.6" });
+    await expect(page.getByTestId("pa-reports-ok")).toBeVisible();
+    await openRecords(page, "trend");
+    await expect(page.getByTestId("pa-trend")).toContainText("HbA1c");
+    await expect(page.getByTestId("pa-trend").locator("svg")).toBeVisible();
     await openTab(page, "home");
-    const t = page.getByTestId("pa-home-trend");
-    await expect(t).toHaveAttribute("data-points", "2");
-    await expect(page.getByTestId("pa-home-trend-name")).toContainText("HbA1c");
-    await expect(t.locator("svg")).toBeVisible();
-    await page.getByTestId("pa-home-trend-open").click();
-    await expect(page.getByTestId("pa-trend")).toBeVisible();
+    await expect(page.getByTestId("pa-recent-row")).toContainText("1 Dec 2026");
   });
 
   test("Next visit at 390 px and the doctor's Next up at 820 px keep their text readable", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await patient(page);
-    const text = await page.getByTestId("pa-next-text").boundingBox();
-    const btn = await page.getByTestId("pa-home-change").boundingBox();
-    expect(text!.width).toBeGreaterThanOrEqual(200);
-    expect(btn!.y).toBeGreaterThanOrEqual(text!.y + text!.height - 1); // the button sits under the text
+    // M10 O1: the next visit is one short row that opens the visit; its words keep the row's width
+    const row = await page.getByTestId("pa-next-row").boundingBox();
+    expect(row!.width).toBeGreaterThanOrEqual(340);
+    expect(await page.getByTestId("pa-next-row").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByTestId("demo-ws-doctor").click();

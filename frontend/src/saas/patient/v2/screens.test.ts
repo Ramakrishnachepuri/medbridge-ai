@@ -77,7 +77,7 @@ describe("p-home (O1)", () => {
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [] }) } as unknown as RestoreApi;
     const onNav = vi.fn();
     await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined })));
-    expect(q("page-title")!.textContent).toBe("Hello, Asha");
+    expect(q("page-title")!.textContent).toMatch(/^Good (morning|afternoon|evening), Asha$/); // the person's own clock (M9-TZ)
     expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(6);
     expect([...q("pa-tiles")!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Book a doctor", "Upload report", "Ask MedBridge", "My medicines", "Health records", "My family"]);
     expect(q("pa-next-empty")!.textContent).toBe("No visit booked yet.");

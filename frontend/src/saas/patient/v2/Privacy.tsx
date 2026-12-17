@@ -172,7 +172,7 @@ function DeleteScreen({ pid, name, lang, items, onItems, onBack, onChanged, onCl
           </div>
           {tried && ticked.size === 0 ? <p className="m-0 text-[14px] font-semibold text-[#800020]" role="alert" data-testid="dr-items-need">{rt(lang, "dr_items_h", { name })}</p> : null}
           <div className="mt-4"><Button kind="danger" full icon="trash" onClick={() => (setTried(true), ticked.size ? setAsk({ kind: "items", kinds: KINDS.filter((k) => ticked.has(k)) }) : null)} testId="dr-items-delete">{rt(lang, "dr_items_button")}</Button></div>
-          <div className="mt-3"><StatusLine ok={msg.ok} seq={msg.seq} okId="dr-ok" errId="dr-err" /></div>
+          <div className="mt-3"><StatusLine ok={msg.ok} seq={msg.seq} okId="rs-ok" errId="rs-error" /></div>
           <Exceptions lang={lang} ex={ex} only="erase_items" />
         </Narrow>
         {flow}

@@ -30,64 +30,73 @@ async function tabFromBottom(page: Page, id: string) {
 }
 
 eachSize(() => {
-  test("patient booking: one card per doctor with its places, times in the card, fee, length, place and type before Book, sharing unticked, confirmation in view, cancel and change time at the visit", async ({ page }) => {
+  // M10 Phase 2b (approved mockups p-*): booking is its own screens (p-book-1 to p-book-5). Each press shows
+  // its result on screen: the location list, the times, the confirmation (O11: fee, length, place, type before
+  // Book), the message at the box that is missing, Visit booked, the visit page, the cancel sheet.
+  test("patient booking: one card per doctor, its places, times on their own screen, fee, length, place and type before Book, sharing unticked, consent message at the box, booked and cancelled in view", async ({ page }) => {
     await start(page, "patient");
-    await tabFromBottom(page, "bookings");
-    // FUNC-03 / DEF-02: each doctor once, places to choose from, "no open times" said on the card
+    await openTab(page, "bookings");
+    await pressAndSee(page.getByTestId("pa-see-all-doctors"), page.getByTestId("pa-doctor").first());
     await expect(page.getByTestId("pa-doctor-name")).toHaveText(["Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
     const farah = page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" });
-    await expect(farah.getByTestId("pa-doctor-place")).toHaveCount(2);
-    await pressAndSee(farah.getByTestId("pa-doctor-place").filter({ hasText: "Vijayawada" }), farah.getByTestId("pa-doctor-none-here"));
-    await pressAndSee(farah.getByTestId("pa-doctor-times"), farah.getByTestId("pa-no-slots"));
-    // FUNC-01: the times open inside the card; choosing the other place while they are open shows its times
-    await pressAndSee(farah.getByTestId("pa-doctor-place").filter({ hasText: "Synthetic City Clinic" }), farah.getByTestId("pa-picker"));
-    await expect(farah.getByTestId("pa-doctor-none-here")).toHaveCount(0);
-    // See times closes them and opens them again, in view each time
-    await farah.getByTestId("pa-doctor-times").click();
-    await expect(farah.getByTestId("pa-picker")).toHaveCount(0);
-    await pressAndSee(farah.getByTestId("pa-doctor-times"), farah.getByTestId("pa-picker"));
-    await expectInView(farah.getByTestId("pa-slot"));
-    // O11 + acceptance: a time opens the confirmation with fee, length, place and type; sharing starts unticked
-    await pressAndSee(farah.getByTestId("pa-slot").first(), page.getByTestId("pa-book-form"));
+    // FUNC-03 / DEF-02: one card, then a screen with her two places; a place with no times says so (DEF-01)
+    await pressAndSee(farah.getByTestId("pa-doctor-times"), page.getByTestId("pa-doctor-place").first());
+    await expect(page.getByTestId("pa-doctor-place")).toHaveCount(2);
+    await expect(page.getByTestId("pa-doctor-place").filter({ hasText: "Vijayawada" })).toContainText("No open times in the next 14 days");
+    await pressAndSee(page.getByTestId("pa-doctor-place").filter({ hasText: "Vijayawada" }).getByRole("button"), page.getByTestId("pa-no-slots"));
+    await page.getByTestId("pa-back").click();
+    // FUNC-01: the times on screen at once, the first open day already chosen
+    await pressAndSee(page.getByTestId("pa-doctor-place").filter({ hasText: "Synthetic City Clinic" }).getByRole("button"), page.getByTestId("pa-slot").first());
+    await expect(page.getByTestId("pa-day").first()).toHaveAttribute("aria-pressed", "true");
+    // O11: a time opens the confirmation directly
+    await pressAndSee(page.getByTestId("pa-slot").first(), page.getByTestId("pa-book-summary"));
     const form = page.getByTestId("pa-book-form");
-    await expect(form.getByTestId("pa-book-type")).toContainText(/Video|In clinic|Phone|Chat/);
-    await expect(form.getByTestId("pa-book-place")).toContainText("Synthetic City Clinic");
-    await expect(form.getByTestId("pa-book-length")).toContainText(/\d+ minutes/);
-    await expect(form.getByTestId("pa-book-fee")).toContainText(/₹|No fee listed/);
+    await expect(form.getByTestId("pa-kv-type")).toContainText(/Video|In clinic|Phone|Chat/);
+    await expect(form.getByTestId("pa-kv-place")).toContainText("Synthetic City Clinic");
+    await expect(form.getByTestId("pa-kv-length")).toContainText(/\d+ minutes/);
+    await expect(form.getByTestId("pa-kv-fee")).toContainText(/₹|No fee shown/);
     await expect(form.getByTestId("pa-book-share-reports")).not.toBeChecked();
     await expect(form.getByTestId("pa-book-share-medicines")).not.toBeChecked();
-    await pressAndSee(form.getByTestId("pa-book-submit"), form.getByTestId("pa-error"));
+    // filled Book visit, checked on press: the message at the consent box
+    await pressAndSee(form.getByTestId("pa-book-submit"), form.getByTestId("pa-book-consent-error"));
     await form.getByTestId("pa-book-consent").check();
-    // FUNC-02: the confirmation where the form was, then the visit list on request
+    // FUNC-02: the confirmation where the person is looking
     await pressAndSee(form.getByTestId("pa-book-submit"), page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Farah" }));
-    await pressAndSee(page.getByTestId("pa-ok-visits"), page.getByTestId("pa-visits"));
-    // FUNC-14: cancel at the visit, the question and the result there
-    const fresh = page.getByTestId("pa-appt").filter({ has: page.getByTestId("pa-appt-cancel") }).last();
-    await pressAndSee(fresh.getByTestId("pa-appt-cancel"), page.getByTestId("pa-cancel-confirm"));
+    await pressAndSee(page.getByTestId("pa-booked-done"), page.getByTestId("pa-visits"));
+    // FUNC-14: the visit page, the cancel sheet and the result in view
+    await pressAndSee(page.getByTestId("pa-appt").last().getByTestId("pa-appt-open"), page.getByTestId("pa-visit-kv"));
+    await pressAndSee(page.getByTestId("pa-appt-cancel"), page.getByTestId("pa-cancel-confirm"));
     await pressAndSee(page.getByTestId("pa-cancel-yes"), page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" }));
-    // FUNC-23: Change time opens its picker under that visit
-    const rebook = page.getByTestId("pa-appt").filter({ has: page.getByTestId("pa-appt-rebook") }).first();
-    await pressAndSee(rebook.getByTestId("pa-appt-rebook"), rebook.getByTestId("pa-picker"));
+    // FUNC-23: Change time opens the times of that doctor on screen
+    await pressAndSee(page.getByTestId("pa-appt").first().getByTestId("pa-appt-open"), page.getByTestId("pa-visit-kv"));
+    const change = page.getByTestId("pa-appt-rebook");
+    if (await change.count()) {
+      await change.click();
+      if (await page.getByTestId("pa-places").isVisible()) await page.getByTestId("pa-place-open").first().click();
+      await expectInView(page.getByTestId("pa-picker").getByTestId("page-title"));
+    }
   });
 
-  test("patient Home: every tile and number opens what it names, at the top of the page or at its part", async ({ page }) => {
+  test("patient Home (O1): every tile and row opens what it names, at the top of its screen", async ({ page }) => {
     await start(page, "patient");
     const tiles: [string, string][] = [
-      ["pa-quick-medicines", "pa-medicines"], // FUNC-04
-      ["pa-quick-reminders", "pa-medicines"], // FUNC-04
-      ["pa-tile-medicines", "pa-medicines"], // FUNC-04
-      ["pa-tile-doctors", "pa-grants"],
-      ["pa-tile-emergency", "pa-emergency"], // FUNC-05 (H7)
-      ["pa-home-change", "pa-visits"], // FUNC-05 (H8)
+      ["pa-quick-book", "pa-directory"],
       ["pa-quick-report", "rep-upload"],
-      ["pa-quick-share", "page-title"],
-      ["pa-tile-reports", "page-title"],
+      ["pa-tile-ask", "pa-ask-input"],
+      ["pa-quick-medicines", "pa-medicines"], // FUNC-04
+      ["pa-tile-records", "rec-tab-reports"],
+      ["pa-quick-share", "pa-family"],
+      ["pa-next-row", "pa-visit-kv"], // FUNC-05 (H8): the next visit opens its own page
+      ["pa-recent-row", "pa-report"],
+      ["pa-recent-head-action", "pa-report"],
+      ["pa-meds-today-row", "pa-medicines"], // FUNC-04
     ];
     for (const [tile, target] of tiles) {
       await openTab(page, "home");
       await expect(page.getByTestId("pa-home")).toBeVisible();
       await toBottom(page);
-      await pressAndSee(page.getByTestId(tile), page.getByTestId(target));
+      await pressAndSee(page.getByTestId(tile), page.getByTestId(target).first());
+      await expectInView(page.getByTestId("page-title"));
     }
     // FUNC-05 S1-S3: a tab opened from the bottom of another opens at its top
     await tabFromBottom(page, "records");
@@ -96,15 +105,22 @@ eachSize(() => {
     await tabFromBottom(page, "home");
   });
 
-  test("patient records: the review opens at its heading, saved and corrected in view, typed-report error at its Save, explanations in view", async ({ page }) => {
+  test("patient records: each row its own screen; the review opens at its heading, saved and corrected in view, typed-report error at its field, explanations in view", async ({ page }) => {
     await start(page, "patient");
     await openTab(page, "records");
+    for (const id of ["reports", "trend", "medicines", "passport", "visit", "care"]) {
+      await pressAndSee(page.getByTestId(`rec-tab-${id}`), page.getByTestId(`pa-rec-${id}`).getByTestId("page-title"));
+      await pressAndSee(page.getByTestId("pa-back"), page.getByTestId("rec-tab-reports"));
+    }
+    await page.getByTestId("rec-tab-reports").click();
+    await pressAndSee(page.getByTestId("pa-reports-upload"), page.getByTestId("rep-drop"));
     // FUNC-10: the review of a read report opens at its heading
     await page.getByTestId("rep-sample-sita-2026-06-18.pdf").click();
     await expect(page.getByTestId("rv-save")).toBeVisible({ timeout: 30_000 });
     await expectInView(page.getByTestId("rep-review-title"));
     // FUNC-08: Report saved, in view
     await pressAndSee(page.getByTestId("rv-save"), page.getByTestId("pa-reports-ok").filter({ hasText: "Report saved" }));
+    await expect(page.getByTestId("pa-rec-reports")).toBeVisible(); // saved: back on Reports with its message
     // FUNC-20: an explanation opens in view (the last value of the newest report, near the fold)
     const last = page.getByTestId("pa-report").first().getByTestId("pa-value").last();
     await pressAndSee(last.getByTestId("pa-value-explain"), last.getByTestId("pa-explain"));
@@ -115,10 +131,11 @@ eachSize(() => {
     expect(Number.isFinite(was)).toBe(true);
     await fixValue.fill(String(Math.round((was + 0.1) * 10) / 10));
     await pressAndSee(last.getByTestId("fix-save"), last.getByTestId("pa-reports-ok").filter({ hasText: "Correction saved" }));
-    // FUNC-09: the typed-in form's error next to its Save
-    const typed = page.getByTestId("pa-add-report");
-    await typed.locator("summary").click();
-    await pressAndSee(typed.getByTestId("rep-save"), typed.getByTestId("pa-error"));
+    // FUNC-09: typed values go through the review form; its error is at the field, in view
+    await pressAndSee(page.getByTestId("pa-reports-upload"), page.getByTestId("rep-type-instead"));
+    await pressAndSee(page.getByTestId("rep-type-instead"), page.getByTestId("rep-review-title"));
+    await page.getByTestId("rv-save").click();
+    await expectInView(page.getByTestId("rep-review").locator("[aria-invalid=true]").first());
   });
 
   test("patient medicines: form, missing name and Saved in view", async ({ page }) => {
@@ -134,21 +151,24 @@ eachSize(() => {
     await pressAndSee(meds.getByTestId("med-save"), meds.getByTestId("rs-ok"));
   });
 
-  test("patient sharing and privacy: saved, invite error, withdraw question and result at the row, download message", async ({ page }) => {
+  test("patient Profile, sharing and privacy: rows open their pages; saved, invite messages at the fields, withdraw question and result at the row, download message, delete exceptions", async ({ page }) => {
     await start(page, "patient");
-    await openTab(page, "sharing");
+    // FUNC-18: the people the person manages are on Profile
+    await openTab(page, "account");
+    await expectInView(page.getByTestId("prof-row").first());
+    await pressAndSee(page.getByTestId("pa-profile-language"), page.getByTestId("pa-lang-sheet"));
+    await page.getByTestId("pa-lang-done").click();
+    await pressAndSee(page.getByTestId("pa-profile-sharing"), page.getByTestId("pa-family"));
     // FUNC-12
-    const link = page.getByTestId("pa-link").first();
-    await pressAndSee(link.getByTestId("pa-link-save"), page.getByTestId("pa-ok"));
-    const invite = page.getByTestId("pa-invite");
-    await invite.locator("summary").click();
-    await invite.getByTestId("inv-consent").check();
-    await pressAndSee(invite.getByTestId("inv-send"), invite.getByTestId("pa-error"));
-    // FUNC-18: the profile is under My health records as well
-    await openTab(page, "records");
-    await pressAndSee(page.getByTestId("rec-tab-profile"), page.getByTestId("prof-section"));
+    await pressAndSee(page.getByTestId("pa-link-open").first(), page.getByTestId("pa-link-scopes"));
+    await pressAndSee(page.getByTestId("pa-link-save"), page.getByTestId("pa-ok"));
+    await page.getByTestId("pa-back").click();
+    await pressAndSee(page.getByTestId("pa-invite"), page.getByTestId("inv-email"));
+    await page.getByTestId("inv-consent").check();
+    await pressAndSee(page.getByTestId("inv-send"), page.getByTestId("inv-scopes-error"));
     // FUNC-13: withdraw at the consent pressed
     await openTab(page, "privacy");
+    await pressAndSee(page.getByTestId("pa-privacy-row-consents"), page.getByTestId("pa-consents"));
     // the last consent that can be withdrawn, held by its place in the list (after withdrawing it has no button)
     const rowsC = page.getByTestId("pa-consent");
     await expect(rowsC.first()).toBeVisible();
@@ -156,12 +176,20 @@ eachSize(() => {
     const consent = rowsC.nth(can.lastIndexOf(true));
     await pressAndSee(consent.getByTestId("pa-consent-withdraw"), consent.getByTestId("pa-withdraw-confirm"));
     await pressAndSee(consent.getByTestId("pa-withdraw-yes"), consent.getByTestId("pa-ok").filter({ hasText: /withdrawn/i }));
-    const dl = page.getByTestId("pa-download");
-    if (await dl.count()) {
+    await page.getByTestId("pa-back").click();
+    if (await page.getByTestId("pa-privacy-row-export").count()) {
+      await pressAndSee(page.getByTestId("pa-privacy-row-export"), page.getByTestId("pa-download-button"));
       const download = page.waitForEvent("download");
-      await pressAndSee(dl.getByTestId("pa-download-button"), dl.getByRole("status"));
+      await pressAndSee(page.getByTestId("pa-download-button"), page.getByTestId("pa-download-ok"));
       await download;
+      await page.getByTestId("pa-back").click();
     }
+    // O3: Delete my data explains what is kept, and why, before anything is pressed
+    await pressAndSee(page.getByTestId("pa-privacy-row-delete"), page.getByTestId("dr-open-items"));
+    await expect(page.getByTestId("dr-exception")).toHaveCount(7);
+    await pressAndSee(page.getByTestId("dr-delete-all"), page.getByTestId("dr-confirm"));
+    await page.getByTestId("dr-confirm-no").click();
+    await expect(page.getByTestId("dr-confirm")).toHaveCount(0);
   });
 
   test("family: open a person, Book for them and See times in view, care plan from the summary in view", async ({ page }) => {

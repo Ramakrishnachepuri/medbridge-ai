@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
-import { openTab } from "./nav";
+import { openRecords } from "./patient";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -25,9 +25,15 @@ async function records(page: Page, errors: string[], requests: string[]) {
   await page.getByTestId("start-demo").click();
   await page.goto("./#/w/patient");
   await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
-  await openTab(page, "records");
-  await expect(page.getByTestId("rep-upload")).toBeVisible();
+  // M10 Phase 2b (O5): Records > Reports > Upload; a saved report opens the list of reports again
+  await openRecords(page, "reports");
 }
+const toUpload = async (page: Page) => {
+  await page.getByTestId("pa-reports-upload").click();
+  await expect(page.getByTestId("rep-upload")).toBeVisible();
+};
+/** Cancel in the review returns to the Upload screen; Back opens the list of reports. */
+const toList = (page: Page) => page.getByTestId("pa-back").click();
 
 async function plainCopy(page: Page) {
   const text = await page.locator("[data-testid=pa-records]").innerText();
@@ -76,6 +82,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await records(page, errors, requests);
     // the seeded values are clearly labelled as made-up sample data
     await expect(page.getByTestId("pa-report-label").first()).toHaveText("Sample data for review, made up");
+    await toUpload(page);
     await expect(page.getByTestId("rep-upload-privacy")).toContainText("The file itself is not uploaded");
 
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
@@ -100,6 +107,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(saved.getByTestId("pa-value")).toHaveCount(7);
 
     // the same PDF again is noticed as a duplicate (open nothing new, save anyway or not)
+    await toUpload(page);
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
     await expect(page.getByTestId("rv-row")).toHaveCount(8, { timeout: 30_000 });
     await (await row(page, "Ferritin")).getByTestId("rv-remove").click();
@@ -107,6 +115,8 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(page.getByTestId("rv-dup")).toContainText("looks the same as one already saved");
     await page.getByTestId("rv-dup-cancel").click();
     await page.getByTestId("rv-cancel").click();
+    await expect(page.getByTestId("rep-upload")).toBeVisible(); // nothing saved, back at the upload screen
+    await toList(page);
     await expect(page.getByTestId("pa-report")).toHaveCount(2);
     // nothing but confirmed values went anywhere: no PDF bytes, no file name, no patient name from the file
     expect(requests.join("\n")).not.toMatch(/%PDF|sita-2025|Sita Rao|DEMO-SITA/);
@@ -118,6 +128,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     const requests: string[] = [];
     await records(page, errors, requests);
     // its own fresh database: save the first PDF as read (review and correction are proven above)
+    await toUpload(page);
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2025-12-12.pdf"));
     await expect(page.getByTestId("rv-row")).toHaveCount(8, { timeout: 30_000 });
     await page.getByTestId("rv-save").click();
@@ -125,17 +136,22 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(page.getByTestId("pa-report")).toHaveCount(2);
 
     // a second report from a later date gives a trend line
+    await toUpload(page);
     await page.getByTestId("rep-file-pdf").setInputFiles(path.join(SAMPLES, "sita-2026-06-18.pdf"));
     await expect(page.getByTestId("rv-row")).toHaveCount(7, { timeout: 30_000 });
     await page.getByTestId("rv-save").click();
     await expect(page.getByTestId("pa-reports-ok")).toBeVisible();
     await expect(page.getByTestId("pa-report")).toHaveCount(3);
-    // HbA1c over time: the two PDFs and the seeded sample value from 2 November
+    // HbA1c over time: the two PDFs and the seeded sample value from 2 November (M10 O5: Records > Results over time)
+    await toList(page);
+    await page.getByTestId("rec-tab-trend").click();
     await page.getByTestId("pa-trend-test").selectOption("hba1c");
     const trend = page.getByTestId("pa-trend");
     await expect(trend.getByTestId("trend-chart")).toBeVisible();
     await expect(trend.getByTestId("point-label")).toHaveText(["6.1", "6.6", "7.2"]);
     await expect(trend.getByTestId("pa-trend-text")).toContainText("Going up or down is not good or bad by itself");
+    await toList(page);
+    await page.getByTestId("rec-tab-reports").click();
 
     // correct a saved value later
     const june = report(page, "2026-06-18");
@@ -183,6 +199,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     const errors: string[] = [];
     const requests: string[] = [];
     await records(page, errors, requests);
+    await toUpload(page);
     const cam = page.getByTestId("rep-file-camera");
     await expect(cam).toHaveAttribute("capture", "environment");
     await expect(cam).toHaveAttribute("accept", "image/*");
@@ -219,6 +236,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     const errors: string[] = [];
     const requests: string[] = [];
     await records(page, errors, requests);
+    await toUpload(page);
     const pdf = page.getByTestId("rep-file-pdf");
     const err = page.getByTestId("rep-extract-error");
     await pdf.setInputFiles({ name: "empty.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(0) });
@@ -227,7 +245,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(err).toContainText("not supported");
     await pdf.setInputFiles({ name: "broken.pdf", mimeType: "application/pdf", buffer: Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(200, 7)]) });
     await expect(err).toContainText("could not be opened");
-    await page.getByTestId("rep-file-photo").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is a text file, not a picture") });
+    await page.getByTestId("rep-file-pdf").setInputFiles({ name: "photo.png", mimeType: "image/png", buffer: Buffer.from("this is a text file, not a picture") });
     await expect(err).toContainText("not supported");
     // the same message in Telugu and Hindi
     for (const [lang, empty] of [["te", "ఈ ఫైల్ ఖాళీగా ఉంది."], ["hi", "यह फ़ाइल ख़ाली है।"]] as const) {
@@ -250,6 +268,7 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(page.getByTestId("rep-ocr-note")).toContainText("read from a picture");
     expect(await page.getByTestId("rv-row").count()).toBeGreaterThanOrEqual(5);
     await page.getByTestId("rv-cancel").click();
+    await toList(page);
     await expect(page.getByTestId("pa-report")).toHaveCount(1);
     expect(requests.join("\n")).not.toMatch(/%PDF|venkat-2026|Venkat Rao/);
     expect(errors).toEqual([]);

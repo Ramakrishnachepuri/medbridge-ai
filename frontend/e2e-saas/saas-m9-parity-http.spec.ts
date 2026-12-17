@@ -116,7 +116,7 @@ test.describe("M9 parity: Ask never stuck (#29), against the HTTP client", () =>
     await page.reload();
     await signIn(page); // the review session is in memory only (DEC-7, saas-m9-session): sign in again
     await expect(page.getByTestId("pa-lang")).toHaveValue("te");
-    await expect(page.getByTestId("pa-home-change").or(page.getByTestId("pa-home-book"))).toHaveText(/[\u0c00-\u0c7f]/);
+    await expect(page.getByTestId("pa-quick-book")).toHaveText(/[\u0c00-\u0c7f]/); // M10 O1: a Home tile in Telugu
     await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
     await openTab(page, "ask");
     await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "GB");

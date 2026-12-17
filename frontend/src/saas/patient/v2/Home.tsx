@@ -3,11 +3,12 @@
 // records; a new account shows the empty lines, never sample data.
 import { useContext, useEffect, useState } from "react";
 import { InitialsAvatar, Note, Row, SectionHeader, SummaryRow, Tile, Tiles } from "../../ds";
-import { td } from "../../shell/dashText";
+import { greeting, td } from "../../shell/dashText";
+import { deviceZone } from "../../shell/zone";
 import { modeText } from "../ptText";
 import { RestoreCtx } from "../restoreParts";
 import { fmtDate } from "../reports/logic";
-import { istText } from "../logic";
+import { istText, localText } from "../logic";
 import type { MedicineRow } from "../restoreTypes";
 import type { Lang, PatientApi, PatientHome, PatientTab, Records } from "../types";
 import { errText } from "../hooks";
@@ -31,7 +32,9 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
       live = false;
     };
   }, [api, pid, restore]);
-  const first = (h?.name ?? "").replace(/\s*\(synthetic\)\s*$/i, "").split(/\s+/)[0];
+  // M9-TZ kept: the greeting follows the person's own clock ("Good morning, Asha"; the mockup's "Hello")
+  const [now] = useState(() => Date.now());
+  const first = (h?.name ?? "").replace(/\s*\(.*?\)/g, "").trim().split(/\s+/)[0] ?? "";
   const n = h?.next_appointment ?? null;
   const last = latestReport(rec?.reports ?? null);
   const today = meds ? medicinesToday(meds) : null;
@@ -46,7 +49,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
     </Tiles>
   );
   return (
-    <Screen title={first ? vt(lang, "hello", { name: first }) : vt(lang, "helloNoName")} lead={vt(lang, "helloLead")} lang={lang} testId="pa-home">
+    <Screen title={greeting(lang, first, now, deviceZone())} lead={vt(lang, "helloLead")} lang={lang} testId="pa-home">
       <p className="sr-only" data-testid="pa-name">{h?.name ?? ""}</p>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] xl:gap-8">
         <div>{tiles}</div>
@@ -57,7 +60,14 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
             testId="pa-next"
             empty={h && !n ? vt(lang, "noUpcoming") : undefined}
             title={n ? n.doctor_name : h ? "" : td(lang, "loading")}
-            sub={n ? `${istText(n.starts_at)} ${td(lang, "indiaTime")} · ${modeText(lang, n.mode)}` : undefined}
+            sub={
+              n ? (
+                <>
+                  {istText(n.starts_at)} {td(lang, "indiaTime")} · {modeText(lang, n.mode)}
+                  {localText(n.starts_at) ? <span className="block" data-testid="pa-local-time">{td(lang, "yourTime")} {localText(n.starts_at)}</span> : null}
+                </>
+              ) : undefined
+            }
             lead={n ? <InitialsAvatar name={n.doctor_name} /> : undefined}
             onClick={n ? () => onVisit(n.id) : undefined}
           />

@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { openTab } from "./nav";
+import { openRecords, openPrivacy } from "./patient";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -31,8 +32,16 @@ async function patientHome(page: Page, errors: string[], requests: string[]) {
   await expect(page.getByTestId("pa-home")).toBeVisible();
 }
 
-const count = async (page: Page, testId: string) =>
-  Number((await page.getByTestId(testId).innerText()).match(/\d+/)?.[0] ?? NaN);
+// M10 O1: Home no longer shows counts; the reports are counted on Records > Reports, and Home's
+// Recent reports row names the newest one
+const countReports = async (page: Page) => {
+  await openRecords(page, "reports");
+  await expect(page.getByTestId("pa-report").first()).toBeVisible();
+  const n = await page.getByTestId("pa-report").count();
+  await openTab(page, "home");
+  await expect(page.getByTestId("pa-home")).toBeVisible();
+  return n;
+};
 
 test.describe("M9 integration: new Home, restored Records, report upload and the v1.1.1 emergency rule together", () => {
   test("Add a report from the new Home: the PDF is read on the device, saved, and counted on Home; safety line names India's numbers", async ({
@@ -41,18 +50,16 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     const errors: string[] = [];
     const requests: string[] = [];
     await patientHome(page, errors, requests);
-    const before = await count(page, "pa-tile-reports");
+    const before = await countReports(page);
     expect(Number.isFinite(before)).toBe(true);
 
-    // the new Home's quick action opens My health records on its Reports part, with the upload ready
+    // the Home tile opens Records on its Upload screen (M10 O1, O5)
     await page.getByTestId("pa-quick-report").click();
     await expect(page.getByTestId("ws-nav-records")).toHaveAttribute(
       "aria-current",
       "page",
     );
     await expect(page.getByTestId("rep-upload")).toBeVisible();
-    // the restored medicines block sits in the same Records screen (saas-m9-restore WP-M)
-    await expect(page.getByTestId("pa-medicines")).toBeVisible();
 
     await page
       .getByTestId("rep-file-pdf")
@@ -78,13 +85,10 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     await expect(line).toContainText("108");
     await expect(line).not.toContainText("911");
 
-    // back on the new Home, the saved report is counted
-    const home = page.getByTestId("ws-nav-home");
-    if (!(await home.isVisible()))
-      await page.getByTestId("ws-nav-more").click();
-    await home.click();
-    await expect(page.getByTestId("pa-home")).toBeVisible();
-    await expect.poll(() => count(page, "pa-tile-reports")).toBe(before + 1);
+    // the saved report is counted (and the medicines block is its own Records screen, saas-m9-restore WP-M)
+    expect(await countReports(page)).toBe(before + 1);
+    await openRecords(page, "medicines");
+    await expect(page.getByTestId("pa-medicines")).toBeVisible();
 
     // the file itself never left the device (same check as saas-m9-reports.spec.ts)
     expect(requests.join("\n")).not.toMatch(
@@ -132,7 +136,7 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     const errors: string[] = [];
     const requests: string[] = [];
     await patientHome(page, errors, requests);
-    const before = await count(page, "pa-tile-reports");
+    const before = await countReports(page);
     await page.getByTestId("pa-quick-report").click();
     await page
       .getByTestId("rep-file-pdf")
@@ -145,11 +149,13 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
       '[data-testid=pa-report][data-date="2025-12-12"]',
     );
     await expect(saved).toBeVisible();
+    await openRecords(page, "medicines");
     await expect(page.getByTestId("pa-medicines")).toBeVisible();
     const meds = await page.getByTestId("med-card").count();
 
-    // Privacy, Your data: tick Reports only; the confirm step says what goes, then the two checks
-    await openTab(page, "privacy");
+    // Privacy > Delete my data > reports or medicines: tick Reports only; the confirm step says what goes, then the two checks
+    await openPrivacy(page, "delete");
+    await page.getByTestId("dr-open-items").click();
     await page.getByTestId("dr-kind-reports").check();
     await page.getByTestId("dr-items-delete").click();
     await expect(page.getByTestId("dr-c-deleted")).toContainText(
@@ -169,22 +175,18 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     await expect(page.getByTestId("dr-confirm")).toHaveCount(0);
     await expect(
       page
-        .getByTestId("dr-section")
+        .getByTestId("dr-items")
         .getByTestId("rs-ok")
         .filter({ hasText: "Deleted for" }),
     ).toBeVisible();
 
     // Records: the uploaded report is gone, the medicines (not ticked) stay
-    await openTab(page, "records");
-    await expect(page.getByTestId("pa-medicines")).toBeVisible();
-    await expect(saved).toHaveCount(0);
+    await openRecords(page, "medicines");
     await expect(page.getByTestId("med-card")).toHaveCount(meds);
-    // Home counts no more reports than before the upload (a report a doctor added to a visit is kept)
-    await openTab(page, "home");
-    await expect(page.getByTestId("pa-home")).toBeVisible();
-    await expect
-      .poll(() => count(page, "pa-tile-reports"))
-      .toBeLessThanOrEqual(before);
+    await openRecords(page, "reports");
+    await expect(saved).toHaveCount(0);
+    // no more reports than before the upload (a report a doctor added to a visit is kept)
+    expect(await page.getByTestId("pa-report").count()).toBeLessThanOrEqual(before);
     expect(requests.join("\n")).not.toMatch(
       /%PDF|sita-2025|Sita Rao|DEMO-SITA/,
     );

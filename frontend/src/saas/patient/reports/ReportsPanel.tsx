@@ -48,17 +48,19 @@ function UploadBox({ focus, children }: { focus: boolean; children: React.ReactN
 /** M10 Phase 2b (O5): which part a screen shows; "all" is the one-page view the family workspace keeps. */
 export type ReportsPart = "all" | "list" | "upload" | "trend";
 
-export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false, part = "all", after }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean; part?: ReportsPart; after?: React.ReactNode }) {
+export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false, part = "all", flash, onSaved, onCancelled }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean; part?: ReportsPart; flash?: string; onSaved?: (msg: string) => void; onCancelled?: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   // M10 Phase 1 (FUNC-08): the result is shown where it happened (a corrected value: at that value;
   // otherwise at the top of this panel, next to where the review was) and brought into view.
-  const [res, setRes] = useState<{ msg: string; at?: string; seq: number } | null>(null);
+  // M10 Phase 2b: a report saved on the Upload screen opens the list of reports with its message (flash)
+  const [res, setRes] = useState<{ msg: string; at?: string; seq: number } | null>(flash ? { msg: flash, seq: 1 } : null);
   const setOk = (msg: string | null, at?: string) => setRes((r) => (msg ? { msg, at, seq: (r?.seq ?? 0) + 1 } : null));
   const line = res ? <ResultLine ok={res.msg} seq={res.seq} okId="pa-reports-ok" errId="pa-reports-error" /> : null;
   const here = (at: string) => (res?.at === at ? line : null);
   const person = usePerson(api, pid);
   const country = useEmergencyCountry(api); // the same confirmed country as Ask MedBridge (GET emergency, emergency.country_for)
   const done = (msg: string) => {
+    if (onSaved) return (onChanged(), onSaved(msg));
     setDraft(null);
     setOk(msg);
     onChanged();
@@ -71,8 +73,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
           <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
         </UploadBox>
       ) : null}
-      {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
-      {res && part === "upload" && !draft ? after : null}
+      {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}
       {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
       {part === "all" || part === "trend" ? <ReportTrends reports={reports} lang={lang} /> : null}
       <ReportSafety lang={lang} country={country} />

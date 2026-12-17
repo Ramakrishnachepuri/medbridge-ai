@@ -92,6 +92,7 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await expect(page.getByTestId("signed-note")).toHaveCount(1);
     await expect(page.getByTestId("signed-note")).toContainText("Simulated, demo only"); // signing never makes it a real record
     await expect(page.getByTestId("signed-rx")).toContainText("amoxicillin");
+    await page.getByTestId("pa-back").click(); // M10 O5: each Records row is its own screen
     await page.getByTestId("rec-tab-passport").click(); // M7: Health Passport is inside My health records
     await expect(page.getByTestId("passport-rx")).toContainText("amoxicillin");
     expect(errors).toEqual([]);
