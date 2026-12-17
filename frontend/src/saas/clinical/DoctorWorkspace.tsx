@@ -284,7 +284,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, onPick, onDone,
               <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">{dv(lang, "reason")}
                 <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
               </label>
-              <Button type="submit" kind="secondary" disabled={fuTitle.trim().length < 3} testId="fu-add">{dv(lang, "addToPlan", { name: rec.patient.name })}</Button>
+              <Button type="submit" kind="secondary" wrap className="max-w-full py-2" disabled={fuTitle.trim().length < 3} testId="fu-add">{dv(lang, "addToPlan", { name: rec.patient.name })}</Button>
             </form>
   ) : null;
   const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");

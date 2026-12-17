@@ -41,15 +41,17 @@ export function BrandMark({ size = 60 }: { size?: number }) {
 }
 
 // ------------------------------------------------------------------ buttons
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; small?: boolean; full?: boolean; icon?: DsIconName; lead?: React.ReactNode; testId?: string; busy?: boolean };
+type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; small?: boolean; full?: boolean; icon?: DsIconName; lead?: React.ReactNode; testId?: string; busy?: boolean; wrap?: boolean };
 
 /** One button for every action. Primary is the one main action of a screen; secondary next to it. */
-export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, className = "", children, type = "button", disabled, ...rest }, ref) {
+export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, wrap, className = "", children, type = "button", disabled, ...rest }, ref) {
   return (
     <button ref={ref} type={type} className={`${BTN[kind]} ${small ? BTN_SMALL : ""} ${full ? "w-full" : ""} ${className}`} data-testid={testId} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {lead}
       {icon ? <DsIcon name={icon} size={20} /> : null}
-      <span className="min-w-0 truncate">{children}</span>
+      {/* M10 Phase 2b (CI #180, iPhone 13): a long label that must be read whole (it names a person) wraps
+          inside the button instead of widening the page or being cut */}
+      <span className={wrap ? "min-w-0 whitespace-normal break-words text-center" : "min-w-0 truncate"}>{children}</span>
     </button>
   );
 });

@@ -63,6 +63,14 @@ describe("components", () => {
     expect(b).toContain('aria-busy="true"');
     expect(html(createElement(GoogleButton, { label: "Continue with Google", onClick: () => {} }))).toContain("Continue with Google");
   });
+  it("M10 Phase 2b: a label that must be read whole wraps inside its button (wrap); every other label stays on one line", () => {
+    const wrapped = html(createElement(Button, { wrap: true, testId: "b" }, "Add to care plan for Asha (synthetic)"));
+    expect(wrapped).toContain("whitespace-normal");
+    expect(wrapped).not.toContain("truncate");
+    const one = html(createElement(Button, { testId: "b" }, "Save"));
+    expect(one).toContain("truncate");
+    expect(one).not.toContain("whitespace-normal");
+  });
   it("a row that opens something has a chevron and is a button; a plain row is not", () => {
     const open = html(createElement(Row, { title: "Blood test", sub: "22 Nov 2026", icon: "file", onClick: () => {}, testId: "r" }));
     expect(open).toMatch(/^<button/);
