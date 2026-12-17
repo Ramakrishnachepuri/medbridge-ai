@@ -263,7 +263,7 @@ export function WorkspaceShell(p: ShellProps) {
       <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[14px] font-bold text-[#800020]" aria-hidden="true" data-testid="avatar">{initialsOf(p.me.display_name)}</span>
       <span className={desktop ? "hidden max-w-[14rem] leading-tight xl:grid" : "sr-only"}>
         <span className="truncate font-semibold">{p.me.display_name}</span>
-        <span className="truncate text-[13px] text-white/90">{badge.name}</span>
+        <span className="truncate text-[13px] text-[#f8edf0]">{badge.name}</span>
       </span>
     </span>
   );
