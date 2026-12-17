@@ -662,13 +662,19 @@ export function MedicalReference({ api, tenant, lang, onClose }: { api: Clinical
 
 export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, emptyFor, onChart }: { api: ClinicalApi; tenant: string; lang: Lang; tab: DoctorTab; setTab: (t: DoctorTab) => void; doctorName: string; emptyFor: (t: DoctorTab) => string; onChart?: (open: boolean) => void }) {
   const [pid, setPid] = useState<string | null>(null);
-  // M10 Phase 2b (d-chart): while a chart is open its back header "Patient chart" is the page heading
-  const chartOpen = tab === "patients" && pid !== null;
+  // M10 Phase 2b (d-chart): while a chart is open its back header "Patient chart" is the page heading. Leaving
+  // Patients for another page closes the chart, so coming back shows the list and its level-2 switch again
+  // (the patient stays picked for a visit in progress).
+  const [chart, setChart] = useState(false);
+  useEffect(() => {
+    if (tab !== "patients") setChart(false);
+  }, [tab]);
+  const chartOpen = tab === "patients" && chart && pid !== null;
   useEffect(() => onChart?.(chartOpen), [onChart, chartOpen]);
   const [eid, setEid] = useState<string | null>(null);
   const [apptId, setApptId] = useState<string | null>(null); // the appointment a visit was started from (Join video)
   const [err, setErr] = useState<string | null>(null);
-  const openChart = useCallback((p: string) => (setPid(p), setTab("patients")), [setTab]);
+  const openChart = useCallback((p: string) => (setPid(p), setChart(true), setTab("patients")), [setTab]);
   const openConsult = useCallback((p: string, e: string, appt: string | null = null) => (setPid(p), setEid(e), setApptId(appt), setTab("consultations")), [setTab]);
   const startFor = useCallback(
     async (p: DoctorPatient) => {
@@ -687,7 +693,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
       {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
-      {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={pid} setPid={setPid} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}
+      {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={chart ? pid : null} setPid={(p) => { if (p) setPid(p); setChart(p !== null); }} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}
       {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} apptId={apptId} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} onBack={() => setTab("appointments")} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}
       {tab === "notes" ? <NotesView api={api} tenant={tenant} lang={lang} empty={emptyFor("notes")} openConsult={openConsult} /> : null}

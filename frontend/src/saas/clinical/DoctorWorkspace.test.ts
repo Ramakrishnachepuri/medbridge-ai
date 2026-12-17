@@ -117,6 +117,22 @@ describe("doctor Schedule and Patients", () => {
     expect(byId("pt-search")).not.toBeNull();
     expect(m.onChart).toHaveBeenLastCalledWith(false);
   });
+  it("leaving Patients closes the chart: coming back shows the list (and the shell's level-2 switch)", async () => {
+    const api = fakeApi();
+    const m = mount(api, "patients");
+    await flush();
+    await act(async () => host.querySelector<HTMLElement>('[data-testid="pt-row"]')!.click());
+    await flush();
+    expect(byId("chart-header")).not.toBeNull();
+    expect(m.onChart).toHaveBeenLastCalledWith(true);
+    m.setTab("notes");
+    await flush();
+    m.setTab("patients");
+    await flush();
+    expect(byId("chart-header")).toBeNull();
+    expect(byId("pt-search")).not.toBeNull();
+    expect(m.onChart).toHaveBeenLastCalledWith(false);
+  });
 });
 
 describe("doctor visit", () => {
