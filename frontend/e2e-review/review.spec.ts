@@ -6,6 +6,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
+import { st } from "../src/saas/signinText";
 import { accounts, claimCode, codeAt, stepNow, wrongCode } from "./creds";
 import { REVIEW_API_PORT } from "../playwright.review.config";
 
@@ -57,7 +58,16 @@ test("review banner, MedBridge burgundy brand and the three-factor sign-in form"
   await expect(page.getByTestId("review-password")).toHaveAttribute("type", "password");
   await expect(page.getByTestId("review-code")).toHaveAttribute("autocomplete", "one-time-code");
   await expect(page.getByTestId("review-submit")).toHaveCSS("background-color", BURGUNDY);
-  await expect(page.getByTestId("review-submit")).toBeDisabled(); // nothing typed yet
+  // M10 Phase 2b (owner acceptance): filled and pressable before anything is typed; pressed empty, the
+  // message sits under each field, the cursor goes to the first one and nothing is sent
+  let posted = 0;
+  await page.route("**/api/v2/auth/review/login", (route) => (posted++, route.continue()));
+  await expect(page.getByTestId("review-submit")).toBeEnabled();
+  await page.getByTestId("review-submit").click();
+  for (const k of ["needEmail", "needPassword", "needCode"] as const) await expect(form).toContainText(st("en", k));
+  await expect(page.getByTestId("review-email")).toBeFocused();
+  await expect(page.getByTestId("review-code")).toHaveAttribute("aria-invalid", "true");
+  expect(posted).toBe(0);
   await expect(page.getByTestId("signin-send")).toHaveCount(0); // no email-code sign-in on review
   await expect(page.getByTestId("demo-env-banner")).toHaveCount(0);
   await expect(page.getByTestId("role-switcher")).toHaveCount(0);

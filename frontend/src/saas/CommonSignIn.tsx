@@ -15,7 +15,7 @@ import { Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
-import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";
+import { destLabel, SIGNIN_LANGS, type SignInKey, type SignInLang, signInErrorText, signInProblems, st } from "./signinText";
 import type { Me } from "./types";
 import { SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
@@ -46,6 +46,11 @@ export default function CommonSignIn() {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // M10 Phase 2b (owner acceptance, as the auth screens): Sign in stays filled and pressable; the form is
+  // checked when it is pressed, each message sits under its field and the cursor goes to the first one.
+  const [fe, setFe] = useState<Partial<Record<string, SignInKey>>>({});
+  const fErr = (id: string) => { const k = fe[id]; return k ? st(lang, k) : null; };
+  const clear = (id: string) => setFe((f) => (f[id] ? { ...f, [id]: undefined } : f));
 
   useEffect(() => {
     document.documentElement.lang = SIGNIN_LANGS.find((l) => l.id === lang)?.htmlLang ?? "en";
@@ -98,6 +103,18 @@ export default function CommonSignIn() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    const bad = signInProblems(email, password, code);
+    setFe(Object.fromEntries(bad));
+    if (bad.length) {
+      setErr(null);
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(`[data-testid="${bad[0][0]}"]`);
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView?.({ block: "center" });
+      });
+      return;
+    }
     setErr(null);
     setBusy(true);
     try {
@@ -177,10 +194,10 @@ export default function CommonSignIn() {
               </div>
             ) : null}
             <form onSubmit={submit} noValidate>
-              <TextField label={st(lang, "email")} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="review-email" />
-              <TextField label={st(lang, "password")} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="review-password" />
-              <TextField label={st(lang, "code")} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value)} lang={lang} testId="review-code" />
-              <Button type="submit" full disabled={busy || !email || !password || !code} testId="review-submit">
+              <TextField label={st(lang, "email")} type="email" autoComplete="username" required value={email} onChange={(e) => (setEmail(e.target.value), clear("review-email"))} lang={lang} error={fErr("review-email")} testId="review-email" />
+              <TextField label={st(lang, "password")} type="password" autoComplete="current-password" required value={password} onChange={(e) => (setPassword(e.target.value), clear("review-password"))} lang={lang} error={fErr("review-password")} testId="review-password" />
+              <TextField label={st(lang, "code")} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required value={code} onChange={(e) => (setCode(e.target.value), clear("review-code"))} lang={lang} error={fErr("review-code")} testId="review-code" />
+              <Button type="submit" full busy={busy} testId="review-submit">
                 {busy ? st(lang, "busy") : st(lang, "submit")}
               </Button>
               <p className="mb-0 mt-4 text-center text-[14px] text-muted">{st(lang, "invite")}</p>

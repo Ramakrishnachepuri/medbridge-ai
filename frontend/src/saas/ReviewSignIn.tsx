@@ -6,18 +6,36 @@ import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import type { HttpClient } from "./http";
 import { reviewErrorText } from "./reviewText";
 import { type Me, type Ws, WS_LABEL } from "./types";
+import { type SignInKey, type SignInLang, signInProblems, st } from "./signinText";
 
 
-export function ReviewSignIn({ client, ws, onDone }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void }) {
+// M10 Phase 2b (owner acceptance, as the auth screens): Sign in stays filled and pressable; the form is
+// checked when it is pressed, each message sits under its field (English, Telugu or Hindi) and the cursor
+// goes to the first field to fix. The page itself stays in English (lang only picks the field messages).
+export function ReviewSignIn({ client, ws, onDone, lang = "en" }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; lang?: SignInLang }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fe, setFe] = useState<Partial<Record<string, SignInKey>>>({});
+  const fErr = (id: string) => { const k = fe[id]; return k ? st(lang, k) : undefined; };
+  const clear = (id: string) => setFe((f) => (f[id] ? { ...f, [id]: undefined } : f));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    const bad = signInProblems(email, password, code);
+    setFe(Object.fromEntries(bad));
     setErr(null);
+    if (bad.length) {
+      requestAnimationFrame(() => {
+        const el = document.querySelector<HTMLElement>(`[data-testid="${bad[0][0]}"]`);
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView?.({ block: "center" });
+      });
+      return;
+    }
     setBusy(true);
     try {
       await client.reviewLogin(email.trim(), password, code.replace(/\s+/g, ""));
@@ -46,18 +64,18 @@ export function ReviewSignIn({ client, ws, onDone }: { client: HttpClient; ws: W
         </Notice>
       ) : null}
       <form className="grid gap-3" onSubmit={submit} noValidate>
-        <Field label="Email">
-          {(id) => <input id={id} className={inputCls} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="review-email" />}
+        <Field label="Email" error={fErr("review-email")}>
+          {(id, d) => <input id={id} className={inputCls} type="email" autoComplete="username" required aria-invalid={fe["review-email"] ? true : undefined} aria-describedby={d} value={email} onChange={(e) => (setEmail(e.target.value), clear("review-email"))} data-testid="review-email" />}
         </Field>
-        <Field label="Password">
-          {(id) => <input id={id} className={inputCls} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} data-testid="review-password" />}
+        <Field label="Password" error={fErr("review-password")}>
+          {(id, d) => <input id={id} className={inputCls} type="password" autoComplete="current-password" required aria-invalid={fe["review-password"] ? true : undefined} aria-describedby={d} value={password} onChange={(e) => (setPassword(e.target.value), clear("review-password"))} data-testid="review-password" />}
         </Field>
-        <Field label="6-digit code from your authenticator app">
-          {(id) => (
-            <input id={id} className={inputCls} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value)} data-testid="review-code" />
+        <Field label="6-digit code from your authenticator app" error={fErr("review-code")}>
+          {(id, d) => (
+            <input id={id} className={inputCls} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required aria-invalid={fe["review-code"] ? true : undefined} aria-describedby={d} value={code} onChange={(e) => (setCode(e.target.value), clear("review-code"))} data-testid="review-code" />
           )}
         </Field>
-        <button className={btnPrimary} disabled={busy || !email || !password || !code} data-testid="review-submit">
+        <button type="submit" className={btnPrimary} disabled={busy} aria-busy={busy || undefined} data-testid="review-submit">
           {busy ? "Signing in..." : "Sign in"}
         </button>
         <p className="text-[14px] text-muted">Invite-only review. Accounts were set up by the project owner. Every sign-in needs the password and a fresh authenticator code.</p>

@@ -45,6 +45,10 @@ const S = {
     "इस खाते के लिए यहाँ से खुलने वाला कोई वर्कस्पेस नहीं है. अगर यह गलत लगे, तो प्रोजेक्ट के मालिक से पूछें.",
   ],
   signOut: ["Sign out", "సైన్ అవుట్", "साइन आउट"],
+  // M10 Phase 2b (owner acceptance): checked when Sign in is pressed, each message under its field
+  needEmail: ["Enter your email address.", "మీ ఈమెయిల్ చిరునామా ఇవ్వండి.", "अपना ईमेल पता लिखें."],
+  needPassword: ["Enter your password.", "మీ పాస్‌వర్డ్ ఇవ్వండి.", "अपना पासवर्ड लिखें."],
+  needCode: ["Enter the 6-digit code from your authenticator app.", "మీ ఆథెంటికేటర్ యాప్‌లోని 6 అంకెల కోడ్ ఇవ్వండి.", "अपने ऑथेंटिकेटर ऐप का 6 अंकों का कोड लिखें."],
   invalid: ["That email, password or code is not right.", "ఆ ఈమెయిల్, పాస్‌వర్డ్ లేదా కోడ్ సరైనది కాదు.", "वह ईमेल, पासवर्ड या कोड सही नहीं है."],
   tooMany: [
     "Too many tries. Please wait a few minutes and try again.",
@@ -89,4 +93,13 @@ export function signInErrorText(lang: SignInLang, e: unknown): string {
   if (e instanceof ApiError && (e.status === 0 || e.code === "network")) return NETWORK_MESSAGES[lang];
   if (e instanceof ApiError) return st(lang, e.status === 429 ? "tooMany" : e.status >= 500 ? "unreachable" : "invalid");
   return st(lang, "unreachable");
+}
+
+/** M10 Phase 2b: what is missing when Sign in is pressed, by field (shared with the per-page review sign-in). */
+export function signInProblems(email: string, password: string, code: string): [string, SignInKey][] {
+  const out: [string, SignInKey][] = [];
+  if (!email.trim()) out.push(["review-email", "needEmail"]);
+  if (!password) out.push(["review-password", "needPassword"]);
+  if (code.replace(/\s+/g, "").length < 6) out.push(["review-code", "needCode"]);
+  return out;
 }

@@ -54,7 +54,8 @@ test("the site root is the common sign-in page: noindex, banner, brand, labels, 
   await expect(page.getByLabel("Password")).toHaveAttribute("type", "password");
   await expect(page.getByLabel("6-digit code from your authenticator app")).toHaveAttribute("autocomplete", "one-time-code");
   await expect(page.getByTestId("review-submit")).toHaveCSS("background-color", BURGUNDY);
-  await expect(page.getByTestId("review-submit")).toBeDisabled();
+  // M10 Phase 2b (owner acceptance): filled and pressable before anything is typed; checked on press
+  await expect(page.getByTestId("review-submit")).toBeEnabled();
   await expect(page.getByTestId("signin-send")).toHaveCount(0); // no email-code sign-in on review
   await expect(page.getByTestId("role-switcher")).toHaveCount(0);
   await expect(page.getByTestId("signin-ai-note")).toHaveCount(0);
@@ -80,6 +81,38 @@ test("the site root is the common sign-in page: noindex, banner, brand, labels, 
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(form).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+// M10 Phase 2b (owner acceptance, as the auth screens): Sign in stays filled and pressable; pressed with
+// a field missing, the message sits under that field in the page's language, in view, the cursor goes to
+// the first field to fix, and nothing is sent to the server.
+test("Sign in pressed with fields missing: the message at each field (English, Telugu, Hindi), cursor in the first, nothing sent", async ({ page }) => {
+  let posted = 0;
+  await page.route("**/api/v2/auth/review/login", (route) => (posted++, route.continue()));
+  await page.goto("/");
+  const submit = page.getByTestId("review-submit");
+  await expect(submit).toBeEnabled();
+  await expect(submit).toHaveCSS("background-color", BURGUNDY);
+  await submit.click();
+  const form = page.getByTestId("review-common-signin");
+  for (const k of ["needEmail", "needPassword", "needCode"] as const) await expect(form).toContainText(st("en", k));
+  for (const id of ["review-email", "review-password", "review-code"]) await expect(page.getByTestId(id)).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByTestId("review-email")).toBeFocused();
+  await expectInView(page.getByText(st("en", "needEmail")));
+  await page.getByTestId("review-email").fill("someone@example.test");
+  await expect(form).not.toContainText(st("en", "needEmail"));
+  await page.getByTestId("signin-lang-te").click();
+  await expect(form).toContainText(st("te", "needPassword"));
+  await page.getByTestId("signin-lang-hi").click();
+  await expect(form).toContainText(st("hi", "needCode"));
+  await page.getByTestId("review-password").fill("not-the-password");
+  await page.getByTestId("review-code").fill("123");
+  await submit.click();
+  await expect(form).toContainText(st("hi", "needCode"));
+  await expect(page.getByTestId("review-code")).toBeFocused();
+  expect(await page.locator("body").innerText()).not.toContain("\u2014");
+  expect(posted).toBe(0);
+  await expect(page.getByTestId("ws-header")).toHaveCount(0);
 });
 
 test("clinic-admin.html and platform-admin.html open admin.html", async ({ page }) => {
@@ -166,7 +199,12 @@ test("sign-in lands on the workspace page for the user's role (fixed allowlist, 
   await expect(page.getByTestId("ws-chip")).toHaveText(ws === "admin" ? (hash === "#platform" ? "Platform admin" : "Clinic admin") : ({ patient: "Patient", family: "Family member", doctor: "Doctor" } as Record<string, string>)[ws]);
   expect(await page.locator("body").innerText()).not.toContain("\u2014");
   if (ws === "admin") {
-    // M4: the Clinic and Admin workspace renders behind the common sign-in, on the section's organisation
+    // M4: the Clinic and Admin workspace renders behind the common sign-in, on the section's organisation.
+    // M10 Phase 2b (O9, c-queue): a clinic admin opens on Appointments (the queue); the numbers are on Home.
+    if (hash !== "#platform") {
+      await expect(page.getByTestId("adm-queue")).toBeVisible({ timeout: 30_000 });
+      await page.getByTestId("ws-nav-home").filter({ visible: true }).first().click();
+    }
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("adm-bar")).toBeVisible();
     // M7: on phones some tabs sit in the More sheet, so this checks the tab is offered, not that it is on the bar.

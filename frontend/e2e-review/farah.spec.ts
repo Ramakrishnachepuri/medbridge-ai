@@ -104,6 +104,9 @@ test("regular doctor (Dr Farah) vs solo practice owner (Dr Kiran): workspace and
     // the solo owner still opens the clinic admin workspace for his own practice (M7: the clinic overview
     // and admin bar replace the pre-M7 "Coming up" panel), and may switch to his doctor workspace
     await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 30_000 });
+    // M10 Phase 2b (O9, c-queue): the clinic opens on Appointments (the queue); the overview is on Home
+    await expect(page.getByTestId("adm-queue")).toBeVisible({ timeout: 30_000 });
+    await page.getByTestId("ws-nav-home").filter({ visible: true }).first().click();
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("adm-bar")).toBeVisible();
     await expect(page.getByTestId("ws-chip")).toHaveText("Clinic admin");
