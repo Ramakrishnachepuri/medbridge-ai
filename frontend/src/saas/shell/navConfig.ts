@@ -4,7 +4,7 @@
 // but got a plainer name, it kept its id (for example "audit" is now called Activity log).
 // Clinic and platform tabs are filtered by role, mirroring role_permissions; the server still refuses
 // anything a role may not do, so this list only decides what is offered.
-import { type Lang, pick, TAB_TEXT } from "./i18n";
+import { GROUP_TEXT, type Lang, pick, TAB_TEXT } from "./i18n";
 import type { ShellIconName } from "./iconPaths";
 import type { ShellWs } from "./workspaces";
 
@@ -105,4 +105,66 @@ export function tabText(ws: ShellWs, id: string, lang: Lang = "en"): NavItem | n
 export function mobileSplit<T>(items: readonly T[]): { bar: T[]; more: T[] } {
   if (items.length <= MOBILE_SLOTS + 1) return { bar: [...items], more: [] };
   return { bar: items.slice(0, MOBILE_SLOTS), more: items.slice(MOBILE_SLOTS) };
+}
+
+// ---------------------------------------------------------------- M10 Phase 2a: two-level navigation
+// The redesign (NAVIGATION-MAP.md, owner decision O8): level 1 is the phone bottom bar and the side menu,
+// at most five items in every workspace; level 2 is a switch on the page. A group holds existing tabs
+// (same ids, same pages, same test ids ws-nav-<tab>), so no page changes when its tab moves into a group.
+// The platform and clinic Activity log now lives in Settings (O8), the clinic's doctors and staff in Team,
+// and the patient's Family and sharing and Privacy in Profile.
+export interface NavGroupDef {
+  id: string;
+  icon: ShellIconName;
+  children: readonly string[];
+}
+type Level1Def = string | NavGroupDef;
+
+export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Object.freeze({
+  patient: ["home", "bookings", "ask", "records", { id: "profile", icon: "idCard", children: ["sharing", "privacy"] }],
+  family: ["people", "visits", "updates"],
+  doctor: ["today", "appointments", "patients", "consultations", "scribe", "notes", "prescriptions", "followups", "documents"],
+  clinic_admin: ["appointments", { id: "team", icon: "users", children: ["doctors", "members"] }, "schedules", { id: "settings", icon: "settings", children: ["clinics", "billing", "analytics", "audit"] }],
+  platform_admin: ["home", "organisations", "doctors", "breakglass", { id: "settings", icon: "settings", children: ["flags", "members", "audit"] }],
+});
+
+/** A level-1 menu item: one tab, or a group of tabs shown with a level-2 switch on the page. */
+export interface NavEntry extends NavItem {
+  /** The tabs this item opens (a group), in order; absent for a plain tab. */
+  children?: NavItem[];
+}
+
+/**
+ * Level-1 items for the tabs a person may see (`tabs`, from navFor). A group whose tabs are all hidden
+ * by role is left out; a group with one visible tab shows that tab itself. Tabs the map does not name
+ * keep their place at the end, so nothing offered today can disappear from the menu.
+ */
+export function groupNav(ws: ShellWs, tabs: readonly NavItem[], lang: Lang = "en"): NavEntry[] {
+  const byId = new Map(tabs.map((t) => [t.id, t]));
+  const used = new Set<string>();
+  const out: NavEntry[] = [];
+  for (const d of NAV_LEVEL1[ws]) {
+    if (typeof d === "string") {
+      const t = byId.get(d);
+      if (t) {
+        out.push(t);
+        used.add(d);
+      }
+      continue;
+    }
+    const kids = d.children.map((c) => byId.get(c)).filter((t): t is NavItem => !!t);
+    kids.forEach((k) => used.add(k.id));
+    if (kids.length === 1) out.push(kids[0]);
+    else if (kids.length > 1) {
+      const g = GROUP_TEXT[d.id];
+      out.push({ id: d.id, icon: d.icon, label: pick(g.label, lang), short: pick(g.short ?? g.label, lang), purpose: pick(g.purpose, lang), empty: "", children: kids });
+    }
+  }
+  for (const t of tabs) if (!used.has(t.id)) out.push(t);
+  return out;
+}
+
+/** The level-1 item a tab belongs to (itself, or its group). */
+export function entryOf(entries: readonly NavEntry[], tab: string): NavEntry | undefined {
+  return entries.find((e) => e.id === tab && !e.children) ?? entries.find((e) => e.children?.some((c) => c.id === tab));
 }

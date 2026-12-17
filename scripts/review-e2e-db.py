@@ -7,7 +7,7 @@
 sessions moves one account's live sessions past the idle window (their refresh tokens become 31 minutes
 old) or past the absolute limit (expires_at in the past), or revokes them, so the session e2e can check
 that a reload then signs the person out, without waiting 30 minutes or changing any limit. stale moves
-the last code entry of those sessions (mfa_at, reauth_at) 6 minutes back, past the 5-minute fresh identity
+the last code entry of those sessions (mfa_at, auth_at, reauth_at) 6 minutes back, past the 5-minute fresh identity
 window, so "Sign out on other devices" must go through the confirm step; the window itself is unchanged.
 
 snapshot copies the freshly migrated, seeded, bootstrapped and enrolled review database
@@ -107,7 +107,8 @@ def sessions(email: str, what: str) -> None:
         " WHERE s.id = t.session_id AND u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
         "absolute": "UPDATE mb_auth.sessions s SET expires_at = now() - interval '1 second' FROM mb.users u WHERE u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
         "revoke": "UPDATE mb_auth.sessions s SET revoked_at = now() FROM mb.users u WHERE u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL",
-        "stale": "UPDATE mb_auth.sessions s SET mfa_at = s.mfa_at - interval '6 minutes', reauth_at = NULL FROM mb.users u"
+        # M10 Phase 2a: the sign-in step's own time (auth_at, 0029) moves back with mfa_at, so FR-19 step-up applies too
+        "stale": "UPDATE mb_auth.sessions s SET mfa_at = s.mfa_at - interval '6 minutes', auth_at = s.auth_at - interval '6 minutes', reauth_at = NULL FROM mb.users u"
         " WHERE u.id = s.user_id AND u.email = %s AND s.revoked_at IS NULL AND s.mfa_at IS NOT NULL",
     }
     if what not in sets or not email.endswith("@example.test"):

@@ -1,0 +1,423 @@
+// M10 Phase 2a: the sign-in and account screens of the redesign (mockups a-signin, a-passkey, a-code,
+// a-create, a-create-verify, a-create-passkey, a-forgot, a-forgot-sent, a-forgot-reset), wired to the
+// Phase 3 API client (accountsApi.ts). They are drawn only when GET /auth/options turns the new sign-in
+// on; with every flag off (the default, and review today) the page keeps its current sign-in.
+// Rules kept here (the server enforces them too): the access token stays in memory (client.adopt);
+// a refused first step never says whether an email has an account; doctors and admins always take an
+// authenticator code or a passkey (the server never offers them an email code, so neither does this);
+// "Create an account" shows only when registration is public, or with an invitation link in invite mode.
+import { useEffect, useRef, useState } from "react";
+import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButton, Note, OrDivider, PasswordField, SuccessState, TextField } from "../ds/components";
+import { type Lang } from "../shell/i18n";
+import { SIGNIN_LANGS } from "../signinText";
+import { ApiError } from "../types";
+import type { AccountsApi, FlowStarted, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
+import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
+import { at, type AuthKey } from "./authText";
+import { googleCredential } from "./google";
+
+/** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
+export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
+  return (
+    <main className="min-h-[calc(100vh-40px)] bg-white md:bg-[#faf7f8] md:py-10" data-testid="auth-page">
+      <div className="mx-auto w-full max-w-[460px] px-5 pb-10 pt-7 md:rounded-[18px] md:border md:border-[#e4dfe1] md:bg-white md:px-9 md:py-8" data-testid={testId}>
+        {onLang ? (
+          <div className="-mt-2 mb-2 flex justify-end gap-3 text-[14px]" role="group" aria-label={at(lang, "language")} data-testid="signin-lang">
+            {SIGNIN_LANGS.map((l) => (
+              <button key={l.id} type="button" lang={l.htmlLang} aria-pressed={lang === l.id} onClick={() => onLang(l.id)} className={`min-h-11 rounded-[6px] px-1 ${lang === l.id ? "font-bold text-[#1f1f22]" : "text-[#800020] hover:underline"}`} data-testid={`signin-lang-${l.id}`}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="grid justify-items-center">
+          <BrandMark size={60} />
+          <div className="mt-2.5 text-center text-[28px] font-bold leading-tight text-[#800020]" data-testid="signin-brand">MedBridge</div>
+        </div>
+        <h1 id="auth-title" tabIndex={-1} className="mb-[18px] mt-4 text-center text-[22px] font-bold leading-tight text-[#1f1f22] outline-none">{heading}</h1>
+        {children}
+      </div>
+    </main>
+  );
+}
+
+function ErrorLine({ text, testId = "auth-error" }: { text: string | null; testId?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (text) ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [text]);
+  if (!text) return null;
+  return (
+    <div ref={ref} className="mb-3.5 scroll-mb-[104px]" role="alert" data-testid={testId}>
+      <Note icon="alert">{text}</Note>
+    </div>
+  );
+}
+
+const keyIcon = (
+  <span className="mx-auto mb-3.5 mt-2 grid place-items-center text-[#800020]">
+    <DsIcon name="key" size={56} stroke={1.5} />
+  </span>
+);
+
+type Screen =
+  | { s: "signin" }
+  | { s: "passkey" }
+  | { s: "code"; step: SecondStep; method: "totp" | "email_code" }
+  | { s: "enrol"; secret: string }
+  | { s: "create" }
+  | { s: "verify"; flow: FlowStarted; email: string; password: string; name: string }
+  | { s: "addPasskey" }
+  | { s: "forgot" }
+  | { s: "sent"; flow: FlowStarted }
+  | { s: "reset"; flow: FlowStarted }
+  | { s: "resetDone"; pending: boolean };
+
+/** What the flow needs from the page's API client (HttpClient): take a session, enrol an authenticator. */
+export interface AuthSession {
+  adopt(t: SessionTokens): void;
+  mfaEnrol(): Promise<{ secret: string }>;
+  mfaVerify(code: string): Promise<void>;
+}
+
+export interface AuthFlowProps {
+  api: AccountsApi;
+  session: AuthSession;
+  options: SignInOptions;
+  lang: Lang;
+  onLang: (l: Lang) => void;
+  /** Called once a full session is in memory: the page reads /me and opens the workspace. */
+  onSignedIn: () => Promise<void> | void;
+  /** An invitation token from the page address (?invite=), used only for creating an account. */
+  invite?: string;
+  /** Overridable for tests: Google's account chooser and the browser's passkey prompts. */
+  google?: (clientId: string, nonce: string) => Promise<string>;
+  credentials?: { get(o: PublicKeyCredentialRequestOptions): Promise<PublicKeyCredential>; create(o: PublicKeyCredentialCreationOptions): Promise<PublicKeyCredential> };
+}
+
+const browserCredentials = {
+  get: async (o: PublicKeyCredentialRequestOptions) => (await navigator.credentials.get({ publicKey: o })) as PublicKeyCredential,
+  create: async (o: PublicKeyCredentialCreationOptions) => (await navigator.credentials.create({ publicKey: o })) as PublicKeyCredential,
+};
+
+export function AuthFlow(p: AuthFlowProps) {
+  const { api, options, lang } = p;
+  const creds = p.credentials ?? browserCredentials;
+  const passkeysOn = options.passkeys.enabled && (!!p.credentials || passkeysSupported());
+  const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite);
+  const [screen, setScreen] = useState<Screen>(canCreate && p.invite ? { s: "create" } : { s: "signin" });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [password2, setPassword2] = useState("");
+  const [name, setName] = useState("");
+  const [terms, setTerms] = useState(false);
+  const [code, setCode] = useState("");
+  const [totp, setTotp] = useState("");
+  const [lostFactor, setLostFactor] = useState(false);
+  const [needFactor, setNeedFactor] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const go = (s: Screen) => {
+    setErr(null);
+    setInfo(null);
+    setCode("");
+    setScreen(s);
+    window.scrollTo({ top: 0 });
+    requestAnimationFrame(() => document.getElementById("auth-title")?.focus({ preventScroll: true }));
+  };
+  const run = async (f: () => Promise<void>, fallback: AuthKey = "failed") => {
+    setErr(null);
+    setInfo(null);
+    setBusy(true);
+    try {
+      await f();
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "factor_required") setNeedFactor(true);
+      setErr(authErrorText(lang, e, fallback));
+      setCode("");
+      setTotp("");
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** A full session (or a staff account that still has to enrol its authenticator). */
+  const session = async (t: SessionTokens) => {
+    p.session.adopt(t);
+    setPassword("");
+    setPassword2("");
+    if (t.mfa === "enrol_required") return go({ s: "enrol", secret: (await p.session.mfaEnrol()).secret });
+    await p.onSignedIn();
+  };
+  const result = async (r: SignInResult) => {
+    if (r.kind === "session") return session(r.tokens);
+    if (r.kind === "second_step") {
+      const m = r.step.methods.includes("totp") ? "totp" : r.step.methods.includes("email_code") ? "email_code" : "totp";
+      if (m === "email_code" && !r.step.methods.includes("totp")) await api.sendEmailCode(r.step.flow_id);
+      return go({ s: "code", step: r.step, method: m });
+    }
+    setInfo(r.link.message);
+  };
+  const passkeySignIn = (flowId?: string) => run(async () => session(await api.passkeySignIn((o) => creds.get(o), flowId)), "passkeyFailed");
+  const google = () =>
+    run(async () => {
+      const n = await api.googleNonce();
+      const credential = await (p.google ?? googleCredential)(options.google.client_id ?? n.client_id, n.nonce);
+      await result(await api.googleSignIn(credential, p.invite ?? ""));
+    });
+
+  const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
+  const layout = (heading: AuthKey, body: React.ReactNode, testId: string, langs = false) => (
+    <AuthLayout lang={lang} onLang={langs ? p.onLang : undefined} heading={t(heading)} testId={testId}>
+      {body}
+    </AuthLayout>
+  );
+
+  switch (screen.s) {
+    case "signin":
+      return layout(
+        "welcome",
+        <>
+          {options.google.enabled ? (
+            <>
+              <GoogleButton label={t("google")} onClick={() => void google()} disabled={busy} />
+              <OrDivider>{t("orEmail")}</OrDivider>
+            </>
+          ) : null}
+          <ErrorLine text={err} testId="auth-signin-error" />
+          {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => result(await api.passwordSignIn(email, password)), "badLogin"))}>
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-email" />
+            <PasswordField label={t("password")} placeholder={t("passwordPh")} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-password" />
+            {options.password_reset ? (
+              <div className="-mt-1 mb-3.5 flex justify-end">
+                <LinkButton onClick={() => go({ s: "forgot" })} testId="auth-forgot">{t("forgot")}</LinkButton>
+              </div>
+            ) : null}
+            <Button type="submit" full busy={busy} disabled={!email.trim() || !password} testId="auth-submit">
+              {busy ? t("signingIn") : t("signIn")}
+            </Button>
+          </form>
+          {passkeysOn ? (
+            <div className="mt-4">
+              <Button kind="secondary" full icon="key" onClick={() => go({ s: "passkey" })} testId="auth-passkey">
+                {t("passkey")}
+              </Button>
+            </div>
+          ) : null}
+          {canCreate ? (
+            <p className="mb-0 mt-4 text-center text-[16px]">
+              {t("newHere")} <LinkButton onClick={() => go({ s: "create" })} testId="auth-create">{t("create")}</LinkButton>
+            </p>
+          ) : null}
+          <p className="mb-0 mt-2 flex items-center justify-center gap-1.5 text-[14px] text-[#5f6166]">
+            <DsIcon name="shieldok" size={18} />
+            {t("secure")}
+          </p>
+        </>,
+        "auth-signin",
+        true,
+      );
+    case "passkey":
+      return layout(
+        "passkeyTitle",
+        <>
+          {keyIcon}
+          <p className="mb-3.5 mt-0 text-center">{t("passkeyBody")}</p>
+          <ErrorLine text={err} />
+          <Button full busy={busy} onClick={() => void passkeySignIn()} testId="auth-passkey-go">{t("continue")}</Button>
+          <div className="mt-4">
+            <Button kind="ghost" full onClick={() => go({ s: "signin" })} testId="auth-use-email">{t("useEmail")}</Button>
+          </div>
+        </>,
+        "auth-passkey-screen",
+      );
+    case "code": {
+      const { step, method } = screen;
+      const staff = step.reasons.includes("staff_mfa");
+      return layout(
+        "codeTitle",
+        <>
+          <p className="mb-1 mt-0 text-center text-[#5f6166]">{t(method === "totp" ? "codeTotp" : "codeEmail")}</p>
+          <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-why">{t(staff ? "codeStaff" : "codeWhy")}</p>
+          <ErrorLine text={err} />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => session(await api.verifySecondStep(step.flow_id, method, code))))}>
+            <CodeField value={code} onChange={setCode} lang={lang} autoFocus testId="auth-code" />
+            <div className="mt-4">
+              <Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-verify">{t("verify")}</Button>
+            </div>
+          </form>
+          {step.methods.includes("passkey") && passkeysOn ? (
+            <div className="mt-4">
+              <Button kind="secondary" full icon="key" onClick={() => void passkeySignIn(step.flow_id)} testId="auth-code-passkey">{t("usePasskeyInstead")}</Button>
+            </div>
+          ) : null}
+          {method === "totp" && step.methods.includes("email_code") && !staff ? (
+            <div className="mt-2 text-center">
+              <LinkButton onClick={() => void run(async () => (await api.sendEmailCode(step.flow_id), go({ s: "code", step, method: "email_code" })))} testId="auth-email-code">{t("emailMeCode")}</LinkButton>
+            </div>
+          ) : null}
+          {method === "email_code" && step.methods.includes("totp") ? (
+            <div className="mt-2 text-center">
+              <LinkButton onClick={() => go({ s: "code", step, method: "totp" })} testId="auth-app-code">{t("useAppInstead")}</LinkButton>
+            </div>
+          ) : null}
+          {method === "totp" ? (
+            <details className="mt-3 text-center" data-testid="auth-lost">
+              <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-[#800020]">{t("lost")}</summary>
+              <p className="m-0 text-left text-[14px] text-[#1f1f22]" data-testid="auth-lost-text">{t(staff ? "lostStaff" : "lostPatient")}</p>
+            </details>
+          ) : null}
+        </>,
+        "auth-code-screen",
+      );
+    }
+    case "enrol":
+      return layout(
+        "enrolTitle",
+        <>
+          <p className="mb-2 mt-0 text-[15px]">{t("enrolBody")}</p>
+          <p className="mb-3.5 mt-0 select-all break-all rounded-[10px] bg-[#faf3f5] p-3 font-mono text-[15px] font-semibold" data-testid="auth-enrol-secret">{screen.secret}</p>
+          <ErrorLine text={err} />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>
+            <CodeField label={t("appCode")} value={code} onChange={setCode} lang={lang} testId="auth-enrol-code" />
+            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-enrol-verify">{t("verify")}</Button></div>
+          </form>
+        </>,
+        "auth-enrol-screen",
+      );
+    case "create":
+      if (!canCreate) return layout("createTitle", <Note testId="auth-invite-only">{t("inviteOnly")}</Note>, "auth-create-screen");
+      return layout(
+        "createTitle",
+        <>
+          {options.google.enabled ? (
+            <>
+              <GoogleButton label={t("google")} onClick={() => void google()} disabled={busy} />
+              <OrDivider>{t("orWithEmail")}</OrDivider>
+            </>
+          ) : null}
+          <ErrorLine text={err} />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
+            if (!terms) throw new ApiError(400, "terms_required", "");
+            const flow = await api.registerStart(email, password, name.trim(), p.invite ?? "");
+            go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
+          }))}>
+            <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-create-email" />
+            <PasswordField label={t("password")} placeholder={t("newPasswordPh")} autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-create-password" />
+            <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t("agree")}</Checkbox>
+            <div className="mt-4"><Button type="submit" full busy={busy} disabled={!email.trim() || password.length < 10} testId="auth-create-submit">{t("createBtn")}</Button></div>
+          </form>
+          <p className="mb-0 mt-4 text-center text-[13px] text-[#5f6166]">{t("staffInvite")}</p>
+          <p className="mb-0 mt-1 text-center">
+            {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-to-signin">{t("signIn")}</LinkButton>
+          </p>
+        </>,
+        "auth-create-screen",
+      );
+    case "verify":
+      return layout(
+        "checkEmail",
+        <>
+          <p className="mb-1 mt-0 text-center text-[#5f6166]" data-testid="auth-sent-to">{t("sentTo", { email: maskEmail(screen.email) })}</p>
+          <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]">{t("codeLife")}</p>
+          <ErrorLine text={err} />
+          {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-resent">{info}</p> : null}
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
+            await p.session.adopt(await api.registerVerify(screen.flow.flow_id, { code }));
+            if (passkeysOn) go({ s: "addPasskey" });
+            else await p.onSignedIn();
+          }))}>
+            <CodeField value={code} onChange={setCode} lang={lang} autoFocus testId="auth-verify-code" />
+            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-verify-submit">{t("confirm")}</Button></div>
+          </form>
+          <p className="mb-0 mt-4 text-center">
+            <LinkButton onClick={() => void run(async () => {
+              const flow = await api.registerStart(screen.email, screen.password, screen.name, p.invite ?? "");
+              setScreen({ ...screen, flow });
+              setInfo(t("resent"));
+            })} testId="auth-resend">{t("resend")}</LinkButton>
+          </p>
+        </>,
+        "auth-verify-screen",
+      );
+    case "addPasskey":
+      return layout(
+        "easierTitle",
+        <>
+          {keyIcon}
+          <p className="mb-2 mt-0 text-center">{t("easierBody")}</p>
+          <p className="mb-3.5 mt-0 text-center text-[13px] text-[#5f6166]">{t("passkeyShared")}</p>
+          <ErrorLine text={err} />
+          <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await p.onSignedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
+          <div className="mt-4"><Button kind="ghost" full onClick={() => void p.onSignedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
+        </>,
+        "auth-add-passkey-screen",
+      );
+    case "forgot":
+      return layout(
+        "resetTitle",
+        <>
+          <p className="mb-3.5 mt-0 text-center text-[#5f6166]">{t("resetBody")}</p>
+          <ErrorLine text={err} />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => go({ s: "sent", flow: await api.forgot(email) })))}>
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-forgot-email" />
+            <Button type="submit" full busy={busy} disabled={!email.trim()} testId="auth-forgot-submit">{t("sendLink")}</Button>
+          </form>
+          <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>
+        </>,
+        "auth-forgot-screen",
+      );
+    case "sent":
+      return layout(
+        "checkEmail",
+        <>
+          <span className="mx-auto mb-3 mt-1 grid place-items-center text-[#800020]"><DsIcon name="mail" size={52} stroke={1.5} /></span>
+          <p className="mb-2 mt-0 text-center" role="status" data-testid="auth-sent">{t("sentBody")}</p>
+          <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-sent-staff">{t("sentStaff")}</p>
+          <Button full kind="secondary" onClick={() => go({ s: "reset", flow: screen.flow })} testId="auth-have-code">{t("haveCode")}</Button>
+          <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>
+        </>,
+        "auth-sent-screen",
+      );
+    case "reset":
+      return layout(
+        "newPwTitle",
+        <>
+          <ErrorLine text={err} />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
+            if (password !== password2) throw new ApiError(400, "mismatch", "");
+            const r = await api.reset(screen.flow.flow_id, { code }, password, needFactor ? (lostFactor ? { lost_factor: true } : { totp_code: totp }) : {});
+            setPassword("");
+            setPassword2("");
+            go({ s: "resetDone", pending: (r as RecoveryPending).status === "recovery_pending" });
+          }))}>
+            <TextField label={t("emailCode")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} lang={lang} testId="auth-reset-code" />
+            <PasswordField label={t("newPassword")} placeholder={t("newPasswordPh")} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-new-password" />
+            <PasswordField label={t("again")} placeholder={t("againPh")} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} lang={lang} error={password2 && password !== password2 ? t("mismatch") : null} testId="auth-new-password2" />
+            {needFactor ? (
+              <div className="mb-3 grid gap-2" data-testid="auth-reset-factor">
+                {!lostFactor ? <CodeField label={t("appCode")} value={totp} onChange={setTotp} lang={lang} testId="auth-reset-totp" /> : null}
+                <Checkbox checked={lostFactor} onChange={setLostFactor} testId="auth-reset-lost">{t("lostIt")}</Checkbox>
+                {lostFactor ? <Note testId="auth-reset-wait">{t("lostWait")}</Note> : null}
+              </div>
+            ) : null}
+            <p className="mb-1 mt-0 text-[13px] text-[#5f6166]">{t("resetNote")}</p>
+            <p className="mb-0 mt-0 text-[13px] text-[#5f6166]" data-testid="auth-reset-staff">{t("resetStaff")}</p>
+            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6 || password.length < 10 || password !== password2} testId="auth-reset-submit">{t("savePassword")}</Button></div>
+          </form>
+        </>,
+        "auth-reset-screen",
+      );
+    case "resetDone":
+      return layout(
+        "newPwTitle",
+        <>
+          <SuccessState title={t(screen.pending ? "checkEmail" : "savedShort")} text={t(screen.pending ? "pending" : "saved")} testId="auth-reset-done" />
+          <div className="mt-5"><Button full onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</Button></div>
+        </>,
+        "auth-reset-done-screen",
+      );
+  }
+}

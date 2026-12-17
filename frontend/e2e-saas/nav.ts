@@ -1,13 +1,22 @@
 // M7 navigation helpers for the workspace specs. On phones the shell shows four tabs and "More"; the
 // other tabs sit in the More sheet (same test ids, ws-nav-<id>). openTab opens More first when the
-// tab is not on the bar. navLabels reads every tab's full name (aria-label), on any screen size.
+// tab is not on the bar. navLabels reads every level-1 item's full name (aria-label), on any screen size.
+// M10 Phase 2a (O8): a tab inside a group (Profile, Team, Settings) is opened through its group first;
+// the group's menu item names its tabs in data-nav-children and the tab is a button of the switch on the
+// page (same test id ws-nav-<id>, aria-current="page" once open).
 import { expect, type Page } from "@playwright/test";
+
+async function press(page: Page, b: ReturnType<Page["getByTestId"]>) {
+  if (!(await b.isVisible())) await page.getByTestId("ws-nav-more").click();
+  await b.click();
+}
 
 export async function openTab(page: Page, id: string) {
   const b = page.getByTestId(`ws-nav-${id}`);
-  await expect(b).toHaveCount(1);
-  if (!(await b.isVisible())) await page.getByTestId("ws-nav-more").click();
-  await b.click();
+  const group = page.getByTestId("ws-nav").locator(`[data-nav-children~="${id}"]`);
+  await expect(b.or(group).first()).toBeAttached();
+  if ((await b.count()) === 0) await press(page, group);
+  if ((await b.getAttribute("aria-current")) !== "page") await press(page, b);
   await expect(b).toHaveAttribute("aria-current", "page");
 }
 

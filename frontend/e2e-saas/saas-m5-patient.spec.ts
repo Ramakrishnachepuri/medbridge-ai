@@ -47,7 +47,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     // M10 BRAND-01 (owner 2026-12-16): MedBridge alone in the header, no "Powered by RSPRS AI"
     await expect(page.getByTestId("ws-header")).not.toContainText("RSPRS");
     // M7: nine tabs became six (feature inventory in m7/FEATURE-INVENTORY.md; saas-m7-inventory.spec.ts opens each one)
-    await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy"]);
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "Ask MedBridge", "My health records", "Profile"]); // M10 Phase 2a (O8): Profile holds Family and sharing and Privacy
     await expect(page.getByTestId("pa-name")).toHaveText("Asha (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("India time");
@@ -148,7 +148,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("pa-ask-ai-chip")).toHaveText("AI, not reviewed by a doctor");
     await expect(page.getByTestId("pa-ask-citations").getByRole("link").first()).toHaveAttribute("href", /^https:\/\/medlineplus\.gov\//);
     await page.getByTestId("pa-lang").selectOption("hi");
-    await expect(page.getByTestId("pa-lang-note")).toContainText("AI-written, not medically or legally reviewed");
+    await expect(page.getByTestId("pa-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await page.getByTestId("pa-ask-input").fill("I have severe chest pain right now");
     await page.getByTestId("pa-ask-submit").click();
     await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "emergency");

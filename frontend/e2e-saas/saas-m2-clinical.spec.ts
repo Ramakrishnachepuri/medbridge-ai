@@ -109,11 +109,11 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await expect(page.getByTestId("ask-citations")).toHaveCount(0);
   });
 
-  test("Dr Kiran sees no medicines for Ravi (scope) and a due follow-up; Telugu strings are marked", async ({ page }) => {
+  test("Dr Kiran sees no medicines for Ravi (scope) and a due follow-up; Telugu shows no AI-written notice in the header (O10)", async ({ page }) => {
     await openWs(page, "doctor", "kiran");
     await expect(page.getByTestId("dash-followups")).toContainText("Follow-up consultation with Dr Kiran");
     await page.getByTestId("dc-lang").selectOption("te");
-    await expect(page.getByTestId("dc-lang-note")).toContainText("AI");
+    await expect(page.getByTestId("dc-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await openTab(page, "patients");
     await page.getByTestId("pt-row").first().click();
     await expect(page.getByTestId("chart-no-medicines")).toBeVisible();

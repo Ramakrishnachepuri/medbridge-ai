@@ -62,7 +62,7 @@ async function workspaceText(page: Page, ws: string) {
 
 test.describe("M7 copy and accessibility on every tab", () => {
   for (const c of CASES) {
-    test(`${c.title}: no technical words in English, Telugu or Hindi; AI-written note; names, contrast, no images, focus ring`, async ({ page }) => {
+    test(`${c.title}: no technical words in English, Telugu or Hindi; no AI-written note in the menu or header (O10); names, contrast, no images, focus ring`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(String(e)));
       await openWs(page, c.ws, c.persona, c.who);
@@ -72,7 +72,7 @@ test.describe("M7 copy and accessibility on every tab", () => {
       for (const lang of ["en", "te", "hi"]) {
         await page.getByTestId(c.lang).selectOption(lang);
         if (lang === "en") await expect(page.getByTestId(c.note)).toHaveCount(0);
-        else await expect(page.getByTestId(c.note)).toContainText(/AI/);
+        else await expect(page.getByTestId(c.note)).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
         for (const id of tabs) {
           await openTab(page, id);
           const text = await workspaceText(page, c.ws);

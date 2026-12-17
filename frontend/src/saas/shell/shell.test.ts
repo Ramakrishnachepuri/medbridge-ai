@@ -275,13 +275,13 @@ describe("rendered shell", () => {
     expect(html).toContain("Your day at a glance and what needs you next.");
   });
 
-  it("Dr Kiran sees Switch workspace and the plain solo-owner sentence; Telugu shows the AI note", () => {
+  it("Dr Kiran sees Switch workspace and the plain solo-owner sentence; Telugu has no AI note in the menu and header (O10)", () => {
     const html = shell(P.kiran, "doctor", ["doctor"], "en", T.solo[0]);
     expect(html).toContain("Switch workspace");
     expect(html).toContain('data-testid="role-solo-note"');
     expect(html).toContain("You run this practice, so you also manage its settings.");
     const te = shell(P.kiran, "clinic_admin", ["tenant_admin"], "te", T.solo[0]);
-    expect(te).toContain(pick(SHELL_TEXT.aiNote, "te"));
+    expect(te).not.toContain(pick(SHELL_TEXT.aiNote, "te")); // M10 O10: no AI-written notice in ordinary navigation
     expect(te).toContain(pick(WS_TEXT.clinic_admin.name, "te"));
   });
 

@@ -1,0 +1,133 @@
+// M10 Phase 2a: the redesign's foundation as a person sees it, at 390x844, 820x1180 and 1440x900 in desktop
+// Chromium and on every other project's own screen (e2e-saas/inView.ts): the shell (burgundy bar with
+// MedBridge only, at most five menu items, the Activity log inside Settings, O8), the workspace switch as
+// one sheet (a-switch), "Confirm it is you" then the same change once more (FR-19), and the landing page
+// redrawn in the same style (O7). Synthetic data only. Screenshots for the mockup comparison go to
+// M10_SHOTS (local runs only).
+import { expect, type Page, test } from "@playwright/test";
+import { eachSize, expectInView, pressAndSee } from "./inView";
+import { CODE, mockApi } from "./mockApi";
+import { navLabels, openTab } from "./nav";
+
+const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
+const SHOTS = process.env.M10_SHOTS;
+async function shot(page: Page, name: string, size: string) {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size}/${name}.png`, fullPage: true });
+}
+async function startDemo(page: Page, ws: "patient" | "family" | "doctor" | "admin", persona?: string) {
+  await page.goto(`${DEMO}`);
+  await page.getByTestId("start-demo").click();
+  await page.goto(`${DEMO}#/w/${ws}`);
+  await expect(page.getByTestId(`ws-${ws}`)).toBeVisible({ timeout: 45_000 });
+  if (persona) {
+    await page.getByTestId("demo-persona").selectOption(persona);
+    await expect(page.getByTestId("ws-user")).toContainText(persona === "padmin1" ? /Platform admin 1/i : new RegExp(persona, "i"), { timeout: 45_000 });
+  }
+  await expect(page.getByTestId("page-title")).toBeVisible({ timeout: 45_000 });
+}
+const noSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+
+eachSize((size) => {
+  test("shell: burgundy bar with MedBridge only, five menu items at most, Activity log inside Settings (O8)", async ({ page }) => {
+    await startDemo(page, "admin", "padmin1");
+    const bar = page.getByTestId("ws-topbar");
+    await expect(bar).toHaveCSS("background-color", "rgb(128, 0, 32)");
+    await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
+    await expect(page.getByTestId("ws-header")).not.toContainText(/RSPRS|Powered by|AI-written/);
+    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Organisations", "Doctor verification", "Emergency access", "Settings"]);
+    if (await page.getByTestId("ws-nav-more").count()) throw new Error("no More button: five items fit");
+    // Settings opens its first part; the switch on the page is in view and holds the Activity log
+    await pressAndSee(page.getByTestId("ws-nav-settings"), page.getByTestId("ws-subnav"));
+    await expect(page.getByTestId("ws-nav-settings")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("ws-nav-flags")).toHaveAttribute("aria-current", "page");
+    await pressAndSee(page.getByTestId("ws-nav-audit"), page.getByTestId("page-title"));
+    await expect(page.getByTestId("page-title")).toHaveText("Activity log");
+    await expect(page.getByTestId("ws-nav-settings")).toHaveAttribute("aria-current", "page");
+    await shot(page, "shell-platform-settings-audit", size);
+    // back to a plain item: the switch goes away
+    await openTab(page, "home");
+    await expect(page.getByTestId("ws-subnav")).toHaveCount(0);
+    await noSideways(page);
+  });
+
+  test("shell: patient Profile holds Family and sharing and Privacy; clinic Team and Settings", async ({ page }) => {
+    await startDemo(page, "patient");
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "Ask MedBridge", "My health records", "Profile"]);
+    await shot(page, "shell-patient-home", size);
+    await pressAndSee(page.getByTestId("ws-nav-profile"), page.getByTestId("ws-subnav"));
+    await pressAndSee(page.getByTestId("ws-nav-privacy"), page.getByTestId("page-title"));
+    await expect(page.getByTestId("ws-nav-profile")).toHaveAttribute("aria-current", "page");
+    await page.getByTestId("demo-ws-admin").click();
+    await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
+    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Team", "Schedules", "Settings"]);
+    await openTab(page, "audit"); // through Settings
+    await expectInView(page.getByTestId("page-title"));
+    await expect(page.getByTestId("page-title")).toHaveText("Activity log");
+    await noSideways(page);
+  });
+
+  test("workspace switch (a-switch): one sheet over the page with a row per workspace, the open one marked", async ({ page }) => {
+    await startDemo(page, "doctor", "kiran"); // Dr Kiran: doctor and clinic admin of the practice he runs
+    await pressAndSee(page.getByTestId("switch-workspace-button"), page.getByTestId("switch-workspace-menu"));
+    const sheet = page.getByTestId("switch-workspace-menu");
+    await expect(sheet).toHaveAttribute("role", "dialog");
+    await expect(sheet.getByRole("radio", { checked: true })).toHaveAttribute("data-testid", "switch-to-doctor");
+    await expectInView(page.getByTestId("switch-to-clinic_admin"));
+    await expect(sheet.locator("img")).toHaveCount(0); // initials only (O6)
+    await shot(page, "a-switch-kiran", size);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await page.getByTestId("switch-workspace-button").click();
+    await page.getByTestId("switch-to-clinic_admin").click();
+    await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
+  });
+
+  test("step-up (FR-19): a consent change refused for an old check asks Confirm it is you, then goes through once", async ({ page }) => {
+    await mockApi(page);
+    let withdraws = 0;
+    await page.route("**/api/v2/consents/*/withdraw", (r) => (++withdraws === 1 ? r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "step_up_required", message: "Please confirm it is you again first." }) }) : r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' })));
+    await page.route("**/api/v2/auth/reauth/start", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ method: "authenticator" }) }));
+    await page.route("**/api/v2/auth/reauth/verify", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
+    await page.goto("./patient.html");
+    await page.getByTestId("signin-email").fill("asha.patient@example.test");
+    await page.getByTestId("signin-send").click();
+    await page.getByTestId("signin-code").fill(CODE);
+    await page.getByTestId("signin-verify").click();
+    await openTab(page, "privacy");
+    await pressAndSee(page.getByTestId("withdraw-0003"), page.getByTestId("stepup-sheet"));
+    await expect(page.getByTestId("stepup-sheet")).toContainText("Confirm it is you");
+    await shot(page, "stepup-sheet", size);
+    await page.getByTestId("stepup-code").click();
+    await page.getByTestId("stepup-code-input").fill("123456");
+    await page.getByTestId("stepup-check").click();
+    await expect(page.getByTestId("stepup-sheet")).toHaveCount(0);
+    await expect.poll(() => withdraws).toBe(2); // refused once, confirmed, then the same change once more
+    await expect(page.getByTestId("withdraw-error")).toHaveCount(0);
+  });
+
+  test("landing (O7): burgundy bar with MedBridge only, Sign in, Get started outside review, sections reachable in view", async ({ page }) => {
+    await page.goto("./welcome.html");
+    await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
+    await expectInView(page.getByTestId("landing-title"));
+    await expectInView(page.getByTestId("landing-signin"));
+    await expect(page.getByTestId("landing-brand").first()).toContainText("MedBridge");
+    await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|AI-written/);
+    await expect(page.locator("img")).toHaveCount(0);
+    await expect(page.getByTestId("landing-get-started").or(page.getByTestId("landing-hero-start")).first()).toBeAttached();
+    await shot(page, "landing", size);
+    // a menu choice brings its section into view (FUNC-19), on every size
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
+    if (desktop) await page.getByTestId("landing-nav").getByRole("link", { name: "For Clinics" }).click();
+    else {
+      await page.getByTestId("landing-menu").locator("summary").click();
+      await page.getByTestId("landing-menu").getByRole("link", { name: "For Clinics" }).click();
+      await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
+    }
+    await expectInView(page.getByTestId("landing-clinics"));
+    await page.getByTestId("landing-lang").selectOption("hi");
+    await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
+    await expect(page.getByTestId("landing-ai-note")).toHaveCount(0);
+    await noSideways(page);
+    await page.getByTestId("landing-lang").selectOption("en");
+  });
+});

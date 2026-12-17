@@ -15,7 +15,11 @@ import type { RestoreApi } from "./patient/restoreTypes";
 import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
 import { safeFetch } from "./networkError";
+import { isStepUpRoute } from "./auth/stepUpRoutes";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
+
+/** M10 Phase 2a: asks the person to confirm it is them; true once they did (auth/StepUp.tsx). */
+export type StepUpAsk = (ctx: { method: string; path: string; tenantId?: string }) => Promise<boolean>;
 
 export interface Tokens {
   access_token: string;
@@ -44,7 +48,22 @@ export class HttpClient implements SaasClient {
     this.base = apiBaseUrl(base);
   }
 
-  private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false): Promise<T> {
+  /**
+   * M10 Phase 2a (FR-19): who asks "Confirm it is you" when the server answers step_up_required to one of
+   * the calls in auth/stepUpRoutes.ts. Resolves true once the person confirmed; the call then runs once
+   * more. Set by StepUpHost (auth/StepUp.tsx); without one the refusal goes to the caller as before.
+   */
+  private stepUp: StepUpAsk | null = null;
+  setStepUp(fn: StepUpAsk | null) {
+    this.stepUp = fn;
+  }
+
+  /** M10 Phase 2a: take the session tokens of a new sign-in call (accountsApi.ts), in memory only. */
+  adopt(t: Tokens) {
+    this.tokens = { access_token: t.access_token, csrf_token: t.csrf_token, aal: t.aal, mfa: t.mfa };
+  }
+
+  private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false, stepped = false): Promise<T> {
     const h: Record<string, string> = { ...headers };
     if (body !== undefined) h["Content-Type"] = "application/json";
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
@@ -53,7 +72,11 @@ export class HttpClient implements SaasClient {
     const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials });
     const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
     if (r.status === 401 && !retried && this.tokens && !path.startsWith("/auth/") && (await this.refresh())) {
-      return this.call<T>(method, path, body, headers, true); // access token expired: one silent refresh
+      return this.call<T>(method, path, body, headers, true, stepped); // access token expired: one silent refresh
+    }
+    if (r.status === 403 && data.error === "step_up_required" && !stepped && this.stepUp && isStepUpRoute(method, path)) {
+      // M10 Phase 2a: confirm it is you, then the same call once more (never a loop)
+      if (await this.stepUp({ method, path, tenantId: headers["X-MB-Tenant"] })) return this.call<T>(method, path, body, headers, retried, true);
     }
     if (!r.ok) throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
     return data as T;

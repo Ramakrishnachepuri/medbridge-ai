@@ -10,7 +10,10 @@ import { PRODUCT_NAME } from "../../app/lib/brandName";
 import type { Me } from "../types";
 import { type Lang, pick, ts, WS_TEXT } from "./i18n";
 import { ShellIcon } from "./icons";
-import { mobileSplit, type NavItem } from "./navConfig";
+import { entryOf, groupNav, mobileSplit, type NavEntry, type NavItem } from "./navConfig";
+import { DsIcon, InitialsAvatar, Segmented, Sheet } from "../ds/components";
+import { initialsOf } from "../ds/initials";
+import { at } from "../auth/authText";
 import { OtherDevicesButton } from "./OtherDevices";
 import { HelpTip } from "./parts";
 import { roleBadgeText } from "./roleBadge";
@@ -38,80 +41,94 @@ export function RoleBadge({ me, ws, tenantId, lang = "en" }: { me: Pick<Me, "mem
   );
 }
 
-/** Renders nothing for single-workspace users: the switch is never offered when there is nowhere to go. */
+/** Renders nothing for single-workspace users: the switch is never offered when there is nowhere to go.
+ * M10 Phase 2a (mockups a-switch-meena, a-switch-kiran): the choice opens as one sheet over the page, a row
+ * per workspace with an initials avatar, its purpose and a radio mark for the one open now. */
 export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en" }: { me: Pick<Me, "memberships" | "workspaces">; current: ShellWs; onSwitch: (ws: ShellWs) => void; lang?: Lang }) {
   const [open, setOpen] = useState(false);
   if (!showSwitch(me)) return null;
   const list = authorisedWorkspaces(me);
+  const ini: Record<ShellWs, string> = { patient: "P", family: "F", doctor: "D", clinic_admin: "CA", platform_admin: "PA" };
   return (
-    <div className="relative" data-testid="switch-workspace" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-3 text-[15px] font-semibold text-brand-600 hover:bg-brand-100" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)} data-testid="switch-workspace-button">
+    <div className="relative" data-testid="switch-workspace">
+      <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border-[1.5px] border-[#800020] bg-white px-3 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0]" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} data-testid="switch-workspace-button">
         <ShellIcon name="swap" size={18} />
         {ts(lang, "switchWorkspace")}
       </button>
       {open ? (
-        <div role="menu" aria-label={ts(lang, "switchWorkspace")} className="absolute left-0 top-12 z-40 w-[min(330px,calc(100vw-24px))] rounded-[14px] border border-brand-200 bg-white p-2 shadow-lg sm:left-auto sm:right-0" data-testid="switch-workspace-menu">
-          {list.map((w) => {
-            const b = roleBadgeText(me, w, undefined, lang);
-            return (
-              <button key={w} type="button" role="menuitemradio" aria-checked={w === current} className={`flex min-h-11 w-full items-start gap-2 rounded-[10px] p-2 text-left hover:bg-brand-100 ${w === current ? "bg-brand-100" : ""}`} onClick={() => (setOpen(false), w !== current && onSwitch(w))} data-testid={`switch-to-${w}`}>
-                <span className="mt-0.5 w-4 text-brand-600">{w === current ? <ShellIcon name="check" size={16} /> : null}</span>
-                <span className="min-w-0">
-                  <span className="block font-semibold">{pick(WS_TEXT[w].name, lang)}{w === current ? <span className="ml-2 text-[13px] font-normal text-muted">{ts(lang, "youAreHere")}</span> : null}</span>
-                  <span className="block text-[13px] text-muted">{w === "clinic_admin" && b.solo ? ts(lang, "soloOwner") : pick(WS_TEXT[w].purpose, lang)}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <Sheet title={at(lang, "switchTitle")} onClose={() => setOpen(false)} lang={lang} testId="switch-workspace-menu">
+          <p className="mb-3 mt-0 text-[14px] text-[#5f6166]">{at(lang, "switchWhy")}</p>
+          <div className="flex flex-col gap-2.5" role="radiogroup" aria-label={ts(lang, "switchWorkspace")}>
+            {list.map((w) => {
+              const b = roleBadgeText(me, w, undefined, lang);
+              const on = w === current;
+              return (
+                <button key={w} type="button" role="radio" aria-checked={on} className={`flex min-h-11 w-full items-center gap-3 rounded-[12px] border px-3.5 py-[13px] text-left hover:border-[#800020] ${on ? "border-[#800020] shadow-[inset_0_0_0_1px_#800020]" : "border-[#e4dfe1]"}`} onClick={() => (setOpen(false), !on && onSwitch(w))} data-testid={`switch-to-${w}`}>
+                  <InitialsAvatar name={pick(WS_TEXT[w].name, lang)} initials={ini[w]} light={!on} testId="switch-avatar" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold">{pick(WS_TEXT[w].name, lang)}{on ? <span className="ml-2 text-[13px] font-normal text-muted">{ts(lang, "youAreHere")}</span> : null}</span>
+                    <span className="block text-[14px] text-muted">{w === "clinic_admin" && b.solo ? ts(lang, "soloOwner") : pick(WS_TEXT[w].purpose, lang)}</span>
+                  </span>
+                  <span className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 ${on ? "border-[#800020]" : "border-[#9c9497]"}`} aria-hidden="true">{on ? <span className="h-[11px] w-[11px] rounded-full bg-[#800020]" /> : null}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Sheet>
       ) : null}
     </div>
   );
 }
 
-/** Desktop sidebar (icon and label; the purpose is the tooltip and the page subtitle) or the phone bottom
- * bar with "More". Every tab is one button with the test id ws-nav-<id>, in either layout. */
-export function WorkspaceNav({ items, current, onTab, label, lang = "en", compact = false, toggle }: { items: NavItem[]; current: string; onTab: (id: string) => void; label: string; lang?: Lang; compact?: boolean; toggle?: React.ReactNode }) {
+/** M10 Phase 2a: the redesign's menu (NAVIGATION-MAP.md, O8). Tablet and desktop: a white side menu, the
+ * current item on the burgundy tint. Phone: a white bottom bar with at most five items (four and More when
+ * a workspace still has more). Every item is one button with the test id ws-nav-<id>; a group (Profile,
+ * Team, Settings) carries the tabs it opens in data-nav-children and opens its first tab. */
+export function WorkspaceNav({ items, current, onTab, label, lang = "en", compact = false, toggle }: { items: NavEntry[]; current: string; onTab: (id: string) => void; label: string; lang?: Lang; compact?: boolean; toggle?: React.ReactNode }) {
   const desktop = useDesktop();
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [current, desktop]);
+  const isOn = (n: NavEntry) => n.id === current || !!n.children?.some((c) => c.id === current);
+  const open = (n: NavEntry) => onTab(n.children?.[0]?.id ?? n.id);
+  const kids = (n: NavEntry) => (n.children ? n.children.map((c) => c.id).join(" ") : undefined);
   // M9 UI-2: on a tablet the menu is a compact column of icons (each keeps its full name for screen
   // readers and as its tooltip); the toggle at the top widens it to icons and names.
   if (desktop)
     return (
-      <nav aria-label={label} className={`sticky top-0 flex max-h-screen flex-col gap-1 overflow-y-auto py-5 text-white ${compact ? "items-center px-2" : "px-3"}`} data-testid="ws-nav" data-compact={compact ? "true" : undefined}>
+      <nav aria-label={label} className={`sticky top-0 flex max-h-screen flex-col gap-0.5 overflow-y-auto py-3.5 ${compact ? "items-center px-2" : "px-2.5"}`} data-testid="ws-nav" data-compact={compact ? "true" : undefined}>
         {toggle}
         {items.map((n) => (
-          <button key={n.id} type="button" title={compact ? n.label : n.purpose} aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-11 items-center rounded-[12px] py-2 text-left text-[15px] font-semibold ${compact ? "w-12 min-w-11 justify-center px-0" : "gap-3 px-3"} ${n.id === current ? "bg-white text-brand-600 shadow-[0_6px_16px_-8px_rgba(0,0,0,0.45)]" : "text-white hover:bg-white/10"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
-            <ShellIcon name={n.icon} />
+          <button key={n.id} type="button" title={compact ? n.label : n.purpose} aria-label={n.label} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`flex min-h-11 items-center rounded-[10px] py-2.5 text-left text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-[#800020] ${compact ? "w-12 min-w-11 justify-center px-0" : "gap-[11px] px-3"} ${isOn(n) ? "bg-[#f8edf0] font-bold text-[#800020]" : "font-medium text-[#1f1f22] hover:bg-[#faf5f6]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
+            <ShellIcon name={n.icon} size={22} />
             <span className={compact ? "sr-only" : "min-w-0 leading-snug"}>{n.label}</span>
           </button>
         ))}
       </nav>
     );
   const { bar, more: rest } = mobileSplit(items);
-  const inMore = rest.some((n) => n.id === current);
+  const inMore = rest.some(isOn);
   const tiny = lang !== "en" ? "text-[11px]" : "text-[12px]";
+  const slot = `flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-[3px] rounded-[12px] px-0.5 ${tiny} leading-tight outline-none focus-visible:ring-2 focus-visible:ring-[#800020]`;
   return (
-    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-brand-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-16px_rgba(128,0,32,0.45)]" data-testid="ws-nav">
-      <div className="flex gap-0.5 p-1">
+    <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e4dfe1] bg-white pb-[env(safe-area-inset-bottom)]" data-testid="ws-nav">
+      <div className="flex gap-0.5 px-1 py-1">
         {bar.map((n) => (
-          <button key={n.id} type="button" aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => onTab(n.id)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${n.id === current ? "text-brand-600" : "text-muted"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
-            <span className={`inline-flex h-8 w-12 items-center justify-center rounded-full ${n.id === current ? "bg-brand-100" : ""}`}><ShellIcon name={n.icon} size={22} /></span>
+          <button key={n.id} type="button" aria-label={n.label} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`${slot} ${isOn(n) ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
+            <ShellIcon name={n.icon} size={24} />
             <span className="max-w-full whitespace-nowrap">{n.short}</span>
           </button>
         ))}
         {rest.length ? (
-          <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 rounded-[12px] px-0.5 ${tiny} font-semibold leading-tight ${inMore || more ? "text-brand-600" : "text-muted"}`} data-testid="ws-nav-more">
-            <span className={`inline-flex h-8 w-12 items-center justify-center rounded-full ${inMore || more ? "bg-brand-100" : ""}`}><ShellIcon name="more" size={22} /></span>
+          <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`${slot} ${inMore || more ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid="ws-nav-more">
+            <ShellIcon name="more" size={24} />
             <span className="whitespace-nowrap">{ts(lang, "more")}</span>
           </button>
         ) : null}
       </div>
-      <div className={`fixed inset-x-2 bottom-[72px] z-40 max-h-[65vh] overflow-auto rounded-[16px] border border-brand-200 bg-white p-2 shadow-lg ${more ? "" : "hidden"}`} id="ws-more" data-testid="ws-more-sheet">
+      <div className={`fixed inset-x-2 bottom-[72px] z-40 max-h-[65vh] overflow-auto rounded-[16px] border border-[#e4dfe1] bg-white p-2 shadow-lg ${more ? "" : "hidden"}`} id="ws-more" data-testid="ws-more-sheet">
         {rest.map((n) => (
-          <button key={n.id} type="button" aria-label={n.label} aria-current={n.id === current ? "page" : undefined} onClick={() => (setMore(false), onTab(n.id))} className={`flex min-h-12 w-full items-start gap-3 rounded-[10px] p-2 text-left hover:bg-brand-100 ${n.id === current ? "bg-brand-100" : ""}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id}>
-            <ShellIcon name={n.icon} className="mt-0.5 text-brand-600" />
+          <button key={n.id} type="button" aria-label={n.label} aria-current={isOn(n) ? "page" : undefined} onClick={() => (setMore(false), open(n))} className={`flex min-h-12 w-full items-start gap-3 rounded-[10px] p-2 text-left hover:bg-[#f8edf0] ${isOn(n) ? "bg-[#f8edf0]" : ""}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
+            <ShellIcon name={n.icon} className="mt-0.5 text-[#800020]" />
             <span className="min-w-0">
               <span className="block font-semibold">{n.label}</span>
               <span className="block text-[13px] text-muted">{n.purpose}</span>
@@ -120,6 +137,17 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
         ))}
       </div>
     </nav>
+  );
+}
+
+/** Level 2 of a group (Profile, Team, Settings): one switch at the top of the page, never tabs in tabs.
+ * Its buttons keep the tab test ids (ws-nav-<tab>) and mark the open page with aria-current. */
+export function SubNav({ entry, current, onTab }: { entry: NavEntry; current: string; onTab: (id: string) => void }) {
+  if (!entry.children) return null;
+  return (
+    <div className="-mb-1" data-testid="ws-subnav">
+      <Segmented nav label={entry.label} value={current} onChange={onTab} options={entry.children.map((c) => ({ id: c.id, label: c.label, testId: `ws-nav-${c.id}` }))} />
+    </div>
   );
 }
 
@@ -169,6 +197,9 @@ export interface ShellProps {
 
 export function WorkspaceShell(p: ShellProps) {
   const cur = p.items.find((n) => n.id === p.tab) ?? p.items[0];
+  // M10 Phase 2a (O8): level 1 is at most five items; grouped tabs open with a level-2 switch on the page
+  const entries = groupNav(p.ws, p.items, p.lang);
+  const entry = cur ? entryOf(entries, cur.id) : undefined;
   const badge = roleBadgeText(p.me, p.ws, p.tenantId, p.lang);
   const place = p.places.find((x) => x.id === p.tenantId) ?? p.places[0];
   const desktop = useDesktop();
@@ -180,21 +211,20 @@ export function WorkspaceShell(p: ShellProps) {
     revealPageTop(document.getElementById("ws-page-title") ? "ws-page-title" : "ws-main");
   }, [p.navKey]);
   const rail = desktop && tablet && !wideMenu;
-  // M9 UI-2: on a tablet with a clinic picker, the role and the picker get their own row under the brand (one row would wrap unevenly)
-  const splitHeader = desktop && tablet && p.places.length > 1;
   const menuToggle = desktop && tablet ? (
-    <button type="button" aria-expanded={wideMenu} aria-controls="ws-sidebar" aria-label={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} title={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} onClick={() => setWideMenu((w) => !w)} className={`mb-2 flex min-h-11 items-center rounded-[12px] border border-white/40 text-[14px] font-semibold text-white hover:bg-white/10 ${wideMenu ? "gap-2 self-start px-3" : "w-12 justify-center"}`} data-testid="ws-menu-toggle">
+    <button type="button" aria-expanded={wideMenu} aria-controls="ws-sidebar" aria-label={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} title={tu(p.lang, wideMenu ? "menuHide" : "menuShow")} onClick={() => setWideMenu((w) => !w)} className={`mb-2 flex min-h-11 items-center rounded-[10px] border border-[#e4dfe1] text-[14px] font-semibold text-[#1f1f22] hover:border-[#800020] ${wideMenu ? "gap-2 self-start px-3" : "w-12 justify-center"}`} data-testid="ws-menu-toggle">
       <ShellIcon name={wideMenu ? "arrowLeft" : "arrowRight"} size={18} />
       {wideMenu ? <span>{tu(p.lang, "menuHide")}</span> : null}
     </button>
   ) : null;
   const clinicWord = ts(p.lang, p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "organisation");
+  // On the burgundy bar the controls are white with burgundy words (contrast 9.7:1).
+  const onBar = "min-h-11 rounded-[12px] border border-white/70 bg-white font-semibold text-[#800020] hover:bg-[#f8edf0]";
   const lang = (
     <span className="flex items-center gap-1 text-[15px]" data-testid={p.langIds.bar}>
       <label className="flex items-center gap-1">
-        <ShellIcon name="globe" size={18} className="text-muted" />
         <span className="sr-only">{ts(p.lang, "language")}</span>
-        <select className="min-h-11 rounded-[12px] border border-brand-200 bg-white px-2 font-semibold text-ink hover:border-brand-600" value={p.lang} onChange={(e) => p.onLang(e.target.value as Lang)} data-testid={p.langIds.select}>
+        <select className={`${desktop ? onBar : "min-h-11 rounded-[12px] border border-[#cdc6c9] bg-white font-semibold text-ink"} px-2`} value={p.lang} onChange={(e) => p.onLang(e.target.value as Lang)} aria-label={ts(p.lang, "language")} data-testid={p.langIds.select}>
           <option value="en">English</option>
           <option value="te">తెలుగు</option>
           <option value="hi">हिंदी</option>
@@ -207,7 +237,7 @@ export function WorkspaceShell(p: ShellProps) {
       <label className="flex min-w-0 max-w-full items-center gap-1 text-[15px] max-md:w-full">
         <ShellIcon name={p.ws === "doctor" || p.ws === "clinic_admin" ? "clinic" : "building"} size={18} className="text-brand-600" />
         <span className="text-muted">{clinicWord}</span>
-        <select className="min-h-11 min-w-0 flex-1 rounded-[12px] border border-brand-200 bg-white px-2 font-semibold hover:border-brand-600 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} aria-label={clinicWord} data-testid="ws-tenant">
+        <select className="min-h-11 min-w-0 flex-1 rounded-[12px] border border-[#cdc6c9] bg-white px-2 font-semibold hover:border-brand-600 md:max-w-[16rem] md:flex-none" value={p.tenantId} onChange={(e) => p.onTenant(e.target.value)} aria-label={clinicWord} data-testid="ws-tenant">
           {p.places.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
@@ -220,96 +250,79 @@ export function WorkspaceShell(p: ShellProps) {
         {place.name}
       </span>
     ) : null;
+  // The header shows "MedBridge" only (BRAND-01: no tagline anywhere).
   const brand = (
-    <span className="flex min-w-0 items-center gap-2.5" data-testid="mb-brand">
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_6px_14px_-8px_rgba(128,0,32,0.8)]">
-        <ShellIcon name="heartPulse" size={24} />
-      </span>
-      <span className="flex min-w-0 flex-col leading-tight">
-        <span className="text-[20px] font-bold tracking-[-0.01em] text-brand-600" data-testid="ws-brand">{PRODUCT_NAME}</span>
-      </span>
+    <span className="flex min-w-0 items-center gap-[9px] text-white" data-testid="mb-brand">
+      <DsIcon name="logo" size={30} stroke={1.9} />
+      <span className="truncate text-[18px] font-bold leading-tight" data-testid="ws-brand">{PRODUCT_NAME}</span>
     </span>
   );
   const user = (
-    <span className={`items-center gap-2 text-[15px] ${desktop ? "flex" : "sr-only"}`} data-testid="ws-user">
-      <Initials name={p.me.display_name} size={36} />
-      <span className="hidden max-w-[14rem] leading-tight xl:grid">
+    <span className="flex items-center gap-2 text-[15px] text-white" data-testid="ws-user">
+      <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[14px] font-bold text-[#800020]" aria-hidden="true" data-testid="avatar">{initialsOf(p.me.display_name)}</span>
+      <span className={desktop ? "hidden max-w-[14rem] leading-tight xl:grid" : "sr-only"}>
         <span className="truncate font-semibold">{p.me.display_name}</span>
-        <span className="truncate text-[13px] text-muted">{badge.name}</span>
+        <span className="truncate text-[13px] text-white/90">{badge.name}</span>
       </span>
     </span>
   );
   const signOut = p.onSignOut ? (
-    <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-[12px] border border-brand-200 bg-white px-2 text-[15px] font-semibold text-ink hover:border-brand-600 hover:text-brand-600 md:px-3" onClick={p.onSignOut} aria-label={ts(p.lang, "signOut")} data-testid="ws-signout">
+    <button type="button" className={`${onBar} inline-flex min-w-11 items-center justify-center gap-1 px-2 text-[15px] md:px-3`} onClick={p.onSignOut} aria-label={ts(p.lang, "signOut")} data-testid="ws-signout">
       <ShellIcon name="logout" size={18} />
       <span className={desktop ? "sr-only lg:not-sr-only" : "sr-only"}>{ts(p.lang, "signOut")}</span>
     </button>
   ) : null;
   const heading = cur ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
   return (
-    <div className={`min-h-screen bg-[#fbf7f8] ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
+    <div className={`min-h-screen bg-white ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
       <a href="#ws-main" onClick={(e) => (e.preventDefault(), document.getElementById("ws-main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {ts(p.lang, "skip")}
       </a>
-      <header className="relative z-20 border-b border-brand-200/80 bg-white shadow-[0_4px_18px_-14px_rgba(128,0,32,0.5)]" data-testid="ws-header">
-        <div className="flex items-center gap-2 px-3 py-2.5 md:gap-3 md:px-5">
+      <header className="relative z-20" data-testid="ws-header">
+        <div className="flex min-h-[60px] items-center gap-2 bg-[#800020] px-3 py-2 md:px-3.5" data-testid="ws-topbar">
           <span className={desktop ? "shrink-0 lg:w-[224px]" : "min-w-0"}>{brand}</span>
-          {desktop && !splitHeader ? (
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" data-testid="ws-context">
-              <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
-              {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
-              {placePicker}
-            </div>
-          ) : (
-            <span className="flex-1" />
-          )}
+          <span className="flex-1" />
           <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {p.topActions}
             {desktop ? lang : null}
-            {user}
             {desktop && p.onSignOut ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide /> : null}
+            {user}
             {signOut}
           </span>
         </div>
-        {!desktop || splitHeader ? (
-          <div className={`flex flex-wrap items-center gap-2 px-3 pb-2 ${splitHeader ? "md:px-5" : ""}`} data-testid="ws-context">
-            <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
-            {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
-            {splitHeader ? null : <span className="ml-auto">{lang}</span>}
-            {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width; the split tablet
-                header (ui2) already has it in the top bar */}
-            {p.onSignOut && !desktop ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide={false} /> : null}
-            {placePicker}
-          </div>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#e4dfe1] bg-white px-3 py-1.5 md:px-5" data-testid="ws-context">
+          <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
+          {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
+          {placePicker}
+          {!desktop ? <span className="ml-auto">{lang}</span> : null}
+          {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width */}
+          {p.onSignOut && !desktop ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide={false} /> : null}
+        </div>
         {badge.solo ? (
-          <p className="m-0 px-3 pb-2 text-[14px] font-semibold text-brand-600 md:px-5" data-testid="role-solo-note">
+          <p className="m-0 border-b border-[#e4dfe1] bg-white px-3 py-1.5 text-[14px] font-semibold text-brand-600 md:px-5" data-testid="role-solo-note">
             {ts(p.lang, "soloOwner")}
           </p>
         ) : null}
-        {p.lang !== "en" ? (
-          <p className="m-0 px-3 pb-2 text-[13px] text-muted md:px-5" data-testid={p.langIds.note}>
-            {ts(p.lang, "aiNote")}
-          </p>
-        ) : null}
+        {/* O10: no AI-written notice in ordinary navigation (Telugu and Hindi stay pending human review, not announced) */}
         {p.extraHeader}
       </header>
-      <div className={desktop ? "flex min-h-[calc(100vh-66px)] items-stretch" : ""}>
+      <div className={desktop ? "flex min-h-[calc(100vh-110px)] items-stretch" : ""}>
         {desktop ? (
-          <aside id="ws-sidebar" className={`${rail ? "w-[76px]" : "w-[232px] lg:w-[248px]"} shrink-0 bg-brand-600 bg-gradient-to-b from-brand-600 via-brand-600 to-brand-700`} data-testid="ws-sidebar">
-            <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} compact={rail} toggle={menuToggle} />
+          <aside id="ws-sidebar" className={`${rail ? "w-[76px]" : "w-[232px] xl:w-[250px]"} shrink-0 border-r border-[#e4dfe1] bg-white`} data-testid="ws-sidebar">
+            <WorkspaceNav items={entries} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} compact={rail} toggle={menuToggle} />
           </aside>
         ) : null}
-        <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-3 py-4 outline-none md:px-6 md:py-6" id="ws-main" tabIndex={-1} data-testid="shell-main">
+        <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-4 py-[18px] outline-none md:px-7 md:py-[26px] xl:px-12 xl:py-[34px]" id="ws-main" tabIndex={-1} data-testid="shell-main">
+          {entry?.children && cur ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
           <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
           {/* M10 Phase 1 (CI #176): never the scroll anchor. Scrolled to the end of a short page (Appointments today
               brings the queue into view before the insights below it have loaded), Chrome anchored the page on this
               footer, so the insights arriving above it scrolled the queue off the screen. */}
-          {p.footer ? <footer className="mt-2 border-t border-brand-200 pt-3 [overflow-anchor:none]" data-testid="ws-footer">{p.footer}</footer> : null}
+          {p.footer ? <footer className="mt-2 border-t border-[#e4dfe1] pt-3 [overflow-anchor:none]" data-testid="ws-footer">{p.footer}</footer> : null}
         </main>
-        {!desktop ? <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
+        {!desktop ? <WorkspaceNav items={entries} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity
 import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineGate } from "./offline/OfflineGate";
 import { clearOfflineData } from "./offline/register";
+import { StepUpHost } from "./auth/StepUp";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -147,6 +148,8 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
     // moves the address to the allowlisted page of the chosen workspace (same session, nothing stored).
     return (
       <AccountSecurityCtx.Provider value={security}>
+        {/* M10 Phase 2a (FR-19): consent changes, export and account changes ask "Confirm it is you", then retry */}
+        <StepUpHost target={client} security={security} />
         <SwitchableWorkspace
           client={client}
           me={me}

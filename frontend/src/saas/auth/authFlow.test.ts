@@ -1,0 +1,404 @@
+// @vitest-environment jsdom
+// M10 Phase 2a: the sign-in and account screens (mockups a-*), wired to accountsApi.ts, and the flags-off
+// rule: with every flag off (GET /auth/options says so, or the route is not there) the review sign-in is
+// drawn exactly as before (email, password and authenticator code in one step, /auth/review/login).
+// Also: neutral refusals, staff never offered an email code, "Create an account" only for public
+// registration or an invitation link, the 15-minute reset link, staff reset through an admin.
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import CommonSignIn from "../CommonSignIn";
+import { NETWORK_MESSAGES } from "../networkError";
+import { copyProblems } from "../shell/copy";
+import { ApiError } from "../types";
+import type { AccountsApi, SecondStep, SessionTokens, SignInOptions } from "./accountsApi";
+import { inviteFrom, maskEmail } from "./authErrors";
+import { AuthFlow, type AuthSession } from "./AuthScreens";
+import { AUTH_TEXT } from "./authText";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let root: Root | null = null;
+let el: HTMLDivElement | null = null;
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 0));
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  el?.remove();
+  root = el = null;
+  vi.unstubAllGlobals();
+});
+const q = (id: string) => el!.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+const text = () => el!.textContent ?? "";
+async function click(id: string) {
+  const b = q(id);
+  if (!b) throw new Error(`no ${id}`);
+  await act(async () => b.click());
+}
+async function type(id: string, value: string) {
+  const input = q(id) as HTMLInputElement;
+  const proto = input instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(proto, "value")!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+async function tick(id: string) {
+  await act(async () => (q(id) as HTMLInputElement).click());
+}
+async function submit(id: string) {
+  await act(async () => (q(id) as HTMLButtonElement).click());
+}
+
+const OFF: SignInOptions = { google: { enabled: false, client_id: null }, registration: "off", password_sign_in: false, password_reset: false, passkeys: { enabled: false, rp_id: null }, google_calendar: false };
+const ON: SignInOptions = { ...OFF, registration: "invite", password_sign_in: true, password_reset: true };
+const tokens = (mfa: SessionTokens["mfa"] = "not_required"): SessionTokens => ({ access_token: "a", csrf_token: "c", aal: mfa === "done" ? "aal2" : "aal1", mfa });
+const step = (methods: SecondStep["methods"], reasons: string[]): SecondStep => ({ step: "verify", flow_id: "f1", methods, reasons, expires_in: 600 });
+
+function fakeApi(over: Partial<AccountsApi> = {}): AccountsApi & { log: string[] } {
+  const log: string[] = [];
+  const no = async () => Promise.reject(new Error("not expected"));
+  return {
+    log,
+    options: async () => ON,
+    passwordSignIn: vi.fn(async (e: string) => (log.push(`login:${e}`), { kind: "session" as const, tokens: tokens() })),
+    sendEmailCode: vi.fn(async (f: string) => void log.push(`email-code:${f}`)),
+    verifySecondStep: vi.fn(async (f: string, m: string, c: string) => (log.push(`verify:${f}:${m}:${c}`), tokens("done"))),
+    registerStart: vi.fn(async (e: string, _p: string, n?: string, i?: string) => (log.push(`register:${e}:${n}:${i}`), { flow_id: "r1", expires_in: 600, message: "" })),
+    registerVerify: vi.fn(async (f: string, c: { code?: string }) => (log.push(`register-verify:${f}:${c.code}`), tokens())),
+    forgot: vi.fn(async (e: string) => (log.push(`forgot:${e}`), { flow_id: "p1", expires_in: 900, message: "" })),
+    reset: vi.fn(async () => ({ ok: true as const })),
+    recoveryCancel: no,
+    recoveryFinishStart: no,
+    recoveryFinishVerify: no,
+    googleNonce: vi.fn(async () => ({ nonce: "n1", client_id: "cid" })),
+    googleSignIn: vi.fn(async (cred: string) => (log.push(`google:${cred}`), { kind: "session" as const, tokens: tokens() })),
+    googleLink: no,
+    passkeySignIn: vi.fn(async (get, flow?: string) => (await get({ challenge: new Uint8Array(1) } as PublicKeyCredentialRequestOptions), log.push(`passkey:${flow ?? ""}`), tokens("done"))),
+    passkeyAdd: vi.fn(async () => tokens("done")),
+    passkeyConfirm: no,
+    passkeys: async () => [],
+    passkeyRemove: no,
+    changePassword: no,
+    emailChangeStart: no,
+    emailChangeVerify: no,
+    join: no,
+    deletionExceptions: no,
+    ...over,
+  } as AccountsApi & { log: string[] };
+}
+function fakeSession(): AuthSession & { adopted: SessionTokens[] } {
+  const adopted: SessionTokens[] = [];
+  return { adopted, adopt: (t) => void adopted.push(t), mfaEnrol: vi.fn(async () => ({ secret: "JBSWY3DPEHPK3PXP" })), mfaVerify: vi.fn(async () => {}) };
+}
+async function flow(api: AccountsApi, options: SignInOptions = ON, extra: Record<string, unknown> = {}) {
+  const session = fakeSession();
+  const onSignedIn = vi.fn();
+  el = document.createElement("div");
+  document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root!.render(createElement(AuthFlow, { api, session, options, lang: "en", onLang: () => {}, onSignedIn, ...extra })));
+  return { session, onSignedIn };
+}
+const T = (k: keyof typeof AUTH_TEXT, i = 0) => AUTH_TEXT[k][i];
+
+describe("sign-in screen (a-signin)", () => {
+  it("draws only what the flags offer: no Google, no passkey, no Create an account in invite mode", async () => {
+    await flow(fakeApi());
+    expect(text()).toContain(T("welcome"));
+    expect(q("auth-google")).toBeNull();
+    expect(q("auth-passkey")).toBeNull();
+    expect(q("auth-create")).toBeNull(); // public registration never visible unless the flag is public
+    expect(q("auth-forgot")).not.toBeNull();
+    expect(text()).not.toMatch(/Powered by|RSPRS/);
+  });
+  it("with public registration, Google and passkeys on, everything in the mockup is there", async () => {
+    await flow(fakeApi(), { ...ON, registration: "public", google: { enabled: true, client_id: "cid" }, passkeys: { enabled: true, rp_id: "x" } }, { credentials: { get: vi.fn(), create: vi.fn() } });
+    for (const id of ["auth-google", "auth-passkey", "auth-create", "auth-forgot", "auth-submit"]) expect(q(id), id).not.toBeNull();
+  });
+  it("a signed-in patient with no second step: the session is taken in memory and the page opens", async () => {
+    const api = fakeApi();
+    const { session, onSignedIn } = await flow(api);
+    await type("auth-email", " asha@example.test ");
+    await type("auth-password", "correct horse battery");
+    await submit("auth-submit");
+    expect(api.log).toEqual(["login:asha@example.test"]);
+    expect(session.adopted).toHaveLength(1);
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect((q("auth-password") as HTMLInputElement | null)?.value ?? "").toBe("");
+  });
+  it("a refused first step is neutral (never says whether the email exists); no answer says could not reach", async () => {
+    await flow(fakeApi({ passwordSignIn: vi.fn(async () => Promise.reject(new ApiError(400, "login_invalid", "x"))) }));
+    await type("auth-email", "nobody@example.test");
+    await type("auth-password", "whatever123");
+    await submit("auth-submit");
+    expect(q("auth-signin-error")!.textContent).toBe(T("badLogin"));
+    act(() => root!.unmount());
+    await flow(fakeApi({ passwordSignIn: vi.fn(async () => Promise.reject(new ApiError(0, "network", "x"))) }));
+    await type("auth-email", "a@example.test");
+    await type("auth-password", "whatever123");
+    await submit("auth-submit");
+    expect(q("auth-signin-error")!.textContent).toBe(NETWORK_MESSAGES.en);
+  });
+});
+
+describe("code step (a-code)", () => {
+  it("doctors and admins: authenticator or passkey only, never an email code; lost authenticator goes to the clinic admin", async () => {
+    const api = fakeApi({ passwordSignIn: vi.fn(async () => ({ kind: "second_step" as const, step: step(["totp", "passkey"], ["staff_mfa"]) })) });
+    const { onSignedIn } = await flow(api, { ...ON, passkeys: { enabled: true, rp_id: "x" } }, { credentials: { get: vi.fn(async () => ({}) as PublicKeyCredential), create: vi.fn() } });
+    await type("auth-email", "kiran.doctor@example.test");
+    await type("auth-password", "pw-1234567890");
+    await submit("auth-submit");
+    expect(text()).toContain(T("codeTitle"));
+    expect(text()).toContain(T("codeTotp"));
+    expect(q("auth-code-why")!.textContent).toBe(T("codeStaff"));
+    expect(q("auth-email-code")).toBeNull();
+    expect(q("auth-code-passkey")).not.toBeNull();
+    expect(q("auth-lost-text")!.textContent).toBe(T("lostStaff"));
+    expect((q("auth-verify") as HTMLButtonElement).disabled).toBe(true);
+    await type("auth-code", "12 34 56");
+    await submit("auth-verify");
+    expect(api.log).toContain("verify:f1:totp:123456");
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+  it("a patient on a new device with only an email code: the code is sent and asked for", async () => {
+    const api = fakeApi({ passwordSignIn: vi.fn(async () => ({ kind: "second_step" as const, step: step(["email_code"], ["new_device"]) })) });
+    await flow(api);
+    await type("auth-email", "asha@example.test");
+    await type("auth-password", "pw-1234567890");
+    await submit("auth-submit");
+    expect(api.log).toContain("email-code:f1");
+    expect(text()).toContain(T("codeEmail"));
+    expect(q("auth-code-why")!.textContent).toBe(T("codeWhy"));
+    await type("auth-code", "654321");
+    await submit("auth-verify");
+    expect(api.log).toContain("verify:f1:email_code:654321");
+  });
+  it("a wrong code says so and empties the boxes", async () => {
+    const api = fakeApi({ passwordSignIn: vi.fn(async () => ({ kind: "second_step" as const, step: step(["totp"], ["staff_mfa"]) })), verifySecondStep: vi.fn(async () => Promise.reject(new ApiError(400, "code_invalid", "x"))) });
+    await flow(api);
+    await type("auth-email", "a@example.test");
+    await type("auth-password", "pw-1234567890");
+    await submit("auth-submit");
+    await type("auth-code", "000000");
+    await submit("auth-verify");
+    expect(q("auth-error")!.textContent).toBe(T("codeBad"));
+    expect((q("auth-code") as HTMLInputElement).value).toBe("");
+  });
+  it("a staff account with no authenticator yet sets one up before the workspace opens", async () => {
+    const api = fakeApi({ passwordSignIn: vi.fn(async () => ({ kind: "session" as const, tokens: tokens("enrol_required") })) });
+    const { session, onSignedIn } = await flow(api);
+    await type("auth-email", "new.doctor@example.test");
+    await type("auth-password", "pw-1234567890");
+    await submit("auth-submit");
+    expect(q("auth-enrol-secret")!.textContent).toBe("JBSWY3DPEHPK3PXP");
+    expect(onSignedIn).not.toHaveBeenCalled();
+    await type("auth-enrol-code", "111222");
+    await submit("auth-enrol-verify");
+    expect(session.mfaVerify).toHaveBeenCalledWith("111222");
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Google and passkeys", () => {
+  it("Continue with Google: a nonce from the server, Google's own chooser, the token checked by the server", async () => {
+    const api = fakeApi();
+    const google = vi.fn(async (cid: string, nonce: string) => `id-token-for-${cid}-${nonce}`);
+    const { onSignedIn } = await flow(api, { ...ON, google: { enabled: true, client_id: "cid" } }, { google });
+    await click("auth-google");
+    expect(google).toHaveBeenCalledWith("cid", "n1");
+    expect(api.log).toContain("google:id-token-for-cid-n1");
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+  it("Sign in with a passkey (a-passkey) and back to email and password", async () => {
+    const api = fakeApi();
+    const get = vi.fn(async () => ({}) as PublicKeyCredential);
+    const { onSignedIn } = await flow(api, { ...ON, passkeys: { enabled: true, rp_id: "x" } }, { credentials: { get, create: vi.fn() } });
+    await click("auth-passkey");
+    expect(text()).toContain(T("passkeyBody"));
+    await click("auth-use-email");
+    expect(q("auth-submit")).not.toBeNull();
+    await click("auth-passkey");
+    await click("auth-passkey-go");
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+  it("a passkey the person cancels says it did not work", async () => {
+    await flow(fakeApi({ passkeySignIn: vi.fn(async () => Promise.reject(new DOMException("x", "NotAllowedError"))) }), { ...ON, passkeys: { enabled: true, rp_id: "x" } }, { credentials: { get: vi.fn(), create: vi.fn() } });
+    await click("auth-passkey");
+    await click("auth-passkey-go");
+    expect(q("auth-error")!.textContent).toBe(T("passkeyFailed"));
+  });
+});
+
+describe("create an account (a-create, a-create-verify, a-create-passkey)", () => {
+  it("only with an invitation link in invite mode; terms must be ticked; the code confirms; a passkey is optional", async () => {
+    const api = fakeApi();
+    const create = vi.fn(async () => ({}) as PublicKeyCredential);
+    const { onSignedIn } = await flow(api, { ...ON, passkeys: { enabled: true, rp_id: "x" } }, { invite: "inv_0123456789abcdef", credentials: { get: vi.fn(), create } });
+    expect(text()).toContain(T("createTitle")); // the invitation link opens Create an account
+    expect(text()).toContain(T("staffInvite"));
+    await type("auth-name", "Asha");
+    await type("auth-create-email", "asha.new@example.test");
+    await type("auth-create-password", "long-password-1");
+    await submit("auth-create-submit");
+    expect(q("auth-error")!.textContent).toBe(T("termsNeeded"));
+    await tick("auth-terms");
+    await submit("auth-create-submit");
+    expect(api.log).toContain("register:asha.new@example.test:Asha:inv_0123456789abcdef");
+    expect(q("auth-sent-to")!.textContent).toBe("We sent a 6-digit code to a\u2022\u2022\u2022@example.test");
+    await click("auth-resend");
+    expect(q("auth-resent")!.textContent).toBe(T("resent"));
+    await type("auth-verify-code", "246810");
+    await submit("auth-verify-submit");
+    expect(api.log).toContain("register-verify:r1:246810");
+    expect(text()).toContain(T("easierTitle"));
+    expect(text()).toContain(T("passkeyShared"));
+    await click("auth-not-now");
+    expect(onSignedIn).toHaveBeenCalledTimes(1);
+    expect(create).not.toHaveBeenCalled();
+  });
+  it("invite mode without an invitation: no way to the create screen", async () => {
+    await flow(fakeApi(), { ...ON, registration: "invite" });
+    expect(q("auth-create")).toBeNull();
+  });
+  it("the invitation token is taken only in its expected shape", () => {
+    expect(inviteFrom("?invite=abcdefABCDEF0123_-xy")).toBe("abcdefABCDEF0123_-xy");
+    for (const s of ["", "?invite=short", "?invite=https://evil.example/x", "?next=/x", "?invite=%3Cscript%3E0123456789abcdef"]) expect(inviteFrom(s)).toBeUndefined();
+    expect(maskEmail("asha@example.test")).toBe("a\u2022\u2022\u2022@example.test");
+  });
+});
+
+describe("forgot password (a-forgot, a-forgot-sent, a-forgot-reset)", () => {
+  it("a neutral sent screen (link lasts 15 minutes, staff ask their admin), then the code and a new password", async () => {
+    const api = fakeApi();
+    await flow(api);
+    await click("auth-forgot");
+    await type("auth-forgot-email", "asha@example.test");
+    await submit("auth-forgot-submit");
+    expect(api.log).toContain("forgot:asha@example.test");
+    expect(q("auth-sent")!.textContent).toBe(T("sentBody"));
+    expect(q("auth-sent")!.textContent).toContain("15 minutes");
+    expect(q("auth-sent")!.textContent).not.toContain("30");
+    expect(q("auth-sent-staff")!.textContent).toBe(T("sentStaff"));
+    await click("auth-have-code");
+    expect(q("auth-reset-staff")!.textContent).toBe(T("resetStaff"));
+    await type("auth-reset-code", "135790");
+    await type("auth-new-password", "new-password-1");
+    await type("auth-new-password2", "new-password-2");
+    expect(text()).toContain(T("mismatch"));
+    expect((q("auth-reset-submit") as HTMLButtonElement).disabled).toBe(true);
+    await type("auth-new-password2", "new-password-1");
+    await submit("auth-reset-submit");
+    expect(api.reset).toHaveBeenCalledWith("p1", { code: "135790" }, "new-password-1", {});
+    expect(q("auth-reset-done")!.textContent).toContain(T("saved"));
+  });
+  it("an account with an authenticator: its code too, or the 24-hour recovery", async () => {
+    const reset = vi.fn().mockRejectedValueOnce(new ApiError(409, "factor_required", "x")).mockResolvedValueOnce({ status: "recovery_pending", recovery_id: "rc", not_before: "2026-12-18T15:00:00Z", message: "" });
+    const api = fakeApi({ reset });
+    await flow(api);
+    await click("auth-forgot");
+    await type("auth-forgot-email", "asha@example.test");
+    await submit("auth-forgot-submit");
+    await click("auth-have-code");
+    await type("auth-reset-code", "135790");
+    await type("auth-new-password", "new-password-1");
+    await type("auth-new-password2", "new-password-1");
+    await submit("auth-reset-submit");
+    expect(q("auth-error")!.textContent).toBe(T("factorNeeded"));
+    expect(q("auth-reset-totp")).not.toBeNull();
+    await tick("auth-reset-lost");
+    expect(q("auth-reset-wait")!.textContent).toBe(T("lostWait"));
+    await type("auth-reset-code", "135791");
+    await type("auth-new-password", "new-password-1");
+    await type("auth-new-password2", "new-password-1");
+    await submit("auth-reset-submit");
+    expect(reset).toHaveBeenLastCalledWith("p1", { code: "135791" }, "new-password-1", { lost_factor: true });
+    expect(q("auth-reset-done")!.textContent).toContain(T("pending"));
+  });
+});
+
+describe("words", () => {
+  it("every string in English, Telugu and Hindi, Telugu and Hindi not left in English, copy rules, no dashes", () => {
+    for (const [k, t] of Object.entries(AUTH_TEXT)) {
+      expect(t, k).toHaveLength(3);
+      for (const s of t) {
+        expect(s.trim().length, k).toBeGreaterThan(0);
+        expect(copyProblems(s), `${k}: ${s}`).toEqual([]);
+        expect(s, k).not.toMatch(/[\u2013\u2014]|AI-written|Powered by|RSPRS/);
+      }
+      expect(t[1], k).not.toBe(t[0]);
+      expect(t[2], k).not.toBe(t[0]);
+    }
+    expect(AUTH_TEXT.sentBody.every((s) => s.includes("15"))).toBe(true);
+  });
+  it("the sign-in screen in Telugu", async () => {
+    const session = fakeSession();
+    el = document.createElement("div");
+    document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root!.render(createElement(AuthFlow, { api: fakeApi(), session, options: ON, lang: "te", onLang: () => {}, onSignedIn: () => {} })));
+    expect(text()).toContain(T("welcome", 1));
+    expect(text()).toContain(T("forgot", 1));
+  });
+});
+
+// ------------------------------------------------------------------ the page: flags off = today's sign-in
+type Route = (url: string, init: RequestInit) => { status: number; body: unknown } | undefined;
+function api(route: Route) {
+  const seen: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init: RequestInit) => {
+      const path = url.replace(/^.*\/api\/v2/, "");
+      seen.push(`${init.method ?? "GET"} ${path}`);
+      const r = route(path, init) ?? { status: 401, body: { error: "unauthorized" } };
+      return new Response(JSON.stringify(r.body), { status: r.status, headers: { "Content-Type": "application/json" } });
+    }),
+  );
+  return seen;
+}
+async function page() {
+  el = document.createElement("div");
+  document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root!.render(createElement(CommonSignIn)));
+  for (let i = 0; i < 5; i++) await act(async () => new Promise((r) => setTimeout(r, 0)));
+}
+
+describe("the common sign-in page", () => {
+  it("every flag off: the review sign-in as today (email, password and code in one step), no new screens", async () => {
+    const seen = api((p) => (p === "/auth/options" ? { status: 200, body: OFF } : undefined));
+    await page();
+    for (const id of ["review-common-signin", "review-email", "review-password", "review-code", "review-submit"]) expect(q(id), id).not.toBeNull();
+    expect(q("auth-signin")).toBeNull();
+    expect(q("auth-google")).toBeNull();
+    expect(q("auth-create")).toBeNull();
+    expect(q("signin-ai-note")).toBeNull();
+    expect(seen).toContain("GET /auth/options");
+    await type("review-email", "asha.patient@example.test");
+    await type("review-password", "pw");
+    await type("review-code", "123456");
+    await submit("review-submit");
+    expect(seen).toContain("POST /auth/review/login");
+    expect(seen.some((s) => s.includes("/auth/password/login"))).toBe(false);
+  });
+  it("no options route (an API without it, 404) or no answer: still the review sign-in", async () => {
+    api((p) => (p === "/auth/options" ? { status: 404, body: { error: "not_found" } } : undefined));
+    await page();
+    expect(q("review-email")).not.toBeNull();
+    act(() => root!.unmount());
+    el!.remove();
+    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    await page();
+    expect(q("review-email")).not.toBeNull();
+  });
+  it("with the accounts flag on: the new sign-in (a-signin) instead", async () => {
+    api((p) => (p === "/auth/options" ? { status: 200, body: ON } : undefined));
+    await page();
+    expect(q("auth-signin")).not.toBeNull();
+    expect(q("review-code")).toBeNull();
+    expect(q("auth-create")).toBeNull();
+  });
+});

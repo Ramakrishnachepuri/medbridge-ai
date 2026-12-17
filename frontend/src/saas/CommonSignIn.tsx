@@ -11,57 +11,32 @@
 // (HttpClient.resume): the workspace page opens again signed in, and this root page sends a person who
 // is still signed in to their workspace (or the chooser), exactly as after signing in.
 import { useEffect, useState } from "react";
-import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "./ui/kit";
+import { Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";
 import type { Me } from "./types";
-import { type Lang } from "./shell/i18n";
-import { ShellIcon } from "./shell/icons";
-import { Waves } from "./shell/ui";
-import { tl } from "./landing/landingText";
 import { SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
+import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
+import { AuthFlow, AuthLayout } from "./auth/AuthScreens";
+import { pageInvite } from "./auth/authErrors";
+import { StepUpHost } from "./auth/StepUp";
+import { Button, Note, TextField } from "./ds/components";
 
 type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
-
-function Brand() {
-  return (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-brand-500 to-brand-700 text-white">
-        <ShellIcon name="heartPulse" size={26} />
-      </span>
-      <span className="flex flex-col leading-tight">
-        <span className="text-[22px] font-bold text-brand-600" data-testid="signin-brand">MedBridge</span>
-      </span>
-    </div>
-  );
-}
-
-/** M9: the burgundy welcome panel beside the sign-in form (wide screens only; shapes, no photos). */
-function WelcomePanel({ lang }: { lang: SignInLang }) {
-  const l: Lang = lang === "te" || lang === "hi" ? lang : "en";
-  return (
-    <aside className="relative hidden overflow-hidden rounded-[24px] bg-gradient-to-br from-brand-600 to-brand-800 p-8 text-white lg:flex lg:flex-col lg:justify-between" data-testid="signin-welcome">
-      <Waves className="pointer-events-none absolute inset-0 h-full w-full opacity-30" />
-      <div className="relative grid gap-3">
-        <p className="m-0 text-[32px] font-bold leading-tight">{tl(l, "heroTitle")}</p>
-        <p className="m-0 text-[16px] text-white">{tl(l, "heroNote")}</p>
-      </div>
-      <ul className="relative m-0 grid list-none gap-2 p-0 text-[15px]">
-        {(["patientsLine", "doctorsLine", "clinicsLine", "familyLine"] as const).map((k) => (
-          <li key={k} className="flex items-center gap-2"><span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white/20"><ShellIcon name="check" size={14} /></span>{tl(l, k)}</li>
-        ))}
-      </ul>
-    </aside>
-  );
-}
 
 export default function CommonSignIn() {
   const [client] = useState(() => new HttpClient());
   // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
   const [security] = useState(() => httpAccountSecurity(client));
+  // M10 Phase 2a: the new sign-in (mockups a-*) only when GET /auth/options turns it on. With every flag
+  // off (the default, and review today), or when the call fails, the review sign-in stays as it is.
+  const [accounts] = useState(() => httpAccounts(client));
+  const [opts, setOpts] = useState<SignInOptions | null | undefined>(undefined);
+  const [invite] = useState(pageInvite); // registration only, never a destination
+  const passkeyConfirm = opts?.passkeys.enabled ? () => accounts.passkeyConfirm(async (o) => (await navigator.credentials.get({ publicKey: o })) as PublicKeyCredential) : undefined;
   // M10 Phase 1 (FUNC-16): one language from the landing page through sign-in to the workspace (stored on this device)
   const [lang, setLangState] = useState<SignInLang>(() => storedLang() ?? "en");
   const setLang = (l: SignInLang) => (rememberLang(l), setLangState(l));
@@ -103,7 +78,17 @@ export default function CommonSignIn() {
       } catch {
         /* no session to continue */
       }
-      if (live) setState((s) => (s.kind === "checking" ? { kind: "form" } : s));
+      let o: SignInOptions | null = null;
+      try {
+        const r = await accounts.options();
+        o = r && r.password_sign_in === true ? r : null;
+      } catch {
+        /* not offered here (404) or not reachable: the review sign-in */
+      }
+      if (live) {
+        setOpts(o);
+        setState((s) => (s.kind === "checking" ? { kind: "form" } : s));
+      }
     })();
     return () => {
       live = false;
@@ -140,6 +125,7 @@ export default function CommonSignIn() {
   if (state.kind === "open") {
     return (
       <AccountSecurityCtx.Provider value={security}>
+        <StepUpHost target={client} security={security} passkeyConfirm={passkeyConfirm} />
         <SwitchableWorkspace
           client={client}
           me={state.me}
@@ -155,96 +141,83 @@ export default function CommonSignIn() {
     );
   }
 
-  return (
-    <main className="min-h-[calc(100vh-40px)] bg-gradient-to-br from-brand-50 via-white to-brand-100 px-3 py-6 sm:px-4 lg:py-10">
-      <div className="mx-auto grid max-w-[1040px] gap-6 lg:grid-cols-[minmax(0,1fr)_460px]">
-      <WelcomePanel lang={lang} />
-      <div className="mx-auto grid w-full max-w-[460px] content-start gap-4 rounded-[22px] border border-brand-200 bg-white p-4 shadow-[0_24px_48px_-28px_rgba(128,0,32,0.55)] sm:p-6" data-testid="review-common-signin">
-        <Brand />
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={st(lang, "language")} data-testid="signin-lang">
-          <span className="text-[14px] text-muted">{st(lang, "language")}:</span>
-          {SIGNIN_LANGS.map((l) => (
-            <button
-              key={l.id}
-              type="button"
-              lang={l.htmlLang}
-              aria-pressed={lang === l.id}
-              onClick={() => setLang(l.id)}
-              className={`min-h-11 rounded-full border px-3 text-[15px] font-semibold ${lang === l.id ? "border-accent bg-accent text-white" : "border-ink/25 bg-white text-ink"}`}
-              data-testid={`signin-lang-${l.id}`}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-        {lang !== "en" ? (
-          <p className="text-[13px] text-muted" data-testid="signin-ai-note">{st(lang, "aiNote")}</p>
-        ) : null}
+  if (state.kind === "form" && opts) {
+    return (
+      <AuthFlow
+        api={accounts}
+        session={{ adopt: (t) => client.adopt(t), mfaEnrol: () => client.mfaEnrol(), mfaVerify: async (c) => void (await client.mfaVerify(c)) }}
+        options={opts}
+        lang={lang}
+        onLang={setLang}
+        invite={invite}
+        onSignedIn={async () => land(await client.me())}
+      />
+    );
+  }
 
+  // The review sign-in (every flag off): one step, email + password + authenticator code (unchanged
+  // behaviour), drawn in the redesign's sign-in style (mockup a-signin).
+  const heading = state.kind === "choose" ? st(lang, "chooseTitle") : st(lang, "title");
+  return (
+    <>
+      <AuthLayout lang={lang} onLang={setLang} heading={heading} testId="review-common-signin">
         {state.kind === "checking" ? (
-          <p className="m-0 text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
+          <p className="m-0 text-center text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
             {st(lang, "checking")}
           </p>
         ) : null}
         {state.kind === "form" ? (
           <>
-            <h1 className="text-[24px] font-semibold text-ink">{st(lang, "title")}</h1>
-            <p className="text-[15px] text-muted">{st(lang, "subtitle")}</p>
+            <p className="-mt-2 mb-4 text-center text-[15px] text-muted">{st(lang, "subtitle")}</p>
             {err ? (
-              <Notice kind="error" testId="review-signin-error">
-                <span role="alert">{signInErrorText(lang, err)}</span>
-              </Notice>
+              <div className="mb-3.5">
+                <Notice kind="error" testId="review-signin-error">
+                  <span role="alert">{signInErrorText(lang, err)}</span>
+                </Notice>
+              </div>
             ) : null}
-            <form className="grid gap-3" onSubmit={submit} noValidate>
-              <Field label={st(lang, "email")}>
-                {(id) => <input id={id} className={inputCls} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} data-testid="review-email" />}
-              </Field>
-              <Field label={st(lang, "password")}>
-                {(id) => <input id={id} className={inputCls} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} data-testid="review-password" />}
-              </Field>
-              <Field label={st(lang, "code")}>
-                {(id) => (
-                  <input id={id} className={inputCls} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value)} data-testid="review-code" />
-                )}
-              </Field>
-              <button className={btnPrimary} disabled={busy || !email || !password || !code} data-testid="review-submit">
+            <form onSubmit={submit} noValidate>
+              <TextField label={st(lang, "email")} type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="review-email" />
+              <TextField label={st(lang, "password")} type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="review-password" />
+              <TextField label={st(lang, "code")} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={8} required value={code} onChange={(e) => setCode(e.target.value)} lang={lang} testId="review-code" />
+              <Button type="submit" full disabled={busy || !email || !password || !code} testId="review-submit">
                 {busy ? st(lang, "busy") : st(lang, "submit")}
-              </button>
-              <p className="text-[14px] text-muted">{st(lang, "invite")}</p>
+              </Button>
+              <p className="mb-0 mt-4 text-center text-[14px] text-muted">{st(lang, "invite")}</p>
             </form>
           </>
         ) : null}
 
         {state.kind === "choose" ? (
-          <section className="grid gap-3" aria-labelledby="choose-title" data-testid="role-chooser">
-            <h1 id="choose-title" className="text-[24px] font-semibold text-ink">{st(lang, "chooseTitle")}</h1>
-            <p className="text-[15px] text-muted">{st(lang, "chooseHelp")}</p>
-            <ul className="grid gap-2">
+          <section className="grid gap-3" aria-label={st(lang, "chooseTitle")} data-testid="role-chooser">
+            <p className="m-0 text-center text-[15px] text-muted">{st(lang, "chooseHelp")}</p>
+            <ul className="m-0 grid list-none gap-2.5 p-0">
               {state.dests.map((d) => (
                 <li key={d.id}>
-                  <button type="button" className={`${btnSecondary} w-full`} onClick={() => open(state.me, d)} data-testid={`choose-${d.id}`}>
+                  <Button kind="secondary" full onClick={() => open(state.me, d)} testId={`choose-${d.id}`}>
                     {destLabel(lang, d.id)}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
-            <button type="button" className="justify-self-start text-[15px] font-semibold text-accent underline" onClick={signOut} data-testid="signin-signout">
+            <Button kind="ghost" onClick={signOut} className="justify-self-center" testId="signin-signout">
               {st(lang, "signOut")}
-            </button>
+            </Button>
           </section>
         ) : null}
 
         {state.kind === "none" ? (
           <div className="grid gap-3" data-testid="signin-no-role">
-            <Notice kind="warning">{st(lang, "noRole")}</Notice>
-            <button type="button" className={btnSecondary} onClick={signOut} data-testid="signin-signout">
+            <Note icon="alert">{st(lang, "noRole")}</Note>
+            <Button kind="secondary" onClick={signOut} testId="signin-signout">
               {st(lang, "signOut")}
-            </button>
+            </Button>
           </div>
         ) : null}
-        <a href="/welcome.html" className="justify-self-start text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
-      </div>
-      </div>
-    </main>
+        <p className="mb-0 mt-4 text-center">
+          <a href="/welcome.html" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
+        </p>
+      </AuthLayout>
+    </>
   );
 }

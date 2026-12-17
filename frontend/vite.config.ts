@@ -45,7 +45,7 @@ function reviewSignInRoot(): Plugin {
     apply: "build",
     transformIndexHtml: {
       order: "pre",
-      handler: (html, ctx) => (/(^|\/)index\.html$/.test(ctx.path) ? reviewIndexHtml(html) : html),
+      handler: (html, ctx) => (/^\/?index\.html$/.test(ctx.path) ? reviewIndexHtml(html) : html), // the site root only (not gcal/callback/index.html)
     },
     generateBundle() {
       for (const a of ADMIN_ALIASES) this.emitFile({ type: "asset", fileName: a.file, source: adminAliasHtml(a.target, a.title) });
@@ -86,7 +86,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1500,
-    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html" } },
+    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html", gcalCallback: "gcal/callback/index.html" } },
   },
   // The demo database worker (src/demo-env/pglite.worker.ts) is inlined as a blob: worker so it also runs
   // in the single-file preview: one chunk (a blob: worker cannot fetch siblings), classic format because

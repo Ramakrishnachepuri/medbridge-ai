@@ -63,6 +63,12 @@ describe("common sign-in: no open redirect", () => {
       for (const banned of ["location.search", "location.hash", "URLSearchParams", "document.referrer", "location.href =", "searchParams"]) expect(src, `${f} uses ${banned}`).not.toContain(banned);
     }
   });
+  it("M10: the new sign-in screens never navigate from the URL; the invitation token only goes into the registration body", () => {
+    for (const f of ["auth/AuthScreens.tsx", "auth/authErrors.ts", "auth/StepUp.tsx"]) {
+      const src = readFileSync(join(import.meta.dirname, f), "utf8");
+      for (const banned of ["location.href =", "location.assign", "location.replace", "replaceState", "pushState", "document.referrer", "location.hash"]) expect(src, `${f} uses ${banned}`).not.toContain(banned);
+    }
+  });
   it("the section picks the organisation where the user holds that admin role", () => {
     const tenants = [
       { id: "platform", roles: ["platform_admin"] },

@@ -61,17 +61,17 @@ test("the site root is the common sign-in page: noindex, banner, brand, labels, 
   let text = await page.locator("body").innerText();
   expect(text).not.toContain("\u2014");
   expect(text).not.toContain("MedBridge AI");
-  // Telugu and Hindi, each marked as AI-written and not yet reviewed
+  // Telugu and Hindi (M10 O10: no AI-written notice in ordinary navigation; the human review is tracked, not announced)
   await page.getByTestId("signin-lang-te").click();
   await expect(page.getByTestId("signin-lang-te")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("lang", "te");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("MedBridge లోకి సైన్ ఇన్ చేయండి");
-  await expect(page.getByTestId("signin-ai-note")).toContainText("AI-written, not yet reviewed");
+  await expect(page.getByTestId("signin-ai-note")).toHaveCount(0);
   await expect(page.getByLabel("పాస్‌వర్డ్")).toHaveAttribute("type", "password");
   await page.getByTestId("signin-lang-hi").click();
   await expect(page.locator("html")).toHaveAttribute("lang", "hi");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("MedBridge में साइन इन करें");
-  await expect(page.getByTestId("signin-ai-note")).toContainText("AI-written, not yet reviewed");
+  await expect(page.getByTestId("signin-ai-note")).toHaveCount(0);
   text = await page.locator("body").innerText();
   expect(text).not.toContain("\u2014");
   await page.getByTestId("signin-lang-en").click();
@@ -169,13 +169,15 @@ test("sign-in lands on the workspace page for the user's role (fixed allowlist, 
     // M4: the Clinic and Admin workspace renders behind the common sign-in, on the section's organisation
     await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("adm-bar")).toBeVisible();
-    // M7: on phones some tabs sit in the More sheet, so this checks the tab is offered, not that it is on the bar
-    await expect(page.getByTestId("ws-nav-doctors")).toHaveCount(1);
-    await expect(page.getByTestId("ws-nav-audit")).toHaveCount(1);
+    // M7: on phones some tabs sit in the More sheet, so this checks the tab is offered, not that it is on the bar.
+    // M10 Phase 2a (O8): a tab may sit inside a group (Team, Settings: the Activity log), named in data-nav-children.
+    const offered = (id: string) => page.getByTestId("ws-nav").locator(`[data-nav-item="${id}"], [data-nav-children~="${id}"]`);
+    await expect(offered("doctors")).toHaveCount(1);
+    await expect(offered("audit")).toHaveCount(1);
     // platform admins land on the platform organisation (platform-only sections); clinic admins on their clinic
-    await expect(page.getByTestId("ws-nav-organisations")).toHaveCount(hash === "#platform" ? 1 : 0);
-    await expect(page.getByTestId("ws-nav-breakglass")).toHaveCount(hash === "#platform" ? 1 : 0);
-    await expect(page.getByTestId("ws-nav-billing")).toHaveCount(hash === "#platform" ? 0 : 1);
+    await expect(offered("organisations")).toHaveCount(hash === "#platform" ? 1 : 0);
+    await expect(offered("breakglass")).toHaveCount(hash === "#platform" ? 1 : 0);
+    await expect(offered("billing")).toHaveCount(hash === "#platform" ? 0 : 1);
   }
   // signing out returns to the common sign-in page
   await page.getByTestId("ws-signout").click();

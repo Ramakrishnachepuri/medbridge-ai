@@ -57,7 +57,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     // M7: Home and Appointments are one "Today at the clinic" page; the visit is in its queue, in India time
     await farahQueueRow(page);
     await expect(page.getByTestId("adm-queue")).toContainText("India time"); // same clock as the front desk queue, whatever the browser zone
-    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Schedules", "Doctors", "Staff and invitations", "Clinic details", "Payments and plan", "Reports", "Activity log"]);
+    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Team", "Schedules", "Settings"]); // M10 Phase 2a: Team holds doctors and staff, Settings the details, payments, reports and Activity log
     await openTab(page, "members");
     await expect(page.getByTestId("member-row").first()).toBeVisible();
     await expect(page.getByTestId("adm-members").getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
@@ -141,7 +141,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("two platform admins verify a doctor; the checker cannot be the second reviewer (K1, K2)", async ({ page }) => {
     await openAdmin(page, "padmin1");
-    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Doctor verification", "Organisations", "Emergency access", "Platform settings", "Platform team", "Activity log"]);
+    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Organisations", "Doctor verification", "Emergency access", "Settings"]); // M10 Phase 2a (O8): Settings holds platform settings, the team and the Activity log
     await openTab(page, "doctors");
     const gopal = page.getByTestId("doctor-row").filter({ hasText: "Dr Gopal (synthetic)" });
     await expect(gopal.getByTestId("doctor-checks")).toHaveText("4 of 6 checks done");
@@ -207,14 +207,14 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Ended, to review");
   });
 
-  test("language switch shows Telugu and Hindi labels with the AI-written note", async ({ page }) => {
+  test("language switch shows Telugu and Hindi labels, with no AI-written notice in the header (O10)", async ({ page }) => {
     await openAdmin(page, "clinicadmin");
     await page.getByTestId("adm-lang").selectOption("te");
-    await expect(page.getByTestId("adm-lang-note")).toContainText("AI");
+    await expect(page.getByTestId("adm-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await expect(page.getByTestId("ws-nav-schedules")).toHaveText("షెడ్యూల్‌లు");
     await page.getByTestId("adm-lang").selectOption("hi");
     await expect(page.getByTestId("ws-nav-schedules")).toHaveText("समय-सारणी");
-    await expect(page.getByTestId("adm-lang-note")).toContainText("AI");
+    await expect(page.getByTestId("adm-lang-note")).toHaveCount(0);
     // narrow screens: nothing wider than the viewport
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

@@ -44,7 +44,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await noEmDash(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByTestId("landing-lang").selectOption("te");
-    await expect(page.getByTestId("landing-ai-note")).toBeVisible();
+    await expect(page.getByTestId("landing-ai-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await page.reload();
     await expect(page.getByTestId("landing-lang")).toHaveValue("te");
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
@@ -60,7 +60,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     // the choice adds one key, and it holds only the language code (a reload keeps it: saas-m9-parity-http)
     expect((await keys()).filter((k) => !before.includes(k))).toEqual(["mb.lang"]);
     expect(await page.evaluate(() => localStorage.getItem("mb.lang"))).toBe("te");
-    await expect(page.getByTestId("pa-lang-note")).toBeVisible(); // the AI-written note for Telugu
+    await expect(page.getByTestId("pa-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await expect(page.getByTestId("pa-home-change")).toHaveText("మార్చండి లేదా రద్దు చేయండి");
     await openTab(page, "records");
     await expect(page.getByTestId("pa-lang")).toHaveValue("te");

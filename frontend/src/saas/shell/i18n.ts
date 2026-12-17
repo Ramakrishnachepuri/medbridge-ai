@@ -72,6 +72,22 @@ export interface TabText {
   empty: T3;
 }
 
+/** M10 Phase 2a: the level-1 groups of the redesign (navConfig.ts NAV_LEVEL1); each opens its first tab. */
+export const GROUP_TEXT: Readonly<Record<string, { label: T3; short?: T3; purpose: T3 }>> = Object.freeze({
+  profile: {
+    label: ["Profile", "ప్రొఫైల్", "प्रोफ़ाइल"],
+    purpose: ["Your family and sharing, privacy and account.", "మీ కుటుంబం, షేరింగ్, గోప్యత మరియు ఖాతా.", "आपका परिवार और साझा करना, निजता और खाता।"],
+  },
+  team: {
+    label: ["Team", "టీమ్", "टीम"],
+    purpose: ["Doctors and staff of this clinic.", "ఈ క్లినిక్ డాక్టర్లు, సిబ్బంది.", "इस क्लिनिक के डॉक्टर और स्टाफ़।"],
+  },
+  settings: {
+    label: ["Settings", "సెట్టింగ్‌లు", "सेटिंग"],
+    purpose: ["Settings, team and the activity log.", "సెట్టింగ్‌లు, టీమ్, యాక్టివిటీ లాగ్.", "सेटिंग, टीम और गतिविधि लॉग।"],
+  },
+});
+
 /** Text of every tab, by workspace and tab id (tab ids match the page code and the test ids). */
 export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>>>> = Object.freeze({
   doctor: {
@@ -338,5 +354,6 @@ export function allShellTexts(): { key: string; t: T3 }[] {
   for (const [k, t] of Object.entries(TIP_TEXT)) out.push({ key: `tip.${k}`, t });
   for (const [k, t] of Object.entries(SOLO_TEXT)) out.push({ key: `solo.${k}`, t });
   for (const [k, t] of Object.entries(DEVICES_TEXT)) out.push({ key: `devices.${k}`, t });
+  for (const [k, g] of Object.entries(GROUP_TEXT)) out.push({ key: `group.${k}.label`, t: g.label }, { key: `group.${k}.purpose`, t: g.purpose });
   return out;
 }
