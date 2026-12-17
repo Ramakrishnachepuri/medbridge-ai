@@ -8,7 +8,7 @@ import type { Lang } from "../../shell/i18n";
 /** A screen: the title (h1, the page's one heading), the back arrow on subpages, one action on the right. */
 export function Screen({ title, lead, onBack, action, children, lang, testId, tab }: { title: string; lead?: string; onBack?: () => void; action?: React.ReactNode; children: React.ReactNode; lang: Lang; testId: string; tab?: string }) {
   return (
-    <div className="grid min-w-0 gap-0" data-testid={testId} data-open-tab={tab}>
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-0" data-testid={testId} data-open-tab={tab}>
       <div className="mb-3.5 flex items-center gap-1.5">
         {onBack ? (
           <button type="button" onClick={onBack} aria-label={dsT(lang, "back")} className={`-ml-2 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#1f1f22] hover:bg-[#f8edf0] ${FOCUS}`} data-testid="pa-back">
@@ -98,4 +98,14 @@ export function SwitchRow({ label, on, onChange, testId }: { label: string; on: 
       </span>
     </label>
   );
+}
+
+/**
+ * A small label (the design system's Tag colours) that may wrap onto a second line, so a long label
+ * ("Checked test doctor (not a real doctor)", a Telugu or Hindi status) never makes a phone screen wider
+ * than itself next to a Book button.
+ */
+export function Badge({ children, kind = "plain" }: { children: React.ReactNode; kind?: "plain" | "brand" | "ok" | "warn" }) {
+  const k = { plain: "bg-[#f0eeef] text-[#4a474b]", brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]" }[kind];
+  return <span className={`inline-block max-w-full rounded-[10px] px-2 py-0.5 align-[1px] text-[12.5px] font-semibold [overflow-wrap:anywhere] ${k}`}>{children}</span>;
 }

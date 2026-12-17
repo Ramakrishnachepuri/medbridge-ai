@@ -4,7 +4,7 @@
 // sharing boxes start unticked; the consent is checked when Book visit is pressed and the message shows at
 // the box. One booking request at a time (idempotency key, M9). The server decides everything.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button, Checkbox, Chip, DsIcon, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, Segmented, Sheet, StatusLine, SuccessState, Tag, TextField } from "../../ds";
+import { Button, Checkbox, Chip, DsIcon, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, Segmented, Sheet, StatusLine, SuccessState, TextField } from "../../ds";
 import { BTN, FOCUS } from "../../ds/tokens";
 import type { Lang } from "../../shell/i18n";
 import { useLoad, errText } from "../hooks";
@@ -13,7 +13,7 @@ import { modeText, pt, statusText } from "../ptText";
 import type { Appointment, Directory, DirectoryDoctor, PatientApi, PatientTab, Slot } from "../types";
 import { dateStrip, dayParts, istTime, matchDoctor, saveFile, slotsByPart, splitVisits, visitIcs } from "./logic";
 import { vt } from "./text";
-import { ActionRow, H2, Hint, KV, Narrow, Screen } from "./ui";
+import { ActionRow, Badge, H2, Hint, KV, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
 
 type S =
@@ -115,7 +115,7 @@ function VisitsList({ api, lang, appts, err, groups, past, flash, onPast, onOpen
                   <>
                     {istText(a.starts_at)} {pt(lang, "indiaTime")} · {past ? apptPlace(a) : modeText(lang, a.mode)}
                     <span className="mt-1 flex flex-wrap items-center gap-2">
-                      <span data-testid="pa-appt-status"><Tag kind={statusKind(a.status)}>{statusText(lang, a.status)}</Tag></span>
+                      <span data-testid="pa-appt-status"><Badge kind={statusKind(a.status)}>{statusText(lang, a.status)}</Badge></span>
                       {a.status === "completed" ? <span>{vt(lang, "noteReady")}</span> : null}
                     </span>
                   </>
@@ -166,7 +166,7 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
     { k: "where", label: vt(lang, "where"), value: apptPlace(a) },
     ...(mins ? [{ k: "length", label: vt(lang, "duration"), value: vt(lang, "minutes", { n: mins }) }] : []),
     { k: "fee", label: vt(lang, "fee"), value: a.fee_paise ? rupeesOf(a.fee_paise)! : vt(lang, "feeNone") },
-    { k: "status", label: vt(lang, "status"), value: <Tag kind={statusKind(a.status)}>{statusText(lang, a.status)}</Tag> },
+    { k: "status", label: vt(lang, "status"), value: <Badge kind={statusKind(a.status)}>{statusText(lang, a.status)}</Badge> },
   ];
   return (
     <Screen title={vt(lang, "visitWith", { doctor: a.doctor_name })} onBack={onBack} lang={lang} testId="pa-visit" tab="bookings">
@@ -255,7 +255,7 @@ function Doctors({ lang, dir, err, groups, onBack, onBook }: { lang: Lang; dir: 
                     <span data-testid="pa-doctor-next">{next(g) ? vt(lang, "nextShort", { when: istText(next(g)!) }) : vt(lang, "noOpen14")}</span>
                     <br />
                     <span data-testid="pa-doctor-reg">{pt(lang, "registration", { council: g.first.council, number: g.first.registration_number })}</span>{" "}
-                    <span data-testid="pa-doctor-label"><Tag kind="ok">{g.first.synthetic ? pt(lang, "testDoctor") : pt(lang, "regChecked")}</Tag></span>
+                    <span data-testid="pa-doctor-label"><Badge kind="ok">{g.first.synthetic ? pt(lang, "testDoctor") : pt(lang, "regChecked")}</Badge></span>
                   </>
                 }
                 end={<Button small kind="secondary" onClick={() => onBook(g)} testId="pa-doctor-times">{vt(lang, "book")}</Button>}
@@ -269,7 +269,7 @@ function Doctors({ lang, dir, err, groups, onBack, onBook }: { lang: Lang; dir: 
           <H2>{pt(lang, "drafts")}</H2>
           <Rows>
             {dir.drafts.map((d) => (
-              <Row key={d.id} testId="dir-draft" lead={<InitialsAvatar name={d.name} light />} title={d.name} sub={<>{d.qualifications}{d.specialty ? `, ${d.specialty}` : ""} <span data-testid="dir-draft-label"><Tag kind="warn">{d.label_text}</Tag></span></>} end={null} dim />
+              <Row key={d.id} testId="dir-draft" lead={<InitialsAvatar name={d.name} light />} title={d.name} sub={<>{d.qualifications}{d.specialty ? `, ${d.specialty}` : ""} <span data-testid="dir-draft-label"><Badge kind="warn">{d.label_text}</Badge></span></>} end={null} dim />
             ))}
           </Rows>
         </div>

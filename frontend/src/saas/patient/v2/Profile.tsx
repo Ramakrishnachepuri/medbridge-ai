@@ -3,7 +3,7 @@
 // emergency numbers, Family and sharing, Privacy, Other devices, Try with sample reports, Sign out. Family
 // and sharing and Privacy are their own pages (tabs "sharing" and "privacy" of the Profile group).
 import { useContext, useEffect, useState } from "react";
-import { Button, InitialsAvatar, Row, Rows, Sheet, StatusLine, Tag } from "../../ds";
+import { Button, InitialsAvatar, Row, Rows, Sheet, StatusLine } from "../../ds";
 import type { Key } from "../../../app/i18n/strings";
 import { AccountSecurityCtx } from "../../shell/accountSecurity";
 import type { Lang } from "../../shell/i18n";
@@ -19,7 +19,7 @@ import { rt, v1 } from "../restoreText";
 import type { ProfileIn } from "../restoreTypes";
 import type { PatientApi, PatientTab } from "../types";
 import { vt } from "./text";
-import { H2, Narrow, Screen } from "./ui";
+import { Badge, H2, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
@@ -84,7 +84,7 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
                   title={<span data-testid="prof-row-name">{p.kind !== "dependent" ? vt(lang, "you", { name: p.name }) : p.name}</span>}
                   sub={ageText(p) || undefined}
                   lead={<InitialsAvatar name={p.name || "?"} light />}
-                  end={p.id === pid ? <Tag kind="ok">{vt(lang, "showing")}</Tag> : undefined}
+                  end={p.id === pid ? <Badge kind="ok">{vt(lang, "showing")}</Badge> : undefined}
                   onClick={p.id === pid ? () => void edit(p) : () => onPick(p.id)}
                   selected={p.id === pid}
                   testId={p.id === pid ? "prof-current" : "prof-select"}
