@@ -8,6 +8,7 @@
 import { type BrowserContext, expect, type Page, type Route, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { openTab } from "./nav";
+import { openRecords } from "./patient";
 
 const table = JSON.parse(readFileSync(new URL("../../data/emergency.json", import.meta.url), "utf8")) as { countries: Record<string, { numbers: string[] }> };
 const IN = table.countries.IN.numbers;
@@ -238,6 +239,8 @@ test.describe("M9 WP-O offline", () => {
     await expect(page.getByTestId("offline-gate-notice")).toHaveCount(0);
     // drawn again with fresh data from the API, and its buttons work
     await expect.poll(() => st.calls.slice(before).includes(`GET /patient/${PID}/appointments`)).toBe(true);
+    await expect(page.getByTestId("pa-appt-open").first()).toBeEnabled(); // M10: the visit opens its page with Cancel
+    await page.getByTestId("pa-appt-open").first().click();
     await expect(page.getByTestId("pa-appt-cancel")).toBeEnabled();
     await page.getByTestId("online-again-close").click();
     await expect(page.getByTestId("online-again")).toHaveCount(0);
@@ -573,10 +576,13 @@ async function switchTo(page: Page, w: keyof typeof PAGE_OF) {
 
 /** Patient: health records, reports and medicines on screen. */
 async function viewOwnRecords(page: Page) {
-  await openTab(page, "records");
+  // M10 O5: Reports, My medicines and the signed prescriptions (Notes and care plan) are their own screens
+  await openRecords(page, "reports");
   await expect(page.getByTestId("pa-records")).toContainText(LAB);
   await expect(page.getByTestId("pa-records")).toContainText(VALUE);
+  await openRecords(page, "medicines");
   await expect(page.getByTestId("pa-records")).toContainText(MED);
+  await openRecords(page, "care");
   await expect(page.getByTestId("pa-records")).toContainText(RX_REG);
 }
 

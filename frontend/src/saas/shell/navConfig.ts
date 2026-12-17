@@ -46,6 +46,8 @@ export const NAV_DEFS: Readonly<Record<ShellWs, readonly NavDef[]>> = Object.fre
     { id: "ask", icon: "chat" },
     { id: "sharing", icon: "users" },
     { id: "privacy", icon: "shield" },
+    // M10 Phase 2b: the Profile page itself (account, people, settings rows); Family and sharing and Privacy open from its rows
+    { id: "account", icon: "idCard" },
   ],
   family: [
     { id: "people", icon: "users" },
@@ -119,11 +121,13 @@ export interface NavGroupDef {
   id: string;
   icon: ShellIconName;
   children: readonly string[];
+  /** M10 Phase 2b: false when the group's first page lists its other pages as rows (patient Profile), so no switch is drawn. */
+  switch?: false;
 }
 type Level1Def = string | NavGroupDef;
 
 export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Object.freeze({
-  patient: ["home", "bookings", "ask", "records", { id: "profile", icon: "idCard", children: ["sharing", "privacy"] }],
+  patient: ["home", "bookings", "ask", "records", { id: "profile", icon: "idCard", children: ["account", "sharing", "privacy"], switch: false }],
   // M10 Phase 2b (O8, NAVIGATION-MAP.md sections 3 and 4): family People, Visits, Updates, Profile; doctor
   // Today, Schedule (appointments, the visit steps, the scribe), Patients (list and chart, follow-ups,
   // documents), Notes, Prescriptions. Every old tab keeps its id, page and test id inside its group.
@@ -137,6 +141,8 @@ export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Objec
 export interface NavEntry extends NavItem {
   /** The tabs this item opens (a group), in order; absent for a plain tab. */
   children?: NavItem[];
+  /** The group's pages open from rows on its first page (no level-2 switch). */
+  noSwitch?: boolean;
 }
 
 /**
@@ -162,7 +168,7 @@ export function groupNav(ws: ShellWs, tabs: readonly NavItem[], lang: Lang = "en
     if (kids.length === 1) out.push(kids[0]);
     else if (kids.length > 1) {
       const g = GROUP_TEXT[d.id];
-      out.push({ id: d.id, icon: d.icon, label: pick(g.label, lang), short: pick(g.short ?? g.label, lang), purpose: pick(g.purpose, lang), empty: "", children: kids });
+      out.push({ id: d.id, icon: d.icon, label: pick(g.label, lang), short: pick(g.short ?? g.label, lang), purpose: pick(g.purpose, lang), empty: "", children: kids, ...(d.switch === false ? { noSwitch: true } : {}) });
     }
   }
   for (const t of tabs) if (!used.has(t.id)) out.push(t);

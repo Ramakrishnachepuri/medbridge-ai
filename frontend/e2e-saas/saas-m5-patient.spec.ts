@@ -5,6 +5,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { navLabels, openTab } from "./nav";
 import { expectInView } from "./inView";
+import { openDoctors, openPrivacy, openRecords, typeReport } from "./patient";
 import { pinClock, seededVisitDayOf } from "./clock";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -51,55 +52,59 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("pa-name")).toHaveText("Asha (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("India time");
+    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(6); // M10 O1: six tiles, then three short rows
     await expect(page.getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
-    // records
-    await openTab(page, "records");
+    // records (M10 O5: Records > Reports is its own screen)
+    await openRecords(page, "reports");
     const hba1c = page.getByTestId("pa-value").filter({ hasText: "HbA1c (synthetic)" });
     await expect(hba1c.getByTestId("pa-flag")).toHaveText("High");
     await expect(page.getByTestId("pa-value").filter({ hasText: "Haemoglobin" })).toContainText("Unreadable, not guessed");
-    await page.getByTestId("pa-add-report").locator("summary").click();
+    // M10 Phase 2b (p-upload): typed values go through the same review form as a read file
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - 86_400_000));
-    await page.getByTestId("rep-date").fill(today);
-    await page.getByTestId("rep-lab").fill("Synthetic Lab");
-    await page.getByTestId("rep-name").fill("TSH (synthetic)");
-    await page.getByTestId("rep-value").fill("6.1");
-    await page.getByTestId("rep-unit").fill("mIU/L");
-    await page.getByTestId("rep-low").fill("0.4");
-    await page.getByTestId("rep-high").fill("4");
-    await page.getByTestId("rep-save").click();
-    await expect(page.getByTestId("pa-ok")).toContainText("Report saved");
+    await typeReport(page, { date: today, lab: "Synthetic Lab", name: "TSH (synthetic)", value: "6.1", unit: "mIU/L", low: "0.4", high: "4" });
+    await expect(page.getByTestId("pa-reports-ok")).toContainText("saved");
+    await expectInView(page.getByTestId("pa-reports-ok"));
     await expect(page.getByTestId("pa-value").filter({ hasText: "TSH (synthetic)" }).getByTestId("pa-flag")).toHaveText("High");
-    // directory and booking
-    await openTab(page, "bookings");
+    // directory and booking (M10 p-book-1 to p-book-5)
+    await openDoctors(page);
     await expect(page.getByTestId("dir-synthetic-note")).toBeVisible();
-    // M10 FUNC-03 / DEF-02: one card per doctor; Dr Farah works at two places, chosen on her one card
+    // M10 FUNC-03 / DEF-02: one card per doctor; Dr Farah works at two places, chosen on the next screen
     await expect(page.getByTestId("pa-doctor-name")).toHaveText(["Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
-    await expect(page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" }).getByTestId("pa-doctor-place")).toHaveCount(2);
+    await expect(page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" })).toContainText("2 locations");
     await expect(page.getByTestId("pa-directory")).not.toContainText("Dr Gopal"); // under review: not listed
     await expect(page.getByTestId("dir-draft")).toHaveCount(6);
     await expect(page.getByTestId("dir-draft-label").first()).toHaveText("Draft profile, pending verification");
     await expect(page.getByTestId("dir-drafts").getByRole("button")).toHaveCount(0); // drafts are never bookable
-    await page.getByTestId("dir-language").selectOption("te");
+    await page.getByTestId("dir-chip-lang-te").click();
     await expect(page.getByTestId("pa-doctor-name")).toHaveText(["Dr Kiran (synthetic)"]);
-    await page.getByTestId("dir-language").selectOption("");
-    await page.getByTestId("pa-doctor").filter({ hasText: "Synthetic City Clinic" }).getByTestId("pa-doctor-times").click();
-    await expectInView(page.getByTestId("pa-picker")); // M10 FUNC-01: the times open in view, in the card
+    await page.getByTestId("dir-chip-all").click();
+    await page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" }).getByTestId("pa-doctor-times").click();
+    const city = page.getByTestId("pa-doctor-place").filter({ hasText: "Synthetic City Clinic" });
+    await expectInView(city);
+    await city.getByRole("button").click();
+    await expectInView(page.getByTestId("pa-slot").first()); // M10 FUNC-01: the times on their own screen, in view
     await page.getByTestId("pa-slot").first().click();
-    await expectInView(page.getByTestId("pa-book-form")); // O11: a time opens the confirmation
+    await expectInView(page.getByTestId("pa-book-summary")); // O11: a time opens the confirmation at once
+    for (const k of ["fee", "length", "place", "type"]) await expect(page.getByTestId(`pa-kv-${k}`)).toBeVisible();
+    await expect(page.getByTestId("pa-book-share-reports")).not.toBeChecked(); // optional sharing starts unticked
+    await expect(page.getByTestId("pa-book-share-medicines")).not.toBeChecked();
     await page.getByTestId("pa-book-reason").fill("Synthetic: sugar follow-up");
+    await expect(page.getByTestId("pa-book-submit")).toBeEnabled(); // filled and pressable; checked on press
     await page.getByTestId("pa-book-submit").click();
-    await expect(page.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("accept the online consultation notice");
+    await expectInView(page.getByTestId("pa-book-consent-error")); // the message at the box that is missing
     await page.getByTestId("pa-book-consent").check();
     await page.getByTestId("pa-book-submit").click();
     await expect(page.getByTestId("pa-ok")).toContainText("Booked: Dr Farah (synthetic)");
     await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02
+    await page.getByTestId("pa-booked-done").click();
     const visits = page.getByTestId("pa-visits").getByTestId("pa-appt");
     await expect(visits).toHaveCount(2);
-    const fresh = visits.filter({ has: page.getByTestId("pa-appt-cancel") }).last();
-    await fresh.getByTestId("pa-appt-cancel").click();
+    await visits.last().getByTestId("pa-appt-open").click();
+    await page.getByTestId("pa-appt-cancel").click();
     await page.getByTestId("pa-cancel-yes").click();
     await expect(page.getByTestId("pa-ok")).toContainText("Visit cancelled");
     await expectInView(page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" })); // M10 FUNC-14
+    await page.getByTestId("pa-visits-past").click();
     await expect(page.getByTestId("pa-appt-status").filter({ hasText: "Cancelled by you" })).toHaveCount(1);
     await plainCopy(page);
     expect(errors).toEqual([]);
@@ -120,18 +125,28 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("adm-ok")).toContainText("Cancelled");
     await go(page, "patient");
     await openTab(page, "bookings");
+    await page.getByTestId("pa-visits-past").click(); // M10 p-visits-past: cancelled visits with Rebook
     const cancelled = page.getByTestId("pa-appt").filter({ hasText: "Cancelled by the clinic" });
     await expect(cancelled).toHaveCount(1);
     await cancelled.getByTestId("pa-appt-rebook").click();
-    await expect(page.getByTestId("pa-picker")).toContainText("Pick a new time with Dr Farah (synthetic)");
-    await expectInView(page.getByTestId("pa-picker")); // M10 FUNC-23: the picker opens under the visit pressed
-    await page.getByTestId("pa-slot").nth(1).click();
+    if (await page.getByTestId("pa-places").isVisible()) await page.getByTestId("pa-place-open").first().click();
+    await expect(page.getByTestId("pa-picker")).toContainText("Dr Farah (synthetic)");
+    await expectInView(page.getByTestId("pa-slot").first()); // M10 FUNC-23: the times on screen at once
+    // another time than the first one offered (M10 p-book-3: the times are shown one day at a time, so the
+    // second time may sit on the next day of the strip)
+    if ((await page.getByTestId("pa-slot").count()) > 1) await page.getByTestId("pa-slot").nth(1).click();
+    else {
+      await page.getByTestId("pa-day").nth(1).click();
+      await page.getByTestId("pa-slot").first().click();
+    }
+    await expect(page.getByTestId("page-title")).toHaveText("Confirm the new time");
     await page.getByTestId("pa-book-consent").check();
     await page.getByTestId("pa-book-submit").click();
     await expect(page.getByTestId("pa-ok")).toContainText("Rebooked: Dr Farah (synthetic)");
-    await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02: the result where the person was looking (at the visit)
-    // the new visit's ", rebooked" line (the "Rebooked: ..." result now sits at the visit pressed, M10 FUNC-23)
-    await expect(page.getByTestId("pa-appt").filter({ hasText: ", rebooked" })).toHaveCount(1);
+    await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02
+    await page.getByTestId("pa-booked-done").click();
+    await expect(page.getByTestId("pa-appt").filter({ hasText: "Dr Farah (synthetic)" }).first()).toBeVisible();
+    await page.getByTestId("pa-visits-past").click();
     await expect(page.getByTestId("pa-appt").filter({ hasText: "Cancelled by the clinic" }).getByTestId("pa-appt-rebook")).toHaveCount(0); // once only
   });
 
@@ -202,18 +217,24 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await openTab(page, "sharing");
     const link = page.getByTestId("pa-link").filter({ hasText: "Meena" });
     await expect(link.getByTestId("pa-link-status")).toHaveText("Active");
-    await link.getByTestId("scope-view_reports").uncheck();
-    await link.getByTestId("pa-link-save").click();
-    await expect(page.getByTestId("pa-ok")).toContainText("only what you ticked");
     await expect(page.getByTestId("pa-grant").first()).toContainText("Dr Farah (synthetic)");
-    // invite a caregiver: nothing is shared until they accept
-    await page.getByTestId("pa-invite").locator("summary").click();
+    await link.getByTestId("pa-link-open").click(); // M10 p-family-person: one switch per item
+    await page.getByTestId("scope-view_reports").uncheck({ force: true });
+    await page.getByTestId("pa-link-save").click();
+    await expect(page.getByTestId("pa-ok")).toContainText("only what you ticked");
+    await expectInView(page.getByTestId("pa-ok"));
+    await page.getByTestId("pa-back").click();
+    // invite a caregiver: nothing is shared until they accept; nothing is ticked at the start
+    await page.getByTestId("pa-invite").click();
     await page.getByTestId("inv-email").fill("ravi.patient@example.test");
     await page.getByTestId("inv-rel").fill("nephew");
-    await expect(page.getByTestId("inv-send")).toBeDisabled();
+    await page.getByTestId("inv-send").click(); // pressable; says at the boxes what is missing
+    await expectInView(page.getByTestId("inv-scopes-error"));
+    await expect(page.getByTestId("inv-consent-error")).toBeVisible();
+    await page.getByTestId("scope-view_summary").click();
     await page.getByTestId("inv-consent").check();
     await page.getByTestId("inv-send").click();
-    await expect(page.getByTestId("pa-ok")).toContainText("They see nothing until they accept");
+    await expect(page.getByTestId("pa-ok")).toContainText("Nothing is shared until they accept");
     await expect(page.getByTestId("pa-link").filter({ hasText: "Ravi" }).getByTestId("pa-link-status")).toContainText("Invited");
     await go(page, "family");
     const asha2 = page.getByTestId("family-row").filter({ hasText: "Asha (synthetic)" });
@@ -222,7 +243,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await plainCopy(page);
     // the patient's access history shows the family reads
     await go(page, "patient");
-    await openTab(page, "privacy"); // M7: access history is on Privacy
+    await openPrivacy(page, "history"); // M10: Profile > Privacy > Who opened my records
     await expect(page.getByTestId("pa-event").filter({ hasText: "Your daughter" }).first()).toBeVisible();
   });
 
@@ -242,7 +263,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await page.getByTestId("bg-end").first().click();
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Ended, to review");
     await go(page, "patient");
-    await openTab(page, "privacy");
+    await openPrivacy(page, "history");
     await expect(page.getByTestId("pa-emergency-row").getByTestId("pa-emergency-state")).toHaveText("Ended, review pending");
     // the other admin reviews it afterwards; the patient is told
     await go(page, "admin", "padmin2");
@@ -251,7 +272,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await stepUp(page); // a new demo sign-in for this persona, so the authenticator code is asked again
     await expect(page.getByTestId("bg-row").first().getByTestId("bg-state")).toHaveText("Reviewed, patient told");
     await go(page, "patient");
-    await openTab(page, "privacy");
+    await openPrivacy(page, "history");
     const row = page.getByTestId("pa-emergency-row");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText("emergency review, approved by a second admin");
@@ -259,16 +280,21 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(row.getByTestId("pa-emergency-state")).toHaveText("Reviewed afterwards by another admin");
     await expect(page.getByTestId("pa-event").filter({ hasText: "Told you about an emergency review" })).toHaveCount(1);
     await openTab(page, "home");
-    await expect(page.getByTestId("pa-tile-emergency")).toContainText("1");
+    await expect(page.getByTestId("pa-tile-emergency")).toContainText("Emergency access was used"); // M10 O1: one short row, opens Who opened my records
+    await page.getByTestId("pa-tile-emergency").click();
+    await expectInView(page.getByTestId("pa-emergency-row"));
   });
 
   test("narrow screens: nothing wider than the viewport on the patient screens", async ({ page }) => {
     await start(page, "patient");
     // M7: consents and access history are both on Privacy
-    for (const [t, panel] of [["home", "home"], ["records", "records"], ["bookings", "bookings"], ["ask", "ask"], ["sharing", "sharing"], ["privacy", "consents"], ["privacy", "history"]]) {
-      await openTab(page, t);
-      await expect(page.getByTestId(`ws-nav-${t}`)).toHaveAttribute("aria-current", "page");
-      await expect(page.getByTestId(`pa-${panel}`)).toBeVisible();
+    // M10 Phase 2b: every level-1 page and the Profile pages (Family and sharing, Privacy and its parts)
+    for (const [t, panel, row] of [["home", "home"], ["records", "records-hub"], ["records", "rec-reports", "reports"], ["records", "rec-medicines", "medicines"], ["bookings", "bookings"], ["ask", "ask"], ["account", "profile"], ["sharing", "sharing"], ["privacy", "consents", "consents"], ["privacy", "history", "history"], ["privacy", "privacy-delete", "delete"]] as const) {
+      if (t === "privacy" && row) await openPrivacy(page, row as "consents");
+      else if (t === "records" && row) await openRecords(page, row as "reports");
+      else await openTab(page, t);
+      await expect(page.getByTestId(`ws-nav-${["account", "sharing", "privacy"].includes(t) ? "profile" : t}`)).toHaveAttribute("aria-current", "page");
+      await expect(page.getByTestId(panel === "privacy-delete" ? "dr-section" : `pa-${panel}`)).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, t).toBeLessThanOrEqual(0);
     }

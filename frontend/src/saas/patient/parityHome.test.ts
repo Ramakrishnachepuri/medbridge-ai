@@ -12,7 +12,6 @@ import { COUNTRY_KEY } from "../shell/prefs";
 import { WorkspaceShell } from "../shell/WorkspaceShell";
 import { ASK_STRINGS } from "./askText";
 import { EDUCATIONAL } from "./emergency";
-import { PatientHomeView } from "./PatientHome";
 import { ACTION_T3, MODE_T3, PT_TEXT, pt, SCOPE_T3, STATUS_T3 } from "./ptText";
 import { HomeTrends } from "./reports/HomeTrends";
 import { SavedReports } from "./reports/SavedReports";
@@ -74,30 +73,8 @@ describe("Home: Recent health trends", () => {
   });
 });
 
-describe("Home: no English left in Telugu and Hindi; the upload tile says upload or camera", () => {
-  const ENGLISH = ["Doctors who can see your records", "for now", "You decide who sees", "Emergency access", "No emergency access", "Change or cancel", "Your time", "India time", "Confirmed", "Video", "report.", "Type the values"];
-  for (const lang of ["te", "hi"] as const) {
-    it(`${lang}: the Home has no hard-coded English`, async () => {
-      await render(createElement(PatientHomeView, { api: apiWith([rep("r1", "2026-06-18", 6.9)]), pid: PID, lang, onNav: () => undefined, hasPassport: true }));
-      const text = q("pa-home")!.textContent!;
-      for (const w of ENGLISH) expect(text, w).not.toContain(w);
-      expect(q("pa-home-change")?.textContent).toBe(lang === "te" ? DASH_TEXT.changeCancel[1] : DASH_TEXT.changeCancel[2]);
-    });
-  }
-  it("en: the words are as before, and Add a report now says PDF, photo or camera", async () => {
-    await render(createElement(PatientHomeView, { api: apiWith([rep("r1", "2026-06-18", 6.9)]), pid: PID, lang: "en", onNav: () => undefined }));
-    const text = q("pa-home")!.textContent!;
-    for (const w of ["Doctors who can see your records", "1 doctor for now. Stop access any time.", "1 report. See results and add a new one.", "Change or cancel", "Confirmed", "You decide who sees your health records."]) expect(text).toContain(w);
-    expect(q("pa-quick-report")?.textContent).toContain("Upload a PDF or photo, or use the camera");
-    expect(text).not.toContain("Type the values");
-  });
-  it("the Next visit text keeps room and the button wraps under it on a narrow card", async () => {
-    await render(createElement(PatientHomeView, { api: apiWith([]), pid: PID, lang: "en", onNav: () => undefined }));
-    expect(q("pa-next-row")?.className).toContain("flex-wrap");
-    expect(q("pa-next-text")?.className).toContain("basis-[14rem]");
-  });
-});
-
+// The old Home (PatientHome.tsx) is retired: its Telugu and Hindi, upload tile and next-visit wrap tests
+// now run against the redesigned Home in v2/screens.test.ts.
 describe("#4 disclaimer and emergency line in the footer of every page", () => {
   it("names the confirmed country's numbers, or none when not known, in each language", async () => {
     for (const lang of ["en", "te", "hi"] as const) {

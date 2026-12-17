@@ -275,7 +275,8 @@ export function WorkspaceShell(p: ShellProps) {
       <span className={desktop ? "sr-only lg:not-sr-only" : "sr-only"}>{ts(p.lang, "signOut")}</span>
     </button>
   ) : null;
-  // M10 Phase 2b: null hides the page heading while a subpage draws its own back header (family person)
+  // M10 Phase 2b: null hides the page heading while the page draws its own title or back header
+  // (patient screens with a back arrow, family person, doctor visit and chart)
   const heading = cur && p.heading !== null ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
   return (
     <div className={`min-h-screen bg-white ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
@@ -317,7 +318,7 @@ export function WorkspaceShell(p: ShellProps) {
           </aside>
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-4 py-[18px] outline-none md:px-7 md:py-[26px] xl:px-12 xl:py-[34px]" id="ws-main" tabIndex={-1} data-testid="shell-main">
-          {entry?.children && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
+          {entry?.children && !entry.noSwitch && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
           <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>

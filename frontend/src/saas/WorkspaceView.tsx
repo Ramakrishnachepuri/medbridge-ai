@@ -6,24 +6,21 @@
 // in-browser database. The server checks every request; this file only decides what is offered.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
+import { DsIcon, type DsIconName } from "./ds";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
 import { ClinicInsights } from "./admin/ClinicInsights";
 import { adminToday, ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
 import { PatientCare } from "./clinical/PatientCare";
-import { BookingsView, ConsentsView, HistoryView, RecordsView, SharingView } from "./patient/PatientWorkspace";
+import { RecordsView } from "./patient/PatientWorkspace";
 import { FamilyPeople, FamilyProfile, FamilyUpdates, FamilyVisits } from "./family/FamilyWorkspace";
 import { ft } from "./family/famText";
-import { PatientHomeView } from "./patient/PatientHome";
-import { AskView } from "./patient/AskView";
-import type { PatientTab } from "./patient/types";
+import { PatientApp } from "./patient/v2/PatientApp";
 import { RestoreCtx } from "./patient/restoreParts";
-import { DataRightsSection } from "./patient/DataRightsSection";
-import { PrivacyExplainer } from "./patient/PrivacyExplainer";
 import { rt, v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
-import { FirstProfile, type PersonRow, PersonSwitcher, ProfileSection } from "./patient/ProfileSection";
+import { FirstProfile, type PersonRow } from "./patient/ProfileSection";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
 import { greeting, td } from "./shell/dashText";
@@ -36,14 +33,12 @@ import { conversations } from "./patient/askLocal";
 import { pt } from "./patient/ptText";
 import { tp } from "./patient/i18n";
 import { SafetyFooter } from "./patient/SafetyFooter";
-import { HomeTrends } from "./patient/reports/HomeTrends";
 import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 import { deviceZone } from "./shell/zone";
 import { REVEAL_MARGIN, revealStart, useReveal } from "./ui/reveal";
-import { offlineAware } from "./offline/offlineAsk";
 import { dropStaleV1Database } from "./offline/register";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
@@ -93,6 +88,18 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   );
 }
 
+/** M10 Phase 2b (p-notifications): each update leads with the icon of what it is about. */
+function noticeIcon(template: string): DsIconName {
+  const t = template.toLowerCase();
+  if (/appointment|booking|visit|slot/.test(t)) return "calendar";
+  if (/prescription|rx/.test(t)) return "rx";
+  if (/medicine|reminder/.test(t)) return "pill";
+  if (/family|invite|link/.test(t)) return "users";
+  if (/consent|privacy|access|emergency/.test(t)) return "lock";
+  if (/report|result|lab/.test(t)) return "file";
+  return "bell";
+}
+
 function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?: boolean }) {
   const [items, setItems] = useState<InAppNotice[] | null>(null);
   useEffect(() => {
@@ -102,12 +109,15 @@ function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?
   if (!items) return <p className="m-0">{ts(lang, "loading")}</p>;
   if (!items.length) return full ? <EmptyState icon="bell" text={ts(lang, "noUpdates")} testId="updates-empty" /> : <p className="m-0 text-muted" data-testid="updates-empty">{ts(lang, "noUpdates")}</p>;
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" data-testid="updates-list">
+    <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="updates-list">
       {items.map((n) => (
-        <li key={n.id} className="rounded-[12px] border border-brand-200 bg-white p-3 text-[15px]" data-testid="update-row">
-          <span className="font-semibold">{n.subject}</span>
-          <span className="block text-muted">{n.body}</span>
-          <span className="block text-[13px] text-muted">{fmtWhen(n.created_at)}</span>
+        <li key={n.id} className="flex items-start gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-[15px]" data-testid="update-row" data-read={n.read_at ? "true" : "false"}>
+          <span className="mt-0.5 shrink-0 text-[#800020]"><DsIcon name={noticeIcon(n.template)} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-semibold leading-snug text-[#1f1f22]">{n.subject}</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]">{n.body}</span>
+            <span className="mt-0.5 block text-[13px] text-[#5f6166]">{fmtWhen(n.created_at)}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -122,8 +132,8 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
         <ShellIcon name="bell" size={20} />
       </button>
       {open ? (
-        <div className="absolute right-0 top-12 z-40 grid w-[min(340px,calc(100vw-24px))] gap-2 rounded-[14px] border border-brand-200 bg-brand-50 p-3 shadow-lg" role="dialog" aria-label={ts(lang, "updates")} data-testid="ws-bell-panel">
-          <p className="m-0 font-semibold">{ts(lang, "updates")}</p>
+        <div className="absolute right-0 top-12 z-40 grid max-h-[min(70vh,560px)] w-[min(380px,calc(100vw-24px))] gap-2.5 overflow-y-auto rounded-[14px] border border-[#e4dfe1] bg-[#faf8f9] p-3.5 shadow-lg" role="dialog" aria-label={ts(lang, "updates")} data-testid="ws-bell-panel">
+          <p className="m-0 text-[18px] font-bold text-[#1f1f22]">{ts(lang, "updates")}</p>
           <Updates client={client} lang={lang} />
         </div>
       ) : null}
@@ -172,40 +182,6 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profi
       {sub === "profile" ? profile : null}
       </div>
     </div>
-  );
-}
-
-function DownloadRecord({ client, pid, lang }: { client: SaasClient; pid: string; lang: Lang }) {
-  const [msg, setMsg] = useState<{ text: string; n: number } | null>(null);
-  const msgRef = useReveal<HTMLParagraphElement>(msg?.n ?? null);
-  if (!client.exportRecord) return null;
-  return (
-    <section className="grid gap-2 rounded-[16px] border border-brand-200 bg-white p-4" data-testid="pa-download">
-      <h2 className="m-0 flex items-center gap-2 text-[18px] font-semibold text-brand-600"><ShellIcon name="download" /> {pt(lang, "download")}</h2>
-      <p className="m-0 text-[15px]">{pt(lang, "downloadLine")}</p>
-      <button
-        type="button"
-        className={`${btnSecondary} justify-self-start`}
-        onClick={async () => {
-          try {
-            const text = await client.exportRecord!(pid);
-            const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "my-medbridge-records.json";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 10_000);
-            setMsg((m) => ({ text: pt(lang, "downloaded"), n: (m?.n ?? 0) + 1 }));
-          } catch (e) {
-            setMsg((m) => ({ text: e instanceof Error ? e.message : pt(lang, "error"), n: (m?.n ?? 0) + 1 }));
-          }
-        }}
-        data-testid="pa-download-button"
-      >
-        {pt(lang, "download")}
-      </button>
-      {msg ? <p ref={msgRef} tabIndex={-1} className={`m-0 text-[14px] outline-none ${REVEAL_MARGIN}`} role="status">{msg.text}</p> : null}
-    </section>
   );
 }
 
@@ -371,7 +347,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       topActions={topActions}
       footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
       extraHeader={extraHeader}
-      heading={heading}
+      heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
     >
       <RestoreCtx.Provider value={client.restore ?? null}>
@@ -423,31 +399,25 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
-          {people ? <PersonSwitcher people={people} pid={pid} lang={lang} onPick={setPidSel} /> : null}
-          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => go(t, sub)} slots={{ trends: <HomeTrends api={client.patient} pid={pid} lang={lang} onOpen={() => go("records", "reports")} /> }} /> : null}
-          {/* M9 parity: the health tools (reports by photo or PDF, medicines and reminders) are inside this
-              workspace now, so the demo's link opens them here instead of the old v1 device app. */}
-          {show("home") && healthToolsHref ? (
-            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-left text-[15px] font-semibold text-brand-600 hover:border-brand-600" onClick={() => go("records", "reports")} data-testid="ws-health-tools">
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-600 text-white"><ShellIcon name="heartPulse" /></span>
-              <span className="flex-1">{td(lang, "healthTools")}</span>
-              <ShellIcon name="arrowRight" />
-            </button>
-          ) : null}
-          {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
-          {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} profile={people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : undefined} /> : null}
-          {show("ask") ? <AskView key={pid} api={offlineAware(client.patient)} lang={lang} pid={pid} name={pname} /> : null}{/* M9 WP-O: offline answers from the built-in library */}
-          {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} focus={recSub} /> : null}
-          {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
-          {show("privacy") ? (
-            <div className="grid gap-4" data-testid="pa-privacy">
-              {client.restore ? <PrivacyExplainer lang={lang} /> : null}
-              <HistoryView api={client.patient} pid={pid} lang={lang} focus={recSub} />
-              <ConsentsView api={client.patient} pid={pid} lang={lang} />
-              <DownloadRecord client={client} pid={pid} lang={lang} />
-              {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())} /> : null}
-            </div>
-          ) : null}
+          {/* M10 Phase 2b: the redesigned patient screens (patient/v2/PatientApp.tsx, mockups p-*) */}
+          <PatientApp
+            client={client}
+            tenant={tenant}
+            pid={pid}
+            name={pname}
+            people={people}
+            lang={lang}
+            setLang={setLang}
+            tab={tab}
+            sub={recSub}
+            navKey={navKey}
+            go={(t, sub) => go(t, sub)}
+            onPick={setPidSel}
+            onChanged={(id) => (id ? setPidSel(id) : null, void load())}
+            onRights={(msg) => (setRightsNotice(msg), setPidSel(null), void load())}
+            onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())}
+            onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
+          />
         </>
       ) : null}
       {home && probed && shellWs === "patient" && !ptOn ? (

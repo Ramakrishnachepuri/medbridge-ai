@@ -319,6 +319,9 @@ export interface PatientApi {
   appointments(pid: string): Promise<Appointment[]>;
   book(pid: string, b: BookIn, key: string): Promise<Appointment>;
   cancel(apptId: string): Promise<void>;
+  /** M10 (scheduling.py GET /api/v2/appointments/{id}/join): the video link, only once it is open. A build
+   * without the endpoint (the demo environment) has no join, and the visit shows no Join button. */
+  join?(apptId: string): Promise<{ can_join_now: boolean; join_url: string | null }>;
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
   ask(question: string, lang: Lang, opts?: AskOpts): Promise<AskAnswer>;
   emergency(): Promise<EmergencyNumbers>;
@@ -329,5 +332,5 @@ export const SHARE_SCOPES = ["view_summary", "view_reports", "view_medicines", "
 
 /** M7: six patient tabs. Consents and access history live on Privacy; Health Passport and My Care
  * Journey live inside My health records (nothing was removed, see m7/FEATURE-INVENTORY.md). */
-export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy";
+export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy" | "account";
 export const PATIENT_TABS: PatientTab[] = ["home", "bookings", "records", "ask", "sharing", "privacy"];

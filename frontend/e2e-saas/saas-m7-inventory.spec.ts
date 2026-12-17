@@ -127,34 +127,64 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     }
   });
 
-  test("patient (Asha): home, visits and directory, records with passport and care journey, ask, sharing, privacy with permissions, history and emergency access notices", async ({ page }) => {
+  test("patient (Asha): home, visits and directory, records with passport and care journey, ask, profile, sharing, privacy with permissions, history and emergency access notices", async ({ page }) => {
     await openWs(page, "patient");
-    await seeAll(page, ["pa-home", "pa-next", "pa-tile-reports", "pa-tile-medicines", "pa-tile-family", "ws-health-tools", "pa-lang"]);
+    // M10 Phase 2b (O1): six tiles and three short rows
+    await seeAll(page, ["pa-home", "pa-tiles", "pa-quick-book", "pa-quick-report", "pa-tile-ask", "pa-quick-medicines", "pa-tile-records", "pa-quick-share", "pa-next", "pa-recent", "pa-meds-today", "pa-lang"]);
     await openTab(page, "bookings");
-    await seeAll(page, ["pa-bookings", "pa-visits", "pa-appt", "pa-appt-cancel", "pa-directory", "dir-specialty", "dir-language", "dir-drafts", "pa-doctor", "pa-doctor-times"]);
+    await seeAll(page, ["pa-bookings", "pa-visits-upcoming", "pa-visits-past", "pa-visits", "pa-appt", "pa-see-all-doctors"]);
+    await page.getByTestId("pa-appt-open").first().click();
+    await seeAll(page, ["pa-visit", "pa-visit-kv", "pa-appt-cancel", "pa-visit-calendar", "pa-visit-prepare"]);
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-see-all-doctors").click();
+    await seeAll(page, ["pa-directory", "dir-search", "dir-chips", "dir-chip-all", "dir-drafts", "pa-doctor", "pa-doctor-times"]);
     await openTab(page, "records");
-    await seeAll(page, ["pa-records-hub", "rec-tab-reports", "pa-report", "pa-flag", "pa-add-report", "pa-medicines", "med-card", "med-add", "rx-photo", "pa-rx"]);
+    await seeAll(page, ["pa-records-hub", "rec-tab-reports", "rec-tab-trend", "rec-tab-medicines", "rec-tab-passport", "rec-tab-visit", "rec-tab-care"]);
+    await page.getByTestId("rec-tab-reports").click();
+    await seeAll(page, ["pa-report", "pa-flag", "pa-reports-upload"]);
+    await page.getByTestId("pa-reports-upload").click();
+    await seeAll(page, ["rep-upload", "rep-choose-pdf", "rep-take-photo", "rep-type-instead"]);
+    await page.getByTestId("rep-type-instead").click();
+    await seeAll(page, ["rep-review", "rv-date", "rv-lab", "rv-name", "rv-value", "rv-unit", "rv-save"]);
+    await openTab(page, "records");
+    await page.getByTestId("rec-tab-medicines").click();
+    await seeAll(page, ["pa-medicines", "med-card", "med-add", "rx-photo"]);
     // M9 restore: the medicine form (v1.1.1 fields) replaced the two-box form of M5
     await page.getByTestId("med-add").click();
     await seeAll(page, ["med-name", "med-strength", "med-instructions", "med-add-time", "med-start", "med-end", "med-notes", "med-save"]);
     await page.getByTestId("med-cancel").click();
-    await page.getByTestId("pa-add-report").click();
-    await seeAll(page, ["rep-date", "rep-lab", "rep-name", "rep-value", "rep-unit", "rep-save"]);
+    await page.getByTestId("pa-back").click();
     await page.getByTestId("rec-tab-passport").click();
     await seeAll(page, ["passport", "passport-problems", "passport-vitals"]);
+    await page.getByTestId("pa-back").click();
     await page.getByTestId("rec-tab-care").click();
-    await seeAll(page, ["care-journey", "timeline"]);
+    await seeAll(page, ["care-journey", "timeline", "pa-rx"]);
     await openTab(page, "ask");
-    await seeAll(page, ["pa-ask", "pa-ask-input", "pa-ask-submit", "pa-ask-privacy"]);
+    await seeAll(page, ["pa-ask", "pa-ask-input", "pa-ask-submit", "pa-ask-privacy", "pa-ask-langs"]);
+    await openTab(page, "account");
+    await seeAll(page, ["pa-profile", "prof-row", "prof-add", "pa-profile-language", "pa-profile-country", "pa-profile-sharing", "pa-profile-privacy"]);
     await openTab(page, "sharing");
-    await seeAll(page, ["pa-sharing", "pa-family", "pa-link", "pa-link-scopes", "pa-link-save", "pa-link-remove", "pa-invite"]);
-    await page.getByTestId("pa-invite").locator("summary").click();
-    await seeAll(page, ["inv-email", "inv-rel", "inv-nri", "inv-scopes", "inv-consent", "inv-send", "pa-grants", "pa-grant", "pa-grant-revoke"]);
+    await seeAll(page, ["pa-sharing", "pa-family", "pa-link", "pa-invite", "pa-grants", "pa-grant", "pa-grant-revoke"]);
+    await page.getByTestId("pa-link-open").first().click();
+    await seeAll(page, ["pa-link-scopes", "pa-link-save", "pa-link-remove"]);
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-invite").click();
+    await seeAll(page, ["inv-email", "inv-rel", "inv-nri", "inv-scopes", "inv-consent", "inv-send"]);
     await openTab(page, "privacy");
-    await seeAll(page, ["pa-privacy", "pa-history", "pa-events", "pa-consents", "pa-consent", "pa-consent-withdraw", "pa-emergency"]);
+    await seeAll(page, ["pa-privacy", "pa-privacy-row-safe", "pa-privacy-row-consents", "pa-privacy-row-history", "pa-privacy-row-export", "pa-privacy-row-import", "pa-privacy-row-delete"]);
+    await page.getByTestId("pa-privacy-row-history").click();
+    await seeAll(page, ["pa-history", "pa-events", "pa-emergency"]);
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-privacy-row-consents").click();
+    await seeAll(page, ["pa-consents", "pa-consent", "pa-consent-withdraw"]);
+    await page.getByTestId("pa-back").click();
     // "Download my records" (M6): since M9 restore WP-D the demo offers it too (PGlite export, the owner's own records)
+    await page.getByTestId("pa-privacy-row-export").click();
     await expect(page.getByTestId("pa-download")).toBeVisible();
     await expect(page.getByTestId("pa-download-button")).toBeVisible();
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-privacy-row-delete").click();
+    await seeAll(page, ["dr-section", "dr-open-items", "dr-delete-person", "dr-delete-all", "dr-close-account", "dr-exceptions"]);
   });
 
   test("family member (Meena): people I care for, the shared view of a person, care plan, your access, visits, updates, Switch workspace", async ({ page }) => {

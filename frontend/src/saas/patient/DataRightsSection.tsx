@@ -23,7 +23,7 @@ function keptText(lang: Lang, kept: EraseResult["kept"]): string {
   return list ? rt(lang, "dr_kept_list", { list }) : "";
 }
 
-function ImportBlock({ pid, name, lang }: { pid: string; name: string; lang: Lang }) {
+export function ImportBlock({ pid, name, lang }: { pid: string; name: string; lang: Lang }) {
   const api = useContext(RestoreCtx)!;
   const [parsed, setParsed] = useState<ParsedBackup | null>(null);
   const [who, setWho] = useState(0);

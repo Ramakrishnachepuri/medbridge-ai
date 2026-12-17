@@ -109,4 +109,6 @@ export interface RestoreApi {
   closeAccount(word: string): Promise<{ closed: boolean }>;
   /** What a delete keeps for the people of this account. */
   retention(): Promise<RetentionView>;
+  /** M10 (O3): what a delete cannot remove at once, and why (the server's fixed list); absent where not offered. */
+  deletionExceptions?(): Promise<{ immediate: boolean; exceptions: { key: string; title: string; detail: string; applies_to: string[] }[]; note: string }>;
 }

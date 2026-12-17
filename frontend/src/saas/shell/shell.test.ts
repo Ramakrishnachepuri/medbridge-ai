@@ -128,8 +128,8 @@ describe("navigation", () => {
     expect(labels).not.toContain("medical reference"); // in the top bar, one click from every doctor screen
   });
 
-  it("patient workspace has six tabs; family four (M10 Phase 2b: People, Visits, Updates, Profile), with no Home duplicate", () => {
-    expect(allTabs("patient").map((n) => n.label)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy"]);
+  it("patient workspace has seven tabs (M10 Phase 2b: the Profile page is one, O8); family four (People, Visits, Updates, Profile), with no Home duplicate", () => {
+    expect(allTabs("patient").map((n) => n.label)).toEqual(["Home", "Visits", "My health records", "Ask MedBridge", "Family and sharing", "Privacy", "Profile"]);
     expect(allTabs("family").map((n) => n.label)).toEqual(["People", "Visits", "Updates", "Profile"]);
   });
 

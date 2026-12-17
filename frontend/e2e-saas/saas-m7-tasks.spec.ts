@@ -35,37 +35,47 @@ const indiaDay = (msFromNow: number) => new Intl.DateTimeFormat("en-CA", { timeZ
 test.describe("M7 common tasks, patient and family", () => {
   test("patient: P1 book a video visit with a doctor who speaks Telugu, P3 share reports but not medicines with her daughter, P5 who opened my records, P7 stop Dr Farah", async ({ page }) => {
     await openWs(page, "patient");
-    // P1
+    // P1 (M10 Phase 2b: Visits > See all doctors > Speaks Telugu > Book > a day > a video time > Confirm)
     await page.getByRole("button", { name: /Visits/ }).first().click();
-    await page.getByLabel("Language the doctor speaks").selectOption("te");
+    await page.getByRole("button", { name: "See all doctors" }).click();
+    await page.getByRole("button", { name: "Speaks Telugu" }).click();
     const kiran = page.getByTestId("pa-doctor").filter({ hasText: "Dr Kiran" });
     await expect(page.getByTestId("pa-doctor")).toHaveCount(1);
-    await kiran.getByRole("button", { name: "See times" }).click();
-    await page.getByTestId("pa-slot").filter({ hasText: /Video/ }).first().click();
-    await expect(page.getByTestId("pa-book-form")).toContainText(/Video/);
-    await expectInView(page.getByTestId("pa-book-form")); // M10: the confirmation opens in view
+    await kiran.getByRole("button", { name: "Book" }).click();
+    const video = page.locator("[data-testid=pa-slot][data-mode=video]");
+    await expect(page.getByTestId("pa-day").first()).toBeVisible();
+    for (const day of await page.locator("[data-testid=pa-day]:not([disabled])").all()) {
+      if (await video.count()) break;
+      await day.click();
+    }
+    await video.first().click();
+    await expect(page.getByTestId("pa-kv-type")).toContainText(/Video/);
+    await expectInView(page.getByTestId("pa-book-summary")); // M10: the confirmation opens in view
     await page.getByTestId("pa-book-consent").check();
     await page.getByTestId("pa-book-submit").click();
-    await expect(page.getByRole("status")).toContainText("Booked: Dr Kiran");
-    await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02: the confirmation where the form was
+    await expect(page.getByRole("status").first()).toContainText("Booked: Dr Kiran");
+    await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02: the confirmation where the person looks
+    await page.getByRole("button", { name: "Done" }).click();
     await expect(page.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" })).toHaveCount(1);
-    // P3
+    // P3 (M10 p-family-person: one switch per item, then Save changes)
     await openTab(page, "sharing");
-    const meena = page.getByTestId("pa-link").filter({ hasText: "Meena" });
-    await meena.getByRole("checkbox", { name: /Reports/ }).check();
-    await meena.getByRole("checkbox", { name: /Medicines/ }).first().uncheck();
-    await meena.getByRole("button", { name: "Save what they see" }).click();
-    await expect(page.getByRole("status")).toContainText("only what you ticked");
-    await expect(meena.getByRole("checkbox", { name: /Reports/ })).toBeChecked();
-    await expect(meena.getByRole("checkbox", { name: /Medicines/ }).first()).not.toBeChecked();
+    await page.getByTestId("pa-link").filter({ hasText: "Meena" }).getByRole("button").click();
+    await page.getByRole("switch", { name: /^Reports/ }).check({ force: true });
+    await page.getByRole("switch", { name: /^Medicines/ }).first().uncheck({ force: true });
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status").first()).toContainText("only what you ticked");
+    await expect(page.getByRole("switch", { name: /^Reports/ })).toBeChecked();
+    await expect(page.getByRole("switch", { name: /^Medicines/ }).first()).not.toBeChecked();
     // P5
     await openTab(page, "privacy");
-    await expect(page.getByRole("heading", { name: /Who opened your records/ })).toBeVisible();
+    await page.getByRole("button", { name: /Who opened my records/ }).click();
+    await expect(page.getByRole("heading", { name: /Who opened my records/ })).toBeVisible();
     // P7
     await openTab(page, "sharing");
     const farah = page.getByTestId("pa-grant").filter({ hasText: "Dr Farah" }).first();
     await farah.getByTestId("pa-grant-revoke").click();
-    await expect(page.getByRole("status")).toContainText("The doctor can no longer open your records");
+    await page.getByRole("button", { name: "Stop access" }).click(); // M10: one confirmation
+    await expect(page.getByRole("status").first()).toContainText("The doctor can no longer open your records");
   });
 
   test("family member: F1 next visit in India time and her own time, F3 medicines not shared and why, F5 stop helping, F4 switch to her own records", async ({ page }) => {

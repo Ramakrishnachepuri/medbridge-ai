@@ -53,10 +53,13 @@ describe("two-level navigation", () => {
     // front desk: no staff list, so Team is just Doctors; Settings is just Clinic details
     expect(groupNav("clinic_admin", navFor("clinic_admin", ["front_desk"])).map((x) => x.id)).toEqual(["home", "appointments", "doctors", "schedules", "clinics"]);
   });
-  it("patient: Home, Visits, Ask, Records, Profile (Family and sharing, Privacy)", () => {
+  it("patient: Home, Visits, Ask, Records, Profile (its page, Family and sharing, Privacy; rows on the page, no switch)", () => {
     const e = groupNav("patient", navFor("patient", ["patient"]));
     expect(e.map((x) => x.id)).toEqual(["home", "bookings", "ask", "records", "profile"]);
-    expect(e[4].children!.map((c) => c.id)).toEqual(["sharing", "privacy"]);
+    expect(e[4].children!.map((c) => c.id)).toEqual(["account", "sharing", "privacy"]);
+    expect(e[4].noSwitch).toBe(true);
+    // the clinic and platform groups keep their level-2 switch
+    expect(groupNav("clinic_admin", navFor("clinic_admin", ["tenant_admin"])).every((x) => !x.noSwitch)).toBe(true);
     expect(mobileSplit(e).more).toEqual([]);
   });
   it("M10 Phase 2b doctor: Today, Schedule (appointments, visit, scribe), Patients (list, follow-ups, documents), Notes, Prescriptions", () => {
@@ -127,3 +130,23 @@ describe("the shell with a group open", () => {
     expect(el!.textContent).not.toMatch(/Powered by|RSPRS|AI-written/);
   });
 });
+
+describe("M10 Phase 2b: the patient Profile group (no switch) and pages that draw their own title", () => {
+  it("Profile is current for Privacy, no level-2 switch is drawn, and heading null leaves the title to the page", async () => {
+    const pme = { user_id: "p", display_name: "Asha", memberships: [{ tenant_id: "t", tenant_name: "Clinic", tenant_kind: "clinic", role: "patient" }], workspaces: ["patient"] } as unknown as Me;
+    const render = (tab: string, heading?: null) =>
+      createElement(WorkspaceShell, { me: pme, ws: "patient", page: "patient", lang: "en", onLang: () => {}, langIds: { bar: "b", select: "s", note: "n" }, places: [], onTenant: () => {}, items: navFor("patient", ["patient"]), tab, onTab: () => {}, heading, children: "content" });
+    el = document.createElement("div");
+    document.body.appendChild(el);
+    root = createRoot(el);
+    await act(async () => root!.render(render("privacy")));
+    const q = (id: string) => el!.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    expect(q("ws-nav-profile")!.getAttribute("aria-current")).toBe("page");
+    expect(q("ws-nav-profile")!.getAttribute("data-nav-children")).toBe("account sharing privacy");
+    expect(q("ws-subnav")).toBeNull();
+    expect(q("page-title")!.textContent).toBe("Privacy");
+    await act(async () => root!.render(render("privacy", null)));
+    expect(q("page-header")).toBeNull();
+  });
+});
+

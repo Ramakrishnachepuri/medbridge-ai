@@ -54,8 +54,14 @@ eachSize((size) => {
     await startDemo(page, "patient");
     await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "Ask MedBridge", "My health records", "Profile"]);
     await shot(page, "shell-patient-home", size);
-    await pressAndSee(page.getByTestId("ws-nav-profile"), page.getByTestId("ws-subnav"));
-    await pressAndSee(page.getByTestId("ws-nav-privacy"), page.getByTestId("page-title"));
+    // M10 Phase 2b (p-profile): the Profile page opens at its title and lists Family and sharing and Privacy
+    // as rows, no switch (on a 390x844 phone the approved p-profile has the Privacy row under the first screen)
+    await pressAndSee(page.getByTestId("ws-nav-profile"), page.getByTestId("page-title"));
+    await expect(page.getByTestId("page-title")).toHaveText("Profile");
+    await expect(page.getByTestId("pa-profile-privacy")).toBeVisible();
+    await expect(page.getByTestId("ws-subnav")).toHaveCount(0);
+    await pressAndSee(page.getByTestId("pa-profile-privacy"), page.getByTestId("page-title"));
+    await expect(page.getByTestId("page-title")).toHaveText("Privacy");
     await expect(page.getByTestId("ws-nav-profile")).toHaveAttribute("aria-current", "page");
     await page.getByTestId("demo-ws-admin").click();
     await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });

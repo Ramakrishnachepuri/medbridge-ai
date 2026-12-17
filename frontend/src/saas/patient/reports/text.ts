@@ -14,6 +14,13 @@ const S = {
   pdf: ["Upload a PDF", "PDF అప్‌లోడ్ చేయండి", "PDF चुनें"],
   photo: ["Choose a photo or screenshot", "ఫోటో లేదా స్క్రీన్‌షాట్ ఎంచుకోండి", "फ़ोटो या स्क्रीनशॉट चुनें"],
   camera: ["Take a photo of the report", "రిపోర్ట్ ఫోటో తీయండి", "रिपोर्ट की फ़ोटो लें"],
+  dropTitle: ["Choose a file or take a photo", "ఫైల్ ఎంచుకోండి లేదా ఫోటో తీయండి", "फ़ाइल चुनें या फ़ोटो लें"],
+  dropTypes: ["PDF, image (JPG, PNG)", "PDF, చిత్రం (JPG, PNG)", "PDF, तस्वीर (JPG, PNG)"],
+  uploadFile: ["Upload file", "ఫైల్ అప్‌లోడ్", "फ़ाइल अपलोड करें"],
+  takePhoto: ["Take photo", "ఫోటో తీయండి", "फ़ोटो लें"],
+  tipsTitle: ["Tips for a clear report", "స్పష్టమైన రిపోర్ట్ కోసం సూచనలు", "साफ़ रिपोर्ट के लिए सुझाव"],
+  tipsBody: ["Keep the report flat and well lit. Make sure the text is readable.", "రిపోర్ట్‌ను చదునుగా, మంచి వెలుతురులో ఉంచండి. అక్షరాలు చదవగలిగేలా ఉండాలి.", "रिपोर्ट को सीधा और अच्छी रोशनी में रखें। ध्यान रखें कि लिखावट पढ़ी जा सके।"],
+  samplesNote: ["Made-up reports to try the reader. Nothing is added to your records unless you press Save.", "రీడర్‌ను ప్రయత్నించడానికి కల్పిత రిపోర్టులు. మీరు సేవ్ నొక్కితేనే మీ రికార్డుల్లో చేరుతాయి.", "रीडर आज़माने के लिए बनावटी रिपोर्ट। सहेजें दबाने पर ही आपके रिकॉर्ड में जुड़ेंगी।"],
   webcam: ["Use this computer's camera", "ఈ కంప్యూటర్ కెమెరా వాడండి", "इस कंप्यूटर का कैमरा इस्तेमाल करें"],
   cameraHint: [
     "Lay the report flat in good light and fill the frame with the table of results.",

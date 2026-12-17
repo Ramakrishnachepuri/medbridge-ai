@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { openTab } from "./nav";
+import { openPrivacy, openRecords } from "./patient";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO });
@@ -62,7 +63,7 @@ const card = (page: Page, name: string) => page.getByTestId("med-card").filter({
 test.describe("M9 restore (demo env)", () => {
   test("medicines: add, edit, reminder notice, calendar file, delete", async ({ page }) => {
     const w = await start(page);
-    await openTab(page, "records");
+    await openRecords(page, "medicines"); // M10 O5: Records > My medicines
     await expect(page.getByTestId("pa-medicines")).toBeVisible();
     await page.getByTestId("med-add").click();
     await page.getByTestId("med-name").fill("Amlodipine (synthetic)");
@@ -98,7 +99,7 @@ test.describe("M9 restore (demo env)", () => {
 
   test("prescription photo: read on this phone, every line checked, then added", async ({ page }) => {
     const w = await start(page);
-    await openTab(page, "records");
+    await openRecords(page, "medicines");
     await expect(page.getByTestId("rx-box")).toBeVisible();
     await page.getByTestId("rx-file").setInputFiles(path.join(RX, "clear.png"));
     await expect(page.getByTestId("rx-review")).toBeVisible({ timeout: 150_000 });
@@ -210,9 +211,9 @@ test.describe("M9 restore (demo env)", () => {
 
   test("profiles, family profile and switcher, download, load a backup with a confirm step, delete one person", async ({ page }) => {
     const w = await start(page);
-    // a family profile with the v1.1.1 date of birth rules
-    await openTab(page, "sharing");
-    await expect(page.getByTestId("prof-section")).toBeVisible();
+    // a family profile with the v1.1.1 date of birth rules (M10 p-profile: People I manage > Add a person)
+    await openTab(page, "account");
+    await expect(page.getByTestId("pa-people")).toBeVisible();
     await page.getByTestId("prof-add").click();
     await page.getByTestId("prof-kind-dependent").check();
     await page.getByTestId("prof-name").fill("Nani (synthetic)");
@@ -227,18 +228,24 @@ test.describe("M9 restore (demo env)", () => {
     await page.getByTestId("prof-relationship").selectOption("grandmother");
     await page.getByTestId("prof-save").click();
     await expect(page.getByTestId("prof-row-name").filter({ hasText: "Nani (synthetic)" })).toBeVisible();
-    await expect(page.getByTestId("pa-person-switch")).toBeVisible();
-    const people = page.getByTestId("pa-person");
-    const values = await people.locator("option").evaluateAll((os) => os.map((o) => [(o as HTMLOptionElement).value, o.textContent ?? ""]));
-    const asha = values.find(([, t]) => t.includes("Asha"))![0];
-    const nani = values.find(([, t]) => t.includes("Nani (synthetic)"))![0];
+    const row = (name: string) => page.getByTestId("prof-row").filter({ has: page.getByTestId("prof-row-name").filter({ hasText: name }) });
+    const asha = (await row("Asha").getAttribute("data-person-id"))!;
+    const nani = (await row("Nani (synthetic)").getAttribute("data-person-id"))!;
+    const values = [[asha, "Asha"], [nani, "Nani (synthetic)"]];
     // saving a new profile makes it the active person (v1.1.1); switch back to download Asha's records
-    await expect(people).toHaveValue(nani);
-    await people.selectOption(asha);
-    await openTab(page, "privacy");
+    await expect(row("Nani (synthetic)").getByTestId("prof-current")).toBeVisible();
+    await row("Asha").getByTestId("prof-select").click();
+    await expect(row("Asha").getByTestId("prof-current")).toBeVisible();
+    await openTab(page, "home");
+    await expect(page.getByTestId("pa-person")).toHaveValue(asha); // the switcher on the record pages
+    await openPrivacy(page, "safe");
     await expect(page.getByTestId("pv-explainer")).toBeVisible();
-    for (const id of ["dr-items", "dr-delete-person-block", "dr-delete-all-block", "dr-close-block"]) await expect(page.getByTestId(id)).toBeVisible();
-    await plainCopy(page, "pa-privacy");
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-privacy-row-delete").click();
+    for (const id of ["dr-open-items", "dr-delete-person", "dr-delete-all", "dr-close-account", "dr-exceptions"]) await expect(page.getByTestId(id)).toBeVisible();
+    await plainCopy(page, "dr-section");
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-privacy-row-export").click();
     const [dl] = await Promise.all([page.waitForEvent("download"), page.getByTestId("pa-download-button").click()]);
     const file = (await dl.path())!;
     const bundle = JSON.parse(readFileSync(file, "utf8"));
@@ -246,8 +253,9 @@ test.describe("M9 restore (demo env)", () => {
     const reports = bundle.entry.filter((e: { resource: { resourceType: string } }) => e.resource.resourceType === "DiagnosticReport").length;
     expect(reports).toBeGreaterThan(0);
     // switch to Nani: her records start empty; load Asha's file into hers after the confirm step
-    await people.selectOption(nani);
-    await expect(page.getByTestId("dr-delete-person-block")).toContainText("Nani (synthetic)");
+    await openTab(page, "account");
+    await row("Nani (synthetic)").getByTestId("prof-select").click();
+    await openPrivacy(page, "import");
     await page.getByTestId("dr-import-file").setInputFiles(file);
     await expect(page.getByTestId("dr-import-confirm")).toBeVisible();
     await expect(page.getByTestId("dr-import-report")).toHaveCount(reports);
@@ -260,19 +268,25 @@ test.describe("M9 restore (demo env)", () => {
     await page.getByTestId("dr-import-add").click();
     await expect(page.getByTestId("dr-import").getByTestId("rs-ok")).toContainText(`Added 1 reports`);
     // delete only her reports first: what goes and what stays is shown, then the two checks
+    await page.getByTestId("pa-back").click();
+    await page.getByTestId("pa-privacy-row-delete").click();
+    await expect(page.getByTestId("dr-delete-person")).toContainText("Nani (synthetic)");
+    await page.getByTestId("dr-open-items").click();
     await page.getByTestId("dr-kind-reports").check();
     await page.getByTestId("dr-items-delete").click();
     await expect(page.getByTestId("dr-c-deleted")).toContainText("Reports you added");
     await confirmDelete(page);
-    await expect(page.getByTestId("dr-section").getByTestId("rs-ok").filter({ hasText: "Deleted for Nani (synthetic)" })).toBeVisible();
+    await expect(page.getByTestId("dr-items").getByTestId("rs-ok").filter({ hasText: "Deleted for Nani (synthetic)" })).toBeVisible();
     // delete Nani; Asha stays, and the switcher goes with only one person left
+    await page.getByTestId("pa-back").click();
     await page.getByTestId("dr-delete-person").click();
     await expect(page.getByTestId("dr-confirm")).toContainText("Nani (synthetic)");
     await expect(page.getByTestId("dr-c-kept")).toContainText("No clinic has marked");
     await confirmDelete(page);
     await expect(page.getByTestId("dr-notice")).toContainText("Nani (synthetic) was deleted.");
+    await openTab(page, "home");
     await expect(page.getByTestId("pa-person-switch")).toHaveCount(0);
-    await openTab(page, "sharing");
+    await openTab(page, "account");
     await expect(page.getByTestId("prof-row-name")).toHaveCount(1);
     expect(values.map(([v]) => v)).toContain(asha);
     expect(w.errors).toEqual([]);
