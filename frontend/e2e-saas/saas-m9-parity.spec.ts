@@ -204,7 +204,9 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
   test("Next visit at 390 px and the doctor's Next up at 820 px keep their text readable", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await patient(page);
-    // M10 O1: the next visit is one short row that opens the visit; its words keep the row's width
+    // M10 O1: the next visit is one short row that opens the visit; its words keep the row's width.
+    // CI #180 (iPad): Home is drawn before the visits answer, so the row is measured once it is there.
+    await expect(page.getByTestId("pa-next-row")).toBeVisible({ timeout: 30_000 });
     const row = await page.getByTestId("pa-next-row").boundingBox();
     expect(row!.width).toBeGreaterThanOrEqual(340);
     expect(await page.getByTestId("pa-next-row").evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
@@ -212,6 +214,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.getByTestId("demo-ws-doctor").click();
     await expect(page.getByTestId("dr-today")).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByTestId("dr-next-text")).toBeVisible({ timeout: 30_000 });
     const dt = await page.getByTestId("dr-next-text").boundingBox();
     const start = await page.getByTestId("dr-next-start").boundingBox();
     expect(dt!.width).toBeGreaterThanOrEqual(220);

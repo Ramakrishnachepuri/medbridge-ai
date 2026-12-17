@@ -28,9 +28,12 @@ async function frontDesk(page: Page) {
   await expect(page.getByTestId("adm-queue")).toBeVisible({ timeout: 45_000 });
 }
 
+// M10 Phase 2b (d-home): the doctor's number tile draws the number above its words ("6 Visits today");
+// before it the words came first. The count is the tile's one number, wherever it sits.
 async function kpiToday(page: Page): Promise<string> {
   const t = (await page.getByTestId("kpi-today").innerText()).trim().split(/\s+/);
-  return t[t.length - 1];
+  const n = t.filter((x) => /^\d+$/.test(x));
+  return n.length === 1 ? n[0] : `not one number: ${t.join(" ")}`;
 }
 
 test.describe("clinic in India, browser in India", () => {
