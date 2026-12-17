@@ -22,8 +22,14 @@ export async function openTab(page: Page, id: string) {
     // a tab inside a group: the group opens its first tab, then the tab is pressed if it is another one
     await press(page, group);
     const row = page.locator(`[data-nav-open="${id}"]`);
-    // M10 Phase 2b: a group without a switch (patient Profile) opens its other pages from rows on its first page
-    await expect(b.or(row).first()).toBeVisible();
+    const opened = page.locator(`[data-open-tab="${id}"]`);
+    // M10 Phase 2b: a group without a switch (patient Profile) opens its other pages from rows on its first
+    // page; the group's first page itself (Profile) is open once the group is pressed
+    await expect(b.or(row).or(opened).first()).toBeVisible();
+    if ((await b.count()) === 0 && (await opened.count()) > 0 && (await row.count()) === 0) {
+      await expect(group).toHaveAttribute("aria-current", "page");
+      return;
+    }
     if ((await b.count()) === 0) {
       await row.locator("button").first().click();
       await expect(page.locator(`[data-open-tab="${id}"]`).first()).toBeVisible();

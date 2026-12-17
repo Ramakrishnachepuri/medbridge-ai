@@ -190,9 +190,8 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
   };
 
   const lastId = th.turns.at(-1)?.id;
-  const Wrap = bare ? Bare : Section;
-  return (
-    <Wrap title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
+  const info = (
+    <>
       <p className="text-[15px]" data-testid="pa-ask-emergency-line" data-country={country ?? "unknown"}>
         {EDUCATIONAL[lang]} {emergencyEdu(country, lang)}
       </p>
@@ -200,7 +199,24 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
       <p className="rounded-[10px] bg-brand-50 p-2 text-[14px]" data-testid="pa-ask-privacy">{tp(lang, "askPrivacy")}</p>
       {!profile.loaded && now - openedAt >= 3000 ? <p className="m-0 text-[15px] text-muted" role="status" data-testid="pa-ask-connecting">{at(lang, "connecting")}</p> : null}
       {pid && name ? <p className="m-0 text-[15px]" data-testid="pa-ask-thread-for">{tr("ask_thread_for", lang)} <span className="font-semibold">{name}</span></p> : null}
-
+    </>
+  );
+  const suggestions = (
+    <div className="grid gap-2" data-testid="pa-ask-suggestions">
+      <p className="m-0 text-[15px] font-semibold">{tr("ask_try", lang)}</p>
+      <div className="flex flex-wrap gap-2">
+        {suggestionsFor(lang).slice(0, 4).map((s) => (
+          <button key={s} type="button" className={`${bQuiet} text-left`} onClick={() => void ask(s)} data-testid="pa-ask-suggestion">{s}</button>
+        ))}
+      </div>
+    </div>
+  );
+  const Wrap = bare ? Bare : Section;
+  return (
+    <Wrap title={tp(lang, "ask")} icon="sparkle" testId="pa-ask">
+      {/* M10 Phase 2b (p-ask): in the patient app the question box comes first, then the suggestions, then
+          the safety, adult and privacy lines (all kept); the conversation stays above the box */}
+      {bare ? null : info}
       {th.turns.length ? (
         <ol className="m-0 grid list-none gap-4 p-0" aria-live="polite" aria-label={at(lang, "conversation")} data-testid="pa-ask-conversation">
           {th.turns.map((t) => (
@@ -210,15 +226,8 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
             </li>
           ))}
         </ol>
-      ) : (
-        <div className="grid gap-2" data-testid="pa-ask-suggestions">
-          <p className="m-0 text-[15px] font-semibold">{tr("ask_try", lang)}</p>
-          <div className="flex flex-wrap gap-2">
-            {suggestionsFor(lang).slice(0, 4).map((s) => (
-              <button key={s} type="button" className={`${bQuiet} text-left`} onClick={() => void ask(s)} data-testid="pa-ask-suggestion">{s}</button>
-            ))}
-          </div>
-        </div>
+      ) : bare ? null : (
+        suggestions
       )}
 
       <form className="grid gap-2" onSubmit={(e) => (e.preventDefault(), q.trim().length < 2 ? (setShort(true), box.current?.focus()) : (setShort(false), void ask(q)))}>
@@ -241,6 +250,8 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
         </span>
         {th.turns.length ? <p className="m-0 text-[13px] text-muted" data-testid="pa-ask-kept">{at(lang, "kept")}</p> : null}
       </form>
+      {bare && !th.turns.length ? suggestions : null}
+      {bare ? info : null}
       <CountryPicker lang={lang} choice={choice} profileCountry={profile.country} />
       {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
 

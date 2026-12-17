@@ -132,7 +132,13 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     if (await page.getByTestId("pa-places").isVisible()) await page.getByTestId("pa-place-open").first().click();
     await expect(page.getByTestId("pa-picker")).toContainText("Dr Farah (synthetic)");
     await expectInView(page.getByTestId("pa-slot").first()); // M10 FUNC-23: the times on screen at once
-    await page.getByTestId("pa-slot").nth(1).click();
+    // another time than the first one offered (M10 p-book-3: the times are shown one day at a time, so the
+    // second time may sit on the next day of the strip)
+    if ((await page.getByTestId("pa-slot").count()) > 1) await page.getByTestId("pa-slot").nth(1).click();
+    else {
+      await page.getByTestId("pa-day").nth(1).click();
+      await page.getByTestId("pa-slot").first().click();
+    }
     await expect(page.getByTestId("page-title")).toHaveText("Confirm the new time");
     await page.getByTestId("pa-book-consent").check();
     await page.getByTestId("pa-book-submit").click();

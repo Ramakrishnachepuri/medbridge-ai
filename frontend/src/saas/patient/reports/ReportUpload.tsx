@@ -72,7 +72,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
       <input ref={photoIn} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={pick} aria-label={rt(lang, "photo")} data-testid="rep-file-photo" />
       {/* capture="environment" opens the back camera on iPhone and Android; desktop browsers show a file picker */}
       <input ref={cameraIn} type="file" className="sr-only" accept="image/*" capture="environment" onChange={pick} aria-label={rt(lang, "camera")} data-testid="rep-file-camera" />
-      <button type="button" disabled={busy} onClick={() => pdfIn.current?.click()} className="grid min-h-40 place-items-center gap-1 rounded-[14px] border-2 border-dashed border-[#d6cfd2] bg-[#fdfbfc] p-5 text-center hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="rep-drop">
+      <button type="button" disabled={busy} onClick={() => pdfIn.current?.click()} className="grid min-h-32 place-items-center gap-1 rounded-[14px] border-2 border-dashed border-[#d6cfd2] bg-[#fdfbfc] p-4 text-center hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="rep-drop">
         <span className="text-[#800020]"><DsIcon name="upload" size={40} /></span>
         <span className="text-[17px] font-semibold">{rt(lang, "dropTitle")}</span>
         <span className="text-[14px] text-muted">{rt(lang, "dropTypes")}</span>
@@ -82,7 +82,6 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
         <button type="button" className={bSecondary} disabled={busy} onClick={() => (webcam ? setCam(true) : cameraIn.current?.click())} data-testid="rep-take-photo" data-camera={webcam ? "live" : "file"}>{rt(lang, "takePhoto")}</button>
       </div>
       <p className="m-0 text-[14px] text-muted" data-testid="rep-upload-privacy">{rt(lang, "addIntro")}</p>
-      <p className="m-0 text-[14px] text-muted">{rt(lang, "cameraHint")}</p>
       {cam ? <CameraCapture lang={lang} onPhoto={(f) => void run(f)} onClose={() => setCam(false)} /> : null}
       {cam ? <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => (setCam(false), photoIn.current?.click())} data-testid="rep-choose-photo">{rt(lang, "photo")}</button> : null}
       {stage ? <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" role="status" aria-live="polite" data-testid="rep-stage">{stage}</p> : null}
