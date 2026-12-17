@@ -9,8 +9,16 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 /** Keeps a revealed element clear of the phone bottom bar (88 px) and the top edge. */
 export const REVEAL_MARGIN = "scroll-mt-4 scroll-mb-[104px]";
 
+/** Counts every reveal, so a result line that keeps itself on screen knows when something newer was shown. */
+let revealed = 0;
+
 export function reveal(el: HTMLElement | null, opts: { focus?: boolean; block?: ScrollLogicalPosition } = {}) {
   if (!el) return;
+  revealed += 1;
+  bringIntoView(el, opts);
+}
+
+function bringIntoView(el: HTMLElement, opts: { focus?: boolean; block?: ScrollLogicalPosition }) {
   const { focus = true, block = "nearest" } = opts;
   if (focus) {
     if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
@@ -68,26 +76,45 @@ const SETTLE_MS = 2000;
  * the list above it often reloads a moment later (the row just added) and pushes the line down under the
  * phone's bottom bar. While the page settles, each time its height changes the line is brought back on
  * screen if it has left it (no focus move, no scrolling when it is still in view).
+ * CI #181 (iPhone 13, 390x664): it stops as soon as the person moves on, so it never pulls the page back
+ * from what they opened next. A press, a key, a scroll by hand or a newer reveal (an explanation, a
+ * "Withdraw?" question opening at its row) ends it; before, the newer part opened in view and the line
+ * then scrolled the page back to itself, leaving the part off screen.
  */
 function useKeepInView(ref: React.RefObject<HTMLElement | null>, when: unknown) {
   useEffect(() => {
     const el = ref.current;
     if (!el || when === null || when === undefined || when === false || typeof ResizeObserver === "undefined") return;
+    const mine = revealed; // this line's own reveal has run (layout effect); anything newer is the person's
+    let ro: ResizeObserver | null = null;
+    let done = false;
+    const stop = () => {
+      done = true;
+      ro?.disconnect();
+      ro = null;
+      for (const ev of MOVED_ON) window.removeEventListener(ev, stop, true);
+    };
     const check = () => {
+      if (done) return;
+      if (revealed !== mine) return stop();
       const nav = document.querySelector("[data-testid=ws-nav]");
       const bottom = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : window.innerHeight;
       const r = el.getBoundingClientRect();
-      if (r.height > 0 && (r.top < 0 || r.bottom > bottom)) reveal(el, { focus: false });
+      if (r.height > 0 && (r.top < 0 || r.bottom > bottom)) bringIntoView(el, { focus: false });
     };
-    const ro = new ResizeObserver(check);
+    ro = new ResizeObserver(check);
     ro.observe(document.body);
-    const t = window.setTimeout(() => ro.disconnect(), SETTLE_MS);
+    for (const ev of MOVED_ON) window.addEventListener(ev, stop, { capture: true, passive: true });
+    const t = window.setTimeout(stop, SETTLE_MS);
     return () => {
       window.clearTimeout(t);
-      ro.disconnect();
+      stop();
     };
   }, [ref, when]);
 }
+
+/** What a person does when they move on from a result: press, type, or scroll the page themselves. */
+const MOVED_ON = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 
 /** The phone's fixed bottom bar plus a gap: the same 104 px as the scroll-mb in REVEAL_MARGIN. */
 const BAR_CLEAR = 104;

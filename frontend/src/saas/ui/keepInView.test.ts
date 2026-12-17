@@ -6,7 +6,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ResultLine } from "./reveal";
+import { ResultLine, reveal } from "./reveal";
 
 let root: Root | null = null;
 let el: HTMLDivElement | null = null;
@@ -66,5 +66,44 @@ describe("ResultLine keeps its result on screen while the page settles", () => {
     vi.advanceTimersByTime(2500);
     expect(ro.on).toBe(false); // settled: the page is the person's again
     rect.mockRestore();
+  });
+
+  // CI #181 (iPhone 13, 390x664): "Report saved" then Explain, "suspended" then Withdraw: the newer part
+  // opened in view and the line pulled the page back to itself, so the part was off screen.
+  it("stops once the person moves on: a newer reveal, or a press, a key or a scroll of their own", async () => {
+    for (const moveOn of ["reveal", "pointerdown", "keydown", "wheel"] as const) {
+      vi.stubGlobal("ResizeObserver", FakeRO);
+      vi.stubGlobal("innerHeight", 664);
+      el = document.createElement("div");
+      document.body.appendChild(el);
+      root = createRoot(el);
+      const scrolls: unknown[] = [];
+      let top = 300;
+      const proto = HTMLElement.prototype as unknown as { scrollIntoView: (o: unknown) => void };
+      proto.scrollIntoView = (o: unknown) => void scrolls.push(o);
+      const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top, bottom: top + 40, height: 40 }) as DOMRect);
+      await draw(1);
+      expect(scrolls).toHaveLength(1);
+      const ro = observers[observers.length - 1];
+      if (moveOn === "reveal") {
+        const panel = document.createElement("div");
+        document.body.appendChild(panel);
+        reveal(panel, { focus: false }); // an explanation or a question opened, in view
+        panel.remove();
+      } else window.dispatchEvent(new Event(moveOn));
+      expect(scrolls).toHaveLength(moveOn === "reveal" ? 2 : 1);
+      const n = scrolls.length;
+      top = 700; // the line is now off screen because the page moved to the newer part
+      ro.cb();
+      expect(scrolls).toHaveLength(n); // left where the person is
+      expect(ro.on).toBe(false);
+      rect.mockRestore();
+      act(() => root!.unmount());
+      el.remove();
+      root = null;
+      el = null;
+      observers.length = 0;
+      vi.unstubAllGlobals();
+    }
   });
 });
