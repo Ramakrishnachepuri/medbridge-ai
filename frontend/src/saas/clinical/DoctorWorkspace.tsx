@@ -660,8 +660,11 @@ export function MedicalReference({ api, tenant, lang, onClose }: { api: Clinical
   );
 }
 
-export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, emptyFor }: { api: ClinicalApi; tenant: string; lang: Lang; tab: DoctorTab; setTab: (t: DoctorTab) => void; doctorName: string; emptyFor: (t: DoctorTab) => string }) {
+export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, emptyFor, onChart }: { api: ClinicalApi; tenant: string; lang: Lang; tab: DoctorTab; setTab: (t: DoctorTab) => void; doctorName: string; emptyFor: (t: DoctorTab) => string; onChart?: (open: boolean) => void }) {
   const [pid, setPid] = useState<string | null>(null);
+  // M10 Phase 2b (d-chart): while a chart is open its back header "Patient chart" is the page heading
+  const chartOpen = tab === "patients" && pid !== null;
+  useEffect(() => onChart?.(chartOpen), [onChart, chartOpen]);
   const [eid, setEid] = useState<string | null>(null);
   const [apptId, setApptId] = useState<string | null>(null); // the appointment a visit was started from (Join video)
   const [err, setErr] = useState<string | null>(null);

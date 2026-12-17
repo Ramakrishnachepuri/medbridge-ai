@@ -62,9 +62,10 @@ const byId = (id: string) => host.querySelector<HTMLElement>(`[data-testid="${id
 function mount(api: ClinicalApi, initial: DoctorTab) {
   let tab = initial;
   const setTab = vi.fn((t: DoctorTab) => { tab = t; draw(); });
-  const draw = () => act(() => root.render(createElement(DoctorWorkspace, { api, tenant: "t1", lang: "en", tab, setTab, doctorName: "Dr Kiran", emptyFor: () => "empty" })));
+  const onChart = vi.fn();
+  const draw = () => act(() => root.render(createElement(DoctorWorkspace, { api, tenant: "t1", lang: "en", tab, setTab, doctorName: "Dr Kiran", emptyFor: () => "empty", onChart })));
   draw();
-  return { setTab, tab: () => tab };
+  return { setTab, tab: () => tab, onChart };
 }
 
 describe("doctor Today", () => {
@@ -100,8 +101,9 @@ describe("doctor Schedule and Patients", () => {
   });
   it("Follow-up due filters the list; a patient opens the chart page with a back arrow", async () => {
     const api = fakeApi();
-    mount(api, "patients");
+    const m = mount(api, "patients");
     await flush();
+    expect(m.onChart).toHaveBeenLastCalledWith(false);
     expect(host.querySelectorAll('[data-testid="pt-row"]').length).toBe(3);
     await act(async () => byId("pt-filter-due")!.click());
     const rows = [...host.querySelectorAll<HTMLElement>('[data-testid="pt-row"]')];
@@ -110,8 +112,10 @@ describe("doctor Schedule and Patients", () => {
     await flush();
     expect(byId("chart-back-header")!.textContent).toContain("Patient chart");
     expect(byId("chart-header")).not.toBeNull();
+    expect(m.onChart).toHaveBeenLastCalledWith(true); // the shell hides its heading and level-2 switch (d-chart)
     await act(async () => byId("chart-back-header-back")!.click());
     expect(byId("pt-search")).not.toBeNull();
+    expect(m.onChart).toHaveBeenLastCalledWith(false);
   });
 });
 

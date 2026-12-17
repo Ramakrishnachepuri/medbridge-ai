@@ -240,6 +240,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [medRef, setMedRef] = useState(false);
   // M10 Phase 2b: while a family member has a person open, that page's own back header is the heading
   const [famSub, setFamSub] = useState(false);
+  // M10 Phase 2b (d-chart): while the doctor has a chart open, the chart's own back header is the heading
+  const [drChart, setDrChart] = useState(false);
   // M9: a Home quick action can open My health records on one of its parts (Health Passport)
   const [recSub, setRecSub] = useState<string | undefined>(undefined);
   // M10 Phase 1 (FUNC-05, FUNC-24): every move to a tab (menu, Home tiles, doctor Open chart / Start
@@ -338,6 +340,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ? { title: greeting(lang, first, now, deviceZone()), purpose: td(lang, "patientSummary") }
       : shellWs === "doctor" && tab === "consultations" && clinOn
         ? null // M10 Phase 2b (d-visit-1 to 5): the visit's own back header "Visit: name" is the heading
+      : shellWs === "doctor" && tab === "patients" && clinOn && drChart
+        ? null
       : shellWs === "doctor" && tab === "today" && clinOn
         ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
         : shellWs === "family" && tab === "people" && ptOn
@@ -364,7 +368,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
       extraHeader={extraHeader}
       heading={heading}
-      hideSubNav={shellWs === "doctor" && tab === "consultations" && Boolean(clinOn)}
+      hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
     >
       <RestoreCtx.Provider value={client.restore ?? null}>
       {err ? <Notice kind="error">{err}</Notice> : null}
@@ -373,7 +377,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 
       {/* ---------------- doctor ---------------- */}
       {home && probed && shellWs === "doctor" && clinOn && client.clinical ? (
-        <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => go(t)} doctorName={me.display_name} emptyFor={empty} />
+        <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => go(t)} doctorName={me.display_name} emptyFor={empty} onChart={setDrChart} />
       ) : null}
       {home && probed && shellWs === "doctor" && clinOn === false ? (
         <>

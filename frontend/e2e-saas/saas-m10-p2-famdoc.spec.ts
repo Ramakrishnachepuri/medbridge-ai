@@ -113,7 +113,11 @@ eachSize(() => {
     await toBottom(page);
     await pressAndSee(page.getByTestId("pt-row").first(), page.getByTestId("chart-back-header"));
     await expect(page.getByTestId("chart-header")).toBeVisible();
+    // d-chart: the chart's back header is the only heading; no level-2 switch over it
+    await expect(page.getByTestId("ws-subnav")).toHaveCount(0);
+    await expect(page.getByTestId("page-title")).toHaveCount(0);
     await pressAndSee(page.getByTestId("chart-back-header-back"), page.getByTestId("pt-search"));
+    await expect(page.getByTestId("ws-subnav")).toBeVisible();
     // Notes: Waiting and Signed are one switch on the page
     await openTab(page, "notes");
     await pressAndSee(page.getByTestId("notes-filter-signed"), page.getByTestId("notes-patient").or(page.getByTestId("notes-patient-empty")).first());
