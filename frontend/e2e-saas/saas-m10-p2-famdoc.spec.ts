@@ -82,7 +82,9 @@ eachSize(() => {
     await expect(page.getByTestId("fam-lang-te")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("fam-lang-en").click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.getByTestId("fam-signout")).toBeVisible();
+    // Sign out is offered here exactly when the shell offers it (the demo has no sign-out: Closing the tab clears it)
+    await expect(page.getByTestId("fam-signout")).toHaveCount(await page.getByTestId("ws-signout").count());
+    await expect(page.getByTestId("fam-profile-me")).toContainText("Family member");
     await noPhotos(page);
   });
 

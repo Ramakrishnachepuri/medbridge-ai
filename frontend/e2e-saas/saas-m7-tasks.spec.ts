@@ -114,7 +114,7 @@ test.describe("M7 common tasks, doctors", () => {
     await expect(page.getByTestId("ws-chip")).toContainText("Doctor");
     for (const id of ["schedules", "members", "billing", "audit", "flags"]) await expect(page.getByTestId(`ws-nav-${id}`)).toHaveCount(0);
     // D5: sign the note, then ask the patient to come back in 3 months
-    await next.getByRole("button", { name: "Start consultation" }).click();
+    await next.getByRole("button", { name: "Start visit" }).click(); // M10 Phase 2b (d-today)
     await page.getByRole("button", { name: /Skip recording/ }).click();
     await expect(page.getByTestId("consult-step-label")).toContainText("Step 2 of 5");
     await page.getByTestId("consult-next").click();
@@ -122,9 +122,10 @@ test.describe("M7 common tasks, doctors", () => {
     await page.getByTestId("soap-assessment").fill("Type 2 diabetes, stable (synthetic)");
     await page.getByTestId("soap-plan").fill("Continue metformin. Review in 3 months.");
     // the follow-up goes with the note, before signing (a signed note's care plan is locked)
-    await page.getByLabel("Ask the patient to come back in").selectOption("90");
-    await page.getByLabel("What for").fill("Repeat HbA1c and review");
-    await page.getByRole("button", { name: "Add follow-up" }).click();
+    // M10 Phase 2b (d-visit-5-followup words): Come back in, Reason, Add to care plan for the patient
+    await page.getByLabel("Come back in").selectOption("90");
+    await page.getByLabel("Reason").fill("Repeat HbA1c and review");
+    await page.getByRole("button", { name: "Add to care plan for Asha (synthetic)" }).click();
     await expect(page.getByTestId("fu-list")).toContainText("Repeat HbA1c and review");
     await page.getByTestId("note-approve").click();
     await stepUp(page);
