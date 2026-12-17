@@ -100,6 +100,11 @@ export const AUTH_TEXT = Object.freeze({
   saved: ["Password saved. Sign in with your new password.", "పాస్‌వర్డ్ సేవ్ అయింది. కొత్త పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి.", "पासवर्ड सेव हो गया। नए पासवर्ड से साइन इन करें।"],
   pending: ["Your reset is waiting for the 24-hour safety delay. We emailed you.", "మీ రీసెట్ 24 గంటల భద్రతా విరామం కోసం ఆగుతోంది. మీకు ఈమెయిల్ పంపాము.", "आपका रीसेट 24 घंटे की सुरक्षा अवधि का इंतज़ार कर रहा है। हमने आपको ईमेल किया है।"],
   savedShort: ["Password saved", "పాస్‌వర్డ్ సేవ్ అయింది", "पासवर्ड सेव हो गया"],
+  // M10 Phase 2b: checked when the button is pressed, shown under the field
+  needEmail: ["Enter your email address.", "మీ ఈమెయిల్ చిరునామా ఇవ్వండి.", "अपना ईमेल पता लिखें।"],
+  needPassword: ["Enter your password.", "మీ పాస్‌వర్డ్ ఇవ్వండి.", "अपना पासवर्ड लिखें।"],
+  shortPassword: ["Use at least 10 characters.", "కనీసం 10 అక్షరాలు వాడండి.", "कम से कम 10 अक्षर इस्तेमाल करें।"],
+  needCode: ["Enter the 6-digit code.", "6 అంకెల కోడ్ ఇవ్వండి.", "6 अंकों का कोड लिखें।"],
   mismatch: ["The two passwords are not the same.", "రెండు పాస్‌వర్డ్‌లు ఒకేలా లేవు.", "दोनों पासवर्ड एक जैसे नहीं हैं।"],
   // a-switch
   switchTitle: ["Switch workspace", "వర్క్‌స్పేస్ మార్చండి", "वर्कस्पेस बदलें"],

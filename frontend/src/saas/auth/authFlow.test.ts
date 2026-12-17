@@ -156,11 +156,28 @@ describe("code step (a-code)", () => {
     expect(q("auth-email-code")).toBeNull();
     expect(q("auth-code-passkey")).not.toBeNull();
     expect(q("auth-lost-text")!.textContent).toBe(T("lostStaff"));
-    expect((q("auth-verify") as HTMLButtonElement).disabled).toBe(true);
+    // M10 Phase 2b: the button stays filled and pressable; pressing it early says what is missing under the code
+    expect((q("auth-verify") as HTMLButtonElement).disabled).toBe(false);
+    await submit("auth-verify");
+    expect(text()).toContain(T("needCode"));
+    expect(api.log.some((l) => l.startsWith("verify:"))).toBe(false);
     await type("auth-code", "12 34 56");
+    expect(text()).not.toContain(T("needCode"));
     await submit("auth-verify");
     expect(api.log).toContain("verify:f1:totp:123456");
     expect(onSignedIn).toHaveBeenCalledTimes(1);
+  });
+  it("M10 Phase 2b: Sign in is filled and pressable; pressed empty it says what is missing under each field and sends nothing", async () => {
+    const api = fakeApi();
+    await flow(api);
+    expect((q("auth-submit") as HTMLButtonElement).disabled).toBe(false);
+    await submit("auth-submit");
+    expect(text()).toContain(T("needEmail"));
+    expect(text()).toContain(T("needPassword"));
+    expect(api.log).toEqual([]);
+    await type("auth-email", "asha@example.test");
+    expect(text()).not.toContain(T("needEmail"));
+    expect(text()).toContain(T("needPassword"));
   });
   it("a patient on a new device with only an email code: the code is sent and asked for", async () => {
     const api = fakeApi({ passwordSignIn: vi.fn(async () => ({ kind: "second_step" as const, step: step(["email_code"], ["new_device"]) })) });
@@ -288,7 +305,11 @@ describe("forgot password (a-forgot, a-forgot-sent, a-forgot-reset)", () => {
     await type("auth-new-password", "new-password-1");
     await type("auth-new-password2", "new-password-2");
     expect(text()).toContain(T("mismatch"));
-    expect((q("auth-reset-submit") as HTMLButtonElement).disabled).toBe(true);
+    // M10 Phase 2b: pressable; pressing with the passwords different keeps the message and sends nothing
+    expect((q("auth-reset-submit") as HTMLButtonElement).disabled).toBe(false);
+    await submit("auth-reset-submit");
+    expect(text()).toContain(T("mismatch"));
+    expect(api.reset).not.toHaveBeenCalled();
     await type("auth-new-password2", "new-password-1");
     await submit("auth-reset-submit");
     expect(api.reset).toHaveBeenCalledWith("p1", { code: "135790" }, "new-password-1", {});

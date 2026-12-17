@@ -173,8 +173,12 @@ describe("Confirm it is you", () => {
     expect(q("stepup-passkey")).toBeNull(); // no passkey offered when the flag is off
     await act(async () => q("stepup-code")!.click());
     expect(q("stepup-sheet")!.textContent).toContain(AUTH_TEXT.codeTotp[0]);
-    expect((q("stepup-check") as HTMLButtonElement).disabled).toBe(true);
+    // M10 Phase 2b: pressable; pressed early it asks for the code under the field and checks nothing
+    expect((q("stepup-check") as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => q("stepup-check")!.click());
+    expect(q("stepup-sheet")!.textContent).toContain(AUTH_TEXT.needCode[0]);
     await type("stepup-code-input", "123456");
+    expect(q("stepup-sheet")!.textContent).not.toContain(AUTH_TEXT.needCode[0]);
     await act(async () => q("stepup-check")!.click());
     await expect(answer).resolves.toBe(true);
     expect(sec.log).toEqual(["start:t9", "verify:123456:t9"]);

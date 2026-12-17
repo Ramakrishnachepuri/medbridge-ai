@@ -45,6 +45,7 @@ export function StepUpSheet({ security, tenantId, passkeyConfirm, onDone, onCanc
   const lang = pageLang();
   const [start, setStart] = useState<ReauthStart | null>(null);
   const [code, setCode] = useState("");
+  const [codeErr, setCodeErr] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const run = async (f: () => Promise<void>) => {
@@ -74,10 +75,10 @@ export function StepUpSheet({ security, tenantId, passkeyConfirm, onDone, onCanc
           </Button>
         </div>
       ) : (
-        <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), void run(async () => (await security.reauthVerify(start.challenge_id ?? "", code, tenantId), onDone())))}>
+        <form className="grid gap-3" onSubmit={(e) => (e.preventDefault(), code.length < 6 ? (setCodeErr(true), document.querySelector<HTMLElement>('[data-testid="stepup-code-input"]')?.focus()) : void run(async () => (await security.reauthVerify(start.challenge_id ?? "", code, tenantId), onDone())))}>
           <p className="m-0 text-[15px]">{at(lang, start.method === "authenticator" ? "codeTotp" : "codeEmail")}</p>
-          <CodeField label={at(lang, "code")} value={code} onChange={setCode} lang={lang} autoFocus testId="stepup-code-input" />
-          <Button type="submit" full busy={busy} disabled={code.length < 6} testId="stepup-check">
+          <CodeField label={at(lang, "code")} value={code} onChange={(v) => (setCode(v), setCodeErr(false))} lang={lang} autoFocus error={codeErr ? at(lang, "needCode") : null} testId="stepup-code-input" />
+          <Button type="submit" full busy={busy} testId="stepup-check">
             {at(lang, "stepCheck")}
           </Button>
         </form>

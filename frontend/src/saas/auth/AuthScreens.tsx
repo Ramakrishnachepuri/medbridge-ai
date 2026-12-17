@@ -118,7 +118,24 @@ export function AuthFlow(p: AuthFlowProps) {
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // M10 Phase 2b (owner acceptance): primary buttons stay filled and pressable; a form is checked when its
+  // button is pressed, each message sits under its field, and the cursor goes to the first field to fix.
+  const [fe, setFe] = useState<Partial<Record<string, AuthKey>>>({});
+  const fieldOk = (checks: [string, AuthKey | false][]) => {
+    const bad = checks.filter((c): c is [string, AuthKey] => Boolean(c[1]));
+    setFe(Object.fromEntries(bad));
+    if (!bad.length) return true;
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="${bad[0][0]}"]`);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView?.({ block: "center" });
+    });
+    return false;
+  };
+  const fErr = (id: string) => { const k = fe[id]; return k ? at(lang, k) : null; };
+  const clear = (id: string) => setFe((f) => (f[id] ? { ...f, [id]: undefined } : f));
   const go = (s: Screen) => {
+    setFe({});
     setErr(null);
     setInfo(null);
     setCode("");
@@ -186,15 +203,15 @@ export function AuthFlow(p: AuthFlowProps) {
           ) : null}
           <ErrorLine text={err} testId="auth-signin-error" />
           {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => result(await api.passwordSignIn(email, password)), "badLogin"))}>
-            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-email" />
-            <PasswordField label={t("password")} placeholder={t("passwordPh")} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-password" />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-email", !email.trim() && "needEmail"], ["auth-password", !password && "needPassword"]]) && void run(async () => result(await api.passwordSignIn(email, password)), "badLogin"))}>
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="username" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-email"))} lang={lang} error={fErr("auth-email")} testId="auth-email" />
+            <PasswordField label={t("password")} placeholder={t("passwordPh")} autoComplete="current-password" value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-password"))} lang={lang} error={fErr("auth-password")} testId="auth-password" />
             {options.password_reset ? (
               <div className="-mt-1 mb-3.5 flex justify-end">
                 <LinkButton onClick={() => go({ s: "forgot" })} testId="auth-forgot">{t("forgot")}</LinkButton>
               </div>
             ) : null}
-            <Button type="submit" full busy={busy} disabled={!email.trim() || !password} testId="auth-submit">
+            <Button type="submit" full busy={busy} testId="auth-submit">
               {busy ? t("signingIn") : t("signIn")}
             </Button>
           </form>
@@ -241,10 +258,10 @@ export function AuthFlow(p: AuthFlowProps) {
           <p className="mb-1 mt-0 text-center text-[#5f6166]">{t(method === "totp" ? "codeTotp" : "codeEmail")}</p>
           <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-why">{t(staff ? "codeStaff" : "codeWhy")}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => session(await api.verifySecondStep(step.flow_id, method, code))))}>
-            <CodeField value={code} onChange={setCode} lang={lang} autoFocus testId="auth-code" />
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-code", code.length < 6 && "needCode"]]) && void run(async () => session(await api.verifySecondStep(step.flow_id, method, code))))}>
+            <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-code"))} lang={lang} autoFocus error={fErr("auth-code")} testId="auth-code" />
             <div className="mt-4">
-              <Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-verify">{t("verify")}</Button>
+              <Button type="submit" full busy={busy} testId="auth-verify">{t("verify")}</Button>
             </div>
           </form>
           {step.methods.includes("passkey") && passkeysOn ? (
@@ -279,9 +296,9 @@ export function AuthFlow(p: AuthFlowProps) {
           <p className="mb-2 mt-0 text-[15px]">{t("enrolBody")}</p>
           <p className="mb-3.5 mt-0 select-all break-all rounded-[10px] bg-[#faf3f5] p-3 font-mono text-[15px] font-semibold" data-testid="auth-enrol-secret">{screen.secret}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>
-            <CodeField label={t("appCode")} value={code} onChange={setCode} lang={lang} testId="auth-enrol-code" />
-            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-enrol-verify">{t("verify")}</Button></div>
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>
+            <CodeField label={t("appCode")} value={code} onChange={(v) => (setCode(v), clear("auth-enrol-code"))} lang={lang} error={fErr("auth-enrol-code")} testId="auth-enrol-code" />
+            <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-enrol-verify">{t("verify")}</Button></div>
           </form>
         </>,
         "auth-enrol-screen",
@@ -298,16 +315,16 @@ export function AuthFlow(p: AuthFlowProps) {
             </>
           ) : null}
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-create-email", !email.trim() && "needEmail"], ["auth-create-password", password.length < 10 && "shortPassword"]]) && void run(async () => {
             if (!terms) throw new ApiError(400, "terms_required", "");
             const flow = await api.registerStart(email, password, name.trim(), p.invite ?? "");
             go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
           }))}>
             <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />
-            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-create-email" />
-            <PasswordField label={t("password")} placeholder={t("newPasswordPh")} autoComplete="new-password" minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-create-password" />
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-create-email"))} lang={lang} error={fErr("auth-create-email")} testId="auth-create-email" />
+            <PasswordField label={t("password")} placeholder={t("newPasswordPh")} autoComplete="new-password" minLength={10} value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-create-password"))} lang={lang} error={fErr("auth-create-password")} testId="auth-create-password" />
             <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t("agree")}</Checkbox>
-            <div className="mt-4"><Button type="submit" full busy={busy} disabled={!email.trim() || password.length < 10} testId="auth-create-submit">{t("createBtn")}</Button></div>
+            <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-create-submit">{t("createBtn")}</Button></div>
           </form>
           <p className="mb-0 mt-4 text-center text-[13px] text-[#5f6166]">{t("staffInvite")}</p>
           <p className="mb-0 mt-1 text-center">
@@ -324,13 +341,13 @@ export function AuthFlow(p: AuthFlowProps) {
           <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]">{t("codeLife")}</p>
           <ErrorLine text={err} />
           {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-resent">{info}</p> : null}
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-verify-code", code.length < 6 && "needCode"]]) && void run(async () => {
             await p.session.adopt(await api.registerVerify(screen.flow.flow_id, { code }));
             if (passkeysOn) go({ s: "addPasskey" });
             else await p.onSignedIn();
           }))}>
-            <CodeField value={code} onChange={setCode} lang={lang} autoFocus testId="auth-verify-code" />
-            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6} testId="auth-verify-submit">{t("confirm")}</Button></div>
+            <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-verify-code"))} lang={lang} autoFocus error={fErr("auth-verify-code")} testId="auth-verify-code" />
+            <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-verify-submit">{t("confirm")}</Button></div>
           </form>
           <p className="mb-0 mt-4 text-center">
             <LinkButton onClick={() => void run(async () => {
@@ -361,9 +378,9 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           <p className="mb-3.5 mt-0 text-center text-[#5f6166]">{t("resetBody")}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => go({ s: "sent", flow: await api.forgot(email) })))}>
-            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} lang={lang} testId="auth-forgot-email" />
-            <Button type="submit" full busy={busy} disabled={!email.trim()} testId="auth-forgot-submit">{t("sendLink")}</Button>
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-forgot-email", !email.trim() && "needEmail"]]) && void run(async () => go({ s: "sent", flow: await api.forgot(email) })))}>
+            <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-forgot-email"))} lang={lang} error={fErr("auth-forgot-email")} testId="auth-forgot-email" />
+            <Button type="submit" full busy={busy} testId="auth-forgot-submit">{t("sendLink")}</Button>
           </form>
           <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>
         </>,
@@ -386,16 +403,15 @@ export function AuthFlow(p: AuthFlowProps) {
         "newPwTitle",
         <>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), void run(async () => {
-            if (password !== password2) throw new ApiError(400, "mismatch", "");
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-reset-code", code.length < 6 && "needCode"], ["auth-new-password", password.length < 10 && "shortPassword"], ["auth-new-password2", password !== password2 && "mismatch"]]) && void run(async () => {
             const r = await api.reset(screen.flow.flow_id, { code }, password, needFactor ? (lostFactor ? { lost_factor: true } : { totp_code: totp }) : {});
             setPassword("");
             setPassword2("");
             go({ s: "resetDone", pending: (r as RecoveryPending).status === "recovery_pending" });
           }))}>
-            <TextField label={t("emailCode")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} lang={lang} testId="auth-reset-code" />
-            <PasswordField label={t("newPassword")} placeholder={t("newPasswordPh")} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} lang={lang} testId="auth-new-password" />
-            <PasswordField label={t("again")} placeholder={t("againPh")} autoComplete="new-password" value={password2} onChange={(e) => setPassword2(e.target.value)} lang={lang} error={password2 && password !== password2 ? t("mismatch") : null} testId="auth-new-password2" />
+            <TextField label={t("emailCode")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => (setCode(e.target.value.replace(/\D/g, "").slice(0, 6)), clear("auth-reset-code"))} lang={lang} error={fErr("auth-reset-code")} testId="auth-reset-code" />
+            <PasswordField label={t("newPassword")} placeholder={t("newPasswordPh")} autoComplete="new-password" value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-new-password"))} lang={lang} error={fErr("auth-new-password")} testId="auth-new-password" />
+            <PasswordField label={t("again")} placeholder={t("againPh")} autoComplete="new-password" value={password2} onChange={(e) => (setPassword2(e.target.value), clear("auth-new-password2"))} lang={lang} error={fErr("auth-new-password2") ?? (password2 && password !== password2 ? t("mismatch") : null)} testId="auth-new-password2" />
             {needFactor ? (
               <div className="mb-3 grid gap-2" data-testid="auth-reset-factor">
                 {!lostFactor ? <CodeField label={t("appCode")} value={totp} onChange={setTotp} lang={lang} testId="auth-reset-totp" /> : null}
@@ -405,7 +421,7 @@ export function AuthFlow(p: AuthFlowProps) {
             ) : null}
             <p className="mb-1 mt-0 text-[13px] text-[#5f6166]">{t("resetNote")}</p>
             <p className="mb-0 mt-0 text-[13px] text-[#5f6166]" data-testid="auth-reset-staff">{t("resetStaff")}</p>
-            <div className="mt-4"><Button type="submit" full busy={busy} disabled={code.length < 6 || password.length < 10 || password !== password2} testId="auth-reset-submit">{t("savePassword")}</Button></div>
+            <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-reset-submit">{t("savePassword")}</Button></div>
           </form>
         </>,
         "auth-reset-screen",
