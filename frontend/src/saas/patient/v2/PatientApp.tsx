@@ -65,7 +65,7 @@ export function PatientApp(p: PatientAppProps) {
             <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label={vt(p.lang, "language")} data-testid="pa-ask-langs">
               {LANGS.map((l) => <Chip key={l.id} on={p.lang === l.id} lang={l.id} onClick={() => p.setLang(l.id)} testId={`pa-ask-lang-${l.id}`}>{l.label}</Chip>)}
             </div>
-            <AskView api={offlineAware(api)} lang={p.lang} pid={p.pid} name={p.name} bare />
+            <AskView api={offlineAware(api)} lang={p.lang} pid={p.pid} name={p.name} bare onBook={() => p.go("bookings", "book")} />
           </Screen>
         );
       case "account":

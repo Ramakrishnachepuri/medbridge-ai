@@ -6,6 +6,7 @@
 // unclear lines flagged and unticked, the person confirms every line); a calendar file per medicine and
 // in-app MedBridge reminders. MedBridge never suggests, changes or checks a dose. The database functions
 // (0019) decide who may see or change what; this screen only offers what they allow.
+import { DsIcon } from "../ds";
 import { useContext, useEffect, useRef, useState } from "react";
 import { bDanger, bPrimary, bQuiet, bSecondary, input } from "../clinical/brand";
 import { fmtDay } from "../shell/format";
@@ -223,12 +224,24 @@ function MedCard({ m, api, lang, list, personName, onEdit, onDelete, onChanged }
   const [info, setInfo] = useState(false);
   const when = [m.times.join(", "), m.instructions, m.start_on ? `${v1(lang, "med_start")} ${fmtDay(m.start_on)}` : "", m.end_on ? `${v1(lang, "med_end")} ${fmtDay(m.end_on)}` : ""].filter(Boolean).join(", ");
   return (
-    <li className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="med-card">
-      <p className="m-0 text-[17px] font-semibold"><span data-testid="med-card-name">{m.name}</span> {m.strength ? <span className="font-normal text-muted" data-testid="med-card-strength">{m.strength}</span> : null}</p>
-      {when ? <p className="m-0 text-[15px]" data-testid="med-card-schedule"><span className="font-semibold">{v1(lang, "med_schedule")}:</span> {when}</p> : null}
-      {m.notes ? <p className="m-0 text-[15px] text-muted">{m.notes}</p> : null}
-      {m.source === "prescription" ? <p className="m-0 text-[14px] text-muted" data-testid="med-from-doctor">{rt(lang, "meds_from_doctor")}</p> : null}
-      {m.provenance === "device_ocr" ? <p className="m-0 text-[14px] text-muted">{rt(lang, "meds_read_on_phone")}</p> : null}
+    <li className="grid gap-2.5 rounded-[12px] border border-[#e4dfe1] bg-white p-3.5" data-testid="med-card">
+      {/* M10 Phase 2b (p-medicines): the pill, the name and strength, how to take it, the times as chips */}
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 shrink-0 text-[#800020]"><DsIcon name="pill" /></span>
+        <div className="grid min-w-0 flex-1 gap-1">
+          <p className="m-0 text-[17px] font-semibold leading-snug text-[#1f1f22]"><span data-testid="med-card-name">{m.name}</span> {m.strength ? <span data-testid="med-card-strength">{m.strength}</span> : null}</p>
+          {when ? (
+            <p className="m-0 text-[15px] text-[#5f6166]" data-testid="med-card-schedule">
+              <span className="sr-only">{v1(lang, "med_schedule")}: </span>
+              {m.times.length ? <span className="mr-1 inline-flex flex-wrap gap-1.5 align-middle">{m.times.map((t) => <span key={t} className="inline-flex min-h-7 items-center rounded-full border border-[#d6cfd2] bg-white px-2.5 text-[14px] font-semibold text-[#1f1f22]">{t}</span>)}</span> : null}
+              <span className="block">{[m.instructions, m.start_on ? `${v1(lang, "med_start")} ${fmtDay(m.start_on)}` : "", m.end_on ? `${v1(lang, "med_end")} ${fmtDay(m.end_on)}` : ""].filter(Boolean).join(", ")}</span>
+            </p>
+          ) : null}
+          {m.notes ? <p className="m-0 text-[15px] text-[#5f6166]">{m.notes}</p> : null}
+          {m.source === "prescription" ? <p className="m-0 text-[14px] text-[#5f6166]" data-testid="med-from-doctor">{rt(lang, "meds_from_doctor")}</p> : null}
+          {m.provenance === "device_ocr" ? <p className="m-0 text-[14px] text-[#5f6166]">{rt(lang, "meds_read_on_phone")}</p> : null}
+        </div>
+      </div>
       <span className="flex flex-wrap gap-2">
         <button type="button" className={bSecondary} aria-expanded={info} onClick={() => setInfo(!info)} data-testid="med-learn">{info ? v1(lang, "med_hide_info") : v1(lang, "med_learn")}</button>
         {m.times.length ? <button type="button" className={bQuiet} onClick={() => download(icsName(m), medIcs(m, personName), "text/calendar")} data-testid="med-ics">{v1(lang, "med_calendar")}</button> : null}

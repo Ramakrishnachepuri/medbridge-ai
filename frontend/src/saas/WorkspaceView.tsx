@@ -6,6 +6,7 @@
 // in-browser database. The server checks every request; this file only decides what is offered.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
+import { DsIcon, type DsIconName } from "./ds";
 import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
 import { ClinicInsights } from "./admin/ClinicInsights";
 import { ta } from "./admin/i18n";
@@ -85,6 +86,18 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
   );
 }
 
+/** M10 Phase 2b (p-notifications): each update leads with the icon of what it is about. */
+function noticeIcon(template: string): DsIconName {
+  const t = template.toLowerCase();
+  if (/appointment|booking|visit|slot/.test(t)) return "calendar";
+  if (/prescription|rx/.test(t)) return "rx";
+  if (/medicine|reminder/.test(t)) return "pill";
+  if (/family|invite|link/.test(t)) return "users";
+  if (/consent|privacy|access|emergency/.test(t)) return "lock";
+  if (/report|result|lab/.test(t)) return "file";
+  return "bell";
+}
+
 function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?: boolean }) {
   const [items, setItems] = useState<InAppNotice[] | null>(null);
   useEffect(() => {
@@ -94,12 +107,15 @@ function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?
   if (!items) return <p className="m-0">{ts(lang, "loading")}</p>;
   if (!items.length) return full ? <EmptyState icon="bell" text={ts(lang, "noUpdates")} testId="updates-empty" /> : <p className="m-0 text-muted" data-testid="updates-empty">{ts(lang, "noUpdates")}</p>;
   return (
-    <ul className="m-0 grid list-none gap-2 p-0" data-testid="updates-list">
+    <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="updates-list">
       {items.map((n) => (
-        <li key={n.id} className="rounded-[12px] border border-brand-200 bg-white p-3 text-[15px]" data-testid="update-row">
-          <span className="font-semibold">{n.subject}</span>
-          <span className="block text-muted">{n.body}</span>
-          <span className="block text-[13px] text-muted">{fmtWhen(n.created_at)}</span>
+        <li key={n.id} className="flex items-start gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-[15px]" data-testid="update-row" data-read={n.read_at ? "true" : "false"}>
+          <span className="mt-0.5 shrink-0 text-[#800020]"><DsIcon name={noticeIcon(n.template)} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-semibold leading-snug text-[#1f1f22]">{n.subject}</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]">{n.body}</span>
+            <span className="mt-0.5 block text-[13px] text-[#5f6166]">{fmtWhen(n.created_at)}</span>
+          </span>
         </li>
       ))}
     </ul>
@@ -114,8 +130,8 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
         <ShellIcon name="bell" size={20} />
       </button>
       {open ? (
-        <div className="absolute right-0 top-12 z-40 grid w-[min(340px,calc(100vw-24px))] gap-2 rounded-[14px] border border-brand-200 bg-brand-50 p-3 shadow-lg" role="dialog" aria-label={ts(lang, "updates")} data-testid="ws-bell-panel">
-          <p className="m-0 font-semibold">{ts(lang, "updates")}</p>
+        <div className="absolute right-0 top-12 z-40 grid max-h-[min(70vh,560px)] w-[min(380px,calc(100vw-24px))] gap-2.5 overflow-y-auto rounded-[14px] border border-[#e4dfe1] bg-[#faf8f9] p-3.5 shadow-lg" role="dialog" aria-label={ts(lang, "updates")} data-testid="ws-bell-panel">
+          <p className="m-0 text-[18px] font-bold text-[#1f1f22]">{ts(lang, "updates")}</p>
           <Updates client={client} lang={lang} />
         </div>
       ) : null}

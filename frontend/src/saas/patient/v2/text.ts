@@ -34,6 +34,9 @@ export const V2 = Object.freeze({
   noTimesSet: ["No times set", "సమయాలు పెట్టలేదు", "कोई समय तय नहीं"],
   emergencyUsed: ["Emergency access was used on your records. See who opened them.", "మీ రికార్డులపై అత్యవసర యాక్సెస్ వాడారు. ఎవరు తెరిచారో చూడండి.", "आपके रिकॉर्ड पर आपातकालीन पहुँच का उपयोग हुआ। देखें किसने खोले।"],
 
+  askEmergencyTitle: ["This may be an emergency.", "ఇది అత్యవసర పరిస్థితి కావచ్చు.", "यह आपात स्थिति हो सकती है।"],
+  askEmergencyLead: ["Call now. Do not wait for an answer here.", "వెంటనే కాల్ చేయండి. ఇక్కడ జవాబు కోసం ఆగకండి.", "अभी कॉल करें। यहाँ जवाब का इंतज़ार न करें।"],
+  askBookDoctor: ["Book a visit with your doctor", "మీ డాక్టర్‌తో విజిట్ బుక్ చేయండి", "अपने डॉक्टर के साथ विज़िट बुक करें"],
   askShort: ["Type your question first (at least 2 letters).", "ముందు మీ ప్రశ్న రాయండి (కనీసం 2 అక్షరాలు).", "पहले अपना सवाल लिखें (कम से कम 2 अक्षर)।"],
   askLead: ["Ask general health questions in your language. Not a substitute for a doctor's advice.", "మీ భాషలో సాధారణ ఆరోగ్య ప్రశ్నలు అడగండి. ఇది డాక్టర్ సలహాకు బదులు కాదు.", "अपनी भाषा में सेहत से जुड़े आम सवाल पूछें। यह डॉक्टर की सलाह की जगह नहीं है।"],
   // ---------------------------------------------------------------- Visits

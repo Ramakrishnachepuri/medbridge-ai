@@ -5,6 +5,8 @@
 // show what they return. Synthetic data only.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "../admin/AdminWorkspace";
+import { DsIcon, InitialsAvatar } from "../ds";
+import { BTN, BTN_SMALL } from "../ds/tokens";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
 import { tp } from "./i18n";
 import { actionText, modeText, pt, SCOPE_T3, scopeText, statusText } from "./ptText";
@@ -515,13 +517,15 @@ export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string;
       {here("give")}
       <ul className="grid gap-2">
         {items.map((c) => (
-          <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-consent">
-            <span className="grid gap-1 text-[15px]">
-              <span className="font-semibold">{c.title ?? purposeText(lang, c.purpose)}</span>
+          <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="pa-consent">
+            {/* M10 Phase 2b (p-consents): the lock, what was agreed and when, Withdraw on the right */}
+            <span className="mt-0.5 shrink-0 self-start text-[#800020]"><DsIcon name="lock" /></span>
+            <span className="grid min-w-0 flex-1 basis-[12rem] gap-1 text-[15px]">
+              <span className="text-[16px] font-semibold leading-snug text-[#1f1f22]">{c.title ?? purposeText(lang, c.purpose)}</span>
               <span className="flex flex-wrap items-center text-muted">{c.tenant_name === "MedBridge platform" || c.tenant_name === "RSPRS AI platform" ? "MedBridge" : c.tenant_name}{pt(lang, "agreedOn", { date: fmtDay(c.given_at), language: c.language === "en" ? pt(lang, "english") : c.language === "te" ? pt(lang, "telugu") : c.language === "hi" ? pt(lang, "hindi") : pt(lang, "yourLanguage") })}{c.given_by_me ? "" : pt(lang, "byFamily")}{c.used_by ? pt(lang, "inUse") : ""}<HelpTip text={pt(lang, "noticeVersion", { v: c.notice_version })} lang={lang} /></span>
               {c.scopes.length ? <Scopes items={c.scopes} lang={lang} /> : null}
             </span>
-            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">{pt(lang, "withdrawn")}</Chip> : <button type="button" className={bQuiet} onClick={() => (clear(), setConfirm(c))} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
+            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">{pt(lang, "withdrawn")}</Chip> : <button type="button" className={`${BTN.secondary} ${BTN_SMALL}`} onClick={() => (clear(), setConfirm(c))} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
             {confirm?.id === c.id ? (
               <WithdrawConfirm lang={lang} text={`${pt(lang, "withdrawQ", { what: confirm.title ?? purposeText(lang, confirm.purpose) })}${confirm.used_by ? pt(lang, "dependsEnds") : ""}`} onNo={() => setConfirm(null)} onYes={async () => (await run(() => api.withdrawConsent(confirm.id), pt(lang, "consentWithdrawn"), `consent:${c.id}`), setConfirm(null))} />
             ) : null}
@@ -585,10 +589,15 @@ export function HistoryView({ api, pid, lang, focus }: { api: PatientApi; pid: s
         {h.events.length === 0 ? (
           <p>{pt(lang, "noOneOpened")}</p>
         ) : (
-          <ul className="grid gap-1 text-[15px]">
+          <ul className="m-0 grid list-none gap-2.5 p-0 text-[15px]">
             {h.events.slice(0, 80).map((e) => (
-              <li key={e.id} className={`rounded-[8px] px-2 py-1 ${e.actor_kind === "emergency" ? "bg-[#fff4df]" : ""}`} data-testid="pa-event" data-kind={e.actor_kind}>
-                {istText(e.occurred_at)}: {actionText(lang, e.action)}, {pt(lang, "by")} {who(e, lang)}{e.outcome === "denied" ? pt(lang, "refused") : ""}
+              // M10 Phase 2b (p-access-history): who, what, when, one card each, initials (O6)
+              <li key={e.id} className={`flex items-center gap-3 rounded-[12px] border px-3.5 py-3 ${e.actor_kind === "emergency" ? "border-[#8a5a00] bg-[#fff4df]" : "border-[#e4dfe1] bg-white"}`} data-testid="pa-event" data-kind={e.actor_kind}>
+                <InitialsAvatar name={who(e, lang)} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold leading-snug text-[#1f1f22]">{actionText(lang, e.action)}, {pt(lang, "by")} {who(e, lang)}{e.outcome === "denied" ? pt(lang, "refused") : ""}</span>
+                  <span className="mt-0.5 block text-[14px] text-[#5f6166]">{istText(e.occurred_at)}</span>
+                </span>
               </li>
             ))}
           </ul>

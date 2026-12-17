@@ -224,6 +224,25 @@ describe("#29 waking notice and the safe offline answer", () => {
     expect(q("pa-ask-call")?.textContent).toContain("911");
   });
 
+  it("M10 p-ask-emergency and p-ask-refusal: the warning before the numbers; a refusal offers Book a visit", async () => {
+    const { api } = fakeApi({ ask: () => Promise.reject(new ApiError(503, "unavailable", "x")) });
+    await show(api);
+    await type("I have severe chest pain right now");
+    expect(q("pa-ask-emergency-banner")?.textContent).toBe("This may be an emergency.Call now. Do not wait for an answer here.");
+    const links = [...q("pa-ask-call")!.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(links).toEqual(["tel:112", "tel:108", "tel:14416"]);
+    expect(q("pa-ask-text")?.textContent).toBe(emergencyText("IN", "en")); // the safety answer stays
+    const onBook = vi.fn();
+    const r = fakeApi({ ask: async () => ({ kind: "refusal", private: false, ai_used: false, answer: "MedBridge cannot advise on doses.", citations: [], language: "en", language_note: null }) as unknown as AskAnswer });
+    conversations.reset();
+    await act(async () => root.render(createElement(AskView, { api: r.api, lang: "en", pid: PID, name: "Asha", onBook })));
+    await flush();
+    await type("Can I stop my metformin?");
+    expect(q("pa-ask-emergency-banner")).toBeNull();
+    (q("pa-ask-book") as HTMLButtonElement).click();
+    expect(onBook).toHaveBeenCalledTimes(1);
+  });
+
   it("busy (429) is an offline answer too; a refusal (403) is shown as an error, never as an answer", async () => {
     expect([outageOf(0), outageOf(429), outageOf(500), outageOf(502), outageOf(403), outageOf(422)]).toEqual(["network", "busy", "down", "down", null, null]);
     const { api } = fakeApi({ ask: () => Promise.reject(new ApiError(403, "forbidden", "You do not have access to this.")) });
