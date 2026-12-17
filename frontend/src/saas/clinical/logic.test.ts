@@ -108,8 +108,7 @@ describe("M9 doctor strings (QA-M9-03): Today, Appointments and the consultation
   });
   it("every key is used on the doctor's screens, and the English text is not hard-coded there", () => {
     for (const k of M9_DOCTOR_KEYS) {
-      if (k === "apptToday" || k === "later" || k === "tomorrow" || k === "earlier") expect(src).toContain(`"${k}"`);
-      else if (k.startsWith("step") && k !== "stepOf") expect(src).toContain(`"${k}"`);
+      if (k.startsWith("step") && k !== "stepOf") expect(src).toContain(`"${k}"`);
       else expect(src).toContain(`tr(lang, ${k.startsWith("good") ? "" : `"${k}"`}`);
     }
     for (const en of ["Loading your day.", "Notes waiting for your signature", "No notes waiting. Well done.", "Loading appointments.", "Open patient", "Skip recording", "Patient and permission", "Times are India time."]) {

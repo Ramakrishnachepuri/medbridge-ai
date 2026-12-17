@@ -35,7 +35,10 @@ test.describe("M2 doctor workspace (demo env)", () => {
     await page.getByTestId("start-consult").click();
     await expect(page.getByTestId("consult-header")).toContainText("first consultation");
     // consent first
-    await expect(page.getByTestId("scribe-consent-save")).toBeDisabled();
+    // M10 Phase 2b (d-visit-1, open item 8 of 2a): the filled button validates on press, the message at the tick box
+    await page.getByTestId("scribe-consent-save").click();
+    await expect(page.getByTestId("scribe-consent-error")).toContainText("clearly said yes");
+    await expect(page.getByTestId("scribe-consent")).toBeVisible();
     await page.getByTestId("scribe-consent-check").check();
     await page.getByTestId("scribe-consent-save").click();
     await expect(page.getByTestId("scribe-consent-on")).toBeVisible();
@@ -122,7 +125,8 @@ test.describe("M2 doctor workspace (demo env)", () => {
 
   test("family member sees the care plan but not notes (scope view_summary only)", async ({ page }) => {
     await openWs(page, "family");
-    await page.getByTestId("family-row").first().getByRole("button", { name: "Care plan and summary" }).click();
+    await page.getByTestId("family-row").first().getByTestId("fam-open").click(); // M10 Phase 2b: person page, then its care plan row
+    await page.getByRole("button", { name: /Care plan and summary/ }).click();
     await expect(page.getByTestId("care-journey")).toBeVisible();
     await expect(page.getByTestId("signed-records")).toContainText("Nothing shared with you yet");
   });

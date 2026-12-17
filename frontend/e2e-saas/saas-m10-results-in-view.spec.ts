@@ -174,24 +174,35 @@ eachSize(() => {
       await pressAndSee(book, page.getByTestId("fam-person").getByTestId("pa-directory"));
       const card = page.getByTestId("fam-person").getByTestId("pa-doctor").first();
       await pressAndSee(card.getByTestId("pa-doctor-times"), card.getByTestId("pa-picker"));
-    }
-    // FUNC-15 (F4) and FUNC-26: the summary's care plan Open shows the plan, also when it is already open
-    const careOpen = page.getByTestId("fam-summary-care").getByRole("button");
-    if (await careOpen.count()) {
-      await pressAndSee(careOpen, page.getByTestId("fam-view"));
       await toBottom(page);
-      await pressAndSee(careOpen, page.getByTestId("fam-view"));
+      await pressAndSee(page.getByTestId("fam-sub-back"), page.getByTestId("fam-sub"));
+    }
+    // FUNC-15 (F4) and FUNC-26, M10 Phase 2b (f-person): each row opens its page at the top, also after scrolling
+    for (const id of ["fam-view-summary", "fam-view-care"]) {
+      const rowBtn = page.getByTestId(id);
+      if (!(await rowBtn.count())) continue;
+      await toBottom(page);
+      await pressAndSee(rowBtn, page.getByTestId("fam-sub"));
+      await expectInView(page.getByTestId("fam-view"));
+      await toBottom(page);
+      await pressAndSee(page.getByTestId("fam-sub-back"), page.getByTestId("fam-access"));
     }
   });
 
   test("doctor: Open chart and Start consultation open at the top, each consultation step opens at its top", async ({ page }) => {
     await start(page, "doctor");
-    for (const btn of ["dr-sched-open", "dr-next-chart", "dr-next-start"]) {
+    // M10 Phase 2b (d-today, d-appointments): a schedule row's Chart is on Schedule > Appointments now (Today's
+    // Later list holds only the visits after the next one); Next up keeps Open chart and Start visit
+    await openTab(page, "appointments");
+    await toBottom(page);
+    await pressAndSee(page.getByTestId("appt-open").first(), page.getByTestId("page-title")); // FUNC-05 / FUNC-24
+    await expectInView(page.getByTestId("chart-back-header"));
+    for (const [btn, top] of [["dr-next-chart", "page-title"], ["dr-next-start", "consult-back-header"]] as const) {
       await openTab(page, "today");
       await expect(page.getByTestId("dr-today")).toBeVisible();
       await toBottom(page);
-      // FUNC-05 / FUNC-24
-      await pressAndSee(page.getByTestId(btn).first(), page.getByTestId("page-title"));
+      // FUNC-05 / FUNC-24 (the visit's own heading "Visit: name" is its page title, d-visit-1)
+      await pressAndSee(page.getByTestId(btn).first(), page.getByTestId(top));
     }
     // FUNC-27: Next at the foot of a step opens the next step at its top
     await expect(page.getByTestId("consult-flow")).toBeVisible();

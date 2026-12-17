@@ -89,9 +89,9 @@ describe("rendered staff screens", () => {
     expect(host.textContent).toContain("पर्चे पर छपा कोड");
     expect(host.textContent).not.toContain("Code printed on the prescription");
     act(() => root.render(createElement(SoapEditor, { value: SOAP, onChange: () => undefined, readOnly: true, lang: "te" })));
-    expect(host.textContent).toContain("S  రోగి చెప్పినది");
+    expect(host.textContent).toContain("లక్షణాలు"); // M10 Phase 2b (d-visit-3-note): Symptoms, Findings, Assessment, Plan
     act(() => root.render(createElement(SoapEditor, { value: SOAP, onChange: () => undefined, readOnly: true, lang: "en" })));
-    expect(host.textContent).toContain("S  Subjective");
+    expect(host.textContent).toContain("Symptoms");
   });
 
   it("the clinic admin overview tiles are in Telugu", () => {

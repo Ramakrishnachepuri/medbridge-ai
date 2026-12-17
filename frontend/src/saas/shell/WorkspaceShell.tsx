@@ -189,6 +189,8 @@ export interface ShellProps {
   extraHeader?: React.ReactNode;
   /** M9: a dashboard's own heading ("Good evening, Asha") in place of the tab name. */
   heading?: { title: string; purpose: string } | null;
+  /** M10 Phase 2b: a page that is a step inside its group (the doctor's visit) hides the level-2 switch. */
+  hideSubNav?: boolean;
   /** Shown under the page title (for example the privacy line of the clinic queue). */
   children: React.ReactNode;
   /** M9 parity #4: the line at the foot of every page (disclaimer and emergency numbers). */
@@ -315,7 +317,7 @@ export function WorkspaceShell(p: ShellProps) {
           </aside>
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-4 py-[18px] outline-none md:px-7 md:py-[26px] xl:px-12 xl:py-[34px]" id="ws-main" tabIndex={-1} data-testid="shell-main">
-          {entry?.children && cur ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
+          {entry?.children && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
           <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>

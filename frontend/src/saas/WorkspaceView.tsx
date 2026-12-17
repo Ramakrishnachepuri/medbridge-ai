@@ -336,6 +336,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const heading =
     shellWs === "patient" && tab === "home"
       ? { title: greeting(lang, first, now, deviceZone()), purpose: td(lang, "patientSummary") }
+      : shellWs === "doctor" && tab === "consultations" && clinOn
+        ? null // M10 Phase 2b (d-visit-1 to 5): the visit's own back header "Visit: name" is the heading
       : shellWs === "doctor" && tab === "today" && clinOn
         ? { title: greeting(lang, me.display_name, now), purpose: td(lang, "doctorSummary") }
         : shellWs === "family" && tab === "people" && ptOn
@@ -362,6 +364,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
       extraHeader={extraHeader}
       heading={heading}
+      hideSubNav={shellWs === "doctor" && tab === "consultations" && Boolean(clinOn)}
     >
       <RestoreCtx.Provider value={client.restore ?? null}>
       {err ? <Notice kind="error">{err}</Notice> : null}

@@ -68,9 +68,13 @@ export const ALL_KEYS = Object.keys(S) as Key[];
 export const RAW = S;
 /** M9 (QA-M9-03): doctor Today, Appointments and consultation step-bar strings. Telugu and Hindi are
  * AI-written and unreviewed; the key-coverage test in logic.test.ts checks every one is translated and wired. */
+// M10 Phase 2b: the redesigned Today and Schedule (d-today, d-appointments) say "Needs you", "Later" and the
+// day strip in visitText.ts (all three languages checked by visitText.test.ts), so the M9 keys they replaced
+// (followUpsSoon, startConsult, later, notesWaiting, yourDraftFinish, openNotes, noNotesWaiting, nothingDue14,
+// apptToday, tomorrow, earlier, openPatient, aiDraftCheck) are no longer drawn on those screens.
 export const M9_DOCTOR_KEYS = [
-  "goodMorning", "goodAfternoon", "goodEvening", "loadingDay", "followUpsSoon", "nextUp", "openChart", "startConsult", "later",
-  "notesWaiting", "aiDraftCheck", "yourDraftFinish", "openNotes", "noNotesWaiting", "nothingDue14", "loadingAppts", "apptToday",
-  "tomorrow", "earlier", "openPatient", "timesIndia", "stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish", "stepOf",
+  "goodMorning", "goodAfternoon", "goodEvening", "loadingDay", "nextUp", "openChart",
+  "loadingAppts",
+  "timesIndia", "stepPatient", "stepListen", "stepReview", "stepRx", "stepFinish", "stepOf",
   "back", "next", "skipRx", "skipRec",
 ] as const satisfies readonly Key[];

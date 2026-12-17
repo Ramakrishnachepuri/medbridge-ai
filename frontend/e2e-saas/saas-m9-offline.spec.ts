@@ -585,6 +585,7 @@ async function viewFamilyRecords(page: Page) {
   await openTab(page, "people");
   await expect(page.getByTestId("fam-name")).toHaveText(PERSON);
   await page.getByTestId("fam-open").click();
+  await page.getByTestId("fam-view-summary").click(); // M10 Phase 2b: the person's page, then their reports
   await expect(page.getByTestId("pa-records")).toContainText(LAB);
   await expect(page.getByTestId("pa-records")).toContainText(MED);
 }
