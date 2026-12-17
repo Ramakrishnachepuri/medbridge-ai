@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DOCTORS } from "../../app/proto/doctors";
 import { ASK_TEXT, DRAFT_LABEL } from "./i18n";
-import { flagOf, isPrivateQuestion, localText, numericOf } from "./logic";
+import { defaultPlace, flagOf, groupDirectory, isPrivateQuestion, localText, numericOf } from "./logic";
 
 const root = new URL("../../../../", import.meta.url);
 
@@ -46,5 +46,32 @@ describe("copies stay equal to the backend", () => {
   });
   it("no em dash in the patient screens", () => {
     for (const f of ["PatientWorkspace.tsx", "i18n.ts"]) expect(readFileSync(new URL(f, import.meta.url), "utf8")).not.toContain("\u2014");
+  });
+});
+
+// M10 Phase 1, FUNC-03 / UAT DEF-02: one directory card per doctor, the doctor's places to choose from on it
+describe("groupDirectory (one card per doctor)", () => {
+  const row = (id: string, name: string, extra: Partial<{ person_key: string; council: string | null; registration_number: string | null; next_slot: string | null; organisation: string }> = {}) => ({ id, display_name: name, council: "TSMC", registration_number: `R-${id}`, next_slot: null, organisation: "Org", ...extra });
+  it("groups the rows of one person (same person_key) and keeps each place, in the order first seen", () => {
+    const items = [row("f1", "Dr Farah (synthetic)", { person_key: "k-farah", organisation: "Synthetic City Clinic" }), row("f2", "Dr Farah (synthetic)", { person_key: "k-farah", organisation: "Synthetic Health Group" }), row("k1", "Dr Kiran (synthetic)", { person_key: "k-kiran" })];
+    const g = groupDirectory(items);
+    expect(g.map((x) => x.first.display_name)).toEqual(["Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
+    expect(g[0].places.map((p) => p.id)).toEqual(["f1", "f2"]);
+    expect(g[1].places.map((p) => p.id)).toEqual(["k1"]);
+  });
+  it("two different people with the same name stay two cards", () => {
+    const g = groupDirectory([row("a", "Dr Rao (synthetic)", { person_key: "k1" }), row("b", "Dr Rao (synthetic)", { person_key: "k2" })]);
+    expect(g).toHaveLength(2);
+  });
+  it("without person_key (an older server) rows with the same council and registration number are one person; no number means its own card", () => {
+    const g = groupDirectory([row("a", "Dr X", { registration_number: "77" }), row("b", "Dr X", { registration_number: "77" }), row("c", "Dr X", { council: "APMC", registration_number: "77" }), row("d", "Dr Y", { registration_number: null }), row("e", "Dr Y", { registration_number: null })]);
+    expect(g.map((x) => x.places.map((p) => p.id))).toEqual([["a", "b"], ["c"], ["d"], ["e"]]);
+  });
+  it("an empty directory has no cards", () => {
+    expect(groupDirectory([])).toEqual([]);
+  });
+  it("the place shown first is the first with an open time, else the first", () => {
+    expect(defaultPlace([row("a", "Dr F"), row("b", "Dr F", { next_slot: "2026-12-20T04:30:00Z" })])).toBe("b");
+    expect(defaultPlace([row("a", "Dr F"), row("b", "Dr F")])).toBe("a");
   });
 });

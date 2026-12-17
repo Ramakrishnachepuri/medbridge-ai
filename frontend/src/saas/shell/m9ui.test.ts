@@ -43,7 +43,7 @@ describe("M9 words", () => {
     expect(greeting("hi", "Dr Farah (synthetic)", Date.UTC(2026, 11, 15, 3))).toBe("सुप्रभात, Dr Farah");
   });
   it("Sign in goes to the review sign-in page on the review site and to the patient page elsewhere", () => {
-    expect(landingLinks(true)).toEqual({ signIn: "/", getStarted: "/" });
+    expect(landingLinks(true)).toEqual({ signIn: "/", getStarted: null }); // M10 Phase 1 FUNC-22: invitation only, no Get started
     expect(landingLinks(false).signIn).toBe("./patient.html");
   });
 });

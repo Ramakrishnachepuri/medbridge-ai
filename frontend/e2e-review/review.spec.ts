@@ -53,7 +53,7 @@ test("review banner, MedBridge burgundy brand and the three-factor sign-in form"
   const form = page.getByTestId("review-signin");
   await expect(form).toBeVisible();
   await expect(form).toContainText("MedBridge");
-  await expect(form).toContainText("Powered by RSPRS AI");
+  await expect(form).not.toContainText("RSPRS"); // M10 BRAND-01: MedBridge alone
   await expect(page.getByTestId("review-password")).toHaveAttribute("type", "password");
   await expect(page.getByTestId("review-code")).toHaveAttribute("autocomplete", "one-time-code");
   await expect(page.getByTestId("review-submit")).toHaveCSS("background-color", BURGUNDY);

@@ -30,11 +30,13 @@ export function Card({ title, icon, action, children, testId, className = "" }: 
   );
 }
 
-/** A number that matters, with its icon and label. A button when it leads somewhere (it always does on the dashboards). */
+/** A number that matters, with its icon and label. A button when it leads somewhere; M10 Phase 1 (FUNC-21):
+ * a number that leads nowhere is plain text, never a button that does nothing. */
 export function StatCard({ label, value, sub, icon, onClick, testId, help, lang, disabled }: { label: string; value: React.ReactNode; sub?: React.ReactNode; icon: ShellIconName; onClick?: () => void; testId: string; help?: string; lang: Lang; disabled?: boolean }) {
+  const Tag = onClick ? "button" : "div";
   return (
     <div className="relative min-w-0">
-      <button type="button" onClick={onClick} disabled={disabled || !onClick} className={`${cardCls} group flex h-full w-full min-w-0 flex-col items-start gap-2 !p-3 text-left sm:flex-row sm:gap-3 sm:!p-4 md:!p-5 transition enabled:hover:-translate-y-0.5 enabled:hover:border-brand-500 disabled:cursor-default`} data-testid={testId}>
+      <Tag {...(onClick ? { type: "button" as const, onClick, disabled } : {})} className={`${cardCls} group flex h-full w-full min-w-0 flex-col items-start gap-2 !p-3 text-left sm:flex-row sm:gap-3 sm:!p-4 md:!p-5 transition ${onClick ? "enabled:hover:-translate-y-0.5 enabled:hover:border-brand-500 disabled:cursor-default" : ""}`} data-testid={testId}>
         <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-brand-100 sm:h-11 sm:w-11 text-brand-600 group-enabled:group-hover:bg-brand-600 group-enabled:group-hover:text-white">
           <ShellIcon name={icon} size={22} />
         </span>
@@ -43,7 +45,7 @@ export function StatCard({ label, value, sub, icon, onClick, testId, help, lang,
           <span className="text-[26px] font-bold leading-tight text-ink">{value}</span>
           {sub ? <span className="hidden text-[14px] leading-snug text-muted sm:block">{sub}</span> : null}
         </span>
-      </button>
+      </Tag>
       {help ? <span className="absolute right-1 top-1"><HelpTip text={help} lang={lang} /></span> : null}
     </div>
   );

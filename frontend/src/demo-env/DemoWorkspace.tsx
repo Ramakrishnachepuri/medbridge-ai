@@ -9,6 +9,7 @@ import { type Me, type Ws, WORKSPACES } from "../saas/types";
 const DEMO_LABEL: Record<Ws, string> = { patient: "Patient", family: "Family", doctor: "Doctor", admin: "Admin" };
 import { SwitchableWorkspace } from "../saas/WorkspaceView";
 import { storedLang } from "../saas/shell/prefs";
+import { saasTitle } from "../saas/shell/copy";
 import { bootDemoDb, bootPhase, restartDemoDb, subscribeBootPhase } from "./boot";
 import { isStalled } from "./bootControl";
 import { BOOT_LANGS, type BootLang, bt } from "./bootText";
@@ -41,6 +42,11 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
       },
     );
   }, []);
+  // M10 Phase 1 (BRAND-01): the workspace's page title is MedBridge alone, like every SaaS page (the outer
+  // v1.1.1 demo shell sets its own title on load; src/app is frozen and replaced at M10)
+  useEffect(() => {
+    if (valid) document.title = saasTitle(`${DEMO_LABEL[ws as Ws]} workspace`);
+  }, [valid, ws]);
   useEffect(() => {
     live.current = true;
     follow(bootDemoDb());

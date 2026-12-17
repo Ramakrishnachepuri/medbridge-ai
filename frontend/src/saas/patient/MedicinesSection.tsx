@@ -6,7 +6,7 @@
 // unclear lines flagged and unticked, the person confirms every line); a calendar file per medicine and
 // in-app MedBridge reminders. MedBridge never suggests, changes or checks a dose. The database functions
 // (0019) decide who may see or change what; this screen only offers what they allow.
-import { useContext, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { bDanger, bPrimary, bQuiet, bSecondary, input } from "../clinical/brand";
 import { fmtDay } from "../shell/format";
 import { hasStrengthUnit, parsePrescriptionLines, type RxCandidate } from "../../app/lib/meds";
@@ -21,6 +21,7 @@ import { rt, v1 } from "./restoreText";
 import type { MedicineIn, MedicineList, MedicineRow, RestoreApi } from "./restoreTypes";
 import type { Lang } from "./types";
 import { ApiError } from "../types";
+import { reveal, REVEAL_MARGIN, useRevealOnMount } from "../ui/reveal";
 
 const blank = (): MedicineIn => ({ name: "", strength: "", instructions: "", times: [], start_on: "", end_on: "", notes: "", origin: "typed" });
 const RX_ERR: Record<RxErrorCode, Key> = {
@@ -76,18 +77,25 @@ function MedicineInfoPanel({ api, name, lang }: { api: RestoreApi; name: string;
 function MedicineForm({ init, lang, onSave, onCancel }: { init: MedicineIn; lang: Lang; onSave: (m: MedicineIn) => Promise<boolean>; onCancel: () => void }) {
   const [f, setF] = useState<MedicineIn>(init);
   const [errs, setErrs] = useState<ReturnType<typeof medErrors>>({});
+  const ref = useRevealOnMount<HTMLFormElement>({ focus: false });
   const lab = (k: Key, opt = true) => (
     <span className="text-[15px] font-semibold">{v1(lang, k)} {opt ? <span className="font-normal text-muted">({v1(lang, "optional")})</span> : null}</span>
   );
   return (
     <form
-      className="grid gap-3 rounded-[12px] border-2 border-brand-600 p-3"
+      ref={ref}
+      className={`grid gap-3 rounded-[12px] border-2 border-brand-600 p-3 ${REVEAL_MARGIN}`}
       noValidate
       data-testid="med-form"
       onSubmit={async (e) => {
         e.preventDefault();
         const x = medErrors(f);
         setErrs(x);
+        // M10 Phase 1 (FUNC-11): a missing value is shown at its field, and the first one is brought into view
+        if (Object.keys(x).length) {
+          const bad = (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(x.name ? "[data-testid=med-name]" : "[data-testid=med-start]");
+          setTimeout(() => reveal(bad), 0);
+        }
         if (!Object.keys(x).length) await onSave({ ...f, times: [...new Set(f.times.filter(Boolean))].sort() });
       }}
     >
@@ -253,7 +261,7 @@ function MedCard({ m, api, lang, list, personName, onEdit, onDelete, onChanged }
 }
 
 /** The Medicines part of My health records (patient) or of a person a family member cares for. */
-export function MedicinesSection({ api, pid, lang, personName = "" }: { api: RestoreApi; pid: string; lang: Lang; personName?: string }) {
+export function MedicinesSection({ api, pid, lang, personName = "", focus = false }: { api: RestoreApi; pid: string; lang: Lang; personName?: string; focus?: boolean }) {
   const [list, err, reload] = useLoad<MedicineList | "not_shared">(() => api.medicines(pid).catch((e) => (e instanceof ApiError && e.status === 403 ? ("not_shared" as const) : Promise.reject(e))), [api, pid]);
   const [form, setForm] = useState<{ id?: string; init: MedicineIn } | null>(null);
   const [del, setDel] = useState<MedicineRow | null>(null);
@@ -272,9 +280,15 @@ export function MedicinesSection({ api, pid, lang, personName = "" }: { api: Res
       return false;
     }
   };
+  const box = useRef<HTMLDivElement>(null);
+  const loaded = list !== null;
+  useEffect(() => {
+    if (focus && loaded) reveal(box.current, { block: "start" });
+  }, [focus, loaded]);
   if (list === "not_shared") return <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px] text-muted" data-testid="pa-medicines-not-shared">{rt(lang, "meds_not_shared")}</p>;
   if (!list) return <p className="m-0" role={err ? "alert" : undefined} data-testid={err ? "rs-error" : "rs-loading"}>{err ?? v1(lang, "loading")}</p>;
   return (
+    <div ref={box} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
     <Box title={rt(lang, "meds_title")} testId="pa-medicines">
       <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="med-never-dose">{v1(lang, "med_never_dose")}</p>
       {lang !== "en" ? <p className="m-0 text-[13px] text-muted">{rt(lang, "lang_note")}</p> : null}
@@ -310,11 +324,12 @@ export function MedicinesSection({ api, pid, lang, personName = "" }: { api: Res
         testId="med-delete-confirm"
       />
     </Box>
+    </div>
   );
 }
 
 /** The Medicines slot of RecordsView (patient and family): one render line there, the client from context. */
-export function MedicinesSlot({ pid, lang }: { pid: string; lang: Lang }) {
+export function MedicinesSlot({ pid, lang, focus = false }: { pid: string; lang: Lang; focus?: boolean }) {
   const api = useContext(RestoreCtx);
-  return api ? <MedicinesSection api={api} pid={pid} lang={lang} /> : null;
+  return api ? <MedicinesSection api={api} pid={pid} lang={lang} focus={focus} /> : null;
 }

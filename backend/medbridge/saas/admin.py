@@ -158,7 +158,13 @@ class TenantIn(BaseModel):
     parent_id: str | None = Field(default=None, max_length=40)
 
 
+def _brand(text: str) -> str:
+    """M10 BRAND-01: database refusals written before the rename say "RSPRS AI"; a screen says MedBridge."""
+    return text.replace("RSPRS AI platform", "MedBridge platform").replace("RSPRS AI", "MedBridge")
+
+
 def _map(msg: str) -> tuple[int, str, str]:
+    msg = _brand(msg)
     head, sep, rest = msg.partition(": ")
     if sep and head in PREFIX:
         st, code = PREFIX[head]
@@ -248,7 +254,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             text = (
                 f"Hello,\n\n{r['tenant_name']} has invited you to join MedBridge as {ROLE_LABEL.get(r['role'], r['role'])}.\n\n"
                 f"To accept, sign in to MedBridge with this email address and open Invitations. The invitation is open until {exp}.\n"
-                "If you were not expecting this, you can ignore this email.\n\nMedBridge, powered by RSPRS AI.\n"
+                "If you were not expecting this, you can ignore this email.\n\nMedBridge\n"
                 "This is a test environment with synthetic data only."
             )
             try:

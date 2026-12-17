@@ -34,6 +34,9 @@ describe("admin demo adapter (PGlite, same database functions as the API)", () =
     expect(mapRefusal("not_found: no such doctor").status).toBe(404);
     expect(mapRefusal("step_up_required: please enter your authenticator code again").code).toBe("step_up_required");
     expect(mapRefusal("entitlement_missing: the plan allows 1 doctor seat(s)").code).toBe("entitlement_missing");
+    // M10 BRAND-01: no "RSPRS AI" reaches a screen through a database refusal
+    expect(mapRefusal("forbidden: only RSPRS AI platform admins can do this").message).toBe("Only MedBridge platform admins can do this.");
+    expect(mapRefusal("forbidden: platform roles are given by RSPRS AI only").message).toBe("Platform roles are given by MedBridge only.");
     const r = mapRefusal("refused: the session must end after it starts");
     expect([r.status, r.message]).toEqual([409, "The session must end after it starts."]);
   });

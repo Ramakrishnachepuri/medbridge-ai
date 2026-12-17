@@ -39,7 +39,6 @@ export function BrandMark({ inverted = false }: { inverted?: boolean }) {
       </span>
       <span className="flex flex-col leading-tight">
         <span className={`text-[19px] font-bold tracking-tight ${inverted ? "text-white" : "text-brand-600"}`}>MedBridge</span>
-        <span className={`text-[12px] font-medium ${inverted ? "text-white/85" : "text-muted"}`}>Powered by RSPRS AI</span>
       </span>
     </span>
   );

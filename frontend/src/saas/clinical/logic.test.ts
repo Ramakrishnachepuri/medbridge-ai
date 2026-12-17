@@ -54,7 +54,7 @@ describe("demo prescription PDF", () => {
     expect(s).toContain("DEMO ONLY - NOT A VALID PRESCRIPTION");
     expect(s).toContain("SYN-C1");
     expect(s).toContain("MedBridge");
-    expect(s).toContain("Powered by RSPRS AI");
+    expect(s).not.toMatch(/Powered by|RSPRS/); // BRAND-01: MedBridge alone
     expect(s).toContain("Fluids \\(and rest\\)"); // escaped
     expect((s.match(/ re\n/g) ?? []).length).toBeGreaterThan(100); // QR modules
     const xref = Number(/startxref\n(\d+)/.exec(s)![1]);

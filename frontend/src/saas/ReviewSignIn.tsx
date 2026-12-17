@@ -38,7 +38,6 @@ export function ReviewSignIn({ client, ws, onDone }: { client: HttpClient; ws: W
           <path d="M9 12l2 2 4-4" />
         </svg>
         <span className="text-[19px] font-semibold text-brand-600">MedBridge</span>
-        <span className="text-[13px] text-muted">Powered by RSPRS AI</span>
       </div>
       <h1 className="text-[24px] font-semibold text-ink">Sign in to the {WS_LABEL[ws]} workspace</h1>
       {err ? (

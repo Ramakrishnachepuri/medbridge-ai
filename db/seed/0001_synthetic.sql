@@ -9,7 +9,7 @@
 SET search_path = mb, public;
 
 INSERT INTO tenants (id, kind, parent_tenant_id, name, slug) VALUES
- ('00000000-0000-0000-0000-000000000001','platform',NULL,'RSPRS AI platform','platform'),
+ ('00000000-0000-0000-0000-000000000001','platform',NULL,'MedBridge platform','platform'),
  ('00000000-0000-0000-0000-0000000000d1','independent_doctor',NULL,'Synthetic Solo Practice','solo-synth'),
  ('00000000-0000-0000-0000-0000000000c1','clinic',NULL,'Synthetic City Clinic','clinic-synth'),
  ('00000000-0000-0000-0000-0000000000e1','organisation',NULL,'Synthetic Health Group','org-synth'),

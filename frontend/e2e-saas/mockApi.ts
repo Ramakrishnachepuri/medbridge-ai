@@ -6,8 +6,8 @@ type Persona = { name: string; mfa: boolean; workspaces: string[]; memberships: 
 const CLINIC = "00000000-0000-0000-0000-0000000000c1";
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 export const PERSONAS: Record<string, Persona> = {
-  "asha.patient@example.test": { name: "Asha (synthetic patient)", mfa: false, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "RSPRS AI platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] },
-  "meena.family@example.test": { name: "Meena (synthetic family member)", mfa: false, workspaces: ["family", "patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "RSPRS AI platform", tenant_kind: "platform", role: "family_member", scope: "tenant" }, { tenant_id: PLATFORM, tenant_name: "RSPRS AI platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] },
+  "asha.patient@example.test": { name: "Asha (synthetic patient)", mfa: false, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "MedBridge platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] },
+  "meena.family@example.test": { name: "Meena (synthetic family member)", mfa: false, workspaces: ["family", "patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "MedBridge platform", tenant_kind: "platform", role: "family_member", scope: "tenant" }, { tenant_id: PLATFORM, tenant_name: "MedBridge platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] },
   "farah.doctor@example.test": { name: "Dr Farah (synthetic)", mfa: true, workspaces: ["doctor"], memberships: [{ tenant_id: CLINIC, tenant_name: "Synthetic City Clinic", tenant_kind: "clinic", role: "doctor", scope: "tenant" }] },
   "clinic.admin@example.test": { name: "Clinic admin (synthetic)", mfa: true, workspaces: ["admin"], memberships: [{ tenant_id: CLINIC, tenant_name: "Synthetic City Clinic", tenant_kind: "clinic", role: "tenant_admin", scope: "tenant" }] },
 };

@@ -2,7 +2,7 @@
 // with a drawn laptop and phone (SVG shapes only: no photos, no pictures of people), four audience
 // cards, a short section per audience, Pricing as a clearly marked placeholder (no prices exist yet:
 // owner decision), About and a footer. EN / TE / HI. Sign in opens the sign-in page of this build.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShellIcon, type ShellIconName } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
 import { rememberLang, storedLang } from "../shell/prefs";
@@ -17,7 +17,6 @@ function Logo() {
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-[22px] font-bold tracking-[-0.01em] text-brand-600">MedBridge</span>
-        <span className="whitespace-nowrap text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
       </span>
     </a>
   );
@@ -70,6 +69,8 @@ export default function Landing({ review = false }: { review?: boolean }) {
   const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
   const setLang = (l: Lang) => (rememberLang(l), setLangState(l));
   const links = landingLinks(review);
+  // M10 Phase 1 (FUNC-19): choosing a menu link closes the menu, so the section heading is not under it
+  const menuRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
@@ -78,7 +79,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
   const btnP = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-brand-600 px-5 text-[16px] font-semibold text-white shadow-[0_10px_20px_-12px_rgba(128,0,32,0.9)] hover:bg-brand-700";
   const btnS = "inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] border-2 border-brand-600 bg-white px-5 text-[16px] font-semibold text-brand-600 hover:bg-brand-100";
   const section = (id: string, title: LandingKey, items: LandingKey[], icon: ShellIconName) => (
-    <section id={id} className="scroll-mt-24 rounded-[22px] border border-brand-200 bg-white p-5 shadow-[0_10px_28px_-20px_rgba(128,0,32,0.45)] md:p-6" data-testid={`landing-${id}`}>
+    <section id={id} className="scroll-mt-36 lg:scroll-mt-24 rounded-[22px] border border-brand-200 bg-white p-5 shadow-[0_10px_28px_-20px_rgba(128,0,32,0.45)] md:p-6" data-testid={`landing-${id}`}>
       <h2 className="m-0 flex items-center gap-2 text-[22px] font-bold text-brand-600"><ShellIcon name={icon} size={24} />{t(title)}</h2>
       <ul className="m-0 mt-3 grid list-none gap-2 p-0">
         {items.map((k) => (
@@ -107,14 +108,14 @@ export default function Landing({ review = false }: { review?: boolean }) {
               </select>
             </label>
             <a href={links.signIn} className={`${btnS} whitespace-nowrap max-sm:px-3`} data-testid="landing-signin">{t("signIn")}</a>
-            <a href={links.getStarted} className={`${btnP} max-sm:hidden`} data-testid="landing-get-started">{t("getStarted")}</a>
+            {links.getStarted ? <a href={links.getStarted} className={`${btnP} max-sm:hidden`} data-testid="landing-get-started">{t("getStarted")}</a> : null}
           </span>
         </div>
-        <details className="border-t border-brand-100 px-4 lg:hidden" data-testid="landing-menu">
+        <details ref={menuRef} className="border-t border-brand-100 px-4 lg:hidden" data-testid="landing-menu">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold text-brand-600"><ShellIcon name="list" size={18} />{t("menu")}</summary>
           <nav aria-label="MedBridge" className="grid pb-2">
             {nav.map(([k, h]) => (
-              <a key={k} href={h} className="flex min-h-11 items-center rounded-[10px] px-2 text-[16px] font-semibold text-ink hover:bg-brand-50">{t(k)}</a>
+              <a key={k} href={h} onClick={() => menuRef.current?.removeAttribute("open")} className="flex min-h-11 items-center rounded-[10px] px-2 text-[16px] font-semibold text-ink hover:bg-brand-50">{t(k)}</a>
             ))}
           </nav>
         </details>
@@ -130,9 +131,10 @@ export default function Landing({ review = false }: { review?: boolean }) {
               <h1 className="m-0 max-w-[620px] text-balance text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-brand-700 sm:text-[46px] lg:text-[48px] xl:text-[52px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[18px] leading-relaxed text-ink">{t("heroLine")}</p>
               <div className="flex flex-wrap gap-3">
-                <a href={links.getStarted} className={`${btnP} min-h-12 px-6 text-[17px]`} data-testid="landing-hero-start">{t("getStarted")}</a>
+                {links.getStarted ? <a href={links.getStarted} className={`${btnP} min-h-12 px-6 text-[17px]`} data-testid="landing-hero-start">{t("getStarted")}</a> : <a href={links.signIn} className={`${btnP} min-h-12 px-6 text-[17px]`} data-testid="landing-hero-signin">{t("signIn")}</a>}
                 <a href="#patients" className={`${btnS} min-h-12 px-6 text-[17px]`}>{t("learnMore")}</a>
               </div>
+              {links.getStarted ? null : <p className="m-0 max-w-[560px] text-[15px] text-muted" data-testid="landing-invite-only">{t("inviteOnly")}</p>}
               <p className="m-0 flex w-fit max-w-full items-center gap-2 rounded-full bg-white/90 px-3 py-1.5 text-[15px] text-muted shadow-[0_4px_14px_-10px_rgba(128,0,32,0.6)]" data-testid="landing-hero-note"><ShellIcon name="shield" size={18} className="shrink-0 text-brand-600" />{t("heroNote")}</p>
             </div>
             <div className="mx-auto w-full max-w-[560px]">
@@ -162,11 +164,11 @@ export default function Landing({ review = false }: { review?: boolean }) {
         </div>
 
         <div className="mx-auto grid max-w-[1180px] gap-5 px-4 pb-14 md:grid-cols-2 md:px-6">
-          <section id="pricing" className="scroll-mt-24 rounded-[22px] border border-dashed border-brand-500/60 bg-brand-50 p-5 md:p-6" data-testid="landing-pricing">
+          <section id="pricing" className="scroll-mt-36 lg:scroll-mt-24 rounded-[22px] border border-dashed border-brand-500/60 bg-brand-50 p-5 md:p-6" data-testid="landing-pricing">
             <h2 className="m-0 flex flex-wrap items-center gap-2 text-[22px] font-bold text-brand-600"><ShellIcon name="wallet" size={24} />{t("pricingTitle")}<span className="rounded-full bg-white px-3 py-0.5 text-[13px] font-semibold text-brand-600 ring-1 ring-brand-200">{t("comingSoon")}</span></h2>
             <p className="m-0 mt-2 text-[16px]">{t("pricingLine")}</p>
           </section>
-          <section id="about" className="scroll-mt-24 rounded-[22px] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white md:p-6" data-testid="landing-about">
+          <section id="about" className="scroll-mt-36 lg:scroll-mt-24 rounded-[22px] bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white md:p-6" data-testid="landing-about">
             <h2 className="m-0 flex items-center gap-2 text-[22px] font-bold"><ShellIcon name="heartPulse" size={24} />{t("aboutTitle")}</h2>
             <p className="m-0 mt-2 text-[16px] text-white">{t("aboutLine")}</p>
           </section>

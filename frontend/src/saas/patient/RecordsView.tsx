@@ -16,9 +16,9 @@ import type { Lang, PatientApi, Records, ReportValueIn } from "./types";
 
 const blankValue = (): ReportValueIn => ({ name: "", value_text: "", unit: "", ref_low: null, ref_high: null, unreadable: false });
 
-export function RecordsView({ api, pid, lang, family = false, canAddReport = true }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean }) {
+export function RecordsView({ api, pid, lang, family = false, canAddReport = true, focusMedicines = false }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canAddReport?: boolean; canAddMedicine?: boolean; focusMedicines?: boolean }) {
   const [r, err, reload] = useLoad<Records>(() => api.records(pid), [api, pid]);
-  const { run, banner } = useAction(reload);
+  const { run, banner, here } = useAction(reload);
   const [date, setDate] = useState("");
   const [lab, setLab] = useState("");
   const [vals, setVals] = useState<ReportValueIn[]>([blankValue()]);
@@ -60,7 +60,7 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
                 className={bPrimary}
                 data-testid="rep-save"
                 onClick={async () => {
-                  if (await run(() => api.addReport(pid, { report_date: date, lab_name: lab, values: vals }), pt(lang, "reportSaved"))) {
+                  if (await run(() => api.addReport(pid, { report_date: date, lab_name: lab, values: vals }), pt(lang, "reportSaved"), "typed")) {
                     setVals([blankValue()]);
                     setLab("");
                   }
@@ -69,11 +69,12 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
                 {tp(lang, "save")}
               </button>
             </div>
+            <div className="mt-2">{here("typed")}</div>
           </details>
         ) : null}
       </Section>
       {/* Medicines slot (M9 restore WP-M): the full medicine list, MedicinesSection.tsx; the database decides who may change it. */}
-      <MedicinesSlot pid={pid} lang={lang} />
+      <MedicinesSlot pid={pid} lang={lang} focus={focusMedicines} />
       <Section title={tp(lang, "prescriptions")} icon="note" testId="pa-rx">
         {r.prescriptions === null ? (
           <NotShared what={tp(lang, "prescriptions")} testId="pa-rx-not-shared" lang={lang} />

@@ -46,20 +46,23 @@ export const LANDING_TEXT = Object.freeze({
   pricingLine: ["Plans and prices for doctors and clinics will be shared before launch.", "డాక్టర్లు, క్లినిక్‌ల ప్లాన్‌లు, ధరలు ప్రారంభానికి ముందు తెలియజేస్తాం.", "डॉक्टरों और क्लिनिकों के प्लान और कीमतें लॉन्च से पहले बताई जाएँगी।"],
   aboutTitle: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
   aboutLine: [
-    "MedBridge brings patients, families, doctors and clinics together in one place. It is built by RSPRS AI. This preview uses made-up people and data only.",
-    "MedBridge రోగులు, కుటుంబాలు, డాక్టర్లు, క్లినిక్‌లను ఒకే చోటకు తెస్తుంది. దీన్ని RSPRS AI తయారు చేసింది. ఈ ప్రివ్యూలో కల్పిత వ్యక్తులు, డేటా మాత్రమే ఉన్నాయి.",
-    "MedBridge मरीज़ों, परिवारों, डॉक्टरों और क्लिनिकों को एक जगह लाता है। इसे RSPRS AI ने बनाया है। इस प्रीव्यू में सिर्फ़ काल्पनिक लोग और डेटा हैं।",
+    "MedBridge brings patients, families, doctors and clinics together in one place. This preview uses made-up people and data only.",
+    "MedBridge రోగులు, కుటుంబాలు, డాక్టర్లు, క్లినిక్‌లను ఒకే చోటకు తెస్తుంది. ఈ ప్రివ్యూలో కల్పిత వ్యక్తులు, డేటా మాత్రమే ఉన్నాయి.",
+    "MedBridge मरीज़ों, परिवारों, डॉक्टरों और क्लिनिकों को एक जगह लाता है। इस प्रीव्यू में सिर्फ़ काल्पनिक लोग और डेटा हैं।",
   ],
   footerNote: ["Health information here is for learning, not medical advice. Emergency? Call 108 or 112.", "ఇక్కడి ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే, వైద్య సలహా కాదు. అత్యవసరమా? 108 లేదా 112కి కాల్ చేయండి.", "यहाँ की स्वास्थ्य जानकारी सीखने के लिए है, चिकित्सा सलाह नहीं। आपात स्थिति? 108 या 112 पर कॉल करें।"],
   aiNote: ["", "ఈ తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా సమీక్షించలేదు. ఇంగ్లీష్ ప్రామాణికం.", "यह हिंदी पाठ AI की मदद से लिखा गया है, अभी समीक्षा नहीं हुई। अंग्रेज़ी ही मानक है।"],
   language: ["Language", "భాష", "भाषा"],
+  // M10 Phase 1 (FUNC-22): the review build has no sign-up (invitation only), so it offers Sign in alone
+  inviteOnly: ["This preview is by invitation only. Sign in with the account you were invited with.", "ఈ ప్రివ్యూ ఆహ్వానం ద్వారా మాత్రమే. మీకు ఆహ్వానం వచ్చిన ఖాతాతో సైన్ ఇన్ చేయండి.", "यह प्रीव्यू केवल निमंत्रण से है। जिस खाते से आपको निमंत्रण मिला है, उससे साइन इन करें।"],
   deviceLabel: ["Drawing of the MedBridge dashboard on a laptop and a phone", "ల్యాప్‌టాప్, ఫోన్‌లో MedBridge డాష్‌బోర్డ్ చిత్రం", "लैपटॉप और फ़ोन पर MedBridge डैशबोर्ड का चित्र"],
 } satisfies Record<string, T3>);
 
 export type LandingKey = keyof typeof LANDING_TEXT;
 export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], lang);
 
-/** Where Sign in and Get started go: the review site's root is its sign-in page; elsewhere the patient page signs in. */
-export function landingLinks(review: boolean): { signIn: string; getStarted: string } {
-  return review ? { signIn: "/", getStarted: "/" } : { signIn: "./patient.html", getStarted: "./" };
+/** Where Sign in and Get started go: the review site's root is its sign-in page (no Get started there: invitation
+ * only, M10 Phase 1 FUNC-22); elsewhere the patient page signs in. */
+export function landingLinks(review: boolean): { signIn: string; getStarted: string | null } {
+  return review ? { signIn: "/", getStarted: null } : { signIn: "./patient.html", getStarted: "./" };
 }

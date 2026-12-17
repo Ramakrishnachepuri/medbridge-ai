@@ -179,7 +179,8 @@ test("demo bar is one slim bar on desktop and still says the data is made up; la
     await expect(page.getByTestId("landing-audiences")).toBeVisible();
     await expect(page.getByTestId("landing-pricing")).toContainText("Coming soon");
     await expect(page.getByTestId("landing-signin")).toBeVisible();
-    await expect(page.getByText("Powered by RSPRS AI").first()).toBeVisible();
+    // M10 BRAND-01 (owner 2026-12-16): the landing page carries no "Powered by" or "built by RSPRS AI" line
+    await expect(page.getByText(/RSPRS/)).toHaveCount(0);
     if (size.name === "desktop") await expect(page.getByTestId("landing-nav")).toBeVisible();
     else await expect(page.getByTestId("landing-menu")).toBeVisible();
     // the heading stays inside the screen and the page has no images (drawn shapes only)

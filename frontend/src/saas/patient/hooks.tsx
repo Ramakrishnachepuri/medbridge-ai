@@ -3,35 +3,37 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../types";
 import { confirmedCountry, useCountryChoice } from "../shell/prefs";
 import type { PatientApi } from "./types";
+import { ResultLine } from "../ui/reveal";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
+/**
+ * Run an action and show what happened. M10 Phase 1 (FUNC-02, 08, 09, 11-14): the message is shown
+ * where the person pressed (`at`: the key of the row or form; `here(key)` renders it there) or, with no
+ * key, in `banner`; either way it scrolls into view and takes focus (ui/reveal.tsx).
+ */
 export function useAction(after: () => void) {
-  const [err, setErr] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
+  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number }>({ ok: null, err: null, seq: 0 });
   const run = useCallback(
-    async (f: () => Promise<unknown>, done?: string) => {
-      setErr(null);
-      setOk(null);
+    async (f: () => Promise<unknown>, done?: string, at?: string) => {
+      setRes((r) => ({ ok: null, err: null, at: r.at, seq: r.seq }));
       try {
         await f();
-        if (done) setOk(done);
+        setRes((r) => ({ ok: done ?? null, err: null, at, seq: r.seq + 1 }));
         after();
         return true;
       } catch (e) {
-        setErr(errText(e));
+        setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
         return false;
       }
     },
     [after],
   );
-  const banner = (
-    <>
-      {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
-      {ok ? <p className="rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="pa-ok">{ok}</p> : null}
-    </>
-  );
-  return { run, banner };
+  const line = <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="pa-ok" errId="pa-error" />;
+  const banner = res.at === undefined ? line : null;
+  const here = (key: string) => (res.at === key ? line : null);
+  const clear = useCallback(() => setRes((r) => ({ ok: null, err: null, seq: r.seq })), []);
+  return { run, banner, here, clear };
 }
 
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string | null, () => void] {

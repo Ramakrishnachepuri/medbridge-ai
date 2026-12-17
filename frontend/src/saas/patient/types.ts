@@ -207,6 +207,8 @@ export interface DirectoryDoctor {
   next_slot: string | null;
   modes: string[];
   bookable: true;
+  /** M10 Phase 1 (migration 0028): the same for every place one doctor works; one card per person. */
+  person_key?: string;
 }
 export interface DraftDoctor {
   id: string;

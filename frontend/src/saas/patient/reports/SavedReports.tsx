@@ -11,6 +11,7 @@ import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from ".
 import { rt } from "./text";
 import { emergencyEdu } from "../emergency";
 import { SpeakButton } from "../../voice/voice";
+import { REVEAL_MARGIN, useReveal } from "../../ui/reveal";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -22,7 +23,7 @@ function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typ
 
 const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
 
-export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string) => void }) {
+export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged, here }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string, at?: string) => void; here?: (at: string) => React.ReactNode }) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const all = toV1(reports);
@@ -42,7 +43,7 @@ export function SavedReports({ api, lang, reports, person, country, canEdit, onC
               <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-brand-600">{rt(lang, "results")}</summary>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {rep.values.map((v, i) => (
-                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} country={country} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"))} />
+                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} country={country} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"), `value:${v.id}`)} result={v.id ? here?.(`value:${v.id}`) : null} />
                 ))}
               </ul>
             </details>
@@ -85,8 +86,12 @@ function rangeOf(v: ReportValue): string {
   return v.ref_text ?? "";
 }
 
-function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void }) {
+function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed, result }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void; result?: React.ReactNode }) {
   const [open, setOpen] = useState<"explain" | "fix" | null>(null);
+  // M10 Phase 1 (FUNC-20): the explanation or the correction form opens in view
+  const [opened, setOpened] = useState(0);
+  const panelRef = useReveal<HTMLDivElement>(open ? `${open}:${opened}` : null, { focus: false });
+  const toggle = (w: "explain" | "fix") => (setOpen(open === w ? null : w), setOpened((n) => n + 1));
   const [fix, setFix] = useState<ValueFix>(() => fixOf(v));
   const [err, setErr] = useState<string | null>(null);
   const t = (k: Parameters<typeof tr>[0], x?: Record<string, string | number>) => tr(k, lang, x);
@@ -105,11 +110,12 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
         <span data-testid="pa-flag"><Chip t={tone(v.flag, v.unreadable)}>{flagText}</Chip></span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "explain"} onClick={() => setOpen(open === "explain" ? null : "explain")} data-testid="pa-value-explain">{rt(lang, "explain")}</button>
-        {canEdit ? <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "fix"} onClick={() => (setFix(fixOf(v)), setErr(null), setOpen(open === "fix" ? null : "fix"))} data-testid="pa-value-correct">{rt(lang, "correct")}</button> : null}
+        <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "explain"} onClick={() => toggle("explain")} data-testid="pa-value-explain">{rt(lang, "explain")}</button>
+        {canEdit ? <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "fix"} onClick={() => (setFix(fixOf(v)), setErr(null), toggle("fix"))} data-testid="pa-value-correct">{rt(lang, "correct")}</button> : null}
       </div>
+      {result}
       {ex ? (
-        <div className="grid gap-2 rounded-[10px] bg-brand-50 p-3 text-[15px] leading-[1.55]" lang={lang} data-testid="pa-explain">
+        <div ref={panelRef} className={`grid gap-2 rounded-[10px] bg-brand-50 p-3 text-[15px] leading-[1.55] ${REVEAL_MARGIN}`} lang={lang} data-testid="pa-explain">
           <div>
             <h4 className="m-0 text-[15px] font-semibold">{t("ex_what")}</h4>
             <p className="m-0" data-testid="pa-explain-what">{ex.what ?? t("ex_not_in_list")}</p>
@@ -137,7 +143,7 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
         </div>
       ) : null}
       {open === "fix" ? (
-        <div className="grid gap-2 rounded-[10px] border border-brand-200 p-3" data-testid="pa-fix">
+        <div ref={panelRef} className={`grid gap-2 rounded-[10px] border border-brand-200 p-3 ${REVEAL_MARGIN}`} data-testid="pa-fix">
           <p className="m-0 font-semibold">{rt(lang, "correctTitle")}</p>
           {err ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-fix-error">{err}</p> : null}
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">

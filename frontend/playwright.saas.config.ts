@@ -25,16 +25,20 @@ const OFFLINE_SPEC = /saas-m9-offline\.spec\.ts/;
 const NOT_HERE = [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC, OFFLINE_SPEC];
 /** Specs that also run on the two Chromium tablet projects (M9, QA-M9-04). */
 const TABLET_SPECS = /saas-m2-clinical\.spec\.ts|saas-m9-tablet-layout\.spec\.ts/;
+/** M10 Phase 1 (results in view, e2e-saas/inView.ts): desktop Chromium runs the flows at 390x844, 820x1180 and
+ * 1440x900 (tag @m10-sizes); every other project runs them once on its own screen (tag @m10-native). */
+const M10_SIZES = /@m10-sizes/;
+const M10_NATIVE = /@m10-native/;
 const all = [
-  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, TZ_SPEC] },
-  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC] },
-  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: NOT_HERE },
+  { name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 }, launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, TZ_SPEC], grepInvert: M10_NATIVE },
+  { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: fakeMicChromium }, testIgnore: [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC], grepInvert: M10_SIZES },
+  { name: "firefox", use: { ...devices["Desktop Firefox"], launchOptions: fakeMicFirefox }, testIgnore: NOT_HERE, grepInvert: M10_SIZES },
   // M8 (tracker 17): Firefox as a real person has it, form history ON (Firefox's default), for the sign-in
   // spec only. Every other project keeps form history off (e2e-firefox.ts, B7) and does not run this spec.
   { name: "firefox-formfill", use: { ...devices["Desktop Firefox"], launchOptions: { firefoxUserPrefs: { "browser.formfill.enable": true } } }, testMatch: FORMFILL_SPEC },
-  { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: NOT_HERE },
-  { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: NOT_HERE },
-  { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: NOT_HERE },
+  { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: NOT_HERE, grepInvert: M10_SIZES },
+  { name: "iphone", use: { ...devices["iPhone 13"] }, testIgnore: NOT_HERE, grepInvert: M10_SIZES },
+  { name: "tablet", use: { ...devices["iPad (gen 7)"] }, testIgnore: NOT_HERE, grepInvert: M10_SIZES },
   // M9 (QA-M9-04): iPad size and touch in Chromium (what Chrome on an iPad-size screen lays out, and close
   // to an Android tablet), plus an Android tablet profile. The doctor's consultation specs only, in CI part 1.
   { name: "tablet-chromium", use: { ...devices["iPad (gen 7)"], defaultBrowserType: "chromium" as const, launchOptions: fakeMicChromium }, testMatch: TABLET_SPECS },

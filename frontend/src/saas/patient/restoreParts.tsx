@@ -2,6 +2,7 @@
 import { createContext, useCallback, useEffect, useRef, useState } from "react";
 import { bDanger, bQuiet, card } from "../clinical/brand";
 import { ApiError } from "../types";
+import { REVEAL_MARGIN, useReveal } from "../ui/reveal";
 import type { RestoreApi } from "./restoreTypes";
 
 /** The restored-features client, provided once by WorkspaceView so a slot in another module needs no new props. */
@@ -21,11 +22,14 @@ export function Box({ title, children, testId, right }: { title: string; childre
   );
 }
 
+/** A result line of the restored sections; M10 Phase 1 (FUNC-11): it scrolls into view and takes focus when it appears (ui/reveal.tsx). */
 export function Msg({ ok, err }: { ok?: string | null; err?: string | null }) {
+  const errRef = useReveal<HTMLParagraphElement>(err || null);
+  const okRef = useReveal<HTMLParagraphElement>(err ? null : ok || null);
   return (
     <>
-      {err ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="rs-error">{err}</p> : null}
-      {ok ? <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="rs-ok">{ok}</p> : null}
+      {err ? <p ref={errRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none ${REVEAL_MARGIN}`} role="alert" data-testid="rs-error">{err}</p> : null}
+      {ok ? <p ref={okRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f] outline-none ${REVEAL_MARGIN}`} role="status" data-testid="rs-ok">{ok}</p> : null}
     </>
   );
 }

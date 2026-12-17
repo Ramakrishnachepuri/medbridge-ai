@@ -2,7 +2,8 @@
 // explanation, Switch workspace only for people with two or more authorised workspaces, clinic picker
 // only for two or more clinics, one language picker for the whole workspace, burgundy sidebar on
 // desktop, bottom bar (4 tabs + More) on phones. The caller owns the data and routing.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { revealPageTop } from "../ui/reveal";
 import { useDesktop, useTablet } from "./useDesktop";
 import { tu } from "./ui2Text";
 import { PRODUCT_NAME } from "../../app/lib/brandName";
@@ -127,7 +128,7 @@ export function PageHeader({ title, purpose, action }: { title: string; purpose:
   return (
     <div className="flex flex-wrap items-start justify-between gap-3" data-testid="page-header">
       <div className="min-w-0">
-        <h1 className="m-0 text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink md:text-[30px]" data-testid="page-title">{title}</h1>
+        <h1 id="ws-page-title" tabIndex={-1} className="m-0 text-[26px] font-bold leading-tight tracking-[-0.01em] text-ink outline-none md:text-[30px]" data-testid="page-title">{title}</h1>
         <p className="m-0 mt-1 text-[15px] text-muted md:text-[16px]" data-testid="page-purpose">{purpose}</p>
       </div>
       {action}
@@ -150,6 +151,8 @@ export interface ShellProps {
   items: NavItem[];
   tab: string;
   onTab: (id: string) => void;
+  /** M10 Phase 1: grows with every move to a tab; each change opens the page at its top, focus on its heading. */
+  navKey?: number;
   onSwitch?: (ws: ShellWs) => void;
   onSignOut?: () => void;
   /** Buttons in the top bar before the name (Medical reference, Updates). */
@@ -171,6 +174,11 @@ export function WorkspaceShell(p: ShellProps) {
   const desktop = useDesktop();
   const tablet = useTablet();
   const [wideMenu, setWideMenu] = useState(false);
+  const firstNav = useRef(p.navKey);
+  useEffect(() => {
+    if (p.navKey === undefined || p.navKey === firstNav.current) return;
+    revealPageTop(document.getElementById("ws-page-title") ? "ws-page-title" : "ws-main");
+  }, [p.navKey]);
   const rail = desktop && tablet && !wideMenu;
   // M9 UI-2: on a tablet with a clinic picker, the role and the picker get their own row under the brand (one row would wrap unevenly)
   const splitHeader = desktop && tablet && p.places.length > 1;
@@ -219,7 +227,6 @@ export function WorkspaceShell(p: ShellProps) {
       </span>
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="text-[20px] font-bold tracking-[-0.01em] text-brand-600" data-testid="ws-brand">{PRODUCT_NAME}</span>
-        <span className="whitespace-nowrap text-[12px] font-medium text-muted">Powered by RSPRS AI</span>
       </span>
     </span>
   );

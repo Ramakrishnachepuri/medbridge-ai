@@ -4,7 +4,14 @@
 // i18n.ts with Telugu and Hindi.
 export { pick, SHELL_TEXT, SOLO_TEXT, TAB_TEXT, TIP_TEXT, WS_TEXT } from "./i18n";
 
-export const BRAND = { name: "MedBridge", tagline: "Powered by RSPRS AI" } as const;
+// M10 Phase 1 (BRAND-01, owner 2026-12-16): "MedBridge" alone is the product brand; no "Powered by" line.
+export const BRAND = { name: "MedBridge" } as const;
+/** The words no SaaS screen, title or file may show any more (BRAND-01), in English, Telugu and Hindi spellings. */
+export const RETIRED_TAGLINE = /powered by\s*rsprs|rsprs\s*ai\s*(ద్వారా|द्वारा)|rsprs ai తయారు|rsprs ai ने बनाया|built by rsprs/i;
+/** The page title of a SaaS page: the product name, without the retired tagline (src/app sets its own). */
+export function saasTitle(page?: string): string {
+  return page ? `MedBridge: ${page}` : "MedBridge";
+}
 
 /** Banned words and patterns, each with a short name for reports. */
 export const BANNED: readonly { name: string; re: RegExp }[] = Object.freeze([

@@ -47,7 +47,6 @@ export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Ar
   // header band
   c += `q ${BLUSH} rg 0 ${H - 96} ${W} 96 re f Q\n`;
   c += text(40, H - 52, 24, "MedBridge", true, BURGUNDY);
-  c += text(40, H - 72, 11, "Powered by RSPRS AI");
   c += text(330, H - 52, 12, PDF_WATERMARK, true, BURGUNDY);
   c += text(330, H - 70, 10, "Synthetic data. Not for dispensing.");
   if (rx.is_simulated) c += text(330, H - 86, 10, SIMULATED_PDF_LABEL, true, BURGUNDY);

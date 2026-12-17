@@ -19,7 +19,8 @@ const PREFIX: Record<string, [number, string]> = {
 
 /** Same mapping as medbridge.saas.admin._map: 'prefix: message' -> status, code, sentence. */
 export function mapRefusal(msg: string): ApiError {
-  const line = msg.split("\n")[0];
+  // M10 BRAND-01: refusals written in the database before the rename say "RSPRS AI"; a screen says MedBridge
+  const line = msg.split("\n")[0].replace(/RSPRS AI platform/g, "MedBridge platform").replace(/RSPRS AI/g, "MedBridge");
   const i = line.indexOf(": ");
   const head = i > 0 ? line.slice(0, i) : "";
   const rest = i > 0 ? line.slice(i + 2) : line;

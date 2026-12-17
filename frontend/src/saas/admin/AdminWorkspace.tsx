@@ -3,6 +3,7 @@
 // organisations. Every screen shows only what the caller's role allows; the database functions make
 // the final decision (db/migrations/0013_clinic_admin_workspace.sql). No patient names anywhere here.
 import { useCallback, useEffect, useState } from "react";
+import { reveal, REVEAL_MARGIN, ResultLine, useRevealOnMount } from "../ui/reveal";
 import { ax, axs } from "./adText";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
 import { StepUpDialog } from "../clinical/DoctorClinical";
@@ -83,22 +84,24 @@ const statusTone = (s: string): "ok" | "warn" | "muted" | "brand" =>
 /** Counts from 1 to 4 come back as "<5" (small numbers are hidden); shown in words. */
 const countText = (c: Count | undefined, lang: Lang = "en") => (c === undefined ? "0" : c === "<5" ? ax(lang, "Fewer than 5") : String(c));
 
-/** Runs an action; asks for a fresh authenticator code when the server says so, then retries. */
+/**
+ * Runs an action; asks for a fresh authenticator code when the server says so, then retries.
+ * M10 Phase 1 (FUNC-17): the result is shown at the row or form pressed (`at`, rendered by `here(at)`)
+ * or, without a key, in `banner`; either way it scrolls into view and takes focus (ui/reveal.tsx).
+ */
 function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
-  const [err, setErr] = useState<string | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
-  const [retry, setRetry] = useState<null | { f: () => Promise<unknown>; done?: string }>(null);
+  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number }>({ ok: null, err: null, seq: 0 });
+  const [retry, setRetry] = useState<null | { f: () => Promise<unknown>; done?: string; at?: string }>(null);
   const run = useCallback(
-    async (f: () => Promise<unknown>, done?: string) => {
-      setErr(null);
-      setOk(null);
+    async (f: () => Promise<unknown>, done?: string, at?: string) => {
+      setRes((r) => ({ ok: null, err: null, at: r.at, seq: r.seq }));
       try {
         await f();
-        if (done) setOk(done);
+        setRes((r) => ({ ok: done ?? null, err: null, at, seq: r.seq + 1 }));
         after();
       } catch (e) {
-        if (e instanceof ApiError && e.code === "step_up_required") setRetry({ f, done });
-        else setErr(errText(e));
+        if (e instanceof ApiError && e.code === "step_up_required") setRetry({ f, done, at });
+        else setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
       }
     },
     [after],
@@ -110,25 +113,14 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
       onDone={() => {
         const r = retry;
         setRetry(null);
-        void run(r.f, r.done ?? ax(lang, "Done."));
+        void run(r.f, r.done ?? ax(lang, "Done."), r.at);
       }}
     />
   ) : null;
-  const banner = (
-    <>
-      {err ? (
-        <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="adm-error">
-          {err}
-        </p>
-      ) : null}
-      {ok ? (
-        <p className="rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="adm-ok">
-          {ok}
-        </p>
-      ) : null}
-    </>
-  );
-  return { run, dialog, banner };
+  const line = <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
+  const banner = res.at === undefined ? line : null;
+  const here = (key: string) => (res.at === key ? line : null);
+  return { run, dialog, banner, here };
 }
 
 function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string | null, () => void] {
@@ -153,9 +145,11 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string 
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
 // ---------------------------------------------------------------- overview
-export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onNav?: (tab: string) => void }) {
-  const k = (label: string, value: number | string | null, icon: IconName, id: string, tab?: string, help?: string) =>
-    value === null ? null : <StatCard key={id} label={label} value={value} icon={SHELL_OF[icon] ?? "dashboard"} testId={`kpi-${id}`} onClick={onNav && tab ? () => onNav(tab) : undefined} help={help} lang={lang} />;
+export function AdminOverview({ o, lang, onNav, queue = false }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean }) {
+  // M10 Phase 1 (FUNC-21): "Appointments today" and "Checked in today" lead to today's queue below when it is shown
+  const toQueue = queue ? () => reveal(document.querySelector<HTMLElement>("[data-testid=adm-queue]"), { block: "start" }) : undefined;
+  const k = (label: string, value: number | string | null, icon: IconName, id: string, tab?: string, help?: string, go?: () => void) =>
+    value === null ? null : <StatCard key={id} label={label} value={value} icon={SHELL_OF[icon] ?? "dashboard"} testId={`kpi-${id}`} onClick={go ?? (onNav && tab ? () => onNav(tab) : undefined)} help={help} lang={lang} />;
   return (
     <section className="grid gap-3" data-testid="adm-overview" aria-label={o.tenant.name}>
       <div className="flex flex-wrap items-center gap-2">
@@ -163,8 +157,8 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
         {o.tenant.is_synthetic ? <Chip tone="muted">{ax(lang, "Made-up test data")}</Chip> : null}
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "calendar", "today")}
-        {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "check", "checked-in")}
+        {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "calendar", "today", undefined, undefined, toQueue)}
+        {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "check", "checked-in", undefined, undefined, toQueue)}
         {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0), "shield", "doctors-review", "doctors", tip(lang, "doctorChecks"))}
         {k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "stethoscope", "doctors-verified", "doctors")}
         {k(o.platform ? ax(lang, "Platform team") : ax(lang, "Active staff"), o.members, "users", "members", "members")}
@@ -259,8 +253,10 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
 function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lang: Lang; platform: boolean }) {
   const title = ta(lang, platform ? "team" : "members");
   const [m, err, reload] = useLoad<Members>(() => api.members(t), [t]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here } = useAction(api, reload, lang);
   const roles = platform ? PLATFORM_INVITE_ROLES : INVITE_ROLES;
+  // M10 Phase 1 (FUNC-17): Pause access and Withdraw invitation ask first, at the row; results show there
+  const [ask, setAsk] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [role, setRole] = useState(roles[0]);
   return (
@@ -274,7 +270,7 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
           void run(async () => {
             await api.invite(t, email, role);
             setEmail("");
-          }, ax(lang, "Invitation sent to {email}. They accept it after signing in with that email.", { email }));
+          }, ax(lang, "Invitation sent to {email}. They accept it after signing in with that email.", { email }), "invite-form");
         }}
       >
         <label className="grid gap-1 text-[15px] font-semibold">
@@ -294,6 +290,7 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
         <button type="submit" className={`${bPrimary} self-end`} data-testid="invite-send">
           {ta(lang, "invite")}
         </button>
+        <div className="sm:col-span-3">{here("invite-form")}</div>
       </form>
       <ul className="grid gap-2">
         {m?.members.map((x) => (
@@ -314,16 +311,20 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
               <Chip tone={statusTone(x.status)}>{axs(lang, STATUS_NAME[x.status]) ?? x.status}</Chip>
               {!x.is_me ? (
                 x.status === "active" ? (
-                  <button type="button" className={bQuiet} onClick={() => run(() => api.setMemberStatus(t, x.membership_id, "suspended"), `${x.display_name} is suspended and has no access now.`)} data-testid="member-suspend">
+                  <button type="button" className={bQuiet} aria-expanded={ask === `m:${x.membership_id}`} onClick={() => setAsk(`m:${x.membership_id}`)} data-testid="member-suspend">
                     {ta(lang, "suspend")}
                   </button>
                 ) : (
-                  <button type="button" className={bQuiet} onClick={() => run(() => api.setMemberStatus(t, x.membership_id, "active"), `${x.display_name} is active again.`)} data-testid="member-reactivate">
+                  <button type="button" className={bQuiet} onClick={() => run(() => api.setMemberStatus(t, x.membership_id, "active"), `${x.display_name} is active again.`, `m:${x.membership_id}`)} data-testid="member-reactivate">
                     {ta(lang, "reactivate")}
                   </button>
                 )
               ) : null}
             </span>
+            {ask === `m:${x.membership_id}` ? (
+              <RowConfirm testId="member-suspend-confirm" text={ax(lang, "Pause access for {name}? They cannot sign in to this organisation until you turn it back on.", { name: x.display_name })} yes={ax(lang, "Yes, pause access")} no={ax(lang, "Keep access")} yesId="member-suspend-yes" noId="member-suspend-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.setMemberStatus(t, x.membership_id, "suspended"), `${x.display_name} is suspended and has no access now.`, `m:${x.membership_id}`))} />
+            ) : null}
+            {here(`m:${x.membership_id}`) ? <div className="basis-full">{here(`m:${x.membership_id}`)}</div> : null}
           </li>
         ))}
       </ul>
@@ -342,27 +343,58 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
                 <span className="flex items-center gap-2">
                   <Chip tone={statusTone(i.status)}>{axs(lang, STATUS_NAME[i.status]) ?? i.status}</Chip>
                   {i.status === "invited" ? (
-                    <button type="button" className={bQuiet} onClick={() => run(() => api.revokeInvite(t, i.id), ax(lang, "Invitation withdrawn."))} data-testid="invite-revoke">
+                    <button type="button" className={bQuiet} aria-expanded={ask === `i:${i.id}`} onClick={() => setAsk(`i:${i.id}`)} data-testid="invite-revoke">
                       {ax(lang, "Withdraw")}
                     </button>
                   ) : null}
                 </span>
+                {ask === `i:${i.id}` ? (
+                  <RowConfirm testId="invite-revoke-confirm" text={ax(lang, "Withdraw the invitation to {email}? The link in their email stops working.", { email: i.email })} yes={ax(lang, "Yes, withdraw")} no={ax(lang, "Keep it")} yesId="invite-revoke-yes" noId="invite-revoke-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.revokeInvite(t, i.id), ax(lang, "Invitation withdrawn."), "invites"))} />
+                ) : null}
               </li>
             ))}
           </ul>
         </>
       ) : null}
+      {here("invites")}
       <p className="m-0 text-[14px] text-muted">{ax(lang, "Doctors, front desk and admins add an authenticator app the first time they sign in. You cannot change your own access. A doctor you invite gets the Doctor workspace only, never clinic admin.")}</p>
       {dialog}
     </Section>
   );
 }
 
+/** A yes/no question under the row it is about (M10 Phase 1, FUNC-17). */
+function RowConfirm({ text, yes, no, onYes, onNo, testId, yesId, noId }: { text: string; yes: string; no: string; onYes: () => void; onNo: () => void; testId: string; yesId: string; noId: string }) {
+  const ref = useRevealOnMount<HTMLDivElement>();
+  return (
+    <div ref={ref} tabIndex={-1} role="alertdialog" aria-label={text} className={`flex basis-full flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2 outline-none ${REVEAL_MARGIN}`} data-testid={testId}>
+      <span className="text-[15px]">{text}</span>
+      <button type="button" className={bDanger} onClick={onYes} data-testid={yesId}>{yes}</button>
+      <button type="button" className={bQuiet} onClick={onNo} data-testid={noId}>{no}</button>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- clinics
 function ClinicsView({ api, t, lang, canEdit }: { api: AdminApi; t: string; lang: Lang; canEdit: boolean }) {
   const [cs, err, reload] = useLoad<Clinic[]>(() => api.clinics(t), [t]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here } = useAction(api, reload, lang);
   const [edit, setEdit] = useState<Clinic | null>(null);
+  // M10 Phase 1 (FUNC-06): the form is keyed by the clinic it edits ("new" for Add clinic), so pressing Edit
+  // on another clinic always loads that clinic's own values; Save sends exactly what the form shows.
+  const form = edit ? (
+    <ClinicForm key={edit.id || "new"} lang={lang}
+      c={edit}
+      onCancel={() => setEdit(null)}
+      onSave={(x) => {
+        const id = edit.id;
+        void run(async () => {
+          await api.saveClinic(t, x, id || undefined);
+          setEdit(null);
+        }, ax(lang, "Clinic saved."), id ? `clinic:${id}` : "clinic:new");
+      }}
+    />
+  ) : null;
   return (
     <Section title={ta(lang, "clinics")} icon="clipboard" testId="adm-clinics" right={canEdit ? <button type="button" className={bSecondary} onClick={() => setEdit({ id: "", name: "", city: "", state_code: "", timezone: "Asia/Kolkata", status: "active", opening_hours: {}, default_fee_paise: null, modes: ["video"], front_desk_phone: null, token_prefix: "A", doctors: [] })} data-testid="clinic-new">{ax(lang, "Add clinic")}</button> : null}>
       {banner}
@@ -393,28 +425,21 @@ function ClinicsView({ api, t, lang, canEdit }: { api: AdminApi; t: string; lang
                     .join(", ")
                 : "not set"}
             </span>
+            {edit?.id === c.id ? form : null}
+            {here(`clinic:${c.id}`)}
           </li>
         ))}
       </ul>
-      {edit ? (
-        <ClinicForm lang={lang}
-          c={edit}
-          onCancel={() => setEdit(null)}
-          onSave={(x) =>
-            run(async () => {
-              await api.saveClinic(t, x, edit.id || undefined);
-              setEdit(null);
-            }, ax(lang, "Clinic saved."))
-          }
-        />
-      ) : null}
+      {edit && !edit.id ? form : null}
+      {here("clinic:new")}
       {dialog}
     </Section>
   );
 }
 
-function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; onSave: (x: Omit<Clinic, "id" | "status" | "doctors">) => void; onCancel: () => void; lang?: Lang }) {
+export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; onSave: (x: Omit<Clinic, "id" | "status" | "doctors">) => void; onCancel: () => void; lang?: Lang }) {
   const [x, setX] = useState({ ...c, fee: c.default_fee_paise === null ? "" : String(c.default_fee_paise / 100) });
+  const ref = useRevealOnMount<HTMLFormElement>();
   const day = (d: number) => x.opening_hours[String(d)];
   const setDay = (d: number, v: [string, string] | null) => {
     const h = { ...x.opening_hours };
@@ -424,7 +449,10 @@ function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; onSave: (
   };
   return (
     <form
-      className="grid gap-2 rounded-[12px] border-2 border-brand-200 p-3"
+      ref={ref}
+      tabIndex={-1}
+      aria-label={c.id ? ax(lang, "Edit clinic: {name}", { name: c.name }) : ax(lang, "New clinic")}
+      className={`grid gap-2 rounded-[12px] border-2 border-brand-200 p-3 outline-none ${REVEAL_MARGIN}`}
       onSubmit={(e) => {
         e.preventDefault();
         onSave({ name: x.name, city: x.city, state_code: x.state_code.toUpperCase(), timezone: "Asia/Kolkata", opening_hours: x.opening_hours, default_fee_paise: x.fee === "" ? null : Math.round(Number(x.fee) * 100), modes: x.modes, front_desk_phone: x.front_desk_phone || null, token_prefix: x.token_prefix.toUpperCase() });
@@ -503,8 +531,10 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
   const [status, setStatus] = useState(platform ? "under_review" : "");
   const [ds, err, reload] = useLoad<Doctor[]>(() => api.doctors(t, status), [t, status]);
   const [open, setOpen] = useState<string | null>(null);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here } = useAction(api, reload, lang);
   const isAdmin = roles.includes("tenant_admin");
+  // M10 Phase 1: a check, approval or profile change shows its result at the doctor it is about
+  const runAt = (id: string): Run => (f, done) => run(f, done, `doc:${id}`);
   return (
     <Section title={ta(lang, "doctors")} icon="stethoscope" testId="adm-doctors">
       <div className="flex flex-wrap gap-1" role="group" aria-label={ax(lang, "Filter by status")}>
@@ -548,11 +578,12 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
             </span>
             {open === d.id ? (
               platform ? (
-                <VerifyPanel lang={lang} api={api} t={t} d={d} run={run} />
+                <VerifyPanel lang={lang} api={api} t={t} d={d} run={runAt(d.id)} />
               ) : (
-                <ProfilePanel d={d} run={run} api={api} t={t} lang={lang} />
+                <ProfilePanel d={d} run={runAt(d.id)} api={api} t={t} lang={lang} />
               )
             ) : null}
+            {here(`doc:${d.id}`)}
           </li>
         ))}
       </ul>
@@ -703,7 +734,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
 // ---------------------------------------------------------------- schedules
 function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
   const [s, err, reload] = useLoad<Schedules>(() => api.schedules(t), [t]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here } = useAction(api, reload, lang);
   const [weeks, setWeeks] = useState(2);
   const [f, setF] = useState({ doctor_id: "", weekday: 1, start_local: "09:00", end_local: "12:00", slot_minutes: 20, modes: ["video"], fee: "" });
   const [off, setOff] = useState({ on_date: "", reason: "Holiday", doctor_id: "" });
@@ -772,7 +803,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         className="grid gap-2 rounded-[12px] border border-brand-200 p-3 sm:grid-cols-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api.saveSchedule(t, { doctor_id: f.doctor_id || doctors[0]?.id || "", clinic_id: null, weekday: f.weekday, start_local: f.start_local, end_local: f.end_local, slot_minutes: f.slot_minutes, modes: f.modes, fee_paise: f.fee === "" ? null : Math.round(Number(f.fee) * 100), active: true }), ax(lang, "Session added."));
+          void run(() => api.saveSchedule(t, { doctor_id: f.doctor_id || doctors[0]?.id || "", clinic_id: null, weekday: f.weekday, start_local: f.start_local, end_local: f.end_local, slot_minutes: f.slot_minutes, modes: f.modes, fee_paise: f.fee === "" ? null : Math.round(Number(f.fee) * 100), active: true }), ax(lang, "Session added."), "sched-form");
         }}
         data-testid="sched-form"
       >
@@ -821,6 +852,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         <button type="submit" className={`${bSecondary} self-end sm:col-span-2`} data-testid="sched-add">
           {ax(lang, "Add video session")}
         </button>
+        <div className="sm:col-span-4">{here("sched-form")}</div>
       </form>
       <h3 className="text-[16px] font-semibold">{ax(lang, "Days off")}</h3>
       <ul className="grid gap-1">
@@ -829,7 +861,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             <span>
               {fmtDay(x.on_date)}, {x.doctor_name ?? "whole clinic"}: {x.reason}
             </span>
-            <button type="button" className={bQuiet} onClick={() => run(() => api.removeDayOff(t, x.id), ax(lang, "Day off removed."))}>
+            <button type="button" className={bQuiet} onClick={() => run(() => api.removeDayOff(t, x.id), ax(lang, "Day off removed."), "dayoff")}>
               {ax(lang, "Remove")}
             </button>
           </li>
@@ -839,7 +871,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api.addDayOff(t, off.on_date, off.reason, off.doctor_id || null), ax(lang, "Day off added. No new slots will open on that day."));
+          void run(() => api.addDayOff(t, off.on_date, off.reason, off.doctor_id || null), ax(lang, "Day off added. No new slots will open on that day."), "dayoff");
         }}
       >
         <label className="grid gap-1 text-[15px] font-semibold">
@@ -864,6 +896,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         <button type="submit" className={bQuiet} data-testid="dayoff-add">
           {ax(lang, "Add day off")}
         </button>
+        <div className="basis-full">{here("dayoff")}</div>
       </form>
       {dialog}
     </Section>

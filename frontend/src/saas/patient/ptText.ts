@@ -276,6 +276,22 @@ export const PT_TEXT = {
   downloaded: ["Downloaded.", "డౌన్‌లోడ్ అయింది.", "डाउनलोड हो गया।"],
   error: ["Something went wrong. Please try again.", "ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.", "कुछ गड़बड़ हुई। कृपया फिर कोशिश करें।"],
   loading: ["Loading.", "లోడ్ అవుతోంది.", "लोड हो रहा है।"],
+  // M10 Phase 1 (FUNC-01, 02, 03, 13, 14; booking acceptance: fee, length, place and type before Book)
+  loadingTimes: ["Loading open times...", "ఖాళీ సమయాలు లోడ్ అవుతున్నాయి...", "खाली समय लोड हो रहे हैं..."],
+  wherePlaces: ["Where this doctor sees patients", "ఈ డాక్టర్ రోగులను చూసే ప్రదేశాలు", "यह डॉक्टर कहाँ मरीज़ देखते हैं"],
+  noOpenHere: ["No open times here in the next two weeks.", "రాబోయే రెండు వారాల్లో ఇక్కడ ఖాళీ సమయాలు లేవు.", "अगले दो हफ़्तों में यहाँ कोई खाली समय नहीं।"],
+  tryOtherPlace: ["Choose another place above to see its times.", "దాని సమయాలు చూడటానికి పైన మరో ప్రదేశాన్ని ఎంచుకోండి.", "उसके समय देखने के लिए ऊपर दूसरी जगह चुनें।"],
+  checkBefore: ["Check before you book", "బుక్ చేసే ముందు చూసుకోండి", "बुक करने से पहले जाँच लें"],
+  lblWhen: ["When", "ఎప్పుడు", "कब"],
+  lblType: ["Type of visit", "సందర్శన రకం", "मुलाक़ात का प्रकार"],
+  lblPlace: ["Place", "ప్రదేశం", "जगह"],
+  lblLength: ["Length", "సమయం", "अवधि"],
+  lblFee: ["Fee", "రుసుము", "फ़ीस"],
+  minutes: ["{n} minutes", "{n} నిమిషాలు", "{n} मिनट"],
+  feeNone: ["No fee listed", "రుసుము పేర్కొనలేదు", "कोई फ़ीस नहीं बताई गई"],
+  billingOff: ["Billing is not active: nothing is charged here.", "బిల్లింగ్ ఆన్‌లో లేదు: ఇక్కడ ఏమీ వసూలు చేయరు.", "बिलिंग चालू नहीं है: यहाँ कुछ नहीं लिया जाता।"],
+  shareOptional: ["Optional: share your records with this doctor (you can leave these unticked)", "ఐచ్ఛికం: మీ రికార్డులను ఈ డాక్టర్‌తో పంచుకోండి (వీటిని టిక్ చేయకుండా వదిలేయవచ్చు)", "वैकल्पिक: अपने रिकॉर्ड इस डॉक्टर के साथ साझा करें (इन्हें बिना टिक किए छोड़ सकते हैं)"],
+  seeMyVisits: ["See my visits", "నా సందర్శనలు చూడండి", "मेरी मुलाक़ातें देखें"],
 } satisfies Record<string, T3>;
 
 export type PtKey = keyof typeof PT_TEXT;

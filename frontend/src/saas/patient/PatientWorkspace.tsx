@@ -8,7 +8,8 @@ import { Avatar } from "../admin/AdminWorkspace";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
 import { tp } from "./i18n";
 import { actionText, modeText, pt, SCOPE_T3, scopeText, statusText } from "./ptText";
-import { istText, localText, newBookingKey, rupeesOf } from "./logic";
+import { defaultPlace, type DoctorGroup, groupDirectory, istText, localText, newBookingKey, rupeesOf, slotMinutes } from "./logic";
+import { reveal, REVEAL_MARGIN, ResultLine, useReveal, useRevealOnMount } from "../ui/reveal";
 import { errText, useAction, useLoad } from "./hooks";
 import { Chip, Loading, NotShared, Section } from "./parts";
 import { RecordsView } from "./RecordsView";
@@ -51,7 +52,11 @@ const SCOPE_TEXT_OR = (lang: Lang, s: string) => (SCOPE_KNOWN(s) ? scopeText(lan
 export { RecordsView };
 
 // ---------------------------------------------------------------- bookings
-function ApptRow({ a, lang, onCancel, onRebook }: { a: Appointment; lang: Lang; onCancel?: () => void; onRebook?: () => void }) {
+// M10 Phase 1: every booking step opens where it was pressed (FUNC-01, 02, 14, 23): the time picker and
+// the booking form inside the doctor's card (or under the visit being changed), the confirmation in their
+// place, the cancel question under its visit; each scrolls into view and takes focus (ui/reveal.tsx).
+// One card per doctor with the places they work (FUNC-03 / DEF-02).
+function ApptRow({ a, lang, onCancel, onRebook, children }: { a: Appointment; lang: Lang; onCancel?: () => void; onRebook?: () => void; children?: React.ReactNode }) {
   const tone = a.status === "confirmed" || a.status === "completed" ? "ok" : a.status.startsWith("cancelled") || a.status === "no_show" ? "warn" : "brand";
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-appt" data-appt-id={a.id}>
@@ -68,14 +73,15 @@ function ApptRow({ a, lang, onCancel, onRebook }: { a: Appointment; lang: Lang; 
         {a.can_cancel && onCancel ? <button type="button" className={bDanger} onClick={onCancel} data-testid="pa-appt-cancel">{pt(lang, "cancelVisit")}</button> : null}
         {a.can_rebook && onRebook ? <button type="button" className={bSecondary} onClick={onRebook} data-testid="pa-appt-rebook">{a.status === "cancelled_by_clinic" ? pt(lang, "rebook") : pt(lang, "changeTime")}</button> : null}
       </span>
+      {children ? <div className="grid basis-full gap-2">{children}</div> : null}
     </li>
   );
 }
 
 function SlotPicker({ api, doctor, lang, onPick }: { api: PatientApi; doctor: string; lang: Lang; onPick: (s: Slot) => void }) {
   const [slots, err] = useLoad<Slot[]>(() => api.slots(doctor, 14), [api, doctor]);
-  if (!slots) return <Loading err={err} />;
-  if (!slots.length) return <p data-testid="pa-no-slots">{pt(lang, "noSlots")}</p>;
+  if (!slots) return err ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : <p className="m-0 text-[15px] text-muted" role="status" data-testid="pa-slots-loading">{pt(lang, "loadingTimes")}</p>;
+  if (!slots.length) return <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" role="status" data-testid="pa-no-slots">{pt(lang, "noSlots")}</p>;
   return (
     <div className="flex flex-wrap gap-2" data-testid="pa-slots">
       {slots.slice(0, 18).map((s) => (
@@ -90,27 +96,46 @@ function SlotPicker({ api, doctor, lang, onPick }: { api: PatientApi; doctor: st
 function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, onClose }: { api: PatientApi; pid: string; lang: Lang; slot: Slot; doctorName: string; rebookOf?: string; family?: boolean; onDone: (msg: string) => void; onClose: () => void }) {
   const [reason, setReason] = useState("");
   const [consent, setConsent] = useState(false);
-  const [shareR, setShareR] = useState(true);
-  const [shareM, setShareM] = useState(true);
+  // M10 acceptance: sharing records with the doctor is optional and starts UNTICKED (the person opts in)
+  const [shareR, setShareR] = useState(false);
+  const [shareM, setShareM] = useState(false);
   const [key] = useState(newBookingKey);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<{ text: string; seq: number } | null>(null);
   const [busy, setBusy] = useState(false);
   // M9: one booking request at a time. `busy` disables the button on the next render; the ref also
   // stops a second press that lands before that render (a fast double click or a double tap).
   const inFlight = useRef(false);
+  const ref = useRevealOnMount<HTMLDivElement>();
+  const mins = slotMinutes(slot);
+  const place = slot.clinic ? `${slot.clinic}${slot.city ? `, ${slot.city}` : ""}` : null;
+  const row = (k: string, label: string, value: React.ReactNode) => (
+    <div className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-2 text-[15px]" data-testid={`pa-book-${k}`}>
+      <dt className="font-semibold">{label}</dt>
+      <dd className="m-0">{value}</dd>
+    </div>
+  );
   return (
-    <div className="grid gap-2 rounded-[12px] border-2 border-brand-600 p-3" data-testid="pa-book-form">
-      <p className="font-semibold">{doctorName}</p>
-      <When iso={slot.starts_at} testId="pa-book-when" lang={lang} />
-      <p className="text-[15px]">{modeText(lang, slot.mode)}{slot.clinic ? `, ${slot.clinic}, ${slot.city}` : ""}{slot.fee_paise ? pt(lang, "feeNotCharged", { fee: rupeesOf(slot.fee_paise) }) : ""}</p>
+    <div ref={ref} tabIndex={-1} className={`grid gap-2 rounded-[12px] border-2 border-brand-600 p-3 outline-none ${REVEAL_MARGIN}`} data-testid="pa-book-form" aria-label={pt(lang, "checkBefore")}>
+      <p className="m-0 font-semibold">{doctorName}</p>
+      <p className="m-0 text-[14px] font-semibold text-muted">{pt(lang, "checkBefore")}</p>
+      <dl className="m-0 grid gap-1" data-testid="pa-book-summary">
+        {row("when", pt(lang, "lblWhen"), <When iso={slot.starts_at} testId="pa-book-when" lang={lang} />)}
+        {row("type", pt(lang, "lblType"), modeText(lang, slot.mode))}
+        {place ? row("place", pt(lang, "lblPlace"), place) : null}
+        {mins ? row("length", pt(lang, "lblLength"), pt(lang, "minutes", { n: mins })) : null}
+        {row("fee", pt(lang, "lblFee"), slot.fee_paise ? <>{rupeesOf(slot.fee_paise)}. {pt(lang, "billingOff")}</> : pt(lang, "feeNone"))}
+      </dl>
       <label className="grid gap-1 text-[15px]">{pt(lang, "reason")}<input className={input} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="pa-book-reason" /></label>
-      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareR} onChange={(e) => setShareR(e.target.checked)} data-testid="pa-book-share-reports" /> {pt(lang, "shareReports")}</label>
-      <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareM} onChange={(e) => setShareM(e.target.checked)} data-testid="pa-book-share-medicines" /> {pt(lang, "shareMedicines")}</label>
+      <fieldset className="m-0 grid gap-1 rounded-[10px] border border-brand-200 p-2">
+        <legend className="px-1 text-[14px] font-semibold">{pt(lang, "shareOptional")}</legend>
+        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareR} onChange={(e) => setShareR(e.target.checked)} data-testid="pa-book-share-reports" /> {pt(lang, "shareReports")}</label>
+        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" checked={shareM} onChange={(e) => setShareM(e.target.checked)} data-testid="pa-book-share-medicines" /> {pt(lang, "shareMedicines")}</label>
+      </fieldset>
       <label className="flex items-start gap-2 rounded-[10px] bg-brand-50 p-2 text-[15px]">
         <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} data-testid="pa-book-consent" />
         <span>{family ? pt(lang, "bookingForFamily") : ""}{pt(lang, "bookConsent")}</span>
       </label>
-      {err ? <p className="rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="pa-error">{err}</p> : null}
+      {err ? <ResultLine err={err.text} seq={err.seq} okId="pa-ok" errId="pa-error" /> : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -121,20 +146,21 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
           onClick={async () => {
             if (inFlight.current) return;
             inFlight.current = true;
-            setErr(null);
             setBusy(true);
             const b = { slot_id: slot.id, consent, language: lang, reason, share_reports: shareR, share_medicines: shareM };
             try {
               const a = rebookOf ? await api.rebook(rebookOf, b, key) : await api.book(pid, b, key);
+              setErr(null);
               onDone(pt(lang, rebookOf ? "rebookedOk" : "booked", { doctor: a.doctor_name, when: istText(a.starts_at) }));
             } catch (e) {
-              setErr(errText(e));
+              setErr((x) => ({ text: errText(e), seq: (x?.seq ?? 0) + 1 }));
             } finally {
               inFlight.current = false;
               setBusy(false);
             }
           }}
         >
+          {busy ? <span aria-hidden="true">... </span> : null}
           {rebookOf ? tp(lang, "rebook") : tp(lang, "book")}
         </button>
         <button type="button" className={bQuiet} onClick={onClose} data-testid="pa-book-close">{pt(lang, "back")}</button>
@@ -143,76 +169,128 @@ function BookForm({ api, pid, lang, slot, doctorName, rebookOf, family, onDone, 
   );
 }
 
-function DoctorCard({ d, lang, onTimes }: { d: DirectoryDoctor; lang: Lang; onTimes: () => void }) {
+/** The time picker and booking form, opened inside the card or row that was pressed. */
+function Picker({ api, pid, lang, family, doctorId, title, rebookOf, onDone }: { api: PatientApi; pid: string; lang: Lang; family: boolean; doctorId: string; title: string; rebookOf?: string; onDone: (msg: string) => void }) {
+  const [slot, setSlot] = useState<Slot | null>(null);
+  const ref = useRevealOnMount<HTMLDivElement>();
   return (
-    <li className="flex flex-wrap items-start justify-between gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-doctor">
-      <span className="flex items-start gap-3">
-        <Avatar name={d.display_name} size={44} />
-        <span className="grid gap-1 text-[15px]">
-          <span className="font-semibold text-brand-600" data-testid="pa-doctor-name">{d.display_name}</span>
-          <span>{d.specialties.join(", ")}{d.cities.length ? `, ${d.cities.join(", ")}` : ""}, {d.organisation}</span>
-          <span>{pt(lang, "languages", { list: d.languages.map((l) => (l === "en" ? pt(lang, "english") : l === "te" ? pt(lang, "telugu") : l === "hi" ? pt(lang, "hindi") : l)).join(", ") })}</span>
-          <span>{pt(lang, "registration", { council: d.council, number: d.registration_number })}{d.synthetic ? pt(lang, "madeUp") : ""}</span>
-          <span className="flex flex-wrap gap-1">
-            <Chip tone="ok" testId="pa-doctor-label">{d.synthetic ? pt(lang, "testDoctor") : pt(lang, "regChecked")}</Chip>
+    <div ref={ref} tabIndex={-1} className={`grid gap-2 rounded-[12px] bg-brand-50/60 p-2 outline-none ${REVEAL_MARGIN}`} data-testid="pa-picker">
+      <p className="m-0 font-semibold">{title}</p>
+      {slot ? (
+        <BookForm key={slot.id} api={api} pid={pid} lang={lang} slot={slot} doctorName={title} rebookOf={rebookOf} family={family} onClose={() => setSlot(null)} onDone={onDone} />
+      ) : (
+        <SlotPicker api={api} doctor={doctorId} lang={lang} onPick={setSlot} />
+      )}
+    </div>
+  );
+}
+
+function DoctorCard({ g, lang, place, onPlace, onTimes, children }: { g: DoctorGroup<DirectoryDoctor>; lang: Lang; place: string; onPlace: (id: string) => void; onTimes: () => void; children?: React.ReactNode }) {
+  const d = g.first;
+  const cur = g.places.find((x) => x.id === place) ?? g.places[0];
+  const where = (x: DirectoryDoctor) => `${x.organisation}${x.cities.length ? `, ${x.cities.join(", ")}` : ""}`;
+  const specialties = [...new Set(g.places.flatMap((x) => x.specialties))];
+  const languages = [...new Set(g.places.flatMap((x) => x.languages))];
+  const opened = (x: DirectoryDoctor) => (x.next_slot ? pt(lang, "nextOpen", { when: istText(x.next_slot) }) : pt(lang, "noOpenHere"));
+  return (
+    <li className="grid gap-3 rounded-[12px] border border-brand-200 p-3" data-testid="pa-doctor">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <span className="flex items-start gap-3">
+          <Avatar name={d.display_name} size={44} />
+          <span className="grid gap-1 text-[15px]">
+            <span className="font-semibold text-brand-600" data-testid="pa-doctor-name">{d.display_name}</span>
+            <span>{specialties.join(", ")}</span>
+            <span>{pt(lang, "languages", { list: languages.map((l) => (l === "en" ? pt(lang, "english") : l === "te" ? pt(lang, "telugu") : l === "hi" ? pt(lang, "hindi") : l)).join(", ") })}</span>
+            <span data-testid="pa-doctor-reg">{pt(lang, "registration", { council: cur.council, number: cur.registration_number })}{d.synthetic ? pt(lang, "madeUp") : ""}</span>
+            <span className="flex flex-wrap gap-1">
+              <Chip tone="ok" testId="pa-doctor-label">{d.synthetic ? pt(lang, "testDoctor") : pt(lang, "regChecked")}</Chip>
+            </span>
           </span>
-          {d.next_slot ? <span className="text-[14px] text-muted">{pt(lang, "nextOpen", { when: istText(d.next_slot) })}</span> : <span className="text-[14px] text-muted">{pt(lang, "noOpen")}</span>}
         </span>
-      </span>
-      <button type="button" className={bSecondary} onClick={onTimes} data-testid="pa-doctor-times">{pt(lang, "seeTimes")}</button>
+        <button type="button" className={bSecondary} onClick={onTimes} aria-expanded={Boolean(children)} data-testid="pa-doctor-times">{pt(lang, "seeTimes")}</button>
+      </div>
+      {g.places.length > 1 ? (
+        <fieldset className="m-0 grid gap-2 border-0 p-0" data-testid="pa-doctor-places">
+          <legend className="mb-1 text-[15px] font-semibold">{pt(lang, "wherePlaces")}</legend>
+          {g.places.map((x) => (
+            <label key={x.id} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-[10px] border p-2 text-[15px] ${x.id === cur.id ? "border-brand-600 bg-brand-50" : "border-brand-200"}`} data-testid="pa-doctor-place" data-place-id={x.id}>
+              <input type="radio" className="mt-1" name={`place-${g.key}`} checked={x.id === cur.id} onChange={() => onPlace(x.id)} />
+              <span className="grid">
+                <span className="font-semibold">{where(x)}</span>
+                <span className="text-[14px] text-muted">{x.modes.map((m) => modeText(lang, m)).join(", ")}</span>
+                <span className="text-[14px] text-muted" data-testid="pa-doctor-next">{opened(x)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <p className="m-0 grid text-[15px]" data-testid="pa-doctor-places">
+          <span className="font-semibold">{where(cur)}</span>
+          <span className="text-[14px] text-muted" data-testid="pa-doctor-next">{opened(cur)}</span>
+        </p>
+      )}
+      {!cur.next_slot ? <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="pa-doctor-none-here">{pt(lang, "noOpenHere")}{g.places.some((x) => x.next_slot) ? ` ${pt(lang, "tryOtherPlace")}` : ""}</p> : null}
+      {children}
     </li>
   );
 }
 
-export function BookingsView({ api, pid, lang, family = false, canBook = true, showVisits = true }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canBook?: boolean; showVisits?: boolean }) {
+export function BookingsView({ api, pid, lang, family = false, canBook = true, showVisits = true, directoryFirst = false }: { api: PatientApi; pid: string; lang: Lang; family?: boolean; canBook?: boolean; showVisits?: boolean; directoryFirst?: boolean }) {
   const [appts, aErr, reloadA] = useLoad<Appointment[] | null>(() => (showVisits ? api.appointments(pid) : Promise.resolve(null)), [api, pid, showVisits]);
   const [spec, setSpec] = useState("");
   const [lng, setLng] = useState("");
   const [dir, dErr] = useLoad<Directory>(() => api.directory(spec, lng), [api, spec, lng]);
-  const [open, setOpen] = useState<{ doctorId: string; doctorName: string; rebookOf?: string } | null>(null);
-  const [slot, setSlot] = useState<Slot | null>(null);
-  const { run, banner } = useAction(reloadA);
-  const [ok, setOk] = useState<string | null>(null);
+  // what is open: the times of one doctor's place (key "doc:<group>") or of a visit being changed ("appt:<id>")
+  const [open, setOpen] = useState<{ at: string; doctorId: string; doctorName: string; rebookOf?: string } | null>(null);
+  const [places, setPlaces] = useState<Record<string, string>>({});
+  const { run, banner, here, clear } = useAction(reloadA);
+  const [booked, setBooked] = useState<{ at: string; msg: string; seq: number } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
+  const groups = groupDirectory(dir?.items ?? []);
   const specialties = [...new Set((dir?.items ?? []).flatMap((d) => d.specialties))].sort();
-  const picker = open ? (
-    <div className="grid gap-2" data-testid="pa-picker">
-      <p className="font-semibold">{pt(lang, open.rebookOf ? "pickNew" : "openTimes")} {open.doctorName}</p>
-      {slot ? (
-        <BookForm api={api} pid={pid} lang={lang} slot={slot} doctorName={open.doctorName} rebookOf={open.rebookOf} family={family} onClose={() => setSlot(null)} onDone={(m) => (setOk(m), setOpen(null), setSlot(null), reloadA())} />
-      ) : (
-        <SlotPicker api={api} doctor={open.doctorId} lang={lang} onPick={setSlot} />
-      )}
-    </div>
+  const visitsRef = useRef<HTMLDivElement>(null);
+  const start = (o: NonNullable<typeof open>) => (clear(), setBooked(null), setConfirm(null), setOpen(open?.at === o.at && open.doctorId === o.doctorId ? null : o));
+  const done = (at: string) => (m: string) => (setOpen(null), setBooked((b) => ({ at, msg: m, seq: (b?.seq ?? 0) + 1 })), reloadA());
+  const confirmation = (at: string) =>
+    booked?.at === at ? (
+      <div className="grid gap-2">
+        <ResultLine ok={booked.msg} seq={booked.seq} okId="pa-ok" errId="pa-error" />
+        {showVisits ? <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => reveal(visitsRef.current)} data-testid="pa-ok-visits">{pt(lang, "seeMyVisits")}</button> : null}
+      </div>
+    ) : null;
+  const picker = (at: string) => (open?.at === at ? <Picker key={`${open.doctorId}:${open.rebookOf ?? ""}`} api={api} pid={pid} lang={lang} family={family} doctorId={open.doctorId} title={`${pt(lang, open.rebookOf ? "pickNew" : "openTimes")} ${open.doctorName}`} rebookOf={open.rebookOf} onDone={done(at)} /> : null);
+  const visitsBlock = showVisits ? (
+        <div ref={visitsRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
+          <Section title={tp(lang, "myVisits")} icon="calendar" testId="pa-visits">
+            {!appts ? (
+              <Loading err={aErr} lang={lang} />
+            ) : appts.length === 0 ? (
+              <p>{pt(lang, "noVisitsYet")}</p>
+            ) : (
+              <ul className="grid gap-2">
+                {appts.map((a) => {
+                  const at = `appt:${a.id}`;
+                  const body = (
+                    <>
+                      {confirm === a.id ? <CancelConfirm lang={lang} onNo={() => setConfirm(null)} onYes={async () => { setBooked(null); await run(() => api.cancel(a.id), pt(lang, "cancelled"), at); setConfirm(null); }} /> : null}
+                      {here(at)}
+                      {picker(at)}
+                      {confirmation(at)}
+                    </>
+                  );
+                  const has = confirm === a.id || open?.at === at || booked?.at === at;
+                  return (
+                    <ApptRow key={a.id} a={a} lang={lang} onCancel={canBook ? () => (clear(), setBooked(null), setOpen(null), setConfirm(a.id)) : undefined} onRebook={canBook ? () => start({ at, doctorId: a.doctor_id, doctorName: a.doctor_name, rebookOf: a.id }) : undefined}>
+                      {has || here(at) ? body : null}
+                    </ApptRow>
+                  );
+                })}
+              </ul>
+            )}
+          </Section>
+        </div>
   ) : null;
-  return (
-    <div className="grid gap-4" data-testid="pa-bookings">
-      {banner}
-      {ok ? <p className="rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="pa-ok">{ok}</p> : null}
-      {showVisits ? (
-        <Section title={tp(lang, "myVisits")} icon="calendar" testId="pa-visits">
-          {!appts ? (
-            <Loading err={aErr} />
-          ) : appts.length === 0 ? (
-            <p>{pt(lang, "noVisitsYet")}</p>
-          ) : (
-            <ul className="grid gap-2">
-              {appts.map((a) => (
-                <ApptRow key={a.id} a={a} lang={lang} onCancel={canBook ? () => setConfirm(a.id) : undefined} onRebook={canBook ? () => (setOk(null), setSlot(null), setOpen({ doctorId: a.doctor_id, doctorName: a.doctor_name, rebookOf: a.id })) : undefined} />
-              ))}
-            </ul>
-          )}
-          {confirm ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label={pt(lang, "cancelQLabel")} data-testid="pa-cancel-confirm">
-              <span>{pt(lang, "cancelQ")}</span>
-              <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={async () => (setOk(null), await run(() => api.cancel(confirm), pt(lang, "cancelled")), setConfirm(null))}>{pt(lang, "yesCancel")}</button>
-              <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-cancel-no">{pt(lang, "keepIt")}</button>
-            </div>
-          ) : null}
-          {open?.rebookOf ? picker : null}
-        </Section>
-      ) : null}
-      {canBook ? (
+  const dirBlock = canBook ? (
         <Section title={tp(lang, "findDoctor")} icon="search" testId="pa-directory">
           <div className="flex flex-wrap gap-2">
             <select aria-label={pt(lang, "specialty")} className={`${input} w-auto`} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="dir-specialty">
@@ -228,16 +306,22 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
           </div>
           {dir?.synthetic_only ? <p className="text-[14px] text-muted" data-testid="dir-synthetic-note">{pt(lang, "dirSynthetic")}</p> : null}
           {!dir ? (
-            <Loading err={dErr} />
+            <Loading err={dErr} lang={lang} />
           ) : (
             <ul className="grid gap-2">
-              {dir.items.map((d) => (
-                <DoctorCard key={d.id} d={d} lang={lang} onTimes={() => (setOk(null), setSlot(null), setOpen({ doctorId: d.id, doctorName: d.display_name }))} />
-              ))}
+              {groups.map((g) => {
+                const at = `doc:${g.key}`;
+                const place = places[g.key] ?? defaultPlace(g.places);
+                const cur = g.places.find((x) => x.id === place) ?? g.places[0];
+                return (
+                  <DoctorCard key={g.key} g={g} lang={lang} place={place} onPlace={(id) => (setPlaces({ ...places, [g.key]: id }), open?.at === at ? setOpen({ at, doctorId: id, doctorName: g.first.display_name }) : null)} onTimes={() => start({ at, doctorId: cur.id, doctorName: g.first.display_name })}>
+                    {picker(at) ?? confirmation(at)}
+                  </DoctorCard>
+                );
+              })}
               {dir.items.length === 0 ? <p data-testid="dir-empty">{pt(lang, "dirEmpty")}</p> : null}
             </ul>
           )}
-          {open && !open.rebookOf ? picker : null}
           {dir?.drafts.length ? (
             <div className="grid gap-2" data-testid="dir-drafts">
               <h3 className="text-[16px] font-semibold">{pt(lang, "drafts")}</h3>
@@ -256,7 +340,23 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
             </div>
           ) : null}
         </Section>
-      ) : null}
+  ) : null;
+  return (
+    <div className="grid gap-4" data-testid="pa-bookings">
+      {banner}
+      {directoryFirst ? dirBlock : visitsBlock}
+      {directoryFirst ? visitsBlock : dirBlock}
+    </div>
+  );
+}
+
+function CancelConfirm({ lang, onYes, onNo }: { lang: Lang; onYes: () => void; onNo: () => void }) {
+  const ref = useRevealOnMount<HTMLDivElement>();
+  return (
+    <div ref={ref} tabIndex={-1} className={`flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2 outline-none ${REVEAL_MARGIN}`} role="alertdialog" aria-label={pt(lang, "cancelQLabel")} data-testid="pa-cancel-confirm">
+      <span>{pt(lang, "cancelQ")}</span>
+      <button type="button" className={bDanger} data-testid="pa-cancel-yes" onClick={onYes}>{pt(lang, "yesCancel")}</button>
+      <button type="button" className={bQuiet} onClick={onNo} data-testid="pa-cancel-no">{pt(lang, "keepIt")}</button>
     </div>
   );
 }
@@ -276,7 +376,7 @@ function ScopePicker({ value, onChange, testId, lang }: { value: string[]; onCha
   );
 }
 
-function LinkRow({ l, lang, onSave, onRemove }: { l: FamilyLink; lang: Lang; onSave: (s: string[]) => void; onRemove: () => void }) {
+function LinkRow({ l, lang, onSave, onRemove, result }: { l: FamilyLink; lang: Lang; onSave: (s: string[]) => void; onRemove: () => void; result?: React.ReactNode }) {
   const [sc, setSc] = useState<string[]>(l.scopes);
   return (
     <li className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-link">
@@ -291,15 +391,18 @@ function LinkRow({ l, lang, onSave, onRemove }: { l: FamilyLink; lang: Lang; onS
         <button type="button" className={bSecondary} onClick={() => onSave(sc)} data-testid="pa-link-save">{pt(lang, "saveWhat")}</button>
         <button type="button" className={bDanger} onClick={onRemove} data-testid="pa-link-remove">{pt(lang, "remove")}</button>
       </span>
+      {result}
     </li>
   );
 }
 
-export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; lang: Lang }) {
+export function SharingView({ api, pid, lang, focus }: { api: PatientApi; pid: string; lang: Lang; focus?: string }) {
   const [links, lErr, reloadL] = useLoad<FamilyLink[]>(() => api.familyLinks(pid), [api, pid]);
   const [grants, gErr, reloadG] = useLoad<Grant[]>(() => api.grants(pid), [api, pid]);
+  // M10 Phase 1 (FUNC-04 pattern): Home's "Doctors with access" opens this tab at the doctors
+  const grantsRef = useReveal<HTMLDivElement>(focus === "doctors" && grants && links ? "doctors" : null, { block: "start" });
   const reload = useCallback(() => (reloadL(), reloadG()), [reloadL, reloadG]);
-  const { run, banner } = useAction(reload);
+  const { run, banner, here } = useAction(reload);
   const [email, setEmail] = useState("");
   const [rel, setRel] = useState("");
   const [sc, setSc] = useState<string[]>(["view_summary"]);
@@ -313,10 +416,11 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
         {!links ? <Loading err={lErr} /> : links.filter((l) => l.status !== "revoked").length === 0 ? <p>{pt(lang, "notSharing")}</p> : (
           <ul className="grid gap-2">
             {links.filter((l) => l.status !== "revoked").map((l) => (
-              <LinkRow key={`${l.id}-${l.scopes.join()}`} l={l} lang={lang} onSave={(s) => run(() => api.setScopes(l.id, s), pt(lang, "savedScopes"))} onRemove={() => run(() => api.revokeLink(l.id), pt(lang, "removed"))} />
+              <LinkRow key={`${l.id}-${l.scopes.join()}`} l={l} lang={lang} onSave={(s) => run(() => api.setScopes(l.id, s), pt(lang, "savedScopes"), `link:${l.id}`)} onRemove={() => run(() => api.revokeLink(l.id), pt(lang, "removed"), "family")} result={here(`link:${l.id}`)} />
             ))}
           </ul>
         )}
+        {here("family")}
         <details className="rounded-[12px] border border-brand-200 p-3" data-testid="pa-invite">
           <summary className="cursor-pointer font-semibold text-brand-600">{pt(lang, "inviteTitle")}</summary>
           <div className="mt-2 grid gap-2 md:grid-cols-2">
@@ -332,7 +436,7 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
             disabled={!agree}
             data-testid="inv-send"
             onClick={async () => {
-              if (await run(() => api.invite(pid, email, rel, sc, nri, lang), pt(lang, "invited", { email }))) {
+              if (await run(() => api.invite(pid, email, rel, sc, nri, lang), pt(lang, "invited", { email }), "invite")) {
                 setEmail("");
                 setRel("");
                 setAgree(false);
@@ -341,8 +445,10 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
           >
             {tp(lang, "invite")}
           </button>
+          <div className="mt-2">{here("invite")}</div>
         </details>
       </Section>
+      <div ref={grantsRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
       <Section title={tp(lang, "doctorsTitle")} icon="stethoscope" testId="pa-grants">
         {!grants ? <Loading err={gErr} /> : grants.length === 0 ? <p>{pt(lang, "noDoctor")}</p> : (
           <ul className="grid gap-2">
@@ -358,13 +464,15 @@ export function SharingView({ api, pid, lang }: { api: PatientApi; pid: string; 
                 </span>
                 <span className="flex items-center gap-2">
                   <Chip tone={g.state === "active" ? "ok" : "muted"} testId="pa-grant-state">{pt(lang, ({ active: "active", upcoming: "startsLater", ended: "ended", revoked: "stopped" } as const)[g.state])}</Chip>
-                  {g.state === "active" || g.state === "upcoming" ? <button type="button" className={bDanger} onClick={() => run(() => api.revokeGrant(g.id), pt(lang, "accessStopped"))} data-testid="pa-grant-revoke">{tp(lang, "revoke")}</button> : null}
+                  {g.state === "active" || g.state === "upcoming" ? <button type="button" className={bDanger} onClick={() => run(() => api.revokeGrant(g.id), pt(lang, "accessStopped"), `grant:${g.id}`)} data-testid="pa-grant-revoke">{tp(lang, "revoke")}</button> : null}
                 </span>
+                {here(`grant:${g.id}`) ? <div className="basis-full">{here(`grant:${g.id}`)}</div> : null}
               </li>
             ))}
           </ul>
         )}
       </Section>
+      </div>
     </div>
   );
 }
@@ -380,7 +488,7 @@ const purposeText = (lang: Lang, p: string) => (PURPOSE_KEY[p] ? pt(lang, PURPOS
 
 export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string; lang: Lang }) {
   const [items, err, reload] = useLoad<ConsentRow[]>(() => api.consents(pid), [api, pid]);
-  const { run, banner } = useAction(reload);
+  const { run, banner, here, clear } = useAction(reload);
   const [confirm, setConfirm] = useState<ConsentRow | null>(null);
   if (!items) return <Loading err={err} />;
   const storeLive = items.some((c) => c.purpose === "health_record_storage" && !c.withdrawn_at);
@@ -391,29 +499,38 @@ export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string;
       {!storeLive ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-[#fff4df] p-2" data-testid="pa-consent-give-box">
           <span>{pt(lang, "notKeeping")}</span>
-          <button type="button" className={bPrimary} onClick={() => run(() => api.giveConsent(pid, "health_record_storage", lang), pt(lang, "consentThanks"))} data-testid="pa-consent-give">{tp(lang, "give")}</button>
+          <button type="button" className={bPrimary} onClick={() => run(() => api.giveConsent(pid, "health_record_storage", lang), pt(lang, "consentThanks"), "give")} data-testid="pa-consent-give">{tp(lang, "give")}</button>
         </div>
       ) : null}
+      {here("give")}
       <ul className="grid gap-2">
         {items.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="pa-consent">
             <span className="grid gap-1 text-[15px]">
               <span className="font-semibold">{c.title ?? purposeText(lang, c.purpose)}</span>
-              <span className="flex flex-wrap items-center text-muted">{c.tenant_name === "RSPRS AI platform" ? "MedBridge" : c.tenant_name}{pt(lang, "agreedOn", { date: fmtDay(c.given_at), language: c.language === "en" ? pt(lang, "english") : c.language === "te" ? pt(lang, "telugu") : c.language === "hi" ? pt(lang, "hindi") : pt(lang, "yourLanguage") })}{c.given_by_me ? "" : pt(lang, "byFamily")}{c.used_by ? pt(lang, "inUse") : ""}<HelpTip text={pt(lang, "noticeVersion", { v: c.notice_version })} lang={lang} /></span>
+              <span className="flex flex-wrap items-center text-muted">{c.tenant_name === "MedBridge platform" || c.tenant_name === "RSPRS AI platform" ? "MedBridge" : c.tenant_name}{pt(lang, "agreedOn", { date: fmtDay(c.given_at), language: c.language === "en" ? pt(lang, "english") : c.language === "te" ? pt(lang, "telugu") : c.language === "hi" ? pt(lang, "hindi") : pt(lang, "yourLanguage") })}{c.given_by_me ? "" : pt(lang, "byFamily")}{c.used_by ? pt(lang, "inUse") : ""}<HelpTip text={pt(lang, "noticeVersion", { v: c.notice_version })} lang={lang} /></span>
               {c.scopes.length ? <Scopes items={c.scopes} lang={lang} /> : null}
             </span>
-            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">{pt(lang, "withdrawn")}</Chip> : <button type="button" className={bQuiet} onClick={() => setConfirm(c)} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
+            {c.withdrawn_at ? <Chip tone="muted" testId="pa-consent-withdrawn">{pt(lang, "withdrawn")}</Chip> : <button type="button" className={bQuiet} onClick={() => (clear(), setConfirm(c))} data-testid="pa-consent-withdraw">{tp(lang, "withdraw")}</button>}
+            {confirm?.id === c.id ? (
+              <WithdrawConfirm lang={lang} text={`${pt(lang, "withdrawQ", { what: confirm.title ?? purposeText(lang, confirm.purpose) })}${confirm.used_by ? pt(lang, "dependsEnds") : ""}`} onNo={() => setConfirm(null)} onYes={async () => (await run(() => api.withdrawConsent(confirm.id), pt(lang, "consentWithdrawn"), `consent:${c.id}`), setConfirm(null))} />
+            ) : null}
+            {here(`consent:${c.id}`) ? <div className="basis-full">{here(`consent:${c.id}`)}</div> : null}
           </li>
         ))}
       </ul>
-      {confirm ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2" role="alertdialog" aria-label={pt(lang, "withdrawQLabel")} data-testid="pa-withdraw-confirm">
-          <span>{pt(lang, "withdrawQ", { what: confirm.title ?? purposeText(lang, confirm.purpose) })}{confirm.used_by ? pt(lang, "dependsEnds") : ""}</span>
-          <button type="button" className={bDanger} data-testid="pa-withdraw-yes" onClick={async () => (await run(() => api.withdrawConsent(confirm.id), pt(lang, "consentWithdrawn")), setConfirm(null))}>{pt(lang, "yesWithdraw")}</button>
-          <button type="button" className={bQuiet} onClick={() => setConfirm(null)} data-testid="pa-withdraw-no">{pt(lang, "keepIt")}</button>
-        </div>
-      ) : null}
     </Section>
+  );
+}
+
+function WithdrawConfirm({ lang, text, onYes, onNo }: { lang: Lang; text: string; onYes: () => void; onNo: () => void }) {
+  const ref = useRevealOnMount<HTMLDivElement>();
+  return (
+    <div ref={ref} tabIndex={-1} className={`flex basis-full flex-wrap items-center gap-2 rounded-[10px] bg-danger-soft p-2 outline-none ${REVEAL_MARGIN}`} role="alertdialog" aria-label={pt(lang, "withdrawQLabel")} data-testid="pa-withdraw-confirm">
+      <span>{text}</span>
+      <button type="button" className={bDanger} data-testid="pa-withdraw-yes" onClick={onYes}>{pt(lang, "yesWithdraw")}</button>
+      <button type="button" className={bQuiet} onClick={onNo} data-testid="pa-withdraw-no">{pt(lang, "keepIt")}</button>
+    </div>
   );
 }
 
@@ -429,11 +546,14 @@ function who(e: AccessEvent, lang: Lang = "en"): string {
   return `${r}, ${e.organisation}`;
 }
 
-export function HistoryView({ api, pid, lang }: { api: PatientApi; pid: string; lang: Lang }) {
+export function HistoryView({ api, pid, lang, focus }: { api: PatientApi; pid: string; lang: Lang; focus?: string }) {
   const [h, err] = useLoad(() => api.accessHistory(pid), [api, pid]);
+  // M10 Phase 1 (FUNC-04 pattern): Home's "Emergency access" number opens Privacy at the emergency notices
+  const emRef = useReveal<HTMLDivElement>(focus === "emergency" && h ? "emergency" : null, { block: "start" });
   if (!h) return <Loading err={err} />;
   return (
     <div className="grid gap-4" data-testid="pa-history">
+      <div ref={emRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
       <Section title={tp(lang, "emergencyTitle")} icon="alert" testId="pa-emergency">
         {h.emergency.length === 0 ? (
           <p data-testid="pa-emergency-none">{pt(lang, "noEmergency")}</p>
@@ -450,6 +570,7 @@ export function HistoryView({ api, pid, lang }: { api: PatientApi; pid: string; 
           </ul>
         )}
       </Section>
+      </div>
       <Section title={pt(lang, "whoOpened")} icon="timeline" testId="pa-events">
         {h.events.length === 0 ? (
           <p>{pt(lang, "noOneOpened")}</p>
@@ -470,7 +591,11 @@ export function HistoryView({ api, pid, lang }: { api: PatientApi; pid: string; 
 
 // ---------------------------------------------------------------- family workspace
 type PersonView = "summary" | "care" | "book";
-function PersonPanel({ api, p, lang, view, setView, care, onLeave }: { api: PatientApi; p: Person; lang: Lang; view: PersonView; setView: (v: PersonView) => void; care?: React.ReactNode; onLeave: () => void }) {
+function PersonPanel({ api, p, lang, view, setView, care, onLeave, revealKey }: { api: PatientApi; p: Person; lang: Lang; view: PersonView; setView: (v: PersonView) => void; care?: React.ReactNode; onLeave: () => void; revealKey: number }) {
+  // M10 Phase 1 (FUNC-15): the part the person chose (what they share, care plan, booking) opens in view
+  const [n, setN] = useState(0);
+  const viewRef = useReveal<HTMLDivElement>(`${revealKey}:${n}`, { block: "start" });
+  const pick = (v: PersonView) => (setView(v), setN((x) => x + 1));
   const [leaving, setLeaving] = useState(false);
   const has = (s: string) => p.scopes.includes(s);
   const who = p.name ?? pt(lang, "thisPerson");
@@ -478,13 +603,15 @@ function PersonPanel({ api, p, lang, view, setView, care, onLeave }: { api: Pati
     <div className="grid gap-3" data-testid="fam-person">
       <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="fam-access">{pt(lang, "whatLets", { who, list: p.scopes.map((s) => (SCOPE_KNOWN(s) ? scopeText(lang, s) : pt(lang, "somethingTheyShared"))).join(", ") })}</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label={pt(lang, "show")}>
-        <button type="button" aria-pressed={view === "summary"} className={view === "summary" ? bPrimary : bQuiet} onClick={() => setView("summary")} data-testid="fam-view-summary">{pt(lang, "whatShare")}</button>
-        {care ? <button type="button" aria-pressed={view === "care"} className={view === "care" ? bPrimary : bQuiet} onClick={() => setView("care")} data-testid="fam-view-care">{pt(lang, "carePlan")}</button> : null}
-        {has("book_appointments") ? <button type="button" aria-pressed={view === "book"} className={view === "book" ? bPrimary : bQuiet} onClick={() => setView("book")} data-testid="fam-view-book">{pt(lang, "bookForThem")}</button> : null}
+        <button type="button" aria-pressed={view === "summary"} className={view === "summary" ? bPrimary : bQuiet} onClick={() => pick("summary")} data-testid="fam-view-summary">{pt(lang, "whatShare")}</button>
+        {care ? <button type="button" aria-pressed={view === "care"} className={view === "care" ? bPrimary : bQuiet} onClick={() => pick("care")} data-testid="fam-view-care">{pt(lang, "carePlan")}</button> : null}
+        {has("book_appointments") ? <button type="button" aria-pressed={view === "book"} className={view === "book" ? bPrimary : bQuiet} onClick={() => pick("book")} data-testid="fam-view-book">{pt(lang, "bookForThem")}</button> : null}
       </div>
-      {view === "summary" ? <RecordsView api={api} pid={p.patient_id} lang={lang} family canAddReport={has("manage_records")} canAddMedicine={has("manage_medicines")} /> : null}
-      {view === "care" ? care : null}
-      {view === "book" ? <BookingsView api={api} pid={p.patient_id} lang={lang} family canBook showVisits={has("view_appointments")} /> : null}
+      <div ref={viewRef} tabIndex={-1} className={`grid gap-3 outline-none ${REVEAL_MARGIN}`} data-testid="fam-view" data-view={view}>
+        {view === "summary" ? <RecordsView api={api} pid={p.patient_id} lang={lang} family canAddReport={has("manage_records")} canAddMedicine={has("manage_medicines")} /> : null}
+        {view === "care" ? care : null}
+        {view === "book" ? <BookingsView api={api} pid={p.patient_id} lang={lang} family canBook showVisits={has("view_appointments")} directoryFirst /> : null}
+      </div>
       {!has("view_appointments") && view === "summary" ? <NotShared what={pt(lang, "visits")} testId="fam-visits-not-shared" lang={lang} /> : null}
       <div className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="fam-your-access">
         <p className="m-0 font-semibold">{pt(lang, "yourAccess")}</p>
@@ -511,6 +638,7 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
   const { run, banner } = useAction(reload);
   const [openId, setOpenId] = useState<string | null>(null);
   const [view, setView] = useState<PersonView>("summary");
+  const [opens, setOpens] = useState(0);
   if (!people) return <Loading err={err} />;
   const open = (id: string, v: PersonView) => {
     if (openId === id && view === v) {
@@ -518,6 +646,7 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
     } else {
       setOpenId(id);
       setView(v);
+      setOpens((x) => x + 1);
     }
   };
   const active = people.filter((p) => p.status === "active");
@@ -557,7 +686,7 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
                     </>
                   )}
                 </span>
-                {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), pt(lang, "stoppedHelping")))} /> : null}
+                {openId === p.id && p.status === "active" ? <PersonPanel api={api} p={p} lang={lang} view={view} setView={setView} revealKey={opens} care={care?.(p)} onLeave={() => (setOpenId(null), run(() => api.revokeLink(p.id), pt(lang, "stoppedHelping")))} /> : null}
               </li>
             ))}
           </ul>
@@ -581,7 +710,7 @@ export function FamilyPeopleView({ api, lang, care, emptyText }: { api: PatientA
                 {care ? (
                   <span className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 px-3 py-1.5 text-[15px]" data-testid="fam-summary-care">
                     <span className="flex items-center gap-2 font-semibold"><ShellIcon name="timeline" size={18} className="text-brand-600" />{tu(lang, "carePlanRow")}</span>
-                    <button type="button" className={`${bQuiet} !min-h-11 !px-3 !text-[15px]`} aria-label={`${tu(lang, "carePlanOpen")}: ${tu(lang, "carePlanRow")}`} onClick={() => (openId === focus.id && view === "care" ? null : open(focus.id, "care"))}>{tu(lang, "carePlanOpen")}</button>
+                    <button type="button" className={`${bQuiet} !min-h-11 !px-3 !text-[15px]`} aria-label={`${tu(lang, "carePlanOpen")}: ${tu(lang, "carePlanRow")}`} onClick={() => (openId === focus.id && view === "care" ? setOpens((x) => x + 1) : open(focus.id, "care"))}>{tu(lang, "carePlanOpen")}</button>
                   </span>
                 ) : null}
               </Card>

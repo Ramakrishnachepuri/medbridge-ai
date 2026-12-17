@@ -115,7 +115,7 @@ describe("#4 disclaimer and emergency line in the footer of every page", () => {
   });
 
   it("the shell draws the footer under the page", async () => {
-    const me = { user_id: "u", display_name: "Asha (synthetic)", aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: "t", tenant_name: "RSPRS AI platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] };
+    const me = { user_id: "u", display_name: "Asha (synthetic)", aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: "t", tenant_name: "MedBridge platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] };
     await render(
       createElement(WorkspaceShell, { me: me as never, ws: "patient", page: "patient", lang: "en", onLang: () => undefined, langIds: { bar: "pa-bar", select: "pa-lang", note: "pa-lang-note" }, places: [{ id: "t", name: "x" }], onTenant: () => undefined, items: [], tab: "home", onTab: () => undefined, footer: createElement("span", { "data-testid": "the-footer" }, "f"), children: createElement("p", null, "page") } as never),
     );

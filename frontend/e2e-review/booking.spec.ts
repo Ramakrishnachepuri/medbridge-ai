@@ -12,6 +12,7 @@
 import type { Page, Request } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { openTab } from "../e2e-saas/nav";
+import { expectInView } from "../e2e-saas/inView";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { accounts, claimCode, STATE_DIR, wrongCode } from "./creds";
@@ -95,13 +96,19 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await expect(page.getByTestId("pa-visits")).toBeVisible();
   const cancelledBefore = await kiranCancelled.count();
   await page.getByTestId("pa-doctor").filter({ hasText: "Dr Kiran" }).first().getByTestId("pa-doctor-times").click();
+  await expectInView(page.getByTestId("pa-picker")); // M10 FUNC-01: the times open in the card, in view
   await page.getByTestId("pa-slot").first().click();
+  await expectInView(page.getByTestId("pa-book-form")); // O11: a time opens the confirmation
+  // owner acceptance (2026-12-16): optional record sharing starts unticked
+  await expect(page.getByTestId("pa-book-share-reports")).not.toBeChecked();
+  await expect(page.getByTestId("pa-book-share-medicines")).not.toBeChecked();
   await page.getByTestId("pa-book-reason").fill("Synthetic: cross-origin booking check");
   await page.getByTestId("pa-book-submit").click();
   await expect(page.getByTestId("pa-book-form").getByTestId("pa-error")).toContainText("accept the online consultation notice");
   await page.getByTestId("pa-book-consent").check();
   const kiranId = await bookedId(page, () => page.getByTestId("pa-book-submit").click());
   await expect(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Kiran" }).first()).toBeVisible();
+  await expectInView(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Kiran" })); // M10 FUNC-02
   // this test's own booking, by its id: one row, live, with its Cancel (other visits do not matter here)
   const kiran = apptRow(page, kiranId);
   await expect(kiran).toHaveCount(1);
@@ -109,17 +116,24 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   await kiran.getByTestId("pa-appt-cancel").click();
   await page.getByTestId("pa-cancel-yes").click();
   await expect(page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" }).first()).toBeVisible();
+  await expectInView(page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" })); // M10 FUNC-14
   await expect(kiran.getByTestId("pa-appt-status")).toHaveText("Cancelled by you");
   await expect(kiran.getByTestId("pa-appt-cancel")).toHaveCount(0);
   await expect(kiranCancelled).toHaveCount(cancelledBefore + 1);
 
-  // 2. Patient: book Dr Farah at Synthetic City Clinic (the clinic's queue is checked next)
-  await page.getByTestId("pa-doctor").filter({ hasText: "Synthetic City Clinic" }).first().getByTestId("pa-doctor-times").click();
+  // 2. Patient: book Dr Farah at Synthetic City Clinic (the clinic's queue is checked next). M10 FUNC-03 /
+  // DEF-02: Dr Farah has one card with her places to choose from; the City Clinic is chosen on it.
+  const farah = page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" });
+  await expect(farah).toHaveCount(1);
+  await farah.getByTestId("pa-doctor-place").filter({ hasText: "Synthetic City Clinic" }).click();
+  await farah.getByTestId("pa-doctor-times").click();
+  await expectInView(farah.getByTestId("pa-picker"));
   await page.getByTestId("pa-slot").first().click();
   await page.getByTestId("pa-book-reason").fill("Synthetic: clinic queue check");
   await page.getByTestId("pa-book-consent").check();
   await page.getByTestId("pa-book-submit").click();
   await expect(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Farah" }).first()).toBeVisible();
+  await expectInView(page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Farah" }));
   await noRawErrors(page);
   const booked = w.posts.filter((p) => /\/api\/v2\/patient\/[^/]+\/appointments$/.test(p.url));
   expect(booked.length).toBeGreaterThanOrEqual(2);

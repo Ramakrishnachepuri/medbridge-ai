@@ -2,6 +2,7 @@
 // Telugu and Hindi were written with AI help and are NOT reviewed by a native speaker yet; the page
 // says so whenever one of them is in use. English is the reference. Plain punctuation only (no em
 // dashes). Kept import-light so vitest and the review e2e can import it.
+import { NETWORK_MESSAGES } from "./networkError";
 import { ApiError } from "./types";
 import type { DestId } from "./signinRoutes";
 
@@ -79,8 +80,13 @@ export function destLabel(lang: SignInLang, id: DestId): string {
   return st(lang, `dest_${id}` as SignInKey);
 }
 
-/** Same rule as the per-page review sign-in: any refusal reads the same; never which factor. */
+/**
+ * Same rule as the per-page review sign-in: any refusal reads the same; never which factor. M10 Phase 1
+ * (FUNC-07): a request that never got an answer (status 0, code "network": offline, DNS, TLS, CORS) is
+ * "We couldn't reach MedBridge. Check your connection" (networkError.ts, in the chosen language), never "wrong password", so nobody retries their codes during an outage.
+ */
 export function signInErrorText(lang: SignInLang, e: unknown): string {
+  if (e instanceof ApiError && (e.status === 0 || e.code === "network")) return NETWORK_MESSAGES[lang];
   if (e instanceof ApiError) return st(lang, e.status === 429 ? "tooMany" : e.status >= 500 ? "unreachable" : "invalid");
   return st(lang, "unreachable");
 }

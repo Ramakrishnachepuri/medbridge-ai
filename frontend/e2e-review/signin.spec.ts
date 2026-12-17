@@ -7,6 +7,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { REVIEW_BANNER_TEXT, REVIEW_LOGIN_INVALID } from "../src/saas/reviewText";
+import { st } from "../src/saas/signinText";
+import { NETWORK_MESSAGES } from "../src/saas/networkError";
+import { expectInView } from "../e2e-saas/inView";
 import { accounts, claimCode, wrongCode } from "./creds";
 
 type Plan = { email: string; choose?: string[]; pick?: string; path: string; hash: string; ws: "patient" | "family" | "doctor" | "admin" };
@@ -44,7 +47,7 @@ test("the site root is the common sign-in page: noindex, banner, brand, labels, 
   await expect(banner).toHaveCSS("background-color", BURGUNDY);
   const form = page.getByTestId("review-common-signin");
   await expect(form).toContainText("MedBridge");
-  await expect(form).toContainText("Powered by RSPRS AI");
+  await expect(form).not.toContainText("RSPRS"); // M10 BRAND-01: MedBridge alone
   await expect(page.getByTestId("signin-brand")).toHaveCSS("color", BURGUNDY);
   // accessible labels (getByLabel goes through <label for>)
   await expect(page.getByLabel("Email")).toHaveAttribute("autocomplete", "username");
@@ -103,6 +106,28 @@ test("a wrong authenticator code shows the same generic message and opens nothin
   await expect(page.getByTestId("role-chooser")).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/");
 });
+
+// M10 Phase 1, FUNC-07 (High): when the sign-in request gets no answer at all (offline, DNS, TLS, CORS),
+// the page says "We couldn't reach MedBridge. Check your connection and try again." (networkError.ts), in the language chosen, and never "wrong password", so
+// nobody retries their password and codes during an outage. The request is aborted in the browser; no
+// code is used (wrongCode never reaches the server).
+for (const lang of ["en", "te", "hi"] as const) {
+  test(`no answer from the server: "could not reach" in ${lang}, never the wrong-password message`, async ({ page }, info) => {
+    const { account } = plan(info.project.name);
+    let aborted = 0;
+    await page.route("**/api/v2/auth/review/login", (route) => (aborted++, route.abort("internetdisconnected")));
+    await page.goto("/");
+    await page.getByTestId(`signin-lang-${lang}`).click();
+    await fill(page, account.email, account.password, wrongCode(account));
+    const err = page.getByTestId("review-signin-error");
+    await expect(err).toHaveText(NETWORK_MESSAGES[lang]);
+    await expect(err).not.toContainText(st(lang, "invalid"));
+    await expectInView(err);
+    expect(aborted).toBe(1);
+    await expect(page.getByTestId("ws-header")).toHaveCount(0);
+    expect(new URL(page.url()).pathname).toBe("/");
+  });
+}
 
 test("sign-in lands on the workspace page for the user's role (fixed allowlist, hostile URL parameters ignored)", async ({ page }, info) => {
   const { account, choose, pick, path, hash, ws } = plan(info.project.name);

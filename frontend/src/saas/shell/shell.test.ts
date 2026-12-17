@@ -19,7 +19,7 @@ import { authorisedWorkspaces, isSoloPracticeOwner, placesFor, SHELL_WORKSPACES,
 import { fmtDay, fmtWhen } from "./format";
 
 const T = {
-  platform: ["00000000-0000-0000-0000-000000000001", "platform", "RSPRS AI platform"],
+  platform: ["00000000-0000-0000-0000-000000000001", "platform", "MedBridge platform"],
   solo: ["00000000-0000-0000-0000-0000000000d1", "independent_doctor", "Synthetic Solo Practice"],
   clinic: ["00000000-0000-0000-0000-0000000000c1", "clinic", "Synthetic City Clinic"],
   org: ["00000000-0000-0000-0000-0000000000e1", "organisation", "Synthetic Health Group"],
@@ -243,7 +243,7 @@ describe("copy rules", () => {
   });
 
   it("keeps the brand", () => {
-    expect(BRAND).toEqual({ name: "MedBridge", tagline: "Powered by RSPRS AI" });
+    expect(BRAND).toEqual({ name: "MedBridge" }); // BRAND-01 (owner 2026-12-16): no tagline
   });
 });
 
@@ -265,7 +265,7 @@ describe("rendered shell", () => {
     const html = shell(P.farah, "doctor", ["doctor"], "en", T.clinic[0]);
     expect(html.split('data-testid="ws-brand">MedBridge').length - 1).toBe(1); // "MedBridge AI" in the production build (hardening item 6)
     expect((html.match(/>MedBridge( AI)?</g) ?? []).length).toBe(1);
-    expect(html).toContain("Powered by RSPRS AI");
+    expect(html).not.toMatch(/Powered by|RSPRS/); // BRAND-01: MedBridge alone in the header
     expect(html).toContain('data-testid="role-badge"');
     expect(html).toContain('data-testid="ws-chip">Doctor<');
     expect(html).not.toContain("<img");

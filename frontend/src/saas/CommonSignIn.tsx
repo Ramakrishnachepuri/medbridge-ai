@@ -14,6 +14,7 @@ import { useEffect, useState } from "react";
 import { btnPrimary, btnSecondary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
+import { rememberLang, storedLang } from "./shell/prefs";
 import { destLabel, SIGNIN_LANGS, type SignInLang, signInErrorText, st } from "./signinText";
 import type { Me } from "./types";
 import { type Lang } from "./shell/i18n";
@@ -33,7 +34,6 @@ function Brand() {
       </span>
       <span className="flex flex-col leading-tight">
         <span className="text-[22px] font-bold text-brand-600" data-testid="signin-brand">MedBridge</span>
-        <span className="text-[13px] text-muted">Powered by RSPRS AI</span>
       </span>
     </div>
   );
@@ -62,7 +62,9 @@ export default function CommonSignIn() {
   const [client] = useState(() => new HttpClient());
   // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
   const [security] = useState(() => httpAccountSecurity(client));
-  const [lang, setLang] = useState<SignInLang>("en");
+  // M10 Phase 1 (FUNC-16): one language from the landing page through sign-in to the workspace (stored on this device)
+  const [lang, setLangState] = useState<SignInLang>(() => storedLang() ?? "en");
+  const setLang = (l: SignInLang) => (rememberLang(l), setLangState(l));
   const [state, setState] = useState<State>({ kind: "checking" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,7 +79,6 @@ export default function CommonSignIn() {
   const open = (me: Me, dest: Dest) => {
     window.history.replaceState(null, "", hrefFor(dest));
     document.title = `MedBridge review: ${DEST_TITLE[dest.id]} workspace`;
-    document.documentElement.lang = "en";
     setState({ kind: "open", me, dest });
   };
 

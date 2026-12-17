@@ -68,9 +68,9 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
       <p className="sr-only" data-testid="pa-name">{h.name}</p>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stat("reports", tp(lang, "reports"), h.reports, (x) => tdn(lang, "reports", x), "records", "clipboard", "reports")}
-        {stat("medicines", tp(lang, "medicines"), h.medicines, (x) => tdn(lang, "meds", x), "records", "pill", "reports")}
+        {stat("medicines", tp(lang, "medicines"), h.medicines, (x) => tdn(lang, "meds", x), "records", "pill", "medicines")}
         {stat("family", tp(lang, "familyTitle"), h.family_links, (x) => tdn(lang, "family", x), "sharing", "users")}
-        {stat("doctors", td(lang, "doctorsTitle"), h.doctors_with_access, (x) => tdn(lang, "doctors", x), "sharing", "stethoscope")}
+        {stat("doctors", td(lang, "doctorsTitle"), h.doctors_with_access, (x) => tdn(lang, "doctors", x), "sharing", "stethoscope", "doctors")}
       </div>
       <section className="grid gap-3" aria-labelledby="pa-quick-title" data-testid="pa-quick">
         <h2 id="pa-quick-title" className="m-0 text-[18px] font-bold text-ink">{td(lang, "quickActions")}</h2>
@@ -78,9 +78,9 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
           {slots.upload ?? <ActionTile label={td(lang, "addReport")} sub={td(lang, "addReportSub")} icon="upload" onClick={() => onNav("records", "reports")} testId="pa-quick-report" />}
           <ActionTile label={td(lang, "bookVisit")} sub={td(lang, "bookVisitSub")} icon="calendar" onClick={() => onNav("bookings")} testId="pa-quick-book" />
           {slots.ask ?? <ActionTile label={tp(lang, "ask")} sub={td(lang, "askSub")} icon="chat" onClick={() => onNav("ask")} testId="pa-tile-ask" />}
-          {slots.medicines ?? <ActionTile label={td(lang, "myMedicines")} sub={td(lang, "myMedicinesSub")} icon="pill" onClick={() => onNav("records", "reports")} testId="pa-quick-medicines" />}
+          {slots.medicines ?? <ActionTile label={td(lang, "myMedicines")} sub={td(lang, "myMedicinesSub")} icon="pill" onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />}
           {/* M9 UI-2: medicine reminders are restored (MedicinesSection, WP-M), so the tile opens them where they live */}
-          {slots.reminders ?? (remindersOn ? <ActionTile label={tu(lang, "reminders")} sub={tu(lang, "remindersSub")} icon="clock" onClick={() => onNav("records", "reports")} testId="pa-quick-reminders" /> : null)}
+          {slots.reminders ?? (remindersOn ? <ActionTile label={tu(lang, "reminders")} sub={tu(lang, "remindersSub")} icon="clock" onClick={() => onNav("records", "medicines")} testId="pa-quick-reminders" /> : null)}
           {hasPassport ? <ActionTile label={td(lang, "passport")} sub={td(lang, "passportSub")} icon="idCard" onClick={() => onNav("records", "passport")} testId="pa-quick-passport" /> : null}
           <ActionTile label={td(lang, "shareFamily")} sub={td(lang, "shareFamilySub")} icon="users" onClick={() => onNav("sharing")} testId="pa-quick-share" />
         </div>
@@ -112,7 +112,7 @@ export function PatientHomeView({ api, pid, lang, onNav, hasPassport = false, sl
         </div>
         <Card title={td(lang, "yourPrivacy")} icon="shield" testId="pa-privacy-card">
           <p className="m-0 text-[15px] text-muted">{td(lang, "privacyLine")}</p>
-          {stat("emergency", td(lang, "emergencyAccess"), h.emergency_notices, (x) => tdn(lang, "emergency", x), "privacy", "alert")}
+          {stat("emergency", td(lang, "emergencyAccess"), h.emergency_notices, (x) => tdn(lang, "emergency", x), "privacy", "alert", "emergency")}
         </Card>
       </div>
       {!h.in_india ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="pa-not-in-india">{td(lang, "notInIndia")}</p> : null}

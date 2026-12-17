@@ -303,6 +303,15 @@ const S = {
   "a feature": ["ఒక ఫీచర్", "एक सुविधा"],
   "on": ["ఆన్", "चालू"],
   "off": ["ఆఫ్", "बंद"],
+  // M10 Phase 1 (FUNC-17): a confirm step before pausing someone's access or withdrawing an invitation
+  "Pause access for {name}? They cannot sign in to this organisation until you turn it back on.": ["{name} యాక్సెస్ నిలిపివేయాలా? మీరు మళ్లీ ఆన్ చేసే వరకు వారు ఈ సంస్థలోకి సైన్ ఇన్ చేయలేరు.", "{name} की पहुँच रोकें? जब तक आप इसे फिर से चालू नहीं करते, वे इस संगठन में साइन इन नहीं कर सकेंगे।"],
+  "Yes, pause access": ["అవును, యాక్సెస్ నిలిపివేయండి", "हाँ, पहुँच रोकें"],
+  "Keep access": ["యాక్సెస్ ఉంచండి", "पहुँच रहने दें"],
+  "Withdraw the invitation to {email}? The link in their email stops working.": ["{email}కి పంపిన ఆహ్వానాన్ని ఉపసంహరించాలా? వారి ఈమెయిల్‌లోని లింక్ పనిచేయడం ఆగిపోతుంది.", "{email} को भेजा निमंत्रण वापस लें? उनके ईमेल का लिंक काम करना बंद कर देगा।"],
+  "Yes, withdraw": ["అవును, ఉపసంహరించండి", "हाँ, वापस लें"],
+  "Keep it": ["ఉంచండి", "रहने दें"],
+  "Edit clinic: {name}": ["క్లినిక్ సవరించండి: {name}", "क्लिनिक बदलें: {name}"],
+  "New clinic": ["కొత్త క్లినిక్", "नया क्लिनिक"],
 } as const;
 export type AXKey = keyof typeof S;
 const fill = (s: string, vars?: Record<string, string | number>) => (vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s);

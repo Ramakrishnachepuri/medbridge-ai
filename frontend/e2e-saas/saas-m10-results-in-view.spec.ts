@@ -1,0 +1,295 @@
+// M10 Phase 1: every flow of the functional audit (m10/func-audit/FUNC-AUDIT.md, FUNC-01..27) and the main
+// patient, family, doctor, clinic and platform flows, checked the way a person sees them: right after each
+// press the result is on screen (e2e-saas/inView.ts: in the viewport, above the phone's bottom bar), at
+// 390x844, 820x1180 and 1440x900 in desktop Chromium and on every other project's own screen. Demo
+// environment (PGlite with the real migrations and seed). Synthetic data only.
+import { expect, type Page, test } from "@playwright/test";
+import { eachSize, expectInView, pressAndSee } from "./inView";
+import { openTab } from "./nav";
+
+const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
+test.use({ baseURL: DEMO });
+
+async function start(page: Page, ws: "patient" | "family" | "doctor" | "admin", persona?: string) {
+  await page.goto("./");
+  await page.getByTestId("start-demo").click();
+  await page.goto(`./#/w/${ws}`);
+  await expect(page.getByTestId(`ws-${ws}`)).toBeVisible({ timeout: 45_000 });
+  if (persona) {
+    await page.getByTestId("demo-persona").selectOption(persona);
+    await expect(page.getByTestId("ws-user")).toContainText(persona === "clinicadmin" ? /clinic admin/i : /Platform admin 1/i, { timeout: 45_000 });
+  }
+  await expect(page.getByTestId("page-title")).toBeVisible({ timeout: 45_000 });
+}
+const toBottom = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+/** Open a tab from the bottom of the current page (the audit's S1-S3: the old tab's scroll offset must not carry over). */
+async function tabFromBottom(page: Page, id: string) {
+  await toBottom(page);
+  await openTab(page, id);
+  await expectInView(page.getByTestId("page-title"));
+}
+
+eachSize(() => {
+  test("patient booking: one card per doctor with its places, times in the card, fee, length, place and type before Book, sharing unticked, confirmation in view, cancel and change time at the visit", async ({ page }) => {
+    await start(page, "patient");
+    await tabFromBottom(page, "bookings");
+    // FUNC-03 / DEF-02: each doctor once, places to choose from, "no open times" said on the card
+    await expect(page.getByTestId("pa-doctor-name")).toHaveText(["Dr Farah (synthetic)", "Dr Kiran (synthetic)"]);
+    const farah = page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" });
+    await expect(farah.getByTestId("pa-doctor-place")).toHaveCount(2);
+    await pressAndSee(farah.getByTestId("pa-doctor-place").filter({ hasText: "Vijayawada" }), farah.getByTestId("pa-doctor-none-here"));
+    await pressAndSee(farah.getByTestId("pa-doctor-times"), farah.getByTestId("pa-no-slots"));
+    // FUNC-01: the times open inside the card; choosing the other place while they are open shows its times
+    await pressAndSee(farah.getByTestId("pa-doctor-place").filter({ hasText: "Synthetic City Clinic" }), farah.getByTestId("pa-picker"));
+    await expect(farah.getByTestId("pa-doctor-none-here")).toHaveCount(0);
+    // See times closes them and opens them again, in view each time
+    await farah.getByTestId("pa-doctor-times").click();
+    await expect(farah.getByTestId("pa-picker")).toHaveCount(0);
+    await pressAndSee(farah.getByTestId("pa-doctor-times"), farah.getByTestId("pa-picker"));
+    await expectInView(farah.getByTestId("pa-slot"));
+    // O11 + acceptance: a time opens the confirmation with fee, length, place and type; sharing starts unticked
+    await pressAndSee(farah.getByTestId("pa-slot").first(), page.getByTestId("pa-book-form"));
+    const form = page.getByTestId("pa-book-form");
+    await expect(form.getByTestId("pa-book-type")).toContainText(/Video|In clinic|Phone|Chat/);
+    await expect(form.getByTestId("pa-book-place")).toContainText("Synthetic City Clinic");
+    await expect(form.getByTestId("pa-book-length")).toContainText(/\d+ minutes/);
+    await expect(form.getByTestId("pa-book-fee")).toContainText(/₹|No fee listed/);
+    await expect(form.getByTestId("pa-book-share-reports")).not.toBeChecked();
+    await expect(form.getByTestId("pa-book-share-medicines")).not.toBeChecked();
+    await pressAndSee(form.getByTestId("pa-book-submit"), form.getByTestId("pa-error"));
+    await form.getByTestId("pa-book-consent").check();
+    // FUNC-02: the confirmation where the form was, then the visit list on request
+    await pressAndSee(form.getByTestId("pa-book-submit"), page.getByTestId("pa-ok").filter({ hasText: "Booked: Dr Farah" }));
+    await pressAndSee(page.getByTestId("pa-ok-visits"), page.getByTestId("pa-visits"));
+    // FUNC-14: cancel at the visit, the question and the result there
+    const fresh = page.getByTestId("pa-appt").filter({ has: page.getByTestId("pa-appt-cancel") }).last();
+    await pressAndSee(fresh.getByTestId("pa-appt-cancel"), page.getByTestId("pa-cancel-confirm"));
+    await pressAndSee(page.getByTestId("pa-cancel-yes"), page.getByTestId("pa-ok").filter({ hasText: "Visit cancelled" }));
+    // FUNC-23: Change time opens its picker under that visit
+    const rebook = page.getByTestId("pa-appt").filter({ has: page.getByTestId("pa-appt-rebook") }).first();
+    await pressAndSee(rebook.getByTestId("pa-appt-rebook"), rebook.getByTestId("pa-picker"));
+  });
+
+  test("patient Home: every tile and number opens what it names, at the top of the page or at its part", async ({ page }) => {
+    await start(page, "patient");
+    const tiles: [string, string][] = [
+      ["pa-quick-medicines", "pa-medicines"], // FUNC-04
+      ["pa-quick-reminders", "pa-medicines"], // FUNC-04
+      ["pa-tile-medicines", "pa-medicines"], // FUNC-04
+      ["pa-tile-doctors", "pa-grants"],
+      ["pa-tile-emergency", "pa-emergency"], // FUNC-05 (H7)
+      ["pa-home-change", "pa-visits"], // FUNC-05 (H8)
+      ["pa-quick-report", "rep-upload"],
+      ["pa-quick-share", "page-title"],
+      ["pa-tile-reports", "page-title"],
+    ];
+    for (const [tile, target] of tiles) {
+      await openTab(page, "home");
+      await expect(page.getByTestId("pa-home")).toBeVisible();
+      await toBottom(page);
+      await pressAndSee(page.getByTestId(tile), page.getByTestId(target));
+    }
+    // FUNC-05 S1-S3: a tab opened from the bottom of another opens at its top
+    await tabFromBottom(page, "records");
+    await tabFromBottom(page, "sharing");
+    await tabFromBottom(page, "privacy");
+    await tabFromBottom(page, "home");
+  });
+
+  test("patient records: the review opens at its heading, saved and corrected in view, typed-report error at its Save, explanations in view", async ({ page }) => {
+    await start(page, "patient");
+    await openTab(page, "records");
+    // FUNC-10: the review of a read report opens at its heading
+    await page.getByTestId("rep-sample-sita-2026-06-18.pdf").click();
+    await expect(page.getByTestId("rv-save")).toBeVisible({ timeout: 30_000 });
+    await expectInView(page.getByTestId("rep-review-title"));
+    // FUNC-08: Report saved, in view
+    await pressAndSee(page.getByTestId("rv-save"), page.getByTestId("pa-reports-ok").filter({ hasText: "Report saved" }));
+    // FUNC-20: an explanation opens in view (the last value of the newest report, near the fold)
+    const last = page.getByTestId("pa-report").first().getByTestId("pa-value").last();
+    await pressAndSee(last.getByTestId("pa-value-explain"), last.getByTestId("pa-explain"));
+    await pressAndSee(last.getByTestId("pa-value-correct"), last.getByTestId("pa-fix"));
+    // FUNC-08: Correction saved, at the value (a real change: an unchanged value is refused, "Nothing was changed.")
+    const fixValue = last.getByTestId("fix-value");
+    const was = Number(await fixValue.inputValue());
+    expect(Number.isFinite(was)).toBe(true);
+    await fixValue.fill(String(Math.round((was + 0.1) * 10) / 10));
+    await pressAndSee(last.getByTestId("fix-save"), last.getByTestId("pa-reports-ok").filter({ hasText: "Correction saved" }));
+    // FUNC-09: the typed-in form's error next to its Save
+    const typed = page.getByTestId("pa-add-report");
+    await typed.locator("summary").click();
+    await pressAndSee(typed.getByTestId("rep-save"), typed.getByTestId("pa-error"));
+  });
+
+  test("patient medicines: form, missing name and Saved in view", async ({ page }) => {
+    await start(page, "patient");
+    await openTab(page, "home");
+    await pressAndSee(page.getByTestId("pa-quick-medicines"), page.getByTestId("pa-medicines"));
+    const meds = page.getByTestId("pa-medicines");
+    await pressAndSee(meds.getByTestId("med-add"), meds.getByTestId("med-form"));
+    // FUNC-11: the missing name is shown at its field, brought into view
+    await meds.getByTestId("med-save").click();
+    await expectInView(meds.getByTestId("med-form").getByRole("alert").first());
+    await meds.getByTestId("med-name").fill("Synthetic test tablet");
+    await pressAndSee(meds.getByTestId("med-save"), meds.getByTestId("rs-ok"));
+  });
+
+  test("patient sharing and privacy: saved, invite error, withdraw question and result at the row, download message", async ({ page }) => {
+    await start(page, "patient");
+    await openTab(page, "sharing");
+    // FUNC-12
+    const link = page.getByTestId("pa-link").first();
+    await pressAndSee(link.getByTestId("pa-link-save"), page.getByTestId("pa-ok"));
+    const invite = page.getByTestId("pa-invite");
+    await invite.locator("summary").click();
+    await invite.getByTestId("inv-consent").check();
+    await pressAndSee(invite.getByTestId("inv-send"), invite.getByTestId("pa-error"));
+    // FUNC-18: the profile is under My health records as well
+    await openTab(page, "records");
+    await pressAndSee(page.getByTestId("rec-tab-profile"), page.getByTestId("prof-section"));
+    // FUNC-13: withdraw at the consent pressed
+    await openTab(page, "privacy");
+    // the last consent that can be withdrawn, held by its place in the list (after withdrawing it has no button)
+    const rowsC = page.getByTestId("pa-consent");
+    await expect(rowsC.first()).toBeVisible();
+    const can = await rowsC.evaluateAll((els) => els.map((e) => Boolean(e.querySelector("[data-testid=pa-consent-withdraw]"))));
+    const consent = rowsC.nth(can.lastIndexOf(true));
+    await pressAndSee(consent.getByTestId("pa-consent-withdraw"), consent.getByTestId("pa-withdraw-confirm"));
+    await pressAndSee(consent.getByTestId("pa-withdraw-yes"), consent.getByTestId("pa-ok").filter({ hasText: /withdrawn/i }));
+    const dl = page.getByTestId("pa-download");
+    if (await dl.count()) {
+      const download = page.waitForEvent("download");
+      await pressAndSee(dl.getByTestId("pa-download-button"), dl.getByRole("status"));
+      await download;
+    }
+  });
+
+  test("family: open a person, Book for them and See times in view, care plan from the summary in view", async ({ page }) => {
+    await start(page, "family");
+    const row = page.getByTestId("family-row").filter({ has: page.getByTestId("fam-open") }).first();
+    await pressAndSee(row.getByTestId("fam-open"), page.getByTestId("fam-person"));
+    // FUNC-15: the booking opens in view, the doctor list first
+    const book = page.getByTestId("fam-view-book");
+    if (await book.count()) {
+      await pressAndSee(book, page.getByTestId("fam-person").getByTestId("pa-directory"));
+      const card = page.getByTestId("fam-person").getByTestId("pa-doctor").first();
+      await pressAndSee(card.getByTestId("pa-doctor-times"), card.getByTestId("pa-picker"));
+    }
+    // FUNC-15 (F4) and FUNC-26: the summary's care plan Open shows the plan, also when it is already open
+    const careOpen = page.getByTestId("fam-summary-care").getByRole("button");
+    if (await careOpen.count()) {
+      await pressAndSee(careOpen, page.getByTestId("fam-view"));
+      await toBottom(page);
+      await pressAndSee(careOpen, page.getByTestId("fam-view"));
+    }
+  });
+
+  test("doctor: Open chart and Start consultation open at the top, each consultation step opens at its top", async ({ page }) => {
+    await start(page, "doctor");
+    for (const btn of ["dr-sched-open", "dr-next-chart", "dr-next-start"]) {
+      await openTab(page, "today");
+      await expect(page.getByTestId("dr-today")).toBeVisible();
+      await toBottom(page);
+      // FUNC-05 / FUNC-24
+      await pressAndSee(page.getByTestId(btn).first(), page.getByTestId("page-title"));
+    }
+    // FUNC-27: Next at the foot of a step opens the next step at its top
+    await expect(page.getByTestId("consult-flow")).toBeVisible();
+    await toBottom(page);
+    await pressAndSee(page.getByTestId("consult-next"), page.getByTestId("consult-steps"));
+    await toBottom(page);
+    await pressAndSee(page.getByTestId("consult-next"), page.getByTestId("consult-steps"));
+    await toBottom(page);
+    await pressAndSee(page.getByTestId("consult-back"), page.getByTestId("consult-steps"));
+  });
+
+  test("clinic admin: Edit after Add clinic loads that clinic and keeps fee and hours; pause access and withdraw ask first; results in view", async ({ page }) => {
+    await start(page, "admin", "clinicadmin");
+    // FUNC-21: the day's numbers lead to the queue
+    await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
+    // FUNC-06 (data loss): Add clinic, then Edit on another clinic, Save without changes
+    await openTab(page, "clinics");
+    const rows = page.getByTestId("clinic-row");
+    // each clinic's name, fee, modes, tokens, doctors and hours (the row without any result line)
+    const facts = () => rows.evaluateAll((els) => els.map((e) => [...e.children].filter((c) => c.tagName === "SPAN").map((c) => (c as HTMLElement).innerText).join(" | ")));
+    const before = await facts();
+    expect(before.length).toBeGreaterThan(0);
+    // first a second clinic is added (the clinic admin's real sequence: Add, Save, then Edit another)
+    await pressAndSee(page.getByTestId("clinic-new"), page.getByTestId("clinic-form"));
+    const add = page.getByTestId("clinic-form");
+    await add.getByTestId("clinic-name").fill("Synthetic Second Clinic");
+    await add.getByTestId("clinic-city").fill("Guntur");
+    await add.getByTestId("clinic-state").fill("AP");
+    await add.getByTestId("clinic-fee").fill("300");
+    await pressAndSee(add.getByTestId("clinic-save"), page.getByTestId("adm-ok").filter({ hasText: "Clinic saved" }));
+    await expect(rows).toHaveCount(before.length + 1);
+    await expect(rows.filter({ hasText: "Synthetic Second Clinic, Guntur (AP)" })).toContainText("₹300");
+    const withSecond = await facts();
+    // then the audit's sequence: Add clinic opened (not saved), Edit on the City Clinic, Save without changes
+    await pressAndSee(page.getByTestId("clinic-new"), page.getByTestId("clinic-form"));
+    const city = rows.filter({ hasText: "Synthetic City Clinic" }).first();
+    await pressAndSee(city.getByTestId("clinic-edit"), city.getByTestId("clinic-form"));
+    await expect(page.getByTestId("clinic-form")).toHaveCount(1);
+    await expect(city.getByTestId("clinic-name")).toHaveValue(/Synthetic City Clinic/);
+    await expect(city.getByTestId("clinic-fee")).not.toHaveValue("");
+    await pressAndSee(city.getByTestId("clinic-save"), city.getByTestId("adm-ok"));
+    await expect(rows).toHaveCount(before.length + 1);
+    expect(await facts()).toEqual(withSecond); // same names, fees, hours and doctors: nothing overwritten
+    // and Edit on the new clinic loads its own values, not the City Clinic's
+    const second = rows.filter({ hasText: "Synthetic Second Clinic" }).first();
+    await pressAndSee(second.getByTestId("clinic-edit"), second.getByTestId("clinic-form"));
+    await expect(second.getByTestId("clinic-name")).toHaveValue("Synthetic Second Clinic");
+    await expect(second.getByTestId("clinic-fee")).toHaveValue("300");
+    await second.getByTestId("clinic-form").getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByTestId("clinic-form")).toHaveCount(0);
+    expect(await facts()).toEqual(withSecond);
+    // FUNC-17: Pause access asks first, at the row; the result there
+    await openTab(page, "members");
+    const member = page.getByTestId("member-row").filter({ has: page.getByTestId("member-suspend") }).first();
+    await pressAndSee(member.getByTestId("member-suspend"), member.getByTestId("member-suspend-confirm"));
+    await pressAndSee(member.getByTestId("member-suspend-no"), member.getByTestId("member-suspend"));
+    await member.getByTestId("member-suspend").click();
+    await pressAndSee(member.getByTestId("member-suspend-yes"), page.getByTestId("adm-ok").filter({ hasText: "suspended" }));
+    const inv = page.getByTestId("invite-row").filter({ has: page.getByTestId("invite-revoke") }).first();
+    if (await inv.count()) {
+      await pressAndSee(inv.getByTestId("invite-revoke"), inv.getByTestId("invite-revoke-confirm"));
+      await pressAndSee(inv.getByTestId("invite-revoke-yes"), page.getByTestId("adm-ok").filter({ hasText: "Invitation withdrawn" }));
+    }
+    // FUNC-17: Session added, at its form
+    await openTab(page, "schedules");
+    await pressAndSee(page.getByTestId("sched-add"), page.getByTestId("sched-form").locator("[data-testid=adm-ok], [data-testid=adm-error]"));
+  });
+
+  test("platform admin: tabs open at their top, a doctor's review opens under the row", async ({ page }) => {
+    await start(page, "admin", "padmin1");
+    for (const id of ["doctors", "organisations", "breakglass", "flags", "members", "audit", "home"]) await tabFromBottom(page, id);
+    await openTab(page, "doctors");
+    await page.getByTestId("doc-filter-all").click();
+    const open = page.getByTestId("doctor-open").first();
+    await pressAndSee(open, page.getByTestId("adm-doctors").locator("li").filter({ has: page.getByTestId("doctor-open") }).first());
+  });
+});
+
+// Once per project (no size tags): the words on the screen do not depend on the screen size.
+// BRAND-01 (owner 2026-12-16): MedBridge alone. Every tab of every workspace, and the landing page.
+const noTagline = async (page: Page, where: string) => {
+  expect(await page.title(), `${where} title`).not.toMatch(/RSPRS|Powered by/i);
+  await expect(page.locator("body"), where).not.toContainText(/RSPRS|Powered by/i);
+};
+test("BRAND-01: the landing page and its title say MedBridge alone, no Powered by or built by RSPRS AI", async ({ page }) => {
+  await page.goto("./welcome.html");
+  await expect(page.getByTestId("landing-title")).toBeVisible();
+  await noTagline(page, "landing");
+});
+for (const [ws, persona] of [["patient"], ["family"], ["doctor"], ["admin", "clinicadmin"], ["admin", "padmin1"]] as const) {
+  test(`BRAND-01: no tab of the ${persona ?? ws} workspace, nor its page title, says Powered by RSPRS AI`, async ({ page }) => {
+    await start(page, ws, persona);
+    const tabs = [...new Set(await page.getByTestId("ws-nav").locator("[data-nav-item]").evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-item") ?? "")))];
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const id of tabs) {
+      await openTab(page, id);
+      await expect(page.getByTestId("page-title")).toBeVisible();
+      await noTagline(page, `${persona ?? ws} ${id}`);
+    }
+  });
+}

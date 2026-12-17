@@ -1,0 +1,67 @@
+// M10 Phase 1 (FUNC-01..25): one shared way to show the result of a press where the person is looking.
+// The audit found results drawn far from the button with nothing moving there (FUNC-AUDIT.md patterns
+// 1 and 2). Every result line, opened panel and confirmation goes through reveal(): it scrolls the
+// element into view (only as far as needed, above the phone's fixed bottom bar thanks to the scroll
+// margin below) and moves keyboard focus to it, so screen readers read it too. No animation: instant,
+// so it also suits reduced-motion settings.
+import { useEffect, useLayoutEffect, useRef } from "react";
+
+/** Keeps a revealed element clear of the phone bottom bar (88 px) and the top edge. */
+export const REVEAL_MARGIN = "scroll-mt-4 scroll-mb-[104px]";
+
+export function reveal(el: HTMLElement | null, opts: { focus?: boolean; block?: ScrollLogicalPosition } = {}) {
+  if (!el) return;
+  const { focus = true, block = "nearest" } = opts;
+  if (focus) {
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
+    el.focus({ preventScroll: true });
+  }
+  if (typeof el.scrollIntoView === "function") el.scrollIntoView({ block, inline: "nearest" });
+}
+
+/**
+ * A ref that is revealed every time `when` changes to a value other than null, undefined or false
+ * (a message text, a counter, an id). Use it on the element that shows the result.
+ */
+export function useReveal<T extends HTMLElement>(when: unknown, opts?: { focus?: boolean; block?: ScrollLogicalPosition }) {
+  const ref = useRef<T>(null);
+  const focus = opts?.focus;
+  const block = opts?.block;
+  useLayoutEffect(() => {
+    if (when === null || when === undefined || when === false) return;
+    reveal(ref.current, { focus, block });
+  }, [when, focus, block]);
+  return ref;
+}
+
+/** Reveal once, when the element first appears (a panel, a form or a confirmation that just opened). */
+export function useRevealOnMount<T extends HTMLElement>(opts?: { focus?: boolean; block?: ScrollLogicalPosition }) {
+  const ref = useRef<T>(null);
+  const focus = opts?.focus;
+  const block = opts?.block;
+  useEffect(() => {
+    reveal(ref.current, { focus, block });
+  }, [focus, block]);
+  return ref;
+}
+
+const OK_CLS = "m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f] outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+const ERR_CLS = "m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none focus-visible:ring-2 focus-visible:ring-brand-500";
+
+/**
+ * A success or error line that reveals itself each time `seq` changes (pass a counter that grows with
+ * every result, so the same text twice is still shown again). Test ids stay those of each screen.
+ */
+export function ResultLine({ ok, err, seq, okId, errId, className = "" }: { ok?: string | null; err?: string | null; seq: number; okId: string; errId: string; className?: string }) {
+  const ref = useReveal<HTMLParagraphElement>(ok || err ? seq : null);
+  if (err) return <p ref={ref} tabIndex={-1} className={`${ERR_CLS} ${REVEAL_MARGIN} ${className}`} role="alert" data-testid={errId}>{err}</p>;
+  if (ok) return <p ref={ref} tabIndex={-1} className={`${OK_CLS} ${REVEAL_MARGIN} ${className}`} role="status" data-testid={okId}>{ok}</p>;
+  return null;
+}
+
+/** Scroll to the top of the page and put focus on its heading (every tab or section change, FUNC-05). */
+export function revealPageTop(headingId: string) {
+  window.scrollTo({ top: 0, left: 0 });
+  const h = document.getElementById(headingId);
+  if (h) h.focus({ preventScroll: true });
+}

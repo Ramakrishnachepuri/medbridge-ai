@@ -2,6 +2,7 @@
 // reader was unsure about arrive empty and marked for the person to type; numbers that look unusual for
 // the test get a "please check" note, never a silent correction. Only the confirmed values are sent.
 import { useState } from "react";
+import { REVEAL_MARGIN, useReveal, useRevealOnMount } from "../../ui/reveal";
 import { testSearchNames } from "../../../demo/parse";
 import { tr } from "../../../app/i18n/strings";
 import { findDuplicate, type Draft } from "../../../app/lib/extract";
@@ -17,7 +18,12 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
   const [lab, setLab] = useState(draft.lab);
   const [rows, setRows] = useState<EditRow[]>(() => (draft.rows.length ? draft.rows.map(toEdit) : [newEditRow()]));
   const [errors, setErrors] = useState<RowErrors>({});
-  const [formErr, setFormErr] = useState<string | null>(null);
+  // M10 Phase 1 (FUNC-10): the review opens at its heading; an error after Save is brought into view
+  const [formErrS, setFormErrS] = useState<{ text: string; n: number } | null>(null);
+  const formErr = formErrS?.text ?? null;
+  const setFormErr = (x: string | null) => setFormErrS((o) => (x ? { text: x, n: (o?.n ?? 0) + 1 } : null));
+  const top = useRevealOnMount<HTMLHeadingElement>({ block: "start" });
+  const errRef = useReveal<HTMLParagraphElement>(formErrS ? formErrS.n : null);
   const [dup, setDup] = useState<{ exact: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const names = testSearchNames();
@@ -54,11 +60,11 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
   const err = (k: string) => (errors[k] ? <span role="alert" className="text-[15px] text-danger">{t(errors[k])}</span> : null);
   return (
     <div className="grid gap-3 rounded-[12px] border-2 border-brand-600 p-3" data-testid="rep-review">
-      <h3 className="m-0 text-[18px] font-semibold text-brand-600">{t("review_title")}</h3>
+      <h3 ref={top} tabIndex={-1} className={`m-0 text-[18px] font-semibold text-brand-600 outline-none ${REVEAL_MARGIN}`} data-testid="rep-review-title">{t("review_title")}</h3>
       <p className="m-0 text-[15px]">{t("review_intro")}</p>
       {draft.fileName ? <p className="m-0 text-[14px] text-muted" data-testid="rep-review-file">{draft.fileName}</p> : null}
       {draft.ocrConfidence !== null ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="rep-ocr-note">{t("review_ocr_note", { conf: draft.ocrConfidence })}</p> : null}
-      {formErr ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="rep-review-error">{formErr}</p> : null}
+      {formErr ? <p ref={errRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none ${REVEAL_MARGIN}`} role="alert" data-testid="rep-review-error">{formErr}</p> : null}
       <div className="grid gap-2 md:grid-cols-2">
         <label className="grid gap-1 text-[15px] font-semibold">
           {t("r_date")}

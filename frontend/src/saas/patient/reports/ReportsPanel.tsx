@@ -11,6 +11,7 @@ import { ReportTrends } from "./ReportTrends";
 import { ReportUpload } from "./ReportUpload";
 import { useEmergencyCountry } from "../hooks";
 import { ReportSafety, SavedReports } from "./SavedReports";
+import { ResultLine } from "../../ui/reveal";
 
 type Person = { name: string; sex: "female" | "male" | "other" | null };
 
@@ -34,7 +35,12 @@ function usePerson(api: PatientApi, pid: string): Person {
 
 export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [ok, setOk] = useState<string | null>(null);
+  // M10 Phase 1 (FUNC-08): the result is shown where it happened (a corrected value: at that value;
+  // otherwise at the top of this panel, next to where the review was) and brought into view.
+  const [res, setRes] = useState<{ msg: string; at?: string; seq: number } | null>(null);
+  const setOk = (msg: string | null, at?: string) => setRes((r) => (msg ? { msg, at, seq: (r?.seq ?? 0) + 1 } : null));
+  const line = res ? <ResultLine ok={res.msg} seq={res.seq} okId="pa-reports-ok" errId="pa-reports-error" /> : null;
+  const here = (at: string) => (res?.at === at ? line : null);
   const person = usePerson(api, pid);
   const country = useEmergencyCountry(api); // the same confirmed country as Ask MedBridge (GET emergency, emergency.country_for)
   const done = (msg: string) => {
@@ -44,10 +50,10 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged }: { 
   };
   return (
     <div className="grid gap-3" data-testid="pa-reports-panel">
-      {ok ? <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="pa-reports-ok">{ok}</p> : null}
+      {res && res.at === undefined ? line : null}
       {canEdit && !draft ? <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} /> : null}
       {canEdit && draft ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => setDraft(null)} /> : null}
-      {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m) => (setOk(m), onChanged())} /> : null}
+      {reports.length ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
       <ReportTrends reports={reports} lang={lang} />
       <ReportSafety lang={lang} country={country} />
     </div>

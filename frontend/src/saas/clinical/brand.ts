@@ -1,7 +1,6 @@
 // MedBridge design tokens for the M2 clinical screens (one place; mirrors @theme brand-* in index.css).
 export const BRAND = {
   name: "MedBridge",
-  tagline: "Powered by RSPRS AI",
   primary: "#800020",
   hover: "#6d001b",
   pressed: "#5a0016",

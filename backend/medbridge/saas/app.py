@@ -277,7 +277,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         if not rows:
             raise Problem(403, "not_a_member", "You are not a member of this organisation.")
         if any(r["tenant_status"] != "active" for r in rows):  # M4: a suspended organisation is closed to its members
-            raise Problem(403, "tenant_suspended", "This organisation is suspended. Please contact RSPRS AI.")
+            raise Problem(403, "tenant_suspended", "This organisation is suspended. Please contact the MedBridge team.")
         if any(r["is_demo"] for r in rows) != (s.env == "demo"):
             raise Problem(403, "environment_mismatch")
         # M2: synthetic tenants never in prod; real tenants only in prod (no mixing).

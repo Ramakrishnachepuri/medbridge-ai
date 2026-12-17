@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ADMIN_ALIASES, adminAliasHtml, reviewIndexHtml } from "../build/reviewHtml";
-import { REVIEW_LOGIN_INVALID, REVIEW_TOO_MANY, REVIEW_UNREACHABLE } from "./reviewText";
+import { NETWORK_MESSAGES, networkError } from "./networkError";
+import { REVIEW_LOGIN_INVALID, REVIEW_TOO_MANY, REVIEW_UNREACHABLE, reviewErrorText } from "./reviewText";
 import { ALLOWED_PATHS, adminSectionFrom, DESTINATIONS, destinationsFor, hrefFor, ROLE_DEST, tenantForSection } from "./signinRoutes";
 import { SIGNIN_KEYS, SIGNIN_LANGS, SIGNIN_RAW, signInErrorText, st } from "./signinText";
 import { ApiError, type Membership, type Ws } from "./types";
@@ -87,6 +88,20 @@ describe("common sign-in: wording", () => {
     expect(signInErrorText("en", new ApiError(429, "rate_limited", "x"))).toBe(REVIEW_TOO_MANY);
     expect(signInErrorText("en", new ApiError(503, "degraded", "x"))).toBe(REVIEW_UNREACHABLE);
     expect(signInErrorText("en", new TypeError("Failed to fetch"))).toBe(REVIEW_UNREACHABLE);
+  });
+  // M10 Phase 1, FUNC-07 (High): a sign-in that got no answer (offline, DNS, TLS, CORS: ApiError(0, "network")
+  // from safeFetch) says MedBridge could not be reached, in the language chosen, never "wrong password"
+  it.each(["en", "te", "hi"] as const)("no answer from the server reads as could not reach MedBridge in %s, never the wrong-password text", (lang) => {
+    for (const e of [networkError(new TypeError("Failed to fetch")), new ApiError(0, "network", "x"), new ApiError(0, "other", "x")]) {
+      const text = signInErrorText(lang, e);
+      expect(text).toBe(NETWORK_MESSAGES[lang]);
+      expect(text).not.toBe(st(lang, "invalid"));
+    }
+    expect(signInErrorText(lang, new ApiError(401, "login_invalid", "x"))).toBe(st(lang, "invalid"));
+  });
+  it("the per-page review sign-in says the same for no answer, and keeps wrong password for a refusal", () => {
+    expect(reviewErrorText(networkError(new TypeError("Load failed")))).toBe(NETWORK_MESSAGES.en);
+    expect(reviewErrorText(new ApiError(401, "login_invalid", "x"))).toBe(REVIEW_LOGIN_INVALID);
   });
   it("has English, Telugu and Hindi for every string, no em dashes, and marks TE/HI as AI-written", () => {
     expect(SIGNIN_LANGS.map((l) => l.id)).toEqual(["en", "te", "hi"]);

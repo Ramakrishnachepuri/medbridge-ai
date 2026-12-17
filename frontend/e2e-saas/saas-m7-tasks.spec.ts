@@ -3,6 +3,7 @@
 // D6 (saas-m2-clinical), C1 and A1 to A2 (saas-m4-admin), P2, P4, P6 and the emergency after-review
 // (saas-m5-patient). Demo environment (PGlite, real migrations, seed and RLS; simulated sign-in).
 import { expect, type Page, test } from "@playwright/test";
+import { expectInView } from "./inView";
 import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -42,9 +43,11 @@ test.describe("M7 common tasks, patient and family", () => {
     await kiran.getByRole("button", { name: "See times" }).click();
     await page.getByTestId("pa-slot").filter({ hasText: /Video/ }).first().click();
     await expect(page.getByTestId("pa-book-form")).toContainText(/Video/);
+    await expectInView(page.getByTestId("pa-book-form")); // M10: the confirmation opens in view
     await page.getByTestId("pa-book-consent").check();
     await page.getByTestId("pa-book-submit").click();
     await expect(page.getByRole("status")).toContainText("Booked: Dr Kiran");
+    await expectInView(page.getByTestId("pa-ok")); // M10 FUNC-02: the confirmation where the form was
     await expect(page.getByTestId("pa-visits").getByTestId("pa-appt").filter({ hasText: "Dr Kiran" })).toHaveCount(1);
     // P3
     await openTab(page, "sharing");
@@ -155,6 +158,7 @@ test.describe("M7 common tasks, doctors", () => {
     await page.getByTestId("sched-end").fill("18:00");
     await page.getByTestId("sched-add").click();
     await expect(page.getByTestId("adm-ok")).toContainText("Session added");
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "Session added" })); // M10 FUNC-17
     await expect(page.getByTestId("sched-row").filter({ hasText: /Wed/ }).filter({ hasText: /4:00 pm|16:00/ })).toHaveCount(1);
   });
 });
@@ -173,6 +177,7 @@ test.describe("M7 common tasks, clinic admin", () => {
     await ws.getByLabel("Reason for the day off").fill("Leave");
     await page.getByRole("button", { name: "Add day off" }).click();
     await expect(page.getByTestId("adm-ok")).toContainText("Day off added");
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "Day off added" })); // M10: the result at its form
     await expect(page.getByTestId("dayoff-row").filter({ hasText: "Dr Farah" })).toHaveCount(1);
     // C3
     await openTab(page, "members");
@@ -250,7 +255,9 @@ test.describe("M7 Emergency access (all controls kept)", () => {
     const org = page.getByTestId("org-row").filter({ hasText: "Synthetic Group Clinic" }).first();
     await org.getByRole("button", { name: /Pause/ }).click();
     await expect(page.getByTestId("adm-ok")).toContainText("is paused");
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "is paused" }));
     await org.getByRole("button", { name: "Start again" }).click();
     await expect(page.getByTestId("adm-ok")).toContainText("is active again");
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "is active again" }));
   });
 });

@@ -39,7 +39,7 @@ async function mock(context: BrowserContext): Promise<State> {
     if (path === "/auth/otp/verify") return json(200, { access_token: TOKEN, csrf_token: CSRF, aal: "aal1", mfa: "not_required" });
     if (path === "/auth/logout") return json(200, { ok: true });
     if (req.headers()["authorization"] !== `Bearer ${TOKEN}`) return json(401, { error: "unauthenticated", message: "unauthenticated" });
-    if (path === "/me") return json(200, { user_id: "u-off", display_name: NAME, aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "RSPRS AI platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] });
+    if (path === "/me") return json(200, { user_id: "u-off", display_name: NAME, aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "MedBridge platform", tenant_kind: "platform", role: "patient", scope: "tenant" }] });
     if (path === "/me/notifications") return json(200, { items: [] });
     if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: NAME, dob: "1961-02-03" }], active_consents: 1 });
     if (path === "/patient/profiles") return json(200, { items: [{ id: PID, name: NAME, dob: "1961-02-03", sex: "female", language: "en", in_india: true, guardian: false, kind: "self", relationship: "self" }] });
@@ -334,15 +334,15 @@ const ALLOWED_KEYS = ["mb.lang", "mb.country"];
 
 type RolePersona = { email: string; mfa: boolean; workspaces: string[]; roles: { tenant: string; kind: string; name: string; role: string }[] };
 const PERSONA = {
-  family: { email: "offline-family@example.test", mfa: false, workspaces: ["patient", "family"], roles: [{ tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "patient" }, { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "family_member" }] },
+  family: { email: "offline-family@example.test", mfa: false, workspaces: ["patient", "family"], roles: [{ tenant: PLATFORM, kind: "platform", name: "MedBridge platform", role: "patient" }, { tenant: PLATFORM, kind: "platform", name: "MedBridge platform", role: "family_member" }] },
   solo: { email: "offline-solo@example.test", mfa: true, workspaces: ["doctor", "admin"], roles: [{ tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "doctor" }, { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "tenant_admin" }] },
   multi: {
     email: "offline-multi@example.test",
     mfa: true,
     workspaces: ["patient", "family", "doctor", "admin"],
     roles: [
-      { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "patient" },
-      { tenant: PLATFORM, kind: "platform", name: "RSPRS AI platform", role: "family_member" },
+      { tenant: PLATFORM, kind: "platform", name: "MedBridge platform", role: "patient" },
+      { tenant: PLATFORM, kind: "platform", name: "MedBridge platform", role: "family_member" },
       { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "doctor" },
       { tenant: T_SOLO, kind: "independent_doctor", name: CLINIC, role: "tenant_admin" },
     ],

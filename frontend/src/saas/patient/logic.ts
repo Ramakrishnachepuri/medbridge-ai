@@ -71,3 +71,36 @@ export function numericOf(text: string): number | null {
   const t = text.trim();
   return /^[<>]?\s*-?[0-9]+(\.[0-9]+)?$/.test(t) ? Number(t.replace(/[<>\s]/g, "")) : null;
 }
+
+/** M10 Phase 1 (FUNC-03 / DEF-02): one card per doctor. The directory lists one row per place a doctor
+ * works (one doctors row, with its own registration entry, per organisation); rows with the same
+ * person_key (migration 0028) are the same person and are grouped, each place kept with its own next open
+ * time. Without the key (an older server), rows with the same council and registration number are grouped.
+ * Order: first seen. */
+export interface DoctorGroup<D> { key: string; first: D; places: D[] }
+export function groupDirectory<D extends { id: string; council: string | null; registration_number: string | null; display_name: string; person_key?: string }>(items: D[]): DoctorGroup<D>[] {
+  const out: DoctorGroup<D>[] = [];
+  const by = new Map<string, DoctorGroup<D>>();
+  for (const d of items) {
+    const key = d.person_key ? `p|${d.person_key}` : d.registration_number ? `r|${d.council ?? ""}|${d.registration_number}` : `id|${d.id}`;
+    const g = by.get(key);
+    if (g) g.places.push(d);
+    else {
+      const n = { key, first: d, places: [d] };
+      by.set(key, n);
+      out.push(n);
+    }
+  }
+  return out;
+}
+
+/** The place to show first: the first one with an open time, else the first. */
+export function defaultPlace<D extends { id: string; next_slot: string | null }>(places: D[]): string {
+  return (places.find((p) => p.next_slot) ?? places[0]).id;
+}
+
+/** Length of a slot in whole minutes (null when the times do not parse or end before start). */
+export function slotMinutes(s: { starts_at: string; ends_at: string }): number | null {
+  const m = Math.round((Date.parse(s.ends_at) - Date.parse(s.starts_at)) / 60000);
+  return Number.isFinite(m) && m > 0 ? m : null;
+}

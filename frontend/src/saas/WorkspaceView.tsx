@@ -19,7 +19,7 @@ import type { PatientTab } from "./patient/types";
 import { RestoreCtx } from "./patient/restoreParts";
 import { DataRightsSection } from "./patient/DataRightsSection";
 import { PrivacyExplainer } from "./patient/PrivacyExplainer";
-import { v1 } from "./patient/restoreText";
+import { rt, v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
 import { FirstProfile, type PersonRow, PersonSwitcher, ProfileSection } from "./patient/ProfileSection";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
@@ -40,6 +40,7 @@ import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 import { deviceZone } from "./shell/zone";
+import { REVEAL_MARGIN, useReveal } from "./ui/reveal";
 import { offlineAware } from "./offline/offlineAsk";
 import { dropStaleV1Database } from "./offline/register";
 
@@ -73,9 +74,11 @@ function Panel({ title, children, testId }: { title: string; children: React.Rea
 
 function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: string; area: Area; tenant: string }) {
   const [res, setRes] = useState<AreaResult | null>(null);
+  const [fail, setFail] = useState<string | null>(null);
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" className={btnQuiet} onClick={async () => setRes(await client.readArea(pid, area, tenant))} data-testid={`open-${area}-${pid.slice(-4)}`}>
+      {/* M10 Phase 1 (FUNC-25): a failed read says so instead of failing silently */}
+      <button type="button" className={btnQuiet} onClick={async () => { setFail(null); try { setRes(await client.readArea(pid, area, tenant)); } catch (e) { setRes(null); setFail(e instanceof Error ? e.message : "Something went wrong. Please try again."); } }} data-testid={`open-${area}-${pid.slice(-4)}`}>
         {area === "reports" ? "Reports" : area === "medicines" ? "Medicines" : "Visits"}
       </button>
       {res ? (
@@ -83,6 +86,7 @@ function AreaButton({ client, pid, area, tenant }: { client: SaasClient; pid: st
           {res.status === 200 ? `${res.items.length} item${res.items.length === 1 ? "" : "s"}` : res.status === 403 ? "No access to this part" : "Not available to you"}
         </span>
       ) : null}
+      {fail ? <span className="text-[15px] text-danger" role="alert" data-testid={`result-${area}-${pid.slice(-4)}-error`}>{fail}</span> : null}
     </span>
   );
 }
@@ -126,13 +130,18 @@ function Bell({ client, lang }: { client: SaasClient; lang: Lang }) {
 }
 
 /** Patient: My health records with its parts as sub-tabs (Health Passport and My Care Journey kept whole). */
-function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean; initial?: string }) {
+function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profile }: { client: SaasClient; tenant: string; pid: string; name: string; lang: Lang; patientOn: boolean; initial?: string; profile?: React.ReactNode }) {
   const subs = [
     ...(patientOn ? [["reports", pt(lang, "recReports")] as const] : []),
     ...(patientOn ? [["visit", v1(lang, "prepare_visit")] as const] : []), // M9 restore WP-H
     ...(client.clinical ? [["passport", pt(lang, "recPassport")] as const, ["care", pt(lang, "recCare")] as const] : []),
+    // M10 Phase 1 (FUNC-18): the person's profile (and the people they manage) where people look for it
+    ...(profile ? [["profile", rt(lang, "prof_title")] as const] : []),
   ];
-  const [sub, setSub] = useState<string>(subs.some(([id]) => id === initial) ? initial! : (subs[0]?.[0] ?? "reports"));
+  // M10 Phase 1 (FUNC-04): "medicines" (Home: My medicines, Reminders, the Medicines number) opens Reports
+  // and medicines scrolled to the Medicines part, which reveals itself once it has loaded.
+  const want = initial === "medicines" ? "reports" : initial;
+  const [sub, setSub] = useState<string>(subs.some(([id]) => id === want) ? want! : (subs[0]?.[0] ?? "reports"));
   return (
     <div className="grid gap-3" data-testid="pa-records-hub">
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={tp(lang, "records")}>
@@ -142,15 +151,17 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial }: { c
           </button>
         ))}
       </div>
-      {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} /> : null}
+      {sub === "reports" && patientOn && client.patient ? <RecordsView api={client.patient} pid={pid} lang={lang} focusMedicines={initial === "medicines"} /> : null}
       {sub === "visit" && patientOn && client.patient ? <VisitPrepSection api={client.patient} pid={pid} lang={lang} name={name} onAddReport={() => setSub("reports")} /> : null}
       {(sub === "passport" || sub === "care") && client.clinical ? <PatientCare key={sub} api={client.clinical} tenant={tenant} pid={pid} name={name} view={sub} lang={lang} /> : null}
+      {sub === "profile" ? profile : null}
     </div>
   );
 }
 
 function DownloadRecord({ client, pid, lang }: { client: SaasClient; pid: string; lang: Lang }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; n: number } | null>(null);
+  const msgRef = useReveal<HTMLParagraphElement>(msg?.n ?? null);
   if (!client.exportRecord) return null;
   return (
     <section className="grid gap-2 rounded-[16px] border border-brand-200 bg-white p-4" data-testid="pa-download">
@@ -168,16 +179,16 @@ function DownloadRecord({ client, pid, lang }: { client: SaasClient; pid: string
             a.download = "my-medbridge-records.json";
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 10_000);
-            setMsg(pt(lang, "downloaded"));
+            setMsg((m) => ({ text: pt(lang, "downloaded"), n: (m?.n ?? 0) + 1 }));
           } catch (e) {
-            setMsg(e instanceof Error ? e.message : pt(lang, "error"));
+            setMsg((m) => ({ text: e instanceof Error ? e.message : pt(lang, "error"), n: (m?.n ?? 0) + 1 }));
           }
         }}
         data-testid="pa-download-button"
       >
         {pt(lang, "download")}
       </button>
-      {msg ? <p className="m-0 text-[14px]" role="status">{msg}</p> : null}
+      {msg ? <p ref={msgRef} tabIndex={-1} className={`m-0 text-[14px] outline-none ${REVEAL_MARGIN}`} role="status">{msg.text}</p> : null}
     </section>
   );
 }
@@ -207,10 +218,16 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [people, setPeople] = useState<PersonRow[] | null>(null);
   const [pidSel, setPidSel] = useState<string | null>(null);
   const [rightsNotice, setRightsNotice] = useState<string | null>(null); // M9 restore WP-D: what a delete did, shown after the list reloads
+  const rightsRef = useReveal<HTMLParagraphElement>(rightsNotice); // M10 Phase 1: brought into view (the delete was pressed at the foot of Privacy)
+  const [fallbackErr, setFallbackErr] = useState<string | null>(null);
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
   // M9: a Home quick action can open My health records on one of its parts (Health Passport)
   const [recSub, setRecSub] = useState<string | undefined>(undefined);
+  // M10 Phase 1 (FUNC-05, FUNC-24): every move to a tab (menu, Home tiles, doctor Open chart / Start
+  // consultation) counts here; the shell then opens the page at its top with focus on its heading.
+  const [navKey, setNavKey] = useState(0);
+  const go = useCallback((t: string, sub?: string) => (setRecSub(sub), setTab(t), setNavKey((n) => n + 1)), []);
   const [now] = useState(() => Date.now());
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
   // the navigation never flashes a shorter list first.
@@ -316,10 +333,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       langIds={LANG_IDS[ws]}
       tenantId={tenant}
       places={places}
-      onTenant={(id) => (setProbed(false), setTenant(id), setTab(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
+      onTenant={(id) => (setProbed(false), setTenant(id), go(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
       items={items}
       tab={tab}
-      onTab={(t) => (setRecSub(undefined), setTab(t))}
+      onTab={(t) => go(t)}
+      navKey={navKey}
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
@@ -334,14 +352,14 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 
       {/* ---------------- doctor ---------------- */}
       {home && probed && shellWs === "doctor" && clinOn && client.clinical ? (
-        <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => setTab(t)} doctorName={me.display_name} emptyFor={empty} />
+        <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => go(t)} doctorName={me.display_name} emptyFor={empty} />
       ) : null}
       {home && probed && shellWs === "doctor" && clinOn === false ? (
         <>
           {show("today") ? (
             <Panel title={tabText("doctor", "today", lang)!.label} testId="ws-doctor-today">
               <p className="m-0 text-[16px]">{home.patients?.length ? `${home.patients.length} patient${home.patients.length === 1 ? " has" : "s have"} shared records with you.` : empty("today")}</p>
-              {home.patients?.length ? <button type="button" className={`${btnSecondary} mt-3`} onClick={() => setTab("patients")}>Open Patients</button> : null}
+              {home.patients?.length ? <button type="button" className={`${btnSecondary} mt-3`} onClick={() => go("patients")}>Open Patients</button> : null}
             </Panel>
           ) : null}
           {show("patients") ? (
@@ -369,7 +387,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 
       {/* ---------------- patient ---------------- */}
       {rightsNotice && shellWs === "patient" ? (
-        <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-3 text-[15px] text-[#245a3f]" role="status" data-testid="dr-notice">{rightsNotice}</p>
+        <p ref={rightsRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-[#eaf5ef] p-3 text-[15px] text-[#245a3f] outline-none ${REVEAL_MARGIN}`} role="status" data-testid="dr-notice">{rightsNotice}</p>
       ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && people && people.length === 0 && client.restore ? (
         <FirstProfile lang={lang} onDone={(id) => (setPidSel(id), void load())} />
@@ -377,25 +395,25 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>
           {people ? <PersonSwitcher people={people} pid={pid} lang={lang} onPick={setPidSel} /> : null}
-          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => (setRecSub(sub), setTab(t))} slots={{ trends: <HomeTrends api={client.patient} pid={pid} lang={lang} onOpen={() => (setRecSub("reports"), setTab("records"))} /> }} /> : null}
+          {show("home") ? <PatientHomeView api={client.patient} pid={pid} lang={lang} hasPassport={Boolean(client.clinical)} onNav={(t: PatientTab, sub?: string) => go(t, sub)} slots={{ trends: <HomeTrends api={client.patient} pid={pid} lang={lang} onOpen={() => go("records", "reports")} /> }} /> : null}
           {/* M9 parity: the health tools (reports by photo or PDF, medicines and reminders) are inside this
               workspace now, so the demo's link opens them here instead of the old v1 device app. */}
           {show("home") && healthToolsHref ? (
-            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-left text-[15px] font-semibold text-brand-600 hover:border-brand-600" onClick={() => (setRecSub("reports"), setTab("records"))} data-testid="ws-health-tools">
+            <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-[18px] border border-brand-200 bg-gradient-to-r from-brand-50 to-white p-3 text-left text-[15px] font-semibold text-brand-600 hover:border-brand-600" onClick={() => go("records", "reports")} data-testid="ws-health-tools">
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-600 text-white"><ShellIcon name="heartPulse" /></span>
               <span className="flex-1">{td(lang, "healthTools")}</span>
               <ShellIcon name="arrowRight" />
             </button>
           ) : null}
           {show("bookings") ? <BookingsView api={client.patient} pid={pid} lang={lang} /> : null}
-          {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} /> : null}
+          {show("records") ? <RecordsHub key={`${pid}:${recSub ?? "records"}`} client={client} tenant={tenant} pid={pid} name={pname} lang={lang} patientOn initial={recSub} profile={people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : undefined} /> : null}
           {show("ask") ? <AskView key={pid} api={offlineAware(client.patient)} lang={lang} pid={pid} name={pname} /> : null}{/* M9 WP-O: offline answers from the built-in library */}
-          {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} /> : null}
+          {show("sharing") ? <SharingView api={client.patient} pid={pid} lang={lang} focus={recSub} /> : null}
           {show("sharing") && people ? <ProfileSection people={people} pid={pid} lang={lang} onPick={setPidSel} onChanged={(id) => (id ? setPidSel(id) : null, void load())} /> : null}
           {show("privacy") ? (
             <div className="grid gap-4" data-testid="pa-privacy">
               {client.restore ? <PrivacyExplainer lang={lang} /> : null}
-              <HistoryView api={client.patient} pid={pid} lang={lang} />
+              <HistoryView api={client.patient} pid={pid} lang={lang} focus={recSub} />
               <ConsentsView api={client.patient} pid={pid} lang={lang} />
               <DownloadRecord client={client} pid={pid} lang={lang} />
               {client.restore ? <DataRightsSection key={pid} pid={pid} name={pname} lang={lang} onChanged={(msg) => (setRightsNotice(msg), setPidSel(null), void load())} onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())} /> : null}
@@ -438,13 +456,14 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
                         <span className="text-[13px] text-muted">Agreed on {fmtDay(c.given_at)}{c.withdrawn_at ? ", withdrawn" : ""}</span>
                       </span>
                       {!c.withdrawn_at && pid ? (
-                        <button type="button" className={btnQuiet} onClick={async () => (await client.withdrawConsent(c.id), await load())} data-testid={`withdraw-${c.id.slice(-4)}`}>Withdraw</button>
+                        <button type="button" className={btnQuiet} onClick={async () => { setFallbackErr(null); try { await client.withdrawConsent(c.id); await load(); } catch (e) { setFallbackErr(e instanceof Error ? e.message : "Something went wrong. Please try again."); } }} data-testid={`withdraw-${c.id.slice(-4)}`}>Withdraw</button>
                       ) : (
                         <span className="text-[14px] font-semibold text-muted">Withdrawn</span>
                       )}
                     </li>
                   ))}
                 </ul>
+                {fallbackErr ? <p className="mb-0 mt-2 text-[15px] text-danger" role="alert" data-testid="withdraw-error">{fallbackErr}</p> : null}
                 <p className="mb-0 mt-2 text-[14px] text-muted">Withdrawing works straight away: anyone who relied on that permission loses access.</p>
               </Panel>
             </div>
@@ -502,14 +521,16 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
       {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("appointments") ? (
         <>
-          <AdminOverview o={overview} lang={lang} onNav={setTab} />
-          {roles.some((r) => QUEUE_ROLES.includes(r)) ? <ClinicInsights api={client.admin!} tenant={tenant} lang={lang} /> : null}
+          <AdminOverview o={overview} lang={lang} onNav={go} queue={roles.some((r) => QUEUE_ROLES.includes(r))} />
+          {/* M10 Phase 1 (FUNC-21): today's queue right under the numbers that lead to it, so the insights
+              loading after it cannot push it off the screen once "Appointments today" brought it into view */}
           {roles.some((r) => QUEUE_ROLES.includes(r)) ? <AdminSection api={client.admin!} tenant={tenant} tab="appointments" lang={lang} roles={roles} overview={overview} /> : null}
+          {roles.some((r) => QUEUE_ROLES.includes(r)) ? <ClinicInsights api={client.admin!} tenant={tenant} lang={lang} /> : null}
         </>
       ) : null}
       {home && probed && adminOn && overview && shellWs === "platform_admin" && show("home") ? (
         <>
-          <AdminOverview o={overview} lang={lang} onNav={setTab} />
+          <AdminOverview o={overview} lang={lang} onNav={go} />
           {roles.includes("platform_admin") ? <AdminSection api={client.admin!} tenant={tenant} tab="analytics" lang={lang} roles={roles} overview={overview} /> : null}
         </>
       ) : null}

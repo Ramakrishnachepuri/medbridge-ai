@@ -82,7 +82,8 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await expect(page.getByTestId("doctor-patient-row")).toHaveCount(1);
     await page.locator('[data-testid^="open-medicines-"]').click();
     await expect(page.locator('[data-testid^="result-medicines-"]')).toHaveText("No access to this part");
-    await expect(page.getByText("Powered by RSPRS AI")).toBeVisible();
+    // M10 BRAND-01 (owner 2026-12-16): MedBridge alone, no "Powered by RSPRS AI" on any screen
+    await expect(page.getByText(/RSPRS/)).toHaveCount(0);
   });
 
   test("patient workspace: sign in, home, consents, link to the health tools", async ({ page }) => {

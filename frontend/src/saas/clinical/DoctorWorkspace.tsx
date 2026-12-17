@@ -5,7 +5,8 @@
 // telemedicine list rules, safety checks, what the patient shared) is still enforced by the database.
 // Lists that need a patient's record are opened one patient at a time, on purpose: every record read
 // is recorded in that patient's access history.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { reveal, REVEAL_MARGIN, useReveal } from "../ui/reveal";
 import { dx, dxs } from "./drText";
 import { ApiError } from "../types";
 import { type Lang, tip, ts } from "../shell/i18n";
@@ -255,6 +256,18 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
   }, [api, lang]);
   const enc = rec?.encounters.find((e) => e.id === eid);
   useEffect(() => setConsented(Boolean(enc?.recording_consent)), [enc?.recording_consent]);
+  // M10 Phase 1 (FUNC-27): a new step opens at its top (the Next and Back buttons sit at the foot of the
+  // step before), and an error is brought into view next to the step being worked on.
+  const stepsRef = useRef<HTMLDivElement>(null);
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    reveal(stepsRef.current, { block: "start" });
+  }, [step]);
+  const msgRef = useReveal<HTMLParagraphElement>(msg);
   const run = async (f: () => Promise<void>) => {
     setMsg(null);
     try {
@@ -320,8 +333,8 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, onPick, onDone }: { api
           <span className="text-[14px] text-muted">{dxs(lang, MODE_WORD[enc.mode_used]) ?? enc.mode_used}, {enc.follow_up ? "follow-up consultation" : "first consultation"}, {open ? "in progress" : "finished"}</span>
         </span>
       </div>
-      <Steps steps={stepNames} current={step} onPick={setStep} testId="consult-steps" />
-      {msg ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px]" data-testid="consult-error">{msg}</p> : null}
+      <div ref={stepsRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}><Steps steps={stepNames} current={step} onPick={setStep} testId="consult-steps" /></div>
+      {msg ? <p ref={msgRef} tabIndex={-1} role="alert" className={`m-0 rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px] outline-none ${REVEAL_MARGIN}`} data-testid="consult-error">{msg}</p> : null}
 
       {step === 0 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-1">
