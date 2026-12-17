@@ -18,7 +18,8 @@ async function openAdmin(page: Page, persona: string) {
   if (persona !== "clinicadmin") {
     await page.getByTestId("demo-persona").selectOption(persona);
   }
-  await expect(page.getByTestId("adm-overview")).toBeVisible({ timeout: 45_000 });
+  // M10 Phase 2b (O9): the clinic opens on Appointments (the queue, or Coming up for roles without it), the platform on Home
+  await expect(page.getByTestId("adm-queue").or(page.getByTestId("adm-overview")).or(page.getByTestId("ws-admin-home")).first()).toBeVisible({ timeout: 45_000 });
 }
 
 async function stepUp(page: Page) {
@@ -52,21 +53,26 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     page.on("pageerror", (e) => errors.push(String(e)));
     await openAdmin(page, "clinicadmin");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
-    await expect(page.getByTestId("adm-overview")).toContainText("Synthetic City Clinic");
-    await expect(page.getByTestId("kpi-invites")).toContainText("1");
-    // M7: Home and Appointments are one "Today at the clinic" page; the visit is in its queue, in India time
+    // M10 Phase 2b (O9): the clinic opens on Appointments, the visit is in its queue, in India time; Home has the numbers
+    await expect(page.getByTestId("page-title")).toHaveText("Appointments");
     await farahQueueRow(page);
     await expect(page.getByTestId("adm-queue")).toContainText("India time"); // same clock as the front desk queue, whatever the browser zone
-    await expect.poll(() => navLabels(page)).toEqual(["Today at the clinic", "Team", "Schedules", "Settings"]); // M10 Phase 2a: Team holds doctors and staff, Settings the details, payments, reports and Activity log
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Appointments", "Team", "Schedules", "Settings"]); // M10 Phase 2a: Team holds doctors and staff, Settings the details, payments, reports and Activity log; 2b: Home (O9)
+    await openTab(page, "home");
+    await expect(page.getByTestId("adm-overview")).toBeVisible();
+    await expect(page.getByTestId("page-title")).toContainText("Synthetic City Clinic");
+    await expect(page.getByTestId("kpi-invites")).toContainText("1");
     await openTab(page, "members");
     await expect(page.getByTestId("member-row").first()).toBeVisible();
     await expect(page.getByTestId("adm-members").getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
     await expect(page.locator("[data-testid=adm-members] img")).toHaveCount(0); // initials, never photos
+    await page.getByTestId("invite-open").click(); // M10 Phase 2b (c-invite): Invite opens the form; the role is chosen explicitly
     await page.getByTestId("invite-email").fill("real.person@gmail.com");
+    await page.getByTestId("invite-role-doctor_assistant").check();
     await page.getByTestId("invite-send").click();
     await expect(page.getByTestId("adm-error")).toContainText("example.test");
     await page.getByTestId("invite-email").fill("new.assistant@example.test");
-    await page.getByTestId("invite-role").selectOption("doctor_assistant");
+    await page.getByTestId("invite-role-doctor_assistant").check();
     await page.getByTestId("invite-send").click();
     await expect(page.getByTestId("adm-ok")).toContainText("new.assistant@example.test");
     await expect(page.getByTestId("invite-row").filter({ hasText: "new.assistant@example.test" })).toContainText("Doctor's assistant");
@@ -141,7 +147,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("two platform admins verify a doctor; the checker cannot be the second reviewer (K1, K2)", async ({ page }) => {
     await openAdmin(page, "padmin1");
-    await expect.poll(() => navLabels(page)).toEqual(["Overview", "Organisations", "Doctor verification", "Emergency access", "Settings"]); // M10 Phase 2a (O8): Settings holds platform settings, the team and the Activity log
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]); // M10 Phase 2a (O8): Settings holds platform settings, the team and the Activity log; 2b: names of mockups x-*
     await openTab(page, "doctors");
     const gopal = page.getByTestId("doctor-row").filter({ hasText: "Dr Gopal (synthetic)" });
     await expect(gopal.getByTestId("doctor-checks")).toHaveText("4 of 6 checks done");
@@ -174,6 +180,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
   test("break-glass needs a second admin and an after-review; organisations and flags", async ({ page }) => {
     await openAdmin(page, "padmin1");
     await openTab(page, "breakglass");
+    await page.getByTestId("bg-open").click(); // M10 Phase 2b (x-access): Request opens the form
     await page.getByTestId("bg-patient").fill("20000000-0000-0000-0000-000000000001");
     await page.getByTestId("bg-reason").fill("Synthetic emergency drill for testing access");
     await page.getByTestId("bg-request").click();
@@ -191,6 +198,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await pay.getByTestId("flag-save").click();
     await expect(page.getByTestId("adm-error")).toContainText("mock adapters only");
     await openTab(page, "organisations");
+    await page.getByTestId("org-add").click(); // M10 Phase 2b (x-orgs): Add opens the form (x-org-new)
     await page.getByTestId("org-name").fill("Synthetic Riverside Clinic");
     await page.getByTestId("org-slug").fill("synthetic-riverside");
     await page.getByTestId("org-create").click();
@@ -211,9 +219,15 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await openAdmin(page, "clinicadmin");
     await page.getByTestId("adm-lang").selectOption("te");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
-    await expect(page.getByTestId("ws-nav-schedules")).toHaveText("షెడ్యూల్‌లు");
+    // M10 Phase 2b (mockups c-*): the phone bottom bar (below 768 px) shows the short name "Hours" and keeps the
+    // full name as the button's accessible name; the side menu shows the full name.
+    const phoneBar = (page.viewportSize()?.width ?? 1280) < 768;
+    const sched = page.getByTestId("ws-nav-schedules");
+    await expect(sched).toHaveAccessibleName("షెడ్యూల్‌లు");
+    await expect(sched).toHaveText(phoneBar ? "సమయాలు" : "షెడ్యూల్‌లు");
     await page.getByTestId("adm-lang").selectOption("hi");
-    await expect(page.getByTestId("ws-nav-schedules")).toHaveText("समय-सारणी");
+    await expect(sched).toHaveAccessibleName("समय-सारणी");
+    await expect(sched).toHaveText(phoneBar ? "समय" : "समय-सारणी");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0);
     // narrow screens: nothing wider than the viewport
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

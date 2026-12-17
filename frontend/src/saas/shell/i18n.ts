@@ -197,25 +197,31 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
     },
   },
   clinic_admin: {
+    // M10 Phase 2b (O9): the clinic opens on Appointments; Home keeps the day's numbers and what needs attention
+    home: {
+      label: ["Home", "హోమ్", "होम"],
+      purpose: ["Today's numbers and what needs attention.", "ఈ రోజు సంఖ్యలు, శ్రద్ధ కావలసినవి.", "आज की गिनती और किस पर ध्यान देना है।"],
+      empty: ["Nothing is waiting for you.", "మీ కోసం ఏదీ ఎదురుచూడటం లేదు.", "आपके लिए कुछ भी बाकी नहीं है।"],
+    },
     appointments: {
-      label: ["Today at the clinic", "ఈ రోజు క్లినిక్‌లో", "आज क्लिनिक में"],
-      short: ["Today", "ఈ రోజు", "आज"],
-      purpose: ["Today's queue: check patients in and see what needs attention.", "ఈ రోజు క్యూ: రోగులను చెక్ ఇన్ చేయండి, శ్రద్ధ కావలసినవి చూడండి.", "आज की कतार: मरीज़ों को चेक इन करें और देखें किस पर ध्यान देना है।"],
+      label: ["Appointments", "అపాయింట్‌మెంట్లు", "अपॉइंटमेंट"],
+      short: ["Visits", "సందర్శనలు", "मुलाक़ातें"],
+      purpose: ["Check patients in, mark a no-show, or cancel a visit.", "రోగులను చెక్ ఇన్ చేయండి, రాలేదని గుర్తించండి, లేదా సందర్శన రద్దు చేయండి.", "मरीज़ों को चेक इन करें, न आने पर दर्ज करें, या मुलाक़ात रद्द करें।"],
       empty: ["No visits booked today. Open more times in Schedules so patients can book.", "ఈ రోజు సందర్శనలు బుక్ కాలేదు. రోగులు బుక్ చేయడానికి షెడ్యూల్‌లలో మరిన్ని సమయాలు తెరవండి.", "आज कोई मुलाक़ात बुक नहीं। मरीज़ बुक कर सकें, इसके लिए समय-सारणी में और समय खोलें।"],
     },
     schedules: {
       label: ["Schedules", "షెడ్యూల్‌లు", "समय-सारणी"],
+      short: ["Hours", "సమయాలు", "समय"],
       purpose: ["Doctors' weekly hours, open times for booking, and days off.", "డాక్టర్ల వారపు సమయాలు, బుకింగ్‌కు తెరిచిన సమయాలు, సెలవులు.", "डॉक्टरों के साप्ताहिक घंटे, बुकिंग के लिए खुले समय और छुट्टियाँ।"],
       empty: ["No hours set yet. Add each doctor's weekly hours so patients can book.", "ఇంకా సమయాలు పెట్టలేదు. రోగులు బుక్ చేయడానికి ప్రతి డాక్టర్ వారపు సమయాలు జోడించండి.", "अभी कोई समय तय नहीं। मरीज़ बुक कर सकें, इसके लिए हर डॉक्टर के साप्ताहिक घंटे जोड़ें।"],
     },
     doctors: {
       label: ["Doctors", "డాక్టర్లు", "डॉक्टर"],
       purpose: ["Doctors at your clinic and where their checks stand.", "మీ క్లినిక్‌లోని డాక్టర్లు, వారి తనిఖీలు ఎక్కడ ఉన్నాయి.", "आपके क्लिनिक के डॉक्टर और उनकी जाँच कहाँ तक हुई।"],
-      empty: ["No doctors yet. Invite a doctor in Staff and invitations.", "ఇంకా డాక్టర్లు లేరు. సిబ్బంది మరియు ఆహ్వానాలలో డాక్టర్‌ను ఆహ్వానించండి.", "अभी कोई डॉक्टर नहीं। स्टाफ़ और निमंत्रण में किसी डॉक्टर को आमंत्रित करें।"],
+      empty: ["No doctors yet. Invite a doctor from Team, Staff.", "ఇంకా డాక్టర్లు లేరు. టీమ్‌లోని సిబ్బంది నుండి డాక్టర్‌ను ఆహ్వానించండి.", "अभी कोई डॉक्टर नहीं। टीम में स्टाफ़ से किसी डॉक्टर को आमंत्रित करें।"],
     },
     members: {
-      label: ["Staff and invitations", "సిబ్బంది మరియు ఆహ్వానాలు", "स्टाफ़ और निमंत्रण"],
-      short: ["Staff", "సిబ్బంది", "स्टाफ़"],
+      label: ["Staff", "సిబ్బంది", "स्टाफ़"],
       purpose: ["Invite staff, see their roles and pause access.", "సిబ్బందిని ఆహ్వానించండి, వారి పాత్రలు చూడండి, యాక్సెస్ ఆపండి.", "स्टाफ़ को आमंत्रित करें, उनकी भूमिकाएँ देखें और पहुँच रोकें।"],
       empty: ["No invitations waiting.", "ఎదురుచూస్తున్న ఆహ్వానాలు లేవు.", "कोई निमंत्रण बाकी नहीं।"],
     },
@@ -245,12 +251,12 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
   },
   platform_admin: {
     home: {
-      label: ["Overview", "అవలోకనం", "सारांश"],
+      label: ["Home", "హోమ్", "होम"],
       purpose: ["What needs a platform admin today, and numbers across clinics.", "ఈ రోజు ప్లాట్‌ఫారమ్ అడ్మిన్ చేయాల్సినవి, క్లినిక్‌లన్నింటి సంఖ్యలు.", "आज प्लैटफ़ॉर्म एडमिन को क्या करना है, और सभी क्लिनिकों की गिनती।"],
       empty: ["Nothing needs a platform admin right now.", "ఇప్పుడు ప్లాట్‌ఫారమ్ అడ్మిన్ చేయాల్సింది ఏమీ లేదు.", "अभी प्लैटफ़ॉर्म एडमिन के लिए कुछ नहीं है।"],
     },
     doctors: {
-      label: ["Doctor verification", "డాక్టర్ ధృవీకరణ", "डॉक्टर सत्यापन"],
+      label: ["Doctor checks", "డాక్టర్ తనిఖీలు", "डॉक्टर की जाँच"],
       short: ["Doctors", "డాక్టర్లు", "डॉक्टर"],
       purpose: ["Check registrations. Two different admins must agree.", "రిజిస్ట్రేషన్లను తనిఖీ చేయండి. ఇద్దరు వేర్వేరు అడ్మిన్‌లు అంగీకరించాలి.", "पंजीकरण जाँचें। दो अलग एडमिन की सहमति ज़रूरी है।"],
       empty: ["No doctors are waiting for checks.", "తనిఖీ కోసం ఏ డాక్టరూ ఎదురుచూడటం లేదు.", "कोई डॉक्टर जाँच का इंतज़ार नहीं कर रहा।"],

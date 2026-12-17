@@ -181,8 +181,9 @@ test.describe("M7 common tasks, clinic admin", () => {
     await expect(page.getByTestId("dayoff-row").filter({ hasText: "Dr Farah" })).toHaveCount(1);
     // C3
     await openTab(page, "members");
+    await page.getByTestId("invite-open").click(); // M10 Phase 2b (c-invite)
     await page.getByTestId("invite-email").fill("new.frontdesk@example.test");
-    await page.getByTestId("invite-role").selectOption("front_desk");
+    await page.getByTestId("invite-role-front_desk").check();
     await page.getByTestId("invite-send").click();
     await expect(page.getByTestId("invite-row").filter({ hasText: "new.frontdesk@example.test" })).toContainText("Front desk");
     // C6: Request a change, never a setting the clinic can flip itself
@@ -207,6 +208,7 @@ test.describe("M7 Emergency access (all controls kept)", () => {
   test("A3 step by step: record number, reason with a counter, send for approval with a code; waiting for another admin; logged; A4 a second admin approves", async ({ page }) => {
     await openWs(page, "admin", "padmin1", /Platform admin 1/);
     await openTab(page, "breakglass");
+    await page.getByTestId("bg-open").click(); // M10 Phase 2b (x-access): Request opens the form
     const steps = page.getByTestId("bg-steps");
     await expect(steps).toHaveAttribute("aria-label", "Step 1 of 3");
     await expect(page.getByTestId("bg-reason")).toHaveCount(0); // step 2 appears only after a valid record number
@@ -254,6 +256,9 @@ test.describe("M7 Emergency access (all controls kept)", () => {
     await openTab(page, "organisations");
     const org = page.getByTestId("org-row").filter({ hasText: "Synthetic Group Clinic" }).first();
     await org.getByRole("button", { name: /Pause/ }).click();
+    // M10 Phase 2b (approved design, FUNC-17 family): pausing an organisation asks first, at its row
+    await expect(org.getByTestId("org-status-confirm")).toBeVisible();
+    await org.getByTestId("org-status-yes").click();
     await expect(page.getByTestId("adm-ok")).toContainText("is paused");
     await expectInView(page.getByTestId("adm-ok").filter({ hasText: "is paused" }));
     await org.getByRole("button", { name: "Start again" }).click();

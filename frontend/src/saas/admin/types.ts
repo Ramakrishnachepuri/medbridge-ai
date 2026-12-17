@@ -311,8 +311,18 @@ export interface ChainCheck {
   note?: string;
 }
 
+export interface StaffResetApi {
+  available(): Promise<boolean>;
+  /** Resets the person's password and authenticator, signs out every device, and emails them a link. Returns the server's message. */
+  reset(t: string, userId: string, reason: string, identityChecked: boolean): Promise<string>;
+}
 export interface AdminApi {
   readonly offline: boolean;
+  /**
+   * M10 Phase 2b: staff sign-in reset through an admin (Phase 3 auth track, POST /admin/staff/{uid}/reset-sign-in).
+   * Present only where the server may offer it; `available()` asks GET /auth/options (accounts and email on).
+   */
+  staffReset?: StaffResetApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   overview(t: string): Promise<Overview>;

@@ -53,8 +53,9 @@ export const NAV_DEFS: Readonly<Record<ShellWs, readonly NavDef[]>> = Object.fre
     { id: "updates", icon: "bell" },
   ],
   clinic_admin: [
-    { id: "appointments", icon: "dashboard" },
-    { id: "schedules", icon: "calendar", roles: [ADMIN, DESK, ASSIST] },
+    { id: "home", icon: "home" },
+    { id: "appointments", icon: "calendar" },
+    { id: "schedules", icon: "clock", roles: [ADMIN, DESK, ASSIST] },
     { id: "doctors", icon: "stethoscope" },
     { id: "members", icon: "users", roles: [ADMIN] },
     { id: "clinics", icon: "clinic", roles: [ADMIN, DESK, ASSIST, BILL] },
@@ -124,7 +125,7 @@ export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Objec
   patient: ["home", "bookings", "ask", "records", { id: "profile", icon: "idCard", children: ["sharing", "privacy"] }],
   family: ["people", "visits", "updates"],
   doctor: ["today", "appointments", "patients", "consultations", "scribe", "notes", "prescriptions", "followups", "documents"],
-  clinic_admin: ["appointments", { id: "team", icon: "users", children: ["doctors", "members"] }, "schedules", { id: "settings", icon: "settings", children: ["clinics", "billing", "analytics", "audit"] }],
+  clinic_admin: ["home", "appointments", { id: "team", icon: "users", children: ["doctors", "members"] }, "schedules", { id: "settings", icon: "settings", children: ["clinics", "billing", "analytics", "audit"] }],
   platform_admin: ["home", "organisations", "doctors", "breakglass", { id: "settings", icon: "settings", children: ["flags", "members", "audit"] }],
 });
 

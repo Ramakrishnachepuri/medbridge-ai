@@ -224,6 +224,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await start(page, "admin");
     await go(page, "admin", "padmin1");
     await openTab(page, "breakglass");
+    await page.getByTestId("bg-open").click(); // M10 Phase 2b (x-access): Request opens the form
     await page.getByTestId("bg-patient").fill(ASHA_ID);
     await page.getByTestId("bg-reason").fill("Synthetic drill: check a possible wrong report upload");
     await page.getByTestId("bg-request").click();

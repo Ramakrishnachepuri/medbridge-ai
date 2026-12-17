@@ -13,6 +13,15 @@ const qs = (f: AuditFilter) =>
 export class HttpAdmin implements AdminApi {
   readonly offline = false;
   constructor(private h: HttpClient) {}
+  // M10 Phase 2b: the admin side of "staff reset through an admin" (backend accounts.py, flag accounts + email)
+  readonly staffReset = {
+    available: async () => {
+      const o = await this.h.request<{ password_reset?: boolean }>("GET", "/auth/options").catch(() => null);
+      return Boolean(o?.password_reset);
+    },
+    reset: async (t: string, userId: string, reason: string, identityChecked: boolean) =>
+      (await this.h.request<{ message?: string }>("POST", `/admin/staff/${e(userId)}/reset-sign-in`, { reason, identity_checked: identityChecked }, t)).message ?? "",
+  };
   stepUpHint() {
     return null;
   }

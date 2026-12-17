@@ -3,9 +3,9 @@
 // organisations. Every screen shows only what the caller's role allows; the database functions make
 // the final decision (db/migrations/0013_clinic_admin_workspace.sql). No patient names anywhere here.
 import { useCallback, useEffect, useState } from "react";
-import { reveal, REVEAL_MARGIN, ResultLine, useRevealOnMount } from "../ui/reveal";
+import { REVEAL_MARGIN, ResultLine, useReveal, useRevealOnMount } from "../ui/reveal";
 import { ax, axs } from "./adText";
-import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
+import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Sheet } from "../ds";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
@@ -13,8 +13,6 @@ import { actionText, AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang
 import { fmtDay, fmtWhen } from "../shell/format";
 import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
-import type { ShellIconName } from "../shell/icons";
-import { StatCard } from "../shell/ui";
 import { has } from "./nav";
 import {
   type AdminApi,
@@ -48,32 +46,60 @@ import {
 } from "./types";
 import { CLINIC_TZ, zoneLabel } from "../shell/zone";
 
-export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
-  return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-600 font-semibold text-white" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true" data-testid="avatar">
-      {initials(name)}
-    </span>
-  );
+// M10 Phase 2b: the redesign's looks (ds/tokens.ts, mockups c-* and x-*). Row buttons are the small size
+// (still 44 px tall); a pause, withdraw or remove is the outlined burgundy button of the mockups.
+const bPrimary = `${BTN.primary} ${BTN_SMALL}`;
+const bSecondary = `${BTN.secondary} ${BTN_SMALL}`;
+const bQuiet = `${BTN.secondary} ${BTN_SMALL}`;
+const bDanger = `${BTN.danger} ${BTN_SMALL}`;
+const input = INPUT;
+const card = `${CARD} p-4`;
+/**
+ * M10 Phase 2b: after a form was checked on press, bring its first message on screen and put the cursor in
+ * the first field that needs a change (the owner: buttons are always pressable, the message is at the field).
+ */
+function showFirstError(root: Element | null) {
+  const later = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: () => void) => setTimeout(f, 0);
+  later(() => {
+    const msg = root?.querySelector<HTMLElement>("[data-field-error]");
+    if (!msg) return;
+    root?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus({ preventScroll: true });
+    if (typeof msg.scrollIntoView === "function") msg.scrollIntoView({ block: "center", inline: "nearest" });
+  });
+}
+/** One list row of the mockups (.row): white, light border, 12 px corners. */
+const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
+
+/** O6: people and organisations are shown as initials only, never a photo. */
+export function Avatar({ name, size = 42, light = false }: { name: string; size?: number; light?: boolean }) {
+  return <InitialsAvatar name={name} initials={initials(name)} size={size} light={light} testId="avatar" />;
 }
 
+/** A status tag (.tag in the mockups): green done, amber waiting or stopped, burgundy in progress. */
 function Chip({ children, tone = "brand", testId }: { children: React.ReactNode; tone?: "brand" | "ok" | "warn" | "muted"; testId?: string }) {
-  const cls = { brand: "border-brand-500 bg-brand-100 text-brand-600", ok: "border-[#2f6f4f] bg-[#eaf5ef] text-[#245a3f]", warn: "border-[#8a5a00] bg-[#fff4df] text-[#6b4600]", muted: "border-ink/20 bg-white text-muted" }[tone];
+  const cls = { brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]", muted: "bg-[#f0eeef] text-[#4a474b]" }[tone];
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-semibold ${cls}`} data-testid={testId}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[13px] font-semibold ${cls}`} data-testid={testId}>
       {children}
     </span>
   );
 }
 
-function Section({ title, icon, children, testId, right }: { title: string; icon: IconName; children: React.ReactNode; testId: string; right?: React.ReactNode }) {
+/**
+ * One part of a page. The page's own heading is the shell's (the tab name), so a part that is the whole
+ * page keeps its name for screen readers only; a second part on the page shows its name (`showTitle`).
+ * `right` holds the page's main action (Invite, Add, Request), as the mockups draw it beside the heading.
+ */
+function Section({ title, icon, children, testId, right, showTitle = false }: { title: string; icon: IconName; children: React.ReactNode; testId: string; right?: React.ReactNode; showTitle?: boolean }) {
   return (
-    <section className={`${card} grid gap-3`} data-testid={testId}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-[18px] font-semibold text-brand-600">
-          <Icon name={icon} /> {title}
+    <section className="grid min-w-0 gap-3" data-testid={testId}>
+      <div className={`flex flex-wrap items-center gap-2 ${showTitle ? "justify-between" : "justify-end"} ${!showTitle && !right ? "hidden" : ""}`}>
+        <h2 className={showTitle ? "m-0 flex items-center gap-2 text-[18px] font-bold text-[#1f1f22]" : "sr-only"}>
+          {showTitle ? <span className="text-[#800020]"><Icon name={icon} /></span> : null} {title}
         </h2>
         {right}
       </div>
+      {!showTitle && !right ? <h2 className="sr-only">{title}</h2> : null}
       {children}
     </section>
   );
@@ -147,222 +173,409 @@ function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string 
 
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
-// ---------------------------------------------------------------- overview
-export function AdminOverview({ o, lang, onNav, queue = false }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean }) {
-  // M10 Phase 1 (FUNC-21): "Appointments today" and "Checked in today" lead to today's queue below when it is shown
-  const toQueue = queue ? () => reveal(document.querySelector<HTMLElement>("[data-testid=adm-queue]"), { block: "start" }) : undefined;
-  const k = (label: string, value: number | string | null, icon: IconName, id: string, tab?: string, help?: string, go?: () => void) =>
-    value === null ? null : <StatCard key={id} label={label} value={value} icon={SHELL_OF[icon] ?? "dashboard"} testId={`kpi-${id}`} onClick={go ?? (onNav && tab ? () => onNav(tab) : undefined)} help={help} lang={lang} />;
+// ---------------------------------------------------------------- overview (c-home, x-home)
+/** A number on Home that opens the page it counts (.kpi of the mockups, pressable). */
+function KpiButton({ value, label, testId, onClick, help, lang }: { value: number | string; label: string; testId: string; onClick?: () => void; help?: string; lang: Lang }) {
+  const inner = (
+    <>
+      <b className="block text-[26px] leading-tight text-[#800020]">{value}</b>
+      <span className="block text-[13.5px] leading-snug text-[#5f6166]">{label}</span>
+    </>
+  );
+  const box = "block w-full min-w-0 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-left";
   return (
-    <section className="grid gap-3" data-testid="adm-overview" aria-label={o.tenant.name}>
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="m-0 flex items-center gap-2 text-[18px] font-bold text-brand-600"><Icon name="dashboard" /> {o.tenant.name}</h2>
+    <div className="relative min-w-0" data-testid={testId}>
+      {onClick ? (
+        <button type="button" className={`${box} min-h-11 hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} onClick={onClick}>
+          {inner}
+        </button>
+      ) : (
+        <div className={box}>{inner}</div>
+      )}
+      {help ? <span className="absolute right-1 top-1"><HelpTip text={help} lang={lang} /></span> : null}
+    </div>
+  );
+}
+
+/** One "Needs attention" / "Needs you" row: what is waiting, and the page that deals with it. */
+function AttentionRow({ icon, title, sub, onClick, testId }: { icon: IconName; title: string; sub?: string; onClick?: () => void; testId: string }) {
+  const inner = (
+    <>
+      <span className="text-[#800020]"><Icon name={icon} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[16px] font-semibold leading-snug">{title}</span>
+        {sub ? <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]">{sub}</span> : null}
+      </span>
+      {onClick ? <span className="text-[#5f6166]"><DsIcon name="chevr" size={22} /></span> : null}
+    </>
+  );
+  const cls = `flex w-full min-w-0 items-center gap-3 ${ROWBOX} text-left`;
+  return onClick ? (
+    <button type="button" className={`${cls} min-h-11 hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} onClick={onClick} data-testid={testId}>{inner}</button>
+  ) : (
+    <div className={cls} data-testid={testId}>{inner}</div>
+  );
+}
+
+/**
+ * Home of the clinic and of the platform (owner O9: the clinic opens on Appointments, Home keeps the
+ * overview). The day's numbers, each opening its page, then what needs a person. Only counts the
+ * overview already returns; nothing here is estimated.
+ */
+export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean }) {
+  const to = (tab?: string) => (onNav && tab ? () => onNav(tab) : undefined);
+  const waiting = (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0);
+  // the platform organisation is called "MedBridge platform" (owner, 2026-12-16), whatever an older seed named it
+  const orgName = o.platform ? axs(lang, "MedBridge platform") : o.tenant.name;
+  const k = (label: string, value: number | null, id: string, tab?: string, help?: string) =>
+    value === null ? null : <KpiButton key={id} label={label} value={value} testId={`kpi-${id}`} onClick={to(tab)} help={help} lang={lang} />;
+  const needs: React.ReactNode[] = [];
+  if (waiting > 0) needs.push(<AttentionRow key="d" icon="shield" testId="adm-needs-doctors" title={waiting === 1 ? ax(lang, "1 doctor is waiting for checks") : ax(lang, "{n} doctors are waiting for checks", { n: waiting })} sub={o.platform ? ax(lang, "Two different platform admins check every registration.") : ax(lang, "MedBridge checks every registration before the doctor sees patients.")} onClick={to("doctors")} />);
+  if (o.platform && (o.break_glass_waiting ?? 0) > 0) needs.push(<AttentionRow key="bw" icon="alert" testId="adm-needs-bg" title={ax(lang, "Emergency access request")} sub={ax(lang, "Waiting for a second admin")} onClick={to("breakglass")} />);
+  if (o.platform && (o.break_glass_to_review ?? 0) > 0) needs.push(<AttentionRow key="br" icon="alert" testId="adm-needs-bg-review" title={ax(lang, "Emergency session to review")} sub={ax(lang, "Another admin reviews it, then the patient is told")} onClick={to("breakglass")} />);
+  if (!o.platform && o.open_invites > 0) needs.push(<AttentionRow key="i" icon="users" testId="adm-needs-invites" title={o.open_invites === 1 ? ax(lang, "1 invitation not accepted yet") : ax(lang, "{n} invitations not accepted yet", { n: o.open_invites })} sub={ax(lang, "Withdraw one that is no longer needed")} onClick={to("members")} />);
+  return (
+    <section className="grid gap-3" data-testid="adm-overview" aria-label={orgName}>
+      <span className="flex flex-wrap items-center gap-2">
+        {o.platform ? <span className="text-[14px] font-semibold text-[#5f6166]" data-testid="adm-org-label">{orgName}</span> : null}
         {o.tenant.is_synthetic ? <Chip tone="muted">{ax(lang, "Made-up test data")}</Chip> : null}
+      </span>
+      <h2 className="sr-only">{orgName}</h2>
+      <div className={`grid grid-cols-2 gap-2.5 ${o.platform ? "md:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+        {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "today", "appointments")}
+        {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "checked-in", "appointments")}
+        {o.platform ? k(ax(lang, "Organisations"), o.tenants, "tenants", "organisations") : null}
+        {o.platform ? k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "doctors-verified", "doctors") : null}
+        {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), waiting, "doctors-review", "doctors", tip(lang, "doctorChecks"))}
+        {o.platform ? null : k(ax(lang, "Invitations waiting"), o.open_invites, "invites", "members")}
+        {o.platform ? k(ax(lang, "Emergency requests waiting"), o.break_glass_waiting, "bg-waiting", "breakglass", tip(lang, "emergencyAccess")) : null}
+        {o.platform ? k(ax(lang, "Emergency sessions to review"), o.break_glass_to_review, "bg-review", "breakglass") : null}
       </div>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "calendar", "today", undefined, undefined, toQueue)}
-        {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "check", "checked-in", undefined, undefined, toQueue)}
-        {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0), "shield", "doctors-review", "doctors", tip(lang, "doctorChecks"))}
-        {k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "stethoscope", "doctors-verified", "doctors")}
-        {k(o.platform ? ax(lang, "Platform team") : ax(lang, "Active staff"), o.members, "users", "members", "members")}
-        {k(ax(lang, "Invitations waiting"), o.open_invites, "bell", "invites", "members")}
-        {o.platform ? null : k(ax(lang, "Clinics"), o.clinics, "clipboard", "clinics", "clinics")}
-        {o.platform ? k(ax(lang, "Organisations"), o.tenants, "book", "tenants", "organisations") : null}
-        {o.platform ? k(ax(lang, "Emergency requests waiting"), o.break_glass_waiting, "alert", "bg-waiting", "breakglass", tip(lang, "emergencyAccess")) : null}
-        {o.platform ? k(ax(lang, "Emergency sessions to review"), o.break_glass_to_review, "alert", "bg-review", "breakglass") : null}
+      <h2 className="m-0 mt-3 text-[18px] font-bold text-[#1f1f22]" id="adm-needs-title">{o.platform ? ax(lang, "Needs you") : ax(lang, "Needs attention")}</h2>
+      <div className="grid gap-2.5" data-testid="adm-needs" aria-labelledby="adm-needs-title">
+        {needs.length ? needs : <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="adm-needs-none">{ax(lang, "Nothing is waiting for you.")}</p>}
       </div>
     </section>
   );
 }
-/** The admin overview's icons in the shell set (M9 stat cards). */
-const SHELL_OF: Partial<Record<IconName, ShellIconName>> = { calendar: "calendar", check: "check", shield: "shield", stethoscope: "stethoscope", users: "users", bell: "bell", clipboard: "clinic", book: "building", alert: "alert" };
 
-// ---------------------------------------------------------------- front desk
+// ---------------------------------------------------------------- appointments (c-queue, c-cancel)
+/** The next day on the clinic's calendar (YYYY-MM-DD). */
+const nextDay = (d: string) => {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + 1);
+  return x.toISOString().slice(0, 10);
+};
+
 export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
-  const [day, setDay] = useState(todayIst());
+  const [today] = useState(todayIst());
+  const [day, setDay] = useState(today);
+  const [doc, setDoc] = useState("");
   const [q, err, reload] = useLoad<Queue>(() => api.queue(t, day), [t, day]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const zone = zoneLabel(q?.timezone ?? CLINIC_TZ);
+  const doctors = [...new Set((q?.items ?? []).map((a) => a.doctor_name))].sort();
+  const items = (q?.items ?? []).filter((a) => !doc || a.doctor_name === doc);
+  const asked = confirming ? q?.items.find((a) => a.id === confirming) : undefined;
+  const dayChip = (d: string, label: string, id: string) => (
+    <button type="button" aria-pressed={day === d} onClick={() => setDay(d)} className={`inline-flex min-h-11 items-center rounded-full border px-4 text-[15px] ${day === d ? "border-[#800020] bg-[#800020] font-semibold text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} data-testid={id}>
+      {label}
+    </button>
+  );
   return (
-    <Section
-      title={ta(lang, "frontDesk")}
-      icon="calendar"
-      testId="adm-queue"
-      right={
-        <label className="flex flex-wrap items-center gap-2 text-[15px]">
-          <span>{zoneLabel(q?.timezone ?? CLINIC_TZ) === "India time" ? ax(lang, "Day (India time)") : `${ax(lang, "Day")} (${zoneLabel(q?.timezone ?? CLINIC_TZ)})`}{day ? `: ${fmtDay(day)}` : ""}</span>
-          <input type="date" className={`${input} w-auto`} value={day} onChange={(e) => setDay(e.target.value)} data-testid="queue-day" />
+    <Section title={ta(lang, "frontDesk")} icon="calendar" testId="adm-queue">
+      <div className="flex flex-wrap items-end gap-2" role="group" aria-label={ax(lang, "Which day")}>
+        {dayChip(today, ax(lang, "Today"), "queue-today")}
+        {dayChip(nextDay(today), ax(lang, "Tomorrow"), "queue-tomorrow")}
+        <label className="grid gap-1 text-[14px] font-semibold text-[#38363a]">
+          <span>{zone === "India time" ? ax(lang, "Day (India time)") : `${ax(lang, "Day")} (${zone})`}{day ? `: ${fmtDay(day)}` : ""}</span>
+          <input type="date" className={`${input} !w-auto`} value={day} onChange={(e) => setDay(e.target.value)} data-testid="queue-day" />
         </label>
-      }
-    >
+        <label className="grid gap-1 text-[14px] font-semibold text-[#38363a]">
+          <span>{ax(lang, "Doctor")}</span>
+          <select className={`${input} !w-auto`} value={doc} onChange={(e) => setDoc(e.target.value)} data-testid="queue-doctor">
+            <option value="">{ax(lang, "All doctors")}</option>
+            {doctors.map((d) => <option key={d} value={d}>{d}</option>)}
+          </select>
+        </label>
+      </div>
       {banner}
-      {err ? <p className="text-danger" role="alert">{err}</p> : null}
-      {q && q.items.length === 0 ? <p className="m-0 text-muted" data-testid="queue-empty">{ax(lang, "No visits booked on this day. Open more times in Schedules so patients can book.")}</p> : null}
-      <ul className="grid gap-2">
-        {q?.items.map((a) => (
-          <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="queue-row">
-            <span className="flex min-w-0 items-center gap-3">
-              <span className="flex h-12 min-w-14 items-center justify-center rounded-[10px] bg-brand-100 px-2 text-[17px] font-semibold text-brand-600" data-testid="queue-token">
-                {a.token ?? "--"}
+      {orphan(q ? items.map((a) => `q:${a.id}`) : null)}
+      {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
+      {q && items.length === 0 ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="queue-empty">{ax(lang, "No visits booked on this day. Open more times in Schedules so patients can book.")}</p> : null}
+      <ul className="m-0 grid list-none gap-2.5 p-0">
+        {items.map((a) => (
+          <li key={a.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="queue-row">
+            <span className="grid h-12 min-w-14 shrink-0 place-items-center rounded-[10px] bg-[#f8edf0] px-2 text-[17px] font-bold text-[#800020]" data-testid="queue-token" title={ax(lang, "Token")}>
+              {a.token ?? "--"}
+            </span>
+            <span className="grid min-w-0 flex-1 basis-48">
+              <span className="text-[16px] font-semibold leading-snug">
+                {timeIst(a.starts_at, q!.timezone)} · {a.doctor_name}
               </span>
-              <span className="grid min-w-0">
-                <span className="font-semibold">
-                  {timeIst(a.starts_at, q.timezone)}, {a.doctor_name}
-                </span>
-                <span className="text-[14px] text-muted">
-                  {axs(lang, MODE_NAME[a.mode]) ?? a.mode}, {a.kind === "follow_up" ? "follow-up" : "first visit"}
-                </span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#5f6166]">
+                <span>{axs(lang, MODE_NAME[a.mode]) ?? a.mode}, {a.kind === "follow_up" ? ax(lang, "follow-up") : ax(lang, "first visit")}</span>
+                <Chip tone={statusTone(a.status)} testId="queue-status">{axs(lang, STATUS_NAME[a.status]) ?? a.status}</Chip>
               </span>
             </span>
             <span className="flex flex-wrap items-center gap-2">
-              <Chip tone={statusTone(a.status)} testId="queue-status">{axs(lang, STATUS_NAME[a.status]) ?? a.status}</Chip>
               {a.can_check_in ? (
-                <button type="button" className={bPrimary} onClick={() => run(() => api.checkIn(t, a.id), ax(lang, "Checked in. Please give the token to the patient."))} data-testid="queue-checkin">
+                <button type="button" className={bPrimary} onClick={() => run(() => api.checkIn(t, a.id), ax(lang, "Checked in. Please give the token to the patient."), `q:${a.id}`)} data-testid="queue-checkin">
                   {ta(lang, "checkIn")}
                 </button>
               ) : null}
               {a.can_no_show ? (
-                <button type="button" className={bQuiet} onClick={() => run(() => api.setAppointmentStatus(t, a.id, "no_show"), ax(lang, "Marked as no-show."))} data-testid="queue-noshow">
+                <button type="button" className={bQuiet} onClick={() => run(() => api.setAppointmentStatus(t, a.id, "no_show"), ax(lang, "Marked as no-show."), `q:${a.id}`)} data-testid="queue-noshow">
                   {ta(lang, "noShow")}
                 </button>
               ) : null}
-              {a.can_cancel && confirming !== a.id ? (
-                <button type="button" className={bDanger} onClick={() => setConfirming(a.id)} data-testid="queue-cancel">
+              {a.can_cancel ? (
+                <button type="button" className={bQuiet} aria-haspopup="dialog" onClick={() => setConfirming(a.id)} data-testid="queue-cancel">
                   {ta(lang, "cancel")}
                 </button>
               ) : null}
-              {confirming === a.id ? (
-                <span className="flex flex-wrap items-center gap-2" data-testid="queue-cancel-confirm">
-                  <span className="text-[14px]">{ax(lang, "The doctor's access for this appointment ends now, and the time opens again for booking.")}</span>
-                  <button type="button" className={bDanger} onClick={() => (setConfirming(null), run(() => api.setAppointmentStatus(t, a.id, "cancelled_by_clinic"), ax(lang, "Cancelled. The doctor's access for this appointment has ended.")))} data-testid="queue-cancel-yes">
-                    {ax(lang, "Yes, cancel")}
-                  </button>
-                  <button type="button" className={bQuiet} onClick={() => setConfirming(null)}>
-                    {ax(lang, "Keep")}
-                  </button>
-                </span>
-              ) : null}
             </span>
+            {here(`q:${a.id}`) ? <div className="basis-full">{here(`q:${a.id}`)}</div> : null}
           </li>
         ))}
       </ul>
-      {q && q.items.length ? <p className="m-0 flex items-center text-[14px] text-muted">{ax(lang, "The number on the left is the patient's token, given at check-in.")}<HelpTip text={ax(lang, "Call patients in token order. The token appears when you check the patient in.")} lang={lang} /></p> : null}
+      {asked ? (
+        <Sheet title={ax(lang, "Cancel this visit?")} onClose={() => setConfirming(null)} lang={lang} testId="queue-cancel-confirm">
+          <p className="m-0 text-[16px] font-semibold">{ax(lang, "{time} with {doctor}, {day}.", { time: timeIst(asked.starts_at, q!.timezone), doctor: asked.doctor_name, day: fmtDay(day) })}</p>
+          <p className="mt-2 text-[15px] text-[#38363a]">{ax(lang, "The doctor's access for this appointment ends now, and the time opens again for booking.")}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5 [&>*]:flex-1">
+            <button type="button" className={BTN.secondary} onClick={() => setConfirming(null)} data-testid="queue-cancel-no">
+              {ax(lang, "Keep")}
+            </button>
+            <button type="button" className={BTN.danger} onClick={() => (setConfirming(null), void run(() => api.setAppointmentStatus(t, asked.id, "cancelled_by_clinic"), ax(lang, "Cancelled. The doctor's access for this appointment has ended."), `q:${asked.id}`))} data-testid="queue-cancel-yes">
+              {ax(lang, "Cancel visit")}
+            </button>
+          </div>
+        </Sheet>
+      ) : null}
+      {items.length ? <p className="m-0 flex items-center text-[14px] text-[#5f6166]">{ax(lang, "The number on the left is the patient's token, given at check-in.")}<HelpTip text={ax(lang, "Call patients in token order. The token appears when you check the patient in.")} lang={lang} /></p> : null}
       {dialog}
     </Section>
   );
 }
 
-// ---------------------------------------------------------------- members
+// ---------------------------------------------------------------- members (c-staff, c-invite; platform team)
+/** What each role may do, shown beside it when inviting (c-invite: the role is always chosen on purpose). */
+const ROLE_DOES: Record<string, string> = {
+  doctor: "Doctor workspace only, never clinic admin",
+  doctor_assistant: "Schedules, check-in",
+  front_desk: "Check-in, appointments",
+  tenant_admin: "Everything at this clinic",
+  billing_admin: "Payments and plan",
+  platform_admin: "Everything on the platform, a code for each change",
+  platform_support: "Overview and doctor checks",
+  auditor: "Activity log only",
+};
+
 function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lang: Lang; platform: boolean }) {
   const title = ta(lang, platform ? "team" : "members");
   const [m, err, reload] = useLoad<Members>(() => api.members(t), [t]);
-  const { run, dialog, banner, here } = useAction(api, reload, lang);
+  const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const roles = platform ? PLATFORM_INVITE_ROLES : INVITE_ROLES;
   // M10 Phase 1 (FUNC-17): Pause access and Withdraw invitation ask first, at the row; results show there
   const [ask, setAsk] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState(roles[0]);
+  const [role, setRole] = useState("");
+  const [bad, setBad] = useState<{ email?: string; role?: string }>({});
+  // M10 Phase 2b: staff sign-in reset through an admin, only where the server offers it (accounts and email on)
+  const [canReset, setCanReset] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.staffReset?.available().then((ok) => live && setCanReset(ok), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  const keys = m ? [...m.members.map((x) => `m:${x.membership_id}`), "invites", "invite-form"] : null;
   return (
-    <Section title={title} icon="users" testId="adm-members">
+    <Section title={title} icon="users" testId="adm-members" right={<button type="button" className={bPrimary} aria-expanded={inviting} onClick={() => setInviting((v) => !v)} data-testid="invite-open"><DsIcon name="plus" size={20} /> {ax(lang, "Invite")}</button>}>
       {banner}
-      {err ? <p className="text-danger" role="alert">{err}</p> : null}
-      <form
-        className="grid gap-2 rounded-[12px] border border-brand-200 bg-brand-100/40 p-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(async () => {
-            await api.invite(t, email, role);
-            setEmail("");
-          }, ax(lang, "Invitation sent to {email}. They accept it after signing in with that email.", { email }), "invite-form");
-        }}
-      >
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {ax(lang, "Email")}
-          <input className={input} type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.test" data-testid="invite-email" />
-        </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {ax(lang, "Role")}
-          <select className={input} value={role} onChange={(e) => setRole(e.target.value)} data-testid="invite-role">
-            {roles.map((r) => (
-              <option key={r} value={r}>
-                {axs(lang, ROLE_NAME[r]) ?? r}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="submit" className={`${bPrimary} self-end`} data-testid="invite-send">
-          {ta(lang, "invite")}
-        </button>
-        <div className="sm:col-span-3">{here("invite-form")}</div>
-      </form>
-      <ul className="grid gap-2">
+      {orphan(keys)}
+      {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
+      {inviting ? (
+        <InviteForm
+          lang={lang}
+          roles={roles}
+          email={email}
+          role={role}
+          bad={bad}
+          onEmail={(v) => (setEmail(v), setBad((b) => ({ ...b, email: undefined })))}
+          onRole={(v) => (setRole(v), setBad((b) => ({ ...b, role: undefined })))}
+          onCancel={() => setInviting(false)}
+          onSend={() => {
+            // validated on press, the message at the field (owner: no pale buttons that cannot be pressed)
+            const e = email.trim();
+            const nb = { email: !e ? ax(lang, "Enter their email address.") : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? ax(lang, "That does not look like an email address.") : undefined, role: role ? undefined : ax(lang, "Choose what they will do.") };
+            setBad(nb);
+            if (nb.email || nb.role) return showFirstError(document.querySelector("[data-testid=invite-form]"));
+            void run(async () => {
+              await api.invite(t, e, role);
+              setEmail("");
+              setRole("");
+            }, ax(lang, "Invitation sent to {email}. They accept it after signing in with that email.", { email: e }), "invite-form");
+          }}
+          result={here("invite-form")}
+        />
+      ) : null}
+      <ul className="m-0 grid list-none gap-2.5 p-0">
         {m?.members.map((x) => (
-          <li key={x.membership_id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="member-row">
-            <span className="flex min-w-0 items-center gap-3">
-              <Avatar name={x.display_name} />
-              <span className="grid min-w-0">
-                <span className="font-semibold">
-                  {x.display_name} {x.is_me ? <span className="text-[13px] text-muted">(you)</span> : null}
-                </span>
-                <span className="truncate text-[14px] text-muted">{x.email}</span>
+          <li key={x.membership_id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="member-row">
+            <Avatar name={x.display_name} />
+            <span className="grid min-w-0 flex-1 basis-48">
+              <span className="text-[16px] font-semibold leading-snug">
+                {x.display_name} {x.is_me ? <span className="text-[13px] font-normal text-[#5f6166]">{ax(lang, "(you)")}</span> : null}
+              </span>
+              <span className="truncate text-[14px] text-[#5f6166]">{axs(lang, ROLE_NAME[x.role]) ?? x.role}{x.email ? ` · ${x.email}` : ""}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                <Chip tone={x.mfa_on ? "ok" : "warn"}>{x.mfa_on ? ax(lang, "Sign-in set up") : ax(lang, "Needs to finish sign-in setup")}</Chip>
+                {!x.mfa_on ? <HelpTip text={tip(lang, "signInSetup")} lang={lang} /> : null}
+                {x.status !== "active" ? <Chip tone={statusTone(x.status)}>{axs(lang, STATUS_NAME[x.status]) ?? x.status}</Chip> : null}
               </span>
             </span>
             <span className="flex flex-wrap items-center gap-2">
-              <Chip>{axs(lang, ROLE_NAME[x.role]) ?? x.role}</Chip>
-              <Chip tone={x.mfa_on ? "ok" : "warn"}>{x.mfa_on ? ax(lang, "Sign-in set up") : ax(lang, "Needs to finish sign-in setup")}</Chip>
-              {!x.mfa_on ? <HelpTip text={tip(lang, "signInSetup")} lang={lang} /> : null}
-              <Chip tone={statusTone(x.status)}>{axs(lang, STATUS_NAME[x.status]) ?? x.status}</Chip>
+              {!x.is_me && canReset && x.status === "active" ? (
+                <button type="button" className={bQuiet} aria-expanded={ask === `r:${x.membership_id}`} onClick={() => setAsk(`r:${x.membership_id}`)} data-testid="member-reset">
+                  {ax(lang, "Reset sign-in")}
+                </button>
+              ) : null}
               {!x.is_me ? (
                 x.status === "active" ? (
                   <button type="button" className={bQuiet} aria-expanded={ask === `m:${x.membership_id}`} onClick={() => setAsk(`m:${x.membership_id}`)} data-testid="member-suspend">
                     {ta(lang, "suspend")}
                   </button>
                 ) : (
-                  <button type="button" className={bQuiet} onClick={() => run(() => api.setMemberStatus(t, x.membership_id, "active"), `${x.display_name} is active again.`, `m:${x.membership_id}`)} data-testid="member-reactivate">
+                  <button type="button" className={bQuiet} onClick={() => run(() => api.setMemberStatus(t, x.membership_id, "active"), ax(lang, "{name} is active again.", { name: x.display_name }), `m:${x.membership_id}`)} data-testid="member-reactivate">
                     {ta(lang, "reactivate")}
                   </button>
                 )
               ) : null}
             </span>
             {ask === `m:${x.membership_id}` ? (
-              <RowConfirm testId="member-suspend-confirm" text={ax(lang, "Pause access for {name}? They cannot sign in to this organisation until you turn it back on.", { name: x.display_name })} yes={ax(lang, "Yes, pause access")} no={ax(lang, "Keep access")} yesId="member-suspend-yes" noId="member-suspend-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.setMemberStatus(t, x.membership_id, "suspended"), `${x.display_name} is suspended and has no access now.`, `m:${x.membership_id}`))} />
+              <RowConfirm testId="member-suspend-confirm" text={ax(lang, "Pause access for {name}? They cannot sign in to this organisation until you turn it back on.", { name: x.display_name })} yes={ax(lang, "Yes, pause access")} no={ax(lang, "Keep access")} yesId="member-suspend-yes" noId="member-suspend-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.setMemberStatus(t, x.membership_id, "suspended"), ax(lang, "{name} is suspended and has no access now.", { name: x.display_name }), `m:${x.membership_id}`))} />
+            ) : null}
+            {ask === `r:${x.membership_id}` && api.staffReset ? (
+              <StaffResetForm lang={lang} name={x.display_name} onCancel={() => setAsk(null)} onReset={(reason) => (setAsk(null), void run(() => api.staffReset!.reset(t, x.user_id, reason, true), ax(lang, "{name}'s sign-in is reset and every device is signed out. They got an email with a link to set a new password.", { name: x.display_name }), `m:${x.membership_id}`))} />
             ) : null}
             {here(`m:${x.membership_id}`) ? <div className="basis-full">{here(`m:${x.membership_id}`)}</div> : null}
           </li>
         ))}
+        {m?.invitations.map((i) => (
+          <li key={i.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="invite-row">
+            <Avatar name={i.email} light />
+            <span className="grid min-w-0 flex-1 basis-48">
+              <span className="truncate text-[16px] font-semibold leading-snug">{i.email}</span>
+              <span className="text-[14px] text-[#5f6166]">
+                {axs(lang, ROLE_NAME[i.role] ?? i.role)} · {i.status === "invited" ? ax(lang, "Invitation sent, open until {date}", { date: fmtDay(i.expires_at) }) : axs(lang, STATUS_NAME[i.status]) ?? i.status}
+              </span>
+            </span>
+            {i.status === "invited" ? (
+              <button type="button" className={bQuiet} aria-expanded={ask === `i:${i.id}`} onClick={() => setAsk(`i:${i.id}`)} data-testid="invite-revoke">
+                {ax(lang, "Withdraw")}
+              </button>
+            ) : <Chip tone={statusTone(i.status)}>{axs(lang, STATUS_NAME[i.status]) ?? i.status}</Chip>}
+            {ask === `i:${i.id}` ? (
+              <RowConfirm testId="invite-revoke-confirm" text={ax(lang, "Withdraw the invitation to {email}? The link in their email stops working.", { email: i.email })} yes={ax(lang, "Yes, withdraw")} no={ax(lang, "Keep it")} yesId="invite-revoke-yes" noId="invite-revoke-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.revokeInvite(t, i.id), ax(lang, "Invitation withdrawn."), "invites"))} />
+            ) : null}
+          </li>
+        ))}
       </ul>
-      {m?.invitations.length ? (
-        <>
-          <h3 className="text-[16px] font-semibold">{ax(lang, "Invitations")}</h3>
-          <ul className="grid gap-2">
-            {m.invitations.map((i) => (
-              <li key={i.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-dashed border-brand-200 p-3" data-testid="invite-row">
-                <span className="grid">
-                  <span className="font-semibold">{i.email}</span>
-                  <span className="text-[14px] text-muted">
-                    {axs(lang, ROLE_NAME[i.role] ?? i.role)}{ax(lang, ", open until {date}", { date: fmtDay(i.expires_at) })}
-                  </span>
-                </span>
-                <span className="flex items-center gap-2">
-                  <Chip tone={statusTone(i.status)}>{axs(lang, STATUS_NAME[i.status]) ?? i.status}</Chip>
-                  {i.status === "invited" ? (
-                    <button type="button" className={bQuiet} aria-expanded={ask === `i:${i.id}`} onClick={() => setAsk(`i:${i.id}`)} data-testid="invite-revoke">
-                      {ax(lang, "Withdraw")}
-                    </button>
-                  ) : null}
-                </span>
-                {ask === `i:${i.id}` ? (
-                  <RowConfirm testId="invite-revoke-confirm" text={ax(lang, "Withdraw the invitation to {email}? The link in their email stops working.", { email: i.email })} yes={ax(lang, "Yes, withdraw")} no={ax(lang, "Keep it")} yesId="invite-revoke-yes" noId="invite-revoke-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.revokeInvite(t, i.id), ax(lang, "Invitation withdrawn."), "invites"))} />
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
       {here("invites")}
-      <p className="m-0 text-[14px] text-muted">{ax(lang, "Doctors, front desk and admins add an authenticator app the first time they sign in. You cannot change your own access. A doctor you invite gets the Doctor workspace only, never clinic admin.")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]">{ax(lang, "Doctors, front desk and admins add an authenticator app the first time they sign in. You cannot change your own access. A doctor you invite gets the Doctor workspace only, never clinic admin.")}</p>
+      {canReset ? <p className="m-0 text-[14px] text-[#5f6166]" data-testid="member-reset-note">{ax(lang, "Staff who lost their password or authenticator ask an admin. Reset sign-in sends them a new link by email.")}</p> : null}
       {dialog}
     </Section>
+  );
+}
+
+/** c-invite: email, then the role as a clear choice with what it may do. Doctors never get admin automatically. */
+function InviteForm({ lang, roles, email, role, bad, onEmail, onRole, onSend, onCancel, result }: { lang: Lang; roles: readonly string[]; email: string; role: string; bad: { email?: string; role?: string }; onEmail: (v: string) => void; onRole: (v: string) => void; onSend: () => void; onCancel: () => void; result: React.ReactNode }) {
+  const ref = useRevealOnMount<HTMLFormElement>();
+  return (
+    <form
+      ref={ref}
+      tabIndex={-1}
+      noValidate
+      aria-label={ax(lang, "Invite someone")}
+      className={`grid gap-3 ${ROWBOX} p-4 outline-none ${REVEAL_MARGIN}`}
+      onSubmit={(e) => (e.preventDefault(), onSend())}
+      data-testid="invite-form"
+    >
+      <h3 className="m-0 text-[18px] font-bold">{ax(lang, "Invite someone")}</h3>
+      <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        {ax(lang, "Email")}
+        <input className={`${input} ${bad.email ? "border-[#800020] ring-1 ring-[#800020]" : ""}`} type="email" value={email} onChange={(e) => onEmail(e.target.value)} placeholder="name@example.test" aria-invalid={bad.email ? true : undefined} aria-describedby={bad.email ? "invite-email-err" : undefined} data-testid="invite-email" />
+        {bad.email ? <span id="invite-email-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-email-error">{bad.email}</span> : null}
+      </label>
+      <fieldset className="m-0 grid gap-2 border-0 p-0" data-testid="invite-role" aria-invalid={bad.role ? true : undefined} aria-describedby={bad.role ? "invite-role-err" : undefined}>
+        <legend className="mb-1.5 text-[14px] font-semibold text-[#38363a]">{ax(lang, "Role")}</legend>
+        {bad.role ? <span id="invite-role-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-role-error">{bad.role}</span> : null}
+        {roles.map((r) => (
+          <label key={r} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-2.5 ${role === r ? "border-[#800020] shadow-[inset_0_0_0_1px_#800020]" : "border-[#e4dfe1]"}`}>
+            <input type="radio" name="invite-role" value={r} checked={role === r} onChange={() => onRole(r)} className="h-5 w-5 accent-[#800020]" data-testid={`invite-role-${r}`} />
+            <span className="grid">
+              <span className="text-[16px] font-semibold">{axs(lang, ROLE_NAME[r]) ?? r}</span>
+              <span className="text-[14px] text-[#5f6166]">{axs(lang, ROLE_DOES[r]) ?? ""}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex flex-wrap gap-2.5">
+        <button type="submit" className={BTN.primary} data-testid="invite-send">{ax(lang, "Send invitation")}</button>
+        <button type="button" className={BTN.ghost} onClick={onCancel} data-testid="invite-cancel">{ax(lang, "Cancel")}</button>
+      </div>
+      {result}
+      <p className="m-0 text-[14px] text-[#5f6166]">{ax(lang, "Doctors join as doctors only. Admin access is a separate, explicit choice.")}</p>
+    </form>
+  );
+}
+
+/**
+ * M10 Phase 2b: an admin resets a staff member's sign-in (the backend asks for the admin's code again, a
+ * reason of 10 characters or more and a confirmed identity check; it signs out every device and emails a link).
+ */
+export function StaffResetForm({ lang, name, onReset, onCancel }: { lang: Lang; name: string; onReset: (reason: string) => void; onCancel: () => void }) {
+  const ref = useRevealOnMount<HTMLDivElement>();
+  const [reason, setReason] = useState("");
+  const [checked, setChecked] = useState(false);
+  const [bad, setBad] = useState<{ reason?: string; checked?: string }>({});
+  return (
+    <div ref={ref} tabIndex={-1} role="group" aria-label={ax(lang, "Reset sign-in for {name}", { name })} className={`grid basis-full gap-2.5 rounded-[12px] bg-[#faf7f8] p-3 outline-none ${REVEAL_MARGIN}`} data-testid="member-reset-form">
+      <p className="m-0 text-[15px]">{ax(lang, "Reset sign-in for {name}? Their password and authenticator are removed, every device is signed out, and they get an email to set a new password.", { name })}</p>
+      <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        {ax(lang, "Why (at least 10 characters)")}
+        <input className={`${input} ${bad.reason ? "border-[#800020] ring-1 ring-[#800020]" : ""}`} aria-invalid={bad.reason ? true : undefined} value={reason} maxLength={300} onChange={(e) => (setReason(e.target.value), setBad((b) => ({ ...b, reason: undefined })))} data-testid="member-reset-reason" />
+        {bad.reason ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="member-reset-reason-error">{bad.reason}</span> : null}
+      </label>
+      <label className="flex min-h-11 items-start gap-3 text-[15px]">
+        <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#800020]" checked={checked} onChange={(e) => (setChecked(e.target.checked), setBad((b) => ({ ...b, checked: undefined })))} data-testid="member-reset-checked" />
+        <span>{ax(lang, "I checked it is really them, in person or by calling a number we already had.")}</span>
+      </label>
+      {bad.checked ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="member-reset-checked-error">{bad.checked}</span> : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={bDanger}
+          onClick={() => {
+            const nb = { reason: reason.trim().length < 10 ? ax(lang, "Please write why (at least 10 characters).") : undefined, checked: checked ? undefined : ax(lang, "Check who they are first.") };
+            setBad(nb);
+            if (!nb.reason && !nb.checked) onReset(reason.trim());
+            else showFirstError(ref.current);
+          }}
+          data-testid="member-reset-yes"
+        >
+          {ax(lang, "Reset sign-in")}
+        </button>
+        <button type="button" className={bQuiet} onClick={onCancel} data-testid="member-reset-no">{ax(lang, "Keep as it is")}</button>
+      </div>
+      <p className="m-0 text-[13px] text-[#5f6166]">{ax(lang, "Asks for your code again.")}</p>
+    </div>
   );
 }
 
@@ -404,7 +617,7 @@ function ClinicsView({ api, t, lang, canEdit }: { api: AdminApi; t: string; lang
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       <ul className="grid gap-2">
         {cs?.map((c) => (
-          <li key={c.id} className="grid gap-1 rounded-[12px] border border-brand-200 p-3" data-testid="clinic-row">
+          <li key={c.id} className={`grid gap-1 ${ROWBOX}`} data-testid="clinic-row">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">
                 {c.name}, {c.city} ({c.state_code})
@@ -443,6 +656,10 @@ function ClinicsView({ api, t, lang, canEdit }: { api: AdminApi; t: string; lang
 export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; onSave: (x: Omit<Clinic, "id" | "status" | "doctors">) => void; onCancel: () => void; lang?: Lang }) {
   const [x, setX] = useState({ ...c, fee: c.default_fee_paise === null ? "" : String(c.default_fee_paise / 100) });
   const ref = useRevealOnMount<HTMLFormElement>();
+  // M10 Phase 2b: checked when Save is pressed, each message under its field (no pale button, no browser bubble)
+  const [bad, setBad] = useState<Record<string, string>>({});
+  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid={`clinic-${k}-error`}>{bad[k]}</span> : null);
+  const ring = (k: string) => (bad[k] ? "border-[#800020] ring-1 ring-[#800020]" : "");
   const day = (d: number) => x.opening_hours[String(d)];
   const setDay = (d: number, v: [string, string] | null) => {
     const h = { ...x.opening_hours };
@@ -455,35 +672,47 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
       ref={ref}
       tabIndex={-1}
       aria-label={c.id ? ax(lang, "Edit clinic: {name}", { name: c.name }) : ax(lang, "New clinic")}
-      className={`grid gap-2 rounded-[12px] border-2 border-brand-200 p-3 outline-none ${REVEAL_MARGIN}`}
+      className={`grid gap-3 rounded-[14px] border border-[#800020] bg-white p-4 outline-none ${REVEAL_MARGIN}`}
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
+        const nb: Record<string, string> = {};
+        if (!x.name.trim()) nb.name = ax(lang, "Enter the clinic's name.");
+        if (!x.city.trim()) nb.city = ax(lang, "Enter the city.");
+        if (!/^[A-Za-z]{2}$/.test(x.state_code.trim())) nb.state = ax(lang, "Two letters, for example TG.");
+        if (x.fee !== "" && !(Number(x.fee) >= 0)) nb.fee = ax(lang, "Enter the fee in rupees, for example 300.");
+        setBad(nb);
+        if (Object.keys(nb).length) return showFirstError(ref.current);
         onSave({ name: x.name, city: x.city, state_code: x.state_code.toUpperCase(), timezone: "Asia/Kolkata", opening_hours: x.opening_hours, default_fee_paise: x.fee === "" ? null : Math.round(Number(x.fee) * 100), modes: x.modes, front_desk_phone: x.front_desk_phone || null, token_prefix: x.token_prefix.toUpperCase() });
       }}
       data-testid="clinic-form"
     >
       <div className="grid gap-2 sm:grid-cols-3">
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Name")}
-          <input className={input} required value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} data-testid="clinic-name" />
+          <input className={`${input} ${ring("name")}`} aria-invalid={bad.name ? true : undefined} value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} data-testid="clinic-name" />
+          {errOf("name")}
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "City")}
-          <input className={input} required value={x.city} onChange={(e) => setX({ ...x, city: e.target.value })} data-testid="clinic-city" />
+          <input className={`${input} ${ring("city")}`} aria-invalid={bad.city ? true : undefined} value={x.city} onChange={(e) => setX({ ...x, city: e.target.value })} data-testid="clinic-city" />
+          {errOf("city")}
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "State code")}
-          <input className={input} required maxLength={2} value={x.state_code} onChange={(e) => setX({ ...x, state_code: e.target.value })} placeholder="TG" data-testid="clinic-state" />
+          <input className={`${input} ${ring("state")}`} aria-invalid={bad.state ? true : undefined} maxLength={2} value={x.state_code} onChange={(e) => setX({ ...x, state_code: e.target.value })} placeholder="TG" data-testid="clinic-state" />
+          {errOf("state")}
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Consultation fee (₹)")}
-          <input className={input} inputMode="decimal" value={x.fee} onChange={(e) => setX({ ...x, fee: e.target.value })} data-testid="clinic-fee" />
+          <input className={`${input} ${ring("fee")}`} aria-invalid={bad.fee ? true : undefined} inputMode="decimal" value={x.fee} onChange={(e) => setX({ ...x, fee: e.target.value })} data-testid="clinic-fee" />
+          {errOf("fee")}
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Token prefix")}
           <input className={input} maxLength={3} value={x.token_prefix} onChange={(e) => setX({ ...x, token_prefix: e.target.value })} data-testid="clinic-token" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Front desk phone")}
           <input className={input} value={x.front_desk_phone ?? ""} onChange={(e) => setX({ ...x, front_desk_phone: e.target.value })} placeholder="+91..." />
         </label>
@@ -507,9 +736,9 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
             </label>
             {day(d) ? (
               <>
-                <input type="time" className={`${input} w-auto`} value={day(d)![0]} onChange={(e) => setDay(d, [e.target.value, day(d)![1]])} aria-label={`${axs(lang, WEEKDAY[d])} opens`} />
+                <input type="time" className={`${input} !w-auto`} value={day(d)![0]} onChange={(e) => setDay(d, [e.target.value, day(d)![1]])} aria-label={`${axs(lang, WEEKDAY[d])} opens`} />
                 <span>{ax(lang, "to")}</span>
-                <input type="time" className={`${input} w-auto`} value={day(d)![1]} onChange={(e) => setDay(d, [day(d)![0], e.target.value])} aria-label={`${axs(lang, WEEKDAY[d])} closes`} />
+                <input type="time" className={`${input} !w-auto`} value={day(d)![1]} onChange={(e) => setDay(d, [day(d)![0], e.target.value])} aria-label={`${axs(lang, WEEKDAY[d])} closes`} />
               </>
             ) : (
               <span className="text-muted">{ax(lang, "Closed")}</span>
@@ -518,7 +747,7 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
         ))}
       </fieldset>
       <div className="flex gap-2">
-        <button type="submit" className={bPrimary} data-testid="clinic-save">
+        <button type="submit" className={BTN.primary} data-testid="clinic-save">
           {ax(lang, "Save")}
         </button>
         <button type="button" className={bQuiet} onClick={onCancel}>
@@ -543,8 +772,8 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
     <Section title={ta(lang, "doctors")} icon="stethoscope" testId="adm-doctors">
       <div className="flex flex-wrap gap-1" role="group" aria-label={ax(lang, "Filter by status")}>
         {["", "applied", "under_review", "verified", "suspended", "rejected"].map((s) => (
-          <button key={s || "all"} type="button" aria-pressed={status === s} className={`min-h-11 rounded-full border px-3 text-[14px] font-semibold ${status === s ? "border-brand-600 bg-brand-600 text-white" : "border-brand-200 bg-white"}`} onClick={() => setStatus(s)} data-testid={`doc-filter-${s || "all"}`}>
-            {s ? axs(lang, STATUS_NAME[s]) : "All"}
+          <button key={s || "all"} type="button" aria-pressed={status === s} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold ${status === s ? "border-[#800020] bg-[#800020] text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} onClick={() => setStatus(s)} data-testid={`doc-filter-${s || "all"}`}>
+            {s ? axs(lang, STATUS_NAME[s]) : ax(lang, "All")}
           </button>
         ))}
       </div>
@@ -554,7 +783,7 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
       {ds && ds.length === 0 ? <p className="m-0 text-muted" data-testid="doctors-empty">{platform && status === "under_review" ? ax(lang, "No doctors are waiting for checks.") : ax(lang, "No doctors with this status.")}</p> : null}
       <ul className="grid gap-2">
         {ds?.map((d) => (
-          <li key={d.id} className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="doctor-row">
+          <li key={d.id} className={`grid gap-2 ${ROWBOX}`} data-testid="doctor-row">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={d.display_name} />
@@ -605,9 +834,12 @@ function ProfilePanel({ d, run, api, t, lang }: { d: Doctor; run: Run; api: Admi
   const [reg, setReg] = useState(d.registration_number ?? "");
   const [spec, setSpec] = useState(d.specialties.join(", "));
   const locked = d.status !== "applied";
+  const ref = useRevealOnMount<HTMLFormElement>(); // M10 Phase 2b: the profile opened under its row is brought on screen
   return (
     <form
-      className="grid gap-2 rounded-[12px] bg-brand-100/40 p-3"
+      ref={ref}
+      tabIndex={-1}
+      className={`grid gap-3 rounded-[12px] bg-[#faf7f8] p-3.5 outline-none ${REVEAL_MARGIN}`}
       onSubmit={(e) => {
         e.preventDefault();
         const specialties = spec.split(",").map((s) => s.trim()).filter(Boolean);
@@ -616,15 +848,15 @@ function ProfilePanel({ d, run, api, t, lang }: { d: Doctor; run: Run; api: Admi
       data-testid="doctor-profile"
     >
       <div className="grid gap-2 sm:grid-cols-3">
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Medical council")}
           <input className={input} value={council} disabled={locked} onChange={(e) => setCouncil(e.target.value)} data-testid="doctor-council" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Registration number")}
           <input className={input} value={reg} disabled={locked} onChange={(e) => setReg(e.target.value)} data-testid="doctor-reg" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Specialties (comma separated)")}
           <input className={input} value={spec} onChange={(e) => setSpec(e.target.value)} data-testid="doctor-spec" />
         </label>
@@ -654,8 +886,9 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
   const latest = new Map<string, Checks["checks"][number]>();
   for (const x of c?.checks ?? []) if (!latest.has(x.kind)) latest.set(x.kind, x);
   const act = (f: () => Promise<unknown>, done: string) => run(async () => (await f(), reload()), done);
+  const ref = useRevealOnMount<HTMLDivElement>(); // M10 Phase 2b (x-verify): the checks open on screen under the doctor
   return (
-    <div className="grid gap-3 rounded-[12px] bg-brand-100/40 p-3" data-testid="checks-panel">
+    <div ref={ref} tabIndex={-1} className={`grid gap-3 rounded-[12px] bg-[#faf7f8] p-3.5 outline-none ${REVEAL_MARGIN}`} data-testid="checks-panel">
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       <ul className="grid gap-1">
         {(c?.required ?? []).map((k) => {
@@ -683,7 +916,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
           void act(() => api.recordCheck(t, d.id, kind, result, url || null, note || null), ax(lang, "Check recorded."));
         }}
       >
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Check")}
           <select className={input} value={kind} onChange={(e) => setKind(e.target.value)} data-testid="check-kind">
             {CHECK_KINDS.map((k) => (
@@ -693,7 +926,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Result")}
           <select className={input} value={result} onChange={(e) => setResult(e.target.value)} data-testid="check-result">
             <option value="pass">{ax(lang, "Pass")}</option>
@@ -701,11 +934,11 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
             <option value="mismatch">{ax(lang, "Does not match")}</option>
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Source link (https)")}
           <input className={input} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" data-testid="check-url" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Note")}
           <input className={input} value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} data-testid="check-note" />
         </label>
@@ -719,7 +952,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
             <Icon name="shield" /> {ax(lang, "Verify as second reviewer")}
           </button>
         ) : null}
-        <input className={`${input} w-auto min-w-64 flex-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ax(lang, "Reason (needed to suspend or reject)")} data-testid="doctor-reason" />
+        <input className={`${input} !w-auto min-w-64 flex-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ax(lang, "Reason (needed to suspend or reject)")} data-testid="doctor-reason" />
         {d.status === "verified" ? (
           <button type="button" className={bDanger} onClick={() => act(() => api.setDoctorStatus(t, d.id, "suspended", reason), ax(lang, "Doctor suspended."))} data-testid="doctor-suspend">
             {ax(lang, "Suspend")}
@@ -743,6 +976,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
   const [weeks, setWeeks] = useState(2);
   const [f, setF] = useState({ doctor_id: "", weekday: 1, start_local: "09:00", end_local: "12:00", slot_minutes: 20, modes: ["video"], fee: "" });
   const [off, setOff] = useState({ on_date: "", reason: "Holiday", doctor_id: "" });
+  const [pick_, setPick] = useState("");
   const doctors = s?.doctors ?? [];
   return (
     <Section
@@ -751,10 +985,10 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       testId="adm-schedules"
       right={
         <span className="flex flex-wrap items-center gap-2">
-          <select className={`${input} w-auto`} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} aria-label={ax(lang, "Weeks ahead")} data-testid="sched-weeks">
+          <select className={`${input} !w-auto`} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} aria-label={ax(lang, "Weeks ahead")} data-testid="sched-weeks">
             {[1, 2, 4, 8].map((w) => (
               <option key={w} value={w}>
-                Next {w} week{w > 1 ? "s" : ""}
+                {w === 1 ? ax(lang, "Next week") : ax(lang, "Next {n} weeks", { n: w })}
               </option>
             ))}
           </select>
@@ -774,45 +1008,45 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         {s?.open_slots ? (s.open_slots === 1 ? ax(lang, "1 open time for patients to book.") : ax(lang, "{n} open times for patients to book.", { n: s.open_slots })) : ax(lang, "No open times to book yet.")}
         <HelpTip text={tip(lang, "openTimes")} lang={lang} />
       </p>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-left text-[15px]">
-          <thead>
-            <tr className="text-muted">
-              <th className="py-1">{ax(lang, "Doctor")}</th>
-              <th>{ax(lang, "Day")}</th>
-              <th>{ax(lang, "Time (India)")}</th>
-              <th>{ax(lang, "Each visit")}</th>
-              <th>{ax(lang, "Modes")}</th>
-              <th>{ax(lang, "Fee")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {s?.schedules.map((x) => (
-              <tr key={x.id} className="border-t border-brand-200" data-testid="sched-row">
-                <td className="py-2">
-                  {x.doctor_name} {x.doctor_status !== "verified" ? <Chip tone="warn">{axs(lang, STATUS_NAME[x.doctor_status])}</Chip> : null}
-                </td>
-                <td>{axs(lang, WEEKDAY[x.weekday])}</td>
-                <td>
-                  {x.start_local} to {x.end_local}
-                </td>
-                <td>{x.slot_minutes} min</td>
-                <td>{x.modes.map((m) => axs(lang, MODE_NAME[m]) ?? m).join(", ")}</td>
-                <td>{rupees(x.fee_paise)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {doctors.length > 1 ? (
+        <div className="flex flex-wrap gap-2" role="group" aria-label={ax(lang, "Doctor")}>
+          {[{ id: "", name: ax(lang, "All doctors") }, ...doctors].map((d) => (
+            <button key={d.id || "all"} type="button" aria-pressed={pick_ === d.id} onClick={() => setPick(d.id)} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold ${pick_ === d.id ? "border-[#800020] bg-[#800020] text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} data-testid={`sched-pick-${d.id || "all"}`}>
+              {d.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Weekly hours")}</h3>
+      {s && s.schedules.filter((x) => !pick_ || x.doctor_id === pick_).length === 0 ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="sched-empty">{ax(lang, "No weekly hours yet. Add them below.")}</p> : null}
+      <ul className="m-0 grid list-none gap-2.5 p-0" aria-label={ax(lang, "Weekly hours")}>
+        {s?.schedules
+          .filter((x) => !pick_ || x.doctor_id === pick_)
+          .map((x) => (
+            <li key={x.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="sched-row">
+              <span className="text-[#800020]"><Icon name="calendar" /></span>
+              <span className="grid min-w-0 flex-1">
+                <span className="text-[16px] font-semibold leading-snug">
+                  {axs(lang, WEEKDAY[x.weekday])} · {x.start_local} {ax(lang, "to")} {x.end_local} <span className="font-normal text-[#5f6166]">({ax(lang, "India time")})</span>
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#5f6166]">
+                  <span>{x.doctor_name} · {ax(lang, "{n} min each", { n: x.slot_minutes })} · {x.modes.map((m) => axs(lang, MODE_NAME[m]) ?? m).join(", ")} · {rupees(x.fee_paise)}</span>
+                  {x.doctor_status !== "verified" ? <Chip tone="warn">{axs(lang, STATUS_NAME[x.doctor_status])}</Chip> : null}
+                </span>
+              </span>
+            </li>
+          ))}
+      </ul>
+      <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Add hours")}</h3>
       <form
-        className="grid gap-2 rounded-[12px] border border-brand-200 p-3 sm:grid-cols-4"
+        className={`grid gap-2 ${ROWBOX} sm:grid-cols-4`}
         onSubmit={(e) => {
           e.preventDefault();
           void run(() => api.saveSchedule(t, { doctor_id: f.doctor_id || doctors[0]?.id || "", clinic_id: null, weekday: f.weekday, start_local: f.start_local, end_local: f.end_local, slot_minutes: f.slot_minutes, modes: f.modes, fee_paise: f.fee === "" ? null : Math.round(Number(f.fee) * 100), active: true }), ax(lang, "Session added."), "sched-form");
         }}
         data-testid="sched-form"
       >
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Doctor")}
           <select className={input} value={f.doctor_id} onChange={(e) => setF({ ...f, doctor_id: e.target.value })} data-testid="sched-doctor">
             {doctors.map((d) => (
@@ -822,7 +1056,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Day")}
           <select className={input} value={f.weekday} onChange={(e) => setF({ ...f, weekday: Number(e.target.value) })} data-testid="sched-day">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -832,15 +1066,15 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "From")}
           <input type="time" className={input} value={f.start_local} onChange={(e) => setF({ ...f, start_local: e.target.value })} data-testid="sched-start" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "To")}
           <input type="time" className={input} value={f.end_local} onChange={(e) => setF({ ...f, end_local: e.target.value })} data-testid="sched-end" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Length of each visit")}
           <select className={input} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => (
@@ -850,7 +1084,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           Fee (₹)
           <input className={input} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} />
         </label>
@@ -859,12 +1093,13 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </button>
         <div className="sm:col-span-4">{here("sched-form")}</div>
       </form>
-      <h3 className="text-[16px] font-semibold">{ax(lang, "Days off")}</h3>
-      <ul className="grid gap-1">
+      <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Days off")}</h3>
+      <ul className="m-0 grid list-none gap-2.5 p-0">
         {s?.exceptions.map((x) => (
-          <li key={x.id} className="flex flex-wrap items-center justify-between gap-2 text-[15px]" data-testid="dayoff-row">
-            <span>
-              {fmtDay(x.on_date)}, {x.doctor_name ?? "whole clinic"}: {x.reason}
+          <li key={x.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="dayoff-row">
+            <span className="grid min-w-0 flex-1">
+              <span className="text-[16px] font-semibold">{fmtDay(x.on_date)}</span>
+              <span className="text-[14px] text-[#5f6166]">{x.doctor_name ?? ax(lang, "Whole clinic")} · {x.reason}</span>
             </span>
             <button type="button" className={bQuiet} onClick={() => run(() => api.removeDayOff(t, x.id), ax(lang, "Day off removed."), "dayoff")}>
               {ax(lang, "Remove")}
@@ -879,11 +1114,11 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
           void run(() => api.addDayOff(t, off.on_date, off.reason, off.doctor_id || null), ax(lang, "Day off added. No new slots will open on that day."), "dayoff");
         }}
       >
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Date")}
           <input type="date" className={input} required value={off.on_date} onChange={(e) => setOff({ ...off, on_date: e.target.value })} data-testid="dayoff-date" />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "For")}
           <select className={input} value={off.doctor_id} onChange={(e) => setOff({ ...off, doctor_id: e.target.value })} aria-label={ax(lang, "Day off for")} data-testid="dayoff-doctor">
             <option value="">{ax(lang, "Whole clinic")}</option>
@@ -894,7 +1129,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Reason")}
           <input className={input} value={off.reason} maxLength={80} onChange={(e) => setOff({ ...off, reason: e.target.value })} aria-label={ax(lang, "Reason for the day off")} data-testid="dayoff-reason" />
         </label>
@@ -920,8 +1155,9 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
   const canRefund = roles.includes("billing_admin");
   return (
     <Section title={ta(lang, "billing")} icon="book" testId="adm-billing">
+      <p className="m-0 rounded-[12px] bg-[#fff4e0] px-3.5 py-3 text-[15px] text-[#5c3800]" data-testid="billing-mock">{ax(lang, "Payments here are test payments for review. No real money moves.")}</p>
       {sub ? (
-        <div className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="plan-card">
+        <div className={`grid gap-2 ${ROWBOX}`} data-testid="plan-card">
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-[17px] font-semibold">{ax(lang, "Your plan: {plan}", { plan: axs(lang, (sub.plan_code && axs(lang, PLAN_NAME[sub.plan_code])) || undefined) ?? sub.plan_name ?? ax(lang, "None") })}</span>
             <Chip tone="warn" testId="billing-inactive">{ax(lang, "Billing not active")}</Chip>
@@ -940,11 +1176,11 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
       ) : null}
       {banner}
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
-      <h3 className="m-0 text-[16px] font-semibold">{ax(lang, "Payments received")}</h3>
+      <h3 className="m-0 text-[18px] font-bold">{ax(lang, "Payments received")}</h3>
       {ps && ps.length === 0 ? <p className="m-0 text-muted">{ax(lang, "No payments yet.")}</p> : null}
       <ul className="grid gap-2">
         {ps?.map((p) => (
-          <li key={p.id} className="grid gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="payment-row">
+          <li key={p.id} className={`grid gap-2 ${ROWBOX}`} data-testid="payment-row">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="grid">
                 <span className="font-semibold">
@@ -978,7 +1214,7 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
                   }, ax(lang, "Refund done in test mode."));
                 }}
               >
-                <label className="grid gap-1 text-[15px] font-semibold">
+                <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
                   Amount (₹)
                   <input className={`${input} w-32`} inputMode="decimal" required value={amount} onChange={(e) => setAmount(e.target.value)} data-testid="refund-amount" />
                 </label>
@@ -1020,7 +1256,7 @@ function Bars({ data, testId, lang = "en" }: { data: Record<string, Count>; test
   );
 }
 
-function AnalyticsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
+function AnalyticsView({ api, t, lang, showTitle = false }: { api: AdminApi; t: string; lang: Lang; showTitle?: boolean }) {
   const [days, setDays] = useState(30);
   const [a, err] = useLoad<Analytics>(() => api.analytics(t, days), [t, days]);
   return (
@@ -1028,8 +1264,9 @@ function AnalyticsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       title={ta(lang, "analytics")}
       icon="activity"
       testId="adm-analytics"
+      showTitle={showTitle}
       right={
-        <select className={`${input} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
+        <select className={`${input} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
           {[7, 30, 90, 365].map((d) => (
             <option key={d} value={d}>
               Last {d} days
@@ -1076,6 +1313,8 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
   const [rows, err] = useLoad<AuditRow[]>(() => api.audit(t, applied), [t, JSON.stringify(applied)]);
   const [chain, setChain] = useState<string | null>(null);
   const [dl, setDl] = useState<string | null>(null);
+  // M10 Phase 2b: the check and the download say what happened next to the buttons, on screen (ui/reveal.tsx)
+  const [seq, setSeq] = useState(0);
   return (
     <Section title={ta(lang, "audit")} icon="shield" testId="adm-audit">
       <form
@@ -1085,7 +1324,7 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
           setApplied({ ...f });
         }}
       >
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "What kind")}
           <select className={input} value={f.action ?? ""} onChange={(e) => setF({ ...f, action: e.target.value })} data-testid="audit-action">
             {AUDIT_KINDS.map(([k, l]) => (
@@ -1093,7 +1332,7 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
             ))}
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Outcome")}
           <select className={input} value={f.outcome ?? ""} onChange={(e) => setF({ ...f, outcome: e.target.value })} data-testid="audit-outcome">
             <option value="">{ax(lang, "Any")}</option>
@@ -1101,11 +1340,11 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
             <option value="denied">{ax(lang, "Refused")}</option>
           </select>
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "From")}
           <input type="date" className={input} value={f.from ?? ""} onChange={(e) => setF({ ...f, from: e.target.value })} />
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "To")}
           <input type="date" className={input} value={f.to ?? ""} onChange={(e) => setF({ ...f, to: e.target.value })} />
         </label>
@@ -1126,8 +1365,10 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
               a.download = "medbridge-activity-log.csv";
               a.click();
               setTimeout(() => URL.revokeObjectURL(url), 10_000);
+              setSeq((n) => n + 1);
               setDl(ax(lang, "Downloaded {n} entries.", { n: csv.trim().split("\n").length - 1 }));
             } catch (e) {
+              setSeq((n) => n + 1);
               setDl(errText(e));
             }
           }}
@@ -1142,24 +1383,26 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
             onClick={async () => {
               try {
                 const r = await api.auditChain(t);
+                setSeq((n) => n + 1);
                 setChain(r.ok === null ? (r.note ?? "") : r.ok ? ax(lang, "The log has not been changed ({n} entries checked).", { n: r.rows }) : ax(lang, "The log may have been changed: {problems}", { problems: r.problems.join("; ") }));
               } catch (e) {
+                setSeq((n) => n + 1);
                 setChain(errText(e));
               }
             }}
             data-testid="audit-chain"
           >
-            {ax(lang, "Check the log has not been changed")}
+            {ax(lang, "Check the log is intact")}
           </button>
         ) : null}
       </div>
-      {dl ? <p className="text-[15px]" data-testid="audit-dl">{dl}</p> : null}
-      {chain ? <p className="text-[15px]" data-testid="audit-chain-result">{chain}</p> : null}
+      <ResultLine ok={dl} seq={seq} okId="audit-dl" errId="audit-dl" />
+      <ResultLine ok={chain} seq={seq} okId="audit-chain-result" errId="audit-chain-result" />
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       {rows && rows.length === 0 ? <p className="m-0 text-muted" data-testid="audit-empty">{ax(lang, "Nothing recorded yet for the dates you picked.")}</p> : null}
       <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
         {rows?.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-brand-200 py-2" data-testid="audit-row">
+          <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-[#e4dfe1] py-2" data-testid="audit-row">
             <span className="min-w-0">
               <span className="font-semibold">{r.actor_name ?? "MedBridge"}</span>
               {r.actor_roles ? <span className="text-muted"> ({r.actor_roles.split(",").map((x) => axs(lang, ROLE_NAME[x]) ?? "staff").join(", ")})</span> : null} {actionText(r.action)}
@@ -1183,39 +1426,44 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
   const [bs, err, reload] = useLoad<BreakGlass[]>(() => api.breakGlass(t), [t]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
+  const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
+  const [asking, setAsking] = useState(false);
   const [pid, setPid] = useState("");
   const [reason, setReason] = useState("");
   const okPid = UUID_RE.test(pid.trim());
   const okReason = reason.trim().length >= 20;
   const step = !okPid ? 0 : !okReason ? 1 : 2;
   const ending = (id: string) => id.slice(-4);
+  const formRef = useReveal<HTMLFormElement>(asking ? 1 : null);
   return (
-    <Section title={ta(lang, "breakGlass")} icon="alert" testId="adm-breakglass">
-      <p className="m-0 flex items-center text-[15px]">{ax(lang, "Urgent access to one patient's records, for at most 60 minutes, only after a second platform admin approves. Every record opened is recorded, and the patient is told after another admin reviews the session.")}<HelpTip text={tip(lang, "emergencyAccess")} lang={lang} /></p>
+    <Section title={ta(lang, "breakGlass")} icon="alert" testId="adm-breakglass" right={<button type="button" className={bPrimary} aria-expanded={asking} onClick={() => setAsking((v) => !v)} data-testid="bg-open"><DsIcon name="plus" size={20} /> {ax(lang, "Request")}</button>}>
       {banner}
+      {orphan(bs ? [...bs.map((b) => `bg:${b.id}`), "bg-form"] : null)}
       {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
+      {asking ? (
       <form
-        className="grid gap-3 rounded-[12px] border-2 border-[#8a5a00] bg-[#fffaf0] p-3"
+        ref={formRef}
+        tabIndex={-1}
+        className={`grid gap-3 rounded-[14px] border-2 border-[#8a5300] bg-[#fffaf0] p-4 outline-none ${REVEAL_MARGIN}`}
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
             await api.requestBreakGlass(t, pid.trim(), reason.trim());
             setPid("");
             setReason("");
-          }, ax(lang, "Request sent. A second platform admin must approve it before anyone can open the records."));
+          }, ax(lang, "Request sent. A second platform admin must approve it before anyone can open the records."), "bg-form");
         }}
         data-testid="bg-form"
       >
         <h3 className="m-0 text-[17px] font-semibold">{ax(lang, "Ask for emergency access")}</h3>
         <Steps steps={[ax(lang, "Which patient"), ax(lang, "Why it is urgent"), ax(lang, "Send for approval")]} current={step} testId="bg-steps" />
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
           <span className="flex items-center">{ax(lang, "1. Patient's record number")}<HelpTip text={tip(lang, "recordNumber")} lang={lang} /></span>
           <input className={input} required value={pid} onChange={(e) => setPid(e.target.value)} autoComplete="off" spellCheck={false} data-testid="bg-patient" />
           {pid && !okPid ? <span className="text-[14px] font-normal text-danger" data-testid="bg-patient-help">{ax(lang, "That does not look like a record number. It has 32 letters and numbers in five groups.")}</span> : null}
         </label>
         {okPid ? (
-          <label className="grid gap-1 text-[15px] font-semibold">
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
             {ax(lang, "2. Why is it urgent? (at least 20 characters)")}
             <textarea className={`${input} min-h-20 py-2`} required minLength={20} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} data-testid="bg-reason" />
             <span className={`text-[14px] font-normal ${okReason ? "text-muted" : "text-[#6b4600]"}`} data-testid="bg-reason-count">{ax(lang, "{n} of at least 20 characters", { n: reason.trim().length })}</span>
@@ -1229,12 +1477,14 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
             </button>
           </div>
         ) : null}
+        {here("bg-form")}
       </form>
-      <h3 className="m-0 text-[17px] font-semibold">{ax(lang, "Requests and sessions")}</h3>
+      ) : null}
+      <h3 className="sr-only">{ax(lang, "Requests and sessions")}</h3>
       {bs && bs.length === 0 ? <p className="m-0 text-muted" data-testid="bg-empty">{ax(lang, "No emergency requests or sessions to review.")}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
         {bs?.map((b) => (
-          <li key={b.id} className="grid gap-1 rounded-[12px] border border-brand-200 p-3" data-testid="bg-row">
+          <li key={b.id} className={`grid gap-1 ${ROWBOX}`} data-testid="bg-row">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">
                 {ax(lang, "{name} asked for one patient's records (record ending {ending})", { name: b.requester_name, ending: ending(b.patient_id) })}
@@ -1246,26 +1496,28 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
             </span>
             <span className="flex flex-wrap gap-2">
               {b.state === "awaiting_approval" && !b.mine ? (
-                <button type="button" className={bPrimary} onClick={() => run(() => api.approveBreakGlass(t, b.id), ax(lang, "Approved for 60 minutes."))} data-testid="bg-approve">
+                <button type="button" className={bPrimary} onClick={() => run(() => api.approveBreakGlass(t, b.id), ax(lang, "Approved for 60 minutes."), `bg:${b.id}`)} data-testid="bg-approve">
                   {ax(lang, "Approve as second admin")}
                 </button>
               ) : null}
               {b.state === "awaiting_approval" && b.mine ? <span className="text-[14px] text-muted">{ax(lang, "Waiting for another platform admin. You cannot approve your own request.")}</span> : null}
               {b.state === "active" ? (
-                <button type="button" className={bQuiet} onClick={() => run(() => api.endBreakGlass(t, b.id), ax(lang, "Session ended."))} data-testid="bg-end">
+                <button type="button" className={bQuiet} onClick={() => run(() => api.endBreakGlass(t, b.id), ax(lang, "Session ended."), `bg:${b.id}`)} data-testid="bg-end">
                   {ax(lang, "End now")}
                 </button>
               ) : null}
               {b.state === "ended" && !b.mine ? (
-                <button type="button" className={bSecondary} onClick={() => run(() => api.reviewBreakGlass(t, b.id), ax(lang, "Reviewed. The patient can see this on their Privacy page."))} data-testid="bg-review">
+                <button type="button" className={bSecondary} onClick={() => run(() => api.reviewBreakGlass(t, b.id), ax(lang, "Reviewed. The patient can see this on their Privacy page."), `bg:${b.id}`)} data-testid="bg-review">
                   {ax(lang, "Review and tell the patient")}
                 </button>
               ) : null}
               {b.state === "ended" && b.mine ? <span className="text-[14px] text-muted">{ax(lang, "Another platform admin must review this session.")}</span> : null}
             </span>
+            {here(`bg:${b.id}`)}
           </li>
         ))}
       </ul>
+      <p className="m-0 flex items-center text-[14px] text-[#5f6166]" data-testid="bg-intro">{ax(lang, "Urgent access to one patient's records, for at most 60 minutes, only after a second platform admin approves. Every record opened is recorded, and the patient is told after another admin reviews the session.")}<HelpTip text={tip(lang, "emergencyAccess")} lang={lang} /></p>
       {dialog}
     </Section>
   );
@@ -1293,7 +1545,7 @@ function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
       {reqs && reqs.length === 0 ? <p className="m-0 text-muted" data-testid="freq-empty">{ax(lang, "No clinic has asked for a change.")}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
         {reqs?.map((r) => (
-          <li key={r.id} className="rounded-[12px] border border-brand-200 p-3 text-[15px]" data-testid="freq-row">
+          <li key={r.id} className={`${ROWBOX} text-[15px]`} data-testid="freq-row">
             <span className="font-semibold">{r.tenant_name}</span> {ax(lang, "{clinic} asks to turn {wanted} {feature}.", { clinic: "", wanted: axs(lang, String(r.wanted)), feature: axs(lang, FEATURE_NAME[r.key]) ?? r.key }).trim()} <span className="text-muted">{fmtWhen(r.requested_at)}</span>
             {r.note ? <span className="block text-muted">Note: "{r.note}"</span> : null}
           </li>
@@ -1308,7 +1560,7 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
   const opts = flagOptions(f);
   const [v, setV] = useState(String(f.effective ?? ""));
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="flag-row">
+    <li className={`flex flex-wrap items-center justify-between gap-2 ${ROWBOX}`} data-testid="flag-row">
       <span className="grid min-w-0">
         <span className="font-semibold">{axs(lang, FEATURE_NAME[f.key]) ?? f.description}</span>
         <span className="break-words text-[13px] text-muted" data-tech="1">{f.key}: {f.description}</span>
@@ -1318,7 +1570,7 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
         {editable ? (
           opts ? (
             <>
-              <select className={`${input} w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
+              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
                 {opts.map((o) => (
                   <option key={o} value={o}>
                     {SERVICE_NAME[o] ?? o}
@@ -1357,17 +1609,17 @@ export function PlanFeatures({ api, t, lang, canRequest }: { api: AdminApi; t: s
   const [note, setNote] = useState("");
   const settings = (fl?.items ?? []).filter((f) => REQUESTABLE.includes(f.key));
   return (
-    <Section title={ta(lang, "features")} icon="sparkle" testId="plan-features" right={canRequest ? <button type="button" className={bSecondary} onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="freq-open">{ta(lang, "requestChange")}</button> : null}>
+    <Section showTitle title={ta(lang, "features")} icon="sparkle" testId="plan-features" right={canRequest ? <button type="button" className={bSecondary} onClick={() => setOpen((o) => !o)} aria-expanded={open} data-testid="freq-open">{ta(lang, "requestChange")}</button> : null}>
       {banner}
       <ul className="m-0 grid list-none gap-1 p-0 text-[15px]">
         {sub?.features.map((f) => (
-          <li key={f.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 py-1" data-testid="plan-feature-row">
+          <li key={f.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efeaec] py-1" data-testid="plan-feature-row">
             <span>{axs(lang, FEATURE_NAME[f.key]) ?? ax(lang, "Feature")}</span>
             <Chip tone={f.enabled ? "ok" : "muted"}>{f.enabled ? (f.limit === null ? ax(lang, "Included") : ax(lang, "Up to {n}", { n: f.limit })) : ax(lang, "Not included")}</Chip>
           </li>
         ))}
         {settings.map((f) => (
-          <li key={f.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-100 py-1" data-testid="plan-setting-row">
+          <li key={f.key} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#efeaec] py-1" data-testid="plan-setting-row">
             <span>{axs(lang, FEATURE_NAME[f.key]) ?? ax(lang, "Setting")}</span>
             <Chip tone={f.effective === true ? "ok" : "muted"} testId="plan-setting-state">{f.effective === true ? "On" : "Off"}</Chip>
           </li>
@@ -1375,7 +1627,7 @@ export function PlanFeatures({ api, t, lang, canRequest }: { api: AdminApi; t: s
       </ul>
       {open ? (
         <form
-          className="grid gap-2 rounded-[12px] border border-brand-200 bg-brand-100/40 p-3 sm:grid-cols-2"
+          className="grid gap-2 rounded-[12px] border border-[#e4dfe1] bg-[#faf7f8] p-3 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             void run(async () => {
@@ -1386,13 +1638,13 @@ export function PlanFeatures({ api, t, lang, canRequest }: { api: AdminApi; t: s
           }}
           data-testid="freq-form"
         >
-          <label className="grid gap-1 text-[15px] font-semibold">
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
             {ax(lang, "Feature")}
             <select className={input} value={key} onChange={(e) => setKey(e.target.value)} data-testid="freq-key">
               {REQUESTABLE.map((k) => <option key={k} value={k}>{axs(lang, FEATURE_NAME[k])}</option>)}
             </select>
           </label>
-          <label className="grid gap-1 text-[15px] font-semibold">
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
             {ax(lang, "What you would like")}
             <select className={input} value={wanted} onChange={(e) => setWanted(e.target.value as "on" | "off")} data-testid="freq-wanted">
               <option value="off">{ax(lang, "Turn it off")}</option>
@@ -1422,94 +1674,131 @@ export function PlanFeatures({ api, t, lang, canRequest }: { api: AdminApi; t: s
   );
 }
 
-// ---------------------------------------------------------------- organisations
+// ---------------------------------------------------------------- organisations (x-orgs, x-org-new)
+type OrgKind = "clinic" | "organisation" | "independent_doctor";
 function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
   const [ts, err, reload] = useLoad<TenantRow[]>(() => api.tenants(t), [t]);
-  const { run, dialog, banner } = useAction(api, reload, lang);
-  const [x, setX] = useState({ kind: "clinic" as "clinic" | "organisation" | "independent_doctor", name: "", slug: "", parent_id: "" });
+  const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
+  const [adding, setAdding] = useState(false);
+  const [ask, setAsk] = useState<string | null>(null);
+  const [x, setX] = useState({ kind: "clinic" as OrgKind, name: "", slug: "", parent_id: "" });
   const [runsIt, setRunsIt] = useState<"" | "yes" | "no">("");
+  const [bad, setBad] = useState<Record<string, string>>({});
   const groups = (ts ?? []).filter((g) => g.kind === "organisation");
+  const errOf = (k: string) => (bad[k] ? <span className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid={`org-${k}-error`}>{bad[k]}</span> : null);
+  const ring = (k: string) => (bad[k] ? "border-[#800020] ring-1 ring-[#800020]" : "");
+  const kinds: [OrgKind, string][] = [["clinic", ax(lang, "Clinic")], ["organisation", ax(lang, "Group of clinics")], ["independent_doctor", ax(lang, "Solo doctor practice")]];
+  const formRef = useReveal<HTMLFormElement>(adding ? 1 : null);
   return (
-    <Section title={ta(lang, "organisations")} icon="book" testId="adm-orgs">
+    <Section title={ta(lang, "organisations")} icon="book" testId="adm-orgs" right={<button type="button" className={bPrimary} aria-expanded={adding} onClick={() => setAdding((v) => !v)} data-testid="org-add"><DsIcon name="plus" size={20} /> {ax(lang, "Add")}</button>}>
       {banner}
-      {err ? <p className="text-danger" role="alert">{err}</p> : null}
-      <ul className="grid gap-2">
+      {orphan(ts ? [...ts.map((o) => `o:${o.id}`), "org-form"] : null)}
+      {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
+      {adding ? (
+        <form
+          ref={formRef}
+          tabIndex={-1}
+          noValidate
+          aria-label={ax(lang, "Add organisation")}
+          className={`grid gap-3 ${ROWBOX} p-4 outline-none ${REVEAL_MARGIN}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const nb: Record<string, string> = {};
+            if (!x.name.trim()) nb.name = ax(lang, "Enter a name.");
+            if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(x.slug.trim())) nb.slug = ax(lang, "Small letters, numbers and dashes, for example my-clinic.");
+            if (x.kind === "independent_doctor" && !runsIt) nb.solo = ax(lang, "Choose Yes or No.");
+            setBad(nb);
+            if (Object.keys(nb).length) return showFirstError(formRef.current);
+            void run(async () => {
+              await api.createTenant(t, { kind: x.kind, name: x.name.trim(), slug: x.slug.trim(), parent_id: x.kind === "clinic" && x.parent_id ? x.parent_id : null });
+              setX({ ...x, name: "", slug: "" });
+            }, x.kind === "independent_doctor" ? ax(lang, "Practice created with a free pilot plan. {help}", { help: pick(runsIt === "yes" ? SOLO_TEXT.yesHelp : SOLO_TEXT.noHelp, lang) }) : ax(lang, "Organisation created with a free pilot plan."), "org-form");
+          }}
+          data-testid="org-form"
+        >
+          <h3 className="m-0 text-[18px] font-bold">{ax(lang, "Add organisation")}</h3>
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+            {ax(lang, "Name")}
+            <input className={`${input} ${ring("name")}`} aria-invalid={bad.name ? true : undefined} value={x.name} onChange={(e) => (setX({ ...x, name: e.target.value }), setBad((b) => ({ ...b, name: "" })))} data-testid="org-name" />
+            {errOf("name")}
+          </label>
+          <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+            {ax(lang, "Short web name")}
+            <input className={`${input} ${ring("slug")}`} aria-invalid={bad.slug ? true : undefined} value={x.slug} onChange={(e) => (setX({ ...x, slug: e.target.value.toLowerCase() }), setBad((b) => ({ ...b, slug: "" })))} placeholder="my-clinic" data-testid="org-slug" />
+            {errOf("slug")}
+          </label>
+          <fieldset className="m-0 border-0 p-0" data-testid="org-kind">
+            <legend className="mb-1.5 text-[14px] font-semibold text-[#38363a]">{ax(lang, "Kind")}</legend>
+            <div className="flex flex-wrap gap-2">
+              {kinds.map(([k, label]) => (
+                <button key={k} type="button" aria-pressed={x.kind === k} onClick={() => setX({ ...x, kind: k })} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold ${x.kind === k ? "border-[#800020] bg-[#800020] text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} data-testid={`org-kind-${k}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {x.kind === "clinic" && groups.length ? (
+            <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+              {ax(lang, "Part of group")}
+              <select className={input} value={x.parent_id} onChange={(e) => setX({ ...x, parent_id: e.target.value })} data-testid="org-parent">
+                <option value="">{ax(lang, "None")}</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+          {x.kind === "independent_doctor" ? (
+            <fieldset className="m-0 grid gap-1 border-0 p-0" data-testid="org-solo">
+              <legend className="mb-1.5 text-[14px] font-semibold text-[#38363a]">{pick(SOLO_TEXT.question, lang)}</legend>
+              <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="radio" name="solo" className="h-5 w-5 accent-[#800020]" checked={runsIt === "yes"} onChange={() => (setRunsIt("yes"), setBad((b) => ({ ...b, solo: "" })))} data-testid="org-solo-yes" /> {pick(SOLO_TEXT.yes, lang)}</label>
+              <label className="flex min-h-11 items-center gap-2 text-[15px]"><input type="radio" name="solo" className="h-5 w-5 accent-[#800020]" checked={runsIt === "no"} onChange={() => (setRunsIt("no"), setBad((b) => ({ ...b, solo: "" })))} data-testid="org-solo-no" /> {pick(SOLO_TEXT.no, lang)}</label>
+              {errOf("solo")}
+              <p className="m-0 text-[14px] text-[#5f6166]" data-testid="org-solo-help">{runsIt ? pick(runsIt === "yes" ? SOLO_TEXT.yesHelp : SOLO_TEXT.noHelp, lang) : ax(lang, "Yes gives that doctor clinic admin too. Never automatic.")}</p>
+            </fieldset>
+          ) : null}
+          <div className="flex flex-wrap gap-2.5">
+            <button type="submit" className={BTN.primary} data-testid="org-create">
+              {ax(lang, "Create organisation")}
+            </button>
+            <button type="button" className={BTN.ghost} onClick={() => setAdding(false)} data-testid="org-cancel">{ax(lang, "Cancel")}</button>
+          </div>
+          {here("org-form")}
+        </form>
+      ) : null}
+      <ul className="m-0 grid list-none gap-2.5 p-0">
         {ts?.map((o) => (
-          <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-brand-200 p-3" data-testid="org-row">
-            <span className="flex min-w-0 items-center gap-3">
-              <Avatar name={o.name} />
-              <span className="grid min-w-0">
-                <span className="font-semibold">{o.name}</span>
-                <span className="text-[14px] text-muted">
-                  {axs(lang, KIND_NAME[o.kind]) ?? ax(lang, "Organisation")}
-                  {o.parent_name ? `, part of ${o.parent_name}` : ""}. {o.plan ? (axs(lang, PLAN_NAME[o.plan]) ?? ax(lang, "Plan set")) : ax(lang, "No plan yet")}. {o.members} {o.members === 1 ? "person" : "people"}, {o.doctors} doctor{o.doctors === 1 ? "" : "s"}.
-                </span>
+          <li key={o.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="org-row">
+            <Avatar name={o.name} />
+            <span className="grid min-w-0 flex-1 basis-48">
+              <span className="text-[16px] font-semibold leading-snug">{o.name}</span>
+              <span className="text-[14px] text-[#5f6166]">
+                {axs(lang, KIND_NAME[o.kind]) ?? ax(lang, "Organisation")}
+                {o.parent_name ? ax(lang, ", part of {name}", { name: o.parent_name }) : ""} · {o.plan ? (axs(lang, PLAN_NAME[o.plan]) ?? ax(lang, "Plan set")) : ax(lang, "No plan yet")} · {o.members === 1 ? ax(lang, "1 person") : ax(lang, "{n} people", { n: o.members })}, {o.doctors === 1 ? ax(lang, "1 doctor") : ax(lang, "{n} doctors", { n: o.doctors })}
+              </span>
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                <Chip tone={statusTone(o.status)}>{axs(lang, STATUS_NAME[o.status]) ?? o.status}</Chip>
+                {o.is_synthetic ? <Chip tone="muted">{ax(lang, "Test data")}</Chip> : null}
               </span>
             </span>
-            <span className="flex flex-wrap items-center gap-2">
-              {o.is_synthetic ? <Chip tone="muted">{ax(lang, "Test data")}</Chip> : null}
-              <Chip tone={statusTone(o.status)}>{axs(lang, STATUS_NAME[o.status]) ?? o.status}</Chip>
-              <button type="button" className={bQuiet} onClick={() => run(() => api.setTenantStatus(t, o.id, o.status === "active" ? "suspended" : "active"), o.status === "active" ? `${o.name} is paused. Its staff cannot sign in to it.` : `${o.name} is active again.`)} data-testid="org-status">
-                {o.status === "active" ? ax(lang, "Pause") : ax(lang, "Start again")}
+            {o.status === "active" ? (
+              <button type="button" className={bQuiet} aria-expanded={ask === o.id} onClick={() => setAsk(o.id)} data-testid="org-status">
+                {ax(lang, "Pause")}
               </button>
-            </span>
+            ) : (
+              <button type="button" className={bQuiet} onClick={() => run(() => api.setTenantStatus(t, o.id, "active"), ax(lang, "{name} is active again.", { name: o.name }), `o:${o.id}`)} data-testid="org-status">
+                {ax(lang, "Start again")}
+              </button>
+            )}
+            {ask === o.id ? (
+              <RowConfirm testId="org-status-confirm" text={ax(lang, "Pause {name}? Its staff cannot sign in to it until you start it again.", { name: o.name })} yes={ax(lang, "Yes, pause")} no={ax(lang, "Keep it")} yesId="org-status-yes" noId="org-status-no" onNo={() => setAsk(null)} onYes={() => (setAsk(null), void run(() => api.setTenantStatus(t, o.id, "suspended"), ax(lang, "{name} is paused. Its staff cannot sign in to it.", { name: o.name }), `o:${o.id}`))} />
+            ) : null}
+            {here(`o:${o.id}`) ? <div className="basis-full">{here(`o:${o.id}`)}</div> : null}
           </li>
         ))}
       </ul>
-      <form
-        className="grid gap-2 rounded-[12px] border border-brand-200 p-3 sm:grid-cols-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void run(async () => {
-            await api.createTenant(t, { kind: x.kind, name: x.name, slug: x.slug, parent_id: x.kind === "clinic" && x.parent_id ? x.parent_id : null });
-            setX({ ...x, name: "", slug: "" });
-          }, x.kind === "independent_doctor" ? ax(lang, "Practice created with a free pilot plan. {help}", { help: pick(runsIt === "yes" ? SOLO_TEXT.yesHelp : SOLO_TEXT.noHelp, lang) }) : ax(lang, "Organisation created with a free pilot plan."));
-        }}
-        data-testid="org-form"
-      >
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {ax(lang, "Kind")}
-          <select className={input} value={x.kind} onChange={(e) => setX({ ...x, kind: e.target.value as typeof x.kind })} data-testid="org-kind">
-            <option value="clinic">{ax(lang, "Clinic")}</option>
-            <option value="organisation">{ax(lang, "Group of clinics")}</option>
-            <option value="independent_doctor">{ax(lang, "Solo doctor practice")}</option>
-          </select>
-        </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {ax(lang, "Name")}
-          <input className={input} required value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} data-testid="org-name" />
-        </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {ax(lang, "Short web name")}
-          <input className={input} required value={x.slug} onChange={(e) => setX({ ...x, slug: e.target.value.toLowerCase() })} placeholder="my-clinic" data-testid="org-slug" />
-        </label>
-        {x.kind === "clinic" ? (
-          <label className="grid gap-1 text-[15px] font-semibold">
-            {ax(lang, "Part of group")}
-            <select className={input} value={x.parent_id} onChange={(e) => setX({ ...x, parent_id: e.target.value })}>
-              <option value="">{ax(lang, "None")}</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <span />
-        )}
-        {x.kind === "independent_doctor" ? (
-          <fieldset className="grid gap-1 sm:col-span-4" data-testid="org-solo">
-            <legend className="text-[15px] font-semibold">{pick(SOLO_TEXT.question, lang)}</legend>
-            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="solo" checked={runsIt === "yes"} onChange={() => setRunsIt("yes")} data-testid="org-solo-yes" /> {pick(SOLO_TEXT.yes, lang)}</label>
-            <label className="flex min-h-11 items-center gap-2"><input type="radio" name="solo" checked={runsIt === "no"} onChange={() => setRunsIt("no")} data-testid="org-solo-no" /> {pick(SOLO_TEXT.no, lang)}</label>
-            {runsIt ? <p className="m-0 text-[14px] text-muted" data-testid="org-solo-help">{pick(runsIt === "yes" ? SOLO_TEXT.yesHelp : SOLO_TEXT.noHelp, lang)}</p> : null}
-          </fieldset>
-        ) : null}
-        <button type="submit" className={`${bPrimary} sm:col-span-4`} disabled={x.kind === "independent_doctor" && !runsIt} data-testid="org-create">
-          {ax(lang, "Create organisation")}
-        </button>
-      </form>
       {dialog}
     </Section>
   );
@@ -1570,7 +1859,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
     case "billing":
       return <BillingView api={api} t={tenant} lang={lang} roles={roles} />;
     case "analytics":
-      return <AnalyticsView api={api} t={tenant} lang={lang} />;
+      return <AnalyticsView api={api} t={tenant} lang={lang} showTitle={platform} />;
     case "audit":
       return <AuditView api={api} t={tenant} lang={lang} roles={roles} />;
     case "breakglass":

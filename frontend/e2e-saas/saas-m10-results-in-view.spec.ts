@@ -205,10 +205,12 @@ eachSize(() => {
 
   test("clinic admin: Edit after Add clinic loads that clinic and keeps fee and hours; pause access and withdraw ask first; results in view", async ({ page }) => {
     await start(page, "admin", "clinicadmin");
-    // FUNC-21: the day's numbers lead to the queue
-    await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
-    // ... and stays there once the insights below it have loaded (CI #176: they scrolled it away)
+    // M10 Phase 2b (O9): the clinic opens on Appointments, the queue at the top of the page
+    await expectInView(page.getByTestId("adm-queue"));
+    // FUNC-21: the day's numbers (on Home) lead to the queue
+    await openTab(page, "home");
     await expect(page.getByTestId("adm-insights")).toBeVisible();
+    await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
     await expectInView(page.getByTestId("adm-queue"));
     // FUNC-06 (data loss): Add clinic, then Edit on another clinic, Save without changes
     await openTab(page, "clinics");
@@ -267,15 +269,18 @@ eachSize(() => {
   // CI #176 (Chromium 390x844): a section that loads below what the person is looking at must not move it.
   // Scrolled to the end of a short page, the browser anchored the page on the footer, so content arriving
   // above the footer scrolled the result off the screen. Here the clinic's insights are held back the same
-  // way (hidden until the queue is in view, then shown), so the check does not depend on load timing.
-  test("clinic admin: insights arriving under the queue leave the queue on screen", async ({ page }) => {
+  // way (hidden until what is above them is in view, then shown), so the check does not depend on load timing.
+  // M10 Phase 2b (O9): the queue has its own page (Appointments); the insights sit under the Home numbers.
+  test("clinic admin: insights arriving under the Home numbers leave what needs attention on screen", async ({ page }) => {
     await start(page, "admin", "clinicadmin");
+    await openTab(page, "home");
     await expect(page.getByTestId("adm-insights")).toBeVisible();
     await page.getByTestId("adm-insights").evaluate((e) => ((e as HTMLElement).style.display = "none"));
-    await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expectInView(page.getByTestId("adm-needs"));
     await page.getByTestId("adm-insights").evaluate((e) => ((e as HTMLElement).style.display = ""));
     await expect(page.getByTestId("adm-insights")).toBeVisible();
-    await expectInView(page.getByTestId("adm-queue"));
+    await expectInView(page.getByTestId("adm-needs"));
   });
 
   test("platform admin: tabs open at their top, a doctor's review opens under the row", async ({ page }) => {
