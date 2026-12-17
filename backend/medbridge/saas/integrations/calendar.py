@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 
 from ..adapters import AdapterRefused
 
-PRODID = "-//RSPRS AI//MedBridge SaaS//EN"
+PRODID = "-//MedBridge//MedBridge SaaS//EN"  # M10 BRAND-01: MedBridge alone
 
 
 def _esc(v: str) -> str:

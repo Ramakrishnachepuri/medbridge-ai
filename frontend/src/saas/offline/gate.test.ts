@@ -91,7 +91,7 @@ describe("OfflineGate", () => {
 });
 
 describe("OfflineBanner", () => {
-  it("shows only offline, in EN / TE / HI with the AI-written note, then 'back online'", () => {
+  it("shows only offline, in EN / TE / HI with no AI-written note (O10), then 'back online'", () => {
     render(createElement(OfflineBanner));
     expect(q("offline-banner")).toBeNull();
     setOnline(false);
@@ -105,7 +105,8 @@ describe("OfflineBanner", () => {
       act(() => undefined);
       expect(q("offline-banner").getAttribute("data-lang")).toBe("te");
       expect(q("offline-banner").textContent).toContain(OFFLINE_TEXT.title.te);
-      expect(q("offline-ai-note").textContent).toContain("AI-written, not reviewed");
+      expect(q("offline-ai-note")).toBeNull(); // M10 O10: no AI-written notice in ordinary navigation
+      expect(q("offline-banner").textContent).not.toMatch(/AI-written|AI సహాయంతో|AI की मदद/);
       render(createElement(OfflineBanner, { lang: "hi" }));
       expect(q("offline-banner").textContent).toContain(OFFLINE_TEXT.body.hi);
       setOnline(true);

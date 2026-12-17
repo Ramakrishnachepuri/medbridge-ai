@@ -251,14 +251,15 @@ test.describe("M9 WP-O offline", () => {
     await expect(page.getByTestId("pa-ask-offline")).toHaveCount(0);
   });
 
-  test("the offline banner in Telugu and Hindi (AI-written, marked)", async ({ page, context }) => {
+  test("the offline banner in Telugu and Hindi, with no AI-written notice (O10)", async ({ page, context }) => {
     const st = await mock(context);
     await signIn(page);
     await page.getByTestId("pa-lang").selectOption("te");
     await goOffline(context, st, true);
     await expect(page.getByTestId("offline-banner")).toHaveAttribute("data-lang", "te");
     await expect(page.getByTestId("offline-banner")).toContainText("మీరు ఆఫ్‌లైన్‌లో ఉన్నారు");
-    await expect(page.getByTestId("offline-ai-note")).toContainText("AI-written, not reviewed");
+    await expect(page.getByTestId("offline-ai-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
+    await expect(page.getByTestId("offline-region")).not.toContainText(/AI-written|AI సహాయంతో|AI की मदद/);
     await expect(page.getByTestId("offline-gate-notice")).toContainText("ఇంటర్నెట్");
     await goOffline(context, st, false);
     await expect(page.getByTestId("online-again")).toContainText("మీరు మళ్లీ ఆన్‌లైన్‌లో ఉన్నారు.");
@@ -266,7 +267,8 @@ test.describe("M9 WP-O offline", () => {
     await goOffline(context, st, true);
     await expect(page.getByTestId("offline-banner")).toHaveAttribute("data-lang", "hi");
     await expect(page.getByTestId("offline-banner")).toContainText("आप ऑफ़लाइन हैं");
-    await expect(page.getByTestId("offline-ai-note")).toContainText("AI-written, not reviewed");
+    await expect(page.getByTestId("offline-ai-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
+    await expect(page.getByTestId("offline-region")).not.toContainText(/AI-written|AI సహాయంతో|AI की मदद/);
     const text = await page.getByTestId("offline-region").innerText();
     expect(text).not.toContain("\u2014");
   });

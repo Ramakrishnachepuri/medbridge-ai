@@ -410,7 +410,7 @@ export function SharingView({ api, pid, lang, focus }: { api: PatientApi; pid: s
   const { run, banner, here } = useAction(reload);
   const [email, setEmail] = useState("");
   const [rel, setRel] = useState("");
-  const [sc, setSc] = useState<string[]>(["view_summary"]);
+  const [sc, setSc] = useState<string[]>([]); // M10 acceptance: optional sharing starts unchosen (as v2/Sharing.tsx)
   const [nri, setNri] = useState(false);
   const [agree, setAgree] = useState(false);
   return (

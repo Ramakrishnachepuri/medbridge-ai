@@ -12,7 +12,7 @@ This page explains how the Clinic and Admin workspace works, so you can change i
 | Group admin (`tenant_admin` with `subtree` scope on an organisation) | The same for each clinic of the group (pick the clinic in the Organisation menu) |
 | Front desk / doctor's assistant | Front desk queue (check in with a token, no-show, cancel), schedules, days off, open slots |
 | Billing admin | Plan, payments (provider references only), refunds in test mode with a fresh authenticator code |
-| Platform admin (RSPRS AI) | Organisations (create, suspend), doctor verification (record checks, verify as second reviewer, suspend, reject), break-glass oversight (approve as second admin, end, review and tell the patient), feature flags, platform-wide counts, the whole audit log and the chain check |
+| Platform admin (MedBridge platform team) | Organisations (create, suspend), doctor verification (record checks, verify as second reviewer, suspend, reject), break-glass oversight (approve as second admin, end, review and tell the patient), feature flags, platform-wide counts, the whole audit log and the chain check |
 | Auditor | The whole audit log and the chain check, nothing else |
 
 Nobody in this workspace sees a patient's name, reason for visit or notes. Front desk lists show time, doctor, mode, status and token only (acceptance D4). Analytics are counts, and any count from 1 to 4 is shown as `<5`.
@@ -62,7 +62,7 @@ Every refusal is also written to the audit log with outcome `denied`.
 | `frontend/src/saas/admin/AdminWorkspace.tsx` | every admin screen, the step-up dialog and the action helper `useAction` |
 | `frontend/src/saas/admin/nav.ts` | which section each role sees |
 | `frontend/src/saas/admin/i18n.ts` | labels in English, Telugu and Hindi |
-| `frontend/src/saas/WorkspaceView.tsx` | the workspace shell (MedBridge header, burgundy role chip, initials avatar, "Powered by RSPRS AI") that hosts the admin workspace |
+| `frontend/src/saas/WorkspaceView.tsx` | the workspace shell (MedBridge header, burgundy role chip, initials avatar; since M10 BRAND-01 no "Powered by" line) that hosts the admin workspace |
 
 ## 2b. Who may do what (the permission matrix)
 

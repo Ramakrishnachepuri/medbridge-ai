@@ -44,7 +44,7 @@ export const BTN_SMALL = "min-h-11 px-3.5 text-[14px] rounded-[10px]";
 
 export const CARD = "rounded-[14px] border border-[#e4dfe1] bg-white";
 export const ROW = `flex w-full min-w-0 items-center gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-[13px] text-left text-[#1f1f22] ${focus}`;
-export const INPUT = "min-h-12 w-full rounded-[12px] border border-[#cdc6c9] bg-white px-3.5 py-2.5 text-[16px] text-[#1f1f22] placeholder:text-[#8a8589] focus:border-[#800020] focus:outline-none focus:ring-1 focus:ring-[#800020]";
+export const INPUT = "min-h-12 w-full rounded-[12px] border border-[#cdc6c9] bg-white px-3.5 py-2.5 text-[16px] text-[#1f1f22] placeholder:text-[#706b70] focus:border-[#800020] focus:outline-none focus:ring-1 focus:ring-[#800020]";
 export const INPUT_ERR = "border-[#800020] ring-1 ring-[#800020]";
 export const LABEL = "mb-1.5 block text-[14px] font-semibold text-[#38363a]";
 export const HINT = "mt-1.5 text-[13px] text-[#5f6166]";

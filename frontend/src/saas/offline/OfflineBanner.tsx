@@ -24,7 +24,7 @@ export function OfflineBanner({ lang: fixed }: { lang?: Lang }) {
         <div role="status" aria-live="polite" className="bg-brand-600 px-4 py-2 text-white" data-testid="offline-banner" data-lang={lang} lang={lang === "en" ? undefined : lang}>
           <p className="m-0 text-[16px] font-semibold">{ot(lang, "title")}</p>
           <p className="m-0 text-[15px] leading-[1.5]" data-testid="offline-banner-body">{ot(lang, "body")}</p>
-          {lang !== "en" ? <p className="m-0 text-[13px] opacity-90" data-testid="offline-ai-note">{ot(lang, "aiNote")}</p> : null}
+          {/* M10 O10: no AI-written notice in ordinary navigation (the offline banner shows on every page) */}
         </div>
       ) : null}
       {online && back ? (

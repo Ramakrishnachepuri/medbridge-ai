@@ -153,7 +153,7 @@ class LocalDevAuthProvider:
                 (email, _hash_code(code, salt), salt, self.s.otp_ttl_s),
             )
             cid = str(cur.fetchone()["id"])
-        self.mailbox.send(email, "Your MedBridge AI sign-in code", code)
+        self.mailbox.send(email, "Your MedBridge sign-in code", code)  # M10: MedBridge alone
         log.info("otp issued challenge=%s", cid)
         return {"challenge_id": cid, "expires_in": self.s.otp_ttl_s}
 

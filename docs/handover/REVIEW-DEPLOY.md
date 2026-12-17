@@ -184,7 +184,7 @@ Do each on **desktop** (Chrome or Edge) and **mobile** (Android Chrome and iPhon
 
 | # | Check | Desktop | Mobile |
 |---|---|---|---|
-| 1 | `https://medbridge-review-web.onrender.com/` opens the common sign-in page: burgundy REVIEW banner, "MedBridge", "Powered by RSPRS AI", no browser warnings | | |
+| 1 | `https://medbridge-review-web.onrender.com/` opens the common sign-in page: burgundy REVIEW banner, "MedBridge" alone (no "Powered by" line since M10 BRAND-01), no browser warnings | | |
 | 2 | Patient signs in there with **email + password + authenticator code** (all three on one screen) and lands on `patient.html` | | |
 | 2a | Family (Meena) signs in on `/`: chooser shows only **Patient** and **Family**; Family opens `family.html` | | |
 | 2b | Doctor (Dr Kiran) signs in on `/`: chooser shows only **Doctor** and **Clinic admin**; Doctor opens `doctor.html` | | |

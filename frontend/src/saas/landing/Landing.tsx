@@ -108,7 +108,6 @@ export default function Landing({ review = false }: { review?: boolean }) {
             </nav>
             <span className="ml-auto flex items-center gap-2 xl:ml-2">
               <label className="flex items-center gap-1">
-                <span className="sr-only">{t("language")}</span>
                 <select className="min-h-11 rounded-[12px] border border-white/70 bg-white px-2 text-[15px] font-semibold text-[#800020] max-sm:px-1" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("language")} data-testid="landing-lang">
                   <option value="en">English</option>
                   <option value="te">తెలుగు</option>
