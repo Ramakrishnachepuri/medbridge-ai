@@ -33,7 +33,10 @@ export function useAction(after: () => void) {
   const banner = res.at === undefined ? line : null;
   const here = (key: string) => (res.at === key ? line : null);
   const clear = useCallback(() => setRes((r) => ({ ok: null, err: null, seq: r.seq })), []);
-  return { run, banner, here, clear };
+  // M10 Phase 2a: show the result again once the reload after it has drawn (a row that moved, a box that
+  // appeared above it); only when a result is shown, so a first load or a cleared line stays as it is.
+  const again = useCallback(() => setRes((r) => (r.ok || r.err ? { ...r, seq: r.seq + 1 } : r)), []);
+  return { run, banner, here, clear, again };
 }
 
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, string | null, () => void] {

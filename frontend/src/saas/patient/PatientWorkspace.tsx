@@ -3,7 +3,7 @@
 // doctors with access), consents and access history with emergency notices. The family side shows only
 // what each patient shares. The database functions (0014) make the final decision; these screens only
 // show what they return. Synthetic data only.
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "../admin/AdminWorkspace";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, input } from "../clinical/brand";
 import { tp } from "./i18n";
@@ -493,8 +493,13 @@ const purposeText = (lang: Lang, p: string) => (PURPOSE_KEY[p] ? pt(lang, PURPOS
 
 export function ConsentsView({ api, pid, lang }: { api: PatientApi; pid: string; lang: Lang }) {
   const [items, err, reload] = useLoad<ConsentRow[]>(() => api.consents(pid), [api, pid]);
-  const { run, banner, here, clear } = useAction(reload);
+  const { run, banner, here, clear, again } = useAction(reload);
   const [confirm, setConfirm] = useState<ConsentRow | null>(null);
+  // After a withdraw or a give the list reloads: the row's line moves (on a phone the "not keeping" box
+  // appears above it), so it is brought on screen again once the new list is drawn.
+  useEffect(() => {
+    if (items) again();
+  }, [items, again]);
   if (!items) return <Loading err={err} />;
   const storeLive = items.some((c) => c.purpose === "health_record_storage" && !c.withdrawn_at);
   return (
