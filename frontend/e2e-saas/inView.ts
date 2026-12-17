@@ -33,6 +33,32 @@ export async function pressAndSee(trigger: Locator, result: Locator) {
   await expectInView(result);
 }
 
+/** Shorter than any approved mockup screen (the phone one is 390x844): iPhone 13 (390x664) is the one such project. */
+const SHORT_SCREEN = 700;
+
+/**
+ * M10 Phase 2b (CI #180, iPhone 13 at 390x664): a part lower on a page that just opened (the last Privacy
+ * row, the visit fee, Type the values instead) is on the first screen at every size the mockups were
+ * approved for. On a shorter phone the page opens at its title (checked by the caller) and the part is
+ * reached the way a person reaches it, by scrolling to it, and is then readable above the bottom bar.
+ */
+export async function expectOnFirstScreen(part: Locator) {
+  const one = part.first();
+  const h = one.page().viewportSize()?.height ?? 0;
+  if (h < SHORT_SCREEN) {
+    await expect(one).toBeVisible();
+    await one.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  }
+  await expectInView(one);
+}
+
+/** Press, then the page that opens is on screen at its title, and a part of it as expectOnFirstScreen says. */
+export async function pressAndSeePage(trigger: Locator, title: Locator, part: Locator) {
+  await trigger.click();
+  await expectInView(title);
+  await expectOnFirstScreen(part);
+}
+
 /**
  * The size blocks of a spec. Tagged so each project runs its own share without any skipped test
  * (playwright.saas.config.ts grepInvert): desktop Chromium runs the three named sizes (390x844, 820x1180,

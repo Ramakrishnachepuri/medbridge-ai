@@ -54,9 +54,39 @@ const ERR_CLS = "m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger o
  */
 export function ResultLine({ ok, err, seq, okId, errId, className = "" }: { ok?: string | null; err?: string | null; seq: number; okId: string; errId: string; className?: string }) {
   const ref = useReveal<HTMLParagraphElement>(ok || err ? seq : null);
+  useKeepInView(ref, ok || err ? seq : null);
   if (err) return <p ref={ref} tabIndex={-1} className={`${ERR_CLS} ${REVEAL_MARGIN} ${className}`} role="alert" data-testid={errId}>{err}</p>;
   if (ok) return <p ref={ref} tabIndex={-1} className={`${OK_CLS} ${REVEAL_MARGIN} ${className}`} role="status" data-testid={okId}>{ok}</p>;
   return null;
+}
+
+/** How long after a result appears the page may still be settling (a list reloading above it). */
+const SETTLE_MS = 2000;
+
+/**
+ * M10 Phase 2b (CI #180, Pixel 7, M7 D7 "Session added"): a result line is revealed when it appears, but
+ * the list above it often reloads a moment later (the row just added) and pushes the line down under the
+ * phone's bottom bar. While the page settles, each time its height changes the line is brought back on
+ * screen if it has left it (no focus move, no scrolling when it is still in view).
+ */
+function useKeepInView(ref: React.RefObject<HTMLElement | null>, when: unknown) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || when === null || when === undefined || when === false || typeof ResizeObserver === "undefined") return;
+    const check = () => {
+      const nav = document.querySelector("[data-testid=ws-nav]");
+      const bottom = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : window.innerHeight;
+      const r = el.getBoundingClientRect();
+      if (r.height > 0 && (r.top < 0 || r.bottom > bottom)) reveal(el, { focus: false });
+    };
+    const ro = new ResizeObserver(check);
+    ro.observe(document.body);
+    const t = window.setTimeout(() => ro.disconnect(), SETTLE_MS);
+    return () => {
+      window.clearTimeout(t);
+      ro.disconnect();
+    };
+  }, [ref, when]);
 }
 
 /** The phone's fixed bottom bar plus a gap: the same 104 px as the scroll-mb in REVEAL_MARGIN. */

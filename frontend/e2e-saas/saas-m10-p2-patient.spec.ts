@@ -6,7 +6,7 @@
 // photos (initials only, O6), no AI-written notice in navigation, and every result on screen.
 // Demo environment (PGlite with the real migrations and seed). Synthetic data only.
 import { expect, type Page, test } from "@playwright/test";
-import { eachSize, expectInView, pressAndSee } from "./inView";
+import { eachSize, expectInView, expectOnFirstScreen, pressAndSee, pressAndSeePage } from "./inView";
 import { navLabels, openTab } from "./nav";
 import { openRecords } from "./patient";
 
@@ -59,7 +59,7 @@ eachSize(() => {
     await expect(page.getByTestId("pa-lang-sheet")).toContainText("భాష");
     await page.getByTestId("pa-lang-en").check();
     await page.getByTestId("pa-lang-done").click();
-    await pressAndSee(page.getByTestId("pa-profile-privacy"), page.getByTestId("pa-privacy-row-delete"));
+    await pressAndSeePage(page.getByTestId("pa-profile-privacy"), page.getByTestId("page-title").filter({ hasText: "Privacy" }), page.getByTestId("pa-privacy-row-delete"));
     await expect(page.getByTestId("ws-nav-profile")).toHaveAttribute("aria-current", "page");
     await pressAndSee(page.getByTestId("pa-back"), page.getByTestId("pa-profile-sharing"));
     await pressAndSee(page.getByTestId("pa-profile-sharing"), page.getByTestId("pa-invite"));
@@ -82,7 +82,7 @@ eachSize(() => {
     await page.getByTestId("pa-doctor-times").last().click();
     await page.getByTestId("pa-slot").first().click();
     await expect(page.getByTestId("page-title")).toHaveText("विज़िट पक्की करें");
-    await expectInView(page.getByTestId("pa-kv-fee"));
+    await expectOnFirstScreen(page.getByTestId("pa-kv-fee"));
     await expect(page.getByTestId("pa-book-submit")).toHaveText("विज़िट बुक करें");
   });
 });

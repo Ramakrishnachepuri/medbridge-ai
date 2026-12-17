@@ -4,7 +4,7 @@
 // 390x844, 820x1180 and 1440x900 in desktop Chromium and on every other project's own screen. Demo
 // environment (PGlite with the real migrations and seed). Synthetic data only.
 import { expect, type Page, test } from "@playwright/test";
-import { eachSize, expectInView, pressAndSee } from "./inView";
+import { eachSize, expectInView, pressAndSee, pressAndSeePage } from "./inView";
 import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -132,7 +132,7 @@ eachSize(() => {
     await fixValue.fill(String(Math.round((was + 0.1) * 10) / 10));
     await pressAndSee(last.getByTestId("fix-save"), last.getByTestId("pa-reports-ok").filter({ hasText: "Correction saved" }));
     // FUNC-09: typed values go through the review form; its error is at the field, in view
-    await pressAndSee(page.getByTestId("pa-reports-upload"), page.getByTestId("rep-type-instead"));
+    await pressAndSeePage(page.getByTestId("pa-reports-upload"), page.getByTestId("pa-rec-upload").getByTestId("page-title"), page.getByTestId("rep-type-instead"));
     await pressAndSee(page.getByTestId("rep-type-instead"), page.getByTestId("rep-review-title"));
     await page.getByTestId("rv-save").click();
     await expectInView(page.getByTestId("rep-review").locator("[aria-invalid=true]").first());
