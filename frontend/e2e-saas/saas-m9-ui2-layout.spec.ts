@@ -31,7 +31,7 @@ async function noSideways(page: Page, where: string) {
   expect(r.body, `${where}: page wider than the screen`).toBeLessThanOrEqual(width);
 }
 
-/** The side menu as each size should have it: full at 1440, compact icons (that widen) at 820, bottom bar at 390. */
+/** The side menu as each size should have it: full at 1440, full at 820 (narrows to icons), bottom bar at 390. */
 async function menuFor(page: Page, size: (typeof SIZES)[number]) {
   if (size.name === "phone") {
     await expect(page.getByTestId("ws-sidebar")).toHaveCount(0);
@@ -47,19 +47,20 @@ async function menuFor(page: Page, size: (typeof SIZES)[number]) {
     await expect(page.getByTestId("ws-menu-toggle")).toHaveCount(0);
     return;
   }
-  expect(w, "tablet menu is compact").toBeLessThanOrEqual(80);
+  // M10 Phase 2b: the approved tablet mockups (820 px) show the full side menu with names; it can be narrowed to icons
+  expect(w, "tablet menu shows names").toBeGreaterThanOrEqual(200);
   const toggle = page.getByTestId("ws-menu-toggle");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(toggle).toHaveAccessibleName("Hide menu names");
+  await noSideways(page, "tablet with the full menu");
+  await toggle.press("Enter"); // keyboard works
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(toggle).toHaveAccessibleName("Show menu names");
+  expect((await side.boundingBox())!.width, "compact menu").toBeLessThanOrEqual(80);
   // every tab keeps its full name while compact
   for (const label of await page.getByTestId("ws-nav").locator("[data-nav-item]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""))) expect(label.trim().length).toBeGreaterThan(0);
-  await toggle.press("Enter"); // keyboard works
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  expect((await side.boundingBox())!.width, "widened menu").toBeGreaterThanOrEqual(220);
-  await noSideways(page, "tablet with the menu widened");
   await toggle.click();
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  expect((await side.boundingBox())!.width).toBeLessThanOrEqual(80);
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect((await side.boundingBox())!.width, "widened menu").toBeGreaterThanOrEqual(200);
 }
 
 // M10 Phase 2b (mockup d-today): the M9 schedule table became the redesign's Today: four numbers, Next up,

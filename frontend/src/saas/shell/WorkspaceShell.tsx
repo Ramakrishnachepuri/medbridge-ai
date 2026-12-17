@@ -206,7 +206,8 @@ export function WorkspaceShell(p: ShellProps) {
   const place = p.places.find((x) => x.id === p.tenantId) ?? p.places[0];
   const desktop = useDesktop();
   const tablet = useTablet();
-  const [wideMenu, setWideMenu] = useState(false);
+  // M10 Phase 2b: tablets open with the full side menu (names), as the approved 820 px mockups; the toggle narrows it to icons
+  const [wideMenu, setWideMenu] = useState(true);
   const firstNav = useRef(p.navKey);
   useEffect(() => {
     if (p.navKey === undefined || p.navKey === firstNav.current) return;
