@@ -30,6 +30,12 @@ async function start(page: Page, persona: "clinicadmin" | "padmin1") {
   }
   await expect(page.getByTestId("page-title")).toBeVisible({ timeout: 45_000 });
 }
+async function stepUp(page: Page) {
+  await expect(page.getByTestId("stepup-dialog")).toBeVisible();
+  await page.getByTestId("stepup-code").fill("246810");
+  await page.getByTestId("stepup-submit").click();
+  await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
+}
 const noSideways = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 eachSize((size) => {
@@ -148,7 +154,9 @@ eachSize((size) => {
     await pressAndSee(page.getByTestId("org-create"), page.getByTestId("org-solo-error"));
     await page.getByTestId("org-solo-no").check();
     await shot(page, "x-org-new", size);
-    await pressAndSee(page.getByTestId("org-create"), page.getByTestId("adm-ok").filter({ hasText: "free pilot plan" }));
+    await page.getByTestId("org-create").click();
+    await stepUp(page); // creating an organisation asks for the admin's code again
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "free pilot plan" }));
     await expect(page.getByTestId("org-row").filter({ hasText: "Synthetic Eye Care" })).toBeVisible();
     // Pause asks first, at the row
     const eye = page.getByTestId("org-row").filter({ hasText: "Synthetic Eye Care" });

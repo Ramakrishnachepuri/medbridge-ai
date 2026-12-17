@@ -225,6 +225,8 @@ function AttentionRow({ icon, title, sub, onClick, testId }: { icon: IconName; t
 export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean }) {
   const to = (tab?: string) => (onNav && tab ? () => onNav(tab) : undefined);
   const waiting = (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0);
+  // the platform organisation is called "MedBridge platform" (owner, 2026-12-16), whatever an older seed named it
+  const orgName = o.platform ? axs(lang, "MedBridge platform") : o.tenant.name;
   const k = (label: string, value: number | null, id: string, tab?: string, help?: string) =>
     value === null ? null : <KpiButton key={id} label={label} value={value} testId={`kpi-${id}`} onClick={to(tab)} help={help} lang={lang} />;
   const needs: React.ReactNode[] = [];
@@ -233,10 +235,13 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
   if (o.platform && (o.break_glass_to_review ?? 0) > 0) needs.push(<AttentionRow key="br" icon="alert" testId="adm-needs-bg-review" title={ax(lang, "Emergency session to review")} sub={ax(lang, "Another admin reviews it, then the patient is told")} onClick={to("breakglass")} />);
   if (!o.platform && o.open_invites > 0) needs.push(<AttentionRow key="i" icon="users" testId="adm-needs-invites" title={o.open_invites === 1 ? ax(lang, "1 invitation not accepted yet") : ax(lang, "{n} invitations not accepted yet", { n: o.open_invites })} sub={ax(lang, "Withdraw one that is no longer needed")} onClick={to("members")} />);
   return (
-    <section className="grid gap-3" data-testid="adm-overview" aria-label={o.tenant.name}>
-      {o.tenant.is_synthetic ? <span><Chip tone="muted">{ax(lang, "Made-up test data")}</Chip></span> : null}
-      <h2 className="sr-only">{o.tenant.name}</h2>
-      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+    <section className="grid gap-3" data-testid="adm-overview" aria-label={orgName}>
+      <span className="flex flex-wrap items-center gap-2">
+        {o.platform ? <span className="text-[14px] font-semibold text-[#5f6166]" data-testid="adm-org-label">{orgName}</span> : null}
+        {o.tenant.is_synthetic ? <Chip tone="muted">{ax(lang, "Made-up test data")}</Chip> : null}
+      </span>
+      <h2 className="sr-only">{orgName}</h2>
+      <div className={`grid grid-cols-2 gap-2.5 ${o.platform ? "md:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
         {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "today", "appointments")}
         {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "checked-in", "appointments")}
         {o.platform ? k(ax(lang, "Organisations"), o.tenants, "tenants", "organisations") : null}
@@ -510,6 +515,7 @@ function InviteForm({ lang, roles, email, role, bad, onEmail, onRole, onSend, on
       </label>
       <fieldset className="m-0 grid gap-2 border-0 p-0" data-testid="invite-role" aria-invalid={bad.role ? true : undefined} aria-describedby={bad.role ? "invite-role-err" : undefined}>
         <legend className="mb-1.5 text-[14px] font-semibold text-[#38363a]">{ax(lang, "Role")}</legend>
+        {bad.role ? <span id="invite-role-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-role-error">{bad.role}</span> : null}
         {roles.map((r) => (
           <label key={r} className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-[12px] border px-3.5 py-2.5 ${role === r ? "border-[#800020] shadow-[inset_0_0_0_1px_#800020]" : "border-[#e4dfe1]"}`}>
             <input type="radio" name="invite-role" value={r} checked={role === r} onChange={() => onRole(r)} className="h-5 w-5 accent-[#800020]" data-testid={`invite-role-${r}`} />
@@ -519,7 +525,6 @@ function InviteForm({ lang, roles, email, role, bad, onEmail, onRole, onSend, on
             </span>
           </label>
         ))}
-        {bad.role ? <span id="invite-role-err" className="text-[14px] font-semibold text-[#800020]" data-field-error data-testid="invite-role-error">{bad.role}</span> : null}
       </fieldset>
       <div className="flex flex-wrap gap-2.5">
         <button type="submit" className={BTN.primary} data-testid="invite-send">{ax(lang, "Send invitation")}</button>
@@ -731,9 +736,9 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
             </label>
             {day(d) ? (
               <>
-                <input type="time" className={`${input} w-auto`} value={day(d)![0]} onChange={(e) => setDay(d, [e.target.value, day(d)![1]])} aria-label={`${axs(lang, WEEKDAY[d])} opens`} />
+                <input type="time" className={`${input} !w-auto`} value={day(d)![0]} onChange={(e) => setDay(d, [e.target.value, day(d)![1]])} aria-label={`${axs(lang, WEEKDAY[d])} opens`} />
                 <span>{ax(lang, "to")}</span>
-                <input type="time" className={`${input} w-auto`} value={day(d)![1]} onChange={(e) => setDay(d, [day(d)![0], e.target.value])} aria-label={`${axs(lang, WEEKDAY[d])} closes`} />
+                <input type="time" className={`${input} !w-auto`} value={day(d)![1]} onChange={(e) => setDay(d, [day(d)![0], e.target.value])} aria-label={`${axs(lang, WEEKDAY[d])} closes`} />
               </>
             ) : (
               <span className="text-muted">{ax(lang, "Closed")}</span>
@@ -947,7 +952,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
             <Icon name="shield" /> {ax(lang, "Verify as second reviewer")}
           </button>
         ) : null}
-        <input className={`${input} w-auto min-w-64 flex-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ax(lang, "Reason (needed to suspend or reject)")} data-testid="doctor-reason" />
+        <input className={`${input} !w-auto min-w-64 flex-1`} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={ax(lang, "Reason (needed to suspend or reject)")} data-testid="doctor-reason" />
         {d.status === "verified" ? (
           <button type="button" className={bDanger} onClick={() => act(() => api.setDoctorStatus(t, d.id, "suspended", reason), ax(lang, "Doctor suspended."))} data-testid="doctor-suspend">
             {ax(lang, "Suspend")}
@@ -980,7 +985,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       testId="adm-schedules"
       right={
         <span className="flex flex-wrap items-center gap-2">
-          <select className={`${input} w-auto`} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} aria-label={ax(lang, "Weeks ahead")} data-testid="sched-weeks">
+          <select className={`${input} !w-auto`} value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} aria-label={ax(lang, "Weeks ahead")} data-testid="sched-weeks">
             {[1, 2, 4, 8].map((w) => (
               <option key={w} value={w}>
                 {w === 1 ? ax(lang, "Next week") : ax(lang, "Next {n} weeks", { n: w })}
@@ -1150,6 +1155,7 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
   const canRefund = roles.includes("billing_admin");
   return (
     <Section title={ta(lang, "billing")} icon="book" testId="adm-billing">
+      <p className="m-0 rounded-[12px] bg-[#fff4e0] px-3.5 py-3 text-[15px] text-[#5c3800]" data-testid="billing-mock">{ax(lang, "Payments here are test payments for review. No real money moves.")}</p>
       {sub ? (
         <div className={`grid gap-2 ${ROWBOX}`} data-testid="plan-card">
           <span className="flex flex-wrap items-center gap-2">
@@ -1168,7 +1174,6 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
           </p>
         </div>
       ) : null}
-      <p className="m-0 rounded-[12px] bg-[#fff4e0] px-3.5 py-3 text-[15px] text-[#5c3800]" data-testid="billing-mock">{ax(lang, "Payments here are test payments for review. No real money moves.")}</p>
       {banner}
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       <h3 className="m-0 text-[18px] font-bold">{ax(lang, "Payments received")}</h3>
@@ -1251,7 +1256,7 @@ function Bars({ data, testId, lang = "en" }: { data: Record<string, Count>; test
   );
 }
 
-function AnalyticsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
+function AnalyticsView({ api, t, lang, showTitle = false }: { api: AdminApi; t: string; lang: Lang; showTitle?: boolean }) {
   const [days, setDays] = useState(30);
   const [a, err] = useLoad<Analytics>(() => api.analytics(t, days), [t, days]);
   return (
@@ -1259,8 +1264,9 @@ function AnalyticsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       title={ta(lang, "analytics")}
       icon="activity"
       testId="adm-analytics"
+      showTitle={showTitle}
       right={
-        <select className={`${input} w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
+        <select className={`${input} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
           {[7, 30, 90, 365].map((d) => (
             <option key={d} value={d}>
               Last {d} days
@@ -1564,7 +1570,7 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
         {editable ? (
           opts ? (
             <>
-              <select className={`${input} w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
+              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
                 {opts.map((o) => (
                   <option key={o} value={o}>
                     {SERVICE_NAME[o] ?? o}
@@ -1853,7 +1859,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
     case "billing":
       return <BillingView api={api} t={tenant} lang={lang} roles={roles} />;
     case "analytics":
-      return <AnalyticsView api={api} t={tenant} lang={lang} />;
+      return <AnalyticsView api={api} t={tenant} lang={lang} showTitle={platform} />;
     case "audit":
       return <AuditView api={api} t={tenant} lang={lang} roles={roles} />;
     case "breakglass":
