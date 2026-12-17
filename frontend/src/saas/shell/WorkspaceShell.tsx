@@ -304,7 +304,10 @@ export function WorkspaceShell(p: ShellProps) {
           {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
           {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
           <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
-          {p.footer ? <footer className="mt-2 border-t border-brand-200 pt-3" data-testid="ws-footer">{p.footer}</footer> : null}
+          {/* M10 Phase 1 (CI #176): never the scroll anchor. Scrolled to the end of a short page (Appointments today
+              brings the queue into view before the insights below it have loaded), Chrome anchored the page on this
+              footer, so the insights arriving above it scrolled the queue off the screen. */}
+          {p.footer ? <footer className="mt-2 border-t border-brand-200 pt-3 [overflow-anchor:none]" data-testid="ws-footer">{p.footer}</footer> : null}
         </main>
         {!desktop ? <WorkspaceNav items={p.items} current={cur?.id ?? ""} onTab={p.onTab} label={`${pick(WS_TEXT[p.ws].name, p.lang)}`} lang={p.lang} /> : null}
       </div>

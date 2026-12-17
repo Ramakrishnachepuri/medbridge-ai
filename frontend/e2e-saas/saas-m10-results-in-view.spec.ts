@@ -207,6 +207,9 @@ eachSize(() => {
     await start(page, "admin", "clinicadmin");
     // FUNC-21: the day's numbers lead to the queue
     await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
+    // ... and stays there once the insights below it have loaded (CI #176: they scrolled it away)
+    await expect(page.getByTestId("adm-insights")).toBeVisible();
+    await expectInView(page.getByTestId("adm-queue"));
     // FUNC-06 (data loss): Add clinic, then Edit on another clinic, Save without changes
     await openTab(page, "clinics");
     const rows = page.getByTestId("clinic-row");
@@ -261,11 +264,28 @@ eachSize(() => {
     await pressAndSee(page.getByTestId("sched-add"), page.getByTestId("sched-form").locator("[data-testid=adm-ok], [data-testid=adm-error]"));
   });
 
+  // CI #176 (Chromium 390x844): a section that loads below what the person is looking at must not move it.
+  // Scrolled to the end of a short page, the browser anchored the page on the footer, so content arriving
+  // above the footer scrolled the result off the screen. Here the clinic's insights are held back the same
+  // way (hidden until the queue is in view, then shown), so the check does not depend on load timing.
+  test("clinic admin: insights arriving under the queue leave the queue on screen", async ({ page }) => {
+    await start(page, "admin", "clinicadmin");
+    await expect(page.getByTestId("adm-insights")).toBeVisible();
+    await page.getByTestId("adm-insights").evaluate((e) => ((e as HTMLElement).style.display = "none"));
+    await pressAndSee(page.getByTestId("kpi-today"), page.getByTestId("adm-queue"));
+    await page.getByTestId("adm-insights").evaluate((e) => ((e as HTMLElement).style.display = ""));
+    await expect(page.getByTestId("adm-insights")).toBeVisible();
+    await expectInView(page.getByTestId("adm-queue"));
+  });
+
   test("platform admin: tabs open at their top, a doctor's review opens under the row", async ({ page }) => {
     await start(page, "admin", "padmin1");
     for (const id of ["doctors", "organisations", "breakglass", "flags", "members", "audit", "home"]) await tabFromBottom(page, id);
     await openTab(page, "doctors");
     await page.getByTestId("doc-filter-all").click();
+    // the All list has loaded (it also holds verified doctors; Under review holds only Dr Gopal). CI #176,
+    // iPhone: Review was pressed on the Under review list, then All drew another doctor first.
+    await expect(page.getByTestId("doctor-row").getByTestId("doctor-status").filter({ hasText: "Verified" }).first()).toBeVisible();
     const open = page.getByTestId("doctor-open").first();
     await pressAndSee(open, page.getByTestId("adm-doctors").locator("li").filter({ has: page.getByTestId("doctor-open") }).first());
   });
