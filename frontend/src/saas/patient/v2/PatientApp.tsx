@@ -69,11 +69,11 @@ export function PatientApp(p: PatientAppProps) {
           </Screen>
         );
       case "account":
-        return p.people ? <ProfileTab key={k} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} /> : null;
+        return p.people ? <ProfileTab key={k} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
       case "sharing":
-        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account")} />;
+        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} />;
       case "privacy":
-        return <PrivacyTab key={k} client={p.client} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onBack={() => p.go("account")} onChanged={p.onRights} onClosed={p.onClosed} />;
+        return <PrivacyTab key={k} client={p.client} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onBack={() => p.go("account", "from:privacy")} onChanged={p.onRights} onClosed={p.onClosed} />;
       default:
         return null;
     }

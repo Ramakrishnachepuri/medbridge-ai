@@ -2,7 +2,7 @@
 // the people they manage (tap to switch, add a person), and the settings rows: Language, Country for
 // emergency numbers, Family and sharing, Privacy, Other devices, Try with sample reports, Sign out. Family
 // and sharing and Privacy are their own pages (tabs "sharing" and "privacy" of the Profile group).
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Button, InitialsAvatar, Row, Rows, Sheet, StatusLine, Tag } from "../../ds";
 import type { Key } from "../../../app/i18n/strings";
 import { AccountSecurityCtx } from "../../shell/accountSecurity";
@@ -27,7 +27,7 @@ const LANG_NAME: Record<Lang, string> = { en: "English", te: "తెలుగు
 
 type S = { id: "main" } | { id: "edit"; pid?: string; init: ProfileIn } | { id: "country" };
 
-export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, onChanged, onNav, onSignOut }: { api: PatientApi; people: PersonRow[]; pid: string; lang: Lang; setLang: (l: Lang) => void; tenantId?: string; onPick: (id: string) => void; onChanged: (pickId?: string) => void; onNav: (t: PatientTab, sub?: string) => void; onSignOut?: () => void }) {
+export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, onChanged, onNav, onSignOut, from }: { from?: string; api: PatientApi; people: PersonRow[]; pid: string; lang: Lang; setLang: (l: Lang) => void; tenantId?: string; onPick: (id: string) => void; onChanged: (pickId?: string) => void; onNav: (t: PatientTab, sub?: string) => void; onSignOut?: () => void }) {
   const restore = useContext(RestoreCtx);
   const security = useContext(AccountSecurityCtx);
   const nav = useStack<S>([{ id: "main" }]);
@@ -38,6 +38,18 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
   const profileCountry = useProfileCountry(api).country;
   const country = confirmedCountry(choice, profileCountry);
   const s = nav.top;
+  // Back from Family and sharing or Privacy returns to the row that opened it, focus on it (after the
+  // shell has opened the page at its top)
+  useEffect(() => {
+    const id = from?.startsWith("from:") ? from.slice(5) : null;
+    if (!id) return;
+    const r = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`[data-testid="pa-profile-${id}"]`);
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView?.({ block: "center" });
+    });
+    return () => cancelAnimationFrame(r);
+  }, [from]);
   const me = people.find((p) => p.kind !== "dependent") ?? people[0];
   const ageText = (p: PersonRow) => [p.kind === "dependent" && p.relationship ? v1(lang, `rel_${p.relationship}` as Key) : "", p.age !== null && p.age !== undefined ? v1(lang, "age_years", { n: p.age }) : ""].filter(Boolean).join(" · ");
   const edit = async (p: PersonRow) => {
