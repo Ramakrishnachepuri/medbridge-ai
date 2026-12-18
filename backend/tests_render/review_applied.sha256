@@ -1,4 +1,4 @@
-# sha256 of every migration and seed file the review database has applied (review build 8cd71ca, deployed 2026-12-16).
+# sha256 of every migration and seed file the review database has applied (review build 8cd71ca, deployed 2026-12-16; plus 0028, 0029, 0030 and seed 0006 applied by a8c1c89, deployed 2026-12-17 23:07 CST, owner confirmed step 12 at 22:57 CST).
 # medbridge.saas.migrate refuses to start if one of these files changes; add a new file instead. Update this list after each review deploy.
 8e98d08b6bf95c4ad95e90dd87a663bac752fab91467b5c5017819273509682a  db/migrations/0001_core_schema.sql
 1c62009f88b582dba77bd7b5f71ce38509f8eb2bf7b951577fddbda8ca132cf8  db/migrations/0002_auth.sql
@@ -25,8 +25,12 @@ e8a757f488be13d229625e5534cc10efedb08452817270849078863c7819a619  db/migrations/
 f5d3ece6a1048205163407fcd17f72ae63c24639349909a03578fab2b0e4e4f0  db/migrations/0023_single_delete_tombstones.sql
 355440bc5cec582c1bb82667d331675ef9ab901b19e1c4291b4b3b9454850d6b  db/migrations/0024_revocation_records_restore_gate.sql
 d257d8a83143ff3e42fff48f0e6b3464dc25742bfd1844d3da57b9749c8854d4  db/migrations/0027_timezone_clinic_day.sql
+98b1ef64a42030913b6b6b4e9f916a91e688226e69ea71319a30282f4a7f2ee3  db/migrations/0028_directory_person_key.sql
+5d1263e9c5f808e58794ef3025077e2e4bbb3975691b0b0599f00e3718cddbbc  db/migrations/0029_m10_accounts_google_passkeys.sql
+1a60222160b783444ac07ffccf6d4013aaccd04477aec383631c63b82fc12e04  db/migrations/0030_m10_scheduling_video.sql
 e3f5f4242813ec9c268f217c9d66787179c7d22c26c92f691b4cc89b7a696898  db/seed/0001_synthetic.sql
 7754b494c3003d991942bd5703e0fd59813900145468dccce8f4e753600111e6  db/seed/0002_clinical.sql
 9829aa7660f117905282f27953246e9e88166f5c678b8f7f231b52da1f17f92b  db/seed/0003_admin.sql
 97a3d105e67b3abe08b635420f7a3230d9f7b117f57964677b1665e3ad4a05ec  db/seed/0004_patient_family.sql
 fd4d88b20fe2dba29e8f7e8c2c70a1a375c49e07124d260566179612c296bc68  db/seed/0005_seed_clock.sql
+514754a30f3ded106cf3c3c9e9421d30c3e392b3941886af7bb62a1cb5f10ce3  db/seed/0006_platform_brand_name.sql

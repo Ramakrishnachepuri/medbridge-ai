@@ -134,6 +134,8 @@ describe("review build html", () => {
     expect(out).toContain('<meta name="robots" content="noindex, nofollow" />');
     expect(out).toContain("<title>MedBridge review: Sign in</title>");
     expect(out).not.toContain("MedBridge AI");
+    expect(src).toContain("<title>MedBridge</title>"); // M10 UAT 2026-12-17 (E5): the production root title too
+    expect(src).not.toContain("MedBridge AI");
   });
   it("refuses to build when the root page no longer matches", () => {
     expect(() => reviewIndexHtml("<html><title>x</title></html>")).toThrow();

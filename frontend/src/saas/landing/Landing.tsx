@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
-import { rememberLang, storedLang } from "../shell/prefs";
+import { confirmedCountry, rememberLang, storedLang, useCountryChoice } from "../shell/prefs";
+import { emergencyEdu } from "../patient/emergency";
 import { DsIcon } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
@@ -79,6 +80,8 @@ export default function Landing({ review = false }: { review?: boolean }) {
     document.documentElement.lang = lang;
   }, [lang]);
   const t = (k: LandingKey) => tl(lang, k);
+  // Nobody is signed in here: only a country this device confirmed (Ask MedBridge's choice) names numbers
+  const country = confirmedCountry(useCountryChoice(), null);
   const nav: [LandingKey, string][] = [["navHome", "#top"], ["navPatients", "#patients"], ["navDoctors", "#doctors"], ["navClinics", "#clinics"], ["navPricing", "#pricing"], ["navAbout", "#about"]];
   const btnP = `${BTN.primary} min-h-12`;
   const btnS = `${BTN.secondary} min-h-12`;
@@ -183,7 +186,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
       <footer className="border-t border-[#e4dfe1] bg-[#faf7f8]">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-6 md:px-7 xl:px-12">
           <Logo />
-          <p className="m-0 flex max-w-[560px] items-start gap-1.5 text-[14px] text-[#5f6166]"><span className="mt-px"><DsIcon name="info" size={16} /></span>{t("footerNote")}</p>
+          <p className="m-0 flex max-w-[560px] items-start gap-1.5 text-[14px] text-[#5f6166]"><span className="mt-px"><DsIcon name="info" size={16} /></span><span>{t("footerNote")} <span className="font-semibold text-[#800020]" data-testid="landing-emergency" data-country={country ?? "unknown"}>{emergencyEdu(country, lang)}</span></span></p>
         </div>
       </footer>
     </div>

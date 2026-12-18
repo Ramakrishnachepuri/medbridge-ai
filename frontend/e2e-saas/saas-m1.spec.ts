@@ -39,13 +39,13 @@ test.describe("production patient build: no simulated role switching (B1)", () =
     }
   });
 
-  test("production build keeps the v1.1.0 brand: MedBridge AI, Ask AI, the old accent (hardening item 6)", async ({ page }) => {
+  test("production build keeps the v1.1.0 logo, Ask AI and the old accent (hardening item 6); page title MedBridge alone (M10 UAT E5)", async ({ page }) => {
     await startDemoHome(page);
     await expect(page.getByTestId("logo")).toContainText("MedBridge AI");
     await expect(page.getByTestId("nav-ask")).toHaveText("Ask AI");
     expect(await page.getByTestId("hero").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(135, 59, 70)");
     expect(await page.evaluate(() => document.documentElement.classList.contains("mb-saas-brand"))).toBe(false);
-    await expect(page).toHaveTitle("MedBridge AI");
+    await expect(page).toHaveTitle("MedBridge"); // M10 UAT 2026-12-17 (E5): the html title says MedBridge alone
   });
 
   test("existing features still open in the production build", async ({ page }) => {

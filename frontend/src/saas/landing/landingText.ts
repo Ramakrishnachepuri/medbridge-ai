@@ -50,7 +50,9 @@ export const LANDING_TEXT = Object.freeze({
     "MedBridge రోగులు, కుటుంబాలు, డాక్టర్లు, క్లినిక్‌లను ఒకే చోటకు తెస్తుంది. ఈ ప్రివ్యూలో కల్పిత వ్యక్తులు, డేటా మాత్రమే ఉన్నాయి.",
     "MedBridge मरीज़ों, परिवारों, डॉक्टरों और क्लिनिकों को एक जगह लाता है। इस प्रीव्यू में सिर्फ़ काल्पनिक लोग और डेटा हैं।",
   ],
-  footerNote: ["Health information here is for learning, not medical advice. Emergency? Call 108 or 112.", "ఇక్కడి ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే, వైద్య సలహా కాదు. అత్యవసరమా? 108 లేదా 112కి కాల్ చేయండి.", "यहाँ की स्वास्थ्य जानकारी सीखने के लिए है, चिकित्सा सलाह नहीं। आपात स्थिति? 108 या 112 पर कॉल करें।"],
+  // M10 UAT 2026-12-17: no emergency number in the text itself; Landing.tsx adds the line for the country this
+  // device confirmed (data/emergency.json via patient/emergency.ts), else "contact your local emergency services"
+  footerNote: ["Health information here is for learning, not medical advice.", "ఇక్కడి ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే, వైద్య సలహా కాదు.", "यहाँ की स्वास्थ्य जानकारी सीखने के लिए है, चिकित्सा सलाह नहीं।"],
   aiNote: ["", "ఈ తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా సమీక్షించలేదు. ఇంగ్లీష్ ప్రామాణికం.", "यह हिंदी पाठ AI की मदद से लिखा गया है, अभी समीक्षा नहीं हुई। अंग्रेज़ी ही मानक है।"],
   language: ["Language", "భాష", "भाषा"],
   // M10 Phase 1 (FUNC-22): the review build has no sign-up (invitation only), so it offers Sign in alone

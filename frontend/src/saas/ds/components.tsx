@@ -7,6 +7,7 @@ import { forwardRef, useEffect, useId, useRef, useState } from "react";
 import type { Lang } from "../shell/i18n";
 import { REVEAL_MARGIN, ResultLine } from "../ui/reveal";
 import { dsT } from "./dsText";
+import { emergencyEdu } from "../patient/emergency";
 import { initialsOf } from "./initials";
 import { DS_ICONS, type DsIconName, GOOGLE_G, type Shape } from "./iconPaths";
 import { BTN, BTN_SMALL, type BtnKind, CARD, FOCUS, HINT, INPUT, INPUT_ERR, LABEL, ROW } from "./tokens";
@@ -216,11 +217,13 @@ export function Note({ children, icon = "info", alert = false, testId }: { child
 }
 
 /** The safety line at the foot of every patient and family page (medical safety disclosure, kept by O10). */
-export function SafetyLine({ lang, numbers, testId = "ds-safety" }: { lang: Lang; numbers: string; testId?: string }) {
+/** M10 UAT 2026-12-17: the numbers follow the confirmed country of the person (data/emergency.json); null =
+ * not known, and the line names no number, only "contact your local emergency services". */
+export function SafetyLine({ lang, country, testId = "ds-safety" }: { lang: Lang; country: string | null; testId?: string }) {
   return (
-    <p className="mt-6 flex items-start gap-1.5 text-[13px] text-[#5f6166]" data-testid={testId}>
+    <p className="mt-6 flex items-start gap-1.5 text-[13px] text-[#5f6166]" data-testid={testId} data-country={country ?? "unknown"}>
       <span className="mt-px"><DsIcon name="info" size={16} /></span>
-      <span>{dsT(lang, "safety", numbers)}</span>
+      <span>{dsT(lang, "safety", emergencyEdu(country, lang))}</span>
     </p>
   );
 }

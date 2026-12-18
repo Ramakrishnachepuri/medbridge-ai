@@ -111,8 +111,14 @@ describe("components", () => {
     expect(html(createElement(StatusLine, { ok: "Saved.", seq: 1, okId: "ok", errId: "err" }))).toContain('data-testid="ok"');
   });
   it("the safety line keeps the medical disclosure in every language", () => {
-    expect(html(createElement(SafetyLine, { lang: "en", numbers: "112 or 108 (India)" }))).toContain("Not a diagnosis. Emergency: 112 or 108 (India)");
-    expect(html(createElement(SafetyLine, { lang: "te", numbers: "112" }))).toContain("ఇది వ్యాధి నిర్ధారణ కాదు");
+    // M10 UAT 2026-12-17: the numbers follow the confirmed country (data/emergency.json); unknown names none
+    expect(html(createElement(SafetyLine, { lang: "en", country: "IN" }))).toContain("Not a diagnosis. In an emergency, call 112 or 108 straight away.");
+    expect(html(createElement(SafetyLine, { lang: "te", country: "IN" }))).toContain("ఇది వ్యాధి నిర్ధారణ కాదు");
+    expect(html(createElement(SafetyLine, { lang: "te", country: "IN" }))).toContain("112 లేదా 108");
+    const unknown = html(createElement(SafetyLine, { lang: "en", country: null }));
+    expect(unknown).toContain("Not a diagnosis. In an emergency, contact your local emergency services straight away.");
+    expect(unknown).not.toMatch(/\b(112|108|911|999)\b/);
+    expect(html(createElement(SafetyLine, { lang: "en", country: "US" }))).toContain("call 911");
   });
   it("the code field keeps six digits only and draws them in six boxes", async () => {
     const onChange = vi.fn();

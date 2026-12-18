@@ -49,6 +49,26 @@ describe("BRAND-01: no RSPRS AI on a MedBridge screen", () => {
     }
   });
 
+  it("no entry page title or meta says MedBridge AI (M10 UAT 2026-12-17, E5: the brand is MedBridge alone)", () => {
+    const want: Record<string, string> = {
+      "index.html": "MedBridge",
+      "patient.html": "MedBridge: Patient workspace",
+      "family.html": "MedBridge: Family workspace",
+      "doctor.html": "MedBridge: Doctor workspace",
+      "admin.html": "MedBridge: Clinic and platform admin workspace",
+      "welcome.html": "MedBridge: Your health, connected for life",
+      "gcal/callback/index.html": "MedBridge: Google Calendar",
+    };
+    for (const [n, title] of Object.entries(want)) {
+      const html = readFileSync(join(front, n), "utf8");
+      expect(html.match(/<title>([^<]*)<\/title>/)?.[1], n).toBe(title);
+      expect(html, n).not.toContain("MedBridge AI");
+    }
+    // every html page of the frontend is listed above (a new page gets its title checked too)
+    const pages = readdirSync(front).filter((n) => n.endsWith(".html")).sort();
+    expect(pages).toEqual(Object.keys(want).filter((n) => !n.includes("/")).sort());
+  });
+
   it("the review site's sign-in page and its title say MedBridge alone", () => {
     const html = reviewIndexHtml(readFileSync(join(front, "index.html"), "utf8"));
     expect(html).not.toMatch(/RSPRS|Powered by/i);

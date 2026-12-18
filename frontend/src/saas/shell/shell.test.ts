@@ -264,7 +264,7 @@ describe("rendered shell", () => {
 
   it("draws the brand once, the role badge and no image tags", () => {
     const html = shell(P.farah, "doctor", ["doctor"], "en", T.clinic[0]);
-    expect(html.split('data-testid="ws-brand">MedBridge').length - 1).toBe(1); // "MedBridge AI" in the production build (hardening item 6)
+    expect(html.split('data-testid="ws-brand">MedBridge').length - 1).toBe(1); // the header name comes from the frozen src/app brandName ("MedBridge AI" only in the v1.1.0 production build, hardening item 6); page titles say MedBridge alone (brand.test.ts)
     expect((html.match(/>MedBridge( AI)?</g) ?? []).length).toBe(1);
     expect(html).not.toMatch(/Powered by|RSPRS/); // BRAND-01: MedBridge alone in the header
     expect(html).toContain('data-testid="role-badge"');

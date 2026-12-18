@@ -63,7 +63,9 @@ if (kind === "production" || kind === "review") {
     // The review site root is the common sign-in page (noindex), not the patient app shell.
     const index = text.find(([f]) => f === join(dir, "index.html"))?.[1] ?? "";
     if (!index.includes('name="robots" content="noindex')) bad.push("review index.html is not noindex");
-    if (index.includes("<title>MedBridge AI</title>")) bad.push("review index.html is still the patient app shell");
+    if (/<title>MedBridge( AI)?<\/title>/.test(index) || index.includes("/src/main.tsx")) bad.push("review index.html is still the patient app shell");
+    // M10 UAT 2026-12-17 (E5): the brand is "MedBridge" alone; no built html page title or meta says "MedBridge AI"
+    for (const [f, t] of text) if (f.endsWith(".html") && /<title>[^<]*MedBridge AI|<meta[^>]*MedBridge AI/.test(t)) bad.push(`"MedBridge AI" in the title or meta of ${f}`);
     for (const f of ["clinic-admin.html", "platform-admin.html"]) {
       const t = text.find(([p]) => p === join(dir, f))?.[1] ?? "";
       if (!t.includes('url=/admin.html#') || !t.includes("noindex")) bad.push(`review build has no ${f} forwarding to admin.html`);

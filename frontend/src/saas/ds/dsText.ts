@@ -12,7 +12,8 @@ export const DS_TEXT = Object.freeze({
   codeDigits: ["6-digit code", "6 అంకెల కోడ్", "6 अंकों का कोड"],
   profile: ["Profile", "ప్రొఫైల్", "प्रोफ़ाइल"],
   notifications: ["Notifications", "నోటిఫికేషన్లు", "सूचनाएँ"],
-  safety: ["Not a diagnosis. Emergency: {n}", "ఇది వ్యాధి నిర్ధారణ కాదు. అత్యవసరం: {n}", "यह निदान नहीं है। आपातकाल: {n}"],
+  // M10 UAT 2026-12-17: {n} is the emergency sentence of patient/emergency.ts (confirmed country, else no number)
+  safety: ["Not a diagnosis. {n}", "ఇది వ్యాధి నిర్ధారణ కాదు. {n}", "यह निदान नहीं है। {n}"],
   tryAgain: ["Try again", "మళ్ళీ ప్రయత్నించండి", "फिर से कोशिश करें"],
 } satisfies Record<string, T3>);
 export type DsKey = keyof typeof DS_TEXT;
