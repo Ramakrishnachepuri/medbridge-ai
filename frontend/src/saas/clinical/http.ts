@@ -1,6 +1,7 @@
 // HttpClinical: the M2 clinical screens against the FastAPI API (/api/v2). Step-up re-verifies the
 // authenticator code, which refreshes the session's MFA time on the server.
 import type { HttpClient } from "../http";
+import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
 import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
 
 const e = encodeURIComponent;
@@ -24,10 +25,11 @@ export class HttpClinical implements ClinicalApi {
     return this.h.request<Dashboard>("GET", "/doctor/dashboard", undefined, t);
   }
   async patients(t: string, q = "") {
-    return (await this.h.request<{ items: DoctorPatient[] }>("GET", `/doctor/patients?q=${e(q)}`, undefined, t)).items;
+    const r = await this.h.request<{ items: DoctorPatient[] }>("GET", `/doctor/patients?q=${e(q)}`, undefined, t);
+    return (Array.isArray(r.items) ? r.items : []).map(normalizePatient);
   }
-  record(t: string, pid: string) {
-    return this.h.request<PatientRecord>("GET", `/doctor/patients/${e(pid)}/record`, undefined, t);
+  async record(t: string, pid: string) {
+    return normalizeRecord(await this.h.request<PatientRecord>("GET", `/doctor/patients/${e(pid)}/record`, undefined, t));
   }
   async openEncounter(t: string, pid: string, mode: string, appt?: string | null) {
     return (await this.h.request<{ id: string }>("POST", "/encounters", { patient_id: pid, mode, appointment_id: appt ?? null }, t)).id;
@@ -45,19 +47,19 @@ export class HttpClinical implements ClinicalApi {
     return this.h.request<Transcript>("POST", `/encounters/${e(eid)}/transcript`, { script_id, source, audio_seconds }, t);
   }
   noteDraft(t: string, eid: string) {
-    return this.h.request<Note>("POST", `/encounters/${e(eid)}/note-draft`, undefined, t);
+    return this.h.request<Note>("POST", `/encounters/${e(eid)}/note-draft`, undefined, t).then(normalizeNote);
   }
   manualNote(t: string, eid: string, body: Soap) {
-    return this.h.request<Note>("POST", `/encounters/${e(eid)}/notes`, body, t);
+    return this.h.request<Note>("POST", `/encounters/${e(eid)}/notes`, body, t).then(normalizeNote);
   }
   saveNote(t: string, nid: string, body: Soap) {
-    return this.h.request<Note>("PUT", `/notes/${e(nid)}`, body, t);
+    return this.h.request<Note>("PUT", `/notes/${e(nid)}`, body, t).then(normalizeNote);
   }
   approveNote(t: string, nid: string) {
-    return this.h.request<Note>("POST", `/notes/${e(nid)}/approve`, undefined, t);
+    return this.h.request<Note>("POST", `/notes/${e(nid)}/approve`, undefined, t).then(normalizeNote);
   }
   amendNote(t: string, nid: string, body: Soap) {
-    return this.h.request<Note>("POST", `/notes/${e(nid)}/amend`, body, t);
+    return this.h.request<Note>("POST", `/notes/${e(nid)}/amend`, body, t).then(normalizeNote);
   }
   async addCarePlan(t: string, eid: string, note_id: string, kind: string, title: string, due_on: string | null) {
     await this.h.request("POST", `/encounters/${e(eid)}/care-plan`, { note_id, kind, title, due_on }, t);
@@ -107,8 +109,8 @@ export class HttpClinical implements ClinicalApi {
   ask(t: string, question: string) {
     return this.h.request<AskResult>("POST", "/assistant/ask", { question }, t);
   }
-  patientClinical(t: string, pid: string) {
-    return this.h.request<PatientClinical>("GET", `/patients/${e(pid)}/clinical`, undefined, t);
+  async patientClinical(t: string, pid: string) {
+    return normalizeClinical(await this.h.request<PatientClinical>("GET", `/patients/${e(pid)}/clinical`, undefined, t));
   }
   async carePlanStatus(t: string, id: string, status: string) {
     await this.h.request("POST", `/care-plan/${e(id)}/status`, { status }, t);

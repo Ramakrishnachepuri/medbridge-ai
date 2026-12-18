@@ -230,6 +230,13 @@ const S = {
   "Open the amendment": ["సవరణను తెరవండి", "संशोधन खोलें"],
   "This is an amendment to signed version {n}. Change what is needed, then sign it. The signed version stays on record and is marked as replaced.": ["ఇది సంతకం చేసిన వెర్షన్ {n}కు సవరణ. అవసరమైనది మార్చి, ఆపై సంతకం చేయండి. సంతకం చేసిన వెర్షన్ రికార్డులో ఉంటుంది, భర్తీ చేయబడినట్లు గుర్తించబడుతుంది.", "यह हस्ताक्षरित संस्करण {n} का संशोधन है। जो ज़रूरी हो बदलें, फिर हस्ताक्षर करें। हस्ताक्षरित संस्करण रिकॉर्ड में रहता है और बदला गया दिखता है।"],
   "Replaced by a newer version": ["కొత్త వెర్షన్‌తో భర్తీ చేయబడింది", "नए संस्करण से बदला गया"],
+  // M10 docfix: one row that cannot be opened is shown as such; the rest of the list stays.
+  "This entry could not be shown. The rest of the list is below.": ["ఈ అంశాన్ని చూపించలేకపోయాము. మిగిలిన జాబితా కింద ఉంది.", "यह प्रविष्टि दिखाई नहीं जा सकी। बाकी सूची नीचे है।"],
+  "This note could not be opened. It stays on record. Please tell the MedBridge team.": ["ఈ నోట్‌ను తెరవలేకపోయాము. ఇది రికార్డులో ఉంటుంది. దయచేసి MedBridge బృందానికి తెలియజేయండి.", "यह नोट खोला नहीं जा सका। यह रिकॉर्ड में रहता है। कृपया MedBridge टीम को बताएँ।"],
+  "Part of this prescription could not be opened, so its PDF is not offered. Please tell the MedBridge team.": ["ఈ ప్రిస్క్రిప్షన్‌లో కొంత భాగాన్ని తెరవలేకపోయాము, కాబట్టి దాని PDF ఇవ్వడం లేదు. దయచేసి MedBridge బృందానికి తెలియజేయండి.", "इस पर्चे का कुछ हिस्सा खोला नहीं जा सका, इसलिए इसका PDF नहीं दिया जा रहा। कृपया MedBridge टीम को बताएँ।"],
+  "Some parts of this record could not be opened. The rest is shown.": ["ఈ రికార్డులో కొన్ని భాగాలను తెరవలేకపోయాము. మిగిలినవి చూపించాము.", "इस रिकॉर्ड के कुछ हिस्से खोले नहीं जा सके। बाकी दिखाया गया है।"],
+  "This patient's record could not be opened.": ["ఈ రోగి రికార్డును తెరవలేకపోయాము.", "इस मरीज़ का रिकॉर्ड खोला नहीं जा सका।"],
+  "Name not available": ["పేరు అందుబాటులో లేదు", "नाम उपलब्ध नहीं"],
 } as const;
 export type DXKey = keyof typeof S;
 const fill = (s: string, vars?: Record<string, string | number>) => (vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s);

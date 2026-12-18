@@ -18,7 +18,7 @@ import { HomeScreen } from "./Home";
 import { PrivacyTab } from "./Privacy";
 import { RecordsTab } from "./Records";
 import { SharingTab } from "./Sharing";
-import { EXCEPTIONS_FALLBACK } from "./text";
+import { EXCEPTIONS_FALLBACK, vt } from "./text";
 import { VisitsTab } from "./Visits";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -243,6 +243,27 @@ describe("p-delete (O3)", () => {
     await click(q("dr-delete-all"));
     expect(q("dr-confirm")).not.toBeNull(); // the one confirm step (what goes, what is kept, check it is you, type the word)
   });
+  // M10 D-P1B (local UAT 46b04e2): the explanation ("Deleting is immediate ...", "What is kept, and why") comes
+  // before the four delete buttons in the page order, in English, Telugu and Hindi.
+  for (const lang of ["en", "te", "hi"] as const) {
+    it(`the explanation comes before the delete buttons (${lang})`, async () => {
+      const restore = { retention: async () => ({ kept_records: 0, keep_days: null }) } as unknown as RestoreApi;
+      const client = { patient: patientApi(), exportRecord: async () => "{}" } as unknown as SaasClient;
+      await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(PrivacyTab, { client, pid: PID, name: "Asha", lang, onBack: () => undefined, onChanged: () => undefined, onClosed: () => undefined })));
+      await click(q("pa-privacy-row-delete"));
+      const section = q("dr-section")!;
+      const hint = [...section.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent === vt(lang, "delImmediate"))!;
+      const kept = q("dr-exceptions")!;
+      expect(hint, "immediate line").toBeDefined();
+      expect(kept.textContent).toContain(vt(lang, "keptTitle"));
+      const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+      expect(before(hint, kept)).toBe(true);
+      for (const id of ["dr-open-items", "dr-delete-person", "dr-delete-all", "dr-close-account"]) {
+        expect(before(hint, q(id)!), id).toBe(true);
+        expect(before(kept, q(id)!), id).toBe(true);
+      }
+    });
+  }
   it("the server's list is used when offered; the built-in words are the server's words", async () => {
     const src = readFileSync(resolve(process.cwd(), "../backend/medbridge/saas/scheduling.py"), "utf8");
     for (const e of EXCEPTIONS_FALLBACK) {

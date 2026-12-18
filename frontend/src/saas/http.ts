@@ -14,7 +14,7 @@ import { HttpRestore } from "./patient/restoreHttp";
 import type { RestoreApi } from "./patient/restoreTypes";
 import type { PatientApi } from "./patient/types";
 import type { ClinicalApi } from "./clinical/types";
-import { safeFetch } from "./networkError";
+import { answerError, READ_TIMEOUT_MS, readJson, safeFetch } from "./networkError";
 import { isStepUpRoute } from "./auth/stepUpRoutes";
 import { ApiError, type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, type SaasClient, type WorkspaceHome, type Ws } from "./types";
 
@@ -69,8 +69,9 @@ export class HttpClient implements SaasClient {
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
     // Only the auth endpoints send or receive the refresh cookie.
     const credentials: RequestCredentials = path.startsWith("/auth/") ? "include" : "omit";
-    const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials });
-    const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials }, method === "GET" ? READ_TIMEOUT_MS : undefined);
+    const json = await readJson(r);
+    const data = json ?? {};
     if (r.status === 401 && !retried && this.tokens && !path.startsWith("/auth/") && (await this.refresh())) {
       return this.call<T>(method, path, body, headers, true, stepped); // access token expired: one silent refresh
     }
@@ -78,7 +79,8 @@ export class HttpClient implements SaasClient {
       // M10 Phase 2a: confirm it is you, then the same call once more (never a loop)
       if (await this.stepUp({ method, path, tenantId: headers["X-MB-Tenant"] })) return this.call<T>(method, path, body, headers, retried, true);
     }
-    if (!r.ok) throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
+    const bad = answerError(r, json);
+    if (bad) throw bad;
     return data as T;
   }
 
@@ -151,12 +153,10 @@ export class HttpClient implements SaasClient {
   async text(path: string, tenantId: string, retried = false): Promise<string> {
     const h: Record<string, string> = { "X-MB-Tenant": tenantId };
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
-    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "GET", headers: h, credentials: "omit" });
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "GET", headers: h, credentials: "omit" }, READ_TIMEOUT_MS);
     if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.text(path, tenantId, true);
-    if (!r.ok) {
-      const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
-      throw new ApiError(r.status, String(data.error ?? "error"), String(data.message ?? "Something went wrong. Please try again."));
-    }
+    if (!r.ok) throw answerError(r, await readJson(r))!;
+    if (/text\/html/i.test(r.headers?.get?.("content-type") ?? "")) throw answerError(r, null)!;
     return r.text();
   }
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -25,6 +26,8 @@ from . import fieldcrypt
 from .app import Ctx, Problem, _uuid
 from .db import DbContext, tx
 from .settings import SaasSettings
+
+log = logging.getLogger("medbridge.saas.clinical")
 
 
 @dataclass
@@ -221,23 +224,69 @@ def _rx_label(r: dict) -> str:
     return st.capitalize()
 
 
-def _note(row: dict, st: SaasSettings) -> dict:
-    """NOTE_SQL row -> API shape. body_enc is opened with the field key (S6)."""
-    body = fieldcrypt.open_(st, "clinical_notes.body_enc", str(row["patient_id"]), row.pop("body_enc"))
+SOAP_PARTS = ("subjective", "objective", "assessment", "plan")
+
+
+def open_or_blank(st: SaasSettings, column: str, pid: str, blob, kind: str, row_id) -> tuple[str, bool]:
+    """M10 docfix: one stored value that cannot be opened (not in the field format, sealed for another
+    patient or with another key) must never fail a whole list. It reads as blank and the row is marked
+    unreadable; the log names the column, the row and the error class, never the value."""
     try:
-        row["body"] = json.loads(body) if body else {}
-    except json.JSONDecodeError:
-        row["body"] = {}
-    row["label"] = note_label(row)
+        return fieldcrypt.open_(st, column, pid, blob), True
+    except Exception as e:  # noqa: BLE001 - FieldCryptoError, cryptography InvalidTag, UnicodeDecodeError
+        log.warning("unreadable stored field %s on %s %s (%s)", column, kind, row_id, type(e).__name__)
+        return "", False
+
+
+def note_body(text: str) -> tuple[dict, bool]:
+    """A note body as the screens expect it: a JSON object whose SOAP parts are text. Bodies written by
+    older builds or broken in storage (null, a list, a bare string, a part that is not text) are shaped
+    into that form; only a body that is not JSON at all counts as unreadable."""
+    if not text:
+        return {}, True
+    try:
+        raw = json.loads(text)
+    except (json.JSONDecodeError, ValueError):
+        return {}, False
+    if isinstance(raw, str):  # an older plain-text note: keep its words where a doctor reads them first
+        return {"subjective": raw}, True
+    if not isinstance(raw, dict):
+        return {}, raw is None
+    body = dict(raw)
+    for k in SOAP_PARTS:
+        v = body.get(k)
+        if v is not None and not isinstance(v, str):
+            body[k] = json.dumps(v, ensure_ascii=False) if isinstance(v, dict | list) else str(v)
+    return body, True
+
+
+def _note(row: dict, st: SaasSettings) -> dict:
+    """NOTE_SQL row -> API shape. body_enc is opened with the field key (S6). One row that cannot be
+    opened is returned blank and marked unreadable (M10 docfix), never an error for the whole list."""
+    text, ok = open_or_blank(st, "clinical_notes.body_enc", str(row["patient_id"]), row.pop("body_enc"), "note", row.get("id"))
+    row["body"], shaped = note_body(text) if ok else ({}, False)
+    row["unreadable"] = not (ok and shaped)
+    try:
+        row["label"] = note_label(row)
+    except (KeyError, TypeError):
+        row["label"] = "Clinical note"
     return row
 
 
 def _rx(row: dict, st: SaasSettings) -> dict:
-    """RX_SQL row: open diagnosis and advice (S6)."""
+    """RX_SQL row: open diagnosis and advice (S6); a value that cannot be opened reads blank (M10 docfix)."""
     pid = str(row["patient_id"])
-    row["diagnosis"] = fieldcrypt.open_(st, "prescriptions.diagnosis_enc", pid, row.pop("diagnosis_enc"))
-    row["advice"] = fieldcrypt.open_(st, "prescriptions.advice_enc", pid, row.pop("advice_enc"))
+    row["diagnosis"], d_ok = open_or_blank(st, "prescriptions.diagnosis_enc", pid, row.pop("diagnosis_enc"), "prescription", row.get("id"))
+    row["advice"], a_ok = open_or_blank(st, "prescriptions.advice_enc", pid, row.pop("advice_enc"), "prescription", row.get("id"))
+    row["unreadable"] = not (d_ok and a_ok)
     return row
+
+
+def rx_label_safe(r: dict) -> str:
+    try:
+        return rx_label(r)
+    except (KeyError, TypeError, AttributeError):
+        return "Prescription"
 
 
 def _sha(b: bytes) -> bytes:
@@ -316,9 +365,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             needle = q.strip()[:60].casefold()
             items = []
             for r in cur.fetchall():
-                name = fieldcrypt.open_(S, "patients.display_name_enc", str(r["patient_id"]), r.pop("display_name_enc"))
+                # M10 docfix: a name that cannot be opened lists the patient without a name, never a failed list
+                name, ok = open_or_blank(S, "patients.display_name_enc", str(r["patient_id"]), r.pop("display_name_enc"), "patient", r["patient_id"])
                 if not needle or needle in name.casefold():
-                    items.append({"patient_id": r["patient_id"], "name": name, **{k: v for k, v in r.items() if k != "patient_id"}})
+                    items.append({"patient_id": r["patient_id"], "name": name, "name_unreadable": not ok, **{k: v for k, v in r.items() if k != "patient_id"}})
             items.sort(key=lambda r: r["name"])
             h.audit(cur, c, "doctor.patients.list", "patient", None, details={"count": len(items)})
             return {"items": items}
@@ -332,56 +382,75 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.patient_or_404(cur, c, pid)
             cur.execute("SELECT id, display_name_enc, dob, sex, language FROM patients WHERE id = %s", (pid,))
             patient = cur.fetchone()
-            if patient:
-                patient = {
-                    "id": patient["id"],
-                    "name": fieldcrypt.open_(S, "patients.display_name_enc", str(patient["id"]), patient["display_name_enc"]),
-                    **{k: patient[k] for k in ("dob", "sex", "language")},
-                }
             if not patient:
                 h.audit(cur, c, "patient.read", "patient", pid, pid, outcome="denied")
                 raise Problem(404, "not_found")
-            out: dict = {"patient": patient, "areas": {}}
+            name, name_ok = open_or_blank(S, "patients.display_name_enc", str(patient["id"]), patient["display_name_enc"], "patient", patient["id"])
+            patient = {"id": patient["id"], "name": name, "name_unreadable": not name_ok, **{k: patient[k] for k in ("dob", "sex", "language")}}
+            out: dict = {"patient": patient, "areas": {}, "unavailable": []}
             for area in ("reports", "medicines", "notes", "prescriptions"):
                 cur.execute("SELECT can_read(%s, %s) AS ok", (pid, area))
                 out["areas"][area] = bool(cur.fetchone()["ok"])
+
+            def part(key: str, fill: Callable[[], object]) -> None:
+                """M10 docfix: each part of the record is read in its own savepoint, so one part the database
+                cannot return (rows written by an older build) leaves that part empty and named in
+                'unavailable' while the rest of the record still opens. Logged without any values."""
+                try:
+                    with cur.connection.transaction():
+                        out[key] = fill()
+                except psycopg.Error as e:
+                    log.warning("doctor record part %s unavailable for patient %s (%s)", key, pid, type(e).__name__)
+                    out[key] = []
+                    out["unavailable"].append(key)
+
+            def q(sql: str, args: tuple) -> list:
+                cur.execute(sql, args)
+                return cur.fetchall()
+
             if out["areas"]["reports"]:
-                cur.execute("SELECT id, report_date, lab_name, source FROM reports WHERE patient_id = %s ORDER BY report_date DESC", (pid,))
-                out["reports"] = cur.fetchall()
+                part("reports", lambda: q("SELECT id, report_date, lab_name, source FROM reports WHERE patient_id = %s ORDER BY report_date DESC", (pid,)))
             if out["areas"]["medicines"]:
-                cur.execute("SELECT id, name_as_written, schedule_text, source FROM patient_medications WHERE patient_id = %s ORDER BY created_at", (pid,))
-                out["medicines"] = cur.fetchall()
-                cur.execute("SELECT id, substance, allergy_class, reaction FROM patient_allergies WHERE patient_id = %s", (pid,))
-                out["allergies"] = cur.fetchall()
-            cur.execute(
-                "SELECT e.id, e.mode_used, e.status, e.started_at, e.ended_at, d.display_name AS doctor_name, (d.user_id = ctx_user()) AS mine,"
-                " e.provisional_diagnosis_enc, encounter_is_follow_up(e.id) AS follow_up,"
-                " EXISTS (SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL) AS recording_consent"
-                " FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.patient_id = %s ORDER BY e.started_at DESC",
-                (pid,),
+                part("medicines", lambda: q("SELECT id, name_as_written, schedule_text, source FROM patient_medications WHERE patient_id = %s ORDER BY created_at", (pid,)))
+                part("allergies", lambda: q("SELECT id, substance, allergy_class, reaction FROM patient_allergies WHERE patient_id = %s", (pid,)))
+
+            def encounters() -> list:
+                rows = q(
+                    "SELECT e.id, e.mode_used, e.status, e.started_at, e.ended_at, d.display_name AS doctor_name, (d.user_id = ctx_user()) AS mine,"
+                    " e.provisional_diagnosis_enc, encounter_is_follow_up(e.id) AS follow_up,"
+                    " EXISTS (SELECT 1 FROM recording_consents rc JOIN consents k ON k.id = rc.consent_id WHERE rc.encounter_id = e.id AND k.withdrawn_at IS NULL) AS recording_consent"
+                    " FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.patient_id = %s ORDER BY e.started_at DESC",
+                    (pid,),
+                )
+                for e in rows:
+                    e["provisional_diagnosis"], _ = open_or_blank(S, "encounters.provisional_diagnosis_enc", pid, e.pop("provisional_diagnosis_enc"), "encounter", e["id"])
+                return rows
+
+            def prescriptions() -> list:
+                rx = [_rx(r, S) for r in q(RX_SQL + " WHERE r.patient_id = %s ORDER BY r.created_at DESC", (pid,))]
+                items = q(ITEM_SQL, ([r["id"] for r in rx],)) if rx else []
+                for r in rx:
+                    r["items"] = [i for i in items if i["prescription_id"] == r["id"]]
+                    r["label"] = rx_label_safe(r)
+                return rx
+
+            part("encounters", encounters)
+            part("notes", lambda: [note_(r) for r in q(NOTE_SQL + " WHERE n.patient_id = %s ORDER BY n.created_at DESC, n.version DESC", (pid,))])
+            part("prescriptions", prescriptions)
+            part(
+                "care_plan",
+                lambda: q(
+                    "SELECT id, encounter_id, note_id, kind, title, due_on, status FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,)
+                ),
             )
-            out["encounters"] = cur.fetchall()
-            for e in out["encounters"]:
-                e["provisional_diagnosis"] = fieldcrypt.open_(S, "encounters.provisional_diagnosis_enc", pid, e.pop("provisional_diagnosis_enc"))
-            cur.execute(NOTE_SQL + " WHERE n.patient_id = %s ORDER BY n.created_at DESC, n.version DESC", (pid,))
-            out["notes"] = [note_(r) for r in cur.fetchall()]
-            cur.execute(RX_SQL + " WHERE r.patient_id = %s ORDER BY r.created_at DESC", (pid,))
-            rx = [_rx(r, S) for r in cur.fetchall()]
-            cur.execute(ITEM_SQL, ([r["id"] for r in rx],))
-            items = cur.fetchall()
-            for r in rx:
-                r["items"] = [i for i in items if i["prescription_id"] == r["id"]]
-                r["label"] = rx_label(r)
-            out["prescriptions"] = rx
-            cur.execute("SELECT id, encounter_id, note_id, kind, title, due_on, status FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
-            out["care_plan"] = cur.fetchall()
-            cur.execute(PROBLEM_SQL, (pid,))
-            out["problems"] = cur.fetchall()
-            cur.execute(VITAL_SQL, (pid,))
-            out["vitals"] = cur.fetchall()
-            cur.execute(ATTACH_SQL + " WHERE a.patient_id = %s ORDER BY a.created_at", (pid,))
-            out["attachments"] = cur.fetchall()
-            h.audit(cur, c, "patient.read", "patient", pid, pid, details={"view": "doctor_record", "areas": [a for a, ok in out["areas"].items() if ok]})
+            part("problems", lambda: q(PROBLEM_SQL, (pid,)))
+            part("vitals", lambda: q(VITAL_SQL, (pid,)))
+            part("attachments", lambda: q(ATTACH_SQL + " WHERE a.patient_id = %s ORDER BY a.created_at", (pid,)))
+            unreadable = sum(1 for n in out["notes"] if n.get("unreadable")) + sum(1 for r in out["prescriptions"] if r.get("unreadable"))
+            details = {"view": "doctor_record", "areas": [a for a, ok in out["areas"].items() if ok]}
+            if out["unavailable"] or unreadable:
+                details |= {"unavailable": out["unavailable"], "unreadable": unreadable}
+            h.audit(cur, c, "patient.read", "patient", pid, pid, details=details)
             return out
 
     # ---------------- encounters and scribe ----------------
@@ -602,8 +671,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.need(cur, c, "encounter.write")
             n = _note_or_404(cur, c, nid)
             old_enc = bytes(n["body_enc"])
-            old_txt = fieldcrypt.open_(S, "clinical_notes.body_enc", str(n["patient_id"]), old_enc)
-            old = json.loads(old_txt or "{}")
+            old_txt, ok = open_or_blank(S, "clinical_notes.body_enc", str(n["patient_id"]), old_enc, "note", nid)
+            old, shaped = note_body(old_txt) if ok else ({}, False)
+            if not (ok and shaped):  # M10 docfix: never write over a stored note that cannot be read
+                h.audit(cur, c, "note.edit", "note", nid, str(n["patient_id"]), outcome="denied", details={"reason": "unreadable"})
+                raise Problem(409, "unreadable", "This note could not be opened, so it cannot be changed. Please tell the MedBridge team.")
             new = {**old, **body.model_dump(exclude_unset=True)}  # fields not sent keep their text
             # S6: unchanged content keeps its ciphertext, so the database still sees "no edit" (0008).
             enc = old_enc if new == old else seal("clinical_notes.body_enc", n["patient_id"], json.dumps(new, ensure_ascii=False))
@@ -635,6 +707,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             n = _note_or_404(cur, c, nid)
+            _, ok = open_or_blank(S, "clinical_notes.body_enc", str(n["patient_id"]), n["body_enc"], "note", nid)
+            if not ok:  # M10 docfix: an amendment starts from the signed text, so that text must be readable
+                h.audit(cur, c, "note.amend", "note", nid, str(n["patient_id"]), outcome="denied", details={"reason": "unreadable"})
+                raise Problem(409, "unreadable", "This signed note could not be opened, so it cannot be amended. Please tell the MedBridge team.")
             raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
             with guarded(cur, c, "note.amend", "note", nid, str(n["patient_id"])):
                 cur.execute("SELECT note_amend(%s, %s) AS id", (nid, seal("clinical_notes.body_enc", n["patient_id"], raw.decode())))
@@ -669,7 +745,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         _rx(r, S)
         cur.execute(ITEM_SQL, ([r["id"]],))
         r["items"] = cur.fetchall()
-        r["label"] = rx_label(r)
+        r["label"] = rx_label_safe(r)
         return r
 
     @app.get("/api/v2/medicine-catalog")
@@ -897,7 +973,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             items = cur.fetchall()
             for r in rx:
                 r["items"] = [i for i in items if i["prescription_id"] == r["id"]]
-                r["label"] = rx_label(r)
+                r["label"] = rx_label_safe(r)
             cur.execute("SELECT id, kind, title, due_on, status, done_at FROM care_plan_items WHERE patient_id = %s ORDER BY due_on NULLS LAST, created_at", (pid,))
             plan = cur.fetchall()
             cur.execute(PROBLEM_SQL, (pid,))

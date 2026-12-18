@@ -264,8 +264,9 @@ export function WorkspaceShell(p: ShellProps) {
   const user = (
     <span className="flex items-center gap-2 text-[15px] text-white" data-testid="ws-user">
       <span className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-[14px] font-bold text-[#800020]" aria-hidden="true" data-testid="avatar">{initialsOf(p.me.display_name)}</span>
-      <span className={desktop ? "hidden max-w-[14rem] leading-tight xl:grid" : "sr-only"}>
-        <span className="truncate font-semibold">{p.me.display_name}</span>
+      <span className={desktop ? "hidden max-w-[16rem] leading-tight xl:grid" : "sr-only"} title={p.me.display_name}>
+        {/* M10 D-L2: a long name ("Meena (synthetic family member)") wraps instead of being cut */}
+        <span className="break-words font-semibold">{p.me.display_name}</span>
         <span className="truncate text-[13px] text-[#f8edf0]">{badge.name}</span>
       </span>
     </span>
@@ -281,7 +282,7 @@ export function WorkspaceShell(p: ShellProps) {
   const heading = cur && p.heading !== null ? p.heading ?? { title: cur.label, purpose: cur.purpose } : null;
   return (
     <div className={`min-h-screen bg-white ${desktop ? "" : "pb-[88px]"}`} data-testid={`ws-${p.page}`} data-workspace={p.ws} lang={p.lang === "en" ? undefined : p.lang}>
-      <a href="#ws-main" onClick={(e) => (e.preventDefault(), document.getElementById("ws-main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+      <a href="#ws-main" onClick={(e) => (e.preventDefault(), document.getElementById("ws-main")?.focus())} className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded focus:bg-white focus:px-3 focus:py-2">
         {ts(p.lang, "skip")}
       </a>
       <header className="relative z-20" data-testid="ws-header">

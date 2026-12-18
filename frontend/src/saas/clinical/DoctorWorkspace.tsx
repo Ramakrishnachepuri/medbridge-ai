@@ -21,6 +21,7 @@ import { bPrimary, bQuiet, bSecondary, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
 import { errText } from "./words";
+import { RowGuard } from "./RowGuard";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
 import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Note, PatientRecord, Soap, Transcript } from "./types";
@@ -463,11 +464,12 @@ function PerPatient({ api, tenant, title, testId, render, empty, lang = "en" }: 
   const [open, setOpen] = useState<string | null>(null);
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [rErr, setRErr] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     setRec(null);
     setRErr(null);
     if (open) api.record(tenant, open).then(setRec, (e) => setRErr(errText(e)));
-  }, [api, tenant, open]);
+  }, [api, tenant, open, tries]);
   if (err) return <p role="alert" className={card}>{err}</p>;
   if (!pts) return <p className={card}>{dx(lang, "Loading.")}</p>;
   if (!pts.length) return <EmptyState icon="users" text={empty} testId={`${testId}-empty`} />;
@@ -476,11 +478,20 @@ function PerPatient({ api, tenant, title, testId, render, empty, lang = "en" }: 
       {pts.map((p) => (
         <li key={p.patient_id} className="grid gap-2 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-2" data-testid={`${testId}-row`}>
           <button type="button" className="flex min-h-11 items-center gap-3 text-left" aria-expanded={open === p.patient_id} onClick={() => setOpen(open === p.patient_id ? null : p.patient_id)} data-testid={`${testId}-open`}>
-            <InitialsAvatar name={p.name} light />
-            <span className="flex-1 text-[16px] font-semibold">{title(p)}</span>
+            <InitialsAvatar name={p.name || "?"} light />
+            <span className="flex-1 text-[16px] font-semibold">{title(p.name ? p : { ...p, name: dx(lang, "Name not available") })}</span>
             <DsIcon name={open === p.patient_id ? "chevd" : "chevr"} size={22} className="text-[#5f6166]" />
           </button>
-          {open === p.patient_id ? (rErr ? <p role="alert" className="m-0">{rErr}</p> : rec ? render(rec, p) : <p className="m-0">{dx(lang, "Opening.")}</p>) : null}
+          {open === p.patient_id ? (
+            rErr ? (
+              <ErrorState text={`${dx(lang, "This patient's record could not be opened.")} ${rErr}`} lang={lang} onRetry={() => setTries((n) => n + 1)} testId={`${testId}-error`} />
+            ) : rec ? (
+              <>
+                {rec.unavailable?.length ? <p className="m-0 text-[14px] text-muted" data-testid={`${testId}-partial`}>{dx(lang, "Some parts of this record could not be opened. The rest is shown.")}</p> : null}
+                {render(rec, p)}
+              </>
+            ) : <p className="m-0">{dx(lang, "Opening.")}</p>
+          ) : null}
         </li>
       ))}
     </ul>
@@ -492,7 +503,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
   const [filter, setFilter] = useState<"waiting" | "signed">("waiting");
   const [msg, setMsg] = useState<string | null>(null);
   const pending = pendingOf(d);
-  const name = (id: string) => pts?.find((p) => p.patient_id === id)?.name ?? "A patient";
+  const name = (id: string) => pts?.find((p) => p.patient_id === id)?.name || "A patient";
   const openPending = async (pid: string, nid: string) => {
     const r = await api.record(tenant, pid);
     const n = r.notes.find((x) => x.id === nid);
@@ -521,18 +532,19 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
           if (!rec.areas.notes && !signed.length) return <p className="m-0 text-muted">{dx(lang, "This patient has not shared notes with you.")}</p>;
           return signed.length ? (
             <ul className="m-0 grid list-none gap-2 p-0 text-[15px]">
-              {signed.map((n) => {
-                const pending = openAmendmentOf(rec.notes, n.id);
-                return (
-                  <li key={n.id} className="grid gap-1 rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row" data-status={n.status}>
+              {signed.map((n) => (
+                  <RowGuard key={n.id} lang={lang} testId="notes-signed-unshown">
+                  {() => { const pending = openAmendmentOf(rec.notes, n.id); return (
+                  <li className="grid gap-1 rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row" data-status={n.status} data-unreadable={n.unreadable ? "1" : undefined}>
                     <span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.status === "amended" ? dx(lang, "Replaced by a newer version") : n.label}</span></span>
-                    <p className="m-0">{n.body.assessment}</p>
+                    {n.unreadable ? <p className="m-0 text-muted" data-testid="notes-signed-unreadable">{dx(lang, "This note could not be opened. It stays on record. Please tell the MedBridge team.")}</p> : <p className="m-0">{n.body.assessment}</p>}
                     {canAmend(n) ? (
                       <span><Button kind="secondary" small icon="edit" testId="notes-amend" onClick={() => void (async () => { setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } })()}>{pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
                     ) : null}
                   </li>
-                );
-              })}
+                  ); }}
+                  </RowGuard>
+              ))}
             </ul>
           ) : <p className="m-0 text-muted">{dx(lang, "No signed notes yet.")}</p>;
         }} />
@@ -559,10 +571,14 @@ function PrescriptionsView({ api, tenant, empty, lang = "en" }: { api: ClinicalA
         rec.prescriptions.length ? (
           <ul className="m-0 grid list-none gap-2 p-0 text-[15px]">
             {rec.prescriptions.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="rx-list-row">
+              <RowGuard key={r.id} lang={lang} testId="rx-list-unshown">
+              {() => (
+              <li className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="rx-list-row" data-unreadable={r.unreadable ? "1" : undefined}>
                 <span className="grid"><span className="font-semibold">{r.items.map((i) => i.name_as_written).join(", ") || dx(lang, "No medicines yet")}</span><span className="text-[14px] text-muted">{r.signed_at ? dx(lang, "Signed {date}", { date: fmtDay(r.signed_at) }) : dx(lang, "Not signed yet")}, {r.items.length === 1 ? dx(lang, "1 medicine") : dx(lang, "{n} medicines", { n: r.items.length })}</span></span>
-                {r.status === "signed" || r.status === "issued" ? <Button kind="secondary" small icon="download" onClick={() => downloadRx(r, p.name)} testId="rx-list-pdf">{dx(lang, "Download PDF (demo)")}</Button> : <span className="text-[14px] text-muted">{dx(lang, "Draft")}</span>}
+                {r.unreadable ? <span className="text-[14px] text-muted" data-testid="rx-list-unreadable">{dx(lang, "Part of this prescription could not be opened, so its PDF is not offered. Please tell the MedBridge team.")}</span> : r.status === "signed" || r.status === "issued" ? <Button kind="secondary" small icon="download" onClick={() => downloadRx(r, p.name)} testId="rx-list-pdf">{dx(lang, "Download PDF (demo)")}</Button> : <span className="text-[14px] text-muted">{dx(lang, "Draft")}</span>}
               </li>
+              )}
+              </RowGuard>
             ))}
           </ul>
         ) : <p className="m-0 text-muted">{dx(lang, "No prescriptions for this patient yet.")}</p>

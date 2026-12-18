@@ -57,7 +57,7 @@ export function CountryPicker({ lang, choice, profileCountry }: { lang: Lang; ch
           </select>
         </label>
       )}
-      <p className="m-0 text-[13px] text-muted">{at(lang, "countrySaved")}</p>
+      <p className="m-0 text-[14px] text-muted">{at(lang, "countrySaved")}</p>
     </div>
   );
 }

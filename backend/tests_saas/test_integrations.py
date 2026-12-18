@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 import socketserver
 import threading
 from datetime import UTC, datetime, timedelta
@@ -468,7 +469,12 @@ def test_video_contract_and_self_hosted_only(monkeypatch):
     monkeypatch.setenv("SAAS_VIDEO_BASE_URL", "https://video.clinic.example.test")
     for ad in (video.make("jitsi_self_hosted", "test"), video.make("mock", "test")):
         a, b = ad.create_room("13000000-0000-0000-0000-000000000001"), ad.create_room("13000000-0000-0000-0000-000000000001")
-        assert a.url.startswith("https://") and a.room != b.room and len(a.room) >= 16 and "13000000" not in a.url
+        assert a.url.startswith("https://") and a.room != b.room and len(a.room) >= 16
+        # CI #203 pattern: the room is random, so a substring check could match by chance. Instead the link is
+        # exactly <base>/<room>, and the room is the fixed prefix plus a random token (no appointment id in it).
+        for x in (a, b):
+            assert x.url.rsplit("/", 1)[1] == x.room and "13000000-0000-0000-0000-000000000001" not in x.url
+            assert re.fullmatch(r"mb-[A-Za-z0-9]{22}|mock-[0-9a-f]{16}", x.room), x.room
         with pytest.raises(adapters.AdapterRefused):
             ad.create_room("")
     assert video.make("mock", "test").create_room("x").simulated and not video.make("jitsi_self_hosted", "test").create_room("x").simulated

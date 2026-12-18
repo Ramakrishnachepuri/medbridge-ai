@@ -31,6 +31,8 @@ export interface Note {
   is_simulated: boolean;
   doctor_edited_at: string | null;
   care_plan_suggestions?: CarePlanSuggestion[];
+  /** M10 docfix: the stored body could not be opened; shown as such, never amended from blank. */
+  unreadable?: boolean;
 }
 export interface CarePlanSuggestion {
   kind: string;
@@ -72,6 +74,8 @@ export interface Rx {
   label: string;
   is_simulated: boolean;
   skipped?: { medicine: string; reason: string }[];
+  /** M10 docfix: diagnosis or advice could not be opened; no PDF is built from blank text. */
+  unreadable?: boolean;
 }
 export interface Check {
   kind: "allergy" | "interaction" | "duplicate" | "data_gap";
@@ -135,9 +139,10 @@ export interface DoctorPatient {
   scopes: string[];
   valid_until: string;
   next_appointment: { id: string; kind: string; mode: string; status: string; starts_at: string } | null;
+  name_unreadable?: boolean;
 }
 export interface PatientRecord {
-  patient: { id: string; name: string; dob: string | null; sex: string | null; language: string };
+  patient: { id: string; name: string; dob: string | null; sex: string | null; language: string; name_unreadable?: boolean };
   areas: Record<"reports" | "medicines" | "notes" | "prescriptions", boolean>;
   reports?: { id: string; report_date: string; lab_name: string | null }[];
   medicines?: { id: string; name_as_written: string; schedule_text: string | null }[];
@@ -149,6 +154,8 @@ export interface PatientRecord {
   problems: Problem[];
   vitals: Vital[];
   attachments: Attachment[];
+  /** M10 docfix: parts the server could not return (each comes back empty). */
+  unavailable?: string[];
 }
 export interface Dashboard {
   todays_appointments: number;

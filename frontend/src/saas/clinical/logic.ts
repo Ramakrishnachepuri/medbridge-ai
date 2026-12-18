@@ -175,4 +175,5 @@ export function amendBodyOf(b: Partial<Soap>): Soap {
   return { subjective: String(b.subjective ?? ""), objective: String(b.objective ?? ""), assessment: String(b.assessment ?? ""), plan: String(b.plan ?? "") };
 }
 /** Only a signed note can be amended (0004 note_amend); a replaced one already has a newer version. */
-export const canAmend = (n: Pick<Note, "status"> | null | undefined) => n?.status === "signed";
+export const canAmend = (n: Pick<Note, "status" | "unreadable"> | null | undefined) => n?.status === "signed" && n.unreadable !== true; // M10 docfix: never amend from unreadable text
+

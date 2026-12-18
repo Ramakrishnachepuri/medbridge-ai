@@ -113,7 +113,7 @@ export function BarChart({ data, aLabel, bLabel, caption, testId = "bar-chart", 
         {ticks.map((t) => (
           <g key={t}>
             <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#e6ccd2" strokeDasharray={t ? "3 4" : undefined} />
-            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#5f5458">{Number.isInteger(t) ? t : t.toFixed(1)}</text>
+            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#5f5458">{Number.isInteger(t) ? t : t.toFixed(1)}</text>
           </g>
         ))}
         {data.map((d, i) => {
@@ -128,7 +128,7 @@ export function BarChart({ data, aLabel, bLabel, caption, testId = "bar-chart", 
               {values && d.a ? <text x={cx - bw / 2 - 1} y={y(d.a) - 5} textAnchor="middle" fontSize="12" fontWeight="700" fill="#800020">{d.a}</text> : null}
               {values && d.b ? <text x={cx + bw / 2 + 1} y={y(d.b) - 5} textAnchor="middle" fontSize="12" fontWeight="700" fill="#6d001b">{d.b}</text> : null}
               <text x={cx} y={highlight === undefined ? H - 8 : H - 22} textAnchor="middle" fontSize="12" fontWeight={on ? "700" : undefined} fill={on ? "#800020" : "#5f5458"}>{d.label}</text>
-              {on && highlightLabel ? <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fontWeight="700" fill="#800020">{highlightLabel}</text> : null}
+              {on && highlightLabel ? <text x={cx} y={H - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="#800020">{highlightLabel}</text> : null}
             </g>
           );
         })}
@@ -169,7 +169,7 @@ export function LineChart({ points, caption, unit = "", testId = "line-chart" }:
         {[min, (min + max) / 2, max].map((t) => (
           <g key={t}>
             <line x1={L} x2={W} y1={y(t)} y2={y(t)} stroke="#e6ccd2" strokeDasharray="3 4" />
-            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="#5f5458">{Math.round(t)}</text>
+            <text x={L - 6} y={y(t) + 4} textAnchor="end" fontSize="12" fill="#5f5458">{Math.round(t)}</text>
           </g>
         ))}
         <path d={`${d} L${x(points.length - 1)} ${H - B} L${x(0)} ${H - B}Z`} fill="#800020" opacity="0.07" />
@@ -177,7 +177,7 @@ export function LineChart({ points, caption, unit = "", testId = "line-chart" }:
         {points.map((p, i) => (
           <g key={`${p.label}-${i}`}>
             <circle cx={x(i)} cy={y(p.value)} r="4" fill="#fff" stroke="#800020" strokeWidth="2" />
-            <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="11" fill="#5f5458">{p.label}</text>
+            <text x={x(i)} y={H - 6} textAnchor="middle" fontSize="12" fill="#5f5458">{p.label}</text>
           </g>
         ))}
       </svg>

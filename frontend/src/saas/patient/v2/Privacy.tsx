@@ -186,14 +186,15 @@ function DeleteScreen({ pid, name, lang, items, onItems, onBack, onChanged, onCl
   return (
     <Screen title={vt(lang, "pDelete")} onBack={onBack} lang={lang} testId="dr-section" tab="privacy">
       <Narrow>
+        {/* M10 D-P1B (UAT 46b04e2): the explanation comes before the delete buttons, in every language */}
+        <Hint>{vt(lang, "delImmediate")}</Hint>
+        <Exceptions lang={lang} ex={ex} />
         <Rows>
           <Row icon="file" title={vt(lang, "delItems")} sub={vt(lang, "delItemsSub")} onClick={onItems} testId="dr-open-items" />
           <Row icon="users" title={vt(lang, "delPerson")} sub={vt(lang, "delPersonSub", { name })} onClick={() => setAsk({ kind: "person" })} testId="dr-delete-person" />
           <Row icon="trash" title={vt(lang, "delAll")} sub={vt(lang, "delAllSub")} onClick={() => setAsk({ kind: "all" })} testId="dr-delete-all" />
           <Row icon="logout" title={vt(lang, "delClose")} sub={vt(lang, "delCloseSub")} onClick={() => setAsk({ kind: "close" })} testId="dr-close-account" />
         </Rows>
-        <Hint>{vt(lang, "delImmediate")}</Hint>
-        <Exceptions lang={lang} ex={ex} />
       </Narrow>
       {flow}
     </Screen>

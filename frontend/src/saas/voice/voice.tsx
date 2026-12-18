@@ -54,7 +54,7 @@ export function VoiceInput({ lang, onText, testId = "voice-input" }: { lang: Lan
       <button type="button" className={`${bQuiet} justify-self-start`} aria-pressed={on} onClick={toggle} data-testid={testId}>
         <Glyph d={MIC} /> {on ? vt(lang, "listening") : vt(lang, "speak")}
       </button>
-      <p className="m-0 text-[13px] text-muted" data-testid={`${testId}-note`}>{vt(lang, "mic_privacy")}</p>
+      <p className="m-0 text-[14px] text-muted" data-testid={`${testId}-note`}>{vt(lang, "mic_privacy")}</p>
       {msg ? <p className="m-0 text-[15px] text-[#6b4600]" role="status" data-testid="voice-msg">{msg}</p> : null}
     </div>
   );

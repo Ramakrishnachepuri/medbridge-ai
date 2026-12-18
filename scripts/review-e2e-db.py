@@ -3,6 +3,14 @@
     python scripts/review-e2e-db.py snapshot   # once, in global-setup, after the five accounts are enrolled
     python scripts/review-e2e-db.py restore    # before EVERY test (e2e-review/fixtures.ts, auto fixture)
     python scripts/review-e2e-db.py sessions <email> idle|absolute|revoke|stale   # M9 DEC-7 (session.spec.ts)
+    python scripts/review-e2e-db.py legacy-shapes   # M10 docfix (docfix.spec.ts): rows shaped like older builds
+
+legacy-shapes adds to Ravi's record (Dr Kiran, solo practice) rows like those the live review database holds
+after several builds: an open visit with a signed note v1 replaced by a signed v2 (the seeded note's own
+ciphertext, so both open), and older visits whose stored values cannot be opened (a plaintext note body, a
+value in the field format sealed with another key, a plaintext prescription diagnosis and provisional
+diagnosis, a signed prescription without items). Rows are written as the server's superuser with the
+immutability triggers off for this one transaction, exactly as an older build could have left them.
 
 sessions moves one account's live sessions past the idle window (their refresh tokens become 31 minutes
 old) or past the absolute limit (expires_at in the past), or revokes them, so the session e2e can check
@@ -121,13 +129,56 @@ def sessions(email: str, what: str) -> None:
     print(f"sessions {what}: {n}")
 
 
+LEGACY_SHAPES = """
+ALTER TABLE mb.clinical_notes DISABLE TRIGGER USER; ALTER TABLE mb.prescriptions DISABLE TRIGGER USER;
+ALTER TABLE mb.prescription_items DISABLE TRIGGER USER; ALTER TABLE mb.encounters DISABLE TRIGGER USER;
+INSERT INTO mb.encounters (id, tenant_id, patient_id, doctor_id, mode_used, consent_basis, identity_checked, age_checked, provisional_diagnosis_enc, status, started_at, ended_at) VALUES
+ ('6e000000-0000-0000-0000-00000000dc01', %(t)s, %(p)s, %(d)s, 'video', 'explicit', true, true, NULL, 'open', now() - interval '2 days', NULL),
+ ('6e000000-0000-0000-0000-00000000dc02', %(t)s, %(p)s, %(d)s, 'video', 'explicit', true, true, convert_to('Older build text (synthetic)', 'UTF8'), 'closed', now() - interval '30 days', now() - interval '30 days'),
+ ('6e000000-0000-0000-0000-00000000dc03', %(t)s, %(p)s, %(d)s, 'audio', 'explicit', true, true, NULL, 'closed', now() - interval '20 days', now() - interval '20 days');
+INSERT INTO mb.clinical_notes (id, tenant_id, encounter_id, patient_id, author_doctor_id, version, supersedes_id, status, provenance, body_enc,
+  approved_by_user_id, approved_at, signed_by_user_id, signed_at, signature_method, signature_ref, created_at) VALUES
+ ('6f000000-0000-0000-0000-00000000dc01', %(t)s, '6e000000-0000-0000-0000-00000000dc01', %(p)s, %(d)s, 1, NULL, 'amended', 'human',
+  (SELECT body_enc FROM mb.clinical_notes WHERE id = '6f000000-0000-0000-0000-000000000001'), %(u)s, now() - interval '2 days', %(u)s, now() - interval '2 days', 'demo_hash', 'legacy-v1', now() - interval '2 days'),
+ ('6f000000-0000-0000-0000-00000000dc02', %(t)s, '6e000000-0000-0000-0000-00000000dc01', %(p)s, %(d)s, 2, '6f000000-0000-0000-0000-00000000dc01', 'signed', 'human',
+  (SELECT body_enc FROM mb.clinical_notes WHERE id = '6f000000-0000-0000-0000-000000000001'), %(u)s, now() - interval '1 day', %(u)s, now() - interval '1 day', 'demo_hash', 'legacy-v2', now() - interval '1 day'),
+ ('6f000000-0000-0000-0000-00000000dc03', %(t)s, '6e000000-0000-0000-0000-00000000dc02', %(p)s, %(d)s, 1, NULL, 'signed', 'human',
+  convert_to('{"subjective":"Older build plaintext (synthetic)"}', 'UTF8'), %(u)s, now() - interval '30 days', %(u)s, now() - interval '30 days', 'demo_hash', 'legacy-p', now() - interval '30 days'),
+ ('6f000000-0000-0000-0000-00000000dc04', %(t)s, '6e000000-0000-0000-0000-00000000dc03', %(p)s, %(d)s, 1, NULL, 'signed', 'human',
+  '\\x6631'::bytea || decode(repeat('00', 44), 'hex'), %(u)s, now() - interval '20 days', %(u)s, now() - interval '20 days', 'demo_hash', 'legacy-k', now() - interval '20 days');
+INSERT INTO mb.prescriptions (id, tenant_id, encounter_id, patient_id, doctor_id, status, provenance, diagnosis_enc, rule_check_passed,
+  approved_by_user_id, approved_at, signed_by_user_id, signed_at, signature_method, signature_ref, created_at) VALUES
+ ('7a000000-0000-0000-0000-00000000dc01', %(t)s, '6e000000-0000-0000-0000-00000000dc02', %(p)s, %(d)s, 'signed', 'human', convert_to('Older build diagnosis (synthetic)', 'UTF8'), true,
+  %(u)s, now() - interval '30 days', %(u)s, now() - interval '30 days', 'demo_hash', 'legacy-rx1', now() - interval '30 days'),
+ ('7a000000-0000-0000-0000-00000000dc02', %(t)s, '6e000000-0000-0000-0000-00000000dc03', %(p)s, %(d)s, 'signed', 'human', '\\x6631'::bytea || decode(repeat('00', 44), 'hex'), true,
+  %(u)s, now() - interval '20 days', %(u)s, now() - interval '20 days', 'demo_hash', 'legacy-rx2', now() - interval '20 days');
+INSERT INTO mb.prescription_items (tenant_id, prescription_id, medicine_id, name_as_written, dose_text, frequency_text, duration_days, tm_list_at_issue, provenance, doctor_reviewed)
+ SELECT %(t)s, '7a000000-0000-0000-0000-00000000dc01', m.id, 'paracetamol', '1 tablet', 'Once a day', 3, 'O', 'human', true FROM mb.medicine_catalog m WHERE lower(m.generic_name) = 'paracetamol';
+ALTER TABLE mb.clinical_notes ENABLE TRIGGER USER; ALTER TABLE mb.prescriptions ENABLE TRIGGER USER;
+ALTER TABLE mb.prescription_items ENABLE TRIGGER USER; ALTER TABLE mb.encounters ENABLE TRIGGER USER;
+"""
+
+
+def legacy_shapes() -> None:
+    admin, db = _target()
+    url = admin.rsplit("/", 1)[0] + "/" + db
+    ids = {"t": "00000000-0000-0000-0000-0000000000d1", "p": "20000000-0000-0000-0000-000000000002", "d": "40000000-0000-0000-0000-0000000000d1", "u": "10000000-0000-0000-0000-000000000004"}
+    with psycopg.connect(url) as c:  # one transaction: all rows or none
+        for stmt in (x.strip() for x in LEGACY_SHAPES.split(";")):
+            if stmt:
+                c.execute(stmt, ids if "%(" in stmt else None)
+    print("legacy-shapes: Ravi has 3 more visits, 4 signed notes (2 unreadable) and 2 signed prescriptions (both unreadable)")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "snapshot":
         snapshot()
     elif cmd == "restore":
         restore()
+    elif cmd == "legacy-shapes":
+        legacy_shapes()
     elif cmd == "sessions" and len(sys.argv) == 4:
         sessions(sys.argv[2], sys.argv[3])
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore|sessions <email> idle|absolute|revoke")
+        _fail("usage: review-e2e-db.py snapshot|restore|legacy-shapes|sessions <email> idle|absolute|revoke")

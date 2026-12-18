@@ -6,6 +6,7 @@ and the only preloaded values are on the seeded synthetic review patient, labell
 
 from __future__ import annotations
 
+import re
 import uuid
 
 from medbridge.saas import fieldcrypt, settings
@@ -80,7 +81,17 @@ def test_patient_corrects_a_misread_value_and_the_flag_follows(login, owner):
     # the audit says which parts changed, never the values
     det = [d for (d,) in owner.execute("SELECT details FROM mb.audit_log WHERE action = 'report.value.corrected' AND entity_id = %s ORDER BY id", (rid,)).fetchall()]
     assert [d["changed"] for d in det] == [["value"], ["range"], ["value", "range"]]
-    assert all("140" not in str(d) and "7.9" not in str(d) for d in det)
+    # CI #203: the ids are random UUIDs whose hex can contain "140", so the value check runs over everything
+    # except the id fields, and the id fields are checked to be ids (a UUID, or the role word) and nothing else.
+    uuid_re = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    assert [d["value"] for d in det] == [g["id"], h["id"], h["id"]]
+    for d in det:
+        assert set(d) == {"value", "changed", "by"}, d
+        assert uuid_re.match(str(d["value"])), d
+        assert uuid_re.match(str(d["by"])) or re.fullmatch(r"[a-z_]{1,32}", str(d["by"])), d
+        assert isinstance(d["changed"], list) and set(d["changed"]) <= {"name", "value", "unit", "range"}, d
+        rest = str({k: v for k, v in d.items() if k not in ("value", "by")})
+        assert "140" not in rest and "7.9" not in rest and "1400" not in rest, d
     # validation is the same as for a new report
     assert asha.post(f"/api/v2/patient/values/{g['id']}/correct", {**fix, "value_text": ""}).json()["message"].startswith("Type the value, or mark it unreadable")
     assert asha.post(f"/api/v2/patient/values/{g['id']}/correct", {**fix, "ref_low": 200}).status_code == 409
