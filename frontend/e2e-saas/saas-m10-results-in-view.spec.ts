@@ -4,7 +4,7 @@
 // 390x844, 820x1180 and 1440x900 in desktop Chromium and on every other project's own screen. Demo
 // environment (PGlite with the real migrations and seed). Synthetic data only.
 import { expect, type Page, test } from "@playwright/test";
-import { eachSize, expectInView, pressAndSee, pressAndSeePage } from "./inView";
+import { eachSize, expectInView, expectOnFirstScreen, pressAndSee, pressAndSeePage } from "./inView";
 import { openTab } from "./nav";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -184,9 +184,22 @@ eachSize(() => {
       await download;
       await page.getByTestId("pa-back").click();
     }
-    // O3: Delete my data explains what is kept, and why, before anything is pressed
-    await pressAndSee(page.getByTestId("pa-privacy-row-delete"), page.getByTestId("dr-open-items"));
+    // O3: Delete my data explains what is kept, and why, before anything is pressed. M10 D-P1B (owner UAT
+    // 46b04e2, d9770ce): the explanation comes first, so the screen opens at its title with "Deleting is
+    // immediate ..." and "What is kept, and why" on screen; the delete choices follow all seven explanations
+    // (CI #204: below the first screen on every project) and are reached by scrolling to them, as a person does
+    const del = page.getByTestId("dr-section");
+    await pressAndSeePage(page.getByTestId("pa-privacy-row-delete"), del.getByTestId("page-title"), del.getByTestId("dr-immediate"));
+    await expectOnFirstScreen(del.locator("#dr-exceptions-h"));
     await expect(page.getByTestId("dr-exception")).toHaveCount(7);
+    const explainedFirst = await del.evaluate((s) => {
+      const ex = s.querySelector("[data-testid=dr-exceptions]");
+      const first = s.querySelector("[data-testid=dr-open-items]");
+      return Boolean(ex && first && ex.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+    expect(explainedFirst).toBe(true);
+    await page.getByTestId("dr-open-items").scrollIntoViewIfNeeded();
+    await expectInView(page.getByTestId("dr-open-items"));
     await pressAndSee(page.getByTestId("dr-delete-all"), page.getByTestId("dr-confirm"));
     await page.getByTestId("dr-confirm-no").click();
     await expect(page.getByTestId("dr-confirm")).toHaveCount(0);

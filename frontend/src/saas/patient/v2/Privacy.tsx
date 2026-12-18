@@ -187,7 +187,7 @@ function DeleteScreen({ pid, name, lang, items, onItems, onBack, onChanged, onCl
     <Screen title={vt(lang, "pDelete")} onBack={onBack} lang={lang} testId="dr-section" tab="privacy">
       <Narrow>
         {/* M10 D-P1B (UAT 46b04e2): the explanation comes before the delete buttons, in every language */}
-        <Hint>{vt(lang, "delImmediate")}</Hint>
+        <Hint testId="dr-immediate">{vt(lang, "delImmediate")}</Hint>
         <Exceptions lang={lang} ex={ex} />
         <Rows>
           <Row icon="file" title={vt(lang, "delItems")} sub={vt(lang, "delItemsSub")} onClick={onItems} testId="dr-open-items" />

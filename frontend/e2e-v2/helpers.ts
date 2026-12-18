@@ -46,10 +46,21 @@ export function dobFor(age: string | number): string {
   return `${new Date().getFullYear() - Number(age)}-01-01`;
 }
 
+/**
+ * The profile form's page title takes focus once it is drawn (src/app/ui/kit.tsx PageTitle, a passive effect
+ * that runs after the first paint). CI #204 (iPad, WebKit): fill() put the name in while that effect was still
+ * to run; the title took focus mid-fill, the name field stayed empty ("Please type a name.") and the date of
+ * birth typed after it was kept. A person cannot type before the title has focus, so neither does the test.
+ */
+export async function formReady(page: Page) {
+  await expect(page.getByTestId("profile-form")).toBeVisible();
+  await expect(page.locator("h1")).toBeFocused();
+}
+
 export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62", rel = "mother") {
   await page.goto("./");
   await page.getByTestId("start-personal").click();
-  await expect(page.getByTestId("profile-form")).toBeVisible();
+  await formReady(page);
   await page.getByTestId("f-name").fill(name);
   if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
@@ -59,6 +70,7 @@ export async function startPersonal(page: Page, name = "Lakshmi Devi", age = "62
 
 export async function addPerson(page: Page, name: string, age: string, rel = "father") {
   await page.goto("./#/family/new");
+  await formReady(page);
   await page.getByTestId("f-name").fill(name);
   if (age !== "") await page.getByTestId("f-dob").fill(dobFor(age));
   await page.getByTestId("f-relationship").selectOption(rel);
