@@ -1221,6 +1221,115 @@
     ],
     "answer": "सिरदर्द सबसे आम तरह का दर्द है, और सबसे आम प्रकार टेंशन सिरदर्द (tension headache) है। यह कंधों, गर्दन, सिर और जबड़े की मांसपेशियों के कसने से होता है, और अक्सर तनाव, डिप्रेशन या चिंता से जुड़ा होता है। अगर सिर पर चोट लगने के बाद सिरदर्द हो, या सिरदर्द के साथ गर्दन में अकड़न, बुखार, उलझन, होश खोना, या आँख या कान में दर्द हो, तो तुरंत डॉक्टर की मदद लें। [1]"
    }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is fever?"
+   ],
+   "question": "What is dengue fever and how is it treated?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is fever?",
+    "What is dengue?"
+   ],
+   "question": "What is dengue fever and how is it treated?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is fever?"
+   ],
+   "question": "What about typhoid?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is fever?"
+   ],
+   "question": "What is Lyme disease and how is it treated?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "te",
+   "history": [
+    "జ్వరం అంటే ఏమిటి?"
+   ],
+   "question": "డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "hi",
+   "history": [
+    "बुखार क्या है?"
+   ],
+   "question": "डेंगू बुखार क्या है और इसका इलाज कैसे होता है?",
+   "expected": {
+    "followup": null,
+    "covered": false,
+    "urls": [],
+    "answer": ""
+   }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is fever?"
+   ],
+   "question": "What is the treatment for it?",
+   "expected": {
+    "followup": "What is fever? What is the treatment for it?",
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/fever.html"
+    ],
+    "answer": "A fever is a body temperature that is higher than normal. A normal temperature can vary from person to person, but it is usually around 98.6 °F (37 °C). Treatment depends on the cause of your fever. Adults can also take aspirin, but children with fevers should not take aspirin. [1]"
+   }
+  },
+  {
+   "lang": "en",
+   "history": [
+    "What is diabetes?"
+   ],
+   "question": "What are its signs?",
+   "expected": {
+    "followup": "What is diabetes? What are its signs?",
+    "covered": true,
+    "urls": [
+     "https://medlineplus.gov/diabetes.html"
+    ],
+    "answer": "Diabetes, also known as diabetes mellitus, is a disease in which your blood glucose, or blood sugar, levels are too high. Glucose is your body's main source of energy. The symptoms of diabetes may include: feeling very thirsty, feeling very hungry, urinating (peeing) more often, including at night, fatigue, blurry vision, numbness or tingling in the feet or hands, sores that do not heal, losing weight without trying. The symptoms of type 1 diabetes usually come on quickly and can be severe. [1]"
+   }
   }
  ]
 }

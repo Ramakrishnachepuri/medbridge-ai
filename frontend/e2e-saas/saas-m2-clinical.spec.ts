@@ -101,6 +101,66 @@ test.describe("M2 doctor workspace (demo env)", () => {
     expect(errors).toEqual([]);
   });
 
+  // M10 G7 (d-sign, d-notes): a signed note is locked; the doctor amends it in the visit and from Notes > Signed.
+  // The amendment is a new version that replaces the signed one once it is signed itself (step-up kept).
+  test("G7: amend a signed note in the visit and from Notes; the signed version is kept and marked replaced", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    await openWs(page, "doctor");
+    await page.getByTestId("dash-patient").first().getByRole("button", { name: "Open chart" }).click();
+    await expect(page.getByTestId("chart-header")).toContainText("Asha");
+    await page.getByTestId("start-consult").click();
+    await page.getByTestId("scribe-skip").click(); // write the note without recording
+    await page.getByTestId("note-manual").click();
+    await page.getByTestId("soap-subjective").fill("Cough for 2 days (synthetic)");
+    await page.getByTestId("soap-assessment").fill("Viral cough (synthetic)");
+    await page.getByTestId("soap-plan").fill("Rest and fluids.");
+    await page.getByTestId("note-approve").click();
+    await page.getByTestId("stepup-code").fill("246810");
+    await page.getByTestId("stepup-submit").click();
+    await expect(page.getByTestId("note-signed")).toContainText("Any change needs an amendment");
+    await expect(page.getByTestId("soap-plan")).toHaveAttribute("readonly", "");
+    // amend in the visit: the signed text comes across, editable, and says which version it replaces
+    await page.getByTestId("note-amend").click();
+    await expect(page.getByTestId("note-amend-draft")).toContainText("amendment to signed version 1");
+    await expect(page.getByTestId("soap-plan")).toHaveValue("Rest and fluids.");
+    await expect(page.getByTestId("soap-plan")).not.toHaveAttribute("readonly", "");
+    await page.getByTestId("soap-plan").fill("Rest and fluids. Review in 1 week.");
+    await page.getByTestId("note-approve").click();
+    const stepUp = page.getByTestId("stepup-dialog");
+    await expect(stepUp.or(page.getByTestId("note-signed")).first()).toBeVisible();
+    if (await stepUp.isVisible()) {
+      await page.getByTestId("stepup-code").fill("246810");
+      await page.getByTestId("stepup-submit").click();
+    }
+    await expect(page.getByTestId("note-signed")).toBeVisible();
+    await expect(page.getByTestId("note-amend-draft")).toHaveCount(0);
+    await expect(page.getByTestId("soap-plan")).toHaveValue("Rest and fluids. Review in 1 week.");
+    // Notes > Signed: version 1 kept and marked replaced (no Amend), version 2 signed with Amend
+    await openTab(page, "notes");
+    await page.getByTestId("notes-filter-signed").click();
+    await page.getByTestId("notes-patient-row").filter({ hasText: "Asha" }).getByTestId("notes-patient-open").click();
+    const rows = page.getByTestId("notes-signed-row");
+    await expect(rows).toHaveCount(2);
+    const replaced = page.locator('[data-testid="notes-signed-row"][data-status="amended"]');
+    const signed = page.locator('[data-testid="notes-signed-row"][data-status="signed"]');
+    await expect(replaced).toContainText("version 1");
+    await expect(replaced).toContainText("Replaced by a newer version");
+    await expect(replaced.getByTestId("notes-amend")).toHaveCount(0);
+    await expect(signed).toContainText("version 2");
+    await signed.getByTestId("notes-amend").click();
+    // the visit opens at its note step on the new amendment draft (version 3)
+    await expect(page.getByTestId("consult-step-label")).toContainText("Step 3 of 5");
+    await expect(page.getByTestId("note-amend-draft")).toContainText("amendment to signed version 2");
+    await expect(page.getByTestId("soap-plan")).toHaveValue("Rest and fluids. Review in 1 week.");
+    // a second Amend from Notes opens the same draft, it does not add another
+    await openTab(page, "notes");
+    await page.getByTestId("notes-filter-signed").click();
+    await page.getByTestId("notes-patient-row").filter({ hasText: "Asha" }).getByTestId("notes-patient-open").click();
+    await expect(page.locator('[data-testid="notes-signed-row"][data-status="signed"]').getByTestId("notes-amend")).toHaveText("Open the amendment");
+    expect(errors).toEqual([]);
+  });
+
   test("Ask MedBridge answers with citations or says not covered", async ({ page }) => {
     await openWs(page, "doctor");
     await page.getByTestId("dc-nav-assistant").click(); // M7: Medical reference in the top bar of every doctor screen

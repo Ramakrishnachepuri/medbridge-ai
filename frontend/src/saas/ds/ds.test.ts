@@ -157,6 +157,36 @@ describe("components", () => {
   });
 });
 
+describe("UAT N2: the sheet keeps focus inside", () => {
+  it("Tab and Shift+Tab go round the sheet, focus outside comes back, Escape closes, focus returns to the opener", async () => {
+    const opener = document.createElement("button");
+    opener.textContent = "Stop helping";
+    const outside = document.createElement("button");
+    document.body.append(opener, outside);
+    opener.focus();
+    const onClose = vi.fn();
+    const kids = [createElement("button", { key: "a", "data-testid": "sh-a" }, "Keep helping"), createElement("button", { key: "b", "data-testid": "sh-b" }, "Yes, stop")];
+    await mount(createElement(Sheet, { title: "Stop helping Asha?", onClose, testId: "sh", children: kids }));
+    const d = q("sh");
+    const tab = (shift = false) => act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: shift, bubbles: true, cancelable: true })));
+    expect(document.activeElement).toBe(q("sh-a")); // the first action, not the close button
+    q("sh-b").focus();
+    await tab();
+    expect(document.activeElement).toBe(q("sh-close")); // from the last control round to the first (the close button)
+    await tab(true);
+    expect(document.activeElement).toBe(q("sh-b")); // and back round from the first to the last
+    await act(async () => outside.focus());
+    expect(d.contains(document.activeElement)).toBe(true);
+    await act(async () => void q("sh-b").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    act(() => root!.unmount());
+    root = null;
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+    outside.remove();
+  });
+});
+
 describe("words", () => {
   it("every built-in string has English, Telugu and Hindi, different from English, with the copy rules", () => {
     for (const [k, t] of Object.entries(DS_TEXT)) {

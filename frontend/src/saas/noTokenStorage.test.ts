@@ -29,16 +29,36 @@ describe("no auth token in browser storage (DEC-7)", () => {
   // never for a token: saas-m9-parity's language and country choice (localStorage keys mb.lang and
   // mb.country, a language code and a country code only, shell/prefs.ts) and saas-m9-offline's removal of
   // the provably empty v1 "medbridge-personal" database (IndexedDB, offline/register.ts, owner rule
-  // 15 Dec 12:30). Every other SaaS source still touches none of them, and those two are pinned below.
+  // 15 Dec 12:30). M10-LEGACY adds a third, legacy/v1Device.ts: the read-only detection and backup of the
+  // records the v1.1.1 app keeps in that same database (owner, 15 Dec 12:30). Every other SaaS source still
+  // touches none of them, and those three are pinned below.
   const STORAGE = /\b(localStorage|sessionStorage|indexedDB|IDBFactory|document\.cookie)\b/;
   const PREFS = join(ROOT, "shell", "prefs.ts");
   const LEGACY_DB = join(ROOT, "offline", "register.ts");
+  const V1_DEVICE = join(ROOT, "legacy", "v1Device.ts");
 
-  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie (except the two pinned below)", () => {
-    const bad = files.filter((f) => f !== PREFS && f !== LEGACY_DB && STORAGE.test(code(readFileSync(f, "utf8"))));
+  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie (except the three pinned below)", () => {
+    const bad = files.filter((f) => f !== PREFS && f !== LEGACY_DB && f !== V1_DEVICE && STORAGE.test(code(readFileSync(f, "utf8"))));
     expect(bad).toEqual([]);
     expect(files).toContain(PREFS);
     expect(files).toContain(LEGACY_DB);
+    expect(files).toContain(V1_DEVICE);
+  });
+
+  it("legacy/v1Device.ts: IndexedDB only, medbridge-personal only, opened without a version, read only, never written or deleted", () => {
+    const src = code(readFileSync(V1_DEVICE, "utf8"));
+    expect(src).not.toMatch(/\b(localStorage|sessionStorage|document\.cookie|caches)\b/);
+    expect(src).toMatch(/export const V1_DB = "medbridge-personal";/);
+    // the only factory calls: list the databases, and open one by name with no version
+    expect(src.match(/idb\.\w+\([^)]*\)/g)).toEqual(["idb.open(name)", "idb.databases()"]);
+    expect(src.match(/openExisting\([^)]*\)/g)?.filter((c) => !/^openExisting\((idb|idb: IDBFactory, name: string = V1_DB)\)$/.test(c))).toEqual([]);
+    expect(src).not.toMatch(/deleteDatabase|\.(put|add|delete|clear|createObjectStore|createIndex|deleteObjectStore)\(/);
+    expect(src).not.toMatch(/"readwrite"|"versionchange"/);
+    expect(src.match(/\.transaction\([^)]*\)/g)).toEqual(['.transaction(names, "readonly")', '.transaction(["profiles", "reports", "medicines"], "readonly")']);
+    // detection counts; the backup reads the three stores a v1.1.1 backup file holds, nothing else
+    expect(src.match(/objectStore\([^)]*\)\.\w+\(/g)).toEqual(["objectStore(n).count(", 'objectStore("profiles").getAll(', 'objectStore("reports").getAll(', 'objectStore("medicines").getAll(']);
+    expect(src).not.toMatch(/open\([^)]*V1_DEMO_DB|openExisting\(\w+, V1_DEMO_DB|"medbridge-demo"\)/); // medbridge-demo is never opened
+    expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|token|csrf|bearer/i);
   });
 
   it("shell/prefs.ts: localStorage only, for the keys mb.lang and mb.country only, with checked values", () => {

@@ -250,7 +250,15 @@ describe("p-delete (O3)", () => {
       expect(src, e.key).toContain(`"title": "${e.title}"`);
       expect(src, e.key).toContain(`"detail": "${e.detail}"`);
     }
-    const restore = { deletionExceptions: async () => ({ immediate: true, exceptions: [{ key: "activity_log", title: "x", detail: "y", applies_to: ["erase_all"] }], note: "" }) } as unknown as RestoreApi;
+    // UAT P1: a real method that needs its object, as the HTTP adapter does (restoreHttp.ts uses this.h), so a
+    // detached call fails here as it did on the review build
+    class FakeRestore {
+      h = { exceptions: [{ key: "activity_log", title: "x", detail: "y", applies_to: ["erase_all"] }] };
+      async deletionExceptions() {
+        return { immediate: true, exceptions: this.h.exceptions, note: "" };
+      }
+    }
+    const restore = new FakeRestore() as unknown as RestoreApi;
     const client = { patient: patientApi() } as unknown as SaasClient;
     await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(PrivacyTab, { client, pid: PID, name: "Asha", lang: "en", onBack: () => undefined, onChanged: () => undefined, onClosed: () => undefined })));
     await click(q("pa-privacy-row-delete"));

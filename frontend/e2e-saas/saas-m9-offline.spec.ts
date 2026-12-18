@@ -633,8 +633,9 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
     const files = await shellFiles(page);
     await viewOwnRecords(page);
     await expectShellOnly(page, files, "patient, records viewed");
-    // loading the page, signing in and drawing records touched no IndexedDB at all (not even databases())
-    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out").toBe(0);
+    // loading the page, signing in and drawing records touched no IndexedDB except the one M10-LEGACY check
+    // of this page load (legacy/v1Device.ts: one databases(); here no v1.1.1 database, so nothing opened)
+    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out: the M10-LEGACY check only").toBe(1);
     await switchTo(page, "family");
     await viewFamilyRecords(page);
     await expectShellOnly(page, files, "after switching to family");
@@ -731,7 +732,8 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
     await signInAs(page, PERSONA.multi, "patient.html");
     await viewOwnRecords(page);
     await expectShellOnly(page, files, "legacy: patient", { legacy });
-    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out").toBe(0);
+    // M10-LEGACY: the one detection of this page load (one databases(), then counted only: expectShellOnly checks no read)
+    expect((await idbAccess(page)).lists, "databases() before any switch or sign-out: the M10-LEGACY check only").toBe(1);
     await switchTo(page, "doctor");
     await viewDoctorReads(page, st);
     await expectShellOnly(page, files, "legacy: doctor", { legacy });
@@ -744,7 +746,7 @@ test.describe("M9 WP-O offline: no health data in browser storage across workspa
     await expectShellOnly(page, files, "legacy: family, offline then back online", { legacy });
     // the switch check found it populated: it opened it without a version, counted, and kept it
     const acc = await idbAccess(page);
-    expect(acc.lists, "one databases() per switch").toBe(3);
+    expect(acc.lists, "one databases() per switch, plus the one M10-LEGACY check at sign-in").toBe(4);
     expect(acc.opens.every((o) => o.name === V1_DB && o.version === null)).toBe(true);
     expect(acc.counts.every((c) => c.startsWith(`${V1_DB}/`))).toBe(true);
     await page.reload();

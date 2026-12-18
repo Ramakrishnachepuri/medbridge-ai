@@ -153,3 +153,33 @@ eachSize(() => {
     await expect(page.getByTestId("note-panel")).toContainText(/AI draft|Write a note|Draft with the AI Medical Scribe/);
   });
 });
+
+// UAT N2 (2026-12-18): the Stop helping sheet kept no keyboard focus (Tab left the dialog). Now Tab and Shift+Tab
+// go round the sheet's own controls, Escape closes it, and focus goes back to Stop helping.
+test("UAT N2: the Stop helping sheet keeps Tab inside, Escape closes it, focus returns to Stop helping", async ({ page }) => {
+  await start(page, "family");
+  const row = page.getByTestId("family-row").filter({ has: page.getByTestId("fam-open") }).first();
+  await row.getByTestId("fam-open").click();
+  await expect(page.getByTestId("fam-leave")).toBeVisible();
+  await page.getByTestId("fam-leave").focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByTestId("fam-leave-confirm");
+  await expect(sheet).toBeVisible();
+  const inside = () => sheet.evaluate((d) => d.contains(document.activeElement));
+  await expect.poll(inside).toBe(true);
+  const seen = new Set<string>();
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press("Tab");
+    expect(await inside(), `Tab ${i + 1} stays in the sheet`).toBe(true);
+    seen.add(await page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? ""));
+  }
+  expect([...seen].sort()).toEqual(["fam-leave-confirm-close", "fam-leave-no", "fam-leave-yes"]); // round its three controls
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press("Shift+Tab");
+    expect(await inside(), `Shift+Tab ${i + 1} stays in the sheet`).toBe(true);
+  }
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId("fam-leave")).toBeFocused();
+  await expect(page.getByTestId("fam-person")).toBeVisible(); // Escape keeps helping
+});

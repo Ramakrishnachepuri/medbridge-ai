@@ -87,6 +87,24 @@ def test_followup_rule_and_browser_fixture_are_the_same():
     assert al.followup_question("How is it treated?", ["What is fever?", "What is diabetes?"]) == "What is diabetes? How is it treated?"
 
 
+def test_uat_e4_a_new_topic_with_it_is_not_answered_with_the_earlier_page(login):
+    """UAT E4 (2026-12-18): dengue asked after fever was answered with the Fever page (aspirin advice) as a
+    follow-up because of its "it". A question naming a topic of its own stands alone, so it is not covered."""
+    asha = login("asha")
+    q = "What is dengue fever and how is it treated?"
+    for hist in (["What is fever?"], ["What is fever?", "What is dengue?"]):
+        r = asha.post("/api/v2/patient/ask", {"question": q, "language": "en", "history": hist}).json()
+        assert r["kind"] == "not_covered" and r["followup"] is False and r["citations"] == [], (hist, r)
+        assert "aspirin" not in r["answer"].lower()
+    for lang, hist, q2 in (("te", "జ్వరం అంటే ఏమిటి?", "డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?"), ("hi", "बुखार क्या है?", "डेंगू बुखार क्या है और इसका इलाज कैसे होता है?"), ("en", "What is fever?", "What about typhoid?")):
+        r = asha.post("/api/v2/patient/ask", {"question": q2, "language": lang, "history": [hist]}).json()
+        assert r["kind"] == "not_covered" and r["followup"] is False, (lang, r)
+    # a question about the earlier topic itself still follows on
+    r = asha.post("/api/v2/patient/ask", {"question": "What is the treatment for it?", "language": "en", "history": ["What is fever?"]}).json()
+    assert r["followup"] is True and [c["url"] for c in r["citations"]] == ["https://medlineplus.gov/fever.html"]
+    assert al.names_own_topic("What is dengue fever and how is it treated?") and not al.names_own_topic("What are its symptoms?")
+
+
 # ---------------------------------------------------------------- #26 confirmed country
 @pytest.mark.parametrize(
     "choice, in_india, expect",

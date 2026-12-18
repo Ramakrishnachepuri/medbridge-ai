@@ -24,6 +24,19 @@ import { AuthFlow, AuthLayout } from "./auth/AuthScreens";
 import { pageInvite } from "./auth/authErrors";
 import { StepUpHost } from "./auth/StepUp";
 import { Button, Note, TextField } from "./ds/components";
+import { OfflineAskPanel } from "./offline/OfflineAskPanel";
+import { OfflineGate } from "./offline/OfflineGate";
+
+/** M9 WP-O, UAT M1 to M3: the sign-in screens need the internet (offline: the notice, the form disabled, and a
+ * general question from the built-in library). Only these screens: the opened workspace is never inside it. */
+function SignInGate({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <OfflineGate notice="signin" testId="signin-offline-gate">{children}</OfflineGate>
+      <OfflineAskPanel />
+    </>
+  );
+}
 
 type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
@@ -160,15 +173,17 @@ export default function CommonSignIn() {
 
   if (state.kind === "form" && opts) {
     return (
-      <AuthFlow
-        api={accounts}
-        session={{ adopt: (t) => client.adopt(t), mfaEnrol: () => client.mfaEnrol(), mfaVerify: async (c) => void (await client.mfaVerify(c)) }}
-        options={opts}
-        lang={lang}
-        onLang={setLang}
-        invite={invite}
-        onSignedIn={async () => land(await client.me())}
-      />
+      <SignInGate>
+        <AuthFlow
+          api={accounts}
+          session={{ adopt: (t) => client.adopt(t), mfaEnrol: () => client.mfaEnrol(), mfaVerify: async (c) => void (await client.mfaVerify(c)) }}
+          options={opts}
+          lang={lang}
+          onLang={setLang}
+          invite={invite}
+          onSignedIn={async () => land(await client.me())}
+        />
+      </SignInGate>
     );
   }
 
@@ -176,7 +191,7 @@ export default function CommonSignIn() {
   // behaviour), drawn in the redesign's sign-in style (mockup a-signin).
   const heading = state.kind === "choose" ? st(lang, "chooseTitle") : st(lang, "title");
   return (
-    <>
+    <SignInGate>
       <AuthLayout lang={lang} onLang={setLang} heading={heading} testId="review-common-signin">
         {state.kind === "checking" ? (
           <p className="m-0 text-center text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
@@ -235,6 +250,6 @@ export default function CommonSignIn() {
           <a href="/welcome.html" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
         </p>
       </AuthLayout>
-    </>
+    </SignInGate>
   );
 }

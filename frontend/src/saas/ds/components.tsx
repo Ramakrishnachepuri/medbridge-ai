@@ -409,7 +409,14 @@ export function BackHeader({ title, onBack, action, lang = "en", id = "ws-page-t
   );
 }
 
-/** A confirmation sheet over the page (.sheet): bottom sheet on phones, centred dialog on wider screens. */
+const SHEET_FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+/** The controls Tab reaches inside a sheet, in page order (hidden ones left out). */
+function sheetFocusables(b: HTMLElement): HTMLElement[] {
+  return [...b.querySelectorAll<HTMLElement>(SHEET_FOCUSABLE)].filter((el) => !el.closest("[hidden],[inert]") && el.getAttribute("aria-hidden") !== "true");
+}
+
+/** A confirmation sheet over the page (.sheet): bottom sheet on phones, centred dialog on wider screens. Focus
+ * stays inside while it is open (Tab and Shift+Tab go round), Escape closes it, and focus goes back to the opener. */
 export function Sheet({ title, children, onClose, lang = "en", testId = "ds-sheet" }: { title: string; children: React.ReactNode; onClose: () => void; lang?: Lang; testId?: string }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -417,11 +424,39 @@ export function Sheet({ title, children, onClose, lang = "en", testId = "ds-shee
     const prev = document.activeElement as HTMLElement | null;
     const first = box.current?.querySelector<HTMLElement>("input,button:not([data-sheet-close]),[tabindex]");
     (first ?? box.current)?.focus({ preventScroll: true });
-    return () => prev?.focus?.({ preventScroll: true });
+    // UAT N2 (2026-12-18): focus stays in the sheet while it is open (a focus that lands outside comes back)
+    const keepIn = (e: FocusEvent) => {
+      const b = box.current;
+      if (b && e.target instanceof Node && !b.contains(e.target)) (sheetFocusables(b)[0] ?? b).focus({ preventScroll: true });
+    };
+    document.addEventListener("focusin", keepIn);
+    return () => {
+      document.removeEventListener("focusin", keepIn);
+      prev?.focus?.({ preventScroll: true }); // back to the button that opened it
+    };
   }, []);
+  // UAT N2: Tab and Shift+Tab go round the sheet's own controls; Escape closes it
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== "Tab" || !box.current) return;
+    const f = sheetFocusables(box.current);
+    if (!f.length) return e.preventDefault();
+    const at = document.activeElement;
+    if (e.shiftKey && (at === f[0] || at === box.current)) {
+      e.preventDefault();
+      f[f.length - 1].focus();
+    } else if (!e.shiftKey && at === f[f.length - 1]) {
+      e.preventDefault();
+      f[0].focus();
+    }
+  };
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-[rgba(20,10,12,0.42)] md:items-center md:p-4" onClick={(e) => e.target === e.currentTarget && onClose()} data-testid={`${testId}-scrim`}>
-      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} onKeyDown={(e) => e.key === "Escape" && onClose()} className="max-h-[90vh] w-full max-w-[520px] overflow-auto rounded-t-[20px] bg-white px-[18px] pb-[26px] pt-5 outline-none md:rounded-[18px]" data-testid={testId}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby={id} tabIndex={-1} onKeyDown={onKey} className="max-h-[90vh] w-full max-w-[520px] overflow-auto rounded-t-[20px] bg-white px-[18px] pb-[26px] pt-5 outline-none md:rounded-[18px]" data-testid={testId}>
         <div className="mb-2 flex items-start gap-2">
           <h2 id={id} className="m-0 flex-1 text-[19px] font-bold leading-tight">{title}</h2>
           <button type="button" data-sheet-close onClick={onClose} aria-label={dsT(lang, "close")} className={`-mr-2 -mt-2 inline-grid h-11 w-11 place-items-center rounded-full text-[#5f6166] hover:bg-[#f8edf0] ${FOCUS}`} data-testid={`${testId}-close`}>

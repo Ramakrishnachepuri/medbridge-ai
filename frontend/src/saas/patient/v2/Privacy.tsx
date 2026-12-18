@@ -7,6 +7,8 @@ import { useContext, useEffect, useState } from "react";
 import { Button, Checkbox, LoadingState, Note, Row, Rows, StatusLine } from "../../ds";
 import { type Lang, pick } from "../../shell/i18n";
 import type { SaasClient } from "../../types";
+import { DeviceRecords, hasV1Records, useV1Device } from "../../legacy/DeviceRecords";
+import { lt } from "../../legacy/legacyText";
 import { ImportBlock } from "../DataRightsSection";
 import { DeleteFlow } from "../DeleteFlow";
 import type { DeleteWhat } from "../deleteText";
@@ -21,7 +23,7 @@ import { EXCEPTION_TEXT, EXCEPTIONS_FALLBACK, EXCEPTIONS_NOTE, vt } from "./text
 import { H2, Hint, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
 
-type S = "main" | "safe" | "consents" | "history" | "export" | "import" | "delete" | "delete-items";
+type S = "main" | "safe" | "consents" | "history" | "export" | "import" | "device" | "delete" | "delete-items";
 const KINDS: EraseKind[] = ["reports", "medicines", "readings", "chats"];
 
 function keptText(lang: Lang, kept: EraseResult["kept"]): string {
@@ -31,7 +33,8 @@ function keptText(lang: Lang, kept: EraseResult["kept"]): string {
 
 export function PrivacyTab({ client, pid, name, lang, initial, onBack, onChanged, onClosed }: { client: SaasClient; pid: string; name: string; lang: Lang; initial?: string; onBack: () => void; onChanged: (notice: string) => void; onClosed: (notice: string) => void }) {
   const restore = useContext(RestoreCtx);
-  const nav = useStack<S>(initial === "emergency" ? ["main", "history"] : ["main"]);
+  const v1dev = useV1Device(); // M10-LEGACY: records the first app left on this device (counted only)
+  const nav = useStack<S>(initial === "emergency" ? ["main", "history"] : initial === "device" ? ["main", "device"] : ["main"]);
   const s = nav.top;
   const api = client.patient!;
   const sub = (id: S, title: string, body: React.ReactNode) => (
@@ -44,6 +47,7 @@ export function PrivacyTab({ client, pid, name, lang, initial, onBack, onChanged
   if (s === "history") return sub("history", vt(lang, "pHistory"), <HistoryView api={api} pid={pid} lang={lang} focus={initial} />);
   if (s === "export") return sub("export", vt(lang, "pExport"), <Export client={client} pid={pid} lang={lang} />);
   if (s === "import" && restore) return sub("import", vt(lang, "pImport"), <ImportBlock key={pid} pid={pid} name={name} lang={lang} />);
+  if (s === "device") return sub("device", lt(lang, "row"), <DeviceRecords key={pid} pid={pid} name={name} lang={lang} />);
   if (s === "delete" || s === "delete-items") return <DeleteScreen pid={pid} name={name} lang={lang} items={s === "delete-items"} onItems={() => nav.push("delete-items")} onBack={nav.back} onChanged={onChanged} onClosed={onClosed} />;
   const rows: [S, Parameters<typeof Row>[0]["icon"], string, string][] = [
     ["safe", "shieldok", vt(lang, "pSafe"), vt(lang, "pSafeSub")],
@@ -51,6 +55,7 @@ export function PrivacyTab({ client, pid, name, lang, initial, onBack, onChanged
     ["history", "eye", vt(lang, "pHistory"), vt(lang, "pHistorySub")],
     ...(client.exportRecord ? [["export", "download", vt(lang, "pExport"), vt(lang, "pExportSub")] as [S, "download", string, string]] : []),
     ...(restore ? [["import", "upload", vt(lang, "pImport"), vt(lang, "pImportSub")] as [S, "upload", string, string]] : []),
+    ...(hasV1Records(v1dev) ? [["device", "device", lt(lang, "row"), lt(lang, "rowSub")] as [S, "device", string, string]] : []),
     ...(restore ? [["delete", "trash", vt(lang, "pDelete"), vt(lang, "pDeleteSub")] as [S, "trash", string, string]] : []),
   ];
   return (
@@ -112,9 +117,9 @@ function useExceptions(): Exception[] | null {
   const [ex, setEx] = useState<Exception[] | null>(null);
   useEffect(() => {
     let live = true;
-    const get = restore?.deletionExceptions;
-    if (!get) setEx(EXCEPTIONS_FALLBACK);
-    else get().then((r) => live && setEx(r.exceptions), () => live && setEx(EXCEPTIONS_FALLBACK));
+    // UAT P1 (2026-12-18): call it on its object; detached, the HTTP adapter lost "this" and the page went white
+    if (!restore?.deletionExceptions) setEx(EXCEPTIONS_FALLBACK);
+    else restore.deletionExceptions().then((r) => live && setEx(r.exceptions), () => live && setEx(EXCEPTIONS_FALLBACK));
     return () => {
       live = false;
     };

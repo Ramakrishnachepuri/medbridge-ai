@@ -158,3 +158,21 @@ export const VITAL_LABEL: Record<string, string> = {
 export function canRecordAudio(w: { MediaRecorder?: unknown; navigator?: { mediaDevices?: { getUserMedia?: unknown } } } | undefined = typeof window === "undefined" ? undefined : (window as never)): boolean {
   return !!w && typeof w.MediaRecorder === "function" && typeof w.navigator?.mediaDevices?.getUserMedia === "function";
 }
+
+// ---------------- M10 G7: amending a signed note (d-sign, d-notes) ----------------
+/** The note a visit works on now: its newest version that is not discarded or replaced (an amendment draft
+ * comes after the signed version it amends, so it is the one that opens). */
+export function currentNoteOf<N extends Pick<Note, "encounter_id" | "status" | "version">>(notes: N[], eid: string): N | null {
+  const live = notes.filter((n) => n.encounter_id === eid && n.status !== "discarded" && n.status !== "amended");
+  return live.reduce<N | null>((best, n) => (!best || n.version > best.version ? n : best), null);
+}
+/** An amendment of this signed note that is not signed yet, so a second press opens it instead of adding another. */
+export function openAmendmentOf<N extends Pick<Note, "supersedes_id" | "status">>(notes: N[], signedId: string): N | null {
+  return notes.find((n) => n.supersedes_id === signedId && (n.status === "draft" || n.status === "approved" || n.status === "ai_draft")) ?? null;
+}
+/** The amendment starts as the signed text, every part sent (the API stores the body it is given). */
+export function amendBodyOf(b: Partial<Soap>): Soap {
+  return { subjective: String(b.subjective ?? ""), objective: String(b.objective ?? ""), assessment: String(b.assessment ?? ""), plan: String(b.plan ?? "") };
+}
+/** Only a signed note can be amended (0004 note_amend); a replaced one already has a newer version. */
+export const canAmend = (n: Pick<Note, "status"> | null | undefined) => n?.status === "signed";

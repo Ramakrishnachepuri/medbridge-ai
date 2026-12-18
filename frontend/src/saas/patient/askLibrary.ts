@@ -488,8 +488,25 @@ export function isFollowup(question: string): boolean {
   return (question.match(INDIC_WORD) ?? []).some((w) => FOLLOW_INDIC.has(w.replace(ZW, "")));
 }
 
+// UAT E4 (2026-12-18), same rule as ask_library.names_own_topic: a question that names a new topic of its own
+// (another condition anywhere, or "what is X" where X is not a pointing word or a word about the earlier topic)
+// is never a follow-up, so "What is dengue fever and how is it treated?" after "What is fever?" is not covered.
+const OWN_SUBJECT_EN = /^\s*(?:what\s+is|what\s+are|what\s*'?s|tell\s+me\s+about|explain|define|meaning\s+of)\s+(?:(?:a|an|the)\s+)?([a-z][a-z'-]*)/i;
+const POINTING_OR_ASPECT = new Set(
+  ("it its this that these those they them their there treatment treatments cure symptoms symptom signs sign cause causes " +
+    "reason reasons risk risks test tests result results normal level levels range meaning difference best right usual " +
+    "way ways side effect effects dose doses medicine medicines diet food foods prevention outlook").split(" "),
+);
+
+export function namesOwnTopic(question: string): boolean {
+  if ((question.toLowerCase().match(/[a-z]+/g) ?? []).some((w) => OTHER_CONDITIONS.has(w))) return true;
+  if ((question.match(INDIC_WORD) ?? []).some((w) => OTHER_CONDITIONS.has(w.replace(ZW, "")))) return true;
+  const m = OWN_SUBJECT_EN.exec(question);
+  return !!m && !POINTING_OR_ASPECT.has(m[1].toLowerCase());
+}
+
 export function followupQuestion(question: string, history: string[]): string | null {
-  if (!history.length || matchTopics(question).length || !isFollowup(question)) return null;
+  if (!history.length || matchTopics(question).length || namesOwnTopic(question) || !isFollowup(question)) return null;
   for (const prev of history.slice(-6).reverse()) if (matchTopics(prev).length) return `${prev} ${question}`;
   return null;
 }

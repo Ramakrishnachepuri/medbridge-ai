@@ -93,6 +93,21 @@ describe("#25 one conversation per person, follow-ups, Clear", () => {
     expect(q("pa-ask-suggestions")).not.toBeNull();
   });
 
+  it("UAT E4: dengue after fever is not covered (never the Fever page as a follow-up); a question about fever still follows on", async () => {
+    const { api } = fakeApi();
+    await show(api);
+    await type("What is fever?");
+    await type("What is dengue fever and how is it treated?");
+    expect(q("pa-ask-answer")?.dataset.followup).not.toBe("true");
+    expect(q("pa-ask-followup")).toBeNull();
+    expect(q("pa-ask-answer")!.textContent).not.toMatch(/aspirin/i);
+    expect(followupQuestion("What is dengue fever and how is it treated?", ["What is fever?", "What is dengue?"])).toBeNull();
+    expect(followupQuestion("What about typhoid?", ["What is fever?"])).toBeNull();
+    expect(followupQuestion("డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?", ["జ్వరం అంటే ఏమిటి?"])).toBeNull();
+    expect(followupQuestion("डेंगू बुखार क्या है और इसका इलाज कैसे होता है?", ["बुखार क्या है?"])).toBeNull();
+    expect(followupQuestion("What is the treatment for it?", ["What is fever?"])).toBe("What is fever? What is the treatment for it?");
+  });
+
   it("an answer that arrives after Clear is never added back", async () => {
     let release!: (a: AskAnswer) => void;
     const { api } = fakeApi({ ask: () => new Promise<AskAnswer>((r) => (release = r)) });

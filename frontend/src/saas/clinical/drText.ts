@@ -224,6 +224,12 @@ const S = {
   "Practice conversation (demo, no microphone)": ["అభ్యాస సంభాషణ (డెమో, మైక్రోఫోన్ లేదు)", "अभ्यास बातचीत (डेमो, माइक्रोफ़ोन नहीं)"],
   "Suggested care plan (AI draft)": ["సూచించిన కేర్ ప్లాన్ (AI డ్రాఫ్ట్)", "सुझाया गया केयर प्लान (AI ड्राफ़्ट)"],
   "Medicine (synthetic catalogue)": ["మందు (కల్పిత జాబితా)", "दवा (काल्पनिक सूची)"],
+  // M10 G7 (d-sign, d-notes): amend a signed note. The signed version stays on record and is marked as replaced.
+  "Amend this note": ["ఈ నోట్‌ను సవరించండి", "इस नोट में संशोधन करें"],
+  "Amend": ["సవరించండి", "संशोधन करें"],
+  "Open the amendment": ["సవరణను తెరవండి", "संशोधन खोलें"],
+  "This is an amendment to signed version {n}. Change what is needed, then sign it. The signed version stays on record and is marked as replaced.": ["ఇది సంతకం చేసిన వెర్షన్ {n}కు సవరణ. అవసరమైనది మార్చి, ఆపై సంతకం చేయండి. సంతకం చేసిన వెర్షన్ రికార్డులో ఉంటుంది, భర్తీ చేయబడినట్లు గుర్తించబడుతుంది.", "यह हस्ताक्षरित संस्करण {n} का संशोधन है। जो ज़रूरी हो बदलें, फिर हस्ताक्षर करें। हस्ताक्षरित संस्करण रिकॉर्ड में रहता है और बदला गया दिखता है।"],
+  "Replaced by a newer version": ["కొత్త వెర్షన్‌తో భర్తీ చేయబడింది", "नए संस्करण से बदला गया"],
 } as const;
 export type DXKey = keyof typeof S;
 const fill = (s: string, vars?: Record<string, string | number>) => (vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s);

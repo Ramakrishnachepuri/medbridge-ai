@@ -6,6 +6,7 @@ import { InitialsAvatar, Note, Row, SectionHeader, SummaryRow, Tile, Tiles } fro
 import { greeting, td } from "../../shell/dashText";
 import { deviceZone } from "../../shell/zone";
 import { modeText } from "../ptText";
+import { DeviceRecordsNotice } from "../../legacy/DeviceRecords";
 import { RestoreCtx } from "../restoreParts";
 import { fmtDate } from "../reports/logic";
 import { istText, localText } from "../logic";
@@ -99,6 +100,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
               <Row icon="alert" title={vt(lang, "emergencyUsed")} onClick={() => onNav("privacy", "emergency")} testId="pa-tile-emergency" />
             </div>
           ) : null}
+          <DeviceRecordsNotice lang={lang} onOpen={() => onNav("privacy", "device")} />
           {h && !h.in_india ? <div className="mt-6"><Note testId="pa-not-in-india">{td(lang, "notInIndia")}</Note></div> : null}
         </div>
       </div>

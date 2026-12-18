@@ -278,11 +278,36 @@ def is_followup(question: str) -> bool:
     return any(_ZW.sub("", w) in _FOLLOW_INDIC for w in _INDIC_WORD.findall(question))
 
 
+# UAT E4 (2026-12-18): "What is dengue fever and how is it treated?" after "What is fever?" was answered with
+# the Fever page because of its "it". A question that names a new topic of its own (one the library has no
+# page for) is never a follow-up, so it is "not covered" as when asked first. It names its own topic when it
+# names another condition ("dengue", "typhoid", "డెంగ్యూ", "डेंगू") anywhere, or when it opens by asking what
+# something is ("what is X", "tell me about X") and X is not a pointing word or a word about the earlier topic
+# ("what is the treatment for it?" still follows on).
+_OWN_SUBJECT_EN = re.compile(
+    r"^\s*(?:what\s+is|what\s+are|what\s*'?s|tell\s+me\s+about|explain|define|meaning\s+of)\s+(?:(?:a|an|the)\s+)?([a-z][a-z'-]*)", re.I
+)
+_POINTING_OR_ASPECT = frozenset(
+    "it its this that these those they them their there treatment treatments cure symptoms symptom signs sign cause causes "
+    "reason reasons risk risks test tests result results normal level levels range meaning difference best right usual "
+    "way ways side effect effects dose doses medicine medicines diet food foods prevention outlook".split()
+)
+
+
+def names_own_topic(question: str) -> bool:
+    if any(w in OTHER_CONDITIONS for w in re.findall(r"[a-z]+", question.lower())):
+        return True
+    if any(_ZW.sub("", w) in OTHER_CONDITIONS for w in _INDIC_WORD.findall(question)):
+        return True
+    m = _OWN_SUBJECT_EN.match(question)
+    return bool(m) and m.group(1).lower() not in _POINTING_OR_ASPECT
+
+
 def followup_question(question: str, history: list[str]) -> str | None:
     """The question to answer when this one follows on from the conversation: the newest earlier question
     that names a library topic, then this one. None when this question stands alone (it names a topic of
-    its own, does not point back, or nothing earlier names a topic)."""
-    if not history or match_topics(question) or not is_followup(question):
+    its own, in the library or not, does not point back, or nothing earlier names a topic)."""
+    if not history or match_topics(question) or names_own_topic(question) or not is_followup(question):
         return None
     for prev in reversed(history[-6:]):
         if match_topics(prev):
@@ -594,6 +619,16 @@ FOLLOWUP_CASES = (
     ("te", ["జ్వరం అంటే ఏమిటి?"], "దాని లక్షణాలు ఏమిటి?"),
     ("hi", ["बुखार क्या है?"], "इसके लक्षण क्या हैं?"),
     ("hi", ["What is a migraine?"], "And how is it treated?"),
+    # UAT E4: a new topic of its own is never a follow-up, even with "it" or "what about"
+    ("en", ["What is fever?"], "What is dengue fever and how is it treated?"),
+    ("en", ["What is fever?", "What is dengue?"], "What is dengue fever and how is it treated?"),
+    ("en", ["What is fever?"], "What about typhoid?"),
+    ("en", ["What is fever?"], "What is Lyme disease and how is it treated?"),
+    ("te", ["జ్వరం అంటే ఏమిటి?"], "డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?"),
+    ("hi", ["बुखार क्या है?"], "डेंगू बुखार क्या है और इसका इलाज कैसे होता है?"),
+    # a question about the earlier topic still follows on
+    ("en", ["What is fever?"], "What is the treatment for it?"),
+    ("en", ["What is diabetes?"], "What are its signs?"),
 )
 
 

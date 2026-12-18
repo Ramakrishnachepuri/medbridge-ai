@@ -11,9 +11,7 @@ import "../index.css";
 import CommonSignIn from "./CommonSignIn";
 import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
-import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineBanner } from "./offline/OfflineBanner";
-import { OfflineGate } from "./offline/OfflineGate";
 import { registerShellWorker } from "./offline/register";
 
 applySaasBrand();
@@ -24,11 +22,10 @@ createRoot(document.getElementById("root")!).render(
     <SaasStringsProvider>
       <ReviewBanner />
       <OfflineBanner />
-      {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
-      <OfflineGate notice="signin" testId="signin-offline-gate">
-        <CommonSignIn />
-      </OfflineGate>
-      <OfflineAskPanel />
+      {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library. UAT M1
+          to M3 (2026-12-18): CommonSignIn puts that gate around its sign-in screens only, so the workspace it
+          opens after sign-in behaves offline exactly as on /patient.html (each tab's own gate). */}
+      <CommonSignIn />
     </SaasStringsProvider>
   </StrictMode>,
 );

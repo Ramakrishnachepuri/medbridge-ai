@@ -21,7 +21,7 @@ import { bPrimary, bQuiet, bSecondary, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
 import { errText } from "./words";
-import { SCRIPTS } from "./logic";
+import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
 import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Note, PatientRecord, Soap, Transcript } from "./types";
 import { CLINIC_TZ, daysFromToday } from "../shell/zone";
@@ -217,9 +217,9 @@ function JoinVideo({ api, tenant, apptId, lang }: { api: ClinicalApi; tenant: st
   return j.link_status === "ready" ? <span className="text-[14px] text-[#5f6166]" data-testid="consult-join-later">{dv(lang, "joinOpens", { t: fmtWhen(j.opens_at) })}</span> : null;
 }
 
-function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, onPick, onDone, onBack }: { api: ClinicalApi; tenant: string; lang: Lang; pid: string; eid: string; apptId: string | null; onPick: () => void; onDone: () => void; onBack: () => void }) {
+function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, onPick, onDone, onBack }: { api: ClinicalApi; tenant: string; lang: Lang; pid: string; eid: string; apptId: string | null; startStep?: number; onPick: () => void; onDone: () => void; onBack: () => void }) {
   const [rec, setRec] = useState<PatientRecord | null>(null);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(startStep);
   const stepNames = STEP_KEYS.map((k) => tr(lang, k));
   const [consented, setConsented] = useState(false);
   const [notice, setNotice] = useState<{ title: string; body: string; ai_written: boolean } | null>(null);
@@ -270,7 +270,10 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, onPick, onDone,
   if (!rec) return <LoadingState text={dx(lang, "Opening the consultation.")} lang={lang} />;
   if (!enc) return <EmptyState icon="stethoscope" text={dx(lang, "This consultation could not be found. Pick the patient again.")} action={dx(lang, "Go to patients")} onAction={onPick} />;
   const open = enc.status === "open";
-  const current = note ?? rec.notes.find((n) => n.encounter_id === eid && n.status !== "discarded" && n.status !== "amended") ?? null;
+  // M10 G7: the newest live version, so an amendment draft opens after a reload or from Notes
+  const current = note ?? currentNoteOf(rec.notes, eid);
+  const amends = current?.supersedes_id ? rec.notes.find((n) => n.id === current.supersedes_id) ?? null : null;
+  const amend = (signed: Note) => void run(async () => { const n = openAmendmentOf(rec.notes, signed.id) ?? (await api.amendNote(tenant, signed.id, amendBodyOf(signed.body))); setNote(n); setSoap(amendBodyOf(n.body)); });
   // A note's care plan can change only before it is signed (0004 care_plan_guard), so the follow-up
   // form sits with the note in step 3 and stays in step 5 only while the note is unsigned.
   const canPlan = Boolean(current && !LOCKED.includes(current.status) && open);
@@ -382,8 +385,12 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, onPick, onDone,
               <div className="grid gap-2">
                 {current.status === "ai_draft" ? <DsNote icon="sparkle" testId="note-ai-check">{dv(lang, "aiDraftCheck")}</DsNote> : null}
                 <SoapEditor lang={lang} value={note ? soap : (current.body as Soap)} readOnly={current.status === "signed"} onChange={(s) => (setNote(current), setSoap(s))} />
+                {current.supersedes_id && current.status !== "signed" ? <DsNote icon="edit" testId="note-amend-draft">{dx(lang, "This is an amendment to signed version {n}. Change what is needed, then sign it. The signed version stays on record and is marked as replaced.", { n: amends?.version ?? current.version - 1 })}</DsNote> : null}
                 {current.status === "signed" ? (
-                  <p className="m-0 text-[14px] font-semibold text-brand-600" data-testid="note-signed">{dx(lang, "Signed and locked. Any change needs an amendment.")}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="m-0 text-[14px] font-semibold text-brand-600" data-testid="note-signed">{dx(lang, "Signed and locked. Any change needs an amendment.")}</p>
+                    {canAmend(current) ? <Button kind="secondary" icon="edit" testId="note-amend" onClick={() => amend(current)}>{dx(lang, "Amend this note")}</Button> : null}
+                  </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button kind="secondary" testId="note-save" onClick={() => void run(async () => { const n = await api.saveNote(tenant, current.id, soap); setNote(n); setSoap(n.body as Soap); })}>{dv(lang, "saveDraft")}</Button>
@@ -480,9 +487,10 @@ function PerPatient({ api, tenant, title, testId, render, empty, lang = "en" }: 
   );
 }
 
-function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi; tenant: string; lang: Lang; empty: string; openConsult: (pid: string, eid: string) => void }) {
+function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi; tenant: string; lang: Lang; empty: string; openConsult: (pid: string, eid: string, appt?: string | null, step?: number) => void }) {
   const { d, pts } = useDoctorData(api, tenant);
   const [filter, setFilter] = useState<"waiting" | "signed">("waiting");
+  const [msg, setMsg] = useState<string | null>(null);
   const pending = pendingOf(d);
   const name = (id: string) => pts?.find((p) => p.patient_id === id)?.name ?? "A patient";
   const openPending = async (pid: string, nid: string) => {
@@ -492,6 +500,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
   };
   return (
     <div className="grid gap-3" data-testid="dr-notes">
+      {msg ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px]" data-testid="notes-error">{msg}</p> : null}
       <Segmented label={dx(lang, "Show")} value={filter} onChange={setFilter} options={[{ id: "waiting", label: dv(lang, "waiting", { n: pending.length }), testId: "notes-filter-waiting" }, { id: "signed", label: dv(lang, "signed"), testId: "notes-filter-signed" }]} />
       {filter === "waiting" ? (
         pending.length ? (
@@ -512,7 +521,18 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
           if (!rec.areas.notes && !signed.length) return <p className="m-0 text-muted">{dx(lang, "This patient has not shared notes with you.")}</p>;
           return signed.length ? (
             <ul className="m-0 grid list-none gap-2 p-0 text-[15px]">
-              {signed.map((n) => <li key={n.id} className="rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.label}</span><p className="m-0 mt-1">{n.body.assessment}</p></li>)}
+              {signed.map((n) => {
+                const pending = openAmendmentOf(rec.notes, n.id);
+                return (
+                  <li key={n.id} className="grid gap-1 rounded-[10px] bg-brand-50 p-2" data-testid="notes-signed-row" data-status={n.status}>
+                    <span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.status === "amended" ? dx(lang, "Replaced by a newer version") : n.label}</span></span>
+                    <p className="m-0">{n.body.assessment}</p>
+                    {canAmend(n) ? (
+                      <span><Button kind="secondary" small icon="edit" testId="notes-amend" onClick={() => void (async () => { setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } })()}>{pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
+                    ) : null}
+                  </li>
+                );
+              })}
             </ul>
           ) : <p className="m-0 text-muted">{dx(lang, "No signed notes yet.")}</p>;
         }} />
@@ -673,9 +693,10 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
   useEffect(() => onChart?.(chartOpen), [onChart, chartOpen]);
   const [eid, setEid] = useState<string | null>(null);
   const [apptId, setApptId] = useState<string | null>(null); // the appointment a visit was started from (Join video)
+  const [startStep, setStartStep] = useState(0); // M10 G7: Notes > Amend opens the visit at its note step
   const [err, setErr] = useState<string | null>(null);
   const openChart = useCallback((p: string) => (setPid(p), setChart(true), setTab("patients")), [setTab]);
-  const openConsult = useCallback((p: string, e: string, appt: string | null = null) => (setPid(p), setEid(e), setApptId(appt), setTab("consultations")), [setTab]);
+  const openConsult = useCallback((p: string, e: string, appt: string | null = null, step = 0) => (setPid(p), setEid(e), setApptId(appt), setStartStep(step), setTab("consultations")), [setTab]);
   const startFor = useCallback(
     async (p: DoctorPatient) => {
       setErr(null);
@@ -694,7 +715,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
       {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
       {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={chart ? pid : null} setPid={(p) => { if (p) setPid(p); setChart(p !== null); }} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}
-      {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} apptId={apptId} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} onBack={() => setTab("appointments")} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
+      {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} apptId={apptId} startStep={startStep} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} onBack={() => setTab("appointments")} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}
       {tab === "notes" ? <NotesView api={api} tenant={tenant} lang={lang} empty={emptyFor("notes")} openConsult={openConsult} /> : null}
       {tab === "prescriptions" ? <PrescriptionsView lang={lang} api={api} tenant={tenant} empty={emptyFor("prescriptions")} /> : null}
