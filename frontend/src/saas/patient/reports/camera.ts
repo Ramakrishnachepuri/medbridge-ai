@@ -1,6 +1,7 @@
 // M9 reports: camera helpers for the computer camera fallback (CameraCapture.tsx), unit tested in logic.test.ts.
-// The review site and the Docker stack send "Permissions-Policy: camera=()", so the live camera is off
-// there and only the phone's own camera (the file input with capture="environment") is offered.
+// The review site sends "Permissions-Policy: camera=(self)" (owner approval 2026-12-17, DEC-4), so the computer
+// camera is offered there; the Docker stack sends camera=(), so there only the phone's own camera (the file
+// input with capture="environment") is offered.
 
 type PolicyDoc = { featurePolicy?: { allowsFeature?: (f: string) => boolean }; permissionsPolicy?: { allowsFeature?: (f: string) => boolean } };
 

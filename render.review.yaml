@@ -149,9 +149,10 @@ services:
       - path: /*
         name: Strict-Transport-Security
         value: max-age=31536000
+      # camera=(self): owner approved 2026-12-17 (DEC-4), the computer camera on this site only
       - path: /*
         name: Permissions-Policy
-        value: camera=(), geolocation=(), microphone=(self), payment=()
+        value: camera=(self), geolocation=(), microphone=(self), payment=()
       - path: /*
         name: Cross-Origin-Opener-Policy
         value: same-origin

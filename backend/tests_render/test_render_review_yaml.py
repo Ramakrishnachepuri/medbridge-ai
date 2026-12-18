@@ -155,6 +155,25 @@ def test_review_settings(bp):
     assert headers[("/*", "X-Frame-Options")] == "DENY"
 
 
+REVIEW_PERMISSIONS_POLICY = "camera=(self), geolocation=(), microphone=(self), payment=()"
+
+
+def test_review_permissions_policy_allows_camera_on_this_site_only(bp):
+    """Owner approval 2026-12-17 (DEC-4): the review web site allows the computer camera for itself
+    (camera=(self)); geolocation, microphone and payment are exactly as before."""
+    headers = {(h["path"], h["name"]): h["value"] for h in _web(bp)["headers"]}
+    assert headers[("/*", "Permissions-Policy")] == REVIEW_PERMISSIONS_POLICY
+    pp = [h for h in _web(bp)["headers"] if h["name"].lower() == "permissions-policy"]
+    assert len(pp) == 1, "one Permissions-Policy header on the review web service"
+    assert not any(h["name"].lower() == "permissions-policy" for h in _api(bp).get("headers") or [])
+
+
+def test_production_blueprint_has_no_camera_header():
+    """The production Blueprint (render.yaml) is untouched by the review camera change."""
+    raw = PROD.read_text(encoding="utf-8").lower()
+    assert "permissions-policy" not in raw and "camera=" not in raw
+
+
 def test_review_differs_from_production(bp):
     prod = yaml.safe_load(PROD.read_text(encoding="utf-8"))
     assert REVIEW.read_bytes() != PROD.read_bytes()

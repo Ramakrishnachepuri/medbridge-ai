@@ -258,7 +258,7 @@ describe("M9 reports: camera", () => {
     expect(canUseCamera({ mediaDevices: { getUserMedia: () => undefined } })).toBe(true);
     expect(canUseCamera({ mediaDevices: {} })).toBe(false);
     expect(canUseCamera(undefined)).toBe(false);
-    // the review site's Permissions-Policy (camera=()) turns the live camera off; the phone camera input stays
+    // a Permissions-Policy of camera=() (the Docker stack) turns the live camera off; the phone camera input stays
     expect(canUseCamera({ mediaDevices: { getUserMedia: () => undefined } }, { featurePolicy: { allowsFeature: (f) => f !== "camera" } })).toBe(false);
     expect(canUseCamera({ mediaDevices: { getUserMedia: () => undefined } }, { permissionsPolicy: { allowsFeature: () => true } })).toBe(true);
   });
