@@ -14,7 +14,8 @@
 -- Also (M10 Phase 1, BRAND-01, owner decision 2026-12-16: no "RSPRS AI" on any MedBridge screen): the
 -- platform organisation's display name, shown in consents, memberships and the admin screens, becomes
 -- "MedBridge platform". Data only: the seeded synthetic platform row (fixed id, still carrying the old
--- name) is renamed; db/seed/0001_synthetic.sql seeds the new name. No real tenant is touched.
+-- name) is renamed here, and seed 0006 renames it on a fresh database (seeds run after the migrations;
+-- seed 0001 is unchanged because the review database already applied it). No real tenant is touched.
 SET search_path = mb, public;
 
 SET LOCAL ROLE mb_definer;

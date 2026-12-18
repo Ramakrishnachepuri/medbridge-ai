@@ -98,9 +98,10 @@ PLATFORM = "00000000-0000-0000-0000-000000000001"
 
 
 def test_brand01_the_platform_organisation_is_called_medbridge_platform_on_every_screen(login, owner):
-    """BRAND-01 (owner decision 2026-12-16): no "RSPRS AI" on a MedBridge screen. The seed names the
-    platform organisation "MedBridge platform", /me shows that name, and 0028 renames a database that
-    still has the old name (only the synthetic platform row, nothing else)."""
+    """BRAND-01 (owner decision 2026-12-16): no "RSPRS AI" on a MedBridge screen. Seed 0006 names the
+    platform organisation "MedBridge platform" (seed 0001 stays as the review database applied it), /me
+    shows that name, and 0028 renames a database that still has the old name (only the synthetic platform
+    row, nothing else)."""
     assert owner.execute("SELECT name FROM mb.tenants WHERE id = %s", (PLATFORM,)).fetchone()[0] == "MedBridge platform"
     me = login("asha.patient@example.test").get("/api/v2/me").json()
     names = {m["tenant_name"] for m in me["memberships"]}
