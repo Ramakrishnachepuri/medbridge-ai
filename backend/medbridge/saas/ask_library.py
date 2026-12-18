@@ -284,9 +284,7 @@ def is_followup(question: str) -> bool:
 # names another condition ("dengue", "typhoid", "డెంగ్యూ", "डेंगू") anywhere, or when it opens by asking what
 # something is ("what is X", "tell me about X") and X is not a pointing word or a word about the earlier topic
 # ("what is the treatment for it?" still follows on).
-_OWN_SUBJECT_EN = re.compile(
-    r"^\s*(?:what\s+is|what\s+are|what\s*'?s|tell\s+me\s+about|explain|define|meaning\s+of)\s+(?:(?:a|an|the)\s+)?([a-z][a-z'-]*)", re.I
-)
+_OWN_SUBJECT_EN = re.compile(r"^\s*(?:what\s+is|what\s+are|what\s*'?s|tell\s+me\s+about|explain|define|meaning\s+of)\s+(?:(?:a|an|the)\s+)?([a-z][a-z'-]*)", re.I)
 _POINTING_OR_ASPECT = frozenset(
     "it its this that these those they them their there treatment treatments cure symptoms symptom signs sign cause causes "
     "reason reasons risk risks test tests result results normal level levels range meaning difference best right usual "

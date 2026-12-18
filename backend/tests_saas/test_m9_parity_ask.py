@@ -96,7 +96,11 @@ def test_uat_e4_a_new_topic_with_it_is_not_answered_with_the_earlier_page(login)
         r = asha.post("/api/v2/patient/ask", {"question": q, "language": "en", "history": hist}).json()
         assert r["kind"] == "not_covered" and r["followup"] is False and r["citations"] == [], (hist, r)
         assert "aspirin" not in r["answer"].lower()
-    for lang, hist, q2 in (("te", "జ్వరం అంటే ఏమిటి?", "డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?"), ("hi", "बुखार क्या है?", "डेंगू बुखार क्या है और इसका इलाज कैसे होता है?"), ("en", "What is fever?", "What about typhoid?")):
+    for lang, hist, q2 in (
+        ("te", "జ్వరం అంటే ఏమిటి?", "డెంగ్యూ జ్వరం అంటే ఏమిటి, దానికి చికిత్స ఏమిటి?"),
+        ("hi", "बुखार क्या है?", "डेंगू बुखार क्या है और इसका इलाज कैसे होता है?"),
+        ("en", "What is fever?", "What about typhoid?"),
+    ):
         r = asha.post("/api/v2/patient/ask", {"question": q2, "language": lang, "history": [hist]}).json()
         assert r["kind"] == "not_covered" and r["followup"] is False, (lang, r)
     # a question about the earlier topic itself still follows on

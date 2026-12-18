@@ -16,11 +16,25 @@ from .conftest import P
 
 
 def _report(lid: str, day: str = "2026-10-01") -> dict:
-    return {"legacy_id": lid, "report_date": day, "lab_name": "Synthetic Device Lab", "values": [{"name": "Legacyglobin", "value_text": "6.9", "unit": "%", "ref_low": 4, "ref_high": 5.6, "unreadable": False}]}
+    return {
+        "legacy_id": lid,
+        "report_date": day,
+        "lab_name": "Synthetic Device Lab",
+        "values": [{"name": "Legacyglobin", "value_text": "6.9", "unit": "%", "ref_low": 4, "ref_high": 5.6, "unreadable": False}],
+    }
 
 
 def _med(lid: str) -> dict:
-    return {"legacy_id": lid, "name": f"Devicemycin {lid[-4:]} (synthetic)", "strength": "100 mg", "instructions": "after food", "times": ["09:00"], "start_on": "2026-10-01", "end_on": "", "notes": ""}
+    return {
+        "legacy_id": lid,
+        "name": f"Devicemycin {lid[-4:]} (synthetic)",
+        "strength": "100 mg",
+        "instructions": "after food",
+        "times": ["09:00"],
+        "start_on": "2026-10-01",
+        "end_on": "",
+        "notes": "",
+    }
 
 
 def _n(owner, table: str, pid: str, lids: list[str]) -> int:
@@ -75,4 +89,3 @@ def test_a_refused_part_adds_nothing_and_the_rest_can_still_be_added(login, owne
     r = asha.post(f"/api/v2/patient/{pid}/import", {"format": "v1_backup", "reports": [_report(good)], "medicines": []})
     assert r.json() == {"reports": 0, "values": 0, "medicines": 0, "skipped": 1}
     assert _n(owner, "reports", pid, [good]) == 1
-
