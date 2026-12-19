@@ -2,7 +2,7 @@
 // authenticator code, which refreshes the session's MFA time on the server.
 import type { HttpClient } from "../http";
 import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
 
 const e = encodeURIComponent;
 export class HttpClinical implements ClinicalApi {
@@ -23,6 +23,9 @@ export class HttpClinical implements ClinicalApi {
   }
   dashboard(t: string) {
     return this.h.request<Dashboard>("GET", "/doctor/dashboard", undefined, t);
+  }
+  myHours(t: string) {
+    return this.h.request<MyHours>("GET", "/doctor/my-hours", undefined, t);
   }
   async patients(t: string, q = "") {
     const r = await this.h.request<{ items: DoctorPatient[] }>("GET", `/doctor/patients?q=${e(q)}`, undefined, t);

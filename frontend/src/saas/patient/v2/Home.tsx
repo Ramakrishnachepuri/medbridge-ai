@@ -5,7 +5,7 @@ import { useContext, useEffect, useState } from "react";
 import { InitialsAvatar, Note, Row, SectionHeader, SummaryRow, Tile, Tiles } from "../../ds";
 import { greeting, td } from "../../shell/dashText";
 import { deviceZone } from "../../shell/zone";
-import { modeText } from "../ptText";
+import { modeText, pt } from "../ptText";
 import { DeviceRecordsNotice } from "../../legacy/DeviceRecords";
 import { RestoreCtx } from "../restoreParts";
 import { fmtDate } from "../reports/logic";
@@ -94,7 +94,12 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
               onClick={() => onNav("records", "medicines")}
             />
           ) : null}
-          {h && (h.emergency_notices ?? 0) > 0 ? (
+          {h && (h.emergency_waiting ?? 0) > 0 ? (
+            <div className="mt-6">
+              <SectionHeader title={td(lang, "emergencyAccess")} />
+              <Row icon="alert" title={pt(lang, "emWaitingHome")} onClick={() => onNav("privacy", "emergency")} testId="pa-tile-emergency-waiting" />
+            </div>
+          ) : h && (h.emergency_notices ?? 0) > 0 ? (
             <div className="mt-6">
               <SectionHeader title={td(lang, "emergencyAccess")} />
               <Row icon="alert" title={vt(lang, "emergencyUsed")} onClick={() => onNav("privacy", "emergency")} testId="pa-tile-emergency" />

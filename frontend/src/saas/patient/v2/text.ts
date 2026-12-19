@@ -59,6 +59,7 @@ export const V2 = Object.freeze({
   duration: ["Duration", "సమయం", "अवधि"],
   minutes: ["{n} minutes", "{n} నిమిషాలు", "{n} मिनट"],
   status: ["Status", "స్థితి", "स्थिति"],
+  whyCancelled: ["Reason", "కారణం", "कारण"],
   bookedBy: ["Booked by", "బుక్ చేసినవారు", "बुक किसने की"],
   join: ["Join consultation", "కన్సల్టేషన్‌లో చేరండి", "परामर्श में जुड़ें"],
   prepare: ["Prepare for this visit", "ఈ విజిట్‌కు సిద్ధం అవ్వండి", "इस विज़िट की तैयारी करें"],

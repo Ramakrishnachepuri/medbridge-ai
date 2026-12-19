@@ -81,6 +81,7 @@ export const STATUS_NAME: Record<string, string> = {
   revoked: "Withdrawn",
   expired: "Expired",
   awaiting_approval: "Waiting for a second admin",
+  refused: "Refused by the patient",
   ended: "Ended, to review",
   reviewed: "Reviewed, patient told",
 };

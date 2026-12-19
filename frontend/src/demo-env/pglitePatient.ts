@@ -75,7 +75,9 @@ export class PglitePatient implements PatientApi {
   }
   async home(pid: string) {
     const h = await this.call<PatientHome>("patient.home", "pt_home($1)", [pid]);
-    return { ...h, name: h.show_name ? ((await this.names([pid]))[pid] ?? null) : null };
+    // M10 final (gap 3): the same extra count the API adds (patient.py home)
+    const waiting = await this.call<number | null>("patient.home", "pt_emergency_waiting($1)", [pid]);
+    return { ...h, emergency_waiting: waiting, name: h.show_name ? ((await this.names([pid]))[pid] ?? null) : null };
   }
   records(pid: string) {
     return this.call<Records>("patient.records", "pt_records($1)", [pid]);
@@ -121,6 +123,9 @@ export class PglitePatient implements PatientApi {
   }
   accessHistory(pid: string) {
     return this.call<AccessHistory>("access_history.read", "pt_access_history($1)", [pid]);
+  }
+  async refuseEmergency(id: string) {
+    await this.call("break_glass.refuse", "pt_emergency_refuse($1)", [id]);
   }
   async people() {
     const items = await this.call<Person[]>("family.people", "fam_people()");

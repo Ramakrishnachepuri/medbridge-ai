@@ -292,9 +292,33 @@ export const PT_TEXT = {
   billingOff: ["Billing is not active: nothing is charged here.", "బిల్లింగ్ ఆన్‌లో లేదు: ఇక్కడ ఏమీ వసూలు చేయరు.", "बिलिंग चालू नहीं है: यहाँ कुछ नहीं लिया जाता।"],
   shareOptional: ["Optional: share your records with this doctor (you can leave these unticked)", "ఐచ్ఛికం: మీ రికార్డులను ఈ డాక్టర్‌తో పంచుకోండి (వీటిని టిక్ చేయకుండా వదిలేయవచ్చు)", "वैकल्पिक: अपने रिकॉर्ड इस डॉक्टर के साथ साझा करें (इन्हें बिना टिक किए छोड़ सकते हैं)"],
   seeMyVisits: ["See my visits", "నా సందర్శనలు చూడండి", "मेरी मुलाक़ातें देखें"],
+  // M10 final (GAPS track): refuse emergency access; the clinic's cancel reason
+  emWaiting: ["A MedBridge platform admin asked on {when} India time to open your records in an emergency. A second admin has not approved it yet.", "{when} భారత సమయంలో ఒక MedBridge ప్లాట్‌ఫారమ్ అడ్మిన్ అత్యవసర పరిస్థితిలో మీ రికార్డులు తెరవమని అడిగారు. రెండో అడ్మిన్ ఇంకా ఆమోదించలేదు.", "{when} भारत के समय एक MedBridge प्लैटफ़ॉर्म एडमिन ने आपातकाल में आपके रिकॉर्ड खोलने को कहा। दूसरे एडमिन ने अभी मंज़ूरी नहीं दी है।"],
+  emRefusedOn: ["You refused this on {when} India time. It cannot be approved, and nothing more is opened with it.", "మీరు దీన్ని {when} భారత సమయంలో నిరాకరించారు. దీన్ని ఆమోదించలేరు, దీనితో ఇంకేమీ తెరవరు.", "आपने {when} भारत के समय इसे मना किया। इसे मंज़ूर नहीं किया जा सकता, और इससे आगे कुछ नहीं खोला जाएगा।"],
+  emStateWaiting: ["Waiting for a second admin", "రెండో అడ్మిన్ కోసం వేచి ఉంది", "दूसरे एडमिन की प्रतीक्षा"],
+  emStateRefused: ["You refused", "మీరు నిరాకరించారు", "आपने मना किया"],
+  emRefuse: ["Refuse", "నిరాకరించండి", "मना करें"],
+  emEndNow: ["Refuse and end now", "నిరాకరించి ఇప్పుడే ముగించండి", "मना करें और अभी बंद करें"],
+  emRefuseAsk: ["Refuse emergency access to your records? Platform admins see that you refused, and it cannot be approved after this.", "మీ రికార్డులకు అత్యవసర యాక్సెస్‌ను నిరాకరించాలా? మీరు నిరాకరించారని ప్లాట్‌ఫారమ్ అడ్మిన్‌లు చూస్తారు, ఆ తర్వాత దీన్ని ఆమోదించలేరు.", "अपने रिकॉर्ड तक आपातकालीन पहुँच मना करें? प्लैटफ़ॉर्म एडमिन देखेंगे कि आपने मना किया, और इसके बाद इसे मंज़ूर नहीं किया जा सकता।"],
+  emRefuseYes: ["Yes, refuse", "అవును, నిరాకరించండి", "हाँ, मना करें"],
+  emKeep: ["Not now", "ఇప్పుడు కాదు", "अभी नहीं"],
+  emRefusedDone: ["Refused. The platform admins can see that you refused.", "నిరాకరించారు. మీరు నిరాకరించారని ప్లాట్‌ఫారమ్ అడ్మిన్‌లు చూడగలరు.", "मना कर दिया। प्लैटफ़ॉर्म एडमिन देख सकते हैं कि आपने मना किया।"],
+  emRefuseNote: ["If you are unwell and cannot answer, a doctor may still need your records. Refuse only if you do not want this.", "మీకు ఆరోగ్యం బాగోలేక జవాబు ఇవ్వలేకపోతే, డాక్టర్‌కు మీ రికార్డులు అవసరం కావచ్చు. మీకు ఇది వద్దనుకుంటే మాత్రమే నిరాకరించండి.", "अगर आप अस्वस्थ हैं और जवाब नहीं दे सकते, तो डॉक्टर को आपके रिकॉर्ड की ज़रूरत पड़ सकती है। केवल तभी मना करें जब आप यह नहीं चाहते।"],
+  emWaitingHome: ["An emergency access request for your records is waiting. You can refuse it.", "మీ రికార్డులకు అత్యవసర యాక్సెస్ అభ్యర్థన వేచి ఉంది. మీరు దాన్ని నిరాకరించవచ్చు.", "आपके रिकॉर्ड तक आपातकालीन पहुँच का एक अनुरोध बाकी है। आप उसे मना कर सकते हैं।"],
+  cancelWhy: ["The clinic gave this reason: {reason}", "క్లినిక్ ఇచ్చిన కారణం: {reason}", "क्लिनिक ने यह कारण बताया: {reason}"],
+  cr_doctor_unavailable: ["The doctor is not available", "డాక్టర్ అందుబాటులో లేరు", "डॉक्टर उपलब्ध नहीं हैं"],
+  cr_clinic_closed: ["The clinic is closed", "క్లినిక్ మూసి ఉంది", "क्लिनिक बंद है"],
+  cr_patient_asked: ["You asked to cancel", "మీరు రద్దు చేయమని అడిగారు", "आपने रद्द करने को कहा"],
+  cr_emergency: ["An emergency at the clinic", "క్లినిక్‌లో అత్యవసర పరిస్థితి", "क्लिनिक में आपात स्थिति"],
+  cr_other: ["Another reason", "మరో కారణం", "कोई और कारण"],
 } satisfies Record<string, T3>;
 
 export type PtKey = keyof typeof PT_TEXT;
+/** M10 final (gap 2): the clinic's cancel reason in the person's language (null for an unknown or missing code). */
+export function cancelReasonText(lang: Lang, code: string | null | undefined): string | null {
+  const k = `cr_${code ?? ""}`;
+  return code && Object.prototype.hasOwnProperty.call(PT_TEXT, k) ? pt(lang, k as PtKey) : null;
+}
 export function pt(lang: Lang, k: PtKey, vars?: Record<string, string | number | null | undefined>): string {
   let s: string = PT_TEXT[k][IDX[lang]] || PT_TEXT[k][0];
   if (vars) for (const [n, v] of Object.entries(vars)) s = s.replaceAll(`{${n}}`, String(v ?? ""));

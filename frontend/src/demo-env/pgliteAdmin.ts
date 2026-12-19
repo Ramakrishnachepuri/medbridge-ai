@@ -3,7 +3,7 @@
 // demo personas). A refusal is audited with outcome "denied", as on the server. Synthetic data only.
 import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
-import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
+import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
 import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
 
@@ -154,8 +154,11 @@ export class PgliteAdmin implements AdminApi {
   async checkIn(t: string, id: string) {
     return (await this.call<{ token: string }>(t, "appointment.check_in", "adm_check_in($1)", [id])).token;
   }
-  async setAppointmentStatus(t: string, id: string, status: "no_show" | "cancelled_by_clinic") {
-    await this.call(t, "appointment.status", "adm_set_appointment_status($1, $2)", [id, status]);
+  async setAppointmentStatus(t: string, id: string, status: "no_show" | "cancelled_by_clinic", reason?: CancelReason) {
+    await this.call(t, "appointment.status", "adm_set_appointment_status($1, $2, $3)", [id, status, reason ?? null]);
+  }
+  async pauseDoctor(t: string, id: string, paused: boolean) {
+    await this.call(t, "doctor.pause", "adm_doctor_pause($1, $2)", [id, paused]);
   }
   subscription(t: string) {
     return this.call<Subscription>(t, "plan.read", "adm_subscription()");
@@ -203,8 +206,10 @@ export class PgliteAdmin implements AdminApi {
   async approveBreakGlass(t: string, id: string) {
     this.needFresh();
     await this.tx(t, async (q) => {
-      const r = await q("SELECT requester_user_id::text, patient_id::text, approved_at FROM break_glass_sessions WHERE id = $1", [id]);
+      const r = await q("SELECT requester_user_id::text, patient_id::text, approved_at, refused_at FROM break_glass_sessions WHERE id = $1", [id]);
       if (!r.length || r[0].approved_at) throw new ApiError(404, "not_found", "Not found.");
+      // M10 final (gap 3): the patient refused it (the API answers the same; the database trigger refuses it too)
+      if (r[0].refused_at) throw new ApiError(409, "refused_by_patient", "The patient refused this emergency access request, so it cannot be approved.");
       if (r[0].requester_user_id === this.userId) throw new ApiError(403, "second_approver_required", "A different admin must approve.");
       await q("UPDATE break_glass_sessions SET approver_user_id = ctx_user(), approved_at = now(), expires_at = now() + interval '60 minutes' WHERE id = $1", [id]);
       await q("SELECT adm_audit($1, 'break_glass.approve', 'break_glass', $2, '{}'::jsonb, $3::uuid)", [PLATFORM, id, r[0].patient_id]);

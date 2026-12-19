@@ -24,7 +24,7 @@ import { errText } from "./words";
 import { RowGuard } from "./RowGuard";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
-import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Note, PatientRecord, Soap, Transcript } from "./types";
+import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, MyHours, Note, PatientRecord, Soap, Transcript } from "./types";
 import { CLINIC_TZ, daysFromToday } from "../shell/zone";
 
 export type DoctorTab = "today" | "appointments" | "patients" | "consultations" | "scribe" | "notes" | "prescriptions" | "followups" | "documents";
@@ -178,6 +178,81 @@ function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { a
       ) : <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="dr-day-empty">{dv(lang, "noVisitsDay")}</p>}
       <p className="m-0 text-[14px] text-[#5f6166]">{tr(lang, "timesIndia")}</p>
       <p className="m-0 text-[14px] text-[#5f6166]" data-testid="dr-hours-note">{dv(lang, "hoursNote")}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Schedule > My hours (mockup d-availability)
+const WEEKDAY_NAME = (lang: Lang, d: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang === "te" ? "te-IN" : "hi-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, d))); // 2024-01-01 was a Monday
+/** M10 final (gap 6): the doctor's own weekly hours, days off ahead and open times at this clinic, read
+ * only (the clinic admin sets them in Schedules). Each part is drawn from what the server sent, so an older
+ * or partial answer shows what it has and never stops the screen. */
+function MyHoursView({ api, tenant, lang }: { api: ClinicalApi; tenant: string; lang: Lang }) {
+  const [h, setH] = useState<MyHours | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    api.myHours(tenant).then((x) => live && setH(x), (e) => live && setErr(errText(e)));
+    return () => {
+      live = false;
+    };
+  }, [api, tenant, n]);
+  if (err) return <ErrorState text={err} onRetry={() => setN((x) => x + 1)} lang={lang} testId="dr-hours-error" />;
+  if (!h) return <LoadingState text={dv(lang, "loadingHours")} lang={lang} />;
+  const weekly = Array.isArray(h.weekly) ? h.weekly.filter((w) => w && typeof w.weekday === "number") : [];
+  const off = Array.isArray(h.days_off) ? h.days_off.filter((o) => o && typeof o.on_date === "string") : [];
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  return (
+    <div className="grid gap-4" data-testid="dr-my-hours">
+      {h.paused_at ? <DsNote icon="alert" testId="dr-hours-paused">{dv(lang, "pausedNote", { day: fmtDay(h.paused_at) })}</DsNote> : null}
+      <section aria-labelledby="dr-weekly-h" className="grid gap-2.5">
+        <SectionHeader title={dv(lang, "weeklyHours")} id="dr-weekly-h" />
+        {weekly.length ? (
+          <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="dr-weekly">
+            {weekly.map((w) => (
+              <li key={w.id} data-testid="dr-weekly-row">
+                <Row icon="clock" title={`${WEEKDAY_NAME(lang, w.weekday)}${w.clinic_name ? ` · ${w.clinic_name}` : ""}`} sub={`${dv(lang, "slotEvery", { start: w.start_local, end: w.end_local, n: w.slot_minutes })}${Array.isArray(w.modes) && w.modes.length ? ` · ${w.modes.map((m) => modeWord(lang, m)).join(", ")}` : ""}${w.active === false ? ` · ${dv(lang, "hoursOff")}` : ""}`} end={null} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="dr-weekly-empty">{dv(lang, "noWeekly")}</p>
+        )}
+      </section>
+      <section aria-labelledby="dr-off-h" className="grid gap-2.5">
+        <SectionHeader title={dv(lang, "daysOff")} id="dr-off-h" />
+        {off.length ? (
+          <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="dr-days-off">
+            {off.map((o) => (
+              <li key={o.id} data-testid="dr-day-off">
+                <Row icon="calendar" title={fmtDay(o.on_date)} sub={`${o.reason}${o.whole_clinic ? ` · ${dv(lang, "wholeClinic")}` : ""}`} end={null} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-[15px] text-[#5f6166]" data-testid="dr-days-off-none">{dv(lang, "noDaysOff")}</p>
+        )}
+      </section>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="dr-open-times"><b className="block text-[26px] leading-tight text-[#800020]">{num(h.open_times)}</b><span className="text-[14px] text-[#5f6166]">{dv(lang, "openTimes")}</span></div>
+        <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="dr-booked-times"><b className="block text-[26px] leading-tight text-[#800020]">{num(h.booked_times)}</b><span className="text-[14px] text-[#5f6166]">{dv(lang, "bookedTimes")}</span></div>
+      </div>
+      <p className="m-0 text-[15px]" data-testid="dr-next-open">{h.next_open ? dv(lang, "nextOpen", { when: `${fmtDay(h.next_open)}, ${fmtTime(h.next_open)}` }) : dv(lang, "noOpen")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]">{tr(lang, "timesIndia")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]" data-testid="dr-hours-note">{dv(lang, "hoursNote")}</p>
+    </div>
+  );
+}
+
+/** Schedule > [Appointments | My hours] (NAVIGATION-MAP.md, doctor Schedule). */
+function ScheduleView(props: { api: ClinicalApi; tenant: string; lang: Lang; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
+  const [view, setView] = useState<"appts" | "hours">("appts");
+  return (
+    <div className="grid gap-1">
+      <Segmented label={dv(props.lang, "schedHours")} value={view} onChange={setView} testId="dr-sched-switch" options={[{ id: "appts", label: dv(props.lang, "schedAppts"), testId: "dr-sched-appts" }, { id: "hours", label: dv(props.lang, "schedHours"), testId: "dr-sched-hours" }]} />
+      {view === "appts" ? <AppointmentsView {...props} /> : <MyHoursView api={props.api} tenant={props.tenant} lang={props.lang} />}
     </div>
   );
 }
@@ -729,7 +804,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
     <div className="grid gap-4" data-testid="doctor-clinical" key={key}>
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
-      {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
+      {tab === "appointments" ? <ScheduleView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
       {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={chart ? pid : null} setPid={(p) => { if (p) setPid(p); setChart(p !== null); }} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}
       {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} apptId={apptId} startStep={startStep} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} onBack={() => setTab("appointments")} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}

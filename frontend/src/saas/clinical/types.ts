@@ -214,6 +214,8 @@ export interface ClinicalApi {
   stepUp(code: string): Promise<void>;
   recordingNotice(lang: string): Promise<{ title: string; body: string; ai_written: boolean }>;
   dashboard(t: string): Promise<Dashboard>;
+  /** M10 final (gap 6): Schedule > My hours, the signed-in doctor's own hours at this clinic (read only). */
+  myHours(t: string): Promise<MyHours>;
   patients(t: string, q?: string): Promise<DoctorPatient[]>;
   record(t: string, pid: string): Promise<PatientRecord>;
   openEncounter(t: string, pid: string, mode: string, appointmentId?: string | null): Promise<string>;
@@ -245,4 +247,19 @@ export interface ClinicalApi {
   patientClinical(t: string, pid: string): Promise<PatientClinical>;
   carePlanStatus(t: string, id: string, status: string): Promise<void>;
   timeline(t: string, pid: string): Promise<TimelineItem[]>;
+}
+
+/** M10 final (gap 6): GET /doctor/my-hours (dr_my_hours, migration 0035). Lists may be missing on an older server. */
+export interface MyHours {
+  doctor_id: string;
+  doctor_name: string;
+  status: string;
+  paused_at: string | null;
+  timezone: string;
+  today: string;
+  weekly: { id: string; weekday: number; start_local: string; end_local: string; slot_minutes: number; modes: string[]; clinic_name: string | null; active: boolean }[];
+  days_off: { id: string; on_date: string; reason: string; whole_clinic: boolean }[];
+  open_times: number;
+  booked_times: number;
+  next_open: string | null;
 }
