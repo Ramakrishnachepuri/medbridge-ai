@@ -18,6 +18,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 out="${1:?output dir}"; mkdir -p "$out"
 : "${DATABASE_URL:?}" "${DUMP_PASSPHRASE:?}"
 if [ "${#DUMP_PASSPHRASE}" -lt 20 ]; then echo "refusing: DUMP_PASSPHRASE must be at least 20 characters" >&2; exit 1; fi
+case "${MB_DUMP_PREFIX:-medbridge-review}" in medbridge-review | medbridge-prod) ;; *) echo "refusing: MB_DUMP_PREFIX must be medbridge-review or medbridge-prod" >&2; exit 1 ;; esac
 url="$(mb_db_url "$DATABASE_URL")"
 mb_assert_tls "$url"
 umask 077
@@ -51,7 +52,7 @@ if [ -n "$missing" ]; then
 fi
 
 stamp=$(date -u +%Y%m%dT%H%MZ)
-f="$out/medbridge-review-$stamp.dump"
+f="$out/${MB_DUMP_PREFIX:-medbridge-review}-$stamp.dump"   # production: MB_DUMP_PREFIX=medbridge-prod (scripts/prod/backup.sh)
 # --no-privileges is NOT used: grants and policies are part of the security model.
 # --enable-row-security: the dump goes through RLS (as the policies allow the dumping role: all rows).
 pg_dump "${role_args[@]}" --enable-row-security --format=custom --compress=9 --no-comments --schema=mb --schema=mb_auth --schema=mb_meta \
