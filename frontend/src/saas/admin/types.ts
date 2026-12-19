@@ -1,3 +1,4 @@
+import type { AccountInvitesApi } from "./AccountInvites";
 // M4 Clinic and Admin workspace: one interface, two adapters (HttpAdmin -> FastAPI /api/v2/admin,
 // PgliteAdmin -> the demo's in-browser PostgreSQL). Both call the same adm_* database functions
 // (db/migrations/0013_clinic_admin_workspace.sql), so the rules are the same in both.
@@ -340,6 +341,8 @@ export interface AdminApi {
    * Present only where the server may offer it; `available()` asks GET /auth/options (accounts and email on).
    */
   staffReset?: StaffResetApi;
+  /** M10 final, access track: the platform admin's account invitations (POST /admin/registration-invites). */
+  accountInvites?: AccountInvitesApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   overview(t: string): Promise<Overview>;

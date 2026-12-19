@@ -65,6 +65,7 @@ class Helpers:
     require_mfa: Callable
     audit: Callable
     step_up: Callable
+    invitee: Callable | None = None  # /me/invitations: also an account with no role yet (app.invitee_context)
 
 
 class InviteIn(BaseModel):
@@ -282,13 +283,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         sensitive = c.tenant_id == "00000000-0000-0000-0000-000000000001"
         return call(c, "member.status", "adm_member_set_status(%s, %s)", (_uuid(mid), body.status), sensitive)
 
+    invitee_dep = Depends(h.invitee or h.context)
+
     @app.get("/api/v2/me/invitations")
-    def my_invitations(c: Ctx = ctx_dep):
+    def my_invitations(c: Ctx = invitee_dep):
         with tx("mb_app", c.db()) as cur:
             return {"items": run(cur, c, "member.invitations", "my_invitations()", ())}
 
     @app.post("/api/v2/me/invitations/{iid}/accept")
-    def accept(iid: str, c: Ctx = ctx_dep):
+    def accept(iid: str, c: Ctx = invitee_dep):
         with tx("mb_app", c.db()) as cur:
             return run(cur, c, "member.invite_accept", "accept_invitation(%s)", (_uuid(iid),))
 

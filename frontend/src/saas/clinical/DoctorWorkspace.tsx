@@ -23,6 +23,7 @@ import { tr } from "./i18n";
 import { errText } from "./words";
 import { RxListPdfButton, RxNotifyChip } from "./RxDocs";
 import { RowGuard } from "./RowGuard";
+import { CalendarReconnectNotice } from "../auth/AccountExtras";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, MyHours, Note, PatientRecord, Soap, Transcript } from "./types";
 import { CLINIC_TZ, daysFromToday } from "../shell/zone";
@@ -814,6 +815,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
   return (
     <div className="grid gap-4" data-testid="doctor-clinical" key={key}>
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
+      {tab === "today" ? <CalendarReconnectNotice lang={lang} tenantId={tenant} /> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
       {tab === "appointments" ? <ScheduleView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
       {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={chart ? pid : null} setPid={(p) => { if (p) setPid(p); setChart(p !== null); }} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}

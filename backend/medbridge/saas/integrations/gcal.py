@@ -89,6 +89,14 @@ class NeutralEvent:
         return body
 
 
+def _error_of(r: httpx.Response) -> str:
+    try:
+        d = r.json()
+    except ValueError:
+        return ""
+    return str(d.get("error", "")) if isinstance(d, dict) else ""
+
+
 @dataclass
 class GoogleCalendarHttp:
     client_id: str
@@ -142,6 +150,10 @@ class GoogleCalendarHttp:
     def access_token(self, refresh_token: str) -> str:
         with self._client() as h:
             r = h.post(TOKEN_URL, data={"refresh_token": refresh_token, "client_id": self.client_id, "client_secret": self._secret(), "grant_type": "refresh_token"})
+        if r.status_code in (400, 401) and _error_of(r) == "invalid_grant":
+            # Google refused the stored grant (access removed, password changed, grant expired): only the
+            # doctor can fix it, by connecting again (scheduling marks the connection needs_reconnect)
+            raise CalendarError("token_revoked")
         if r.status_code != 200 or not r.json().get("access_token"):
             raise CalendarError("token_refresh_failed")
         return r.json()["access_token"]

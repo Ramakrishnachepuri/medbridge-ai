@@ -114,9 +114,21 @@ services:
         value: "off"
       - key: SAAS_EMAIL_SENDER
         value: none # owner decision D3: no account email on production until Resend is approved
-      # Forward-compatible switch for the real patient onboarding gate (owner rule). With registration off and
-      # no email sender, nobody can be invited or create an account in any case.
+      # Real patient onboarding gate (owner rule; flags.py, accounts.py): while off, no patient or family
+      # account can be created on production by any path. Staff (clinic admin, doctor) invitations still work.
       - key: SAAS_FLAG_REAL_PATIENT_ONBOARDING
+        value: "off"
+      - key: SAAS_FLAG_GOOGLE_MEET
+        value: "off"
+      - key: SAAS_VIDEO_FALLBACK
+        value: none
+      - key: SAAS_FLAG_RX_PATIENT_NOTIFY
+        value: "off"
+      - key: SAAS_FLAG_EMAIL_NOTIFICATIONS
+        value: "off"
+      - key: SAAS_FLAG_RX_PUBLIC_VERIFY
+        value: "off"
+      - key: SAAS_FLAG_RESEND_WEBHOOKS
         value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless

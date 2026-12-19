@@ -23,6 +23,7 @@ class FakeGoogle:
     events: dict[str, dict] = field(default_factory=dict)
     requests: list[dict] = field(default_factory=list)
     revoked: list[str] = field(default_factory=list)
+    refresh_revoked: bool = False  # tests: Google answers invalid_grant to every refresh (the doctor removed access)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def transport(self) -> httpx.MockTransport:
@@ -40,7 +41,7 @@ class FakeGoogle:
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 return httpx.Response(200, json={"access_token": "at-1", "refresh_token": "rt-secret-1", "scope": " ".join(self.granted_scopes), "expires_in": 3599})
             if form.get("grant_type") == ["refresh_token"]:
-                if not form.get("refresh_token", [""])[0].startswith("rt-"):
+                if self.refresh_revoked or not form.get("refresh_token", [""])[0].startswith("rt-"):
                     return httpx.Response(400, json={"error": "invalid_grant"})
                 return httpx.Response(200, json={"access_token": "at-2", "expires_in": 3599})
             return httpx.Response(400, json={"error": "unsupported_grant_type"})

@@ -106,7 +106,9 @@ def test_prod_api_starts_with_local_auth_and_keeps_dev_and_review_paths_closed(p
         assert c.post("/api/v2/auth/review/login", json={"email": "a@example.test", "password": "x" * 16, "code": "000000"}).status_code == 404
         assert c.post("/api/v2/auth/verification/login", json={"email": verification.EMAILS[0], "password": "x" * 16, "code": "000000"}).status_code == 404  # D5 off
         o = c.get("/api/v2/auth/options").json()
-        assert o["registration"] == "off" and o["password_sign_in"] is False and o["google"]["enabled"] is False and o["passkeys"]["enabled"] is False
+        # access fix: signing in to an existing account is on in production; creating one stays off
+        assert o["registration"] == "off" and o["password_sign_in"] is True and o["google"]["enabled"] is False and o["passkeys"]["enabled"] is False
+        assert o["patient_onboarding"] is False and o["password_reset"] is False
         assert c.get("/api/v2/me").status_code == 401
         r = c.post("/api/v2/auth/session", headers={"Origin": ORIGIN})
         assert r.status_code == 401 and r.json()["error"] == "no_session"

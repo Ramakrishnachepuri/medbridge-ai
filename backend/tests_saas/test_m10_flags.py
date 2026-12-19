@@ -48,6 +48,7 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "registration": "off",
         "password_sign_in": False,
         "password_reset": False,
+        "patient_onboarding": True,  # dev and test keep their synthetic patients (production: SAAS_FLAG_REAL_PATIENT_ONBOARDING)
         "passkeys": {"enabled": False, "rp_id": None},
         "google_calendar": False,
         "google_meet": False,

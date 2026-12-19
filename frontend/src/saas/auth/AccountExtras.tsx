@@ -104,7 +104,17 @@ export function AccountExtrasDialog({ client, lang, tenantId, start, onClose, cr
             <h3 id="ws-cal-title" className="m-0 text-[17px] font-bold">{t("calTitle")}</h3>
             <p className="m-0 text-[15px] text-ink">{t("calExplain")}</p>
             <p className="m-0 text-[15px] font-semibold" data-testid="ws-cal-state">{t(cal.connected ? "calConnected" : "calNot")}</p>
-            {cal.connected && start.meet ? <p className="m-0 text-[15px]">{t("calMeetOn")}</p> : null}
+            {cal.connected && start.meet && !cal.needs_reconnect ? <p className="m-0 text-[15px]">{t("calMeetOn")}</p> : null}
+            {cal.needs_reconnect ? (
+              <>
+                <p className="m-0 rounded-[10px] border border-[#800020] bg-white p-3 text-[15px] font-semibold text-[#800020]" role="alert" data-testid="ws-cal-reconnect-needed">{t("calReconnectNeeded")}</p>
+                <button type="button" className={`${primary} justify-self-start`} disabled={busy} onClick={() => void run(async () => {
+                  const r = await client.request<{ auth_url: string }>("POST", "/integrations/google-calendar/connect", undefined, tenantId);
+                  if (!consentPageOk(r.auth_url)) throw new Error("not_google");
+                  go(r.auth_url);
+                })} data-testid="ws-cal-reconnect">{t("calReconnect")}</button>
+              </>
+            ) : null}
             {cal.connected ? (
               <button type="button" className={`${quiet} justify-self-start`} disabled={busy} onClick={() => void run(async () => {
                 setCal(await client.request<Cal>("POST", "/integrations/google-calendar/disconnect", undefined, tenantId).then((r) => ({ ...r, scopes: [], calendar_ready: false })));
@@ -173,5 +183,40 @@ export function AccountExtrasButton({ lang, tenantId, wide }: { lang: Lang; tena
       </button>
       {open && avail ? <AccountExtrasDialog client={client} lang={lang} tenantId={tenantId} start={avail} onClose={() => setOpen(false)} /> : null}
     </>
+  );
+}
+
+/** The doctor's Today screen: a clear prompt when Google refused MedBridge's calendar access (the token
+ * refresh failed with invalid_grant, so the server marked the connection needs_reconnect). Draws nothing
+ * when Google Calendar is off, not connected, or working. */
+export function CalendarReconnectNotice({ lang, tenantId, navigate }: { lang: Lang; tenantId?: string; navigate?: (url: string) => void }) {
+  const client = useContext(IntegrationsCtx);
+  const t = (k: IntegKey) => it3(lang, k);
+  const [need, setNeed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!client) return;
+    let live = true;
+    loadAvailable(client, tenantId, false).then((a) => live && setNeed(!!a.calendar?.needs_reconnect), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [client, tenantId]);
+  if (!client || !need) return null;
+  const go = navigate ?? ((u: string) => window.location.assign(u));
+  return (
+    <section className="grid gap-2 rounded-[14px] border border-[#800020] bg-white p-4" role="alert" data-testid="dr-cal-reconnect">
+      <p className="m-0 text-[15px] font-semibold text-[#800020]">{t("calReconnectNeeded")}</p>
+      {failed ? <p className="m-0 text-[15px] text-ink">{t("failed")}</p> : null}
+      <button type="button" className={`${primary} justify-self-start`} disabled={busy} onClick={() => {
+        setBusy(true);
+        setFailed(false);
+        client.request<{ auth_url: string }>("POST", "/integrations/google-calendar/connect", undefined, tenantId).then((r) => {
+          if (!consentPageOk(r.auth_url)) throw new Error("not_google");
+          go(r.auth_url);
+        }).catch(() => setFailed(true)).finally(() => setBusy(false));
+      }} data-testid="dr-cal-reconnect-go">{t("calReconnect")}</button>
+    </section>
   );
 }

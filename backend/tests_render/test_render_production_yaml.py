@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,13 @@ FLAGS_OFF = {
     "SAAS_FLAG_GOOGLE_CALENDAR": "off",
     "SAAS_FLAG_REAL_PATIENT_ONBOARDING": "off",
     "SAAS_EMAIL_SENDER": "none",
+    "SAAS_FLAG_GOOGLE_MEET": "off",
+    "SAAS_VIDEO_FALLBACK": "none",
+    "SAAS_FLAG_RX_PATIENT_NOTIFY": "off",
+    "SAAS_FLAG_EMAIL_NOTIFICATIONS": "off",
+    "SAAS_FLAG_RX_PUBLIC_VERIFY": "off",
+    "SAAS_FLAG_RESEND_WEBHOOKS": "off",
+    "PROD_VERIFICATION_ACCOUNTS": "off",
 }
 PP = "camera=(self), geolocation=(), microphone=(self), payment=()"
 
@@ -141,6 +149,17 @@ def test_every_switch_off(bp):
     assert not [k for k in env if k.startswith("SAAS_GOOGLE") or k.startswith("SAAS_WEBAUTHN") or k == "SAAS_PUBLIC_REGISTRATION_APPROVAL"]
 
 
+def test_every_switch_flags_py_reads_is_pinned_off(bp):
+    """A switch added to flags.py later must be pinned off here too: the Blueprint never relies on a default.
+    Read from the source text (this job installs no API dependencies)."""
+    src = (ROOT / "backend/medbridge/saas/flags.py").read_text()
+    switches = set(re.findall(r'_bool\("([A-Z_]+)"\)', src)) | {"SAAS_FLAG_PUBLIC_REGISTRATION", "SAAS_EMAIL_SENDER", "SAAS_VIDEO_FALLBACK"}
+    assert {"SAAS_FLAG_GOOGLE_MEET", "SAAS_FLAG_RESEND_WEBHOOKS", "SAAS_FLAG_REAL_PATIENT_ONBOARDING", "PROD_VERIFICATION_ACCOUNTS"} <= switches
+    assert switches <= set(FLAGS_OFF), f"not pinned off in FLAGS_OFF: {sorted(switches - set(FLAGS_OFF))}"
+    env = {k: e.get("value") for k, e in _env(_svc(bp, "medbridge-saas-api")).items()}
+    assert {k: env.get(k) for k in switches} == {k: FLAGS_OFF[k] for k in switches}
+
+
 def test_auth_provider_is_the_first_party_local_sign_in(bp):
     """PROD-B1 built: the approved design runs AUTH_PROVIDER=local (MedBridge's own sign-in), guarded on prod by
     prod_guard.py. D5 stays off."""
@@ -161,8 +180,14 @@ def test_flags_from_the_blueprint_load_all_off_in_prod(bp, monkeypatch):
     f = flags.load("prod")
     assert f.registration == "off" and f.email_sender == "none"
     assert not (f.google_signin or f.passkeys or f.google_calendar or f.accounts or f.email)
+    assert not (f.google_meet or f.rx_patient_notify or f.email_notifications or f.rx_public_verify or f.resend_webhooks or f.verification_accounts or f.real_patient_onboarding)
+    assert f.video_fallback == "none"
     view = f.public_view()
-    assert view["registration"] == "off" and view["password_sign_in"] is False and view["google"]["client_id"] is None
+    assert view["registration"] == "off" and view["google"]["client_id"] is None
+    # access fix: signing in to an EXISTING account works on production with registration off; creating a
+    # patient or family account does not (real patient onboarding off); no reset by email (no sender)
+    assert view["password_sign_in"] is True and f.sign_in and not f.patient_accounts
+    assert view["password_reset"] is False and view["patient_onboarding"] is False
 
 
 # The two checks that start the API's production check with these Blueprint values import the API (auth,

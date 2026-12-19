@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import logging
 import re
 import secrets
@@ -63,6 +64,8 @@ INVITE_DAYS = 7
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 COMMON = {"password123", "1234567890", "qwertyuiop", "medbridge123", "iloveyou12", "password12", "123456789a", "abcdefghij"}
 TERMS_VERSION = "2026-12-m10-draft"  # the Terms and Privacy notice shown at account creation (pending legal review)
+PATIENT_CLOSED = "MedBridge is not open for new patient or family accounts yet. Clinic staff can join with an invitation from MedBridge."
+INVITE_KINDS = ("staff", "patient")
 NEUTRAL_LOGIN = {"error": "login_invalid", "message": "That email or password is not right."}
 
 
@@ -147,6 +150,9 @@ class StaffResetIn(BaseModel):
 
 class InviteIn(BaseModel):
     email: str = Field(default="", max_length=254)
+    # staff: a clinic admin or doctor (the account gets no patient role; the clinic's member invitation gives
+    # the role). patient: a patient or family account (closed on production while real patient onboarding is off).
+    kind: str = Field(default="patient", pattern="^(staff|patient)$")
 
 
 class GoogleIn(BaseModel):
@@ -224,6 +230,11 @@ class Helpers:
 
 def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the M10 account routes
     S, F, P, M = h.s, h.flags, h.provider, h.mailer
+
+    # Signing in to an existing account (F.sign_in) is separate from creating one (F.accounts, the
+    # registration flag): on production sign-in is always on while registration stays off. The routes that
+    # mail a code or a link (forgot, recovery, email change, staff reset) also need an email sender.
+    email_on = F.sign_in and F.email
 
     def ip_of(request: Request) -> str:
         return client_ip.of(request, S)
@@ -439,26 +450,39 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         cur.execute("UPDATE mb_auth.known_devices SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
         cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE user_id = %s AND consumed_at IS NULL", (uid,))
 
-    def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None) -> str:
+    def patients_closed() -> AuthError:
+        return fail("patient_onboarding_closed", 403, PATIENT_CLOSED)
+
+    def kind_of(extra: dict | None) -> str:
+        k = (extra or {}).get("kind", "patient")
+        return k if k in INVITE_KINDS else "patient"
+
+    def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
+        if kind != "staff" and not F.patient_accounts:  # last line of defence for every creation path
+            with tx("mb_auth") as cur:
+                P._audit(cur, "user.register", None, "denied", {"reason": "patient_onboarding_closed"})
+            raise patients_closed()
         try:
-            return _create_patient_account(email, display, pw_hash, google)
+            return _create_patient_account(email, display, pw_hash, google, kind)
         except psycopg.errors.UniqueViolation:  # the address (or Google account) was taken a moment ago
             raise fail("code_invalid", 400, "That code is not right.") from None
 
-    def _create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None) -> str:
+    def _create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
         uid = str(uuid.uuid4())
         with tx("mb_auth", DbContext(signup=True)) as cur:
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod"),
             )
-            # roles never come from registration or Google: a patient on the platform tenant, no records
-            cur.execute("INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'patient')", (PLATFORM_TENANT, uid))
+            # roles never come from registration or Google: a patient on the platform tenant, no records. A staff
+            # invitation makes an account with no role at all; the clinic's member invitation gives the role.
+            if kind != "staff":
+                cur.execute("INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'patient')", (PLATFORM_TENANT, uid))
             if pw_hash:
                 set_password(cur, uid, pw_hash, "register")
             if google:
                 cur.execute("INSERT INTO mb_auth.google_identities (sub, user_id, email, last_used_at) VALUES (%s, %s, %s, now())", (google["sub"], uid, email))
-            P._audit(cur, "user.register", uid, details={"via": "google" if google else "email", "terms": TERMS_VERSION})
+            P._audit(cur, "user.register", uid, details={"via": "google" if google else "email", "terms": TERMS_VERSION, "kind": kind})
         return uid
 
     def invite_ok(cur, invite: str, email: str) -> dict | None:
@@ -494,9 +518,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return {"template": m["template"], "subject": m["subject"], "text": m["text"], "params": m["params"], "note": "Test capture. Test environments only."}
 
     # ================================================== password sign-in and the second step
-    @when(F.accounts, app.post("/api/v2/auth/password/login"))
+    @when(F.sign_in, app.post("/api/v2/auth/password/login"))
     def password_login(body: PasswordLogin, request: Request):
-        gate(F.accounts)
+        gate(F.sign_in)
         same_site(request)
         ip = ip_of(request)
         email = body.email.strip().lower()[:254]
@@ -517,9 +541,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return JSONResponse(NEUTRAL_LOGIN, 400)
         return after_first_factor(str(row["id"]), "password", body.device_label, ip, request)
 
-    @when(F.accounts or F.google_signin, app.post("/api/v2/auth/login/email-code"))
+    @when(F.sign_in or F.google_signin, app.post("/api/v2/auth/login/email-code"))
     def login_email_code(body: FlowIn, request: Request):
-        gate(F.accounts or F.google_signin)
+        gate(F.sign_in or F.google_signin)
         with tx("mb_auth") as cur:
             fl = open_flow(cur, body.flow_id)
             if fl["staff"] or "email_code" not in fl["methods"]:
@@ -533,9 +557,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise fail("email_busy", 503, "We could not send the code right now. Please try again later or use another way.")
         return {"ok": True, "expires_in": CODE_TTL}
 
-    @when(F.accounts or F.google_signin, app.post("/api/v2/auth/login/verify"))
+    @when(F.sign_in or F.google_signin, app.post("/api/v2/auth/login/verify"))
     def login_verify(body: FlowVerify, request: Request):
-        gate(F.accounts or F.google_signin)
+        gate(F.sign_in or F.google_signin)
         same_site(request)
         ip = ip_of(request)
         method = body.method
@@ -598,6 +622,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             inv = invite_ok(cur, body.invite, email)
             if F.registration == "invite" and not inv:
                 raise fail("invite_required", 403, "Creating an account needs an invitation right now.")
+            kind = kind_of(inv["extra"]) if inv else "patient"
+            if kind != "staff" and not F.patient_accounts:
+                P._audit(cur, "register.start", None, "denied", {"reason": "patient_onboarding_closed"})
+                raise patients_closed()
             cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
             exists = cur.fetchone() is not None
             if exists:
@@ -607,6 +635,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 extra = {"display_name": body.display_name.strip()[:80], "terms": TERMS_VERSION}
                 if inv:
                     extra["invite_id"] = str(inv["id"])
+                    extra["kind"] = kind
                 code, link = issue_token(cur, "register", email, None, flow, True, LINK_TTL, pending, extra)
                 P._audit(cur, "register.start", None)
         if exists:
@@ -631,13 +660,13 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             cur.execute("SELECT 1 FROM mb.users WHERE email = %s", (email,))
             if cur.fetchone():
                 raise fail("code_invalid", 400, "That code is not right.")
-        uid = create_patient_account(email, display, pending, None)
+        uid = create_patient_account(email, display, pending, None, kind_of(t["extra"]))
         return session(uid, body.device_label, ip, "aal1", "email_code", True, request, 201)
 
     # ================================================== forgot password, reset, recovery
-    @when(F.accounts, app.post("/api/v2/auth/password/forgot", status_code=202))
+    @when(email_on, app.post("/api/v2/auth/password/forgot", status_code=202))
     def forgot(body: ForgotIn, request: Request):
-        gate(F.accounts)
+        gate(email_on)
         ip = ip_of(request)
         email = valid_email(body.email)
         if M.remaining_today() <= 0:  # checked before any lookup: the same answer for every address
@@ -664,9 +693,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             send(email, template, params)
         return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If an account uses this email, we sent a code to it."}
 
-    @when(F.accounts, app.post("/api/v2/auth/password/reset"))
+    @when(email_on, app.post("/api/v2/auth/password/reset"))
     def reset(body: ResetIn, request: Request):
-        gate(F.accounts)
+        gate(email_on)
         ip = ip_of(request)
         recovery = None
         with tx("mb_auth") as cur:
@@ -741,9 +770,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         notify(uid, "password")
         return {"ok": True, "message": "Your password is changed. Please sign in."}
 
-    @when(F.accounts, app.post("/api/v2/auth/recovery/cancel"))
+    @when(email_on, app.post("/api/v2/auth/recovery/cancel"))
     def recovery_cancel(body: TokenIn):
-        gate(F.accounts)
+        gate(email_on)
         with tx("mb_auth") as cur:
             cur.execute(
                 "UPDATE mb_auth.recoveries SET cancelled_at = now() WHERE cancel_hash = %s AND cancelled_at IS NULL AND completed_at IS NULL RETURNING user_id",
@@ -754,9 +783,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 P._audit(cur, "recovery.cancel", str(r["user_id"]))
         return {"ok": True, "message": "If a recovery was waiting, it is cancelled."}
 
-    @when(F.accounts, app.post("/api/v2/auth/recovery/finish/start"))
+    @when(email_on, app.post("/api/v2/auth/recovery/finish/start"))
     def recovery_finish_start(body: RecoveryIn):
-        gate(F.accounts)
+        gate(email_on)
         rid = _uuid_or_none(body.recovery_id)
         with tx("mb_auth") as cur:
             cur.execute("SELECT r.*, u.email FROM mb_auth.recoveries r JOIN mb.users u ON u.id = r.user_id WHERE r.id = %s AND u.status = 'active'", (rid,))
@@ -771,9 +800,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise fail("email_busy", 503, "We could not send the code right now. Please try again later.")
         return {"ok": True, "expires_in": CODE_TTL}
 
-    @when(F.accounts, app.post("/api/v2/auth/recovery/finish/verify"))
+    @when(email_on, app.post("/api/v2/auth/recovery/finish/verify"))
     def recovery_finish_verify(body: RecoveryIn, request: Request):
-        gate(F.accounts)
+        gate(email_on)
         with tx("mb_auth") as cur:
             t = check_token(cur, "recovery", body.recovery_id, body.code, "", ip_of(request))
             cur.execute(
@@ -794,9 +823,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return {"ok": True, "message": "Your account is recovered. Please sign in and set up your second step again."}
 
     # ================================================== signed-in account changes (step-up)
-    @when(F.accounts, app.post("/api/v2/auth/password/change"))
+    @when(F.sign_in, app.post("/api/v2/auth/password/change"))
     def password_change(body: PasswordChange, p: Principal = Depends(h.principal)):
-        gate(F.accounts)
+        gate(F.sign_in)
         stepup.require(P, p, S.step_up_window_s, "password.change")
         problem = password_problem(body.new_password, p.email)
         if problem:
@@ -813,9 +842,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         notify(p.user_id, "password")
         return {"ok": True}
 
-    @when(F.accounts, app.post("/api/v2/auth/email/change/start", status_code=202))
+    @when(email_on, app.post("/api/v2/auth/email/change/start", status_code=202))
     def email_change_start(body: EmailChangeStart, p: Principal = Depends(h.principal)):
-        gate(F.accounts)
+        gate(email_on)
         stepup.require(P, p, S.step_up_window_s, "email.change")
         new = valid_email(body.new_email)
         flow = str(uuid.uuid4())
@@ -833,9 +862,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             send(new, "email_change_code", {"code": code, "minutes": CODE_TTL // 60})
         return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
 
-    @when(F.accounts, app.post("/api/v2/auth/email/change/verify"))
+    @when(email_on, app.post("/api/v2/auth/email/change/verify"))
     def email_change_verify(body: EmailChangeVerify, request: Request, p: Principal = Depends(h.principal)):
-        gate(F.accounts)
+        gate(email_on)
         with tx("mb_auth") as cur:
             t = check_token(cur, "email_change", body.flow_id, body.code, "", ip_of(request))
             if str(t["user_id"]) != p.user_id:
@@ -851,9 +880,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             send(old, "account_changed", {"what": CHANGES["email_changed"]})
         return {"ok": True}
 
-    @when(F.accounts or F.passkeys, app.post("/api/v2/auth/mfa/remove"))
+    @when(F.sign_in or F.passkeys, app.post("/api/v2/auth/mfa/remove"))
     def mfa_remove(p: Principal = Depends(h.principal)):
-        gate(F.accounts or F.passkeys)
+        gate(F.sign_in or F.passkeys)
         stepup.require(P, p, S.step_up_window_s, "mfa.remove")
         with tx("mb_auth") as cur:
             f = factors(cur, p.user_id)
@@ -868,9 +897,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return {"ok": True}
 
     # ================================================== staff reset through an admin; invitations
-    @when(F.accounts, app.post("/api/v2/admin/staff/{uid}/reset-sign-in"))
+    @when(email_on, app.post("/api/v2/admin/staff/{uid}/reset-sign-in"))
     def staff_reset(uid: str, body: StaffResetIn, c=Depends(h.context)):
-        gate(F.accounts)
+        gate(email_on)
         h.step_up(c)  # admin: aal2 + an authenticator code or passkey in the last 5 minutes
         target = _uuid_or_none(uid)
         if not {"tenant_admin", "platform_admin"} & set(c.roles) or not target:
@@ -911,20 +940,23 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         send(str(t["email"]), "staff_reset", {"link": link_for("staff/reset", token), "hours": STAFF_RESET_HOURS})
         return {"ok": True, "message": "Their sign-in is reset and every device is signed out. They got a link to set a new password."}
 
-    @when(F.accounts, app.post("/api/v2/auth/staff-reset/complete"))
+    @when(F.sign_in, app.post("/api/v2/auth/staff-reset/complete"))
     def staff_reset_complete(body: StaffResetComplete):
-        gate(F.accounts)
+        gate(F.sign_in)
         with tx("mb_auth") as cur:
             cur.execute(
-                "UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'staff_reset' AND link_hash = %s AND consumed_at IS NULL AND expires_at > now() RETURNING user_id, email",
+                "SELECT id, user_id, email FROM mb_auth.email_tokens WHERE purpose = 'staff_reset' AND link_hash = %s AND consumed_at IS NULL AND expires_at > now() FOR UPDATE",
                 (sha(body.token.strip()),),
             )
             t = cur.fetchone()
             if not t:
                 raise fail("link_invalid", 400, "This link was already used or has expired. Ask your clinic admin for a new one.")
+            # a weak password is refused BEFORE the link is used up, so the person can try again with the same link
+            # (the first platform admin's one-time setup link cannot be issued twice: bootstrap.py)
             problem = password_problem(body.new_password, str(t["email"]))
             if problem:
                 raise fail("weak_password", 422, problem)
+            cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (t["id"],))
             set_password(cur, str(t["user_id"]), hash_password(body.new_password), "staff_reset")
             P._audit(cur, "staff.reset.complete", str(t["user_id"]))
         return {"ok": True, "message": "Your new password is set. Sign in, then set up your authenticator or passkey."}
@@ -936,18 +968,22 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if "platform_admin" not in c.roles:
             raise fail("forbidden", 403, "You do not have access to this.")
         email = valid_email(body.email)
+        if body.kind != "staff" and not F.patient_accounts:
+            with tx("mb_auth") as cur:
+                P._audit(cur, "registration.invite", c.p.user_id, "denied", {"reason": "patient_onboarding_closed", "kind": body.kind})
+            raise patients_closed()
         token = secrets.token_urlsafe(24)
         with tx("mb_auth") as cur:
             P._limit(cur, "invite_actor", c.p.user_id)
             cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'invite' AND email = %s AND consumed_at IS NULL", (email,))
             cur.execute(
-                "INSERT INTO mb_auth.email_tokens (purpose, email, link_hash, expires_at) VALUES ('invite', %s, %s, now() + make_interval(days => %s))",
-                (email, sha(token), INVITE_DAYS),
+                "INSERT INTO mb_auth.email_tokens (purpose, email, link_hash, expires_at, extra) VALUES ('invite', %s, %s, now() + make_interval(days => %s), %s::jsonb)",
+                (email, sha(token), INVITE_DAYS, json.dumps({"kind": body.kind})),
             )
-            P._audit(cur, "registration.invite", c.p.user_id)
+            P._audit(cur, "registration.invite", c.p.user_id, details={"kind": body.kind})
         if not send(email, "invite", {"link": link_for("create", token), "days": INVITE_DAYS}):
             raise fail("email_busy", 503, "We could not send the invitation right now.")
-        return {"ok": True, "expires_in_days": INVITE_DAYS}
+        return {"ok": True, "expires_in_days": INVITE_DAYS, "kind": body.kind}
 
     # ================================================== Continue with Google (GOOGLE_SIGNIN)
     from .idtoken import GoogleTokenError, GoogleVerifier
@@ -1032,11 +1068,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             inv = invite_ok(cur, invite, email)
             if F.registration == "off" or (F.registration == "invite" and not inv):
                 raise fail("registration_closed", 403, "Creating a new account is not open right now.")
+            kind = kind_of(inv["extra"]) if inv else "patient"
+            if kind != "staff" and not F.patient_accounts:
+                P._audit(cur, "login.google", None, "denied", {"reason": "patient_onboarding_closed"})
+                raise patients_closed()
             if not accept_terms:
                 raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
             if inv:
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (inv["id"],))
-        uid = create_patient_account(email, claims["name"], None, claims)
+        uid = create_patient_account(email, claims["name"], None, claims, kind)
         return session(uid, device_label, ip, "aal1", "google", True, request, 201)
 
     # ---------------------------------------- Continue with Google by redirect (OIDC code + PKCE + state + nonce)

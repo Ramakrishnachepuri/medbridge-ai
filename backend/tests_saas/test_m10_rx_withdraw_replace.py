@@ -43,7 +43,7 @@ def test_withdraw_needs_a_listed_reason_and_shows_withdrawn_everywhere(rxapp, ow
     mine = patient_rx(asha, rid)
     assert mine["status"] == "revoked" and mine["label"] == "Withdrawn by the doctor" and mine["withdraw_reason"] == "wrong_medicine_or_dose"
     assert c.get(f"/api/v2/verify/rx/{code}").json()["result"] == "withdrawn"
-    assert [(o, d) for o, d in audits(owner, "rx.withdraw", rid)] == [("success", {"reason": "wrong_medicine_or_dose"})]
+    assert [(o, d) for o, d in audits(owner, "rx.withdraw", rid)] == [("success", {"reason": "wrong_medicine_or_dose", "care_grant_active": True})]
     # once withdrawn it stays withdrawn: no second withdrawal, no replacement
     again = farah.post(f"/api/v2/prescriptions/{rid}/withdraw", json={"reason": "no_longer_needed"})
     assert again.status_code == 409 and "only a signed prescription" in again.json()["message"]

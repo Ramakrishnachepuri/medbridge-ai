@@ -38,6 +38,12 @@ export const INTEG_TEXT = Object.freeze({
   calConnect: ["Connect Google Calendar", "Google క్యాలెండర్ కలపండి", "Google कैलेंडर जोड़ें"],
   calDisconnect: ["Disconnect", "విడదీయండి", "हटाएँ"],
   calDisconnected: ["Google Calendar is disconnected. MedBridge asked Google to end its access.", "Google క్యాలెండర్ విడదీయబడింది. యాక్సెస్ ముగించమని MedBridge Google ను కోరింది.", "Google कैलेंडर हट गया। MedBridge ने Google से अपनी पहुँच ख़त्म करने को कहा।"],
+  calReconnectNeeded: [
+    "Google stopped MedBridge's access to your calendar, so new visits are not being added to it. Please reconnect Google Calendar.",
+    "Google మీ క్యాలెండర్‌కు MedBridge యాక్సెస్‌ను ఆపింది, కాబట్టి కొత్త సందర్శనలు అందులో చేరడం లేదు. దయచేసి Google క్యాలెండర్‌ను మళ్లీ కలపండి.",
+    "Google ने आपके कैलेंडर तक MedBridge की पहुँच रोक दी है, इसलिए नई विज़िट उसमें नहीं जुड़ रहीं। कृपया Google कैलेंडर फिर से जोड़ें।",
+  ],
+  calReconnect: ["Reconnect Google Calendar", "Google క్యాలెండర్ మళ్లీ కలపండి", "Google कैलेंडर फिर से जोड़ें"],
   calMeetOn: ["Video visits get a Google Meet link.", "వీడియో సందర్శనలకు Google Meet లింక్ వస్తుంది.", "वीडियो विज़िट को Google Meet लिंक मिलता है।"],
   // the doctor's own video room link ($0 fallback)
   roomTitle: ["Your video room link", "మీ వీడియో రూమ్ లింక్", "आपका वीडियो रूम लिंक"],

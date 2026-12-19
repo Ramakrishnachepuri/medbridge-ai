@@ -17,8 +17,60 @@ import { OfflineGate } from "./offline/OfflineGate";
 import { clearOfflineData } from "./offline/register";
 import { StepUpHost } from "./auth/StepUp";
 import { IntegrationsCtx } from "./auth/extrasLogic";
+import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
+import { AuthFlow } from "./auth/AuthScreens";
+import { pageInvite } from "./auth/authErrors";
+import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
+import { rememberLang, storedLang } from "./shell/prefs";
+import type { Lang } from "./shell/i18n";
 
 type Step = "email" | "code" | "mfa" | "ready";
+
+/**
+ * M10 final, access track: the sign-in of a workspace page. Where the server offers password sign-in for
+ * existing accounts (GET /auth/options password_sign_in: production always, and wherever registration is
+ * on), the M10 sign-in (password, then the authenticator, a passkey or Google as the server allows) shows;
+ * otherwise the dev sign-in below (email code). A one-time setup link (#/setup?t=, the first platform admin;
+ * #/staff/reset?t=, a staff reset) first shows "Set your password". The token leaves the address bar at once.
+ */
+export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean }) {
+  const [accounts] = useState(() => httpAccounts(client));
+  const [opts, setOpts] = useState<SignInOptions | null | undefined>(undefined);
+  const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
+  const setLang = (l: Lang) => (rememberLang(l), setLangState(l));
+  const [setup, setSetup] = useState<string | null>(() => {
+    const t = setupTokenFrom(window.location.hash);
+    if (t) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return t;
+  });
+  const [invite] = useState(() => pageInvite());
+  useEffect(() => {
+    let live = true;
+    accounts.options().then(
+      (o) => live && setOpts(o && o.password_sign_in === true ? o : null),
+      () => live && setOpts(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, [accounts]);
+  if (opts === undefined && !resumed) return <SessionCheck />;
+  if (setup && opts) return <SetupAccount api={client} token={setup} lang={lang} onLang={setLang} onDone={() => setSetup(null)} />;
+  if (opts && !resumed) {
+    return (
+      <AuthFlow
+        api={accounts}
+        session={{ adopt: (t) => client.adopt(t), mfaEnrol: () => client.mfaEnrol(), mfaVerify: async (c) => void (await client.mfaVerify(c)) }}
+        options={opts}
+        lang={lang}
+        onLang={setLang}
+        invite={invite}
+        onSignedIn={async () => onDone(await client.me())}
+      />
+    );
+  }
+  return <SignIn client={client} ws={ws} onDone={onDone} resumed={resumed} />;
+}
 
 export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean }) {
   const [step, setStep] = useState<Step>("email");
@@ -190,7 +242,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
         <>
           {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
           <OfflineGate notice="signin" testId="signin-offline-gate">
-            {__REVIEW_ENV__ ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <SignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />}
+            {__REVIEW_ENV__ ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <WorkspaceSignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />}
           </OfflineGate>
           <OfflineAskPanel />
         </>

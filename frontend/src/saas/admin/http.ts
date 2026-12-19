@@ -22,6 +22,14 @@ export class HttpAdmin implements AdminApi {
     reset: async (t: string, userId: string, reason: string, identityChecked: boolean) =>
       (await this.h.request<{ message?: string }>("POST", `/admin/staff/${e(userId)}/reset-sign-in`, { reason, identity_checked: identityChecked }, t)).message ?? "",
   };
+  // M10 final, access track: account invitations by a platform admin (registration = invite on the server)
+  readonly accountInvites = {
+    available: async () => {
+      const o = await this.h.request<{ registration?: string; patient_onboarding?: boolean }>("GET", "/auth/options").catch(() => null);
+      return { invites: o?.registration === "invite", patients: o?.patient_onboarding === true };
+    },
+    send: (t: string, email: string, kind: "staff" | "patient") => this.h.request<{ expires_in_days: number }>("POST", "/admin/registration-invites", { email, kind }, t),
+  };
   stepUpHint() {
     return null;
   }

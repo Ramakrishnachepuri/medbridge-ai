@@ -200,6 +200,8 @@ class LocalDevAuthProvider:
                 if row["status"] != "active":
                     raise AuthError("account_inactive", 403)
                 return str(row["id"])
+            if self.s.env == "prod":  # the email-code sign-up is a dev path: it never creates an account on production
+                raise AuthError("registration_closed", 403)
             uid = str(uuid.uuid4())
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",

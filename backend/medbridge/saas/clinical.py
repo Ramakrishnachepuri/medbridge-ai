@@ -1160,12 +1160,28 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         dbc = fresh(c)
         with tx("mb_app", dbc) as cur:
             h.need(cur, c, "rx.approve")
-            r = _rx_or_404(cur, c, rid)
-            pid = str(r["patient_id"])
+            # Safety (0050): the signing doctor can withdraw their own signed prescription even after the care
+            # grant ended. The care-grant read may no longer see it; rx_withdraw (definer) checks the tenant,
+            # the doctor role, the signer, the state, the fresh step-up and the reason for itself.
+            cur.execute(RX_SQL + " WHERE r.id = %s", (rid,))
+            seen = cur.fetchone()
+            pid = str(seen["patient_id"]) if seen else None
             with guarded(cur, c, "rx.withdraw", "prescription", rid, pid):
-                cur.execute("SELECT rx_withdraw(%s, %s)", (rid, body.reason))
-            h.audit(cur, c, "rx.withdraw", "prescription", rid, pid, details={"reason": body.reason})
-            return _rx_or_404(cur, c, rid)
+                cur.execute("SELECT rx_withdraw(%s, %s) AS w", (rid, body.reason))
+                w = cur.fetchone()["w"]
+            pid = str(w["patient_id"])
+            h.audit(cur, c, "rx.withdraw", "prescription", rid, pid, details={"reason": body.reason, "care_grant_active": bool(w["care_grant_active"])})
+            if w["care_grant_active"]:
+                return _rx_or_404(cur, c, rid)
+            # no active grant: only the outcome, never the prescription's content
+            return {
+                "id": rid,
+                "status": w["status"],
+                "withdraw_reason": w["withdraw_reason"],
+                "revoked_at": w["revoked_at"],
+                "label": "Withdrawn by the doctor",
+                "care_grant_active": False,
+            }
 
     @app.post("/api/v2/prescriptions/{rid}/replace", status_code=201)
     def rx_replace(rid: str, c: Ctx = ctx_dep):

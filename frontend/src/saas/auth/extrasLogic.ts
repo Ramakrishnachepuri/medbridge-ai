@@ -11,7 +11,7 @@ export interface IntegrationsClient extends Requester {
 export const IntegrationsCtx = createContext<IntegrationsClient | null>(null);
 
 export type Passkey = { id: string; label: string; created_at: string; last_used_at: string | null };
-export type Cal = { connected: boolean; scopes: string[]; calendar_ready: boolean };
+export type Cal = { connected: boolean; scopes: string[]; calendar_ready: boolean; needs_reconnect?: boolean };
 export type Room = { saved: boolean; host: string | null };
 export interface Available {
   passkeys: boolean;

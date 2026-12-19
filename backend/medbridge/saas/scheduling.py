@@ -164,8 +164,24 @@ class Scheduling:
             return cur.fetchone()
 
     def token_for(self, conn: dict) -> str:
+        if conn.get("needs_reconnect_at"):
+            # Google already refused this grant: no more calls with it until the doctor connects again
+            raise gcal.CalendarError("needs_reconnect")
         rt = secretbox.open_(self.h.s, bytes(conn["refresh_token_enc"]), "gcal:" + str(conn["user_id"]))
-        return self.cal.access_token(rt)
+        try:
+            return self.cal.access_token(rt)
+        except gcal.CalendarError as e:
+            if e.reason == "token_revoked":
+                self.mark_reconnect(str(conn["user_id"]))
+            raise
+
+    def mark_reconnect(self, user_id: str) -> None:
+        """Token refresh refused (invalid_grant): the connection needs the doctor to reconnect. Audited once."""
+        with tx("mb_auth") as cur:
+            cur.execute("UPDATE mb_auth.gcal_connections SET needs_reconnect_at = now() WHERE user_id = %s AND needs_reconnect_at IS NULL RETURNING user_id", (user_id,))
+            if cur.fetchone():
+                self.h.provider._audit(cur, "gcal.needs_reconnect", user_id, "denied", {"reason": "token_revoked"})
+        log.warning("calendar connection needs reconnect (Google refused the refresh token)")
 
     def busy(self, doctor_user_id: str, start: datetime, end: datetime) -> list[tuple[datetime, datetime]]:
         conn = self.connection(doctor_user_id)
@@ -467,7 +483,9 @@ def register(app: FastAPI, h: Helpers) -> Scheduling:  # noqa: C901 - one place 
             "connected": bool(conn),
             "scopes": list(conn["scopes"]) if conn else [],
             "requested_scopes": list(gcal.SCOPES),
-            "calendar_ready": bool(conn and conn["calendar_id"]),
+            "calendar_ready": bool(conn and conn["calendar_id"] and not conn["needs_reconnect_at"]),
+            # Google refused the stored grant: the doctor sees "Reconnect Google Calendar"
+            "needs_reconnect": bool(conn and conn["needs_reconnect_at"]),
         }
 
     @when(app.post("/api/v2/integrations/google-calendar/connect"))
@@ -510,7 +528,7 @@ def register(app: FastAPI, h: Helpers) -> Scheduling:  # noqa: C901 - one place 
         with tx("mb_auth") as cur:
             cur.execute(
                 "INSERT INTO mb_auth.gcal_connections (user_id, refresh_token_enc, calendar_id, scopes) VALUES (%s, %s, %s, %s)"
-                " ON CONFLICT (user_id) DO UPDATE SET refresh_token_enc = EXCLUDED.refresh_token_enc, calendar_id = EXCLUDED.calendar_id, scopes = EXCLUDED.scopes, connected_at = now()",
+                " ON CONFLICT (user_id) DO UPDATE SET refresh_token_enc = EXCLUDED.refresh_token_enc, calendar_id = EXCLUDED.calendar_id, scopes = EXCLUDED.scopes, connected_at = now(), needs_reconnect_at = NULL",
                 (uid, secretbox.seal(S, tok["refresh_token"], "gcal:" + uid), cal_id, tok["scopes"]),
             )
             P._audit(cur, "gcal.connect", uid, details={"scopes": tok["scopes"]})

@@ -332,6 +332,17 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         bg = _uuid(x_mb_break_glass) if x_mb_break_glass else ""
         return Ctx(p, tenant, tuple(sorted({r["role_code"] for r in rows})), need, bg)
 
+    def invitee_context(p: Principal = Depends(principal), x_mb_tenant: str = Header(default=""), x_mb_break_glass: str = Header(default="")) -> Ctx:
+        """/me/invitations only: an account that holds no role yet (made from a MedBridge staff invitation) can
+        see and accept the clinic's member invitation, which gives it the role. Anyone with a role goes
+        through context() exactly as before."""
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT 1 FROM memberships WHERE user_id = %s AND status = 'active' LIMIT 1", (p.user_id,))
+            has_role = cur.fetchone() is not None
+        if has_role:
+            return context(p, x_mb_tenant, x_mb_break_glass)
+        return Ctx(p, PLATFORM_TENANT, (), False)
+
     def fresh_identity(c: Ctx, action: str) -> None:
         """M10 (FR-19): consent changes and exports need a fresh identity check (stepup.py)."""
         stepup.require(provider, c.p, s.step_up_window_s, action)
@@ -849,7 +860,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- clinic and admin workspace (M4) ----------------
     from . import admin
 
-    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up))
+    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up, invitee=invitee_context))
 
     # ---------------- patient and family workspace (M5) ----------------
     from . import patient

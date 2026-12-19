@@ -28,6 +28,11 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
     SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
     SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
+    SAAS_FLAG_REAL_PATIENT_ONBOARDING off | on      production only (OFF until the clinical, legal, privacy and
+                                  security approvals): while off no patient or family account can be created on
+                                  production by any path (public or invited registration, Google, a patient
+                                  invitation). Staff invitations (clinic admins, doctors) still work. Dev, test
+                                  and review keep their synthetic patients.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -110,11 +115,24 @@ class Flags:
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
     verification_accounts: bool = False  # D5: PROD_VERIFICATION_ACCOUNTS (production only, off by default)
+    real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
 
     @property
     def accounts(self) -> bool:
         """Email + password accounts (registration, password sign-in, reset, recovery) are on."""
         return self.registration in ("invite", "public")
+
+    @property
+    def sign_in(self) -> bool:
+        """Signing in to an EXISTING account with its password (then the authenticator, a passkey or an email
+        code as the policy asks). Separate from creating an account: on production it is always on, so the
+        owner, clinic admins and doctors can sign in while registration stays off (PROD-B1 access fix)."""
+        return self.accounts or self.env == "prod"
+
+    @property
+    def patient_accounts(self) -> bool:
+        """A new patient or family account may be created (by whatever path the registration flags open)."""
+        return self.env != "prod" or self.real_patient_onboarding
 
     @property
     def email(self) -> bool:
@@ -131,8 +149,9 @@ class Flags:
                 "mode": ("redirect" if self.google_signin_redirect_uri else "script") if self.google_signin else None,
             },
             "registration": self.registration,
-            "password_sign_in": self.accounts,
-            "password_reset": self.accounts and self.email,
+            "password_sign_in": self.sign_in,
+            "password_reset": self.sign_in and self.email,
+            "patient_onboarding": self.patient_accounts,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -205,6 +224,7 @@ def load(env: str) -> Flags:
             if not _https_origin_ok(o, env) or not (host == rp_id or host.endswith("." + rp_id)):
                 raise FlagError("SAAS_WEBAUTHN_ORIGINS: exact https origins on the RP ID's domain")
 
+    real_patients = _bool("SAAS_FLAG_REAL_PATIENT_ONBOARDING")
     verification = _bool("PROD_VERIFICATION_ACCOUNTS")
     if verification and env != "prod":
         raise FlagError("PROD_VERIFICATION_ACCOUNTS is for production only (review and dev have their own synthetic accounts)")
@@ -293,4 +313,5 @@ def load(env: str) -> Flags:
         resend_url=resend_url,
         registration_approval=approval,
         verification_accounts=verification,
+        real_patient_onboarding=real_patients,
     )
