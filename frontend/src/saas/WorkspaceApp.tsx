@@ -8,7 +8,7 @@ import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
 import { LegalLinks } from "./legal/LegalView";
-import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
+import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
@@ -19,7 +19,7 @@ import { StepUpHost } from "./auth/StepUp";
 import { IntegrationsCtx } from "./auth/extrasLogic";
 import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
 import { AuthFlow } from "./auth/AuthScreens";
-import { inviteFromHash, pageInvite } from "./auth/authErrors";
+import { googleReturn, inviteFromHash, pageInvite } from "./auth/authErrors";
 import { emailLinkFromHash } from "./auth/emailLink";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
@@ -34,8 +34,12 @@ type Step = "email" | "code" | "mfa" | "ready";
  * otherwise the dev sign-in below (email code). A one-time setup link (#/setup?t=, the first platform admin;
  * #/staff/reset?t=, a staff reset) first shows "Set your password". The token leaves the address bar at once.
  * So do the account email links (#/create?t= invitation, #/create/verify?t=, #/forgot/reset?t=, #/recovery/cancel?t=).
+ * M10 final, Google return: Continue with Google (redirect flow) comes back to ONE fixed workspace page (the
+ * SAAS_GOOGLE_SIGNIN_REDIRECT_URI, /patient.html; never the site root, the frozen v1.1.1 app on production) with
+ * ?code&state. AuthFlow takes them out of the address at once and the server checks state, nonce and PKCE. Once
+ * signed in, a person whose roles do not include this page opens their own page (pageAfterGoogle, allowlisted).
  */
-export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean }) {
+export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean; go?: (href: string) => void }) {
   const [accounts] = useState(() => httpAccounts(client));
   const [opts, setOpts] = useState<SignInOptions | null | undefined>(undefined);
   const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
@@ -59,6 +63,14 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { clien
     if (l) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     return l;
   });
+  // read before AuthFlow clears the query: this page was opened by Google's return
+  const [fromGoogle] = useState(() => googleReturn(window.location.search) !== null);
+  const signedIn = async () => {
+    const me = await client.me();
+    const href = fromGoogle ? pageAfterGoogle(me, ws) : undefined;
+    if (href) return (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? href : `.${href}`); // the session continues there (refresh cookie)
+    onDone(me);
+  };
   useEffect(() => {
     let live = true;
     accounts.options().then(
@@ -81,10 +93,11 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { clien
         onLang={setLang}
         invite={invite}
         emailLink={emailLink}
-        onSignedIn={async () => onDone(await client.me())}
+        onSignedIn={signedIn}
       />
     );
   }
+  if (__REVIEW_ENV__) return <ReviewSignIn client={client} ws={ws} onDone={onDone} />;
   return <SignIn client={client} ws={ws} onDone={onDone} resumed={resumed} />;
 }
 
@@ -190,6 +203,8 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
   const [me, setMe] = useState<Me | null>(null);
   const [checking, setChecking] = useState(true);
   const [atMfa, setAtMfa] = useState(false);
+  // M10 final: Google's return (?code&state) on this page; on the review build it opens the M10 sign-in here too
+  const [googleBack] = useState(() => googleReturn(window.location.search) !== null);
   useEffect(() => {
     let live = true;
     (async () => {
@@ -258,7 +273,8 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
         <>
           {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library */}
           <OfflineGate notice="signin" testId="signin-offline-gate">
-            {__REVIEW_ENV__ ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <WorkspaceSignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />}
+            {/* the review build keeps its one-step sign-in on these pages, except on Google's return (WorkspaceSignIn) */}
+            {__REVIEW_ENV__ && !googleBack ? <ReviewSignIn client={client} ws={ws} onDone={setMe} /> : <WorkspaceSignIn client={client} ws={ws} onDone={setMe} resumed={atMfa} />}
           </OfflineGate>
           <OfflineAskPanel />
         </>

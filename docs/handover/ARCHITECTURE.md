@@ -495,21 +495,24 @@ The review site and the production design both serve the pages and the API on **
 
 ```mermaid
 sequenceDiagram
-  participant B as Browser (site root)
+  participant B as Browser (patient.html)
   participant A as MedBridge API
   participant G as accounts.google.com
   B->>A: POST /api/v2/auth/google/start {accept_terms, invite}
   A-->>B: {auth_url} + httpOnly binding cookie mb_goidc (10 min)
   Note over A: stores only hashes of state and nonce,<br/>PKCE verifier sealed (secretbox)
   B->>G: top-level navigation (no Google script, no CSP change)
-  G-->>B: redirect to the site root ?code&state
+  G-->>B: redirect to /patient.html ?code&state (SAAS_GOOGLE_SIGNIN_REDIRECT_URI)
   B->>B: history.replaceState removes code and state
   B->>A: POST /api/v2/auth/google/callback {code, state}
   A->>G: token exchange with PKCE verifier + client secret
   G-->>A: ID token
   A->>A: verify ID token (RS256, iss, aud, azp, exp, email_verified), nonce, scopes
   A-->>B: signed in, or link_required, or neutral google_invalid
+  B->>B: not a patient: open their own page (pageAfterGoogle, allowlisted)
 ```
+
+Google comes back to ONE fixed SaaS page, `/patient.html` (review `https://medbridge-review-web.onrender.com/patient.html`, production `https://medbridge.rsprsai.com/patient.html`), never the site root: on production the root is the frozen v1.1.1 app, which never reads `?code&state` (`flags.py` refuses the root, and any non-workspace page, on prod). The workspace page's sign-in (`WorkspaceSignIn` in `WorkspaceApp.tsx`, also on the review build when the page opens with Google's return) takes the code out of the address first; once signed in, `signinRoutes.pageAfterGoogle` sends a person whose roles do not include the patient page to the first of their own pages (`/doctor.html`, `/admin.html#clinic` ...), from the server's `/me` only, never from the URL; the session continues there on the refresh cookie.
 
 Rules: scopes `openid email profile` only; roles never come from Google; an existing address links only after that account's own password sign-in (and second step) within 5 minutes; staff still need an authenticator or passkey; every refusal answers the same neutral `google_invalid` and is audited with its reason.
 

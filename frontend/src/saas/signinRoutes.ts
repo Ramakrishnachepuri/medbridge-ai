@@ -67,6 +67,18 @@ export function pageAfterAccept(role: string, current: Ws): string | undefined {
   return d && d.ws !== current ? hrefFor(d) : undefined;
 }
 
+/**
+ * M10 final: after Continue with Google came back to the one fixed workspace page (SAAS_GOOGLE_SIGNIN_REDIRECT_URI,
+ * /patient.html on production): undefined to stay when this page is one of the person's workspaces (or they have
+ * none yet: the page shows "no access" and the invitations), else the first of their own pages in the fixed
+ * DESTINATIONS order. Nothing comes from the URL; always an allowlisted same-origin href.
+ */
+export function pageAfterGoogle(me: Pick<Me, "memberships" | "workspaces">, current: Ws): string | undefined {
+  const dests = destinationsFor(me);
+  if (!dests.length || dests.some((d) => d.ws === current)) return undefined;
+  return hrefFor(dests[0]);
+}
+
 /** The admin section a page hash asks for, only when it is one of the two fixed values. */
 export function adminSectionFrom(hash: string): AdminSection | undefined {
   return hash === "#clinic" ? "clinic" : hash === "#platform" ? "platform" : undefined;

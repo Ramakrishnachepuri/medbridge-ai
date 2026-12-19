@@ -3,7 +3,7 @@
 // (synthetic only; no request ever leaves for Google: Google's pages are stood in for here).
 // 1. Every switch off (the real API): no Google button, no "Sign-in and calendar" button for a doctor.
 // 2. Continue with Google by redirect: the button goes to Google's page (a stand-in), Google sends the
-//    browser back to the site root with a one-time code and state, the code leaves the address bar at
+//    browser back (to the site root, and to /patient.html as on production) with a one-time code and state, the code leaves the address bar at
 //    once and the server is asked to finish; an address that already has an account is told to sign in
 //    with its password once; "stopped at Google" changes nothing. No Google script is ever loaded.
 // 3. A doctor's "Sign-in and calendar": add a passkey (the browser prompt is faked), connect Google
@@ -77,6 +77,50 @@ test("Continue with Google by redirect: to Google's page and back, the code leav
   expect(calls.find((c) => c.path === "/auth/google/callback")?.body).toEqual({ code: "e2e-one-time-code", state: STATE });
   await expect(page.getByText("server words")).toHaveCount(0);
   await expect(page.getByTestId("auth-email")).toBeVisible(); // sign in with the password once to link
+});
+
+// GREDIRECT (2026-12-19): production's site root is the frozen v1.1.1 app, so SAAS_GOOGLE_SIGNIN_REDIRECT_URI is the
+// patient page; its sign-in finishes there and a person who is not a patient opens their own page by role.
+test("Google comes back to /patient.html: the code leaves the address there and the server is asked to finish", async ({ page }) => {
+  const calls: { path: string; body: Record<string, unknown> }[] = [];
+  await page.route("**/api/v2/auth/**", async (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/^.*\/api\/v2/, "");
+    calls.push({ path, body: (r.request().postDataJSON?.() ?? {}) as Record<string, unknown> });
+    if (path === "/auth/options") return json(r, 200, ON);
+    if (path === "/auth/google/start") return json(r, 200, { auth_url: `${GOOGLE}?client_id=e2e&response_type=code&state=${STATE}&code_challenge_method=S256` });
+    if (path === "/auth/google/callback") return json(r, 200, { step: "link_required", link_ticket: "t1", message: "server words" });
+    return r.fallback();
+  });
+  const google = await fakeGoogle(page, (origin) => `${origin}/patient.html?code=e2e-one-time-code&state=${STATE}&scope=openid`);
+  await page.goto("/");
+  await expect(page.getByTestId("auth-google")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("auth-google").click();
+  await expect(page.getByTestId("auth-info")).toContainText(AUTH_TEXT.googleLinkFirst[0], { timeout: 30_000 });
+  const at = new URL(page.url());
+  expect(at.pathname).toBe("/patient.html");
+  expect(at.search).toBe(""); // the one-time code is gone from the address bar
+  expect(google.map((g) => g.type)).toEqual(["document"]);
+  expect(calls.filter((c) => c.path === "/auth/google/callback").map((c) => c.body)).toEqual([{ code: "e2e-one-time-code", state: STATE }]);
+  await expect(page.getByText("server words")).toHaveCount(0);
+  await expect(page.getByTestId("auth-email")).toBeVisible(); // the M10 sign-in, not the review one-step form
+  await expect(page.getByTestId("review-signin")).toHaveCount(0);
+});
+
+test("Google back on /patient.html for a doctor: signed in there, then doctor.html opens", async ({ page }) => {
+  const calls: string[] = [];
+  await page.route(/\/api\/v2\/(auth\/options|auth\/google\/.*|me)$/, async (r) => {
+    const path = new URL(r.request().url()).pathname.replace(/^.*\/api\/v2/, "");
+    calls.push(path);
+    if (path === "/auth/options") return json(r, 200, ON);
+    if (path === "/auth/google/callback") return json(r, 200, { access_token: "e2e-access", csrf_token: "e2e-csrf", aal: "aal1", mfa: "not_required" });
+    if (path === "/me") return json(r, 200, { user_id: "u-e2e", display_name: "Dr Kiran", aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: ["doctor"], memberships: [{ tenant_id: "t1", tenant_name: "Synthetic Clinic", tenant_kind: "clinic", role: "doctor", scope: "tenant" }] });
+    return json(r, 404, { error: "not_found", message: "x" });
+  });
+  await page.goto(`/patient.html?code=e2e-one-time-code&state=${STATE}`);
+  await page.waitForURL((u) => u.pathname === "/doctor.html", { timeout: 30_000 });
+  expect(new URL(page.url()).search).toBe("");
+  expect(calls.filter((p) => p === "/auth/google/callback")).toHaveLength(1);
+  expect(calls).toContain("/me");
 });
 
 test("stopped at Google: back on MedBridge with nothing changed and nothing sent", async ({ page }) => {

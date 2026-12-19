@@ -19,7 +19,8 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   doctor's own saved room link ($0 to MedBridge; 0041)
     SAAS_GOOGLE_SIGNIN_REDIRECT_URI  when set (with GOOGLE_SIGNIN on), Continue with Google uses the
                                   OpenID Connect redirect flow (code + PKCE S256 + state + nonce, oidc.py)
-                                  instead of Google's script; needs SAAS_GOOGLE_CLIENT_SECRET
+                                  instead of Google's script; needs SAAS_GOOGLE_CLIENT_SECRET. On prod it must
+                                  be a workspace page (https://<web host>/patient.html), never the site root
     M10 batch, track RX (signed prescription notices; rxnotify.py):
     SAAS_FLAG_RX_PATIENT_NOTIFY   off | on          in-app "a new prescription is ready" notice at signing
     SAAS_FLAG_EMAIL_NOTIFICATIONS off | on          prescription email with a secure link (needs an email sender;
@@ -71,6 +72,10 @@ def _bool(name: str) -> bool:
     if v in FALSE:
         return False
     raise FlagError(f"{name}: use on or off")
+
+
+# The workspace pages that finish Continue with Google (WorkspaceSignIn); production must use one of them.
+GOOGLE_RETURN_PAGES = ("/patient.html", "/family.html", "/doctor.html", "/admin.html")
 
 
 def _https_origin_ok(o: str, env: str) -> bool:
@@ -262,6 +267,15 @@ def load(env: str) -> Flags:
         u = urlsplit(signin_redirect)
         if not u.netloc or not _https_origin_ok(f"{u.scheme}://{u.netloc}", env) or u.query or u.fragment:
             raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI must be an https URL with no query")
+        # M10 final: on production the site root (index.html) is the frozen v1.1.1 app, which never reads Google's
+        # return; it must be a SaaS workspace page (the sign-in there finishes and routes by role).
+        if env == "prod" and u.path not in GOOGLE_RETURN_PAGES:
+            if u.path in ("", "/", "/index.html"):
+                raise FlagError(
+                    "SAAS_GOOGLE_SIGNIN_REDIRECT_URI must not be the site root on production (the root is the v1.1.1 app, "
+                    "which cannot finish Google sign-in): use the patient page, for example https://<web host>/patient.html"
+                )
+            raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI on production must be a MedBridge workspace page: " + ", ".join(GOOGLE_RETURN_PAGES))
         if not g("SAAS_GOOGLE_CLIENT_SECRET", "").strip():
             raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI needs SAAS_GOOGLE_CLIENT_SECRET (the code exchange)")
     rx_notify = _bool("SAAS_FLAG_RX_PATIENT_NOTIFY")
