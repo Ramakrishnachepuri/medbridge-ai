@@ -82,6 +82,8 @@ class ProfileIn(BaseModel):
     in_india: bool = True
     conditions: str = Field(default="", max_length=500)
     notes: str = Field(default="", max_length=500)
+    # M10 final: the person chose to type fresh details over a stored name or notes that could not be read
+    replace_unreadable: bool = False
 
 
 class ConfirmIn(BaseModel):
@@ -234,7 +236,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(409, "refused", "Please keep the name under 60 letters.")
         extra = {"conditions": body.conditions.strip(), "notes": body.notes.strip()}
         notes = fieldcrypt.seal(S, "patients.notes_enc", pid, json.dumps(extra, ensure_ascii=False)) if any(extra.values()) else None
-        p = body.model_dump(exclude={"name", "conditions", "notes"})
+        p = body.model_dump(exclude={"name", "conditions", "notes", "replace_unreadable"})
         return json.dumps(p), fieldcrypt.seal(S, "patients.display_name_enc", pid, name), notes
 
     @app.post("/api/v2/patient/profiles", status_code=201)
@@ -245,30 +247,57 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         p, name, notes = profile_values(pid, body)
         return call(c, "patient.create", "pt_profile_create(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
 
-    @app.get("/api/v2/patient/{pid}/profile")
-    def profile_get(pid: str, c: Ctx = ctx_dep):
-        pid = _uuid(pid)
-        with tx("mb_app", c.db()) as cur:
-            out = run(cur, c, "patient.profile", "pt_profile_get(%s)", (pid,))
-            cur.execute("SELECT display_name_enc, notes_enc FROM patients WHERE id = %s", (pid,))
-            row = cur.fetchone()
-        # M10 final (legacy audit): an older-shaped name or notes value reads blank and is marked, never a 500
-        raw, notes_ok = fieldcrypt.open_lenient(S, "patients.notes_enc", pid, row["notes_enc"], "patient") if row else ("", True)
+    def stored_profile(cur, pid: str) -> dict | None:
+        """The stored name and notes of one profile, opened leniently: an older-shaped or unreadable value
+        reads blank and is marked (M10 final legacy audit), never a 500. None when the row is not visible."""
+        cur.execute("SELECT display_name_enc, notes_enc FROM patients WHERE id = %s", (pid,))
+        row = cur.fetchone()
+        if not row:
+            return None
+        raw, notes_ok = fieldcrypt.open_lenient(S, "patients.notes_enc", pid, row["notes_enc"], "patient")
         try:
             extra = json.loads(raw or "{}")
         except ValueError:
             extra, notes_ok = {}, False
         if not isinstance(extra, dict):
             extra, notes_ok = {}, False
-        name, name_ok = fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, row["display_name_enc"], "patient") if row else ("", True)
+        name, name_ok = fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, row["display_name_enc"], "patient")
         text = lambda v: v if isinstance(v, str) else ""  # noqa: E731
-        return {**out, "name": name, "conditions": text(extra.get("conditions", "")), "notes": text(extra.get("notes", "")), "unreadable": not (notes_ok and name_ok)}
+        return {"name": name, "conditions": text(extra.get("conditions", "")), "notes": text(extra.get("notes", "")), "name_ok": name_ok, "notes_ok": notes_ok}
+
+    @app.get("/api/v2/patient/{pid}/profile")
+    def profile_get(pid: str, c: Ctx = ctx_dep):
+        pid = _uuid(pid)
+        with tx("mb_app", c.db()) as cur:
+            out = run(cur, c, "patient.profile", "pt_profile_get(%s)", (pid,))
+            st = stored_profile(cur, pid) or {"name": "", "conditions": "", "notes": "", "name_ok": True, "notes_ok": True}
+        return {
+            **out,
+            "name": st["name"],
+            "conditions": st["conditions"],
+            "notes": st["notes"],
+            "unreadable": not (st["name_ok"] and st["notes_ok"]),
+            "name_unreadable": not st["name_ok"],
+            "notes_unreadable": not st["notes_ok"],
+        }
 
     @app.put("/api/v2/patient/{pid}/profile")
     def profile_update(pid: str, body: ProfileIn, c: Ctx = ctx_dep):
         pid = _uuid(pid)
         p, name, notes = profile_values(pid, body)
-        return call(c, "patient.update", "pt_profile_update(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
+        with tx("mb_app", c.db()) as cur:
+            st = stored_profile(cur, pid)
+            bad = [k for k in ("name", "notes") if st and not st[f"{k}_ok"]]
+            if bad and not body.replace_unreadable:
+                # M10 final: never write over a stored name or notes that could not be read without the
+                # person saying so (same rule as the note amend refusal); the audit names the parts only.
+                h.audit(cur, c, "patient.update", "patient", pid, outcome="denied", details={"reason": "unreadable", "fields": bad})
+                raise Problem(
+                    409,
+                    "unreadable",
+                    "Some saved details of this person could not be opened, so they were not changed. To replace them, type fresh details and choose to replace them.",
+                )
+            return run(cur, c, "patient.update", "pt_profile_update(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
 
     # ---------------- WP-D data rights ----------------
     def fresh(c: Ctx):
