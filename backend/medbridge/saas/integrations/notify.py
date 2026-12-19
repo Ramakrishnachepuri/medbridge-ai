@@ -21,6 +21,8 @@ from ..adapters import AdapterRefused
 
 # template: (subject, body, allowed variables)
 TEMPLATES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    # M10 track RX: at signing (flag SAAS_FLAG_RX_PATIENT_NOTIFY); no medicine, no doctor, no diagnosis
+    "rx_ready": ("A new prescription is ready", "A new prescription is ready. Open MedBridge to view it.", ()),
     "rx_issued": ("A new prescription is ready", "Your doctor has issued a prescription. Open MedBridge to view or download it.", ()),
     "appointment_reminder": ("Appointment reminder", "You have a MedBridge appointment on {when}. Open MedBridge for the details.", ("when",)),
     "record_shared": ("A record was shared with you", "Someone shared a health record with you on MedBridge. Open MedBridge to see it.", ()),

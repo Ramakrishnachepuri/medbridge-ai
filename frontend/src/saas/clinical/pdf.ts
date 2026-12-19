@@ -40,7 +40,20 @@ export function parseQrPayload(s: string): { id: string; hash: string } | null {
   return m ? { id: m[1], hash: m[2] } : null;
 }
 
-export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Array {
+/** M10 track RX: the public check address in the QR code. Only the opaque, server-signed code: never the
+ * prescription id, a medicine or the patient. The fragment (#v=) never reaches a server log. */
+export function verifyUrl(origin: string, code: string): string {
+  return `${origin.replace(/\/+$/, "")}/#v=${code}`;
+}
+export interface RxPdfVerify {
+  url: string;
+  code: string;
+  hashPrefix: string;
+  status?: string;
+}
+export const PDF_STATUS: Record<string, string> = { revoked: "WITHDRAWN BY THE DOCTOR", superseded: "REPLACED BY A NEWER PRESCRIPTION" };
+
+export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date, verify?: RxPdfVerify): Uint8Array {
   let c = "";
   // watermark (diagonal, light), drawn first so content stays readable
   c += `q 0.94 0.82 0.85 rg BT /F2 34 Tf 0.7071 0.7071 -0.7071 0.7071 95 190 Tm (${esc(PDF_WATERMARK)}) Tj ET Q\n`;
@@ -89,7 +102,7 @@ export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Ar
   }
   // signature block + QR
   const qr = qrcode(0, "M");
-  qr.addData(qrPayload(rx));
+  qr.addData(verify ? verify.url : qrPayload(rx));
   qr.make();
   const n = qr.getModuleCount();
   const size = 120;
@@ -101,10 +114,19 @@ export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date): Uint8Ar
   c += "f Q\n";
   c += text(40, 170, 10, "Signed (demo signature, not legally valid)", true, BURGUNDY);
   c += text(40, 155, 10, `${rx.doctor_name}, ${rx.signed_at ? new Date(rx.signed_at).toISOString().replace("T", " ").slice(0, 16) + " UTC" : ""}`);
-  c += text(40, 135, 9, "SHA-256 of the signed content:");
-  c += text(40, 122, 8, (rx.signature_ref ?? "").slice(0, 32));
-  c += text(40, 111, 8, (rx.signature_ref ?? "").slice(32));
-  c += text(40, 92, 9, "Scan the QR in the MedBridge demo to check this hash.");
+  if (verify) {
+    c += text(40, 135, 9, "Check code:");
+    c += text(40, 122, 8, verify.code);
+    c += text(40, 108, 9, `Content fingerprint: ${verify.hashPrefix}`);
+    c += text(40, 92, 9, "Scan the QR code to check that a doctor signed it in MedBridge.");
+    const st = verify.status ? PDF_STATUS[verify.status] : undefined;
+    if (st) c += text(40, H - 116, 14, st, true, BURGUNDY);
+  } else {
+    c += text(40, 135, 9, "SHA-256 of the signed content:");
+    c += text(40, 122, 8, (rx.signature_ref ?? "").slice(0, 32));
+    c += text(40, 111, 8, (rx.signature_ref ?? "").slice(32));
+    c += text(40, 92, 9, "Scan the QR in the MedBridge demo to check this hash.");
+  }
   c += text(40, 40, 8, "MedBridge demo. Synthetic people only. A demo prescription is never valid for dispensing.");
 
   const objs = [

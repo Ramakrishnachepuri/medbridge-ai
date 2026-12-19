@@ -25,7 +25,7 @@ import { useStack } from "./useStack";
 export type RecScreen = "list" | "reports" | "upload" | "trend" | "medicines" | "passport" | "visit" | "care";
 const SUBS: readonly RecScreen[] = ["reports", "upload", "trend", "medicines", "passport", "visit", "care"];
 
-export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, onNav }: { api: PatientApi; clinical?: ClinicalApi; tenant: string; pid: string; name: string; lang: Lang; initial?: string; onNav: (t: PatientTab, sub?: string) => void }) {
+export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, onNav, focusRx }: { api: PatientApi; clinical?: ClinicalApi; tenant: string; pid: string; name: string; lang: Lang; initial?: string; onNav: (t: PatientTab, sub?: string) => void; focusRx?: string }) {
   const want = SUBS.includes(initial as RecScreen) && (clinical || initial !== "passport") ? (initial as RecScreen) : null;
   // Upload from Home opens over Reports, so Back goes to the list of reports
   const nav = useStack<RecScreen>(want === "upload" ? ["list", "reports", "upload"] : want ? ["list", want] : ["list"]);
@@ -95,7 +95,7 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
       "care",
       vt(lang, "rNotes"),
       <div className="grid max-w-[760px] gap-4">
-        {clinical ? <PatientCare key="care" api={clinical} tenant={tenant} pid={pid} name={name} view="care" lang={lang} /> : null}
+        {clinical ? <PatientCare key="care" api={clinical} tenant={tenant} pid={pid} name={name} view="care" lang={lang} focusRx={focusRx} /> : null}
         {loading}
         {rec?.prescriptions === null ? <p className="m-0" data-testid="pa-rx-not-shared">{pt(lang, "notSharedWith", { what: vt(lang, "prescriptions") })}</p> : null}
         {rec?.prescriptions ? (

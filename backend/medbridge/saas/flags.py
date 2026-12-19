@@ -20,6 +20,14 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_GOOGLE_SIGNIN_REDIRECT_URI  when set (with GOOGLE_SIGNIN on), Continue with Google uses the
                                   OpenID Connect redirect flow (code + PKCE S256 + state + nonce, oidc.py)
                                   instead of Google's script; needs SAAS_GOOGLE_CLIENT_SECRET
+    M10 batch, track RX (signed prescription notices; rxnotify.py):
+    SAAS_FLAG_RX_PATIENT_NOTIFY   off | on          in-app "a new prescription is ready" notice at signing
+    SAAS_FLAG_EMAIL_NOTIFICATIONS off | on          prescription email with a secure link (needs an email sender;
+                                                    with resend also RESEND_API_KEY); only with the patient's consent
+    SAAS_FLAG_RX_PUBLIC_VERIFY    off | on          public prescription check from the QR code (no sign-in)
+    SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
+    SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
+    SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
 
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
@@ -91,6 +99,12 @@ class Flags:
     google_signin_redirect_uri: str = ""
     google_auth_url: str = GOOGLE_AUTH_URL
     google_token_url: str = GOOGLE_TOKEN_URL
+    rx_patient_notify: bool = False
+    email_notifications: bool = False
+    rx_public_verify: bool = False
+    resend_webhooks: bool = False
+    rx_email_daily_cap: int = 30
+    resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
 
     @property
@@ -120,6 +134,10 @@ class Flags:
             "google_meet": self.google_calendar and self.google_meet,
             "video_fallback": self.video_fallback,
         }
+
+    def rx_view(self) -> dict:
+        """What the web app may know about the prescription notice features (no secret)."""
+        return {"patient_notify": self.rx_patient_notify, "email": self.email_notifications, "public_verify": self.rx_public_verify, "delivery_status": self.resend_webhooks}
 
 
 def load(env: str) -> Flags:
@@ -218,6 +236,21 @@ def load(env: str) -> Flags:
             raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI must be an https URL with no query")
         if not g("SAAS_GOOGLE_CLIENT_SECRET", "").strip():
             raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI needs SAAS_GOOGLE_CLIENT_SECRET (the code exchange)")
+    rx_notify = _bool("SAAS_FLAG_RX_PATIENT_NOTIFY")
+    email_notifications = _bool("SAAS_FLAG_EMAIL_NOTIFICATIONS")
+    if email_notifications and sender == "none":
+        raise FlagError("SAAS_FLAG_EMAIL_NOTIFICATIONS needs an email sender (SAAS_EMAIL_SENDER)")
+    rx_verify = _bool("SAAS_FLAG_RX_PUBLIC_VERIFY")
+    webhooks = _bool("SAAS_FLAG_RESEND_WEBHOOKS")
+    if webhooks and not re.match(r"^whsec_[A-Za-z0-9+/=]{16,200}$", g("RESEND_WEBHOOK_SECRET", "").strip()):
+        raise FlagError("SAAS_FLAG_RESEND_WEBHOOKS needs RESEND_WEBHOOK_SECRET (whsec_...)")
+    resend_url = "https://api.resend.com/emails"
+    if g("SAAS_RESEND_API_URL", "").strip():
+        local = g("SAAS_RESEND_API_URL", "").strip().rstrip("/")
+        # never a real host: a fake Resend on this machine, and never in prod
+        if env == "prod" or not re.match(r"^http://(127\.0\.0\.1|localhost):\d{2,5}$", local):
+            raise FlagError("SAAS_RESEND_API_URL may only point at a local fake Resend (http://127.0.0.1:<port>), never in prod")
+        resend_url = local + "/emails"
 
     return Flags(
         env=env,
@@ -244,5 +277,11 @@ def load(env: str) -> Flags:
         google_signin_redirect_uri=signin_redirect,
         google_auth_url=auth_url,
         google_token_url=token_url,
+        rx_patient_notify=rx_notify,
+        email_notifications=email_notifications,
+        rx_public_verify=rx_verify,
+        resend_webhooks=webhooks,
+        rx_email_daily_cap=ints("SAAS_RX_EMAIL_DAILY_CAP", 30, 0, 1000),
+        resend_url=resend_url,
         registration_approval=approval,
     )

@@ -5,6 +5,10 @@
     python scripts/review-e2e-db.py sessions <email> idle|absolute|revoke|stale   # M9 DEC-7 (session.spec.ts)
     python scripts/review-e2e-db.py legacy-shapes   # M10 docfix (docfix.spec.ts): rows shaped like older builds
     python scripts/review-e2e-db.py legacy-shapes-all   # M10 final (legacy-audit.spec.ts): the same plus older rows for every workspace
+    python scripts/review-e2e-db.py rx-asha         # M10 track RX (rx-notify.spec.ts): Asha booked with Dr Kiran
+rx-asha gives Dr Kiran (solo practice) a confirmed video visit with Asha (the review patient account), with
+Asha's telemedicine consent for that practice and the doctor's care grant, as a booking would leave them, so
+Dr Kiran can prescribe for Asha and Asha can see it. Written as the superuser in one transaction.
 
 legacy-shapes adds to Ravi's record (Dr Kiran, solo practice) rows like those the live review database holds
 after several builds: an open visit with a signed note v1 replaced by a signed v2 (the seeded note's own
@@ -210,6 +214,28 @@ def legacy_shapes_all() -> None:
     print("legacy-shapes-all: the doctor record shapes, plus older patient, visit, emergency and transcript rows")
 
 
+RX_ASHA = """
+INSERT INTO mb.consents (id, tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method) VALUES
+ ('30000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'telemedicine_consult', '{}', '2026-12-m1', 'en', 'checkbox');
+INSERT INTO mb.slots (id, tenant_id, doctor_id, clinic_id, starts_at, ends_at, mode, status) VALUES
+ ('12000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '40000000-0000-0000-0000-0000000000d1', NULL, date_trunc('hour', now()) + interval '5 hours', date_trunc('hour', now()) + interval '5 hours 20 minutes', 'video', 'booked');
+INSERT INTO mb.appointments (id, tenant_id, patient_id, doctor_id, slot_id, booked_by_user_id, kind, mode, status, consent_id, idempotency_key) VALUES
+ ('13000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000d1', '12000000-0000-0000-0000-0000000e2e01', '10000000-0000-0000-0000-000000000001', 'first', 'video', 'confirmed', '30000000-0000-0000-0000-0000000e2e01', 'e2e-rx-asha');
+INSERT INTO mb.access_grants (id, tenant_id, patient_id, grantee_user_id, grantee_role, source, appointment_id, consent_id, scopes, valid_from, valid_until, status) VALUES
+ ('32000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'doctor', 'appointment', '13000000-0000-0000-0000-0000000e2e01', '30000000-0000-0000-0000-0000000e2e01', '{demographics,reports,appointments,notes,prescriptions}', now() - interval '1 hour', now() + interval '3 days', 'active')
+"""
+
+
+def rx_asha() -> None:
+    admin, db = _target()
+    url = admin.rsplit("/", 1)[0] + "/" + db
+    with psycopg.connect(url) as c:  # one transaction: all rows or none
+        for stmt in (x.strip() for x in RX_ASHA.split(";")):
+            if stmt:
+                c.execute(stmt)
+    print("rx-asha: Dr Kiran has a confirmed video visit with Asha and a care grant")
+
+
 def legacy_shapes() -> None:
     admin, db = _target()
     url = admin.rsplit("/", 1)[0] + "/" + db
@@ -231,7 +257,9 @@ if __name__ == "__main__":
         legacy_shapes()
     elif cmd == "legacy-shapes-all":
         legacy_shapes_all()
+    elif cmd == "rx-asha":
+        rx_asha()
     elif cmd == "sessions" and len(sys.argv) == 4:
         sessions(sys.argv[2], sys.argv[3])
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore|legacy-shapes|legacy-shapes-all|sessions <email> idle|absolute|revoke")
+        _fail("usage: review-e2e-db.py snapshot|restore|legacy-shapes|legacy-shapes-all|rx-asha|sessions <email> idle|absolute|revoke")

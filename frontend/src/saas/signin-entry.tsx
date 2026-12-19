@@ -9,13 +9,17 @@ import { createRoot } from "react-dom/client";
 import { applySaasBrand } from "../app/lib/brandName";
 import "../index.css";
 import CommonSignIn from "./CommonSignIn";
+import { VerifyPage } from "./clinical/VerifyPage";
+import { verifyCodeOfPage } from "./clinical/verifyCode";
 import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { registerShellWorker } from "./offline/register";
 
 applySaasBrand();
-document.title = "MedBridge review: Sign in";
+// M10 track RX: the QR code on a prescription PDF opens the site root with #v=<code>: the public check, no sign-in
+const verifyCode = verifyCodeOfPage();
+document.title = verifyCode ? "MedBridge: Check a prescription" : "MedBridge review: Sign in";
 registerShellWorker(); // M9 WP-O
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -25,7 +29,7 @@ createRoot(document.getElementById("root")!).render(
       {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library. UAT M1
           to M3 (2026-12-18): CommonSignIn puts that gate around its sign-in screens only, so the workspace it
           opens after sign-in behaves offline exactly as on /patient.html (each tab's own gate). */}
-      <CommonSignIn />
+      {verifyCode ? <VerifyPage code={verifyCode} /> : <CommonSignIn />}
     </SaasStringsProvider>
   </StrictMode>,
 );

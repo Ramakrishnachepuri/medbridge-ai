@@ -1,6 +1,6 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
-import type { AccessHistory, Appointment, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, Slot, ValueFix } from "./types";
+import type { AccessHistory, Appointment, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, RxEmailPref, Slot, ValueFix } from "./types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -9,6 +9,13 @@ type Items<T> = { items: T[] };
 export class HttpPatient implements PatientApi {
   readonly offline = false;
   constructor(private h: HttpClient) {}
+  // M10 track RX: prescription email consent (owner only; turning it on or off asks "Confirm it is you" when needed)
+  rxEmail(pid: string) {
+    return this.h.request<RxEmailPref>("GET", `/patient/${encodeURIComponent(pid)}/rx-email`);
+  }
+  setRxEmail(pid: string, on: boolean, language: string) {
+    return this.h.request<RxEmailPref>("PUT", `/patient/${encodeURIComponent(pid)}/rx-email`, { on, language });
+  }
   async profiles() {
     return (await this.h.request<Items<Profile>>("GET", "/patient/profiles")).items;
   }

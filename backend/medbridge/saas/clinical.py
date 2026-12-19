@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 import psycopg
-from fastapi import Depends, FastAPI, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from . import clinical_ai as ai
@@ -39,6 +39,10 @@ class Helpers:
     audit: Callable
     patient_or_404: Callable
     step_up: Callable
+    # M10 track RX (rxnotify.py): in-app notice at signing (flag) and, after the signing commits, the
+    # notification rows, verification id and the email (flag + consent). Both optional (tests, M2 callers).
+    rx_patient_notify: bool = False
+    after_sign: Callable | None = None
 
 
 class EncounterIn(BaseModel):
@@ -942,20 +946,29 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return {"items": checks}
 
     @app.post("/api/v2/prescriptions/{rid}/approve")
-    def rx_approve(rid: str, body: ApproveIn, c: Ctx = ctx_dep):
+    def rx_approve(rid: str, body: ApproveIn, background: BackgroundTasks, c: Ctx = ctx_dep):
         rid = _uuid(rid)
         doctor_ctx(c)
         dbc = fresh(c)
+        in_app = None
         with tx("mb_app", dbc) as cur:
             h.need(cur, c, "rx.approve")
             r = _rx_or_404(cur, c, rid)
-            with guarded(cur, c, "rx.approve_sign", "prescription", rid, str(r["patient_id"])):
+            pid = str(r["patient_id"])
+            with guarded(cur, c, "rx.approve_sign", "prescription", rid, pid):
                 cur.execute("SELECT rx_approve_sign(%s, %s) AS h", (rid, body.acknowledge_checks))
                 digest = cur.fetchone()["h"]
-            h.audit(cur, c, "rx.approve_sign", "prescription", rid, str(r["patient_id"]), details={"hash": digest, "method": "demo_hash", "acknowledged": body.acknowledge_checks})
+            h.audit(cur, c, "rx.approve_sign", "prescription", rid, pid, details={"hash": digest, "method": "demo_hash", "acknowledged": body.acknowledge_checks})
             # Patient notification is Simulated in M2 (recorded, not delivered), with no medicine names.
-            h.audit(cur, c, "notify.simulated", "prescription", rid, str(r["patient_id"]), details={"text": "Your doctor has signed a prescription. Open MedBridge to see it."})
-            return _rx_or_404(cur, c, rid)
+            h.audit(cur, c, "notify.simulated", "prescription", rid, pid, details={"text": "Your doctor has signed a prescription. Open MedBridge to see it."})
+            if h.rx_patient_notify:  # M10 track RX: in-app notice in the signing transaction, never undoes it
+                from .integrations.notify import notify_patient_safely
+
+                in_app = notify_patient_safely(cur, S.env, pid, "rx_ready")
+            out = _rx_or_404(cur, c, rid)
+        if h.after_sign:  # after the commit: notification rows, verification id, email in the background
+            h.after_sign(c, rid, pid, in_app, background)
+        return out
 
     @app.get("/api/v2/verify/prescription/{rid}")
     def rx_verify(rid: str, hash: str = "", c: Ctx = ctx_dep):

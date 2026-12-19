@@ -16,7 +16,10 @@ import { errText, SEX_WORD, SOURCE_WORD, STATUS_WORD } from "./words";
 import { tip } from "../shell/i18n";
 import { CanSee, HelpTip } from "../shell/parts";
 const AREA_WORD = { reports: "Reports", medicines: "Medicines and allergies", notes: "Notes", prescriptions: "Prescriptions" } as const;
-import { buildRxPdf, parseQrPayload, qrPayload } from "./pdf";
+import { parseQrPayload, qrPayload } from "./pdf";
+import { downloadRxPdf, RxCheckCode, RxNotifyChip } from "./RxDocs";
+import { rt, type RxKey } from "./rxText";
+import { fetchVerify, type PublicVerify, verifyCodeOfText } from "./verifyApi";
 import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, Rx, Soap } from "./types";
 
 
@@ -337,15 +340,10 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
   };
   const refreshChecks = async (r: Rx) => setChecks(await api.checks(tenant, r.id));
   const draftish = cur && (cur.status === "draft" || cur.status === "ai_draft");
+  // One PDF generator for doctor and patient (rxPdf.ts): the QR carries the public check code when the server serves it.
   const pdf = async (r: Rx, issue: boolean) => {
-    const bytes = buildRxPdf(r, rec?.patient.name ?? "Patient", new Date());
+    const bytes = await downloadRxPdf(api, tenant, r, rec?.patient.name ?? "Patient");
     if (issue) setRx(await api.issueRx(tenant, r.id, await sha256hex(bytes), bytes.length));
-    const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `MedBridge-demo-prescription-${r.id.slice(0, 8)}.pdf`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
   };
   return (
     <section className={card} data-testid="rx-panel">
@@ -401,10 +399,12 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
           {cur.status === "signed" || cur.status === "issued" ? (
             <div className="grid gap-2 rounded-[10px] border-2 border-dashed border-brand-500 p-3" data-testid="rx-signed">
               <p className="font-bold text-brand-600">{tr(lang, "demoRx")}</p>
-              <p className="break-all text-[14px]">{dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
+              <RxCheckCode api={api} tenant={tenant} rid={cur.id} lang={lang} />
+              <p className="break-all text-[14px]">{api.rxVerification ? rt(lang, "recordCode") : dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
               <div className="flex flex-wrap gap-2">
-                {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => pdf(cur, false)}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</button>}
+                {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => run(async () => pdf(cur, false))}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</button>}
               </div>
+              <RxNotifyChip api={api} tenant={tenant} rid={cur.id} lang={lang} />
               {cur.status === "issued" ? <p className="text-[14px]" data-testid="rx-issued">{dx(lang, "Issued (demo only). MedBridge keeps only a fingerprint of the PDF to check it later; the file itself is not uploaded.")}</p> : null}
             </div>
           ) : null}
@@ -439,7 +439,8 @@ export function AssistantView({ api, tenant, lang }: { api: ClinicalApi; tenant:
   );
 }
 
-export function VerifyView({ api, tenant, lang = "en" }: { api: ClinicalApi; tenant: string; lang?: Lang }) {
+const VERIFY_HEAD: Record<PublicVerify["result"], RxKey> = { valid: "valid", invalid: "invalid", withdrawn: "vWithdrawn", replaced: "vReplaced" };
+export function VerifyView({ api, tenant, lang = "en", base = (import.meta.env.VITE_API_BASE as string | undefined) ?? "" }: { api: ClinicalApi; tenant: string; lang?: Lang; base?: string }) {
   const [s, setS] = useState("");
   const [res, setRes] = useState<string | null>(null);
   return (
@@ -448,6 +449,12 @@ export function VerifyView({ api, tenant, lang = "en" }: { api: ClinicalApi; ten
       <form className="flex gap-2" onSubmit={async (e) => {
         e.preventDefault();
         const p = parseQrPayload(s);
+        const code = p ? null : verifyCodeOfText(s);
+        if (code) {
+          // the new QR address or check code (M10 RX): the same public check the QR opens
+          const v = await fetchVerify(base, code);
+          return setRes(v === "off" ? rt(lang, "verifyOff") : v === "error" ? rt(lang, "verifyError") : rt(lang, VERIFY_HEAD[v.result]));
+        }
         if (!p) return setRes(dx(lang, "This is not a MedBridge demo prescription code."));
         setRes((await api.verifyRx(tenant, p.id, p.hash)) ? dx(lang, "Matches a signed demo prescription. Demo only, never valid for dispensing.") : dx(lang, "Does not match. The prescription was changed or does not exist."));
       }}>

@@ -3,7 +3,10 @@
 // Each tab keeps its own stack of screens (useStack.ts); a move to a tab (menu, Home tile) starts
 // that tab again at the screen asked for. The shell (WorkspaceShell) keeps the header, the menu, the
 // offline gate and the safety line at the foot of every page.
-import { Chip } from "../../ds";
+import { useEffect, useState } from "react";
+import { Chip, Note } from "../../ds";
+import { takeRxLinkToken } from "../../clinical/rxLink";
+import { rt } from "../../clinical/rxText";
 import type { Lang } from "../../shell/i18n";
 import { offlineAware } from "../../offline/offlineAsk";
 import type { SaasClient } from "../../types";
@@ -50,6 +53,23 @@ const LANGS: { id: Lang; label: string }[] = [
 export function PatientApp(p: PatientAppProps) {
   const api = p.client.patient!;
   const k = `${p.pid}:${p.navKey}`;
+  // M10 track RX: opened from the email link (#rx=...): after sign-in, open that prescription in Records
+  const [rxFocus, setRxFocus] = useState<string | undefined>();
+  const [linkErr, setLinkErr] = useState(false);
+  useEffect(() => {
+    const tok = takeRxLinkToken();
+    const c = p.client.clinical;
+    if (!tok || !c?.redeemRxLink) return;
+    c.redeemRxLink(p.tenant, tok).then(
+      (r) => {
+        setRxFocus(r.prescription_id);
+        if (r.patient_id !== p.pid) p.onPick(r.patient_id);
+        p.go("records", "care");
+      },
+      () => setLinkErr(true),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the address the page was opened with
+  }, []);
   const switcher = p.people && p.people.length > 1 && ["home", "records", "ask", "bookings"].includes(p.tab) ? <div className="mb-4"><PersonSwitcher people={p.people} pid={p.pid} lang={p.lang} onPick={p.onPick} /></div> : null;
   const body = (() => {
     switch (p.tab) {
@@ -58,7 +78,7 @@ export function PatientApp(p: PatientAppProps) {
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
       case "records":
-        return <RecordsTab key={k} api={api} clinical={p.client.clinical} tenant={p.tenant} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onNav={p.go} />;
+        return <RecordsTab key={k} api={api} clinical={p.client.clinical} tenant={p.tenant} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onNav={p.go} focusRx={rxFocus} />;
       case "ask":
         return (
           <Screen key={p.pid} title={tp(p.lang, "ask")} lead={vt(p.lang, "askLead")} lang={p.lang} testId="pa-ask-screen" tab="ask">
@@ -80,6 +100,7 @@ export function PatientApp(p: PatientAppProps) {
   })();
   return (
     <div className="min-w-0" data-testid="pa-app" data-tab={p.tab}>
+      {linkErr ? <div className="mb-4"><Note testId="rx-link-expired">{rt(p.lang, "linkExpired")}</Note></div> : null}
       {switcher}
       {body}
     </div>
