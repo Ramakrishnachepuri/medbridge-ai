@@ -94,6 +94,37 @@ class CallbackIn(BaseModel):
     state: str = Field(max_length=100)
 
 
+class VideoLinkIn(BaseModel):
+    url: str = Field(min_length=12, max_length=500)
+
+
+# Hosts a doctor's own room link may use (SAAS_VIDEO_FALLBACK=doctor_link). Services the doctor already has
+# at no cost to MedBridge. The public meet.jit.si / 8x8.vc service stays refused (M6 privacy decision);
+# a self-hosted Jitsi is the SAAS_VIDEO_ADAPTER=jitsi_self_hosted path instead.
+VIDEO_LINK_HOSTS = ("meet.google.com", "zoom.us", "teams.microsoft.com", "teams.live.com", "whereby.com")
+
+
+def video_link_host(url: str) -> str | None:
+    """The host of an acceptable room link, else None: https, no user:password, no fragment, no port,
+    a host that is one of VIDEO_LINK_HOSTS or its sub-domain, and printable ASCII only."""
+    from urllib.parse import urlsplit
+
+    u = url.strip()
+    if not u.isascii() or any(ch.isspace() or ord(ch) < 33 for ch in u) or len(u) > 500:
+        return None
+    try:
+        p = urlsplit(u)
+        port = p.port
+    except ValueError:
+        return None
+    host = (p.hostname or "").lower()
+    if p.scheme != "https" or p.username or p.password or port or p.fragment or not p.path.strip("/"):
+        return None
+    if not any(host == h or host.endswith("." + h) for h in VIDEO_LINK_HOSTS):
+        return None
+    return host
+
+
 @dataclass
 class Helpers:
     s: SaasSettings
@@ -191,10 +222,24 @@ class Scheduling:
             return None
         return make("video", self.h.s.env)
 
+    def doctor_link(self, doctor_user_id: str) -> str | None:
+        """The doctor's own saved room link (SAAS_VIDEO_FALLBACK=doctor_link, 0041), opened from its seal."""
+        if self.h.flags.video_fallback != "doctor_link":
+            return None
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT link_enc FROM mb_auth.doctor_video_links WHERE user_id = %s", (doctor_user_id,))
+            row = cur.fetchone()
+        return secretbox.open_(self.h.s, bytes(row["link_enc"]), "vlink:" + doctor_user_id) if row else None
+
     def sync_video(self, aid: str) -> None:
+        """Calendar event for every booked appointment of a connected doctor (in person: a plain event; video:
+        with a Meet request when SAAS_FLAG_GOOGLE_MEET is on), then the video link of a video visit:
+        Meet, else the self-hosted Jitsi room, else the doctor's own room link ($0 fallback), else native."""
         f = self._facts(aid)
-        if not f or f["mode"] != "video" or f["status"] not in ("pending_payment",) + JOINABLE:
+        if not f or f["status"] not in ("pending_payment",) + JOINABLE:
             return
+        video = f["mode"] == "video"
+        want_meet = video and self.h.flags.google_meet
         conn = self.connection(str(f["doctor_user_id"]))
         if conn:
             try:
@@ -204,23 +249,34 @@ class Scheduling:
                     with tx("mb_auth") as cur:
                         cur.execute("UPDATE mb_auth.gcal_connections SET calendar_id = %s WHERE user_id = %s", (cal_id, conn["user_id"]))
                 ev = gcal.NeutralEvent(
-                    aid, datetime.fromisoformat(str(f["starts_at"])), datetime.fromisoformat(str(f["ends_at"])), f"{self.h.flags.app_base_url}/#/appointments/{aid}"
+                    aid, datetime.fromisoformat(str(f["starts_at"])), datetime.fromisoformat(str(f["ends_at"])), f"{self.h.flags.app_base_url}/#/appointments/{aid}", want_meet
                 )
                 res = self.cal.upsert_event(token, cal_id, ev)
+                status = res["status"] if want_meet else "ready"
                 with tx("mb_auth") as cur:
                     cur.execute(
                         "INSERT INTO mb_auth.gcal_events (appointment_id, doctor_user_id, event_id, status) VALUES (%s, %s, %s, %s)"
                         " ON CONFLICT (appointment_id) DO UPDATE SET status = EXCLUDED.status, updated_at = now()",
-                        (aid, f["doctor_user_id"], gcal.event_id_for(aid), res["status"]),
+                        (aid, f["doctor_user_id"], gcal.event_id_for(aid), status),
                     )
-                self._set_video(aid, str(f["patient_id"]), "google_meet", res["url"])
-                return
+                if want_meet and res["url"]:
+                    self._set_video(aid, str(f["patient_id"]), "google_meet", res["url"])
+                    return
+                if want_meet and res["status"] == "pending":
+                    self._set_video(aid, str(f["patient_id"]), "google_meet", None)  # Google is still making it
+                    return
             except gcal.CalendarError as e:
                 log.warning("calendar sync failed: %s", e.reason)
+        if not video:
+            return
         jitsi = self._jitsi()
         if jitsi:
             room = jitsi.create_room(aid)
             self._set_video(aid, str(f["patient_id"]), "jitsi", room.url)
+            return
+        link = self.doctor_link(str(f["doctor_user_id"]))
+        if link:
+            self._set_video(aid, str(f["patient_id"]), "doctor_link", link)
         elif conn:
             self._set_video(aid, str(f["patient_id"]), "native", None)
 
@@ -258,7 +314,7 @@ class Scheduling:
     def booked(self, c, appt: dict) -> None:
         if not isinstance(appt, dict) or appt.get("replayed") or not appt.get("id"):
             return
-        if self.cal or self._jitsi_selected():
+        if self._video_work():
             self._safe(self.sync_video, str(appt["id"]))
         self._safe(self.notice, c.p.email, "booked", appt["starts_at"], str(appt["id"]))
 
@@ -277,9 +333,12 @@ class Scheduling:
             return
         if self.cal:
             self._safe(self.cancel_video, old_id)
-        if self.cal or self._jitsi_selected():
+        if self._video_work():
             self._safe(self.sync_video, str(appt["id"]))
         self._safe(self.notice, c.p.email, "changed", appt["starts_at"], str(appt["id"]))
+
+    def _video_work(self) -> bool:
+        return bool(self.cal) or self._jitsi_selected() or self.h.flags.video_fallback == "doctor_link"
 
     def _jitsi_selected(self) -> bool:
         from .integrations import selected
@@ -423,5 +482,54 @@ def register(app: FastAPI, h: Helpers) -> Scheduling:  # noqa: C901 - one place 
             cur.execute("DELETE FROM mb_auth.gcal_connections WHERE user_id = %s", (uid,))
             P._audit(cur, "gcal.disconnect", uid)
         return {"connected": False}
+
+    # -------------------------------------------------- the doctor's own room link (SAAS_VIDEO_FALLBACK=doctor_link)
+    fallback_on = h.flags.video_fallback == "doctor_link"
+
+    def any_doctor(c) -> str:
+        if not fallback_on:
+            raise fail("not_found", 404)
+        if "doctor" not in c.roles:
+            raise fail("forbidden", 403, "Only a doctor can save a video room link.")
+        h.require_mfa(c)
+        return c.p.user_id
+
+    def fallback_route(deco):
+        return deco if fallback_on else (lambda fn: fn)
+
+    @fallback_route(app.get("/api/v2/doctor/video-link"))
+    def video_link_status(c=Depends(h.context)):
+        uid = any_doctor(c)
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT host, updated_at FROM mb_auth.doctor_video_links WHERE user_id = %s", (uid,))
+            row = cur.fetchone()
+        # the link itself is never sent back (a stolen session cannot read it); only its host
+        return {"saved": bool(row), "host": row["host"] if row else None, "updated_at": row["updated_at"].isoformat() if row else None, "hosts": list(VIDEO_LINK_HOSTS)}
+
+    @fallback_route(app.post("/api/v2/doctor/video-link"))
+    def video_link_save(body: VideoLinkIn, c=Depends(h.context)):
+        uid = any_doctor(c)
+        from . import stepup
+
+        stepup.require(P, c.p, S.step_up_window_s, "video_link.save")  # where patients join: a fresh check
+        host = video_link_host(body.url)
+        if not host:
+            raise fail("link_invalid", 422, "Please paste the https link of your own Google Meet, Zoom, Microsoft Teams or Whereby room.")
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb_auth.doctor_video_links (user_id, link_enc, host) VALUES (%s, %s, %s)"
+                " ON CONFLICT (user_id) DO UPDATE SET link_enc = EXCLUDED.link_enc, host = EXCLUDED.host, updated_at = now()",
+                (uid, secretbox.seal(S, body.url.strip(), "vlink:" + uid), host),
+            )
+            P._audit(cur, "video_link.save", uid, details={"host": host})
+        return {"saved": True, "host": host}
+
+    @fallback_route(app.post("/api/v2/doctor/video-link/remove"))
+    def video_link_remove(c=Depends(h.context)):
+        uid = any_doctor(c)
+        with tx("mb_auth") as cur:
+            cur.execute("DELETE FROM mb_auth.doctor_video_links WHERE user_id = %s", (uid,))
+            P._audit(cur, "video_link.remove", uid)
+        return {"saved": False, "host": None}
 
     return sched

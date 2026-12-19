@@ -83,7 +83,9 @@ class FakeGoogle:
 
     def _store(self, cid: str, ev: dict) -> httpx.Response:
         ev = dict(ev)
-        if self.meet_ready:
+        if "createRequest" not in (ev.get("conferenceData") or {}):
+            ev.pop("conferenceData", None)  # a plain event (no Meet asked for): Google adds no conference
+        elif self.meet_ready:
             ev["conferenceData"] = {
                 "createRequest": {**ev.get("conferenceData", {}).get("createRequest", {}), "status": {"statusCode": "success"}},
                 "entryPoints": [{"entryPointType": "video", "uri": "https://meet.google.com/abc-defg-hij"}],
