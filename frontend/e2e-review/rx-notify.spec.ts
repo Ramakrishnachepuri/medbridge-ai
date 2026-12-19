@@ -103,10 +103,18 @@ async function patientSeesItAndThePdf(ctx: BrowserContext, page: Page): Promise<
   const code = /\(([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16})\) Tj/.exec(pdf)?.[1];
   expect(code, "check code printed on the PDF").toBeTruthy();
   // View: the PDF opens in a new tab (a local blob, nothing uploaded)
+  // (a noopener tab does not report its address in a headless browser without a PDF viewer, so the page records
+  // the address it asks the browser to open)
+  await page.evaluate(() => {
+    const w = window as unknown as { __rxOpened: string[] };
+    const open = window.open.bind(window);
+    w.__rxOpened = [];
+    window.open = (u?: string | URL, ...rest: [string?, string?]) => (w.__rxOpened.push(String(u)), open(u, ...rest));
+  });
   const opened = ctx.waitForEvent("page");
   await rx.getByTestId("rx-view").click();
   const tab = await opened;
-  expect(tab.url()).toMatch(/^blob:/);
+  expect(await page.evaluate(() => (window as unknown as { __rxOpened: string[] }).__rxOpened)).toEqual([expect.stringMatching(/^blob:/)]);
   await tab.close();
   // Print: the browser's own print of that PDF (a hidden frame holding the local PDF)
   await rx.getByTestId("rx-print").click();
