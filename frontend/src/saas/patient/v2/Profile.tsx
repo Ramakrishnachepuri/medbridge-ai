@@ -21,11 +21,13 @@ import type { PatientApi, PatientTab } from "../types";
 import { vt } from "./text";
 import { Badge, H2, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
+import { LEGAL, type LegalDoc, lp, lt } from "../../legal/legalText";
+import { LegalArticle } from "../../legal/LegalView";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 const LANG_NAME: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिंदी" };
 
-type S = { id: "main" } | { id: "edit"; pid?: string; init: ProfileIn } | { id: "country" };
+type S = { id: "main" } | { id: "edit"; pid?: string; init: ProfileIn } | { id: "country" } | { id: "legal"; doc: LegalDoc };
 
 export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, onChanged, onNav, onSignOut, from }: { from?: string; api: PatientApi; people: PersonRow[]; pid: string; lang: Lang; setLang: (l: Lang) => void; tenantId?: string; onPick: (id: string) => void; onChanged: (pickId?: string) => void; onNav: (t: PatientTab, sub?: string) => void; onSignOut?: () => void }) {
   const restore = useContext(RestoreCtx);
@@ -70,6 +72,15 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
         </Narrow>
       </Screen>
     );
+  // M10 final: the Terms of Use and the Privacy Notice, each its own screen with a back arrow
+  if (s.id === "legal")
+    return (
+      <Screen title={lp(lang, LEGAL[s.doc].title)} onBack={nav.back} lang={lang} testId={`pa-legal-${s.doc}`} tab="account">
+        <Narrow>
+          <LegalArticle doc={s.doc} lang={lang} onOther={(d) => nav.reset([{ id: "main" }, { id: "legal", doc: d }])} />
+        </Narrow>
+      </Screen>
+    );
   return (
     <Screen title={vt(lang, "profile")} lang={lang} testId="pa-profile" tab="account">
       <Narrow>
@@ -103,6 +114,11 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
           {security ? <Row icon="device" title={vt(lang, "devices")} sub={vt(lang, "devicesSub")} onClick={() => setDevices(true)} testId="pa-profile-devices" /> : null}
           {SHOW_SAMPLES ? <Row icon="flask" title={vt(lang, "samples")} sub={vt(lang, "samplesNote")} onClick={() => onNav("records", "upload")} testId="pa-profile-samples" /> : null}
         </Rows>
+        <H2>{lt(lang, "legalHeading")}</H2>
+        <Rows testId="pa-profile-legal">
+          <Row icon="file" title={lt(lang, "terms")} sub={lt(lang, "termsSub")} onClick={() => nav.push({ id: "legal", doc: "terms" })} testId="pa-profile-terms" />
+          <Row icon="book" title={lt(lang, "privacy")} sub={lt(lang, "privacySub")} onClick={() => nav.push({ id: "legal", doc: "privacy" })} testId="pa-profile-privacy-notice" />
+        </Rows>
         {onSignOut ? <div className="mt-5"><Button kind="secondary" full icon="logout" onClick={onSignOut} testId="pa-profile-signout">{vt(lang, "signOut")}</Button></div> : null}
       </Narrow>
       {sheet ? (
@@ -110,7 +126,7 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
           <div className="grid gap-2.5" role="radiogroup" aria-label={vt(lang, "language")}>
             {(["en", "te", "hi"] as const).map((l) => (
               <label key={l} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] border border-[#e4dfe1] px-3.5 py-2.5 has-[:checked]:border-[#800020]" lang={l}>
-                <span className="flex-1 text-[16px] font-semibold">{LANG_NAME[l]}{l !== "en" ? <span className="block text-[13.5px] font-normal text-[#5f6166]">{l === "te" ? "Telugu" : "Hindi"}</span> : null}</span>
+                <span className="flex-1 text-[16px] font-semibold">{LANG_NAME[l]}{l !== "en" ? <span className="block text-[14px] font-normal text-[#5f6166]">{l === "te" ? "Telugu" : "Hindi"}</span> : null}</span>
                 <input type="radio" name="pa-lang" className="h-5 w-5 accent-[#800020]" checked={lang === l} onChange={() => setLang(l)} data-testid={`pa-lang-${l}`} />
               </label>
             ))}

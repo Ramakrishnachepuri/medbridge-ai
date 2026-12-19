@@ -248,7 +248,7 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
           <button type="submit" className={`${bPrimary} justify-self-start`} disabled={busy} data-testid="pa-ask-submit">{tp(lang, "askButton")}</button>
           {th.turns.length ? <button type="button" className={bQuiet} onClick={() => conversations.clear(key)} data-testid="pa-ask-clear">{tr("ask_new", lang)}</button> : null}
         </span>
-        {th.turns.length ? <p className="m-0 text-[13px] text-muted" data-testid="pa-ask-kept">{at(lang, "kept")}</p> : null}
+        {th.turns.length ? <p className="m-0 text-[14px] text-muted" data-testid="pa-ask-kept">{at(lang, "kept")}</p> : null}
       </form>
       {bare && !th.turns.length ? suggestions : null}
       {bare ? info : null}

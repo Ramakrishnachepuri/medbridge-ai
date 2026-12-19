@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
+import { LegalLinks } from "./legal/LegalView";
 import { adminSectionFrom, DEST_TITLE, hrefFor } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
@@ -99,6 +100,7 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
           <button className={btnPrimary} disabled={busy} data-testid="mfa-verify">Continue</button>
         </form>
       ) : null}
+      <LegalLinks lang="en" testId="signin-legal" />
     </div>
   );
 }

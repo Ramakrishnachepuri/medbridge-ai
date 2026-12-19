@@ -86,7 +86,7 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
             ))}
           </select>
         </label>
-        <p className="m-0 text-[12px] text-muted max-lg:basis-full sm:text-[13px] lg:ml-2" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
+        <p className="m-0 text-[14px] text-muted max-lg:basis-full lg:ml-2" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
       </div>
       {err ? <Notice kind="error">The demo could not start: {err}</Notice> : null}
       {stalled && !err ? <DemoStalled onStartAgain={startAgain} /> : null}
@@ -127,7 +127,7 @@ function DemoStalled({ onStartAgain }: { onStartAgain: () => void }) {
           {bt(lang, "again")}
         </button>
       </div>
-      {lang !== "en" ? <p className="m-0 text-[13px] text-[#7a1c1f]/85" data-testid="demo-boot-ai-note">{bt(lang, "aiNote")}</p> : null}
+      {lang !== "en" ? <p className="m-0 text-[14px] text-[#7a1c1f]/85" data-testid="demo-boot-ai-note">{bt(lang, "aiNote")}</p> : null}
     </div>
   );
 }

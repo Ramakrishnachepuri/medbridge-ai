@@ -18,5 +18,5 @@ export const bSecondary = `${base} border-2 border-brand-600 bg-white text-brand
 export const bQuiet = `${base} border border-brand-200 bg-white text-ink hover:border-brand-600 hover:text-brand-600`;
 export const bDanger = `${base} border-2 border-danger bg-white text-danger hover:bg-danger-soft`;
 export const card = "rounded-[16px] border border-brand-200 bg-white p-4 shadow-[0_1px_3px_rgba(128,0,32,0.06)]";
-export const chipAi = "inline-flex items-center rounded-full border border-brand-500 bg-brand-100 px-2 py-0.5 text-[13px] font-semibold text-brand-600";
+export const chipAi = "inline-flex items-center rounded-full border border-brand-500 bg-brand-100 px-2 py-0.5 text-[14px] font-semibold text-brand-600";
 export const input = "min-h-11 w-full rounded-[10px] border border-ink/35 bg-white px-3 text-[16px]";

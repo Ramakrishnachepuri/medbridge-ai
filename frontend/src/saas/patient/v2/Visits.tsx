@@ -339,9 +339,9 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
                   data-testid="pa-day"
                   data-day={d.day}
                 >
-                  <small className="text-[12.5px]">{p.weekday}</small>
+                  <small className="text-[14px]">{p.weekday}</small>
                   <b className="text-[19px] leading-none">{p.num}</b>
-                  <i className="text-[11.5px] not-italic">{d.count ? vt(lang, "openN", { n: d.count }) : "-"}</i>
+                  <i className="text-[14px] not-italic">{d.count ? vt(lang, "openN", { n: d.count }) : "-"}</i>
                 </button>
               );
             })}
@@ -392,7 +392,7 @@ function Confirm({ api, pid, lang, family, doctorName, slot, rebookOf, onBack, o
     { k: "when", label: vt(lang, "when"), value: <WhenText iso={slot.starts_at} lang={lang} /> },
     { k: "type", label: vt(lang, "type"), value: modeText(lang, slot.mode) },
     { k: "length", label: vt(lang, "duration"), value: mins ? vt(lang, "minutes", { n: mins }) : "-" },
-    { k: "fee", label: vt(lang, "fee"), value: slot.fee_paise ? <>{rupeesOf(slot.fee_paise)}<span className="block text-[13.5px] font-normal text-[#5f6166]">{pt(lang, "billingOff")}</span></> : vt(lang, "feeNone") },
+    { k: "fee", label: vt(lang, "fee"), value: slot.fee_paise ? <>{rupeesOf(slot.fee_paise)}<span className="block text-[14px] font-normal text-[#5f6166]">{pt(lang, "billingOff")}</span></> : vt(lang, "feeNone") },
   ];
   const book = async () => {
     if (!consent) {

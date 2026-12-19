@@ -66,7 +66,7 @@ export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en" }: { me: 
                 <button key={w} type="button" role="radio" aria-checked={on} className={`flex min-h-11 w-full items-center gap-3 rounded-[12px] border px-3.5 py-[13px] text-left hover:border-[#800020] ${on ? "border-[#800020] shadow-[inset_0_0_0_1px_#800020]" : "border-[#e4dfe1]"}`} onClick={() => (setOpen(false), !on && onSwitch(w))} data-testid={`switch-to-${w}`}>
                   <InitialsAvatar name={pick(WS_TEXT[w].name, lang)} initials={ini[w]} light={!on} testId="switch-avatar" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{pick(WS_TEXT[w].name, lang)}{on ? <span className="ml-2 text-[13px] font-normal text-muted">{ts(lang, "youAreHere")}</span> : null}</span>
+                    <span className="block font-semibold">{pick(WS_TEXT[w].name, lang)}{on ? <span className="ml-2 text-[14px] font-normal text-muted">{ts(lang, "youAreHere")}</span> : null}</span>
                     <span className="block text-[14px] text-muted">{w === "clinic_admin" && b.solo ? ts(lang, "soloOwner") : pick(WS_TEXT[w].purpose, lang)}</span>
                   </span>
                   <span className={`grid h-[22px] w-[22px] shrink-0 place-items-center rounded-full border-2 ${on ? "border-[#800020]" : "border-[#9c9497]"}`} aria-hidden="true">{on ? <span className="h-[11px] w-[11px] rounded-full bg-[#800020]" /> : null}</span>
@@ -107,7 +107,7 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
     );
   const { bar, more: rest } = mobileSplit(items);
   const inMore = rest.some(isOn);
-  const tiny = lang !== "en" ? "text-[11px]" : "text-[12px]";
+  const tiny = "text-[14px]"; // M10 final: 14 px in every language (D-L3 floor)
   const slot = `flex min-h-[58px] min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-[3px] rounded-[12px] px-0.5 ${tiny} leading-tight outline-none focus-visible:ring-2 focus-visible:ring-[#800020]`;
   return (
     <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e4dfe1] bg-white pb-[env(safe-area-inset-bottom)]" data-testid="ws-nav">
@@ -131,7 +131,7 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
             <ShellIcon name={n.icon} className="mt-0.5 text-[#800020]" />
             <span className="min-w-0">
               <span className="block font-semibold">{n.label}</span>
-              <span className="block text-[13px] text-muted">{n.purpose}</span>
+              <span className="block text-[14px] text-muted">{n.purpose}</span>
             </span>
           </button>
         ))}
@@ -267,7 +267,7 @@ export function WorkspaceShell(p: ShellProps) {
       <span className={desktop ? "hidden max-w-[16rem] leading-tight xl:grid" : "sr-only"} title={p.me.display_name}>
         {/* M10 D-L2: a long name ("Meena (synthetic family member)") wraps instead of being cut */}
         <span className="break-words font-semibold">{p.me.display_name}</span>
-        <span className="truncate text-[13px] text-[#f8edf0]">{badge.name}</span>
+        <span className="min-w-0 text-[14px] text-[#f8edf0] [overflow-wrap:anywhere]">{badge.name}</span>
       </span>
     </span>
   );

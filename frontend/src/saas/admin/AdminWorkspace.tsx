@@ -9,7 +9,8 @@ import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Sheet } from "../d
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
-import { actionText, AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
+import { AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
+import { actionWords, auditKindWords } from "./actionWords";
 import { fmtDay, fmtWhen } from "../shell/format";
 import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
@@ -79,7 +80,7 @@ export function Avatar({ name, size = 42, light = false }: { name: string; size?
 function Chip({ children, tone = "brand", testId }: { children: React.ReactNode; tone?: "brand" | "ok" | "warn" | "muted"; testId?: string }) {
   const cls = { brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]", muted: "bg-[#f0eeef] text-[#4a474b]" }[tone];
   return (
-    <span className={`inline-flex items-center whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[13px] font-semibold ${cls}`} data-testid={testId}>
+    <span className={`inline-flex items-center whitespace-nowrap rounded-[10px] px-2 py-0.5 text-[14px] font-semibold ${cls}`} data-testid={testId}>
       {children}
     </span>
   );
@@ -179,7 +180,7 @@ function KpiButton({ value, label, testId, onClick, help, lang }: { value: numbe
   const inner = (
     <>
       <b className="block text-[26px] leading-tight text-[#800020]">{value}</b>
-      <span className="block text-[13.5px] leading-snug text-[#5f6166]">{label}</span>
+      <span className="block text-[14px] leading-snug text-[#5f6166]">{label}</span>
     </>
   );
   const box = "block w-full min-w-0 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-left";
@@ -456,9 +457,9 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
             <Avatar name={x.display_name} />
             <span className="grid min-w-0 flex-1 basis-48">
               <span className="text-[16px] font-semibold leading-snug">
-                {x.display_name} {x.is_me ? <span className="text-[13px] font-normal text-[#5f6166]">{ax(lang, "(you)")}</span> : null}
+                {x.display_name} {x.is_me ? <span className="text-[14px] font-normal text-[#5f6166]">{ax(lang, "(you)")}</span> : null}
               </span>
-              <span className="truncate text-[14px] text-[#5f6166]">{axs(lang, ROLE_NAME[x.role]) ?? x.role}{x.email ? ` · ${x.email}` : ""}</span>
+              <span className="min-w-0 text-[14px] text-[#5f6166] [overflow-wrap:anywhere]">{axs(lang, ROLE_NAME[x.role]) ?? x.role}{x.email ? ` · ${x.email}` : ""}</span>
               <span className="mt-1 flex flex-wrap items-center gap-1.5">
                 <Chip tone={x.mfa_on ? "ok" : "warn"}>{x.mfa_on ? ax(lang, "Sign-in set up") : ax(lang, "Needs to finish sign-in setup")}</Chip>
                 {!x.mfa_on ? <HelpTip text={tip(lang, "signInSetup")} lang={lang} /> : null}
@@ -496,7 +497,7 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
           <li key={i.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="invite-row">
             <Avatar name={i.email} light />
             <span className="grid min-w-0 flex-1 basis-48">
-              <span className="truncate text-[16px] font-semibold leading-snug">{i.email}</span>
+              <span className="min-w-0 text-[16px] font-semibold leading-snug [overflow-wrap:anywhere]">{i.email}</span>
               <span className="text-[14px] text-[#5f6166]">
                 {axs(lang, ROLE_NAME[i.role] ?? i.role)} · {i.status === "invited" ? ax(lang, "Invitation sent, open until {date}", { date: fmtDay(i.expires_at) }) : axs(lang, STATUS_NAME[i.status]) ?? i.status}
               </span>
@@ -600,7 +601,7 @@ export function StaffResetForm({ lang, name, onReset, onCancel }: { lang: Lang; 
         </button>
         <button type="button" className={bQuiet} onClick={onCancel} data-testid="member-reset-no">{ax(lang, "Keep as it is")}</button>
       </div>
-      <p className="m-0 text-[13px] text-[#5f6166]">{ax(lang, "Asks for your code again.")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]">{ax(lang, "Asks for your code again.")}</p>
     </div>
   );
 }
@@ -925,7 +926,7 @@ function VerifyPanel({ api, t, d, run, lang = "en" }: { api: AdminApi; t: string
               <span className="flex flex-wrap items-center gap-2">
                 {x ? <Chip tone={x.result === "pass" ? "ok" : "warn"}>{x.result === "pass" ? ax(lang, "Passed") : x.result === "fail" ? ax(lang, "Failed") : ax(lang, "Does not match")}</Chip> : <Chip tone="muted">{ax(lang, "Not done yet")}</Chip>}
                 {x ? (
-                  <span className="text-[13px] text-muted">
+                  <span className="text-[14px] text-muted">
                     by {x.by_me ? "you" : x.checked_by_name}
                     {x.second_reviewer_name ? `, second review ${x.second_reviewer_name}` : ""}
                   </span>
@@ -1212,7 +1213,7 @@ function BillingView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: 
                 <span className="font-semibold">
                   {rupees(p.amount_paise)}, {p.doctor_name}
                 </span>
-                <span className="text-[13px] text-muted">
+                <span className="text-[14px] text-muted">
                   {p.test_mode ? ax(lang, "Test payment (no money moved)") : ax(lang, "Payment reference {ref}", { ref: p.provider_payment_id ?? p.provider_order_id ?? "" })}, {fmtWhen(p.created_at)}
                 </span>
               </span>
@@ -1271,7 +1272,7 @@ function Bars({ data, testId, lang = "en" }: { data: Record<string, Count>; test
     <ul className="grid gap-1" data-testid={testId}>
       {entries.map(([k, v]) => (
         <li key={k} className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)_6.5rem] items-center gap-2 text-[15px]">
-          <span className="truncate">{axs(lang, STATUS_NAME[k]) ?? axs(lang, MODE_NAME[k]) ?? k}</span>
+          <span className="min-w-0 [overflow-wrap:anywhere]">{axs(lang, STATUS_NAME[k]) ?? axs(lang, MODE_NAME[k]) ?? k}</span>
           <span className="h-3 rounded-full bg-brand-100">
             <span className="block h-3 rounded-full bg-brand-600" style={{ width: `${((typeof v === "number" ? v : 2) / max) * 100}%`, opacity: typeof v === "number" ? 1 : 0.4 }} />
           </span>
@@ -1354,7 +1355,7 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
           {ax(lang, "What kind")}
           <select className={input} value={f.action ?? ""} onChange={(e) => setF({ ...f, action: e.target.value })} data-testid="audit-action">
             {AUDIT_KINDS.map(([k, l]) => (
-              <option key={k || "any"} value={k}>{l}</option>
+              <option key={k || "any"} value={k}>{auditKindWords(lang, l)}</option>
             ))}
           </select>
         </label>
@@ -1431,9 +1432,9 @@ function AuditView({ api, t, lang, roles }: { api: AdminApi; t: string; lang: La
           <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 border-t border-[#e4dfe1] py-2" data-testid="audit-row">
             <span className="min-w-0">
               <span className="font-semibold">{r.actor_name ?? "MedBridge"}</span>
-              {r.actor_roles ? <span className="text-muted"> ({r.actor_roles.split(",").map((x) => axs(lang, ROLE_NAME[x]) ?? "staff").join(", ")})</span> : null} {actionText(r.action)}
+              {r.actor_roles ? <span className="text-muted"> ({r.actor_roles.split(",").map((x) => axs(lang, ROLE_NAME[x]) ?? "staff").join(", ")})</span> : null} <span data-testid="audit-action-words">{actionWords(lang, r.action)}</span>
               {r.patient_id ? <span className="text-muted">{ax(lang, ", about one patient")}</span> : null}
-              <span className="block text-[13px] text-muted">{fmtWhen(r.occurred_at)}</span>
+              <span className="block text-[14px] text-muted">{fmtWhen(r.occurred_at)}</span>
             </span>
             <Chip tone={r.outcome === "success" ? "ok" : "warn"}>{r.outcome === "success" ? ax(lang, "Done") : ax(lang, "Refused")}</Chip>
           </li>
@@ -1589,7 +1590,7 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
     <li className={`flex flex-wrap items-center justify-between gap-2 ${ROWBOX}`} data-testid="flag-row">
       <span className="grid min-w-0">
         <span className="font-semibold">{axs(lang, FEATURE_NAME[f.key]) ?? f.description}</span>
-        <span className="break-words text-[13px] text-muted" data-tech="1">{f.key}: {f.description}</span>
+        <span className="break-words text-[14px] text-muted" data-tech="1">{f.key}: {f.description}</span>
       </span>
       <span className="flex flex-wrap items-center gap-2">
         <Chip testId="flag-effective">{show(f.effective, lang)}</Chip>

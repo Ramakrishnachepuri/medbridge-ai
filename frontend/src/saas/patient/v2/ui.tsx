@@ -84,7 +84,7 @@ export function H2({ children, action, id }: { children: React.ReactNode; action
 
 /** A hint line under a part (the mockups' .hint). */
 export function Hint({ children, className = "", testId }: { children: React.ReactNode; className?: string; testId?: string }) {
-  return <p className={`mb-0 mt-2 text-[13.5px] text-[#5f6166] ${className}`} data-testid={testId}>{children}</p>;
+  return <p className={`mb-0 mt-2 text-[14px] text-[#5f6166] ${className}`} data-testid={testId}>{children}</p>;
 }
 
 /** An on/off switch row (what a family member can see). */
@@ -107,5 +107,5 @@ export function SwitchRow({ label, on, onChange, testId }: { label: string; on: 
  */
 export function Badge({ children, kind = "plain" }: { children: React.ReactNode; kind?: "plain" | "brand" | "ok" | "warn" }) {
   const k = { plain: "bg-[#f0eeef] text-[#4a474b]", brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]" }[kind];
-  return <span className={`inline-block max-w-full rounded-[10px] px-2 py-0.5 align-[1px] text-[12.5px] font-semibold [overflow-wrap:anywhere] ${k}`}>{children}</span>;
+  return <span className={`inline-block max-w-full rounded-[10px] px-2 py-0.5 align-[1px] text-[14px] font-semibold [overflow-wrap:anywhere] ${k}`}>{children}</span>;
 }

@@ -6,6 +6,7 @@ import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import type { HttpClient } from "./http";
 import { reviewErrorText } from "./reviewText";
 import { type Me, type Ws, WS_LABEL } from "./types";
+import { LegalLinks } from "./legal/LegalView";
 import { type SignInKey, type SignInLang, signInProblems, st } from "./signinText";
 
 
@@ -80,6 +81,7 @@ export function ReviewSignIn({ client, ws, onDone, lang = "en" }: { client: Http
         </button>
         <p className="text-[14px] text-muted">Invite-only review. Accounts were set up by the project owner. Every sign-in needs the password and a fresh authenticator code.</p>
       </form>
+      <LegalLinks lang={lang} testId="signin-legal" />
     </div>
   );
 }

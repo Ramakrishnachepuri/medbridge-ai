@@ -42,7 +42,7 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
           <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-vitals"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="activity" size={18} /> {dx(lang, "Latest readings")}</p>{c.vitals.length ? <ul className="text-[15px]">{Object.keys(READING).map((k) => latest(k)).filter(Boolean).map((v) => <li key={v!.id}>{readingText(v!.kind, v!.value)}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "None recorded.")}</p>}</div>
           <div className="rounded-[12px] bg-brand-50 p-3" data-testid="passport-rx"><p className="mb-1 flex items-center gap-1 font-semibold"><Icon name="pill" size={18} /> {dx(lang, "Prescriptions from doctors")}</p>{c.prescriptions.length ? <ul className="text-[15px]">{c.prescriptions.map((r) => <li key={r.id}>{r.items.map((i) => i.name_as_written).join(", ")} ({r.doctor_name})</li>)}</ul> : <p className="text-[15px] text-muted">{family ? dx(lang, "None shared with you.") : dx(lang, "None yet.")}</p>}</div>
         </div>
-        <p className="text-[13px] text-muted">{dx(lang, "Only notes and prescriptions your doctor has signed appear here. This test site has made-up people only.")}</p>
+        <p className="text-[14px] text-muted">{dx(lang, "Only notes and prescriptions your doctor has signed appear here. This test site has made-up people only.")}</p>
       </section>
     );
   return (

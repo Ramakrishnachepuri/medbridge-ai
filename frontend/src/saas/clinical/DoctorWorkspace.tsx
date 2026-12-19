@@ -57,7 +57,7 @@ function KpiButton({ value, label, testId, onClick }: { value: number | string; 
   return (
     <button type="button" onClick={onClick} className="min-h-[76px] rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-left hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid={testId}>
       <b className="block text-[26px] leading-tight text-[#800020]">{value}</b>
-      <span className="text-[13.5px] text-[#5f6166]">{label}</span>
+      <span className="text-[14px] text-[#5f6166]">{label}</span>
     </button>
   );
 }
@@ -154,7 +154,7 @@ function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { a
       <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={tu(lang, "schedTable")} data-testid="dr-days">
         {days.map((k) => (
           <Chip key={k} on={day === k} onClick={() => setPick(k)} testId={`dr-day-${k}`}>
-            {dayLabel(k)}{on(k).length ? <span className="ml-1 text-[12px] opacity-80">({on(k).length})</span> : null}
+            {dayLabel(k)}{on(k).length ? <span className="ml-1 text-[14px] opacity-80">({on(k).length})</span> : null}
           </Chip>
         ))}
         <Chip on={day === "all"} onClick={() => setPick("all")} testId="dr-day-all">{dv(lang, "allDays")}</Chip>
@@ -194,7 +194,7 @@ function VisitSteps({ steps, current, onPick }: { steps: string[]; current: numb
         <li key={s} className="min-w-0">
           <button type="button" onClick={() => onPick(i)} aria-current={i === current ? "step" : undefined} className="flex min-h-11 w-full flex-col items-center gap-1 rounded-[10px] px-0.5 py-1 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid={`consult-steps-${i + 1}`}>
             <span className={`inline-grid h-8 w-8 place-items-center rounded-full border text-[14px] font-bold ${i === current ? "border-[#800020] bg-[#800020] text-white" : i < current ? "border-[#f8edf0] bg-[#f8edf0] text-[#800020]" : "border-[#cfc8ca] bg-white text-[#5f6166]"}`}>{i + 1}</span>
-            <span className={`block max-w-full truncate text-[12.5px] leading-tight md:text-[14px] ${i === current ? "font-bold text-[#800020]" : "text-[#5f6166]"}`}>{s}</span>
+            <span className={`block max-w-full text-[14px] leading-tight break-words hyphens-auto ${i === current ? "font-bold text-[#800020]" : "text-[#5f6166]"}`}>{s}</span>
           </button>
         </li>
       ))}
@@ -288,7 +288,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
               <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">{dv(lang, "reason")}
                 <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
               </label>
-              <Button type="submit" kind="secondary" wrap className="max-w-full py-2" disabled={fuTitle.trim().length < 3} testId="fu-add">{dv(lang, "addToPlan", { name: rec.patient.name })}</Button>
+              <Button type="submit" kind="secondary" className="max-w-full py-2" disabled={fuTitle.trim().length < 3} testId="fu-add">{dv(lang, "addToPlan", { name: rec.patient.name })}</Button>
             </form>
   ) : null;
   const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");
@@ -332,7 +332,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
           {!consented ? (
             <div className="grid gap-3" data-testid="scribe-consent">
               <DsNote icon="mic">{dv(lang, "permAsk", { name: rec.patient.name })}</DsNote>
-              {notice ? <div className="rounded-[12px] border border-[#e4dfe1] p-3 text-[15px]"><p className="m-0 font-semibold">{notice.title}</p><p className="m-0">{notice.body}</p>{notice.ai_written ? <p className="m-0 mt-1 text-[13px] text-muted">{dx(lang, "AI-written, not medically or legally reviewed. The English notice is the reference.")}</p> : null}</div> : null}
+              {notice ? <div className="rounded-[12px] border border-[#e4dfe1] p-3 text-[15px]"><p className="m-0 font-semibold">{notice.title}</p><p className="m-0">{notice.body}</p>{notice.ai_written ? <p className="m-0 mt-1 text-[14px] text-muted">{dx(lang, "AI-written, not medically or legally reviewed. The English notice is the reference.")}</p> : null}</div> : null}
               <div>
                 <Checkbox checked={said} onChange={(v) => (setSaid(v), setTickErr(false))} testId="scribe-consent-check" sub={dx(lang, "I read this to the patient and they clearly said yes to recording.")}>{dv(lang, "permAgreed", { name: rec.patient.name })}</Checkbox>
                 {tickErr ? <p className="m-0 ml-8 text-[14px] font-semibold text-[#a3262a]" role="alert" data-testid="scribe-consent-error">{dv(lang, "permNeedTick", { name: rec.patient.name })}</p> : null}
@@ -423,7 +423,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
                 <button type="button" className={`${bQuiet} justify-self-start`} disabled={!open} data-testid="note-manual" onClick={() => run(async () => { const n = await api.manualNote(tenant, eid, { subjective: "", objective: "", assessment: "", plan: "" }); setNote(n); setSoap(n.body as Soap); })}>{dx(lang, "Write a note")}</button>
               </div>
             )}
-            <p className="m-0 mt-1 text-[13px] text-muted">{dx(lang, "Every AI output is a draft until you sign it.")} {tr(lang, "notSubstitute")}</p>
+            <p className="m-0 mt-1 text-[14px] text-muted">{dx(lang, "Every AI output is a draft until you sign it.")} {tr(lang, "notSubstitute")}</p>
           </section>
           <div className="grid min-w-0 content-start gap-4">
             {transcript ? <TranscriptBox lang={lang} t={transcript} /> : null}
@@ -452,7 +452,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
 function TranscriptBox({ t, lang = "en" }: { t: Transcript; lang?: Lang }) {
   return (
     <div className="max-h-56 overflow-auto rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="scribe-transcript">
-      <p className="m-0 mb-1 flex items-center gap-2 text-[13px] text-muted"><SimBadge lang={lang} on={t.is_simulated} /> {t.label}</p>
+      <p className="m-0 mb-1 flex items-center gap-2 text-[14px] text-muted"><SimBadge lang={lang} on={t.is_simulated} /> {t.label}</p>
       {t.segments.map((s, i) => <p key={i} className="m-0"><span className="font-semibold">{s.speaker === "doctor" ? dx(lang, "Doctor") : dx(lang, "Patient")}:</span> {s.text}</p>)}
     </div>
   );

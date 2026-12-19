@@ -6,7 +6,7 @@
 // unclear lines flagged and unticked, the person confirms every line); a calendar file per medicine and
 // in-app MedBridge reminders. MedBridge never suggests, changes or checks a dose. The database functions
 // (0019) decide who may see or change what; this screen only offers what they allow.
-import { DsIcon } from "../ds";
+import { BTN, DsIcon } from "../ds";
 import { useContext, useEffect, useRef, useState } from "react";
 import { bDanger, bPrimary, bQuiet, bSecondary, input } from "../clinical/brand";
 import { fmtDay } from "../shell/format";
@@ -33,44 +33,70 @@ type RxRow = RxCandidate & { key: string; on: boolean };
 let rxKey = 0;
 const rxRow = (c: RxCandidate): RxRow => ({ ...c, key: `rx${++rxKey}`, on: c.flags.length === 0 });
 
-function MedicineInfoPanel({ api, name, lang }: { api: RestoreApi; name: string; lang: Lang }) {
-  const q = infoQuery(name);
+/** M10 final (p-med-info): About this medicine, its own view inside My medicines: the name as the title, the brand
+ * mapped to its generic, the three label parts as headings, the sources and that only the name was looked up, then
+ * the safety box. Back returns to the list, on the medicine's own button. */
+function MedicineInfoScreen({ api, m, lang, onBack }: { api: RestoreApi; m: MedicineRow; lang: Lang; onBack: () => void }) {
+  const q = infoQuery(m.name);
   const [view, err] = useLoad<MedicineView | null>(() => (q.query ? api.medicineInfo(q.query) : Promise.resolve(null)), [api, q.query]);
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
   const said = view?.found ? (["uses", "side_effects", "warnings"] as const).flatMap((k) => (view.sections[k] ?? []).map((s) => s.text)).join(" ") : "";
+  const title = useRevealOnMount<HTMLHeadingElement>({ block: "start" });
+  const muted = "m-0 text-[14px] leading-snug text-[#5f6166]";
   return (
-    <div className="grid gap-2 rounded-[12px] bg-brand-50 p-3 text-[15px] leading-[1.55]" data-testid="med-info">
-      {q.brand ? <p className="m-0 font-semibold" data-testid="med-brand-note">{v1(lang, "med_brand_note", { brand: cap(q.brand), generic: q.generic })}</p> : null}
-      {q.usName ? <p className="m-0">{v1(lang, "med_us_note", { generic: q.generic, us: q.usName })}</p> : null}
-      <p className="m-0 text-[13px] text-muted">{rt(lang, "info_name_only")}</p>
-      {!q.query ? <p className="m-0" data-testid="med-not-found">{ui("med_not_found", lang)} {v1(lang, "med_us_sources")}</p> : null}
-      {q.query && !view && !err ? <p className="m-0">{ui("med_loading", lang)}</p> : null}
-      {err ? <p className="m-0 text-danger" role="alert" data-testid="med-error">{rt(lang, "info_unavailable")}</p> : null}
-      {view && !view.found ? <p className="m-0" data-testid="med-not-found">{view.origin === "missing" ? v1(lang, "med_down_missing") : ui("med_not_found", lang)} {v1(lang, "med_us_sources")}</p> : null}
-      {view?.found ? (
-        <>
-          <p className="m-0 text-[13px] text-muted" data-testid="med-origin" data-origin={view.origin}>{view.origin === "live" ? rt(lang, "info_live") : `${rt(lang, "info_saved_copy")} ${view.fetched_at ? fmtDay(view.fetched_at.slice(0, 10)) : ""}`}</p>
-          {(["uses", "side_effects", "warnings"] as const).map((k) =>
-            view.sections[k]?.length ? (
-              <section key={k}>
-                <h4 className="m-0 font-semibold">{ui(k, lang)}</h4>
-                {lang !== "en" ? <p className="m-0 text-[13px] text-muted">{ui("fda_english", lang)}</p> : null}
-                <ul className="m-0 list-disc pl-6" lang="en">{view.sections[k]!.map((s) => <li key={s.text}>{s.text}</li>)}</ul>
-              </section>
-            ) : null,
-          )}
-          {view.label_missing ? <p className="m-0">{ui("med_label_missing", lang)}</p> : null}
-          {view.hidden_dose_sentences ? <p className="m-0 text-[13px] text-muted">{uif("med_hidden_dose", lang, { n: view.hidden_dose_sentences })}</p> : null}
-          <p className="m-0">{ui("no_dosing", lang)}</p>
-          <p className="m-0">
-            {ui("sources", lang)}:{" "}
-            {view.sources.map((s, i) => (
-              <span key={s.url}>{i ? ", " : ""}<a className="text-brand-600 underline" href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>
-            ))}
-          </p>
-          {said ? <SpeakButton text={said} lang={lang} testId="med-speak" /> : null}
-        </>
-      ) : null}
+    <div className={`grid gap-3 ${REVEAL_MARGIN}`} data-testid="med-info-screen" data-med-id={m.id}>
+      <div className="flex items-center gap-1.5">
+        <button type="button" onClick={onBack} aria-label={rt(lang, "info_back")} className="-ml-2 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#1f1f22] outline-none hover:bg-[#f8edf0] focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="med-info-back">
+          <DsIcon name="chevl" size={26} />
+        </button>
+        <h2 ref={title} tabIndex={-1} className={`m-0 min-w-0 text-[22px] font-bold leading-tight text-[#1f1f22] outline-none [overflow-wrap:anywhere] md:text-[24px] ${REVEAL_MARGIN}`} data-testid="med-info-title">
+          <span className="sr-only">{rt(lang, "info_title")}: </span>
+          {m.name}
+          {m.strength ? ` ${m.strength}` : ""}
+        </h2>
+      </div>
+      <div className="grid gap-4 text-[16px] leading-[1.55] text-[#1f1f22]" data-testid="med-info">
+        {q.brand ? <p className="m-0 text-[15px] text-[#5f6166]" data-testid="med-brand-note">{v1(lang, "med_brand_note", { brand: cap(q.brand), generic: q.generic })}</p> : null}
+        {q.usName ? <p className="m-0 text-[15px] text-[#5f6166]">{v1(lang, "med_us_note", { generic: q.generic, us: q.usName })}</p> : null}
+        {!q.query ? <p className="m-0" data-testid="med-not-found">{ui("med_not_found", lang)} {v1(lang, "med_us_sources")}</p> : null}
+        {q.query && !view && !err ? <p className="m-0" role="status">{ui("med_loading", lang)}</p> : null}
+        {err ? <p className="m-0 rounded-[12px] bg-danger-soft p-3 text-danger" role="alert" data-testid="med-error">{rt(lang, "info_unavailable")}</p> : null}
+        {view && !view.found ? <p className="m-0" data-testid="med-not-found">{view.origin === "missing" ? v1(lang, "med_down_missing") : ui("med_not_found", lang)} {v1(lang, "med_us_sources")}</p> : null}
+        {view?.found ? (
+          <>
+            {(["uses", "side_effects", "warnings"] as const).map((k) =>
+              view.sections[k]?.length ? (
+                <section key={k} className="grid gap-1" data-testid={`med-info-${k}`}>
+                  <h3 className="m-0 text-[18px] font-bold leading-snug">{ui(k, lang)}</h3>
+                  {lang !== "en" ? <p className={muted}>{ui("fda_english", lang)}</p> : null}
+                  <ul className="m-0 grid list-disc gap-1 pl-6" lang="en">{view.sections[k]!.map((s) => <li key={s.text}>{s.text}</li>)}</ul>
+                </section>
+              ) : null,
+            )}
+            {view.label_missing ? <p className="m-0">{ui("med_label_missing", lang)}</p> : null}
+            <div className="grid gap-1.5">
+              <p className="m-0 flex flex-wrap items-center gap-x-1.5 text-[15px]" data-testid="med-sources">
+                <span className="text-[#800020]"><DsIcon name="book" size={18} /></span>
+                <span>{ui("sources", lang)}:</span>
+                {view.sources.map((src, i) => (
+                  <span key={src.url}>{i ? ", " : ""}<a className="inline-flex min-h-11 items-center font-semibold text-[#800020] underline" href={src.url} target="_blank" rel="noreferrer">{src.name}</a></span>
+                ))}
+              </p>
+              <p className={muted} data-testid="med-origin" data-origin={view.origin}>{view.origin === "live" ? rt(lang, "info_live") : `${rt(lang, "info_saved_copy")} ${view.fetched_at ? fmtDay(view.fetched_at.slice(0, 10)) : ""}`}</p>
+            </div>
+          </>
+        ) : null}
+        <p className={muted} data-testid="med-name-only">{rt(lang, "info_name_only")}</p>
+        {view?.hidden_dose_sentences ? <p className={muted}>{uif("med_hidden_dose", lang, { n: view.hidden_dose_sentences })}</p> : null}
+        <div className="flex items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3" data-testid="med-info-safety">
+          <span className="mt-px shrink-0 text-[#800020]"><DsIcon name="alert" size={22} /></span>
+          <div className="grid gap-1">
+            <p className="m-0 font-semibold">{rt(lang, "info_ask_doctor")}</p>
+            {view?.found ? <p className="m-0 text-[15px]">{ui("no_dosing", lang)}</p> : null}
+          </div>
+        </div>
+        {said ? <SpeakButton text={said} lang={lang} testId="med-speak" /> : null}
+      </div>
     </div>
   );
 }
@@ -160,50 +186,84 @@ function RxScan({ lang, onAdd }: { lang: Lang; onAdd: (ms: MedicineIn[]) => Prom
     if (!withoutStrength && chosen.some((c) => !hasStrengthUnit(c.strength))) return setAskStrength(true);
     if (await onAdd(rxToMedicines(chosen))) setRows(null);
   };
+  const ticked = (rows ?? []).filter((c) => c.on).length;
+  const pick = () => file.current?.click();
+  const photoRow = "flex min-h-[64px] w-full items-center gap-3 rounded-[14px] border border-[#e4dfe1] bg-white px-3.5 py-3 text-left";
+  // M10 final (p-rx-photo): one row to take the photo (read on this phone, not uploaded); after reading, the
+  // "Photo taken" row with Retake, then "Medicines found": one card per line, ticked only when it read clearly
+  // ("Check" on the unclear ones, unticked), the fields to correct, and "Add N medicines" for the ticked lines.
   return (
-    <div className="grid gap-2" data-testid="rx-box">
-      <span className="flex flex-wrap gap-2">
-        <button type="button" className={bQuiet} onClick={() => file.current?.click()} disabled={!!stage} data-testid="rx-photo">{v1(lang, "add_med_rx")}</button>
-        <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="sr-only" aria-label={v1(lang, "add_med_rx")} data-testid="rx-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} />
-      </span>
-      <p className="m-0 text-[14px] text-muted">{v1(lang, "rx_intro")}</p>
-      {stage ? <p className="m-0" role="status" data-testid="rx-stage">{stage}</p> : null}
-      {error ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-danger" role="alert" data-testid="rx-error" data-code={error}>{v1(lang, RX_ERR[error])}</p> : null}
+    <div className="grid gap-3" data-testid="rx-box">
+      {!rows ? (
+        <button type="button" className={`${photoRow} outline-none hover:border-[#800020] focus-visible:ring-2 focus-visible:ring-[#800020] disabled:opacity-60`} onClick={pick} disabled={!!stage} data-testid="rx-photo">
+          <span className="shrink-0 text-[#800020]"><DsIcon name="camera" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[16px] font-semibold leading-snug text-[#1f1f22]">{v1(lang, "add_med_rx")}</span>
+            <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]">{rt(lang, "rx_photo_sub")}</span>
+          </span>
+          <span className="text-[#5f6166]"><DsIcon name="chevr" size={22} /></span>
+        </button>
+      ) : null}
+      <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="sr-only" tabIndex={-1} aria-label={v1(lang, "add_med_rx")} data-testid="rx-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} />
+      {!rows ? <p className="m-0 text-[14px] text-[#5f6166]">{v1(lang, "rx_intro")}</p> : null}
+      {stage ? <p className="m-0 text-[15px]" role="status" data-testid="rx-stage">{stage}</p> : null}
+      {error ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="rx-error" data-code={error}>{v1(lang, RX_ERR[error])}</p> : null}
       {rows ? (
-        <div className="grid gap-3 rounded-[12px] border-2 border-brand-600 p-3" data-testid="rx-review">
-          <p className="m-0">{v1(lang, "rx_found")}</p>
-          {rows.some((c) => c.flags.length) ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[#6b4600]" data-testid="rx-check-note">{v1(lang, "rx_check_note")}</p> : null}
-          {meta && meta.confidence < 60 ? <p className="m-0 text-[#6b4600]" data-testid="rx-handwriting-note">{v1(lang, "rx_handwriting_note")}</p> : null}
-          {meta?.rotation ? <p className="m-0 text-muted" data-testid="rx-rotated">{v1(lang, "rx_rotated", { deg: meta.rotation })}</p> : null}
-          <ul className="m-0 grid list-none gap-2 p-0">
+        <div className="grid gap-3" data-testid="rx-review">
+          <div className={photoRow} data-testid="rx-taken">
+            <span className="shrink-0 text-[#800020]"><DsIcon name="camera" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold leading-snug text-[#1f1f22]">{rt(lang, "rx_photo_taken")}</span>
+              <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]" data-testid="rx-on-device">{meta ? v1(lang, "rx_on_device", { sec: Math.max(1, Math.round(meta.ms / 1000)) }) : rt(lang, "rx_photo_sub")}</span>
+            </span>
+            <button type="button" className="inline-flex min-h-11 shrink-0 items-center rounded-[10px] px-2 text-[15px] font-semibold text-[#800020] outline-none hover:bg-[#f8edf0] focus-visible:ring-2 focus-visible:ring-[#800020]" onClick={pick} disabled={!!stage} data-testid="rx-retake">{rt(lang, "rx_retake")}</button>
+          </div>
+          <h3 className="m-0 mt-2 text-[18px] font-bold leading-tight text-[#1f1f22]">{rt(lang, "rx_found_h")}</h3>
+          <p className="m-0 text-[15px] text-[#5f6166]">{v1(lang, "rx_found")}</p>
+          {rows.some((c) => c.flags.length) ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2.5 text-[15px] text-[#6b4600]" data-testid="rx-check-note">{v1(lang, "rx_check_note")}</p> : null}
+          {meta && meta.confidence < 60 ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rx-handwriting-note">{v1(lang, "rx_handwriting_note")}</p> : null}
+          {meta?.rotation ? <p className="m-0 text-[14px] text-[#5f6166]" data-testid="rx-rotated">{v1(lang, "rx_rotated", { deg: meta.rotation })}</p> : null}
+          <ul className="m-0 grid list-none gap-2.5 p-0">
             {rows.map((c) => (
-              <li key={c.key} className={`grid gap-2 rounded-[12px] p-3 ${c.flags.length ? "border-2 border-[#8a5a00] bg-[#fff8ec]" : "border border-brand-200"}`} data-testid="rx-candidate" data-uncertain={c.flags.length ? "true" : "false"}>
+              <li key={c.key} className={`grid gap-2.5 rounded-[14px] border bg-white p-3.5 ${c.on ? "border-[#800020] shadow-[inset_0_0_0_1px_#800020]" : "border-[#e4dfe1]"}`} data-testid="rx-candidate" data-uncertain={c.flags.length ? "true" : "false"}>
+                <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                  <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 accent-[#800020]" checked={c.on} onChange={(e) => edit(c.key, { on: e.target.checked })} data-testid="rx-on" />
+                  <span className="min-w-0 flex-1">
+                    <span className="sr-only">{v1(lang, "rx_tick")}: </span>
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-[16px] font-bold leading-snug text-[#1f1f22] [overflow-wrap:anywhere]" data-testid="rx-title">{[c.name.trim(), c.strength.trim()].filter(Boolean).join(" ") || v1(lang, "med_name")}</span>
+                      {c.flags.length ? <span className="inline-block rounded-[10px] bg-[#fff4e0] px-2 py-0.5 text-[14px] font-semibold text-[#8a5300]" data-testid="rx-check-chip">{rt(lang, "rx_check")}</span> : null}
+                    </span>
+                    {c.instructions.trim() ? <span className="mt-0.5 block text-[15px] leading-snug text-[#5f6166]">{c.instructions}</span> : null}
+                  </span>
+                </label>
                 {c.flags.length ? (
-                  <div data-testid="rx-flag">
-                    <p className="m-0 font-semibold text-[#6b4600]">{v1(lang, "rx_please_check")}</p>
+                  <div className="grid gap-1 rounded-[10px] bg-[#fff8ec] p-2.5" data-testid="rx-flag">
+                    <p className="m-0 text-[15px] font-semibold text-[#6b4600]">{v1(lang, "rx_please_check")}</p>
                     <ul className="m-0 list-disc pl-5 text-[15px]">
                       {c.flags.map((f) => <li key={f}>{f === "similar" ? v1(lang, "rx_flag_similar", { read: c.name, name: c.suggestion ?? "" }) : f === "low_confidence" ? v1(lang, "rx_flag_low_confidence", { pct: c.confidence ?? 0 }) : f === "strength_unreadable" ? v1(lang, "rx_flag_strength_unreadable") : v1(lang, "rx_flag_not_listed")}</li>)}
                     </ul>
-                    {c.suggestion && c.suggestion !== c.name ? <button type="button" className={`${bQuiet} mt-1`} onClick={() => edit(c.key, { name: c.suggestion!, suggestion: null, flags: c.flags.filter((f) => f !== "similar" && f !== "not_listed") })} data-testid="rx-suggest">{v1(lang, "rx_use_suggestion", { name: c.suggestion })}</button> : null}
+                    {c.suggestion && c.suggestion !== c.name ? <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => edit(c.key, { name: c.suggestion!, suggestion: null, flags: c.flags.filter((f) => f !== "similar" && f !== "not_listed") })} data-testid="rx-suggest">{v1(lang, "rx_use_suggestion", { name: c.suggestion })}</button> : null}
                   </div>
                 ) : null}
-                <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-6 w-6 accent-brand-600" checked={c.on} onChange={(e) => edit(c.key, { on: e.target.checked })} data-testid="rx-on" />{v1(lang, "rx_tick")}<span className="sr-only">: {c.name}</span></label>
-                <span className="grid gap-2 sm:grid-cols-3">
-                  <input className={input} value={c.name} aria-label={v1(lang, "med_name")} maxLength={120} onChange={(e) => edit(c.key, { name: e.target.value })} data-testid="rx-name" />
-                  <input className={input} value={c.strength} aria-label={v1(lang, "med_strength")} placeholder={v1(lang, "med_strength_ph")} maxLength={40} onChange={(e) => edit(c.key, { strength: e.target.value })} data-testid="rx-strength" />
-                  <input className={input} value={c.instructions} aria-label={v1(lang, "med_instructions")} placeholder={v1(lang, "med_instructions_ph")} maxLength={200} onChange={(e) => edit(c.key, { instructions: e.target.value })} data-testid="rx-instructions" />
+                <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
+                  <legend className="mb-1 p-0 text-[14px] font-semibold text-[#5f6166]">{rt(lang, "rx_correct")}</legend>
+                  <span className="grid gap-2 sm:grid-cols-3">
+                    <input className={input} value={c.name} aria-label={v1(lang, "med_name")} maxLength={120} onChange={(e) => edit(c.key, { name: e.target.value })} data-testid="rx-name" />
+                    <input className={input} value={c.strength} aria-label={v1(lang, "med_strength")} placeholder={v1(lang, "med_strength_ph")} maxLength={40} onChange={(e) => edit(c.key, { strength: e.target.value })} data-testid="rx-strength" />
+                    <input className={input} value={c.instructions} aria-label={v1(lang, "med_instructions")} placeholder={v1(lang, "med_instructions_ph")} maxLength={200} onChange={(e) => edit(c.key, { instructions: e.target.value })} data-testid="rx-instructions" />
+                  </span>
+                </fieldset>
+                <span className="flex flex-wrap items-center justify-between gap-2">
+                  {c.line ? <span className="min-w-0 text-[14px] text-[#5f6166] [overflow-wrap:anywhere]">{v1(lang, "rx_line", { line: c.line })}</span> : <span />}
+                  <button type="button" className="inline-flex min-h-11 items-center rounded-[10px] px-2 text-[15px] font-semibold text-danger underline outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" onClick={() => setRows((x) => x!.filter((y) => y.key !== c.key))} data-testid="rx-remove">{v1(lang, "rx_remove")}</button>
                 </span>
-                {c.line ? <p className="m-0 text-[14px] text-muted">{v1(lang, "rx_line", { line: c.line })}</p> : null}
-                <button type="button" className="justify-self-start text-[15px] text-danger underline" onClick={() => setRows((x) => x!.filter((y) => y.key !== c.key))} data-testid="rx-remove">{v1(lang, "rx_remove")}</button>
               </li>
             ))}
           </ul>
-          {meta ? <p className="m-0 text-[14px] text-muted" data-testid="rx-on-device">{v1(lang, "rx_on_device", { sec: Math.max(1, Math.round(meta.ms / 1000)) })}</p> : null}
-          {formErr ? <p role="alert" className="m-0 text-danger" data-testid="rx-form-error">{formErr}</p> : null}
-          <span className="flex flex-wrap gap-2">
-            <button type="button" className={bPrimary} onClick={() => void add()} data-testid="rx-add">{v1(lang, "rx_add_selected")}</button>
-            <button type="button" className={bQuiet} onClick={() => setRows(null)} data-testid="rx-cancel">{v1(lang, "cancel")}</button>
-          </span>
+          {formErr ? <p role="alert" className="m-0 text-[15px] text-danger" data-testid="rx-form-error">{formErr}</p> : null}
+          <button type="button" className={`${BTN.primary} w-full`} onClick={() => void add()} data-testid="rx-add" data-count={ticked}>{ticked === 1 ? rt(lang, "rx_add_one") : ticked > 1 ? rt(lang, "rx_add_n", { n: ticked }) : v1(lang, "rx_add_selected")}</button>
+          <button type="button" className={`${BTN.ghost} justify-self-center`} onClick={() => setRows(null)} data-testid="rx-cancel">{v1(lang, "cancel")}</button>
         </div>
       ) : null}
       <ConfirmDialog
@@ -220,8 +280,7 @@ function RxScan({ lang, onAdd }: { lang: Lang; onAdd: (ms: MedicineIn[]) => Prom
   );
 }
 
-function MedCard({ m, api, lang, list, personName, onEdit, onDelete, onChanged }: { m: MedicineRow; api: RestoreApi; lang: Lang; list: MedicineList; personName: string; onEdit: () => void; onDelete: () => void; onChanged: (ok: string | null, err: string | null) => void }) {
-  const [info, setInfo] = useState(false);
+function MedCard({ m, api, lang, list, personName, onInfo, onEdit, onDelete, onChanged }: { m: MedicineRow; api: RestoreApi; lang: Lang; list: MedicineList; personName: string; onInfo: () => void; onEdit: () => void; onDelete: () => void; onChanged: (ok: string | null, err: string | null) => void }) {
   const when = [m.times.join(", "), m.instructions, m.start_on ? `${v1(lang, "med_start")} ${fmtDay(m.start_on)}` : "", m.end_on ? `${v1(lang, "med_end")} ${fmtDay(m.end_on)}` : ""].filter(Boolean).join(", ");
   return (
     <li className="grid gap-2.5 rounded-[12px] border border-[#e4dfe1] bg-white p-3.5" data-testid="med-card">
@@ -243,7 +302,7 @@ function MedCard({ m, api, lang, list, personName, onEdit, onDelete, onChanged }
         </div>
       </div>
       <span className="flex flex-wrap gap-2">
-        <button type="button" className={bSecondary} aria-expanded={info} onClick={() => setInfo(!info)} data-testid="med-learn">{info ? v1(lang, "med_hide_info") : v1(lang, "med_learn")}</button>
+        <button type="button" className={bSecondary} onClick={onInfo} data-testid="med-learn" data-med-id={m.id}>{v1(lang, "med_learn")}</button>
         {m.times.length ? <button type="button" className={bQuiet} onClick={() => download(icsName(m), medIcs(m, personName), "text/calendar")} data-testid="med-ics">{v1(lang, "med_calendar")}</button> : null}
         {m.times.length && list.can_remind ? (
           <button
@@ -268,7 +327,6 @@ function MedCard({ m, api, lang, list, personName, onEdit, onDelete, onChanged }
       </span>
       {m.times.length ? <p className="m-0 text-[14px] text-muted">{v1(lang, "med_calendar_note")}</p> : null}
       {m.reminder_on ? <p className="m-0 text-[14px] text-[#245a3f]" data-testid="med-remind-on">{rt(lang, "rem_is_on")}</p> : null}
-      {info ? <MedicineInfoPanel api={api} name={m.name} lang={lang} /> : null}
     </li>
   );
 }
@@ -280,6 +338,15 @@ export function MedicinesSection({ api, pid, lang, personName = "", focus = fals
   const [del, setDel] = useState<MedicineRow | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [fail, setFail] = useState<string | null>(null);
+  // M10 final (p-med-info): About this medicine opens in place of the list; Back returns to its card's button
+  const [infoId, setInfoId] = useState<string | null>(null);
+  const backTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (infoId || !backTo.current) return;
+    const id = backTo.current;
+    backTo.current = null;
+    reveal(document.querySelector<HTMLElement>(`[data-testid="med-learn"][data-med-id="${id}"]`), { block: "center" });
+  }, [infoId]);
   const act = async (f: () => Promise<unknown>, done: string) => {
     setOk(null);
     setFail(null);
@@ -300,19 +367,27 @@ export function MedicinesSection({ api, pid, lang, personName = "", focus = fals
   }, [focus, loaded]);
   if (list === "not_shared") return <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px] text-muted" data-testid="pa-medicines-not-shared">{rt(lang, "meds_not_shared")}</p>;
   if (!list) return <p className="m-0" role={err ? "alert" : undefined} data-testid={err ? "rs-error" : "rs-loading"}>{err ?? v1(lang, "loading")}</p>;
+  const infoMed = infoId ? list.items.find((x) => x.id === infoId) ?? null : null;
+  if (infoMed)
+    return (
+      <div ref={box} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
+        <Box title={rt(lang, "meds_title")} testId="pa-medicines">
+          <MedicineInfoScreen api={api} m={infoMed} lang={lang} onBack={() => ((backTo.current = infoMed.id), setInfoId(null))} />
+        </Box>
+      </div>
+    );
   return (
     <div ref={box} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
     <Box title={rt(lang, "meds_title")} testId="pa-medicines">
       <p className="m-0 rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="med-never-dose">{v1(lang, "med_never_dose")}</p>
-      {lang !== "en" ? <p className="m-0 text-[13px] text-muted">{rt(lang, "lang_note")}</p> : null}
       <Msg ok={ok} err={fail} />
       {list.items.length === 0 && !form ? <p className="m-0" data-testid="med-none">{v1(lang, "med_none")}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0" data-testid="med-list">
         {list.items.map((m) => (
-          <MedCard key={m.id} m={m} api={api} lang={lang} list={list} personName={personName} onEdit={() => setForm({ id: m.id, init: { name: m.name, strength: m.strength, instructions: m.instructions, times: m.times, start_on: m.start_on ?? "", end_on: m.end_on ?? "", notes: m.notes } })} onDelete={() => setDel(m)} onChanged={(a, b) => (setOk(a), setFail(b), reload())} />
+          <MedCard key={m.id} m={m} api={api} lang={lang} list={list} personName={personName} onInfo={() => (setOk(null), setFail(null), setInfoId(m.id))} onEdit={() => setForm({ id: m.id, init: { name: m.name, strength: m.strength, instructions: m.instructions, times: m.times, start_on: m.start_on ?? "", end_on: m.end_on ?? "", notes: m.notes } })} onDelete={() => setDel(m)} onChanged={(a, b) => (setOk(a), setFail(b), reload())} />
         ))}
       </ul>
-      {list.items.some((m) => m.times.length) && list.can_remind ? <p className="m-0 text-[13px] text-muted">{rt(lang, "rem_note")}</p> : null}
+      {list.items.some((m) => m.times.length) && list.can_remind ? <p className="m-0 text-[14px] text-muted">{rt(lang, "rem_note")}</p> : null}
       {list.can_edit ? (
         form ? (
           <MedicineForm key={form.id ?? "new"} init={form.init} lang={lang} onCancel={() => setForm(null)} onSave={async (m) => (await act(() => api.saveMedicine(pid, m, form.id), v1(lang, "med_saved"))) && (setForm(null), true)} />

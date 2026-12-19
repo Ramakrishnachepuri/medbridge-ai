@@ -10,6 +10,7 @@ import { errText, useLoad } from "../hooks";
 import { istText } from "../logic";
 import { pt, SCOPE_T3, scopeText } from "../ptText";
 import { type FamilyLink, type Grant, type PatientApi, SHARE_SCOPES } from "../types";
+import { revealFirstProblem } from "../../ui/reveal";
 import { vt } from "./text";
 import { ActionRow, H2, Hint, Narrow, Screen, SwitchRow } from "./ui";
 import { useStack } from "./useStack";
@@ -190,7 +191,8 @@ function Invite({ api, pid, lang, onBack, onSent }: { api: PatientApi; pid: stri
   const send = async () => {
     setTried(true);
     if (Object.values(errs).some(Boolean)) {
-      requestAnimationFrame(() => document.querySelector<HTMLElement>("[data-testid=pa-invite-form] [aria-invalid=true], [data-testid=pa-invite-form] [data-invalid=true] input")?.focus());
+      // IV:154 (M10 final): the first problem and its message come to the middle of the screen, cursor in that field
+      requestAnimationFrame(() => revealFirstProblem(document.querySelector("[data-testid=pa-invite-form]")));
       return;
     }
     setBusy(true);

@@ -140,3 +140,24 @@ export function revealPageTop(headingId: string) {
   const h = document.getElementById(headingId);
   if (h) h.focus({ preventScroll: true });
 }
+
+/**
+ * M10 final (IV:154, decided in this build: show the FIRST message). A form pressed with several problems
+ * brings the first one (in page order) to the middle of the screen with its message, and puts the cursor in
+ * that field, on every screen height. The others stay marked at their fields and are reached by scrolling,
+ * as a person fixes them one by one. A problem is an input with aria-invalid, or a group marked data-invalid
+ * (choice chips, the consent box); its message is the input's own error line (aria-describedby "-e"), else
+ * the group's alert, else the alert right after the group.
+ */
+export function revealFirstProblem(root: ParentNode | null): HTMLElement | null {
+  const bad = root?.querySelector<HTMLElement>("[aria-invalid=true], [data-invalid=true]") ?? null;
+  if (!bad) return null;
+  const field = bad.matches("input, select, textarea") ? bad : bad.querySelector<HTMLElement>("input, select, textarea, button");
+  const ids = (bad.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  const own = ids.map((i) => document.getElementById(i)).find((e) => e?.getAttribute("role") === "alert") ?? null;
+  const next = bad.nextElementSibling instanceof HTMLElement && bad.nextElementSibling.getAttribute("role") === "alert" ? bad.nextElementSibling : null;
+  const msg = own ?? bad.querySelector<HTMLElement>("[role=alert]") ?? next ?? bad;
+  if (typeof msg.scrollIntoView === "function") msg.scrollIntoView({ block: "center", inline: "nearest" });
+  field?.focus({ preventScroll: true });
+  return msg;
+}

@@ -28,7 +28,7 @@ export const BOTTOM_BAR_H = 66;
 export const BOTTOM_BAR_MAX = 5;
 
 const focus = "outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2";
-const base = `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${focus}`;
+const base = `inline-flex max-w-full items-center justify-center gap-2 rounded-[12px] py-1.5 text-center font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-60 ${focus}`;
 
 /** Button looks of the mockups (.btn, .btn.sec, .btn.ghost, .btn.plain), plus danger for deletes. */
 export const BTN = Object.freeze({
@@ -47,6 +47,6 @@ export const ROW = `flex w-full min-w-0 items-center gap-3 rounded-[12px] border
 export const INPUT = "min-h-12 w-full rounded-[12px] border border-[#cdc6c9] bg-white px-3.5 py-2.5 text-[16px] text-[#1f1f22] placeholder:text-[#706b70] focus:border-[#800020] focus:outline-none focus:ring-1 focus:ring-[#800020]";
 export const INPUT_ERR = "border-[#800020] ring-1 ring-[#800020]";
 export const LABEL = "mb-1.5 block text-[14px] font-semibold text-[#38363a]";
-export const HINT = "mt-1.5 text-[13px] text-[#5f6166]";
+export const HINT = "mt-1.5 text-[14px] text-[#5f6166]";
 export const LINK = `font-semibold text-[#800020] underline-offset-2 hover:underline ${focus} rounded-[4px]`;
 export const FOCUS = focus;

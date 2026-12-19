@@ -42,17 +42,18 @@ export function BrandMark({ size = 60 }: { size?: number }) {
 }
 
 // ------------------------------------------------------------------ buttons
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; small?: boolean; full?: boolean; icon?: DsIconName; lead?: React.ReactNode; testId?: string; busy?: boolean; wrap?: boolean };
+type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; small?: boolean; full?: boolean; icon?: DsIconName; lead?: React.ReactNode; testId?: string; busy?: boolean };
 
 /** One button for every action. Primary is the one main action of a screen; secondary next to it. */
-export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, wrap, className = "", children, type = "button", disabled, ...rest }, ref) {
+export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, className = "", children, type = "button", disabled, ...rest }, ref) {
   return (
     <button ref={ref} type={type} className={`${BTN[kind]} ${small ? BTN_SMALL : ""} ${full ? "w-full" : ""} ${className}`} data-testid={testId} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {lead}
       {icon ? <DsIcon name={icon} size={20} /> : null}
-      {/* M10 Phase 2b (CI #180, iPhone 13): a long label that must be read whole (it names a person) wraps
-          inside the button instead of widening the page or being cut */}
-      <span className={wrap ? "min-w-0 whitespace-normal break-words text-center" : "min-w-0 truncate"}>{children}</span>
+      {/* M10 final UI: every label is read whole. A long label (a person's name, a Telugu or Hindi word)
+          wraps onto a second line inside the button, which grows past its 44/48 px minimum, instead of being
+          cut with "..." or widening the page. */}
+      <span className="min-w-0 whitespace-normal break-words text-center">{children}</span>
     </button>
   );
 });
@@ -173,7 +174,7 @@ export function Kpi({ value, label, testId }: { value: React.ReactNode; label: s
   return (
     <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid={testId}>
       <b className="block text-[26px] leading-tight text-[#800020]">{value}</b>
-      <span className="text-[13.5px] text-[#5f6166]">{label}</span>
+      <span className="text-[14px] text-[#5f6166]">{label}</span>
     </div>
   );
 }
@@ -203,7 +204,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, t
 
 export function Tag({ children, kind = "plain" }: { children: React.ReactNode; kind?: "plain" | "brand" | "ok" | "warn" }) {
   const k = { plain: "bg-[#f0eeef] text-[#4a474b]", brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]" }[kind];
-  return <span className={`inline-block whitespace-nowrap rounded-[10px] px-2 py-0.5 align-[1px] text-[12.5px] font-semibold ${k}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-[10px] px-2 py-0.5 align-[1px] text-[14px] font-semibold ${k}`}>{children}</span>;
 }
 
 /** A short notice (.note): info by default, `alert` for the burgundy emergency notice. */
@@ -221,7 +222,7 @@ export function Note({ children, icon = "info", alert = false, testId }: { child
  * not known, and the line names no number, only "contact your local emergency services". */
 export function SafetyLine({ lang, country, testId = "ds-safety" }: { lang: Lang; country: string | null; testId?: string }) {
   return (
-    <p className="mt-6 flex items-start gap-1.5 text-[13px] text-[#5f6166]" data-testid={testId} data-country={country ?? "unknown"}>
+    <p className="mt-6 flex items-start gap-1.5 text-[14px] text-[#5f6166]" data-testid={testId} data-country={country ?? "unknown"}>
       <span className="mt-px"><DsIcon name="info" size={16} /></span>
       <span>{dsT(lang, "safety", emergencyEdu(country, lang))}</span>
     </p>

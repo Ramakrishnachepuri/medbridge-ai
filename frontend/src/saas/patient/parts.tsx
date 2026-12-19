@@ -23,7 +23,7 @@ export function Section({ title, icon, children, testId, right }: { title: strin
 export function Chip({ children, tone = "brand", testId }: { children: React.ReactNode; tone?: "brand" | "ok" | "warn" | "muted"; testId?: string }) {
   const cls = { brand: "border-brand-500 bg-brand-100 text-brand-600", ok: "border-[#2f6f4f] bg-[#eaf5ef] text-[#245a3f]", warn: "border-[#8a5a00] bg-[#fff4df] text-[#6b4600]", muted: "border-ink/20 bg-white text-muted" }[tone];
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-semibold ${cls}`} data-testid={testId}>
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[14px] font-semibold ${cls}`} data-testid={testId}>
       {children}
     </span>
   );
