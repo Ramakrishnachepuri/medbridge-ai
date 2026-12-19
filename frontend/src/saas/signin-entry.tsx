@@ -10,7 +10,7 @@ import { applySaasBrand } from "../app/lib/brandName";
 import "../index.css";
 import CommonSignIn from "./CommonSignIn";
 import { VerifyPage } from "./clinical/VerifyPage";
-import { verifyCodeOfPage } from "./clinical/verifyApi";
+import { verifyCodeOfPage } from "./clinical/verifyCode";
 import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { OfflineBanner } from "./offline/OfflineBanner";
