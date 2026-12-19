@@ -777,9 +777,27 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         app.include_router(review_farah.router(provider, s))
 
     # ---------------- clinical workspace (M2) ----------------
-    from . import clinical
+    # M10 track RX (rxnotify): prescription notices, email link, verification, delivery status
+    from . import clinical, rxnotify
 
-    clinical.register(app, clinical.Helpers(s=s, context=context, require_mfa=require_mfa, need=need, audit=audit, patient_or_404=patient_or_404, step_up=step_up))
+    rxn = rxnotify.register(
+        app, rxnotify.Helpers(s=s, flags=flags, mailer=mailer, provider=provider, context=context, require_mfa=require_mfa, audit=audit, fresh=fresh_identity, ip_of=ip_of)
+    )
+    app.state.rxnotify = rxn
+    clinical.register(
+        app,
+        clinical.Helpers(
+            s=s,
+            context=context,
+            require_mfa=require_mfa,
+            need=need,
+            audit=audit,
+            patient_or_404=patient_or_404,
+            step_up=step_up,
+            rx_patient_notify=flags.rx_patient_notify,
+            after_sign=rxn.after_sign,
+        ),
+    )
 
     # ---------------- clinic and admin workspace (M4) ----------------
     from . import admin

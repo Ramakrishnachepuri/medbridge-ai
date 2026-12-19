@@ -94,6 +94,23 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "MedBridge appointment update",
         "You have a MedBridge appointment update: {kind}.\nWhen: {when}\nOpen MedBridge to see the details: {link}",
     ),
+    # M10 track RX: a signed prescription. Neutral on purpose: no doctor, clinic, medicine, diagnosis, and
+    # not even the word "prescription"; the link opens MedBridge and shows the item only after sign-in.
+    "rx_ready": (
+        "Your MedBridge update",
+        "There is a new item in your MedBridge account. Sign in to see it: {link}\nThe link works for 72 hours and only after you sign in.\n\n"
+        "If you did not expect this, you can ignore this email.\nTo stop these emails: {optout}",
+    ),
+    # TE and HI need a human review before real patients (owner rule)
+    "rx_ready_te": (
+        "మీ MedBridge అప్‌డేట్",
+        "మీ MedBridge ఖాతాలో కొత్త అంశం ఉంది. చూడటానికి సైన్ ఇన్ చేయండి: {link}\nఈ లింక్ 72 గంటలు పనిచేస్తుంది, సైన్ ఇన్ చేసిన తర్వాత మాత్రమే.\n\nమీరు దీన్ని ఊహించకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి.\nఈ ఈమెయిల్స్ ఆపడానికి: {optout}",
+    ),
+    "rx_ready_hi": (
+        "आपका MedBridge अपडेट",
+        "आपके MedBridge खाते में एक नई चीज़ है। देखने के लिए साइन इन करें: {link}\nयह लिंक 72 घंटे चलता है, और सिर्फ़ साइन इन के बाद।\n\n"
+        "अगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।\nये ईमेल बंद करने के लिए: {optout}",
+    ),
 }
 TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "login_code": frozenset({"code", "minutes"}),
@@ -108,7 +125,11 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "email_change_code": frozenset({"code", "minutes"}),
     "staff_reset": frozenset({"link", "hours"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
+    "rx_ready": frozenset({"link", "optout"}),
+    "rx_ready_te": frozenset({"link", "optout"}),
+    "rx_ready_hi": frozenset({"link", "optout"}),
 }
+RX_TEMPLATES = {"en": "rx_ready", "te": "rx_ready_te", "hi": "rx_ready_hi"}
 # "account_changed" may say only one of these (no free text)
 CHANGES = {
     "password": "your password was changed",
@@ -121,7 +142,9 @@ CHANGES = {
     "staff_reset": "your clinic admin reset your sign-in",
 }
 APPOINTMENT_KINDS = {"booked": "booked", "changed": "changed", "cancelled": "cancelled"}
-AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"}
+AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values())
+# the only extra headers a caller may add (RFC 8058 one-click unsubscribe), each a single https URL line
+EXTRA_HEADERS = frozenset({"List-Unsubscribe", "List-Unsubscribe-Post"})
 
 
 class EmailUnavailable(RuntimeError):
@@ -139,7 +162,7 @@ def render(template: str, params: dict) -> tuple[str, str]:
         v = str(v)
         if k == "code" and not re.fullmatch(r"\d{6}", v):
             raise EmailUnavailable("bad_template_params")
-        if k == "link" and not re.fullmatch(r"https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/#=?&%-]*)?", v):
+        if k in ("link", "optout") and not re.fullmatch(r"https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/#=?&%-]*)?", v):
             raise EmailUnavailable("bad_template_params")
         if k in ("minutes", "link_minutes", "hours", "days") and not re.fullmatch(r"\d{1,4}", v):
             raise EmailUnavailable("bad_template_params")
@@ -193,7 +216,7 @@ class Mailer:
             r = cur.fetchone()
         return max(0, self.flags.email_daily_cap - (r["sent"] if r else 0))
 
-    def send(self, to: str, template: str, params: dict, priority: str = "auth") -> str:
+    def send(self, to: str, template: str, params: dict, priority: str = "auth", headers: dict | None = None) -> str:
         if not self.enabled:
             raise EmailUnavailable("email_off")
         to = to.strip().lower()
@@ -202,25 +225,28 @@ class Mailer:
         if priority == "auth" and template not in AUTH_TEMPLATES:
             priority = "notice"
         subject, text = render(template, params)
+        headers = dict(headers or {})
+        if set(headers) - EXTRA_HEADERS or any(not re.fullmatch(r"[ -~]{1,300}", str(v)) for v in headers.values()):
+            raise EmailUnavailable("bad_headers")
         self._take_quota(priority)
         if self.flags.email_sender == "capture":
             mid = "cap_" + uuid.uuid4().hex[:16]
             with self._lock:
-                self.captured.append({"id": mid, "to": to, "template": template, "subject": subject, "text": text, "params": dict(params), "at": time.time()})
+                self.captured.append({"id": mid, "to": to, "template": template, "subject": subject, "text": text, "params": dict(params), "headers": headers, "at": time.time()})
                 del self.captured[:-300]
             return mid
-        return self._resend(to, subject, text)
+        return self._resend(to, subject, text, headers)
 
-    def _resend(self, to: str, subject: str, text: str) -> str:
+    def _resend(self, to: str, subject: str, text: str, headers: dict | None = None) -> str:
         key = os.environ.get("RESEND_API_KEY", "").strip()
         if not key:
             raise EmailUnavailable("email_off")
         try:
             with httpx.Client(transport=self.transport, timeout=10.0) as h:
                 r = h.post(
-                    RESEND_URL,
+                    self.flags.resend_url or RESEND_URL,
                     headers={"Authorization": f"Bearer {key}", "Idempotency-Key": uuid.uuid4().hex, "User-Agent": "MedBridge"},
-                    json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text},
+                    json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text, **({"headers": headers} if headers else {})},
                 )
         except httpx.HTTPError as e:
             log.warning("resend send failed: %s", e.__class__.__name__)  # never the key, never the address
