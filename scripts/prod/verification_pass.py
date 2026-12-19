@@ -38,7 +38,14 @@ READS = {
     "front_desk": [("/api/v2/me", None, 200), ("/api/v2/admin/appointments", TENANT, 200)],
     "platform_probe": [("/api/v2/me", None, 200), ("/api/v2/admin/tenants", PLATFORM, 403)],
 }
-WORKSPACE = {"patient": "patient", "family": "family", "doctor": "doctor", "clinic_admin": "clinic admin", "front_desk": "clinic admin (front desk)", "platform_probe": "platform admin"}
+WORKSPACE = {
+    "patient": "patient",
+    "family": "family",
+    "doctor": "doctor",
+    "clinic_admin": "clinic admin",
+    "front_desk": "clinic admin (front desk)",
+    "platform_probe": "platform admin",
+}
 fails = 0
 
 
@@ -78,7 +85,8 @@ def main() -> int:
             data = {}
         return st, (data if isinstance(data, dict) else {"items": data}), {k.lower(): v for k, v in hd.items()}
 
-    creds = {c["account"]: c for c in json.load(open(cred_file, encoding="utf-8"))["accounts"]}
+    with open(cred_file, encoding="utf-8") as f:
+        creds = {c["account"]: c for c in json.load(f)["accounts"]}
     if set(creds) != set(READS):
         out("FAIL", f"verification credentials file lists {sorted(creds)}, want the six accounts")
         return 1
@@ -88,7 +96,11 @@ def main() -> int:
         c, ws = creds[key], WORKSPACE[key]
         token = ""
         for attempt in (1, 2):  # a code may be used once: a second run inside the same 30 s waits for the next one
-            st, d, h = call("POST", "/api/v2/auth/verification/login", {"email": c["email"], "password": c["password"], "code": code_at(c["totp_secret"], int(time.time() // 30)), "device_label": "post-production-check"})
+            st, d, h = call(
+                "POST",
+                "/api/v2/auth/verification/login",
+                {"email": c["email"], "password": c["password"], "code": code_at(c["totp_secret"], int(time.time() // 30)), "device_label": "post-production-check"},
+            )
             if st == 200:
                 token = d.get("access_token", "")
                 break

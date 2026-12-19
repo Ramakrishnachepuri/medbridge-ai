@@ -186,7 +186,7 @@ checks() {  # $1 = output file; more env assignments as arguments
 start_site
 if checks "$OUT/post-production-checks.txt"; then ok "post-production checks pass against the PROD-mode API: $(tail -1 "$OUT/post-production-checks.txt")"; else grep '^FAIL' "$OUT/post-production-checks.txt"; exit 1; fi
 if [ "${SKIP_BROWSERS:-}" != 1 ]; then  # real browsers (shared Playwright lock, one worker)
-  (cd "$repo/frontend" && NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH=/workspace/.tools/pw LD_LIBRARY_PATH=/workspace/.tools/libs/usr/lib/aarch64-linux-gnu \
+  (cd "$repo/frontend" && SMOKE_BROWSERS="${SMOKE_BROWSERS:-chromium,firefox,mobile}" NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH=/workspace/.tools/pw LD_LIBRARY_PATH=/workspace/.tools/libs/usr/lib/aarch64-linux-gnu \
     flock /workspace/work/mbsaas/pw.lock node "$here/headers-smoke.mjs" https://127.0.0.1:8752 "$OUT/headers-smoke.json") > "$OUT/headers-smoke.txt" 2>&1 \
     && ok "browsers draw every workspace page with the Blueprint headers: $(tail -1 "$OUT/headers-smoke.txt")" || { cat "$OUT/headers-smoke.txt"; exit 1; }
 fi

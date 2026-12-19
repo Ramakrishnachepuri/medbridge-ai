@@ -192,7 +192,7 @@ def test_verification_pass_runs_only_with_the_d5_flag_and_reads_only():
     assert 'if [ "${PROD_VERIFICATION_ACCOUNTS:-off}" = on ]' in text and "verification_pass.py" in text
     assert "D5 verification sign-in is off (404)" in text  # with the flag off the route must be absent
     src = (PROD / "verification_pass.py").read_text()
-    posts = set(re.findall(r'call\("POST", "([^"]+)"', src))
+    posts = set(re.findall(r'call\(\s*"POST",\s*"([^"]+)"', src))
     assert posts == {"/api/v2/auth/verification/login", "/api/v2/auth/sessions/revoke-others", "/api/v2/auth/logout"}
     assert 'call("PUT"' not in src and 'call("DELETE"' not in src and "import medbridge" not in src
     assert "verification_read_only" in src  # the one write must be refused, never performed

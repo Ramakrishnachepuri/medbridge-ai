@@ -14,11 +14,13 @@ const { chromium, firefox, devices } = createRequire(`${process.cwd()}/package.j
 const [base, out] = process.argv.slice(2);
 if (!/^https:\/\/127\.0\.0\.1:\d+$/.test(base || "")) throw new Error("local only: https://127.0.0.1:<port>");
 const PAGES = ["/", "/patient.html", "/family.html", "/doctor.html", "/admin.html#clinic", "/admin.html#platform", "/patient/home"];
+// SMOKE_BROWSERS=chromium (comma list of chromium, firefox, mobile) limits the runs on a busy machine; default all three.
+const WANT = (process.env.SMOKE_BROWSERS || "chromium,firefox,mobile").split(",").map((x) => x.trim());
 const RUNS = [
   ["chromium", chromium, {}],
   ["firefox", firefox, {}],
   ["mobile (Pixel 7)", chromium, devices["Pixel 7"]],
-];
+].filter(([name]) => WANT.includes(name.split(" ")[0]));
 const result = { base, runs: [] };
 let bad = 0;
 for (const [name, type, dev] of RUNS) {
