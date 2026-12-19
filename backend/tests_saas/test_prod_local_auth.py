@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from medbridge.saas import migrate, prod_guard, settings, totp, verification
 
-from .conftest import ADMIN_URL, _drop_database, _url
+from .conftest import ADMIN_URL, _drop_database, _url, is_superuser
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "https://medbridge.rsprsai.com"
@@ -23,6 +23,15 @@ ORIGIN = "https://medbridge.rsprsai.com"
 
 def _k() -> str:
     return base64.b64encode(os.urandom(32)).decode()
+
+
+def _db(url: str, **kw) -> psycopg.Connection:
+    """A connection that sees and writes every row, like a DBA: the superuser, or on a non-superuser owner
+    (the Render-like CI job, and production's Neon owner) the owner acting as mb_definer, since FORCE RLS
+    applies to the owner itself (0010; the conftest `owner` fixture does the same)."""
+    if not is_superuser(url):
+        kw["options"] = (kw.get("options", "") + " -c role=mb_definer").strip()
+    return psycopg.connect(url, **kw)
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +44,8 @@ def prod_template():
     assert applied and not [v for v in applied if v.startswith("seed/")]
     with psycopg.connect(_url(name), autocommit=True) as c:
         for _ in range(2):  # idempotent
-            c.execute((ROOT / "scripts/prod/platform-tenant.sql").read_text())
+            c.execute((ROOT / "scripts/prod/platform-tenant.sql").read_text())  # as the owner itself, as on production
+    with _db(_url(name), autocommit=True) as c:
         assert c.execute("SELECT name, is_synthetic, kind::text FROM mb.tenants").fetchall() == [("MedBridge platform", False, "platform")]
     yield name
     _drop_database(name)
@@ -101,7 +111,7 @@ def test_prod_api_starts_with_local_auth_and_keeps_dev_and_review_paths_closed(p
         r = c.post("/api/v2/auth/session", headers={"Origin": ORIGIN})
         assert r.status_code == 401 and r.json()["error"] == "no_session"
         assert c.post("/api/v2/auth/session", headers={"Origin": "https://127.0.0.1:8752"}).status_code == 403
-    with psycopg.connect(prod_db) as conn:
+    with _db(prod_db) as conn:
         assert conn.execute("SELECT count(*) FROM mb.users").fetchone()[0] == 0
 
 
@@ -160,7 +170,7 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
     with pytest.raises(verification.VerificationError, match="already exists"):
         verification.create(prod_db, s)
     assert verification.status(prod_db) == {"tenant": True, "tenant_synthetic": True, "accounts": 6}
-    with psycopg.connect(prod_db) as conn:
+    with _db(prod_db) as conn:
         # nothing secret is stored in the clear
         assert (
             conn.execute(
@@ -215,7 +225,7 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
         r = get("platform_probe", "/api/v2/admin/tenants", verification.PLATFORM_TENANT)
         assert r.status_code == 403, r.text  # no platform power for a synthetic account
         # never a real clinic, and no staff role on the platform tenant
-        with psycopg.connect(prod_db, autocommit=True, options="-c search_path=mb,public") as conn:
+        with _db(prod_db, autocommit=True, options="-c search_path=mb,public") as conn:
             conn.execute(
                 "INSERT INTO mb.tenants (id, kind, name, slug, is_synthetic) VALUES ('00000000-0000-4000-8000-00000000aa01', 'clinic', 'A real clinic', 'real-clinic-x', false)"
             )
@@ -226,7 +236,7 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
         r = get("clinic_admin", "/api/v2/admin/overview", "00000000-0000-4000-8000-00000000aa01")
         assert r.status_code == 403 and r.json()["error"] == "environment_mismatch", r.text
         assert get("clinic_admin", "/api/v2/admin/overview", verification.PLATFORM_TENANT).status_code == 403
-        with psycopg.connect(prod_db, autocommit=True) as conn:
+        with _db(prod_db, autocommit=True) as conn:
             conn.execute("DELETE FROM mb.memberships WHERE tenant_id = '00000000-0000-4000-8000-00000000aa01'")
             conn.execute("DELETE FROM mb.tenants WHERE id = '00000000-0000-4000-8000-00000000aa01'")
         # read-only: every write is refused, signing out is not
@@ -241,14 +251,14 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
         assert d.status_code == 200 and verification.DOCTOR not in d.text
         assert c.get(f"/api/v2/directory/doctors/{verification.DOCTOR}/slots").status_code == 404
         assert c.post("/api/v2/auth/logout", headers={**tok["front_desk"], "Origin": ORIGIN}).status_code in (200, 204)
-    with psycopg.connect(prod_db) as conn:
+    with _db(prod_db) as conn:
         assert conn.execute("SELECT count(*) FROM mb.audit_log WHERE action = 'verification.login' AND outcome = 'success'").fetchone()[0] == 6
 
     out = verification.remove(prod_db)
     assert out["removed"]["mb.users"] == 6 and out["removed"]["mb.tenants"] == 1 and out["removed"]["mb_auth.sessions"] >= 6
     assert verification.status(prod_db) == {"tenant": False, "tenant_synthetic": False, "accounts": 0}
     assert verification.remove(prod_db) == {"removed": {}, "note": "nothing to remove"}
-    with psycopg.connect(prod_db) as conn:
+    with _db(prod_db) as conn:
         assert conn.execute("SELECT count(*) FROM mb.audit_log WHERE action = 'verification.accounts.remove'").fetchone()[0] == 1
         assert conn.execute("SELECT count(*) FROM mb.users WHERE is_synthetic").fetchone()[0] == 0
     monkeypatch.delenv("PROD_VERIFICATION_ACCOUNTS")
@@ -280,7 +290,7 @@ def test_verification_create_refuses_outside_prod_and_without_the_platform_tenan
 
     with pytest.raises(verification.VerificationError, match="production only"):
         verification.create(prod_db, dataclasses.replace(s, env="review"))
-    with psycopg.connect(prod_db, autocommit=True) as conn:
+    with _db(prod_db, autocommit=True) as conn:
         conn.execute("DELETE FROM mb.tenants WHERE id = %s", (verification.PLATFORM_TENANT,))
     with pytest.raises(verification.VerificationError, match="PROD-G10"):
         verification.create(prod_db, s)

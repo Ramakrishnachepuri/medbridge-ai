@@ -188,7 +188,7 @@ def test_unsigned_draft_has_no_verification_and_no_notification(rxapp, owner):
 
 
 # ---------------------------------------------------------------- PDF code and public verification (2)
-def test_verification_code_is_opaque_server_signed_and_the_public_check_shows_no_health_details(rxapp, owner):
+def test_verification_code_is_opaque_server_signed_and_the_public_check_shows_no_health_details(rxapp, owner, dba):
     c = rxapp(SAAS_FLAG_RX_PUBLIC_VERIFY="on")
     farah, asha, _ = people(c)
     rid = sign_rx(farah)
@@ -212,9 +212,10 @@ def test_verification_code_is_opaque_server_signed_and_the_public_check_shows_no
         r = c.get(f"/api/v2/verify/rx/{bad}")
         assert r.status_code in (200, 404) and (r.status_code == 404 or r.json() == {"result": "invalid", "demo": True})
     # a changed record (content no longer matches the signature) is invalid
-    owner.execute("ALTER TABLE mb.prescription_items DISABLE TRIGGER USER")
+    # DDL as the table owner (dba), the row change as the DBA view (owner: mb_definer on a non-superuser owner)
+    dba.execute("ALTER TABLE mb.prescription_items DISABLE TRIGGER USER")
     owner.execute("UPDATE mb.prescription_items SET dose_text = '2 tablets' WHERE prescription_id = %s", (rid,))
-    owner.execute("ALTER TABLE mb.prescription_items ENABLE TRIGGER USER")
+    dba.execute("ALTER TABLE mb.prescription_items ENABLE TRIGGER USER")
     assert c.get(f"/api/v2/verify/rx/{code}").json()["result"] == "invalid"
     acts = audit(owner, "rx.verify.public")
     assert acts and all(not any(w in a[2].lower() for w in HEALTH) for a in acts)
