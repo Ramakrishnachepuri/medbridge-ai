@@ -2,12 +2,13 @@
 
 > MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice. Every example below uses made-up values.
 
-There are two APIs in the repository. Only the first one is deployed.
+There are three APIs in the repository. The first is deployed for v1.1.1 production; the third (SaaS) runs on the review environment only.
 
 | API | Code | Base path | Deployed? |
 |---|---|---|---|
 | Hosted API, contract v1 | `backend/medbridge/hosted/app.py` | `/api/v1` | Yes, on Render (`render.yaml`) |
 | Legacy local API (v1 app) | `backend/medbridge/main.py` | `/api` | No. Local and Docker only |
+| SaaS API (M1 to M10) | `backend/medbridge/saas` | `/api/v2` | Review environment only (`render.review.yaml`); production prepared, not deployed |
 
 The examples marked "real output" were produced on 8 Dec 2026 by running the hosted app locally with no LLM keys (`EMBEDDER=keyword`, `WARMUP_ON_START=false`), so they show the retrieval fallback. With keys, `mode` would usually be `llm` and `provider` would name the model.
 
@@ -315,6 +316,391 @@ Invoke-RestMethod -Method Post -Uri https://<your-service>.onrender.com/api/v1/c
 ```
 
 Each chat call uses a little of the free quota and of your per-IP allowance, so keep manual tests few.
+
+## SaaS API (`/api/v2`, not in production yet)
+
+From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each module registers its routes). Runs on the review environment only (`render.review.yaml`); the production Blueprint is prepared but not deployed. Synthetic data only. The table below lists **every** route in the code at `e9c6b0e` (2026-12-19), found by reading the route decorators; the "Exists only when" column names the flag or environment without which the route is not mounted (404). Configuration: [SAAS-ENV.md](SAAS-ENV.md).
+
+### Conventions
+
+| Topic | Rule |
+|---|---|
+| Base path | `/api/v2`. On review and production the web site calls it on its own origin through the `/api/*` rewrite. |
+| Authentication | `Authorization: Bearer <access_token>` (10 minutes, kept in memory by the page). The refresh token is only in the `mb_refresh` httpOnly cookie on `Path=/api/v2/auth`. |
+| CSRF | `POST /api/v2/auth/refresh` and `POST /api/v2/auth/session` need the cookie and `X-MB-CSRF`; the Origin must be on `SAAS_ALLOWED_ORIGINS`. |
+| Organisation | `X-MB-Tenant: <tenant uuid>` picks the organisation for staff calls (default: the platform tenant). No active membership there: `403 not_a_member`. |
+| Emergency access | `X-MB-Break-Glass: <id>` on a doctor's read during an approved emergency access window. |
+| Errors | JSON `{"error": "<code>", "message": "<plain words>"}` with the HTTP status. Common codes: `step_up_required` (403, ask for a fresh code), `not_found` (404, also for a flag that is off), `unreadable` (409, a stored value could not be opened), `forbidden`, `refused`, `origin_not_allowed`, `session_expired`, `session_ended`, `refresh_reused`. |
+| Staff second factor | Staff roles need `aal2` (authenticator or passkey) on every call; sensitive staff actions also need a fresh code (`app.step_up`). |
+| Restore gate | After a backup restore, every route except `GET /api/v2/health` answers as closed until the restore is checked and the gate opens (migration 0024, `app.py`). |
+| No public schema | `/openapi.json`, `/api/v2/docs` and `/redoc` are not served on review or production. |
+| Health | `GET /api/v2/health` returns `{"status","env","database"}` (200) or 503; it writes nothing. |
+
+### New in M10 (batch build tracks GAPS, RX, INTEG, PROD and the integration stage)
+
+| Track | Method and path | Who | What it does |
+|---|---|---|---|
+| GAPS | `GET /api/v2/admin/overview` (extended) | clinic admin | Clinic Home adds `no_show_today` and `open_today` (migration 0035, `adm_overview`). |
+| GAPS | `POST /api/v2/admin/appointments/{aid}/status` (extended) | clinic staff | A clinic cancel carries one fixed reason: `doctor_unavailable`, `clinic_closed`, `patient_asked`, `emergency`, `other` (`admin.py` `CANCEL_REASONS`); audited and shown to the patient. |
+| GAPS | `POST /api/v2/patient/emergency-access/{bid}/refuse` | patient | Refuses emergency access to their record; also ends access already open; audited; platform admins see it. |
+| GAPS | `POST /api/v2/admin/doctors/{did}/pause` `{paused}` | clinic admin (`tenant_admin`, not the platform tenant) | Pauses or resumes a doctor at this clinic (migration 0035, `adm_doctor_pause`). |
+| GAPS | `GET /api/v2/admin/doctors?stage=waiting` or `stage=done` | platform admin | Doctor checks split into Waiting (`applied`, `under_review`) and Done (`verified`, `suspended`, `rejected`); any other stage is `422 invalid`. |
+| GAPS | `GET /api/v2/doctor/my-hours` | doctor | The doctor's own weekly hours, days off and open times. |
+| GAPS | `GET /api/v2/doctor/dashboard` (extended) | doctor | Adds `today`: own visits today in the clinic's time zone with their status (ids and times only), for the Waiting and Done split. |
+| GAPS | `GET`/`PUT /api/v2/patient/{pid}/profile` (extended) | patient | GET adds `name_unreadable`, `notes_unreadable`; PUT answers `409 unreadable` unless the body has `replace_unreadable: true`. |
+| RX | `GET /api/v2/prescriptions/{rid}/verification` | a signed-in person who may see that prescription | The printed check code for the PDF and QR. |
+| RX | `GET /api/v2/prescriptions/{rid}/notify-status` | doctor | What the patient was told (in-app notice, email status). |
+| RX | `POST /api/v2/rx-links/redeem` | signed-in patient | Opens the prescription from an email link token (72 hours, single use, fresh check when needed). |
+| RX | `GET`/`PUT /api/v2/patient/{pid}/rx-email` | patient | The patient's prescription email setting (`available` says whether email is on at all). |
+| RX | `GET`/`POST /api/v2/rx-email/optout` | anyone with the link | The HTML page an email's stop link opens. |
+| RX | `GET /api/v2/verify/rx/{code}` | public, rate limited | Valid, withdrawn, replaced or invalid, date, doctor, clinic; never the patient or a medicine. Needs `SAAS_FLAG_RX_PUBLIC_VERIFY`. |
+| RX | `POST /api/v2/webhooks/resend` | Resend (Svix signature) | Delivery and bounce events. Needs `SAAS_FLAG_RESEND_WEBHOOKS`. |
+| Integration | `POST /api/v2/prescriptions/{rid}/withdraw` `{reason}` | the signing doctor, fresh step-up | Reasons `entered_in_error`, `wrong_patient`, `wrong_medicine_or_dose`, `no_longer_needed`; audited `rx.withdraw` (migration 0043). |
+| Integration | `POST /api/v2/prescriptions/{rid}/replace` (201) | the signing doctor, fresh step-up | Starts a newer version; when it is signed, the old one becomes superseded (`replaced_by_id`); refuses an unreadable signed prescription (`409 unreadable`); audited `rx.replace`. |
+| INTEG | `POST /api/v2/auth/google/start` `{accept_terms, invite, device_label}` | anyone, same-site Origin | Starts the Google redirect flow; answers `{auth_url}` and sets the `mb_goidc` binding cookie. |
+| INTEG | `POST /api/v2/auth/google/callback` `{code, state}` | the browser that started | Finishes it: signed in, `link_required` (200), or neutral `google_invalid`. |
+| INTEG | `POST /api/v2/auth/google/link` | signed in with password (and second step) in the last 5 minutes | Links the Google account. |
+| INTEG | `GET /api/v2/integrations/google-calendar`, `POST .../connect`, `POST .../callback`, `POST .../disconnect` | doctor | Connect, finish, show and disconnect Google Calendar (disconnect revokes at Google). Needs `SAAS_FLAG_GOOGLE_CALENDAR`. |
+| INTEG | `GET`/`POST /api/v2/doctor/video-link`, `POST /api/v2/doctor/video-link/remove` | doctor, `aal2` + fresh step-up to change | The doctor's own room link for the $0 video fallback. Needs `SAAS_VIDEO_FALLBACK=doctor_link`. |
+| INTEG | `GET /api/v2/auth/options` (extended) | public | Adds `google.mode` (`redirect`, `script` or null), `google_meet`, `video_fallback`. |
+| PROD | `POST /api/v2/auth/verification/login` | the six D5 verification accounts | Email + password + authenticator, production only with `PROD_VERIFICATION_ACCOUNTS=on`; every non-GET call from such a session answers `403 verification_read_only`. |
+
+Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account routes (register, password sign-in, forgot and reset, recovery, change) came with the M10 auth phase and are listed below with their flags.
+
+### Every route
+
+#### Account (me)
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/account/close` | `restore.py` |  |
+| `GET` | `/api/v2/devices` | `app.py` |  |
+| `POST` | `/api/v2/devices/{device_id}/revoke` | `app.py` |  |
+| `GET` | `/api/v2/me` | `app.py` |  |
+| `GET` | `/api/v2/me/invitations` | `admin.py` |  |
+| `POST` | `/api/v2/me/invitations/{iid}/accept` | `admin.py` |  |
+| `GET` | `/api/v2/me/notifications` | `integrations_api.py` |  |
+| `POST` | `/api/v2/me/notifications/{nid}/read` | `integrations_api.py` |  |
+| `GET` | `/api/v2/workspaces/{ws}` | `app.py` |  |
+
+#### Appointments
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/appointments/{aid}/calendar.ics` | `integrations_api.py` |  |
+| `GET` | `/api/v2/appointments/{aid}/join` | `scheduling.py` |  |
+
+#### Clinic and platform admin
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/admin/analytics` | `admin.py` |  |
+| `GET` | `/api/v2/admin/appointments` | `app.py` |  |
+| `POST` | `/api/v2/admin/appointments/{aid}/check-in` | `admin.py` |  |
+| `POST` | `/api/v2/admin/appointments/{aid}/status` | `admin.py` |  |
+| `GET` | `/api/v2/admin/audit` | `admin.py` |  |
+| `GET` | `/api/v2/admin/audit/export` | `admin.py` |  |
+| `GET` | `/api/v2/admin/audit/verify` | `admin.py` |  |
+| `GET` | `/api/v2/admin/billing/payments` | `admin.py` |  |
+| `GET` | `/api/v2/admin/break-glass` | `admin.py` |  |
+| `POST` | `/api/v2/admin/break-glass/{bid}/end` | `admin.py` |  |
+| `POST` | `/api/v2/admin/break-glass/{bid}/review` | `admin.py` |  |
+| `GET` | `/api/v2/admin/clinics` | `admin.py` |  |
+| `POST` | `/api/v2/admin/clinics` | `admin.py` |  |
+| `PUT` | `/api/v2/admin/clinics/{cid}` | `admin.py` |  |
+| `GET` | `/api/v2/admin/doctors` | `admin.py` |  |
+| `GET` | `/api/v2/admin/doctors/{did}/checks` | `admin.py` |  |
+| `POST` | `/api/v2/admin/doctors/{did}/pause` | `admin.py` |  |
+| `PUT` | `/api/v2/admin/doctors/{did}/profile` | `admin.py` |  |
+| `POST` | `/api/v2/admin/doctors/{did}/status` | `admin.py` |  |
+| `POST` | `/api/v2/admin/doctors/{did}/submit` | `admin.py` |  |
+| `POST` | `/api/v2/admin/doctors/{did}/verification-checks` | `admin.py` |  |
+| `POST` | `/api/v2/admin/doctors/{did}/verify` | `admin.py` |  |
+| `GET` | `/api/v2/admin/feature-requests` | `admin.py` |  |
+| `POST` | `/api/v2/admin/feature-requests` | `admin.py` |  |
+| `GET` | `/api/v2/admin/flags` | `admin.py` |  |
+| `DELETE` | `/api/v2/admin/flags/{key}` | `admin.py` |  |
+| `PUT` | `/api/v2/admin/flags/{key}` | `admin.py` |  |
+| `POST` | `/api/v2/admin/invitations/{iid}/revoke` | `admin.py` |  |
+| `GET` | `/api/v2/admin/members` | `admin.py` |  |
+| `POST` | `/api/v2/admin/members/invite` | `admin.py` |  |
+| `POST` | `/api/v2/admin/members/{mid}/status` | `admin.py` |  |
+| `GET` | `/api/v2/admin/overview` | `admin.py` |  |
+| `POST` | `/api/v2/admin/payments/{pid}/refund` | `admin.py` |  |
+| `GET` | `/api/v2/admin/queue` | `admin.py` |  |
+| `POST` | `/api/v2/admin/registration-invites` | `accounts.py` | registration invite |
+| `GET` | `/api/v2/admin/schedules` | `admin.py` |  |
+| `POST` | `/api/v2/admin/schedules` | `admin.py` |  |
+| `POST` | `/api/v2/admin/schedules/exceptions` | `admin.py` |  |
+| `DELETE` | `/api/v2/admin/schedules/exceptions/{eid}` | `admin.py` |  |
+| `POST` | `/api/v2/admin/schedules/generate` | `admin.py` |  |
+| `PUT` | `/api/v2/admin/schedules/{sid}` | `admin.py` |  |
+| `POST` | `/api/v2/admin/slots/{sid}/block` | `admin.py` |  |
+| `POST` | `/api/v2/admin/staff/{uid}/reset-sign-in` | `accounts.py` | registration invite or public |
+| `GET` | `/api/v2/admin/subscription` | `admin.py` |  |
+| `GET` | `/api/v2/admin/tenants` | `admin.py` |  |
+| `POST` | `/api/v2/admin/tenants` | `admin.py` |  |
+| `POST` | `/api/v2/admin/tenants/{tid}/status` | `admin.py` |  |
+
+#### Clinic records retention
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/clinic/records/{kind}/{rid}/keep` | `restore.py` |  |
+| `PUT` | `/api/v2/clinic/retention` | `restore.py` |  |
+
+#### Clinical reads of one patient (doctor, family with scope)
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/patients/{pid}` | `app.py` |  |
+| `GET` | `/api/v2/patients/{pid}/access-history` | `app.py` |  |
+| `GET` | `/api/v2/patients/{pid}/appointments` | `app.py` |  |
+| `GET` | `/api/v2/patients/{pid}/clinical` | `clinical.py` |  |
+| `GET` | `/api/v2/patients/{pid}/fhir` | `integrations_api.py` |  |
+| `GET` | `/api/v2/patients/{pid}/medicines` | `app.py` |  |
+| `GET` | `/api/v2/patients/{pid}/reports` | `app.py` |  |
+| `GET` | `/api/v2/patients/{pid}/timeline` | `clinical.py` |  |
+| `POST` | `/api/v2/patients/{pid}/vitals` | `clinical.py` |  |
+
+#### Consents and grants
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/consent-notices` | `app.py` |  |
+| `GET` | `/api/v2/consents` | `app.py` |  |
+| `POST` | `/api/v2/consents` | `app.py` |  |
+| `POST` | `/api/v2/consents/{cid}/withdraw` | `app.py` |  |
+| `POST` | `/api/v2/grants/{gid}/revoke` | `app.py` |  |
+
+#### Development only
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/dev/email-capture` | `accounts.py` | dev and test only |
+| `GET` | `/api/v2/dev/mailbox` | `app.py` | dev and test only |
+| `GET` | `/api/v2/dev/outbox` | `admin.py` | dev and test only |
+
+#### Directory and booking
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/directory/doctors` | `patient.py` |  |
+| `GET` | `/api/v2/directory/doctors/{did}/slots` | `patient.py` |  |
+
+#### Doctor
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/doctor/dashboard` | `clinical.py` |  |
+| `GET` | `/api/v2/doctor/my-hours` | `clinical.py` |  |
+| `GET` | `/api/v2/doctor/patients` | `clinical.py` |  |
+| `GET` | `/api/v2/doctor/patients/{pid}/record` | `clinical.py` |  |
+| `GET` | `/api/v2/doctor/video-link` | `scheduling.py` | SAAS_VIDEO_FALLBACK=doctor_link |
+| `POST` | `/api/v2/doctor/video-link` | `scheduling.py` | SAAS_VIDEO_FALLBACK=doctor_link |
+| `POST` | `/api/v2/doctor/video-link/remove` | `scheduling.py` | SAAS_VIDEO_FALLBACK=doctor_link |
+
+#### Emergency access
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/break-glass` | `app.py` |  |
+| `POST` | `/api/v2/break-glass/{bid}/approve` | `app.py` |  |
+
+#### Family
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/family-links` | `app.py` |  |
+| `POST` | `/api/v2/family-links/{lid}/accept` | `app.py` |  |
+| `POST` | `/api/v2/family-links/{lid}/revoke` | `app.py` |  |
+| `POST` | `/api/v2/family-links/{lid}/scopes` | `app.py` |  |
+| `POST` | `/api/v2/family/links/{lid}/accept` | `patient.py` |  |
+| `GET` | `/api/v2/family/people` | `patient.py` |  |
+
+#### Health
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/health` | `app.py` |  |
+
+#### Integrations
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/fhir/import-check` | `integrations_api.py` |  |
+| `GET` | `/api/v2/health-info` | `integrations_api.py` |  |
+| `GET` | `/api/v2/integrations` | `integrations_api.py` |  |
+| `GET` | `/api/v2/integrations/google-calendar` | `scheduling.py` | SAAS_FLAG_GOOGLE_CALENDAR |
+| `POST` | `/api/v2/integrations/google-calendar/callback` | `scheduling.py` | SAAS_FLAG_GOOGLE_CALENDAR |
+| `POST` | `/api/v2/integrations/google-calendar/connect` | `scheduling.py` | SAAS_FLAG_GOOGLE_CALENDAR |
+| `POST` | `/api/v2/integrations/google-calendar/disconnect` | `scheduling.py` | SAAS_FLAG_GOOGLE_CALENDAR |
+
+#### Notes
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/care-plan/{cid}/status` | `clinical.py` |  |
+| `PUT` | `/api/v2/notes/{nid}` | `clinical.py` |  |
+| `POST` | `/api/v2/notes/{nid}/amend` | `clinical.py` |  |
+| `POST` | `/api/v2/notes/{nid}/approve` | `clinical.py` |  |
+| `PUT` | `/api/v2/problems/{rid}` | `clinical.py` |  |
+
+#### Patient workspace
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/patient/appointments/{aid}/cancel` | `patient.py` |  |
+| `POST` | `/api/v2/patient/appointments/{aid}/rebook` | `patient.py` |  |
+| `POST` | `/api/v2/patient/ask` | `patient.py` |  |
+| `POST` | `/api/v2/patient/consents/{cid}/withdraw` | `patient.py` |  |
+| `GET` | `/api/v2/patient/data-rights` | `restore.py` |  |
+| `GET` | `/api/v2/patient/data-rights/exceptions` | `scheduling.py` |  |
+| `GET` | `/api/v2/patient/emergency` | `patient.py` |  |
+| `POST` | `/api/v2/patient/emergency-access/{bid}/refuse` | `patient.py` |  |
+| `POST` | `/api/v2/patient/erase-all` | `restore.py` |  |
+| `POST` | `/api/v2/patient/family/{lid}/revoke` | `patient.py` |  |
+| `POST` | `/api/v2/patient/family/{lid}/scopes` | `patient.py` |  |
+| `POST` | `/api/v2/patient/grants/{gid}/revoke` | `patient.py` |  |
+| `DELETE` | `/api/v2/patient/medicines/{mid}` | `restore.py` |  |
+| `POST` | `/api/v2/patient/medicines/{mid}/reminder` | `restore.py` |  |
+| `GET` | `/api/v2/patient/profiles` | `patient.py` |  |
+| `POST` | `/api/v2/patient/profiles` | `restore.py` |  |
+| `POST` | `/api/v2/patient/reports/{rid}/delete` | `patient.py` |  |
+| `POST` | `/api/v2/patient/values/{vid}/correct` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/access-history` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/appointments` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/appointments` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/consents` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/consents` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/erase` | `restore.py` |  |
+| `POST` | `/api/v2/patient/{pid}/erase-items` | `restore.py` |  |
+| `GET` | `/api/v2/patient/{pid}/family` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/family/invite` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/grants` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/home` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/import` | `restore.py` |  |
+| `GET` | `/api/v2/patient/{pid}/medicines` | `restore.py` |  |
+| `POST` | `/api/v2/patient/{pid}/medicines` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/medicines/save` | `restore.py` |  |
+| `GET` | `/api/v2/patient/{pid}/profile` | `restore.py` |  |
+| `PUT` | `/api/v2/patient/{pid}/profile` | `restore.py` |  |
+| `GET` | `/api/v2/patient/{pid}/records` | `patient.py` |  |
+| `POST` | `/api/v2/patient/{pid}/reports` | `patient.py` |  |
+| `GET` | `/api/v2/patient/{pid}/rx-email` | `rxnotify.py` |  |
+| `PUT` | `/api/v2/patient/{pid}/rx-email` | `rxnotify.py` |  |
+
+#### Prescriptions
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/prescriptions` | `clinical.py` |  |
+| `PUT` | `/api/v2/prescriptions/{rid}` | `clinical.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/approve` | `clinical.py` |  |
+| `GET` | `/api/v2/prescriptions/{rid}/checks` | `clinical.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/issue` | `clinical.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/items` | `clinical.py` |  |
+| `DELETE` | `/api/v2/prescriptions/{rid}/items/{iid}` | `clinical.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/items/{iid}/review` | `clinical.py` |  |
+| `GET` | `/api/v2/prescriptions/{rid}/notify-status` | `rxnotify.py` |  |
+| `GET` | `/api/v2/prescriptions/{rid}/pdf` | `integrations_api.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/replace` | `clinical.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/review` | `clinical.py` |  |
+| `GET` | `/api/v2/prescriptions/{rid}/verification` | `rxnotify.py` |  |
+| `POST` | `/api/v2/prescriptions/{rid}/withdraw` | `clinical.py` |  |
+
+#### Public checks and email links
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `GET` | `/api/v2/rx-email/optout` | `rxnotify.py` |  |
+| `POST` | `/api/v2/rx-email/optout` | `rxnotify.py` |  |
+| `POST` | `/api/v2/rx-links/redeem` | `rxnotify.py` |  |
+| `GET` | `/api/v2/verify/prescription/{rid}` | `clinical.py` |  |
+| `GET` | `/api/v2/verify/rx/{code}` | `rxnotify.py` | SAAS_FLAG_RX_PUBLIC_VERIFY |
+| `POST` | `/api/v2/webhooks/resend` | `rxnotify.py` | SAAS_FLAG_RESEND_WEBHOOKS |
+
+#### Reference
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/assistant/ask` | `clinical.py` |  |
+| `GET` | `/api/v2/medicine-catalog` | `clinical.py` |  |
+| `GET` | `/api/v2/medicine-info` | `restore.py` |  |
+
+#### Review environment
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/auth/review/login` | `review.py` | SAAS_ENV=review |
+| `POST` | `/api/v2/review/enrol` | `review.py` | SAAS_ENV=review |
+| `POST` | `/api/v2/review/enrol-farah` | `review_farah.py` | SAAS_ENV=review |
+| `GET` | `/review/enrol` | `review.py` | SAAS_ENV=review |
+| `GET` | `/review/enrol-farah` | `review_farah.py` | SAAS_ENV=review |
+
+#### Sign-in, sessions and factors
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/auth/email/change/start` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/email/change/verify` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/google/callback` | `accounts.py` | Google sign-in + redirect URI |
+| `POST` | `/api/v2/auth/google/link` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
+| `POST` | `/api/v2/auth/google/nonce` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
+| `POST` | `/api/v2/auth/google/signin` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
+| `POST` | `/api/v2/auth/google/start` | `accounts.py` | Google sign-in + redirect URI |
+| `POST` | `/api/v2/auth/login/email-code` | `accounts.py` | registration on, or Google sign-in on |
+| `POST` | `/api/v2/auth/login/verify` | `accounts.py` | registration on, or Google sign-in on |
+| `POST` | `/api/v2/auth/logout` | `app.py` |  |
+| `POST` | `/api/v2/auth/mfa/enrol` | `app.py` |  |
+| `POST` | `/api/v2/auth/mfa/remove` | `accounts.py` | registration on, or passkeys on |
+| `POST` | `/api/v2/auth/mfa/verify` | `app.py` |  |
+| `GET` | `/api/v2/auth/options` | `accounts.py` |  |
+| `POST` | `/api/v2/auth/otp/start` | `app.py` | 404 on review and prod |
+| `POST` | `/api/v2/auth/otp/verify` | `app.py` | 404 on review and prod |
+| `GET` | `/api/v2/auth/passkeys` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/login/options` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/login/verify` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/reauth/options` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/reauth/verify` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/register/options` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/register/verify` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/passkeys/{kid}/remove` | `accounts.py` | SAAS_FLAG_PASSKEYS |
+| `POST` | `/api/v2/auth/password/change` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/password/forgot` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/password/login` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/password/reset` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/reauth/start` | `restore.py` |  |
+| `POST` | `/api/v2/auth/reauth/verify` | `restore.py` |  |
+| `POST` | `/api/v2/auth/recovery/cancel` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/recovery/finish/start` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/recovery/finish/verify` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/refresh` | `app.py` |  |
+| `POST` | `/api/v2/auth/register/start` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/register/verify` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/session` | `app.py` |  |
+| `POST` | `/api/v2/auth/sessions/revoke-others` | `app.py` |  |
+| `POST` | `/api/v2/auth/staff-reset/complete` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/verification/login` | `verification.py` | prod + PROD_VERIFICATION_ACCOUNTS |
+
+#### Visits (encounters)
+
+| Method | Path | Code | Exists only when |
+|---|---|---|---|
+| `POST` | `/api/v2/encounters` | `clinical.py` |  |
+| `GET` | `/api/v2/encounters/{eid}/attachments` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/attachments` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/care-plan` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/close` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/note-draft` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/notes` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/problems` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/recording-consent` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/recording-consent/withdraw` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/rx-draft` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/transcript` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/transcript-audio` | `clinical.py` |  |
+| `POST` | `/api/v2/encounters/{eid}/vitals` | `clinical.py` |  |
 
 ## Legacy local API (`/api`, not deployed)
 

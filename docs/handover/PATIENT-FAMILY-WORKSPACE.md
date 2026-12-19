@@ -164,3 +164,31 @@ The demo database (PGlite) runs in a Web Worker (`frontend/src/demo-env/pglite.w
 - Rebooking keeps the same clinic; a different clinic is a new booking.
 - A family member can accept, decline or leave, but not reduce their own scopes (the patient does that).
 - Reports read from a PDF or photo stay in the device health tools (on-device OCR, v1.1); only typed, confirmed values are sent to the account here.
+
+## 12. M10 update (2026-12-19, batch build `e9c6b0e`)
+
+**Navigation** (`frontend/src/saas/shell/navConfig.ts`, `NAV_LEVEL1`):
+
+- Patient: **Home**, **Visits**, **Ask AI**, **Records**, **Profile**. Profile holds the account, Family and sharing, and Privacy as rows (no level-2 switch).
+- Family: **People**, **Visits**, **Updates**, **Profile**.
+
+**New for the patient**
+
+| What | Where | API |
+|---|---|---|
+| Prescription PDF with a printed check code and QR (view, download, print); "Withdrawn by the doctor" with the reason, or "Replaced by a newer version" | Records | `GET /api/v2/prescriptions/{rid}/verification` |
+| In-app notice "A new prescription is ready" (flag `SAAS_FLAG_RX_PATIENT_NOTIFY`) and a neutral email with a 72-hour sign-in link `/patient.html#rx=<token>` (flag `SAAS_FLAG_EMAIL_NOTIFICATIONS`, only with the `email_updates` consent) | Bell; email | `POST /api/v2/rx-links/redeem` |
+| Prescription email setting | Profile > Privacy > Consents | `GET`/`PUT /api/v2/patient/{pid}/rx-email`; stop link `/api/v2/rx-email/optout` |
+| Refuse emergency access to my record (also ends access already open) | Profile > Privacy > Who opened my records | `POST /api/v2/patient/emergency-access/{bid}/refuse` |
+| The clinic's cancel reason in plain words | Visits | (in the appointment rows) |
+| A profile part that could not be opened is named; saving needs the tick "Replace the details that could not be opened with what I type now" | Profile > Edit details, Family tab form | `GET`/`PUT /api/v2/patient/{pid}/profile` (`name_unreadable`, `notes_unreadable`, `replace_unreadable`) |
+| Records on this device (v1.1.1 records found in this browser): save the v1.1.1 backup first, then add chosen items with consent, never twice | Privacy > Records on this device, and a notice on Home | `POST /api/v2/patient/{pid}/import` |
+| Terms of Use and Privacy Notice (drafts) in EN, TE, HI | Profile, sign-in, landing footer (`welcome.html#terms`, `#privacy`) | none (static) |
+| Fresh identity check (step-up) before export, consent changes, family sharing changes and revoking a doctor's access | as before | `403 step_up_required`, then `/api/v2/auth/reauth/*` or passkey reauth |
+| Optional passkeys and Continue with Google (only when the owner turns the flags on) | Sign-in, account area "Sign-in and calendar" | [ARCHITECTURE.md](ARCHITECTURE.md) section 13.3 |
+
+**For family members**: prescription email goes to the patient only, never to family members; they see prescriptions in Records only with the `view_prescriptions` scope.
+
+**Tests added in M10** (besides those in section 8): `backend/tests_saas/test_m10_final_profile_unreadable.py`, `test_m10_final_legacy_audit.py`, `test_m10_legacy_import.py`, `test_m10_rx_notify.py`, `test_m10_stepup.py`; `frontend/src/saas/patient/profileUnreadable.test.ts`, `src/saas/legacy/v1Device.test.ts`, `src/saas/clinical/rxNotify.test.ts`; Playwright `frontend/e2e-saas/saas-m10-p2-patient.spec.ts`, `saas-m10-legacy.spec.ts`, `saas-m10-final-ui.spec.ts`, review `frontend/e2e-review/rx-notify.spec.ts`, `legacy-audit.spec.ts`.
+
+**Still true from section 11**, with one update: emergency access notices are no longer only in Access history; the patient can now refuse a request from there.

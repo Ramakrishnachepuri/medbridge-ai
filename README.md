@@ -269,7 +269,9 @@ cd ../backend && python -m pytest tests_hosted -v
 - *Render:* New Blueprint from this repository (`render.yaml`), paste `GEMINI_API_KEY`, `GROQ_API_KEY` and optionally `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `IP_HASH_SECRET` in the Render dashboard only. Step-by-step notes are in [`docs/backend.md`](docs/backend.md).
 - *GitHub Pages:* `.github/workflows/pages.yml` builds `frontend` with `VITE_API_BASE` set to the Render address and publishes on every push to `main`.
 
-More detail: [frontend architecture](docs/frontend-v2.md) and [backend](docs/backend.md). The repository also keeps the earlier local backend (`backend/medbridge/main.py`, with Chroma, LangGraph and Tesseract) for Docker use: `docker compose up --build`.
+More detail: [frontend architecture](docs/frontend-v2.md) and [backend](docs/backend.md).
+
+**Developer handover.** The full technical handover, including the MedBridge SaaS (five workspaces: patient, family, doctor, clinic admin, platform admin; API `/api/v2`; not in production), starts at [`docs/handover/README.md`](docs/handover/README.md). Setup in VS Code: [`docs/handover/SETUP-VSCODE.md`](docs/handover/SETUP-VSCODE.md). The repository also keeps the earlier local backend (`backend/medbridge/main.py`, with Chroma, LangGraph and Tesseract) for Docker use: `docker compose up --build`.
 
 ---
 

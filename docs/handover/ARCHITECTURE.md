@@ -4,6 +4,8 @@
 
 This page explains how the pieces fit together: what runs in the browser, what runs on the server, what leaves the device, and in which order the safety, retrieval and AI steps happen. Every number here is taken from the code or from the existing docs (`README.md`, `docs/backend.md`, `docs/frontend-v2.md`).
 
+Sections 1 to 11 describe **MedBridge v1.1.1** (the live explainer and its `/api/v1` hosted API). Section 12 covers SaaS sessions (M9). **Section 13 describes the SaaS as built for M10** (the five workspaces, `/api/v2`, sign-in, tenancy, integrations), with its own component diagram.
+
 ## 1. The big picture
 
 MedBridge AI has two deployable parts and a few free outside services.
@@ -409,3 +411,156 @@ sign-in and is unchanged. The design pack's architecture.md section 4.2 is updat
   every request, so a reload never skips the authenticator step or widens access.
 
 Details, cookie table, threats and tests: [../security/session-persistence.md](../security/session-persistence.md).
+
+Note (2026-12-19): the review site now runs on **one site** through the static site's `/api/*` rewrite (`render.review.yaml`: `VITE_API_BASE=/`, `SAAS_COOKIE_SAMESITE=strict`), so its refresh cookie is first-party `SameSite=Strict`. The `None; Partitioned` form above applies only to a two-site layout (the "undo" path described in `render.review.yaml`).
+
+## 13. The SaaS as built for M10 (integrated batch build `e9c6b0e`)
+
+Synthetic data only. Nothing in this section is deployed to production. Every integration named here is behind a flag that is **off by default** (13.8). The code is the source of truth: `backend/medbridge/saas/*`, `db/migrations/*`, `frontend/src/saas/*`.
+
+### 13.1 Components
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (one site)"]
+    Root["Site root: common sign-in<br/>+ public prescription check page"]
+    WS["Workspace pages<br/>patient.html, family.html,<br/>doctor.html, admin.html"]
+    SW["App-shell service worker<br/>(offline gate, no API data cached)"]
+    V1DB[("v1.1.1 IndexedDB<br/>medbridge-personal<br/>(read only)")]
+    PDF["Prescription PDF + QR<br/>(rxPdf.ts, in the browser)"]
+  end
+  subgraph Static["Render static site"]
+    Pages["Built pages and assets<br/>(CSP meta + headers)"]
+    Rewrite["/api/* rewrite"]
+  end
+  subgraph API["SaaS API (FastAPI, backend/medbridge/saas)"]
+    Auth["Sign-in and sessions<br/>accounts.py, auth.py, oidc.py,<br/>passkeys.py, stepup.py, prod_guard.py"]
+    Clin["Clinical<br/>clinical.py, clinical_ai.py, rxnotify.py"]
+    Pat["Patient and family<br/>patient.py, restore.py"]
+    Adm["Clinic and platform admin<br/>admin.py"]
+    Sched["Scheduling, Calendar, video<br/>scheduling.py, integrations/gcal.py"]
+    Crypt["fieldcrypt.py (AES-256-GCM fields)<br/>secretbox.py (TOTP, tokens)"]
+    Flags["flags.py (env flags, fail at start-up)"]
+  end
+  subgraph DB["PostgreSQL 16 (Render review DB / Neon production)"]
+    MB[("schema mb: tenant data,<br/>FORCE RLS per request")]
+    MBA[("schema mb_auth: sessions, factors,<br/>tokens (mb_app has no access)")]
+    Audit[("audit log, hash chain")]
+  end
+  Google["Google<br/>OIDC sign-in, Calendar, Meet"]
+  Resend["Resend<br/>email + delivery webhooks"]
+  Root --> Pages
+  WS --> Pages
+  WS -->|"fetch /api/v2"| Rewrite --> API
+  Root -->|"GET /api/v2/verify/rx/{code}"| Rewrite
+  WS -.-> V1DB
+  WS --> PDF
+  Auth -->|"top-level redirect + code exchange"| Google
+  Sched -->|"events, free/busy, Meet link"| Google
+  Clin -->|"neutral email"| Resend
+  Resend -->|"POST /api/v2/webhooks/resend (Svix)"| Clin
+  API -->|"SET LOCAL ROLE + app.* settings"| MB
+  Auth --> MBA
+  API --> Audit
+```
+
+The review site and the production design both serve the pages and the API on **one site**: the static site rewrites `/api/*` to the API service, so the refresh cookie is first-party (`render.review.yaml`, `render.production.yaml`). On production the static site is `medbridge-web` and the API `medbridge-saas-api`; neither name is the v1.1.1 `medbridge-api` (`backend/tests_render/test_render_production_yaml.py` checks this).
+
+### 13.2 Tenancy and row level security
+
+- Every request runs in its own transaction (`db.py`). It switches to a fixed database role with `SET LOCAL ROLE` (`mb_app` for normal requests; NOLOGIN roles `mb_app`, `mb_ai`, `mb_job` from migration 0001) and sets the request context with `set_config(..., true)`: `app.user_id`, `app.tenant_id`, `app.roles`, `app.aal`, `app.break_glass`, `app.signup`, `app.step_up`. Row level security policies read those values, so one tenant's rows never reach another tenant's request, even if a query in Python forgets a filter.
+- `mb_definer` (migration 0010) is a NOLOGIN role that owns the SECURITY DEFINER functions, so the migration owner can be a **non-superuser** (Render's default user on review, `mb_owner` without BYPASSRLS on Neon, `scripts/prod/neon-owner.sql`). Migrations that add definer functions end with `mb_meta.apply_definer_exemptions()`.
+- Sign-in secrets live in schema `mb_auth`, which `mb_app` cannot read (`scripts/prod/rls-check.sql` and `tests_saas/test_schema_rls.py` check it).
+- Synthetic and real data are kept apart (migration 0009): outside production only synthetic tenants and `@example.test` accounts exist; production refuses a database holding synthetic seed users (`app.py`, `prod_guard.py` C8). The optional D5 Verification Clinic is the one labelled exception ([PRODUCTION-VERIFICATION-ACCOUNTS.md](PRODUCTION-VERIFICATION-ACCOUNTS.md)).
+- Emergency access ("break glass") is time-limited, needs a second platform admin and a fresh code, and is audited. A patient can refuse it (`POST /api/v2/patient/emergency-access/{bid}/refuse`, migration 0035), which also ends access already open.
+- The audit log is append-only with a hash chain; `python -m medbridge.saas.audit_verify` recomputes it outside the database (it cannot detect a rewritten tail without an external anchor; see its docstring).
+
+### 13.3 Sign-in: first-party, with optional Google and passkeys
+
+`AUTH_PROVIDER=local` is MedBridge's own sign-in. On production it starts only when every safeguard C1 to C9 in `prod_guard.py` holds (cookies, host, keys, rate limits, password policy, step-up window, no dev paths, no seed, sign-up off unless approved); otherwise the API refuses to start and names what is missing.
+
+| Way in | Routes | When it exists |
+|---|---|---|
+| Email + password, then authenticator code (staff always) | `/api/v2/auth/password/login`, `/auth/mfa/verify`, register, forgot and reset, recovery, change | `SAAS_FLAG_PUBLIC_REGISTRATION` is `invite` or `public` (`flags.py` property `accounts`) |
+| Review sign-in: email + password + authenticator in one step | `/api/v2/auth/review/login`, enrolment `/review/enrol` | `SAAS_ENV=review` only |
+| Email code | `/api/v2/auth/otp/start`, `/auth/otp/verify` | answers 404 on review and production |
+| Continue with Google (redirect, OpenID Connect code flow) | `/api/v2/auth/google/start`, `/auth/google/callback`, `/auth/google/link` | `SAAS_FLAG_GOOGLE_SIGNIN=on` **and** `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` set (start and callback); link needs the sign-in flag |
+| Google script mode (older) | `/api/v2/auth/google/nonce`, `/auth/google/signin` | `SAAS_FLAG_GOOGLE_SIGNIN=on` |
+| Passkeys (WebAuthn) | `/api/v2/auth/passkeys/*` | `SAAS_FLAG_PASSKEYS=on` with `SAAS_WEBAUTHN_RP_ID` and `SAAS_WEBAUTHN_ORIGINS` |
+| D5 verification accounts (read only) | `/api/v2/auth/verification/login` | production with `PROD_VERIFICATION_ACCOUNTS=on` only |
+
+`GET /api/v2/auth/options` tells the sign-in page which of these exist (`flags.py` `public_view`, no secrets; `google.mode` is `redirect`, `script` or null).
+
+**Google redirect flow** (`oidc.py`):
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (site root)
+  participant A as MedBridge API
+  participant G as accounts.google.com
+  B->>A: POST /api/v2/auth/google/start {accept_terms, invite}
+  A-->>B: {auth_url} + httpOnly binding cookie mb_goidc (10 min)
+  Note over A: stores only hashes of state and nonce,<br/>PKCE verifier sealed (secretbox)
+  B->>G: top-level navigation (no Google script, no CSP change)
+  G-->>B: redirect to the site root ?code&state
+  B->>B: history.replaceState removes code and state
+  B->>A: POST /api/v2/auth/google/callback {code, state}
+  A->>G: token exchange with PKCE verifier + client secret
+  G-->>A: ID token
+  A->>A: verify ID token (RS256, iss, aud, azp, exp, email_verified), nonce, scopes
+  A-->>B: signed in, or link_required, or neutral google_invalid
+```
+
+Rules: scopes `openid email profile` only; roles never come from Google; an existing address links only after that account's own password sign-in (and second step) within 5 minutes; staff still need an authenticator or passkey; every refusal answers the same neutral `google_invalid` and is audited with its reason.
+
+**Passkeys** (`passkeys.py`): discoverable credentials, user verification required on every ceremony, ES256 and RS256 only, signature counter checked, single-use 5-minute challenges. The RP ID is the final web host and can never change without everyone adding passkeys again (review `medbridge-review-web.onrender.com`, production `medbridge.rsprsai.com`). A passkey is never the only way back in: recovery is the email path with its delay (`SAAS_RECOVERY_DELAY_S`).
+
+**Step-up** (`stepup.py`): a sensitive action needs a fresh identity check for this session within 5 minutes (`step_up_window_s`): an authenticator code or passkey, a re-check (`/api/v2/auth/reauth/*` or `/auth/passkeys/reauth/*`), or a sign-in that itself verified a code or passkey. Password-only or Google-only sign-in does not count. It guards whole-record export, consent changes, family sharing changes, revoking a doctor's access, email change, factor changes and linking Google. Deletion has its own stricter check (`restore.py`), and staff actions require `aal2` plus an authenticator (`app.step_up`). A refused request answers `403 step_up_required` and the page asks for the code.
+
+**Sessions**: unchanged from section 12 (10-minute access token in memory, rotating refresh token in an httpOnly cookie, 30-minute idle and 12-hour absolute limits).
+
+### 13.4 Google Calendar, Meet and the $0 video fallback
+
+`scheduling.py` and `integrations/gcal.py`. With `SAAS_FLAG_GOOGLE_CALENDAR=on`, a doctor can connect a Google Calendar (scopes `calendar.freebusy` and `calendar.app.created`, PKCE, refresh token sealed). Every booking, rebooking and cancel then writes a **neutral** event (no patient name, no reason, no attendees, `sendUpdates=none`) into a calendar MedBridge created, and busy times hide slots. With `SAAS_FLAG_GOOGLE_MEET=on` (needs the calendar flag) a video visit's event asks Google for a Meet link, sealed in `appointments.video_ref_enc` and shown only in the join window. When there is no Meet link, `SAAS_VIDEO_FALLBACK=doctor_link` (migration 0041) uses the doctor's own saved room link (Google Meet, Zoom, Microsoft Teams or Whereby; public meet.jit.si refused), sealed in `mb_auth.doctor_video_links`. With the calendar flag off, the calendar routes are not mounted and nothing calls Google. Closing an account or "Delete all my personal data" revokes the stored Google grant (RFC 7009) and deletes the token whatever Google answers. A Google outage never fails a booking.
+
+### 13.5 Prescriptions: notice, email link, PDF with QR check, withdraw and replace
+
+`clinical.py`, `rxnotify.py`, migrations 0004, 0031, 0043; screens in `frontend/src/saas/clinical`.
+
+1. The doctor signs a prescription (fresh authenticator code, `POST /api/v2/prescriptions/{rid}/approve`). The signature is a demo hash (`method: demo_hash`), not a legal electronic signature, and a demo prescription is never legally valid. It is in the patient's records at once (RLS).
+2. With `SAAS_FLAG_RX_PATIENT_NOTIFY=on`, the in-app "A new prescription is ready" notice (no medicine names) is written in the signing transaction and can never undo the signature. After that, `rxnotify.py` records what the patient was told (`mb_auth.rx_notifications`): the in-app notice and one email row whose status says why no email went, if none did. An email is sent only when `SAAS_FLAG_EMAIL_NOTIFICATIONS=on`, a sender is configured, the patient gave the `email_updates` consent and did not opt out or bounce. The email is neutral (no doctor, clinic, medicine or diagnosis) and carries a 72-hour sign-in link `/patient.html#rx=<token>` (only its SHA-256 is stored). The signature never waits for or fails on email.
+3. The PDF is built in the browser by one generator (`rxPdf.ts`) for patient and doctor, with a printed check code and a QR code. With `SAAS_FLAG_RX_PUBLIC_VERIFY=on`, anyone can open `/#v=<code>` (the production root lazy-loads `verifyEntry.tsx`) which calls `GET /api/v2/verify/rx/{code}`: valid, withdrawn, replaced or invalid, with date, doctor and clinic, never the patient or a medicine. Codes are signed with `SAAS_RX_VERIFY_KEY` (default derived from `SAAS_FIELD_KEY`; changing either invalidates printed codes).
+4. With `SAAS_FLAG_RESEND_WEBHOOKS=on`, `POST /api/v2/webhooks/resend` (Svix signature with `RESEND_WEBHOOK_SECRET`) moves the doctor's email status to delivered or bounced.
+5. Withdraw and replace (0043): `POST /api/v2/prescriptions/{rid}/withdraw {reason}` (fixed reasons `entered_in_error`, `wrong_patient`, `wrong_medicine_or_dose`, `no_longer_needed`) and `POST /api/v2/prescriptions/{rid}/replace` (a new draft; when it is signed, the old one becomes superseded with `replaced_by_id`). Both need the signing doctor and a fresh step-up, are checked in the database too (`aal2`), and are audited.
+
+### 13.6 Legacy v1.1.1 records on the device
+
+The SaaS will run on the v1.1.1 address, where browsers may hold v1.1.1 records in IndexedDB (`medbridge-personal`). `frontend/src/saas/legacy/` (`v1Device.ts`, `DeviceRecords.tsx`) detects them read-only and shows "Records on this device" in the patient workspace: first save the v1.1.1 backup file, then, with explicit consent, add chosen people's reports and medicines through the same checked import as a backup file (`POST /api/v2/patient/{pid}/import`). Each item keeps its device id (`v1:<id>`), so an interrupted or repeated add never duplicates. Nothing writes to, upgrades or deletes the v1.1.1 database. `scripts/rollback/sw-retire.js` retires the SaaS service worker if production rolls back to v1.1.1 ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 6).
+
+### 13.7 Field encryption and lenient reads
+
+- `fieldcrypt.py`: every `*_enc` column (names, appointment reasons, diagnoses, notes, prescriptions, transcripts, and others) is AES-256-GCM encrypted in the API with `SAAS_FIELD_KEY`. The associated data binds each value to its column and its patient (`mb-field|<table.column>|<patient id>`), so a value copied to another column or another patient no longer decrypts. The database sees only ciphertext; seeds write `mb_seal(...)` calls that `migrate.py` turns into ciphertext.
+- `secretbox.py`: AES-256-GCM for small secrets (TOTP seeds with `SAAS_TOTP_KEY`; Google tokens, PKCE verifiers and room links are sealed with associated data bound to their owner).
+- **Lenient reads** (`fieldcrypt.open_lenient`): a stored value an older build left unreadable (wrong format, another key, another patient, not UTF-8) reads as blank and is flagged, so one bad row never breaks a whole screen. The log names only the column, row and error class. Screens say the part "could not be opened" (`RowGuard.tsx`, profile notice). Editing a profile whose name or notes are unreadable is refused with `409 unreadable` unless the person ticks that they replace them (`replace_unreadable: true`); replacing an unreadable signed prescription is refused.
+- There is no key id or re-encryption tool yet, so `SAAS_FIELD_KEY` and `SAAS_TOTP_KEY` cannot be rotated on a database you keep (finding PROD-G2). Keep the owner's offline copies.
+
+### 13.8 Flags and switches
+
+Three kinds, all off or mock by default:
+
+| Kind | Where | How it changes | Effect when off |
+|---|---|---|---|
+| Environment flags (`SAAS_FLAG_*`, `SAAS_EMAIL_SENDER`, `SAAS_VIDEO_FALLBACK`, `PROD_VERIFICATION_ACCOUNTS`) | `flags.py` `load()` | Render environment, then a restart. A wrong or incomplete value stops the API at start-up | The routes are not mounted (404) and no outside service is called |
+| Adapters (`SAAS_*_ADAPTER`, AI chain) | `adapters.py`, `integrations/__init__.py`, `integrations/ai.py`, `clinical_ai.py` | Render environment | mock or built-in; in production a mock email or payment adapter fails closed |
+| Database feature flags (Platform settings) | table `feature_flags`, `GET/PUT/DELETE /api/v2/admin/flags` | A platform admin in the Platform admin workspace, with a fresh code | Seeded keys such as `scribe.enabled`, `ai.ask.personal`, `family.nri`, `abdm.enabled` |
+
+The complete table of environment variables is [SAAS-ENV.md](SAAS-ENV.md).
+
+### 13.9 Where it runs
+
+| Environment | API | Web | Database | Data |
+|---|---|---|---|---|
+| Local | `uvicorn medbridge.saas.app:create_app --factory` | Vite preview of a build | your PostgreSQL 16 | synthetic |
+| CI | the same, started by the suites | builds per suite | `postgres:16` service, superuser and non-superuser jobs | synthetic |
+| Review | Render `medbridge-review-api` (free, Singapore); start command runs `migrate --seed` and `review bootstrap` | Render `medbridge-review-web` with the `/api/*` rewrite | Render free PostgreSQL (30-day renewal) | synthetic `@example.test` |
+| Production (prepared, not deployed) | Render `medbridge-saas-api`; `migrate` without seed; no HTTP health check (lets Neon sleep) | Render `medbridge-web`, custom domain added at cutover | Neon Free, Postgres 16, `verify-full` TLS | none until approvals |
