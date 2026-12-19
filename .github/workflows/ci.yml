@@ -328,7 +328,7 @@ jobs:
     # M9 final: this job took 10.2, 10.7 and 17.0 min for the same 278 tests in run 49633328845 attempts 1-3
     # (runner speed varies); desktop Firefox and Firefox with form history on move to e2e-saas-firefox (part 5)
     # so both jobs stay well under 20 minutes. Same tests, same browsers, same builds.
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7, iPad-size Chromium, Android tablet)
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7; tablets in part 6)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -353,11 +353,59 @@ jobs:
       - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7; plus iPad-size Chromium and an Android tablet for the consultation specs, M9)
         env:
           PW_OUTPUT_DIR: test-results/saas-1
-        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,tablet-chromium,android-tablet npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
         if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
           name: playwright-traces-saas-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
+          retention-days: 7
+
+  e2e-saas-tablets:
+    # M10 final (2026-12-19): iPad-size Chromium and the Android tablet split out of part 1 after part 1
+    # reached its 30-minute limit in run 50486036366 (CI #213) with every test that ran passing. Same tests.
+    # Split out of the e2e job when M4 grew the SaaS suite (78 -> 114 tests): v2 + remote + sandbox +
+    # saas in one job took 28-29 of its 30 minutes and ran out of time on a slower runner (run
+    # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
+    # M5 adds the patient and family specs to this same job (one e2e-saas job, same 30-minute limit).
+    # M6 (provider adapters) changes no frontend file and adds no Playwright spec; its contracts run in saas-backend.
+    # M7 adds the feature inventory, common tasks, emergency access and copy/accessibility specs and
+    # splits the suite by browser (this job: Chromium, Pixel 7, Firefox; e2e-saas-webkit, e2e-saas-tablet and e2e-saas-iphone: the rest).
+    # M9 final: this job took 10.2, 10.7 and 17.0 min for the same 278 tests in run 49633328845 attempts 1-3
+    # (runner speed varies); desktop Firefox and Firefox with form history on move to e2e-saas-firefox (part 5)
+    # so both jobs stay well under 20 minutes. Same tests, same browsers, same builds.
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 6 (same specs; iPad-size Chromium and an Android tablet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7; plus iPad-size Chromium and an Android tablet for the consultation specs, M9)
+        env:
+          PW_OUTPUT_DIR: test-results/saas-6
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=tablet-chromium,android-tablet npm run test:e2e:saas 2>&1 | tee pw-logs/saas-6.log
+      - uses: actions/upload-artifact@v4
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
+        with:
+          name: playwright-traces-saas6-a${{ github.run_attempt }}
           path: |
             frontend/test-results/
             frontend/pw-logs/
@@ -932,6 +980,82 @@ jobs:
         if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
           name: playwright-review-traces-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
+          retention-days: 7
+
+  e2e-review-m10final:
+    # M10 final (2026-12-19): split out of e2e-review when the batch build added integ, legacy-audit and
+    # rx-notify specs; run 50486036366 (CI #213) reached the 25-minute job limit with every test that ran
+    # passing. Same tests, same builds, same harness, own job; no test timeout changed.
+    # M3: the review build (VITE_REVIEW_ENV=1) against a real API in review mode on PostgreSQL 16 with
+    # a non-superuser owner: banner, brand, email + password + authenticator sign-in, same error for
+    # any wrong factor; six browsers, one worker (shared accounts, one IP, one-use codes).
+    # test:e2e:review runs three invocations: the per-page sign-in (review.spec.ts), then the common
+    # sign-in page at the site root (signin.spec.ts) on a freshly reset database (REVIEW_E2E_RESET=1),
+    # then Dr Farah's single-use doctor-only enrolment (farah.spec.ts, REVIEW_E2E_FARAH=1) on another
+    # fresh database, then the cross-origin booking spec (booking.spec.ts) once on Chromium and once on
+    # Firefox (M9). M9 test isolation: inside every invocation each TEST starts on its own copy of the
+    # pristine enrolled database (e2e-review/fixtures.ts), so no booking, session or sign-in rate-limit
+    # bucket carries from one test to the next; the limits themselves are unchanged.
+    name: Playwright review site M10 final specs (integrations, legacy audit, Rx notify) against a local API in review mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
+      # M9 test isolation: the e2e harness (scripts/review-e2e-db.py, e2e-review/fixtures.ts) restores
+      # review_e2e from a snapshot before EVERY test with this throwaway service login (CREATE/DROP
+      # DATABASE). The API itself keeps the non-superuser owner above.
+      REVIEW_E2E_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-saas.txt
+      - run: pip install -r ../requirements-saas.txt
+      - name: Render-like owner and an empty database
+        run: |
+          python - <<'PY'
+          import psycopg
+          with psycopg.connect("postgresql://postgres:postgres@localhost:5432/postgres", autocommit=True) as c:
+              c.execute("CREATE ROLE review_owner LOGIN CREATEROLE NOSUPERUSER NOBYPASSRLS PASSWORD 'ci-only-review'")
+              c.execute("CREATE DATABASE review_e2e OWNER review_owner")
+          PY
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Review build (check-bundle review)
+        run: VITE_API_BASE=http://127.0.0.1:8766 npm run build:review
+      - name: Production builds carry no review code (negative control)
+        run: "! node scripts/check-bundle.mjs dist-review production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium firefox webkit
+      - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
+        env:
+          PW_OUTPUT_DIR: test-results/review-m10final
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review:m10final 2>&1 | tee pw-logs/review-m10final.log
+      - uses: actions/upload-artifact@v4
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
+        with:
+          name: playwright-review-m10final-traces-a${{ github.run_attempt }}
           path: |
             frontend/test-results/
             frontend/pw-logs/
