@@ -38,7 +38,7 @@ with exactly that kind of owner:
 - What works: a normal login `mb_backup` with SELECT grants and one `FOR SELECT TO mb_backup USING
   (true)` policy per table. Row security stays on and forced everywhere. Its dump was byte-for-byte
   the same as the owner's (apart from pg_dump's random session key), and the restore had identical
-  row counts in all 56 tables.
+  row counts in all 56 tables (the schema at that time, M3; 87 tables at migration 0044, see section 2 step 4).
 
 Limits that remain, plainly:
 
@@ -82,8 +82,17 @@ Windows use WSL), `openssl`, `bash`, and a copy of the repository on branch `saa
    read -rs OWNER_URL && export OWNER_URL      # paste, press Enter (nothing is shown)
    psql "$OWNER_URL?sslmode=require" -v ON_ERROR_STOP=1 -f scripts/review-backup-role.sql
    ```
-   Expected last line: `mb_backup ready: read-only on 61 tables; now set its password ...` (56 before
-   M4, 61 with M4's migration 0013, 62 with M6's migration 0015; more after future migrations)
+   Expected last line: `mb_backup ready: read-only on 87 tables; now set its password ...` for a
+   database at migration 0044 (the M10 batch build `1a35c3e`). The number grows when a migration adds a
+   table: 56 after 0012, 61 after 0013, 62 after 0015, 65 after 0021, 66 after 0024, 79 after 0029,
+   80 after 0030, 85 after 0031, 86 after 0040, 87 after 0041 (0043 and 0044 add none).
+   **Read the real number** of your database, rather than trusting this page, with either:
+   ```bash
+   bash scripts/review-table-counts.sh "$OWNER_URL" | wc -l      # one line per table
+   psql "$OWNER_URL?sslmode=require" -tAc "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('mb','mb_auth','mb_meta') AND c.relkind IN ('r','p')"
+   ```
+   Both must equal the number in the `mb_backup ready` line. Which migrations a database has applied:
+   `psql "$OWNER_URL?sslmode=require" -tAc "SELECT max(version) FROM mb_meta.schema_migrations WHERE version LIKE 'migrations/%'"`.
 5. **Backup password.** Let your password manager generate a 32+ character password (letters and
    digits only), save it as `MB review backup password`, then:
    ```bash
@@ -124,7 +133,9 @@ Windows use WSL), `openssl`, `bash`, and a copy of the repository on branch `saa
    ```bash
    bash scripts/review-verify-export.sh ~/mb-review-backups/medbridge-review-<time>.dump.enc
    ```
-   Expected: `export OK: 61 tables with data entries, ...` (56 before M4, 62 with M6; more after future migrations).
+   Expected: `export OK: 87 tables with data entries, ...` for a database at migration 0044. The number
+   must equal the line count of the `.counts` file beside the export (`wc -l < <file>.dump.enc.counts`),
+   which the script also checks; it is the real table count of the database you exported (step 4 above).
 4. **Close the door**: delete the `/32` rule in Networking. `unset DATABASE_URL DUMP_PASSPHRASE`.
 5. Keep the three files in a private place (for example your own cloud drive). They are encrypted,
    but do not share them. Delete exports older than a few weeks.

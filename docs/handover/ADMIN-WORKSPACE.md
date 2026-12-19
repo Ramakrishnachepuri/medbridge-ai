@@ -176,7 +176,7 @@ The mock email adapter keeps messages in memory (dev and test read them at `GET 
 ## 6a. Deploying M4 to the review site, and backups
 
 1. Migrations run at API start, so deploying the branch applies 0013 (and the synthetic seed 0003 where the environment loads seeds). Nothing else to run for the API.
-2. **Backups**: 0013 adds five tables, so the export refuses until the backup login can read them. Run `scripts/review-backup-role.sql` again as the owner, exactly as in [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4 (the password of `mb_backup` stays as it is). Expected last line: `mb_backup ready: read-only on 61 tables`. The script now stops with the table names if any table is still not fully readable.
+2. **Backups**: 0013 adds five tables, so the export refuses until the backup login can read them. Run `scripts/review-backup-role.sql` again as the owner, exactly as in [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4 (the password of `mb_backup` stays as it is). Expected last line at the time of M4: `mb_backup ready: read-only on 61 tables` (87 tables at migration 0044; [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4 says how to read the real number). The script now stops with the table names if any table is still not fully readable.
 3. Close the database door again afterwards (section 2 step 8 there).
 
 ## 6b. Trying it without a server (demo and preview)
@@ -222,7 +222,7 @@ cd ../frontend && npx vitest run && npm run build:demo-env && npm run build:demo
 - Email and refunds use mock adapters only; no real email is sent and no money moves.
 - The patient is told about a reviewed break-glass session in Access history; email or push delivery comes with the notification adapter later.
 - A slot cancelled by the clinic is held (blocked), not reopened; rebooking belongs to the patient booking flow (M5).
-- Flags: clinic admins read their effective values; only platform admins change them. A per-tenant change request flow is not built.
+- Flags: clinic admins read their effective values; only platform admins change them. **Update (M7, migration 0016, still current in the M10 batch build `1a35c3e`):** the per-tenant change request is now covered by feature requests. A clinic admin opens "Features on your plan" > "Request a change" (`POST /api/v2/admin/feature-requests`: a known setting key, on or off, a note of at most 300 characters, at most 5 requests per organisation per 24 hours). Each request is one row in the append-only audit log (action `feature.change_requested`), so there is no new table and it is covered by the existing backup and audit checks. The clinic's admins see their own requests and platform admins see all of them in platform Settings (`GET /api/v2/admin/feature-requests`). A request changes nothing by itself: a platform admin still makes the change with step-up, audited. Tests: `backend/tests_saas/test_m7_roles.py`.
 - Analytics are simple aggregates from the live tables (no materialised views); fine for the review scale.
 - Tenant admins see patient ids (not names) in their organisation's audit rows, as audit rows record which record was touched.
 

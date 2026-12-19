@@ -304,12 +304,12 @@ Runtime versions: Render reads `PYTHON_VERSION` (3.12.8) and `NODE_VERSION` (22)
 
 ## 15. Migrations workflow
 
-1. **Number**: the next free four-digit number in `db/migrations` (today the highest is `0043`; 0025, 0026, 0032 to 0034, 0036 to 0039 and 0042 are unused gaps from parallel tracks). When several people work in parallel, agree number ranges first.
+1. **Number**: the next free four-digit number in `db/migrations` (on 2026-12-19 the highest is `0044`; 0025, 0026, 0032 to 0034, 0036 to 0039 and 0042 are unused gaps from parallel tracks). When several people work in parallel, agree number ranges first.
 2. **Never edit an applied migration**: `migrate.py` refuses a changed file (checksum drift). Fix forward with a new file. Seeds in `db/seed` follow the same rule.
 3. **Write it for a non-superuser owner**: functions that need elevated rights are SECURITY DEFINER owned by `mb_definer` (`SET LOCAL ROLE`, as in 0023 and 0041), and the file ends with `SELECT mb_meta.apply_definer_exemptions();` when it adds such functions. New tables get row level security policies (FORCE RLS) and grants to the right role only; anything in `mb_auth` stays closed to `mb_app`.
 4. **Encrypted columns** end in `_enc` and are written through `fieldcrypt.py` from Python, never in plain text from SQL.
 5. **Test**: `python -m medbridge.saas.migrate --reset --seed` on a local database, both SaaS pytest variants, `tests_saas/test_schema_rls.py`, `test_nonsuperuser_owner.py`, `test_backup_coverage.py` (every table is in the backup), and the review e2e suite (it migrates a fresh database as a non-superuser owner).
-6. **Deploy**: review applies migrations in its start command (`migrate --seed`); production applies them in its start command without `--seed`. Take a backup before any deploy that carries a migration ([BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md)).
+6. **Deploy**: review applies migrations in its start command (`migrate --seed`); production applies them in its start command without `--seed`. Take a backup before any deploy that carries a migration ([BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md)). A migration that adds a table also changes the backup table count (87 at 0044): run `scripts/review-backup-role.sql` again after deploying it ([REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4).
 
 ## 16. Incident playbook
 

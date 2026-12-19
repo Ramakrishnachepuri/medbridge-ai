@@ -42,7 +42,9 @@ If you are new, read in this order:
 | Take over the project: accounts, ownership, secrets, first week | [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) |
 | Understand how everything fits together (v1.1.1 and SaaS, diagrams, data flow) | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know every library and service, its version, why it is used, and its free-tier limits | [TECH-STACK.md](TECH-STACK.md) |
-| Find out what a particular file does (v1.1.1 files) | [FILES.md](FILES.md) |
+| Find out what a particular file does (v1.1.1 and the SaaS, including migrations, scripts and CI jobs) | [FILES.md](FILES.md) |
+| See what the M10 batch build contains (features, flags, migrations, CI jobs, known gaps) | [RELEASE-NOTES-M10.md](RELEASE-NOTES-M10.md) |
+| Take full ownership of the source: repository, branches, tags, clone, build, test, deploy | [SOURCE-HANDOVER.md](SOURCE-HANDOVER.md) |
 
 ### Run and change
 

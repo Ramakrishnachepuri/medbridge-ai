@@ -26,7 +26,10 @@ step yourself. Load them with `read -rs` so they never enter your shell history.
 ## 2. One-time setup (owner session, about 20 minutes)
 
 Needs, on your computer: PostgreSQL 16 client tools (`psql`, `pg_dump`, `pg_restore`; on Windows use WSL
-Ubuntu), `openssl`, `python3`, `bash`, and the repository on branch `saas-production`.
+Ubuntu), `openssl`, `python3`, `bash`, and the repository on branch `saas-production`. That branch does not
+exist until the cutover: Hark creates it from the approved SHA (the review commit the owner approves for
+production) after the owner's yes ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) timeline T-7 days and step R2).
+Before then, check out that approved SHA instead (`git checkout <approved SHA>`); the scripts are the same.
 
 1. Neon Console > project `medbridge-prod` > Connect > role `mb_owner`, database `medbridge`, **direct**
    connection (not pooled) > copy the string into the password manager as `MB prod owner URL`. Add
@@ -53,7 +56,7 @@ Ubuntu), `openssl`, `python3`, `bash`, and the repository on branch `saas-produc
 5. Check that the backup login connects with the certificate check and sees every table:
    ```bash
    read -rs DATABASE_URL && export DATABASE_URL       # MB prod backup URL
-   MB_PROD_DB=1 bash scripts/review-table-counts.sh "$DATABASE_URL" | wc -l   # about 80 tables
+   MB_PROD_DB=1 bash scripts/review-table-counts.sh "$DATABASE_URL" | wc -l   # 87 tables at migration 0044
    unset OWNER_URL DATABASE_URL
    ```
 
@@ -72,8 +75,8 @@ bash scripts/prod/backup.sh ~/mb-prod-backups          # last line: the .dump.en
 unset DATABASE_URL DUMP_PASSPHRASE
 ```
 
-Expected: `backup OK: 80 tables with data entries, ... ledger OK; HMAC tags OK` (the table count grows with
-migrations). Eight files per backup: `.dump.enc` (+ `.sha256`, `.hmac`, `.counts`), `.ledger.enc` (+ `.sha256`,
+Expected: `backup OK: 87 tables with data entries, ... ledger OK; HMAC tags OK` at migration 0044 (the table count grows with
+migrations; read the real number with `review-table-counts.sh` as in section 2, and see [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 2 step 4). Eight files per backup: `.dump.enc` (+ `.sha256`, `.hmac`, `.counts`), `.ledger.enc` (+ `.sha256`,
 `.hmac`) and `.manifest.json`. A line "note: exporting with the owner login" means you pasted the owner URL:
 it works, but use the backup URL next time. Exit codes: 5 connection not verify-full or certificate check
 failed, 4 the login cannot read every table, 1 other.

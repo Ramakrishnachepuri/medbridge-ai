@@ -8,6 +8,12 @@ and never sees a password, key or connection string. Earliest date proposed by t
 Times are given in CST (the owner's clock) and IST (where most people using MedBridge are). The cutover window
 is a quiet hour in India: **2027-01-08 02:30 to 04:30 IST = 2027-01-07 15:00 to 17:00 CST**.
 
+**Branch `saas-production` does not exist yet.** `render.production.yaml` names it as a placeholder. Hark
+creates it at cutover from the approved SHA (the exact review commit the owner approves for production in
+writing), and pushes it only after the owner's yes (timeline T-7 days and step R2). It is never made from a
+moving branch such as `saas-review` or `saas-m10-final`. Until it exists, use a checkout of that approved SHA
+(`git checkout <approved SHA>`) wherever a step below says branch `saas-production`; the files are the same.
+
 ## 0. Gates (all must be true before step C1)
 
 | # | Gate | Evidence |

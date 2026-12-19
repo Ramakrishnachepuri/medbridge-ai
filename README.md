@@ -271,7 +271,7 @@ cd ../backend && python -m pytest tests_hosted -v
 
 More detail: [frontend architecture](docs/frontend-v2.md) and [backend](docs/backend.md).
 
-**Developer handover.** The full technical handover, including the MedBridge SaaS (five workspaces: patient, family, doctor, clinic admin, platform admin; API `/api/v2`; not in production), starts at [`docs/handover/README.md`](docs/handover/README.md). Setup in VS Code: [`docs/handover/SETUP-VSCODE.md`](docs/handover/SETUP-VSCODE.md). The repository also keeps the earlier local backend (`backend/medbridge/main.py`, with Chroma, LangGraph and Tesseract) for Docker use: `docker compose up --build`.
+**Developer handover.** The full technical handover, including the MedBridge SaaS (five workspaces: patient, family, doctor, clinic admin, platform admin; API `/api/v2`; not in production), starts at [`docs/handover/README.md`](docs/handover/README.md). Setup in VS Code: [`docs/handover/SETUP-VSCODE.md`](docs/handover/SETUP-VSCODE.md). Taking over the source (branches, tags, build, test, deploy): [`docs/handover/SOURCE-HANDOVER.md`](docs/handover/SOURCE-HANDOVER.md). What the M10 batch build contains: [`docs/handover/RELEASE-NOTES-M10.md`](docs/handover/RELEASE-NOTES-M10.md). The repository also keeps the earlier local backend (`backend/medbridge/main.py`, with Chroma, LangGraph and Tesseract) for Docker use: `docker compose up --build`.
 
 ---
 

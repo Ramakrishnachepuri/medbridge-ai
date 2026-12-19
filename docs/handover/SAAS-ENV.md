@@ -78,19 +78,19 @@ Generate a key on any machine: `python -c "import os,base64;print(base64.b64enco
 | `SAAS_FLAG_GOOGLE_CALENDAR` | `off` | not set | `off` | Owner (after approval) | `on` needs `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET`, `SAAS_GCAL_REDIRECT_URI`, `SAAS_APP_BASE_URL`. Off: the calendar routes are not mounted and nothing calls Google. |
 | `SAAS_GCAL_REDIRECT_URI` | empty | not set | not set | Owner | The web site's `/gcal/callback/` address, registered exactly in Google Cloud. |
 | `SAAS_GCAL_ADAPTER` | `google` | not set | not set | tests only | `fake` only in dev and test. |
-| `SAAS_FLAG_GOOGLE_MEET` | `off` | not set | not set | Owner (after approval) | Needs `SAAS_FLAG_GOOGLE_CALENDAR=on` (start-up refuses otherwise). Video visits ask Google for a Meet link. |
-| `SAAS_VIDEO_FALLBACK` | `none` | not set | not set | Owner | `none` or `doctor_link` ($0): the doctor's own saved room link when there is no Meet link (migration 0041). |
+| `SAAS_FLAG_GOOGLE_MEET` | `off` | not set | `off` (pinned in `render.production.yaml`) | Owner (after approval) | Needs `SAAS_FLAG_GOOGLE_CALENDAR=on` (start-up refuses otherwise). Video visits ask Google for a Meet link. |
+| `SAAS_VIDEO_FALLBACK` | `none` | not set | `none` (pinned in `render.production.yaml`) | Owner | `none` or `doctor_link` ($0): the doctor's own saved room link when there is no Meet link (migration 0041). |
 
 ## 5. Prescription notice, email and public check flags
 
 | Variable | Default | Review | Prod | Who sets it | Notes |
 |---|---|---|---|---|---|
-| `SAAS_FLAG_RX_PATIENT_NOTIFY` | `off` | not set | not set | Owner (after approval) | In-app "A new prescription is ready" notice at signing (no medicine names). |
-| `SAAS_FLAG_EMAIL_NOTIFICATIONS` | `off` | not set | not set | Owner (after approval) | Neutral prescription email with a 72-hour sign-in link `/patient.html#rx=<token>`, only with the patient's `email_updates` consent and no opt-out or bounce. Needs an email sender. |
+| `SAAS_FLAG_RX_PATIENT_NOTIFY` | `off` | not set | `off` (pinned in `render.production.yaml`) | Owner (after approval) | In-app "A new prescription is ready" notice at signing (no medicine names). |
+| `SAAS_FLAG_EMAIL_NOTIFICATIONS` | `off` | not set | `off` (pinned in `render.production.yaml`) | Owner (after approval) | Neutral prescription email with a 72-hour sign-in link `/patient.html#rx=<token>`, only with the patient's `email_updates` consent and no opt-out or bounce. Needs an email sender. |
 | `SAAS_RX_EMAIL_DAILY_CAP` | `30` | not set | not set | Hark | Prescription emails a day, inside the shared email caps. 0 to 1000. |
-| `SAAS_FLAG_RX_PUBLIC_VERIFY` | `off` | not set | not set | Owner (after approval) | Public check `GET /api/v2/verify/rx/{code}` and the page at `/#v=<code>` (QR on the PDF). |
+| `SAAS_FLAG_RX_PUBLIC_VERIFY` | `off` | not set | `off` (pinned in `render.production.yaml`) | Owner (after approval) | Public check `GET /api/v2/verify/rx/{code}` and the page at `/#v=<code>` (QR on the PDF). |
 | `SAAS_RX_VERIFY_KEY` | derived from `SAAS_FIELD_KEY` | not set | not set | Owner (optional secret) | base64 of 32 bytes. Changing it (or `SAAS_FIELD_KEY` while this is unset) invalidates every printed check code. |
-| `SAAS_FLAG_RESEND_WEBHOOKS` | `off` | not set | not set | Owner (after approval) | `POST /api/v2/webhooks/resend` (Svix signature) updates the doctor's email status. Needs the secret below. |
+| `SAAS_FLAG_RESEND_WEBHOOKS` | `off` | not set | `off` (pinned in `render.production.yaml`) | Owner (after approval) | `POST /api/v2/webhooks/resend` (Svix signature) updates the doctor's email status. Needs the secret below. |
 | `RESEND_WEBHOOK_SECRET` | empty | not set | not set | Owner (secret) | The endpoint's signing secret from Resend (starts `whsec_`). Review and production have different endpoints and different secrets. |
 | `SAAS_RESEND_API_URL` | unset | not set | refused | tests only | Loopback fake Resend for local e2e (`scripts/fake-resend.mjs`); refused for any other host and in prod. |
 
