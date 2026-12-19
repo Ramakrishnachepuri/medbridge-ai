@@ -8,10 +8,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../types";
 import { AccountExtrasDialog } from "./AccountExtras";
-import { type AccountsApi, httpAccounts, type SessionTokens, type SignInOptions } from "./accountsApi";
+import { type AccountsApi, httpAccounts, type Requester, type SessionTokens, type SignInOptions } from "./accountsApi";
 import { googlePageOk, googleReturn } from "./authErrors";
 import { AuthFlow, type AuthSession } from "./AuthScreens";
 import { AUTH_TEXT } from "./authText";
+import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 import { anything, consentPageOk, loadAvailable } from "./extrasLogic";
 import { INTEG_TEXT } from "./integText";
 import { isStepUpRoute } from "./stepUpRoutes";
@@ -107,6 +108,24 @@ describe("what Google sends back, and where the page may go", () => {
     expect(consentPageOk(GOOGLE_PAGE)).toBe(true);
     expect(consentPageOk("https://example.test/o/oauth2")).toBe(false);
   });
+  it("the one module that touches the address: Google's page only, and the code dropped with the same path", () => {
+    const went: string[] = [];
+    for (const bad of ["http://accounts.google.com/x", "https://accounts.google.com.evil.example/x", "https://evil.example/?accounts.google.com", "javascript:alert(1)", "/relative"]) {
+      expect(goToGoogle(bad, (u) => went.push(u)), bad).toBe(false);
+    }
+    expect(went).toEqual([]);
+    expect(goToGoogle(GOOGLE_PAGE, (u) => went.push(u))).toBe(true);
+    expect(went).toEqual([GOOGLE_PAGE]);
+    const replaced: string[] = [];
+    expect(takeGoogleReturn("?invite=abcdefabcdefabcdef", (u) => replaced.push(u))).toBeNull();
+    expect(takeGoogleReturn("?code=abc&next=https://evil.example/", (u) => replaced.push(u))).toBeNull();
+    expect(replaced).toEqual([]); // not from Google: the address is left alone
+    window.history.replaceState(null, "", `/?code=4%2F0Ab&state=${STATE}`);
+    expect(takeGoogleReturn(undefined, (u) => replaced.push(u))).toEqual({ code: "4/0Ab", state: STATE });
+    expect(takeGoogleReturn(`?error=access_denied&state=${STATE}`, (u) => replaced.push(u))).toEqual({ error: true });
+    expect(replaced).toEqual(["/", "/"]); // the same path, never a target from the URL
+    window.history.replaceState(null, "", "/");
+  });
 });
 
 describe("Continue with Google by redirect", () => {
@@ -186,7 +205,13 @@ describe("Continue with Google by redirect", () => {
 describe("the API client sends what the server needs", () => {
   it("accept_terms on registration and Google, and the redirect calls", async () => {
     const calls: [string, string, unknown][] = [];
-    const h = { request: vi.fn(async (m: string, p: string, b?: unknown) => (calls.push([m, p, b]), p.endsWith("/start") ? { auth_url: GOOGLE_PAGE } : p.endsWith("/callback") ? { step: "link_required", link_ticket: "t", message: "m" } : { flow_id: "f", expires_in: 600 })) };
+    const h: Requester = {
+      async request<T>(m: string, p: string, b?: unknown): Promise<T> {
+        calls.push([m, p, b]);
+        const answer = p.endsWith("/start") ? { auth_url: GOOGLE_PAGE } : p.endsWith("/callback") ? { step: "link_required", link_ticket: "t", message: "m" } : { flow_id: "f", expires_in: 600 };
+        return answer as T;
+      },
+    };
     const a = httpAccounts(h);
     await a.registerStart("x@example.test", "pw", "X", "", true);
     await a.googleStart(true, "inv");

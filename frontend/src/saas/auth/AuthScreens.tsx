@@ -12,9 +12,10 @@ import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import type { AccountsApi, FlowStarted, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
-import { authErrorText, googlePageOk, googleReturn, maskEmail, passkeysSupported } from "./authErrors";
+import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
+import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 
 /** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
 export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
@@ -203,8 +204,7 @@ export function AuthFlow(p: AuthFlowProps) {
       if (options.google.mode === "redirect") {
         // OpenID Connect code flow: Google's own page, then back to this page with a one-time code (below)
         const { auth_url } = await api.googleStart(acceptTerms, p.invite ?? "");
-        if (!googlePageOk(auth_url)) throw new ApiError(400, "google_invalid", "");
-        (p.navigate ?? ((u: string) => window.location.assign(u)))(auth_url);
+        if (!goToGoogle(auth_url, p.navigate)) throw new ApiError(400, "google_invalid", "");
         return;
       }
       const n = await api.googleNonce();
@@ -215,12 +215,9 @@ export function AuthFlow(p: AuthFlowProps) {
   const returned = useRef(false);
   useEffect(() => {
     if (returned.current || options.google.mode !== "redirect") return;
-    const search = p.search ?? (typeof window === "undefined" ? "" : window.location.search);
-    const back = googleReturn(search);
+    const back = takeGoogleReturn(p.search, p.replaceUrl);
     if (!back) return;
     returned.current = true;
-    const clean = p.replaceUrl ?? ((u: string) => window.history.replaceState(null, "", u));
-    clean(typeof window === "undefined" ? "/" : window.location.pathname);
     if ("error" in back) {
       setInfo(at(lang, "googleCancelled"));
       return;
