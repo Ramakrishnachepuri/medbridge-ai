@@ -87,7 +87,7 @@ export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: Patien
           <ul className="m-0 grid list-none gap-2.5 p-0">
             {active.map((p) => (
               <li key={p.id} className="min-w-0" data-testid="family-row">
-                <button type="button" className="flex w-full min-w-0 items-center gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-[13px] text-left text-[#1f1f22] hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" onClick={() => go(p.id)} aria-label={`${pt(lang, "open")}: ${whoOf(p, lang)}`} data-testid="fam-open">
+                <button type="button" className="flex w-full min-w-0 items-center gap-3 rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-[13px] text-left text-[#1f1f22] hover:border-[#800020] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020]" onClick={() => go(p.id)} data-testid="fam-open">
                   <InitialsAvatar name={whoOf(p, lang)} />
                   <span className="grid min-w-0 flex-1 gap-0.5">
                     <span className="flex flex-wrap items-center gap-2"><span className="text-[17px] font-bold" data-testid="fam-name">{whoOf(p, lang)}</span><span data-testid="fam-status"><Tag kind="ok">{pt(lang, "active")}</Tag></span></span>

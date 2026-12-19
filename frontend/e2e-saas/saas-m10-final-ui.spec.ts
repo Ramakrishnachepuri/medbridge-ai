@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import { pinClock } from "./clock";
 import { expectInView } from "./inView";
+import { openTab } from "./nav";
 import { openRecords } from "./patient";
 
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
@@ -99,7 +100,8 @@ async function axeSerious(page: Page): Promise<string[]> {
 /** What a person can see or hear on the page: visible text, names and titles of visible elements, the page title. */
 async function brandProblems(page: Page): Promise<string[]> {
   return page.evaluate(() => {
-    const bad = /MedBridge\s*AI\b|Powered\s+by\s+RSPRS/i;
+    // on one line: "Ask MedBridge" above a small grey technical name ("ai.ask.personal") is not the old brand
+    const bad = /MedBridge[ \u00a0]+AI\b|Powered[ \u00a0]+by[ \u00a0]+RSPRS/i;
     const out: string[] = [];
     if (bad.test(document.title)) out.push(`title: ${document.title}`);
     if (bad.test(document.body.innerText)) out.push(`text: ${(document.body.innerText.match(new RegExp(`.{0,30}(${bad.source}).{0,30}`, "i")) ?? [""])[0]}`);
@@ -122,7 +124,8 @@ async function sizeAndCutProblems(page: Page): Promise<string[]> {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
-      if (!el || !n.textContent?.trim() || el.closest("svg, option, [aria-hidden=true], .sr-only")) continue;
+      // the demo environment's own sign-in bar (src/demo-env, not part of the SaaS pages that are deployed) is left out
+      if (!el || !n.textContent?.trim() || el.closest("svg, option, [aria-hidden=true], .sr-only, [data-testid=demo-db-note]")) continue;
       if (typeof el.checkVisibility === "function" && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
@@ -134,6 +137,12 @@ async function sizeAndCutProblems(page: Page): Promise<string[]> {
       if (s.textOverflow !== "ellipsis" || s.overflow === "visible") continue;
       if (typeof el.checkVisibility === "function" && !el.checkVisibility()) continue;
       if (el.scrollWidth > el.clientWidth + 1 && el.innerText.trim()) out.add(`cut ${label(el)}: "${el.innerText.trim().slice(0, 30)}"`);
+    }
+    // the phone's bottom bar: every label fits its slot at 14 px (nothing runs into the next item)
+    for (const sp of Array.from(document.querySelectorAll<HTMLElement>("[data-testid=ws-nav] > div > button > span"))) {
+      const slot = sp.parentElement!.getBoundingClientRect();
+      const r = sp.getBoundingClientRect();
+      if (r.width > 0 && (r.left < slot.left - 1 || r.right > slot.right + 1)) out.add(`cut bottom bar: "${sp.innerText.trim()}" ${Math.round(r.width)} px in a ${Math.round(slot.width)} px slot`);
     }
     return [...out];
   });
@@ -224,7 +233,7 @@ test.describe("M10 final UI", () => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
     await start(page, WORKSPACES[0]);
-    await pressItem(page, "profile");
+    await openTab(page, "account");
     await expect(page.getByTestId("pa-profile")).toBeVisible();
     await page.getByTestId("pa-profile-terms").click();
     await expect(page.getByTestId("pa-legal-terms")).toBeVisible();
@@ -243,7 +252,7 @@ test.describe("M10 final UI", () => {
     // family
     await page.goto("./#/w/family");
     await expect(page.getByTestId("ws-nav")).toBeVisible({ timeout: 45_000 });
-    await pressItem(page, "profile");
+    await openTab(page, "profile");
     await page.getByTestId("fam-profile-terms").click();
     await expect(page.getByTestId("fam-legal-terms")).toBeVisible();
     await expect(page.locator("#fam-legal-title")).toBeFocused();
