@@ -29,8 +29,13 @@ PG=/workspace/.tools/pg/bin; PY=/workspace/.tools/venv/bin/python; W=/tmp/prod-p
 export PATH="$PG:$PATH" NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 stop() {
   for f in "$W"/*.pid; do [ -f "$f" ] && { kill "$(cat "$f")" 2> /dev/null || true; rm -f "$f"; }; done
-  for d in a b; do [ -f "$W/$d/postmaster.pid" ] && { kill "$(head -1 "$W/$d/postmaster.pid")" 2> /dev/null || true; }; done
-  sleep 1
+  local pids=""
+  for d in a b; do [ -f "$W/$d/postmaster.pid" ] && pids="$pids $(head -1 "$W/$d/postmaster.pid")"; done
+  for p in $pids; do kill "$p" 2> /dev/null || true; done
+  for i in $(seq 1 40); do  # wait until each server has really exited (its port is free again)
+    local alive=0; for p in $pids; do kill -0 "$p" 2> /dev/null && alive=1; done
+    [ $alive = 0 ] && break; sleep 0.25
+  done
 }
 [ "${1:-}" = stop ] && { stop; exit 0; }
 [ "${1:-}" = run ] || { echo "usage: $0 run OUT_DIR [WEB_DIST] | stop"; exit 2; }
@@ -55,6 +60,9 @@ ok "certificates made"
 export MB_PROD_SSLROOTCERT="$W/tls/ca.crt"
 
 declare -A PORT=([a]=56050 [b]=56051)
+for port in 56050 56051 8751 8752 8753; do  # a port the last run's server closed may sit in TIME_WAIT for up to a minute
+  for i in $(seq 1 80); do python3 -c "import socket,sys; s=socket.socket(); s.bind(('127.0.0.1', int(sys.argv[1])))" "$port" 2> /dev/null && break; sleep 1; done
+done
 for d in a b; do
   initdb -D "$W/$d" -U postgres -A trust > /dev/null
   cat > "$W/$d/pg_hba.conf" <<EOF
@@ -149,12 +157,20 @@ WEB=https://127.0.0.1:8752 API=https://127.0.0.1:8753 LOCAL_CA="$W/tls/ca.crt" E
 set -e
 tail -1 "$OUT/post-production-checks.txt"
 [ "$rc" = 0 ] && ok "post-production checks pass against the local stand-in" || { grep '^FAIL' "$OUT/post-production-checks.txt"; exit 1; }
+if [ "${SKIP_BROWSERS:-}" != 1 ]; then  # real browsers (shared Playwright lock, one worker)
+  (cd "$repo/frontend" && NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH=/workspace/.tools/pw LD_LIBRARY_PATH=/workspace/.tools/libs/usr/lib/aarch64-linux-gnu \
+    flock /workspace/work/mbsaas/pw.lock node "$here/headers-smoke.mjs" https://127.0.0.1:8752 "$OUT/headers-smoke.json") > "$OUT/headers-smoke.txt" 2>&1 \
+    && ok "browsers draw every workspace page with the Blueprint headers: $(tail -1 "$OUT/headers-smoke.txt")" || { cat "$OUT/headers-smoke.txt"; exit 1; }
+fi
 kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"; sleep 1
 start_site --no-headers
 set +e
 WEB=https://127.0.0.1:8752 API=https://127.0.0.1:8753 LOCAL_CA="$W/tls/ca.crt" EXPECT_ENV=review bash "$here/post-production-checks.sh" > "$OUT/post-production-checks-no-headers.txt" 2>&1; rc=$?
 set -e
 [ "$rc" != 0 ] && ok "negative test: without the Blueprint headers the checks fail ($(grep -c '^FAIL' "$OUT/post-production-checks-no-headers.txt") failures)" || { echo "FAIL the checks passed without headers"; exit 1; }
+
+if grep -Eqi 'example\.test|@|eyJ|bearer|password|mb_refresh|mb_csrf' "$W/api.log"; then echo "FAIL the API log holds an address, a token or a cookie"; exit 1; fi
+ok "API log after every check: $(wc -l < "$W/api.log" | tr -d ' ') lines, no email address, token, cookie or password (uvicorn --no-access-log + RedactingFilter)"
 
 step "G. SAAS_ENV=prod with the Blueprint's API settings (PROD-B1 evidence; flags all off)"
 (cd "$repo/backend" && "$PY" - "$repo/render.production.yaml" "$OWNER_B" > "$OUT/prod-boot.txt" 2>&1 <<'PY'

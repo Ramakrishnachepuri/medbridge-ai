@@ -21,6 +21,10 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 | Switch a provider adapter (email, notices, calendar, PDF, health info, FHIR, video, maps, seal, AI chain): env vars, limits, what is mock | [PROVIDERS.md](PROVIDERS.md) |
 | Deploy the invite-only SaaS review site on Render (Blueprint `render.review.yaml`, branch `saas-review`) | [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md) |
 | Back up, restore and renew the review database | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) |
+| SaaS production (prepared, not deployed): free-tier limits and what they mean | [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md) |
+| SaaS production: cutover to https://medbridge.rsprsai.com, v1.1.1 device records, rollback | [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) |
+| SaaS production: encrypted backups, verification, restore drill, retention | [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) |
+| SaaS production: pre-cutover data protection checklist | [PRODUCTION-DATA-PROTECTION.md](PRODUCTION-DATA-PROTECTION.md) |
 | Maintain the review stack (components, tests, upgrades, calendar, gotchas) | [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md) |
 | Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
 | Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |

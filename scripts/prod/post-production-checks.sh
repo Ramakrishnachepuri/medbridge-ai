@@ -9,6 +9,7 @@
 #   WEB=https://medbridge-web.onrender.com bash scripts/prod/post-production-checks.sh   # before the DNS switch
 #   API=https://<real api host>.onrender.com ...                       # if Render added a suffix to the name
 #   ROBOTS=index ...                                                   # after owner decision D2 opens indexing
+#   WEB=https://medbridge-web.onrender.com ORIGIN=https://medbridge.rsprsai.com ...   # runbook V1
 #
 # Covers: API health and database (direct and through the /api/* rewrite), the five workspaces read-only
 # (patient, family, doctor, clinic admin, platform admin: page, deep link, title, scripts, and their API
@@ -23,6 +24,9 @@
 set -uo pipefail
 WEB="${WEB:-https://medbridge.rsprsai.com}"
 API="${API:-https://medbridge-saas-api.onrender.com}"
+# The browser Origin the API allows (SAAS_ALLOWED_ORIGINS). Before the DNS switch, checks run against the
+# onrender.com address with ORIGIN=https://medbridge.rsprsai.com (runbook V1).
+ORIGIN="${ORIGIN:-$WEB}"
 EXPECT_ENV="${EXPECT_ENV:-prod}"
 ROBOTS="${ROBOTS:-noindex}"
 UA="MedBridge-post-production-check/1.0"
@@ -31,7 +35,7 @@ pass() { echo "PASS $*"; passes=$((passes + 1)); }
 fail() { echo "FAIL $*"; fails=$((fails + 1)); }
 info() { echo "INFO $*"; }
 case "$ROBOTS" in noindex | index) ;; *) echo "ROBOTS must be noindex or index"; exit 2 ;; esac
-case "$WEB$API" in *http://*) echo "refusing: https only"; exit 2 ;; esac
+case "$WEB$API$ORIGIN" in *http://*) echo "refusing: https only"; exit 2 ;; esac
 LOCAL=0; K=()
 case "$WEB" in https://127.0.0.1:*)
   case "$API" in https://127.0.0.1:*) ;; *) echo "refusing: a local WEB needs a local API"; exit 2 ;; esac
@@ -82,10 +86,10 @@ done
 c=$(get "$WEB/api/v2/docs"); [ "$c" = 404 ] && pass "web /api/v2/docs is 404 through the rewrite" || fail "web /api/v2/docs answered $c"
 
 # 4. sign-in refusals: email codes never work; an unknown account is refused without a token or a cookie
-c=$(post "$WEB/api/v2/auth/otp/start" "$WEB" '{"email":"prod-probe-nobody@example.test"}')
+c=$(post "$WEB/api/v2/auth/otp/start" "$ORIGIN" '{"email":"prod-probe-nobody@example.test"}')
 case "$c" in 200 | 201 | 202) fail "otp/start accepted a request ($c): email-code sign-in must be off" ;; 000) fail "otp/start: no answer" ;; *) pass "email-code sign-in refused ($c)" ;; esac
 grep -q '^set-cookie:' "$tmp/h" && fail "otp/start set a cookie" || pass "otp/start sets no cookie"
-c=$(post "$WEB/api/v2/auth/review/login" "$WEB" '{"email":"prod-probe-nobody@example.test","password":"not-a-real-password-0123","code":"000000","device_label":"post-production-check"}')
+c=$(post "$WEB/api/v2/auth/review/login" "$ORIGIN" '{"email":"prod-probe-nobody@example.test","password":"not-a-real-password-0123","code":"000000","device_label":"post-production-check"}')
 if [ "$EXPECT_ENV" = prod ]; then
   [ "$c" = 404 ] && pass "review sign-in route is absent on production (404)" || fail "review sign-in route answered $c on production"
 else
@@ -100,14 +104,14 @@ for o in "https://example.com" "https://evil-medbridge.onrender.com" "$API" ""; 
   [ "$c" = 403 ] && [ "$e" = origin_not_allowed ] && pass "CSRF bootstrap refuses Origin '${o:-none}'" || fail "CSRF bootstrap with Origin '${o:-none}' answered $c $e"
   grep -q '^access-control-allow-origin:' "$tmp/h" && fail "CORS allow header for Origin '${o:-none}'" || true
 done
-c=$(post "$WEB/api/v2/auth/session" "$WEB" '{}'); e=$(err_code)
-[ "$c" = 401 ] && [ "$e" = no_session ] && pass "CSRF bootstrap from $WEB without a session: 401 no_session" || fail "CSRF bootstrap from the web origin answered $c $e"
+c=$(post "$WEB/api/v2/auth/session" "$ORIGIN" '{}'); e=$(err_code)
+[ "$c" = 401 ] && [ "$e" = no_session ] && pass "CSRF bootstrap from $ORIGIN without a session: 401 no_session" || fail "CSRF bootstrap from the web origin answered $c $e"
 no_token_in_body && pass "CSRF bootstrap refusal carries no token" || fail "CSRF bootstrap refusal names a token"
 
 # 6. cookie attributes (a sign-out without any session: 401 and both cookies cleared)
 c=$(post "$WEB/api/v2/auth/logout" "https://example.com" '{}')
 [ "$c" = 403 ] && pass "sign-out from a foreign Origin refused" || fail "sign-out from a foreign Origin answered $c"
-c=$(post "$WEB/api/v2/auth/logout" "$WEB" '{}')
+c=$(post "$WEB/api/v2/auth/logout" "$ORIGIN" '{}')
 [ "$c" = 401 ] && pass "sign-out without a session: 401" || fail "sign-out without a session answered $c"
 rc="$(grep '^set-cookie: mb_refresh=' "$tmp/h" | tail -1)"; cc="$(grep '^set-cookie: mb_csrf=' "$tmp/h" | tail -1)"
 if [ -z "$rc" ] || [ -z "$cc" ]; then fail "sign-out did not send both cookies"; else
