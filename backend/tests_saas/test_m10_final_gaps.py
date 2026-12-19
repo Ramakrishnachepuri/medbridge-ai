@@ -220,6 +220,29 @@ def test_doctor_checks_waiting_and_done_lists(login):
     assert {d["tenant_id"] for d in own} == {T["clinic"]}
 
 
+def test_doctor_today_lists_waiting_and_done_visits_of_today_only(login, owner):
+    """Gap 5 as OPEN-ITEMS-TRACKER words it (the doctor's day): the dashboard carries today's own visits with
+    their status, so Today splits them into still waiting and done. Another doctor never sees them."""
+    in_day = owner.execute("SELECT (now() AT TIME ZONE 'Asia/Kolkata')::time > time '00:45'").fetchone()[0]
+    farah = login("farah", T["clinic"], mfa=True)
+    before = farah.get("/api/v2/doctor/dashboard").json()["today"]
+    assert all(set(v) == {"id", "patient_id", "status", "mode", "kind", "starts_at"} for v in before)
+    assert APPT_ASHA not in {v["id"] for v in before} or in_day
+    move_to_today(owner, APPT_ASHA, 30)
+    today = {v["id"]: v for v in farah.get("/api/v2/doctor/dashboard").json()["today"]}
+    if in_day:
+        assert today[APPT_ASHA]["status"] == "confirmed" and today[APPT_ASHA]["patient_id"] == P["asha"]
+    adm = login("clinicadmin", T["clinic"], mfa=True)
+    assert adm.post(f"/api/v2/admin/appointments/{APPT_ASHA}/status", {"status": "no_show"}).status_code == 200
+    after = {v["id"]: v for v in farah.get("/api/v2/doctor/dashboard").json()["today"]}
+    if in_day:
+        assert after[APPT_ASHA]["status"] == "no_show"
+    # a cancelled visit is not part of the day; another doctor (other clinic) never sees Farah's visits
+    kiran = login("kiran", T["solo"], mfa=True).get("/api/v2/doctor/dashboard").json()["today"]
+    assert APPT_ASHA not in {v["id"] for v in kiran}
+    assert all(v["status"] in ("confirmed", "checked_in", "in_progress", "completed", "no_show") for v in [*after.values(), *kiran])
+
+
 # ---------------------------------------------------------------- 6. doctor My hours
 def test_doctor_my_hours_is_own_and_read_only(login, owner):
     farah = login("farah", T["clinic"], mfa=True)

@@ -68,14 +68,19 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
   if (err) return <p role="alert" className={card}>{err}</p>;
   if (!d || !pts) return <LoadingState text={tr(lang, "loadingDay")} lang={lang} />;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
-  const coming = pts.filter((p) => p.next_appointment && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
+  // M10 final (gap 5): a visit already done today (seen, did not come) leaves Next up and Later and is
+  // listed under Done today; older answers without `today` keep the list as before.
+  const DONE = new Set(["completed", "no_show"]);
+  const doneToday = (d.today ?? []).filter((v) => DONE.has(v.status));
+  const doneIds = new Set(doneToday.map((v) => v.id));
+  const coming = pts.filter((p) => p.next_appointment && !DONE.has(p.next_appointment.status ?? "") && !doneIds.has(p.next_appointment.id) && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
   const next = coming[0];
   const later = coming.slice(1);
   const pending = pendingOf(d);
   // Today shows follow-ups due in the next 14 days (as before M7); Patients > Follow-ups shows all of them
   const soon = dayKey(new Date(now + 14 * 86_400_000));
   const dueSoon = d.follow_ups.filter((f) => f.due_on <= soon);
-  const nothing = !coming.length && !pending.length && !dueSoon.length;
+  const nothing = !coming.length && !pending.length && !dueSoon.length && !doneToday.length;
   const today = dayKey(new Date(now));
   const when = (iso: string) => (dayKey(iso) === today ? fmtTime(iso) : `${fmtDay(iso)}, ${fmtTime(iso)}`);
   return (
@@ -126,6 +131,21 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
                 <Row lead={<InitialsAvatar name={p.name} light />} title={`${when(p.next_appointment!.starts_at)} · ${p.name}`} sub={`${modeWord(lang, p.next_appointment!.mode)} · ${kindWord(p.next_appointment!.kind)}`} onClick={() => openChart(p.patient_id)} testId="dr-sched-open" />
               </li>
             ))}
+          </ul>
+        </section>
+      ) : null}
+      {doneToday.length ? (
+        <section aria-labelledby="dr-done-h" data-testid="dr-done">
+          <h2 id="dr-done-h" className="m-0 mb-2.5 text-[18px] font-bold">{dv(lang, "doneToday", { n: doneToday.length })}</h2>
+          <ul className="m-0 grid list-none gap-2.5 p-0" aria-labelledby="dr-done-h">
+            {doneToday.map((v) => {
+              const known = pts.some((p) => p.patient_id === v.patient_id);
+              return (
+                <li key={v.id} className="min-w-0" data-testid="dr-done-row" data-appt-id={v.id}>
+                  <Row lead={<InitialsAvatar name={name(v.patient_id)} light />} title={`${when(v.starts_at)} · ${name(v.patient_id)}`} sub={`${modeWord(lang, v.mode)} · ${dv(lang, v.status === "no_show" ? "visitNoShow" : "visitSeen")}`} onClick={known ? () => openChart(v.patient_id) : undefined} testId="dr-done-open" />
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}

@@ -266,3 +266,49 @@ describe("gap 6: doctor My hours", () => {
     }
   });
 });
+
+describe("gap 5 (doctor's day): Today splits visits still waiting from those done", () => {
+  const at = (mins: number) => new Date(Date.now() + mins * 60_000).toISOString();
+  const pt = (id: string, name: string, appt: { id: string; status: string; mins: number } | null) =>
+    ({ patient_id: id, name, dob: null, sex: null, language: "en", scopes: ["demographics"], valid_until: at(600), next_appointment: appt ? { id: appt.id, kind: "consultation", mode: "video", status: appt.status, starts_at: at(appt.mins) } : null }) as never;
+  const today = (dash: Record<string, unknown>, pts: unknown[]): ClinicalApi =>
+    fake<ClinicalApi>({ dashboard: async () => ({ todays_appointments: 1, consultations_7d: 0, follow_ups_due: 0, scribe_active: 0, pending_notes: [], follow_ups: [], ...dash }) as never, patients: async () => pts as never });
+  const open = (api: ClinicalApi, lang: "en" | "te" | "hi" = "en") => mount(createElement(DoctorWorkspace, { api, tenant: "t", lang, tab: "today", setTab: () => {}, doctorName: "Dr Farah (synthetic)", emptyFor: () => "Nothing yet" }));
+
+  it("a seen visit and a no-show move to Done today; the waiting one stays Next up", async () => {
+    await open(
+      today(
+        { today: [
+          { id: "a1", patient_id: "p1", status: "completed", mode: "in_clinic", kind: "consultation", starts_at: at(-120) },
+          { id: "a2", patient_id: "p2", status: "no_show", mode: "video", kind: "consultation", starts_at: at(-60) },
+          { id: "a3", patient_id: "p3", status: "confirmed", mode: "video", kind: "consultation", starts_at: at(30) },
+        ] },
+        [pt("p1", "Asha (synthetic)", { id: "a1", status: "completed", mins: -20 }), pt("p2", "Ravi (synthetic)", { id: "a2", status: "no_show", mins: -10 }), pt("p3", "Lakshmi (synthetic)", { id: "a3", status: "confirmed", mins: 30 })],
+      ),
+    );
+    expect(q("dr-next-text")!.textContent).toContain("Lakshmi (synthetic)");
+    expect(q("dr-coming")).toBeNull(); // nothing else is waiting
+    expect(q("dr-done")!.textContent).toContain(DV_TEXT.doneToday[0].replace("{n}", "2"));
+    const rows = all("dr-done-row");
+    expect(rows.map((r) => r.getAttribute("data-appt-id"))).toEqual(["a1", "a2"]);
+    expect(rows[0].textContent).toContain("Asha (synthetic)");
+    expect(rows[0].textContent).toContain(DV_TEXT.visitSeen[0]);
+    expect(rows[1].textContent).toContain(DV_TEXT.visitNoShow[0]);
+  });
+
+  it("an older answer without today keeps the list as before, minus a visit marked done; Telugu words", async () => {
+    await open(today({}, [pt("p1", "Asha (synthetic)", { id: "a1", status: "completed", mins: -20 }), pt("p3", "Lakshmi (synthetic)", { id: "a3", status: "confirmed", mins: 30 })]), "te");
+    expect(q("dr-next-text")!.textContent).toContain("Lakshmi (synthetic)");
+    expect(q("dr-done")).toBeNull();
+    await act(async () => root!.unmount());
+    el!.remove();
+    await open(today({ today: [{ id: "a9", patient_id: "gone", status: "no_show", mode: "video", kind: "consultation", starts_at: at(-30) }] }, []), "te");
+    expect(q("dr-done")!.textContent).toContain(DV_TEXT.doneToday[1].replace("{n}", "1"));
+    expect(q("dr-done-row")!.textContent).toContain(DV_TEXT.visitNoShow[1]);
+    expect(q("dr-today-empty")).toBeNull();
+  });
+
+  it("new words exist in English, Telugu and Hindi with no dashes", () => {
+    for (const k of ["doneToday", "visitSeen", "visitNoShow"] as const) expect(DV_TEXT[k].every((x: string) => x && !/[\u2013\u2014]/.test(x)), k).toBe(true);
+  });
+});

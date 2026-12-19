@@ -164,6 +164,16 @@ export interface Dashboard {
   scribe_active: number;
   follow_ups_due: number;
   follow_ups: { id: string; patient_id: string; title: string; due_on: string }[];
+  /** M10 final (gap 5): the doctor's own visits of today with their status; missing on older answers. */
+  today?: TodayVisit[];
+}
+export interface TodayVisit {
+  id: string;
+  patient_id: string;
+  status: string;
+  mode: string;
+  kind: string;
+  starts_at: string;
 }
 export interface Transcript {
   id: string;

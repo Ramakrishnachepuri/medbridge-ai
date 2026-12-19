@@ -1143,6 +1143,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 " AND cp.status = 'open' AND cp.due_on IS NOT NULL ORDER BY cp.due_on LIMIT 200"  # M7: every open follow-up (Follow-ups tab); Today shows the next 14 days
             )
             out["follow_ups"] = cur.fetchall()
+            # M10 final (gap 5): the doctor's own visits of today (the clinic's calendar day), still waiting
+            # (booked, checked in, in progress) or done (seen, did not come); cancelled visits are left out.
+            # Ids and times only: names come from the patients list, under the doctor's grants.
+            cur.execute(
+                "SELECT a.id, a.patient_id, a.status::text AS status, a.mode, a.kind, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
+                " WHERE a.doctor_id = my_doctor_id() AND zone_day(s.starts_at, ctx_tz()) = ctx_today()"
+                " AND a.status IN ('confirmed','checked_in','in_progress','completed','no_show') ORDER BY s.starts_at, a.id LIMIT 200"
+            )
+            out["today"] = cur.fetchall()
             h.audit(cur, c, "doctor.dashboard", "dashboard", None)
             return out
 
