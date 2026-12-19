@@ -45,6 +45,9 @@ stops the API at start-up (`medbridge/saas/flags.py`). Owner steps: `mbsaas/m10/
 | `SAAS_FLAG_GOOGLE_SIGNIN` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`. `SAAS_GOOGLE_ISSUER` / `SAAS_GOOGLE_JWKS_URL` (fake issuer) only in dev/test. |
 | `SAAS_FLAG_PASSKEYS` | `off` (default), `on` | needs `SAAS_WEBAUTHN_RP_ID` (the final domain) and `SAAS_WEBAUTHN_ORIGINS` (exact https origins). |
 | `SAAS_FLAG_GOOGLE_CALENDAR` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET` (secret), `SAAS_GCAL_REDIRECT_URI`, `SAAS_APP_BASE_URL`; `SAAS_GCAL_ADAPTER=fake` dev/test only. |
+| `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` | unset (default) | M10 INTEG. With `SAAS_FLAG_GOOGLE_SIGNIN=on`, Continue with Google uses the OpenID Connect redirect flow (code + PKCE S256 + state + nonce, `oidc.py`): the web site root, for example `https://medbridge-review-web.onrender.com/`, registered exactly as an Authorized redirect URI. Needs `SAAS_GOOGLE_CLIENT_SECRET`. No CSP change is needed (top-level navigation only). Unset: the Google script flow, which needs `https://accounts.google.com` in the page CSP. `SAAS_GOOGLE_AUTH_URL` / `SAAS_GOOGLE_TOKEN_URL` (fake Google) dev/test only. |
+| `SAAS_FLAG_GOOGLE_MEET` | `off` (default), `on` | M10 INTEG. Needs `SAAS_FLAG_GOOGLE_CALENDAR=on`. A video visit's calendar event asks Google for a Meet link (`conferenceData.createRequest`); off: plain events only. |
+| `SAAS_VIDEO_FALLBACK` | `none` (default), `doctor_link` | M10 INTEG, $0. When there is no Meet link (Meet off, the doctor not connected, or Google down), a video visit uses the doctor's own saved room link (Google Meet, Zoom, Microsoft Teams or Whereby; https; public meet.jit.si refused). Sealed in `mb_auth.doctor_video_links` (0041), shown only in the join window. |
 
 ## Sign-in and sessions (what changed)
 

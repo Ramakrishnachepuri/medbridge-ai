@@ -52,6 +52,7 @@ log = logging.getLogger("medbridge.saas.accounts")
 
 DEVICE_COOKIE = "mb_device"
 GOOGLE_BIND_COOKIE = "mb_gbind"
+GOOGLE_OIDC_COOKIE = "mb_goidc"
 DEVICE_MAX_AGE = 180 * 24 * 3600
 CODE_TTL = 600
 LINK_TTL = 900
@@ -153,6 +154,17 @@ class GoogleIn(BaseModel):
     device_label: str = Field(default="Browser", max_length=80)
     invite: str = Field(default="", max_length=100)
     accept_terms: bool = False  # needed only when this creates a new account
+
+
+class GoogleStartIn(BaseModel):
+    device_label: str = Field(default="Browser", max_length=80)
+    invite: str = Field(default="", max_length=100)
+    accept_terms: bool = False  # needed only when this creates a new account
+
+
+class GoogleCallbackIn(BaseModel):
+    code: str = Field(min_length=1, max_length=2048)
+    state: str = Field(min_length=16, max_length=256)
 
 
 class LinkTicketIn(BaseModel):
@@ -981,6 +993,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if not cur.fetchone():
                 P._audit(cur, "login.google", None, "denied", {"reason": "nonce"})
                 raise fail("google_invalid", 401, "Google sign-in did not work. Please try again.")
+        return google_outcome(claims, body.invite, body.accept_terms, body.device_label, ip, request)
+
+    def google_outcome(claims: dict, invite: str, accept_terms: bool, device_label: str, ip: str, request: Request) -> JSONResponse:
+        """After a verified ID token (script or redirect flow): the linked account, a link_required answer for
+        an address that already has an account, or a new patient account (registration rules apply)."""
+        with tx("mb_auth") as cur:
             cur.execute("SELECT g.user_id, u.status FROM mb_auth.google_identities g JOIN mb.users u ON u.id = g.user_id WHERE g.sub = %s", (claims["sub"],))
             linked = cur.fetchone()
             if linked:
@@ -1000,24 +1018,97 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                     )
                     P._audit(cur, "login.google", str(existing["id"]), "denied", {"reason": "link_required"})
         if linked:
-            return after_first_factor(str(linked["user_id"]), "google", body.device_label, ip, request)
+            return after_first_factor(str(linked["user_id"]), "google", device_label, ip, request)
         if existing:
             return JSONResponse(
+                # 200 like the "verify" step (M10 INTEG): a next step, not an error. A 409 made the web client's
+                # request layer throw and drop the link ticket, so the link screen could never open.
                 {"step": "link_required", "link_ticket": ticket, "message": "You already have a MedBridge account with this email. Sign in with it once to link Google."},
-                409,
+                200,
             )
         if S.env != "prod" and not email.endswith("@example.test"):
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
         with tx("mb_auth") as cur:
-            inv = invite_ok(cur, body.invite, email)
+            inv = invite_ok(cur, invite, email)
             if F.registration == "off" or (F.registration == "invite" and not inv):
                 raise fail("registration_closed", 403, "Creating a new account is not open right now.")
-            if not body.accept_terms:
+            if not accept_terms:
                 raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
             if inv:
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (inv["id"],))
         uid = create_patient_account(email, claims["name"], None, claims)
-        return session(uid, body.device_label, ip, "aal1", "google", True, request, 201)
+        return session(uid, device_label, ip, "aal1", "google", True, request, 201)
+
+    # ---------------------------------------- Continue with Google by redirect (OIDC code + PKCE + state + nonce)
+    from . import oidc
+    from .integrations.gcal import pkce_pair
+
+    goidc = oidc.GoogleOidc(F.google_client_id, F.google_signin_redirect_uri, F.google_auth_url, F.google_token_url)
+    app.state.google_oidc = goidc  # tests point its transport at a local fake Google
+    redirect_on = F.google_signin and bool(F.google_signin_redirect_uri)
+
+    @when(redirect_on, app.post("/api/v2/auth/google/start"))
+    def google_start(body: GoogleStartIn, request: Request):
+        gate(redirect_on)
+        same_site(request)
+        with tx("mb_auth") as cur:
+            P._limit(cur, "google_ip", ip_of(request))
+            state, nonce, bind = secrets.token_urlsafe(32), secrets.token_urlsafe(24), secrets.token_urlsafe(24)
+            verifier, challenge = pkce_pair()
+            aad = "goidc:" + sha(state).hex()
+            cur.execute(
+                "INSERT INTO mb_auth.google_oidc_states (state_hash, binding_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, expires_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, now() + interval '10 minutes')",
+                (
+                    sha(state),
+                    sha(bind),
+                    sha(nonce),
+                    secretbox.seal(S, verifier, aad),
+                    secretbox.seal(S, body.invite.strip(), aad + ":invite") if body.invite.strip() else None,
+                    body.accept_terms,
+                    body.device_label[:80],
+                ),
+            )
+            cur.execute("DELETE FROM mb_auth.google_oidc_states WHERE expires_at < now() - interval '1 day'")
+        resp = JSONResponse({"auth_url": goidc.auth_url(state, nonce, challenge)})
+        resp.set_cookie(GOOGLE_OIDC_COOKIE, bind, max_age=600, path="/api/v2/auth/google", secure=True, httponly=True, samesite=S.cookie_samesite)
+        cookies._mark_partitioned(S, resp)
+        return resp
+
+    @when(redirect_on, app.post("/api/v2/auth/google/callback"))
+    def google_callback(body: GoogleCallbackIn, request: Request):
+        gate(redirect_on)
+        same_site(request)
+        ip = ip_of(request)
+        bad = "Google sign-in did not work. Please try again."
+        bind = request.cookies.get(GOOGLE_OIDC_COOKIE, "")
+        with tx("mb_auth") as cur:
+            P._limit(cur, "google_ip", ip)
+            cur.execute(
+                "UPDATE mb_auth.google_oidc_states SET used_at = now() WHERE state_hash = %s AND binding_hash = %s AND used_at IS NULL AND expires_at > now()"
+                " RETURNING state_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label",
+                (sha(body.state.strip()), sha(bind) if bind else b"\0"),
+            )
+            st = cur.fetchone()
+            if not st:
+                P._audit(cur, "login.google", None, "denied", {"reason": "state"})
+                raise fail("google_invalid", 401, bad)
+        aad = "goidc:" + bytes(st["state_hash"]).hex()
+        pkce_verifier = secretbox.open_(S, bytes(st["verifier_enc"]), aad)
+        invite = secretbox.open_(S, bytes(st["invite_enc"]), aad + ":invite") if st["invite_enc"] else ""
+        try:
+            claims = verifier.verify(goidc.exchange(body.code, pkce_verifier))
+        except (oidc.OidcError, GoogleTokenError) as e:
+            with tx("mb_auth") as cur:
+                P._audit(cur, "login.google", None, "denied", {"reason": e.reason})
+            raise fail("google_invalid", 401, bad) from None
+        if not hmac.compare_digest(sha(str(claims.get("nonce", ""))), bytes(st["nonce_hash"])):
+            with tx("mb_auth") as cur:
+                P._audit(cur, "login.google", None, "denied", {"reason": "nonce"})
+            raise fail("google_invalid", 401, bad)
+        resp = google_outcome(claims, invite, bool(st["accept_terms"]), st["device_label"], ip, request)
+        resp.delete_cookie(GOOGLE_OIDC_COOKIE, path="/api/v2/auth/google")
+        return resp
 
     @when(F.google_signin, app.post("/api/v2/auth/google/link"))
     def google_link(body: LinkTicketIn, p: Principal = Depends(h.principal)):

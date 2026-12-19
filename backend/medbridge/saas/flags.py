@@ -12,7 +12,14 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   resend: Resend's HTTPS API (RESEND_API_KEY, SAAS_EMAIL_FROM). capture: keeps
                                   messages in memory for tests (dev/test only).
     SAAS_FLAG_PASSKEYS            off | on          passkeys (SAAS_WEBAUTHN_RP_ID, SAAS_WEBAUTHN_ORIGINS)
-    SAAS_FLAG_GOOGLE_CALENDAR     off | on          optional doctor Google Calendar + Meet sync
+    SAAS_FLAG_GOOGLE_CALENDAR     off | on          optional doctor Google Calendar sync (every appointment)
+    SAAS_FLAG_GOOGLE_MEET         off | on          a Google Meet link for video visits (needs GOOGLE_CALENDAR)
+    SAAS_VIDEO_FALLBACK           none | doctor_link
+                                  doctor_link: when Meet is off or gives no link, a video visit uses the
+                                  doctor's own saved room link ($0 to MedBridge; 0041)
+    SAAS_GOOGLE_SIGNIN_REDIRECT_URI  when set (with GOOGLE_SIGNIN on), Continue with Google uses the
+                                  OpenID Connect redirect flow (code + PKCE S256 + state + nonce, oidc.py)
+                                  instead of Google's script; needs SAAS_GOOGLE_CLIENT_SECRET
 
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
@@ -28,6 +35,9 @@ TRUE = ("on", "true", "1", "yes")
 FALSE = ("", "off", "false", "0", "no")
 REGISTRATION = ("off", "invite", "public")
 SENDERS = ("none", "resend", "capture")
+VIDEO_FALLBACKS = ("none", "doctor_link")
+GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
 _CLIENT_ID = re.compile(r"^[0-9A-Za-z._-]{8,200}$")
@@ -76,6 +86,11 @@ class Flags:
     recovery_delay_s: int = 24 * 3600
     gcal_redirect_uri: str = ""
     gcal_adapter: str = "google"
+    google_meet: bool = False
+    video_fallback: str = "none"
+    google_signin_redirect_uri: str = ""
+    google_auth_url: str = GOOGLE_AUTH_URL
+    google_token_url: str = GOOGLE_TOKEN_URL
     registration_approval: str = field(default="", repr=False)
 
     @property
@@ -90,12 +105,20 @@ class Flags:
     def public_view(self) -> dict:
         """What the sign-in page may know (GET /api/v2/auth/options). No secret, no address."""
         return {
-            "google": {"enabled": self.google_signin, "client_id": self.google_client_id if self.google_signin else None},
+            "google": {
+                "enabled": self.google_signin,
+                "client_id": self.google_client_id if self.google_signin else None,
+                # redirect: OpenID Connect code flow through MedBridge's server (no Google script on the page);
+                # script: Google Identity Services in the page (needs the CSP build switch VITE_GOOGLE_GIS=1)
+                "mode": ("redirect" if self.google_signin_redirect_uri else "script") if self.google_signin else None,
+            },
             "registration": self.registration,
             "password_sign_in": self.accounts,
             "password_reset": self.accounts and self.email,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
+            "google_meet": self.google_calendar and self.google_meet,
+            "video_fallback": self.video_fallback,
         }
 
 
@@ -173,6 +196,29 @@ def load(env: str) -> Flags:
         if not u.netloc or not _https_origin_ok(f"{u.scheme}://{u.netloc}", env) or u.query or u.fragment:
             raise FlagError("SAAS_GCAL_REDIRECT_URI must be an https URL")
 
+    meet = _bool("SAAS_FLAG_GOOGLE_MEET")
+    if meet and not gcal:
+        raise FlagError("SAAS_FLAG_GOOGLE_MEET needs SAAS_FLAG_GOOGLE_CALENDAR (the Meet link comes with the calendar event)")
+    fallback = g("SAAS_VIDEO_FALLBACK", "none").strip().lower() or "none"
+    if fallback not in VIDEO_FALLBACKS:
+        raise FlagError(f"SAAS_VIDEO_FALLBACK must be one of {VIDEO_FALLBACKS}")
+
+    signin_redirect = g("SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "").strip()
+    auth_url, token_url = GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL
+    if env in ("dev", "test"):  # a local fake Google for tests; never anywhere else
+        auth_url = g("SAAS_GOOGLE_AUTH_URL", GOOGLE_AUTH_URL).strip()
+        token_url = g("SAAS_GOOGLE_TOKEN_URL", GOOGLE_TOKEN_URL).strip()
+    elif g("SAAS_GOOGLE_AUTH_URL") or g("SAAS_GOOGLE_TOKEN_URL"):
+        raise FlagError("SAAS_GOOGLE_AUTH_URL / SAAS_GOOGLE_TOKEN_URL may be set only in dev and test")
+    if signin_redirect:
+        if not google:
+            raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI is set but SAAS_FLAG_GOOGLE_SIGNIN is off")
+        u = urlsplit(signin_redirect)
+        if not u.netloc or not _https_origin_ok(f"{u.scheme}://{u.netloc}", env) or u.query or u.fragment:
+            raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI must be an https URL with no query")
+        if not g("SAAS_GOOGLE_CLIENT_SECRET", "").strip():
+            raise FlagError("SAAS_GOOGLE_SIGNIN_REDIRECT_URI needs SAAS_GOOGLE_CLIENT_SECRET (the code exchange)")
+
     return Flags(
         env=env,
         google_signin=google,
@@ -193,5 +239,10 @@ def load(env: str) -> Flags:
         recovery_delay_s=ints("SAAS_RECOVERY_DELAY_S", 24 * 3600, 3600 if env not in ("dev", "test") else 0, 7 * 24 * 3600),
         gcal_redirect_uri=redirect,
         gcal_adapter=gcal_adapter,
+        google_meet=meet,
+        video_fallback=fallback,
+        google_signin_redirect_uri=signin_redirect,
+        google_auth_url=auth_url,
+        google_token_url=token_url,
         registration_approval=approval,
     )

@@ -67,14 +67,15 @@ class NeutralEvent:
     start: datetime
     end: datetime
     app_link: str  # MedBridge appointment page (needs sign-in); the only text besides the title
+    meet: bool = True  # ask Google for a Meet link (video visit with SAAS_FLAG_GOOGLE_MEET on); else a plain event
 
     def body(self) -> dict:
         if self.start.tzinfo is None or self.end.tzinfo is None or self.end <= self.start:
             raise CalendarError("invalid_time_range")
-        return {
+        body = {
             "id": event_id_for(self.appointment_id),
             "summary": EVENT_TITLE,
-            "description": f"Join from MedBridge: {self.app_link}",
+            "description": f"{'Join' if self.meet else 'Details'} from MedBridge: {self.app_link}",
             "start": {"dateTime": self.start.isoformat()},
             "end": {"dateTime": self.end.isoformat()},
             "visibility": "private",
@@ -82,8 +83,10 @@ class NeutralEvent:
             "guestsCanInviteOthers": False,
             "attendees": [],  # never the patient
             "reminders": {"useDefault": True},
-            "conferenceData": {"createRequest": {"requestId": event_id_for(self.appointment_id), "conferenceSolutionKey": {"type": "hangoutsMeet"}}},
         }
+        if self.meet:
+            body["conferenceData"] = {"createRequest": {"requestId": event_id_for(self.appointment_id), "conferenceSolutionKey": {"type": "hangoutsMeet"}}}
+        return body
 
 
 @dataclass
@@ -144,8 +147,12 @@ class GoogleCalendarHttp:
         return r.json()["access_token"]
 
     def revoke(self, refresh_token: str) -> None:
+        """Ends MedBridge's access at Google (RFC 7009). Google answers 200, or 400 for a token that is
+        already invalid; anything else is reported so the disconnect is audited as not confirmed."""
         with self._client() as h:
-            h.post(REVOKE_URL, data={"token": refresh_token})
+            r = h.post(REVOKE_URL, data={"token": refresh_token})
+        if r.status_code not in (200, 400):
+            raise CalendarError(f"revoke_{r.status_code}")
 
     # -- calendar --
     def _call(self, method: str, path: str, token: str, **kw) -> httpx.Response:
@@ -170,7 +177,8 @@ class GoogleCalendarHttp:
 
     def upsert_event(self, token: str, calendar_id: str, ev: NeutralEvent) -> dict:
         body = ev.body()
-        q = {"conferenceDataVersion": "1", "sendUpdates": "none"}
+        # conferenceDataVersion=1 only when a Meet link is wanted (a plain event otherwise: no conference)
+        q = {"conferenceDataVersion": "1", "sendUpdates": "none"} if ev.meet else {"sendUpdates": "none"}
         r = self._call("PUT", f"/calendars/{calendar_id}/events/{body['id']}", token, params=q, json=body)
         if r.status_code == 404:
             r = self._call("POST", f"/calendars/{calendar_id}/events", token, params=q, json=body)

@@ -29,6 +29,8 @@ const ROUTES: readonly [method: string, rx: RegExp][] = [
   ["POST", /^\/auth\/mfa\/(enrol|remove)$/],
   ["POST", /^\/auth\/passkeys\/register\/options$/],
   ["POST", new RegExp(`^/auth/passkeys/${ID}/remove$`)],
+  // M10 INTEG: where a doctor's patients join a video visit (the $0 room link)
+  ["POST", /^\/doctor\/video-link$/],
 ];
 
 /** True when a refused call with step_up_required may be confirmed and repeated once. */

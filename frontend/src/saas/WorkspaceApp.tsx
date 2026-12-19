@@ -16,6 +16,7 @@ import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineGate } from "./offline/OfflineGate";
 import { clearOfflineData } from "./offline/register";
 import { StepUpHost } from "./auth/StepUp";
+import { IntegrationsCtx } from "./auth/extrasLogic";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -152,6 +153,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       <AccountSecurityCtx.Provider value={security}>
         {/* M10 Phase 2a (FR-19): consent changes, export and account changes ask "Confirm it is you", then retry */}
         <StepUpHost target={client} security={security} />
+        <IntegrationsCtx.Provider value={client}>
         <SwitchableWorkspace
           client={client}
           me={me}
@@ -176,6 +178,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
             }
           }}
         />
+        </IntegrationsCtx.Provider>
       </AccountSecurityCtx.Provider>
     );
   }

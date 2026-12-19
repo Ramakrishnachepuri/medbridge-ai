@@ -44,12 +44,14 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
     c = m10(SAAS_EMAIL_SENDER="none")
     opts = c.get("/api/v2/auth/options").json()
     assert opts == {
-        "google": {"enabled": False, "client_id": None},
+        "google": {"enabled": False, "client_id": None, "mode": None},
         "registration": "off",
         "password_sign_in": False,
         "password_reset": False,
         "passkeys": {"enabled": False, "rp_id": None},
         "google_calendar": False,
+        "google_meet": False,
+        "video_fallback": "none",
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)
