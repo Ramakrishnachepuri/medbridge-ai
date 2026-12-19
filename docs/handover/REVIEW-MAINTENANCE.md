@@ -38,6 +38,7 @@ Every API variable is listed in [SAAS-ENV.md](SAAS-ENV.md); the review values ar
 |---|---|---|
 | Blueprint and workflow guards | `cd backend && python -m pytest tests_render -v` (needs `pyyaml`, `pytest`) | CI job `render-yaml` |
 | Review site e2e (six browsers, one worker) | `VITE_API_BASE=http://127.0.0.1:8766 npm run build:review`, then `SAAS_DATABASE_URL=<empty PG16 db> PW_BROWSERS=chromium,mobile,firefox,webkit,iphone,tablet npm run test:e2e:review` (`REVIEW_E2E_RESET=1` for local reruns) | CI job `e2e-review` |
+| Prescription notices e2e (M10 track RX) | email off: runs inside `test:e2e:review` (`REVIEW_E2E_RX=1`, Chromium, Pixel 7, Firefox; public check on, in-app notice on, email off). Email on: `npm run test:e2e:review:rx-email` after a same-origin build (`VITE_API_BASE=/ npm run build:review`); it needs the https same-origin layout (`REVIEW_E2E_SAME_ORIGIN=1`) for the links in the email and starts the local fake Resend (`scripts/fake-resend.mjs`, loopback only, never a real host). Not in CI yet: CI's `e2e-review` job is the cross-origin http layout | local; email-off part in CI job `e2e-review` |
 | Backup round trip | see the job steps; uses the real scripts | CI job `backup-roundtrip` |
 | Docker stack | `docker compose -f docker-compose.saas.yml -f docker/compose.ci.yml up -d` + smoke | CI job `docker` |
 | Bundle guard | `node scripts/check-bundle.mjs dist-review review` (runs inside `build:review`); production builds fail if review code leaks in | every build |
