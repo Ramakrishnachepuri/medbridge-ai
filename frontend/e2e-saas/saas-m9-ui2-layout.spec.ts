@@ -26,6 +26,10 @@ async function openWs(page: Page, ws: string) {
 
 async function noSideways(page: Page, where: string) {
   const width = page.viewportSize()!.width;
+  // CI #206: the workspace shell chooses the side menu (768 px and wider) or the bottom bar from a media
+  // query (useDesktop), whose change event fires at the browser's next rendering step after a resize. Measure
+  // the layout this size shows, not the in-between moment when a 390 px window still holds the 232 px menu.
+  if ((await page.getByTestId("ws-nav").count()) > 0) await expect(page.getByTestId("ws-sidebar")).toHaveCount(width >= 768 ? 1 : 0);
   const r = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
   expect(r.doc, `${where}: page wider than the screen`).toBeLessThanOrEqual(width);
   expect(r.body, `${where}: page wider than the screen`).toBeLessThanOrEqual(width);

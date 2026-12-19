@@ -143,15 +143,15 @@ test("docfix 2: amend the signed v2 and sign it, prescribe in the same visit, si
   await med.selectOption(value!);
   await page.getByTestId("rx-add").click();
   await expect(page.getByTestId("rx-item")).toHaveCount(1, { timeout: 30_000 });
+  // CI #206: wait for the checks result before acting on it, as a doctor reads it before approving. The
+  // "I have reviewed these checks" box is drawn in the same render as the checks list, so once the result is
+  // shown it is either there (tick it) or not needed. (isVisible() does not wait, so it cannot be the wait.)
   await page.getByTestId("rx-run-checks").click();
-  await page.getByTestId("rx-approve").click();
+  await expect(page.getByTestId("rx-check").or(page.getByTestId("rx-checks-clear")).first()).toBeVisible();
   const ack = page.getByTestId("rx-ack");
-  if (await ack.isVisible({ timeout: 2000 }).catch(() => false)) {
-    if (!(await ack.isChecked())) {
-      await ack.check();
-      await page.getByTestId("rx-approve").click();
-    }
-  }
+  if ((await page.getByTestId("rx-check").count()) > 0) await ack.check();
+  else await expect(ack).toHaveCount(0);
+  await page.getByTestId("rx-approve").click();
   await stepUpIfAsked(page, page.getByTestId("rx-signed"));
   const qr = await page.getByTestId("rx-qr-text").innerText();
   const issued = page.waitForEvent("download");
