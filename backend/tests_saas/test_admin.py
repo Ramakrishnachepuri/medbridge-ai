@@ -402,9 +402,27 @@ def test_queue_has_no_patient_data_and_check_in_gives_tokens(login, owner):
     q = fd.get("/api/v2/admin/queue", params={"day": str(asha_day(owner))}).json()
     row = next(i for i in q["items"] if i["id"] == APPT_ASHA)
     # M10 final (gap 2): cancel_reason is a fixed code of the clinic's cancel, never the patient's visit reason
-    assert set(row) == {"id", "starts_at", "ends_at", "doctor_name", "mode", "kind", "status", "token", "checked_in_at", "can_check_in", "can_no_show", "can_cancel", "cancel_reason"}
+    assert set(row) == {
+        "id",
+        "starts_at",
+        "ends_at",
+        "doctor_name",
+        "mode",
+        "kind",
+        "status",
+        "token",
+        "checked_in_at",
+        "can_check_in",
+        "can_no_show",
+        "can_cancel",
+        "cancel_reason",
+    }
     assert all(i["cancel_reason"] in (None, "doctor_unavailable", "clinic_closed", "patient_asked", "emergency", "other") for i in q["items"])
-    assert not any(pid in json.dumps(q) for pid in PATIENT_IDS) and "reason" not in json.dumps(q).lower().replace('"cancel_reason"', "") and "synthetic)" not in json.dumps(q).replace("Dr Farah (synthetic)", "")
+    assert (
+        not any(pid in json.dumps(q) for pid in PATIENT_IDS)
+        and "reason" not in json.dumps(q).lower().replace('"cancel_reason"', "")
+        and "synthetic)" not in json.dumps(q).replace("Dr Farah (synthetic)", "")
+    )
     r = fd.post(f"/api/v2/admin/appointments/{APPT_ASHA}/check-in")
     assert r.status_code == 200 and r.json()["token"] == "C-1"
     assert fd.post(f"/api/v2/admin/appointments/{APPT_ASHA}/check-in").status_code == 409

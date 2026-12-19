@@ -1159,7 +1159,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 msg = str(e.diag.message_primary or "")
                 code = msg.partition(": ")[0]
                 h.audit(cur, c, "doctor.hours_read", "doctor", None, outcome="denied", details={"reason": code or "refused"})
-                raise Problem(404 if code == "not_found" else 403, code if code in ("not_found", "forbidden") else "forbidden", "Your hours at this clinic could not be opened.") from e
+                raise Problem(
+                    404 if code == "not_found" else 403, code if code in ("not_found", "forbidden") else "forbidden", "Your hours at this clinic could not be opened."
+                ) from e
 
     @app.get("/api/v2/patients/{pid}/timeline")
     def timeline(pid: str, c: Ctx = ctx_dep):

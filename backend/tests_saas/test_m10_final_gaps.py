@@ -121,7 +121,10 @@ def test_patient_refuses_a_waiting_request_and_it_can_never_be_approved(login, o
     assert r.status_code == 409 and r.json()["error"] == "refused_by_patient"
     owner.execute("RESET ROLE")
     with pytest.raises(psycopg.errors.RaiseException):
-        owner.execute("UPDATE mb.break_glass_sessions SET approver_user_id = '10000000-0000-0000-0000-00000000000a', approved_at = now(), expires_at = now() + interval '10 minutes' WHERE id = %s", (bid,))
+        owner.execute(
+            "UPDATE mb.break_glass_sessions SET approver_user_id = '10000000-0000-0000-0000-00000000000a', approved_at = now(), expires_at = now() + interval '10 minutes' WHERE id = %s",
+            (bid,),
+        )
     with pytest.raises(psycopg.errors.RaiseException):
         owner.execute("UPDATE mb.break_glass_sessions SET refused_at = NULL, refused_by_user_id = NULL WHERE id = %s", (bid,))
     # platform admins see the refusal; it is audited; the waiting count drops
