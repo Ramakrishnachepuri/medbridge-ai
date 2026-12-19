@@ -220,10 +220,13 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await page.getByTestId("adm-lang").selectOption("te");
     await expect(page.getByTestId("adm-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     // M10 Phase 2b (mockups c-*): the phone bottom bar (below 768 px) shows the short name "Hours" and keeps the
-    // full name as the button's accessible name; the side menu shows the full name.
+    // full name in the button's accessible name; the side menu shows the full name. CI #211 (axe
+    // label-content-name-mismatch): a phone bar name starts with the word it shows when that word is not a
+    // word of the full name (navConfig barName), so Telugu reads "<short>, <full>"; Hindi "समय" is a word of
+    // "समय-सारणी", so its name stays the full name alone.
     const phoneBar = (page.viewportSize()?.width ?? 1280) < 768;
     const sched = page.getByTestId("ws-nav-schedules");
-    await expect(sched).toHaveAccessibleName("షెడ్యూల్‌లు");
+    await expect(sched).toHaveAccessibleName(phoneBar ? "సమయాలు, షెడ్యూల్‌లు" : "షెడ్యూల్‌లు");
     await expect(sched).toHaveText(phoneBar ? "సమయాలు" : "షెడ్యూల్‌లు");
     await page.getByTestId("adm-lang").selectOption("hi");
     await expect(sched).toHaveAccessibleName("समय-सारणी");

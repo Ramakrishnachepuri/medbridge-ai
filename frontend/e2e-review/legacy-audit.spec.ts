@@ -33,12 +33,14 @@ async function signIn(page: Page, ws: "patient" | "family" | "doctor" | "admin",
   await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 45_000 });
 }
 
-/** Every level-1 menu item and every tab a group names, as the ids openTab takes. */
+/** Every level-1 menu item and every tab a group names, as the ids openTab takes. CI #212: the menu
+ * element is drawn before the workspace's first reads answer and gets its items with them (the review
+ * API, 1.7 s runs read it empty), so the menu is read once those reads have answered and it has items. */
 async function menuIds(page: Page): Promise<string[]> {
-  await expect(page.getByTestId("ws-nav")).toBeAttached();
-  const ids = await page
-    .getByTestId("ws-nav")
-    .locator("[data-nav-item]")
+  const items = page.getByTestId("ws-nav").locator("[data-nav-item]");
+  await page.waitForLoadState("networkidle");
+  await expect(items.first()).toBeAttached();
+  const ids = await items
     .evaluateAll((els) =>
       els.flatMap((e) => {
         const kids = (e.getAttribute("data-nav-children") ?? "").split(/\s+/).filter(Boolean);
@@ -67,12 +69,30 @@ test.afterEach(() => {
   expect(errors).toEqual([]);
 });
 
+/**
+ * openTab, but the doctor's visit page (Consultations, a page of the Schedule group) draws its own steps in
+ * place of the group's switch (WorkspaceView hideSubNav, approved d-visit-1 to 5), so once it is pressed its
+ * switch button is gone and the Schedule group stays the open item (CI #212; as the phone audit's pressPage).
+ * Opened from the menu with no visit picked, it shows its empty state.
+ */
+async function openPage(page: Page, id: string) {
+  if (id !== "consultations") return openTab(page, id);
+  const group = page.getByTestId("ws-nav").locator('[data-nav-children~="consultations"]');
+  if (!(await group.isVisible())) await page.getByTestId("ws-nav-more").click();
+  await group.click();
+  const sw = page.getByTestId("ws-nav-consultations");
+  await sw.click();
+  await expect(sw).toHaveCount(0);
+  await expect(group).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("consult-empty")).toBeVisible();
+}
+
 async function walk(page: Page, ws: "patient" | "family" | "doctor" | "admin", email: string, atLeast: number) {
   await signIn(page, ws, email);
   const ids = await menuIds(page);
   expect(ids.length, `menu of ${email}`).toBeGreaterThanOrEqual(atLeast);
   for (const id of ids) {
-    await openTab(page, id);
+    await openPage(page, id);
     // let the screen's reads answer before judging it
     await page.waitForLoadState("networkidle");
     await expect(page.locator("main"), `${email} > ${id}`).not.toContainText(GENERIC);
