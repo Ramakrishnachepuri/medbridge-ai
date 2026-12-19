@@ -1,0 +1,209 @@
+# MedBridge SaaS | PRODUCTION Blueprint (Render, $0). NOT applied: nothing here exists on Render yet.
+#
+# This file is NOT render.yaml (the live v1.1.1 assistant API, service medbridge-api, branch main) and NOT
+# render.review.yaml (the review environment). Its two services have their OWN names, so applying it can
+# never change, rename or redeploy medbridge-api, medbridge-review-api or medbridge-review-web.
+# Apply it ONLY in the separate production Render workspace (PROD-DESIGN.md section 3: one free web service
+# per workspace, because 750 free instance hours cover one always-on service), during the owner session,
+# after the owner's written production approval:
+#   Render > New > Blueprint > repo medbridge-ai, branch saas-production, Blueprint Path render.production.yaml
+# Runbook: docs/handover/PRODUCTION-CUTOVER.md. Checklist: docs/handover/PRODUCTION-DATA-PROTECTION.md.
+# Spec: https://render.com/docs/blueprint-spec
+#
+# Rules (checked by CI, backend/tests_render/test_render_production_yaml.py):
+#   * every plan is free; no disk, scaling, preDeployCommand or extra instances; no card on the workspace
+#   * no key values here: generateValue or sync: false only; NEW keys, never copied from review
+#   * autoDeployTrigger off on both services; branch saas-production (a placeholder branch that does not exist
+#     until the owner approves production; nothing can build from it before then)
+#   * every integration flag OFF, public registration OFF, real patient onboarding OFF, no email sender
+#   * no database here: production data lives in Neon Free (Render free Postgres expires after 30 days and has
+#     no backups, https://render.com/docs/free)
+#   * no custom domain here: medbridge.rsprsai.com is added by hand at the cutover step (runbook C5), so a
+#     Blueprint sync can never move the live address
+
+previews:
+  generation: "off" # no PR previews (each would spend free hours and pipeline minutes)
+
+services:
+  # ---------------- API (FastAPI SaaS app, backend/medbridge/saas) ----------------
+  - type: web
+    name: medbridge-saas-api # NOT medbridge-api (v1.1.1) and NOT medbridge-review-api
+    runtime: python
+    plan: free
+    region: singapore # Neon project in AWS Singapore (ap-southeast-1), same part of the world
+    branch: saas-production # placeholder: created only after the owner's production approval
+    autoDeployTrigger: "off" # Manual Deploy only, by the owner
+    buildFilter:
+      paths: ["backend/**", "db/**", "data/**", "requirements-saas.txt"]
+    buildCommand: >-
+      pip install --no-cache-dir -r requirements-saas.txt &&
+      cd backend && python -m medbridge.hosted.build_index --fetch-model
+    # Free web services have no preDeployCommand, so the migrations run in the start command (idempotent).
+    # NO --seed (production never loads the synthetic seed) and NO review bootstrap (review only).
+    startCommand: >-
+      cd backend &&
+      python -m medbridge.saas.migrate &&
+      exec uvicorn medbridge.saas.app:create_app --factory --host 0.0.0.0 --port $PORT
+      --workers 1 --no-proxy-headers --no-access-log --no-server-header
+    # NO healthCheckPath on purpose: Render then probes the port over TCP only. An HTTP health check would
+    # call /api/v2/health (a database read) every few seconds while the API is awake, so the Neon compute
+    # could never scale to zero and the 100 CU-hours a month would run out in about 16 days of an awake
+    # API (0.25 CU x 24 h x 16 days = 96 CU-hours). The start command still proves the database (migrate
+    # fails without it), and scripts/prod/post-production-checks.sh reads /api/v2/health after each deploy.
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SAAS_ENV
+        value: prod # refuses the dev email codes, mock email/payment, simulated AI and every synthetic tenant
+      # PROD-B1 (built): MedBridge's own first-party sign-in (M10: password, passkeys, Google, step-up,
+      # first-party refresh cookie). On prod it starts ONLY when every safeguard holds
+      # (backend/medbridge/saas/prod_guard.py: secure host-only cookies on this one site, strong distinct
+      # generated keys, rate limits, password policy, step-up, no dev or review paths, no synthetic seed,
+      # registration off); otherwise the API refuses to start and names what is missing.
+      - key: AUTH_PROVIDER
+        value: local
+      - key: SAAS_DATABASE_URL
+        sync: false # owner pastes the Neon DIRECT (unpooled) connection string of role mb_app_login, ending
+        # ?sslmode=verify-full&sslrootcert=system&channel_binding=require (runbook N4)
+      # verify-full: TLS plus the server certificate and host name checked against the system CAs
+      # (https://neon.com/docs/connect/connect-securely). The API refuses a weaker sslmode in the URL.
+      - key: SAAS_DB_SSLMODE
+        value: verify-full
+      # Render generates each once (base64, 256-bit). NEW production values: never copied from review or
+      # any other environment. Losing SAAS_FIELD_KEY makes names, reasons and notes unreadable: the owner
+      # keeps an offline copy (PRODUCTION-DATA-PROTECTION.md K3).
+      - key: SAAS_JWT_SECRET
+        generateValue: true
+      - key: SAAS_TOTP_KEY
+        generateValue: true
+      - key: SAAS_FIELD_KEY
+        generateValue: true
+      # ONE site (Safari S15 + v1.1.1 device records on the same origin): the browser calls /api/v2 on
+      # https://medbridge.rsprsai.com and the static site rewrites /api/* to this service.
+      - key: SAAS_COOKIE_SAMESITE
+        value: strict
+      - key: SAAS_ALLOWED_ORIGINS
+        value: https://medbridge.rsprsai.com # exactly one origin, no trailing slash
+      # Client IP for the per-IP sign-in limits (docs/security/client-ip.md); hop count re-measured on
+      # production once (runbook V3).
+      - key: SAAS_TRUSTED_PROXIES
+        value: "10.0.0.0/8,127.0.0.1/32"
+      - key: SAAS_CLIENT_IP_HEADER
+        value: true-client-ip
+      - key: SAAS_TRUSTED_PROXY_HOPS
+        value: "3"
+      - key: SAAS_ROBOTS
+        value: noindex # owner decision D2: noindex until launch
+      # Self-hosted AI only; in prod the scripted note and transcript answer "AI unavailable" (fail closed).
+      - key: SAAS_TRANSCRIBER
+        value: mock
+      - key: SAAS_NOTE_PROVIDER
+        value: mock
+      - key: SAAS_NOTE_FALLBACK
+        value: none
+      - key: SAAS_ASSISTANT_RETRIEVER
+        value: faiss
+      # ---- every switch OFF (owner rule 2026-12-18 22:55: real patient onboarding off) ----
+      - key: SAAS_FLAG_PUBLIC_REGISTRATION
+        value: "off"
+      - key: SAAS_FLAG_GOOGLE_SIGNIN
+        value: "off"
+      - key: SAAS_FLAG_PASSKEYS
+        value: "off"
+      - key: SAAS_FLAG_GOOGLE_CALENDAR
+        value: "off"
+      - key: SAAS_EMAIL_SENDER
+        value: none # owner decision D3: no account email on production until Resend is approved
+      # Forward-compatible switch for the real patient onboarding gate (owner rule). With registration off and
+      # no email sender, nobody can be invited or create an account in any case.
+      - key: SAAS_FLAG_REAL_PATIENT_ONBOARDING
+        value: "off"
+      # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
+      # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
+      # the owner approves D5 and runs the one-time create script.
+      - key: PROD_VERIFICATION_ACCOUNTS
+        value: "off"
+
+  # ---------------- Web (static workspaces, CDN, managed TLS) ----------------
+  - type: web
+    name: medbridge-web # NOT medbridge-review-web
+    runtime: static
+    branch: saas-production
+    autoDeployTrigger: "off"
+    rootDir: frontend
+    buildFilter:
+      paths: ["frontend/**", "data/**"]
+    # The same build the rollback rehearsal used for the SaaS (ROLLBACK-REHEARSAL.md): root page as today
+    # (owner decision D1), the five workspaces at /patient.html, /family.html, /doctor.html, /admin.html.
+    # check-bundle.mjs runs in "production" mode inside build:demo and refuses review or demo-only markers.
+    buildCommand: npm ci && npm run build:demo
+    staticPublishPath: ./dist-demo
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # "/" = this site's own origin (one site); the page CSP is then connect-src 'self' plus the three
+      # medicine services. Baked in at build time.
+      - key: VITE_API_BASE
+        value: "/"
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow, noarchive # D2
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      # camera=(self): owner approved 2026-12-17 (DEC-4), the computer camera on this site only
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), geolocation=(), microphone=(self), payment=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      # The full page CSP is the build's <meta> tag (src/build/csp.ts). This header adds only what a <meta>
+      # policy cannot carry (frame-ancestors) and repeats three directives the meta tag already has, so the
+      # two policies together allow exactly what the meta tag allows.
+      - path: /*
+        name: Content-Security-Policy
+        value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*.html
+        name: Cache-Control
+        value: no-cache
+      - path: /
+        name: Cache-Control
+        value: no-cache # the root page (index.html) is not matched by /*.html
+      # The app-shell service worker (and, on a rollback, sw-retire.js in its place) is always revalidated.
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
+    routes:
+      # /api/* is proxied (a rewrite, not a redirect: the browser stays on medbridge.rsprsai.com).
+      # The host below is the API's onrender.com address. Render may add a suffix if the name is taken
+      # (as for medbridge-api-f8n7): the owner confirms the real address after the API exists and, if it
+      # differs, Hark changes this line in a reviewed commit before the web deploy (runbook R4).
+      - type: rewrite
+        source: /api/*
+        destination: https://medbridge-saas-api.onrender.com/api/*
+      - type: rewrite
+        source: /patient/*
+        destination: /patient.html
+      - type: rewrite
+        source: /family/*
+        destination: /family.html
+      - type: rewrite
+        source: /doctor/*
+        destination: /doctor.html
+      - type: rewrite
+        source: /admin/*
+        destination: /admin.html

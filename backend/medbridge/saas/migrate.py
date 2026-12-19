@@ -46,6 +46,8 @@ def seed_clock(raw: str | None) -> datetime | None:
 def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSettings | None = None, seed_now: datetime | None = None) -> list[str]:
     applied: list[str] = []
     st = settings or get_saas_settings()
+    if seed and st.env == "prod":
+        raise RuntimeError("production never loads the synthetic seed (--seed refused with SAAS_ENV=prod)")
     seed_now = seed_now or seed_clock(os.environ.get("MB_SEED_NOW"))
     with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
         if seed:
@@ -90,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     s = get_saas_settings()
     if a.reset and s.env not in ("dev", "test"):
         print("--reset is only allowed in dev or test", file=sys.stderr)
+        return 2
+    if a.seed and s.env == "prod":
+        print("--seed is refused with SAAS_ENV=prod: production never loads the synthetic seed", file=sys.stderr)
         return 2
     for v in apply(s.database_url, seed=a.seed, reset=a.reset):
         print("applied", v)

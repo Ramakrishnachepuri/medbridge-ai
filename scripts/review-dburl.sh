@@ -71,6 +71,14 @@ mb_sha256() {
   if command -v sha256sum > /dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
 }
 
+# Production (scripts/prod/prod-db.sh, MB_PROD_DB=1): Neon terminates TLS at its proxy, so pg_stat_ssl reads
+# false even for an encrypted session (https://neon.com/docs/connect/connect-securely). The production
+# scripts set MB_PROD_DB=1, and these two functions are then replaced by the stricter production rules
+# (remote = sslmode=verify-full only, encryption confirmed on the client side). Unset = review rules above.
+if [ "${MB_PROD_DB:-}" = "1" ]; then
+  . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/prod/prod-db.sh"
+fi
+
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then
   set -euo pipefail
   mb_db_url "${1:?postgresql:// URL}" | sed -E 's#^(postgres(ql)?://[^:@/?]*):[^@/?]*@#\1:***@#'

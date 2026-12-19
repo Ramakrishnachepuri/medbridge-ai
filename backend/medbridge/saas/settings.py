@@ -94,7 +94,13 @@ class SaasSettings:
         if not (300 <= self.session_idle_s <= self.session_max_s):
             raise ValueError("SAAS_SESSION_IDLE_S must be between 300 seconds and the 12-hour session limit")
         if self.env == "prod" and self.auth_provider == "local":
-            raise ValueError("the local/dev auth provider cannot run in prod")
+            # PROD-B1: MedBridge's own sign-in runs on production only with every safeguard on. The keys are
+            # checked here (so migrate refuses weak keys too); the rest at start-up (prod_guard.require).
+            from .prod_guard import key_problems
+
+            weak = key_problems(self)
+            if weak:
+                raise ValueError("production start refused (AUTH_PROVIDER=local): " + "; ".join(weak))
 
 
 @lru_cache

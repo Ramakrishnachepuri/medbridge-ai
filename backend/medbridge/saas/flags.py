@@ -28,6 +28,9 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
     SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
     SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
+    PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
+                                  MedBridge Verification Clinic accounts (verification.py) may sign in,
+                                  read-only, for the authenticated post-production checks.
 
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
@@ -106,6 +109,7 @@ class Flags:
     rx_email_daily_cap: int = 30
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
+    verification_accounts: bool = False  # D5: PROD_VERIFICATION_ACCOUNTS (production only, off by default)
 
     @property
     def accounts(self) -> bool:
@@ -201,6 +205,10 @@ def load(env: str) -> Flags:
             if not _https_origin_ok(o, env) or not (host == rp_id or host.endswith("." + rp_id)):
                 raise FlagError("SAAS_WEBAUTHN_ORIGINS: exact https origins on the RP ID's domain")
 
+    verification = _bool("PROD_VERIFICATION_ACCOUNTS")
+    if verification and env != "prod":
+        raise FlagError("PROD_VERIFICATION_ACCOUNTS is for production only (review and dev have their own synthetic accounts)")
+
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
     redirect = g("SAAS_GCAL_REDIRECT_URI", "").strip()
     if gcal:
@@ -284,4 +292,5 @@ def load(env: str) -> Flags:
         rx_email_daily_cap=ints("SAAS_RX_EMAIL_DAILY_CAP", 30, 0, 1000),
         resend_url=resend_url,
         registration_approval=approval,
+        verification_accounts=verification,
     )
