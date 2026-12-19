@@ -12,7 +12,7 @@ import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import type { AccountsApi, FlowStarted, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
-import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
+import { authErrorText, googlePageOk, googleReturn, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
 
@@ -92,6 +92,11 @@ export interface AuthFlowProps {
   invite?: string;
   /** Overridable for tests: Google's account chooser and the browser's passkey prompts. */
   google?: (clientId: string, nonce: string) => Promise<string>;
+  /** M10 INTEG redirect flow, overridable for tests: this page's query string (Google's code and state come
+   * back here), going to Google's page, and taking the code out of the address bar. */
+  search?: string;
+  navigate?: (url: string) => void;
+  replaceUrl?: (url: string) => void;
   credentials?: { get(o: PublicKeyCredentialRequestOptions): Promise<PublicKeyCredential>; create(o: PublicKeyCredentialCreationOptions): Promise<PublicKeyCredential> };
 }
 
@@ -118,6 +123,7 @@ export function AuthFlow(p: AuthFlowProps) {
   const [err, setErr] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [linkTicket, setLinkTicket] = useState<string | null>(null);
   // M10 Phase 2b (owner acceptance): primary buttons stay filled and pressable; a form is checked when its
   // button is pressed, each message sits under its field, and the cursor goes to the first field to fix.
   const [fe, setFe] = useState<Partial<Record<string, AuthKey>>>({});
@@ -163,6 +169,18 @@ export function AuthFlow(p: AuthFlowProps) {
     p.session.adopt(t);
     setPassword("");
     setPassword2("");
+    if (linkTicket) {
+      // Continue with Google found this account's address: the person has now signed in with the account's
+      // own password (and second step), so Google is linked (the server checks that sign-in again).
+      const ticket = linkTicket;
+      setLinkTicket(null);
+      try {
+        await api.googleLink(ticket);
+        setInfo(at(lang, "googleLinked"));
+      } catch {
+        /* the sign-in itself stands; linking can be tried again with Continue with Google */
+      }
+    }
     if (t.mfa === "enrol_required") return go({ s: "enrol", secret: (await p.session.mfaEnrol()).secret });
     await p.onSignedIn();
   };
@@ -173,15 +191,44 @@ export function AuthFlow(p: AuthFlowProps) {
       if (m === "email_code" && !r.step.methods.includes("totp")) await api.sendEmailCode(r.step.flow_id);
       return go({ s: "code", step: r.step, method: m });
     }
-    setInfo(r.link.message);
+    setLinkTicket(r.link.link_ticket || null);
+    if (screen.s !== "signin") go({ s: "signin" });
+    setInfo(at(lang, "googleLinkFirst"));
   };
   const passkeySignIn = (flowId?: string) => run(async () => session(await api.passkeySignIn((o) => creds.get(o), flowId)), "passkeyFailed");
-  const google = () =>
+  // acceptTerms: the create screen's tick box (a new account needs it); the sign-in screen sends false, so a
+  // person without an account is asked to agree on the create screen first (terms_required).
+  const google = (acceptTerms = false) =>
     run(async () => {
+      if (options.google.mode === "redirect") {
+        // OpenID Connect code flow: Google's own page, then back to this page with a one-time code (below)
+        const { auth_url } = await api.googleStart(acceptTerms, p.invite ?? "");
+        if (!googlePageOk(auth_url)) throw new ApiError(400, "google_invalid", "");
+        (p.navigate ?? ((u: string) => window.location.assign(u)))(auth_url);
+        return;
+      }
       const n = await api.googleNonce();
       const credential = await (p.google ?? googleCredential)(options.google.client_id ?? n.client_id, n.nonce);
-      await result(await api.googleSignIn(credential, p.invite ?? ""));
-    });
+      await result(await api.googleSignIn(credential, p.invite ?? "", acceptTerms));
+    }, "googleFailed");
+  // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
+  const returned = useRef(false);
+  useEffect(() => {
+    if (returned.current || options.google.mode !== "redirect") return;
+    const search = p.search ?? (typeof window === "undefined" ? "" : window.location.search);
+    const back = googleReturn(search);
+    if (!back) return;
+    returned.current = true;
+    const clean = p.replaceUrl ?? ((u: string) => window.history.replaceState(null, "", u));
+    clean(typeof window === "undefined" ? "/" : window.location.pathname);
+    if ("error" in back) {
+      setInfo(at(lang, "googleCancelled"));
+      return;
+    }
+    setInfo(at(lang, "googleWorking"));
+    void run(async () => result(await api.googleCallback(back.code, back.state)), "googleFailed");
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
   const layout = (heading: AuthKey, body: React.ReactNode, testId: string, langs = false) => (
@@ -310,14 +357,14 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           {options.google.enabled ? (
             <>
-              <GoogleButton label={t("google")} onClick={() => void google()} disabled={busy} />
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true) : setErr(t("termsNeeded")))} disabled={busy} />
               <OrDivider>{t("orWithEmail")}</OrDivider>
             </>
           ) : null}
           <ErrorLine text={err} />
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-create-email", !email.trim() && "needEmail"], ["auth-create-password", password.length < 10 && "shortPassword"]]) && void run(async () => {
             if (!terms) throw new ApiError(400, "terms_required", "");
-            const flow = await api.registerStart(email, password, name.trim(), p.invite ?? "");
+            const flow = await api.registerStart(email, password, name.trim(), p.invite ?? "", terms);
             go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
           }))}>
             <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />

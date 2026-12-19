@@ -26,6 +26,7 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
   passkey_invalid: "passkeyFailed",
   factor_required: "factorNeeded",
   mismatch: "mismatch",
+  google_invalid: "googleFailed",
 });
 
 /** The words for an error of a sign-in or account call; `fallback` is used for a refused first step. */
@@ -58,6 +59,28 @@ export function passkeysSupported(): boolean {
  * registration request body and never used to choose a page (no navigation reads it). */
 export function pageInvite(): string | undefined {
   return typeof window === "undefined" ? undefined : inviteFrom(window.location.search);
+}
+
+/** What Google sent back to this page in the redirect flow: a one-time code and our state, or an error
+ * (the person closed or refused Google's page). Anything else in the address is ignored. */
+export function googleReturn(search: string): { code: string; state: string } | { error: true } | null {
+  const q = new URLSearchParams(search);
+  const state = q.get("state") ?? "";
+  if (!/^[A-Za-z0-9_-]{16,256}$/.test(state)) return null;
+  if (q.get("error")) return { error: true };
+  const code = q.get("code") ?? "";
+  if (!code || code.length > 2048 || !/^[\x21-\x7e]+$/.test(code)) return null;
+  return { code, state };
+}
+
+/** Google's own sign-in page, or (dev and test builds) a local stand-in on this computer. */
+export function googlePageOk(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (u.protocol === "https:" && u.hostname === "accounts.google.com") || (import.meta.env.DEV ? /^https?:$/.test(u.protocol) && /^(127\.0\.0\.1|localhost)$/.test(u.hostname) : false);
+  } catch {
+    return false;
+  }
 }
 
 /** The invitation token in ?invite= (letters, digits, - and _ only; anything else is ignored). */

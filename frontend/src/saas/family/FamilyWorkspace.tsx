@@ -16,6 +16,7 @@ import { pt } from "../patient/ptText";
 import { tp } from "../patient/i18n";
 import type { Lang, PatientApi, Person, Records } from "../patient/types";
 import { OtherDevicesButton } from "../shell/OtherDevices";
+import { AccountExtrasButton } from "../auth/AccountExtras";
 import { fmtWhen } from "../shell/format";
 import type { InAppNotice } from "../types";
 import { REVEAL_MARGIN, revealPageTop } from "../ui/reveal";
@@ -251,6 +252,7 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
         <SectionHeader id="fam-dev-h" title={ft(lang, "devices")} />
         <p className="m-0 text-[14px] text-[#5f6166]">{ft(lang, "devicesLine")}</p>
         {onSignOut ? <span><OtherDevicesButton lang={lang} tenantId={tenantId} wide /></span> : null}
+        {onSignOut ? <span><AccountExtrasButton lang={lang} tenantId={tenantId} wide /></span> : null}
       </section>
       {onSignOut ? <Button kind="secondary" className="justify-self-start" icon="logout" onClick={onSignOut} testId="fam-signout">{ft(lang, "signOut")}</Button> : null}
     </div>

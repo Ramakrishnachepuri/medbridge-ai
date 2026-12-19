@@ -15,6 +15,7 @@ import { DsIcon, InitialsAvatar, Segmented, Sheet } from "../ds/components";
 import { initialsOf } from "../ds/initials";
 import { at } from "../auth/authText";
 import { OtherDevicesButton } from "./OtherDevices";
+import { AccountExtrasButton } from "../auth/AccountExtras";
 import { HelpTip } from "./parts";
 import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
@@ -293,6 +294,7 @@ export function WorkspaceShell(p: ShellProps) {
             {p.topActions}
             {desktop ? lang : null}
             {desktop && p.onSignOut ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide /> : null}
+            {desktop && p.onSignOut ? <AccountExtrasButton lang={p.lang} tenantId={p.tenantId} wide /> : null}
             {user}
             {signOut}
           </span>
@@ -304,6 +306,7 @@ export function WorkspaceShell(p: ShellProps) {
           {!desktop ? <span className="ml-auto">{lang}</span> : null}
           {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width */}
           {p.onSignOut && !desktop ? <OtherDevicesButton lang={p.lang} tenantId={p.tenantId} wide={false} /> : null}
+          {p.onSignOut && !desktop ? <AccountExtrasButton lang={p.lang} tenantId={p.tenantId} wide={false} /> : null}
         </div>
         {badge.solo ? (
           <p className="m-0 border-b border-[#e4dfe1] bg-white px-3 py-1.5 text-[14px] font-semibold text-brand-600 md:px-5" data-testid="role-solo-note">

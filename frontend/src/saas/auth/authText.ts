@@ -117,6 +117,12 @@ export const AUTH_TEXT = Object.freeze({
   stepCheck: ["Confirm and continue", "నిర్ధారించి కొనసాగండి", "पुष्टि करें और आगे बढ़ें"],
   cancel: ["Cancel", "రద్దు చేయండి", "रद्द करें"],
   code: ["Code", "కోడ్", "कोड"],
+  // M10 INTEG: Continue with Google by redirect (the page Google sends the person back to)
+  googleWorking: ["Finishing your Google sign-in...", "మీ Google సైన్ ఇన్ పూర్తి చేస్తున్నాం...", "आपका Google साइन इन पूरा हो रहा है..."],
+  googleFailed: ["Google sign-in did not work. Please try again.", "Google సైన్ ఇన్ పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "Google साइन इन नहीं हो पाया। कृपया फिर से कोशिश करें।"],
+  googleCancelled: ["Google sign-in was stopped. Nothing was changed.", "Google సైన్ ఇన్ ఆపివేయబడింది. ఏదీ మారలేదు.", "Google साइन इन रोक दिया गया। कुछ नहीं बदला।"],
+  googleLinkFirst: ["You already have a MedBridge account with this email. Sign in with your password once, and Google will be linked to it.", "ఈ ఈమెయిల్‌తో మీకు ఇప్పటికే MedBridge ఖాతా ఉంది. ఒకసారి మీ పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి, Google దానికి జోడించబడుతుంది.", "इस ईमेल से आपका MedBridge खाता पहले से है। एक बार अपने पासवर्ड से साइन इन करें, Google उससे जुड़ जाएगा।"],
+  googleLinked: ["Google is now linked to your account. Next time you can use Continue with Google.", "Google ఇప్పుడు మీ ఖాతాకు జోడించబడింది. ఇకపై Google తో కొనసాగండి వాడవచ్చు.", "Google अब आपके खाते से जुड़ गया है। अगली बार Google से जारी रखें इस्तेमाल कर सकते हैं।"],
   // /gcal/callback
   gcalTitle: ["Google Calendar", "Google క్యాలెండర్", "Google कैलेंडर"],
   gcalWorking: ["Connecting your Google Calendar...", "మీ Google క్యాలెండర్‌ను కలుపుతున్నాం...", "आपका Google कैलेंडर जोड़ा जा रहा है..."],

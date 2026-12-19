@@ -23,6 +23,7 @@ import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
 import { AuthFlow, AuthLayout } from "./auth/AuthScreens";
 import { pageInvite } from "./auth/authErrors";
 import { StepUpHost } from "./auth/StepUp";
+import { IntegrationsCtx } from "./auth/extrasLogic";
 import { Button, Note, TextField } from "./ds/components";
 import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineGate } from "./offline/OfflineGate";
@@ -156,6 +157,7 @@ export default function CommonSignIn() {
     return (
       <AccountSecurityCtx.Provider value={security}>
         <StepUpHost target={client} security={security} passkeyConfirm={passkeyConfirm} />
+        <IntegrationsCtx.Provider value={client}>
         <SwitchableWorkspace
           client={client}
           me={state.me}
@@ -167,6 +169,7 @@ export default function CommonSignIn() {
             document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
           }}
         />
+        </IntegrationsCtx.Provider>
       </AccountSecurityCtx.Provider>
     );
   }

@@ -1021,8 +1021,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return after_first_factor(str(linked["user_id"]), "google", device_label, ip, request)
         if existing:
             return JSONResponse(
+                # 200 like the "verify" step (M10 INTEG): a next step, not an error. A 409 made the web client's
+                # request layer throw and drop the link ticket, so the link screen could never open.
                 {"step": "link_required", "link_ticket": ticket, "message": "You already have a MedBridge account with this email. Sign in with it once to link Google."},
-                409,
+                200,
             )
         if S.env != "prod" and not email.endswith("@example.test"):
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")

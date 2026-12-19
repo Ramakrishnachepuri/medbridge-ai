@@ -173,7 +173,7 @@ def test_redirect_links_only_after_the_existing_accounts_own_sign_in_and_staff_k
     url, bind = start(c)
     code, state = g.authorize(url, email=EMAIL["asha"])
     r = callback(c, code, state, bind)
-    assert r.status_code == 409 and r.json()["step"] == "link_required" and r.json()["link_ticket"]
+    assert r.status_code == 200 and r.json()["step"] == "link_required" and r.json()["link_ticket"]
     staff_with_totp(c, owner, "kiran")
     owner.execute("INSERT INTO mb_auth.google_identities (sub, user_id, email) VALUES ('kiran-sub-1', %s, %s)", (U["kiran"], EMAIL["kiran"]))
     url, bind = start(c)

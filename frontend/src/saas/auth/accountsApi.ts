@@ -16,12 +16,17 @@ export interface Requester {
 }
 
 export interface SignInOptions {
-  google: { enabled: boolean; client_id: string | null };
+  /** mode (M10 INTEG): "redirect" = OpenID Connect code flow through MedBridge's server (no Google script on
+   * the page); "script" = Google's own script in the page. Older servers send no mode: treated as "script". */
+  google: { enabled: boolean; client_id: string | null; mode?: "redirect" | "script" | null };
   registration: "off" | "invite" | "public";
   password_sign_in: boolean;
   password_reset: boolean;
   passkeys: { enabled: boolean; rp_id: string | null };
   google_calendar: boolean;
+  /** M10 INTEG: a Meet link for video visits (with Google Calendar), and the $0 fallback (the doctor's own room link). */
+  google_meet?: boolean;
+  video_fallback?: "none" | "doctor_link";
 }
 
 export interface SessionTokens {
@@ -151,7 +156,7 @@ export interface AccountsApi {
   passwordSignIn(email: string, password: string, deviceLabel?: string): Promise<SignInResult>;
   sendEmailCode(flowId: string): Promise<void>;
   verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
-  registerStart(email: string, password: string, displayName?: string, invite?: string): Promise<FlowStarted>;
+  registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean): Promise<FlowStarted>;
   registerVerify(flowId: string, codeOrLink: { code?: string; link?: string }): Promise<SessionTokens>;
   forgot(email: string): Promise<FlowStarted>;
   reset(flowId: string, codeOrLink: { code?: string; link?: string }, newPassword: string, extra?: { totp_code?: string; lost_factor?: boolean }): Promise<{ ok: true } | RecoveryPending>;
@@ -159,7 +164,11 @@ export interface AccountsApi {
   recoveryFinishStart(recoveryId: string): Promise<void>;
   recoveryFinishVerify(recoveryId: string, code: string): Promise<void>;
   googleNonce(): Promise<{ nonce: string; client_id: string }>;
-  googleSignIn(credential: string, invite?: string): Promise<SignInResult>;
+  googleSignIn(credential: string, invite?: string, acceptTerms?: boolean): Promise<SignInResult>;
+  /** Redirect flow: the address of Google's own sign-in page for this attempt (state, nonce and PKCE are kept on the server). */
+  googleStart(acceptTerms: boolean, invite?: string): Promise<{ auth_url: string }>;
+  /** Redirect flow: the one-time code and state Google sent back to this page. */
+  googleCallback(code: string, state: string): Promise<SignInResult>;
   googleLink(linkTicket: string): Promise<void>;
   passkeySignIn(get: (o: PublicKeyCredentialRequestOptions) => Promise<PublicKeyCredential>, flowId?: string): Promise<SessionTokens>;
   passkeyAdd(create: (o: PublicKeyCredentialCreationOptions) => Promise<PublicKeyCredential>, label: string): Promise<SessionTokens>;
@@ -184,7 +193,8 @@ export function httpAccounts(h: Requester): AccountsApi {
       await post("/auth/login/email-code", { flow_id: flowId });
     },
     verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
-    registerStart: async (email, password, displayName = "", invite = "") => flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite })),
+    registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false) =>
+      flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms })),
     registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
     forgot: async (email) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim() })),
     reset: (flowId, c, newPassword, extra = {}) =>
@@ -199,8 +209,15 @@ export function httpAccounts(h: Requester): AccountsApi {
       await post("/auth/recovery/finish/verify", { recovery_id: recoveryId, code: code.trim() });
     },
     googleNonce: () => post("/auth/google/nonce"),
-    async googleSignIn(credential, invite = "") {
-      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite }));
+    async googleSignIn(credential, invite = "", acceptTerms = false) {
+      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite, accept_terms: acceptTerms }));
+    },
+    async googleStart(acceptTerms, invite = "") {
+      const r = await post<{ auth_url: string }>("/auth/google/start", { accept_terms: acceptTerms, invite });
+      return { auth_url: String(r.auth_url) };
+    },
+    async googleCallback(code, state) {
+      return asSignIn(await post<Json>("/auth/google/callback", { code, state }));
     },
     async googleLink(linkTicket) {
       await post("/auth/google/link", { link_ticket: linkTicket });

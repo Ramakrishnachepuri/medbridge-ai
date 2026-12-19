@@ -101,7 +101,7 @@ def test_google_links_to_an_existing_account_only_after_its_own_sign_in(m10, own
     email = "link.me@example.test"
     t = register(c, email)
     r = google_signin(c, issuer, sub="999000111", email=email)
-    assert r.status_code == 409 and r.json()["step"] == "link_required"
+    assert r.status_code == 200 and r.json()["step"] == "link_required"
     ticket = r.json()["link_ticket"]
     assert owner.execute("SELECT count(*) FROM mb_auth.google_identities WHERE sub = '999000111'").fetchone()[0] == 0
     # a session that did not sign in with the password cannot link (here: the registration session)
