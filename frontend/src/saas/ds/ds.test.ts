@@ -65,7 +65,7 @@ describe("components", () => {
   });
   it("M10 final UI: every button label wraps inside its button and is never cut (no truncate, no nowrap), still 44 px or taller", () => {
     for (const b of [
-      html(createElement(Button, { wrap: true, testId: "b" }, "Add to care plan for Asha (synthetic)")),
+      html(createElement(Button, { testId: "b" }, "Add to care plan for Asha (synthetic)")),
       html(createElement(Button, { testId: "b" }, "Save")),
       html(createElement(Button, { testId: "b", small: true, kind: "secondary" }, "\u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c38\u0c2e\u0c3e\u0c1a\u0c3e\u0c30\u0c02")),
     ]) {
