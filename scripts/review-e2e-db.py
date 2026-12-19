@@ -171,7 +171,7 @@ INSERT INTO mb.slots (id, tenant_id, doctor_id, clinic_id, starts_at, ends_at, m
 INSERT INTO mb.appointments (id, tenant_id, patient_id, doctor_id, slot_id, booked_by_user_id, kind, mode, status, consent_id, idempotency_key) VALUES
  ('13000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '40000000-0000-0000-0000-0000000000d1', '12000000-0000-0000-0000-0000000e2e01', '10000000-0000-0000-0000-000000000001', 'first', 'video', 'confirmed', '30000000-0000-0000-0000-0000000e2e01', 'e2e-rx-asha');
 INSERT INTO mb.access_grants (id, tenant_id, patient_id, grantee_user_id, grantee_role, source, appointment_id, consent_id, scopes, valid_from, valid_until, status) VALUES
- ('32000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'doctor', 'appointment', '13000000-0000-0000-0000-0000000e2e01', '30000000-0000-0000-0000-0000000e2e01', '{demographics,reports,appointments}', now() - interval '1 hour', now() + interval '3 days', 'active')
+ ('32000000-0000-0000-0000-0000000e2e01', '00000000-0000-0000-0000-0000000000d1', '20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000004', 'doctor', 'appointment', '13000000-0000-0000-0000-0000000e2e01', '30000000-0000-0000-0000-0000000e2e01', '{demographics,reports,appointments,notes,prescriptions}', now() - interval '1 hour', now() + interval '3 days', 'active')
 """
 
 

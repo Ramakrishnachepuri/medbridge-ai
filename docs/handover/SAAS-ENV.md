@@ -45,6 +45,11 @@ stops the API at start-up (`medbridge/saas/flags.py`). Owner steps: `mbsaas/m10/
 | `SAAS_FLAG_GOOGLE_SIGNIN` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`. `SAAS_GOOGLE_ISSUER` / `SAAS_GOOGLE_JWKS_URL` (fake issuer) only in dev/test. |
 | `SAAS_FLAG_PASSKEYS` | `off` (default), `on` | needs `SAAS_WEBAUTHN_RP_ID` (the final domain) and `SAAS_WEBAUTHN_ORIGINS` (exact https origins). |
 | `SAAS_FLAG_GOOGLE_CALENDAR` | `off` (default), `on` | needs `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET` (secret), `SAAS_GCAL_REDIRECT_URI`, `SAAS_APP_BASE_URL`; `SAAS_GCAL_ADAPTER=fake` dev/test only. |
+| `SAAS_FLAG_RX_PATIENT_NOTIFY` | `off` (default), `on` | M10 track RX: in-app "A new prescription is ready" notice at signing (no medicine names). |
+| `SAAS_FLAG_EMAIL_NOTIFICATIONS` | `off` (default), `on` | M10 track RX: neutral prescription email with a 72-hour sign-in link (`/patient.html#rx=<token>`), only with the patient's `email_updates` consent (Privacy > Consents) and no opt-out or bounce. Needs an email sender; with `resend` also `RESEND_API_KEY`. Own daily cap `SAAS_RX_EMAIL_DAILY_CAP` (default 30) inside the shared Resend cap. |
+| `SAAS_FLAG_RX_PUBLIC_VERIFY` | `off` (default), `on` | M10 track RX: public check `GET /api/v2/verify/rx/{code}` and the page at `/#v=<code>` (QR on the PDF): valid / withdrawn / replaced / invalid, date, doctor, clinic; never the patient or a medicine. Codes are signed with `SAAS_RX_VERIFY_KEY` (base64 32 bytes, optional; default derived from `SAAS_FIELD_KEY`; changing either invalidates printed codes). |
+| `SAAS_FLAG_RESEND_WEBHOOKS` | `off` (default), `on` | M10 track RX: `POST /api/v2/webhooks/resend` (Svix signature) moves the doctor's email status to delivered / bounced; needs `RESEND_WEBHOOK_SECRET` (secret, `whsec_...`). |
+| `SAAS_RESEND_API_URL` | unset (default) | local e2e only: a loopback fake Resend (`http://127.0.0.1:<port>`, `scripts/fake-resend.mjs`); refused in prod and for any other host. |
 
 ## Sign-in and sessions (what changed)
 
