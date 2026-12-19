@@ -74,8 +74,13 @@ eachSize((size) => {
     await expect(page.getByTestId("queue-cancel-confirm")).toHaveCount(0);
     await expect(row.getByTestId("queue-status")).toHaveText("Confirmed");
     await row.getByTestId("queue-cancel").click();
+    // M10 final (gap 2): Cancel visit with no reason picked says so at the reasons and cancels nothing
+    await pressAndSee(page.getByTestId("queue-cancel-yes"), page.getByTestId("queue-why-missing"));
+    await expect(row.getByTestId("queue-status")).toHaveText("Confirmed");
+    await page.getByTestId("queue-why-clinic_closed").check();
     await pressAndSee(page.getByTestId("queue-cancel-yes"), page.getByTestId("adm-ok").filter({ hasText: "Cancelled" }));
     await expect(row.getByTestId("queue-status")).toHaveText(/Cancelled/);
+    await expect(row.getByTestId("queue-cancel-reason")).toHaveText("The clinic is closed");
   });
 
   test("clinic admin: Team (c-team, c-doctor, c-staff, c-invite): invite checks the email and the role on press, at the field", async ({ page }) => {

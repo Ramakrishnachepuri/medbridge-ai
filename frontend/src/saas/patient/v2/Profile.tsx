@@ -12,11 +12,11 @@ import { confirmedCountry, useCountryChoice } from "../../shell/prefs";
 import { CountryPicker } from "../AskView";
 import { countryName, emergencyNumbers } from "../emergency";
 import { errText, useProfileCountry } from "../hooks";
-import { blankProfile, type PersonRow, ProfileForm } from "../ProfileSection";
+import { blankProfile, type PersonRow, ProfileForm, profileInit } from "../ProfileSection";
 import { DeleteFlow } from "../DeleteFlow";
 import { RestoreCtx } from "../restoreParts";
 import { rt, v1 } from "../restoreText";
-import type { ProfileIn } from "../restoreTypes";
+import type { ProfileIn, ProfileUnreadable } from "../restoreTypes";
 import type { PatientApi, PatientTab } from "../types";
 import { vt } from "./text";
 import { Badge, H2, Narrow, Screen } from "./ui";
@@ -27,7 +27,7 @@ import { LegalArticle } from "../../legal/LegalView";
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 const LANG_NAME: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिंदी" };
 
-type S = { id: "main" } | { id: "edit"; pid?: string; init: ProfileIn } | { id: "country" } | { id: "legal"; doc: LegalDoc };
+type S = { id: "main" } | { id: "edit"; pid?: string; init: ProfileIn; unreadable?: ProfileUnreadable } | { id: "country" } | { id: "legal"; doc: LegalDoc };
 
 export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, onChanged, onNav, onSignOut, from }: { from?: string; api: PatientApi; people: PersonRow[]; pid: string; lang: Lang; setLang: (l: Lang) => void; tenantId?: string; onPick: (id: string) => void; onChanged: (pickId?: string) => void; onNav: (t: PatientTab, sub?: string) => void; onSignOut?: () => void }) {
   const restore = useContext(RestoreCtx);
@@ -58,7 +58,7 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
     if (!restore) return;
     try {
       const f = await restore.profile(p.id);
-      nav.push({ id: "edit", pid: p.id, init: { kind: f.kind, name: f.name, dob: f.dob, age: f.age, relationship: f.relationship, language: f.language, sex: f.sex, in_india: f.in_india, conditions: f.conditions, notes: f.notes } });
+      nav.push({ id: "edit", pid: p.id, ...profileInit(f) });
     } catch (e) {
       setMsg((m) => ({ err: errText(e), seq: m.seq + 1 }));
     }
@@ -139,13 +139,13 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
   );
 }
 
-function EditPerson({ lang, s, onBack, onSaved, onDeleted }: { lang: Lang; s: { pid?: string; init: ProfileIn }; onBack: () => void; onSaved: (id: string) => void; onDeleted: (name: string) => void }) {
+function EditPerson({ lang, s, onBack, onSaved, onDeleted }: { lang: Lang; s: { pid?: string; init: ProfileIn; unreadable?: ProfileUnreadable }; onBack: () => void; onSaved: (id: string) => void; onDeleted: (name: string) => void }) {
   const restore = useContext(RestoreCtx)!;
   const [del, setDel] = useState(false);
   return (
     <Screen title={s.pid ? vt(lang, "editDetails") : vt(lang, "addPerson")} onBack={onBack} lang={lang} testId="pa-profile-edit" tab="account">
       <Narrow>
-        <ProfileForm key={s.pid ?? "new"} api={restore} lang={lang} init={s.init} pid={s.pid} onCancel={onBack} onSaved={onSaved} />
+        <ProfileForm key={s.pid ?? "new"} api={restore} lang={lang} init={s.init} unreadable={s.unreadable} pid={s.pid} onCancel={onBack} onSaved={onSaved} />
         {s.pid && s.init.kind === "dependent" ? <div className="mt-4"><Button kind="ghost" icon="trash" onClick={() => setDel(true)} testId="prof-delete">{v1(lang, "delete")}</Button></div> : null}
       </Narrow>
       {del && s.pid ? (

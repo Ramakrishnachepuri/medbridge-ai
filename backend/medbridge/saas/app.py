@@ -256,7 +256,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         return JSONResponse(body, status_code=200 if ok else 503)
 
     def name_of(pid, blob) -> str:
-        return fieldcrypt.open_(s, "patients.display_name_enc", str(pid), blob)
+        return fieldcrypt.open_lenient(s, "patients.display_name_enc", str(pid), blob, "patient")[0]  # M10 final: an older row reads blank, never a 500
 
     def notice_version(cur, purpose: str, lang: str) -> str:
         """The version of the notice the person was shown: the newest one for that language."""
@@ -751,10 +751,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         step_up(c)
         with tx("mb_app", c.db()) as cur:
             need(cur, c, "break_glass.request")
-            cur.execute("SELECT requester_user_id, patient_id, approved_at FROM break_glass_sessions WHERE id = %s", (bid,))
+            cur.execute("SELECT requester_user_id, patient_id, approved_at, refused_at FROM break_glass_sessions WHERE id = %s", (bid,))
             row = cur.fetchone()
             if not row or row["approved_at"]:
                 raise Problem(404, "not_found")
+            if row["refused_at"]:  # M10 final (gap 3): the patient refused; the database trigger refuses it too
+                audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]), outcome="denied", details={"reason": "refused_by_patient"})
+                raise Problem(409, "refused_by_patient", "The patient refused this emergency access request, so it cannot be approved.")
             if str(row["requester_user_id"]) == c.p.user_id:
                 audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]), outcome="denied")
                 raise Problem(403, "second_approver_required", "A different admin must approve.")

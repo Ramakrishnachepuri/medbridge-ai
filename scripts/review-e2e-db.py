@@ -4,6 +4,7 @@
     python scripts/review-e2e-db.py restore    # before EVERY test (e2e-review/fixtures.ts, auto fixture)
     python scripts/review-e2e-db.py sessions <email> idle|absolute|revoke|stale   # M9 DEC-7 (session.spec.ts)
     python scripts/review-e2e-db.py legacy-shapes   # M10 docfix (docfix.spec.ts): rows shaped like older builds
+    python scripts/review-e2e-db.py legacy-shapes-all   # M10 final (legacy-audit.spec.ts): the same plus older rows for every workspace
 
 legacy-shapes adds to Ravi's record (Dr Kiran, solo practice) rows like those the live review database holds
 after several builds: an open visit with a signed note v1 replaced by a signed v2 (the seeded note's own
@@ -159,6 +160,56 @@ ALTER TABLE mb.prescription_items ENABLE TRIGGER USER; ALTER TABLE mb.encounters
 """
 
 
+# M10 final (GAPS track, legacy audit of the five workspaces): older-shaped rows outside the doctor record, as
+# earlier builds or a damaged copy could have left them. Ravi's name and profile notes stored as plaintext
+# (before field encryption), Asha's profile notes sealed with another key, a join link stored as plaintext on
+# Asha's video visit, an older visit of Ravi's that is completed and one that was refunded, an emergency
+# session of an older build (approved, ended, not reviewed, none of the 0035 refusal columns set). Synthetic data only.
+LEGACY_SHAPES_ALL = """
+ALTER TABLE mb.patients DISABLE TRIGGER USER; ALTER TABLE mb.appointments DISABLE TRIGGER USER; ALTER TABLE mb.slots DISABLE TRIGGER USER;
+UPDATE mb.patients SET display_name_enc = convert_to('Ravi (synthetic)', 'UTF8'), notes_enc = convert_to('conditions: none (older build, not JSON)', 'UTF8') WHERE id = %(p)s;
+UPDATE mb.patients SET notes_enc = '\\x6631'::bytea || decode(repeat('00', 44), 'hex') WHERE id = %(asha)s;
+UPDATE mb.appointments SET video_ref_enc = convert_to('https://meet.example.test/older-build', 'UTF8'), video_provider = 'jitsi' WHERE id = '13000000-0000-0000-0000-000000000001';
+INSERT INTO mb.slots (id, tenant_id, doctor_id, starts_at, ends_at, mode, status) VALUES
+ ('12000000-0000-0000-0000-00000000dc01', %(t)s, %(d)s, now() - interval '40 days', now() - interval '40 days' + interval '20 minutes', 'video', 'booked'),
+ ('12000000-0000-0000-0000-00000000dc02', %(t)s, %(d)s, now() - interval '35 days', now() - interval '35 days' + interval '20 minutes', 'video', 'booked');
+INSERT INTO mb.appointments (id, tenant_id, patient_id, doctor_id, slot_id, booked_by_user_id, kind, mode, status, consent_id, idempotency_key, reason_enc)
+ SELECT '13000000-0000-0000-0000-00000000dc01', %(t)s, %(p)s, %(d)s, '12000000-0000-0000-0000-00000000dc01', %(pu)s, 'first', 'video', 'completed', c.id, 'legacy-a1', convert_to('older plaintext reason', 'UTF8')
+   FROM mb.consents c WHERE c.patient_id = %(p)s ORDER BY c.given_at LIMIT 1;
+INSERT INTO mb.appointments (id, tenant_id, patient_id, doctor_id, slot_id, booked_by_user_id, kind, mode, status, consent_id, idempotency_key)
+ SELECT '13000000-0000-0000-0000-00000000dc02', %(t)s, %(p)s, %(d)s, '12000000-0000-0000-0000-00000000dc02', %(pu)s, 'first', 'video', 'refunded', c.id, 'legacy-a2'
+   FROM mb.consents c WHERE c.patient_id = %(p)s ORDER BY c.given_at LIMIT 1;
+INSERT INTO mb.break_glass_sessions (id, tenant_id, patient_id, requester_user_id, approver_user_id, reason, approved_at, expires_at, created_at) VALUES
+ ('1b000000-0000-0000-0000-00000000dc01', '00000000-0000-0000-0000-000000000001', %(p)s, '10000000-0000-0000-0000-000000000009', '10000000-0000-0000-0000-00000000000a',
+  'Older build emergency drill (synthetic) for the audit', now() - interval '10 days', now() - interval '10 days' + interval '30 minutes', now() - interval '10 days');
+ALTER TABLE mb.patients ENABLE TRIGGER USER; ALTER TABLE mb.appointments ENABLE TRIGGER USER; ALTER TABLE mb.slots ENABLE TRIGGER USER;
+"""
+
+
+def _apply(url: str, script: str, ids: dict) -> None:
+    with psycopg.connect(url) as c:  # one transaction: all rows or none
+        for stmt in (x.strip() for x in script.split(";")):
+            if stmt:
+                c.execute(stmt, ids if "%(" in stmt else None)
+
+
+LEGACY_IDS = {
+    "t": "00000000-0000-0000-0000-0000000000d1",
+    "p": "20000000-0000-0000-0000-000000000002",
+    "d": "40000000-0000-0000-0000-0000000000d1",
+    "u": "10000000-0000-0000-0000-000000000004",
+    "pu": "10000000-0000-0000-0000-000000000002",
+    "asha": "20000000-0000-0000-0000-000000000001",
+}
+
+
+def legacy_shapes_all() -> None:
+    admin, db = _target()
+    url = admin.rsplit("/", 1)[0] + "/" + db
+    _apply(url, LEGACY_SHAPES + LEGACY_SHAPES_ALL, LEGACY_IDS)
+    print("legacy-shapes-all: the doctor record shapes, plus older patient, visit, emergency and transcript rows")
+
+
 def legacy_shapes() -> None:
     admin, db = _target()
     url = admin.rsplit("/", 1)[0] + "/" + db
@@ -178,7 +229,9 @@ if __name__ == "__main__":
         restore()
     elif cmd == "legacy-shapes":
         legacy_shapes()
+    elif cmd == "legacy-shapes-all":
+        legacy_shapes_all()
     elif cmd == "sessions" and len(sys.argv) == 4:
         sessions(sys.argv[2], sys.argv[3])
     else:
-        _fail("usage: review-e2e-db.py snapshot|restore|legacy-shapes|sessions <email> idle|absolute|revoke")
+        _fail("usage: review-e2e-db.py snapshot|restore|legacy-shapes|legacy-shapes-all|sessions <email> idle|absolute|revoke")

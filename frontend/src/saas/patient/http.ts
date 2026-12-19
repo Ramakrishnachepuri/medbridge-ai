@@ -60,6 +60,9 @@ export class HttpPatient implements PatientApi {
   accessHistory(pid: string) {
     return this.h.request<AccessHistory>("GET", `/patient/${e(pid)}/access-history`);
   }
+  async refuseEmergency(id: string) {
+    await this.h.request("POST", `/patient/emergency-access/${e(id)}/refuse`);
+  }
   async people() {
     return (await this.h.request<Items<Person>>("GET", "/family/people")).items;
   }

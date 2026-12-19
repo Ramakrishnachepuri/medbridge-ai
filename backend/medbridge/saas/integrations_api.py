@@ -151,7 +151,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             items = cur.fetchall()
             cur.execute("SELECT display_name_enc FROM patients WHERE id = %s", (r["patient_id"],))
             prow = cur.fetchone()
-            pname = fieldcrypt.open_(S, "patients.display_name_enc", str(r["patient_id"]), prow["display_name_enc"]) if prow else ""
+            pname = fieldcrypt.open_lenient(S, "patients.display_name_enc", str(r["patient_id"]), prow["display_name_enc"], "patient")[0] if prow else ""
             lines: list[tuple[str, str]] = [
                 ("body", f"Doctor: {r['doctor_name']} ({r['council']} {r['registration_number']})"),
                 ("body", f"Patient: {pname or 'shown in the MedBridge app'}"),
@@ -204,7 +204,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 raise Problem(403, "no_access", "Only the patient (or their guardian) can export the whole record.")
             cur.execute("SELECT id, display_name_enc, dob, sex, language::text AS language, is_synthetic FROM patients WHERE id = %s", (pid,))
             p = cur.fetchone()
-            p["name"] = fieldcrypt.open_(S, "patients.display_name_enc", pid, p.pop("display_name_enc"))
+            p["name"] = fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, p.pop("display_name_enc"), "patient")[0]
             cur.execute("SELECT id, purpose::text AS purpose, given_at, expires_at, withdrawn_at FROM consents WHERE patient_id = %s ORDER BY given_at", (pid,))
             consents = cur.fetchall()
             cur.execute("SELECT id, report_date, lab_name FROM reports WHERE patient_id = %s ORDER BY report_date", (pid,))

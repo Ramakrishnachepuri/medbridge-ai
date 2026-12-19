@@ -86,6 +86,14 @@ class StatusIn(BaseModel):
     reason: str = Field(default="", max_length=300)
 
 
+class PauseIn(BaseModel):
+    paused: bool
+
+
+DOCTOR_STAGE = {"waiting": ("applied", "under_review"), "done": ("verified", "suspended", "rejected")}
+CANCEL_REASONS = ("doctor_unavailable", "clinic_closed", "patient_asked", "emergency", "other")
+
+
 class ClinicIn(BaseModel):
     name: str = Field(max_length=120)
     city: str = Field(max_length=80)
@@ -298,8 +306,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return call(c, "clinic.update", "adm_clinic_save(%s::jsonb)", (json.dumps({**body.model_dump(), "id": _uuid(cid)}),))
 
     @app.get("/api/v2/admin/doctors")
-    def doctors(status: str = "", c: Ctx = ctx_dep):
-        return {"items": call(c, "doctor.list", "adm_doctors(%s)", (status or None,))}
+    def doctors(status: str = "", stage: str = "", c: Ctx = ctx_dep):
+        # M10 final (I3): Doctor checks show two lists, Waiting (applied, under review) and Done (verified,
+        # suspended, rejected); `stage` picks one, `status` still filters to one status.
+        if stage and stage not in DOCTOR_STAGE:
+            raise Problem(422, "invalid", "Stage is waiting or done.")
+        items = call(c, "doctor.list", "adm_doctors(%s)", (status or None,))
+        return {"items": [d for d in items if not stage or d["status"] in DOCTOR_STAGE[stage]]}
+
+    @app.post("/api/v2/admin/doctors/{did}/pause")
+    def doctor_pause(did: str, body: PauseIn, c: Ctx = ctx_dep):
+        return call(c, "doctor.pause", "adm_doctor_pause(%s, %s)", (_uuid(did), body.paused))
 
     @app.put("/api/v2/admin/doctors/{did}/profile")
     def doctor_profile(did: str, body: DoctorProfileIn, c: Ctx = ctx_dep):
@@ -365,7 +382,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/admin/appointments/{aid}/status")
     def appt_status(aid: str, body: StatusIn, c: Ctx = ctx_dep):
-        return call(c, "appointment.status", "adm_set_appointment_status(%s, %s)", (_uuid(aid), body.status))
+        # M10 final (gap 2): a clinic cancel carries one of the fixed reason codes (CANCEL_REASONS)
+        return call(c, "appointment.status", "adm_set_appointment_status(%s, %s, %s)", (_uuid(aid), body.status, body.reason or None))
 
     # ---------------- plan, payments, refunds ----------------
     @app.get("/api/v2/admin/subscription")

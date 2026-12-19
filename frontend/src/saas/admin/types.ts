@@ -14,6 +14,11 @@ export interface Overview {
   doctors: Record<string, number>;
   appointments_today: number;
   checked_in_today: number;
+  /** M10 final (gap 1): the clinic's no-shows today and open times still bookable today; null on the platform, absent from an older server. */
+  no_show_today?: number | null;
+  open_today?: number | null;
+  /** Doctors this clinic has paused for new bookings (gap 4). */
+  doctors_paused?: number | null;
   break_glass_waiting: number | null;
   break_glass_to_review: number | null;
   tenants: number | null;
@@ -91,6 +96,9 @@ export interface Doctor {
   checks_passed: number;
   checks_required: number;
   clinics: string[];
+  /** M10 final (gap 4): set while this clinic has paused the doctor's new bookings. */
+  paused_at?: string | null;
+  upcoming_visits?: number;
 }
 export interface DoctorProfileIn {
   council?: string;
@@ -172,7 +180,13 @@ export interface QueueItem {
   can_check_in: boolean;
   can_no_show: boolean;
   can_cancel: boolean;
+  /** M10 final (gap 2): why the clinic cancelled (one of CANCEL_REASONS), when it said. */
+  cancel_reason?: CancelReason | null;
 }
+export const CANCEL_REASONS = ["doctor_unavailable", "clinic_closed", "patient_asked", "emergency", "other"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+/** M10 final (gap 5, I3): Doctor checks show two lists. */
+export const DOCTOR_STAGE = { waiting: ["applied", "under_review"], done: ["verified", "suspended", "rejected"] } as const;
 export interface Queue {
   day: string;
   /** M9-TZ (0027): the clinic's zone; the queue's day and times are in it. */
@@ -256,7 +270,10 @@ export interface BreakGlass {
   reviewed_at: string | null;
   patient_notified_at: string | null;
   mine: boolean;
-  state: "awaiting_approval" | "active" | "ended" | "reviewed";
+  /** M10 final (gap 3): "refused" once the patient refused it (refused_at); can_review for the second admin. */
+  state: "awaiting_approval" | "active" | "ended" | "reviewed" | "refused";
+  refused_at?: string | null;
+  can_review?: boolean;
   reads: number;
 }
 export interface Flag {
@@ -348,7 +365,9 @@ export interface AdminApi {
   generateSlots(t: string, weeks: number, scheduleId?: string | null): Promise<{ created: number; weeks: number; skipped_doctors: string[] }>;
   queue(t: string, day?: string): Promise<Queue>;
   checkIn(t: string, apptId: string): Promise<string>;
-  setAppointmentStatus(t: string, apptId: string, status: "no_show" | "cancelled_by_clinic"): Promise<void>;
+  setAppointmentStatus(t: string, apptId: string, status: "no_show" | "cancelled_by_clinic", reason?: CancelReason): Promise<void>;
+  /** M10 final (gap 4): the clinic admin pauses (or resumes) a doctor's new bookings at this clinic. */
+  pauseDoctor(t: string, doctorId: string, paused: boolean): Promise<void>;
   subscription(t: string): Promise<Subscription>;
   payments(t: string): Promise<Payment[]>;
   refund(t: string, paymentId: string, amountPaise: number, reason: string, idempotencyKey: string): Promise<Json>;

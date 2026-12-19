@@ -210,7 +210,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def name_of(cur, pid: str) -> str:
         cur.execute("SELECT display_name_enc FROM patients WHERE id = %s", (pid,))
         row = cur.fetchone()
-        return fieldcrypt.open_(S, "patients.display_name_enc", pid, row["display_name_enc"]) if row else ""
+        return fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, row["display_name_enc"], "patient")[0] if row else ""
 
     def names_for(c: Ctx, pids: list[str]) -> dict[str, str]:
         """Names are encrypted at rest: decrypt only the ones RLS lets this caller read (owner, or a family
@@ -219,7 +219,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return {}
         with tx("mb_app", c.db()) as cur:
             cur.execute("SELECT id::text, display_name_enc FROM patients WHERE id = ANY(%s::uuid[])", (pids,))
-            return {r["id"]: fieldcrypt.open_(S, "patients.display_name_enc", r["id"], r["display_name_enc"]) for r in cur.fetchall()}
+            return {r["id"]: fieldcrypt.open_lenient(S, "patients.display_name_enc", r["id"], r["display_name_enc"], "patient")[0] for r in cur.fetchall()}
 
     def pid_of(v: str) -> str:
         return _uuid(v)
@@ -264,6 +264,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             r = run(cur, c, "patient.home", "pt_home(%s)", (pid,))
             r["name"] = name_of(cur, pid) if r.get("show_name") else None
+            # M10 final (gap 3): emergency access requests the person can still refuse (owner only, else null)
+            r["emergency_waiting"] = run(cur, c, "patient.home", "pt_emergency_waiting(%s)", (pid,))
             return r
 
     @app.get("/api/v2/patient/{pid}/records")
@@ -338,6 +340,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.get("/api/v2/patient/{pid}/access-history")
     def history(pid: str, c: Ctx = ctx_dep):
         return call(c, "access_history.read", "pt_access_history(%s)", (pid_of(pid),))
+
+    @app.post("/api/v2/patient/emergency-access/{bid}/refuse")
+    def emergency_refuse(bid: str, c: Ctx = ctx_dep):
+        # M10 final (gap 3): the person refuses an emergency access request (or ends an open one). Refusing
+        # only takes access away, so it needs no fresh code; it is audited as break_glass.refused.
+        return call(c, "break_glass.refuse", "pt_emergency_refuse(%s)", (_uuid(bid),))
 
     # ---------------- family workspace ----------------
     @app.get("/api/v2/family/people")

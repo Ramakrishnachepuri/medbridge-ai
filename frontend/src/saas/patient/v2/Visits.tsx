@@ -9,7 +9,7 @@ import { BTN, FOCUS } from "../../ds/tokens";
 import type { Lang } from "../../shell/i18n";
 import { useLoad, errText } from "../hooks";
 import { type DoctorGroup, defaultPlace, groupDirectory, istText, localText, newBookingKey, rupeesOf, slotMinutes } from "../logic";
-import { modeText, pt, statusText } from "../ptText";
+import { cancelReasonText, modeText, pt, statusText } from "../ptText";
 import type { Appointment, Directory, DirectoryDoctor, PatientApi, PatientTab, Slot } from "../types";
 import { dateStrip, dayParts, istTime, matchDoctor, saveFile, slotsByPart, splitVisits, visitIcs } from "./logic";
 import { vt } from "./text";
@@ -117,6 +117,7 @@ function VisitsList({ api, lang, appts, err, groups, past, flash, onPast, onOpen
                     <span className="mt-1 flex flex-wrap items-center gap-2">
                       <span data-testid="pa-appt-status"><Badge kind={statusKind(a.status)}>{statusText(lang, a.status)}</Badge></span>
                       {a.status === "completed" ? <span>{vt(lang, "noteReady")}</span> : null}
+                      {a.status === "cancelled_by_clinic" && cancelReasonText(lang, a.cancel_reason) ? <span data-testid="pa-appt-cancel-reason">{pt(lang, "cancelWhy", { reason: cancelReasonText(lang, a.cancel_reason) })}</span> : null}
                     </span>
                   </>
                 }
@@ -167,6 +168,8 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
     ...(mins ? [{ k: "length", label: vt(lang, "duration"), value: vt(lang, "minutes", { n: mins }) }] : []),
     { k: "fee", label: vt(lang, "fee"), value: a.fee_paise ? rupeesOf(a.fee_paise)! : vt(lang, "feeNone") },
     { k: "status", label: vt(lang, "status"), value: <Badge kind={statusKind(a.status)}>{statusText(lang, a.status)}</Badge> },
+    // M10 final (gap 2): why the clinic cancelled, when it said
+    ...(a.status === "cancelled_by_clinic" && cancelReasonText(lang, a.cancel_reason) ? [{ k: "why", label: vt(lang, "whyCancelled"), value: <span data-testid="pa-visit-cancel-reason">{pt(lang, "cancelWhy", { reason: cancelReasonText(lang, a.cancel_reason) })}</span> }] : []),
   ];
   return (
     <Screen title={vt(lang, "visitWith", { doctor: a.doctor_name })} onBack={onBack} lang={lang} testId="pa-visit" tab="bookings">

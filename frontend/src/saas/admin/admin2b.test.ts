@@ -138,8 +138,8 @@ describe("Appointments (c-queue, c-cancel)", () => {
     }
   });
   it("Cancel opens one sheet; Keep changes nothing; Cancel visit cancels and the result shows at the row", async () => {
-    const calls: [string, string][] = [];
-    await mount(createElement(FrontDesk, { api: fake({ queue: async () => QUEUE, setAppointmentStatus: async (_t: string, id: string, s: string) => void calls.push([id, s]) }), t: "t", lang: "en" }));
+    const calls: string[][] = [];
+    await mount(createElement(FrontDesk, { api: fake({ queue: async () => QUEUE, setAppointmentStatus: async (_t: string, id: string, s: string, r?: string) => void calls.push(r ? [id, s, r] : [id, s]) }), t: "t", lang: "en" }));
     await click(q("queue-cancel"));
     const sheet = q("queue-cancel-confirm")!;
     expect(sheet.getAttribute("role")).toBe("dialog");
@@ -148,8 +148,14 @@ describe("Appointments (c-queue, c-cancel)", () => {
     expect(q("queue-cancel-confirm")).toBeNull();
     expect(calls).toEqual([]);
     await click(q("queue-cancel"));
+    // M10 final (gap 2): Cancel visit without a reason says so at the reasons and sends nothing
     await click(q("queue-cancel-yes"));
-    expect(calls).toEqual([["a1", "cancelled_by_clinic"]]);
+    expect(q("queue-why-missing")!.textContent).toBe("Please pick a reason. The patient sees it.");
+    expect(calls).toEqual([]);
+    await click(q("queue-why-doctor_unavailable"));
+    expect(q("queue-why-missing")).toBeNull();
+    await click(q("queue-cancel-yes"));
+    expect(calls).toEqual([["a1", "cancelled_by_clinic", "doctor_unavailable"]]);
     expect(q("adm-ok", all("queue-row")[0])!.textContent).toContain("Cancelled");
   });
 });

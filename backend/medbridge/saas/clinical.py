@@ -587,8 +587,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         r = cur.fetchone()
         if not r:
             return None
-        seg = fieldcrypt.open_(S, "scribe_transcripts.segments_enc", str(r["patient_id"]), r["segments_enc"])
-        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": json.loads(seg)}
+        # M10 final (legacy audit): an older-shaped transcript reads as no segments, marked unreadable
+        seg, ok = fieldcrypt.open_lenient(S, "scribe_transcripts.segments_enc", str(r["patient_id"]), r["segments_enc"], "scribe_transcript", r["id"])
+        try:
+            segments = json.loads(seg) if seg else []
+        except ValueError:
+            segments, ok = [], False
+        if not isinstance(segments, list):
+            segments, ok = [], False
+        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": segments, "unreadable": not ok}
 
     @app.post("/api/v2/encounters/{eid}/note-draft", status_code=201)
     def note_draft(eid: str, c: Ctx = ctx_dep):
@@ -1136,8 +1143,34 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 " AND cp.status = 'open' AND cp.due_on IS NOT NULL ORDER BY cp.due_on LIMIT 200"  # M7: every open follow-up (Follow-ups tab); Today shows the next 14 days
             )
             out["follow_ups"] = cur.fetchall()
+            # M10 final (gap 5): the doctor's own visits of today (the clinic's calendar day), still waiting
+            # (booked, checked in, in progress) or done (seen, did not come); cancelled visits are left out.
+            # Ids and times only: names come from the patients list, under the doctor's grants.
+            cur.execute(
+                "SELECT a.id, a.patient_id, a.status::text AS status, a.mode, a.kind, s.starts_at FROM appointments a JOIN slots s ON s.id = a.slot_id"
+                " WHERE a.doctor_id = my_doctor_id() AND zone_day(s.starts_at, ctx_tz()) = ctx_today()"
+                " AND a.status IN ('confirmed','checked_in','in_progress','completed','no_show') ORDER BY s.starts_at, a.id LIMIT 200"
+            )
+            out["today"] = cur.fetchall()
             h.audit(cur, c, "doctor.dashboard", "dashboard", None)
             return out
+
+    @app.get("/api/v2/doctor/my-hours")
+    def my_hours(c: Ctx = ctx_dep):
+        # M10 final (gap 6): Schedule > My hours, read only (the clinic admin sets hours in Schedules)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            try:
+                with cur.connection.transaction():
+                    cur.execute("SELECT dr_my_hours() AS r")
+                    return cur.fetchone()["r"]
+            except psycopg.errors.RaiseException as e:
+                msg = str(e.diag.message_primary or "")
+                code = msg.partition(": ")[0]
+                h.audit(cur, c, "doctor.hours_read", "doctor", None, outcome="denied", details={"reason": code or "refused"})
+                raise Problem(
+                    404 if code == "not_found" else 403, code if code in ("not_found", "forbidden") else "forbidden", "Your hours at this clinic could not be opened."
+                ) from e
 
     @app.get("/api/v2/patients/{pid}/timeline")
     def timeline(pid: str, c: Ctx = ctx_dep):

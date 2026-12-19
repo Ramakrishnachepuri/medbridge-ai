@@ -3,7 +3,7 @@
 // triggers and policies make every decision, exactly as on the server. Synthetic data only.
 import type { DemoDb } from "./db";
 import { askKeyword, draftNoteMock, noteLabel, rxLabel, SCRIPTS, transcribeMock } from "../saas/clinical/logic";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "../saas/clinical/types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "../saas/clinical/types";
 import { ApiError } from "../saas/types";
 
 type Row = Record<string, unknown>;
@@ -120,6 +120,10 @@ export class PgliteClinical implements ClinicalApi {
       const r = await q("SELECT title, body, ai_written FROM consent_notices WHERE purpose = 'consult_recording' AND language = $1::lang_code ORDER BY version DESC LIMIT 1", [lang]);
       return (r[0] ?? { title: "", body: "", ai_written: false }) as { title: string; body: string; ai_written: boolean };
     });
+  }
+  /** M10 final (gap 6): the same database function the API calls. */
+  myHours(t: string): Promise<MyHours> {
+    return this.as(t, async (q) => (await q("SELECT dr_my_hours() AS r"))[0].r as unknown as MyHours);
   }
   dashboard(t: string): Promise<Dashboard> {
     return this.as(t, async (q) => {

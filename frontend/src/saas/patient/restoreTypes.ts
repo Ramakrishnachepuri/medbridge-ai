@@ -47,11 +47,22 @@ export interface ProfileIn {
   in_india: boolean;
   conditions: string;
   notes: string;
+  /** M10 final: sent only when the person chose to type fresh details over a stored name or notes that could not be opened. */
+  replace_unreadable?: boolean;
 }
 export interface ProfileFull extends ProfileIn {
   id: string;
   guardian: boolean;
   age_shown: number | null;
+  /** M10 final (legacy audit): the stored name or notes could not be opened, so they read blank. */
+  unreadable?: boolean;
+  name_unreadable?: boolean;
+  notes_unreadable?: boolean;
+}
+/** Which stored parts of a profile could not be opened (from ProfileFull). */
+export interface ProfileUnreadable {
+  name: boolean;
+  notes: boolean;
 }
 
 export interface ImportPayload {

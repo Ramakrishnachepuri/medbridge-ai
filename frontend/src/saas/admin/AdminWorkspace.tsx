@@ -4,8 +4,8 @@
 // the final decision (db/migrations/0013_clinic_admin_workspace.sql). No patient names anywhere here.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REVEAL_MARGIN, ResultLine, reveal, useReveal, useRevealOnMount } from "../ui/reveal";
-import { ax, axs } from "./adText";
-import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Sheet } from "../ds";
+import { ax, axs, type AXKey } from "./adText";
+import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet } from "../ds";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
@@ -25,7 +25,10 @@ import {
   type Checks,
   type Clinic,
   type Count,
+  CANCEL_REASONS,
+  type CancelReason,
   type Doctor,
+  DOCTOR_STAGE,
   type FeatureRequest,
   type Flag,
   type Flags,
@@ -107,7 +110,7 @@ function Section({ title, icon, children, testId, right, showTitle = false }: { 
 }
 
 const statusTone = (s: string): "ok" | "warn" | "muted" | "brand" =>
-  ["verified", "active", "checked_in", "completed", "captured", "processed", "reviewed", "accepted"].includes(s) ? "ok" : ["suspended", "rejected", "no_show", "cancelled_by_clinic", "revoked", "expired", "failed"].includes(s) ? "warn" : ["under_review", "awaiting_approval", "ended", "invited", "pending"].includes(s) ? "brand" : "muted";
+  ["verified", "active", "checked_in", "completed", "captured", "processed", "reviewed", "accepted"].includes(s) ? "ok" : ["suspended", "rejected", "no_show", "cancelled_by_clinic", "revoked", "expired", "failed", "refused"].includes(s) ? "warn" : ["under_review", "awaiting_approval", "ended", "invited", "pending"].includes(s) ? "brand" : "muted";
 /** Counts from 1 to 4 come back as "<5" (small numbers are hidden); shown in words. */
 const countText = (c: Count | undefined, lang: Lang = "en") => (c === undefined ? "0" : c === "<5" ? ax(lang, "Fewer than 5") : String(c));
 
@@ -234,6 +237,7 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
   if (waiting > 0) needs.push(<AttentionRow key="d" icon="shield" testId="adm-needs-doctors" title={waiting === 1 ? ax(lang, "1 doctor is waiting for checks") : ax(lang, "{n} doctors are waiting for checks", { n: waiting })} sub={o.platform ? ax(lang, "Two different platform admins check every registration.") : ax(lang, "MedBridge checks every registration before the doctor sees patients.")} onClick={to("doctors")} />);
   if (o.platform && (o.break_glass_waiting ?? 0) > 0) needs.push(<AttentionRow key="bw" icon="alert" testId="adm-needs-bg" title={ax(lang, "Emergency access request")} sub={ax(lang, "Waiting for a second admin")} onClick={to("breakglass")} />);
   if (o.platform && (o.break_glass_to_review ?? 0) > 0) needs.push(<AttentionRow key="br" icon="alert" testId="adm-needs-bg-review" title={ax(lang, "Emergency session to review")} sub={ax(lang, "Another admin reviews it, then the patient is told")} onClick={to("breakglass")} />);
+  if (!o.platform && (o.doctors_paused ?? 0) > 0) needs.push(<AttentionRow key="p" icon="stethoscope" testId="adm-needs-paused" title={o.doctors_paused === 1 ? ax(lang, "1 doctor has new bookings paused") : ax(lang, "{n} doctors have new bookings paused", { n: o.doctors_paused ?? 0 })} sub={ax(lang, "Resume in Team when they can see patients again")} onClick={to("doctors")} />);
   if (!o.platform && o.open_invites > 0) needs.push(<AttentionRow key="i" icon="users" testId="adm-needs-invites" title={o.open_invites === 1 ? ax(lang, "1 invitation not accepted yet") : ax(lang, "{n} invitations not accepted yet", { n: o.open_invites })} sub={ax(lang, "Withdraw one that is no longer needed")} onClick={to("members")} />);
   return (
     <section className="grid gap-3" data-testid="adm-overview" aria-label={orgName}>
@@ -242,9 +246,11 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
         {o.tenant.is_synthetic ? <Chip tone="muted">{ax(lang, "Made-up test data")}</Chip> : null}
       </span>
       <h2 className="sr-only">{orgName}</h2>
-      <div className={`grid grid-cols-2 gap-2.5 ${o.platform ? "md:grid-cols-3 xl:grid-cols-5" : "xl:grid-cols-4"}`}>
+      <div className={`grid grid-cols-2 gap-2.5 ${o.platform ? "md:grid-cols-3 xl:grid-cols-5" : "md:grid-cols-3"}`}>
         {o.platform ? null : k(ax(lang, "Appointments today"), o.appointments_today, "today", "appointments")}
         {o.platform ? null : k(ax(lang, "Checked in today"), o.checked_in_today, "checked-in", "appointments")}
+        {o.platform ? null : k(ax(lang, "No-shows today"), o.no_show_today ?? null, "no-show", "appointments")}
+        {o.platform ? null : k(ax(lang, "Open times left today"), o.open_today ?? null, "open-today", "schedules")}
         {o.platform ? k(ax(lang, "Organisations"), o.tenants, "tenants", "organisations") : null}
         {o.platform ? k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "doctors-verified", "doctors") : null}
         {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), waiting, "doctors-review", "doctors", tip(lang, "doctorChecks"))}
@@ -261,6 +267,14 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
 }
 
 // ---------------------------------------------------------------- appointments (c-queue, c-cancel)
+/** M10 final (gap 2): the words for each clinic cancel reason (EN key of adText; the patient sees the same reason). */
+export const CANCEL_REASON_TEXT: Record<CancelReason, AXKey> = {
+  doctor_unavailable: "The doctor is not available",
+  clinic_closed: "The clinic is closed",
+  patient_asked: "The patient asked to cancel",
+  emergency: "An emergency at the clinic",
+  other: "Another reason",
+};
 /** The next day on the clinic's calendar (YYYY-MM-DD). */
 const nextDay = (d: string) => {
   const x = new Date(`${d}T12:00:00Z`);
@@ -276,6 +290,10 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
   const [q, err, reload] = useLoad<Queue>(() => api.queue(t, day).then((x) => ({ ...x })), [t, day]);
   const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const [confirming, setConfirming] = useState<string | null>(null);
+  // M10 final (gap 2): the cancel sheet asks why (one of the fixed reasons; nothing typed, so no health detail)
+  const [why, setWhy] = useState<CancelReason | null>(null);
+  const [whyMissing, setWhyMissing] = useState(false);
+  const askCancel = (id: string | null) => (setConfirming(id), setWhy(null), setWhyMissing(false));
   const zone = zoneLabel(q?.timezone ?? CLINIC_TZ);
   const doctors = [...new Set((q?.items ?? []).map((a) => a.doctor_name))].sort();
   const items = (q?.items ?? []).filter((a) => !doc || a.doctor_name === doc);
@@ -343,6 +361,7 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#5f6166]">
                 <span>{axs(lang, MODE_NAME[a.mode]) ?? a.mode}, {a.kind === "follow_up" ? ax(lang, "follow-up") : ax(lang, "first visit")}</span>
                 <Chip tone={statusTone(a.status)} testId="queue-status">{axs(lang, STATUS_NAME[a.status]) ?? a.status}</Chip>
+                {a.status === "cancelled_by_clinic" && a.cancel_reason && CANCEL_REASON_TEXT[a.cancel_reason] ? <span data-testid="queue-cancel-reason">{ax(lang, CANCEL_REASON_TEXT[a.cancel_reason])}</span> : null}
               </span>
             </span>
             <span className="flex flex-wrap items-center gap-2">
@@ -357,7 +376,7 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
                 </button>
               ) : null}
               {a.can_cancel ? (
-                <button type="button" className={bQuiet} aria-haspopup="dialog" onClick={() => setConfirming(a.id)} data-testid="queue-cancel">
+                <button type="button" className={bQuiet} aria-haspopup="dialog" onClick={() => askCancel(a.id)} data-testid="queue-cancel">
                   {ta(lang, "cancel")}
                 </button>
               ) : null}
@@ -368,14 +387,30 @@ export function FrontDesk({ api, t, lang }: { api: AdminApi; t: string; lang: La
       </ul>
       </div>
       {asked ? (
-        <Sheet title={ax(lang, "Cancel this visit?")} onClose={() => setConfirming(null)} lang={lang} testId="queue-cancel-confirm">
+        <Sheet title={ax(lang, "Cancel this visit?")} onClose={() => askCancel(null)} lang={lang} testId="queue-cancel-confirm">
           <p className="m-0 text-[16px] font-semibold">{ax(lang, "{time} with {doctor}, {day}.", { time: timeIst(asked.starts_at, q!.timezone), doctor: asked.doctor_name, day: fmtDay(day) })}</p>
           <p className="mt-2 text-[15px] text-[#38363a]">{ax(lang, "The doctor's access for this appointment ends now, and the time opens again for booking.")}</p>
+          <fieldset className="mt-3 grid gap-1.5" data-testid="queue-cancel-reasons" aria-invalid={whyMissing || undefined} aria-describedby={whyMissing ? "queue-why-msg" : undefined}>
+            <legend className="mb-1 text-[15px] font-semibold">{ax(lang, "Why is the clinic cancelling?")}</legend>
+            {CANCEL_REASONS.map((r) => (
+              <label key={r} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] border border-[#e4dfe1] px-3 text-[15px] has-[:checked]:border-[#800020]">
+                <input type="radio" name="queue-why" className="h-5 w-5 accent-[#800020]" checked={why === r} onChange={() => (setWhy(r), setWhyMissing(false))} data-testid={`queue-why-${r}`} />
+                {ax(lang, CANCEL_REASON_TEXT[r])}
+              </label>
+            ))}
+            {whyMissing ? <p id="queue-why-msg" role="alert" className="m-0 text-[14px] font-semibold text-danger" data-testid="queue-why-missing">{ax(lang, "Please pick a reason. The patient sees it.")}</p> : null}
+            <p className="m-0 text-[14px] text-[#5f6166]">{ax(lang, "The patient sees this reason with the cancelled visit.")}</p>
+          </fieldset>
           <div className="mt-4 flex flex-wrap gap-2.5 [&>*]:flex-1">
-            <button type="button" className={BTN.secondary} onClick={() => setConfirming(null)} data-testid="queue-cancel-no">
+            <button type="button" className={BTN.secondary} onClick={() => askCancel(null)} data-testid="queue-cancel-no">
               {ax(lang, "Keep")}
             </button>
-            <button type="button" className={BTN.danger} onClick={() => (setConfirming(null), void run(() => api.setAppointmentStatus(t, asked.id, "cancelled_by_clinic"), ax(lang, "Cancelled. The doctor's access for this appointment has ended."), `q:${asked.id}`))} data-testid="queue-cancel-yes">
+            <button type="button" className={BTN.danger} onClick={() => {
+                if (!why) return setWhyMissing(true);
+                const r = why;
+                askCancel(null);
+                void run(() => api.setAppointmentStatus(t, asked.id, "cancelled_by_clinic", r), ax(lang, "Cancelled. The doctor's access for this appointment has ended."), `q:${asked.id}`);
+              }} data-testid="queue-cancel-yes">
               {ax(lang, "Cancel visit")}
             </button>
           </div>
@@ -787,8 +822,13 @@ export function ClinicForm({ c, onSave, onCancel, lang = "en" }: { c: Clinic; on
 
 // ---------------------------------------------------------------- doctors and verification
 function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: string; lang: Lang; roles: string[]; platform: boolean }) {
-  const [status, setStatus] = useState(platform ? "under_review" : "");
-  const [ds, err, reload] = useLoad<Doctor[]>(() => api.doctors(t, status), [t, status]);
+  const [status, setStatus] = useState("");
+  // M10 final (gap 5, I3): Doctor checks on the platform show the mockup's two lists, Waiting (applied,
+  // under review) and Done (verified, suspended, rejected); a clinic keeps its status filters.
+  const [stage, setStage] = useState<"waiting" | "done">("waiting");
+  const [all, err, reload] = useLoad<Doctor[]>(() => api.doctors(t, platform ? "" : status), [t, status, platform]);
+  const ds = all && platform ? all.filter((d) => (DOCTOR_STAGE[stage] as readonly string[]).includes(d.status)) : all;
+  const waitingN = all && platform ? all.filter((d) => (DOCTOR_STAGE.waiting as readonly string[]).includes(d.status)).length : 0;
   const [open, setOpen] = useState<string | null>(null);
   const { run, dialog, banner, here, orphan } = useAction(api, reload, lang);
   const isAdmin = roles.includes("tenant_admin");
@@ -797,6 +837,9 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
   const runAt = (id: string): Run => (f, done) => run(f, done, `doc:${id}`);
   return (
     <Section title={ta(lang, "doctors")} icon="stethoscope" testId="adm-doctors">
+      {platform ? (
+        <Segmented label={ax(lang, "Show")} value={stage} onChange={setStage} testId="doc-stage" options={[{ id: "waiting", label: ax(lang, "Waiting ({n})", { n: waitingN }), testId: "doc-stage-waiting" }, { id: "done", label: ax(lang, "Done"), testId: "doc-stage-done" }]} />
+      ) : (
       <div className="flex flex-wrap gap-1" role="group" aria-label={ax(lang, "Filter by status")}>
         {["", "applied", "under_review", "verified", "suspended", "rejected"].map((s) => (
           <button key={s || "all"} type="button" aria-pressed={status === s} className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-[14px] font-semibold ${status === s ? "border-[#800020] bg-[#800020] text-white" : "border-[#d6cfd2] bg-white text-[#1f1f22] hover:border-[#800020]"} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2`} onClick={() => setStatus(s)} data-testid={`doc-filter-${s || "all"}`}>
@@ -804,10 +847,11 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
           </button>
         ))}
       </div>
+      )}
       {banner}
       {orphan(ds ? ds.map((d) => `doc:${d.id}`) : null)}
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
-      {ds && ds.length === 0 ? <p className="m-0 text-muted" data-testid="doctors-empty">{platform && status === "under_review" ? ax(lang, "No doctors are waiting for checks.") : ax(lang, "No doctors with this status.")}</p> : null}
+      {ds && ds.length === 0 ? <p className="m-0 text-muted" data-testid="doctors-empty">{platform ? (stage === "waiting" ? ax(lang, "No doctors are waiting for checks.") : ax(lang, "No checks are done yet.")) : ax(lang, "No doctors with this status.")}</p> : null}
       <ul className="grid gap-2">
         {ds?.map((d) => (
           <li key={d.id} className={`grid gap-2 ${ROWBOX}`} data-testid="doctor-row">
@@ -825,6 +869,7 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
               </span>
               <span className="flex flex-wrap items-center gap-2">
                 <Chip tone={statusTone(d.status)} testId="doctor-status">{axs(lang, STATUS_NAME[d.status]) ?? d.status}</Chip>
+                {d.paused_at ? <Chip tone="warn" testId="doctor-paused">{ax(lang, "Bookings paused")}</Chip> : null}
                 {d.status !== "verified" ? (
                   <Chip tone="muted" testId="doctor-checks">
                     {ax(lang, "{done} of {required} checks done", { done: d.checks_passed, required: d.checks_required })}
@@ -855,6 +900,36 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
 }
 
 type Run = (f: () => Promise<unknown>, done?: string) => Promise<void>;
+
+/** M10 final (gap 4): the clinic pauses a doctor's new bookings here (booked visits stay), asked first at the row. */
+function PauseBookings({ d, run, api, t, lang }: { d: Doctor; run: Run; api: AdminApi; t: string; lang: Lang }) {
+  const [asking, setAsking] = useState(false);
+  const paused = !!d.paused_at;
+  return (
+    <div className="grid gap-2 rounded-[12px] border border-[#e4dfe1] bg-white p-3" data-testid="doctor-pause-box">
+      <span className="text-[15px] font-semibold">{paused ? ax(lang, "New bookings are paused since {day}.", { day: fmtDay(d.paused_at!) }) : ax(lang, "Patients can book this doctor.")}</span>
+      <span className="text-[14px] text-[#5f6166]">{ax(lang, "Pausing stops new bookings at this clinic only. Visits already booked stay; cancel them in Appointments if needed.")}</span>
+      {asking ? (
+        <RowConfirm
+          text={paused ? ax(lang, "Let patients book {name} again?", { name: d.display_name }) : ax(lang, "Pause new bookings for {name}? {n} booked visits stay.", { name: d.display_name, n: d.upcoming_visits ?? 0 })}
+          yes={paused ? ax(lang, "Yes, resume") : ax(lang, "Yes, pause")}
+          no={ax(lang, "Keep")}
+          onYes={() => (setAsking(false), void run(() => api.pauseDoctor(t, d.id, !paused), paused ? ax(lang, "Bookings resumed. Patients can book this doctor again.") : ax(lang, "New bookings paused. Booked visits stay.")))}
+          onNo={() => setAsking(false)}
+          testId="doctor-pause-confirm"
+          yesId="doctor-pause-yes"
+          noId="doctor-pause-no"
+        />
+      ) : (
+        <span>
+          <button type="button" className={paused ? bSecondary : bQuiet} onClick={() => setAsking(true)} data-testid={paused ? "doctor-resume" : "doctor-pause"}>
+            {paused ? ax(lang, "Resume bookings") : ax(lang, "Pause new bookings")}
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
 
 function ProfilePanel({ d, run, api, t, lang }: { d: Doctor; run: Run; api: AdminApi; t: string; lang: Lang }) {
   const [council, setCouncil] = useState(d.council ?? (d.is_synthetic ? "SYNTH" : ""));
@@ -899,6 +974,7 @@ function ProfilePanel({ d, run, api, t, lang }: { d: Doctor; run: Run; api: Admi
           </button>
         ) : null}
       </div>
+      <PauseBookings d={d} run={run} api={api} t={t} lang={lang} />
     </form>
   );
 }
@@ -1521,6 +1597,7 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
             <span className="text-[14px] text-muted">
               {ax(lang, "Reason: \"{reason}\". Asked {when}.", { reason: b.reason, when: fmtWhen(b.created_at) })} {b.approver_name ? ax(lang, "Approved by {name}.", { name: b.approver_name }) : ""} {b.reads === 1 ? ax(lang, "1 record view recorded.") : ax(lang, "{n} record views recorded.", { n: b.reads })}
             </span>
+            {b.refused_at ? <span className="text-[14px] font-semibold text-[#8a5300]" data-testid="bg-refused">{ax(lang, "The patient refused this request on {when}. It cannot be approved.", { when: fmtWhen(b.refused_at) })}</span> : null}
             <span className="flex flex-wrap gap-2">
               {b.state === "awaiting_approval" && !b.mine ? (
                 <button type="button" className={bPrimary} onClick={() => run(() => api.approveBreakGlass(t, b.id), ax(lang, "Approved for 60 minutes."), `bg:${b.id}`)} data-testid="bg-approve">
@@ -1533,12 +1610,12 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
                   {ax(lang, "End now")}
                 </button>
               ) : null}
-              {b.state === "ended" && !b.mine ? (
+              {(b.state === "ended" || (b.state === "refused" && b.can_review)) && !b.mine ? (
                 <button type="button" className={bSecondary} onClick={() => run(() => api.reviewBreakGlass(t, b.id), ax(lang, "Reviewed. The patient can see this on their Privacy page."), `bg:${b.id}`)} data-testid="bg-review">
                   {ax(lang, "Review and tell the patient")}
                 </button>
               ) : null}
-              {b.state === "ended" && b.mine ? <span className="text-[14px] text-muted">{ax(lang, "Another platform admin must review this session.")}</span> : null}
+              {(b.state === "ended" || (b.state === "refused" && b.approved_at)) && b.mine ? <span className="text-[14px] text-muted">{ax(lang, "Another platform admin must review this session.")}</span> : null}
             </span>
             {here(`bg:${b.id}`)}
           </li>

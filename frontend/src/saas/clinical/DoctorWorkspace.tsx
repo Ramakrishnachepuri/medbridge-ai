@@ -24,7 +24,7 @@ import { errText } from "./words";
 import { RowGuard } from "./RowGuard";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
-import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Note, PatientRecord, Soap, Transcript } from "./types";
+import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, MyHours, Note, PatientRecord, Soap, Transcript } from "./types";
 import { CLINIC_TZ, daysFromToday } from "../shell/zone";
 
 export type DoctorTab = "today" | "appointments" | "patients" | "consultations" | "scribe" | "notes" | "prescriptions" | "followups" | "documents";
@@ -68,14 +68,19 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
   if (err) return <p role="alert" className={card}>{err}</p>;
   if (!d || !pts) return <LoadingState text={tr(lang, "loadingDay")} lang={lang} />;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
-  const coming = pts.filter((p) => p.next_appointment && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
+  // M10 final (gap 5): a visit already done today (seen, did not come) leaves Next up and Later and is
+  // listed under Done today; older answers without `today` keep the list as before.
+  const DONE = new Set(["completed", "no_show"]);
+  const doneToday = (d.today ?? []).filter((v) => DONE.has(v.status));
+  const doneIds = new Set(doneToday.map((v) => v.id));
+  const coming = pts.filter((p) => p.next_appointment && !DONE.has(p.next_appointment.status ?? "") && !doneIds.has(p.next_appointment.id) && new Date(p.next_appointment.starts_at).getTime() > now - 3600_000).sort((a, b) => a.next_appointment!.starts_at.localeCompare(b.next_appointment!.starts_at));
   const next = coming[0];
   const later = coming.slice(1);
   const pending = pendingOf(d);
   // Today shows follow-ups due in the next 14 days (as before M7); Patients > Follow-ups shows all of them
   const soon = dayKey(new Date(now + 14 * 86_400_000));
   const dueSoon = d.follow_ups.filter((f) => f.due_on <= soon);
-  const nothing = !coming.length && !pending.length && !dueSoon.length;
+  const nothing = !coming.length && !pending.length && !dueSoon.length && !doneToday.length;
   const today = dayKey(new Date(now));
   const when = (iso: string) => (dayKey(iso) === today ? fmtTime(iso) : `${fmtDay(iso)}, ${fmtTime(iso)}`);
   return (
@@ -129,6 +134,21 @@ function TodayView({ api, tenant, lang, onTab, openChart, startFor, empty }: { a
           </ul>
         </section>
       ) : null}
+      {doneToday.length ? (
+        <section aria-labelledby="dr-done-h" data-testid="dr-done">
+          <h2 id="dr-done-h" className="m-0 mb-2.5 text-[18px] font-bold">{dv(lang, "doneToday", { n: doneToday.length })}</h2>
+          <ul className="m-0 grid list-none gap-2.5 p-0" aria-labelledby="dr-done-h">
+            {doneToday.map((v) => {
+              const known = pts.some((p) => p.patient_id === v.patient_id);
+              return (
+                <li key={v.id} className="min-w-0" data-testid="dr-done-row" data-appt-id={v.id}>
+                  <Row lead={<InitialsAvatar name={name(v.patient_id)} light />} title={`${when(v.starts_at)} · ${name(v.patient_id)}`} sub={`${modeWord(lang, v.mode)} · ${dv(lang, v.status === "no_show" ? "visitNoShow" : "visitSeen")}`} onClick={known ? () => openChart(v.patient_id) : undefined} testId="dr-done-open" />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -178,6 +198,81 @@ function AppointmentsView({ api, tenant, lang, openChart, startFor, empty }: { a
       ) : <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="dr-day-empty">{dv(lang, "noVisitsDay")}</p>}
       <p className="m-0 text-[14px] text-[#5f6166]">{tr(lang, "timesIndia")}</p>
       <p className="m-0 text-[14px] text-[#5f6166]" data-testid="dr-hours-note">{dv(lang, "hoursNote")}</p>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- Schedule > My hours (mockup d-availability)
+const WEEKDAY_NAME = (lang: Lang, d: number) => new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang === "te" ? "te-IN" : "hi-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, 0, d))); // 2024-01-01 was a Monday
+/** M10 final (gap 6): the doctor's own weekly hours, days off ahead and open times at this clinic, read
+ * only (the clinic admin sets them in Schedules). Each part is drawn from what the server sent, so an older
+ * or partial answer shows what it has and never stops the screen. */
+function MyHoursView({ api, tenant, lang }: { api: ClinicalApi; tenant: string; lang: Lang }) {
+  const [h, setH] = useState<MyHours | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    api.myHours(tenant).then((x) => live && setH(x), (e) => live && setErr(errText(e)));
+    return () => {
+      live = false;
+    };
+  }, [api, tenant, n]);
+  if (err) return <ErrorState text={err} onRetry={() => setN((x) => x + 1)} lang={lang} testId="dr-hours-error" />;
+  if (!h) return <LoadingState text={dv(lang, "loadingHours")} lang={lang} />;
+  const weekly = Array.isArray(h.weekly) ? h.weekly.filter((w) => w && typeof w.weekday === "number") : [];
+  const off = Array.isArray(h.days_off) ? h.days_off.filter((o) => o && typeof o.on_date === "string") : [];
+  const num = (v: unknown) => (typeof v === "number" ? v : 0);
+  return (
+    <div className="grid gap-4" data-testid="dr-my-hours">
+      {h.paused_at ? <DsNote icon="alert" testId="dr-hours-paused">{dv(lang, "pausedNote", { day: fmtDay(h.paused_at) })}</DsNote> : null}
+      <section aria-labelledby="dr-weekly-h" className="grid gap-2.5">
+        <SectionHeader title={dv(lang, "weeklyHours")} id="dr-weekly-h" />
+        {weekly.length ? (
+          <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="dr-weekly">
+            {weekly.map((w) => (
+              <li key={w.id} data-testid="dr-weekly-row">
+                <Row icon="clock" title={`${WEEKDAY_NAME(lang, w.weekday)}${w.clinic_name ? ` · ${w.clinic_name}` : ""}`} sub={`${dv(lang, "slotEvery", { start: w.start_local, end: w.end_local, n: w.slot_minutes })}${Array.isArray(w.modes) && w.modes.length ? ` · ${w.modes.map((m) => modeWord(lang, m)).join(", ")}` : ""}${w.active === false ? ` · ${dv(lang, "hoursOff")}` : ""}`} end={null} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="dr-weekly-empty">{dv(lang, "noWeekly")}</p>
+        )}
+      </section>
+      <section aria-labelledby="dr-off-h" className="grid gap-2.5">
+        <SectionHeader title={dv(lang, "daysOff")} id="dr-off-h" />
+        {off.length ? (
+          <ul className="m-0 grid list-none gap-2.5 p-0" data-testid="dr-days-off">
+            {off.map((o) => (
+              <li key={o.id} data-testid="dr-day-off">
+                <Row icon="calendar" title={fmtDay(o.on_date)} sub={`${o.reason}${o.whole_clinic ? ` · ${dv(lang, "wholeClinic")}` : ""}`} end={null} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-[15px] text-[#5f6166]" data-testid="dr-days-off-none">{dv(lang, "noDaysOff")}</p>
+        )}
+      </section>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="dr-open-times"><b className="block text-[26px] leading-tight text-[#800020]">{num(h.open_times)}</b><span className="text-[14px] text-[#5f6166]">{dv(lang, "openTimes")}</span></div>
+        <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="dr-booked-times"><b className="block text-[26px] leading-tight text-[#800020]">{num(h.booked_times)}</b><span className="text-[14px] text-[#5f6166]">{dv(lang, "bookedTimes")}</span></div>
+      </div>
+      <p className="m-0 text-[15px]" data-testid="dr-next-open">{h.next_open ? dv(lang, "nextOpen", { when: `${fmtDay(h.next_open)}, ${fmtTime(h.next_open)}` }) : dv(lang, "noOpen")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]">{tr(lang, "timesIndia")}</p>
+      <p className="m-0 text-[14px] text-[#5f6166]" data-testid="dr-hours-note">{dv(lang, "hoursNote")}</p>
+    </div>
+  );
+}
+
+/** Schedule > [Appointments | My hours] (NAVIGATION-MAP.md, doctor Schedule). */
+function ScheduleView(props: { api: ClinicalApi; tenant: string; lang: Lang; openChart: (pid: string) => void; startFor: (p: DoctorPatient) => void; empty: string }) {
+  const [view, setView] = useState<"appts" | "hours">("appts");
+  return (
+    <div className="grid gap-1">
+      <Segmented label={dv(props.lang, "schedHours")} value={view} onChange={setView} testId="dr-sched-switch" options={[{ id: "appts", label: dv(props.lang, "schedAppts"), testId: "dr-sched-appts" }, { id: "hours", label: dv(props.lang, "schedHours"), testId: "dr-sched-hours" }]} />
+      {view === "appts" ? <AppointmentsView {...props} /> : <MyHoursView api={props.api} tenant={props.tenant} lang={props.lang} />}
     </div>
   );
 }
@@ -729,7 +824,7 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
     <div className="grid gap-4" data-testid="doctor-clinical" key={key}>
       {err ? <p role="alert" className="m-0 rounded-[10px] border border-danger bg-danger-soft p-2" data-testid="dr-error">{err}</p> : null}
       {tab === "today" ? <TodayView api={api} tenant={tenant} lang={lang} doctorName={doctorName} onTab={setTab} openChart={openChart} startFor={startFor} empty={emptyFor("today")} /> : null}
-      {tab === "appointments" ? <AppointmentsView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
+      {tab === "appointments" ? <ScheduleView api={api} tenant={tenant} lang={lang} openChart={openChart} startFor={startFor} empty={emptyFor("appointments")} /> : null}
       {tab === "patients" ? <PatientsView lang={lang} api={api} tenant={tenant} pid={chart ? pid : null} setPid={(p) => { if (p) setPid(p); setChart(p !== null); }} onConsult={(e) => (setEid(e), setApptId(null), setTab("consultations"))} /> : null}
       {tab === "consultations" ? (pid && eid ? <ConsultationFlow key={eid} api={api} tenant={tenant} lang={lang} pid={pid} eid={eid} apptId={apptId} startStep={startStep} onPick={() => setTab("patients")} onDone={() => (setEid(null), setTab("today"))} onBack={() => setTab("appointments")} /> : <EmptyState icon="stethoscope" text={emptyFor("consultations")} action={dx(lang, "Go to appointments")} onAction={() => setTab("appointments")} testId="consult-empty" />) : null}
       {tab === "scribe" ? <ScribeView api={api} tenant={tenant} lang={lang} onTab={setTab} /> : null}

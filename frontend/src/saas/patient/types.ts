@@ -37,6 +37,8 @@ export interface PatientHome {
   family_links: number | null;
   doctors_with_access: number | null;
   emergency_notices: number | null;
+  /** M10 final (gap 3): emergency access requests the person can still refuse (owner only; absent from an older server). */
+  emergency_waiting?: number | null;
 }
 export interface ReportValue {
   /** M9 reports (0017): the value's id (to correct it), its lab catalog id, and whether it was corrected. */
@@ -182,11 +184,16 @@ export interface AccessEvent {
 export interface EmergencyNotice {
   id: string;
   reason: string;
-  approved_at: string;
-  expires_at: string;
+  /** null while the request waits for a second admin (M10 final). */
+  approved_at: string | null;
+  expires_at: string | null;
   reviewed_at: string | null;
   notified_at: string | null;
-  state: "active" | "ended" | "reviewed";
+  /** M10 final (gap 3): "waiting" for a second admin, or "refused" by the person; absent on an older server. */
+  state: "active" | "ended" | "reviewed" | "waiting" | "refused";
+  created_at?: string;
+  refused_at?: string | null;
+  can_refuse?: boolean;
   reads: number;
 }
 export interface AccessHistory {
@@ -255,6 +262,8 @@ export interface Appointment {
   booked_by_me: boolean;
   rebooked_from: string | null;
   cancelled_at: string | null;
+  /** M10 final (gap 2): why the clinic cancelled (doctor_unavailable, clinic_closed, patient_asked, emergency, other). */
+  cancel_reason?: string | null;
   can_cancel: boolean;
   can_rebook: boolean;
   replayed?: boolean;
@@ -312,6 +321,8 @@ export interface PatientApi {
   setScopes(linkId: string, scopes: string[]): Promise<void>;
   revokeLink(linkId: string): Promise<void>;
   accessHistory(pid: string): Promise<AccessHistory>;
+  /** M10 final (gap 3): refuse an emergency access request (or end one that is open). */
+  refuseEmergency(id: string): Promise<void>;
   people(): Promise<Person[]>;
   accept(linkId: string): Promise<void>;
   directory(specialty?: string, language?: string): Promise<Directory>;

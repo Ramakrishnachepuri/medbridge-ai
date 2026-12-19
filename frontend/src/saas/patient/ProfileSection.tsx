@@ -12,11 +12,20 @@ import { Avatar } from "../admin/AdminWorkspace";
 import { DeleteFlow } from "./DeleteFlow";
 import { Box, errText, Msg, RestoreCtx } from "./restoreParts";
 import { rt, v1 } from "./restoreText";
-import { type ProfileIn, RELATIONSHIPS, type RestoreApi } from "./restoreTypes";
+import { type ProfileFull, type ProfileIn, type ProfileUnreadable, RELATIONSHIPS, type RestoreApi } from "./restoreTypes";
 import type { Lang, Profile } from "./types";
 
 export type PersonRow = Profile & { kind?: "self" | "dependent"; relationship?: string; age?: number | null };
 export const blankProfile = (kind: "self" | "dependent", lang: Lang): ProfileIn => ({ kind, name: "", dob: "", age: null, relationship: kind === "self" ? "self" : "mother", language: lang, sex: "", in_india: true, conditions: "", notes: "" });
+
+/** The form values and the unreadable marks of one stored profile (M10 final: an older-shaped name or
+ * notes value reads blank; the form says so and never writes over it without the person's choice). */
+export function profileInit(full: ProfileFull): { init: ProfileIn; unreadable?: ProfileUnreadable } {
+  const init: ProfileIn = { kind: full.kind, name: full.name, dob: full.dob, age: full.age, relationship: full.relationship, language: full.language, sex: full.sex, in_india: full.in_india, conditions: full.conditions, notes: full.notes };
+  const name = !!full.name_unreadable;
+  const notes = !!full.notes_unreadable;
+  return name || notes ? { init, unreadable: { name, notes } } : { init };
+}
 
 /** Client checks with the v1 validator (app/data/validate.ts); the database checks again. */
 export function profileErrors(p: ProfileIn): Record<string, Key> {
@@ -27,8 +36,10 @@ export function profileErrors(p: ProfileIn): Record<string, Key> {
   return out;
 }
 
-export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = false }: { api: RestoreApi; lang: Lang; init: ProfileIn; pid?: string; onSaved: (id: string) => void; onCancel?: () => void; first?: boolean }) {
+export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = false, unreadable }: { api: RestoreApi; lang: Lang; init: ProfileIn; pid?: string; onSaved: (id: string) => void; onCancel?: () => void; first?: boolean; unreadable?: ProfileUnreadable }) {
   const [f, setF] = useState<ProfileIn>(init);
+  const [replace, setReplace] = useState(false);
+  const stuck = !!pid && !!unreadable && (unreadable.name || unreadable.notes);
   const [errs, setErrs] = useState<Record<string, Key>>({});
   const [fail, setFail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,10 +51,11 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
     setErrs(e);
     setFail(null);
     if (Object.keys(e).length) return;
+    if (stuck && !replace) return setFail(rt(lang, "prof_replace_needed"));
     setBusy(true);
     try {
       if (pid) {
-        await api.updateProfile(pid, f);
+        await api.updateProfile(pid, stuck ? { ...f, replace_unreadable: true } : f);
         onSaved(pid);
       } else onSaved((await api.createProfile(f)).id);
     } catch (x) {
@@ -64,6 +76,15 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
             </label>
           ))}
         </fieldset>
+      ) : null}
+      {stuck ? (
+        <div className="grid gap-2 rounded-[12px] border border-brand-600 bg-brand-50 p-3 text-[15px]" role="status" data-testid="prof-unreadable">
+          <strong>{rt(lang, "prof_unreadable_title")}</strong>
+          {unreadable!.name ? <span data-testid="prof-unreadable-name">{rt(lang, "prof_unreadable_name")}</span> : null}
+          {unreadable!.notes ? <span data-testid="prof-unreadable-notes">{rt(lang, "prof_unreadable_notes")}</span> : null}
+          <span>{rt(lang, "prof_unreadable_keep")}</span>
+          <label className="flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" className="h-5 w-5" checked={replace} onChange={(e) => (setReplace(e.target.checked), setFail(null))} data-testid="prof-replace-unreadable" />{rt(lang, "prof_replace_unreadable")}</label>
+        </div>
       ) : null}
       <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_name")}</span><input className={input} value={f.name} maxLength={60} aria-invalid={!!errs.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="prof-name" />{err("name")}</label>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -129,7 +150,7 @@ export function PersonSwitcher({ people, pid, lang, onPick }: { people: PersonRo
 /** Profiles on the Family and sharing tab: edit, add family profiles, switch, delete one person. */
 export function ProfileSection({ people, pid, lang, onPick, onChanged }: { people: PersonRow[]; pid: string; lang: Lang; onPick: (id: string) => void; onChanged: (pickId?: string) => void }) {
   const api = useContext(RestoreCtx);
-  const [form, setForm] = useState<{ pid?: string; init: ProfileIn } | null>(null);
+  const [form, setForm] = useState<{ pid?: string; init: ProfileIn; unreadable?: ProfileUnreadable } | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [fail, setFail] = useState<string | null>(null);
   const [del, setDel] = useState<PersonRow | null>(null);
@@ -139,7 +160,7 @@ export function ProfileSection({ people, pid, lang, onPick, onChanged }: { peopl
     setOk(null);
     try {
       const full = await api.profile(p.id);
-      setForm({ pid: p.id, init: { kind: full.kind, name: full.name, dob: full.dob, age: full.age, relationship: full.relationship, language: full.language, sex: full.sex, in_india: full.in_india, conditions: full.conditions, notes: full.notes } });
+      setForm({ pid: p.id, ...profileInit(full) });
     } catch (e) {
       setFail(errText(e));
     }
@@ -167,7 +188,7 @@ export function ProfileSection({ people, pid, lang, onPick, onChanged }: { peopl
         ))}
       </ul>
       {form ? (
-        <ProfileForm key={form.pid ?? "new"} api={api} lang={lang} init={form.init} pid={form.pid} onCancel={() => setForm(null)} onSaved={(id) => (setForm(null), setOk(rt(lang, "prof_saved")), onChanged(form.pid ? undefined : id))} />
+        <ProfileForm key={form.pid ?? "new"} api={api} lang={lang} init={form.init} unreadable={form.unreadable} pid={form.pid} onCancel={() => setForm(null)} onSaved={(id) => (setForm(null), setOk(rt(lang, "prof_saved")), onChanged(form.pid ? undefined : id))} />
       ) : (
         <span className="flex flex-wrap gap-2">
           <button type="button" className={bPrimary} onClick={() => (setOk(null), setForm({ init: blankProfile("dependent", lang) }))} data-testid="prof-add">+ {rt(lang, "prof_add_dep")}</button>

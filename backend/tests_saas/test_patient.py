@@ -177,7 +177,10 @@ def test_access_history_shows_reads_by_others_and_the_emergency_notice(login, ow
 def test_new_break_glass_session_appears_for_the_patient(login, owner):
     a1, a2 = login("padmin1", mfa=True), login("padmin2", mfa=True)
     bid = a1.post("/api/v2/break-glass", {"patient_id": P["ravi"], "reason": "Synthetic drill: check a wrong upload for Ravi"}).json()["id"]
-    assert login("ravi").get(f"/api/v2/patient/{P['ravi']}/access-history").json()["emergency"] == []  # not approved: no access happened
+    # not approved: no access happened. M10 final (gap 3): the waiting request is listed so Ravi can refuse it
+    waiting = login("ravi").get(f"/api/v2/patient/{P['ravi']}/access-history").json()
+    assert [(e["id"], e["state"], e["reads"]) for e in waiting["emergency"]] == [(bid, "waiting", 0)]
+    assert not any(e["action"] == "break_glass.read" for e in waiting["events"])
     assert a2.post(f"/api/v2/break-glass/{bid}/approve").status_code == 200
     a1.get(f"/api/v2/patients/{P['ravi']}/reports", headers={"X-MB-Break-Glass": bid})
     h = login("ravi").get(f"/api/v2/patient/{P['ravi']}/access-history").json()

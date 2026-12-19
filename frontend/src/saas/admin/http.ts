@@ -1,7 +1,7 @@
 // HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
-import type { AdminApi, Analytics, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
+import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
 const qs = (f: AuditFilter) =>
@@ -99,8 +99,11 @@ export class HttpAdmin implements AdminApi {
   async checkIn(t: string, id: string) {
     return (await this.h.request<{ token: string }>("POST", `/admin/appointments/${e(id)}/check-in`, undefined, t)).token;
   }
-  async setAppointmentStatus(t: string, id: string, status: "no_show" | "cancelled_by_clinic") {
-    await this.h.request("POST", `/admin/appointments/${e(id)}/status`, { status }, t);
+  async setAppointmentStatus(t: string, id: string, status: "no_show" | "cancelled_by_clinic", reason?: CancelReason) {
+    await this.h.request("POST", `/admin/appointments/${e(id)}/status`, reason ? { status, reason } : { status }, t);
+  }
+  async pauseDoctor(t: string, id: string, paused: boolean) {
+    await this.h.request("POST", `/admin/doctors/${e(id)}/pause`, { paused }, t);
   }
   subscription(t: string) {
     return this.h.request<Subscription>("GET", "/admin/subscription", undefined, t);

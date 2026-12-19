@@ -376,6 +376,7 @@ BODIES = {
     "/api/v2/admin/doctors/{did}/profile": {"council": "SYNTH"},
     "/api/v2/admin/doctors/{did}/verification-checks": {"check_kind": "registry", "result": "pass"},
     "/api/v2/admin/doctors/{did}/status": {"status": "suspended", "reason": "m8 probe"},
+    "/api/v2/admin/doctors/{did}/pause": {"paused": True},  # M10 final (gap 4): a valid body, so the role check answers
     "/api/v2/admin/schedules": {"doctor_id": DOC_C1, "weekday": 1, "start_local": "09:00", "end_local": "10:00", "slot_minutes": 30, "modes": ["video"]},
     "/api/v2/admin/schedules/{sid}": {"doctor_id": DOC_C1, "weekday": 1, "start_local": "09:00", "end_local": "10:00", "slot_minutes": 30, "modes": ["video"]},
     "/api/v2/admin/schedules/exceptions": {"on_date": "2027-01-04", "reason": "m8 probe"},

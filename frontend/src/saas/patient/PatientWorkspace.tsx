@@ -559,24 +559,48 @@ function who(e: AccessEvent, lang: Lang = "en"): string {
 }
 
 export function HistoryView({ api, pid, lang, focus }: { api: PatientApi; pid: string; lang: Lang; focus?: string }) {
-  const [h, err] = useLoad(() => api.accessHistory(pid), [api, pid]);
+  const [h, err, reload] = useLoad(() => api.accessHistory(pid), [api, pid]);
   // M10 Phase 1 (FUNC-04 pattern): Home's "Emergency access" number opens Privacy at the emergency notices
   const emRef = useReveal<HTMLDivElement>(focus === "emergency" && h ? "emergency" : null, { block: "start" });
+  // M10 final (gap 3): the person refuses a waiting request, or ends an open one; asked first, at the row
+  const { run, here } = useAction(reload);
+  const [asking, setAsking] = useState<string | null>(null);
   if (!h) return <Loading err={err} />;
+  // M10 final: rows of an older server or older rows may lack the new fields; each row is read on its own
+  const rows = Array.isArray(h.emergency) ? h.emergency : [];
+  const events = Array.isArray(h.events) ? h.events : [];
+  const stateWord = (s: string) => pt(lang, s === "reviewed" ? "reviewed" : s === "active" ? "openNow" : s === "waiting" ? "emStateWaiting" : s === "refused" ? "emStateRefused" : "reviewPending");
   return (
     <div className="grid gap-4" data-testid="pa-history">
       <div ref={emRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}>
       <Section title={tp(lang, "emergencyTitle")} icon="alert" testId="pa-emergency">
-        {h.emergency.length === 0 ? (
+        {rows.length === 0 ? (
           <p data-testid="pa-emergency-none">{pt(lang, "noEmergency")}</p>
         ) : (
           <ul className="grid gap-2">
-            {h.emergency.map((b) => (
-              <li key={b.id} className="grid gap-1 rounded-[12px] border-2 border-[#8a5a00] bg-[#fff4df] p-3 text-[15px]" data-testid="pa-emergency-row">
-                <span className="font-semibold">{pt(lang, "emergencyOpened", { when: istText(b.approved_at) })}</span>
+            {rows.map((b) => (
+              <li key={b.id} className="grid gap-1 rounded-[12px] border-2 border-[#8a5a00] bg-[#fff4df] p-3 text-[15px]" data-testid="pa-emergency-row" data-state={b.state}>
+                <span className="font-semibold">{b.approved_at ? pt(lang, "emergencyOpened", { when: istText(b.approved_at) }) : pt(lang, "emWaiting", { when: b.created_at ? istText(b.created_at) : "" })}</span>
                 <span>{pt(lang, "reasonGiven", { reason: b.reason })}</span>
-                <span>{pt(lang, b.reads === 1 ? "viewRecorded" : "viewsRecorded", { n: b.reads, when: istText(b.expires_at) })}</span>
-                <Chip tone={b.state === "reviewed" ? "ok" : "warn"} testId="pa-emergency-state">{pt(lang, b.state === "reviewed" ? "reviewed" : b.state === "active" ? "openNow" : "reviewPending")}</Chip>
+                {b.approved_at && b.expires_at && b.state !== "active" ? <span>{pt(lang, b.reads === 1 ? "viewRecorded" : "viewsRecorded", { n: b.reads ?? 0, when: istText(b.expires_at) })}</span> : null}
+                {b.refused_at ? <span data-testid="pa-emergency-refused">{pt(lang, "emRefusedOn", { when: istText(b.refused_at) })}</span> : null}
+                <span className="flex flex-wrap items-center gap-2">
+                  <Chip tone={b.state === "reviewed" ? "ok" : "warn"} testId="pa-emergency-state">{stateWord(b.state)}</Chip>
+                  {b.can_refuse && asking !== b.id ? (
+                    <button type="button" className={bDanger} onClick={() => setAsking(b.id)} data-testid="pa-emergency-refuse">{pt(lang, b.state === "active" ? "emEndNow" : "emRefuse")}</button>
+                  ) : null}
+                </span>
+                {b.can_refuse && asking === b.id ? (
+                  <div role="alertdialog" aria-label={pt(lang, "emRefuseAsk")} className="grid gap-2 rounded-[10px] bg-white p-3" data-testid="pa-emergency-confirm">
+                    <span>{pt(lang, "emRefuseAsk")}</span>
+                    <span className="text-[14px] text-[#5f6166]">{pt(lang, "emRefuseNote")}</span>
+                    <span className="flex flex-wrap gap-2">
+                      <button type="button" className={bDanger} onClick={() => (setAsking(null), void run(() => api.refuseEmergency(b.id), pt(lang, "emRefusedDone"), `em:${b.id}`))} data-testid="pa-emergency-refuse-yes">{pt(lang, "emRefuseYes")}</button>
+                      <button type="button" className={bQuiet} onClick={() => setAsking(null)} data-testid="pa-emergency-refuse-no">{pt(lang, "emKeep")}</button>
+                    </span>
+                  </div>
+                ) : null}
+                {here(`em:${b.id}`)}
               </li>
             ))}
           </ul>
@@ -584,11 +608,11 @@ export function HistoryView({ api, pid, lang, focus }: { api: PatientApi; pid: s
       </Section>
       </div>
       <Section title={pt(lang, "whoOpened")} icon="timeline" testId="pa-events">
-        {h.events.length === 0 ? (
+        {events.length === 0 ? (
           <p>{pt(lang, "noOneOpened")}</p>
         ) : (
           <ul className="m-0 grid list-none gap-2.5 p-0 text-[15px]">
-            {h.events.slice(0, 80).map((e) => (
+            {events.slice(0, 80).map((e) => (
               // M10 Phase 2b (p-access-history): who, what, when, one card each, initials (O6)
               <li key={e.id} className={`flex items-center gap-3 rounded-[12px] border px-3.5 py-3 ${e.actor_kind === "emergency" ? "border-[#8a5a00] bg-[#fff4df]" : "border-[#e4dfe1] bg-white"}`} data-testid="pa-event" data-kind={e.actor_kind}>
                 <InitialsAvatar name={who(e, lang)} />
