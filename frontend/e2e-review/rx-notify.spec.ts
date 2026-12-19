@@ -228,7 +228,10 @@ test(RX_EMAIL ? "rx 2: email on with the fake provider: neutral email, secure li
 
   // Asha: the signed prescription is in Records at once (no extra step), with its PDF
   if (RX_EMAIL) {
-    await pat.goto(rxLink); // the email link: the same signed-in browser opens that prescription
+    // the email link, opened as an email client does (a fresh page load, not a hash change inside the open app):
+    // the same signed-in browser opens that prescription
+    await pat.goto("about:blank");
+    await pat.goto(rxLink);
     await expect(pat.getByTestId("rx-opened")).toBeVisible({ timeout: 45_000 });
     expect(new URL(pat.url()).hash).toBe(""); // the token leaves the address bar at once
   } else {
