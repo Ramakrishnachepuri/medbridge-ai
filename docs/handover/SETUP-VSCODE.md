@@ -94,7 +94,7 @@ python -m medbridge.saas.migrate --seed          # migrations 0001 onwards, then
 uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port 8766
 ```
 
-Check http://127.0.0.1:8766/api/v2/health: it answers `{"status", "env", "database"}` with 200, or 503 when the database cannot be read. To start again from empty (dev and test only): `python -m medbridge.saas.migrate --reset --seed`. A migration file that changed after it was applied is refused (checksum drift); see [MAINTENANCE.md](MAINTENANCE.md) section 11.
+Check http://127.0.0.1:8766/api/v2/health: it answers `{"status", "env", "database"}` with 200, or 503 when the database cannot be read. To start again from empty (dev and test only): `python -m medbridge.saas.migrate --reset --seed`. A migration file that changed after it was applied is refused (checksum drift); see [MAINTENANCE.md](MAINTENANCE.md) section 15.
 
 ## 8. Run the web app against your API
 

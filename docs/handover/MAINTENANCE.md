@@ -4,6 +4,8 @@
 
 How to keep MedBridge AI healthy, how to make the common changes safely, and what to do when something breaks. Commands are PowerShell unless they are clearly bash (CI logs).
 
+Part 1 (sections 1 to 9) covers v1.1.1. **Part 2 (sections 10 to 17) covers the SaaS**: routine tasks, dependency updates, key handling, adding a language string, adding a flag, the migrations workflow, the incident playbook and the free-tier limits.
+
 ## 1. Routine checks
 
 ### Every week (5 minutes)
@@ -232,3 +234,99 @@ Also worth knowing (from `docs/backend.md` and the code):
 - `GLOBAL_DAILY_LLM_CAP` (250, enforced since 2026-12-09) caps all LLM calls per Pacific day across Gemini and Groq. With Upstash healthy (production since 2026-12-09) the full 250 applies; while counters are not durable it is halved like the other daily limits (125); an English question uses one call, Telugu/Hindi two, and a call that fails over to the next provider counts too. Raise it in the Render dashboard if needed (stay under the providers' free limits). When reached, answers come from MedlinePlus with citations and the "AI is resting" notice until Pacific midnight; `/api/v1/health` shows `global_llm_cap.reached`.
 - Dependency audit, 2026-12-09 (second pass): before, `npm audit --omit=dev` had 1 high (`pdfjs-dist` 5.7.284, [GHSA-hq66-cqwq-w95j](https://github.com/advisories/GHSA-hq66-cqwq-w95j)) and the full `npm audit` added 2 critical (`vitest` 3.2.7 / `tinypool` 1.1.1, GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr) and 1 moderate (`@vitest/mocker` 3.2.7, GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8). Fixed by `pdfjs-dist` 6.5.438 and `vitest` 5.1.2 (no longer uses `tinypool`); both audits now report 0. `pip-audit` of the hosted install (all 69 installed packages, not only the top-level pins): no known vulnerabilities, so no backend pin changed. The legacy, not-deployed `requirements.txt` has 4 `chromadb` 1.5.9 advisories with **no fixed version** (PYSEC-2026-311/GHSA-f4j7-r4q5-qw2c, PYSEC-2026-3813/GHSA-2wm9-hf6c-p5cr, PYSEC-2026-3814/GHSA-36p7-vc44-83pf, PYSEC-2026-3815/GHSA-xph7-9rjv-w5fr). They concern a Chroma **server** (HTTP API, auth/RBAC, model repository loading); the legacy backend only uses the embedded `chromadb.PersistentClient` on a local folder and never runs or exposes a Chroma server, and Render never installs it. Re-check with `pip-audit -r requirements.txt` and upgrade when a fixed version appears.
 - Windows: since 2026-12-09 the npm build scripts use `cross-env`, so they run in PowerShell. Lines in `.github/workflows/*.yml` still use Linux syntax (they run on Ubuntu).
+
+
+# Part 2: the SaaS (M10 and later)
+
+Sections 1 to 9 above are about v1.1.1. Note for section 5: `frontend/src/app/**` (the v1.1.1 app, including `src/app/i18n/strings.ts`) is **frozen** until v1.1.1 retires (`git diff 6bd029c -- frontend/src/app` must stay empty), so new strings go in the SaaS tables described in section 13 below. The sections below cover the SaaS API (`backend/medbridge/saas`), the five workspaces (`frontend/src/saas`), the review environment and the prepared production. Review-only detail: [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md).
+
+## 10. Routine tasks
+
+| When | Task | How |
+|---|---|---|
+| After every deploy | Health and the five workspaces answer | `GET /api/v2/health` (200, `database` ok); production: `scripts/prod/post-production-checks.sh` ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)) |
+| After enrolling review accounts | Close the enrolment page | Delete `REVIEW_BOOTSTRAP_TOKEN` (and `REVIEW_ENROL_FARAH`) in Render |
+| Weekly | Encrypted backup | Review: [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 3. Production: [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) section 3. Overview: [BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md) |
+| Weekly | Usage | Render workspace bandwidth (5 GB a month, shared) and pipeline minutes; Neon CU-hours and storage; Resend sends and bounces |
+| Weekly | Logs | Render API logs for start-up errors, `unreadable stored field` warnings (`fieldcrypt.open_lenient`), `calendar sync failed`, `free/busy unavailable` |
+| Weekly while Google Calendar is on in the review project | Reconnect | Google ends calendar authorisation after 7 days while the OAuth app is in "Testing"; each test doctor connects again |
+| Every 30 days (review) | Renew the free Render database | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 4. The current review database must be renewed by 2027-01-07 |
+| Monthly (production) | Restore drill | [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) section 6 |
+| Monthly | Dependency check | Section 11 |
+| Monthly | Activity log chain | Platform admin > Settings > Activity log > check intact, or `python -m medbridge.saas.audit_verify` with an anchor you kept |
+
+## 11. Dependency updates
+
+Python (`requirements-saas.txt` is what Render installs; `requirements-saas-dev.txt` adds the test tools and includes `requirements-dev.txt`):
+
+1. Change one pin at a time in **both** files where it appears (the runtime and dev files carry the same pins, and some also appear in `backend/requirements-hosted.txt`).
+2. Fresh venv, `pip install -r requirements-saas-dev.txt`, then run: `ruff check . && ruff format --check .`, both SaaS pytest variants (superuser and non-superuser, [SETUP-VSCODE.md](SETUP-VSCODE.md) section 9.1), `python -m pytest tests_render`.
+3. Run a vulnerability check (the last audit is recorded in [../security/dependency-audit.md](../security/dependency-audit.md)) and update that page.
+4. Passkey libraries (`webauthn`, `cbor2`, `pyasn1`, `pyasn1-modules`, `pyOpenSSL`) are pinned together; upgrade them together and run `tests_saas/test_m10_google_passkeys.py`.
+5. Never add Gemini or any Google model client to the SaaS (`GEMINI_API_KEY` set stops the API). Never ship `qwen2.5:3b`, Ministral 8B 2410 or `sarvam-1`.
+
+JavaScript (`frontend/package.json`, `package-lock.json`):
+
+1. `npm outdated`, then bump one package deliberately and `npm install`, commit both files.
+2. `npm run lint`, `npm run typecheck`, `npm run test:unit`, then every build (`build`, `build:demo`, `build:demo-env`, `build:review`): each runs `scripts/check-bundle.mjs`, which fails a production build that carries review or demo-environment code.
+3. Playwright upgrades change the browsers: run `npx playwright install` and the SaaS and review suites on all their projects.
+
+Runtime versions: Render reads `PYTHON_VERSION` (3.12.8) and `NODE_VERSION` (22) from the Blueprints; CI pins Python 3.12 and Node 22. Change them together, in a reviewed commit.
+
+## 12. Key and secret handling
+
+- **Where they live**: generated keys (`SAAS_JWT_SECRET`, `SAAS_TOTP_KEY`, `SAAS_FIELD_KEY`) are created by Render once per environment; owner secrets (`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SAAS_GOOGLE_CLIENT_SECRET`, `SAAS_DATABASE_URL` for Neon, backup passphrases) are typed by the owner in Render or kept offline. The owner keeps an **offline copy** of each in their own password manager. Nothing is ever in the repository, a commit message, an issue, a chat or a log. [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) section 2.
+- **Never** read process environments or print secrets while debugging; the code reads secrets at use and never logs them (`mailer.py`, `oidc.py`, `gcal.py`).
+- **Rotation**: `SAAS_JWT_SECRET` any time (everyone signs in again). `SAAS_TOTP_KEY` and `SAAS_FIELD_KEY` have no re-encryption tool yet (finding PROD-G2): do not rotate them on a database you keep. `SAAS_RX_VERIFY_KEY` (or `SAAS_FIELD_KEY` while it is unset) invalidates printed prescription codes. Provider secrets: create the new one at the provider, paste it in Render, deploy, check, then delete the old one at the provider.
+- **Leak**: if a secret was exposed, rotate it at once at its provider, redeploy, and check the provider's own logs (Resend, Google Cloud, Neon). An exposed `SAAS_FIELD_KEY` cannot be rotated today: treat the data as exposed and decide with the owner.
+
+## 13. Adding a language string (SaaS)
+
+1. Find the text table of the screen: every SaaS screen keeps its words in a `*Text.ts`, `text.ts` or `i18n.ts` file next to it (for example `patient/ptText.ts`, `clinical/drText.ts`, `clinical/rxText.ts`, `admin/adText.ts`, `shell/i18n.ts`, `auth/authText.ts`, `legacy/legacyText.ts`).
+2. Add the entry as a three-part tuple `[english, telugu, hindi]` (type `T3` in `shell/i18n.ts`) or the `{ en, te, hi }` record the file already uses. Keep the same `{placeholders}` in all three.
+3. Plain warm Indian English; no em or en dash in any language; dates as YYYY-MM-DD; brand "MedBridge" only; never a compliance claim.
+4. Run `npx vitest run src/saas/i18nParity.test.ts src/saas/brand.test.ts src/saas/frozenStrings.test.ts`: the parity test walks every exported text table and fails on a missing language, a placeholder mismatch or a dash.
+5. Telugu and Hindi are AI-written until a human reviews them; do not add an "AI-written" notice to ordinary navigation (owner decision O10). Consent notices keep their own review marker (migration 0012).
+6. Server-side words: emails are in `mailer.py` (fixed template parameters only, never a health detail), activity log action words in `frontend/src/saas/admin/actionWords.ts`, emergency texts in `data/emergency.json` (shared with v1.1.1, read only).
+
+## 14. Adding a flag
+
+**An environment flag** (a whole feature on or off):
+
+1. `backend/medbridge/saas/flags.py`: add the dataclass field (default off), read it in `load()` with `_bool("SAAS_FLAG_...")` (accepts `on/true/1/yes` and `off/false/0/no/empty`), and raise `FlagError` for every missing dependency or unsafe value, so a wrong setting stops start-up.
+2. If the sign-in page must know about it, add it to `public_view()` (no secrets, no addresses) and update the exact dictionary in `tests_saas/test_m10_flags.py`.
+3. Mount the routes only when the flag is on (the pattern `when(...)` in `accounts.py`, `scheduling.py`), or answer `404 not_found` at the top of the handler (`rxnotify.py`).
+4. Add the flag to `FLAGS_ON` in `tests_saas/m10_support.py` (and to the list of variables the helper clears) and test both off (nothing mounted, no outside call) and on.
+5. Add a row to [SAAS-ENV.md](SAAS-ENV.md). If production must pin it off explicitly, add it to `render.production.yaml` and to `FLAGS_OFF` in `backend/tests_render/test_render_production_yaml.py` together, and to section S of [PRODUCTION-DATA-PROTECTION.md](PRODUCTION-DATA-PROTECTION.md).
+6. Default off on every environment. Turning it on is the owner's decision.
+
+**A database feature flag** (Platform settings): add the key with a new migration (`INSERT INTO feature_flags ...`), read it in SQL or Python where needed, and test both values. Platform admins change it in the workspace with a fresh code (`PUT /api/v2/admin/flags/{key}`).
+
+## 15. Migrations workflow
+
+1. **Number**: the next free four-digit number in `db/migrations` (today the highest is `0043`; 0025, 0026, 0032 to 0034, 0036 to 0039 and 0042 are unused gaps from parallel tracks). When several people work in parallel, agree number ranges first.
+2. **Never edit an applied migration**: `migrate.py` refuses a changed file (checksum drift). Fix forward with a new file. Seeds in `db/seed` follow the same rule.
+3. **Write it for a non-superuser owner**: functions that need elevated rights are SECURITY DEFINER owned by `mb_definer` (`SET LOCAL ROLE`, as in 0023 and 0041), and the file ends with `SELECT mb_meta.apply_definer_exemptions();` when it adds such functions. New tables get row level security policies (FORCE RLS) and grants to the right role only; anything in `mb_auth` stays closed to `mb_app`.
+4. **Encrypted columns** end in `_enc` and are written through `fieldcrypt.py` from Python, never in plain text from SQL.
+5. **Test**: `python -m medbridge.saas.migrate --reset --seed` on a local database, both SaaS pytest variants, `tests_saas/test_schema_rls.py`, `test_nonsuperuser_owner.py`, `test_backup_coverage.py` (every table is in the backup), and the review e2e suite (it migrates a fresh database as a non-superuser owner).
+6. **Deploy**: review applies migrations in its start command (`migrate --seed`); production applies them in its start command without `--seed`. Take a backup before any deploy that carries a migration ([BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md)).
+
+## 16. Incident playbook
+
+| Symptom | First checks | What to do |
+|---|---|---|
+| **API down, or the first request after a quiet spell is slow** | Free Render services sleep after 15 minutes and take about a minute to wake; the `/api/*` rewrite may return Render's waiting page (HTML) or a 502 meanwhile. The workspaces show plain words for this instead of an error page | Wait a minute and reload. If it stays down: Render > service > Events and Logs (start-up errors name the variable, for example a `FlagError`); `GET /api/v2/health` (503 means the database cannot be read). Roll back with Render's rollback to the last good deploy. No keep-warm pinger: Render's Acceptable Use Policy rules it out ([PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md)) |
+| **API refuses to start on production** | The log lists the missing `prod_guard.py` safeguards (C1 to C9) or a `synthetic_problem` | Fix the named setting; never relax the check |
+| **Everything answers as closed after a restore** | The restore gate (migration 0024) is closed until the restore is verified | Follow the restore steps to the end ([REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) section 4, [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) section 7) |
+| **Database full** | Neon > Storage (Free: 1 GB; over it, writes fail and reads still work); Render free PostgreSQL limits per https://render.com/docs/free | Take a backup first. Look for the largest tables (the audit log grows with use). The owner decides on archiving; never delete audit rows by hand (the chain would break). Neon CU-hours used up means the database is suspended until the month resets |
+| **Email bounces or complaints** | Resend dashboard (Emails, Logs); the doctor's chip shows `bounced`; `mb_auth.rx_email_settings.suppressed_at` is set by the webhook for `bounced` and `complained` | MedBridge stops emailing that patient (status `suppressed`). The patient fixes their address and turns the prescription email setting on again, which clears the suppression. Many bounces: check the sending domain's SPF and DKIM in Resend and at Namecheap |
+| **Emails stop for the day** | Status `email_busy`; daily or monthly caps (`SAAS_EMAIL_DAILY_CAP` 100, `SAAS_EMAIL_MONTHLY_CAP` 3000, UTC day) | Expected on Resend Free; sign-in mail keeps `SAAS_EMAIL_AUTH_RESERVE` sends a day. Wait for the reset (05:30 IST) |
+| **Google sign-in fails for everyone** | Every refusal answers `google_invalid`; the audit row has the reason. Check the client id and secret, and that the redirect URI in Google Cloud exactly matches `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` (trailing slash included) | Fix the setting in Render or Google Cloud. Password and authenticator sign-in keep working |
+| **Google Calendar token expired or revoked** | Logs show `calendar sync failed: token_refresh_failed`; bookings still succeed (MedBridge is the system of record) | The doctor disconnects and connects again (Sign-in and calendar). On the review project this happens every 7 days (Testing status). The status call still says connected after a failed refresh; see the known gaps in the M11 docs report |
+| **Webhook events not arriving** | `SAAS_FLAG_RESEND_WEBHOOKS` on, `RESEND_WEBHOOK_SECRET` is that endpoint's secret, endpoint URL `/api/v2/webhooks/resend` on the right host | A wrong secret is refused (signature check); copy the secret again from Resend |
+| **"could not be opened" on a row** | Logs `unreadable stored field <column> on <kind> <row> (<error class>)` | Usually a row written with another key or by an older build. The rest of the screen works. Do not change `SAAS_FIELD_KEY`; restore the right key if it changed by mistake |
+| **Bandwidth or pipeline minutes used up** | Render workspace > Usage | Free services are suspended for the rest of the month. Production can fall back to the v1.1.1 rollback ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 6) |
+
+## 17. Free-tier limits in short
+
+All $0: Render free web services sleep after 15 minutes (about a minute to wake) and share 750 instance hours and **5 GB of bandwidth a month** per workspace; Render free PostgreSQL (review) expires after 30 days; Neon Free (production) gives 100 CU-hours a month, 1 GB storage and 5 GB egress, with a 6-hour restore window and no scheduled backups; Resend Free sends 100 emails a day and 3,000 a month; an unverified Google OAuth app with sensitive scopes is capped at 100 users. The verified table with sources, what each limit means for MedBridge and the decided mitigations is [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md).

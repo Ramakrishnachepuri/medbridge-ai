@@ -173,7 +173,7 @@ Deploy guide: [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md). The Blueprint generates the 
 - `SAAS_TOTP_KEY`: no re-encryption tool yet; rotating it means every user enrols their authenticator again.
 - `SAAS_FIELD_KEY`: no re-encryption tool yet. Do not rotate it on a database you want to keep. For the synthetic review database the alternative is a fresh database with migrate and seed.
 - `SAAS_RX_VERIFY_KEY`: rotating it invalidates every printed prescription check code.
-- Owner secrets (`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SAAS_GOOGLE_CLIENT_SECRET`): create the new one at the provider, paste it in Render, deploy, then delete the old one at the provider. Steps per service: [MAINTENANCE.md](MAINTENANCE.md) section 10.
+- Owner secrets (`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `SAAS_GOOGLE_CLIENT_SECRET`): create the new one at the provider, paste it in Render, deploy, then delete the old one at the provider. Steps: [MAINTENANCE.md](MAINTENANCE.md) section 12.
 
 ## 12. Databases built before a seed change
 

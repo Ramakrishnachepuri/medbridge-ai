@@ -75,6 +75,6 @@ The book icon opens the doctor assistant over the page: questions answered from 
 ## 9. Known limits
 
 - Signing is a demo hash; there is no legal e-signature provider.
-- Prescription email and the public check are built but off; turning them on needs the owner's Resend setup and approval ([MAINTENANCE.md](MAINTENANCE.md) section 12, [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md)).
+- Prescription email and the public check are built but off; turning them on needs the owner's Resend setup and approval ([HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) section 3).
 - The prescription email layout is tested only in the same-origin https layout (`npm run test:e2e:review:rx-email`), which CI does not run; WebKit is untested for that spec.
 - Telugu and Hindi texts are AI-written and need a human review before real patients.
