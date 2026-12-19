@@ -225,3 +225,12 @@ cd ../frontend && npx vitest run && npm run build:demo-env && npm run build:demo
 - Flags: clinic admins read their effective values; only platform admins change them. A per-tenant change request flow is not built.
 - Analytics are simple aggregates from the live tables (no materialised views); fine for the review scale.
 - Tenant admins see patient ids (not names) in their organisation's audit rows, as audit rows record which record was touched.
+
+## 9. M10 update (2026-12-19, batch build `e9c6b0e`)
+
+This page stays the reference for the internals of both admin workspaces (data model 0013, permission matrix, adapters). The screens, navigation and the M10 additions are now in two guides:
+
+- [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md): five level-1 items (Home, Appointments, Team, Schedules, Settings), cancel with one of five fixed reasons, no-show and open counts on Home, pause a doctor at one clinic (migration 0035).
+- [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md): five level-1 items (Home, Organisations, Doctor checks, Emergency access, Settings), Doctor checks split into Waiting and Done, a patient's refusal of emergency access shown here.
+
+What changed against sections 1 to 8 above: "Break glass" is called **Emergency access** on screen; Platform team and the Activity log moved into Settings; staff sign-in reset (`POST /api/v2/admin/staff/{uid}/reset-sign-in`) exists when registration is on; feature requests (migration 0016, `GET`/`POST /api/v2/admin/feature-requests`) are the clinic's way to ask for a change. The tests named in section 7 still apply; M10 adds `backend/tests_saas/test_m10_final_gaps.py`, `frontend/src/saas/gaps.test.ts` and `frontend/e2e-saas/saas-m10-final-gaps.spec.ts`.
