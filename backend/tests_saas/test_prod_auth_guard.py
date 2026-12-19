@@ -2,6 +2,9 @@
 
 One test per refusal (C1 to C9) plus the allowed path. No database: the start-up seed check (C8 at start) and
 the closed routes are tested against PostgreSQL in tests_saas/test_prod_local_auth.py.
+
+It lives in tests_saas (not tests_render) because it imports the API itself (auth, secretbox, starlette),
+which needs the full requirements-saas-dev.txt; the Blueprint guard job installs only pyyaml + pytest.
 """
 
 from __future__ import annotations

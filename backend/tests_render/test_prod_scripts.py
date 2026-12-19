@@ -185,7 +185,6 @@ def test_neon_owner_sql_never_grants_bypassrls_or_superuser():
 def test_verification_pass_runs_only_with_the_d5_flag_and_reads_only():
     """D5: the authenticated pass is used only when PROD_VERIFICATION_ACCOUNTS=on; it reads, proves one write is
     refused, signs out, and never prints a secret."""
-    import importlib.util
     import re
 
     text = (PROD / "post-production-checks.sh").read_text()
@@ -198,15 +197,8 @@ def test_verification_pass_runs_only_with_the_d5_flag_and_reads_only():
     assert "verification_read_only" in src  # the one write must be refused, never performed
     for line in (ln for ln in src.splitlines() if "out(" in ln or "print(" in ln):
         assert not re.search(r"\{[^}]*(password|totp_secret|token|cookie)[^}]*\}", line), line  # no secret value in any output
-    spec = importlib.util.spec_from_file_location("verification_pass", PROD / "verification_pass.py")
-    vp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(vp)
-    from medbridge.saas import totp, verification
-
-    s = totp.new_secret()
-    assert vp.code_at(s, 12345) == totp.code_at(s, 12345)
-    assert (vp.TENANT, vp.PATIENT, vp.DOCTOR, vp.PLATFORM) == (verification.TENANT, verification.PATIENT, verification.DOCTOR, verification.PLATFORM_TENANT)
-    assert set(vp.READS) == {a.key for a in verification.ACCOUNTS}
+    # The script matches the API (TOTP codes, verification ids, the read list): that cross-check imports the
+    # API and so lives in tests_saas/test_prod_blueprint_api.py.
 
 
 def test_platform_tenant_sql_creates_only_a_real_platform_tenant():

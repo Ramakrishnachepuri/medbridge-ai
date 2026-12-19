@@ -63,9 +63,9 @@ def _fill(path: str, pid: str) -> str:
 
 
 @pytest.fixture
-def legacy(owner, dba):
+def legacy(owner, db_url):
     # as the migration owner (table owner: DISABLE TRIGGER), exactly as the review script does
-    review_e2e_db._apply(dba.info.dsn, review_e2e_db.LEGACY_SHAPES + review_e2e_db.LEGACY_SHAPES_ALL, review_e2e_db.LEGACY_IDS)
+    review_e2e_db._apply(db_url, review_e2e_db.LEGACY_SHAPES + review_e2e_db.LEGACY_SHAPES_ALL, review_e2e_db.LEGACY_IDS)
     return owner
 
 

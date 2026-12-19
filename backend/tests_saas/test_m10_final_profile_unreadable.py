@@ -17,8 +17,8 @@ FIELDS = ("kind", "dob", "age", "relationship", "language", "sex", "in_india")
 
 
 @pytest.fixture
-def legacy(owner, dba):
-    review_e2e_db._apply(dba.info.dsn, review_e2e_db.LEGACY_SHAPES + review_e2e_db.LEGACY_SHAPES_ALL, review_e2e_db.LEGACY_IDS)
+def legacy(owner, db_url):
+    review_e2e_db._apply(db_url, review_e2e_db.LEGACY_SHAPES + review_e2e_db.LEGACY_SHAPES_ALL, review_e2e_db.LEGACY_IDS)
     return owner
 
 

@@ -154,6 +154,8 @@ BEGIN
 END $$;
 
 -- In-app notice templates: 0015's closed list plus rx_ready (the notice at signing, flag SAAS_FLAG_RX_PATIENT_NOTIFY).
+-- Replaced as its owner, mb_definer (as 0013 section 3), so this runs on a non-superuser owner too.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION ntf_notify_patient(p_patient UUID, p_template TEXT, p_subject TEXT, p_body TEXT, p_provider TEXT)
 RETURNS UUID LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE v_user UUID; v_id UUID;
@@ -172,6 +174,7 @@ BEGIN
   RETURNING id INTO v_id;
   RETURN v_id;
 END $$;
+RESET ROLE;
 
 REVOKE ALL ON FUNCTION mb.rx_notify_facts(UUID), mb.rx_public_facts(UUID), mb.rx_email_optout(UUID),
   mb.rx_email_consent_set(UUID, BOOLEAN, TEXT), mb.rx_email_consent_get(UUID) FROM PUBLIC;

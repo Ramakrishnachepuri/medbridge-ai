@@ -191,10 +191,21 @@ ALTER TABLE mb.patients ENABLE TRIGGER USER; ALTER TABLE mb.appointments ENABLE 
 
 
 def _apply(url: str, script: str, ids: dict) -> None:
+    """Run the script in one transaction. The review e2e harness runs it as the superuser service login. A
+    non-superuser migration owner (the Render-like tests_saas job) owns the tables, so it runs the ALTER TABLE
+    lines itself, but FORCE RLS applies to it: its row writes run as mb_definer, whose zz_definer_all policies
+    (0010) let it write every row, as the seed does in migrate.py."""
     with psycopg.connect(url) as c:  # one transaction: all rows or none
+        su = c.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0]
         for stmt in (x.strip() for x in script.split(";")):
-            if stmt:
-                c.execute(stmt, ids if "%(" in stmt else None)
+            if not stmt:
+                continue
+            dml = not su and not stmt.upper().startswith("ALTER ")
+            if dml:
+                c.execute("SET LOCAL ROLE mb_definer")
+            c.execute(stmt, ids if "%(" in stmt else None)
+            if dml:
+                c.execute("RESET ROLE")
 
 
 LEGACY_IDS = {
