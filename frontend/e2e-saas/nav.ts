@@ -42,5 +42,16 @@ export async function openTab(page: Page, id: string) {
 }
 
 export function navLabels(page: Page): Promise<string[]> {
-  return page.getByTestId("ws-nav").locator("[data-nav-item]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+  // The phone bar's accessible name starts with the short word it shows ("Orgs, Organisations", navConfig
+  // barName, CI #211); the full name is the part after "<short>, ". Desktop items carry the full name alone.
+  return page
+    .getByTestId("ws-nav")
+    .locator("[data-nav-item]")
+    .evaluateAll((els) =>
+      els.map((e) => {
+        const name = e.getAttribute("aria-label") ?? "";
+        const short = (e.querySelector("span")?.textContent ?? "").trim();
+        return short && name.startsWith(`${short}, `) ? name.slice(short.length + 2) : name;
+      }),
+    );
 }
