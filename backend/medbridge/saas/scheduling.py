@@ -326,7 +326,8 @@ def register(app: FastAPI, h: Helpers) -> Scheduling:  # noqa: C901 - one place 
         now = time.time()
         opens, closes = a["starts_at"].timestamp() - JOIN_OPENS_BEFORE_S, a["ends_at"].timestamp()
         open_now = a["mode"] == "video" and a["status"] in JOINABLE and opens <= now <= closes
-        url = fieldcrypt.open_(S, "appointments.video_ref_enc", str(a["patient_id"]), a["video_ref_enc"]) if (open_now and a["video_ref_enc"]) else None
+        # M10 final (legacy audit): a link an older build stored unreadable gives no link, never a 500
+        url = (fieldcrypt.open_lenient(S, "appointments.video_ref_enc", str(a["patient_id"]), a["video_ref_enc"], "appointment", aid)[0] or None) if (open_now and a["video_ref_enc"]) else None
         with tx("mb_auth") as cur:
             P._audit(cur, "appointment.join_view", c.p.user_id, details={"appointment": aid, "open": open_now, "link": bool(url)})
         return {

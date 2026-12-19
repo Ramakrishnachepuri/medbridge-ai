@@ -210,7 +210,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def name_of(cur, pid: str) -> str:
         cur.execute("SELECT display_name_enc FROM patients WHERE id = %s", (pid,))
         row = cur.fetchone()
-        return fieldcrypt.open_(S, "patients.display_name_enc", pid, row["display_name_enc"]) if row else ""
+        return fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, row["display_name_enc"], "patient")[0] if row else ""
 
     def names_for(c: Ctx, pids: list[str]) -> dict[str, str]:
         """Names are encrypted at rest: decrypt only the ones RLS lets this caller read (owner, or a family
@@ -219,7 +219,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return {}
         with tx("mb_app", c.db()) as cur:
             cur.execute("SELECT id::text, display_name_enc FROM patients WHERE id = ANY(%s::uuid[])", (pids,))
-            return {r["id"]: fieldcrypt.open_(S, "patients.display_name_enc", r["id"], r["display_name_enc"]) for r in cur.fetchall()}
+            return {r["id"]: fieldcrypt.open_lenient(S, "patients.display_name_enc", r["id"], r["display_name_enc"], "patient")[0] for r in cur.fetchall()}
 
     def pid_of(v: str) -> str:
         return _uuid(v)

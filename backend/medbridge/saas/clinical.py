@@ -587,8 +587,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         r = cur.fetchone()
         if not r:
             return None
-        seg = fieldcrypt.open_(S, "scribe_transcripts.segments_enc", str(r["patient_id"]), r["segments_enc"])
-        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": json.loads(seg)}
+        # M10 final (legacy audit): an older-shaped transcript reads as no segments, marked unreadable
+        seg, ok = fieldcrypt.open_lenient(S, "scribe_transcripts.segments_enc", str(r["patient_id"]), r["segments_enc"], "scribe_transcript", r["id"])
+        try:
+            segments = json.loads(seg) if seg else []
+        except ValueError:
+            segments, ok = [], False
+        if not isinstance(segments, list):
+            segments, ok = [], False
+        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": segments, "unreadable": not ok}
 
     @app.post("/api/v2/encounters/{eid}/note-draft", status_code=201)
     def note_draft(eid: str, c: Ctx = ctx_dep):

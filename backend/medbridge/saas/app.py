@@ -256,7 +256,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         return JSONResponse(body, status_code=200 if ok else 503)
 
     def name_of(pid, blob) -> str:
-        return fieldcrypt.open_(s, "patients.display_name_enc", str(pid), blob)
+        return fieldcrypt.open_lenient(s, "patients.display_name_enc", str(pid), blob, "patient")[0]  # M10 final: an older row reads blank, never a 500
 
     def notice_version(cur, purpose: str, lang: str) -> str:
         """The version of the notice the person was shown: the newest one for that language."""

@@ -121,6 +121,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     }
     await expect(row).toHaveCount(1);
     await row.getByTestId("queue-cancel").click();
+    await page.getByTestId("queue-why-doctor_unavailable").check(); // M10 final (gap 2): the reason the patient sees
     await page.getByTestId("queue-cancel-yes").click();
     await expect(page.getByTestId("adm-ok")).toContainText("Cancelled");
     await go(page, "patient");
@@ -128,6 +129,7 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await page.getByTestId("pa-visits-past").click(); // M10 p-visits-past: cancelled visits with Rebook
     const cancelled = page.getByTestId("pa-appt").filter({ hasText: "Cancelled by the clinic" });
     await expect(cancelled).toHaveCount(1);
+    await expect(cancelled.getByTestId("pa-appt-cancel-reason")).toHaveText("The clinic gave this reason: The doctor is not available");
     await cancelled.getByTestId("pa-appt-rebook").click();
     if (await page.getByTestId("pa-places").isVisible()) await page.getByTestId("pa-place-open").first().click();
     await expect(page.getByTestId("pa-picker")).toContainText("Dr Farah (synthetic)");

@@ -252,9 +252,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             out = run(cur, c, "patient.profile", "pt_profile_get(%s)", (pid,))
             cur.execute("SELECT display_name_enc, notes_enc FROM patients WHERE id = %s", (pid,))
             row = cur.fetchone()
-        extra = json.loads(fieldcrypt.open_(S, "patients.notes_enc", pid, row["notes_enc"]) or "{}") if row else {}
-        name = fieldcrypt.open_(S, "patients.display_name_enc", pid, row["display_name_enc"]) if row else ""
-        return {**out, "name": name, "conditions": extra.get("conditions", ""), "notes": extra.get("notes", "")}
+        # M10 final (legacy audit): an older-shaped name or notes value reads blank and is marked, never a 500
+        raw, notes_ok = fieldcrypt.open_lenient(S, "patients.notes_enc", pid, row["notes_enc"], "patient") if row else ("", True)
+        try:
+            extra = json.loads(raw or "{}")
+        except ValueError:
+            extra, notes_ok = {}, False
+        if not isinstance(extra, dict):
+            extra, notes_ok = {}, False
+        name, name_ok = fieldcrypt.open_lenient(S, "patients.display_name_enc", pid, row["display_name_enc"], "patient") if row else ("", True)
+        text = lambda v: v if isinstance(v, str) else ""  # noqa: E731
+        return {**out, "name": name, "conditions": text(extra.get("conditions", "")), "notes": text(extra.get("notes", "")), "unreadable": not (notes_ok and name_ok)}
 
     @app.put("/api/v2/patient/{pid}/profile")
     def profile_update(pid: str, body: ProfileIn, c: Ctx = ctx_dep):

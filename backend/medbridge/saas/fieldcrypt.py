@@ -17,12 +17,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import logging
 import re
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from .settings import SaasSettings
 
+_log = logging.getLogger("medbridge.saas.fieldcrypt")
 VERSION = b"f1"
 COLUMNS = (
     "patients.display_name_enc",
@@ -78,6 +80,18 @@ def open_(s: SaasSettings, column: str, patient_id: str, blob: bytes | memoryvie
     if b[:2] != VERSION or len(b) < 2 + 12 + 16:
         raise FieldCryptoError("value is not in the encrypted field format")
     return AESGCM(_key(s)).decrypt(b[2:14], b[14:], _aad(column, patient_id)).decode("utf-8")
+
+
+def open_lenient(s: SaasSettings, column: str, patient_id: str, blob: bytes | memoryview | None, kind: str = "", row_id: object = None) -> tuple[str, bool]:
+    """M10 final (legacy audit, same rule as the docfix open_or_blank): a stored value an older build left
+    unreadable (not in the field format, sealed for another patient or with another key, not UTF-8) reads as
+    blank and says so (ok False), so one row never fails a whole screen. The log names the column, the
+    row and the error class, never the value."""
+    try:
+        return open_(s, column, patient_id, blob), True
+    except Exception as e:  # noqa: BLE001 - FieldCryptoError, cryptography InvalidTag, UnicodeDecodeError
+        _log.warning("unreadable stored field %s on %s %s (%s)", column, kind or column.split(".")[0], row_id or patient_id, type(e).__name__)
+        return "", False
 
 
 def reseal(s: SaasSettings, column: str, patient_id: str, text: str | None, old: bytes | memoryview | None, optional: bool = True) -> bytes | None:

@@ -212,6 +212,7 @@ test("cross-origin: patient books Dr Kiran with consent, sees it, cancels; clini
   }
   await expect(row.first()).toBeVisible();
   await row.first().getByTestId("queue-cancel").click();
+  await admin.getByTestId("queue-why-doctor_unavailable").check(); // M10 final (gap 2): the clinic says why
   await admin.getByTestId("queue-cancel-yes").click();
   await expect(admin.getByTestId("adm-ok")).toContainText("Cancelled");
   await noRawErrors(admin);
