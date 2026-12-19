@@ -2,7 +2,7 @@
 
 > MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice. Please use only made-up names and values while developing.
 
-This guide takes a fresh Windows 10 or 11 machine to a running backend, a running frontend and passing tests. Commands are for **PowerShell** (the default terminal in VS Code). CI runs on Ubuntu, so where Windows behaves differently it is called out.
+This guide takes a fresh Windows 10 or 11 machine to a running backend, a running frontend and passing tests. Sections 1 to 9 cover v1.1.1 (the live explainer and its hosted API). Section 10 covers the SaaS API and its tests on Windows; the full, operating-system-neutral SaaS setup (PostgreSQL, environment variables, every test suite, VS Code launch configurations) is [SETUP-VSCODE.md](SETUP-VSCODE.md). Commands are for **PowerShell** (the default terminal in VS Code). CI runs on Ubuntu, so where Windows behaves differently it is called out.
 
 ## 1. Install the tools
 
@@ -12,6 +12,8 @@ This guide takes a fresh Windows 10 or 11 machine to a running backend, a runnin
 | Node.js | **22** (22.13 or newer) | CI and the Pages build use Node 22. The repository has `.nvmrc` (`22`) and `frontend/package.json` has `"engines": {"node": ">=22.13.0"}`; `pdfjs-dist` in the lockfile needs `>=22.13.0` |
 | Python | **3.12** (64-bit) | Render runs 3.12.8 and CI runs 3.12. `numpy==2.5.5` needs 3.12 or newer |
 | VS Code | latest | |
+| PostgreSQL | **16** (SaaS only) | CI runs the `postgres:16` image; production uses Neon on Postgres 16. Install from https://www.postgresql.org/download/windows/ (tick the command line tools so `psql` is on PATH), or run it in Docker Desktop |
+| Git Bash | comes with Git for Windows (SaaS only) | the review e2e suite starts `bash ../scripts/review-local-api.sh`, and several `scripts/*.sh` are bash |
 
 With winget (built into Windows 11 and recent Windows 10):
 
@@ -166,7 +168,7 @@ From `frontend\`:
 npm run lint
 npm run typecheck
 npm run parity        # TypeScript port vs Python reference
-npm run test:unit     # 731 Node checks + Vitest
+npm run test:unit     # Node checks (scripts/unit.ts) + Vitest
 ```
 
 Expect 0 lint errors. A few `react-refresh/only-export-components` warnings are expected (the rule is set to warn in `eslint.config.js`).
@@ -261,5 +263,42 @@ Both contain placeholders only. Real production values live only in the Render d
 | Port 8000 or 5173 already in use | `Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess` then stop that process, or start on another port (`--port 8001`, `npm run dev -- --port 5174`) |
 | The Ask page in "local API" mode says offline | Check uvicorn is running, that you restarted `npm run dev` after setting `$env:VITE_API_BASE`, and that the value has no trailing path |
 | Antivirus slows `npm ci` a lot | Exclude the repo folder from real-time scanning if your organisation allows it |
+
+## 10. The SaaS API and its tests on Windows
+
+Follow [SETUP-VSCODE.md](SETUP-VSCODE.md) for the full steps; the Windows forms are:
+
+```powershell
+# From the repository root: one virtual environment for the SaaS
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements-saas-dev.txt
+cd backend
+python -m medbridge.hosted.build_index --fetch-model
+
+# Local PostgreSQL 16 on port 55432 (the port the code defaults to), for example with Docker Desktop:
+docker run --name mb-pg16 -e POSTGRES_PASSWORD=<local password> -p 55432:5432 -d postgres:16
+psql "postgresql://postgres:<local password>@127.0.0.1:55432/postgres" -c "CREATE DATABASE medbridge_saas"
+
+# Migrate, seed and start the API (SAAS_ENV defaults to dev)
+$env:SAAS_DATABASE_URL="postgresql://postgres:<local password>@127.0.0.1:55432/medbridge_saas"
+python -m medbridge.saas.migrate --seed
+uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port 8766
+
+# SaaS tests (superuser); see SETUP-VSCODE.md section 9.1 for the non-superuser run
+$env:SAAS_TEST_ADMIN_URL="postgresql://postgres:<local password>@127.0.0.1:55432/postgres"
+python -m pytest tests_saas -p no:cacheprovider
+```
+
+Windows notes for the SaaS:
+
+| Problem | Fix |
+|---|---|
+| `bash` is not recognised when Playwright starts the review API | Add Git's `bin` folder (for example `C:\Program Files\Git\bin`) to PATH, or run the review suite from Git Bash |
+| `scripts/*.sh` fail with `\r` errors | Line endings were converted; see section 9 (`core.autocrlf false`) |
+| Port 55432 already in use | Pick another port and change both `SAAS_DATABASE_URL` and `SAAS_TEST_ADMIN_URL` |
+| `psql` not found | Re-run the PostgreSQL installer with the command line tools, or use `docker exec -it mb-pg16 psql -U postgres` |
+| The root `.venv` is not the interpreter VS Code picks | `.vscode/settings.json` points at `backend\.venv` (the v1 hosted API); choose the root `.venv` with **Python: Select Interpreter** for SaaS work |
 
 Nothing in these steps changes application code. If something here no longer matches the repository, trust the repository (`frontend/package.json`, `.github/workflows/ci.yml`) and update this page.
