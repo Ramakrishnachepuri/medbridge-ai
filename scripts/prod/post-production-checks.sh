@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # MedBridge PRODUCTION: post-production verification over PUBLIC HTTPS only, READ-ONLY.
-# No password, code, token, cookie or database is used; nothing is created, changed or deleted. It sends:
+# By default no password, code, token, cookie or database is used; nothing is created, changed or deleted. It sends:
 # GETs; one sign-in attempt for an account that does not exist (prod-probe-nobody@example.test, refused);
 # CSRF-bootstrap and sign-out requests that carry no session at all (refused). Anyone (Hark or the owner) can
 # run it at any time, as often as needed, before and after the cutover.
@@ -18,9 +18,12 @@
 # review or demo code in the bundle, the legacy v1.1.1 rollback prerequisites, and the v1.1.1 assistant API
 # (information only: it is not part of this deploy).
 #
+# D5: with PROD_VERIFICATION_ACCOUNTS=on and VERIFY_CREDENTIALS=<owner file> (section 15) it also signs in the six
+# MedBridge Verification Clinic accounts (read-only) and reads each workspace; that is the only time it signs in.
+#
 # Exit 0 = every check passed. Needs bash, curl, grep, python3. Prints no secret (there is none).
 # Local rehearsal only (scripts/prod/rehearse-local.sh): WEB and API may be https://127.0.0.1:<port> with
-# LOCAL_CA=<throwaway CA file>; EXPECT_ENV=review there, because a prod-mode API cannot start yet (PROD-B1).
+# LOCAL_CA=<throwaway CA file> and ORIGIN=https://medbridge.rsprsai.com (the API's allowed origin), as for runbook V1.
 set -uo pipefail
 WEB="${WEB:-https://medbridge.rsprsai.com}"
 API="${API:-https://medbridge-saas-api.onrender.com}"
@@ -218,6 +221,22 @@ fi
 # 14. the v1.1.1 assistant API is not part of this deploy (information only)
 if [ $LOCAL = 0 ]; then
   c=$(get "https://medbridge-api-f8n7.onrender.com/api/v1/health" 90); info "v1.1.1 assistant API /api/v1/health answered $c (not changed by this deploy)"
+fi
+
+# 15. D5 (owner decision, OFF): authenticated READ-ONLY pass across the five workspaces, ONLY when the API runs
+#     with PROD_VERIFICATION_ACCOUNTS=on and the owner gives the file `verification create` wrote.
+#     PROD_VERIFICATION_ACCOUNTS=on VERIFY_CREDENTIALS=~/medbridge-verification.json bash scripts/prod/post-production-checks.sh
+if [ "${PROD_VERIFICATION_ACCOUNTS:-off}" = on ]; then
+  if [ ! -f "${VERIFY_CREDENTIALS:-}" ]; then fail "PROD_VERIFICATION_ACCOUNTS=on needs VERIFY_CREDENTIALS=<the owner's file>"; else
+    here_d="$(cd "$(dirname "$0")" && pwd)"
+    python3 "$here_d/verification_pass.py" "$WEB" "$ORIGIN" "$VERIFY_CREDENTIALS" "${LOCAL_CA:-}" > "$tmp/verify.out" 2>&1
+    cat "$tmp/verify.out"
+    passes=$((passes + $(grep -c '^PASS' "$tmp/verify.out"))); fails=$((fails + $(grep -c '^FAIL' "$tmp/verify.out")))
+    grep -q '^PASS' "$tmp/verify.out" || fail "verification pass printed no result"
+  fi
+else
+  c=$(post "$WEB/api/v2/auth/verification/login" "$ORIGIN" '{"email":"verify.patient@example.test","password":"not-a-real-password-0123","code":"000000"}')
+  [ "$c" = 404 ] && pass "D5 verification sign-in is off (404)" || fail "D5 verification sign-in answered $c with PROD_VERIFICATION_ACCOUNTS off"
 fi
 
 echo "== $passes passed, $fails failed"

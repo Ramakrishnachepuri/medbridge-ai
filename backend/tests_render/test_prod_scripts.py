@@ -180,3 +180,42 @@ def test_neon_owner_sql_never_grants_bypassrls_or_superuser():
     create = next(line for line in sql.splitlines() if line.strip().startswith("CREATE ROLE mb_owner"))
     assert "NOBYPASSRLS" in create and "NOSUPERUSER" in create and "NOLOGIN" in create and ":'tmp'" in create
     assert "REVOKE CONNECT, TEMPORARY ON DATABASE medbridge FROM PUBLIC" in sql
+
+
+def test_verification_pass_runs_only_with_the_d5_flag_and_reads_only():
+    """D5: the authenticated pass is used only when PROD_VERIFICATION_ACCOUNTS=on; it reads, proves one write is
+    refused, signs out, and never prints a secret."""
+    import importlib.util
+    import re
+
+    text = (PROD / "post-production-checks.sh").read_text()
+    assert 'if [ "${PROD_VERIFICATION_ACCOUNTS:-off}" = on ]' in text and "verification_pass.py" in text
+    assert "D5 verification sign-in is off (404)" in text  # with the flag off the route must be absent
+    src = (PROD / "verification_pass.py").read_text()
+    posts = set(re.findall(r'call\("POST", "([^"]+)"', src))
+    assert posts == {"/api/v2/auth/verification/login", "/api/v2/auth/sessions/revoke-others", "/api/v2/auth/logout"}
+    assert 'call("PUT"' not in src and 'call("DELETE"' not in src and "import medbridge" not in src
+    assert "verification_read_only" in src  # the one write must be refused, never performed
+    for line in (ln for ln in src.splitlines() if "out(" in ln or "print(" in ln):
+        assert not re.search(r"\{[^}]*(password|totp_secret|token|cookie)[^}]*\}", line), line  # no secret value in any output
+    spec = importlib.util.spec_from_file_location("verification_pass", PROD / "verification_pass.py")
+    vp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vp)
+    from medbridge.saas import totp, verification
+
+    s = totp.new_secret()
+    assert vp.code_at(s, 12345) == totp.code_at(s, 12345)
+    assert (vp.TENANT, vp.PATIENT, vp.DOCTOR, vp.PLATFORM) == (verification.TENANT, verification.PATIENT, verification.DOCTOR, verification.PLATFORM_TENANT)
+    assert set(vp.READS) == {a.key for a in verification.ACCOUNTS}
+
+
+def test_platform_tenant_sql_creates_only_a_real_platform_tenant():
+    sql = (PROD / "platform-tenant.sql").read_text()
+    assert "'platform', NULL, 'MedBridge platform', 'platform', false" in sql and "ON CONFLICT (id) DO NOTHING" in sql
+    assert "RAISE EXCEPTION 'refusing" in sql and "DELETE" not in sql.upper().replace("ON CONFLICT", "")
+
+
+def test_rehearsal_runs_the_api_in_prod_mode():
+    text = (PROD / "rehearse-local.sh").read_text()
+    assert "SAAS_ENV=prod AUTH_PROVIDER=local" in text and "EXPECT_ENV=prod" in text and "EXPECT_ENV=review" not in text
+    assert "migrate --seed with SAAS_ENV=prod" in text and "PROD_VERIFICATION_ACCOUNTS=on" in text

@@ -25,6 +25,7 @@ Namaste, and welcome. This folder is written for the owner of the project: a dev
 | SaaS production: cutover to https://medbridge.rsprsai.com, v1.1.1 device records, rollback | [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) |
 | SaaS production: encrypted backups, verification, restore drill, retention | [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) |
 | SaaS production: pre-cutover data protection checklist | [PRODUCTION-DATA-PROTECTION.md](PRODUCTION-DATA-PROTECTION.md) |
+| SaaS production: decision D5, the read-only MedBridge Verification Clinic (off unless approved) | [PRODUCTION-VERIFICATION-ACCOUNTS.md](PRODUCTION-VERIFICATION-ACCOUNTS.md) |
 | Maintain the review stack (components, tests, upgrades, calendar, gotchas) | [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md) |
 | Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
 | Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |

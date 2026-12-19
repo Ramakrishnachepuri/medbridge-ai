@@ -13,12 +13,15 @@
 #      sslmode=require, sslmode=disable, a wrong certificate authority, a changed byte, a wrong passphrase.
 #   E. scripts/prod/restore.sh into server B: identical row counts, restore gate open; a second restore into
 #      the same database is refused (exit 2); the restored copy passes rls-check.
-#   F. the API (SAAS_ENV=review: a prod-mode API cannot start yet, PROD-B1) on the restored database over
-#      verify-full; scripts/prod/local_render_site.py serves the web build with render.production.yaml's headers
-#      and routes over HTTPS; scripts/prod/post-production-checks.sh passes; the same site WITHOUT the Blueprint
-#      headers fails the checks (negative test).
-#   G. SAAS_ENV=prod with render.production.yaml's API settings: start-up is refused (PROD-B1 evidence) and the
-#      flags read from the Blueprint are all off.
+#   F. a production-shaped database (migrations only; `migrate --seed` refused in prod) and the real platform
+#      tenant (scripts/prod/platform-tenant.sql); the API in PROD mode (AUTH_PROVIDER=local, prod_guard passed)
+#      over verify-full; scripts/prod/local_render_site.py serves the web build with render.production.yaml's
+#      headers and routes over HTTPS; scripts/prod/post-production-checks.sh passes (EXPECT_ENV=prod); the same
+#      site WITHOUT the Blueprint headers fails the checks (negative test).
+#   G. PROD start-up refusals: a weakened safeguard (cookie, host, key, review token, registration), the
+#      seeded database, the old placeholder and the supabase stub each stop the start.
+#   H. D5 (owner decision, rehearsal only): the verification clinic script, the API with
+#      PROD_VERIFICATION_ACCOUNTS=on, the authenticated read-only checks, removal, audit.
 #
 #   bash scripts/prod/rehearse-local.sh run   OUT_DIR   [WEB_DIST]   # WEB_DIST default frontend/dist-demo
 #   bash scripts/prod/rehearse-local.sh stop                         # stops every process it started
@@ -133,30 +136,55 @@ DATABASE_URL="$OWNER_B" bash "$here/restore.sh" "$enc" "${enc%.dump.enc}.ledger.
 expect_fail "a second restore into the same (now not empty) database" 2 env DATABASE_URL="$OWNER_B" bash "$here/restore.sh" "$enc" "${enc%.dump.enc}.ledger.enc"
 PGOPTIONS="-c mb.rls_check_allow_synthetic=on" psql "$OWNER_B" -X -q -v ON_ERROR_STOP=1 -f "$here/rls-check.sql" | tail -1
 
-step "F. API on the restored database (verify-full), the Blueprint headers and routes over HTTPS, post-production checks"
-[ -d "$DIST" ] || { echo "FAIL no web build at $DIST"; exit 1; }
-(
-  cd "$repo/backend"
-  export SAAS_ENV=review AUTH_PROVIDER=local SAAS_DATABASE_URL="$OWNER_B" SAAS_DB_SSLMODE=verify-full SAAS_COOKIE_SAMESITE=strict \
-    SAAS_ALLOWED_ORIGINS=https://127.0.0.1:8752 SAAS_ROBOTS=noindex SAAS_TRUSTED_PROXIES=127.0.0.1/32 SAAS_CLIENT_IP_HEADER=true-client-ip SAAS_TRUSTED_PROXY_HOPS=1 \
+step "F. production database (migrations only, no seed) + platform tenant; the API in PROD mode (AUTH_PROVIDER=local) over verify-full"
+psql -h "$W" -p 56050 -U postgres -qX -v ON_ERROR_STOP=1 neondb <<'SQL'
+CREATE DATABASE medbridge_prod OWNER mb_owner;
+REVOKE CONNECT, TEMPORARY ON DATABASE medbridge_prod FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE medbridge_prod TO mb_owner;
+SQL
+PROD_A="$(url mb_owner "$W/sec/owner_a" 56050 medbridge_prod)"
+# the production keys of this rehearsal (Render generates them once: base64 of 256 random bits)
+{ echo "SAAS_JWT_SECRET=$(openssl rand -base64 32)"; echo "SAAS_TOTP_KEY=$(openssl rand -base64 32)"; echo "SAAS_FIELD_KEY=$(openssl rand -base64 32)"; } > "$W/sec/keys.env"
+prod_env() {  # the Blueprint's API values (render.production.yaml) with local hosts; $1 = database URL
+  set -a; . "$W/sec/keys.env"; set +a
+  export SAAS_ENV=prod AUTH_PROVIDER=local SAAS_DATABASE_URL="$1" SAAS_DB_SSLMODE=verify-full SAAS_COOKIE_SAMESITE=strict \
+    SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_ROBOTS=noindex SAAS_TRUSTED_PROXIES=127.0.0.1/32 SAAS_CLIENT_IP_HEADER=true-client-ip SAAS_TRUSTED_PROXY_HOPS=1 \
     SAAS_TRANSCRIBER=mock SAAS_NOTE_PROVIDER=mock SAAS_NOTE_FALLBACK=none SAAS_ASSISTANT_RETRIEVER=keyword \
-    SAAS_JWT_SECRET="$(openssl rand -base64 48)" SAAS_TOTP_KEY="$(openssl rand -base64 32)" SAAS_FIELD_KEY="$(openssl rand -base64 32)"
-  nohup "$PY" -m uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port 8751 --workers 1 --no-proxy-headers --no-access-log --no-server-header > "$W/api.log" 2>&1 &
-  echo $! > "$W/api.pid"
-)
-for i in $(seq 1 60); do curl -s --noproxy '*' -o /dev/null http://127.0.0.1:8751/api/v2/health && break; sleep 1; done
-ok "API up: $(curl -s --noproxy '*' http://127.0.0.1:8751/api/v2/health)"
+    SAAS_FLAG_PUBLIC_REGISTRATION=off SAAS_FLAG_GOOGLE_SIGNIN=off SAAS_FLAG_PASSKEYS=off SAAS_FLAG_GOOGLE_CALENDAR=off SAAS_EMAIL_SENDER=none SAAS_FLAG_REAL_PATIENT_ONBOARDING=off
+}
+(cd "$repo/backend" && prod_env "$PROD_A" && expect_fail "migrate --seed with SAAS_ENV=prod" 2 "$PY" -m medbridge.saas.migrate --seed)
+psql "$PROD_A" -XtAc "SELECT count(*) FROM pg_namespace WHERE nspname = 'mb'" | grep -qx 0 && ok "the refused --seed changed nothing"
+(cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.migrate > "$W/migrate-prod.log" 2>&1) || { cat "$W/migrate-prod.log"; exit 1; }
+ok "production migrations as mb_owner over verify-full: $(grep -c '^applied migrations/' "$W/migrate-prod.log") applied, $(grep -c '^applied seed/' "$W/migrate-prod.log") seed files"
+psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/platform-tenant.sql" 2>&1 | grep -q "platform tenant: MedBridge platform, real" && ok "platform tenant (PROD-G10): real, created by scripts/prod/platform-tenant.sql" || { echo "FAIL platform tenant"; exit 1; }
+psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/platform-tenant.sql" > /dev/null && ok "platform-tenant.sql is idempotent"
+psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/rls-check.sql" | tail -1
+[ -d "$DIST" ] || { echo "FAIL no web build at $DIST"; exit 1; }
+start_api() {  # extra env assignments as arguments
+  (
+    cd "$repo/backend"; prod_env "$PROD_A"
+    for kv in "$@"; do export "$kv"; done
+    nohup "$PY" -m uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port 8751 --workers 1 --no-proxy-headers --no-access-log --no-server-header >> "$W/api.log" 2>&1 &
+    echo $! > "$W/api.pid"
+  )
+  for i in $(seq 1 60); do curl -s --noproxy '*' -o /dev/null http://127.0.0.1:8751/api/v2/health && break; sleep 1; done
+}
+stop_api() { kill "$(cat "$W/api.pid")" 2> /dev/null || true; for i in $(seq 1 40); do kill -0 "$(cat "$W/api.pid")" 2> /dev/null || break; sleep 0.25; done; rm -f "$W/api.pid"; }
+: > "$W/api.log"; start_api
+curl -s --noproxy '*' http://127.0.0.1:8751/api/v2/health | grep -q '"env":"prod"' && ok "API up in PROD mode (AUTH_PROVIDER=local, prod_guard passed): $(curl -s --noproxy '*' http://127.0.0.1:8751/api/v2/health)" || { cat "$W/api.log"; exit 1; }
 start_site() {
   nohup "$PY" "$here/local_render_site.py" --dist "$DIST" --web-port 8752 --api-port 8753 --api http://127.0.0.1:8751 --cert "$W/tls/server.crt" --key "$W/tls/server.key" "$@" > "$W/site.log" 2>&1 &
   echo $! > "$W/site.pid"
   for i in $(seq 1 30); do curl -s --noproxy '*' --cacert "$W/tls/ca.crt" -o /dev/null https://127.0.0.1:8752/ && break; sleep 0.5; done
 }
+checks() {  # $1 = output file; more env assignments as arguments
+  local f="$1"; shift
+  set +e
+  env WEB=https://127.0.0.1:8752 API=https://127.0.0.1:8753 ORIGIN=https://medbridge.rsprsai.com LOCAL_CA="$W/tls/ca.crt" EXPECT_ENV=prod "$@" bash "$here/post-production-checks.sh" > "$f" 2>&1; local rc=$?
+  set -e; return $rc
+}
 start_site
-set +e
-WEB=https://127.0.0.1:8752 API=https://127.0.0.1:8753 LOCAL_CA="$W/tls/ca.crt" EXPECT_ENV=review bash "$here/post-production-checks.sh" > "$OUT/post-production-checks.txt" 2>&1; rc=$?
-set -e
-tail -1 "$OUT/post-production-checks.txt"
-[ "$rc" = 0 ] && ok "post-production checks pass against the local stand-in" || { grep '^FAIL' "$OUT/post-production-checks.txt"; exit 1; }
+if checks "$OUT/post-production-checks.txt"; then ok "post-production checks pass against the PROD-mode API: $(tail -1 "$OUT/post-production-checks.txt")"; else grep '^FAIL' "$OUT/post-production-checks.txt"; exit 1; fi
 if [ "${SKIP_BROWSERS:-}" != 1 ]; then  # real browsers (shared Playwright lock, one worker)
   (cd "$repo/frontend" && NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH=/workspace/.tools/pw LD_LIBRARY_PATH=/workspace/.tools/libs/usr/lib/aarch64-linux-gnu \
     flock /workspace/work/mbsaas/pw.lock node "$here/headers-smoke.mjs" https://127.0.0.1:8752 "$OUT/headers-smoke.json") > "$OUT/headers-smoke.txt" 2>&1 \
@@ -164,48 +192,76 @@ if [ "${SKIP_BROWSERS:-}" != 1 ]; then  # real browsers (shared Playwright lock,
 fi
 kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"; sleep 1
 start_site --no-headers
-set +e
-WEB=https://127.0.0.1:8752 API=https://127.0.0.1:8753 LOCAL_CA="$W/tls/ca.crt" EXPECT_ENV=review bash "$here/post-production-checks.sh" > "$OUT/post-production-checks-no-headers.txt" 2>&1; rc=$?
-set -e
-[ "$rc" != 0 ] && ok "negative test: without the Blueprint headers the checks fail ($(grep -c '^FAIL' "$OUT/post-production-checks-no-headers.txt") failures)" || { echo "FAIL the checks passed without headers"; exit 1; }
-
+if checks "$OUT/post-production-checks-no-headers.txt"; then echo "FAIL the checks passed without headers"; exit 1; else ok "negative test: without the Blueprint headers the checks fail ($(grep -c '^FAIL' "$OUT/post-production-checks-no-headers.txt") failures)"; fi
+kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"; sleep 1
 if grep -Eqi 'example\.test|@|eyJ|bearer|password|mb_refresh|mb_csrf' "$W/api.log"; then echo "FAIL the API log holds an address, a token or a cookie"; exit 1; fi
 ok "API log after every check: $(wc -l < "$W/api.log" | tr -d ' ') lines, no email address, token, cookie or password (uvicorn --no-access-log + RedactingFilter)"
 
-step "G. SAAS_ENV=prod with the Blueprint's API settings (PROD-B1 evidence; flags all off)"
-(cd "$repo/backend" && "$PY" - "$repo/render.production.yaml" "$OWNER_B" > "$OUT/prod-boot.txt" 2>&1 <<'PY'
-import os, sys, yaml, base64
+step "G. PROD start-up refusals (prod_guard and the seed check)"
+(cd "$repo/backend" && prod_env "$PROD_A" && "$PY" - "$repo/render.production.yaml" "$OWNER_B" > "$OUT/prod-boot.txt" 2>&1 <<'PY'
+import base64, os, sys, yaml
+from fastapi.testclient import TestClient
 bp = yaml.safe_load(open(sys.argv[1]))
 api = next(s for s in bp["services"] if s.get("runtime") == "python")
-for e in api["envVars"]:
-    if "value" in e:
-        os.environ[e["key"]] = str(e["value"])
-    elif e.get("generateValue"):
-        os.environ[e["key"]] = base64.b64encode(os.urandom(32)).decode()
-os.environ["SAAS_DATABASE_URL"] = sys.argv[2]
+want = {e["key"]: str(e["value"]) for e in api["envVars"] if "value" in e}
+assert want["AUTH_PROVIDER"] == "local" and want["SAAS_ENV"] == "prod" and want["PROD_VERIFICATION_ACCOUNTS"] == "off"
 from medbridge.saas import flags
-f = flags.load("prod")
-print("flags:", {"registration": f.registration, "google_signin": f.google_signin, "passkeys": f.passkeys, "google_calendar": f.google_calendar, "email_sender": f.email_sender})
-assert f.registration == "off" and not (f.google_signin or f.passkeys or f.google_calendar) and f.email_sender == "none"
 from medbridge.saas.settings import get_saas_settings
-try:
-    s = get_saas_settings()
-    from medbridge.saas.app import create_app
-    create_app(s)
-    print("UNEXPECTED: the prod API started")
-    sys.exit(1)
-except Exception as e:  # noqa: BLE001
-    print("prod start-up refused (Blueprint value):", type(e).__name__, str(e)[:200])
-os.environ["AUTH_PROVIDER"] = "local"
-get_saas_settings.cache_clear()
-try:
-    get_saas_settings()
-    print("UNEXPECTED: AUTH_PROVIDER=local accepted in prod")
-    sys.exit(1)
-except Exception as e:  # noqa: BLE001
-    print("prod start-up refused (AUTH_PROVIDER=local):", type(e).__name__, str(e)[:200])
+from medbridge.saas.app import create_app
+f = flags.load("prod")
+print("flags:", {"registration": f.registration, "google_signin": f.google_signin, "passkeys": f.passkeys, "google_calendar": f.google_calendar, "email_sender": f.email_sender, "verification_accounts": f.verification_accounts})
+def start(label, **env):
+    old = {k: os.environ.get(k) for k in env}
+    os.environ.update({k: v for k, v in env.items() if v is not None})
+    for k, v in env.items():
+        if v is None:
+            os.environ.pop(k, None)
+    get_saas_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as c:
+            r = c.get("/api/v2/health").json()
+        print(f"{label}: STARTED ({r['env']}, database {r['database']})")
+        return True
+    except Exception as e:  # noqa: BLE001
+        print(f"{label}: refused: {type(e).__name__}: {str(e)[:220]}")
+        return False
+    finally:
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+assert start("Blueprint values on the production database")
+assert not start("SAAS_COOKIE_SAMESITE=none", SAAS_COOKIE_SAMESITE="none")
+assert not start("SAAS_ALLOWED_ORIGINS=https://127.0.0.1:8752", SAAS_ALLOWED_ORIGINS="https://127.0.0.1:8752")
+assert not start("SAAS_FIELD_KEY = the dev key", SAAS_FIELD_KEY=base64.b64encode(__import__("hashlib").sha256(b"medbridge-dev-only-field-key").digest()).decode())
+assert not start("REVIEW_BOOTSTRAP_TOKEN set", REVIEW_BOOTSTRAP_TOKEN="t" * 48)
+assert not start("SAAS_FLAG_PUBLIC_REGISTRATION=public without approval", SAAS_FLAG_PUBLIC_REGISTRATION="public", SAAS_EMAIL_SENDER="resend", RESEND_API_KEY="re_test_" + "x" * 20, SAAS_EMAIL_FROM="MedBridge <no-reply@mail.example.com>", SAAS_APP_BASE_URL="https://medbridge.rsprsai.com")
+assert not start("the seeded (restored) database", SAAS_DATABASE_URL=sys.argv[2])
+assert not start("AUTH_PROVIDER=pending-prod-b1", AUTH_PROVIDER="pending-prod-b1")
+assert not start("AUTH_PROVIDER=supabase (stub)", AUTH_PROVIDER="supabase")
 PY
 ) || { cat "$OUT/prod-boot.txt"; exit 1; }
 cat "$OUT/prod-boot.txt"
+
+step "H. D5 (owner decision; rehearsal only): verification clinic, authenticated read-only checks, removal"
+(cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.verification create --out "$W/sec/verify.json" --confirm "MedBridge Verification Clinic" > "$OUT/verification-create.txt" 2>&1) || { cat "$OUT/verification-create.txt"; exit 1; }
+ok "$(cat "$OUT/verification-create.txt")"
+grep -q '"password"' "$OUT/verification-create.txt" && { echo "FAIL a secret was printed"; exit 1; } || ok "no secret printed (file mode $(stat -c %a "$W/sec/verify.json"))"
+stop_api; start_api PROD_VERIFICATION_ACCOUNTS=on
+start_site
+if checks "$OUT/post-production-checks-verification.txt" PROD_VERIFICATION_ACCOUNTS=on VERIFY_CREDENTIALS="$W/sec/verify.json"; then
+  ok "post-production checks with the authenticated read-only pass: $(tail -1 "$OUT/post-production-checks-verification.txt") ($(grep -c '^PASS .*: ' "$OUT/post-production-checks-verification.txt") lines)"
+else grep '^FAIL' "$OUT/post-production-checks-verification.txt"; exit 1; fi
+kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"
+stop_api
+(cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.verification remove --confirm "MedBridge Verification Clinic" > "$OUT/verification-remove.txt" 2>&1) || { cat "$OUT/verification-remove.txt"; exit 1; }
+(cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.verification status) | grep -q '"accounts": 0' && ok "removed: $(cat "$OUT/verification-remove.txt" | head -c 300)"
+psql "$PROD_A" -XtAc "SELECT string_agg(action || ' x' || n, ', ') FROM (SELECT action, count(*) n FROM mb.audit_log WHERE action LIKE 'verification.%' GROUP BY 1 ORDER BY 1) a" | sed 's/^/OK   audit: /'
+start_api
+curl -s --noproxy '*' http://127.0.0.1:8751/api/v2/health | grep -q '"env":"prod"' && ok "PROD-mode API starts again with the flag off and the clinic removed"
+stop_api
+if grep -Eqi 'example\.test|@|eyJ|bearer|password|mb_refresh|mb_csrf' "$W/api.log"; then echo "FAIL the API log holds an address, a token or a cookie"; exit 1; fi
+ok "API log after the verification pass: $(wc -l < "$W/api.log" | tr -d ' ') lines, no address, token, cookie or password"
 stop
 echo; echo "== rehearsal complete: every step passed"

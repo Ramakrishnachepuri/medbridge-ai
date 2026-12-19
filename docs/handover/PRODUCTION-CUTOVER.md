@@ -13,10 +13,10 @@ is a quiet hour in India: **2027-01-08 02:30 to 04:30 IST = 2027-01-07 15:00 to 
 | # | Gate | Evidence |
 |---|---|---|
 | G1 | Owner's written production approval for the exact SHA | message reference in PROD-REPORT |
-| G2 | **PROD-B1 resolved**: a production sign-in provider is built, reviewed and tested; `render.production.yaml` `AUTH_PROVIDER` changed from `pending-prod-b1` in the same commit. Until then the production API refuses to start (by design) | CI green on that commit |
+| G2 | **PROD-B1 resolved** (built on `saas-m10-final-prod`): `AUTH_PROVIDER=local` is MedBridge's own sign-in, and on production it starts only when every safeguard holds (`backend/medbridge/saas/prod_guard.py` C1 to C9: secure host-only cookies, the production origin, strong distinct keys, rate limits, password policy, step-up, no dev or review paths, no synthetic seed, registration off); otherwise the API refuses to start and names what is missing | CI green on the integrated SHA; rehearsal step F and G (PROD-REPORT) |
 | G3 | Final integrated SHA green in CI three times, one review deploy, owner UAT signed | m10/final reports |
 | G4 | Live rollback rehearsal (session R) done on review | ROLLBACK-REHEARSAL.md section 3 |
-| G5 | Owner decisions D1 (root page), D2 (noindex), D3 (email), D4 (real patient data), D5 (synthetic tenants cannot exist on prod: what the owner checks after the cutover) | PROD-DESIGN.md section 9, PROD-REPORT |
+| G5 | Owner decisions D1 (root page), D2 (noindex), D3 (email), D4 (real patient data), D5 (a read-only MedBridge Verification Clinic for signed-in checks, off unless approved: PRODUCTION-VERIFICATION-ACCOUNTS.md) | PROD-DESIGN.md section 9, PROD-REPORT |
 | G6 | Data protection checklist complete | PRODUCTION-DATA-PROTECTION.md |
 | G7 | One backup and one restore drill done on the production database (empty schema is fine) | PRODUCTION-BACKUPS.md sections 3 and 6 |
 | G8 | Optional but recommended (needs its own approval, it changes `main`): `scripts/rollback/sw-retire.js` added as `/sw.js` to the GitHub Pages build of v1.1.1 BEFORE the cutover, so the full rollback path (section 6.2) also removes the SaaS app-shell worker. Today's v1.1.1 registers no worker, so the file does nothing for current visitors | a v1.1.x tag on `main`, CI green |
@@ -57,7 +57,8 @@ One action per step. Keep each value in the password manager only.
 | R3 | When asked for `SAAS_DATABASE_URL`: paste `MB prod owner URL` (N4). Apply | services created; no deploy starts (manual deploys) |
 | R4 | `medbridge-saas-api` > top of the page: note its address. If it is not exactly `medbridge-saas-api.onrender.com`, tell Hark the address: Hark changes the `/api/*` line in `render.production.yaml` in a reviewed commit and you Manual Sync the Blueprint | address noted |
 | R5 | `medbridge-saas-api` > Environment: check `SAAS_JWT_SECRET`, `SAAS_TOTP_KEY`, `SAAS_FIELD_KEY` show generated values (do not open them in a shared screen). Copy `SAAS_FIELD_KEY` and `SAAS_TOTP_KEY` once into the password manager and the offline copy (PRODUCTION-DATA-PROTECTION.md K3) | 3 generated values |
-| R6 | `medbridge-saas-api` > Manual Deploy > Deploy latest commit | Live; logs show the migrations and no traceback |
+| R6 | `medbridge-saas-api` > Manual Deploy > Deploy latest commit | Live; logs show the migrations and no traceback. If the log says `production start refused: ... Missing: ...`, stop and send Hark that line (it names only settings, never a value) |
+| R6a | PROD-G10, once: `psql "<MB prod owner URL>" -X -q -v ON_ERROR_STOP=1 -f scripts/prod/platform-tenant.sql` (production has no seed, so the platform organisation every sign-in records its device on must be created once) | `NOTICE:  platform tenant: MedBridge platform, real` |
 | R7 | `medbridge-web` > Manual Deploy > Deploy latest commit | Live (a few minutes) |
 | R8 | Note the web address (normally `medbridge-web.onrender.com`) | address noted |
 
@@ -69,6 +70,7 @@ One action per step. Keep each value in the password manager only.
 | V2 | `psql "<MB prod owner URL>" -X -q -v ON_ERROR_STOP=1 -f scripts/prod/rls-check.sql` | `rls-check: all PASS` |
 | V3 | Client IP hop count: Hark reads one sign-in refusal's audit row with you (no personal data) to confirm `SAAS_TRUSTED_PROXY_HOPS=3` on this workspace | the recorded IP is your public IP |
 | V4 | Neon > Backup & Restore > Create snapshot (the one free manual snapshot) | snapshot listed |
+| V5 | Only if you approved D5: PRODUCTION-VERIFICATION-ACCOUNTS.md steps 1 to 4 (create, switch on, signed-in read-only checks) | section 15 passes for all six accounts |
 
 ## 3. Cutover day
 
@@ -121,7 +123,7 @@ keeping it configured makes the full rollback (6.2) a DNS change only. (This rep
   add" (LEGACY-REPORT.md section 2). Copying into the SaaS account happens only after the person ticks the consent
   line; each item keeps its device id `v1:<id>`, so nothing is added twice, and the device copy is never changed.
 * **On production at launch nobody can do that copy yet**: real patient onboarding is off, public registration
-  is off, and SAAS_ENV=prod refuses every synthetic account (decision D5). So on the day, people keep their
+  is off, and SAAS_ENV=prod refuses synthetic data (decision D5 adds only the read-only verification clinic). So on the day, people keep their
   records on the device and keep using them in the root app (D1). The consented import becomes available only
   when the owner opens onboarding, with its own approval.
 * Deleting device records stays the person's own choice, in the v1.1.1 app's "Delete all my data". Keep that app
