@@ -110,6 +110,14 @@ class ApproveIn(BaseModel):
     acknowledge_checks: bool = False
 
 
+# M10 final (0043): why a signed prescription is withdrawn, from a fixed list (never free text).
+WITHDRAW_REASONS = ("entered_in_error", "wrong_patient", "wrong_medicine_or_dose", "no_longer_needed")
+
+
+class WithdrawIn(BaseModel):
+    reason: str = Field(pattern="^(" + "|".join(WITHDRAW_REASONS) + ")$")
+
+
 class ProblemIn(BaseModel):
     description: str = Field(min_length=2, max_length=200)
     code: str = Field(default="", max_length=12)
@@ -150,7 +158,7 @@ NOTE_SQL = (
 RX_SQL = (
     "SELECT r.id, r.encounter_id, r.patient_id, r.status, r.provenance, r.ai_run_id, r.diagnosis_enc, r.advice_enc, r.rule_check_passed, r.checks_acknowledged, r.checks_snapshot,"
     " r.approved_by_user_id AS approved_by, r.approved_at, r.signed_by_user_id AS signed_by, r.signed_at, r.signature_method, r.signature_ref,"
-    " r.created_at, r.is_simulated, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
+    " r.created_at, r.is_simulated, r.supersedes_id, r.replaced_by_id, r.withdraw_reason, r.revoked_at, d.display_name AS doctor_name, d.council, d.registration_number, e.mode_used, encounter_is_follow_up(r.encounter_id) AS follow_up"
     " FROM prescriptions r JOIN doctors d ON d.id = r.doctor_id LEFT JOIN encounters e ON e.id = r.encounter_id"
 )
 ITEM_SQL = (
@@ -225,6 +233,10 @@ def _rx_label(r: dict) -> str:
         return "Draft, not approved"
     if st in ("signed", "issued"):
         return f"Signed by {r['doctor_name']} ({r['council']} {r['registration_number']}). Demo signature, not a valid prescription"
+    if st == "revoked":  # M10 final (0043): withdrawn by the doctor
+        return "Withdrawn by the doctor"
+    if st == "superseded":
+        return "Replaced by a newer version"
     return st.capitalize()
 
 
@@ -1138,6 +1150,40 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             sent = notify_patient_safely(cur, S.env, str(r["patient_id"]), "rx_issued")
             h.audit(cur, c, "rx.issue_demo", "prescription", rid, str(r["patient_id"]), details={"document": did, "pdf_sha256": body.pdf_sha256, "notify": sent})
             return _rx_or_404(cur, c, rid)
+
+    # M10 final (0043): the signing doctor withdraws a signed prescription (reason from a fixed list) or starts a
+    # newer version that replaces it once signed (like a note amendment). Both need a fresh identity check.
+    @app.post("/api/v2/prescriptions/{rid}/withdraw")
+    def rx_withdraw(rid: str, body: WithdrawIn, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        dbc = fresh(c)
+        with tx("mb_app", dbc) as cur:
+            h.need(cur, c, "rx.approve")
+            r = _rx_or_404(cur, c, rid)
+            pid = str(r["patient_id"])
+            with guarded(cur, c, "rx.withdraw", "prescription", rid, pid):
+                cur.execute("SELECT rx_withdraw(%s, %s)", (rid, body.reason))
+            h.audit(cur, c, "rx.withdraw", "prescription", rid, pid, details={"reason": body.reason})
+            return _rx_or_404(cur, c, rid)
+
+    @app.post("/api/v2/prescriptions/{rid}/replace", status_code=201)
+    def rx_replace(rid: str, c: Ctx = ctx_dep):
+        rid = _uuid(rid)
+        doctor_ctx(c)
+        dbc = fresh(c)
+        with tx("mb_app", dbc) as cur:
+            h.need(cur, c, "rx.draft.create")
+            r = _rx_or_404(cur, c, rid)
+            pid = str(r["patient_id"])
+            if r["unreadable"]:  # a newer version starts from the signed text, so that text must be readable
+                h.audit(cur, c, "rx.replace", "prescription", rid, pid, outcome="denied", details={"reason": "unreadable"})
+                raise Problem(409, "unreadable", "This signed prescription could not be opened, so it cannot be replaced. Please tell the MedBridge team.")
+            with guarded(cur, c, "rx.replace", "prescription", rid, pid):
+                cur.execute("SELECT rx_replace(%s) AS id", (rid,))
+                new = str(cur.fetchone()["id"])
+            h.audit(cur, c, "rx.replace", "prescription", new, pid, details={"supersedes": rid})
+            return _rx_or_404(cur, c, new)
 
     # ---------------- dashboard and timeline ----------------
     @app.get("/api/v2/doctor/dashboard")

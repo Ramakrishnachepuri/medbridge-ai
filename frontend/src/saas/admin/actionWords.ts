@@ -6,6 +6,8 @@
 import { ACTION_NAME, AUDIT_KINDS, type Lang } from "./i18n";
 
 export const ACTION_WORDS: Readonly<Record<string, readonly [te: string, hi: string]>> = Object.freeze({
+  "withdrew a prescription": ["ఒక ప్రిస్క్రిప్షన్‌ను ఉపసంహరించారు", "एक पर्चा वापस लिया"],
+  "started a newer version of a prescription": ["ఒక ప్రిస్క్రిప్షన్‌కు కొత్త వెర్షన్ మొదలుపెట్టారు", "एक पर्चे का नया संस्करण शुरू किया"],
   "opened the activity log": ["కార్యకలాపాల లాగ్ తెరిచారు", "गतिविधि लॉग खोला"],
   "downloaded the activity log": ["కార్యకలాపాల లాగ్ డౌన్‌లోడ్ చేశారు", "गतिविधि लॉग डाउनलोड किया"],
   "checked the log had not been changed": ["లాగ్ మారలేదని తనిఖీ చేశారు", "जाँचा कि लॉग बदला नहीं गया"],

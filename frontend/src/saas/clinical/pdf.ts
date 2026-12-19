@@ -51,7 +51,7 @@ export interface RxPdfVerify {
   hashPrefix: string;
   status?: string;
 }
-export const PDF_STATUS: Record<string, string> = { revoked: "WITHDRAWN BY THE DOCTOR", superseded: "REPLACED BY A NEWER PRESCRIPTION" };
+export const PDF_STATUS: Record<string, string> = { revoked: "WITHDRAWN BY THE DOCTOR", superseded: "REPLACED BY A NEWER VERSION" };
 
 export function buildRxPdf(rx: Rx, patientName: string, issuedAt: Date, verify?: RxPdfVerify): Uint8Array {
   let c = "";

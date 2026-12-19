@@ -128,6 +128,12 @@ export class HttpClinical implements ClinicalApi {
   rxNotifyStatus(t: string, rid: string) {
     return this.h.request<RxNotifyStatus>("GET", `/prescriptions/${e(rid)}/notify-status`, undefined, t);
   }
+  withdrawRx(t: string, rid: string, reason: string) {
+    return this.h.request<Rx>("POST", `/prescriptions/${e(rid)}/withdraw`, { reason }, t);
+  }
+  replaceRx(t: string, rid: string) {
+    return this.h.request<Rx>("POST", `/prescriptions/${e(rid)}/replace`, undefined, t);
+  }
   redeemRxLink(t: string, token: string) {
     return this.h.request<{ prescription_id: string; patient_id: string }>("POST", "/rx-links/redeem", { token }, t);
   }

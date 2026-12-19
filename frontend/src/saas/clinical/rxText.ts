@@ -11,7 +11,7 @@ export const RX_TEXT = {
   pdfBusy: ["Preparing the PDF.", "PDF సిద్ధం చేస్తున్నాం.", "PDF तैयार हो रहा है।"],
   pdfFail: ["The PDF could not be prepared. Please try again.", "PDF సిద్ధం కాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.", "PDF तैयार नहीं हो सका। कृपया फिर से कोशिश करें।"],
   withdrawn: ["Withdrawn by the doctor", "డాక్టర్ ఉపసంహరించారు", "डॉक्टर ने वापस लिया"],
-  replaced: ["Replaced by a newer prescription", "కొత్త ప్రిస్క్రిప్షన్‌తో మార్చబడింది", "नए पर्चे से बदला गया"],
+  replaced: ["Replaced by a newer version", "కొత్త వెర్షన్‌తో మార్చబడింది", "नए संस्करण से बदला गया"],
   opened: ["This is the prescription from your email link.", "ఇది మీ ఈమెయిల్ లింక్‌లోని ప్రిస్క్రిప్షన్.", "यह आपके ईमेल लिंक वाला पर्चा है।"],
   linkExpired: ["This link has expired. Sign in to MedBridge to see your records.", "ఈ లింక్ గడువు ముగిసింది. మీ రికార్డులు చూడటానికి MedBridgeలో సైన్ ఇన్ చేయండి.", "यह लिंक अब नहीं चलता। अपने रिकॉर्ड देखने के लिए MedBridge में साइन इन करें।"],
   // doctor: what the patient was told
@@ -48,7 +48,7 @@ export const RX_TEXT = {
   valid: ["Signed in MedBridge and not changed since", "MedBridgeలో సంతకం చేశారు, తర్వాత మార్చలేదు", "MedBridge में हस्ताक्षरित, बाद में बदला नहीं गया"],
   invalid: ["Not valid: this code does not match a signed MedBridge prescription", "చెల్లదు: ఈ కోడ్ సంతకం చేసిన MedBridge ప్రిస్క్రిప్షన్‌తో సరిపోలలేదు", "मान्य नहीं: यह कोड किसी हस्ताक्षरित MedBridge पर्चे से मेल नहीं खाता"],
   vWithdrawn: ["Withdrawn: the doctor withdrew this prescription", "ఉపసంహరించారు: డాక్టర్ ఈ ప్రిస్క్రిప్షన్‌ను ఉపసంహరించారు", "वापस लिया: डॉक्टर ने यह पर्चा वापस लिया"],
-  vReplaced: ["Replaced: a newer prescription replaces this one", "మార్చబడింది: కొత్త ప్రిస్క్రిప్షన్ దీని స్థానంలో ఉంది", "बदला गया: इसकी जगह नया पर्चा है"],
+  vReplaced: ["Replaced: a newer version replaces this one", "మార్చబడింది: దీని స్థానంలో కొత్త వెర్షన్ ఉంది", "बदला गया: इसकी जगह नया संस्करण है"],
   signedOn: ["Signed on", "సంతకం చేసిన తేదీ", "हस्ताक्षर की तारीख"],
   doctor: ["Doctor", "డాక్టర్", "डॉक्टर"],
   registration: ["Registration", "రిజిస్ట్రేషన్", "पंजीकरण"],
@@ -62,6 +62,19 @@ export const RX_TEXT = {
   checkCode: ["Check code printed under the QR code:", "QR కోడ్ కింద ముద్రించిన తనిఖీ కోడ్:", "QR कोड के नीचे छपा जाँच कोड:"],
   recordCode: ["MedBridge record code (for Check a prescription):", "MedBridge రికార్డ్ కోడ్ (ప్రిస్క్రిప్షన్ తనిఖీ కోసం):", "MedBridge रिकॉर्ड कोड (पर्चे की जाँच के लिए):"],
   signInLink: ["Go to MedBridge sign in", "MedBridge సైన్ ఇన్‌కు వెళ్లండి", "MedBridge साइन इन पर जाएँ"],
+  // M10 final (0043): the doctor withdraws a signed prescription or replaces it with a newer version
+  withdraw: ["Withdraw this prescription", "ఈ ప్రిస్క్రిప్షన్‌ను ఉపసంహరించండి", "यह पर्चा वापस लें"],
+  withdrawLead: ["Choose why. The patient will see that you withdrew it, and the QR check will say Withdrawn. This cannot be undone.", "కారణం ఎంచుకోండి. మీరు దీన్ని ఉపసంహరించారని రోగికి కనిపిస్తుంది, QR తనిఖీ ఉపసంహరించారు అని చూపిస్తుంది. దీన్ని తిరిగి మార్చలేరు.", "कारण चुनें। मरीज़ को दिखेगा कि आपने इसे वापस लिया, और QR जाँच में वापस लिया दिखेगा। इसे बदला नहीं जा सकता।"],
+  withdrawReason: ["Reason", "కారణం", "कारण"],
+  reason_entered_in_error: ["Made by mistake", "పొరపాటున రాశాను", "गलती से लिखा गया"],
+  reason_wrong_patient: ["Written for the wrong person", "తప్పు వ్యక్తికి రాశాను", "गलत व्यक्ति के लिए लिखा गया"],
+  reason_wrong_medicine_or_dose: ["Wrong medicine or dose", "తప్పు మందు లేదా మోతాదు", "गलत दवा या खुराक"],
+  reason_no_longer_needed: ["No longer needed", "ఇక అవసరం లేదు", "अब ज़रूरत नहीं"],
+  withdrawConfirm: ["Withdraw", "ఉపసంహరించండి", "वापस लें"],
+  withdrawPick: ["Please choose a reason.", "దయచేసి ఒక కారణం ఎంచుకోండి.", "कृपया एक कारण चुनें।"],
+  cancel: ["Cancel", "రద్దు చేయండి", "रद्द करें"],
+  replace: ["Replace with a newer version", "కొత్త వెర్షన్‌తో మార్చండి", "नए संस्करण से बदलें"],
+  replaceDraft: ["This is a newer version of a signed prescription. Check each medicine, then sign it. The signed version stays valid until you sign this one, then it shows Replaced by a newer version.", "ఇది సంతకం చేసిన ప్రిస్క్రిప్షన్‌కు కొత్త వెర్షన్. ప్రతి మందును తనిఖీ చేసి, ఆపై సంతకం చేయండి. మీరు దీనిపై సంతకం చేసే వరకు సంతకం చేసిన వెర్షన్ చెల్లుతుంది, తర్వాత కొత్త వెర్షన్‌తో మార్చబడింది అని చూపిస్తుంది.", "यह हस्ताक्षरित पर्चे का नया संस्करण है। हर दवा जाँचें, फिर हस्ताक्षर करें। जब तक आप इस पर हस्ताक्षर नहीं करते, हस्ताक्षरित संस्करण मान्य रहता है, फिर उस पर नए संस्करण से बदला गया दिखता है।"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
 export type RxKey = keyof typeof RX_TEXT;
@@ -69,6 +82,14 @@ const IDX: Record<Lang, 0 | 1 | 2> = { en: 0, te: 1, hi: 2 } as Record<Lang, 0 |
 
 export function rt(lang: Lang | string, k: RxKey): string {
   return RX_TEXT[k][IDX[lang as Lang] ?? 0];
+}
+
+/** M10 final (0043): the fixed reasons a doctor may give for withdrawing (the server refuses any other). */
+export const WITHDRAW_REASONS = ["entered_in_error", "wrong_patient", "wrong_medicine_or_dose", "no_longer_needed"] as const;
+export type WithdrawReason = (typeof WITHDRAW_REASONS)[number];
+export function reasonWord(lang: Lang | string, r: string | null | undefined): string | null {
+  const k = WITHDRAW_REASONS.find((x) => x === r);
+  return k ? rt(lang, `reason_${k}`) : null;
 }
 
 /** Words for one notification status; unknown values read as "not sent", never a raw code. */

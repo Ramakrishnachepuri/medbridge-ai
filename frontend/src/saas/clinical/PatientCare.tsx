@@ -79,7 +79,7 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
             <li key={r.id} className={`rounded-[10px] border p-2 text-[15px] ${focusRx === r.id ? "border-2 border-brand-600" : "border-brand-200"}`} data-testid="signed-rx" data-focus={focusRx === r.id ? "1" : undefined}>
               {focusRx === r.id ? <p className="mb-1 text-[14px] font-semibold text-brand-600" data-testid="rx-opened">{rt(lang, "opened")}</p> : null}
               <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null}
-              <RxStateNote status={r.status} lang={lang} />
+              <RxStateNote status={r.status} reason={r.withdraw_reason} lang={lang} />
               <ul className="mt-1">{r.items.map((i) => <li key={i.id}>{i.name_as_written}: {i.dose_text}, {i.frequency_text}</li>)}</ul>
               {api.rxVerification ? <RxPdfButtons api={api} tenant={tenant} rx={r} name={name} lang={lang} /> : <button type="button" className={`${bQuiet} mt-2`} onClick={() => {
                 const bytes = buildRxPdf(r, name, new Date(r.signed_at ?? Date.now()));

@@ -76,6 +76,11 @@ export interface Rx {
   skipped?: { medicine: string; reason: string }[];
   /** M10 docfix: diagnosis or advice could not be opened; no PDF is built from blank text. */
   unreadable?: boolean;
+  /** M10 final (0043): the signed version this one replaces, the newer version that replaced it, why it was withdrawn. */
+  supersedes_id?: string | null;
+  replaced_by_id?: string | null;
+  withdraw_reason?: string | null;
+  revoked_at?: string | null;
 }
 /** M10 track RX: the PDF's opaque, server-signed verification code (GET /prescriptions/{id}/verification). */
 export interface RxVerification {
@@ -275,6 +280,9 @@ export interface ClinicalApi {
   rxVerification?(t: string, rid: string): Promise<RxVerification>;
   rxNotifyStatus?(t: string, rid: string): Promise<RxNotifyStatus>;
   redeemRxLink?(t: string, token: string): Promise<{ prescription_id: string; patient_id: string }>;
+  /** M10 final (0043): the signing doctor withdraws (reason from a fixed list) or replaces a signed prescription */
+  withdrawRx?(t: string, rid: string, reason: string): Promise<Rx>;
+  replaceRx?(t: string, rid: string): Promise<Rx>;
 }
 
 /** M10 final (gap 6): GET /doctor/my-hours (dr_my_hours, migration 0035). Lists may be missing on an older server. */

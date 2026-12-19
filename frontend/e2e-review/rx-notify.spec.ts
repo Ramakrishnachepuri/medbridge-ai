@@ -243,3 +243,75 @@ test(RX_EMAIL ? "rx 2: email on with the fake provider: neutral email, secure li
   await doctorPdfMatches(dr, code);
   await drCtx.close();
 });
+
+async function checkSays(ctx: BrowserContext, code: string, result: "valid" | "withdrawn" | "replaced") {
+  const v = await ctx.newPage();
+  await v.goto(`/#v=${code}`);
+  await expect(v.getByTestId("rx-verify-result")).toHaveAttribute("data-result", result, { timeout: 30_000 });
+  await v.close();
+}
+
+async function patientRecords(pat: Page) {
+  await pat.reload();
+  await expect(pat.getByTestId("ws-header")).toBeVisible({ timeout: 45_000 });
+  await openTab(pat, "records");
+  await pat.getByTestId("rec-tab-care").click();
+}
+
+// M10 final (0043): the doctor replaces the signed prescription with a newer version, then withdraws that one.
+// Each needs a fresh code; Asha sees "Replaced by a newer version" and "Withdrawn by the doctor" with the reason;
+// the QR check of each says replaced and withdrawn. Defined only in the email-off pass (the email pass runs rx 2 alone).
+if (!RX_EMAIL) test("rx 3: replace with a newer version, then withdraw it with a reason", async ({ page, browser }) => {
+  const pat = page;
+  watch(pat);
+  const ctx = pat.context();
+  const drCtx = await browser.newContext({ baseURL: `${REVIEW_WEB_ORIGIN}/`, ignoreHTTPSErrors: true, viewport: { width: 1280, height: 900 } });
+  const dr = await drCtx.newPage();
+  watch(dr);
+  await signIn(dr, KIRAN, "/doctor.html");
+  await signIn(pat, ASHA, "/patient.html");
+  await doctorSigns(dr);
+  const signed = dr.getByTestId("rx-signed");
+  const oldCode = (await signed.getByTestId("rx-check-code").textContent({ timeout: 30_000 }))!.trim();
+  expect(oldCode).toMatch(/^[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16}$/);
+
+  // replace: a newer draft with the same medicine; the signed one stays valid until the new one is signed
+  await signed.getByTestId("rx-replace").click();
+  await stepUpIfAsked(dr, dr.getByTestId("rx-replace-draft"));
+  await expect(dr.getByTestId("rx-item")).toHaveCount(1);
+  await expect(dr.getByTestId("rx-item")).toContainText(MEDICINE);
+  await checkSays(ctx, oldCode, "valid");
+  await dr.getByTestId("rx-item-review").click();
+  await expect(dr.getByTestId("rx-item-review")).toHaveCount(0, { timeout: 30_000 });
+  await dr.getByTestId("rx-run-checks").click();
+  await expect(dr.getByTestId("rx-check").or(dr.getByTestId("rx-checks-clear")).first()).toBeVisible();
+  if ((await dr.getByTestId("rx-check").count()) > 0) await dr.getByTestId("rx-ack").check();
+  await dr.getByTestId("rx-approve").click();
+  await stepUpIfAsked(dr, dr.getByTestId("rx-signed"));
+  const newCode = (await dr.getByTestId("rx-signed").getByTestId("rx-check-code").textContent({ timeout: 30_000 }))!.trim();
+  expect(newCode).not.toBe(oldCode);
+  await checkSays(ctx, oldCode, "replaced");
+  await checkSays(ctx, newCode, "valid");
+  await patientRecords(pat);
+  await expect(pat.getByTestId("signed-rx")).toHaveCount(2, { timeout: 30_000 });
+  await expect(pat.getByTestId("rx-state")).toHaveCount(1);
+  await expect(pat.getByTestId("rx-state")).toHaveText("Replaced by a newer version");
+
+  // withdraw the newer one: a reason from the list is needed first
+  await dr.getByTestId("rx-withdraw").click();
+  const form = dr.getByTestId("rx-withdraw-form");
+  await expect(form).toBeVisible();
+  for (const r of await form.locator("label").all()) expect((await r.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await dr.getByTestId("rx-withdraw-confirm").click();
+  await expect(dr.getByTestId("rx-reason-err")).toHaveText("Please choose a reason.");
+  await dr.getByTestId("rx-reason-wrong_medicine_or_dose").check();
+  await dr.getByTestId("rx-withdraw-confirm").click();
+  await stepUpIfAsked(dr, dr.getByTestId("rx-ended"));
+  await expect(dr.getByTestId("rx-ended")).toContainText("Withdrawn by the doctor");
+  await expect(dr.getByTestId("rx-withdraw-reason")).toHaveText("Reason: Wrong medicine or dose");
+  await checkSays(ctx, newCode, "withdrawn");
+  await patientRecords(pat);
+  await expect(pat.getByTestId("rx-state")).toHaveCount(2, { timeout: 30_000 });
+  await expect(pat.getByTestId("rx-state").filter({ hasText: "Withdrawn by the doctor" })).toContainText("Reason: Wrong medicine or dose");
+  await drCtx.close();
+});

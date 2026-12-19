@@ -17,8 +17,8 @@ import { tip } from "../shell/i18n";
 import { CanSee, HelpTip } from "../shell/parts";
 const AREA_WORD = { reports: "Reports", medicines: "Medicines and allergies", notes: "Notes", prescriptions: "Prescriptions" } as const;
 import { parseQrPayload, qrPayload } from "./pdf";
-import { downloadRxPdf, RxCheckCode, RxNotifyChip } from "./RxDocs";
-import { rt, type RxKey } from "./rxText";
+import { downloadRxPdf, RxCheckCode, RxNotifyChip, RxStateNote } from "./RxDocs";
+import { rt, type RxKey, WITHDRAW_REASONS, type WithdrawReason } from "./rxText";
 import { fetchVerify, type PublicVerify, verifyCodeOfText } from "./verifyApi";
 import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, Rx, Soap } from "./types";
 
@@ -316,8 +316,13 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
   useEffect(() => {
     api.catalog(tenant).then(setCat, () => setCat([]));
   }, [api, tenant]);
-  const existing = rec?.prescriptions.find((r) => r.encounter_id === eid && r.status !== "discarded") ?? null;
-  const cur = rx && rx.id === existing?.id ? rx : (existing ?? rx);
+  // M10 final (0043): a visit can hold a signed prescription and its newer version; the panel works on the newest.
+  const forVisit = rec?.prescriptions.filter((r) => r.encounter_id === eid && r.status !== "discarded") ?? [];
+  const existing = forVisit.find((r) => !forVisit.some((o) => o.supersedes_id === r.id)) ?? null;
+  const cur = rx && (rx.id === existing?.id || (rx.supersedes_id && rx.supersedes_id === existing?.id)) ? rx : (existing ?? rx);
+  const [withdrawing, setWithdrawing] = useState(false);
+  const [reason, setReason] = useState<WithdrawReason | "">("");
+  const [reasonErr, setReasonErr] = useState(false);
   // Tracker 20 (M9): copy the saved diagnosis into the input during render, never from a useEffect.
   // A passive effect runs after paint, so on a slow device a doctor could type before it ran and lose the
   // text. A new prescription always loads its own diagnosis; a refresh of the same prescription updates the
@@ -355,6 +360,7 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
         </div>
       ) : (
         <div className="grid gap-3">
+          {cur.supersedes_id && draftish ? <p className="rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="rx-replace-draft">{rt(lang, "replaceDraft")}</p> : null}
           {cur.skipped?.length ? <p className="text-[14px] text-danger" data-testid="rx-skipped">{dx(lang, "Not added: {list}", { list: cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ") })}</p> : null}
           {cur.status === "ai_draft" ? <button type="button" className={bPrimary} data-testid="rx-review" onClick={() => run(async () => setRx(await api.reviewRx(tenant, cur.id)))}>{dx(lang, "Start reviewing this AI draft")}</button> : null}
           {draftish ? (
@@ -406,6 +412,35 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
               </div>
               <RxNotifyChip api={api} tenant={tenant} rid={cur.id} lang={lang} />
               {cur.status === "issued" ? <p className="text-[14px]" data-testid="rx-issued">{dx(lang, "Issued (demo only). MedBridge keeps only a fingerprint of the PDF to check it later; the file itself is not uploaded.")}</p> : null}
+              {api.withdrawRx && api.replaceRx ? (
+                withdrawing ? (
+                  <fieldset className="grid gap-2 rounded-[10px] border border-brand-300 p-3" data-testid="rx-withdraw-form">
+                    <legend className="px-1 text-[15px] font-semibold">{rt(lang, "withdraw")}</legend>
+                    <p className="text-[15px]">{rt(lang, "withdrawLead")}</p>
+                    {WITHDRAW_REASONS.map((k) => (
+                      <label key={k} className="flex min-h-11 items-center gap-2 text-[15px]">
+                        <input type="radio" name="rx-withdraw-reason" className="h-5 w-5" value={k} checked={reason === k} onChange={() => { setReason(k); setReasonErr(false); }} data-testid={`rx-reason-${k}`} />
+                        {rt(lang, `reason_${k}`)}
+                      </label>
+                    ))}
+                    {reasonErr ? <p role="alert" className="text-[14px] text-danger" data-testid="rx-reason-err">{rt(lang, "withdrawPick")}</p> : null}
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" className={bPrimary} data-testid="rx-withdraw-confirm" onClick={() => (reason ? void run(async () => { setRx(await api.withdrawRx!(tenant, cur.id, reason)); setWithdrawing(false); setReason(""); }) : setReasonErr(true))}>{rt(lang, "withdrawConfirm")}</button>
+                      <button type="button" className={bQuiet} data-testid="rx-withdraw-cancel" onClick={() => { setWithdrawing(false); setReason(""); setReasonErr(false); }}>{rt(lang, "cancel")}</button>
+                    </div>
+                  </fieldset>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={bQuiet} data-testid="rx-replace" onClick={() => run(async () => setRx(await api.replaceRx!(tenant, cur.id)))}><Icon name="note" size={18} /> {rt(lang, "replace")}</button>
+                    <button type="button" className={bQuiet} data-testid="rx-withdraw" onClick={() => setWithdrawing(true)}>{rt(lang, "withdraw")}</button>
+                  </div>
+                )
+              ) : null}
+            </div>
+          ) : null}
+          {cur.status === "revoked" || cur.status === "superseded" ? (
+            <div className="grid gap-1 rounded-[10px] border-2 border-dashed border-brand-500 p-3" data-testid="rx-ended">
+              <RxStateNote status={cur.status} reason={cur.withdraw_reason} lang={lang} />
             </div>
           ) : null}
         </div>

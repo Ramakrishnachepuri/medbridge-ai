@@ -8,7 +8,7 @@ import { Button } from "../ds";
 import { bQuiet } from "./brand";
 import { Icon } from "./Icon";
 import { rxFileName, rxPdfBytes } from "./rxPdf";
-import { rt, statusTone, statusWord } from "./rxText";
+import { reasonWord, rt, statusTone, statusWord } from "./rxText";
 import type { ClinicalApi, Rx, RxNotifyStatus } from "./types";
 
 const btn = `${bQuiet} min-h-11 text-[15px]`;
@@ -18,11 +18,13 @@ function blobUrl(bytes: Uint8Array): string {
 }
 
 /** Withdrawn or replaced prescriptions say so next to the item (never a raw status code). */
-export function RxStateNote({ status, lang }: { status: string; lang: Lang }) {
+export function RxStateNote({ status, reason, lang }: { status: string; reason?: string | null; lang: Lang }) {
   if (status !== "revoked" && status !== "superseded") return null;
+  const why = status === "revoked" ? reasonWord(lang, reason) : null; // M10 final (0043): the reason the doctor chose
   return (
     <p className="mt-1 text-[14px] font-semibold text-brand-600" data-testid="rx-state">
       {rt(lang, status === "revoked" ? "withdrawn" : "replaced")}
+      {why ? <span className="block font-normal" data-testid="rx-withdraw-reason">{rt(lang, "withdrawReason")}: {why}</span> : null}
     </p>
   );
 }
