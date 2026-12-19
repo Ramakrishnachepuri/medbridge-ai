@@ -82,8 +82,8 @@ def test_no_code_path_inserts_a_tenant_admin_membership_by_itself():
             inserts.append((f.name, m.group(0)))
     assert inserts, "expected at least the invitation accept and the patient sign-up inserts"
     for name, stmt in inserts:
-        if name == "verification.py":
-            continue  # D5 owner-run production CLI, held to its own rules below (M10 final integration)
+        if name in ("verification.py", "bootstrap.py"):
+            continue  # owner-run production CLIs (D5; the first platform admin), each held to its own rules below
         assert "tenant_admin" not in stmt, (name, stmt)
         assert "inv.role_code" in stmt or "'patient'" in stmt, (name, stmt)
 
@@ -106,6 +106,19 @@ def test_the_only_other_membership_insert_is_the_owner_run_verification_clinic()
     assert roles == {"patient", "family_member", "doctor", "tenant_admin", "front_desk", None}
     assert not any(r and r.startswith("platform") for r in roles)
     assert all(a.email.endswith("@example.test") for a in v.ACCOUNTS)
+
+
+def test_the_bootstrap_membership_insert_is_the_one_time_first_platform_admin():
+    """M10 final (access track): bootstrap.py's one membership insert is the owner-run, production-only, typed
+    confirmation CLI `create-owner`: exactly one 'platform_admin' row on the platform tenant, never tenant_admin,
+    and only after it checked that no platform admin exists. It has no HTTP route."""
+    text = (ROOT / "backend" / "medbridge" / "saas" / "bootstrap.py").read_text(encoding="utf-8")
+    stmts = re.findall(r"INSERT INTO (?:mb\.)?memberships \([^)]*\) VALUES \([^)]*\)", text, flags=re.IGNORECASE)
+    assert stmts == ["INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'platform_admin')"], stmts
+    assert len(re.findall(r"INSERT INTO (?:mb\.)?memberships", text, flags=re.IGNORECASE)) == 1
+    create_src = text[text.index("def create_owner(") : text.index("\ndef ", text.index("def create_owner(") + 1)]
+    assert "INSERT INTO mb.memberships" in create_src and create_src.index("platform admin already exists") < create_src.index("INSERT INTO mb.memberships")
+    assert 'if s.env != "prod"' in text and "CONFIRM" in text and "APIRouter" not in text and "@app." not in text
 
 
 # ---------------- M7 phase 2: a regular doctor (Dr Farah) never reaches anything admin ----------------
