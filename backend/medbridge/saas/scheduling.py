@@ -24,6 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta, timezone
 
+import httpx
 from fastapi import Depends, FastAPI
 from pydantic import BaseModel, Field
 
@@ -280,6 +281,47 @@ class Scheduling:
         elif conn:
             self._set_video(aid, str(f["patient_id"]), "native", None)
 
+    # -- the doctor's Google grant: ended on disconnect, account close and Delete all my personal data --
+    def google_grant(self, user_id: str) -> str | None:
+        """The stored Calendar refresh token of this account, opened from its seal; None when there is none,
+        "" when the seal cannot be opened (it is still deleted). Read before an account closes, because the
+        close trigger (0029/0041) deletes the row and a database trigger cannot call Google."""
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT refresh_token_enc FROM mb_auth.gcal_connections WHERE user_id = %s", (user_id,))
+            row = cur.fetchone()
+        if not row:
+            return None
+        try:
+            return secretbox.open_(self.h.s, bytes(row["refresh_token_enc"]), "gcal:" + user_id)
+        except Exception:  # noqa: BLE001 - an unreadable seal is deleted all the same
+            return ""
+
+    def end_google_grant(self, user_id: str, token: str | None, why: str) -> str:
+        """Best effort: ask Google to revoke the grant (RFC 7009), then delete the stored refresh token of this
+        account whatever Google answered (a pending connect state holds no token and expires in 10 minutes).
+        Logged and audited with the outcome only, never the token."""
+        if token is None:
+            outcome = "none"
+        elif not token:
+            outcome = "seal_unreadable"
+        elif not self.cal:
+            outcome = "revoke_skipped_calendar_off"  # with the switch off MedBridge calls nothing at Google
+        else:
+            try:
+                self.cal.revoke(token)
+                outcome = "revoked"
+            except gcal.CalendarError as e:
+                outcome = e.reason
+            except httpx.HTTPError as e:
+                outcome = "revoke_unreachable_" + e.__class__.__name__
+        with tx("mb_auth") as cur:  # its own transaction: nothing after it can keep the token
+            cur.execute("DELETE FROM mb_auth.gcal_connections WHERE user_id = %s", (user_id,))
+        if outcome != "none":
+            with tx("mb_auth") as cur:
+                self.h.provider._audit(cur, "gcal.revoke", user_id, "success" if outcome == "revoked" else "error", {"on": why, "result": outcome})
+            log.info("google calendar grant ended on %s: %s", why, outcome)
+        return outcome
+
     def cancel_video(self, aid: str) -> None:
         with tx("mb_auth") as cur:
             cur.execute("SELECT * FROM mb_auth.gcal_events WHERE appointment_id = %s", (aid,))
@@ -472,14 +514,8 @@ def register(app: FastAPI, h: Helpers) -> Scheduling:  # noqa: C901 - one place 
     @when(app.post("/api/v2/integrations/google-calendar/disconnect"))
     def gcal_disconnect(c=Depends(h.context)):
         uid = doctor(c)
-        conn = sched.connection(uid)
-        if conn:
-            try:
-                sched.cal.revoke(secretbox.open_(S, bytes(conn["refresh_token_enc"]), "gcal:" + uid))
-            except Exception:  # noqa: BLE001 - the token is purged here either way
-                log.warning("calendar token revoke failed")
+        sched.end_google_grant(uid, sched.google_grant(uid), "disconnect")  # the token is purged either way
         with tx("mb_auth") as cur:
-            cur.execute("DELETE FROM mb_auth.gcal_connections WHERE user_id = %s", (uid,))
             P._audit(cur, "gcal.disconnect", uid)
         return {"connected": False}
 

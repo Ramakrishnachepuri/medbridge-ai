@@ -455,3 +455,85 @@ def test_new_tables_are_closed_to_the_api_role_and_closing_an_account_purges_the
 
     with pytest.raises(psycopg.errors.CheckViolation):
         owner.execute("UPDATE mb.appointments SET video_provider = 'zoom' WHERE id = (SELECT id FROM mb.appointments LIMIT 1)")
+
+
+# ---------------------------------------------------------------- the Google grant ends with the account
+RT = "rt-closing-grant-7f3a"
+
+
+def _give_grant(c, owner, who: str = "asha", token: str = RT) -> None:
+    """A Google Calendar grant held by an account that can use Delete my data (a doctor who is also a patient
+    here, or a former doctor): the sealed refresh token, as the connect callback stores it."""
+    from medbridge.saas import secretbox
+
+    s = c.app_ref.state.scheduling.h.s
+    owner.execute(
+        "INSERT INTO mb_auth.gcal_connections (user_id, refresh_token_enc, calendar_id, scopes) VALUES (%s, %s, 'cal1@group.calendar.google.com', %s)",
+        (U[who], secretbox.seal(s, token, "gcal:" + U[who]), ["https://www.googleapis.com/auth/calendar.freebusy"]),
+    )
+
+
+def _grants(owner, who: str = "asha") -> int:
+    return owner.execute("SELECT count(*) FROM mb_auth.gcal_connections WHERE user_id = %s", (U[who],)).fetchone()[0]
+
+
+def _revoke_audit(owner, who: str = "asha") -> list:
+    return owner.execute("SELECT outcome, details FROM mb.audit_log WHERE action = 'gcal.revoke' AND actor_user_id = %s ORDER BY id", (U[who],)).fetchall()
+
+
+def test_closing_an_account_revokes_its_google_grant_at_google_and_deletes_the_token(m10, owner, caplog):  # noqa: F811
+    from .test_m9_restore_data_rights import WORD, reauth
+
+    c = m10()
+    fake = c.app_ref.state.gcal_fake
+    _give_grant(c, owner)
+    asha = Session(c, "asha")
+    reauth(asha)
+    # a refused close (the wrong word) keeps the grant and asks Google nothing
+    assert asha.post("/api/v2/account/close", {"confirm_text": "yes"}).status_code == 409
+    assert fake.revoked == [] and _grants(owner) == 1
+    caplog.set_level("DEBUG")
+    r = asha.post("/api/v2/account/close", WORD)
+    assert r.status_code == 200 and r.json()["closed"] is True, r.text
+    assert fake.revoked == [RT]  # asked Google to end the grant (RFC 7009)
+    assert _grants(owner) == 0
+    audit = _revoke_audit(owner)
+    assert [(o, d) for o, d in audit] == [("success", {"on": "account_close", "result": "revoked"})]
+    assert RT not in caplog.text and "google calendar grant ended on account_close: revoked" in caplog.text
+
+
+def test_delete_all_my_data_ends_the_google_grant_even_when_google_fails_and_never_logs_the_token(m10, owner, caplog):  # noqa: F811
+    from .test_m9_restore_data_rights import WORD, reauth
+
+    c = m10()
+    fake = c.app_ref.state.gcal_fake
+    _give_grant(c, owner)
+
+    def down(req: httpx.Request) -> httpx.Response:
+        fake.revoked.append("asked")
+        return httpx.Response(503)
+
+    c.app_ref.state.scheduling.cal.transport = httpx.MockTransport(down)
+    asha = reauth(Session(c, "asha"))
+    caplog.set_level("DEBUG")
+    r = asha.post("/api/v2/patient/erase-all", WORD)
+    assert r.status_code == 200, r.text
+    assert fake.revoked == ["asked"] and _grants(owner) == 0  # best effort: the token is gone here anyway
+    assert owner.execute("SELECT status::text FROM mb.users WHERE id = %s", (U["asha"],)).fetchone()[0] == "active"  # the sign-in stays
+    assert [(o, d) for o, d in _revoke_audit(owner)] == [("error", {"on": "erase_all", "result": "revoke_503"})]
+    assert RT not in caplog.text and "erase_all: revoke_503" in caplog.text
+    assert RT not in json.dumps([d for _, d in _revoke_audit(owner)])
+
+
+def test_with_the_calendar_switch_off_closing_still_deletes_the_grant_and_calls_nothing(m10, owner, monkeypatch):  # noqa: F811
+    from .test_m9_restore_data_rights import WORD, reauth
+
+    on = m10()
+    _give_grant(on, owner)
+    off_env = {k: v for k, v in FLAGS_ON.items() if k not in ("SAAS_FLAG_GOOGLE_CALENDAR", "SAAS_GCAL_ADAPTER", "SAAS_GCAL_REDIRECT_URI", "SAAS_FLAG_GOOGLE_MEET")}
+    net = _NoNetwork(monkeypatch)
+    c = m10(**off_env)
+    asha = reauth(Session(c, "asha"))
+    assert asha.post("/api/v2/account/close", WORD).status_code == 200
+    assert net.hosts == [] and _grants(owner) == 0
+    assert [(o, d) for o, d in _revoke_audit(owner)] == [("error", {"on": "account_close", "result": "revoke_skipped_calendar_off"})]

@@ -26,6 +26,7 @@ calls the same functions.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import time
 import uuid
@@ -44,6 +45,8 @@ from .auth import PLATFORM_TENANT, AuthError
 from .db import tx
 from .patient import PT_PREFIX
 from .settings import SaasSettings
+
+log = logging.getLogger("medbridge.saas.restore")
 
 # Only letters, spaces and hyphens: a medicine name, never a number, an id or a person.
 MED_QUERY = re.compile(r"^[A-Za-z][A-Za-z \-]{1,59}$")
@@ -315,15 +318,36 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         """Delete one person: the person themself or the guardian of a family profile (the database checks)."""
         return gated(c, "patient.erase", "pt_erase_person(%s, %s)", (_uuid(pid), body.confirm_text))
 
+    def google_grant_of(request: Request, c: Ctx):
+        """A Google Calendar grant this account holds (a doctor who is also a patient here, or a former
+        doctor), read before the delete runs; None when there is none or scheduling is not set up."""
+        sched = getattr(request.app.state, "scheduling", None)
+        return (sched, sched.google_grant(c.p.user_id)) if sched else (None, None)
+
+    def end_google_grant(sched, c: Ctx, token, why: str) -> None:
+        if sched and token is not None:
+            try:
+                sched.end_google_grant(c.p.user_id, token, why)
+            except Exception as e:  # noqa: BLE001 - best effort; the close trigger deletes the token row anyway
+                log.warning("google grant cleanup failed on %s: %s", why, e.__class__.__name__)
+
     @app.post("/api/v2/patient/erase-all")
-    def erase_all(body: ConfirmIn, c: Ctx = ctx_dep):
-        """Delete all my personal data: every person the caller owns or looks after. The sign-in stays."""
-        return {"items": gated(c, "patient.erase_all", "pt_erase_all(%s)", (body.confirm_text,))}
+    def erase_all(body: ConfirmIn, request: Request, c: Ctx = ctx_dep):
+        """Delete all my personal data: every person the caller owns or looks after. The sign-in stays.
+        A Google Calendar grant of this account is revoked at Google (best effort) and its tokens deleted."""
+        sched, token = google_grant_of(request, c)
+        items = gated(c, "patient.erase_all", "pt_erase_all(%s)", (body.confirm_text,))
+        end_google_grant(sched, c, token, "erase_all")
+        return {"items": items}
 
     @app.post("/api/v2/account/close")
-    def close_account(body: ConfirmIn, c: Ctx = ctx_dep):
-        """Permanently delete my account: all my personal data, then the sign-in itself (every session ends)."""
-        return gated(c, "account.close", "pt_close_account(%s)", (body.confirm_text,))
+    def close_account(body: ConfirmIn, request: Request, c: Ctx = ctx_dep):
+        """Permanently delete my account: all my personal data, then the sign-in itself (every session ends).
+        A Google Calendar grant of this account is revoked at Google (best effort) and its tokens deleted."""
+        sched, token = google_grant_of(request, c)
+        out = gated(c, "account.close", "pt_close_account(%s)", (body.confirm_text,))
+        end_google_grant(sched, c, token, "account_close")
+        return out
 
     # the clinic side: which signed records must be kept, and for how long (the clinic's own setting)
     def clinic(c: Ctx = Depends(h.context)) -> Ctx:
