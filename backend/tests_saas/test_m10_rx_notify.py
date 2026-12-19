@@ -72,7 +72,10 @@ def sign_rx(farah: Session, diagnosis: str = "Fever", approve: bool = True) -> s
     r = farah.post("/api/v2/encounters", json={"patient_id": P["asha"], "mode": "video", "appointment_id": APPT_ASHA})
     assert r.status_code == 201, r.text
     rid = farah.post("/api/v2/prescriptions", json={"encounter_id": r.json()["id"], "diagnosis": diagnosis}).json()["id"]
-    assert farah.post(f"/api/v2/prescriptions/{rid}/items", json={"medicine_id": med(farah, "paracetamol"), "dose": "1 tablet", "frequency": "Once a day", "days": 5}).status_code == 201
+    assert (
+        farah.post(f"/api/v2/prescriptions/{rid}/items", json={"medicine_id": med(farah, "paracetamol"), "dose": "1 tablet", "frequency": "Once a day", "days": 5}).status_code
+        == 201
+    )
     if approve:
         r = farah.post(f"/api/v2/prescriptions/{rid}/approve", json={"acknowledge_checks": True})
         assert r.status_code == 200, r.text
@@ -315,7 +318,10 @@ def test_consent_then_signing_sends_one_neutral_email_with_a_secure_link(rxapp, 
     # signed out: no access at all
     assert c.post("/api/v2/rx-links/redeem", json={"token": tok}).status_code == 401
     # expired
-    owner.execute("UPDATE mb_auth.rx_links SET created_at = now() - interval '4 days', expires_at = now() - interval '1 second' WHERE token_hash = %s", (hashlib.sha256(tok.encode()).digest(),))
+    owner.execute(
+        "UPDATE mb_auth.rx_links SET created_at = now() - interval '4 days', expires_at = now() - interval '1 second' WHERE token_hash = %s",
+        (hashlib.sha256(tok.encode()).digest(),),
+    )
     assert asha.post("/api/v2/rx-links/redeem", {"token": tok}).status_code == 404
     # audit lines: ids, channel, status only
     for a in audit(owner):
@@ -359,7 +365,9 @@ def test_one_tap_opt_out_and_settings_off_stop_the_next_email(rxapp, owner):
     path = optout[len(ORIGIN) :]
     page = c.get(path)
     assert page.status_code == 200 and "<form method='post'" in page.text and "MedBridge" in page.text
-    assert owner.execute("SELECT count(*) FROM mb.consents WHERE patient_id = %s AND purpose = 'email_updates' AND withdrawn_at IS NULL", (P["asha"],)).fetchone()[0] == 1  # GET changes nothing
+    assert (
+        owner.execute("SELECT count(*) FROM mb.consents WHERE patient_id = %s AND purpose = 'email_updates' AND withdrawn_at IS NULL", (P["asha"],)).fetchone()[0] == 1
+    )  # GET changes nothing
     r = c.post(path, data={"List-Unsubscribe": "One-Click"})
     assert r.status_code == 200 and "Done" in r.text
     assert owner.execute("SELECT count(*) FROM mb.consents WHERE patient_id = %s AND purpose = 'email_updates' AND withdrawn_at IS NULL", (P["asha"],)).fetchone()[0] == 0
@@ -420,7 +428,13 @@ def test_resend_provider_uses_the_api_key_from_env_and_a_local_fake_resend(rxapp
         seen.append(req)
         return httpx.Response(200, json={"id": "4ef9a417-02e9-4d39-ad75-9611e0fcc33c"})
 
-    env = {**EMAIL_ON, "SAAS_EMAIL_SENDER": "resend", "RESEND_API_KEY": "re_test_ONLY_local_key", "SAAS_EMAIL_FROM": "MedBridge <no-reply@mail.example.test>", "SAAS_RESEND_API_URL": "http://127.0.0.1:8711"}
+    env = {
+        **EMAIL_ON,
+        "SAAS_EMAIL_SENDER": "resend",
+        "RESEND_API_KEY": "re_test_ONLY_local_key",
+        "SAAS_EMAIL_FROM": "MedBridge <no-reply@mail.example.test>",
+        "SAAS_RESEND_API_URL": "http://127.0.0.1:8711",
+    }
     c = rxapp(**env)
     c.app_ref.state.mailer.transport = httpx.MockTransport(handle)
     farah, asha, _ = people(c)
@@ -501,7 +515,9 @@ def test_webhook_signature_good_bad_old_and_replayed(rxapp, owner):
     assert [a[1] for a in acts].count("denied") == 5
     for a in acts:
         assert "x@example.test" not in a[2] and "Your MedBridge update" not in a[2]
-    assert owner.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'mb_auth' AND table_name = 'rx_webhook_events'").fetchone()[0] == 3  # id, type, time only
+    assert (
+        owner.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'mb_auth' AND table_name = 'rx_webhook_events'").fetchone()[0] == 3
+    )  # id, type, time only
 
 
 def test_bounce_marks_bounced_and_suppresses_the_next_email(rxapp, owner):
