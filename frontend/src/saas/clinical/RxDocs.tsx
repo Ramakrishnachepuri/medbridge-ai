@@ -4,6 +4,7 @@
 // server-signed check code (GET /prescriptions/{id}/verification). Nothing is uploaded. Demo watermark stays.
 import { useCallback, useEffect, useState } from "react";
 import type { Lang } from "../shell/i18n";
+import { Button } from "../ds";
 import { bQuiet } from "./brand";
 import { Icon } from "./Icon";
 import { rxFileName, rxPdfBytes } from "./rxPdf";
@@ -85,6 +86,54 @@ const TONE = {
   bad: "border-[#800020] bg-[#fbe7ec] text-[#800020]",
   quiet: "border-[#d6cfd2] bg-[#f0eeef] text-[#4a474b]",
 };
+
+/** Doctor: the check code printed under the QR code of the PDF (the same code the patient's PDF carries). */
+export function RxCheckCode({ api, tenant, rid, lang }: { api: ClinicalApi; tenant: string; rid: string; lang: Lang }) {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (api.rxVerification)
+      api.rxVerification(tenant, rid).then(
+        (v) => live && setCode(v.verify_code),
+        () => live && setCode(null),
+      );
+    return () => {
+      live = false;
+    };
+  }, [api, tenant, rid]);
+  if (!code) return null;
+  return (
+    <p className="m-0 break-all text-[14px]">
+      {rt(lang, "checkCode")} <code data-testid="rx-check-code">{code}</code>
+    </p>
+  );
+}
+
+/** Doctor: download the PDF from the prescriptions list (the same generator as the patient's PDF). */
+export function RxListPdfButton({ api, tenant, rx, name, label, lang }: { api: ClinicalApi; tenant: string; rx: Rx; name: string; label: string; lang: Lang }) {
+  const [err, setErr] = useState(false);
+  return (
+    <span className="grid gap-1">
+      <Button kind="secondary" small icon="download" testId="rx-list-pdf" onClick={() => {
+        setErr(false);
+        void downloadRxPdf(api, tenant, rx, name).catch(() => setErr(true));
+      }}>{label}</Button>
+      {err ? <span className="text-[14px] text-danger" role="alert" data-testid="rx-docs-error">{rt(lang, "pdfFail")}</span> : null}
+    </span>
+  );
+}
+
+/** Builds the PDF (rxPdfBytes: check code when the server serves one) and saves it; returns the bytes. */
+export async function downloadRxPdf(api: ClinicalApi, tenant: string, rx: Rx, name: string): Promise<Uint8Array> {
+  const bytes = await rxPdfBytes(api, tenant, rx, name, window.location.origin);
+  const url = blobUrl(bytes);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = rxFileName(rx);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return bytes;
+}
 
 /** Doctor: what the patient was told about this signed prescription (in MedBridge, email status). */
 export function RxNotifyChip({ api, tenant, rid, lang }: { api: ClinicalApi; tenant: string; rid: string; lang: Lang }) {

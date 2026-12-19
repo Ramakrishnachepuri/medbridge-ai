@@ -136,6 +136,18 @@ async function publicCheck(ctx: BrowserContext, code: string) {
   await v.close();
 }
 
+/** The doctor's PDF comes from the same generator: the same check code printed and in the QR (no old payload). */
+async function doctorPdfMatches(dr: Page, code: string) {
+  const signed = dr.getByTestId("rx-signed");
+  await expect(signed.getByTestId("rx-check-code")).toHaveText(code, { timeout: 30_000 });
+  const dl = dr.waitForEvent("download");
+  await signed.getByTestId("rx-issue").click();
+  const pdf = readFileSync((await (await dl).path())!, "latin1");
+  expect(pdf).toContain(`(${code}) Tj`);
+  expect(pdf).not.toContain("SHA-256 of the signed content"); // not the old demo PDF
+  await expect(dr.getByTestId("rx-issued")).toBeVisible({ timeout: 30_000 });
+}
+
 let errors: string[] = [];
 let failed: string[] = [];
 const watch = (p: Page) => {
@@ -217,5 +229,6 @@ test(RX_EMAIL ? "rx 2: email on with the fake provider: neutral email, secure li
   }
   const code = await patientSeesItAndThePdf(ctx, pat);
   await publicCheck(ctx, code);
+  await doctorPdfMatches(dr, code);
   await drCtx.close();
 });

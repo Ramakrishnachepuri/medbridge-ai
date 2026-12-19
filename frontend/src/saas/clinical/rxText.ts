@@ -58,6 +58,9 @@ export const RX_TEXT = {
   verifyDemo: ["Test site with made-up people. A demo prescription is never valid for dispensing.", "కల్పిత వ్యక్తులతో పరీక్షా సైట్. డెమో ప్రిస్క్రిప్షన్ మందులు ఇవ్వడానికి ఎప్పుడూ చెల్లదు.", "बनावटी लोगों वाली टेस्ट साइट। डेमो पर्चा दवा देने के लिए कभी मान्य नहीं।"],
   verifyOff: ["This check is not switched on yet.", "ఈ తనిఖీ ఇంకా ఆన్ చేయలేదు.", "यह जाँच अभी चालू नहीं है।"],
   verifyError: ["The check could not be done right now. Please try again in a minute.", "ఇప్పుడు తనిఖీ చేయలేకపోయాం. ఒక నిమిషం తర్వాత మళ్లీ ప్రయత్నించండి.", "अभी जाँच नहीं हो सकी। एक मिनट बाद फिर से कोशिश करें।"],
+  // doctor: the codes on the signed prescription
+  checkCode: ["Check code printed under the QR code:", "QR కోడ్ కింద ముద్రించిన తనిఖీ కోడ్:", "QR कोड के नीचे छपा जाँच कोड:"],
+  recordCode: ["MedBridge record code (for Check a prescription):", "MedBridge రికార్డ్ కోడ్ (ప్రిస్క్రిప్షన్ తనిఖీ కోసం):", "MedBridge रिकॉर्ड कोड (पर्चे की जाँच के लिए):"],
   signInLink: ["Go to MedBridge sign in", "MedBridge సైన్ ఇన్‌కు వెళ్లండి", "MedBridge साइन इन पर जाएँ"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 

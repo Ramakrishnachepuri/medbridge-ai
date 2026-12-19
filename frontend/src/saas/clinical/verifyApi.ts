@@ -10,17 +10,7 @@ export interface PublicVerify {
   demo?: boolean;
 }
 
-const CODE = /^#v=([A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{16})$/;
-export function readVerifyCode(hash: string): string | null {
-  const m = CODE.exec(hash);
-  return m ? m[1] : null;
-}
-
-/** The check code this page was opened with (the QR address), or null. It only chooses to draw the public
- * check instead of the sign-in; it never picks where anyone goes (the sign-in destinations stay a fixed list). */
-export function verifyCodeOfPage(): string | null {
-  return readVerifyCode(window.location.hash);
-}
+export { readVerifyCode, verifyCodeOfPage, verifyCodeOfText } from "./verifyCode";
 
 export async function fetchVerify(base: string, code: string, f: typeof fetch = fetch): Promise<PublicVerify | "off" | "error"> {
   try {

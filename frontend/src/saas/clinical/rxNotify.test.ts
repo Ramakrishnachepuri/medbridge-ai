@@ -9,12 +9,13 @@ import { isStepUpRoute } from "../auth/stepUpRoutes";
 import type { PatientApi, RxEmailPref } from "../patient/types";
 import { RxEmailSetting } from "../patient/v2/RxEmailSetting";
 import { buildRxPdf, PDF_STATUS, qrPayload, verifyUrl } from "./pdf";
-import { RxNotifyChip, RxPdfButtons, RxStateNote } from "./RxDocs";
+import { VerifyView } from "./DoctorClinical";
+import { downloadRxPdf, RxCheckCode, RxListPdfButton, RxNotifyChip, RxPdfButtons, RxStateNote } from "./RxDocs";
 import { readRxLinkToken } from "./rxLink";
 import { rxPdfBytes } from "./rxPdf";
 import { RX_TEXT, rt, statusTone, statusWord } from "./rxText";
 import type { ClinicalApi, Rx } from "./types";
-import { fetchVerify, readVerifyCode } from "./verifyApi";
+import { fetchVerify, readVerifyCode, verifyCodeOfText } from "./verifyApi";
 import { VerifyPage } from "./VerifyPage";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -216,5 +217,65 @@ describe("patient email setting", () => {
     act(() => root!.unmount());
     await draw(createElement(RxEmailSetting, { api: {} as PatientApi, pid: "p1", lang: "en" }));
     expect(tid("rx-email-setting")).toBeNull();
+  });
+});
+
+describe("doctor PDF: the same generator and the same check code as the patient's PDF", () => {
+  const ver = () => vi.fn().mockResolvedValue({ verify_code: CODE, hash_prefix: "abababababababab", status: "signed", public_verify: true });
+  async function blobText(b: Blob): Promise<string> {
+    return new Promise<string>((res) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result));
+      r.readAsText(b, "latin1");
+    });
+  }
+  it("the doctor's list download is byte for byte the patient's PDF (QR address, printed check code, no old payload)", async () => {
+    const urls: Blob[] = [];
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: (b: Blob) => (urls.push(b), "blob:x"), revokeObjectURL: () => undefined }));
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const api = { rxVerification: ver() } as unknown as ClinicalApi;
+    await draw(createElement(RxListPdfButton, { api, tenant: "t", rx: rx(), name: "Asha", label: "Download PDF (demo)", lang: "en" }));
+    await act(async () => tid("rx-list-pdf")!.click());
+    const doctor = await blobText(urls[0]);
+    const patient = ascii(await rxPdfBytes(api, "t", rx(), "Asha", window.location.origin));
+    expect(doctor).toBe(patient);
+    expect(doctor).toContain(`(${CODE}) Tj`);
+    expect(doctor).not.toContain(qrPayload(rx()));
+    const direct = await downloadRxPdf(api, "t", rx(), "Asha");
+    expect(ascii(direct)).toBe(patient);
+  });
+  it("a failed check-code fetch on the doctor's list says so (no PDF with an old QR)", async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const api = { rxVerification: vi.fn().mockRejectedValue(new Error("boom")) } as unknown as ClinicalApi;
+    await draw(createElement(RxListPdfButton, { api, tenant: "t", rx: rx(), name: "Asha", label: "Download PDF (demo)", lang: "te" }));
+    await act(async () => tid("rx-list-pdf")!.click());
+    expect(tid("rx-docs-error")?.textContent).toBe(RX_TEXT.pdfFail[1]);
+  });
+  it("the doctor sees the printed check code; nothing without the API", async () => {
+    await draw(createElement(RxCheckCode, { api: { rxVerification: ver() } as unknown as ClinicalApi, tenant: "t", rid: RID, lang: "hi" }));
+    expect(tid("rx-check-code")?.textContent).toBe(CODE);
+    expect(host.textContent).toContain(RX_TEXT.checkCode[2]);
+    act(() => root!.unmount());
+    await draw(createElement(RxCheckCode, { api: {} as ClinicalApi, tenant: "t", rid: RID, lang: "en" }));
+    expect(tid("rx-check-code")).toBeNull();
+  });
+  it("the doctor's Check view takes the QR address or the bare code and asks the public check", async () => {
+    expect(verifyCodeOfText(`https://x.example/#v=${CODE}`)).toBe(CODE);
+    expect(verifyCodeOfText(` ${CODE} `)).toBe(CODE);
+    expect(verifyCodeOfText("hello")).toBeNull();
+    const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ result: "withdrawn", signed_on: "2026-12-18" }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    const verifyRx = vi.fn();
+    await draw(createElement(VerifyView, { api: { verifyRx } as unknown as ClinicalApi, tenant: "t", lang: "en", base: "" }));
+    const inp = tid("verify-input") as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(inp, `https://x.example/#v=${CODE}`);
+      inp.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => tid("verify-submit")!.click());
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(String(f.mock.calls[0][0])).toContain(`/api/v2/verify/rx/${encodeURIComponent(CODE)}`);
+    expect(verifyRx).not.toHaveBeenCalled();
+    expect(tid("verify-result")?.textContent).toBe(RX_TEXT.vWithdrawn[0]);
   });
 });
