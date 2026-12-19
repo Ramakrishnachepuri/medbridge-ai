@@ -103,7 +103,8 @@ def test_registration_link_works_only_with_the_browser_that_asked(m10):  # noqa:
     r = c.post("/api/v2/auth/register/start", json={"accept_terms": True, "email": email, "password": GOOD_PW}).json()
     link = captured(c, email)["params"]["link"]
     token = link.split("t=", 1)[1]
-    assert link.startswith("https://app.example.test/#/")  # fragment: never sent to a server
+    # fragment (never sent to a server) on the patient page, never the site root (the frozen v1.1.1 app on production)
+    assert link.startswith("https://app.example.test/patient.html#/create/verify?t="), link
     other = c.post("/api/v2/auth/register/start", json={"accept_terms": True, "email": fresh_email("x"), "password": GOOD_PW}).json()
     assert c.post("/api/v2/auth/register/verify", json={"flow_id": other["flow_id"], "link": token}).status_code == 400
     ok = c.post("/api/v2/auth/register/verify", json={"flow_id": r["flow_id"], "link": token})

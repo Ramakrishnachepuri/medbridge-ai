@@ -45,6 +45,7 @@ from . import client_ip, cookies, secretbox, stepup, totp
 from .auth import PLATFORM_TENANT, AuthError, Principal, _hash_code, _ip_hash
 from .db import DbContext, tx
 from .flags import Flags
+from .links import WORKSPACE_PAGES, page_for_roles
 from .mailer import CHANGES, EmailUnavailable, Mailer
 from .review import hash_password, password_ok
 from .settings import SaasSettings
@@ -256,10 +257,24 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if not cookies.origin_allowed(S, request, required=False):
             raise fail("origin_not_allowed", 403, "This site may not call the API.")
 
-    def link_for(path: str, token: str, page: str = "") -> str:
+    def link_for(path: str, token: str, page: str) -> str:
         # The token sits in the URL fragment: never sent to a server, never in a Referer header.
-        # page: a workspace page (admin.html, doctor.html) whose WorkspaceApp opens SetupAccount for #/staff/reset.
+        # page: a SaaS workspace page (WORKSPACE_PAGES) whose sign-in reads the fragment once and clears it. Never
+        # the site root: on production the root is the frozen v1.1.1 app, which reads none of these links.
+        if page not in WORKSPACE_PAGES:
+            raise ValueError("link page")
         return f"{F.app_base_url}/{page}#/{path}?t={token}"
+
+    def home_page(cur, uid: str) -> str:
+        """The workspace page an existing account signs in on: doctor.html for a doctor, admin.html for every
+        other staff role, family.html for a family member who is not also a patient, else patient.html."""
+        cur.execute(
+            "SELECT coalesce(array_agg(DISTINCT m.role_code), '{}') AS roles, coalesce(bool_or(r.requires_mfa), false) AS staff"
+            " FROM mb.memberships m JOIN mb.roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'",
+            (uid,),
+        )
+        row = cur.fetchone()
+        return page_for_roles(row["roles"] or [], bool(row["staff"]))
 
     def send(to: str, template: str, params: dict, priority: str = "auth") -> bool:
         try:
@@ -628,7 +643,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 P._audit(cur, "register.start", None, "denied", {"reason": "patient_onboarding_closed"})
                 raise patients_closed()
             cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
-            exists = cur.fetchone() is not None
+            found = cur.fetchone()
+            exists = found is not None
+            # the confirmation link opens the page this kind of account starts on (no role yet for staff)
+            page = home_page(cur, str(found["id"])) if exists else ("admin.html" if kind == "staff" else "patient.html")
             if exists:
                 code = link = ""
                 P._audit(cur, "register.start", None, details={"existing": True})
@@ -640,9 +658,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 code, link = issue_token(cur, "register", email, None, flow, True, LINK_TTL, pending, extra)
                 P._audit(cur, "register.start", None)
         if exists:
-            send(email, "register_exists", {"link": f"{F.app_base_url}/#/signin"})
+            send(email, "register_exists", {"link": f"{F.app_base_url}/{page}"})
         else:
-            send(email, "register_code", {"code": code, "link": link_for("create/verify", link), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
+            send(email, "register_code", {"code": code, "link": link_for("create/verify", link, page), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
         return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
 
     @when(F.accounts, app.post("/api/v2/auth/register/verify", status_code=201))
@@ -686,7 +704,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                     P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset"})
                 else:
                     code, link = issue_token(cur, "reset", email, uid, flow, True, LINK_TTL)
-                    template, params = "reset_code", {"code": code, "link": link_for("forgot/reset", link), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60}
+                    template, params = (
+                        "reset_code",
+                        {"code": code, "link": link_for("forgot/reset", link, home_page(cur, uid)), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60},
+                    )
                     P._audit(cur, "password.forgot", uid)
             else:
                 _hash_code(new_code(), secrets.token_bytes(16))  # same work for an unknown address
@@ -757,7 +778,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                         (uid, new_hash, sha(cancel), F.recovery_delay_s),
                     )
                     r = cur.fetchone()
-                    recovery = {"recovery_id": str(r["id"]), "not_before": r["not_before"].isoformat(), "cancel": cancel}
+                    recovery = {"recovery_id": str(r["id"]), "not_before": r["not_before"].isoformat(), "cancel": cancel, "page": home_page(cur, uid)}
                     P._audit(cur, "recovery.request", uid, details={"delay_s": F.recovery_delay_s})
                 else:
                     raise fail("code_invalid", 400, "That code is not right.")
@@ -766,7 +787,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 end_everything(cur, uid)
                 P._audit(cur, "password.reset", uid)
         if recovery:
-            send(email, "recovery_requested", {"hours": max(1, F.recovery_delay_s // 3600), "link": link_for("recovery/cancel", recovery.pop("cancel"))})
+            send(email, "recovery_requested", {"hours": max(1, F.recovery_delay_s // 3600), "link": link_for("recovery/cancel", recovery.pop("cancel"), recovery.pop("page"))})
             return JSONResponse({"status": "recovery_pending", **recovery, "message": "For your safety, recovery completes after the waiting time. We emailed you."}, 202)
         notify(uid, "password")
         return {"ok": True, "message": "Your password is changed. Please sign in."}

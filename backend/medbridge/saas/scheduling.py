@@ -33,6 +33,7 @@ from .auth import AuthError
 from .db import tx
 from .flags import Flags
 from .integrations import gcal
+from .links import page_for_roles
 from .mailer import APPOINTMENT_KINDS, EmailUnavailable, Mailer
 from .settings import SaasSettings
 
@@ -266,7 +267,7 @@ class Scheduling:
                     with tx("mb_auth") as cur:
                         cur.execute("UPDATE mb_auth.gcal_connections SET calendar_id = %s WHERE user_id = %s", (cal_id, conn["user_id"]))
                 ev = gcal.NeutralEvent(
-                    aid, datetime.fromisoformat(str(f["starts_at"])), datetime.fromisoformat(str(f["ends_at"])), f"{self.h.flags.app_base_url}/#/appointments/{aid}", want_meet
+                    aid, datetime.fromisoformat(str(f["starts_at"])), datetime.fromisoformat(str(f["ends_at"])), f"{self.h.flags.app_base_url}/doctor.html", want_meet
                 )
                 res = self.cal.upsert_event(token, cal_id, ev)
                 status = res["status"] if want_meet else "ready"
@@ -354,12 +355,14 @@ class Scheduling:
         with tx("mb_auth") as cur:
             cur.execute("UPDATE mb_auth.gcal_events SET status = 'cancelled', updated_at = now() WHERE appointment_id = %s", (aid,))
 
-    def notice(self, email: str, kind: str, starts_at, aid: str) -> None:
+    def notice(self, email: str, kind: str, starts_at, aid: str, page: str = "patient.html") -> None:
+        # page: the workspace page of the person who booked (patient.html, family.html, or admin.html for the
+        # clinic's front desk), never the site root (the frozen v1.1.1 app on production)
         m = self.h.mailer
         if not m.enabled or not email or not m.accepts(email):
             return
         try:
-            m.send(email, "appointment_update", {"kind": APPOINTMENT_KINDS[kind], "when": _when(starts_at), "link": f"{self.h.flags.app_base_url}/#/appointments/{aid}"}, "notice")
+            m.send(email, "appointment_update", {"kind": APPOINTMENT_KINDS[kind], "when": _when(starts_at), "link": f"{self.h.flags.app_base_url}/{page}"}, "notice")
         except EmailUnavailable as e:
             log.info("appointment notice not sent: %s", e.code)  # in-app notices and the calendar file stay
 
@@ -374,7 +377,7 @@ class Scheduling:
             return
         if self._video_work():
             self._safe(self.sync_video, str(appt["id"]))
-        self._safe(self.notice, c.p.email, "booked", appt["starts_at"], str(appt["id"]))
+        self._safe(self.notice, c.p.email, "booked", appt["starts_at"], str(appt["id"]), page_for_roles(c.roles, c.mfa_required))
 
     def cancelled(self, c, appt: dict) -> None:
         if not isinstance(appt, dict) or not appt.get("id"):
@@ -384,7 +387,7 @@ class Scheduling:
         if self.h.mailer.enabled:
             f = self._facts(str(appt["id"])) or {}
             if f.get("starts_at"):
-                self._safe(self.notice, c.p.email, "cancelled", f["starts_at"], str(appt["id"]))
+                self._safe(self.notice, c.p.email, "cancelled", f["starts_at"], str(appt["id"]), page_for_roles(c.roles, c.mfa_required))
 
     def rebooked(self, c, old_id: str, appt: dict) -> None:
         if not isinstance(appt, dict) or appt.get("replayed") or not appt.get("id"):
@@ -393,7 +396,7 @@ class Scheduling:
             self._safe(self.cancel_video, old_id)
         if self._video_work():
             self._safe(self.sync_video, str(appt["id"]))
-        self._safe(self.notice, c.p.email, "changed", appt["starts_at"], str(appt["id"]))
+        self._safe(self.notice, c.p.email, "changed", appt["starts_at"], str(appt["id"]), page_for_roles(c.roles, c.mfa_required))
 
     def _video_work(self) -> bool:
         return bool(self.cal) or self._jitsi_selected() or self.h.flags.video_fallback == "doctor_link"

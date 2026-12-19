@@ -9,7 +9,7 @@ link. Least-privilege scopes, nothing else:
     https://www.googleapis.com/auth/calendar.app.created   only calendars MedBridge created
 
 Privacy (health data never leaves MedBridge): the event title is always "MedBridge appointment"; the
-description is a link to the appointment page in MedBridge (which needs a sign-in) and nothing else;
+description is a link to the doctor's MedBridge page, doctor.html (which needs a sign-in), and nothing else;
 no patient name, reason, speciality or clinic department; the patient is NEVER added as an attendee;
 sendUpdates=none, so Google sends no invitations; visibility private. The event id is derived from the
 appointment id, so a retry updates the same event (idempotent).
@@ -66,7 +66,7 @@ class NeutralEvent:
     appointment_id: str
     start: datetime
     end: datetime
-    app_link: str  # MedBridge appointment page (needs sign-in); the only text besides the title
+    app_link: str  # the doctor's MedBridge page, doctor.html (needs sign-in); the only text besides the title
     meet: bool = True  # ask Google for a Meet link (video visit with SAAS_FLAG_GOOGLE_MEET on); else a plain event
 
     def body(self) -> dict:

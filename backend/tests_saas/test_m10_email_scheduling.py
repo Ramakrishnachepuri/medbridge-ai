@@ -84,7 +84,7 @@ def test_resend_limits_and_failures_answer_email_busy(db_url, monkeypatch, caplo
 def test_daily_cap_stops_sending_and_notices_leave_room_for_sign_in_mail(db_url, monkeypatch):
     f = resend_env(monkeypatch, SAAS_EMAIL_DAILY_CAP="3", SAAS_EMAIL_AUTH_RESERVE="2")
     m = mailer_mod.Mailer(f, "test", transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"id": "x"})))
-    notice = {"kind": "booked", "when": "18 Dec 2026, 10:30 IST", "link": "https://app.example.test/#/appointments/1"}
+    notice = {"kind": "booked", "when": "18 Dec 2026, 10:30 IST", "link": "https://app.example.test/patient.html"}
     m.send("asha.patient@example.test", "appointment_update", notice, "notice")
     with pytest.raises(mailer_mod.EmailUnavailable):
         m.send("asha.patient@example.test", "appointment_update", notice, "notice")  # 1 + reserve 2 = cap
@@ -187,7 +187,9 @@ def test_calendar_event_is_neutral_has_no_attendees_and_google_sends_nothing(m10
     ev_req = [r for r in fake.requests if r["method"] in ("PUT", "POST") and "/events" in r["path"]][-1]
     body = json.loads(ev_req["body"])
     assert body["summary"] == "MedBridge appointment" and body["attendees"] == [] and body["visibility"] == "private"
-    assert body["description"].startswith("Join from MedBridge: https://app.example.test/#/appointments/")
+    # the doctor's own MedBridge page, never the site root (the frozen v1.1.1 app on production)
+    assert body["description"].startswith("Join from MedBridge: https://app.example.test/doctor.html"), body["description"]
+    assert "/#/" not in body["description"]
     assert body["conferenceData"]["createRequest"]["conferenceSolutionKey"]["type"] == "hangoutsMeet"
     assert ev_req["query"]["sendUpdates"] == ["none"] and ev_req["query"]["conferenceDataVersion"] == ["1"]
     text = json.dumps(body).lower()
@@ -265,6 +267,7 @@ def test_booking_and_cancel_send_a_neutral_notice(m10):  # noqa: F811
     a = _book(asha, SLOT_A)
     m = captured(c, EMAIL["asha"])
     assert m["template"] == "appointment_update" and m["params"]["kind"] == "booked" and "IST" in m["params"]["when"]
+    assert m["params"]["link"] == "https://app.example.test/patient.html"  # the patient's page, never the site root
     for word in ("Farah", "Dr", "clinic", "reason", "sugar"):
         assert word not in m["text"], word
     asha.post(f"/api/v2/patient/appointments/{a['id']}/cancel")
