@@ -278,6 +278,64 @@ def test_meet_needs_the_calendar_switch_and_the_fallback_value_is_checked(monkey
     assert f.video_fallback == "doctor_link" and not f.google_meet and f.public_view()["video_fallback"] == "doctor_link"
 
 
+class _NoNetwork:
+    """Stands in for every real HTTPS call (httpx's network transport): records the host and refuses."""
+
+    def __init__(self, monkeypatch):
+        self.hosts: list[str] = []
+        me = self
+
+        def handle(self_t, request):  # noqa: ARG001
+            me.hosts.append(request.url.host)
+            raise httpx.ConnectError("network is closed in this test")
+
+        monkeypatch.setattr(httpx.HTTPTransport, "handle_request", handle)
+
+
+def test_with_the_calendar_and_meet_switches_off_nothing_reaches_google_even_for_a_doctor_who_connected_before(m10, owner, monkeypatch):  # noqa: F811
+    tenant = _kiran_tenant(owner)
+    on = m10()
+    kiran = Session(on, "kiran", tenant=tenant).mfa()
+    _connect_calendar(on, kiran, tenant)  # a saved, sealed Calendar grant
+    assert owner.execute("SELECT count(*) FROM mb_auth.gcal_connections WHERE user_id = %s", (U["kiran"],)).fetchone()[0] == 1
+    on_fake = on.app_ref.state.gcal_fake
+    seen = len(on_fake.requests)
+    off_env = {k: v for k, v in FLAGS_ON.items() if k not in ("SAAS_FLAG_GOOGLE_CALENDAR", "SAAS_GCAL_ADAPTER", "SAAS_GCAL_REDIRECT_URI", "SAAS_FLAG_GOOGLE_MEET")}
+    net = _NoNetwork(monkeypatch)
+    c = m10(**off_env)
+    sched = c.app_ref.state.scheduling
+    assert sched.cal is None and not hasattr(c.app_ref.state, "gcal_fake")
+    opts = c.get("/api/v2/auth/options").json()
+    assert opts["google_meet"] is False
+    for path in ("", "/connect", "/callback", "/disconnect"):
+        call = c.get if path == "" else c.post
+        assert call("/api/v2/integrations/google-calendar" + path, headers=kiran.h(tenant)).status_code in (404, 405), path
+    asha = Session(c, "asha")
+    assert SLOT_K in {x["id"] for x in c.get(f"/api/v2/directory/doctors/{KIRAN_D1}/slots").json()["items"]}  # no busy check
+    a = _book(asha, SLOT_K)  # a video visit of the connected doctor
+    assert asha.post(f"/api/v2/patient/appointments/{a['id']}/cancel").status_code == 200
+    sched.sync_video(a["id"])  # the hooks themselves, called directly, also stay away from Google
+    sched.cancel_video(a["id"])
+    assert net.hosts == [] and len(on_fake.requests) == seen
+    assert owner.execute("SELECT count(*) FROM mb_auth.gcal_events WHERE appointment_id = %s", (a["id"],)).fetchone()[0] == 0
+    assert owner.execute("SELECT video_provider, video_ref_enc FROM mb.appointments WHERE id = %s", (a["id"],)).fetchone() == (None, None)
+
+
+def test_with_the_switches_on_a_doctor_without_calendar_gets_no_google_call_and_no_meet(m10, owner):  # noqa: F811
+    c = m10()  # calendar and Meet on, the doctor never connected
+    fake = c.app_ref.state.gcal_fake
+    assert c.get("/api/v2/auth/options").json()["google_meet"] is True
+    asha = Session(c, "asha")
+    c.get(f"/api/v2/directory/doctors/{KIRAN_D1}/slots")
+    a = _book(asha, SLOT_K)
+    j = asha.get(f"/api/v2/appointments/{a['id']}/join").json()
+    assert j["provider"] != "google_meet" and j["join_url"] is None
+    assert asha.post(f"/api/v2/patient/appointments/{a['id']}/cancel").status_code == 200
+    assert fake.requests == []
+    assert owner.execute("SELECT count(*) FROM mb_auth.gcal_events WHERE appointment_id = %s", (a["id"],)).fetchone()[0] == 0
+    assert owner.execute("SELECT video_provider FROM mb.appointments WHERE id = %s", (a["id"],)).fetchone()[0] is None
+
+
 # ---------------------------------------------------------------- $0 fallback: the doctor's own room link
 ROOM = "https://meet.google.com/kir-anro-oms"
 
