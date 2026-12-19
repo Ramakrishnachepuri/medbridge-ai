@@ -124,8 +124,7 @@ async function sizeAndCutProblems(page: Page): Promise<string[]> {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const el = n.parentElement;
-      // the demo environment's own sign-in bar (src/demo-env, not part of the SaaS pages that are deployed) is left out
-      if (!el || !n.textContent?.trim() || el.closest("svg, option, [aria-hidden=true], .sr-only, [data-testid=demo-db-note]")) continue;
+      if (!el || !n.textContent?.trim() || el.closest("svg, option, [aria-hidden=true], .sr-only")) continue;
       if (typeof el.checkVisibility === "function" && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;

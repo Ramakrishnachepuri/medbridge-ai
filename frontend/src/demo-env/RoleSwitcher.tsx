@@ -17,7 +17,7 @@ export function RoleSwitcherMenu({ onPick }: { onPick: () => void }) {
   return (
     <div data-testid="role-switcher">
       <div className="my-2 border-t border-line" role="none" />
-      <p className="px-3 pb-1 text-[13px] font-semibold text-muted" id="menu-roles-h">Role dashboards (simulated)</p>
+      <p className="px-3 pb-1 text-[14px] font-semibold text-muted" id="menu-roles-h">Role dashboards (simulated)</p>
       <div role="group" aria-labelledby="menu-roles-h" className="grid grid-cols-2 gap-1 px-1" data-testid="menu-roles">
         {ROLES.map((r) => (
           <a
@@ -33,7 +33,7 @@ export function RoleSwitcherMenu({ onPick }: { onPick: () => void }) {
           </a>
         ))}
       </div>
-      <p className="px-3 pb-1 pt-3 text-[13px] font-semibold text-muted" id="menu-ws-h">Workspaces (demo database)</p>
+      <p className="px-3 pb-1 pt-3 text-[14px] font-semibold text-muted" id="menu-ws-h">Workspaces (demo database)</p>
       <div role="group" aria-labelledby="menu-ws-h" className="grid grid-cols-2 gap-1 px-1" data-testid="menu-workspaces">
         {WORKSPACES.map((w) => (
           <a key={w.id} role="menuitem" href={href(`/w/${w.id}`)} onClick={onPick} className="flex min-h-11 items-center justify-center rounded-[10px] border border-line px-2 text-[14px] font-semibold text-ink hover:border-accent" data-testid={`menu-ws-${w.id}`}>
