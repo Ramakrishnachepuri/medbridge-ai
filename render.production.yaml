@@ -54,13 +54,14 @@ services:
       - key: PYTHON_VERSION
         value: "3.12.8"
       - key: SAAS_ENV
-        value: prod # refuses the dev sign-in, mock email/payment, simulated AI and every synthetic tenant
-      # PROD-B1 (open, PROD-REPORT.md): the API refuses AUTH_PROVIDER=local in prod (auth.py) and the
-      # supabase adapter is a stub, so no production sign-in provider exists yet. This placeholder makes the
-      # API refuse to start ("unknown auth provider ... fails closed") until that decision is built and the
-      # value here is changed in the same reviewed commit.
+        value: prod # refuses the dev email codes, mock email/payment, simulated AI and every synthetic tenant
+      # PROD-B1 (built): MedBridge's own first-party sign-in (M10: password, passkeys, Google, step-up,
+      # first-party refresh cookie). On prod it starts ONLY when every safeguard holds
+      # (backend/medbridge/saas/prod_guard.py: secure host-only cookies on this one site, strong distinct
+      # generated keys, rate limits, password policy, step-up, no dev or review paths, no synthetic seed,
+      # registration off); otherwise the API refuses to start and names what is missing.
       - key: AUTH_PROVIDER
-        value: pending-prod-b1
+        value: local
       - key: SAAS_DATABASE_URL
         sync: false # owner pastes the Neon DIRECT (unpooled) connection string of role mb_app_login, ending
         # ?sslmode=verify-full&sslrootcert=system&channel_binding=require (runbook N4)
@@ -116,6 +117,11 @@ services:
       # Forward-compatible switch for the real patient onboarding gate (owner rule). With registration off and
       # no email sender, nobody can be invited or create an account in any case.
       - key: SAAS_FLAG_REAL_PATIENT_ONBOARDING
+        value: "off"
+      # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
+      # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
+      # the owner approves D5 and runs the one-time create script.
+      - key: PROD_VERIFICATION_ACCOUNTS
         value: "off"
 
   # ---------------- Web (static workspaces, CDN, managed TLS) ----------------

@@ -13,6 +13,9 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   messages in memory for tests (dev/test only).
     SAAS_FLAG_PASSKEYS            off | on          passkeys (SAAS_WEBAUTHN_RP_ID, SAAS_WEBAUTHN_ORIGINS)
     SAAS_FLAG_GOOGLE_CALENDAR     off | on          optional doctor Google Calendar + Meet sync
+    PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
+                                  MedBridge Verification Clinic accounts (verification.py) may sign in,
+                                  read-only, for the authenticated post-production checks.
 
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
@@ -77,6 +80,7 @@ class Flags:
     gcal_redirect_uri: str = ""
     gcal_adapter: str = "google"
     registration_approval: str = field(default="", repr=False)
+    verification_accounts: bool = False  # D5: PROD_VERIFICATION_ACCOUNTS (production only, off by default)
 
     @property
     def accounts(self) -> bool:
@@ -160,6 +164,10 @@ def load(env: str) -> Flags:
             if not _https_origin_ok(o, env) or not (host == rp_id or host.endswith("." + rp_id)):
                 raise FlagError("SAAS_WEBAUTHN_ORIGINS: exact https origins on the RP ID's domain")
 
+    verification = _bool("PROD_VERIFICATION_ACCOUNTS")
+    if verification and env != "prod":
+        raise FlagError("PROD_VERIFICATION_ACCOUNTS is for production only (review and dev have their own synthetic accounts)")
+
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
     redirect = g("SAAS_GCAL_REDIRECT_URI", "").strip()
     if gcal:
@@ -194,4 +202,5 @@ def load(env: str) -> Flags:
         gcal_redirect_uri=redirect,
         gcal_adapter=gcal_adapter,
         registration_approval=approval,
+        verification_accounts=verification,
     )

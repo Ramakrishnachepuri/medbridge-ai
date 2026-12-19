@@ -1,8 +1,10 @@
 """Pluggable authentication (architecture.md 4).
 
-AuthProvider is the port. LocalDevAuthProvider (Functional, dev/test/demo only): email
-one-time code delivered to an in-process mock mailbox, scrypt-hashed codes, short-lived
-access JWT, rotating refresh tokens with reuse detection, device revoke, TOTP MFA.
+AuthProvider is the port. LocalDevAuthProvider ("local"): MedBridge's own first-party sign-in engine:
+short-lived access JWT, rotating refresh tokens with reuse detection, device revoke, TOTP MFA, plus (dev,
+test, demo only) an email one-time code delivered to an in-process mock mailbox. The M10 account flows
+(accounts.py: password, passkeys, Google) use it. On production (PROD-B1) it runs only with a Clearance
+from prod_guard.require (every production safeguard on); the email-code routes stay closed there.
 SupabaseAuthProvider is a stub for MVP and refuses to start in M1.
 """
 
@@ -111,9 +113,12 @@ def _ip_hash(ip: str) -> bytes:
 class LocalDevAuthProvider:
     name = "local"
 
-    def __init__(self, settings: SaasSettings, mailbox: MockMailbox | None = None):
+    def __init__(self, settings: SaasSettings, mailbox: MockMailbox | None = None, clearance=None):
         if settings.env == "prod":
-            raise RuntimeError("the local/dev auth provider cannot run in prod")
+            from .prod_guard import Clearance
+
+            if not isinstance(clearance, Clearance) or clearance.settings_id != id(settings):
+                raise RuntimeError("the local auth provider runs in prod only after the production check (prod_guard.require)")
         self.s = settings
         self.mailbox = mailbox or MockMailbox()
 
@@ -492,9 +497,9 @@ class SupabaseAuthProvider:
         raise RuntimeError("Supabase Auth adapter is not activated in M1 (stub only)")
 
 
-def make_provider(settings: SaasSettings, mailbox: MockMailbox | None = None) -> AuthProvider:
+def make_provider(settings: SaasSettings, mailbox: MockMailbox | None = None, clearance=None) -> AuthProvider:
     if settings.auth_provider == "local":
-        return LocalDevAuthProvider(settings, mailbox)
+        return LocalDevAuthProvider(settings, mailbox, clearance)
     if settings.auth_provider == "supabase":
         return SupabaseAuthProvider(settings)
     raise RuntimeError(f"unknown auth provider {settings.auth_provider!r} (fails closed)")

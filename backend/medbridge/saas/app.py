@@ -129,9 +129,21 @@ def _uuid(v: str) -> str:
 
 def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None = None) -> FastAPI:
     s = settings or get_saas_settings()
-    provider = make_provider(s, mailbox)
     # M10 Phase 3: feature flags (all OFF by default) and the account email sender. A bad flag stops the start.
     flags = m10_flags.load(s.env)
+    clearance = None
+    if s.env == "prod" and s.auth_provider == "local":
+        # PROD-B1: MedBridge's own sign-in on production only with every safeguard on (prod_guard.py).
+        import os
+
+        from . import prod_guard
+
+        clearance = prod_guard.require(s, flags, os.environ)
+    provider = make_provider(s, mailbox, clearance)
+    from . import verification
+
+    # D5 (owner decision, off): the six MedBridge Verification Clinic accounts, read-only, production only.
+    verify_on = s.env == "prod" and flags.verification_accounts
     from .mailer import Mailer
 
     mailer = Mailer(flags, s.env)
@@ -144,15 +156,24 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # replayed every deletion and revocation since that backup. Open is final for this process (a new
     # database means a new deploy); sealed or unknown is checked again on the next request.
     gate = {"open": False}
+    synthetic = {"problem": None}
 
     def gate_state() -> str:
-        """'open', 'sealed', or 'unknown' (database unreachable or not migrated)."""
+        """'open', 'sealed', 'synthetic' (prod: the database holds the synthetic seed) or 'unknown'
+        (database unreachable or not migrated)."""
         if gate["open"]:
             return "open"
         try:
             with tx("mb_auth") as cur:
                 cur.execute("SELECT mb.restore_gate_open() AS open")
-                gate["open"] = bool(cur.fetchone()["open"])
+                is_open = bool(cur.fetchone()["open"])
+                if is_open and s.env == "prod":  # PROD-B1 C8: production never serves the synthetic seed
+                    from .prod_guard import synthetic_problem
+
+                    synthetic["problem"] = synthetic_problem(cur, verification.EMAILS if verify_on else ())
+                    if synthetic["problem"]:
+                        return "synthetic"
+                gate["open"] = is_open
         except Exception:  # noqa: BLE001 - fail closed, never leak
             return "unknown"
         return "open" if gate["open"] else "sealed"
@@ -161,10 +182,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     async def lifespan(_app: FastAPI):
         # Refuse to start on a sealed database: nothing of a restored backup is served before the replay.
         # An unreachable database does not stop the start (the per-request check below fails closed).
-        if await run_in_threadpool(gate_state) == "sealed":
+        st = await run_in_threadpool(gate_state)
+        if st == "sealed":
             raise RuntimeError(
                 "restore_pending: this database was restored from a backup and is sealed; run scripts/review-replay.sh with the newest ledger, then start the API again"
             )
+        if st == "synthetic":
+            raise RuntimeError(str(synthetic["problem"]))
         yield
 
     app = FastAPI(
@@ -198,8 +222,18 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         if request.url.path != "/api/v2/health" and request.method != "OPTIONS":
             st = "open" if gate["open"] else await run_in_threadpool(gate_state)
             if st != "open":
-                code = "restore_pending" if st == "sealed" else "database_unavailable"
+                code = {"sealed": "restore_pending", "synthetic": "synthetic_data_refused"}.get(st, "database_unavailable")
                 return JSONResponse({"error": code, "message": "The service is not open yet. Please try again later."}, status_code=503)
+        if verify_on and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in verification.WRITE_ALLOW:
+            # D5: a verification session is read-only (inside _headers, so the refusal carries the headers too)
+            auth = request.headers.get("authorization", "")
+            if auth.lower().startswith("bearer "):
+                try:
+                    who = await run_in_threadpool(provider.authenticate, auth[7:].strip())
+                except Exception:  # noqa: BLE001 - not signed in: the route answers 401 itself
+                    who = None
+                if who is not None and verification.is_verification(who.email):
+                    return JSONResponse({"error": "verification_read_only", "message": "Verification accounts can only read."}, status_code=403)
         return await call_next(request)
 
     @app.middleware("http")
@@ -288,8 +322,12 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             raise Problem(403, "tenant_suspended", "This organisation is suspended. Please contact the MedBridge team.")
         if any(r["is_demo"] for r in rows) != (s.env == "demo"):
             raise Problem(403, "environment_mismatch")
+        if verify_on and verification.is_verification(p.email):
+            # D5: a verification session stays in the verification tenant (verification.context_allowed).
+            if not verification.context_allowed(tenant, rows):
+                raise Problem(403, "environment_mismatch")
         # M2: synthetic tenants never in prod; real tenants only in prod (no mixing).
-        if any(bool(r["is_synthetic"]) != (s.env != "prod") for r in rows):
+        elif any(bool(r["is_synthetic"]) != (s.env != "prod") for r in rows):
             raise Problem(403, "environment_mismatch")
         bg = _uuid(x_mb_break_glass) if x_mb_break_glass else ""
         return Ctx(p, tenant, tuple(sorted({r["role_code"] for r in rows})), need, bg)
@@ -335,8 +373,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     # ---------------- auth ----------------
     def no_email_codes_on_review() -> None:
-        # review has no mail delivery: the only sign-in there is password + authenticator (review.py)
-        if s.env == "review":
+        # review has no mail delivery: the only sign-in there is password + authenticator (review.py).
+        # PROD-B1: production neither (these codes go to the in-process dev mailbox, and an unknown address
+        # would become an account): production signs in through accounts.py and passkeys/Google (flags).
+        if s.env in ("review", "prod"):
             raise Problem(404, "not_found")
 
     @app.post("/api/v2/auth/otp/start")
@@ -766,6 +806,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             audit(cur, c, "break_glass.approve", "break_glass", bid, str(row["patient_id"]))
             # Patient notification is Simulated in M1: recorded here, delivered by the M2 notifier.
             return {"ok": True, "expires_at": exp}
+
+    # ---------------- D5 verification clinic (production, PROD_VERIFICATION_ACCOUNTS=on only) ----------------
+    if verify_on:
+        app.include_router(verification.router(provider, s))
 
     # ---------------- review environment (hardening; M3 prep design) ----------------
     if s.env == "review":

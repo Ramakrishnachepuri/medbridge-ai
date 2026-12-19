@@ -141,11 +141,12 @@ def test_every_switch_off(bp):
     assert not [k for k in env if k.startswith("SAAS_GOOGLE") or k.startswith("SAAS_WEBAUTHN") or k == "SAAS_PUBLIC_REGISTRATION_APPROVAL"]
 
 
-def test_auth_provider_placeholder_fails_closed_until_prod_b1(bp):
-    """PROD-B1: no production sign-in provider exists (local refuses prod, supabase is a stub). The Blueprint
-    carries a value the API refuses, so nothing can start from it by accident. Change both together."""
+def test_auth_provider_is_the_first_party_local_sign_in(bp):
+    """PROD-B1 built: the approved design runs AUTH_PROVIDER=local (MedBridge's own sign-in), guarded on prod by
+    prod_guard.py. D5 stays off."""
     env = {k: e.get("value") for k, e in _env(_svc(bp, "medbridge-saas-api")).items()}
-    assert env["AUTH_PROVIDER"] not in ("local", "supabase")
+    assert env["AUTH_PROVIDER"] == "local"
+    assert env["PROD_VERIFICATION_ACCOUNTS"] == "off"
 
 
 def test_flags_from_the_blueprint_load_all_off_in_prod(bp, monkeypatch):
@@ -164,18 +165,61 @@ def test_flags_from_the_blueprint_load_all_off_in_prod(bp, monkeypatch):
     assert view["registration"] == "off" and view["password_sign_in"] is False and view["google"]["client_id"] is None
 
 
-def test_prod_refuses_the_dev_provider_and_the_placeholder(bp, monkeypatch):
-    from medbridge.saas import auth
+def _bp_env(bp, monkeypatch) -> dict:
+    for k in list(os.environ):
+        if k.startswith("SAAS_") or k in ("RESEND_API_KEY", "AUTH_PROVIDER", "PROD_VERIFICATION_ACCOUNTS", "MB_SEED_NOW") or k.startswith("REVIEW_"):
+            monkeypatch.delenv(k, raising=False)
+    for e in _svc(bp, "medbridge-saas-api")["envVars"]:
+        if "value" in e:
+            monkeypatch.setenv(e["key"], str(e["value"]))
+        elif e.get("generateValue"):  # what Render generates: base64 of 256 random bits
+            monkeypatch.setenv(e["key"], base64.b64encode(os.urandom(32)).decode())
+    monkeypatch.setenv("SAAS_DATABASE_URL", "postgresql://mb_owner@db.example.test/medbridge?sslmode=verify-full&sslrootcert=system")
+    return dict(os.environ)
+
+
+def test_prod_api_with_the_blueprint_values_passes_the_production_check(bp, monkeypatch):
+    from medbridge.saas import flags, prod_guard
+    from medbridge.saas.auth import LocalDevAuthProvider, make_provider
+    from medbridge.saas.settings import get_saas_settings
+
+    env = _bp_env(bp, monkeypatch)
+    get_saas_settings.cache_clear()
+    try:
+        s = get_saas_settings()
+        f = flags.load("prod")
+        assert prod_guard.problems(s, f, env) == []
+        clearance = prod_guard.require(s, f, env)
+        assert isinstance(make_provider(s, None, clearance), LocalDevAuthProvider)
+        with pytest.raises(RuntimeError, match="production check"):
+            make_provider(s)  # no clearance: refused on prod
+    finally:
+        get_saas_settings.cache_clear()
+
+
+def test_prod_refuses_a_weakened_blueprint(bp, monkeypatch):
+    from medbridge.saas import flags, prod_guard
+    from medbridge.saas.settings import get_saas_settings
+
+    _bp_env(bp, monkeypatch)
+    monkeypatch.setenv("SAAS_COOKIE_SAMESITE", "none")
+    monkeypatch.setenv("SAAS_ALLOWED_ORIGINS", "http://localhost:5173")
+    get_saas_settings.cache_clear()
+    try:
+        s = get_saas_settings()
+        with pytest.raises(prod_guard.ProdStartRefused, match="C1 SAAS_COOKIE_SAMESITE.*C2 SAAS_ALLOWED_ORIGINS"):
+            prod_guard.require(s, flags.load("prod"), dict(os.environ))
+    finally:
+        get_saas_settings.cache_clear()
+
+
+def test_prod_refuses_weak_keys_for_the_local_provider():
     from medbridge.saas.settings import SaasSettings
 
     k = base64.b64encode(os.urandom(32)).decode()
     k2 = base64.b64encode(os.urandom(32)).decode()
-    with pytest.raises(ValueError, match="cannot run in prod"):
+    with pytest.raises(ValueError, match="production start refused.*SAAS_JWT_SECRET has too little variety"):
         SaasSettings(database_url="postgresql://x@h/db", env="prod", jwt_secret="x" * 40, auth_provider="local", totp_key_b64=k, field_key_b64=k2)
-    env = {e["key"]: e.get("value") for e in _svc(bp, "medbridge-saas-api")["envVars"]}
-    s = SaasSettings(database_url="postgresql://x@h/db", env="prod", jwt_secret="x" * 40, auth_provider=env["AUTH_PROVIDER"], totp_key_b64=k, field_key_b64=k2)
-    with pytest.raises(RuntimeError, match="fails closed"):
-        auth.make_provider(s)
 
 
 def test_web_build_is_the_production_bundle_one_site(bp):
