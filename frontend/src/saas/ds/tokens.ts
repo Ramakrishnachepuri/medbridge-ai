@@ -28,7 +28,7 @@ export const BOTTOM_BAR_H = 66;
 export const BOTTOM_BAR_MAX = 5;
 
 const focus = "outline-none focus-visible:ring-2 focus-visible:ring-[#800020] focus-visible:ring-offset-2";
-const base = `inline-flex items-center justify-center gap-2 rounded-[12px] font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${focus}`;
+const base = `inline-flex max-w-full items-center justify-center gap-2 rounded-[12px] py-1.5 text-center font-semibold leading-snug disabled:cursor-not-allowed disabled:opacity-60 ${focus}`;
 
 /** Button looks of the mockups (.btn, .btn.sec, .btn.ghost, .btn.plain), plus danger for deletes. */
 export const BTN = Object.freeze({

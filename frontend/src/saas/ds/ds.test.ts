@@ -63,13 +63,17 @@ describe("components", () => {
     expect(b).toContain('aria-busy="true"');
     expect(html(createElement(GoogleButton, { label: "Continue with Google", onClick: () => {} }))).toContain("Continue with Google");
   });
-  it("M10 Phase 2b: a label that must be read whole wraps inside its button (wrap); every other label stays on one line", () => {
-    const wrapped = html(createElement(Button, { wrap: true, testId: "b" }, "Add to care plan for Asha (synthetic)"));
-    expect(wrapped).toContain("whitespace-normal");
-    expect(wrapped).not.toContain("truncate");
-    const one = html(createElement(Button, { testId: "b" }, "Save"));
-    expect(one).toContain("truncate");
-    expect(one).not.toContain("whitespace-normal");
+  it("M10 final UI: every button label wraps inside its button and is never cut (no truncate, no nowrap), still 44 px or taller", () => {
+    for (const b of [
+      html(createElement(Button, { wrap: true, testId: "b" }, "Add to care plan for Asha (synthetic)")),
+      html(createElement(Button, { testId: "b" }, "Save")),
+      html(createElement(Button, { testId: "b", small: true, kind: "secondary" }, "\u0c2e\u0c02\u0c26\u0c41\u0c32 \u0c38\u0c2e\u0c3e\u0c1a\u0c3e\u0c30\u0c02")),
+    ]) {
+      expect(b).toContain("whitespace-normal");
+      expect(b).not.toContain("truncate");
+      expect(b).not.toContain("whitespace-nowrap");
+      expect(b).toMatch(/min-h-1[12]/);
+    }
   });
   it("a row that opens something has a chevron and is a button; a plain row is not", () => {
     const open = html(createElement(Row, { title: "Blood test", sub: "22 Nov 2026", icon: "file", onClick: () => {}, testId: "r" }));

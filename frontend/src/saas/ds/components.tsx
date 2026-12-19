@@ -45,14 +45,15 @@ export function BrandMark({ size = 60 }: { size?: number }) {
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; small?: boolean; full?: boolean; icon?: DsIconName; lead?: React.ReactNode; testId?: string; busy?: boolean; wrap?: boolean };
 
 /** One button for every action. Primary is the one main action of a screen; secondary next to it. */
-export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, wrap, className = "", children, type = "button", disabled, ...rest }, ref) {
+export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button({ kind = "primary", small, full, icon, lead, testId, busy, wrap: _wrap, className = "", children, type = "button", disabled, ...rest }, ref) {
   return (
     <button ref={ref} type={type} className={`${BTN[kind]} ${small ? BTN_SMALL : ""} ${full ? "w-full" : ""} ${className}`} data-testid={testId} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
       {lead}
       {icon ? <DsIcon name={icon} size={20} /> : null}
-      {/* M10 Phase 2b (CI #180, iPhone 13): a long label that must be read whole (it names a person) wraps
-          inside the button instead of widening the page or being cut */}
-      <span className={wrap ? "min-w-0 whitespace-normal break-words text-center" : "min-w-0 truncate"}>{children}</span>
+      {/* M10 final UI: every label is read whole. A long label (a person's name, a Telugu or Hindi word)
+          wraps onto a second line inside the button, which grows past its 44/48 px minimum, instead of being
+          cut with "..." or widening the page. `wrap` is kept for callers that set it and changes nothing now. */}
+      <span className="min-w-0 whitespace-normal break-words text-center">{children}</span>
     </button>
   );
 });
