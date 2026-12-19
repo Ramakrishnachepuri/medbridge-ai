@@ -217,7 +217,7 @@ function Exceptions({ lang, ex, only }: { lang: Lang; ex: Exception[] | null; on
               <li key={e.key} className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid="dr-exception" data-key={e.key}>
                 <p className="m-0 text-[16px] font-semibold">{t ? pick(t.title, lang) : e.title}</p>
                 <p className="m-0 mt-1 text-[14.5px] text-[#38363a]">{t ? pick(t.detail, lang) : e.detail}</p>
-                <p className="m-0 mt-1 text-[13px] text-[#5f6166]">{vt(lang, "appliesWhen", { list: e.applies_to.map((a) => (APPLIES[a] ? pick(APPLIES[a], lang) : a)).join(", ") })}</p>
+                <p className="m-0 mt-1 text-[14px] text-[#5f6166]">{vt(lang, "appliesWhen", { list: e.applies_to.map((a) => (APPLIES[a] ? pick(APPLIES[a], lang) : a)).join(", ") })}</p>
               </li>
             );
           })}

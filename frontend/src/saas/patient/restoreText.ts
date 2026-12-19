@@ -110,6 +110,18 @@ export const RT = {
   pv_review: { en: "The review site uses made-up sample people only. Please do not type real health details there.", te: "రివ్యూ సైట్‌లో కల్పిత నమూనా వ్యక్తులు మాత్రమే ఉంటారు. అక్కడ నిజమైన ఆరోగ్య వివరాలు టైప్ చేయకండి.", hi: "रिव्यू साइट पर सिर्फ़ काल्पनिक नमूना लोग हैं। वहाँ असली स्वास्थ्य जानकारी न लिखें।" },
   pv_limits: { en: "MedBridge is not a medical device and has not been tested in clinical studies. It does not replace your doctor. It makes no claim to meet any law on its own.", te: "MedBridge వైద్య పరికరం కాదు, క్లినికల్ అధ్యయనాల్లో పరీక్షించలేదు. ఇది మీ డాక్టర్‌కు బదులు కాదు. ఏ చట్టానికి సరిపోతుందని ఇది చెప్పదు.", hi: "MedBridge कोई मेडिकल डिवाइस नहीं है और क्लिनिकल अध्ययनों में इसकी जाँच नहीं हुई है। यह आपके डॉक्टर की जगह नहीं लेता। यह अपने आप किसी क़ानून को पूरा करने का दावा नहीं करता।" },
   pv_control: { en: "Below you can download all your records in one file, load a backup file, or delete parts of your records, one person, all your personal data, or your whole account.", te: "కింద మీ అన్ని రికార్డులను ఒకే ఫైల్‌గా డౌన్‌లోడ్ చేయవచ్చు, బ్యాకప్ ఫైల్ లోడ్ చేయవచ్చు, లేదా మీ రికార్డుల్లో కొన్ని భాగాలు, ఒక వ్యక్తిని, మీ వ్యక్తిగత డేటా అంతా, లేదా మీ మొత్తం ఖాతాను తొలగించవచ్చు.", hi: "नीचे आप अपने सारे रिकॉर्ड एक फ़ाइल में डाउनलोड कर सकते हैं, बैकअप फ़ाइल लोड कर सकते हैं, या अपने रिकॉर्ड के कुछ हिस्से, एक व्यक्ति, अपना सारा निजी डेटा, या अपना पूरा खाता हटा सकते हैं।" },
+  // M10 final (UI track): the restyled About this medicine (p-med-info) and Prescription photo (p-rx-photo) screens
+  info_ask_doctor: { en: "Ask your doctor before changing or stopping any medicine.", te: "ఏ మందునైనా మార్చే ముందు లేదా ఆపే ముందు మీ డాక్టర్‌ను అడగండి.", hi: "कोई भी दवा बदलने या बंद करने से पहले अपने डॉक्टर से पूछें।" },
+  info_title: { en: "About this medicine", te: "ఈ మందు గురించి", hi: "इस दवा के बारे में" },
+  info_back: { en: "Back to my medicines", te: "నా మందులకు తిరిగి", hi: "मेरी दवाओं पर वापस" },
+  rx_photo_sub: { en: "Read on this phone, not uploaded", te: "ఈ ఫోన్‌లోనే చదువుతాం, అప్‌లోడ్ కాదు", hi: "इसी फ़ोन पर पढ़ा जाता है, अपलोड नहीं होता" },
+  rx_photo_taken: { en: "Photo taken", te: "ఫోటో తీశారు", hi: "फ़ोटो ले ली गई" },
+  rx_retake: { en: "Retake", te: "మళ్ళీ తీయండి", hi: "फिर से लें" },
+  rx_found_h: { en: "Medicines found", te: "కనిపించిన మందులు", hi: "मिली दवाएँ" },
+  rx_check: { en: "Check", te: "చూడండి", hi: "जाँचें" },
+  rx_correct: { en: "Correct if needed", te: "అవసరమైతే సరిచేయండి", hi: "ज़रूरत हो तो ठीक करें" },
+  rx_add_one: { en: "Add 1 medicine", te: "1 మందు జోడించండి", hi: "1 दवा जोड़ें" },
+  rx_add_n: { en: "Add {n} medicines", te: "{n} మందులు జోడించండి", hi: "{n} दवाएँ जोड़ें" },
   lang_note: { en: "", te: "తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా ఎవరూ సరిచూడలేదు.", hi: "हिन्दी पाठ AI की मदद से लिखा गया है, अभी किसी ने जाँचा नहीं है।" },
 } satisfies Record<string, Entry>;
 export type RKey = keyof typeof RT;

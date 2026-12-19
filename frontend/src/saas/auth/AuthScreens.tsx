@@ -329,7 +329,7 @@ export function AuthFlow(p: AuthFlowProps) {
             <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t("agree")}</Checkbox>
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-create-submit">{t("createBtn")}</Button></div>
           </form>
-          <p className="mb-0 mt-4 text-center text-[13px] text-[#5f6166]">{t("staffInvite")}</p>
+          <p className="mb-0 mt-4 text-center text-[14px] text-[#5f6166]">{t("staffInvite")}</p>
           <p className="mb-0 mt-1 text-center">
             {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-to-signin">{t("signIn")}</LinkButton>
           </p>
@@ -368,7 +368,7 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           {keyIcon}
           <p className="mb-2 mt-0 text-center">{t("easierBody")}</p>
-          <p className="mb-3.5 mt-0 text-center text-[13px] text-[#5f6166]">{t("passkeyShared")}</p>
+          <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]">{t("passkeyShared")}</p>
           <ErrorLine text={err} />
           <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await p.onSignedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
           <div className="mt-4"><Button kind="ghost" full onClick={() => void p.onSignedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
@@ -422,8 +422,8 @@ export function AuthFlow(p: AuthFlowProps) {
                 {lostFactor ? <Note testId="auth-reset-wait">{t("lostWait")}</Note> : null}
               </div>
             ) : null}
-            <p className="mb-1 mt-0 text-[13px] text-[#5f6166]">{t("resetNote")}</p>
-            <p className="mb-0 mt-0 text-[13px] text-[#5f6166]" data-testid="auth-reset-staff">{t("resetStaff")}</p>
+            <p className="mb-1 mt-0 text-[14px] text-[#5f6166]">{t("resetNote")}</p>
+            <p className="mb-0 mt-0 text-[14px] text-[#5f6166]" data-testid="auth-reset-staff">{t("resetStaff")}</p>
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-reset-submit">{t("savePassword")}</Button></div>
           </form>
         </>,

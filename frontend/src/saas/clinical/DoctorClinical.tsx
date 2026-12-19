@@ -21,7 +21,7 @@ import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, 
 
 
 export function SimBadge({ on, lang = "en" }: { on: boolean | undefined; lang?: Lang }) {
-  return on ? <span className="inline-flex items-center rounded-full border-2 border-danger bg-white px-2 py-0.5 text-[13px] font-bold uppercase text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null;
+  return on ? <span className="inline-flex items-center rounded-full border-2 border-danger bg-white px-2 py-0.5 text-[14px] font-bold uppercase text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null;
 }
 
 export function AiItemEdit({ dose, freq, onSave, disabled, lang = "en" }: { dose: string; freq: string; onSave: (d: string, f: string) => void; disabled: boolean; lang?: Lang }) {
@@ -30,10 +30,10 @@ export function AiItemEdit({ dose, freq, onSave, disabled, lang = "en" }: { dose
   const changed = d !== dose || f !== freq;
   return (
     <span className="flex w-full flex-wrap items-end gap-2" data-testid="rx-item-edit">
-      <label className="grid gap-1 text-[13px] font-semibold">{dx(lang, "Dose")}<input className={input} value={d} onChange={(e) => setD(e.target.value)} data-testid="rx-item-dose" /></label>
-      <label className="grid gap-1 text-[13px] font-semibold">{dx(lang, "How often")}<input className={input} value={f} onChange={(e) => setF(e.target.value)} /></label>
+      <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Dose")}<input className={input} value={d} onChange={(e) => setD(e.target.value)} data-testid="rx-item-dose" /></label>
+      <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "How often")}<input className={input} value={f} onChange={(e) => setF(e.target.value)} /></label>
       <button type="button" className={bQuiet} disabled={disabled || !changed} onClick={() => onSave(d, f)} data-testid="rx-item-save">{dx(lang, "Save my edit and mark reviewed")}</button>
-      <span className="text-[13px] text-muted">{dx(lang, "A simulated AI suggestion must be edited by you before it can be signed.")}</span>
+      <span className="text-[14px] text-muted">{dx(lang, "A simulated AI suggestion must be edited by you before it can be signed.")}</span>
     </span>
   );
 }
@@ -78,7 +78,7 @@ export function Kpi({ label, value, icon, testId }: { label: string; value: numb
     <div className={`${card} flex items-center gap-3`} data-testid={testId}>
       <span className="inline-flex h-11 w-11 items-center justify-center rounded-[12px] bg-brand-100 text-brand-600"><Icon name={icon} /></span>
       <span className="flex flex-col">
-        <span className="text-[13px] font-semibold text-muted">{label}</span>
+        <span className="text-[14px] font-semibold text-muted">{label}</span>
         <span className="text-[24px] font-bold leading-tight text-ink">{value}</span>
       </span>
     </div>
@@ -293,7 +293,7 @@ export function EntriesPanel({ api, tenant, eid, rec, onChange, onError, lang = 
           {rec?.reports?.map((r) => <option key={r.id} value={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}</option>)}
         </select>
         <button type="submit" className={bQuiet} disabled={!report}>{dx(lang, "Attach")}</button>
-        <p className="m-0 text-[13px] text-muted [overflow-wrap:anywhere]" data-testid="attach-count">{dx(lang, "{n} attached to this consultation", { n: rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0 })}</p>
+        <p className="m-0 text-[14px] text-muted [overflow-wrap:anywhere]" data-testid="attach-count">{dx(lang, "{n} attached to this consultation", { n: rec?.attachments.filter((a) => a.encounter_id === eid).length ?? 0 })}</p>
       </form>
     </section>
     </div>
@@ -367,7 +367,7 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
           <ul className="grid gap-2" data-testid="rx-items">
             {cur.items.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="rx-item">
-                <span className="flex-1"><span className="font-semibold">{i.name_as_written} {i.strength ?? ""}</span>, {i.dose_text}, {i.frequency_text}{i.duration_days ? dx(lang, ", {n} days", { n: i.duration_days }) : ""} <span className="text-[13px] text-muted">{dx(lang, "Telemedicine list {x}", { x: i.tm_list_at_issue })}{i.provenance !== "human" ? dx(lang, ", AI suggested") : ""}</span></span>
+                <span className="flex-1"><span className="font-semibold">{i.name_as_written} {i.strength ?? ""}</span>, {i.dose_text}, {i.frequency_text}{i.duration_days ? dx(lang, ", {n} days", { n: i.duration_days }) : ""} <span className="text-[14px] text-muted">{dx(lang, "Telemedicine list {x}", { x: i.tm_list_at_issue })}{i.provenance !== "human" ? dx(lang, ", AI suggested") : ""}</span></span>
                 {i.provenance === "ai" && cur.status === "draft" ? (
                   <AiItemEdit lang={lang} dose={i.dose_text} freq={i.frequency_text} disabled={false} onSave={(d, f) => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id, { dose: d, frequency: f })))} />
                 ) : i.doctor_reviewed ? <span className="flex items-center gap-1 text-[14px] font-semibold text-brand-600"><Icon name="check" size={16} /> {dx(lang, "Reviewed")}{i.provenance === "ai_edited" ? dx(lang, " (edited by you)") : ""}</span> : <button type="button" className={bQuiet} disabled={cur.status !== "draft"} data-testid="rx-item-review" onClick={() => run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id)))}>{dx(lang, "Mark reviewed")}</button>}
@@ -401,7 +401,7 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
           {cur.status === "signed" || cur.status === "issued" ? (
             <div className="grid gap-2 rounded-[10px] border-2 border-dashed border-brand-500 p-3" data-testid="rx-signed">
               <p className="font-bold text-brand-600">{tr(lang, "demoRx")}</p>
-              <p className="break-all text-[13px]">{dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
+              <p className="break-all text-[14px]">{dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
               <div className="flex flex-wrap gap-2">
                 {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => pdf(cur, false)}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</button>}
               </div>
@@ -432,7 +432,7 @@ export function AssistantView({ api, tenant, lang }: { api: ClinicalApi; tenant:
           <span className={chipAi}>{tr(lang, "aiDraft")}</span>
           <p className="whitespace-pre-line text-[16px]">{a.answer}</p>
           {a.citations.length ? <ol className="list-decimal pl-5 text-[14px]" data-testid="ask-citations">{a.citations.map((c) => <li key={c.n}><a className="text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}: {c.section}</a></li>)}</ol> : null}
-          <p className="text-[13px] text-muted">{a.disclaimer}</p>
+          <p className="text-[14px] text-muted">{a.disclaimer}</p>
         </div>
       ) : null}
     </section>

@@ -61,7 +61,7 @@ export function Steps({ steps, current, onPick, testId = "steps" }: { steps: str
   return (
     <ol className="m-0 grid list-none gap-1 p-0" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }} aria-label={`Step ${current + 1} of ${steps.length}`} data-testid={testId}>
       {steps.map((s, i) => {
-        const cls = `flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center text-[12px] font-semibold leading-tight ${i === current ? "bg-brand-600 text-white" : i < current ? "bg-brand-100 text-brand-600" : "bg-white text-muted"} border border-brand-200`;
+        const cls = `flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center text-[14px] font-semibold leading-tight ${i === current ? "bg-brand-600 text-white" : i < current ? "bg-brand-100 text-brand-600" : "bg-white text-muted"} border border-brand-200`;
         const body = (
           <>
             <span className="text-[15px]" aria-hidden={i < current ? true : undefined}>{i < current ? "\u2713" : i + 1}</span>

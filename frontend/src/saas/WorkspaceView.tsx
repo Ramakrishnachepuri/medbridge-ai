@@ -116,7 +116,7 @@ function Updates({ client, lang, full }: { client: SaasClient; lang: Lang; full?
           <span className="min-w-0 flex-1">
             <span className="block text-[16px] font-semibold leading-snug text-[#1f1f22]">{n.subject}</span>
             <span className="mt-0.5 block text-[14px] leading-snug text-[#5f6166]">{n.body}</span>
-            <span className="mt-0.5 block text-[13px] text-[#5f6166]">{fmtWhen(n.created_at)}</span>
+            <span className="mt-0.5 block text-[14px] text-[#5f6166]">{fmtWhen(n.created_at)}</span>
           </span>
         </li>
       ))}
@@ -452,7 +452,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
                       <span className="grid gap-1">
                         <span className="font-semibold">{PURPOSE_LABEL[c.purpose] ?? "A permission you gave"}</span>
                         {c.scopes.length ? <CanSee items={c.scopes.map((s) => SCOPE_LABEL[s] ?? "Shared item")} lang={lang} /> : null}
-                        <span className="text-[13px] text-muted">Agreed on {fmtDay(c.given_at)}{c.withdrawn_at ? ", withdrawn" : ""}</span>
+                        <span className="text-[14px] text-muted">Agreed on {fmtDay(c.given_at)}{c.withdrawn_at ? ", withdrawn" : ""}</span>
                       </span>
                       {!c.withdrawn_at && pid ? (
                         <button type="button" className={btnQuiet} onClick={async () => { setFallbackErr(null); try { await client.withdrawConsent(c.id); await load(); } catch (e) { setFallbackErr(e instanceof Error ? e.message : "Something went wrong. Please try again."); } }} data-testid={`withdraw-${c.id.slice(-4)}`}>Withdraw</button>

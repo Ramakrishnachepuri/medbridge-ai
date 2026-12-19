@@ -165,7 +165,13 @@ eachSize(() => {
     await page.getByTestId("pa-back").click();
     await pressAndSee(page.getByTestId("pa-invite"), page.getByTestId("inv-email"));
     await page.getByTestId("inv-consent").check();
-    await pressAndSee(page.getByTestId("inv-send"), page.getByTestId("inv-scopes-error"));
+    // IV:154 (decided in M10 final: the FIRST message): with the email, relationship and shared items missing, the
+    // email's message (the first problem) is on screen with the cursor in the email box, on every screen height,
+    // including the short iPhone 13 (390x664); the other messages are at their fields further down
+    await pressAndSee(page.getByTestId("inv-send"), page.getByTestId("pa-invite-form").getByRole("alert").first());
+    await expect(page.getByTestId("pa-invite-form").getByRole("alert").first()).toHaveText(/email/i);
+    await expect(page.getByTestId("inv-email")).toBeFocused();
+    await expect(page.getByTestId("inv-scopes-error")).toBeVisible();
     // FUNC-13: withdraw at the consent pressed
     await openTab(page, "privacy");
     await pressAndSee(page.getByTestId("pa-privacy-row-consents"), page.getByTestId("pa-consents"));

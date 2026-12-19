@@ -173,7 +173,7 @@ export function Kpi({ value, label, testId }: { value: React.ReactNode; label: s
   return (
     <div className="rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3" data-testid={testId}>
       <b className="block text-[26px] leading-tight text-[#800020]">{value}</b>
-      <span className="text-[13.5px] text-[#5f6166]">{label}</span>
+      <span className="text-[14px] text-[#5f6166]">{label}</span>
     </div>
   );
 }
@@ -203,7 +203,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, t
 
 export function Tag({ children, kind = "plain" }: { children: React.ReactNode; kind?: "plain" | "brand" | "ok" | "warn" }) {
   const k = { plain: "bg-[#f0eeef] text-[#4a474b]", brand: "bg-[#fbe7ec] text-[#800020]", ok: "bg-[#e8f4ec] text-[#1d6b3a]", warn: "bg-[#fff4e0] text-[#8a5300]" }[kind];
-  return <span className={`inline-block whitespace-nowrap rounded-[10px] px-2 py-0.5 align-[1px] text-[12.5px] font-semibold ${k}`}>{children}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-[10px] px-2 py-0.5 align-[1px] text-[14px] font-semibold ${k}`}>{children}</span>;
 }
 
 /** A short notice (.note): info by default, `alert` for the burgundy emergency notice. */
@@ -221,7 +221,7 @@ export function Note({ children, icon = "info", alert = false, testId }: { child
  * not known, and the line names no number, only "contact your local emergency services". */
 export function SafetyLine({ lang, country, testId = "ds-safety" }: { lang: Lang; country: string | null; testId?: string }) {
   return (
-    <p className="mt-6 flex items-start gap-1.5 text-[13px] text-[#5f6166]" data-testid={testId} data-country={country ?? "unknown"}>
+    <p className="mt-6 flex items-start gap-1.5 text-[14px] text-[#5f6166]" data-testid={testId} data-country={country ?? "unknown"}>
       <span className="mt-px"><DsIcon name="info" size={16} /></span>
       <span>{dsT(lang, "safety", emergencyEdu(country, lang))}</span>
     </p>

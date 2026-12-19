@@ -217,7 +217,7 @@ export function DataRightsSection({ pid, name, lang, onChanged, onClosed }: { pi
         <p className="m-0 text-[15px]">{rt(lang, "dr_close_note")}</p>
         <button type="button" className={`${bDanger} justify-self-start`} onClick={() => open({ kind: "close" })} data-testid="dr-close-account">{rt(lang, "dr_close_h")}</button>
       </section>
-      {lang !== "en" ? <p className="m-0 text-[13px] text-muted">{rt(lang, "lang_note")}</p> : null}
+      {lang !== "en" ? <p className="m-0 text-[14px] text-muted">{rt(lang, "lang_note")}</p> : null}
       {ask ? <DeleteFlow what={ask} name={name} lang={lang} onCancel={() => setAsk(null)} onDone={done} /> : null}
     </Box>
   );

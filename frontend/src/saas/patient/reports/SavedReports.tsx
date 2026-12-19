@@ -18,7 +18,7 @@ const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", un
 const tone = (f: string, unreadable: boolean) => (unreadable ? "warn" : f === "high" || f === "low" ? "warn" : f === "normal" ? "ok" : "muted");
 const CHIP = { ok: "border-[#2f6f4f] bg-[#eaf5ef] text-[#245a3f]", warn: "border-[#8a5a00] bg-[#fff4df] text-[#6b4600]", muted: "border-ink/20 bg-white text-muted" } as const;
 function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typeof CHIP; testId?: string }) {
-  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[13px] font-semibold ${CHIP[t]}`} data-testid={testId}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[14px] font-semibold ${CHIP[t]}`} data-testid={testId}>{children}</span>;
 }
 
 const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
@@ -104,7 +104,7 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
   return (
     <li className="grid gap-2 border-t border-brand-100 pt-2" data-testid="pa-value">
       <div className="grid grid-cols-[1fr_auto] items-start gap-2 text-[15px] sm:grid-cols-[2fr_1fr_1.5fr_auto]">
-        <span className="font-semibold" data-testid="pa-value-name">{v.name}{v.corrected ? <span className="ml-2 text-[13px] font-normal text-muted" data-testid="pa-value-corrected">({rt(lang, "corrected")})</span> : null}</span>
+        <span className="font-semibold" data-testid="pa-value-name">{v.name}{v.corrected ? <span className="ml-2 text-[14px] font-normal text-muted" data-testid="pa-value-corrected">({rt(lang, "corrected")})</span> : null}</span>
         <span data-testid="pa-value-result">{v.unreadable ? <Chip t="warn">{rt(lang, "unreadableNotGuessed")}</Chip> : `${v.value_text} ${v.unit}`.trim()}</span>
         <span className="text-muted" data-testid="pa-value-range">{range || rt(lang, "notOnReport")}</span>
         <span data-testid="pa-flag"><Chip t={tone(v.flag, v.unreadable)}>{flagText}</Chip></span>

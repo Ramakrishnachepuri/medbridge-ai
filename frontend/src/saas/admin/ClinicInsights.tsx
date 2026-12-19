@@ -50,14 +50,14 @@ export function ClinicInsights({ api, tenant, lang }: { api: AdminApi; tenant: s
         {inClinic + online ? (
           <>
             <BarChart data={bars} aLabel={td(lang, "inClinic")} bLabel={td(lang, "video")} caption={td(lang, "visitsThisWeek")} testId="adm-week-bars" highlight={todayIdx} highlightLabel={tu(lang, "today")} values={low} />
-            {low ? <p className="m-0 text-[13px] text-muted" data-testid="adm-week-low">{tu(lang, "weekLow")}</p> : null}
+            {low ? <p className="m-0 text-[14px] text-muted" data-testid="adm-week-low">{tu(lang, "weekLow")}</p> : null}
           </>
         ) : (
           <div className="grid justify-items-center gap-2 rounded-[14px] border border-dashed border-brand-200 bg-brand-50 px-4 py-8 text-center" data-testid="adm-week-empty">
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand-600"><ShellIcon name="chart" size={24} /></span>
           </div>
         )}
-        <p className="m-0 text-[13px] text-muted">{td(lang, "visitsChartHelp")}</p>
+        <p className="m-0 text-[14px] text-muted">{td(lang, "visitsChartHelp")}</p>
       </Card>
       <Card title={td(lang, "todayActivity")} icon="activity" testId="adm-activity">
         {list.length ? (

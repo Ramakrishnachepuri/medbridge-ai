@@ -59,7 +59,7 @@ export function ActionTile({ label, sub, icon, onClick, href, testId }: { label:
         <ShellIcon name={icon} size={24} />
       </span>
       <span className="text-[15px] font-bold leading-tight text-ink">{label}</span>
-      {sub ? <span className="text-[13px] leading-snug text-muted">{sub}</span> : null}
+      {sub ? <span className="text-[14px] leading-snug text-muted">{sub}</span> : null}
     </>
   );
   const cls = `${cardCls} group flex min-h-[132px] min-w-0 flex-col items-center justify-start gap-2 !p-3 text-center transition hover:-translate-y-0.5 hover:border-brand-500`;
@@ -74,7 +74,7 @@ export function ActionTile({ label, sub, icon, onClick, href, testId }: { label:
 export function ModeChip({ mode, label, testId }: { mode: string; label: string; testId?: string }) {
   const online = !["in_person", "in_clinic"].includes(mode);
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold ${online ? "bg-[#e8f3ec] text-[#1d5a37]" : "bg-brand-100 text-brand-600"}`} data-testid={testId}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[14px] font-semibold ${online ? "bg-[#e8f3ec] text-[#1d5a37]" : "bg-brand-100 text-brand-600"}`} data-testid={testId}>
       <ShellIcon name={mode === "video" ? "video" : online ? "chat" : "clinic"} size={14} />
       {label}
     </span>
@@ -226,11 +226,11 @@ export function SourceList({ title, items, testId }: { title: string; items: { n
   if (!items.length) return null;
   return (
     <div className="grid gap-1">
-      <span className="text-[13px] font-bold text-muted">{title}</span>
+      <span className="text-[14px] font-bold text-muted">{title}</span>
       <ol className="m-0 grid list-none gap-1.5 p-0 text-[14px]" data-testid={testId}>
         {items.map((c) => (
           <li key={c.n} className="flex items-start gap-2">
-            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-100 px-1 text-[12px] font-bold text-brand-600">{c.n}</span>
+            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-100 px-1 text-[14px] font-bold text-brand-600">{c.n}</span>
             <a className="font-semibold text-brand-600 underline" href={c.url} target="_blank" rel="noreferrer">{c.title}</a>
             {c.source ? <span className="text-muted">({c.source})</span> : null}
           </li>

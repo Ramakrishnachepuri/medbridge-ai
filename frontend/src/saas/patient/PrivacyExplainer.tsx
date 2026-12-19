@@ -23,7 +23,7 @@ export function PrivacyExplainer({ lang }: { lang: Lang }) {
           <p className="m-0 text-[15px]">{body}</p>
         </section>
       ))}
-      {lang !== "en" ? <p className="m-0 text-[13px] text-muted">{rt(lang, "lang_note")}</p> : null}
+      {lang !== "en" ? <p className="m-0 text-[14px] text-muted">{rt(lang, "lang_note")}</p> : null}
     </Box>
   );
 }
