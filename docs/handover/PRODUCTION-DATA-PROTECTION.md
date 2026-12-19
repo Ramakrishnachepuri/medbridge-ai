@@ -21,7 +21,7 @@ onboarding stays OFF until the owner's clinical, legal, privacy and security app
 
 | # | Check | How | Done |
 |---|---|---|---|
-| L1 | The API writes no access log (`--no-access-log`), no server banner, and runs every log line through `RedactingFilter` (names, emails, one-time codes, tokens). In the local rehearsal, after every post-production check and a refused sign-in, the API log held 8 lifecycle lines and no address, token, cookie or password | `scripts/prod/rehearse-local.sh` step F | [x] Hark, 2026-12-18 |
+| L1 | The API writes no access log (`--no-access-log`), no server banner, and runs every log line through `RedactingFilter` (names, emails, one-time codes, tokens). In the local rehearsal, after every post-production check and a refused sign-in, the API log held only its start-up lines and no address, token, cookie or password | `scripts/prod/rehearse-local.sh` step F | [x] Hark, 2026-12-18 |
 | L2 | Render Hobby keeps service logs 7 days and has no HTTP request logs (https://render.com/pricing). After the first production deploy, read Render > Logs once: only start-up, migration and error lines, no request bodies, no emails | Render > `medbridge-saas-api` > Logs | [ ] |
 | L3 | Neon keeps 1 day of monitoring on Free; no query text is exported. Run SQL only from your own psql, not the Neon SQL Editor (it keeps a query history) | Read once | [ ] |
 | L4 | When email is turned on later (D3): Resend keeps email content 30 days (https://resend.com/docs/knowledge-base/account-quotas-and-limits); MedBridge emails carry links and codes only, never health details. Check the templates in `mailer.py` again at that approval | At D3 | [ ] |
