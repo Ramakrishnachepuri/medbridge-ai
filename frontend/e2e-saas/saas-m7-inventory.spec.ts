@@ -250,7 +250,8 @@ test.describe("M7 feature inventory: nothing from before M7 is lost", () => {
     await openWs(page, "admin", "padmin1", /Platform admin 1/);
     await seeAll(page, ["adm-overview", "kpi-tenants", "kpi-bg-waiting", "kpi-bg-review", "adm-analytics", "analytics-days"]);
     await openTab(page, "doctors");
-    await seeAll(page, ["adm-doctors", "doc-filter-under_review", "doctor-row", "doctor-open"]);
+    // M10 final gap 5 (I3): on the platform the status filters became Waiting (applied, under review) and Done
+    await seeAll(page, ["adm-doctors", "doc-stage-waiting", "doc-stage-done", "doctor-row", "doctor-open"]);
     await page.getByTestId("doctor-open").first().click();
     await seeAll(page, ["doctor-checks"]);
     for (const [tab, ids] of [

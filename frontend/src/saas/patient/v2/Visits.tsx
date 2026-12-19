@@ -316,6 +316,16 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
   const cur = day ?? strip.find((d) => d.count > 0)?.day ?? null;
   const parts = cur && slots ? slotsByPart(slots, cur) : [];
   const timesRef = useRef<HTMLDivElement>(null);
+  // CI #211 (iPhone 13, 390x664): with the 14 px text floor the first row of times opened under the phone's
+  // bottom bar. When the times first appear (the first open day already chosen), the first row is brought on
+  // screen the way a day press brings the times (nearest: no scroll at all where it already shows, and the
+  // page title stays on screen).
+  const shown = useRef(false);
+  useEffect(() => {
+    if (shown.current || !slots?.length || !cur) return;
+    shown.current = true;
+    requestAnimationFrame(() => timesRef.current?.querySelector<HTMLElement>("[data-testid=pa-slot]")?.scrollIntoView?.({ block: "nearest" }));
+  }, [slots, cur]);
   return (
     <Screen title={vt(lang, "pickTime")} onBack={onBack} lang={lang} testId="pa-picker" tab="bookings">
       <ActionRow lead={<InitialsAvatar name={doctorName} />} title={doctorName} sub={place} end={canChange ? <button type="button" className={`inline-flex min-h-11 items-center px-1 text-[15px] font-semibold text-[#800020] hover:underline ${FOCUS}`} onClick={onBack} data-testid="pa-times-change">{vt(lang, "change")}</button> : undefined} />
@@ -356,7 +366,7 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
                 <H2>{vt(lang, g.part)}</H2>
                 <div className="grid grid-cols-3 gap-2.5 md:grid-cols-4 xl:grid-cols-6">
                   {g.slots.map((x) => (
-                    <button key={x.id} type="button" onClick={() => onPick(x)} className={`min-h-12 rounded-[10px] border-[1.5px] border-[#800020] bg-white px-2 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] ${FOCUS}`} aria-label={`${istTime(x.starts_at)}, ${modeText(lang, x.mode)}`} data-testid="pa-slot" data-mode={x.mode}>
+                    <button key={x.id} type="button" onClick={() => onPick(x)} className={`min-h-12 scroll-mb-[104px] rounded-[10px] border-[1.5px] border-[#800020] bg-white px-2 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] ${FOCUS}`} aria-label={`${istTime(x.starts_at)}, ${modeText(lang, x.mode)}`} data-testid="pa-slot" data-mode={x.mode}>
                       {istTime(x.starts_at)}
                     </button>
                   ))}

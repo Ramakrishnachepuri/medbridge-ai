@@ -105,6 +105,16 @@ export function tabText(ws: ShellWs, id: string, lang: Lang = "en"): NavItem | n
   return d ? item(ws, d, lang) : null;
 }
 
+/** The phone bar shows a short word ("Rx", "Visits"); its accessible name starts with that word and keeps the
+ * full name ("Rx, Prescriptions"), so a voice-control user can say what they see (WCAG 2.5.3, axe
+ * label-content-name-mismatch, CI #211 iPhone). The same word as the label stays the label alone. */
+export function barName(n: Pick<NavEntry, "label" | "short">): string {
+  // whole words, as axe compares them: "आपात" is not a word of "आपातकालीन पहुँच" (CI #211, Hindi)
+  const words = (s: string) => s.toLocaleLowerCase().split(/[\s,.;:()/-]+/).filter(Boolean);
+  const inLabel = new Set(words(n.label));
+  return words(n.short).every((w) => inLabel.has(w)) ? n.label : `${n.short}, ${n.label}`;
+}
+
 /** Split tabs for the phone bottom bar: up to MOBILE_SLOTS + 1 fit; beyond that, MOBILE_SLOTS + More. */
 export function mobileSplit<T>(items: readonly T[]): { bar: T[]; more: T[] } {
   if (items.length <= MOBILE_SLOTS + 1) return { bar: [...items], more: [] };

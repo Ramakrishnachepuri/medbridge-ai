@@ -9,6 +9,7 @@ import { ReviewBanner } from "../ReviewBanner";
 import { copyProblems } from "./copy";
 import { BarChart } from "./ui";
 import { lowData, tu, UI2_TEXT, weekLine } from "./ui2Text";
+import { barName } from "./navConfig";
 import { WorkspaceNav } from "./WorkspaceShell";
 
 describe("M9 UI-2 words", () => {
@@ -87,6 +88,18 @@ describe("M9 UI-2 tablet menu", () => {
     expect(html).not.toContain("data-compact");
     expect(html).not.toContain('class="sr-only"');
     expect(html).toContain('title="Who is coming"');
+  });
+});
+
+describe("phone bottom bar names (CI #211, axe label-content-name-mismatch on iPhone)", () => {
+  it("a short word that is not in the full name leads the accessible name; the same word stays the label", () => {
+    expect(barName({ label: "Prescriptions", short: "Rx" })).toBe("Rx, Prescriptions");
+    expect(barName({ label: "Appointments", short: "Visits" })).toBe("Visits, Appointments");
+    expect(barName({ label: "Today", short: "Today" })).toBe("Today");
+    expect(barName({ label: "Activity log", short: "Activity" })).toBe("Activity log");
+    expect(barName({ label: "अपॉइंटमेंट", short: "मुलाक़ातें" })).toBe("मुलाक़ातें, अपॉइंटमेंट");
+    expect(barName({ label: "आपातकालीन पहुँच", short: "आपात" })).toBe("आपात, आपातकालीन पहुँच"); // a part of a word is not the word
+    expect(barName({ label: "Doctor checks", short: "Doctors" })).toBe("Doctors, Doctor checks");
   });
 });
 

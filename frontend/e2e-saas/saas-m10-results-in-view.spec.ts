@@ -346,10 +346,10 @@ eachSize(() => {
     await start(page, "admin", "padmin1");
     for (const id of ["doctors", "organisations", "breakglass", "flags", "members", "audit", "home"]) await tabFromBottom(page, id);
     await openTab(page, "doctors");
-    await page.getByTestId("doc-filter-all").click();
-    // the All list has loaded (it also holds verified doctors; Under review holds only Dr Gopal). CI #176,
-    // iPhone: Review was pressed on the Under review list, then All drew another doctor first.
-    await expect(page.getByTestId("doctor-row").getByTestId("doctor-status").filter({ hasText: "Verified" }).first()).toBeVisible();
+    // M10 final gap 5 (I3): the platform's Doctor checks show Waiting / Done instead of the status filters.
+    // Done is the list that holds verified doctors (the old All); it is one server list split on screen, so
+    // the rows drawn are the ones Review is pressed on (CI #176, iPhone: a reload once drew another doctor first).
+    await pressAndSee(page.getByTestId("doc-stage-done"), page.getByTestId("doctor-row").getByTestId("doctor-status").filter({ hasText: "Verified" }).first());
     const open = page.getByTestId("doctor-open").first();
     await pressAndSee(open, page.getByTestId("adm-doctors").locator("li").filter({ has: page.getByTestId("doctor-open") }).first());
   });

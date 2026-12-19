@@ -10,7 +10,7 @@ import { PRODUCT_NAME } from "../../app/lib/brandName";
 import type { Me } from "../types";
 import { type Lang, pick, ts, WS_TEXT } from "./i18n";
 import { ShellIcon } from "./icons";
-import { entryOf, groupNav, mobileSplit, type NavEntry, type NavItem } from "./navConfig";
+import { barName, entryOf, groupNav, mobileSplit, type NavEntry, type NavItem } from "./navConfig";
 import { DsIcon, InitialsAvatar, Segmented, Sheet } from "../ds/components";
 import { initialsOf } from "../ds/initials";
 import { at } from "../auth/authText";
@@ -114,7 +114,7 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
     <nav aria-label={label} className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e4dfe1] bg-white pb-[env(safe-area-inset-bottom)]" data-testid="ws-nav">
       <div className="flex gap-0.5 px-1 py-1">
         {bar.map((n) => (
-          <button key={n.id} type="button" aria-label={n.label} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`${slot} ${isOn(n) ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
+          <button key={n.id} type="button" aria-label={barName(n)} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`${slot} ${isOn(n) ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
             <ShellIcon name={n.icon} size={24} />
             <span className="max-w-full whitespace-nowrap">{n.short}</span>
           </button>
