@@ -7,6 +7,7 @@
 // authenticator code or a passkey (the server never offers them an email code, so neither does this);
 // "Create an account" shows only when registration is public, or with an invitation link in invite mode.
 import { useEffect, useRef, useState } from "react";
+import { LegalLinks } from "../legal/LegalView";
 import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButton, Note, OrDivider, PasswordField, SuccessState, TextField } from "../ds/components";
 import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
@@ -36,6 +37,8 @@ export function AuthLayout({ lang, onLang, heading, children, testId = "auth-scr
         </div>
         <h1 id="auth-title" tabIndex={-1} className="mb-[18px] mt-4 text-center text-[22px] font-bold leading-tight text-[#1f1f22] outline-none">{heading}</h1>
         {children}
+        {/* M10 final: the Terms of Use and the Privacy Notice under every sign-in screen */}
+        <LegalLinks lang={lang} testId="signin-legal" className="mt-5 border-t border-[#efeaec] pt-3" />
       </div>
     </main>
   );

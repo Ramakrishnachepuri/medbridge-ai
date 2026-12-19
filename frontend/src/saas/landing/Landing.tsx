@@ -13,6 +13,8 @@ import { DsIcon } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
 import { type LandingKey, landingLinks, tl } from "./landingText";
+import { type LegalDoc, legalFromHash } from "../legal/legalText";
+import { LegalLinks, LegalPage } from "../legal/LegalView";
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
@@ -80,6 +82,17 @@ export default function Landing({ review = false }: { review?: boolean }) {
     document.documentElement.lang = lang;
   }, [lang]);
   const t = (k: LandingKey) => tl(lang, k);
+  // M10 final: welcome.html#terms and #privacy open the Terms of Use and the Privacy Notice (legal/), any other
+  // hash is a section of this page; Back to home (#top) returns here
+  const [doc, setDoc] = useState<LegalDoc | null>(() => legalFromHash(window.location.hash));
+  useEffect(() => {
+    const on = () => setDoc(legalFromHash(window.location.hash));
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
+  useEffect(() => {
+    if (!doc) document.title = "MedBridge: Your health, connected for life";
+  }, [doc]);
   // Nobody is signed in here: only a country this device confirmed (Ask MedBridge's choice) names numbers
   const country = confirmedCountry(useCountryChoice(), null);
   const nav: [LandingKey, string][] = [["navHome", "#top"], ["navPatients", "#patients"], ["navDoctors", "#doctors"], ["navClinics", "#clinics"], ["navPricing", "#pricing"], ["navAbout", "#about"]];
@@ -98,6 +111,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
       </ul>
     </section>
   );
+  if (doc) return <LegalPage doc={doc} lang={lang} onLang={setLang} />;
   return (
     <div className="min-h-screen bg-white text-[#1f1f22]" id="top" lang={lang === "en" ? undefined : lang} data-testid="landing">
       <header className="sticky top-0 z-30">
@@ -174,7 +188,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
 
         <div className="mx-auto grid max-w-[1180px] gap-3.5 px-4 pb-10 md:grid-cols-2 md:px-7 xl:px-12">
           <section id="pricing" className="scroll-mt-24 rounded-[14px] border border-dashed border-[#d3a6b2] bg-white p-5" data-testid="landing-pricing">
-            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[19px] font-bold">{t("pricingTitle")}<span className="inline-block rounded-[10px] bg-[#fbe7ec] px-2 py-0.5 text-[12.5px] font-semibold text-[#800020]">{t("comingSoon")}</span></h2>
+            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[19px] font-bold">{t("pricingTitle")}<span className="inline-block rounded-[10px] bg-[#fbe7ec] px-2 py-0.5 text-[14px] font-semibold text-[#800020]">{t("comingSoon")}</span></h2>
             <p className="m-0 mt-2 text-[16px] text-[#5f6166]">{t("pricingLine")}</p>
           </section>
           <section id="about" className="scroll-mt-24 rounded-[14px] bg-[#800020] p-5 text-white" data-testid="landing-about">
@@ -187,6 +201,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-6 md:px-7 xl:px-12">
           <Logo />
           <p className="m-0 flex max-w-[560px] items-start gap-1.5 text-[14px] text-[#5f6166]"><span className="mt-px"><DsIcon name="info" size={16} /></span><span>{t("footerNote")} <span className="font-semibold text-[#800020]" data-testid="landing-emergency" data-country={country ?? "unknown"}>{emergencyEdu(country, lang)}</span></span></p>
+          <LegalLinks lang={lang} testId="landing-legal" className="w-full justify-start md:w-auto" />
         </div>
       </footer>
     </div>

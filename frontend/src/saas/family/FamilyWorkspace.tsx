@@ -20,6 +20,9 @@ import { fmtWhen } from "../shell/format";
 import type { InAppNotice } from "../types";
 import { REVEAL_MARGIN, revealPageTop } from "../ui/reveal";
 import { ft, shareWords } from "./famText";
+import { dsT } from "../ds/dsText";
+import { LEGAL, type LegalDoc, lp, lt } from "../legal/legalText";
+import { LegalArticle } from "../legal/LegalView";
 
 const SUB_TITLE = "fam-sub-title"; // the subpage heading (the shell's page heading is hidden while a person is open)
 const whoOf = (p: Person, lang: Lang) => p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"));
@@ -238,6 +241,25 @@ export function FamilyUpdates({ src, lang, emptyText }: { src: { notifications?(
 // ---------------------------------------------------------------- Profile (as patient Profile: language, devices, sign out)
 export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { name: string; lang: Lang; onLang: (l: Lang) => void; tenantId?: string; onSignOut?: () => void }) {
   const langs = useMemo(() => [["en", "English"], ["te", "తెలుగు"], ["hi", "हिंदी"]] as const, []);
+  // M10 final: the Terms of Use and the Privacy Notice open here, with a back arrow to Profile
+  const [doc, setDoc] = useState<LegalDoc | null>(null);
+  const [docMoves, setDocMoves] = useState(0);
+  const openDoc = (d: LegalDoc | null) => (setDoc(d), setDocMoves((n) => n + 1));
+  useLayoutEffect(() => {
+    if (docMoves) revealPageTop(document.getElementById("fam-legal-title") ? "fam-legal-title" : "ws-page-title");
+  }, [docMoves]);
+  if (doc)
+    return (
+      <div className="grid max-w-[760px] gap-3" data-testid={`fam-legal-${doc}`}>
+        <div className="flex items-center gap-1.5">
+          <button type="button" onClick={() => openDoc(null)} aria-label={dsT(lang, "back")} className="-ml-2 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#1f1f22] outline-none hover:bg-[#f8edf0] focus-visible:ring-2 focus-visible:ring-[#800020]" data-testid="fam-legal-back">
+            <DsIcon name="chevl" size={26} />
+          </button>
+          <h2 id="fam-legal-title" tabIndex={-1} className="m-0 text-[21px] font-bold leading-tight text-[#1f1f22] outline-none">{lp(lang, LEGAL[doc].title)}</h2>
+        </div>
+        <LegalArticle doc={doc} lang={lang} onOther={openDoc} />
+      </div>
+    );
   return (
     <div className="grid gap-4" data-testid="fam-profile">
       <Row lead={<InitialsAvatar name={name} />} title={name} sub={ft(lang, "familyRole")} testId="fam-profile-me" />
@@ -251,6 +273,13 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
         <SectionHeader id="fam-dev-h" title={ft(lang, "devices")} />
         <p className="m-0 text-[14px] text-[#5f6166]">{ft(lang, "devicesLine")}</p>
         {onSignOut ? <span><OtherDevicesButton lang={lang} tenantId={tenantId} wide /></span> : null}
+      </section>
+      <section aria-labelledby="fam-legal-h" className="grid gap-2">
+        <SectionHeader id="fam-legal-h" title={lt(lang, "legalHeading")} />
+        <Rows>
+          <Row icon="file" title={lt(lang, "terms")} sub={lt(lang, "termsSub")} onClick={() => openDoc("terms")} testId="fam-profile-terms" />
+          <Row icon="book" title={lt(lang, "privacy")} sub={lt(lang, "privacySub")} onClick={() => openDoc("privacy")} testId="fam-profile-privacy-notice" />
+        </Rows>
       </section>
       {onSignOut ? <Button kind="secondary" className="justify-self-start" icon="logout" onClick={onSignOut} testId="fam-signout">{ft(lang, "signOut")}</Button> : null}
     </div>
