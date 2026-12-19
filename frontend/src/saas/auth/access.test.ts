@@ -140,7 +140,7 @@ describe("account invitations (platform admin)", () => {
   });
   it("with patient onboarding on the person picks the kind", async () => {
     const sent: unknown[] = [];
-    const api = { available: async () => ({ invites: true, patients: true }), send: async (t: string, e: string, k: string) => (sent.push(k), { expires_in_days: 7 }) };
+    const api = { available: async () => ({ invites: true, patients: true }), send: async (_t: string, _e: string, k: string) => (sent.push(k), { expires_in_days: 7 }) };
     await render(createElement(AccountInvites, { api, t: "plat", lang: "te", patients: true }));
     await press("account-invite-kind-patient");
     await type("account-invite-email", "patient.one@example.in");

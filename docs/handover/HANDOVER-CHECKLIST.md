@@ -46,7 +46,9 @@ Each one is turned on per environment, only after the owner's approval, by setti
 - [ ] Google Calendar and Meet (`SAAS_FLAG_GOOGLE_CALENDAR`, `SAAS_FLAG_GOOGLE_MEET`), or the $0 fallback `SAAS_VIDEO_FALLBACK=doctor_link`
 - [ ] Prescription notice, email, public check and delivery webhooks (`SAAS_FLAG_RX_PATIENT_NOTIFY`, `SAAS_FLAG_EMAIL_NOTIFICATIONS`, `SAAS_FLAG_RX_PUBLIC_VERIFY`, `SAAS_FLAG_RESEND_WEBHOOKS` with `RESEND_WEBHOOK_SECRET`)
 - [ ] Production decision D5, the read-only Verification Clinic (`PROD_VERIFICATION_ACCOUNTS`)
-- [ ] Real patient onboarding: **stays off** until clinical, legal, privacy and security approvals; the legal texts in `docs/legal/` are drafts not reviewed by a lawyer, and Telugu and Hindi texts need a human review first
+- [ ] Real patient onboarding (`SAAS_FLAG_REAL_PATIENT_ONBOARDING`, off in `render.production.yaml`): **stays off** until clinical, legal, privacy and security approvals; the legal texts in `docs/legal/` are drafts not reviewed by a lawyer, and Telugu and Hindi texts need a human review first. While off, no patient or family account can be created on production by any path; staff invitations still work
+
+Production sign-in (not a switch): existing accounts can always sign in on production with their password and then the authenticator, even with registration off. The first platform admin (the owner) is made once from the owner's terminal with `python -m medbridge.saas.bootstrap create-owner` ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) step R6b, opened at C6a); `new-setup-link` replaces a link that expired unused. Later admins, clinic admins and doctors come from invitations. A clinic admin's staff reset needs an email sender (Resend) and mails a link to the staff member's own workspace page.
 
 Resend setup in one sitting (from the RX track, all free): create the account; add the sending domain and its DNS records at Namecheap and wait for "Verified"; create a sending key for that domain; put `RESEND_API_KEY`, `SAAS_EMAIL_SENDER=resend`, `SAAS_EMAIL_FROM` and `SAAS_APP_BASE_URL` in Render; add one webhook endpoint per environment (events `email.sent`, `email.delivered`, `email.delivery_delayed`, `email.bounced`, `email.complained`) and paste its signing secret as `RESEND_WEBHOOK_SECRET`; then turn the flags on only after approval.
 
@@ -57,6 +59,7 @@ Day 1
 - [ ] Clone the repository and follow [SETUP-VSCODE.md](SETUP-VSCODE.md) until the SaaS API runs locally and `pytest tests_saas` passes (superuser and non-superuser).
 - [ ] Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md) section 13 and the workspace guide for the part you will change.
 - [ ] Sign in to every account in section 1 and tick its checks.
+- [ ] Production (after cutover): `python -m medbridge.saas.bootstrap status` shows exactly one platform admin, and that admin has an authenticator app (PRODUCTION-CUTOVER.md R6b and C6a).
 
 Days 2 and 3
 

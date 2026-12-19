@@ -76,3 +76,32 @@ def test_bootstrap_is_production_only(db_url, monkeypatch, capsys):
         assert bootstrap.main(["status"]) == 2
     finally:
         settings.get_saas_settings.cache_clear()
+
+
+def test_prod_bootstrap_new_setup_link_only_before_the_owner_used_one(prod_db, capsys):  # noqa: F811
+    with pytest.raises(bootstrap.BootstrapError, match="not the only"):
+        bootstrap.new_setup_link(prod_db, OWNER_EMAIL, ORIGIN)  # nothing bootstrapped yet
+    first = _bootstrap(prod_db)
+    with pytest.raises(bootstrap.BootstrapError, match="not the only"):
+        bootstrap.new_setup_link(prod_db, "someone.else@example.com", ORIGIN)
+    with pytest.raises(bootstrap.BootstrapError, match="base-url"):
+        bootstrap.new_setup_link(prod_db, OWNER_EMAIL, "http://127.0.0.1:4780")
+    # the first link expired unused: a new one works once, and the old one no longer works
+    with _db(prod_db) as conn:
+        conn.execute("UPDATE mb_auth.email_tokens SET created_at = now() - interval '25 hours', expires_at = now() - interval '1 hour' WHERE purpose = 'staff_reset'")
+        conn.commit()
+    assert bootstrap.main(["new-setup-link", "--email", OWNER_EMAIL, "--base-url", ORIGIN]) == 2  # needs --confirm
+    assert bootstrap.main(["new-setup-link", "--email", OWNER_EMAIL, "--base-url", ORIGIN, "--confirm", CONFIRM]) == 0
+    out = capsys.readouterr().out
+    assert out.count("/admin.html#/setup?t=") == 1
+    second = out.split("t=", 1)[1].split()[0]
+    with TestClient(_app()) as c:
+        assert c.post("/api/v2/auth/staff-reset/complete", json={"token": first, "new_password": GOOD_PW}).status_code == 400
+        assert c.post("/api/v2/auth/staff-reset/complete", json={"token": second, "new_password": GOOD_PW}).status_code == 200
+    with _db(prod_db) as conn:
+        acts = [a for (a,) in conn.execute("SELECT action FROM mb.audit_log WHERE action LIKE 'platform.bootstrap%' ORDER BY id").fetchall()]
+        assert acts == ["platform.bootstrap_owner", "platform.bootstrap_link"]
+    # once the owner set a password, no further setup link
+    with pytest.raises(bootstrap.BootstrapError, match="already set up"):
+        bootstrap.new_setup_link(prod_db, OWNER_EMAIL, ORIGIN)
+    assert bootstrap.status(prod_db)["platform_admins"] == 1

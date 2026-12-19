@@ -336,7 +336,7 @@ From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each
 | No public schema | `/openapi.json`, `/api/v2/docs` and `/redoc` are not served on review or production. |
 | Health | `GET /api/v2/health` returns `{"status","env","database"}` (200) or 503; it writes nothing. |
 
-### New in M10 (batch build tracks GAPS, RX, INTEG, PROD and the integration stage)
+### New in M10 (batch build tracks GAPS, RX, INTEG, PROD, ACCESS and the integration stage)
 
 | Track | Method and path | Who | What it does |
 |---|---|---|---|
@@ -364,7 +364,14 @@ From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each
 | INTEG | `GET`/`POST /api/v2/doctor/video-link`, `POST /api/v2/doctor/video-link/remove` | doctor, `aal2` + fresh step-up to change | The doctor's own room link for the $0 video fallback. Needs `SAAS_VIDEO_FALLBACK=doctor_link`. |
 | INTEG | `GET /api/v2/auth/options` (extended) | public | Adds `google.mode` (`redirect`, `script` or null), `google_meet`, `video_fallback`. |
 | PROD | `POST /api/v2/auth/verification/login` | the six D5 verification accounts | Email + password + authenticator, production only with `PROD_VERIFICATION_ACCOUNTS=on`; every non-GET call from such a session answers `403 verification_read_only`. |
-
+| ACCESS | `POST /api/v2/auth/password/login`, `POST .../login/verify`, `POST .../login/email-code`, `POST .../password/change`, `POST .../mfa/remove` (mount changed) | existing accounts | Now mounted whenever existing-account sign-in is on (`Flags.sign_in`): always on production, even with registration off; dev and test only with registration `invite` or `public`. Creating an account still needs the registration flag. |
+| ACCESS | `POST /api/v2/auth/staff-reset/complete` `{token, new_password}` (changed) | holder of a one-time setup or staff reset link | Mounted with `Flags.sign_in`. Checks the password first, so a weak password (`422 weak_password`) does not use up the link; `400 link_invalid` for a used or expired link. Also finishes the first platform admin's setup link from `python -m medbridge.saas.bootstrap create-owner`. |
+| ACCESS | `POST /api/v2/admin/staff/{uid}/reset-sign-in` (changed) | clinic or platform admin, fresh step-up | Mounted when sign-in and an email sender are on. The emailed link opens the staff member's workspace page: `doctor.html#/staff/reset?t=` for a doctor, `admin.html#/staff/reset?t=` for other staff. |
+| ACCESS | `POST /api/v2/admin/registration-invites` `{email, kind}` (extended) | platform admin, registration `invite` | `kind` is `staff` or `patient` (the API default is `patient`; the Account invitations screen sends `staff` while patient onboarding is off); a `patient` invitation is refused on production while `SAAS_FLAG_REAL_PATIENT_ONBOARDING` is off. |
+| ACCESS | `GET /api/v2/me/invitations`, `POST /api/v2/me/invitations/{iid}/accept` (changed) | signed in, including an account with no role yet | An account made from a staff invitation can see and accept its clinic's member invitation, which gives it the role. |
+| ACCESS | `GET /api/v2/auth/options` (extended) | public | `password_sign_in` follows `Flags.sign_in`; adds `patient_onboarding` (false on production while real patient onboarding is off). |
+| ACCESS | `GET /api/v2/integrations/google-calendar` (extended) | doctor | Adds `needs_reconnect`: Google refused the stored grant (`invalid_grant`), `calendar_ready` turns false and the doctor sees "Reconnect Google Calendar" (migration 0044 `needs_reconnect_at`; audited `gcal.needs_reconnect` once). Connecting again clears it. |
+| ACCESS | `POST /api/v2/prescriptions/{rid}/withdraw` (changed) | the signing doctor, fresh step-up, in the prescription's clinic | Works after the care grant has ended (migration 0044 `rx_withdraw` SECURITY DEFINER); the audit row adds `care_grant_active`. Replace still needs an active grant. |
 Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account routes (register, password sign-in, forgot and reset, recovery, change) came with the M10 auth phase and are listed below with their flags.
 
 ### Every route
@@ -436,7 +443,7 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 | `POST` | `/api/v2/admin/schedules/generate` | `admin.py` |  |
 | `PUT` | `/api/v2/admin/schedules/{sid}` | `admin.py` |  |
 | `POST` | `/api/v2/admin/slots/{sid}/block` | `admin.py` |  |
-| `POST` | `/api/v2/admin/staff/{uid}/reset-sign-in` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/admin/staff/{uid}/reset-sign-in` | `accounts.py` | sign-in + email sender |
 | `GET` | `/api/v2/admin/subscription` | `admin.py` |  |
 | `GET` | `/api/v2/admin/tenants` | `admin.py` |  |
 | `POST` | `/api/v2/admin/tenants` | `admin.py` |  |
@@ -642,18 +649,18 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 
 | Method | Path | Code | Exists only when |
 |---|---|---|---|
-| `POST` | `/api/v2/auth/email/change/start` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/email/change/verify` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/email/change/start` | `accounts.py` | sign-in + email sender |
+| `POST` | `/api/v2/auth/email/change/verify` | `accounts.py` | sign-in + email sender |
 | `POST` | `/api/v2/auth/google/callback` | `accounts.py` | Google sign-in + redirect URI |
 | `POST` | `/api/v2/auth/google/link` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
 | `POST` | `/api/v2/auth/google/nonce` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
 | `POST` | `/api/v2/auth/google/signin` | `accounts.py` | SAAS_FLAG_GOOGLE_SIGNIN |
 | `POST` | `/api/v2/auth/google/start` | `accounts.py` | Google sign-in + redirect URI |
-| `POST` | `/api/v2/auth/login/email-code` | `accounts.py` | registration on, or Google sign-in on |
-| `POST` | `/api/v2/auth/login/verify` | `accounts.py` | registration on, or Google sign-in on |
+| `POST` | `/api/v2/auth/login/email-code` | `accounts.py` | sign-in on, or Google sign-in on |
+| `POST` | `/api/v2/auth/login/verify` | `accounts.py` | sign-in on, or Google sign-in on |
 | `POST` | `/api/v2/auth/logout` | `app.py` |  |
 | `POST` | `/api/v2/auth/mfa/enrol` | `app.py` |  |
-| `POST` | `/api/v2/auth/mfa/remove` | `accounts.py` | registration on, or passkeys on |
+| `POST` | `/api/v2/auth/mfa/remove` | `accounts.py` | sign-in on, or passkeys on |
 | `POST` | `/api/v2/auth/mfa/verify` | `app.py` |  |
 | `GET` | `/api/v2/auth/options` | `accounts.py` |  |
 | `POST` | `/api/v2/auth/otp/start` | `app.py` | 404 on review and prod |
@@ -666,21 +673,21 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 | `POST` | `/api/v2/auth/passkeys/register/options` | `accounts.py` | SAAS_FLAG_PASSKEYS |
 | `POST` | `/api/v2/auth/passkeys/register/verify` | `accounts.py` | SAAS_FLAG_PASSKEYS |
 | `POST` | `/api/v2/auth/passkeys/{kid}/remove` | `accounts.py` | SAAS_FLAG_PASSKEYS |
-| `POST` | `/api/v2/auth/password/change` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/password/forgot` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/password/login` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/password/reset` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/password/change` | `accounts.py` | existing-account sign-in (always on prod; registration invite or public elsewhere) |
+| `POST` | `/api/v2/auth/password/forgot` | `accounts.py` | sign-in + email sender |
+| `POST` | `/api/v2/auth/password/login` | `accounts.py` | existing-account sign-in (always on prod; registration invite or public elsewhere) |
+| `POST` | `/api/v2/auth/password/reset` | `accounts.py` | sign-in + email sender |
 | `POST` | `/api/v2/auth/reauth/start` | `restore.py` |  |
 | `POST` | `/api/v2/auth/reauth/verify` | `restore.py` |  |
-| `POST` | `/api/v2/auth/recovery/cancel` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/recovery/finish/start` | `accounts.py` | registration invite or public |
-| `POST` | `/api/v2/auth/recovery/finish/verify` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/recovery/cancel` | `accounts.py` | sign-in + email sender |
+| `POST` | `/api/v2/auth/recovery/finish/start` | `accounts.py` | sign-in + email sender |
+| `POST` | `/api/v2/auth/recovery/finish/verify` | `accounts.py` | sign-in + email sender |
 | `POST` | `/api/v2/auth/refresh` | `app.py` |  |
 | `POST` | `/api/v2/auth/register/start` | `accounts.py` | registration invite or public |
 | `POST` | `/api/v2/auth/register/verify` | `accounts.py` | registration invite or public |
 | `POST` | `/api/v2/auth/session` | `app.py` |  |
 | `POST` | `/api/v2/auth/sessions/revoke-others` | `app.py` |  |
-| `POST` | `/api/v2/auth/staff-reset/complete` | `accounts.py` | registration invite or public |
+| `POST` | `/api/v2/auth/staff-reset/complete` | `accounts.py` | existing-account sign-in (always on prod; registration invite or public elsewhere) |
 | `POST` | `/api/v2/auth/verification/login` | `verification.py` | prod + PROD_VERIFICATION_ACCOUNTS |
 
 #### Visits (encounters)

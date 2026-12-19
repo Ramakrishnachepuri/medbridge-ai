@@ -26,7 +26,7 @@ is a quiet hour in India: **2027-01-08 02:30 to 04:30 IST = 2027-01-07 15:00 to 
 | When (CST) | When (IST) | What | Who | Takes |
 |---|---|---|---|---|
 | T-7 days | | Gates G1 to G7; Hark prepares branch `saas-production` (= approved SHA) and `rollback-v111-prod` (section 6.1), pushes only after the owner's yes | owner, Hark | |
-| T-3 days | | Owner session part 1: Neon (N1 to N6), Render (R1 to R8), verification on the onrender.com address (V1 to V4) | owner | about 90 minutes |
+| T-3 days | | Owner session part 1: Neon (N1 to N6), Render (R1 to R8, with R6a and R6b), verification on the onrender.com address (V1 to V4) | owner | about 90 minutes |
 | T-1 day, before 15:00 | T-1 day, before 02:30 | Namecheap: lower the TTL of `medbridge` (D1) | owner | 5 minutes |
 | 2027-01-07 15:00 | 2027-01-08 02:30 | Cutover C1 to C9 | owner (Hark on chat) | about 45 minutes |
 | 2027-01-07 15:45 to 17:00 | 03:15 to 04:30 | Watch window: checks every 15 minutes; rollback decision point at 16:30 CST | owner, Hark | |
@@ -59,6 +59,7 @@ One action per step. Keep each value in the password manager only.
 | R5 | `medbridge-saas-api` > Environment: check `SAAS_JWT_SECRET`, `SAAS_TOTP_KEY`, `SAAS_FIELD_KEY` show generated values (do not open them in a shared screen). Copy `SAAS_FIELD_KEY` and `SAAS_TOTP_KEY` once into the password manager and the offline copy (PRODUCTION-DATA-PROTECTION.md K3) | 3 generated values |
 | R6 | `medbridge-saas-api` > Manual Deploy > Deploy latest commit | Live; logs show the migrations and no traceback. If the log says `production start refused: ... Missing: ...`, stop and send Hark that line (it names only settings, never a value) |
 | R6a | PROD-G10, once: `psql "<MB prod owner URL>" -X -q -v ON_ERROR_STOP=1 -f scripts/prod/platform-tenant.sql` (production has no seed, so the platform organisation every sign-in records its device on must be created once) | `NOTICE:  platform tenant: MedBridge platform, real` |
+| R6b | First platform admin (you), after R6a. On your computer, in the repo's `backend` folder, set the production values exactly as PRODUCTION-VERIFICATION-ACCOUNTS.md step 1 (`SAAS_DATABASE_URL` = `MB prod owner URL`, the three keys from R5, `SAAS_ENV=prod`, `AUTH_PROVIDER=local`, `SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com`, `SAAS_DB_SSLMODE=verify-full`). Then `python -m medbridge.saas.bootstrap status`, and `python -m medbridge.saas.bootstrap create-owner --email <your real address> --name "<your name>" --base-url https://medbridge.rsprsai.com --confirm "create the first platform admin"`. It prints a one-time setup link (24 hours, single use) once. Sign-in works only on `https://medbridge.rsprsai.com`, which serves the SaaS only after C5, so this first link normally expires unused: that is expected and safe (nothing can be done with the account until a password is set). At C6a you print a fresh link with `new-setup-link` (works only until you set a password; any earlier link stops working) | `status` first shows `{"platform_tenant": true, "platform_admins": 0}`; then `The first platform admin was created...` and one link; `status` shows `"platform_admins": 1`. A second `create-owner` refuses (`a platform admin already exists`) | 5 min |
 | R7 | `medbridge-web` > Manual Deploy > Deploy latest commit | Live (a few minutes) |
 | R8 | Note the web address (normally `medbridge-web.onrender.com`) | address noted |
 
@@ -87,6 +88,7 @@ belong to the RSPRS AI website on Netlify and stay exactly as they are. Netlify 
 | C4 | 15:15 / 02:45 | Wait, then `dig +short CNAME medbridge.rsprsai.com @dns1.registrar-servers.com` | `medbridge-web.onrender.com.` | 1 to 5 min |
 | C5 | 15:20 / 02:50 | Render > Custom Domains > Verify | "Certificate issued" (Render's managed TLS). Until then a browser that already follows the new DNS sees a certificate warning: this is the only expected gap | 2 to 15 min |
 | C6 | 15:35 / 03:05 | `bash scripts/prod/post-production-checks.sh` | `== N passed, 0 failed` with "served on https://medbridge.rsprsai.com" | 3 min |
+| C6a | 15:38 / 03:08 | With the R6b values set again: `python -m medbridge.saas.bootstrap new-setup-link --email <the R6b address> --base-url https://medbridge.rsprsai.com --confirm "create the first platform admin"`. Open the printed link (only on your own device; never paste it into a chat): set your password, sign in at `admin.html`, add your authenticator app | `A new one-time setup link...`; then the platform admin Home opens after the authenticator step | 5 min |
 | C7 | 15:40 / 03:10 | Device records (section 5): on a laptop that used v1.1.1 before, open https://medbridge.rsprsai.com/ | the same records as before, in the root app as built (D1) | 5 min |
 | C8 | 15:45 / 03:15 | Tell Hark "cutover C6 C7 done" with the two result lines | Hark records it | |
 | C9 | 15:45 to 17:00 / 03:15 to 04:30 | Watch: run C6 every 15 minutes; Render > Logs for tracebacks; Neon > Monitoring | all green | 75 min |

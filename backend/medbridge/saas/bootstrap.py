@@ -22,6 +22,11 @@ The owner opens the link, sets a password (admin.html#/setup), signs in with it,
 them to add an authenticator app before anything else (a platform admin always needs the second step).
 A second run refuses ("a platform admin already exists"): later admins come from the platform's own
 Members screen, with a fresh second step.
+
+`new-setup-link` (same --email, --base-url, --confirm): only when the link expired or was lost BEFORE it was
+used. It works only while the one platform admin is the account this bootstrap made, for that address, and
+it has never set a password, added an authenticator or passkey, or signed in. Any earlier link stops working.
+Once the owner has set a password it refuses (a forgotten password then goes through another admin).
 """
 
 from __future__ import annotations
@@ -99,9 +104,49 @@ def create_owner(url: str, email: str, name: str, base_url: str) -> str:
     return f"{base}/admin.html#/setup?t={token}"
 
 
+def new_setup_link(url: str, email: str, base_url: str) -> str:
+    """A fresh one-time setup link for the bootstrapped owner who never used the first one (expired or lost)."""
+    email = email.strip().lower()
+    base = base_url.strip().rstrip("/")
+    if not re.match(r"^https://[a-z0-9.-]+\.[a-z]{2,}$", base):
+        raise BootstrapError("--base-url must be the production web origin, for example https://medbridge.rsprsai.com")
+    token = secrets.token_urlsafe(32)
+    with _connect(url) as conn, conn.cursor() as cur:
+        cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")
+        cur.execute("SELECT user_id FROM mb.memberships WHERE role_code = 'platform_admin'")
+        admins = [str(r["user_id"]) for r in cur.fetchall()]
+        cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
+        u = cur.fetchone()
+        uid = str(u["id"]) if u else ""
+        if len(admins) != 1 or admins[0] != uid:
+            raise BootstrapError("that address is not the only, bootstrapped platform admin; nothing was changed")
+        cur.execute("SELECT 1 AS x FROM mb.audit_log WHERE action = 'platform.bootstrap_owner' AND entity_id = %s", (uid,))
+        made_here = cur.fetchone()
+        cur.execute(
+            "SELECT (SELECT count(*) FROM mb_auth.passwords WHERE user_id = %(u)s) + (SELECT count(*) FROM mb_auth.totp_factors WHERE user_id = %(u)s)"
+            " + (SELECT count(*) FROM mb_auth.webauthn_credentials WHERE user_id = %(u)s) + (SELECT count(*) FROM mb_auth.sessions WHERE user_id = %(u)s) AS n",
+            {"u": uid},
+        )
+        if not made_here or cur.fetchone()["n"]:
+            raise BootstrapError("the owner already set up this account; a new setup link is not needed (nothing was changed)")
+        cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'staff_reset' AND user_id = %s AND consumed_at IS NULL", (uid,))
+        cur.execute(
+            "INSERT INTO mb_auth.email_tokens (purpose, email, user_id, link_hash, expires_at, extra)"
+            " VALUES ('staff_reset', %s, %s, %s, now() + make_interval(hours => %s), %s::jsonb)",
+            (email, uid, _sha(token), SETUP_HOURS, json.dumps({"by": "bootstrap"})),
+        )
+        cur.execute(
+            "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+            " VALUES (%s, NULL, 'platform.bootstrap_link', 'user', %s, 'success', %s::jsonb)",
+            (PLATFORM_TENANT, uid, json.dumps({"setup_hours": SETUP_HOURS, "by": "owner terminal"})),
+        )
+        conn.commit()
+    return f"{base}/admin.html#/setup?t={token}"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m medbridge.saas.bootstrap")
-    ap.add_argument("action", choices=("create-owner", "status"))
+    ap.add_argument("action", choices=("create-owner", "new-setup-link", "status"))
     ap.add_argument("--email", default="")
     ap.add_argument("--name", default="")
     ap.add_argument("--base-url", default="")
@@ -118,6 +163,11 @@ def main(argv: list[str] | None = None) -> int:
         if a.confirm != CONFIRM:
             print(f'refusing: add --confirm "{CONFIRM}"', file=sys.stderr)
             return 2
+        if a.action == "new-setup-link":
+            link = new_setup_link(s.database_url, a.email, a.base_url)
+            print("A new one-time setup link (24 hours; any earlier link no longer works). It is shown only now:")
+            print(link)
+            return 0
         link = create_owner(s.database_url, a.email, a.name, a.base_url)
     except BootstrapError as e:
         print(f"bootstrap: {e}", file=sys.stderr)
