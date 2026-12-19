@@ -19,7 +19,7 @@ import { StepUpHost } from "./auth/StepUp";
 import { IntegrationsCtx } from "./auth/extrasLogic";
 import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
 import { AuthFlow } from "./auth/AuthScreens";
-import { pageInvite } from "./auth/authErrors";
+import { inviteFromHash, pageInvite } from "./auth/authErrors";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
 import type { Lang } from "./shell/i18n";
@@ -43,7 +43,13 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { clien
     if (t) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     return t;
   });
-  const [invite] = useState(() => pageInvite());
+  // CI #212: an invitation email opens this page at #/create?t=<token> (the site root is the frozen v1.1.1 app on
+  // production); the token goes only into the registration body and leaves the address bar at once.
+  const [invite] = useState(() => {
+    const h = inviteFromHash(window.location.hash);
+    if (h) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return pageInvite() ?? h;
+  });
   useEffect(() => {
     let live = true;
     accounts.options().then(

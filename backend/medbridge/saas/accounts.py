@@ -985,7 +985,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 (email, sha(token), INVITE_DAYS, json.dumps({"kind": body.kind})),
             )
             P._audit(cur, "registration.invite", c.p.user_id, details={"kind": body.kind})
-        if not send(email, "invite", {"link": link_for("create", token), "days": INVITE_DAYS}):
+        # The site root is the frozen v1.1.1 app on production, so the link opens a SaaS workspace page whose
+        # sign-in reads #/create?t= (pageInvite) and offers Create your account: admin.html for clinic staff
+        # (as a staff reset for non-doctor staff; the role comes later from their clinic), patient.html for a
+        # patient or family member.
+        page = "admin.html" if body.kind == "staff" else "patient.html"
+        if not send(email, "invite", {"link": link_for("create", token, page), "days": INVITE_DAYS}):
             raise fail("email_busy", 503, "We could not send the invitation right now.")
         return {"ok": True, "expires_in_days": INVITE_DAYS, "kind": body.kind}
 

@@ -154,7 +154,10 @@ def test_invite_mode_needs_a_single_use_invitation_from_a_platform_admin(m10, ow
     inv = pa.post("/api/v2/admin/registration-invites", {"email": email})
     assert inv.status_code == 201, inv.text
     assert "token" not in inv.text and "t=" not in inv.text  # the invitation link goes only to the invitee
-    token = captured(c, email)["params"]["link"].split("t=", 1)[1]
+    link = captured(c, email)["params"]["link"]
+    # CI #212: a patient invitation (the default kind) opens the patient page, never the site root
+    assert link.startswith("https://app.example.test/patient.html#/create?t="), link
+    token = link.split("t=", 1)[1]
     assert (
         c.post("/api/v2/auth/register/start", json={"accept_terms": True, "email": fresh_email("other"), "password": GOOD_PW, "invite": token}).status_code == 403
     )  # bound to its address

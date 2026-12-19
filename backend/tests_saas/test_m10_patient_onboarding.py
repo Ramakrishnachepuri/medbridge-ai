@@ -37,7 +37,10 @@ def test_prod_patient_invitations_and_patient_accounts_are_closed_staff_invites_
         # a staff invitation works: the account is made with NO patient role
         r = c.post("/api/v2/admin/registration-invites", json={"email": "doctor.one@example.com", "kind": "staff"}, headers=h)
         assert r.status_code == 201 and r.json()["kind"] == "staff", r.text
-        token = box.last("doctor.one@example.com").split("t=", 1)[1].split()[0]
+        # CI #212: the link opens the clinic staff page (admin.html), never the site root (the frozen v1.1.1 app)
+        text = box.last("doctor.one@example.com")
+        assert f"{ORIGIN}/admin.html#/create?t=" in text and f"{ORIGIN}/#/create" not in text, text
+        token = text.split("t=", 1)[1].split()[0]
         start = c.post("/api/v2/auth/register/start", json={"email": "doctor.one@example.com", "password": GOOD_PW, "accept_terms": True, "invite": token})
         assert start.status_code == 202, start.text
         v = c.post("/api/v2/auth/register/verify", json={"flow_id": start.json()["flow_id"], "code": code_in(box.last("doctor.one@example.com"))})
@@ -108,7 +111,9 @@ def test_a_staff_account_has_no_role_until_it_accepts_the_clinics_invitation(m10
     email = f"staff.{uuid.uuid4().hex[:8]}@example.test"
     assert pa.post("/api/v2/admin/registration-invites", {"email": email, "kind": "nurse"}).status_code == 422
     assert pa.post("/api/v2/admin/registration-invites", {"email": email, "kind": "staff"}).status_code == 201
-    token = captured(c, email)["params"]["link"].split("t=", 1)[1]
+    link = captured(c, email)["params"]["link"]
+    assert link.startswith("https://app.example.test/admin.html#/create?t="), link  # CI #212: a SaaS page, not the root
+    token = link.split("t=", 1)[1]
     start = c.post("/api/v2/auth/register/start", json={"accept_terms": True, "email": email, "password": GOOD_PW, "invite": token}).json()
     v = c.post("/api/v2/auth/register/verify", json={"flow_id": start["flow_id"], "code": captured(c, email)["params"]["code"]})
     assert v.status_code == 201, v.text

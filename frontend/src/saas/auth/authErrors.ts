@@ -88,3 +88,11 @@ export function inviteFrom(search: string): string | undefined {
   const v = new URLSearchParams(search).get("invite") ?? "";
   return /^[A-Za-z0-9_-]{16,200}$/.test(v) ? v : undefined;
 }
+
+/** The invitation token in an invitation email's fragment, #/create?t=<token> (same shape rule; nothing else is
+ * read). CI #212: the email links to a workspace page (admin.html, patient.html) with the token in the fragment,
+ * never sent to a server and never in a Referer header; WorkspaceSignIn takes it, as it takes #/setup?t=. */
+export function inviteFromHash(hash: string): string | undefined {
+  const m = /^#\/create\?t=([A-Za-z0-9_-]{16,200})$/.exec(hash);
+  return m ? m[1] : undefined;
+}

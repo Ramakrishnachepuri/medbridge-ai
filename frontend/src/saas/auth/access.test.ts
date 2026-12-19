@@ -212,4 +212,28 @@ describe("workspace page sign-in (production: password sign-in for existing acco
     expect(window.location.hash).toBe("");
     expect(q("setup-account")).not.toBeNull();
   });
+  it("an invitation link (admin.html#/create?t=) opens Create your account with its token and leaves the address bar at once (CI #212)", async () => {
+    const token = "Inv1te_" + "Q".repeat(25);
+    const sent: unknown[] = [];
+    const answer = async (_method: string, path: string, body?: unknown) => {
+      if (path.includes("/auth/options")) return { ...opts, registration: "invite" };
+      if (path.includes("/auth/register/start")) return (sent.push(body), { flow_id: "f1", methods: ["email_code"] });
+      return {};
+    };
+    window.history.replaceState(null, "", `/admin.html#/create?t=${token}`);
+    await render(createElement(WorkspaceSignIn, { client: fakeClient(answer as never) as never, ws: "admin", onDone: () => {} }));
+    await flush();
+    expect(window.location.hash).toBe("");
+    expect(window.location.pathname).toBe("/admin.html");
+    expect(q("auth-create-screen")).not.toBeNull();
+    expect(q("auth-invite-only")).toBeNull();
+    // the token from the link goes with the registration, and only there
+    await type("auth-name", "Dr New (synthetic)");
+    await type("auth-create-email", "dr.new@example.test");
+    await type("auth-create-password", "long-password-1");
+    await press("auth-terms");
+    await press("auth-create-submit");
+    await flush();
+    expect(sent).toEqual([expect.objectContaining({ email: "dr.new@example.test", invite: token, accept_terms: true })]);
+  });
 });

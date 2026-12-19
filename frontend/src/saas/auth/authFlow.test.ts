@@ -16,7 +16,7 @@ import { NETWORK_MESSAGES } from "../networkError";
 import { copyProblems } from "../shell/copy";
 import { ApiError } from "../types";
 import type { AccountsApi, SecondStep, SessionTokens, SignInOptions } from "./accountsApi";
-import { inviteFrom, maskEmail } from "./authErrors";
+import { inviteFrom, inviteFromHash, maskEmail } from "./authErrors";
 import { AuthFlow, type AuthSession } from "./AuthScreens";
 import { AUTH_TEXT } from "./authText";
 
@@ -288,6 +288,11 @@ describe("create an account (a-create, a-create-verify, a-create-passkey)", () =
     expect(inviteFrom("?invite=abcdefABCDEF0123_-xy")).toBe("abcdefABCDEF0123_-xy");
     for (const s of ["", "?invite=short", "?invite=https://evil.example/x", "?next=/x", "?invite=%3Cscript%3E0123456789abcdef"]) expect(inviteFrom(s)).toBeUndefined();
     expect(maskEmail("asha@example.test")).toBe("a\u2022\u2022\u2022@example.test");
+  });
+  it("the invitation email's fragment (#/create?t=) gives the token in the same shape, nothing else (CI #212)", () => {
+    expect(inviteFromHash("#/create?t=abcdefABCDEF0123_-xy")).toBe("abcdefABCDEF0123_-xy");
+    for (const h of ["", "#/create?t=short", "#/create?t=abcdefABCDEF0123_-xy&next=/x", "#/setup?t=abcdefABCDEF0123_-xy", "#/staff/reset?t=abcdefABCDEF0123_-xy", "#clinic", "#/create?t=https://evil.example/abcdef"])
+      expect(inviteFromHash(h), h).toBeUndefined();
   });
 });
 
