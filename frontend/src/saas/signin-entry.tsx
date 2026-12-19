@@ -16,9 +16,9 @@ import { SaasStringsProvider } from "./strings";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { registerShellWorker } from "./offline/register";
 
-applySaasBrand();
 // M10 track RX: the QR code on a prescription PDF opens the site root with #v=<code>: the public check, no sign-in
 const verifyCode = verifyCodeOfPage();
+applySaasBrand();
 document.title = verifyCode ? "MedBridge: Check a prescription" : "MedBridge review: Sign in";
 registerShellWorker(); // M9 WP-O
 createRoot(document.getElementById("root")!).render(
