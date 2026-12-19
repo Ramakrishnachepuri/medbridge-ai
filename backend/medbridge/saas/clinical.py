@@ -1160,7 +1160,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         dbc = fresh(c)
         with tx("mb_app", dbc) as cur:
             h.need(cur, c, "rx.approve")
-            # Safety (0050): the signing doctor can withdraw their own signed prescription even after the care
+            # Safety (0044): the signing doctor can withdraw their own signed prescription even after the care
             # grant ended. The care-grant read may no longer see it; rx_withdraw (definer) checks the tenant,
             # the doctor role, the signer, the state, the fresh step-up and the reason for itself.
             cur.execute(RX_SQL + " WHERE r.id = %s", (rid,))

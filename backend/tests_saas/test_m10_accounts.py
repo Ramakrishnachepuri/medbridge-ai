@@ -16,6 +16,7 @@ from medbridge.saas import totp
 from .conftest import EMAIL, Session, T, U
 from .m10_support import (
     GOOD_PW,
+    ORIGIN,
     Tokens,
     all_mail,
     captured,
@@ -405,7 +406,10 @@ def test_clinic_admin_resets_a_doctors_sign_in_and_the_doctor_enrols_again(m10, 
     assert owner.execute("SELECT count(*) FROM mb_auth.totp_factors WHERE user_id = %s", (U["farah"],)).fetchone()[0] == 0
     assert owner.execute("SELECT count(*) FROM mb_auth.sessions WHERE user_id = %s AND revoked_at IS NULL", (U["farah"],)).fetchone()[0] == 0
     m = captured(c, EMAIL["farah"])
-    assert m["template"] == "staff_reset" and not HEALTH_WORDS.search(m["text"].replace("MedBridge", ""))
+    # the link opens "Set your password" on the doctor's own workspace page, never the patient site root
+    assert m["params"]["link"].startswith(f"{ORIGIN}/doctor.html#/staff/reset?t="), m["params"]["link"]
+    # outside the link (a page name, not health information) the email says nothing about care
+    assert m["template"] == "staff_reset" and not HEALTH_WORDS.search(m["text"].replace(m["params"]["link"], "").replace("MedBridge", ""))
     token = m["params"]["link"].split("t=", 1)[1]
     assert c.post("/api/v2/auth/staff-reset/complete", json={"token": token, "new_password": "Doctor new pass 2026"}).status_code == 200
     assert c.post("/api/v2/auth/staff-reset/complete", json={"token": token, "new_password": "Doctor new pass 2027"}).status_code == 400
@@ -413,6 +417,16 @@ def test_clinic_admin_resets_a_doctors_sign_in_and_the_doctor_enrols_again(m10, 
     assert t.data["aal"] == "aal1" and t.data["mfa"] == "enrol_required"
     acts = [a for (a,) in owner.execute("SELECT action FROM mb.audit_log WHERE actor_user_id = %s", (U["clinicadmin"],)).fetchall()]
     assert "staff.reset" in acts
+
+
+def test_a_staff_reset_link_for_non_doctor_staff_opens_the_admin_page(m10, owner):  # noqa: F811
+    c = m10()
+    staff_with_totp(c, owner, "frontdesk")  # front desk at the clinic (seed)
+    admin = Session(c, "clinicadmin", tenant=T["clinic"]).mfa()
+    r = admin.post(f"/api/v2/admin/staff/{U['frontdesk']}/reset-sign-in", {"reason": "lost phone, checked by video call", "identity_checked": True})
+    assert r.status_code == 200, r.text
+    m = captured(c, EMAIL["frontdesk"])
+    assert m["template"] == "staff_reset" and m["params"]["link"].startswith(f"{ORIGIN}/admin.html#/staff/reset?t="), m["params"]["link"]
 
 
 def test_an_admin_cannot_reset_their_own_sign_in(m10, owner):  # noqa: F811

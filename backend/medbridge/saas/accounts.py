@@ -256,9 +256,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if not cookies.origin_allowed(S, request, required=False):
             raise fail("origin_not_allowed", 403, "This site may not call the API.")
 
-    def link_for(path: str, token: str) -> str:
+    def link_for(path: str, token: str, page: str = "") -> str:
         # The token sits in the URL fragment: never sent to a server, never in a Referer header.
-        return f"{F.app_base_url}/#/{path}?t={token}"
+        # page: a workspace page (admin.html, doctor.html) whose WorkspaceApp opens SetupAccount for #/staff/reset.
+        return f"{F.app_base_url}/{page}#/{path}?t={token}"
 
     def send(to: str, template: str, params: dict, priority: str = "auth") -> bool:
         try:
@@ -916,6 +917,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             P._limit(cur, "admin_reset_actor", c.p.user_id)
             cur.execute(
                 "SELECT u.email, bool_or(r.requires_mfa) AS staff, bool_or(m.role_code = 'platform_admin') AS padmin,"
+                " bool_or(m.role_code = 'doctor') AS doctor,"
                 " bool_or(m.tenant_id = %s) AS here FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id AND m.status = 'active'"
                 " JOIN mb.roles r ON r.code = m.role_code WHERE u.id = %s AND u.status = 'active' GROUP BY u.email",
                 (c.tenant_id, target),
@@ -937,7 +939,9 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 (t["email"], target, sha(token), STAFF_RESET_HOURS, '{"by":"admin"}'),
             )
             P._audit(cur, "staff.reset", c.p.user_id, details={"target": target, "reason_len": len(body.reason), "identity_checked": True})
-        send(str(t["email"]), "staff_reset", {"link": link_for("staff/reset", token), "hours": STAFF_RESET_HOURS})
+        # Staff sign in on a workspace page, not the patient site root: a doctor on doctor.html, every other staff role on admin.html.
+        page = "doctor.html" if t["doctor"] else "admin.html"
+        send(str(t["email"]), "staff_reset", {"link": link_for("staff/reset", token, page), "hours": STAFF_RESET_HOURS})
         return {"ok": True, "message": "Their sign-in is reset and every device is signed out. They got a link to set a new password."}
 
     @when(F.sign_in, app.post("/api/v2/auth/staff-reset/complete"))
