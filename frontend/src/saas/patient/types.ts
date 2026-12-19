@@ -292,8 +292,18 @@ export interface EmergencyNumbers {
   numbers: string[];
 }
 
+/** M10 track RX: "Email when a new prescription is ready" (GET/PUT /patient/{pid}/rx-email). */
+export interface RxEmailPref {
+  on: boolean;
+  opted_out_at: string | null;
+  suppressed: boolean;
+  available: boolean;
+}
 export interface PatientApi {
   readonly offline: boolean;
+  /** M10 track RX (optional: the demo client does not serve it) */
+  rxEmail?(pid: string): Promise<RxEmailPref>;
+  setRxEmail?(pid: string, on: boolean, language: string): Promise<RxEmailPref>;
   profiles(): Promise<Profile[]>;
   home(pid: string): Promise<PatientHome>;
   records(pid: string): Promise<Records>;

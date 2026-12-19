@@ -10,8 +10,10 @@ import { buildRxPdf } from "./pdf";
 import type { ClinicalApi, PatientClinical, TimelineItem } from "./types";
 import { fmtDay } from "../shell/format";
 import { READING, readingText, STATE_WORD, timelineText } from "./readings";
+import { RxPdfButtons, RxStateNote } from "./RxDocs";
+import { rt } from "./rxText";
 
-export function PatientCare({ api, tenant, pid, name, view, lang = "en", family = false }: { api: ClinicalApi; tenant: string; pid: string; name: string; view: "passport" | "care"; lang?: Lang; family?: boolean }) {
+export function PatientCare({ api, tenant, pid, name, view, lang = "en", family = false, focusRx }: { api: ClinicalApi; tenant: string; pid: string; name: string; view: "passport" | "care"; lang?: Lang; family?: boolean; focusRx?: string }) {
   const [c, setC] = useState<PatientClinical | null>(null);
   const [tl, setTl] = useState<TimelineItem[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -74,10 +76,12 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
             </li>
           ))}
           {c.prescriptions.map((r) => (
-            <li key={r.id} className="rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="signed-rx">
+            <li key={r.id} className={`rounded-[10px] border p-2 text-[15px] ${focusRx === r.id ? "border-2 border-brand-600" : "border-brand-200"}`} data-testid="signed-rx" data-focus={focusRx === r.id ? "1" : undefined}>
+              {focusRx === r.id ? <p className="mb-1 text-[14px] font-semibold text-brand-600" data-testid="rx-opened">{rt(lang, "opened")}</p> : null}
               <span className={chipAi}>{r.label}</span>{r.is_simulated ? <span className="ml-2 font-bold text-danger" data-testid="sim-badge">{dx(lang, "Simulated")}</span> : null}
+              <RxStateNote status={r.status} lang={lang} />
               <ul className="mt-1">{r.items.map((i) => <li key={i.id}>{i.name_as_written}: {i.dose_text}, {i.frequency_text}</li>)}</ul>
-              <button type="button" className={`${bQuiet} mt-2`} onClick={() => {
+              {api.rxVerification ? <RxPdfButtons api={api} tenant={tenant} rx={r} name={name} lang={lang} /> : <button type="button" className={`${bQuiet} mt-2`} onClick={() => {
                 const bytes = buildRxPdf(r, name, new Date(r.signed_at ?? Date.now()));
                 const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
                 const a = document.createElement("a");
@@ -85,7 +89,7 @@ export function PatientCare({ api, tenant, pid, name, view, lang = "en", family 
                 a.download = `MedBridge-demo-prescription-${r.id.slice(0, 8)}.pdf`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 5000);
-              }}><Icon name="download" size={16} /> {dx(lang, "Demo PDF (not valid)")}</button>
+              }}><Icon name="download" size={16} /> {dx(lang, "Demo PDF (not valid)")}</button>}
             </li>
           ))}
         </ul>

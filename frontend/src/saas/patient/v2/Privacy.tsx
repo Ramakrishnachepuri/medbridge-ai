@@ -19,6 +19,7 @@ import { RestoreCtx } from "../restoreParts";
 import { RT, type RKey, rt, v1 } from "../restoreText";
 import type { EraseKind, EraseResult } from "../restoreTypes";
 import { saveFile } from "./logic";
+import { RxEmailSetting } from "./RxEmailSetting";
 import { EXCEPTION_TEXT, EXCEPTIONS_FALLBACK, EXCEPTIONS_NOTE, vt } from "./text";
 import { H2, Hint, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
@@ -43,7 +44,7 @@ export function PrivacyTab({ client, pid, name, lang, initial, onBack, onChanged
     </Screen>
   );
   if (s === "safe") return sub("safe", vt(lang, "pSafe"), <PrivacyExplainer lang={lang} />);
-  if (s === "consents") return sub("consents", vt(lang, "pConsents"), <ConsentsView api={api} pid={pid} lang={lang} />);
+  if (s === "consents") return sub("consents", vt(lang, "pConsents"), <><RxEmailSetting api={api} pid={pid} lang={lang} /><ConsentsView api={api} pid={pid} lang={lang} /></>);
   if (s === "history") return sub("history", vt(lang, "pHistory"), <HistoryView api={api} pid={pid} lang={lang} focus={initial} />);
   if (s === "export") return sub("export", vt(lang, "pExport"), <Export client={client} pid={pid} lang={lang} />);
   if (s === "import" && restore) return sub("import", vt(lang, "pImport"), <ImportBlock key={pid} pid={pid} name={name} lang={lang} />);

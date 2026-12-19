@@ -2,7 +2,7 @@
 // authenticator code, which refreshes the session's MFA time on the server.
 import type { HttpClient } from "../http";
 import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, Note, PatientClinical, PatientRecord, Rx, Soap, TimelineItem, Transcript } from "./types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, Soap, TimelineItem, Transcript } from "./types";
 
 const e = encodeURIComponent;
 export class HttpClinical implements ClinicalApi {
@@ -117,5 +117,15 @@ export class HttpClinical implements ClinicalApi {
   }
   async timeline(t: string, pid: string) {
     return (await this.h.request<{ items: TimelineItem[] }>("GET", `/patients/${e(pid)}/timeline`, undefined, t)).items;
+  }
+  // M10 track RX
+  rxVerification(t: string, rid: string) {
+    return this.h.request<RxVerification>("GET", `/prescriptions/${e(rid)}/verification`, undefined, t);
+  }
+  rxNotifyStatus(t: string, rid: string) {
+    return this.h.request<RxNotifyStatus>("GET", `/prescriptions/${e(rid)}/notify-status`, undefined, t);
+  }
+  redeemRxLink(t: string, token: string) {
+    return this.h.request<{ prescription_id: string; patient_id: string }>("POST", "/rx-links/redeem", { token }, t);
   }
 }

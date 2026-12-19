@@ -68,6 +68,34 @@ export const E2E_BOOTSTRAP_TOKEN = process.env.REVIEW_BOOTSTRAP_TOKEN ?? "e2e-on
 export const E2E_FARAH_CODE = "e2e-only-farah-enrol-code-0123456789abcdefghij";
 // The value the owner would set in Render: expiry (30 minutes) and the SHA-256 of the code, never the code.
 const farahValue = () => `mbfe1.${Math.floor(Date.now() / 1000) + 30 * 60}.${createHash("sha256").update(E2E_FARAH_CODE).digest("hex")}`;
+// M10 track RX (rx-notify.spec.ts): REVIEW_E2E_RX=1 turns on the public prescription check and the in-app notice
+// at signing; REVIEW_E2E_RX_EMAIL=1 also the prescription email (SAAS_EMAIL_SENDER=resend against the local fake
+// Resend, scripts/fake-resend.mjs, never a real host) and the Svix-signed delivery webhook with a throwaway
+// secret. The email links need an https web origin, so the email run uses REVIEW_E2E_SAME_ORIGIN=1.
+export const RX_EMAIL = process.env.REVIEW_E2E_RX_EMAIL === "1";
+export const RX_E2E = RX_EMAIL || process.env.REVIEW_E2E_RX === "1";
+if (RX_EMAIL && !REVIEW_SAME_ORIGIN) throw new Error("REVIEW_E2E_RX_EMAIL needs REVIEW_E2E_SAME_ORIGIN=1 (https links in the email)");
+export const FAKE_RESEND_PORT = Number(process.env.E2E_FAKE_RESEND_PORT ?? REVIEW_API_PORT + 1);
+// Throwaway webhook secret for the local, synthetic e2e only (never a deployed value).
+export const E2E_WEBHOOK_SECRET = "whsec_" + Buffer.from("e2e-only-webhook-key-0123456789ab").toString("base64");
+const rxEnv: Record<string, string> = !RX_E2E
+  ? {}
+  : {
+      SAAS_FLAG_RX_PUBLIC_VERIFY: "on",
+      SAAS_FLAG_RX_PATIENT_NOTIFY: "on",
+      ...(RX_EMAIL
+        ? {
+            SAAS_FLAG_EMAIL_NOTIFICATIONS: "on",
+            SAAS_EMAIL_SENDER: "resend",
+            RESEND_API_KEY: "re_e2e_local_fake_only",
+            SAAS_EMAIL_FROM: "MedBridge <no-reply@mail.example.test>",
+            SAAS_APP_BASE_URL: REVIEW_WEB_ORIGIN,
+            SAAS_RESEND_API_URL: `http://127.0.0.1:${FAKE_RESEND_PORT}`,
+            SAAS_FLAG_RESEND_WEBHOOKS: "on",
+            RESEND_WEBHOOK_SECRET: E2E_WEBHOOK_SECRET,
+          }
+        : {}),
+    };
 Object.assign(globalThis, { __DEMO_ENV__: false, __REVIEW_ENV__: true });
 const browsers = (process.env.PW_BROWSERS ?? "chromium").split(",");
 const all = [
@@ -110,8 +138,10 @@ export default defineConfig({
         // the value render.review.yaml sets (one site); pinned by backend/tests_render/test_render_review_samesite.py
         ...(REVIEW_SAME_ORIGIN ? { SAAS_COOKIE_SAMESITE: "strict" } : {}),
         ...(process.env.REVIEW_E2E_FARAH === "1" ? { REVIEW_ENROL_FARAH: farahValue() } : {}),
+        ...rxEnv,
       },
     },
+    ...(RX_EMAIL ? [{ command: `node ../scripts/fake-resend.mjs --port ${FAKE_RESEND_PORT}`, url: `http://127.0.0.1:${FAKE_RESEND_PORT}/health`, timeout: 30_000, reuseExistingServer: false }] : []),
     {
       command: `npx vite preview --outDir ${REVIEW_DIST} --base / --host 127.0.0.1 --port ${INNER_WEB_PORT} --strictPort --bypass-lock`,
       url: `http://127.0.0.1:${INNER_WEB_PORT}/`,

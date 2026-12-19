@@ -17,6 +17,7 @@ import { tip } from "../shell/i18n";
 import { CanSee, HelpTip } from "../shell/parts";
 const AREA_WORD = { reports: "Reports", medicines: "Medicines and allergies", notes: "Notes", prescriptions: "Prescriptions" } as const;
 import { buildRxPdf, parseQrPayload, qrPayload } from "./pdf";
+import { RxNotifyChip } from "./RxDocs";
 import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, Rx, Soap } from "./types";
 
 
@@ -405,6 +406,7 @@ export function RxPanel({ api, tenant, eid, rec, open, run, lang }: { api: Clini
               <div className="flex flex-wrap gap-2">
                 {cur.status === "signed" ? <button type="button" className={bPrimary} data-testid="rx-issue" onClick={() => run(async () => pdf(cur, true))}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</button> : <button type="button" className={bQuiet} data-testid="rx-pdf" onClick={() => pdf(cur, false)}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</button>}
               </div>
+              <RxNotifyChip api={api} tenant={tenant} rid={cur.id} lang={lang} />
               {cur.status === "issued" ? <p className="text-[14px]" data-testid="rx-issued">{dx(lang, "Issued (demo only). MedBridge keeps only a fingerprint of the PDF to check it later; the file itself is not uploaded.")}</p> : null}
             </div>
           ) : null}

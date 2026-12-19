@@ -15,6 +15,9 @@ const ROUTES: readonly [method: string, rx: RegExp][] = [
   ["POST", new RegExp(`^/patient/${ID}/family/invite$`)],
   ["POST", new RegExp(`^/patient/family/${ID}/scopes$`)],
   ["POST", new RegExp(`^/patient/family/${ID}/revoke$`)],
+  // M10 track RX (rxnotify.py): prescription email consent, and opening a prescription from the email link
+  ["PUT", new RegExp(`^/patient/${ID}/rx-email$`)],
+  ["POST", /^\/rx-links\/redeem$/],
   // M1 API (app.py)
   ["POST", /^\/consents$/],
   ["POST", new RegExp(`^/consents/${ID}/withdraw$`)],

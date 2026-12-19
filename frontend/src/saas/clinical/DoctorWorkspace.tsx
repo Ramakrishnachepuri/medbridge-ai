@@ -21,6 +21,7 @@ import { bPrimary, bQuiet, bSecondary, card, chipAi } from "./brand";
 import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
 import { errText } from "./words";
+import { RxNotifyChip } from "./RxDocs";
 import { RowGuard } from "./RowGuard";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import { buildRxPdf } from "./pdf";
@@ -575,6 +576,7 @@ function PrescriptionsView({ api, tenant, empty, lang = "en" }: { api: ClinicalA
               {() => (
               <li className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-200 p-2" data-testid="rx-list-row" data-unreadable={r.unreadable ? "1" : undefined}>
                 <span className="grid"><span className="font-semibold">{r.items.map((i) => i.name_as_written).join(", ") || dx(lang, "No medicines yet")}</span><span className="text-[14px] text-muted">{r.signed_at ? dx(lang, "Signed {date}", { date: fmtDay(r.signed_at) }) : dx(lang, "Not signed yet")}, {r.items.length === 1 ? dx(lang, "1 medicine") : dx(lang, "{n} medicines", { n: r.items.length })}</span></span>
+                {r.status === "signed" || r.status === "issued" ? <span className="basis-full"><RxNotifyChip api={api} tenant={tenant} rid={r.id} lang={lang} /></span> : null}
                 {r.unreadable ? <span className="text-[14px] text-muted" data-testid="rx-list-unreadable">{dx(lang, "Part of this prescription could not be opened, so its PDF is not offered. Please tell the MedBridge team.")}</span> : r.status === "signed" || r.status === "issued" ? <Button kind="secondary" small icon="download" onClick={() => downloadRx(r, p.name)} testId="rx-list-pdf">{dx(lang, "Download PDF (demo)")}</Button> : <span className="text-[14px] text-muted">{dx(lang, "Draft")}</span>}
               </li>
               )}

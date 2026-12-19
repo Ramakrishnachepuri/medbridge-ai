@@ -77,6 +77,20 @@ export interface Rx {
   /** M10 docfix: diagnosis or advice could not be opened; no PDF is built from blank text. */
   unreadable?: boolean;
 }
+/** M10 track RX: the PDF's opaque, server-signed verification code (GET /prescriptions/{id}/verification). */
+export interface RxVerification {
+  verify_code: string;
+  hash_prefix: string;
+  status: string;
+  public_verify: boolean;
+}
+/** M10 track RX: what the patient was told about a signed prescription (doctor only). */
+export interface RxNotifyStatus {
+  in_app: string | null;
+  email: string | null;
+  updated_at: string | null;
+  delivery_status: boolean;
+}
 export interface Check {
   kind: "allergy" | "interaction" | "duplicate" | "data_gap";
   severity: string;
@@ -245,4 +259,8 @@ export interface ClinicalApi {
   patientClinical(t: string, pid: string): Promise<PatientClinical>;
   carePlanStatus(t: string, id: string, status: string): Promise<void>;
   timeline(t: string, pid: string): Promise<TimelineItem[]>;
+  /** M10 track RX (optional: the demo and mocked clients may not serve them) */
+  rxVerification?(t: string, rid: string): Promise<RxVerification>;
+  rxNotifyStatus?(t: string, rid: string): Promise<RxNotifyStatus>;
+  redeemRxLink?(t: string, token: string): Promise<{ prescription_id: string; patient_id: string }>;
 }
