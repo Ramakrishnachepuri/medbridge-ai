@@ -82,8 +82,30 @@ def test_no_code_path_inserts_a_tenant_admin_membership_by_itself():
             inserts.append((f.name, m.group(0)))
     assert inserts, "expected at least the invitation accept and the patient sign-up inserts"
     for name, stmt in inserts:
+        if name == "verification.py":
+            continue  # D5 owner-run production CLI, held to its own rules below (M10 final integration)
         assert "tenant_admin" not in stmt, (name, stmt)
         assert "inv.role_code" in stmt or "'patient'" in stmt, (name, stmt)
+
+
+def test_the_only_other_membership_insert_is_the_owner_run_verification_clinic():
+    """M10 final (prod track D5, off by default): verification.py's one membership insert is not an API code
+    path. It runs only in the owner's one-time CLI `create` (SAAS_ENV=prod, typed confirmation), for the six
+    fixed synthetic accounts, inside the verification tenant (patient and family on the platform tenant, as
+    the schema keeps them), and never with a platform role. No HTTP route of verification.py inserts a row."""
+    from medbridge.saas import verification as v
+
+    text = (ROOT / "backend" / "medbridge" / "saas" / "verification.py").read_text(encoding="utf-8")
+    stmts = re.findall(r"INSERT INTO (?:mb\.)?memberships\b[^;]*", text, flags=re.IGNORECASE)
+    assert len(stmts) == 1 and "a.role" in stmts[0] and "PERSON_TENANT.get(a.role, TENANT)" in stmts[0]
+    create_src = text[text.index("def create(") : text.index("\ndef ", text.index("def create(") + 1)]
+    assert "INSERT INTO mb.memberships" in create_src and 'if s.env != "prod"' in create_src
+    http_part = text[text.index("# ---------------------------------------------------------------- HTTP") :]
+    assert "INSERT INTO mb.memberships" not in http_part
+    roles = {a.role for a in v.ACCOUNTS}
+    assert roles == {"patient", "family_member", "doctor", "tenant_admin", "front_desk", None}
+    assert not any(r and r.startswith("platform") for r in roles)
+    assert all(a.email.endswith("@example.test") for a in v.ACCOUNTS)
 
 
 # ---------------- M7 phase 2: a regular doctor (Dr Farah) never reaches anything admin ----------------

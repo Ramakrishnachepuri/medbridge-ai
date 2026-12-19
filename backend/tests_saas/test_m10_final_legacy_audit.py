@@ -32,7 +32,9 @@ IDS = {
     "rid": "7a000000-0000-0000-0000-00000000dc01",
     "bid": "1b000000-0000-0000-0000-00000000dc01",
 }
-SKIP = re.compile(r"^/api/v2/(dev|review)/|^/api/v2/(docs|openapi|redoc)|/auth/|/oauth|/callback|/export|/gcal/|/stream")
+# /rx-email/optout (M10 RX) is the HTML page an email's stop link opens, not a screen read; it is tested in
+# test_m10_rx_notify.py (integration stage: the sweep met it after the merge)
+SKIP = re.compile(r"^/api/v2/(dev|review)/|^/api/v2/(docs|openapi|redoc)|/auth/|/oauth|/callback|/export|/gcal/|/stream|^/api/v2/rx-email/optout$")
 PERSONAS = [
     ("asha", None, False, P["asha"]),
     ("ravi", None, False, P["ravi"]),

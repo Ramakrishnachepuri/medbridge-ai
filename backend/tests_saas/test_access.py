@@ -137,7 +137,8 @@ def test_consent_record_has_purpose_scope_version_and_time(login):
 
 def test_consent_notices_are_plain_english_without_em_dashes(client):
     items = client.get("/api/v2/consent-notices").json()["items"]
-    assert {i["purpose"] for i in items} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording"}  # M2 adds recording
+    # M2 adds recording; M10 final (0031 RX, marked in 0043) adds the prescription email notice
+    assert {i["purpose"] for i in items} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording", "email_updates"}
     for i in items:
         assert "\u2014" not in i["body"] and "\u2014" not in i["title"]
         assert "at any time" in i["body"] and "synthetic data only" in i["body"]
@@ -146,7 +147,7 @@ def test_consent_notices_are_plain_english_without_em_dashes(client):
 @pytest.mark.parametrize("lang", ["te", "hi"])
 def test_m2_telugu_and_hindi_notices_exist_and_are_marked_ai_written(client, lang):
     r = client.get("/api/v2/consent-notices", params={"language": lang}).json()
-    assert {i["purpose"] for i in r["items"]} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording"}
+    assert {i["purpose"] for i in r["items"]} == {"health_record_storage", "family_sharing", "telemedicine_consult", "consult_recording", "email_updates"}
     assert all(i["language"] == lang and i["ai_written"] for i in r["items"]) and "not reviewed" in r["language_note"]
     assert not any("\u2014" in i["body"] for i in r["items"])
 
@@ -158,9 +159,14 @@ MARKER = {"te": "వైద్య నిపుణులు గానీ న్య
 def test_hardening_te_hi_notices_are_marked_not_medically_or_legally_reviewed(client, lang):
     r = client.get("/api/v2/consent-notices", params={"language": lang}).json()
     assert r["language_note"].startswith("AI-written, not medically or legally reviewed.")
-    assert len(r["items"]) == 4
+    assert len(r["items"]) == 5
     for i in r["items"]:
-        assert i["version"] == "2026-12-r1" and i["ai_written"] and i["review_note"] == "AI-written, not medically or legally reviewed"
+        # 0012 marked the four M1/M2 notices; 0043 marked the M10 prescription email notice the same way
+        assert (
+            i["version"] == ("2026-12-rx2" if i["purpose"] == "email_updates" else "2026-12-r1")
+            and i["ai_written"]
+            and i["review_note"] == "AI-written, not medically or legally reviewed"
+        )
         assert MARKER[lang] in i["body"][:160]  # the marker is the notice's first sentence
     rec = next(i for i in r["items"] if i["purpose"] == "consult_recording")
     assert ("ఆడియో" if lang == "te" else "ऑडियो") in rec["body"]  # the recording notice is there too

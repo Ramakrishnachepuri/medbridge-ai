@@ -16,7 +16,14 @@
 --
 -- Functions replaced here (later migrations that replace the same ones must keep these lines):
 --   rx_transition (from 0004, adds signed -> superseded and the lock on the 0043 columns),
---   mb.rx_public_facts (from 0031, replaced_by_newer needs a signed newer version).
+--   mb.rx_public_facts (from 0031, replaced_by_newer needs a signed newer version),
+--   mb.rx_email_consent_set (from 0031, records notice version 2026-12-rx2).
+--
+-- Integration fix found by tests_saas/test_access.py: 0031's prescription email notices (2026-12-rx1) were
+-- not held to the 0012 rules: Telugu and Hindi were not marked "AI-written, not medically or legally
+-- reviewed" (ai_written false, no review_note, no marker sentence) and none said "synthetic data only".
+-- Version 2026-12-rx2 is the same text with the 0012 marker sentence first (TE, HI) and the synthetic data
+-- sentence last; new consents record rx2. rx1 rows stay (consents already given point at them).
 SET search_path = mb, public;
 
 ALTER TABLE prescriptions ADD COLUMN IF NOT EXISTS withdraw_reason TEXT;
@@ -149,6 +156,19 @@ CREATE TRIGGER rx_replaced_on_sign_trg AFTER UPDATE OF status ON prescriptions F
 REVOKE ALL ON FUNCTION rx_withdraw(UUID, TEXT), rx_replace(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION rx_withdraw(UUID, TEXT), rx_replace(UUID) TO mb_app;
 
+-- Prescription email notices, version 2026-12-rx2 (see the header). The marker sentences are 0012's.
+INSERT INTO consent_notices (version, purpose, language, title, body, ai_written, review_note)
+SELECT '2026-12-rx2', n.purpose, n.language, n.title,
+  CASE n.language
+    WHEN 'te' THEN 'ఈ నోటీసును AI సహాయంతో రాశారు; దీనిని వైద్య నిపుణులు గానీ న్యాయ నిపుణులు గానీ ఇంకా సమీక్షించలేదు. ఆంగ్ల నోటీసే ప్రామాణికం. '
+                   || n.body || ' ఇది కృత్రిమ (సింథటిక్) డేటాతో మాత్రమే నడిచే పరీక్షా వాతావరణం.'
+    WHEN 'hi' THEN 'यह सूचना AI की मदद से लिखी गई है; इसकी अभी किसी चिकित्सा या कानूनी विशेषज्ञ ने समीक्षा नहीं की है। अंग्रेज़ी सूचना ही मान्य है। '
+                   || n.body || ' यह केवल कृत्रिम (सिंथेटिक) डेटा वाला परीक्षण वातावरण है।'
+    ELSE n.body || ' This is a test environment with synthetic data only.' END,
+  n.language <> 'en', CASE WHEN n.language <> 'en' THEN 'AI-written, not medically or legally reviewed' END
+FROM consent_notices n WHERE n.version = '2026-12-rx1' AND n.purpose = 'email_updates'
+ON CONFLICT (version, purpose, language) DO NOTHING;
+
 -- 0031's public facts, replaced as its owner mb_definer (as 0041 does): the same lines, except that
 -- replaced_by_newer needs a signed newer version.
 SET LOCAL ROLE mb_definer;
@@ -162,6 +182,34 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   WHERE r.id = p_rx AND r.status IN ('signed','issued','revoked','superseded') $$;
 REVOKE ALL ON FUNCTION mb.rx_public_facts(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION mb.rx_public_facts(UUID) TO mb_auth;
+
+-- 0031's consent setter, the same lines except the notice version (2026-12-rx2).
+CREATE OR REPLACE FUNCTION mb.rx_email_consent_set(p_patient UUID, p_on BOOLEAN, p_lang TEXT) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
+DECLARE cid UUID; lang lang_code; n INT;
+BEGIN
+  IF pt_need(p_patient) <> 'owner' THEN RAISE EXCEPTION 'forbidden: only the person can change this'; END IF;
+  lang := CASE WHEN p_lang IN ('te','hi') THEN p_lang ELSE 'en' END;
+  IF p_on THEN
+    SELECT id INTO cid FROM consents WHERE patient_id = p_patient AND purpose = 'email_updates' AND withdrawn_at IS NULL
+      AND (expires_at IS NULL OR expires_at > now()) LIMIT 1;
+    IF cid IS NULL THEN
+      INSERT INTO consents (tenant_id, patient_id, given_by_user_id, purpose, scopes, notice_version, language, method)
+        VALUES (platform_tenant(), p_patient, ctx_user(), 'email_updates', '{rx_ready}', '2026-12-rx2', lang, 'checkbox') RETURNING id INTO cid;
+    END IF;
+    INSERT INTO mb_auth.rx_email_settings AS s (patient_id, opted_out_at, suppressed_at) VALUES (p_patient, NULL, NULL)
+      ON CONFLICT (patient_id) DO UPDATE SET opted_out_at = NULL, suppressed_at = NULL, updated_at = now();
+  ELSE
+    UPDATE consents SET withdrawn_at = now() WHERE patient_id = p_patient AND purpose = 'email_updates' AND withdrawn_at IS NULL;
+    GET DIAGNOSTICS n = ROW_COUNT;
+    INSERT INTO mb_auth.rx_email_settings AS s (patient_id, opted_out_at) VALUES (p_patient, now())
+      ON CONFLICT (patient_id) DO UPDATE SET opted_out_at = now(), updated_at = now();
+  END IF;
+  PERFORM adm_audit(platform_tenant(), 'rx.email.consent', 'patient', p_patient::text, jsonb_build_object('on', p_on, 'method', 'settings'), p_patient);
+  RETURN mb.rx_email_consent_get(p_patient);
+END $$;
+REVOKE ALL ON FUNCTION mb.rx_email_consent_set(UUID, BOOLEAN, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION mb.rx_email_consent_set(UUID, BOOLEAN, TEXT) TO mb_app;
 RESET ROLE;
 
 SELECT mb_meta.apply_definer_exemptions();
