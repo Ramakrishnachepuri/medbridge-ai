@@ -1921,7 +1921,7 @@ function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: L
 }
 
 // ---------------------------------------------------------------- invitee view
-export function MyInvitations({ api, onAccepted, lang = "en" }: { api: AdminApi; onAccepted: () => void; lang?: Lang }) {
+export function MyInvitations({ api, onAccepted, lang = "en" }: { api: AdminApi; onAccepted: (role: string) => void; lang?: Lang }) {
   const [items, setItems] = useState<Awaited<ReturnType<AdminApi["myInvitations"]>> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -1941,7 +1941,7 @@ export function MyInvitations({ api, onAccepted, lang = "en" }: { api: AdminApi;
             type="button"
             className={bPrimary}
             onClick={() =>
-              api.acceptInvitation(i.id).then(onAccepted, (e) => setErr(errText(e)))
+              api.acceptInvitation(i.id).then(() => onAccepted(i.role), (e) => setErr(errText(e)))
             }
             data-testid="my-invite-accept"
           >

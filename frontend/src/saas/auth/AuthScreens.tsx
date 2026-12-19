@@ -17,6 +17,7 @@ import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
 import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
+import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLink, purposeOf } from "./emailLink";
 
 /** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
 export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
@@ -74,8 +75,12 @@ type Screen =
   | { s: "addPasskey" }
   | { s: "forgot" }
   | { s: "sent"; flow: FlowStarted }
-  | { s: "reset"; flow: FlowStarted }
-  | { s: "resetDone"; pending: boolean };
+  | { s: "reset"; flow: FlowStarted; link?: string }
+  | { s: "resetDone"; pending: boolean }
+  | { s: "linkWait"; link: EmailLink }
+  | { s: "linkElsewhere" }
+  | { s: "recoveryCancel"; token: string }
+  | { s: "recoveryCancelled" };
 
 /** What the flow needs from the page's API client (HttpClient): take a session, enrol an authenticator. */
 export interface AuthSession {
@@ -92,8 +97,14 @@ export interface AuthFlowProps {
   onLang: (l: Lang) => void;
   /** Called once a full session is in memory: the page reads /me and opens the workspace. */
   onSignedIn: () => Promise<void> | void;
-  /** An invitation token from the page address (?invite=), used only for creating an account. */
+  /** An invitation token from the page address (?invite= or #/create?t=), used only for creating an account. */
   invite?: string;
+  /** M10 final: the token of an account email link (#/create/verify, #/forgot/reset, #/recovery/cancel) that the
+   * page read once from its address and already cleared; sent only in the request body (emailLink.ts). */
+  emailLink?: EmailLink;
+  /** Overridable for tests: the same-origin channel to the other MedBridge tabs, and how long to wait for one. */
+  linkChannel?: ChannelFactory;
+  linkWaitMs?: number;
   /** Overridable for tests: Google's account chooser and the browser's passkey prompts. */
   google?: (clientId: string, nonce: string) => Promise<string>;
   /** M10 INTEG redirect flow, overridable for tests: this page's query string (Google's code and state come
@@ -114,7 +125,17 @@ export function AuthFlow(p: AuthFlowProps) {
   const creds = p.credentials ?? browserCredentials;
   const passkeysOn = options.passkeys.enabled && (!!p.credentials || passkeysSupported());
   const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite);
-  const [screen, setScreen] = useState<Screen>(canCreate && p.invite ? { s: "create" } : { s: "signin" });
+  const [screen, setScreen] = useState<Screen>(() =>
+    p.emailLink?.kind === "recovery_cancel"
+      ? { s: "recoveryCancel", token: p.emailLink.token }
+      : p.emailLink
+        ? { s: "linkWait", link: p.emailLink }
+        : canCreate && p.invite
+          ? { s: "create" }
+          : { s: "signin" },
+  );
+  const channel = p.linkChannel ?? browserChannel;
+  const [openedElsewhere, setOpenedElsewhere] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
@@ -229,6 +250,45 @@ export function AuthFlow(p: AuthFlowProps) {
     void run(async () => result(await api.googleCallback(back.code, back.state)), "googleFailed");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
   }, []);
+
+  // M10 final: a confirm or reset link opened this page. Its flow id lives only in the tab that asked, so ask the
+  // other MedBridge tabs of this browser for it (the token itself never leaves this page except in the body).
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || screen.s !== "linkWait") return;
+    linked.current = true;
+    const { kind, token } = screen.link;
+    const purpose = purposeOf(kind);
+    if (!purpose) return;
+    void (async () => {
+      const flowId = await askFlow(purpose, p.linkWaitMs, channel);
+      if (!flowId) return go({ s: "linkElsewhere" });
+      if (purpose === "reset") {
+        go({ s: "reset", flow: { flow_id: flowId, expires_in: 0, message: "" }, link: token });
+        return setInfo(at(lang, "linkReady"));
+      }
+      setBusy(true);
+      try {
+        p.session.adopt(await api.registerVerify(flowId, { link: token }));
+        if (passkeysOn) go({ s: "addPasskey" });
+        else await p.onSignedIn();
+      } catch (e) {
+        go({ s: "signin" });
+        setErr(authErrorText(lang, e, "failed"));
+      } finally {
+        setBusy(false);
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens with a link
+  }, []);
+  // ...and the tab that asked answers while it shows that flow (the confirm code screen, or the reset screens)
+  const answering = screen.s === "verify" ? { purpose: "register" as const, flowId: screen.flow.flow_id } : (screen.s === "sent" || (screen.s === "reset" && !screen.link)) ? { purpose: "reset" as const, flowId: screen.flow.flow_id } : null;
+  useEffect(() => {
+    if (!answering) return;
+    return answerFlow(answering.purpose, answering.flowId, () => setOpenedElsewhere(true), channel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the flow shown decides
+  }, [answering?.purpose, answering?.flowId]);
+  const elsewhereNote = openedElsewhere ? <div className="mb-3.5" role="status" data-testid="auth-link-elsewhere"><Note>{at(lang, "linkOpenedElsewhere")}</Note></div> : null;
 
   const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
   const layout = (heading: AuthKey, body: React.ReactNode, testId: string, langs = false) => (
@@ -386,6 +446,7 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           <p className="mb-1 mt-0 text-center text-[#5f6166]" data-testid="auth-sent-to">{t("sentTo", { email: maskEmail(screen.email) })}</p>
           <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]">{t("codeLife")}</p>
+          {elsewhereNote}
           <ErrorLine text={err} />
           {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-resent">{info}</p> : null}
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-verify-code", code.length < 6 && "needCode"]]) && void run(async () => {
@@ -440,6 +501,7 @@ export function AuthFlow(p: AuthFlowProps) {
           <span className="mx-auto mb-3 mt-1 grid place-items-center text-[#800020]"><DsIcon name="mail" size={52} stroke={1.5} /></span>
           <p className="mb-2 mt-0 text-center" role="status" data-testid="auth-sent">{t("sentBody")}</p>
           <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-sent-staff">{t("sentStaff")}</p>
+          {elsewhereNote}
           <Button full kind="secondary" onClick={() => go({ s: "reset", flow: screen.flow })} testId="auth-have-code">{t("haveCode")}</Button>
           <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>
         </>,
@@ -449,14 +511,16 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         "newPwTitle",
         <>
+          {screen.link ? null : elsewhereNote}
+          {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-reset-code", code.length < 6 && "needCode"], ["auth-new-password", password.length < 10 && "shortPassword"], ["auth-new-password2", password !== password2 && "mismatch"]]) && void run(async () => {
-            const r = await api.reset(screen.flow.flow_id, { code }, password, needFactor ? (lostFactor ? { lost_factor: true } : { totp_code: totp }) : {});
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-reset-code", !screen.link && code.length < 6 && "needCode"], ["auth-new-password", password.length < 10 && "shortPassword"], ["auth-new-password2", password !== password2 && "mismatch"]]) && void run(async () => {
+            const r = await api.reset(screen.flow.flow_id, screen.link ? { link: screen.link } : { code }, password, needFactor ? (lostFactor ? { lost_factor: true } : { totp_code: totp }) : {});
             setPassword("");
             setPassword2("");
             go({ s: "resetDone", pending: (r as RecoveryPending).status === "recovery_pending" });
           }))}>
-            <TextField label={t("emailCode")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => (setCode(e.target.value.replace(/\D/g, "").slice(0, 6)), clear("auth-reset-code"))} lang={lang} error={fErr("auth-reset-code")} testId="auth-reset-code" />
+            {screen.link ? null : <TextField label={t("emailCode")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => (setCode(e.target.value.replace(/\D/g, "").slice(0, 6)), clear("auth-reset-code"))} lang={lang} error={fErr("auth-reset-code")} testId="auth-reset-code" />}
             <PasswordField label={t("newPassword")} placeholder={t("newPasswordPh")} autoComplete="new-password" value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-new-password"))} lang={lang} error={fErr("auth-new-password")} testId="auth-new-password" />
             <PasswordField label={t("again")} placeholder={t("againPh")} autoComplete="new-password" value={password2} onChange={(e) => (setPassword2(e.target.value), clear("auth-new-password2"))} lang={lang} error={fErr("auth-new-password2") ?? (password2 && password !== password2 ? t("mismatch") : null)} testId="auth-new-password2" />
             {needFactor ? (
@@ -481,6 +545,38 @@ export function AuthFlow(p: AuthFlowProps) {
           <div className="mt-5"><Button full onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</Button></div>
         </>,
         "auth-reset-done-screen",
+      );
+    case "linkWait":
+      return layout("checking", <p className="m-0 text-center text-[16px]" role="status" aria-live="polite" data-testid="auth-link-wait">{t("linkOpening")}</p>, "auth-link-wait-screen");
+    case "linkElsewhere":
+      return layout(
+        "linkElsewhereTitle",
+        <>
+          <span className="mx-auto mb-3 mt-1 grid place-items-center text-[#800020]"><DsIcon name="mail" size={52} stroke={1.5} /></span>
+          <p className="mb-3.5 mt-0 text-center" data-testid="auth-link-elsewhere-body">{t("linkElsewhere")}</p>
+          <Button full kind="secondary" onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</Button>
+        </>,
+        "auth-link-elsewhere-screen",
+      );
+    case "recoveryCancel":
+      return layout(
+        "recCancelTitle",
+        <>
+          <p className="mb-3.5 mt-0 text-center" data-testid="auth-rec-cancel-body">{t("recCancelBody")}</p>
+          <ErrorLine text={err} />
+          <Button full busy={busy} onClick={() => void run(async () => (await api.recoveryCancel(screen.token), go({ s: "recoveryCancelled" })))} testId="auth-rec-cancel">{t("recCancelBtn")}</Button>
+          <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>
+        </>,
+        "auth-rec-cancel-screen",
+      );
+    case "recoveryCancelled":
+      return layout(
+        "recCancelTitle",
+        <>
+          <SuccessState title={t("recCancelledShort")} text={t("recCancelled")} testId="auth-rec-cancelled" />
+          <div className="mt-5"><Button full onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</Button></div>
+        </>,
+        "auth-rec-cancelled-screen",
       );
   }
 }

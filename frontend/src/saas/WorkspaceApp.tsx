@@ -20,6 +20,7 @@ import { IntegrationsCtx } from "./auth/extrasLogic";
 import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
 import { AuthFlow } from "./auth/AuthScreens";
 import { inviteFromHash, pageInvite } from "./auth/authErrors";
+import { emailLinkFromHash } from "./auth/emailLink";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
 import type { Lang } from "./shell/i18n";
@@ -32,6 +33,7 @@ type Step = "email" | "code" | "mfa" | "ready";
  * on), the M10 sign-in (password, then the authenticator, a passkey or Google as the server allows) shows;
  * otherwise the dev sign-in below (email code). A one-time setup link (#/setup?t=, the first platform admin;
  * #/staff/reset?t=, a staff reset) first shows "Set your password". The token leaves the address bar at once.
+ * So do the account email links (#/create?t= invitation, #/create/verify?t=, #/forgot/reset?t=, #/recovery/cancel?t=).
  */
 export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { client: HttpClient; ws: Ws; onDone: (me: Me) => void; resumed?: boolean }) {
   const [accounts] = useState(() => httpAccounts(client));
@@ -49,6 +51,13 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { clien
     const h = inviteFromHash(window.location.hash);
     if (h) window.history.replaceState(null, "", window.location.pathname + window.location.search);
     return pageInvite() ?? h;
+  });
+  // M10 final, links track: the confirmation, reset and recovery-cancel emails open this page at
+  // #/create/verify?t=, #/forgot/reset?t= or #/recovery/cancel?t=; read once, cleared at once, sent only in a body.
+  const [emailLink] = useState(() => {
+    const l = emailLinkFromHash(window.location.hash);
+    if (l) window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    return l;
   });
   useEffect(() => {
     let live = true;
@@ -71,6 +80,7 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false }: { clien
         lang={lang}
         onLang={setLang}
         invite={invite}
+        emailLink={emailLink}
         onSignedIn={async () => onDone(await client.me())}
       />
     );

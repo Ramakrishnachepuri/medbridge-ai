@@ -56,6 +56,17 @@ export function hrefFor(d: Dest): string {
   return known.section ? `${known.path}#${known.section}` : known.path;
 }
 
+/**
+ * After accepting a clinic's invitation on a workspace page (NoAccess > Invitations for you): the page of the
+ * role just accepted when it is another workspace (a doctor invited as staff lands on admin.html, and opens
+ * doctor.html), or undefined to stay on this page and reload it. Always an allowlisted same-origin href.
+ */
+export function pageAfterAccept(role: string, current: Ws): string | undefined {
+  const id = Object.prototype.hasOwnProperty.call(ROLE_DEST, role) ? ROLE_DEST[role] : undefined;
+  const d = id ? DESTINATIONS.find((x) => x.id === id) : undefined;
+  return d && d.ws !== current ? hrefFor(d) : undefined;
+}
+
 /** The admin section a page hash asks for, only when it is one of the two fixed values. */
 export function adminSectionFrom(hash: string): AdminSection | undefined {
   return hash === "#clinic" ? "clinic" : hash === "#platform" ? "platform" : undefined;

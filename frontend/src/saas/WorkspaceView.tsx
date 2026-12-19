@@ -35,7 +35,7 @@ import { tp } from "./patient/i18n";
 import { SafetyFooter } from "./patient/SafetyFooter";
 import { destOf, shellWsFor } from "./shell/route";
 import { placesFor, type ShellWs } from "./shell/workspaces";
-import { type AdminSection as SignInSection, type Dest, tenantForSection } from "./signinRoutes";
+import { type AdminSection as SignInSection, type Dest, pageAfterAccept, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
 import { deviceZone } from "./shell/zone";
 import { REVEAL_MARGIN, revealStart, useReveal } from "./ui/reveal";
@@ -51,11 +51,21 @@ const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
 const DEFAULT_TAB: Record<ShellWs, string> = { doctor: "today", patient: "home", family: "people", clinic_admin: "appointments", platform_admin: "home" };
 const QUEUE_ROLES = ["front_desk", "tenant_admin", "doctor_assistant"];
 
-export function NoAccess({ ws, client }: { ws: string; client?: SaasClient }) {
+/** Where Accept on a clinic invitation goes: the accepted role's own page, or this page again. Tests pass a fake. */
+const browserGo = { assign: (href: string) => window.location.assign(href), reload: () => window.location.reload() };
+
+export function NoAccess({ ws, client, go = browserGo }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void } }) {
+  // M10 final: a doctor invited as staff creates the account on admin.html; once they accept the clinic's doctor
+  // invitation here, doctor.html opens (admin.html is not their workspace) instead of reloading this page.
+  const accepted = (role: string) => {
+    const href = pageAfterAccept(role, ws as Ws);
+    if (href) go.assign(__REVIEW_ENV__ ? href : `.${href}`);
+    else go.reload();
+  };
   return (
     <div className="grid gap-3" data-testid="ws-no-access">
       <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice>
-      {client?.admin ? <MyInvitations api={client.admin} onAccepted={() => window.location.reload()} /> : null}
+      {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} /> : null}
     </div>
   );
 }

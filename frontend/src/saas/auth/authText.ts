@@ -100,6 +100,17 @@ export const AUTH_TEXT = Object.freeze({
   saved: ["Password saved. Sign in with your new password.", "పాస్‌వర్డ్ సేవ్ అయింది. కొత్త పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి.", "पासवर्ड सेव हो गया। नए पासवर्ड से साइन इन करें।"],
   pending: ["Your reset is waiting for the 24-hour safety delay. We emailed you.", "మీ రీసెట్ 24 గంటల భద్రతా విరామం కోసం ఆగుతోంది. మీకు ఈమెయిల్ పంపాము.", "आपका रीसेट 24 घंटे की सुरक्षा अवधि का इंतज़ार कर रहा है। हमने आपको ईमेल किया है।"],
   savedShort: ["Password saved", "పాస్‌వర్డ్ సేవ్ అయింది", "पासवर्ड सेव हो गया"],
+  // M10 final, links track: the links in the confirmation, reset and recovery emails open a workspace page
+  linkOpening: ["Opening your email link...", "మీ ఈమెయిల్ లింక్ తెరుస్తున్నాం...", "आपका ईमेल लिंक खोला जा रहा है..."],
+  linkElsewhereTitle: ["Open the link where you asked", "మీరు అడిగిన చోటే లింక్ తెరవండి", "लिंक वहीं खोलें जहाँ आपने माँगा था"],
+  linkElsewhere: ["This link works only in the browser where you asked for it, while that MedBridge page is still open. Open the link there, or type the code from the email on that page.", "మీరు ఏ బ్రౌజర్‌లో అడిగారో అందులోనే, ఆ MedBridge పేజీ ఇంకా తెరిచి ఉన్నప్పుడే ఈ లింక్ పని చేస్తుంది. లింక్‌ను అక్కడ తెరవండి, లేదా ఈమెయిల్‌లోని కోడ్‌ను ఆ పేజీలో టైప్ చేయండి.", "यह लिंक केवल उसी ब्राउज़र में काम करता है जहाँ आपने इसे माँगा था, जब तक वह MedBridge पेज खुला है। लिंक वहीं खोलें, या ईमेल वाला कोड उस पेज पर लिखें।"],
+  linkOpenedElsewhere: ["Your email link was opened in another tab. Please carry on there.", "మీ ఈమెయిల్ లింక్ వేరే ట్యాబ్‌లో తెరవబడింది. దయచేసి అక్కడ కొనసాగండి.", "आपका ईमेल लिंक दूसरे टैब में खुला है। कृपया वहीं आगे बढ़ें।"],
+  linkReady: ["Your email link is confirmed. Choose a new password.", "మీ ఈమెయిల్ లింక్ నిర్ధారించబడింది. కొత్త పాస్‌వర్డ్ ఎంచుకోండి.", "आपके ईमेल लिंक की पुष्टि हो गई। नया पासवर्ड चुनें।"],
+  recCancelTitle: ["Cancel account recovery", "ఖాతా రికవరీని రద్దు చేయండి", "खाता रिकवरी रद्द करें"],
+  recCancelBody: ["Someone asked to recover your MedBridge account without its second sign-in step. If this was not you, cancel it now. Your password stays the same.", "రెండో సైన్ ఇన్ అడుగు లేకుండా మీ MedBridge ఖాతాను రికవర్ చేయమని ఎవరో అడిగారు. అది మీరు కాకపోతే, ఇప్పుడే రద్దు చేయండి. మీ పాస్‌వర్డ్ మారదు.", "किसी ने दूसरे साइन इन कदम के बिना आपका MedBridge खाता रिकवर करने को कहा है। अगर यह आप नहीं थे, तो इसे अभी रद्द करें। आपका पासवर्ड वही रहेगा।"],
+  recCancelBtn: ["Cancel the recovery", "రికవరీని రద్దు చేయండి", "रिकवरी रद्द करें"],
+  recCancelled: ["If a recovery was waiting, it is cancelled. Your password and sign-in stay the same.", "రికవరీ ఆగి ఉంటే, అది రద్దయింది. మీ పాస్‌వర్డ్, సైన్ ఇన్ మారవు.", "अगर कोई रिकवरी रुकी हुई थी, तो वह रद्द हो गई है। आपका पासवर्ड और साइन इन वही रहेंगे।"],
+  recCancelledShort: ["Recovery cancelled", "రికవరీ రద్దయింది", "रिकवरी रद्द हो गई"],
   // M10 Phase 2b: checked when the button is pressed, shown under the field
   needEmail: ["Enter your email address.", "మీ ఈమెయిల్ చిరునామా ఇవ్వండి.", "अपना ईमेल पता लिखें।"],
   needPassword: ["Enter your password.", "మీ పాస్‌వర్డ్ ఇవ్వండి.", "अपना पासवर्ड लिखें।"],
