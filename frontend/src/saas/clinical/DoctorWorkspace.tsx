@@ -648,6 +648,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
   const { d, pts } = useDoctorData(api, tenant);
   const [filter, setFilter] = useState<"waiting" | "signed">("waiting");
   const [msg, setMsg] = useState<string | null>(null);
+  const amending = usePending(); // UAT fix: Amend pressed twice opens one amendment
   const pending = pendingOf(d);
   const name = (id: string) => pts?.find((p) => p.patient_id === id)?.name || "A patient";
   const openPending = async (pid: string, nid: string) => {
@@ -685,7 +686,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
                     <span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.status === "amended" ? dx(lang, "Replaced by a newer version") : n.label}</span></span>
                     {n.unreadable ? <p className="m-0 text-muted" data-testid="notes-signed-unreadable">{dx(lang, "This note could not be opened. It stays on record. Please tell the MedBridge team.")}</p> : <p className="m-0">{n.body.assessment}</p>}
                     {canAmend(n) ? (
-                      <span><Button kind="secondary" small icon="edit" testId="notes-amend" onClick={() => void (async () => { setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } })()}>{pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
+                      <span><Button kind="secondary" small icon="edit" testId="notes-amend" busy={amending.pending === n.id} disabled={amending.pending !== null && amending.pending !== n.id} onClick={() => void (async () => { if (!amending.start(n.id)) return; setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } finally { amending.end(); } })()}>{amending.pending === n.id ? pt(lang, "wait") : pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
                     ) : null}
                   </li>
                   ); }}
@@ -732,6 +733,7 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
   const { d, pts, err, reload } = useDoctorData(api, tenant);
   const [msg, setMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const marking = usePending(); // UAT fix: Mark done pressed twice sends once
   if (err) return <ErrorState text={err} lang={lang} testId="fu-error" />;
   if (!d || !pts) return <LoadingState text={dx(lang, "Loading follow-ups.")} lang={lang} />;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
@@ -754,7 +756,7 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
                     lead={<InitialsAvatar name={name(f.patient_id)} light />}
                     title={name(f.patient_id)}
                     sub={`${f.title}, by ${fmtDay(f.due_on)}`}
-                    end={<Button kind="secondary" small icon="check" onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } }} testId="fu-done">{dx(lang, "Mark done")}</Button>}
+                    end={<Button kind="secondary" small icon="check" busy={marking.pending === f.id} disabled={marking.pending !== null && marking.pending !== f.id} onClick={async () => { if (!marking.start(f.id)) return; try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } finally { marking.end(); } }} testId="fu-done">{marking.pending === f.id ? pt(lang, "wait") : dx(lang, "Mark done")}</Button>}
                     testId="fu-row"
                   />
                 </li>
@@ -850,13 +852,18 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
   const [err, setErr] = useState<string | null>(null);
   const openChart = useCallback((p: string) => (setPid(p), setChart(true), setTab("patients")), [setTab]);
   const openConsult = useCallback((p: string, e: string, appt: string | null = null, step = 0) => (setPid(p), setEid(e), setApptId(appt), setStartStep(step), setTab("consultations")), [setTab]);
+  const starting = useRef(false); // UAT fix: Start visit pressed twice opens one visit
   const startFor = useCallback(
     async (p: DoctorPatient) => {
+      if (starting.current) return;
+      starting.current = true;
       setErr(null);
       try {
         openConsult(p.patient_id, await api.openEncounter(tenant, p.patient_id, p.next_appointment?.mode ?? "video", p.next_appointment?.id ?? null), p.next_appointment?.id ?? null);
       } catch (e) {
         setErr(errText(e));
+      } finally {
+        starting.current = false;
       }
     },
     [api, tenant, openConsult],

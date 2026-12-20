@@ -117,6 +117,8 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" 
   const [rec, setRec] = useState<PatientRecord | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [mode, setMode] = useState("video");
+  const [starting, setStarting] = useState(false);
+  const startRef = useRef(false);
   // M10 Phase 2b (d-patients): All, or only the patients with a follow-up due (from the doctor's dashboard)
   const [only, setOnly] = useState<"all" | "due">("all");
   const [due, setDue] = useState<Set<string>>(new Set());
@@ -183,11 +185,14 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" 
                   <option value="video">{dx(lang, "Video")}</option><option value="audio">{dx(lang, "Audio")}</option><option value="text">{dx(lang, "Text")}</option><option value="in_person">{dx(lang, "In person")}</option>
                 </select>
               </label>
-              <Button testId="start-consult" onClick={async () => {
+              <Button testId="start-consult" busy={starting} onClick={async () => {
+                if (startRef.current) return; // UAT fix: a double press opens one visit
+                startRef.current = true;
+                setStarting(true);
                 try {
                   onConsult(await api.openEncounter(tenant, rec.patient.id, mode, appt?.id ?? null));
-                } catch (e) { setErr(errText(e)); }
-              }}>{dv(lang, "startVisit")}</Button>
+                } catch (e) { setErr(errText(e)); } finally { startRef.current = false; setStarting(false); }
+              }}>{starting ? pt(lang, "wait") : dv(lang, "startVisit")}</Button>
             </div>
             <div className={`${card} flex flex-wrap items-center gap-2`} data-testid="chart-access">
               <CanSee items={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} notShared={(["reports", "medicines", "notes", "prescriptions"] as const).filter((a) => !rec.areas[a]).map((a) => dx(lang, AREA_WORD[a]))} />

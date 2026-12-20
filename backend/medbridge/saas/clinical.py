@@ -489,12 +489,24 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     # ---------------- encounters and scribe ----------------
     @app.post("/api/v2/encounters", status_code=201)
-    def open_encounter(body: EncounterIn, c: Ctx = ctx_dep):
+    def open_encounter(body: EncounterIn, response: Response, c: Ctx = ctx_dep):
         doctor_ctx(c)
         pid = str(body.patient_id)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             h.patient_or_404(cur, c, pid)
+            # UAT fix: Start visit pressed twice opens the visit the first press opened (same patient, same
+            # appointment, still open, this doctor), never a second open visit
+            once(cur, f"encounter:{pid}")
+            cur.execute(
+                "SELECT id FROM encounters WHERE patient_id = %s AND doctor_id = my_doctor_id() AND status = 'open' AND appointment_id IS NOT DISTINCT FROM %s"
+                " AND mode_used = %s AND started_at > now() - interval '12 hours' ORDER BY started_at DESC LIMIT 1",
+                (pid, str(body.appointment_id) if body.appointment_id else None, body.mode),
+            )
+            live = cur.fetchone()
+            if live:
+                response.status_code = 200
+                return {"id": str(live["id"]), "duplicate": True}
             with guarded(cur, c, "encounter.open", "encounter", None, pid):
                 cur.execute(
                     "INSERT INTO encounters (tenant_id, patient_id, doctor_id, appointment_id, mode_used, consent_basis, identity_checked, age_checked)"
