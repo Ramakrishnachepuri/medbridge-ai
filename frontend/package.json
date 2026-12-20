@@ -11,6 +11,7 @@
     "dev:demo": "cross-env VITE_DEMO=1 vite",
     "build": "node scripts/build-demo-data.mjs && tsc -b && vite build",
     "build:demo": "node scripts/build-demo-data.mjs && tsc -b && cross-env VITE_DEMO=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs",
+    "build:review": "node scripts/build-demo-data.mjs && tsc -b && cross-env VITE_DEMO=1 vite build --outDir dist-review",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",
