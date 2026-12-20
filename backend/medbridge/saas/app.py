@@ -157,14 +157,22 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # database means a new deploy); sealed or unknown is checked again on the next request.
     gate = {"open": False}
     synthetic = {"problem": None}
+    role = {"problem": None}
 
     def gate_state() -> str:
-        """'open', 'sealed', 'synthetic' (prod: the database holds the synthetic seed) or 'unknown'
+        """'open', 'sealed', 'synthetic' (prod: the database holds the synthetic seed), 'role' (prod: the
+        login role of SAAS_DATABASE_URL is unsafe or not the database owner, prod_guard C10) or 'unknown'
         (database unreachable or not migrated)."""
         if gate["open"]:
             return "open"
         try:
             with tx("mb_auth") as cur:
+                if s.env == "prod":
+                    from . import prod_guard as _pg
+
+                    role["problem"] = _pg.check_database_role(cur)
+                    if role["problem"]:
+                        return "role"
                 cur.execute("SELECT mb.restore_gate_open() AS open")
                 is_open = bool(cur.fetchone()["open"])
                 if is_open and s.env == "prod":  # PROD-B1 C8: production never serves the synthetic seed
@@ -186,8 +194,26 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         except Exception:  # noqa: BLE001 - database not reachable: the gate fails closed per request
             return False
 
+    def role_refused() -> str | None:
+        """prod_guard C10 on a plain connection (no SET ROLE, no schema needed): the refusal text or None. An
+        unreachable database does not stop the start (the per-request check fails closed)."""
+        import psycopg
+
+        from . import prod_guard as _pg
+
+        try:
+            with psycopg.connect(s.database_url, autocommit=True, connect_timeout=15) as conn, conn.cursor() as cur:
+                return _pg.check_database_role(cur)
+        except psycopg.Error:
+            return None
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        if s.env == "prod":
+            # C10: never start on Neon's default neondb_owner/neondb or any role that bypasses FORCE RLS
+            refused = await run_in_threadpool(role_refused)
+            if refused:
+                raise RuntimeError(refused)
         # Refuse to start on a sealed database: nothing of a restored backup is served before the replay.
         # An unreachable database does not stop the start (the per-request check below fails closed).
         st = await run_in_threadpool(gate_state)
@@ -197,6 +223,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             )
         if st == "synthetic":
             raise RuntimeError(str(synthetic["problem"]))
+        if st == "role":
+            raise RuntimeError(str(role["problem"]))
         if verify_on and flags.verification_writes:
             # D5 writes: refuse to start once the verification clinic was removed (a stale switch left on)
             gone = await run_in_threadpool(verification_missing)
@@ -235,7 +263,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         if request.url.path != "/api/v2/health" and request.method != "OPTIONS":
             st = "open" if gate["open"] else await run_in_threadpool(gate_state)
             if st != "open":
-                code = {"sealed": "restore_pending", "synthetic": "synthetic_data_refused"}.get(st, "database_unavailable")
+                code = {"sealed": "restore_pending", "synthetic": "synthetic_data_refused", "role": "database_role_refused"}.get(st, "database_unavailable")
                 return JSONResponse({"error": code, "message": "The service is not open yet. Please try again later."}, status_code=503)
         if verify_on and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in verification.WRITE_ALLOW:
             # D5: a verification session is read-only unless PROD_VERIFICATION_WRITES is on, and then may write
@@ -310,6 +338,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 ok = cur.fetchone()["ok"] == 1
         except Exception:  # noqa: BLE001 - report, never leak
             ok = False
+        if ok and gate_state() == "role":  # C10: never served on an unsafe database role (names nothing)
+            return JSONResponse({"status": "refused", "env": s.env, "database": "role_refused"}, status_code=503)
         if ok and gate_state() != "open":  # M9 revoke: a sealed restored database is not healthy yet
             return JSONResponse({"status": "restore_pending", "env": s.env, "database": "sealed"}, status_code=503)
         body = {"status": "ok" if ok else "degraded", "env": s.env, "database": "ok" if ok else "unavailable"}

@@ -47,7 +47,7 @@ from fastapi.responses import JSONResponse
 from psycopg.rows import dict_row
 from pydantic import BaseModel, Field
 
-from . import client_ip, cookies, fieldcrypt, secretbox, totp
+from . import client_ip, cookies, fieldcrypt, prod_guard, secretbox, totp
 from .settings import SaasSettings, get_saas_settings
 
 NAME = "MedBridge Verification Clinic"
@@ -607,6 +607,11 @@ def main(argv: list[str] | None = None) -> int:
     s = get_saas_settings()
     if s.env != "prod":
         print("the verification clinic is for production only (SAAS_ENV=prod)", file=sys.stderr)
+        return 2
+    try:
+        prod_guard.require_database_role(s.database_url)  # C10: mb_owner on its own database only
+    except prod_guard.ProdStartRefused as e:
+        print(str(e), file=sys.stderr)
         return 2
     try:
         if a.action == "status":

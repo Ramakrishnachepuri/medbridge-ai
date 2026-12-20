@@ -38,6 +38,7 @@ import secrets
 import sys
 import uuid
 
+from . import prod_guard
 from .accounts import sha as _sha  # the same hash the setup page's staff-reset/complete checks
 from .settings import get_saas_settings
 from .verification import PLATFORM_TENANT, _connect
@@ -155,6 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     s = get_saas_settings()
     if s.env != "prod":
         print("the bootstrap is for production only (SAAS_ENV=prod)", file=sys.stderr)
+        return 2
+    try:
+        prod_guard.require_database_role(s.database_url)  # C10: mb_owner on its own database only
+    except prod_guard.ProdStartRefused as e:
+        print(str(e), file=sys.stderr)
         return 2
     try:
         if a.action == "status":

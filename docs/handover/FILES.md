@@ -586,7 +586,7 @@ The API applies these itself at start (`migrate --seed` on review, `migrate` on 
 | `review-enrol-farah-value.py` | Makes the one-time value for the sixth review account, on the owner's computer |
 | `review-tls-proxy.mjs`, `fake-resend.mjs` | Review e2e only: a local HTTPS proxy and a local fake of the Resend API |
 | `prod/prod-db.sh` | Production connection rules (Neon, `verify-full`) |
-| `prod/neon-owner.sql`, `prod/platform-tenant.sql` | One-time Neon owner without BYPASSRLS; the platform organisation on a new production database |
+| `prod/neon-owner.sql`, `prod/platform-tenant.sql`, `prod/neondb-cleanup.sql` | One-time Neon owner without BYPASSRLS; the platform organisation on a new production database (refuses any role but a plain owner of its database); the one-time repair after migrations ran on Neon's default `neondb_owner`/`neondb` (2026-12-20) |
 | `prod/backup.sh`, `prod/verify-backup.sh`, `prod/restore.sh`, `prod/hmac_tag.py`, `prod/prune-backups.py` | Owner-run production backup, check, restore, tamper tag, retention ([PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md)) |
 | `prod/rls-check.sql` | Read-only data protection check on production |
 | `prod/post-production-checks.sh`, `prod/verification_pass.py` | Read-only checks over public HTTPS after a deploy (with D5, an authenticated read-only pass) |

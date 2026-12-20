@@ -4,6 +4,33 @@
 -- accounts become members of it, so production needs this one REAL (is_synthetic = false) row before anyone
 -- can sign in. Idempotent. Run as mb_owner over verify-full:
 --   psql "$MB_PROD_OWNER_URL" -X -v ON_ERROR_STOP=1 -f scripts/prod/platform-tenant.sql
+-- role guard: begin
+-- C10 (backend/medbridge/saas/prod_guard.py, live finding 2026-12-20): refuse Neon's default neondb_owner on
+-- neondb and any login role that is a superuser, has BYPASSRLS, is directly or indirectly a member of a role
+-- that has either (neon_superuser), or does not own this database. Names the role and database, nothing else.
+DO $guard$
+DECLARE me RECORD; priv TEXT; why TEXT := '';
+BEGIN
+  SELECT oid, rolname, rolsuper, rolbypassrls INTO me FROM pg_roles WHERE rolname = session_user;
+  IF me.rolsuper THEN why := why || '; the role is a superuser'; END IF;
+  IF me.rolbypassrls THEN why := why || '; the role has BYPASSRLS'; END IF;
+  FOR priv IN
+    WITH RECURSIVE up(oid) AS (
+      SELECT m.roleid FROM pg_auth_members m WHERE m.member = me.oid
+      UNION SELECT m.roleid FROM pg_auth_members m JOIN up ON m.member = up.oid)
+    SELECT r.rolname FROM pg_roles r WHERE r.oid IN (SELECT oid FROM up) AND (r.rolsuper OR r.rolbypassrls) ORDER BY 1
+  LOOP
+    why := why || format('; the role is a member of %s (superuser or BYPASSRLS)', priv);
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = current_database() AND datdba = me.oid) THEN
+    why := why || format('; the role does not own database %s', current_database());
+  END IF;
+  IF why <> '' THEN
+    RAISE EXCEPTION 'production database role refused: connected as role % to database %: %. Use the mb_owner connection string for database medbridge (PRODUCTION-CUTOVER.md N4)',
+      me.rolname, current_database(), substr(why, 3);
+  END IF;
+END $guard$;
+-- role guard: end
 SET search_path = mb, public;
 DO $$
 DECLARE r RECORD;

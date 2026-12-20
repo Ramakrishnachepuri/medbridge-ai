@@ -5,9 +5,11 @@ A template database is built once from db/migrations + db/seed; every test gets 
 
 from __future__ import annotations
 
+import functools
 import os
 import time
 import uuid
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -126,6 +128,47 @@ def db_url(template_db, monkeypatch):
 def is_superuser(url: str) -> bool:
     with psycopg.connect(url, autocommit=True) as c:
         return bool(c.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0])
+
+
+@functools.cache
+def admin_is_superuser() -> bool:
+    try:
+        return is_superuser(ADMIN_URL)
+    except psycopg.Error:
+        return False
+
+
+@pytest.fixture
+def real_role_guard():
+    """Requested by a test that must run the production database role guard for real on every server."""
+    return None
+
+
+@pytest.fixture(autouse=True)
+def _prod_role_guard_on_a_superuser_server(request, monkeypatch):
+    """The production database role guard (prod_guard.check_database_role, live finding 2026-12-20) refuses a
+    superuser login on SAAS_ENV=prod by design. The default CI job and local runs connect as the server's
+    superuser, so there the SAAS_ENV=prod tests that are about something else see the guard pass. The
+    non-superuser owner job (Render-like, the production owner's privileges) runs the real guard in every test,
+    and test_prod_db_role_guard.py runs it for real in both jobs (fixture real_role_guard)."""
+    if "real_role_guard" in request.fixturenames or not admin_is_superuser():
+        yield
+        return
+    from medbridge.saas import prod_guard
+
+    monkeypatch.setattr(prod_guard, "check_database_role", lambda cur, setting="SAAS_DATABASE_URL": None, raising=False)
+    yield
+
+
+def platform_tenant_sql(url: str) -> str:
+    """scripts/prod/platform-tenant.sql as the tests run it. On a superuser server (the default job) its role
+    guard block (between the two "role guard" marker lines) is left out, for the same reason as above; the
+    non-superuser job runs the file exactly as written."""
+    text = (Path(__file__).resolve().parents[2] / "scripts/prod/platform-tenant.sql").read_text()
+    if not is_superuser(url):
+        return text
+    start, end = text.index("-- role guard: begin"), text.index("-- role guard: end")
+    return text[:start] + text[end:]
 
 
 @pytest.fixture

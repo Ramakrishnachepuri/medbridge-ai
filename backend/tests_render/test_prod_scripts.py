@@ -211,3 +211,23 @@ def test_rehearsal_runs_the_api_in_prod_mode():
     text = (PROD / "rehearse-local.sh").read_text()
     assert "SAAS_ENV=prod AUTH_PROVIDER=local" in text and "EXPECT_ENV=prod" in text and "EXPECT_ENV=review" not in text
     assert "migrate --seed with SAAS_ENV=prod" in text and "PROD_VERIFICATION_ACCOUNTS=on" in text
+
+
+def test_platform_tenant_sql_starts_with_the_production_role_guard():
+    """C10 (live finding 2026-12-20): the file refuses Neon's default neondb_owner on neondb before it touches
+    anything (run for real in tests_saas/test_prod_db_role_guard.py and rehearsal step F1)."""
+    sql = (PROD / "platform-tenant.sql").read_text()
+    guard = sql[sql.index("-- role guard: begin") : sql.index("-- role guard: end")]
+    assert sql.index("-- role guard: end") < sql.index("INSERT INTO mb.tenants")
+    for w in ("session_user", "rolsuper", "rolbypassrls", "pg_auth_members", "datdba", "RAISE EXCEPTION 'production database role refused"):
+        assert w in guard, w
+
+
+def test_neondb_cleanup_only_runs_as_neondb_owner_on_neondb_with_the_confirmation():
+    sql = (PROD / "neondb-cleanup.sql").read_text()
+    assert "\\set ON_ERROR_STOP on" in sql and "confirm=remove-medbridge-from-neondb" in sql
+    assert "IF session_user <> 'neondb_owner' OR current_database() <> 'neondb' THEN" in sql
+    assert sql.index("IF session_user <> 'neondb_owner'") < sql.index("DROP SCHEMA")
+    assert "DROP SCHEMA IF EXISTS mb, mb_auth, mb_gate, mb_meta CASCADE" in sql
+    assert "DROP DATABASE" not in sql.upper() and "mb_owner'" not in sql.split("ARRAY[")[1].split("]")[0]
+    assert "m.admin_option" in sql  # only roles neondb_owner itself created

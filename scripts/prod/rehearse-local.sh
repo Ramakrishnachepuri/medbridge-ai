@@ -18,6 +18,9 @@
 #      over verify-full; scripts/prod/local_render_site.py serves the web build with render.production.yaml's
 #      headers and routes over HTTPS; scripts/prod/post-production-checks.sh passes (EXPECT_ENV=prod); the same
 #      site WITHOUT the Blueprint headers fails the checks (negative test).
+#   F1. the production database role guard: migrate, bootstrap, verification, platform-tenant.sql and the API
+#      refuse Neon's default neondb_owner on neondb, mb_owner on a database it does not own, and a role that is
+#      only indirectly a member of neon_superuser; nothing is created.
 #   G. PROD start-up refusals: a weakened safeguard (cookie, host, key, review token, registration), the
 #      seeded database, the old placeholder and the supabase stub each stop the start.
 #   H. D5 (owner decision, rehearsal only): the verification clinic script, the API with
@@ -158,6 +161,46 @@ psql "$PROD_A" -XtAc "SELECT count(*) FROM pg_namespace WHERE nspname = 'mb'" | 
 ok "production migrations as mb_owner over verify-full: $(grep -c '^applied migrations/' "$W/migrate-prod.log") applied, $(grep -c '^applied seed/' "$W/migrate-prod.log") seed files"
 psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/platform-tenant.sql" 2>&1 | grep -q "platform tenant: MedBridge platform, real" && ok "platform tenant (PROD-G10): real, created by scripts/prod/platform-tenant.sql" || { echo "FAIL platform tenant"; exit 1; }
 psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/platform-tenant.sql" > /dev/null && ok "platform-tenant.sql is idempotent"
+
+step "F1. production database role guard (live finding 2026-12-20: the API ran on Neon's default URL, neondb_owner on neondb)"
+# Neon-like: neondb_owner is a member of neon_superuser (BYPASSRLS). A second Neon-style role that has no
+# BYPASSRLS of its own but belongs to neon_superuser owns its own database (an indirect membership only).
+rand > "$W/sec/member_a"
+psql -h "$W" -p 56050 -U postgres -qX -v ON_ERROR_STOP=1 -v pw="$(cat "$W/sec/member_a")" neondb <<'SQL'
+CREATE ROLE neon_superuser NOLOGIN BYPASSRLS CREATEDB CREATEROLE;
+GRANT neon_superuser TO neondb_owner;
+CREATE ROLE neon_mid NOLOGIN;
+GRANT neon_superuser TO neon_mid;
+CREATE ROLE neon_member LOGIN NOBYPASSRLS NOSUPERUSER PASSWORD :'pw';
+GRANT neon_mid TO neon_member;
+CREATE DATABASE neon_member_db OWNER neon_member;
+SQL
+NEON_DEFAULT="$(url neondb_owner "$W/sec/neon_a" 56050 neondb)"
+MB_ON_NEONDB="$(url mb_owner "$W/sec/owner_a" 56050 neondb)"
+MEMBER_OWN="$(url neon_member "$W/sec/member_a" 56050 neon_member_db)"
+for pair in "neondb_owner on neondb (Neon's default URL)|$NEON_DEFAULT" "mb_owner on neondb (not its owner)|$MB_ON_NEONDB" "neon_member (in neon_superuser through neon_mid) on its own database|$MEMBER_OWN"; do
+  label="${pair%%|*}"; u="${pair#*|}"
+  (cd "$repo/backend" && prod_env "$u" && expect_fail "migrate as $label" 2 "$PY" -m medbridge.saas.migrate)
+  (cd "$repo/backend" && prod_env "$u" && expect_fail "bootstrap status as $label" 2 "$PY" -m medbridge.saas.bootstrap status)
+  (cd "$repo/backend" && prod_env "$u" && expect_fail "verification status as $label" 2 "$PY" -m medbridge.saas.verification status)
+  expect_fail "platform-tenant.sql as $label" 3 psql "$u" -X -q -v ON_ERROR_STOP=1 -f "$here/platform-tenant.sql"
+  grep -q "production database role refused" "$W/ef.out" || { echo "FAIL platform-tenant.sql refusal text"; cat "$W/ef.out"; exit 1; }
+  [ "$(psql "$u" -XtAc "SELECT count(*) FROM pg_namespace WHERE nspname IN ('mb', 'mb_meta', 'mb_auth')")" = 0 ] && ok "nothing was created as $label" || { echo "FAIL schemas created as $label"; exit 1; }
+done
+(cd "$repo/backend" && prod_env "$NEON_DEFAULT" && "$PY" - <<'PY'
+from fastapi.testclient import TestClient
+from medbridge.saas.app import create_app
+try:
+    with TestClient(create_app()):
+        pass
+    raise SystemExit("FAIL the API started as neondb_owner on neondb")
+except RuntimeError as e:
+    msg = str(e)
+    assert "neondb_owner" in msg and "neondb" in msg and "SAAS_DATABASE_URL" in msg and "neon_superuser" in msg, msg
+    assert "postgresql://" not in msg and "@" not in msg, msg
+    print("OK   API start as neondb_owner on neondb refused:", msg[:200])
+PY
+) || exit 1
 psql "$PROD_A" -X -q -v ON_ERROR_STOP=1 -f "$here/rls-check.sql" | tail -1
 [ -d "$DIST" ] || { echo "FAIL no web build at $DIST"; exit 1; }
 start_api() {  # extra env assignments as arguments

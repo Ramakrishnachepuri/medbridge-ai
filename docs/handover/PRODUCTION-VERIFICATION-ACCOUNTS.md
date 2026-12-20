@@ -86,7 +86,9 @@ Every name says verification or synthetic; every address ends in `@example.test`
 Prerequisite: the production platform tenant exists (R6a). In the repo's `backend` folder, set the production
 values from your password manager (never typed into a chat):
 `read -rs SAAS_DATABASE_URL && read -rs SAAS_TOTP_KEY && read -rs SAAS_FIELD_KEY && read -rs SAAS_JWT_SECRET && export SAAS_DATABASE_URL SAAS_TOTP_KEY SAAS_FIELD_KEY SAAS_JWT_SECRET SAAS_ENV=prod AUTH_PROVIDER=local SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_DB_SSLMODE=verify-full SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`
-(`SAAS_DATABASE_URL` = `MB prod owner URL`; the keys = the API's values copied at R5). `SSL_CERT_FILE` is your
+(`SAAS_DATABASE_URL` = `MB prod owner URL`: user `mb_owner`, path `/medbridge`; check with
+`psql "$SAAS_DATABASE_URL" -XAtc 'SELECT current_user, current_database()'`, which must print `mb_owner|medbridge`;
+the commands refuse any other role or database; the keys = the API's values copied at R5). `SSL_CERT_FILE` is your
 computer's list of public certificate authorities: `/etc/ssl/certs/ca-certificates.crt` on Linux and WSL Ubuntu,
 `/etc/ssl/cert.pem` on macOS. The database driver (psycopg[binary]) carries its own OpenSSL, which looks for that
 list in a file most computers do not have, so `sslrootcert=system` trusts nothing without it and the commands

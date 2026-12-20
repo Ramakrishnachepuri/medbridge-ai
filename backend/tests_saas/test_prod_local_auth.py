@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 
 from medbridge.saas import migrate, prod_guard, settings, totp, verification
 
-from .conftest import ADMIN_URL, _drop_database, _url, is_superuser
+from .conftest import ADMIN_URL, _drop_database, _url, is_superuser, platform_tenant_sql
 
 ROOT = Path(__file__).resolve().parents[2]
 ORIGIN = "https://medbridge.rsprsai.com"
@@ -44,7 +44,7 @@ def prod_template():
     assert applied and not [v for v in applied if v.startswith("seed/")]
     with psycopg.connect(_url(name), autocommit=True) as c:
         for _ in range(2):  # idempotent
-            c.execute((ROOT / "scripts/prod/platform-tenant.sql").read_text())  # as the owner itself, as on production
+            c.execute(platform_tenant_sql(_url(name)))  # as the owner itself, as on production
     with _db(_url(name), autocommit=True) as c:
         assert c.execute("SELECT name, is_synthetic, kind::text FROM mb.tenants").fetchall() == [("MedBridge platform", False, "platform")]
     yield name

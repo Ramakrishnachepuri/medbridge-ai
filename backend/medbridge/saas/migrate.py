@@ -14,7 +14,7 @@ from datetime import datetime
 
 import psycopg
 
-from . import fieldcrypt
+from . import fieldcrypt, prod_guard
 from .settings import MIGRATIONS_DIR, SEED_DIR, SaasSettings, get_saas_settings
 
 
@@ -48,6 +48,10 @@ def apply(url: str, seed: bool = False, reset: bool = False, settings: SaasSetti
     st = settings or get_saas_settings()
     if seed and st.env == "prod":
         raise RuntimeError("production never loads the synthetic seed (--seed refused with SAAS_ENV=prod)")
+    if st.env == "prod":
+        # C10 (prod_guard): never Neon's default neondb_owner on neondb, never a role that bypasses FORCE RLS,
+        # always the owner of the database the migrations go into. Checked before anything is created.
+        prod_guard.require_database_role(url)
     seed_now = seed_now or seed_clock(os.environ.get("MB_SEED_NOW"))
     with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
         if seed:
@@ -96,7 +100,12 @@ def main(argv: list[str] | None = None) -> int:
     if a.seed and s.env == "prod":
         print("--seed is refused with SAAS_ENV=prod: production never loads the synthetic seed", file=sys.stderr)
         return 2
-    for v in apply(s.database_url, seed=a.seed, reset=a.reset):
+    try:
+        applied = apply(s.database_url, seed=a.seed, reset=a.reset)
+    except prod_guard.ProdStartRefused as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    for v in applied:
         print("applied", v)
     return 0
 

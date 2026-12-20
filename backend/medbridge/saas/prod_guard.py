@@ -27,6 +27,12 @@ API refuses to start otherwise, naming every safeguard that is missing.
                 holds synthetic seed users (`synthetic_problem`)
   C9 sign-up    public registration OFF unless the owner's approval is named (SAAS_PUBLIC_REGISTRATION_APPROVAL);
                 the default is off
+  C10 db role   the login role of SAAS_DATABASE_URL is not a superuser, has no BYPASSRLS, is not directly or
+                indirectly a member of a role that has either (Neon's neon_superuser), and owns
+                current_database() (`check_database_role`; live finding 2026-12-20: Neon's default URL,
+                neondb_owner on neondb, ran the migrations into the wrong database and would bypass FORCE
+                RLS). Checked by the API start (app.py), migrate, bootstrap and verification on SAAS_ENV=prod;
+                scripts/prod/platform-tenant.sql repeats it in SQL
 
 `require()` returns a Clearance that LocalDevAuthProvider needs in prod: no other code path can build the
 local provider on production without passing this check.
@@ -281,3 +287,75 @@ def synthetic_problem(cur, allowed_emails: tuple[str, ...] = ()) -> str | None:
     if n:
         return f"production start refused: the database holds {n} synthetic seed user(s); production never loads the synthetic seed (C8)"
     return None
+
+
+# ---------------------------------------------------------------- C10: the production database role
+# The login role (session_user: a later SET ROLE does not change it), its own attributes, every role it is a
+# member of directly or through other roles (whatever the grant's INHERIT or SET options: a member can take
+# them up) that is a superuser or has BYPASSRLS, and whether it owns the database it is connected to.
+ROLE_FACTS_SQL = """
+WITH RECURSIVE me AS (SELECT oid, rolname, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = session_user),
+up(oid) AS (
+  SELECT m.roleid FROM pg_auth_members m JOIN me ON m.member = me.oid
+  UNION
+  SELECT m.roleid FROM pg_auth_members m JOIN up ON m.member = up.oid
+)
+SELECT me.rolname::text AS role, current_database()::text AS database, me.rolsuper, me.rolbypassrls,
+       coalesce((SELECT array_agg(r.rolname::text ORDER BY r.rolname) FROM pg_roles r
+                 WHERE r.oid IN (SELECT oid FROM up) AND (r.rolsuper OR r.rolbypassrls)), '{}') AS privileged,
+       (SELECT d.datdba = me.oid FROM pg_database d WHERE d.datname = current_database()) AS owns_database
+FROM me
+"""
+
+
+def role_facts(cur) -> dict:
+    """What C10 decides on, read on an open connection (any role may read these catalogs)."""
+    from psycopg.rows import dict_row
+
+    with cur.connection.cursor(row_factory=dict_row) as c:
+        c.execute(ROLE_FACTS_SQL)
+        row = c.fetchone()
+    if row is None:  # session_user always exists; fail closed all the same
+        return {"role": "?", "database": "?", "rolsuper": True, "rolbypassrls": True, "privileged": [], "owns_database": False}
+    return {**row, "privileged": list(row["privileged"] or []), "owns_database": bool(row["owns_database"])}
+
+
+def role_problems(f: Mapping) -> list[str]:
+    found = []
+    if f["rolsuper"]:
+        found.append("the role is a superuser")
+    if f["rolbypassrls"]:
+        found.append("the role has BYPASSRLS")
+    for r in f["privileged"]:
+        found.append(f"the role is a member of {r} (superuser or BYPASSRLS)")
+    if not f["owns_database"]:
+        found.append(f"the role does not own database {f['database']}")
+    return found
+
+
+def role_refusal(f: Mapping, setting: str = "SAAS_DATABASE_URL") -> str | None:
+    """The refusal text, or None. Names the setting, the role and the database (not secrets), never the URL."""
+    found = role_problems(f)
+    if not found:
+        return None
+    return (
+        f"production database role refused: {setting} connects as role {f['role']} to database {f['database']}: "
+        + "; ".join(found)
+        + ". Use the mb_owner connection string for database medbridge (PRODUCTION-CUTOVER.md N4), never Neon's default"
+        " neondb_owner on neondb. Check with: psql \"$URL\" -Atc 'SELECT current_user, current_database()'"
+    )
+
+
+def check_database_role(cur, setting: str = "SAAS_DATABASE_URL") -> str | None:
+    """C10 on an open production connection: None when the role is safe, else the refusal text."""
+    return role_refusal(role_facts(cur), setting)
+
+
+def require_database_role(url: str, setting: str = "SAAS_DATABASE_URL") -> None:
+    """C10 for the command line entry points (migrate, bootstrap, verification): raises ProdStartRefused."""
+    import psycopg
+
+    with psycopg.connect(url, autocommit=True) as conn, conn.cursor() as cur:
+        msg = check_database_role(cur, setting)
+    if msg:
+        raise ProdStartRefused(msg)
