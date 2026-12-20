@@ -3,7 +3,8 @@
 // PostgreSQL 16 in dev mode, and one persistent browser profile per browser (closed and reopened between
 // phases, as a person closes the browser between deploys):
 //   A  v1.1.1 live: the person's own records are on the device (v1.1.1 schema, its own app shows them)
-//   B  deploy the new SaaS build over it: sign in, the device records are offered, backup file saved,
+//   B  deploy the new SaaS build over it: the root is the landing page and /records/ shows the same records (D1,
+//      2026-12-20); sign in, the device records are offered, backup file saved,
 //      consented import (cut mid-way, then Try again), sign out; the device database is byte for byte the same
 //   C  roll back to v1.1.1 (with the retiring /sw.js): v1.1.1 opens the same data, same counts, the SaaS
 //      service worker and its shell cache are gone
@@ -139,6 +140,15 @@ try {
   ctx = await launch();
   page = ctx.pages()[0] ?? (await ctx.newPage());
   const before = await accountReports();
+  // D1 (owner, 2026-12-20): the root is now the MedBridge landing page; v1.1.1 opens the same records at /records/
+  await page.goto(`${BASE}/`);
+  await page.getByTestId("landing").waitFor({ timeout: 15_000 });
+  step("B the root is the MedBridge landing page, no v1.1.1 form", (await page.getByTestId("start-personal").count()) === 0 && (await page.getByTestId("data-page").count()) === 0);
+  await page.goto(`${BASE}/records/#/data`);
+  await page.getByTestId("data-summary").waitFor({ timeout: 15_000 });
+  const summaryB = (await page.getByTestId("data-summary").innerText()).trim();
+  step("B /records/ is v1.1.1 with the same device records", summaryB === summaryA, summaryB);
+  step("B device database unchanged by opening /records/", (await dump(page)) === d0);
   await signIn(page);
   await page.getByTestId("lg-home-notice").waitFor({ timeout: 15_000 });
   step("B SaaS detects the v1.1.1 records and says so", true);
@@ -201,6 +211,12 @@ try {
   }
   const names = await page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith("mb-shell-")));
   step("C SaaS worker retired and no SaaS shell file cached", files === 0, `shell cache names ${JSON.stringify(names)}, files ${files}`);
+  // D1: a bookmark to /records/ forwards to the v1.1.1 root after the rollback (scripts/rollback/records-redirect.html)
+  await page.goto(`${BASE}/records/`);
+  await page.waitForURL(`${BASE}/`, { timeout: 15_000 });
+  await page.goto(`${BASE}/#/data`);
+  await page.getByTestId("data-summary").waitFor({ timeout: 15_000 });
+  step("C /records/ forwards to the v1.1.1 root, same data", (await page.getByTestId("data-summary").innerText()).trim() === summaryA);
   // v1.1.1 restore of the SaaS-made backup file on this device works (Load a backup file)
   await page.goto(`${BASE}/#/data`);
   await page.getByTestId("import-file").setInputFiles(join(OUT, `backup-${which}.json`));
