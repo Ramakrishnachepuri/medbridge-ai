@@ -132,6 +132,17 @@ def test_write_a_note_twice_opens_the_same_unsigned_note(kiran, owner):
     assert owner.execute("SELECT count(*) AS n FROM mb.clinical_notes WHERE encounter_id = %s", (eid,)).fetchone()[0] == 1
 
 
+def test_write_a_note_with_other_text_or_beside_an_ai_draft_still_opens_a_new_note(kiran, owner):
+    eid, nid = _visit(kiran)
+    other = kiran.post(f"/api/v2/encounters/{eid}/notes", json={**EMPTY, "subjective": "Another note (synthetic)"})
+    assert other.status_code == 201 and other.json()["id"] != nid
+    eid2 = encounter(kiran, P["ravi"])
+    draft = scribe(kiran, eid2)
+    manual = kiran.post(f"/api/v2/encounters/{eid2}/notes", json=EMPTY)
+    assert manual.status_code == 201 and manual.json()["id"] != draft["id"]
+    assert owner.execute("SELECT count(*) AS n FROM mb.clinical_notes WHERE encounter_id = %s", (eid2,)).fetchone()[0] == 2
+
+
 def test_stop_and_draft_twice_makes_one_ai_draft(kiran, owner):
     eid = encounter(kiran, P["ravi"])
     first = scribe(kiran, eid)

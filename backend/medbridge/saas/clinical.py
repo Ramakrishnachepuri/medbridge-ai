@@ -707,14 +707,21 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             e = encounter_or_404(cur, c, eid)
-            # UAT fix: "Write a note" pressed twice opens the unsigned note already there, never a second one
+            # UAT fix: "Write a note" pressed twice opens the doctor's own unsigned note already there with the
+            # same text, never a second one. Another text (or an AI draft on the visit) still opens a new note,
+            # as before.
             once(cur, f"note:{eid}")
-            cur.execute("SELECT id FROM clinical_notes WHERE encounter_id = %s AND status IN ('draft','ai_draft') ORDER BY created_at DESC LIMIT 1", (eid,))
+            cur.execute(
+                NOTE_SQL + " WHERE n.encounter_id = %s AND n.status = 'draft' AND n.provenance = 'human' ORDER BY n.created_at DESC LIMIT 1",
+                (eid,),
+            )
             live = cur.fetchone()
             if live:
-                response.status_code = 200
-                cur.execute(NOTE_SQL + " WHERE n.id = %s", (str(live["id"]),))
-                return {**note_(cur.fetchone()), "duplicate": True}
+                same = note_(live)
+                want = body.model_dump()
+                if all((same.get("body") or {}).get(k, "") == v for k, v in want.items()):
+                    response.status_code = 200
+                    return {**same, "duplicate": True}
             raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
             with guarded(cur, c, "note.create", "note", None, str(e["patient_id"])):
                 cur.execute(
