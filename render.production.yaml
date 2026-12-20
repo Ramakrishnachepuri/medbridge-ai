@@ -1,4 +1,4 @@
-# MedBridge SaaS | PRODUCTION Blueprint (Render, $0). NOT applied: nothing here exists on Render yet.
+# MedBridge SaaS | PRODUCTION Blueprint (Render, $0). Applied by the owner on 2026-12-20 (production workspace).
 #
 # This file is NOT render.yaml (the live v1.1.1 assistant API, service medbridge-api, branch main) and NOT
 # render.review.yaml (the review environment). Its two services have their OWN names, so applying it can
@@ -13,8 +13,9 @@
 # Rules (checked by CI, backend/tests_render/test_render_production_yaml.py):
 #   * every plan is free; no disk, scaling, preDeployCommand or extra instances; no card on the workspace
 #   * no key values here: generateValue or sync: false only; NEW keys, never copied from review
-#   * autoDeployTrigger off on both services; branch saas-production (a placeholder branch that does not exist
-#     until the owner approves production; nothing can build from it before then)
+#   * autoDeployTrigger off on both services; branch saas-production (created by Hark from the approved SHA).
+#     Creating the Blueprint still starts one first deploy of each service (seen 2026-12-20); after that only
+#     the owner's Manual Deploy builds
 #   * every integration flag OFF, public registration OFF, real patient onboarding OFF, no email sender
 #   * no database here: production data lives in Neon Free (Render free Postgres expires after 30 days and has
 #     no backups, https://render.com/docs/free)
@@ -63,12 +64,18 @@ services:
       - key: AUTH_PROVIDER
         value: local
       - key: SAAS_DATABASE_URL
-        sync: false # owner pastes the Neon DIRECT (unpooled) connection string of role mb_app_login, ending
-        # ?sslmode=verify-full&sslrootcert=system&channel_binding=require (runbook N4)
+        sync: false # owner pastes the Neon DIRECT (unpooled) connection string of role mb_owner for database
+        # medbridge, ending ?sslmode=verify-full&sslrootcert=system&channel_binding=require (runbook N4, R6b)
       # verify-full: TLS plus the server certificate and host name checked against the system CAs
       # (https://neon.com/docs/connect/connect-securely). The API refuses a weaker sslmode in the URL.
       - key: SAAS_DB_SSLMODE
         value: verify-full
+      # sslrootcert=system means "the CA file OpenSSL uses by default". psycopg[binary] bundles its own OpenSSL,
+      # whose default file (/usr/lib/psycopg-openssl/cert.pem) does not exist on Render, so without this the
+      # first production start failed with "certificate verify failed" (2026-12-20). OpenSSL reads
+      # SSL_CERT_FILE first: the image's CA bundle. Not a secret (a public file path).
+      - key: SSL_CERT_FILE
+        value: /etc/ssl/certs/ca-certificates.crt
       # Render generates each once (base64, 256-bit). NEW production values: never copied from review or
       # any other environment. Losing SAAS_FIELD_KEY makes names, reasons and notes unreadable: the owner
       # keeps an offline copy (PRODUCTION-DATA-PROTECTION.md K3).
@@ -214,6 +221,17 @@ services:
         name: Cache-Control
         value: no-cache # the v1.1.1 page (records/index.html) at its two addresses
       - path: /records/
+        name: Cache-Control
+        value: no-cache
+      # Render's * stays inside one path segment ("/*.css matches /tokens.css but not /assets/theme.css",
+      # https://render.com/docs/static-site-headers), so /*.html misses /records/index.html, and the exact rule
+      # /records/ did not apply to the folder request either (V1 run 1, 2026-12-20: Render's default
+      # "public, max-age=0, s-maxage=300" on /records/ and /records/index.html). "/blog/* matches /blog/ and
+      # all other paths under /blog/" (same page): these two cover both addresses.
+      - path: /records/*
+        name: Cache-Control
+        value: no-cache
+      - path: /records/index.html
         name: Cache-Control
         value: no-cache
       # The app-shell service worker (and, on a rollback, sw-retire.js in its place) is always revalidated.

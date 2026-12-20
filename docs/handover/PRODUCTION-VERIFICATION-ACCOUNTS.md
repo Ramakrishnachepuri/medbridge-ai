@@ -85,8 +85,12 @@ Every name says verification or synthetic; every address ends in `@example.test`
 
 Prerequisite: the production platform tenant exists (R6a). In the repo's `backend` folder, set the production
 values from your password manager (never typed into a chat):
-`read -rs SAAS_DATABASE_URL && read -rs SAAS_TOTP_KEY && read -rs SAAS_FIELD_KEY && read -rs SAAS_JWT_SECRET && export SAAS_DATABASE_URL SAAS_TOTP_KEY SAAS_FIELD_KEY SAAS_JWT_SECRET SAAS_ENV=prod AUTH_PROVIDER=local SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_DB_SSLMODE=verify-full`
-(`SAAS_DATABASE_URL` = `MB prod owner URL`; the keys = the API's values copied at R5). `API` below is the
+`read -rs SAAS_DATABASE_URL && read -rs SAAS_TOTP_KEY && read -rs SAAS_FIELD_KEY && read -rs SAAS_JWT_SECRET && export SAAS_DATABASE_URL SAAS_TOTP_KEY SAAS_FIELD_KEY SAAS_JWT_SECRET SAAS_ENV=prod AUTH_PROVIDER=local SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_DB_SSLMODE=verify-full SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt`
+(`SAAS_DATABASE_URL` = `MB prod owner URL`; the keys = the API's values copied at R5). `SSL_CERT_FILE` is your
+computer's list of public certificate authorities: `/etc/ssl/certs/ca-certificates.crt` on Linux and WSL Ubuntu,
+`/etc/ssl/cert.pem` on macOS. The database driver (psycopg[binary]) carries its own OpenSSL, which looks for that
+list in a file most computers do not have, so `sslrootcert=system` trusts nothing without it and the commands
+answer `certificate verify failed` (this is what stopped the API's first start on Render, 2026-12-20). `API` below is the
 API's onrender.com address (R4), for example `https://medbridge-saas-api.onrender.com`.
 
 | # | Action | You should see |
@@ -128,11 +132,12 @@ give one), to the platform tenant as staff, for another record, and account chan
 ## Browser check before the cutover (what you can and cannot see)
 
 Production allows exactly one browser origin, `https://medbridge.rsprsai.com` (`SAAS_ALLOWED_ORIGINS` in
-`render.production.yaml`; prod_guard C2). A browser on `https://medbridge-web.onrender.com` sends that
+`render.production.yaml`; prod_guard C2). A browser on the web's onrender.com address (`https://medbridge-web-aqjr.onrender.com`,
+PRODUCTION-CUTOVER.md R8; `medbridge-web.onrender.com` is not ours) sends that
 address as its Origin, so the API refuses the session bootstrap (`/api/v2/auth/session` requires an allowed
 Origin: `cookies.csrf_bootstrap`) and every cookie call (`origin_ok` in `app.py`), and the refresh cookie is
 host-only. **Signing in from a browser is therefore impossible before the cutover, by design.** Before the
-cutover you can visually check only signed-out pages on `medbridge-web.onrender.com`: the home and sign-in
+cutover you can visually check only signed-out pages on `medbridge-web-aqjr.onrender.com`: the home and sign-in
 pages render, language switch (EN, TE, HI), legal and help pages, the emergency numbers footer, layout on
 phone, tablet and desktop. Everything signed in is proved by the script (it sends the allowed Origin from
 your computer). After the cutover, the signed-in screens are checked in the browser with your own account.

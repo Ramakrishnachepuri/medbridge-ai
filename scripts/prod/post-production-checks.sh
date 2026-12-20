@@ -6,10 +6,11 @@
 # run it at any time, as often as needed, before and after the cutover.
 #
 #   bash scripts/prod/post-production-checks.sh                       # https://medbridge.rsprsai.com
-#   WEB=https://medbridge-web.onrender.com bash scripts/prod/post-production-checks.sh   # before the DNS switch
+#   WEB=https://medbridge-web-aqjr.onrender.com bash scripts/prod/post-production-checks.sh   # before the DNS switch
 #   API=https://<real api host>.onrender.com ...                       # if Render added a suffix to the name
 #   ROBOTS=index ...                                                   # after owner decision D2 opens indexing
-#   WEB=https://medbridge-web.onrender.com ORIGIN=https://medbridge.rsprsai.com ...   # runbook V1
+#   WEB=https://medbridge-web-aqjr.onrender.com ORIGIN=https://medbridge.rsprsai.com ...   # runbook V1
+#   (the production web address of runbook R8; medbridge-web.onrender.com belongs to another company)
 #
 # Covers: API health and database (direct and through the /api/* rewrite), the five workspaces read-only
 # (patient, family, doctor, clinic admin, platform admin: page, deep link, title, scripts, and their API
@@ -161,7 +162,7 @@ cp "$tmp/b" "$tmp/index.html"; check_headers "web /"; title_ok "web /"
 # app; v1.1.1 stays at the unlisted page /records/ (always noindex in the page, whatever D2 decides later)
 grep -q '<title>MedBridge: Your health, connected for life</title>' "$tmp/index.html" && pass "web / is the MedBridge landing page (D1)" || fail "web / is not the MedBridge landing page (D1)"
 grep -qi 'records/' "$tmp/index.html" && fail "web / names /records/ (D1: no link on the landing page)" || pass "web / has no link to the v1.1.1 page (D1)"
-for p in /records/ /records; do
+for p in /records/ /records /records/index.html; do
   c=$(get "$WEB$p"); t="$(grep -o '<title>[^<]*</title>' "$tmp/b" | head -1)"
   [ "$c" = 200 ] && [ "$t" = "<title>MedBridge</title>" ] && pass "web $p 200, the v1.1.1 app (D1)" || fail "web $p: $c $t"
   grep -q '<meta name="robots" content="noindex, nofollow, noarchive"' "$tmp/b" && pass "web $p page is noindex (D1)" || fail "web $p page has no noindex meta"

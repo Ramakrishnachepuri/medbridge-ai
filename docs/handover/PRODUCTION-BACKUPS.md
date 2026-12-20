@@ -31,6 +31,14 @@ exist until the cutover: Hark creates it from the approved SHA (the review commi
 production) after the owner's yes ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) timeline T-7 days and step R2).
 Before then, check out that approved SHA instead (`git checkout <approved SHA>`); the scripts are the same.
 
+Certificates: `psql`, `pg_dump` and `pg_restore` use your computer's own libpq and its list of certificate
+authorities, so `sslrootcert=system` works with them as they are. The Python commands that open the database
+from the repo's `backend` folder (`python -m medbridge.saas.bootstrap`, `python -m medbridge.saas.verification`)
+use psycopg[binary], which carries its own OpenSSL and looks for that list in a file most computers do not have:
+before them, `export SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt` (Linux and WSL Ubuntu) or
+`export SSL_CERT_FILE=/etc/ssl/cert.pem` (macOS), or they answer `certificate verify failed`. `scripts/prod/*.py`
+(prune, HMAC tag, the HTTPS verification run) do not open the database.
+
 1. Neon Console > project `medbridge-prod` > Connect > role `mb_owner`, database `medbridge`, **direct**
    connection (not pooled) > copy the string into the password manager as `MB prod owner URL`. Add
    `&sslrootcert=system` if it is not there (keep `sslmode=verify-full`; change `require` to `verify-full`).

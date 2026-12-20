@@ -260,3 +260,67 @@ def test_live_v1_blueprint_untouched():
     v1 = _load(V1)
     s = v1["services"][0]
     assert [x["name"] for x in v1["services"]] == ["medbridge-api"] and s["branch"] == "main" and s["healthCheckPath"] == "/api/v1/health"
+
+
+# ---- production live findings (owner setup 2026-12-20) ----
+
+
+def _site():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("local_render_site", ROOT / "scripts/prod/local_render_site.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+# The header rules as they were at 77408b7, when production answered (V1 run 1, 2026-12-20): no-cache on
+# /, /records and /admin.html; Render's default "public, max-age=0, s-maxage=300" on /records/ and
+# /records/index.html.
+RULES_77408B7 = [
+    {"path": "/*.html", "name": "Cache-Control", "value": "no-cache"},
+    {"path": "/", "name": "Cache-Control", "value": "no-cache"},
+    {"path": "/records", "name": "Cache-Control", "value": "no-cache"},
+    {"path": "/records/", "name": "Cache-Control", "value": "no-cache"},
+]
+
+
+def _cache(site, path, rules):
+    return [v for n, v in site.headers_for(path, rules) if n == "Cache-Control"]
+
+
+def test_header_matching_model_reproduces_what_production_answered():
+    site = _site()
+    for path in ("/", "/records", "/admin.html"):
+        assert _cache(site, path, RULES_77408B7) == ["no-cache"], path
+    for path in ("/records/", "/records/index.html"):
+        assert _cache(site, path, RULES_77408B7) == [], path
+
+
+@pytest.mark.parametrize(
+    "path", ["/", "/index.html", "/admin.html", "/patient.html", "/family.html", "/doctor.html", "/welcome.html", "/records", "/records/", "/records/index.html", "/sw.js"]
+)
+def test_every_page_is_served_no_cache_however_render_matches_header_paths(bp, path):
+    """Each page address gets no-cache both on the path as asked and on the path Render matches (a folder
+    request taken as its index file), with `*` kept inside one path segment."""
+    site = _site()
+    rules = [h for h in _svc(bp, "medbridge-web")["headers"] if h["name"] == "Cache-Control"]
+    for p in {path, site.render_header_path(path)}:
+        got = [h["value"] for h in rules if site.render_path_matches(h["path"], p)]
+        assert got and set(got) == {"no-cache"}, f"{path} (matched as {p}): {got}"
+
+
+def test_api_trusts_the_system_ca_bundle_for_sslrootcert_system(bp):
+    """psycopg[binary] bundles its own OpenSSL, whose default CA file (/usr/lib/psycopg-openssl/cert.pem) does
+    not exist on Render, so sslrootcert=system trusted nothing and the first production start failed with
+    "certificate verify failed" (2026-12-20). SSL_CERT_FILE points OpenSSL at the image's CA bundle."""
+    env = _env(_svc(bp, "medbridge-saas-api"))
+    assert env["SSL_CERT_FILE"].get("value") == "/etc/ssl/certs/ca-certificates.crt"
+    assert "sync" not in env["SSL_CERT_FILE"] and "generateValue" not in env["SSL_CERT_FILE"]
+    assert env["SAAS_DB_SSLMODE"]["value"] == "verify-full"
+
+
+def test_database_url_comment_names_the_role_the_runbook_uses():
+    text = PROD_BP.read_text(encoding="utf-8")
+    assert "mb_app_login" not in text  # the runbook (N4, R6b) and neon-owner.sql use mb_owner
+    assert "role mb_owner" in text
