@@ -244,18 +244,20 @@ export function BookingsView({ api, pid, lang, family = false, canBook = true, s
   const [appts, aErr, reloadA] = useLoad<Appointment[] | null>(() => (showVisits ? api.appointments(pid) : Promise.resolve(null)), [api, pid, showVisits]);
   const [spec, setSpec] = useState("");
   const [lng, setLng] = useState("");
-  const [dir, dErr] = useLoad<Directory>(() => api.directory(spec, lng), [api, spec, lng]);
+  // UAT 2026-12-19 (owner item 3): the directory's next free time is read again after a booking, move or cancel
+  const [dir, dErr, reloadD] = useLoad<Directory>(() => api.directory(spec, lng), [api, spec, lng]);
+  const reloadAll = useCallback(() => (reloadA(), reloadD()), [reloadA, reloadD]);
   // what is open: the times of one doctor's place (key "doc:<group>") or of a visit being changed ("appt:<id>")
   const [open, setOpen] = useState<{ at: string; doctorId: string; doctorName: string; rebookOf?: string } | null>(null);
   const [places, setPlaces] = useState<Record<string, string>>({});
-  const { run, banner, here, clear } = useAction(reloadA);
+  const { run, banner, here, clear } = useAction(reloadAll);
   const [booked, setBooked] = useState<{ at: string; msg: string; seq: number } | null>(null);
   const [confirm, setConfirm] = useState<string | null>(null);
   const groups = groupDirectory(dir?.items ?? []);
   const specialties = [...new Set((dir?.items ?? []).flatMap((d) => d.specialties))].sort();
   const visitsRef = useRef<HTMLDivElement>(null);
   const start = (o: NonNullable<typeof open>) => (clear(), setBooked(null), setConfirm(null), setOpen(open?.at === o.at && open.doctorId === o.doctorId ? null : o));
-  const done = (at: string) => (m: string) => (setOpen(null), setBooked((b) => ({ at, msg: m, seq: (b?.seq ?? 0) + 1 })), reloadA());
+  const done = (at: string) => (m: string) => (setOpen(null), setBooked((b) => ({ at, msg: m, seq: (b?.seq ?? 0) + 1 })), reloadAll());
   const confirmation = (at: string) =>
     booked?.at === at ? (
       <div className="grid gap-2">

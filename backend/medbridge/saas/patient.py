@@ -28,7 +28,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
-from . import clinical_ai, emergency, fieldcrypt
+from . import clinical_ai, emergency, fieldcrypt, replay
 from .admin import PREFIX, _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
@@ -273,8 +273,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return call(c, "patient.records", "pt_records(%s)", (pid_of(pid),))
 
     @app.post("/api/v2/patient/{pid}/reports", status_code=201)
-    def add_report(pid: str, body: ReportIn, c: Ctx = ctx_dep):
-        return call(c, "report.add", "pt_report_add(%s, %s::jsonb)", (pid_of(pid), body.model_dump_json()))
+    def add_report(pid: str, body: ReportIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        # UAT 2026-12-19: a double press or a retried upload adds the report once (replay.py)
+        pid = pid_of(pid)
+        k = replay.key_of(c.p.user_id, f"report.add:{pid}", body.model_dump(mode="json"), idempotency_key)
+        return replay.once(k, lambda: call(c, "report.add", "pt_report_add(%s, %s::jsonb)", (pid, body.model_dump_json())))
 
     @app.post("/api/v2/patient/values/{vid}/correct")
     def correct_value(vid: str, body: ValueCorrectIn, c: Ctx = ctx_dep):
@@ -282,11 +285,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/patient/reports/{rid}/delete")
     def delete_report(rid: str, c: Ctx = ctx_dep):
-        return call(c, "report.delete", "pt_report_delete(%s)", (_uuid(rid),))
+        out = call(c, "report.delete", "pt_report_delete(%s)", (_uuid(rid),))
+        replay.forget_user(c.p.user_id)  # deleted then added again: a new row
+        return out
 
     @app.post("/api/v2/patient/{pid}/medicines", status_code=201)
-    def add_medicine(pid: str, body: MedicineIn, c: Ctx = ctx_dep):
-        return call(c, "medicine.add", "pt_medicine_add(%s, %s, %s)", (pid_of(pid), body.name, body.schedule))
+    def add_medicine(pid: str, body: MedicineIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        pid = pid_of(pid)
+        k = replay.key_of(c.p.user_id, f"medicine.add:{pid}", body.model_dump(mode="json"), idempotency_key)
+        return replay.once(k, lambda: call(c, "medicine.add", "pt_medicine_add(%s, %s, %s)", (pid, body.name, body.schedule)))
 
     # ---------------- consents ----------------
     @app.get("/api/v2/patient/{pid}/consents")

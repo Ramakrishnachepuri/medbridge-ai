@@ -9,6 +9,8 @@ import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet }
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
+import { guarded, submitGuard } from "../ui/pendingSubmit";
+import { PendingLine } from "../ui/PendingLine";
 import { AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
 import { actionWords, auditKindWords } from "./actionWords";
 import { fmtDay, fmtWhen } from "../shell/format";
@@ -38,6 +40,7 @@ import {
   INVITE_ROLES,
   type Members,
   newKey,
+  type OpenTimesResult,
   type Overview,
   type Payment,
   PLATFORM_INVITE_ROLES,
@@ -121,21 +124,30 @@ const countText = (c: Count | undefined, lang: Lang = "en") => (c === undefined 
  * or, without a key, in `banner`; either way it scrolls into view and takes focus (ui/reveal.tsx).
  */
 function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
-  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number }>({ ok: null, err: null, seq: 0 });
-  const [retry, setRetry] = useState<null | { f: () => Promise<unknown>; done?: string; at?: string }>(null);
+  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number; pending?: boolean }>({ ok: null, err: null, seq: 0 });
+  const [retry, setRetry] = useState<null | { f: () => Promise<unknown>; done?: string | ((r: unknown) => string); at?: string }>(null);
+  // UAT 2026-12-19 (owner items 2, 6): the pressed button is held pending, the same action never runs twice
+  // at once, and "Working on it" shows where the result will appear (ui/pendingSubmit.ts). `done` may be
+  // built from the server's answer (what a save made bookable).
+  const [guard] = useState(submitGuard);
   const run = useCallback(
-    async (f: () => Promise<unknown>, done?: string, at?: string) => {
-      setRes((r) => ({ ok: null, err: null, at: r.at, seq: r.seq }));
-      try {
-        await f();
-        setRes((r) => ({ ok: done ?? null, err: null, at, seq: r.seq + 1 }));
-        after();
-      } catch (e) {
-        if (e instanceof ApiError && e.code === "step_up_required") setRetry({ f, done, at });
-        else setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
-      }
+    async (f: () => Promise<unknown>, done?: string | ((r: unknown) => string), at?: string) => {
+      await guarded(guard, at ?? "", async () => {
+        setRes((r) => ({ ok: null, err: null, at, seq: r.seq, pending: true }));
+        try {
+          const v = await f();
+          setRes((r) => ({ ok: (typeof done === "function" ? done(v) : done) ?? null, err: null, at, seq: r.seq + 1 }));
+          after();
+        } catch (e) {
+          if (e instanceof ApiError && e.code === "step_up_required") {
+            setRetry({ f, done, at });
+            setRes((r) => ({ ...r, pending: false }));
+          }
+          else setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
+        }
+      });
     },
-    [after],
+    [after, guard],
   );
   const dialog = retry ? (
     <StepUpDialog lang={lang}
@@ -148,7 +160,7 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
       }}
     />
   ) : null;
-  const line = <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
+  const line = res.pending ? <PendingLine lang={lang} testId="adm-pending" /> : <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
   const banner = res.at === undefined ? line : null;
   const here = (key: string) => (res.at === key ? line : null);
   // A result whose row is no longer listed (a doctor verified, rejected or suspended leaves the filter it was
@@ -1089,10 +1101,43 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
   const [s, err, reload] = useLoad<Schedules>(() => api.schedules(t), [t]);
   const { run, dialog, banner, here } = useAction(api, reload, lang);
   const [weeks, setWeeks] = useState(2);
-  const [f, setF] = useState({ doctor_id: "", weekday: 1, start_local: "09:00", end_local: "12:00", slot_minutes: 20, modes: ["video"], fee: "" });
+  const blank = { doctor_id: "", weekday: 1, start_local: "09:00", end_local: "12:00", slot_minutes: 20, modes: ["video"], fee: "" };
+  const [f, setF] = useState(blank);
   const [off, setOff] = useState({ on_date: "", reason: "Holiday", doctor_id: "" });
   const [pick_, setPick] = useState("");
+  // UAT 2026-12-19 (owner item 3): one flow. Saving a session (new or edited) opens its times for booking at
+  // once and says what became bookable; a session can be edited or removed from its row.
+  const [editing, setEditing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
   const doctors = s?.doctors ?? [];
+  const live = (s?.schedules ?? []).filter((x) => x.active !== false && (!pick_ || x.doctor_id === pick_));
+  const opened = (r: OpenTimesResult) => {
+    if (r.skipped_doctors.length) return ax(lang, "Saved. Times were not opened: MedBridge has not finished checking {names}.", { names: r.skipped_doctors.join(", ") });
+    if (!r.open || !r.first_open || !r.last_open) return ax(lang, "Saved. No times could open in the next {weeks} weeks. Check the days off.", { weeks: r.weeks });
+    const base = ax(lang, "Saved. {n} times are open for patients to book, from {first} to {last}.", { n: r.open, first: fmtWhen(r.first_open), last: fmtWhen(r.last_open) });
+    return r.removed ? `${base} ${ax(lang, "{n} open times that no longer fit these hours were taken away.", { n: r.removed })}` : base;
+  };
+  const saveHours = async () => {
+    const body = { doctor_id: f.doctor_id || doctors[0]?.id || "", clinic_id: null, weekday: f.weekday, start_local: f.start_local, end_local: f.end_local, slot_minutes: f.slot_minutes, modes: f.modes, fee_paise: f.fee === "" ? null : Math.round(Number(f.fee) * 100), active: true };
+    const id = await api.saveSchedule(t, body, editing ?? undefined);
+    const r: OpenTimesResult = api.openTimes
+      ? await api.openTimes(t, id, weeks)
+      : await api.generateSlots(t, weeks, id).then((g) => ({ ...g, removed: 0, open: g.created, first_open: null, last_open: null }));
+    setEditing(null);
+    setF(blank);
+    return r;
+  };
+  const done = (v: unknown) => {
+    const r = v as OpenTimesResult;
+    return api.openTimes ? opened(r) : r.skipped_doctors.length ? opened(r) : ax(lang, "Saved. {n} new times are open for patients to book.", { n: r.created });
+  };
+  const edit = (x: (typeof live)[number]) => {
+    setEditing(x.id);
+    setRemoving(null);
+    setF({ doctor_id: x.doctor_id, weekday: x.weekday, start_local: x.start_local, end_local: x.end_local, slot_minutes: x.slot_minutes, modes: x.modes, fee: x.fee_paise === null || x.fee_paise === undefined ? "" : String(x.fee_paise / 100) });
+    requestAnimationFrame(() => reveal(formRef.current));
+  };
   return (
     <Section
       title={ta(lang, "schedules")}
@@ -1133,11 +1178,10 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </div>
       ) : null}
       <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Weekly hours")}</h3>
-      {s && s.schedules.filter((x) => !pick_ || x.doctor_id === pick_).length === 0 ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="sched-empty">{ax(lang, "No weekly hours yet. Add them below.")}</p> : null}
+      {s && live.length === 0 ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid="sched-empty">{ax(lang, "No weekly hours yet. Add them below.")}</p> : null}
+      {here("sched-row")}
       <ul className="m-0 grid list-none gap-2.5 p-0" aria-label={ax(lang, "Weekly hours")}>
-        {s?.schedules
-          .filter((x) => !pick_ || x.doctor_id === pick_)
-          .map((x) => (
+        {live.map((x) => (
             <li key={x.id} className={`flex flex-wrap items-center gap-3 ${ROWBOX}`} data-testid="sched-row">
               <span className="text-[#800020]"><Icon name="calendar" /></span>
               <span className="grid min-w-0 flex-1">
@@ -1145,19 +1189,33 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
                   {axs(lang, WEEKDAY[x.weekday])} · {x.start_local} {ax(lang, "to")} {x.end_local} <span className="font-normal text-[#5f6166]">({ax(lang, "India time")})</span>
                 </span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[14px] text-[#5f6166]">
-                  <span>{x.doctor_name} · {ax(lang, "{n} min each", { n: x.slot_minutes })} · {x.modes.map((m) => axs(lang, MODE_NAME[m]) ?? m).join(", ")} · {rupees(x.fee_paise)}</span>
+                  <span>{x.doctor_name} · {ax(lang, "{n} min each", { n: x.slot_minutes })} · {x.modes.map((m) => axs(lang, MODE_NAME[m]) ?? m).join(", ")} · <span data-testid="sched-row-fee">{x.fee_paise === null || x.fee_paise === undefined ? ax(lang, "Fee not set") : rupees(x.fee_paise)}</span></span>
                   {x.doctor_status !== "verified" ? <Chip tone="warn">{axs(lang, STATUS_NAME[x.doctor_status])}</Chip> : null}
                 </span>
               </span>
+              <span className="flex flex-wrap gap-2">
+                <button type="button" className={bQuiet} onClick={() => edit(x)} aria-pressed={editing === x.id} data-testid="sched-edit">{ax(lang, "Edit")}</button>
+                {api.removeSchedule ? <button type="button" className={bQuiet} onClick={() => setRemoving(removing === x.id ? null : x.id)} aria-expanded={removing === x.id} data-testid="sched-remove">{ax(lang, "Remove")}</button> : null}
+              </span>
+              {removing === x.id && api.removeSchedule ? (
+                <div className="flex w-full flex-wrap items-center gap-2 rounded-[10px] bg-[#faf3f5] px-3 py-2" role="group" data-testid="sched-remove-ask">
+                  <span className="min-w-0 flex-1 basis-[14rem] text-[15px]">{ax(lang, "Remove this weekly session? Its open times are taken away. Booked visits stay.")}</span>
+                  <button type="button" className={bSecondary} onClick={() => run(async () => { const r = await api.removeSchedule!(t, x.id); setRemoving(null); if (editing === x.id) { setEditing(null); setF(blank); } return r; }, (v) => { const r = v as { removed: number; kept_booked: number }; const a = ax(lang, "Session removed. {n} open times taken away.", { n: r.removed }); return r.kept_booked ? `${a} ${ax(lang, "{n} booked visits stay; please tell those patients if anything changes.", { n: r.kept_booked })}` : a; }, "sched-row")} data-testid="sched-remove-yes">{ax(lang, "Yes, remove")}</button>
+                  <button type="button" className={bQuiet} onClick={() => setRemoving(null)} data-testid="sched-remove-no">{ax(lang, "Cancel")}</button>
+                </div>
+              ) : null}
             </li>
           ))}
       </ul>
       <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Add hours")}</h3>
+      <p className="m-0 text-[14px] text-[#5f6166]" data-testid="sched-one-step">{ax(lang, "Saving hours opens their times for booking at once, for the weeks chosen above.")}</p>
+      {editing ? <p className="m-0 text-[15px] font-semibold text-[#800020]" data-testid="sched-editing">{ax(lang, "Editing this session. Save changes to move its open times.")}</p> : null}
       <form
+        ref={formRef}
         className={`grid gap-2 ${ROWBOX} sm:grid-cols-4`}
         onSubmit={(e) => {
           e.preventDefault();
-          void run(() => api.saveSchedule(t, { doctor_id: f.doctor_id || doctors[0]?.id || "", clinic_id: null, weekday: f.weekday, start_local: f.start_local, end_local: f.end_local, slot_minutes: f.slot_minutes, modes: f.modes, fee_paise: f.fee === "" ? null : Math.round(Number(f.fee) * 100), active: true }), ax(lang, "Session added."), "sched-form");
+          void run(saveHours, done, "sched-form");
         }}
         data-testid="sched-form"
       >
@@ -1200,12 +1258,14 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
           </select>
         </label>
         <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
-          Fee (₹)
-          <input className={input} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} />
+          {ax(lang, "Fee (₹)")}
+          <input className={input} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-describedby="sched-fee-hint" data-testid="sched-fee" />
         </label>
         <button type="submit" className={`${bSecondary} self-end sm:col-span-2`} data-testid="sched-add">
-          {ax(lang, "Add video session")}
+          {editing ? ax(lang, "Save changes") : ax(lang, "Add video session")}
         </button>
+        {editing ? <button type="button" className={`${bQuiet} self-end`} onClick={() => (setEditing(null), setF(blank))} data-testid="sched-edit-cancel">{ax(lang, "Cancel")}</button> : null}
+        <p className="m-0 text-[14px] font-normal text-[#5f6166] sm:col-span-4" id="sched-fee-hint">{ax(lang, "Leave the fee empty if there is none yet. Patients then see: Fee not set by the clinic yet.")}</p>
         <div className="sm:col-span-4">{here("sched-form")}</div>
       </form>
       <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Days off")}</h3>

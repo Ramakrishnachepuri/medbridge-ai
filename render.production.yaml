@@ -94,6 +94,11 @@ services:
         value: "3"
       - key: SAAS_ROBOTS
         value: noindex # owner decision D2: noindex until launch
+      # Emergency numbers on the staff workspaces (doctor, clinic admin, platform admin) come from the
+      # country MedBridge serves, never from the language or the device (UAT 2026-12-19, owner item 5).
+      # Any country of data/emergency.json; unset or unknown means IN (112 or 108).
+      - key: SAAS_SERVICE_COUNTRY
+        value: IN
       # Self-hosted AI only; in prod the scripted note and transcript answer "AI unavailable" (fail closed).
       - key: SAAS_TRANSCRIBER
         value: mock

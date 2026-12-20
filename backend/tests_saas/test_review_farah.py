@@ -380,6 +380,7 @@ BODIES = {
     "/api/v2/admin/schedules": {"doctor_id": DOC_C1, "weekday": 1, "start_local": "09:00", "end_local": "10:00", "slot_minutes": 30, "modes": ["video"]},
     "/api/v2/admin/schedules/{sid}": {"doctor_id": DOC_C1, "weekday": 1, "start_local": "09:00", "end_local": "10:00", "slot_minutes": 30, "modes": ["video"]},
     "/api/v2/admin/schedules/exceptions": {"on_date": "2027-01-04", "reason": "m8 probe"},
+    "/api/v2/admin/schedules/{sid}/open-times": {"weeks": 4},  # UAT fix 2026-12-19 (0048): a valid body, so the role check answers
     "/api/v2/admin/schedules/generate": {"weeks": 1},
     "/api/v2/admin/slots/{sid}/block": {"blocked": True},
     "/api/v2/admin/appointments/{aid}/status": {"status": "cancelled", "reason": "m8 probe"},

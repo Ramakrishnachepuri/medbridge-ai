@@ -445,6 +445,8 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 | `DELETE` | `/api/v2/admin/schedules/exceptions/{eid}` | `admin.py` |  |
 | `POST` | `/api/v2/admin/schedules/generate` | `admin.py` |  |
 | `PUT` | `/api/v2/admin/schedules/{sid}` | `admin.py` |  |
+| `POST` | `/api/v2/admin/schedules/{sid}/open-times` | `admin.py` | migration 0048 |
+| `POST` | `/api/v2/admin/schedules/{sid}/remove` | `admin.py` | migration 0048 |
 | `POST` | `/api/v2/admin/slots/{sid}/block` | `admin.py` |  |
 | `POST` | `/api/v2/admin/staff/{uid}/reset-sign-in` | `accounts.py` | sign-in + email sender |
 | `GET` | `/api/v2/admin/subscription` | `admin.py` |  |
@@ -496,6 +498,7 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 | Method | Path | Code | Exists only when |
 |---|---|---|---|
 | `GET` | `/api/v2/directory/doctors` | `patient.py` |  |
+| `GET` | `/api/v2/emergency/service` | `app.py` | no sign-in; `SAAS_SERVICE_COUNTRY` |
 | `GET` | `/api/v2/directory/doctors/{did}/slots` | `patient.py` |  |
 
 #### Doctor
@@ -732,3 +735,15 @@ From `backend/medbridge/main.py`. Run with `uvicorn medbridge.main:app` from `ba
 | `GET` | `/{path}` | Serves the built UI from `frontend/dist` when that folder exists, so one process runs the whole v1 app |
 
 The current web app does not call any of these.
+
+## UAT fix 2026-12-19, track B (scheduling, emergency numbers, repeated presses)
+
+| Route | Who | What |
+|---|---|---|
+| `POST /api/v2/admin/schedules/{sid}/open-times` `{weeks}` | clinic admin, front desk or doctor assistant of the clinic (`adm_has`; a doctor who runs a practice holds the clinic admin role there) | Migration 0048 `adm_schedule_open_times`. Called right after a weekly session is added or edited, so "Save and open times" is one step. Open, never booked times that no longer fit the session (other day, hours, visit length, mode, or turned off) are taken away, then the next `weeks` weeks are opened. Booked times are never touched. Answers `created`, `removed`, `open`, `first`, `last` and doctors skipped while MedBridge checks them. Audited `schedule.open_times`. |
+| `POST /api/v2/admin/schedules/{sid}/remove` | same roles | Migration 0048 `adm_schedule_remove`. The session is turned off (the row stays for audit) and its open, never booked future times are taken away. Booked visits stay and are counted in `kept_booked` so the clinic can contact those patients. Audited `schedule.remove`. |
+| `GET /api/v2/emergency/service` | anyone, no sign-in | `{country, numbers, source: "service"}` for the country in `SAAS_SERVICE_COUNTRY` (default `IN`: 112 or 108). The doctor, clinic admin and platform admin footers use it; it never follows the language or a country saved on the device. |
+
+Repeated presses (`medbridge/saas/replay.py`). These creates had no database guard, so a double press or a retry could write twice: `POST /patient/{pid}/reports`, `POST /patient/{pid}/medicines`, `POST /patient/{pid}/medicines/save` (new medicine only) and `POST /patient/profiles`. For 8 seconds after a create succeeds, the same request from the same person gets the same answer again with `replayed: true`, and nothing is written twice; two at the same moment wait for each other. The key is the person, the route and the `Idempotency-Key` header when sent. Reports and medicines without a header are matched on the exact body (two identical rows within 8 seconds are never intended); a profile create is matched on the `Idempotency-Key` only, so a deliberate second create always reaches the database and gets its own answer (409 for a second own profile). A failed request is not remembered, and a report or medicine delete forgets that person's remembered answers. The memory is per API process (one uvicorn worker on review and production) and holds only hashes and answers already sent, for 8 seconds. In the browser, `src/saas/ui/pendingSubmit.ts` blocks a second press while one is in flight and `PendingLine.tsx` shows a "still working" line after 5 seconds (a sleeping review API can take longer to answer).
+
+Write routes added here (for `verification.WRITE_PATHS` at integration): `POST /api/v2/admin/schedules/{sid}/open-times`, `POST /api/v2/admin/schedules/{sid}/remove`.

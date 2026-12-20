@@ -5,6 +5,8 @@ import { confirmedCountry, useCountryChoice } from "../shell/prefs";
 import type { PatientApi } from "./types";
 import { ResultLine } from "../ui/reveal";
 import { whenNotPressing } from "../ui/pressHold";
+import { guarded, submitGuard } from "../ui/pendingSubmit";
+import { PendingLine } from "../ui/PendingLine";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
@@ -14,26 +16,36 @@ export const errText = (e: unknown) => (e instanceof ApiError ? e.message : e in
  * key, in `banner`; either way it scrolls into view and takes focus (ui/reveal.tsx).
  */
 export function useAction(after: () => void) {
-  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number }>({ ok: null, err: null, seq: 0 });
+  const [res, setRes] = useState<{ ok: string | null; err: string | null; at?: string; seq: number; pending?: boolean }>({ ok: null, err: null, seq: 0 });
+  // UAT 2026-12-19 (owner items 2, 6): the pressed button is held pending and the same action never runs
+  // twice at once (ui/pendingSubmit.ts); "Working on it" shows where the result will appear.
+  const [guard] = useState(submitGuard);
   const run = useCallback(
     async (f: () => Promise<unknown>, done?: string, at?: string) => {
-      setRes((r) => ({ ok: null, err: null, at: r.at, seq: r.seq }));
-      try {
-        await f();
-        setRes((r) => ({ ok: done ?? null, err: null, at, seq: r.seq + 1 }));
-        after();
-        return true;
-      } catch (e) {
-        setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
-        return false;
-      }
+      const out = await guarded(guard, at ?? "", async () => {
+        setRes((r) => ({ ok: null, err: null, at, seq: r.seq, pending: true }));
+        try {
+          await f();
+          setRes((r) => ({ ok: done ?? null, err: null, at, seq: r.seq + 1 }));
+          after();
+          return true;
+        } catch (e) {
+          setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
+          return false;
+        }
+      });
+      return out.ran ? out.value : false;
     },
-    [after],
+    [after, guard],
   );
-  const line = <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="pa-ok" errId="pa-error" />;
+  const line = res.pending ? (
+    <PendingLine lang={typeof document === "undefined" ? "en" : document.documentElement.lang} testId="pa-pending" />
+  ) : (
+    <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="pa-ok" errId="pa-error" />
+  );
   const banner = res.at === undefined ? line : null;
   const here = (key: string) => (res.at === key ? line : null);
-  const clear = useCallback(() => setRes((r) => ({ ok: null, err: null, seq: r.seq })), []);
+  const clear = useCallback(() => setRes((r) => (r.pending ? r : { ok: null, err: null, seq: r.seq })), []);
   // M10 Phase 2a: show the result again once the reload after it has drawn (a row that moved, a box that
   // appeared above it); only when a result is shown, so a first load or a cleared line stays as it is.
   const again = useCallback(() => setRes((r) => (r.ok || r.err ? { ...r, seq: r.seq + 1 } : r)), []);

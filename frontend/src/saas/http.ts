@@ -84,6 +84,11 @@ export class HttpClient implements SaasClient {
     return data as T;
   }
 
+  /** UAT 2026-12-19 (owner item 5): the service country for the staff emergency line (public, no sign-in). */
+  async serviceCountry(): Promise<string | null> {
+    return (await this.call<{ country: string | null }>("GET", "/emergency/service")).country ?? null;
+  }
+
   /** One tab of this browser at a time touches the refresh cookie (Web Locks; plain call where absent). */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const locks = (globalThis.navigator as Navigator | undefined)?.locks;

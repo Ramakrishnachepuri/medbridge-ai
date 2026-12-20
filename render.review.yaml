@@ -97,6 +97,11 @@ services:
         value: "3"
       - key: SAAS_ROBOTS
         value: noindex # X-Robots-Tag: noindex, nofollow (also forced on by SAAS_ENV=review)
+      # Emergency numbers on the staff workspaces (doctor, clinic admin, platform admin) come from the
+      # country MedBridge serves, never from the language or the device (UAT 2026-12-19, owner item 5).
+      # Any country of data/emergency.json; unset or unknown means IN (112 or 108).
+      - key: SAAS_SERVICE_COUNTRY
+        value: IN
       # Self-hosted AI adapters only; review is not a simulation environment, so the scripted
       # scribe answers "AI unavailable" (fail closed). The assistant uses the local FAISS index.
       - key: SAAS_TRANSCRIBER

@@ -35,10 +35,10 @@ from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import psycopg
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, Header, Query, Request
 from pydantic import BaseModel, Field
 
-from . import client_ip, fieldcrypt
+from . import client_ip, fieldcrypt, replay
 from .admin import _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT, AuthError
@@ -202,14 +202,23 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return run(cur, c, "medicines.read", "pt_medicines(%s)", (pid,))
 
     @app.post("/api/v2/patient/{pid}/medicines/save")
-    def medicine_save(pid: str, body: MedicineIn, c: Ctx = ctx_dep):
+    def medicine_save(pid: str, body: MedicineIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
         mid = _uuid(body.id) if body.id else None
         p = body.model_dump(exclude={"id"})
-        return call(c, "medicine.save", "pt_medicine_save(%s, %s, %s::jsonb)", (_uuid(pid), mid, json.dumps(p)))
+
+        def run_it():
+            return call(c, "medicine.save", "pt_medicine_save(%s, %s, %s::jsonb)", (_uuid(pid), mid, json.dumps(p)))
+
+        if mid:  # an edit is the same change twice: no guard needed
+            return run_it()
+        # UAT 2026-12-19: a new medicine pressed twice is added once (replay.py)
+        return replay.once(replay.key_of(c.p.user_id, f"medicine.save:{_uuid(pid)}", body.model_dump(mode="json"), idempotency_key), run_it)
 
     @app.delete("/api/v2/patient/medicines/{mid}")
     def medicine_delete(mid: str, c: Ctx = ctx_dep):
-        return call(c, "medicine.delete", "pt_medicine_delete(%s)", (_uuid(mid),))
+        out = call(c, "medicine.delete", "pt_medicine_delete(%s)", (_uuid(mid),))
+        replay.forget_user(c.p.user_id)  # deleted then added again: a new row
+        return out
 
     @app.post("/api/v2/patient/medicines/{mid}/reminder")
     def medicine_reminder(mid: str, body: ReminderIn, c: Ctx = ctx_dep):
@@ -243,12 +252,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return json.dumps(p), fieldcrypt.seal(S, "patients.display_name_enc", pid, name), notes
 
     @app.post("/api/v2/patient/profiles", status_code=201)
-    def profile_create(body: ProfileIn, c: Ctx = Depends(h.context)):
+    def profile_create(body: ProfileIn, c: Ctx = Depends(h.context), idempotency_key: str = Header(default="")):
         if c.tenant_id != PLATFORM_TENANT or "patient" not in c.roles:
             raise Problem(403, "no_workspace_access", "Profiles are made from the patient workspace.")
-        pid = str(uuid.uuid4())
-        p, name, notes = profile_values(pid, body)
-        return call(c, "patient.create", "pt_profile_create(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
+
+        def make():
+            pid = str(uuid.uuid4())
+            p, name, notes = profile_values(pid, body)
+            return call(c, "patient.create", "pt_profile_create(%s, %s::jsonb, %s, %s)", (pid, p, name, notes))
+
+        # UAT 2026-12-19: Create profile pressed twice makes one profile (replay.py)
+        # Keyed on the Idempotency-Key only: a deliberate second create gets its own answer (409 for a second
+        # own profile), never a replay of the first; a double press is stopped in the browser (pendingSubmit).
+        return replay.once(replay.key_of(c.p.user_id, "patient.create", None, idempotency_key, body_dedupe=False), make)
 
     def stored_profile(cur, pid: str) -> dict | None:
         """The stored name and notes of one profile, opened leniently: an older-shaped or unreadable value

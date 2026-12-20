@@ -86,6 +86,9 @@ export interface SaasClient {
   notifications?(): Promise<InAppNotice[]>;
   /** M7: download my own record (M6 FHIR export; patient-initiated, owner only). The demo builds the same shape for reports and medicines (M9 restore). */
   exportRecord?(patientId: string): Promise<string>;
+  /** UAT 2026-12-19 (owner item 5): the configured service country (GET /emergency/service) for the
+   * emergency line of the staff workspaces; absent on the in-browser demo, which is India only. */
+  serviceCountry?(): Promise<string | null>;
 }
 
 export class ApiError extends Error {

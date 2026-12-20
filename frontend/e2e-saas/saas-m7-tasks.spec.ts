@@ -172,8 +172,11 @@ test.describe("M7 common tasks, doctors", () => {
     await page.getByTestId("sched-start").fill("16:00");
     await page.getByTestId("sched-end").fill("18:00");
     await page.getByTestId("sched-add").click();
-    await expect(page.getByTestId("adm-ok")).toContainText("Session added");
-    await expectInView(page.getByTestId("adm-ok").filter({ hasText: "Session added" })); // M10 FUNC-17
+    // UAT 2026-12-19 (owner item 3): one step, the save opens the new hours for booking and says how many
+    const saved = /^Saved\. [1-9]\d* new times are open for patients to book\.$/;
+    await expect(page.getByTestId("adm-ok")).toHaveText(saved);
+    await expectInView(page.getByTestId("adm-ok").filter({ hasText: saved })); // M10 FUNC-17
+    await expect(page.getByTestId("sched-open-slots")).not.toHaveText("No open times to book yet.");
     await expect(page.getByTestId("sched-row").filter({ hasText: /Wed/ }).filter({ hasText: /4:00 pm|16:00/ })).toHaveCount(1);
   });
 });

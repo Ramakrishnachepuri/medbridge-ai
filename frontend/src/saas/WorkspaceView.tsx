@@ -235,6 +235,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [navKey, setNavKey] = useState(0);
   const go = useCallback((t: string, sub?: string) => (setRecSub(sub), setTab(t), setNavKey((n) => n + 1)), []);
   const [now] = useState(() => Date.now());
+  // UAT 2026-12-19 (owner item 5): the staff emergency line reads the configured service country (stable function)
+  const serviceCountry = useMemo(() => (client.serviceCountry ? () => client.serviceCountry!() : undefined), [client]);
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
   // the navigation never flashes a shorter list first.
   const [probed, setProbed] = useState(false);
@@ -355,7 +357,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
-      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} />}
+      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} />}
       extraHeader={extraHeader}
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
