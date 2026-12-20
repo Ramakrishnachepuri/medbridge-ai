@@ -178,6 +178,14 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             return "unknown"
         return "open" if gate["open"] else "sealed"
 
+    def verification_missing() -> bool:
+        try:
+            with tx("mb_auth") as cur:
+                cur.execute("SELECT count(*) AS n FROM mb.users WHERE id = ANY(%s::uuid[]) AND is_synthetic", (list(verification.USER_IDS),))
+                return cur.fetchone()["n"] == 0
+        except Exception:  # noqa: BLE001 - database not reachable: the gate fails closed per request
+            return False
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         # Refuse to start on a sealed database: nothing of a restored backup is served before the replay.
@@ -189,6 +197,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             )
         if st == "synthetic":
             raise RuntimeError(str(synthetic["problem"]))
+        if verify_on and flags.verification_writes:
+            # D5 writes: refuse to start once the verification clinic was removed (a stale switch left on)
+            gone = await run_in_threadpool(verification_missing)
+            if gone:
+                raise RuntimeError("PROD_VERIFICATION_WRITES is on but the verification clinic does not exist (removed): set PROD_VERIFICATION_WRITES=off")
         yield
 
     app = FastAPI(
@@ -225,7 +238,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 code = {"sealed": "restore_pending", "synthetic": "synthetic_data_refused"}.get(st, "database_unavailable")
                 return JSONResponse({"error": code, "message": "The service is not open yet. Please try again later."}, status_code=503)
         if verify_on and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in verification.WRITE_ALLOW:
-            # D5: a verification session is read-only (inside _headers, so the refusal carries the headers too)
+            # D5: a verification session is read-only unless PROD_VERIFICATION_WRITES is on, and then may write
+            # only on the allow-list, in the Verification Clinic, until PROD_VERIFICATION_WRITES_UNTIL
+            # (verification.write_refusal). Inside _headers, so the refusal carries the headers too.
             auth = request.headers.get("authorization", "")
             if auth.lower().startswith("bearer "):
                 try:
@@ -233,7 +248,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 except Exception:  # noqa: BLE001 - not signed in: the route answers 401 itself
                     who = None
                 if who is not None and verification.is_verification(who.email):
-                    return JSONResponse({"error": "verification_read_only", "message": "Verification accounts can only read."}, status_code=403)
+                    no = verification.write_refusal(flags, request.method, request.url.path, request.headers.get("x-mb-tenant", ""))
+                    if no:
+                        return JSONResponse({"error": no[0], "message": no[1]}, status_code=403)
         return await call_next(request)
 
     @app.middleware("http")
@@ -865,7 +882,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- patient and family workspace (M5) ----------------
     from . import patient
 
-    patient_helpers = patient.Helpers(s=s, context=context, audit=audit, fresh=fresh_identity)
+    patient_helpers = patient.Helpers(
+        s=s, context=context, audit=audit, fresh=fresh_identity, booking_env=lambda email: verification.booking_env(s.env, flags, email) if verify_on else s.env, who=principal
+    )
     patient.register(app, patient_helpers)
 
     # ---------------- provider adapters / integrations (M6) ----------------

@@ -72,6 +72,8 @@ class Helpers:
     context: Callable
     audit: Callable
     sched: object = None  # M10 scheduling hooks (scheduling.Scheduling), set by app.py; None = none
+    booking_env: Callable | None = None  # D5 writes: verification.booking_env (None: the environment itself)
+    who: Callable | None = None  # app.principal, for the optional sign-in on the public slots list (D5 only)
     fresh: Callable = _no_fresh_check  # M10 step-up (app.fresh_identity): consent changes need a fresh identity check (default refuses: fail closed)
 
 
@@ -238,11 +240,25 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         drafts = [{**d, "label": "draft", "label_text": DRAFT_LABEL, "bookable": False} for d in draft_profiles()] if S.env == "demo" else []
         return {"items": [{**i, "bookable": True} for i in items], "drafts": drafts, "environment": S.env, "synthetic_only": S.env != "prod"}
 
+    def env_for(email: str | None) -> str:
+        return h.booking_env(email) if h.booking_env else S.env
+
+    def env_of_request(authorization: str) -> str:
+        """The public slots list is the same for everyone; only a D5 verification session (writes on) sees the
+        verification doctor's slots instead (verification.booking_env). Any sign-in problem: the public list."""
+        if not h.booking_env or not h.who or not authorization.lower().startswith("bearer "):
+            return S.env
+        try:
+            return env_for(h.who(authorization).email)
+        except Exception:  # noqa: BLE001 - a bad or old token simply gets the public list
+            return S.env
+
     @app.get("/api/v2/directory/doctors/{did}/slots")
-    def slots(did: str, days: int = 14):
+    def slots(did: str, days: int = 14, authorization: str = Header(default="")):
+        env = env_of_request(authorization)
         with tx("mb_app", DbContext()) as cur:
             try:
-                cur.execute("SELECT pt_slots(%s, %s, %s) AS r", (S.env, _uuid(did), max(1, min(days, 60))))
+                cur.execute("SELECT pt_slots(%s, %s, %s) AS r", (env, _uuid(did), max(1, min(days, 60))))
             except psycopg.errors.RaiseException as e:
                 st, code, msg = _map(str(e.diag.message_primary or "refused"))
                 raise Problem(st, code, msg) from e
@@ -380,7 +396,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         }
         if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
             raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
-        r = call(c, "appointment.book", "pt_book(%s, %s::jsonb, %s)", (S.env, json.dumps(p), reason_blob(pid, body.reason)))
+        r = call(c, "appointment.book", "pt_book(%s, %s::jsonb, %s)", (env_for(c.p.email), json.dumps(p), reason_blob(pid, body.reason)))
         if h.sched:
             h.sched.booked(c, r)  # M10: calendar + Meet (flag), neutral email (sender); never fails the booking
         return r
@@ -409,7 +425,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             blob = reason_blob(row["patient_id"], body.reason) if row else None
             if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
                 raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
-            r = run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (S.env, aid, json.dumps(p), blob))
+            r = run(cur, c, "appointment.rebook", "pt_rebook(%s, %s, %s::jsonb, %s)", (env_for(c.p.email), aid, json.dumps(p), blob))
         if h.sched:
             h.sched.rebooked(c, aid, r)
         return r

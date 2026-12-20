@@ -37,6 +37,13 @@ review sign-in (password + authenticator, review.py) is unchanged.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
+    PROD_VERIFICATION_WRITES      off | on          D5 extension (owner approved 2026-12-19, OFF, pinned off in
+                                  render.production.yaml): production only, needs PROD_VERIFICATION_ACCOUNTS=on
+                                  and PROD_VERIFICATION_WRITES_UNTIL. Verification sessions may then WRITE, but
+                                  only on the write allow-list, only in the Verification Clinic and on its one
+                                  synthetic record (verification.write_refusal), and only until that time.
+    PROD_VERIFICATION_WRITES_UNTIL ISO time with a zone, in the future and at most 24 hours away. After it the
+                                  running API refuses verification writes and a restart is refused.
 
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
@@ -120,6 +127,8 @@ class Flags:
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
     verification_accounts: bool = False  # D5: PROD_VERIFICATION_ACCOUNTS (production only, off by default)
+    verification_writes: bool = False  # D5 extension: PROD_VERIFICATION_WRITES (production only, off, needs the above)
+    verification_writes_until: float = 0.0  # PROD_VERIFICATION_WRITES_UNTIL as a UTC epoch (0 = not set)
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
 
     @property
@@ -166,6 +175,35 @@ class Flags:
     def rx_view(self) -> dict:
         """What the web app may know about the prescription notice features (no secret)."""
         return {"patient_notify": self.rx_patient_notify, "email": self.email_notifications, "public_verify": self.rx_public_verify, "delivery_status": self.resend_webhooks}
+
+
+VERIFICATION_WRITES_MAX_S = 24 * 3600  # the write window may be at most 24 hours long
+
+
+def _verification_until(env: str, accounts_on: bool, raw: str, now: float | None = None) -> float:
+    """D5 writes: production only, only with the accounts switch on, and only with an explicit end time
+    (PROD_VERIFICATION_WRITES_UNTIL, ISO 8601 with a zone, for example 2027-01-07T20:00:00Z) that is in the
+    future and at most 24 hours away. A stale switch therefore stops the API from starting (and the running
+    API refuses writes after that time: app.py)."""
+    import time
+    from datetime import datetime
+
+    if env != "prod":
+        raise FlagError("PROD_VERIFICATION_WRITES is for production only")
+    if not accounts_on:
+        raise FlagError("PROD_VERIFICATION_WRITES needs PROD_VERIFICATION_ACCOUNTS=on")
+    try:
+        t = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+    except ValueError:
+        t = None
+    if t is None or t.tzinfo is None:
+        raise FlagError("PROD_VERIFICATION_WRITES needs PROD_VERIFICATION_WRITES_UNTIL, an ISO time with a zone (for example 2027-01-07T20:00:00Z)")
+    until, now = t.timestamp(), time.time() if now is None else now
+    if until <= now:
+        raise FlagError("PROD_VERIFICATION_WRITES_UNTIL has passed: set PROD_VERIFICATION_WRITES=off (the write window is over)")
+    if until - now > VERIFICATION_WRITES_MAX_S:
+        raise FlagError("PROD_VERIFICATION_WRITES_UNTIL is more than 24 hours away (keep the write window short)")
+    return until
 
 
 def load(env: str) -> Flags:
@@ -233,6 +271,10 @@ def load(env: str) -> Flags:
     verification = _bool("PROD_VERIFICATION_ACCOUNTS")
     if verification and env != "prod":
         raise FlagError("PROD_VERIFICATION_ACCOUNTS is for production only (review and dev have their own synthetic accounts)")
+    v_writes = _bool("PROD_VERIFICATION_WRITES")
+    v_until = 0.0
+    if v_writes:
+        v_until = _verification_until(env, verification, g("PROD_VERIFICATION_WRITES_UNTIL", ""))
 
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
     redirect = g("SAAS_GCAL_REDIRECT_URI", "").strip()
@@ -327,5 +369,7 @@ def load(env: str) -> Flags:
         resend_url=resend_url,
         registration_approval=approval,
         verification_accounts=verification,
+        verification_writes=v_writes,
+        verification_writes_until=v_until,
         real_patient_onboarding=real_patients,
     )
