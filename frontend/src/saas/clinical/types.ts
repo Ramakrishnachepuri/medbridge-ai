@@ -114,6 +114,8 @@ export interface Med {
 export interface CarePlanItem {
   id: string;
   kind: string;
+  /** The visit it was added in (doctor record; absent in older answers). */
+  encounter_id?: string;
   title: string;
   due_on: string | null;
   status: string;
@@ -257,7 +259,12 @@ export interface ClinicalApi {
   saveNote(t: string, nid: string, body: Soap): Promise<Note>;
   approveNote(t: string, nid: string): Promise<Note>;
   amendNote(t: string, nid: string, body: Soap): Promise<Note>;
-  addCarePlan(t: string, eid: string, noteId: string, kind: string, title: string, dueOn: string | null): Promise<void>;
+  /** True when the server already had this item on the note (UAT fix: kept once). */
+  addCarePlan(t: string, eid: string, noteId: string, kind: string, title: string, dueOn: string | null): Promise<boolean | void>;
+  /** UAT fix: remove a care plan item while its note is unsigned (absent on older or offline builds). */
+  removeCarePlan?(t: string, id: string): Promise<void>;
+  /** UAT fix: how long the last authenticator check stays fresh (absent on older or offline builds). */
+  stepUpStatus?(t: string): Promise<{ fresh: boolean; seconds_left: number }>;
   addProblem(t: string, eid: string, description: string, code: string): Promise<void>;
   addVital(t: string, eid: string, kind: string, value: number): Promise<void>;
   attach(t: string, eid: string, reportId: string, note: string): Promise<void>;

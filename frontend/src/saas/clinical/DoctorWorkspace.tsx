@@ -6,7 +6,8 @@
 // Lists that need a patient's record are opened one patient at a time, on purpose: every record read
 // is recorded in that patient's access history.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { reveal, REVEAL_MARGIN, useReveal } from "../ui/reveal";
+import { ResultLine, reveal, REVEAL_MARGIN } from "../ui/reveal";
+import { PendButton, type PendKey, pt, usePending } from "./pending";
 import { dx, dxs } from "./drText";
 import { ApiError } from "../types";
 import { type Lang, tip, ts } from "../shell/i18n";
@@ -328,9 +329,11 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
   const [soap, setSoap] = useState<Soap>({ subjective: "", objective: "", assessment: "", plan: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [stepUp, setStepUp] = useState<null | (() => Promise<void>)>(null);
+  const dupRef = useRef(false); // the server answered "already there" (duplicate) to the last add
   const [fuDays, setFuDays] = useState("90");
   const [fuTitle, setFuTitle] = useState("Follow-up consultation");
   const [finished, setFinished] = useState(false);
+  const [scribeOff, setScribeOff] = useState(false);
   const reload = useCallback(async () => {
     setRec(await api.record(tenant, pid));
   }, [api, tenant, pid]);
@@ -353,29 +356,65 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
     }
     reveal(stepsRef.current, { block: "start" });
   }, [step]);
-  const msgRef = useReveal<HTMLParagraphElement>(msg);
-  const run = async (f: () => Promise<void>) => {
+  // UAT fix 2026-12-19 (owner items 1, 2, 6): one action at a time, shown at once on its button, then a
+  // result line next to the steps (revealed, so a result that lands off screen is scrolled to and read out).
+  const { pending, start, end } = usePending();
+  const [ok, setOk] = useState<string | null>(null);
+  const [seq, setSeq] = useState(0);
+  const run = async (f: () => Promise<void>, key = "action", okKey?: PendKey | (() => string | null), failKey?: PendKey) => {
+    if (!start(key)) return;
     setMsg(null);
+    setOk(null);
     try {
       await f();
       await reload();
+      const said = typeof okKey === "function" ? okKey() : okKey ? pt(lang, okKey, { time: fmtTime(new Date().toISOString()) }) : null;
+      if (said) {
+        setOk(said);
+        setSeq((n) => n + 1);
+      }
     } catch (e) {
-      if (e instanceof ApiError && e.code === "step_up_required") setStepUp(() => f);
-      else setMsg(errText(e));
+      if (e instanceof ApiError && e.code === "step_up_required") setStepUp(() => () => run(f, key, okKey, failKey));
+      else if (e instanceof ApiError && e.code === "ai_unavailable") {
+        // UAT fix (owner item 4): the scribe is off on this site (review has no simulation and no real
+        // provider): say so in plain words and offer the way on, never a raw server line
+        setScribeOff(true);
+        setMsg(pt(lang, "scribeOff"));
+        setSeq((n) => n + 1);
+      } else {
+        setMsg(failKey ? pt(lang, failKey, { reason: errText(e) }) : errText(e));
+        setSeq((n) => n + 1);
+      }
+    } finally {
+      end();
     }
   };
+  const busy = (k: string) => ({ busy: pending === k, disabled: pending !== null && pending !== k });
+  const waitFor = (k: string, label: React.ReactNode, wait?: string) => (pending === k ? wait ?? pt(lang, "wait") : label);
   if (!rec) return <LoadingState text={dx(lang, "Opening the consultation.")} lang={lang} />;
   if (!enc) return <EmptyState icon="stethoscope" text={dx(lang, "This consultation could not be found. Pick the patient again.")} action={dx(lang, "Go to patients")} onAction={onPick} />;
   const open = enc.status === "open";
   // M10 G7: the newest live version, so an amendment draft opens after a reload or from Notes
   const current = note ?? currentNoteOf(rec.notes, eid);
   const amends = current?.supersedes_id ? rec.notes.find((n) => n.id === current.supersedes_id) ?? null : null;
-  const amend = (signed: Note) => void run(async () => { const n = openAmendmentOf(rec.notes, signed.id) ?? (await api.amendNote(tenant, signed.id, amendBodyOf(signed.body))); setNote(n); setSoap(amendBodyOf(n.body)); });
+  const amend = (signed: Note) => void run(async () => { const n = openAmendmentOf(rec.notes, signed.id) ?? (await api.amendNote(tenant, signed.id, amendBodyOf(signed.body))); setNote(n); setSoap(amendBodyOf(n.body)); }, "amend", "amendOpened");
+  const addPlan = (kind: string, title: string, due: string | null, key: string) =>
+    void run(async () => { dupRef.current = Boolean(await api.addCarePlan(tenant, eid, current!.id, kind, title, due)); }, key, () => pt(lang, dupRef.current ? "already" : "added"));
+  // Sign note (owner item 1): the button shows "Signing" at once. The draft is saved and the freshness of the
+  // last authenticator check is read at the same time, so a stale check opens "Confirm it is you" after one
+  // round trip, not after a save and a refused signature one after the other (two round trips on Render).
+  const signNote = (id: string) =>
+    void run(async () => {
+      const [, st] = await Promise.all([note ? api.saveNote(tenant, id, soap) : null, api.stepUpStatus ? api.stepUpStatus(tenant).catch(() => null) : null]);
+      if (st && st.seconds_left < 20) throw new ApiError(403, "step_up_required", "");
+      const n = await api.approveNote(tenant, id);
+      setNote(n);
+    }, "sign", "signed");
   // A note's care plan can change only before it is signed (0004 care_plan_guard), so the follow-up
   // form sits with the note in step 3 and stays in step 5 only while the note is unsigned.
   const canPlan = Boolean(current && !LOCKED.includes(current.status) && open);
   const fuForm = current ? (
-            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), run(async () => { const due = daysFromToday(CLINIC_TZ, Number(fuDays)); await api.addCarePlan(tenant, eid, current.id, "follow_up", fuTitle, due); }))} data-testid="fu-form">
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), addPlan("follow_up", fuTitle, daysFromToday(CLINIC_TZ, Number(fuDays)), "fu-add"))} data-testid="fu-form">
               <label className="grid gap-1 text-[14px] font-semibold">{dv(lang, "comeBackIn")}
                 <select className="min-h-11 rounded-[10px] border border-ink/35 px-2 font-normal" value={fuDays} onChange={(e) => setFuDays(e.target.value)} data-testid="fu-days">
                   <option value="7">{dx(lang, "1 week")}</option><option value="14">{dx(lang, "2 weeks")}</option><option value="30">{dx(lang, "1 month")}</option><option value="90">{dx(lang, "3 months")}</option><option value="180">{dx(lang, "6 months")}</option>
@@ -384,14 +423,24 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
               <label className="grid min-w-56 flex-1 gap-1 text-[14px] font-semibold">{dv(lang, "reason")}
                 <input className="min-h-11 rounded-[10px] border border-ink/35 px-3 font-normal" value={fuTitle} maxLength={120} onChange={(e) => setFuTitle(e.target.value)} data-testid="fu-title" />
               </label>
-              <Button type="submit" kind="secondary" className="max-w-full py-2" disabled={fuTitle.trim().length < 3} testId="fu-add">{dv(lang, "addToPlan", { name: rec.patient.name })}</Button>
+              <Button type="submit" kind="secondary" className="max-w-full py-2" disabled={fuTitle.trim().length < 3 || (pending !== null && pending !== "fu-add")} busy={pending === "fu-add"} testId="fu-add">{waitFor("fu-add", dv(lang, "addToPlan", { name: rec.patient.name }), pt(lang, "adding"))}</Button>
             </form>
   ) : null;
-  const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");
+  // UAT fix: this visit's follow-ups only (the record holds every visit's care plan)
+  const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up" && (!c.encounter_id || c.encounter_id === eid));
+  // UAT fix (owner item 1): a follow-up added by mistake is removed here while the note is unsigned.
   const fuList = fuFollow.length ? (
-    <ul className="m-0 grid list-none gap-1 p-0 text-[15px]" data-testid="fu-list">
-      {fuFollow.map((c) => <li key={c.id}>{c.title}{c.due_on ? `, by ${fmtDay(c.due_on)}` : ""}</li>)}
-    </ul>
+    <div className="grid gap-1">
+      <ul className="m-0 grid list-none gap-1 p-0 text-[15px]" data-testid="fu-list">
+        {fuFollow.map((c) => (
+          <li key={c.id} className="flex min-w-0 flex-wrap items-center gap-2" data-testid="fu-item">
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{c.title}{c.due_on ? `, by ${fmtDay(c.due_on)}` : ""}</span>
+            {canPlan && api.removeCarePlan ? <PendButton k={`fu-rm-${c.id}`} pending={pending} lang={lang} className={bQuiet} testId="fu-remove" onClick={() => void run(async () => { await api.removeCarePlan!(tenant, c.id); }, `fu-rm-${c.id}`, "removed")}><span aria-hidden="true">{pt(lang, "remove")}</span><span className="sr-only">{pt(lang, "removeOne", { title: c.title })}</span></PendButton> : null}
+          </li>
+        ))}
+      </ul>
+      {canPlan ? <p className="m-0 text-[14px] text-muted" data-testid="fu-remove-note">{pt(lang, "lockedNote")}</p> : null}
+    </div>
   ) : null;
   const nav = (
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="consult-nav">
@@ -414,13 +463,13 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
     );
   return (
     <div className="grid gap-4" data-testid="consult-flow">
-      {stepUp ? <StepUpDialog lang={lang} api={api} onCancel={() => setStepUp(null)} onDone={() => { const f = stepUp; setStepUp(null); void run(f); }} /> : null}
+      {stepUp ? <StepUpDialog lang={lang} api={api} onCancel={() => setStepUp(null)} onDone={() => { const f = stepUp; setStepUp(null); void f(); }} /> : null}
       <div className="grid gap-1" data-testid="consult-header">
         <BackHeader id="consult-title" title={dv(lang, "visitOf", { name: rec.patient.name })} onBack={onBack} lang={lang} testId="consult-back-header" action={<JoinVideo api={api} tenant={tenant} apptId={apptId} lang={lang} />} />
         <span className="-mt-2 flex items-center gap-2 text-[14px] text-[#5f6166]"><InitialsAvatar name={rec.patient.name} size={28} light />{modeWord(lang, enc.mode_used)} · {dxs(lang, MODE_WORD[enc.mode_used]) ?? enc.mode_used}, {enc.follow_up ? "follow-up consultation" : "first consultation"}, {open ? "in progress" : "finished"}</span>
       </div>
       <div ref={stepsRef} tabIndex={-1} className={`outline-none ${REVEAL_MARGIN}`}><VisitSteps steps={stepNames} current={step} onPick={setStep} /></div>
-      {msg ? <p ref={msgRef} tabIndex={-1} role="alert" className={`m-0 rounded-[10px] border border-danger bg-danger-soft p-2 text-[15px] outline-none ${REVEAL_MARGIN}`} data-testid="consult-error">{msg}</p> : null}
+      <ResultLine ok={ok} err={msg} seq={seq} okId="consult-ok" errId="consult-error" className="border border-current" />
 
       {step === 0 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-1">
@@ -434,7 +483,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
                 {tickErr ? <p className="m-0 ml-8 text-[14px] font-semibold text-[#a3262a]" role="alert" data-testid="scribe-consent-error">{dv(lang, "permNeedTick", { name: rec.patient.name })}</p> : null}
               </div>
               <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[11rem] [&>*]:flex-1 md:[&>*]:flex-none">
-                <Button icon="mic" disabled={!open} testId="scribe-consent-save" onClick={() => (said ? void run(async () => { await api.recordingConsent(tenant, eid, lang); setConsented(true); setStep(1); }) : setTickErr(true))}>{dv(lang, "startListening")}</Button>
+                <Button icon="mic" disabled={!open || busy("consent").disabled} busy={busy("consent").busy} testId="scribe-consent-save" onClick={() => (said ? void run(async () => { await api.recordingConsent(tenant, eid, lang); setConsented(true); setStep(1); }, "consent", "consentSaved") : setTickErr(true))}>{waitFor("consent", dv(lang, "startListening"))}</Button>
                 <Button kind="secondary" onClick={() => setStep(2)} testId="scribe-skip">{dv(lang, "writeWithout")}</Button>
               </div>
             </div>
@@ -455,19 +504,20 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
           ) : (
             <div className="grid gap-3">
               <p className="m-0 flex items-center gap-2 text-[15px] font-semibold text-brand-600" data-testid="scribe-consent-on"><ShellIcon name="shield" size={18} /> {dx(lang, "The patient said yes to recording. Audio is never kept.")}</p>
-              <Recorder lang={lang} onStopped={(s) => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "browser_audio_mock", s)); })} />
+              <Recorder lang={lang} onStopped={(s) => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "browser_audio_mock", s)); }, "transcribe", "transcriptReady")} />
               <div className="flex flex-wrap items-end gap-2">
                 <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Practice conversation (demo, no microphone)")}
                   <select className="min-h-11 rounded-[10px] border border-brand-200 px-2 font-normal" value={script} onChange={(e) => setScript(e.target.value)} data-testid="scribe-script">
                     {SCRIPTS.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
                   </select>
                 </label>
-                <button type="button" className={bSecondary} data-testid="scribe-transcribe" onClick={() => run(async () => { setTranscript(await api.transcript(tenant, eid, script, "mock_script", 0)); })}>{dx(lang, "Write out the conversation")}</button>
+                <PendButton k="transcribe" pending={pending} lang={lang} className={bSecondary} testId="scribe-transcribe" onClick={() => void run(async () => { setTranscript(await api.transcript(tenant, eid, script, "mock_script", 0)); }, "transcribe", "transcriptReady")}>{dx(lang, "Write out the conversation")}</PendButton>
               </div>
               {transcript ? <div className="grid gap-1.5"><h3 className="m-0 text-[16px] font-bold">{dv(lang, "whatSaid")}</h3><TranscriptBox lang={lang} t={transcript} /></div> : null}
+              {scribeOff && !transcript ? <Button kind="secondary" icon="edit" className="justify-self-start" testId="scribe-off-write" onClick={() => (setMsg(null), setStep(2))}>{pt(lang, "writeMyself")}</Button> : null}
               <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[11rem] [&>*]:flex-1 md:[&>*]:flex-none">
-                <Button disabled={!transcript && !open} testId="scribe-draft" onClick={() => void run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); })}>{dv(lang, "stopDraft")}</Button>
-                <Button kind="secondary" className="border-[#a3262a] text-[#a3262a]" testId="scribe-withdraw" onClick={() => void run(async () => { await api.withdrawRecording(tenant, eid); setConsented(false); setSaid(false); setTranscript(null); setNote(null); setStep(0); })}>{dv(lang, "patientStop")}</Button>
+                <Button disabled={(!transcript && (!open || scribeOff)) || busy("draft").disabled} busy={busy("draft").busy} testId="scribe-draft" onClick={() => void run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); }, "draft", "draftReady")}>{waitFor("draft", dv(lang, "stopDraft"))}</Button>
+                <Button kind="secondary" className="border-[#a3262a] text-[#a3262a]" {...busy("withdraw-rec")} testId="scribe-withdraw" onClick={() => void run(async () => { await api.withdrawRecording(tenant, eid); setConsented(false); setSaid(false); setTranscript(null); setNote(null); setStep(0); }, "withdraw-rec", "recordingStopped")}>{waitFor("withdraw-rec", dv(lang, "patientStop"))}</Button>
               </div>
             </div>
           )}
@@ -486,12 +536,12 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
                 {current.status === "signed" ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="m-0 text-[14px] font-semibold text-brand-600" data-testid="note-signed">{dx(lang, "Signed and locked. Any change needs an amendment.")}</p>
-                    {canAmend(current) ? <Button kind="secondary" icon="edit" testId="note-amend" onClick={() => amend(current)}>{dx(lang, "Amend this note")}</Button> : null}
+                    {canAmend(current) ? <Button kind="secondary" icon="edit" {...busy("amend")} testId="note-amend" onClick={() => amend(current)}>{waitFor("amend", dx(lang, "Amend this note"))}</Button> : null}
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button kind="secondary" testId="note-save" onClick={() => void run(async () => { const n = await api.saveNote(tenant, current.id, soap); setNote(n); setSoap(n.body as Soap); })}>{dv(lang, "saveDraft")}</Button>
-                    <Button icon="edit" testId="note-approve" onClick={() => void run(async () => { if (note) await api.saveNote(tenant, current.id, soap); const n = await api.approveNote(tenant, current.id); setNote(n); })}>{dv(lang, "signNote")}</Button>
+                    <Button kind="secondary" {...busy("save")} testId="note-save" onClick={() => void run(async () => { const n = await api.saveNote(tenant, current.id, soap); setNote(n); setSoap(n.body as Soap); }, "save", "saved", "notSaved")}>{waitFor("save", dv(lang, "saveDraft"), pt(lang, "saving"))}</Button>
+                    <Button icon="edit" {...busy("sign")} testId="note-approve" onClick={() => signNote(current.id)}>{waitFor("sign", dv(lang, "signNote"), pt(lang, "signing"))}</Button>
                     <HelpTip text={tip(lang, "stepUp")} lang={lang} />
                   </div>
                 )}
@@ -500,7 +550,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
                     <p className="m-0 font-semibold">{dx(lang, "Suggested care plan (AI draft)")}</p>
                     {current.care_plan_suggestions.map((c) => (
                       <p key={c.title} className="m-0 flex flex-wrap items-center gap-2">{c.title}
-                        <button type="button" className={bQuiet} onClick={() => run(async () => { const due = c.due_days ? daysFromToday(CLINIC_TZ, c.due_days) : null; await api.addCarePlan(tenant, eid, current.id, c.kind, c.title, due); })}>{dx(lang, "Add")}</button>
+                        <PendButton k={`sug-${c.title}`} pending={pending} lang={lang} className={bQuiet} testId="careplan-suggest-add" waitLabel={pt(lang, "adding")} onClick={() => addPlan(c.kind, c.title, c.due_days ? daysFromToday(CLINIC_TZ, c.due_days) : null, `sug-${c.title}`)}>{dx(lang, "Add")}</PendButton>
                       </p>
                     ))}
                   </div>
@@ -516,7 +566,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
             ) : (
               <div className="grid gap-2">
                 <p className="m-0 text-[15px] text-muted">{dx(lang, "Draft with the AI Medical Scribe in step 2, or write the note yourself.")}</p>
-                <button type="button" className={`${bQuiet} justify-self-start`} disabled={!open} data-testid="note-manual" onClick={() => run(async () => { const n = await api.manualNote(tenant, eid, { subjective: "", objective: "", assessment: "", plan: "" }); setNote(n); setSoap(n.body as Soap); })}>{dx(lang, "Write a note")}</button>
+                <PendButton k="manual" pending={pending} lang={lang} className={`${bQuiet} justify-self-start`} disabled={!open} testId="note-manual" onClick={() => void run(async () => { const n = await api.manualNote(tenant, eid, { subjective: "", objective: "", assessment: "", plan: "" }); setNote(n); setSoap(n.body as Soap); }, "manual", "noteOpened")}>{dx(lang, "Write a note")}</PendButton>
               </div>
             )}
             <p className="m-0 mt-1 text-[14px] text-muted">{dx(lang, "Every AI output is a draft until you sign it.")} {tr(lang, "notSubstitute")}</p>
@@ -528,7 +578,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
         </div>
       ) : null}
 
-      {step === 3 ? <RxPanel api={api} tenant={tenant} eid={eid} rec={rec} open={open} run={run} lang={lang} /> : null}
+      {step === 3 ? <RxPanel api={api} tenant={tenant} eid={eid} rec={rec} open={open} run={run} pending={pending} lang={lang} /> : null}
 
       {step === 4 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-5">
@@ -536,7 +586,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
           {canPlan ? fuForm : current && LOCKED.includes(current.status) ? <p className="m-0 text-[15px] text-muted" data-testid="fu-locked">{dx(lang, "The note is signed, so its care plan is locked. Follow-ups are added in step 3, before you sign.")}</p> : <p className="m-0 text-[15px] text-muted">{dx(lang, "Write the note in step 3, then add a follow-up there before you sign it.")}</p>}
           {fuList}
           {open ? (
-            <Button icon="check" className="justify-self-start" testId="close-consult" onClick={() => void run(async () => { await api.closeEncounter(tenant, eid); setFinished(true); })}>{dv(lang, "finishVisit")}</Button>
+            <Button icon="check" className="justify-self-start" {...busy("finish")} testId="close-consult" onClick={() => void run(async () => { await api.closeEncounter(tenant, eid); setFinished(true); }, "finish")}>{waitFor("finish", dv(lang, "finishVisit"), pt(lang, "finishing"))}</Button>
           ) : <p className="m-0 text-[15px] font-semibold" data-testid="consult-closed">{dx(lang, "This consultation is finished.")}</p>}
         </section>
       ) : null}
@@ -598,6 +648,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
   const { d, pts } = useDoctorData(api, tenant);
   const [filter, setFilter] = useState<"waiting" | "signed">("waiting");
   const [msg, setMsg] = useState<string | null>(null);
+  const amending = usePending(); // UAT fix: Amend pressed twice opens one amendment
   const pending = pendingOf(d);
   const name = (id: string) => pts?.find((p) => p.patient_id === id)?.name || "A patient";
   const openPending = async (pid: string, nid: string) => {
@@ -635,7 +686,7 @@ function NotesView({ api, tenant, lang, empty, openConsult }: { api: ClinicalApi
                     <span className="flex flex-wrap items-center gap-2"><span className="font-semibold">{n.signed_at ? fmtDay(n.signed_at) : ""}{dx(lang, ", version {n}", { n: n.version })}</span> <span className={chipAi}>{n.status === "amended" ? dx(lang, "Replaced by a newer version") : n.label}</span></span>
                     {n.unreadable ? <p className="m-0 text-muted" data-testid="notes-signed-unreadable">{dx(lang, "This note could not be opened. It stays on record. Please tell the MedBridge team.")}</p> : <p className="m-0">{n.body.assessment}</p>}
                     {canAmend(n) ? (
-                      <span><Button kind="secondary" small icon="edit" testId="notes-amend" onClick={() => void (async () => { setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } })()}>{pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
+                      <span><Button kind="secondary" small icon="edit" testId="notes-amend" busy={amending.pending === n.id} disabled={amending.pending !== null && amending.pending !== n.id} onClick={() => void (async () => { if (!amending.start(n.id)) return; setMsg(null); try { if (!pending) await api.amendNote(tenant, n.id, amendBodyOf(n.body)); openConsult(n.patient_id, n.encounter_id, null, 2); } catch (e) { setMsg(errText(e)); } finally { amending.end(); } })()}>{amending.pending === n.id ? pt(lang, "wait") : pending ? dx(lang, "Open the amendment") : dx(lang, "Amend")}</Button></span>
                     ) : null}
                   </li>
                   ); }}
@@ -682,6 +733,7 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
   const { d, pts, err, reload } = useDoctorData(api, tenant);
   const [msg, setMsg] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const marking = usePending(); // UAT fix: Mark done pressed twice sends once
   if (err) return <ErrorState text={err} lang={lang} testId="fu-error" />;
   if (!d || !pts) return <LoadingState text={dx(lang, "Loading follow-ups.")} lang={lang} />;
   const name = (id: string) => pts.find((p) => p.patient_id === id)?.name ?? "A patient";
@@ -704,7 +756,7 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
                     lead={<InitialsAvatar name={name(f.patient_id)} light />}
                     title={name(f.patient_id)}
                     sub={`${f.title}, by ${fmtDay(f.due_on)}`}
-                    end={<Button kind="secondary" small icon="check" onClick={async () => { try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } }} testId="fu-done">{dx(lang, "Mark done")}</Button>}
+                    end={<Button kind="secondary" small icon="check" busy={marking.pending === f.id} disabled={marking.pending !== null && marking.pending !== f.id} onClick={async () => { if (!marking.start(f.id)) return; try { await api.carePlanStatus(tenant, f.id, "done"); setMsg(dx(lang, "Marked as done.")); reload(); } catch (e) { setMsg(errText(e)); } finally { marking.end(); } }} testId="fu-done">{marking.pending === f.id ? pt(lang, "wait") : dx(lang, "Mark done")}</Button>}
                     testId="fu-row"
                   />
                 </li>
@@ -800,13 +852,18 @@ export function DoctorWorkspace({ api, tenant, lang, tab, setTab, doctorName, em
   const [err, setErr] = useState<string | null>(null);
   const openChart = useCallback((p: string) => (setPid(p), setChart(true), setTab("patients")), [setTab]);
   const openConsult = useCallback((p: string, e: string, appt: string | null = null, step = 0) => (setPid(p), setEid(e), setApptId(appt), setStartStep(step), setTab("consultations")), [setTab]);
+  const starting = useRef(false); // UAT fix: Start visit pressed twice opens one visit
   const startFor = useCallback(
     async (p: DoctorPatient) => {
+      if (starting.current) return;
+      starting.current = true;
       setErr(null);
       try {
         openConsult(p.patient_id, await api.openEncounter(tenant, p.patient_id, p.next_appointment?.mode ?? "video", p.next_appointment?.id ?? null), p.next_appointment?.id ?? null);
       } catch (e) {
         setErr(errText(e));
+      } finally {
+        starting.current = false;
       }
     },
     [api, tenant, openConsult],

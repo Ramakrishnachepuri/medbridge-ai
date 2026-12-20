@@ -65,7 +65,14 @@ export class HttpClinical implements ClinicalApi {
     return this.h.request<Note>("POST", `/notes/${e(nid)}/amend`, body, t).then(normalizeNote);
   }
   async addCarePlan(t: string, eid: string, note_id: string, kind: string, title: string, due_on: string | null) {
-    await this.h.request("POST", `/encounters/${e(eid)}/care-plan`, { note_id, kind, title, due_on }, t);
+    const r = await this.h.request<{ id: string; duplicate?: boolean }>("POST", `/encounters/${e(eid)}/care-plan`, { note_id, kind, title, due_on }, t);
+    return Boolean(r.duplicate);
+  }
+  async removeCarePlan(t: string, id: string) {
+    await this.h.request("DELETE", `/care-plan/${e(id)}`, undefined, t);
+  }
+  stepUpStatus(t: string) {
+    return this.h.request<{ fresh: boolean; seconds_left: number }>("GET", "/doctor/step-up", undefined, t);
   }
   async addProblem(t: string, eid: string, description: string, code: string) {
     await this.h.request("POST", `/encounters/${e(eid)}/problems`, { description, code }, t);
