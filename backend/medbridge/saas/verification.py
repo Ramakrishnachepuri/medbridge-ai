@@ -266,6 +266,9 @@ def create(url: str, s: SaasSettings) -> list[dict]:
 # the revocation ledger are append-only by design and are kept (they hold ids and counts, never a secret or
 # health detail); everything else in scope is deleted by `remove`, and `status` reports it table by table.
 KEPT = ("mb.audit_log", "mb.revocation_records")
+# Sign-in rate-limit counters (keyed by a hash of the IP or account, no FK): they change with any traffic,
+# so they are left out of the real-row comparison (never deleted by remove; they expire on their own).
+COUNTERS = ("mb_auth.attempts",)
 SCHEMAS = ("mb", "mb_auth")
 
 
@@ -343,7 +346,7 @@ def _counts(cur, preds: dict) -> dict[str, int]:
 def _totals(cur, tables: dict) -> dict[str, int]:
     out = {}
     for t in sorted(tables):
-        if t in KEPT:
+        if t in KEPT or t in COUNTERS:
             continue
         cur.execute(f"SELECT count(*) AS n FROM {t}")  # noqa: S608 - catalog names
         out[t] = cur.fetchone()["n"]
@@ -519,7 +522,8 @@ def remove(url: str) -> dict:
         if any(after.values()) or res or real_after != real_before:
             conn.rollback()
             raise VerificationError("refusing: the removal would leave verification rows or change a real row; nothing was removed")
-        removed = {k: v for k, v in sorted(removed.items()) if v}
+        # per table, what went (including rows a foreign key's ON DELETE CASCADE took with their parent)
+        removed = {k: n for k, n in sorted(before.items()) if n}
         _audit(cur, "verification.accounts.remove", {"rows": sum(removed.values()), "tables": removed})
         conn.commit()
     return {"removed": removed, "real_rows_unchanged": sum(real_before.values())}
@@ -601,12 +605,12 @@ def main(argv: list[str] | None = None) -> int:
         if a.action == "revoke-sessions":
             print(json.dumps(revoke_sessions(s.database_url)))
             return 0
+        if a.action == "disable":  # only takes access away: no --confirm needed
+            print(json.dumps(disable(s.database_url)))
+            return 0
         if a.confirm != NAME:
             print(f'refusing: add --confirm "{NAME}"', file=sys.stderr)
             return 2
-        if a.action == "disable":
-            print(json.dumps(disable(s.database_url)))
-            return 0
         if a.action == "remove":
             print(json.dumps(remove(s.database_url)))
             return 0

@@ -22,9 +22,10 @@ moving branch such as `saas-review` or `saas-m10-final`. Until it exists, use a 
 | G2 | **PROD-B1 resolved** (built on `saas-m10-final-prod`): `AUTH_PROVIDER=local` is MedBridge's own sign-in, and on production it starts only when every safeguard holds (`backend/medbridge/saas/prod_guard.py` C1 to C9: secure host-only cookies, the production origin, strong distinct keys, rate limits, password policy, step-up, no dev or review paths, no synthetic seed, registration off); otherwise the API refuses to start and names what is missing | CI green on the integrated SHA; rehearsal step F and G (PROD-REPORT) |
 | G3 | Final integrated SHA green in CI three times, one review deploy, owner UAT signed | m10/final reports |
 | G4 | Live rollback rehearsal (session R) done on review | ROLLBACK-REHEARSAL.md section 3 |
-| G5 | Owner decisions D1 (root page), D2 (noindex), D3 (email), D4 (real patient data), D5 (a read-only MedBridge Verification Clinic for signed-in checks, off unless approved: PRODUCTION-VERIFICATION-ACCOUNTS.md) | PROD-DESIGN.md section 9, PROD-REPORT |
+| G5 | Owner decisions D1 (root page), D2 (noindex), D3 (email), D4 (real patient data), D5 (a MedBridge Verification Clinic for signed-in checks; approved 2026-12-19 with writes for the pre-cutover run only: PRODUCTION-VERIFICATION-ACCOUNTS.md) | PROD-DESIGN.md section 9, PROD-REPORT |
 | G6 | Data protection checklist complete | PRODUCTION-DATA-PROTECTION.md |
 | G7 | One backup and one restore drill done on the production database (empty schema is fine) | PRODUCTION-BACKUPS.md sections 3 and 6 |
+| G9 | D5: before C1 the verification clinic is gone and both switches are off: `PROD_VERIFICATION_WRITES` off (pinned off in `render.production.yaml`; the API also refuses verification writes after `PROD_VERIFICATION_WRITES_UNTIL` and refuses to start once that time has passed or once the clinic was removed with the switch still on), `PROD_VERIFICATION_ACCOUNTS` off, `verification status` shows `"rows_in_scope": 0`. The custom domain is never switched while verification accounts exist | V5i to V5k results |
 | G8 | Optional but recommended (needs its own approval, it changes `main`): `scripts/rollback/sw-retire.js` added as `/sw.js` to the GitHub Pages build of v1.1.1 BEFORE the cutover, so the full rollback path (section 6.2) also removes the SaaS app-shell worker. Today's v1.1.1 registers no worker, so the file does nothing for current visitors | a v1.1.x tag on `main`, CI green |
 
 ## 1. Timeline
@@ -32,7 +33,7 @@ moving branch such as `saas-review` or `saas-m10-final`. Until it exists, use a 
 | When (CST) | When (IST) | What | Who | Takes |
 |---|---|---|---|---|
 | T-7 days | | Gates G1 to G7; Hark prepares branch `saas-production` (= approved SHA) and `rollback-v111-prod` (section 6.1), pushes only after the owner's yes | owner, Hark | |
-| T-3 days | | Owner session part 1: Neon (N1 to N6), Render (R1 to R8, with R6a and R6b), verification on the onrender.com address (V1 to V4) | owner | about 90 minutes |
+| T-3 days | | Owner session part 1: Neon (N1 to N6), Render (R1 to R8, with R6a and R6b), verification on the onrender.com address (V1 to V5l) | owner | about 120 minutes |
 | T-1 day, before 15:00 | T-1 day, before 02:30 | Namecheap: lower the TTL of `medbridge` (D1) | owner | 5 minutes |
 | 2027-01-07 15:00 | 2027-01-08 02:30 | Cutover C1 to C9 | owner (Hark on chat) | about 45 minutes |
 | 2027-01-07 15:45 to 17:00 | 03:15 to 04:30 | Watch window: checks every 15 minutes; rollback decision point at 16:30 CST | owner, Hark | |
@@ -77,7 +78,19 @@ One action per step. Keep each value in the password manager only.
 | V2 | `psql "<MB prod owner URL>" -X -q -v ON_ERROR_STOP=1 -f scripts/prod/rls-check.sql` | `rls-check: all PASS` |
 | V3 | Client IP hop count: Hark reads one sign-in refusal's audit row with you (no personal data) to confirm `SAAS_TRUSTED_PROXY_HOPS=3` on this workspace | the recorded IP is your public IP |
 | V4 | Neon > Backup & Restore > Create snapshot (the one free manual snapshot) | snapshot listed |
-| V5 | Only if you approved D5: PRODUCTION-VERIFICATION-ACCOUNTS.md steps 1 to 4 (create, switch on, signed-in read-only checks) | section 15 passes for all six accounts |
+| V5 | D5 approved and extended (owner, 2026-12-19): signed-in checks of all five workspaces, writes included, on the onrender.com address, BEFORE the custom domain. One action per row; full detail in PRODUCTION-VERIFICATION-ACCOUNTS.md section "Steps". Set the step 1 values there first | |
+| V5a | `python -m medbridge.saas.verification status > ~/mbv-before.json` | file written; `"tenant": false, "accounts": 0` |
+| V5b | `python -m medbridge.saas.verification create --out ~/medbridge-verification.json --confirm "MedBridge Verification Clinic"` | `created the verification clinic; accounts: verify.patient@example.test, ...` |
+| V5c | Render > `medbridge-saas-api` > Environment: `PROD_VERIFICATION_ACCOUNTS` = `on`, `PROD_VERIFICATION_WRITES` = `on`, add `PROD_VERIFICATION_WRITES_UNTIL` = now plus 3 hours in UTC (for example `2027-01-04T18:00:00Z`; at most 24 hours away) > Save (the API restarts) | Live; no traceback |
+| V5d | `python3 scripts/prod/verify-production.py run --api https://<R4 address> --creds ~/medbridge-verification.json --state ~/mbv-state.json` | only PASS lines; last line `== N passed, 0 failed` |
+| V5e | Render: `PROD_VERIFICATION_WRITES` = `off`, delete `PROD_VERIFICATION_WRITES_UNTIL` > Save | Live |
+| V5f | `python3 scripts/prod/verify-production.py check-writes-off --api https://<R4 address> --creds ~/medbridge-verification.json` | `== 9 passed, 0 failed` |
+| V5g | `python -m medbridge.saas.verification disable` | `{"accounts_disabled": 6, "sessions_revoked": ...}` |
+| V5h | `python3 scripts/prod/verify-production.py check-disabled --api https://<R4 address> --creds ~/medbridge-verification.json --state ~/mbv-state.json` | `== 13 passed, 0 failed` |
+| V5i | `python -m medbridge.saas.verification remove --confirm "MedBridge Verification Clinic"` | `{"removed": {...}, "real_rows_unchanged": N}` |
+| V5j | `python -m medbridge.saas.verification status > ~/mbv-after.json` then `python3 scripts/prod/verify-production.py check-removed --before ~/mbv-before.json --after ~/mbv-after.json` | `== 6 passed, 0 failed` (zero rows in every table, no residue, real rows unchanged) |
+| V5k | Render: `PROD_VERIFICATION_ACCOUNTS` = `off` > Save | Live (the API would refuse to start with it off while accounts existed; they are gone) |
+| V5l | Delete `~/medbridge-verification.json` and `~/mbv-state.json` (they held the passwords, keys and session tokens); keep the two status files if you like (counts only) | files gone |
 
 ## 3. Cutover day
 
@@ -88,7 +101,7 @@ belong to the RSPRS AI website on Netlify and stay exactly as they are. Netlify 
 
 | Step | When (CST / IST) | Action | You should see | Takes |
 |---|---|---|---|---|
-| C1 | 15:00 / 02:30 | Backup of production (PRODUCTION-BACKUPS.md section 3), even if nearly empty; and confirm the v1.1.1 site works at https://medbridge.rsprsai.com | `backup OK` | 10 min |
+| C1 | 15:00 / 02:30 | Gate G9 first: `python -m medbridge.saas.verification status` shows `"tenant": false, "accounts": 0, "rows_in_scope": 0` and Render shows `PROD_VERIFICATION_WRITES` and `PROD_VERIFICATION_ACCOUNTS` off (if not: stop, do V5e to V5k). Then backup of production (PRODUCTION-BACKUPS.md section 3), even if nearly empty; and confirm the v1.1.1 site works at https://medbridge.rsprsai.com | G9 true; `backup OK` | 10 min |
 | C2 | 15:10 / 02:40 | Render > `medbridge-web` > Settings > Custom Domains > Add `medbridge.rsprsai.com` | "Verification pending"; GitHub Pages still serves the address | 2 min |
 | C3 | 15:12 / 02:42 | Namecheap > Advanced DNS > the `medbridge` CNAME > value `medbridge-web.onrender.com.` (the R8 address; exactly the target Render shows in C2) > Save. Do not add an A or AAAA record for `medbridge` | saved | 2 min |
 | C4 | 15:15 / 02:45 | Wait, then `dig +short CNAME medbridge.rsprsai.com @dns1.registrar-servers.com` | `medbridge-web.onrender.com.` | 1 to 5 min |
