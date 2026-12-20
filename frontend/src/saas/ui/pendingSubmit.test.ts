@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // UAT 2026-12-19 (owner items 2, 6): the shared pending and no-double-submit helper.
 import { describe, expect, it } from "vitest";
-import { guarded, holdPressed, PENDING_TEXT, pendingText, submitGuard } from "./pendingSubmit";
+import { guarded, holdPressed, PENDING_TEXT, pendingText, submitGuard, WAIT_T3, waitText } from "./pendingSubmit";
 
 const later = <T>(v: T, ms = 20) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
@@ -57,5 +57,26 @@ describe("pendingSubmit", () => {
       expect(PENDING_TEXT[l]).not.toMatch(/[\u2013\u2014]/);
     }
     expect(pendingText("fr")).toBe(PENDING_TEXT.en);
+  });
+});
+
+describe("one helper for the doctor visit (integration 2026-12-20)", () => {
+  it("an exclusive guard refuses any second action while one runs, then frees it", () => {
+    const g = submitGuard({ exclusive: true });
+    expect(g.start("save")).toBe(true);
+    expect(g.start("save")).toBe(false);
+    expect(g.start("sign")).toBe(false);
+    g.end("save");
+    expect(g.start("sign")).toBe(true);
+  });
+  it("the per-key guard of the other workspaces still lets a different action run", () => {
+    const g = submitGuard();
+    expect(g.start("a")).toBe(true);
+    expect(g.start("b")).toBe(true);
+    expect(g.start("a")).toBe(false);
+  });
+  it("Please wait is in English, Telugu and Hindi with no dashes", () => {
+    expect([waitText("en"), waitText("te"), waitText("hi")]).toEqual([...WAIT_T3]);
+    for (const s of WAIT_T3) expect(s).not.toMatch(/[\u2013\u2014]/);
   });
 });

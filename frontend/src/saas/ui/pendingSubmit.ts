@@ -9,6 +9,10 @@
 // The server side keeps its own guard where a repeated POST could make a duplicate (Idempotency-Key on
 // bookings, one live appointment per slot, single-use invitations); this helper only stops the browser
 // from sending the second request.
+// Integration 2026-12-20: the doctor visit (src/saas/clinical) uses the same guard through `usePending`
+// below (exclusive: one visit action at a time on the screen) and the PendButton of ui/PendingLine.tsx;
+// one helper for all five workspaces.
+import { useCallback, useRef, useState } from "react";
 
 export type PendingLang = "en" | "te" | "hi";
 
@@ -77,11 +81,11 @@ export function holdPressed(): () => void {
  * One guard per workspace action hook: `start(key)` answers false while an action with the same key is
  * still running (the second press is ignored), else marks it running and returns true; `end(key)` frees it.
  */
-export function submitGuard() {
+export function submitGuard(opts: { exclusive?: boolean } = {}) {
   const running = new Set<string>();
   return {
     start(key: string): boolean {
-      if (running.has(key)) return false;
+      if (running.has(key) || (opts.exclusive === true && running.size > 0)) return false;
       running.add(key);
       return true;
     },
@@ -104,4 +108,31 @@ export async function guarded<T>(guard: ReturnType<typeof submitGuard>, key: str
     release();
     guard.end(key);
   }
+}
+
+/** "Please wait" on a pressed visit button, EN, TE, HI (same order as shell/i18n T3). */
+export const WAIT_T3 = ["Please wait", "దయచేసి ఆగండి", "कृपया रुकें"] as const;
+export const waitText = (lang: string): string => WAIT_T3[lang === "te" ? 1 : lang === "hi" ? 2 : 0];
+
+/**
+ * One action at a time for a screen (the doctor visit). `start` is checked synchronously against the shared
+ * guard (not React state), so a double click that lands before React re-renders is still refused (state
+ * alone let the second click through: nine follow-ups). `pending` names the running action for the button.
+ */
+export function usePending() {
+  const guard = useRef(submitGuard({ exclusive: true }));
+  const current = useRef<string | null>(null);
+  const [pending, setPending] = useState<string | null>(null);
+  const start = useCallback((key: string) => {
+    if (!guard.current.start(key)) return false;
+    current.current = key;
+    setPending(key);
+    return true;
+  }, []);
+  const end = useCallback(() => {
+    if (current.current !== null) guard.current.end(current.current);
+    current.current = null;
+    setPending(null);
+  }, []);
+  return { pending, start, end };
 }

@@ -1,12 +1,15 @@
 // UAT fix 2026-12-19 (owner items 1, 2 and 6, doctor workspace): every press in the visit shows at once that
-// it is working, cannot be sent twice while it is, and ends with a clear result line. Kept local to
-// src/saas/clinical on purpose: track B builds the shared pending-button helper in src/saas/ui/, and the
-// integrator can move these callers onto it later (same idea: a synchronous ref guard, then state).
-import { useCallback, useRef, useState } from "react";
+// it is working, cannot be sent twice while it is, and ends with a clear result line. The words of the visit
+// live here; the guard (usePending), PendButton and Spinner are the shared helper of src/saas/ui
+// (pendingSubmit.ts, PendingLine.tsx), re-exported so the visit's callers stay as they were.
 import { type Lang, pick, type T3 } from "../shell/i18n";
+import { WAIT_T3 } from "../ui/pendingSubmit";
+
+export { usePending } from "../ui/pendingSubmit";
+export { PendButton, Spinner } from "../ui/PendingLine";
 
 export const PEND_TEXT = Object.freeze({
-  wait: ["Please wait", "దయచేసి ఆగండి", "कृपया रुकें"],
+  wait: WAIT_T3,
   saving: ["Saving the draft", "డ్రాఫ్ట్ సేవ్ అవుతోంది", "ड्राफ़्ट सेव हो रहा है"],
   saved: ["Draft saved at {time}.", "డ్రాఫ్ట్ {time}కి సేవ్ అయింది.", "ड्राफ़्ट {time} पर सेव हुआ।"],
   notSaved: ["The draft was not saved: {reason}", "డ్రాఫ్ట్ సేవ్ కాలేదు: {reason}", "ड्राफ़्ट सेव नहीं हुआ: {reason}"],
@@ -51,38 +54,4 @@ export function pt(lang: Lang, k: PendKey, vars: Record<string, string | number>
   let s = pick(PEND_TEXT[k], lang) || PEND_TEXT[k][0];
   for (const [n, v] of Object.entries(vars)) s = s.split(`{${n}}`).join(String(v));
   return s;
-}
-
-/**
- * One action at a time for a screen. `start` is checked against a ref, not state, so a double click that
- * lands before React re-renders is still refused (state alone let the second click through: nine follow-ups).
- */
-export function usePending() {
-  const ref = useRef<string | null>(null);
-  const [pending, setPending] = useState<string | null>(null);
-  const start = useCallback((key: string) => {
-    if (ref.current !== null) return false;
-    ref.current = key;
-    setPending(key);
-    return true;
-  }, []);
-  const end = useCallback(() => {
-    ref.current = null;
-    setPending(null);
-  }, []);
-  return { pending, start, end };
-}
-
-/** A plain-styled button of the visit that shows it is working (label, aria-busy) and is off while any action runs. */
-export function PendButton({ k, pending, lang, className, onClick, disabled, testId, children, waitLabel, type = "button" }: { k: string; pending: string | null; lang: Lang; className: string; onClick?: () => void; disabled?: boolean; testId?: string; children: React.ReactNode; waitLabel?: string; type?: "button" | "submit" }) {
-  const mine = pending === k;
-  return (
-    <button type={type} className={className} disabled={disabled || pending !== null} aria-busy={mine || undefined} onClick={onClick} data-testid={testId} data-pending={mine ? "1" : undefined}>
-      {mine ? <span className="inline-flex items-center gap-2"><Spinner />{waitLabel ?? pt(lang, "wait")}</span> : children}
-    </button>
-  );
-}
-
-export function Spinner() {
-  return <span aria-hidden="true" className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" />;
 }

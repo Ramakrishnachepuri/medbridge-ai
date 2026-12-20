@@ -150,6 +150,9 @@ class Who:
     def put(self, path, body, tenant=None):
         return self.api.call("PUT", path, body, token=self.token, tenant=tenant)
 
+    def delete(self, path, tenant=None):
+        return self.api.call("DELETE", path, token=self.token, tenant=tenant)
+
     def step_up(self) -> Resp:
         """The authenticator check the doctor's sign dialog asks for (fresh two-step check)."""
         r = self.post("/api/v2/auth/mfa/verify", {"code": self.code()})
@@ -222,8 +225,20 @@ def mode_run(api: Api, creds: dict, state_path: str, real_tenant: str | None) ->
     )
     check("clinic admin: weekly session created (201)", sch.status == 201)
     sid = (sch.json() or {}).get("id")
-    gen = adm.post("/api/v2/admin/schedules/generate", {"weeks": 1, "schedule_id": sid}, tenant=TENANT)
-    check("clinic admin: open times for booking (200)", gen.status == 200)
+    # the clinic workspace saves weekly hours and opens their times in one step (UAT fix, migration 0048)
+    gen = adm.post(f"/api/v2/admin/schedules/{sid}/open-times", {"weeks": 1}, tenant=TENANT)
+    check("clinic admin: open times for booking (200)", gen.status == 200 and int((gen.json() or {}).get("open") or 0) >= 1)
+    gen2 = adm.post("/api/v2/admin/schedules/generate", {"weeks": 1, "schedule_id": sid}, tenant=TENANT)
+    check("clinic admin: Open times again adds no second copy of a time", gen2.status == 200 and int((gen2.json() or {}).get("created") or 0) == 0)
+    extra = adm.post(
+        "/api/v2/admin/schedules",
+        {"doctor_id": DOCTOR, "clinic_id": CLINIC, "weekday": wd, "start_local": "15:00", "end_local": "16:00", "slot_minutes": 30, "modes": ["video"], "fee_paise": 10000},
+        tenant=TENANT,
+    )
+    xid = (extra.json() or {}).get("id")
+    adm.post(f"/api/v2/admin/schedules/{xid}/open-times", {"weeks": 1}, tenant=TENANT)
+    rm = adm.post(f"/api/v2/admin/schedules/{xid}/remove", tenant=TENANT)
+    check("clinic admin: a weekly session is removed with its open times", extra.status == 201 and rm.status == 200 and int((rm.json() or {}).get("removed") or 0) >= 1)
     check(
         "clinic admin: schedules list shows the session", any(s.get("id") == sid for s in ((adm.get("/api/v2/admin/schedules", tenant=TENANT).json() or {}).get("schedules") or []))
     )
@@ -284,6 +299,10 @@ def mode_run(api: Api, creds: dict, state_path: str, real_tenant: str | None) ->
     check("doctor: SOAP draft persists after reopening (re-read)", len(notes) == 1 and f"Rest and fluids {tag}" in json.dumps(notes[0]))
     fu = {"note_id": nid, "kind": "follow_up", "title": f"Follow-up in 7 days {tag}"}
     together(lambda: doc.post(f"/api/v2/encounters/{eid}/care-plan", fu, tenant=TENANT, headers={"Idempotency-Key": "verify-fu-" + tag}))
+    # a second, different follow-up is removed again before signing (UAT fix: DELETE /api/v2/care-plan/{id})
+    xfu = doc.post(f"/api/v2/encounters/{eid}/care-plan", {**fu, "title": f"Extra check {tag}"}, tenant=TENANT, headers={"Idempotency-Key": "verify-fu2-" + tag})
+    xdel = doc.delete(f"/api/v2/care-plan/{(xfu.json() or {}).get('id')}", tenant=TENANT)
+    check("doctor: a follow-up is removed before signing", xfu.status == 201 and xdel.status in (200, 204))
     cp = [c for c in (doc.get(f"/api/v2/patients/{PATIENT}/clinical", tenant=TENANT).json() or {}).get("care_plan", []) if tag in (c.get("title") or "")]
     check("doctor: three Add to care plan presses made exactly one follow-up", len(cp) == 1)
     check("doctor: authenticator check before signing", doc.step_up().status == 200)

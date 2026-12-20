@@ -177,6 +177,14 @@ def test_write_refusal_policy_fails_closed():
     ):
         assert V.write_refusal(on, "POST", path, T)[0] == "verification_scope", path
     assert V.write_refusal(on, "DELETE", f"/api/v2/notes/{uuid.uuid4()}", T)[0] == "verification_scope"
+    # integration of the UAT fix tracks: the new workflow routes are on the list, nothing broader
+    u = uuid.uuid4()
+    assert V.write_refusal(on, "DELETE", f"/api/v2/care-plan/{u}", T) is None  # remove a follow-up before signing
+    assert V.write_refusal(on, "POST", f"/api/v2/admin/schedules/{u}/open-times", T) is None
+    assert V.write_refusal(on, "POST", f"/api/v2/admin/schedules/{u}/remove", T) is None
+    assert V.write_refusal(on, "DELETE", f"/api/v2/care-plan/{u}/status", T)[0] == "verification_scope"
+    assert V.write_refusal(on, "POST", f"/api/v2/admin/schedules/{u}/open-times", str(uuid.uuid4()))[0] == "verification_scope"
+    assert V.write_refusal(flags_mod.Flags(), "DELETE", f"/api/v2/care-plan/{u}", T)[0] == "verification_read_only"
     assert V.booking_env("prod", flags_mod.Flags(), "verify.patient@example.test") == "prod"
     assert V.booking_env("prod", on, "someone@example.com") == "prod"
     assert V.booking_env("prod", on, "verify.patient@example.test") == "prod_verification"

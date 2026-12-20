@@ -123,6 +123,7 @@ WRITE_PATHS = tuple(
         rf"/api/v2/patient/appointments/{_U}/(cancel|rebook)",
         r"/api/v2/admin/schedules(/exceptions)?",
         rf"/api/v2/admin/schedules/({_U}|generate|exceptions/{_U})",
+        rf"/api/v2/admin/schedules/{_U}/(open-times|remove)",  # UAT fix track B (0048): one-step hours, remove a session
         rf"/api/v2/admin/slots/{_U}/block",
         rf"/api/v2/admin/appointments/{_U}/(check-in|status)",
         r"/api/v2/encounters",
@@ -149,7 +150,8 @@ def write_refusal(flags, method: str, path: str, tenant_header: str, now: float 
         return ("verification_writes_expired", "The verification write window is over. Verification accounts can only read.")
     if tenant_header and tenant_header.strip().lower() not in WRITE_TENANTS:
         return ("verification_scope", "Verification accounts can only work in the MedBridge Verification Clinic.")
-    if method == "DELETE" and not re.fullmatch(rf"/api/v2/(prescriptions/{_U}/items/{_U}|admin/schedules/exceptions/{_U})", path):
+    # care-plan/{id}: UAT fix track A, remove a follow-up while its note is unsigned (the API refuses it once signed)
+    if method == "DELETE" and not re.fullmatch(rf"/api/v2/(prescriptions/{_U}/items/{_U}|admin/schedules/exceptions/{_U}|care-plan/{_U})", path):
         return ("verification_scope", "Verification accounts cannot delete this.")
     if not any(rx.fullmatch(path) for rx in WRITE_PATHS):
         return ("verification_scope", "Verification accounts cannot change this.")
