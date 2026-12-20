@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -18,7 +19,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 import psycopg
-from fastapi import BackgroundTasks, Depends, FastAPI, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Request, Response
 from pydantic import BaseModel, Field
 
 from . import clinical_ai as ai
@@ -349,6 +350,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         h.step_up(c)
         return replace(c.db(), step_up=True)
 
+    @app.get("/api/v2/doctor/step-up")
+    def step_up_status(c: Ctx = ctx_dep):
+        """UAT fix (owner item 1, Sign note): how long the doctor's last authenticator check stays fresh. The
+        visit asks for the code at once when it is not, while it saves the note, instead of after a save and a
+        refused signature one after the other. Reads the session only; no database call of its own."""
+        doctor_ctx(c)
+        left = 0
+        if c.p.aal == "aal2" and c.p.mfa_at:
+            left = max(0, int(S.step_up_window_s - (time.time() - c.p.mfa_at)))
+        return {"fresh": left > 0, "seconds_left": left}
+
     def encounter_or_404(cur, c: Ctx, eid: str) -> dict:
         cur.execute("SELECT e.*, (d.user_id = ctx_user()) AS mine FROM encounters e JOIN doctors d ON d.id = e.doctor_id WHERE e.id = %s", (eid,))
         e = cur.fetchone()
@@ -356,6 +368,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.audit(cur, c, "encounter.read", "encounter", eid, None, outcome="denied")
             raise Problem(404, "not_found")
         return e
+
+    def once(cur, key: str) -> None:
+        """UAT fix 2026-12-19 (owner item 1): one create at a time per visit, note or prescription. A second
+        press of the same button waits here for the first to commit, then finds its row and gets that row
+        back instead of a copy (transaction-scoped advisory lock; released at commit or rollback)."""
+        cur.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (key,))
 
     # ---------------- doctor: patients ----------------
     @app.get("/api/v2/doctor/patients")
@@ -597,7 +615,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     def _transcript(cur, eid: str) -> dict | None:
         cur.execute(
-            "SELECT id, patient_id, consent_id, language, script_id, segments_enc FROM scribe_transcripts WHERE encounter_id = %s ORDER BY created_at DESC LIMIT 1",
+            "SELECT id, patient_id, consent_id, language, script_id, segments_enc, created_at FROM scribe_transcripts WHERE encounter_id = %s ORDER BY created_at DESC LIMIT 1",
             (eid,),
         )
         r = cur.fetchone()
@@ -611,7 +629,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             segments, ok = [], False
         if not isinstance(segments, list):
             segments, ok = [], False
-        return {"id": str(r["id"]), "consent_id": str(r["consent_id"]), "language": r["language"], "script_id": r["script_id"], "segments": segments, "unreadable": not ok}
+        return {
+            "id": str(r["id"]),
+            "consent_id": str(r["consent_id"]),
+            "language": r["language"],
+            "script_id": r["script_id"],
+            "segments": segments,
+            "unreadable": not ok,
+            "created_at": r["created_at"],
+        }
 
     @app.post("/api/v2/encounters/{eid}/note-draft", status_code=201)
     def note_draft(eid: str, c: Ctx = ctx_dep):
@@ -625,6 +651,20 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             t = _transcript(cur, eid)
             if not t:
                 raise Problem(409, "refused", "There is no transcript for this consultation yet.")
+            # UAT fix: a second press of "Stop and draft the note" for the same transcript returns the draft
+            # already made from it, never a second AI draft.
+            once(cur, f"note:{eid}")
+            cur.execute(
+                "SELECT id FROM clinical_notes WHERE encounter_id = %s AND status = 'ai_draft' AND created_at >= %s ORDER BY created_at DESC LIMIT 1",
+                (eid, t["created_at"]),
+            )
+            made = cur.fetchone()
+            if made:
+                cur.execute(NOTE_SQL + " WHERE n.id = %s", (str(made["id"]),))
+                out = note_(cur.fetchone())
+                out["care_plan_suggestions"] = ai.care_plan_mock(t["script_id"])
+                out["duplicate"] = True
+                return out
             cur.execute("SELECT e.tenant_id, e.patient_id, e.doctor_id, p.is_synthetic FROM encounters e JOIN patients p ON p.id = e.patient_id WHERE e.id = %s", (eid,))
             ids = cur.fetchone()
         try:
@@ -661,12 +701,20 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return out
 
     @app.post("/api/v2/encounters/{eid}/notes", status_code=201)
-    def note_manual(eid: str, body: NoteBody, c: Ctx = ctx_dep):
+    def note_manual(eid: str, body: NoteBody, response: Response, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             e = encounter_or_404(cur, c, eid)
+            # UAT fix: "Write a note" pressed twice opens the unsigned note already there, never a second one
+            once(cur, f"note:{eid}")
+            cur.execute("SELECT id FROM clinical_notes WHERE encounter_id = %s AND status IN ('draft','ai_draft') ORDER BY created_at DESC LIMIT 1", (eid,))
+            live = cur.fetchone()
+            if live:
+                response.status_code = 200
+                cur.execute(NOTE_SQL + " WHERE n.id = %s", (str(live["id"]),))
+                return {**note_(cur.fetchone()), "duplicate": True}
             raw = json.dumps({**body.model_dump(), "language": "en"}, ensure_ascii=False).encode()
             with guarded(cur, c, "note.create", "note", None, str(e["patient_id"])):
                 cur.execute(
@@ -742,12 +790,23 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return note_(_note_or_404(cur, c, new))
 
     @app.post("/api/v2/encounters/{eid}/care-plan", status_code=201)
-    def care_plan_add(eid: str, body: CarePlanIn, c: Ctx = ctx_dep):
+    def care_plan_add(eid: str, body: CarePlanIn, response: Response, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             e = encounter_or_404(cur, c, eid)
+            # UAT fix (owner item 1: nine identical follow-ups): the same item on the same note is kept once.
+            # A repeat gets the first one back (200, duplicate); migration 0045 refuses a copy in the database too.
+            once(cur, f"care_plan:{body.note_id}")
+            cur.execute(
+                "SELECT id FROM care_plan_items WHERE note_id = %s AND kind = %s AND lower(btrim(title)) = lower(btrim(%s)) AND due_on IS NOT DISTINCT FROM %s AND status = 'open' LIMIT 1",
+                (str(body.note_id), body.kind, body.title, body.due_on),
+            )
+            same = cur.fetchone()
+            if same:
+                response.status_code = 200
+                return {"id": str(same["id"]), "duplicate": True}
             with guarded(cur, c, "care_plan.add", "care_plan", None, str(e["patient_id"])):
                 cur.execute(
                     "INSERT INTO care_plan_items (tenant_id, patient_id, encounter_id, note_id, kind, title, due_on, created_by_user_id)"
@@ -757,6 +816,30 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 cid = str(cur.fetchone()["id"])
             h.audit(cur, c, "care_plan.add", "care_plan", cid, str(e["patient_id"]))
             return {"id": cid}
+
+    @app.delete("/api/v2/care-plan/{cid}")
+    def care_plan_remove(cid: str, c: Ctx = ctx_dep):
+        """UAT fix (owner item 1): the doctor removes a care plan item while its note is still unsigned. Once
+        the note is signed the item is part of the signed record: it stays, and can only be marked done (or
+        changed through an amendment of the note)."""
+        cid = _uuid(cid)
+        doctor_ctx(c)
+        with tx("mb_app", c.db()) as cur:
+            h.need(cur, c, "encounter.write")
+            cur.execute("SELECT cp.patient_id, cp.note_id, note_is_signed(cp.note_id) AS locked FROM care_plan_items cp WHERE cp.id = %s", (cid,))
+            row = cur.fetchone()
+            if not row:
+                raise Problem(404, "not_found")
+            pid = str(row["patient_id"])
+            if row["locked"]:
+                h.audit(cur, c, "care_plan.remove", "care_plan", cid, pid, outcome="denied", details={"reason": "signed"})
+                raise Problem(409, "locked", "This follow-up is part of a signed note, so it stays on record. Amend the note to change it.")
+            with guarded(cur, c, "care_plan.remove", "care_plan", cid, pid):
+                cur.execute("DELETE FROM care_plan_items WHERE id = %s", (cid,))
+                if cur.rowcount == 0:
+                    raise psycopg.errors.InsufficientPrivilege()
+            h.audit(cur, c, "care_plan.remove", "care_plan", cid, pid, details={"note": str(row["note_id"])})
+            return {"ok": True}
 
     # ---------------- prescriptions ----------------
     def _rx_or_404(cur, c: Ctx, rid: str) -> dict:
@@ -781,12 +864,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return {"items": cur.fetchall(), "note": "Synthetic catalogue. List tags are illustrative and not reviewed by a pharmacist."}
 
     @app.post("/api/v2/prescriptions", status_code=201)
-    def rx_create(body: RxIn, c: Ctx = ctx_dep):
+    def rx_create(body: RxIn, response: Response, c: Ctx = ctx_dep):
         doctor_ctx(c)
         eid = str(body.encounter_id)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "rx.draft.create")
             e = encounter_or_404(cur, c, eid)
+            # UAT fix: "New prescription" pressed twice opens the draft already there, never a second draft
+            once(cur, f"rx:{eid}")
+            cur.execute("SELECT id FROM prescriptions WHERE encounter_id = %s AND status IN ('draft','ai_draft') ORDER BY created_at DESC LIMIT 1", (eid,))
+            live = cur.fetchone()
+            if live:
+                response.status_code = 200
+                return {**_rx_or_404(cur, c, str(live["id"])), "duplicate": True}
             with guarded(cur, c, "rx.draft.create", "prescription", None, str(e["patient_id"])):
                 cur.execute(
                     "INSERT INTO prescriptions (tenant_id, encounter_id, patient_id, doctor_id, status, provenance, diagnosis_enc, advice_enc)"
@@ -897,12 +987,21 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             return _rx_or_404(cur, c, rid)
 
     @app.post("/api/v2/prescriptions/{rid}/items", status_code=201)
-    def rx_item_add(rid: str, body: ItemIn, c: Ctx = ctx_dep):
+    def rx_item_add(rid: str, body: ItemIn, response: Response, c: Ctx = ctx_dep):
         rid = _uuid(rid)
         doctor_ctx(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "rx.draft.create")
             r = _rx_or_404(cur, c, rid)
+            # UAT fix: the same medicine with the same dose, frequency and days is added once
+            once(cur, f"rx_item:{rid}")
+            cur.execute(
+                "SELECT 1 FROM prescription_items WHERE prescription_id = %s AND medicine_id = %s AND dose_text = %s AND frequency_text = %s AND duration_days IS NOT DISTINCT FROM %s",
+                (rid, str(body.medicine_id), body.dose, body.frequency, body.days),
+            )
+            if cur.fetchone():
+                response.status_code = 200
+                return {**r, "duplicate": True}
             with guarded(cur, c, "rx.item.add", "prescription", rid, str(r["patient_id"])):
                 cur.execute(
                     "INSERT INTO prescription_items (tenant_id, prescription_id, medicine_id, name_as_written, strength, dose_text, frequency_text, duration_days, instructions, tm_list_at_issue, provenance, doctor_reviewed)"
@@ -1034,13 +1133,23 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     # ---------------- problems, vitals, attachments, issue ----------------
     @app.post("/api/v2/encounters/{eid}/problems", status_code=201)
-    def problem_add(eid: str, body: ProblemIn, c: Ctx = ctx_dep):
+    def problem_add(eid: str, body: ProblemIn, response: Response, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "encounter.write")
             e = encounter_or_404(cur, c, eid)
             pid = str(e["patient_id"])
+            # UAT fix: the same problem added twice in one visit is kept once
+            once(cur, f"problem:{eid}")
+            cur.execute(
+                "SELECT id FROM patient_problems WHERE encounter_id = %s AND lower(btrim(description)) = lower(btrim(%s)) AND code IS NOT DISTINCT FROM nullif(%s, '') LIMIT 1",
+                (eid, body.description, body.code),
+            )
+            same = cur.fetchone()
+            if same:
+                response.status_code = 200
+                return {"id": str(same["id"]), "duplicate": True}
             with guarded(cur, c, "problem.add", "problem", None, pid):
                 cur.execute(
                     "INSERT INTO patient_problems (tenant_id, patient_id, encounter_id, description, code, onset_on, recorded_by_user_id)"
@@ -1195,6 +1304,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if r["unreadable"]:  # a newer version starts from the signed text, so that text must be readable
                 h.audit(cur, c, "rx.replace", "prescription", rid, pid, outcome="denied", details={"reason": "unreadable"})
                 raise Problem(409, "unreadable", "This signed prescription could not be opened, so it cannot be replaced. Please tell the MedBridge team.")
+            once(cur, f"rx_replace:{rid}")
+            cur.execute("SELECT id FROM prescriptions WHERE supersedes_id = %s AND status IN ('draft','ai_draft') LIMIT 1", (rid,))
+            open_new = cur.fetchone()
+            if open_new:  # UAT fix: Replace pressed twice opens the one newer draft, never a second one
+                return {**_rx_or_404(cur, c, str(open_new["id"])), "duplicate": True}
             with guarded(cur, c, "rx.replace", "prescription", rid, pid):
                 cur.execute("SELECT rx_replace(%s) AS id", (rid,))
                 new = str(cur.fetchone()["id"])
