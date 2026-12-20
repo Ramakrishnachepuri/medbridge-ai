@@ -1,92 +1,147 @@
-# Decision D5 for the owner: a MedBridge Verification Clinic on production (OFF until you approve)
+# Decision D5: the MedBridge Verification Clinic on production (APPROVED 2026-12-19, writes for the pre-cutover run only)
 
-Status: **built and tested, switched off.** Nothing exists on production until you approve D5 and run the
-one-time script yourself. Default: `PROD_VERIFICATION_ACCOUNTS=off` in `render.production.yaml`.
+Status: **approved by the owner 2026-12-19 21:11 CST and extended**: temporary synthetic verification accounts
+test ALL five workspaces on the new production Render `onrender.com` addresses BEFORE the custom domain
+switches, including the write workflows that failed in manual UAT. Afterwards the accounts are disabled,
+every session is revoked and every synthetic row is removed. Public registration and real patient onboarding
+stay off throughout. Defaults: `PROD_VERIFICATION_ACCOUNTS=off` and `PROD_VERIFICATION_WRITES=off`, both
+pinned off in `render.production.yaml`.
 
-## The problem
+## Why
 
-Production refuses synthetic data while real patient onboarding is off: the API will not start on a database
-that holds the synthetic seed, the seed cannot be loaded there, and synthetic organisations cannot be used
-there. That is right for people's records, but it means the post-production checks
-(`scripts/prod/post-production-checks.sh`) can only test what a signed-out visitor sees. Nobody can prove,
-signed in, that each of the five workspaces (patient, family, doctor, clinic admin, platform admin) really
-works on production.
+Production refuses synthetic data while real patient onboarding is off (the API will not start on a database
+holding the synthetic seed). That protects people's records, but without D5 nobody can prove, signed in,
+that the five workspaces (patient, family, doctor, clinic admin, platform admin) really work on production.
 
-## Your choice
+## What `create` makes
 
-| Option | What it means |
-|---|---|
-| **A. Keep it off** (the default) | Post-production checks stay signed-out only. The first signed-in check on production is your own real account, once onboarding opens |
-| **B. Approve D5** (recommended if you want signed-in proof on the day) | One clearly labelled synthetic organisation, "MedBridge Verification Clinic", with six read-only test accounts, used only by the post-production checks. You can remove it at any time with one command |
-
-## What option B creates (only when you run the script)
-
-| Account | Workspace it checks | Role |
+| Account | Workspace | Role |
 |---|---|---|
-| verify.patient@example.test | Patient | patient (their own synthetic record) |
-| verify.family@example.test | Family | family member, linked to that record with the patient's consent (view summary, reports, appointments) |
+| verify.patient@example.test | Patient | patient (owner of the one synthetic record) |
+| verify.family@example.test | Family | family member of that record, with the patient's consent (summary, reports, appointments; no prescriptions) |
 | verify.doctor@example.test | Doctor | doctor of the Verification Clinic (council `SYNTH-VERIFY`) |
 | verify.clinicadmin@example.test | Clinic admin | clinic admin of the Verification Clinic |
 | verify.frontdesk@example.test | Clinic admin (front desk) | front desk of the Verification Clinic |
-| verify.platform@example.test | Platform admin | **no platform role**: the check proves the platform workspace refuses it |
+| verify.platform@example.test | Platform admin | **no platform role**: the run proves the platform API refuses it |
 
-Plus one synthetic organisation and clinic named "MedBridge Verification Clinic" and one synthetic patient
-record. Every name says "verification" or "synthetic"; every address ends in `@example.test` (a domain that can
-never receive mail).
+Plus one synthetic organisation and clinic "MedBridge Verification Clinic" and one synthetic patient record.
+Every name says verification or synthetic; every address ends in `@example.test` (it can never receive mail).
 
-## The safeguards (each one is tested: `backend/tests_saas/test_prod_local_auth.py`)
+## Safeguards (each one tested: `backend/tests_saas/test_prod_local_auth.py`, `test_uatfix_verification_writes.py`)
 
-* **Off twice over.** Nothing exists until you run the script, and even then nobody can sign in unless the
-  API also has `PROD_VERIFICATION_ACCOUNTS=on`. With the switch off, the production API refuses to start
-  while these accounts exist (so they cannot be forgotten switched off): you either remove them or turn the
-  switch on. The switch is refused on every environment except production.
-* **Read-only.** A verification session can only read. Any other request (saving, booking, changing,
-  revoking) answers `403 verification_read_only`. Only signing out is allowed.
-* **Kept apart from real people.** The database keeps synthetic and real data apart (no record, grant or
-  booking can cross). On production the doctor directory and booking list only real doctors, so real people
-  never find, search or book the verification doctor. A verification session can act only in the
-  Verification Clinic (and, for the patient and family accounts, on their own synthetic record), never in a
-  real clinic.
-* **No platform power.** A synthetic account never gets the platform admin role on production. The platform
-  workspace check signs in with `verify.platform` and confirms the platform API refuses it.
-* **Strong sign-in.** Each account signs in with a random 24-character password AND an authenticator code
-  (single use, rate limited). Only the scrypt hash and the encrypted authenticator key are stored.
-* **Secrets only to you.** The script writes the six passwords and authenticator keys once, to a file you name
-  (permissions 0600; it refuses to overwrite a file), and prints only the six addresses. Keep the file in your
-  password manager or offline; delete it from disk after.
-* **Audited.** Creating, every sign-in (and every refused one) and removal are written to the audit log
-  (counts only, never a secret). The audit log is append-only and keeps those rows after removal.
-* **Removable.** One command deletes the organisation, clinic, record, the six accounts, their sign-in
-  factors, sessions and devices. If anything else ever pointed at them, it refuses and changes nothing.
+* **Off three times over.** Nothing exists until the owner runs `create`. Nobody can sign in unless the API
+  also has `PROD_VERIFICATION_ACCOUNTS=on`. Nothing can be written unless the API also has
+  `PROD_VERIFICATION_WRITES=on` with `PROD_VERIFICATION_WRITES_UNTIL` (an ISO time with a zone, in the future,
+  at most 24 hours away). Both switches are refused on every environment except production, and the writes
+  switch is refused without the accounts switch.
+* **Writes end by themselves.** After `PROD_VERIFICATION_WRITES_UNTIL` the running API answers every
+  verification write `403 verification_writes_expired`, and a restart with the switch still on is refused
+  (the flag check fails). The API also refuses to start with the writes switch on once the clinic was removed.
+  With the switch off, verification sessions are read-only exactly as before (`403 verification_read_only`).
+* **Never on the custom domain.** Decision: the writes switch must be off, and the clinic removed, BEFORE the
+  custom domain switches (gate G9 and step C1 in PRODUCTION-CUTOVER.md). The 24-hour cap plus the start-up
+  refusal mean a forgotten switch cannot outlive the window. (The API cannot itself see when DNS changes, so
+  the gate is the runbook check; the time cap is the code check that backs it up.)
+* **Writes only on an allow-list, only in the Verification Clinic.** `verification.write_refusal`: only the
+  workflow paths (weekly hours, open times, booking, consultation, notes, sign, amend, follow-up,
+  prescription, items, sign, issue, Finish visit, the authenticator step-up). Nothing about the account itself
+  (password, factors, passkeys, Google link, profiles, invitations, export, erasure) and no platform action.
+  `X-MB-Tenant` must be the Verification Clinic (or the platform tenant, which `context_allowed` opens only to
+  the patient and family roles); the patient may write only for the one synthetic record. Anything else:
+  `403 verification_scope`. The database boundary (0009) still keeps synthetic and real rows apart.
+* **The verification doctor is never shown to real people.** On production the directory, the public slots
+  list and booking list only real doctors. Only a verification session with writes on sees the verification
+  doctor, through `pt_listed(..., 'prod_verification')` (migration 0051), which lists exactly that one
+  synthetic doctor and nobody else, so the verification patient can book nobody real.
+* **No email, SMS or payment.** The mailer never sends to a verification address on production (in-app notices
+  only); there is no SMS and no payment adapter on production; the run asserts the prescription's email
+  status is not sent.
+* **No platform power.** A synthetic account never gets a platform role on production; the run checks the
+  platform API refuses the probe account and the clinic admin.
+* **Strong sign-in.** Random 24-character password AND an authenticator code (single use, rate limited). Only
+  the scrypt hash and the encrypted authenticator key are stored.
+* **Secrets only on the owner's computer.** `create` writes the six passwords and keys once to a 0600 file
+  (refuses an existing file) and prints only the addresses. `verify-production.py` reads that file locally,
+  refuses it unless it is 0600, and prints only PASS/FAIL lines. Hark never sees a password, key, code or token.
+* **Audited.** Create, every sign-in (and refusal), disable, revoke-sessions and remove write audit rows
+  (counts only). The audit log is append-only and keeps them after removal.
+* **Disable and revoke-sessions, separate from remove.** `disable`: sign-in off for the six accounts and every
+  session, refresh token and device revoked at once (old tokens answer 401). `revoke-sessions`: sessions only.
+* **Complete, safe removal.** `remove` finds every row the verification run made from the database catalog
+  (the verification tenant's rows, the six accounts' rows, and through every foreign key everything that
+  points at them: signed notes and amendments, prescriptions and items, PDF documents and check codes,
+  follow-ups, bookings, slots, schedules, notifications, uploads, consents, grants, sessions, devices,
+  factors), deletes them in ONE transaction as `mb_definer`, then checks: zero rows left in every table, no
+  verification id left in any uuid column of any table (residue scan), and every real-row count unchanged.
+  If any check fails, or any real row (a real tenant's row, a non-synthetic user, patient, doctor or tenant)
+  points at the clinic, it refuses and changes nothing. Signed prescription items are deleted only through
+  the existing 0021 erasure rule (`mb_definer` with `app.erasing` set to the synthetic verification patient);
+  no trigger, guard or function is changed, so the immutable and append-only rules for real data stay exactly
+  as they are. Kept by design: the audit log and the revocation ledger (append-only; ids and counts only).
+* **Status.** `status` prints per-table counts of verification rows, the residue scan, active accounts, open
+  sessions and the real-row totals per table (counts only), for the before and after comparison.
 
-## Steps if you approve (owner session, after the first production deploy)
+## Steps (owner, on your computer; one action per row, also in PRODUCTION-CUTOVER.md V5a to V5l)
 
-Prerequisite: the production platform tenant exists (PROD-G10, `scripts/prod/platform-tenant.sql`, runbook
-step R6a).
+Prerequisite: the production platform tenant exists (R6a). In the repo's `backend` folder, set the production
+values from your password manager (never typed into a chat):
+`read -rs SAAS_DATABASE_URL && read -rs SAAS_TOTP_KEY && read -rs SAAS_FIELD_KEY && read -rs SAAS_JWT_SECRET && export SAAS_DATABASE_URL SAAS_TOTP_KEY SAAS_FIELD_KEY SAAS_JWT_SECRET SAAS_ENV=prod AUTH_PROVIDER=local SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_DB_SSLMODE=verify-full`
+(`SAAS_DATABASE_URL` = `MB prod owner URL`; the keys = the API's values copied at R5). `API` below is the
+API's onrender.com address (R4), for example `https://medbridge-saas-api.onrender.com`.
 
-1. On your computer, in the repo's `backend` folder, with the production values from your password manager
-   (never typed into a chat):
-   `read -rs SAAS_DATABASE_URL && read -rs SAAS_TOTP_KEY && read -rs SAAS_FIELD_KEY && read -rs SAAS_JWT_SECRET && export SAAS_DATABASE_URL SAAS_TOTP_KEY SAAS_FIELD_KEY SAAS_JWT_SECRET SAAS_ENV=prod AUTH_PROVIDER=local SAAS_ALLOWED_ORIGINS=https://medbridge.rsprsai.com SAAS_DB_SSLMODE=verify-full`
-   (`SAAS_DATABASE_URL` = `MB prod owner URL`; the three keys = the API's values, which you copied at R5.)
-2. `python -m medbridge.saas.verification create --out ~/medbridge-verification.json --confirm "MedBridge Verification Clinic"`
-   You should see: `created the verification clinic; accounts: verify.patient@example.test, ...`
-3. Render > `medbridge-saas-api` > Environment: set `PROD_VERIFICATION_ACCOUNTS` to `on`, Save (the API restarts).
-4. `PROD_VERIFICATION_ACCOUNTS=on VERIFY_CREDENTIALS=~/medbridge-verification.json bash scripts/prod/post-production-checks.sh`
-   You should see section 15: for each account, signed in, every read 200, a write refused as read-only,
-   signed out; the platform probe refused by the platform API; the directory without the verification
-   doctor; last line `== N passed, 0 failed`.
-5. Status any time: `python -m medbridge.saas.verification status`.
-6. To remove: set `PROD_VERIFICATION_ACCOUNTS` back to `off` in Render **and in the same minute** run
-   `python -m medbridge.saas.verification remove --confirm "MedBridge Verification Clinic"` (the API refuses to
-   start with the switch off while the accounts exist, so remove first, then save the switch). Then delete
-   `~/medbridge-verification.json`.
+| # | Action | You should see |
+|---|---|---|
+| 1 | `python -m medbridge.saas.verification status > ~/mbv-before.json` | `"tenant": false, "accounts": 0` in the file |
+| 2 | `python -m medbridge.saas.verification create --out ~/medbridge-verification.json --confirm "MedBridge Verification Clinic"` | `created the verification clinic; accounts: verify.patient@example.test, ...` |
+| 3 | Render > `medbridge-saas-api` > Environment: `PROD_VERIFICATION_ACCOUNTS=on`, `PROD_VERIFICATION_WRITES=on`, `PROD_VERIFICATION_WRITES_UNTIL=<now + 3 h, UTC, e.g. 2027-01-04T18:00:00Z>` > Save | API restarts, Live |
+| 4 | `python3 ../scripts/prod/verify-production.py run --api $API --creds ~/medbridge-verification.json --state ~/mbv-state.json` | PASS lines only; `== N passed, 0 failed` |
+| 5 | Render: `PROD_VERIFICATION_WRITES=off`, delete `PROD_VERIFICATION_WRITES_UNTIL` > Save | Live |
+| 6 | `python3 ../scripts/prod/verify-production.py check-writes-off --api $API --creds ~/medbridge-verification.json` | `== 9 passed, 0 failed` |
+| 7 | `python -m medbridge.saas.verification disable` | `{"accounts_disabled": 6, ...}` |
+| 8 | `python3 ../scripts/prod/verify-production.py check-disabled --api $API --creds ~/medbridge-verification.json --state ~/mbv-state.json` | `== 13 passed, 0 failed` |
+| 9 | `python -m medbridge.saas.verification remove --confirm "MedBridge Verification Clinic"` | `{"removed": {...}, "real_rows_unchanged": N}` |
+| 10 | `python -m medbridge.saas.verification status > ~/mbv-after.json` | file written |
+| 11 | `python3 ../scripts/prod/verify-production.py check-removed --before ~/mbv-before.json --after ~/mbv-after.json` | `== 6 passed, 0 failed` |
+| 12 | Render: `PROD_VERIFICATION_ACCOUNTS=off` > Save | Live |
+| 13 | Delete `~/medbridge-verification.json` and `~/mbv-state.json` | gone |
 
-## Residual risks (for your decision)
+Only then the cutover (C1, gate G9). If a sign-in line says `rate limited`, wait 15 minutes and run that step
+again (30 sign-in attempts per 15 minutes per address; the whole sequence uses about 16). The API on the free
+plan may sleep: the script waits once for a sleeping host on a read, never on a write.
 
-* The six accounts are real sign-ins on production. Whoever holds the credentials file can read the synthetic
-  Verification Clinic (nothing real). Keep the file like a password.
-* The front desk and clinic admin accounts see only the Verification Clinic. The patient and family accounts
-  are members of the platform tenant (the database requires patients there); they see only their own
-  synthetic record, and they can only read.
-* Production has no platform tenant until PROD-G10 is run; the script refuses before that.
-* The checks sign in six times per run (six audit rows and six short sessions each run).
+## What the run proves (`scripts/prod/verify-production.py run`)
+
+Clinic admin: weekly session with a fee, open times for booking, overview. Public: the verification doctor
+is not listed and its times are not open to anyone else. Patient: the verification doctor's times and fee,
+booking (three presses at once make exactly one booking), re-read, the booked time no longer offered, a
+second booking of that time refused. Front desk: the booking in the clinic's list. Doctor: dashboard and
+patient list, consultation, SOAP draft (three Save presses make one draft), update, persistence after
+reopening, follow-up (three presses make exactly one), authenticator step-up, sign, a second sign changes
+nothing, signed note locked, amendment version 2 signed, prescription (three Create presses make one),
+medicine (three presses make one item), sign, PDF bytes equal the server's SHA-256, issue with that PDF,
+check code equal for doctor and patient and matching the signature (and the public check when it is on), no
+email made, Finish visit (twice). Patient: exactly one prescription, the amended note, exactly one follow-up.
+Family: the record and the follow-up, not the prescription, no booking. Platform: the probe and the clinic
+admin refused by the platform API. Scope: writes to another tenant id (and `--real-tenant <id>` if you
+give one), to the platform tenant as staff, for another record, and account changes are refused.
+
+## Browser check before the cutover (what you can and cannot see)
+
+Production allows exactly one browser origin, `https://medbridge.rsprsai.com` (`SAAS_ALLOWED_ORIGINS` in
+`render.production.yaml`; prod_guard C2). A browser on `https://medbridge-web.onrender.com` sends that
+address as its Origin, so the API refuses the session bootstrap (`/api/v2/auth/session` requires an allowed
+Origin: `cookies.csrf_bootstrap`) and every cookie call (`origin_ok` in `app.py`), and the refresh cookie is
+host-only. **Signing in from a browser is therefore impossible before the cutover, by design.** Before the
+cutover you can visually check only signed-out pages on `medbridge-web.onrender.com`: the home and sign-in
+pages render, language switch (EN, TE, HI), legal and help pages, the emergency numbers footer, layout on
+phone, tablet and desktop. Everything signed in is proved by the script (it sends the allowed Origin from
+your computer). After the cutover, the signed-in screens are checked in the browser with your own account.
+
+## Residual risks
+
+* The accounts are real sign-ins on production during the window. Whoever holds the credentials file can use
+  the synthetic clinic only. Keep the file like a password and delete it at step 13.
+* A backup taken during the window contains the synthetic rows; if it were ever restored, the API refuses to
+  start while verification accounts exist with the switch off (remove them again first).
+* Track A and B of the UAT fix batch change clinical idempotency and booking: the integrator re-checks the
+  script's paths after those merges (VERIFY-REPORT.md).

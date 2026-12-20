@@ -155,6 +155,12 @@ def test_migrate_refuses_the_seed_on_prod(prod_db):
 
 
 # ---------------------------------------------------------------- D5
+def _st(url: str) -> dict:
+    """The three headline keys of `status` (it also reports per-table counts, residue and real-row totals)."""
+    st = verification.status(url)
+    return {k: st[k] for k in ("tenant", "tenant_synthetic", "accounts")}
+
+
 def _login(c, cred, code_step=None):
     step = code_step or totp.current_step()
     return c.post(
@@ -171,7 +177,7 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
     assert all(len(c["password"]) >= 24 and len(c["totp_secret"]) >= 32 for c in creds)
     with pytest.raises(verification.VerificationError, match="already exists"):
         verification.create(prod_db, s)
-    assert verification.status(prod_db) == {"tenant": True, "tenant_synthetic": True, "accounts": 6}
+    assert _st(prod_db) == {"tenant": True, "tenant_synthetic": True, "accounts": 6}
     with _db(prod_db) as conn:
         # nothing secret is stored in the clear
         assert (
@@ -258,7 +264,7 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
 
     out = verification.remove(prod_db)
     assert out["removed"]["mb.users"] == 6 and out["removed"]["mb.tenants"] == 1 and out["removed"]["mb_auth.sessions"] >= 6
-    assert verification.status(prod_db) == {"tenant": False, "tenant_synthetic": False, "accounts": 0}
+    assert _st(prod_db) == {"tenant": False, "tenant_synthetic": False, "accounts": 0}
     assert verification.remove(prod_db) == {"removed": {}, "note": "nothing to remove"}
     with _db(prod_db) as conn:
         assert conn.execute("SELECT count(*) FROM mb.audit_log WHERE action = 'verification.accounts.remove'").fetchone()[0] == 1

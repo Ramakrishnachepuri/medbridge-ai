@@ -190,6 +190,8 @@ class Mailer:
 
     def accepts(self, to: str) -> bool:
         to = to.strip().lower()
+        if self.env == "prod" and to.startswith("verify.") and to.endswith("@example.test"):
+            return False  # D5: never an email for a verification account (in-app only, nothing leaves MedBridge)
         return bool(_ADDR.match(to)) and len(to) <= 254 and (self.env == "prod" or to.endswith("@example.test"))
 
     # -- quota (Resend Free: 100/day, 3,000/month) --

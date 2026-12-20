@@ -37,6 +37,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass
 
@@ -108,12 +109,74 @@ def context_allowed(tenant: str, rows: list[dict]) -> bool:
     return False
 
 
+# ---------------------------------------------------------------- D5 writes (PROD_VERIFICATION_WRITES)
+# The only writes a verification session may make while PROD_VERIFICATION_WRITES=on: the five-workspace
+# workflows the owner's verification run needs (verify-production.py), nothing about the account itself (no
+# password, factor, passkey, Google link, profile, invitation, export or erasure) and no platform action.
+_U = r"[0-9a-f-]{36}"
+WRITE_PATHS = tuple(
+    re.compile(p)
+    for p in (
+        r"/api/v2/auth/mfa/verify",  # the authenticator check before signing (step-up)
+        r"/api/v2/auth/reauth/(start|verify)",
+        rf"/api/v2/patient/{PATIENT}/appointments",  # the verification patient books (pt_book with prod_verification)
+        rf"/api/v2/patient/appointments/{_U}/(cancel|rebook)",
+        r"/api/v2/admin/schedules(/exceptions)?",
+        rf"/api/v2/admin/schedules/({_U}|generate|exceptions/{_U})",
+        rf"/api/v2/admin/slots/{_U}/block",
+        rf"/api/v2/admin/appointments/{_U}/(check-in|status)",
+        r"/api/v2/encounters",
+        rf"/api/v2/encounters/{_U}/(notes|note-draft|care-plan|close|recording-consent|recording-consent/withdraw|transcript|vitals|problems|rx-draft)",
+        rf"/api/v2/notes/{_U}(/approve|/amend)?",
+        rf"/api/v2/care-plan/{_U}(/status)?",
+        r"/api/v2/prescriptions",
+        rf"/api/v2/prescriptions/{_U}(/approve|/issue|/review|/items|/items/{_U}|/items/{_U}/review)?",
+    )
+)
+WRITE_TENANTS = (TENANT, PLATFORM_TENANT)  # X-MB-Tenant a verification write may name (platform: patient/family only, context_allowed)
+
+
+def write_refusal(flags, method: str, path: str, tenant_header: str, now: float | None = None) -> tuple[str, str] | None:
+    """None when a verification session may make this write, else (error, message). Reads are never asked.
+    Fail closed: flag off, window over, an unknown path or any tenant but the Verification Clinic (or the
+    platform tenant, which context_allowed opens only to the patient and family roles) is refused."""
+    import time
+
+    if not getattr(flags, "verification_writes", False):
+        return ("verification_read_only", "Verification accounts can only read.")
+    until = float(getattr(flags, "verification_writes_until", 0.0) or 0.0)
+    if until <= (time.time() if now is None else now):
+        return ("verification_writes_expired", "The verification write window is over. Verification accounts can only read.")
+    if tenant_header and tenant_header.strip().lower() not in WRITE_TENANTS:
+        return ("verification_scope", "Verification accounts can only work in the MedBridge Verification Clinic.")
+    if method == "DELETE" and not re.fullmatch(rf"/api/v2/(prescriptions/{_U}/items/{_U}|admin/schedules/exceptions/{_U})", path):
+        return ("verification_scope", "Verification accounts cannot delete this.")
+    if not any(rx.fullmatch(path) for rx in WRITE_PATHS):
+        return ("verification_scope", "Verification accounts cannot change this.")
+    return None
+
+
+def booking_env(env: str, flags, email: str | None) -> str:
+    """The environment name pt_slots / pt_book see. A verification session with writes on sees ONLY the
+    verification doctor (pt_listed 'prod_verification', migration 0051); everyone else sees exactly what they
+    saw before ('prod': real doctors only)."""
+    if env == "prod" and getattr(flags, "verification_accounts", False) and getattr(flags, "verification_writes", False) and is_verification(email):
+        import time
+
+        if float(getattr(flags, "verification_writes_until", 0.0) or 0.0) > time.time():
+            return "prod_verification"
+    return env
+
+
 # ---------------------------------------------------------------- owner script
-def _connect(url: str):
+def _connect(url: str, repeatable: bool = False):
     conn = psycopg.connect(url, autocommit=False, row_factory=dict_row, options="-c TimeZone=UTC")
+    if repeatable:  # remove: one snapshot, so the before and after counts of real rows compare like for like
+        conn.isolation_level = psycopg.IsolationLevel.REPEATABLE_READ
     su = conn.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()["rolsuper"]
     has_definer = conn.execute("SELECT 1 AS x FROM pg_roles WHERE rolname = 'mb_definer'").fetchone()
-    if not su and has_definer:
+    if has_definer and (repeatable or not su):
+        # remove runs as mb_definer also for a superuser: the 0021 erasure rule (prescription items) names that role
         conn.execute("SET ROLE mb_definer")  # FORCE RLS applies to a non-superuser owner (0010), as for the seed
     conn.execute("SET search_path = mb, public")
     return conn
@@ -124,14 +187,6 @@ def _audit(cur, action: str, details: dict) -> None:
         "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details) VALUES (%s, NULL, %s, 'tenant', %s, 'success', %s::jsonb)",
         (TENANT, action, TENANT, json.dumps(details)),
     )
-
-
-def status(url: str) -> dict:
-    with _connect(url) as conn:
-        t = conn.execute("SELECT name, is_synthetic, status::text AS status FROM mb.tenants WHERE id = %s", (TENANT,)).fetchone()
-        n = conn.execute("SELECT count(*) AS n FROM mb.users WHERE id = ANY(%s::uuid[])", (list(USER_IDS),)).fetchone()["n"]
-        conn.rollback()
-    return {"tenant": bool(t), "tenant_synthetic": bool(t and t["is_synthetic"]), "accounts": n}
 
 
 def create(url: str, s: SaasSettings) -> list[dict]:
@@ -204,48 +259,274 @@ def create(url: str, s: SaasSettings) -> list[dict]:
     return out
 
 
-# (table, column) rows to delete for the six accounts / the tenant, children first.
-_REMOVE = (
-    ("mb_auth.refresh_tokens", "session_id IN (SELECT id FROM mb_auth.sessions WHERE user_id = ANY(%(u)s::uuid[]))"),
-    ("mb_auth.sessions", "user_id = ANY(%(u)s::uuid[])"),
-    ("mb.user_devices", "user_id = ANY(%(u)s::uuid[])"),
-    ("mb_auth.review_accounts", "user_id = ANY(%(u)s::uuid[])"),
-    ("mb_auth.totp_factors", "user_id = ANY(%(u)s::uuid[])"),
-    ("mb.family_links", "tenant_id = %(t)s"),
-    ("mb.consents", "tenant_id = %(t)s"),
-    ("mb.patients", "tenant_id = %(t)s"),
-    ("mb.clinic_doctors", "tenant_id = %(t)s"),
-    ("mb.doctors", "tenant_id = %(t)s"),
-    ("mb.clinics", "tenant_id = %(t)s"),
-    ("mb.memberships", "user_id = ANY(%(u)s::uuid[]) OR tenant_id = %(t)s"),
-    ("mb.users", "id = ANY(%(u)s::uuid[])"),
-    ("mb.tenants", "id = %(t)s"),
-)
+# ---------------------------------------------------------------- scope: every row the verification run made
+# The verification scope is computed from the catalog, not from a hand-kept list, so a table added later is
+# covered without a code change: a row is in scope when it is in the verification tenant, belongs to one of
+# the six accounts, or (transitively, through any foreign key) points at a row in scope. The audit log and
+# the revocation ledger are append-only by design and are kept (they hold ids and counts, never a secret or
+# health detail); everything else in scope is deleted by `remove`, and `status` reports it table by table.
+KEPT = ("mb.audit_log", "mb.revocation_records")
+# Sign-in rate-limit counters (keyed by a hash of the IP or account, no FK): they change with any traffic,
+# so they are left out of the real-row comparison (never deleted by remove; they expire on their own).
+COUNTERS = ("mb_auth.attempts",)
+SCHEMAS = ("mb", "mb_auth")
+
+
+def _catalog(cur) -> tuple[dict, list]:
+    cur.execute(
+        "SELECT table_schema || '.' || table_name AS t, array_agg(column_name::text) AS cols FROM information_schema.columns"
+        " WHERE table_schema = ANY(%s) AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = ANY(%s) AND table_type = 'BASE TABLE')"
+        " GROUP BY 1",
+        (list(SCHEMAS), list(SCHEMAS)),
+    )
+    tables = {r["t"]: set(r["cols"]) for r in cur.fetchall()}
+    cur.execute(
+        "SELECT cn.nspname || '.' || cc.relname AS child, a.attname::text AS col, pn.nspname || '.' || pc.relname AS parent, pa.attname::text AS pcol"
+        " FROM pg_constraint c JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]"
+        " JOIN pg_attribute pa ON pa.attrelid = c.confrelid AND pa.attnum = c.confkey[1]"
+        " JOIN pg_class cc ON cc.oid = c.conrelid JOIN pg_namespace cn ON cn.oid = cc.relnamespace"
+        " JOIN pg_class pc ON pc.oid = c.confrelid JOIN pg_namespace pn ON pn.oid = pc.relnamespace"
+        " WHERE c.contype = 'f' AND array_length(c.conkey, 1) = 1 AND c.connamespace::regnamespace::text = ANY(%s)",
+        (list(SCHEMAS),),
+    )
+    fks = [r for r in cur.fetchall() if r["child"] in tables and r["parent"] in tables]
+    return tables, fks
+
+
+def _scope(cur) -> tuple[dict, dict, list]:
+    """Fills the temp table _vscope(t, id) with the ids of every in-scope row (tables with an id column) and
+    returns (tables, predicates, fks): predicates[t] is the SQL condition (with %(t)s and %(u)s) for t."""
+    tables, fks = _catalog(cur)
+    cur.execute("CREATE TEMP TABLE IF NOT EXISTS _vscope (t text NOT NULL, id uuid NOT NULL, PRIMARY KEY (t, id)) ON COMMIT DROP")
+    cur.execute("TRUNCATE _vscope")
+    preds: dict[str, str] = {}
+    for t, cols in tables.items():
+        if t in KEPT:
+            continue
+        ors = []
+        if t == "mb.tenants":
+            ors.append("id = %(t)s::uuid")
+        if t == "mb.users":
+            ors.append("id = ANY(%(u)s::uuid[])")
+        if "tenant_id" in cols:
+            ors.append("tenant_id = %(t)s::uuid")
+        for f in fks:
+            if f["child"] != t:
+                continue
+            if f["parent"] == "mb.users":
+                ors.append(f"{f['col']} = ANY(%(u)s::uuid[])")
+            elif f["parent"] == "mb.tenants":
+                ors.append(f"{f['col']} = %(t)s::uuid")
+            if f["pcol"] == "id" and "id" in tables.get(f["parent"], ()) and f["parent"] not in KEPT:
+                ors.append(f"{f['col']} IN (SELECT id FROM _vscope WHERE t = '{f['parent']}')")
+        if ors:
+            preds[t] = "(" + " OR ".join(ors) + ")"
+    p = {"t": TENANT, "u": list(USER_IDS)}
+    for _ in range(20):  # fixed point: children of in-scope rows are in scope
+        added = 0
+        for t, w in preds.items():
+            if "id" not in tables[t]:
+                continue
+            cur.execute(f"INSERT INTO _vscope (t, id) SELECT '{t}', id FROM {t} WHERE {w} ON CONFLICT DO NOTHING", p)  # noqa: S608 - catalog names
+            added += cur.rowcount
+        if not added:
+            break
+    return tables, preds, fks
+
+
+def _counts(cur, preds: dict) -> dict[str, int]:
+    p = {"t": TENANT, "u": list(USER_IDS)}
+    out = {}
+    for t, w in sorted(preds.items()):
+        cur.execute(f"SELECT count(*) AS n FROM {t} WHERE {w}", p)  # noqa: S608 - catalog names
+        out[t] = cur.fetchone()["n"]
+    return out
+
+
+def _totals(cur, tables: dict) -> dict[str, int]:
+    out = {}
+    for t in sorted(tables):
+        if t in KEPT or t in COUNTERS:
+            continue
+        cur.execute(f"SELECT count(*) AS n FROM {t}")  # noqa: S608 - catalog names
+        out[t] = cur.fetchone()["n"]
+    return out
+
+
+def _real_in_scope(cur, tables: dict, preds: dict) -> list[str]:
+    """Rows in scope that are not the verification run's own: a real tenant's row, or a non-synthetic
+    user, patient, doctor or tenant. Any of these means a real row points at the verification clinic."""
+    p = {"t": TENANT, "u": list(USER_IDS), "pt": PLATFORM_TENANT}
+    bad = []
+    for t, w in preds.items():
+        cols = tables[t]
+        conds = []
+        if "tenant_id" in cols:
+            conds.append("tenant_id IS NOT NULL AND tenant_id <> %(t)s::uuid AND tenant_id <> %(pt)s::uuid")
+        if "is_synthetic" in cols:
+            conds.append("NOT is_synthetic")
+        if t == "mb.users":
+            conds.append("NOT (id = ANY(%(u)s::uuid[]))")
+        for cnd in conds:
+            cur.execute(f"SELECT count(*) AS n FROM {t} WHERE {w} AND ({cnd})", p)  # noqa: S608 - catalog names
+            if cur.fetchone()["n"]:
+                bad.append(t)
+                break
+    return sorted(set(bad))
+
+
+def residue(cur) -> dict[str, int]:
+    """Brute force, independent of the foreign keys: every uuid column of every table (but the kept
+    append-only ones) checked for the six account ids, the tenant, clinic, doctor and patient ids."""
+    ids = [TENANT, CLINIC, DOCTOR, PATIENT, CONSENT, FAMILY_LINK, *USER_IDS]
+    cur.execute(
+        "SELECT table_schema || '.' || table_name AS t, column_name::text AS c FROM information_schema.columns WHERE table_schema = ANY(%s) AND udt_name = 'uuid'"
+        " AND table_name IN (SELECT table_name FROM information_schema.tables WHERE table_schema = ANY(%s) AND table_type = 'BASE TABLE')",
+        (list(SCHEMAS), list(SCHEMAS)),
+    )
+    out: dict[str, int] = {}
+    for r in cur.fetchall():
+        if r["t"] in KEPT:
+            continue
+        cur.execute(f"SELECT count(*) AS n FROM {r['t']} WHERE {r['c']} = ANY(%s::uuid[])", (ids,))  # noqa: S608 - catalog names
+        n = cur.fetchone()["n"]
+        if n:
+            out[f"{r['t']}.{r['c']}"] = n
+    return out
+
+
+def status(url: str) -> dict:
+    """Read-only. Per-table counts of in-scope rows (all zero after `remove`), the residue scan, whether the
+    accounts can sign in, open sessions, and the real-row totals (for the owner's before/after check)."""
+    with _connect(url) as conn, conn.cursor() as cur:
+        t = conn.execute("SELECT name, is_synthetic, status::text AS status FROM mb.tenants WHERE id = %s", (TENANT,)).fetchone()
+        n = conn.execute("SELECT count(*) AS n FROM mb.users WHERE id = ANY(%s::uuid[])", (list(USER_IDS),)).fetchone()["n"]
+        active = conn.execute("SELECT count(*) AS n FROM mb.users WHERE id = ANY(%s::uuid[]) AND status = 'active'", (list(USER_IDS),)).fetchone()["n"]
+        live = conn.execute(
+            "SELECT count(*) AS n FROM mb_auth.sessions WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL AND expires_at > now()", (list(USER_IDS),)
+        ).fetchone()["n"]
+        tables, preds, _ = _scope(cur)
+        counts = _counts(cur, preds)
+        totals = _totals(cur, tables)
+        real = {k: totals[k] - counts.get(k, 0) for k in totals}
+        res = residue(cur)
+        conn.rollback()
+    nonzero = {k: v for k, v in counts.items() if v}
+    return {
+        "tenant": bool(t),
+        "tenant_synthetic": bool(t and t["is_synthetic"]),
+        "accounts": n,
+        "accounts_active": active,
+        "open_sessions": live,
+        "rows_in_scope": sum(counts.values()),
+        "tables_with_rows": nonzero,
+        "residue": res,
+        "real_rows_total": sum(real.values()),
+        "real_rows_by_table": real,
+    }
+
+
+def disable(url: str) -> dict:
+    """Sign-in off and every session ended NOW (separate from remove). The six accounts are set suspended (the
+    verification sign-in and every token check need status active), every session, refresh token and device
+    of theirs is revoked. Idempotent; audited with counts."""
+    with _connect(url) as conn, conn.cursor() as cur:
+        u = list(USER_IDS)
+        cur.execute("UPDATE mb.users SET status = 'suspended' WHERE id = ANY(%s::uuid[]) AND is_synthetic AND status <> 'suspended'", (u,))
+        users = cur.rowcount
+        cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL", (u,))
+        sessions = cur.rowcount
+        cur.execute("UPDATE mb.user_devices SET revoked_at = now() WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL", (u,))
+        devices = cur.rowcount
+        out = {"accounts_disabled": users, "sessions_revoked": sessions, "devices_revoked": devices}
+        if conn.execute("SELECT 1 AS x FROM mb.tenants WHERE id = %s", (TENANT,)).fetchone():
+            _audit(cur, "verification.accounts.disable", out)
+        conn.commit()
+    return out
+
+
+def revoke_sessions(url: str) -> dict:
+    """Every session and device of the six accounts ends now; sign-in itself stays as it is."""
+    with _connect(url) as conn, conn.cursor() as cur:
+        u = list(USER_IDS)
+        cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL", (u,))
+        sessions = cur.rowcount
+        cur.execute("UPDATE mb.user_devices SET revoked_at = now() WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL", (u,))
+        out = {"sessions_revoked": sessions, "devices_revoked": cur.rowcount}
+        if conn.execute("SELECT 1 AS x FROM mb.tenants WHERE id = %s", (TENANT,)).fetchone():
+            _audit(cur, "verification.sessions.revoke", out)
+        conn.commit()
+    return out
 
 
 def remove(url: str) -> dict:
-    """Deletes every row `create` made plus the six accounts' sessions and devices. Refuses (and changes
-    nothing) if any other row still points at the verification tenant or its accounts."""
-    removed: dict[str, int] = {}
-    with _connect(url) as conn, conn.cursor() as cur:
+    """Deletes EVERY row the verification run made (signed notes and amendments, prescriptions and items, PDF
+    documents and check codes, follow-ups, bookings, slots, schedules, notifications, uploads, consents,
+    sessions, devices, factors, the accounts and the tenant), in one transaction. Refuses and changes
+    nothing when a real row points at the verification clinic, or when any row outside the scope would
+    change. The immutability rules for real data stay exactly as they are: signed prescription items may
+    only be deleted by mb_definer for the patient named in app.erasing (0021), which here is the synthetic
+    verification patient alone."""
+    with _connect(url, repeatable=True) as conn, conn.cursor() as cur:
         cur.execute("SELECT 1 AS x FROM mb.tenants WHERE id = %s", (TENANT,))
         if not cur.fetchone():
             conn.rollback()
             return {"removed": {}, "note": "nothing to remove"}
         cur.execute("SELECT count(*) AS n FROM mb.users WHERE id = ANY(%s::uuid[]) AND NOT is_synthetic", (list(USER_IDS),))
         if cur.fetchone()["n"]:
-            raise VerificationError("refusing: a verification account id belongs to a real user")
-        p = {"u": list(USER_IDS), "t": TENANT}
-        try:
-            for table, where in _REMOVE:
-                cur.execute(f"DELETE FROM {table} WHERE {where}", p)  # noqa: S608 - fixed table names
-                removed[table] = cur.rowcount
-        except psycopg.Error as e:
             conn.rollback()
-            raise VerificationError(f"refusing: other rows still use the verification clinic ({type(e).__name__}); nothing was removed") from e
-        _audit(cur, "verification.accounts.remove", {"rows": sum(removed.values())})
+            raise VerificationError("refusing: a verification account id belongs to a real user")
+        cur.execute("SELECT is_synthetic FROM mb.tenants WHERE id = %s", (TENANT,))
+        if not cur.fetchone()["is_synthetic"]:
+            conn.rollback()
+            raise VerificationError("refusing: the verification tenant is not marked synthetic")
+        tables, preds, _ = _scope(cur)
+        bad = _real_in_scope(cur, tables, preds)
+        if bad:
+            conn.rollback()
+            raise VerificationError(f"refusing: real rows point at the verification clinic ({', '.join(bad)}); nothing was removed")
+        before = _counts(cur, preds)
+        totals = _totals(cur, tables)
+        real_before = {k: totals[k] - before.get(k, 0) for k in totals}
+        cur.execute("SELECT set_config('app.erasing', %s, true)", (PATIENT,))  # rx_item_guard (0021): this synthetic patient only
+        p = {"t": TENANT, "u": list(USER_IDS)}
+        removed: dict[str, int] = {}
+        pending = [t for t, n in before.items() if n]
+        for _ in range(len(pending) + 2):  # children first: retry a table a foreign key still holds
+            if not pending:
+                break
+            left = []
+            for t in pending:
+                cur.execute("SAVEPOINT v")
+                try:
+                    cur.execute(f"DELETE FROM {t} WHERE {preds[t]}", p)  # noqa: S608 - catalog names
+                    removed[t] = removed.get(t, 0) + cur.rowcount
+                    cur.execute("RELEASE SAVEPOINT v")
+                except psycopg.errors.ForeignKeyViolation:
+                    cur.execute("ROLLBACK TO SAVEPOINT v")
+                    left.append(t)
+            if left == pending:
+                conn.rollback()
+                raise VerificationError(f"refusing: other rows still use the verification clinic ({', '.join(left)}); nothing was removed")
+            pending = left
+            # the scope may shrink as rows go; re-read it so a later pass sees what is left
+            tables, preds, _ = _scope(cur)
+        if pending:
+            conn.rollback()
+            raise VerificationError("refusing: could not remove every verification row; nothing was removed")
+        cur.execute("SELECT set_config('app.erasing', '', true)")
+        after = _counts(cur, preds)
+        totals = _totals(cur, tables)
+        real_after = {k: totals[k] - after.get(k, 0) for k in totals}
+        res = residue(cur)
+        if any(after.values()) or res or real_after != real_before:
+            conn.rollback()
+            raise VerificationError("refusing: the removal would leave verification rows or change a real row; nothing was removed")
+        # per table, what went (including rows a foreign key's ON DELETE CASCADE took with their parent)
+        removed = {k: n for k, n in sorted(before.items()) if n}
+        _audit(cur, "verification.accounts.remove", {"rows": sum(removed.values()), "tables": removed})
         conn.commit()
-    return {"removed": removed}
+    return {"removed": removed, "real_rows_unchanged": sum(real_before.values())}
 
 
 # ---------------------------------------------------------------- HTTP (only with PROD_VERIFICATION_ACCOUNTS=on)
@@ -309,7 +590,7 @@ def router(provider, s: SaasSettings) -> APIRouter:
 # ---------------------------------------------------------------- CLI
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m medbridge.saas.verification")
-    ap.add_argument("action", choices=("create", "status", "remove"))
+    ap.add_argument("action", choices=("create", "status", "disable", "revoke-sessions", "remove"))
     ap.add_argument("--out", help="create: file for the six passwords and authenticator keys (0600, must not exist)")
     ap.add_argument("--confirm", default="", help=f'type "{NAME}" to create or remove')
     a = ap.parse_args(argv)
@@ -320,6 +601,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.action == "status":
             print(json.dumps(status(s.database_url)))
+            return 0
+        if a.action == "revoke-sessions":
+            print(json.dumps(revoke_sessions(s.database_url)))
+            return 0
+        if a.action == "disable":  # only takes access away: no --confirm needed
+            print(json.dumps(disable(s.database_url)))
             return 0
         if a.confirm != NAME:
             print(f'refusing: add --confirm "{NAME}"', file=sys.stderr)

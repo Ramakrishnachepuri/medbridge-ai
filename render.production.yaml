@@ -140,6 +140,12 @@ services:
       # the owner approves D5 and runs the one-time create script.
       - key: PROD_VERIFICATION_ACCOUNTS
         value: "off"
+      # D5 extension (owner approved 2026-12-19, OFF): verification sessions may WRITE only in the
+      # Verification Clinic and only until PROD_VERIFICATION_WRITES_UNTIL (at most 24 hours away). Turned on
+      # by the owner for the pre-cutover run only, then off again BEFORE the custom domain switches
+      # (PRODUCTION-CUTOVER.md). Pinned off here: a blueprint sync always turns it off.
+      - key: PROD_VERIFICATION_WRITES
+        value: "off"
 
   # ---------------- Web (static workspaces, CDN, managed TLS) ----------------
   - type: web
