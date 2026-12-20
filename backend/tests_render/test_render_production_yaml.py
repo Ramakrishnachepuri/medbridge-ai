@@ -36,6 +36,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_RX_PUBLIC_VERIFY": "off",
     "SAAS_FLAG_RESEND_WEBHOOKS": "off",
     "PROD_VERIFICATION_ACCOUNTS": "off",
+    # UAT fix track C (D5 extension, owner approved 2026-12-19): the verification write window, pinned off
+    "PROD_VERIFICATION_WRITES": "off",
 }
 PP = "camera=(self), geolocation=(), microphone=(self), payment=()"
 
