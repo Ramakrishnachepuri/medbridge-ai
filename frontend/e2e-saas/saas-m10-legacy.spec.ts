@@ -393,7 +393,13 @@ test.describe("M10-LEGACY: v1.1.1 records on this device", () => {
     await plain(page, "lg-open-v1-step");
     await open.click();
     await expect(page).toHaveURL(/\/records\/(#.*)?$/);
+    // the v1.1.1 app has opened on its home with these records (as the person sees it after the click)
+    await expect(page.getByRole("link", { name: /Showing for: / })).toBeVisible();
+    // then its backup page. A hash-only goto is a same-document change, and one made while the v1.1.1 app is still
+    // starting (its router reads the hash once, then listens) can be missed on a slower engine (CI #227, WebKit
+    // iPad); a reload loads #/data from the start, as the rootlanding spec does
     await page.goto("records/#/data");
+    await page.reload();
     await expect(page.getByTestId("data-summary")).toContainText("people 2, reports 7, medicines 2");
     await expect(page.getByTestId("clear-all")).toBeVisible();
     await page.goto("records/#/family");

@@ -381,3 +381,39 @@ def test_cli_disable_revoke_status(writes_on, prod_db, capsys):
     out = capsys.readouterr().out
     assert '"rows_in_scope": 0' in out
     assert not any(c["password"] in out or c["totp_secret"] in out for c in writes_on)  # no secret is ever printed
+
+
+def test_every_verification_command_works_without_temporary_on_the_database(prod_db, monkeypatch, capsys):
+    """Production grants (scripts/prod/neon-owner.sql): CONNECT and TEMPORARY ON DATABASE are revoked from PUBLIC
+    and granted to mb_owner only, so mb_definer (the role status and remove run as) may not create a temp
+    table. Found by the local production rehearsal (section H: remove failed with InsufficientPrivilege).
+    Every command of the owner script must work under exactly these grants."""
+    name = psycopg.conninfo.conninfo_to_dict(prod_db)["dbname"]
+    with psycopg.connect(prod_db, autocommit=True) as c:
+        me = c.execute("SELECT current_user").fetchone()[0]
+        c.execute(f"REVOKE CONNECT, TEMPORARY ON DATABASE {name} FROM PUBLIC")
+        c.execute(f'GRANT CONNECT, TEMPORARY ON DATABASE {name} TO "{me}"')
+    with psycopg.connect(prod_db, options="-c role=mb_definer") as c:
+        assert c.execute("SELECT has_database_privilege(current_database(), 'TEMPORARY')").fetchone()[0] is False
+    from medbridge.saas import bootstrap  # the first platform admin (R6b) runs under the same grants
+
+    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 0}
+    assert "#" in bootstrap.create_owner(prod_db, "owner.notemp@medbridge-test.invalid", "Owner Notemp", ORIGIN)
+    assert "#" in bootstrap.new_setup_link(prod_db, "owner.notemp@medbridge-test.invalid", ORIGIN)
+    assert bootstrap.status(prod_db)["platform_admins"] == 1
+    creds = V.create(prod_db, settings.get_saas_settings())
+    monkeypatch.setenv("PROD_VERIFICATION_ACCOUNTS", "on")
+    with TestClient(_app()) as c:
+        assert People(c, creds).login("patient").status_code == 200
+    mid = V.status(prod_db)
+    assert mid["accounts"] == 6 and mid["rows_in_scope"] > 6 and mid["open_sessions"] >= 1
+    assert V.main(["status"]) == 0
+    assert V.main(["revoke-sessions"]) == 0
+    assert V.main(["disable"]) == 0
+    assert V.main(["remove", "--confirm", V.NAME]) == 0
+    capsys.readouterr()
+    assert V.main(["status"]) == 0
+    out = capsys.readouterr().out
+    assert '"rows_in_scope": 0' in out and '"accounts": 0' in out
+    after = V.status(prod_db)
+    assert after["residue"] == {} and after["real_rows_by_table"] == mid["real_rows_by_table"]

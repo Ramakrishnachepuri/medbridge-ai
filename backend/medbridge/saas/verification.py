@@ -295,12 +295,17 @@ def _catalog(cur) -> tuple[dict, list]:
     return tables, fks
 
 
-def _scope(cur) -> tuple[dict, dict, list]:
-    """Fills the temp table _vscope(t, id) with the ids of every in-scope row (tables with an id column) and
-    returns (tables, predicates, fks): predicates[t] is the SQL condition (with %(t)s and %(u)s) for t."""
+def _skey(t: str) -> str:
+    return "s_" + t.replace(".", "_")
+
+
+def _scope(cur) -> tuple[dict, dict, dict]:
+    """Computes the ids of every in-scope row (tables with an id column) and returns (tables, predicates,
+    params): predicates[t] is the SQL condition for t, run with params (%(t)s, %(u)s and one uuid array per
+    table, %(s_<schema>_<table>)s, of the in-scope ids found). No temp table: production revokes TEMPORARY on
+    the database from PUBLIC (scripts/prod/neon-owner.sql) and mb_definer, which status and remove run as,
+    may not create one; the ids are held here and passed as arrays, in the caller's own transaction."""
     tables, fks = _catalog(cur)
-    cur.execute("CREATE TEMP TABLE IF NOT EXISTS _vscope (t text NOT NULL, id uuid NOT NULL, PRIMARY KEY (t, id)) ON COMMIT DROP")
-    cur.execute("TRUNCATE _vscope")
     preds: dict[str, str] = {}
     for t, cols in tables.items():
         if t in KEPT:
@@ -320,24 +325,28 @@ def _scope(cur) -> tuple[dict, dict, list]:
             elif f["parent"] == "mb.tenants":
                 ors.append(f"{f['col']} = %(t)s::uuid")
             if f["pcol"] == "id" and "id" in tables.get(f["parent"], ()) and f["parent"] not in KEPT:
-                ors.append(f"{f['col']} IN (SELECT id FROM _vscope WHERE t = '{f['parent']}')")
+                ors.append(f"{f['col']} = ANY(%({_skey(f['parent'])})s::uuid[])")
         if ors:
             preds[t] = "(" + " OR ".join(ors) + ")"
-    p = {"t": TENANT, "u": list(USER_IDS)}
+    found: dict[str, set] = {t: set() for t in tables}
+    p: dict = {"t": TENANT, "u": list(USER_IDS)}
     for _ in range(20):  # fixed point: children of in-scope rows are in scope
+        p.update({_skey(t): sorted(ids) for t, ids in found.items()})
         added = 0
         for t, w in preds.items():
             if "id" not in tables[t]:
                 continue
-            cur.execute(f"INSERT INTO _vscope (t, id) SELECT '{t}', id FROM {t} WHERE {w} ON CONFLICT DO NOTHING", p)  # noqa: S608 - catalog names
-            added += cur.rowcount
+            cur.execute(f"SELECT id FROM {t} WHERE {w}", p)  # noqa: S608 - catalog names
+            new = {r["id"] for r in cur.fetchall()} - found[t]
+            found[t] |= new
+            added += len(new)
         if not added:
             break
-    return tables, preds, fks
+    p.update({_skey(t): sorted(ids) for t, ids in found.items()})
+    return tables, preds, p
 
 
-def _counts(cur, preds: dict) -> dict[str, int]:
-    p = {"t": TENANT, "u": list(USER_IDS)}
+def _counts(cur, preds: dict, p: dict) -> dict[str, int]:
     out = {}
     for t, w in sorted(preds.items()):
         cur.execute(f"SELECT count(*) AS n FROM {t} WHERE {w}", p)  # noqa: S608 - catalog names
@@ -355,10 +364,10 @@ def _totals(cur, tables: dict) -> dict[str, int]:
     return out
 
 
-def _real_in_scope(cur, tables: dict, preds: dict) -> list[str]:
+def _real_in_scope(cur, tables: dict, preds: dict, p: dict) -> list[str]:
     """Rows in scope that are not the verification run's own: a real tenant's row, or a non-synthetic
     user, patient, doctor or tenant. Any of these means a real row points at the verification clinic."""
-    p = {"t": TENANT, "u": list(USER_IDS), "pt": PLATFORM_TENANT}
+    p = {**p, "pt": PLATFORM_TENANT}
     bad = []
     for t, w in preds.items():
         cols = tables[t]
@@ -407,8 +416,8 @@ def status(url: str) -> dict:
         live = conn.execute(
             "SELECT count(*) AS n FROM mb_auth.sessions WHERE user_id = ANY(%s::uuid[]) AND revoked_at IS NULL AND expires_at > now()", (list(USER_IDS),)
         ).fetchone()["n"]
-        tables, preds, _ = _scope(cur)
-        counts = _counts(cur, preds)
+        tables, preds, sp = _scope(cur)
+        counts = _counts(cur, preds, sp)
         totals = _totals(cur, tables)
         real = {k: totals[k] - counts.get(k, 0) for k in totals}
         res = residue(cur)
@@ -482,16 +491,15 @@ def remove(url: str) -> dict:
         if not cur.fetchone()["is_synthetic"]:
             conn.rollback()
             raise VerificationError("refusing: the verification tenant is not marked synthetic")
-        tables, preds, _ = _scope(cur)
-        bad = _real_in_scope(cur, tables, preds)
+        tables, preds, sp = _scope(cur)
+        bad = _real_in_scope(cur, tables, preds, sp)
         if bad:
             conn.rollback()
             raise VerificationError(f"refusing: real rows point at the verification clinic ({', '.join(bad)}); nothing was removed")
-        before = _counts(cur, preds)
+        before = _counts(cur, preds, sp)
         totals = _totals(cur, tables)
         real_before = {k: totals[k] - before.get(k, 0) for k in totals}
         cur.execute("SELECT set_config('app.erasing', %s, true)", (PATIENT,))  # rx_item_guard (0021): this synthetic patient only
-        p = {"t": TENANT, "u": list(USER_IDS)}
         removed: dict[str, int] = {}
         pending = [t for t, n in before.items() if n]
         for _ in range(len(pending) + 2):  # children first: retry a table a foreign key still holds
@@ -501,7 +509,7 @@ def remove(url: str) -> dict:
             for t in pending:
                 cur.execute("SAVEPOINT v")
                 try:
-                    cur.execute(f"DELETE FROM {t} WHERE {preds[t]}", p)  # noqa: S608 - catalog names
+                    cur.execute(f"DELETE FROM {t} WHERE {preds[t]}", sp)  # noqa: S608 - catalog names
                     removed[t] = removed.get(t, 0) + cur.rowcount
                     cur.execute("RELEASE SAVEPOINT v")
                 except psycopg.errors.ForeignKeyViolation:
@@ -512,12 +520,12 @@ def remove(url: str) -> dict:
                 raise VerificationError(f"refusing: other rows still use the verification clinic ({', '.join(left)}); nothing was removed")
             pending = left
             # the scope may shrink as rows go; re-read it so a later pass sees what is left
-            tables, preds, _ = _scope(cur)
+            tables, preds, sp = _scope(cur)
         if pending:
             conn.rollback()
             raise VerificationError("refusing: could not remove every verification row; nothing was removed")
         cur.execute("SELECT set_config('app.erasing', '', true)")
-        after = _counts(cur, preds)
+        after = _counts(cur, preds, sp)
         totals = _totals(cur, tables)
         real_after = {k: totals[k] - after.get(k, 0) for k in totals}
         res = residue(cur)
