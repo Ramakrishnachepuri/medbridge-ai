@@ -62,7 +62,7 @@ async function start(a: BootAssets, progress: Progress): Promise<PGlite> {
     return b;
   };
   const [wasm, initdb, data] = await Promise.all(files.map(one));
-  // Both modules compile together, never initdb after pglite has settled (compileModules.ts).
+  // Both modules compile synchronously in this worker: no compile promise for WebKit to lose (compileModules.ts).
   const [pgliteWasmModule, initdbWasmModule] = await compileBoth(wasm, initdb, (done) =>
     progress({ step: "compiled", done, total: 2 }),
   );

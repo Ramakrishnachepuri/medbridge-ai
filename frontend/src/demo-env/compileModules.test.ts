@@ -5,29 +5,19 @@ import { compileBoth } from "./compileModules";
 const empty = () => new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]).buffer;
 
 describe("compileBoth (demo worker start)", () => {
-  it("starts the initdb compile before the pglite compile has settled", async () => {
-    const calls: string[] = [];
-    const pending: Array<() => void> = [];
-    const a = empty();
-    const b = empty();
-    const compile = (bytes: ArrayBuffer) => {
-      calls.push(bytes === a ? "pglite" : "initdb");
-      return new Promise<WebAssembly.Module>((resolve) => pending.push(() => resolve(new WebAssembly.Module(bytes))));
-    };
-    const steps: number[] = [];
-    const out = compileBoth(a, b, (d) => steps.push(d), compile);
-    await Promise.resolve();
-    // Both compiles are under way and neither has settled.
-    expect(calls).toEqual(["pglite", "initdb"]);
-    expect(steps).toEqual([]);
-    pending[1](); // initdb finishes first
-    await new Promise((r) => setTimeout(r, 0));
-    expect(steps).toEqual([1]);
-    pending[0]();
-    const [m1, m2] = await out;
-    expect(steps).toEqual([1, 2]);
-    expect(m1).toBeInstanceOf(WebAssembly.Module);
-    expect(m2).toBeInstanceOf(WebAssembly.Module);
+  it("does not wait on WebAssembly.compile's promise, which WebKit sometimes never settles (CI #228 iPad)", async () => {
+    const real = WebAssembly.compile;
+    // the engine's async compile as CI #167, #168 and #228 saw it: the promise never settles
+    WebAssembly.compile = () => new Promise<WebAssembly.Module>(() => {});
+    try {
+      const steps: number[] = [];
+      const out = compileBoth(empty(), empty(), (d) => steps.push(d)).then(() => "ready");
+      const first = await Promise.race([out, new Promise((r) => setTimeout(() => r("stalled"), 500))]);
+      expect(first).toBe("ready");
+      expect(steps).toEqual([1, 2]);
+    } finally {
+      WebAssembly.compile = real;
+    }
   });
 
   it("returns the modules in the order given, compiled by the engine", async () => {
