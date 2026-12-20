@@ -15,11 +15,15 @@ import { openTab } from "../e2e-saas/nav";
 const KIRAN = "kiran.doctor@example.test";
 const GENERIC = "Something went wrong";
 
-/** Rows in this test's own database copy (the API's SAAS_DATABASE_URL), for one visit. */
+/** Rows in this test's own database copy (the API's SAAS_DATABASE_URL), for one visit. Read with the e2e
+ * harness's service login (REVIEW_E2E_ADMIN_URL) on that database: the tables FORCE row level security, so the
+ * API's own non-superuser owner (CI: review_owner) sees no row without a tenant context and every count read 0
+ * (CI run 50600626451, #218). Integration 2026-12-20. */
 function counts(eid: string): Record<string, number> {
   const py = `import os,sys,json,psycopg
+from psycopg.conninfo import conninfo_to_dict
 e=sys.argv[1]
-with psycopg.connect(os.environ["SAAS_DATABASE_URL"]) as c:
+with psycopg.connect(os.environ.get("REVIEW_E2E_ADMIN_URL") or os.environ["SAAS_DATABASE_URL"], dbname=conninfo_to_dict(os.environ["SAAS_DATABASE_URL"])["dbname"]) as c:
   q=lambda s: c.execute(s,(e,)).fetchone()[0]
   print(json.dumps({"notes":q("SELECT count(*) FROM mb.clinical_notes WHERE encounter_id=%s"),"follow_ups":q("SELECT count(*) FROM mb.care_plan_items WHERE encounter_id=%s AND kind='follow_up'"),"prescriptions":q("SELECT count(*) FROM mb.prescriptions WHERE encounter_id=%s"),"items":q("SELECT count(*) FROM mb.prescription_items i JOIN mb.prescriptions r ON r.id=i.prescription_id WHERE r.encounter_id=%s"),"closed":q("SELECT count(*) FROM mb.encounters WHERE id=%s AND status='closed'")}))`;
   const r = spawnSync(process.env.PYTHON ?? "python", ["-c", py, eid], { encoding: "utf8", env: process.env });
@@ -29,7 +33,8 @@ with psycopg.connect(os.environ["SAAS_DATABASE_URL"]) as c:
 
 function soapOf(eid: string): string {
   const py = `import os,sys,psycopg
-with psycopg.connect(os.environ["SAAS_DATABASE_URL"]) as c:
+from psycopg.conninfo import conninfo_to_dict
+with psycopg.connect(os.environ.get("REVIEW_E2E_ADMIN_URL") or os.environ["SAAS_DATABASE_URL"], dbname=conninfo_to_dict(os.environ["SAAS_DATABASE_URL"])["dbname"]) as c:
   print(c.execute("SELECT status::text FROM mb.clinical_notes WHERE encounter_id=%s ORDER BY created_at DESC LIMIT 1",(sys.argv[1],)).fetchone()[0])`;
   const r = spawnSync(process.env.PYTHON ?? "python", ["-c", py, eid], { encoding: "utf8", env: process.env });
   if (r.status !== 0) throw new Error(`note query failed: ${r.stderr}`);
