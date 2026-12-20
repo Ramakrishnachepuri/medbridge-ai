@@ -524,7 +524,7 @@ Run: `uvicorn medbridge.saas.app:create_app --factory`. Every data request passe
 
 ## `db/` (PostgreSQL 16)
 
-The API applies these itself at start (`migrate --seed` on review, `migrate` on production). Forward only; an applied file is never edited (checksum drift is refused). Numbers 0025, 0026, 0032 to 0034, 0036 to 0039 and 0042 are unused (parallel track ranges). After 0044 the schemas `mb`, `mb_auth` and `mb_meta` hold **87 tables**.
+The API applies these itself at start (`migrate --seed` on review, `migrate` on production). Forward only; an applied file is never edited (checksum drift is refused). Numbers 0025, 0026, 0032 to 0034, 0036 to 0039 and 0042 are unused (parallel track ranges). After 0044 the schemas `mb`, `mb_auth` and `mb_meta` hold **87 tables** (still 87 after 0045, 0048 and 0051, which add no table).
 
 | File | What it does |
 |---|---|
@@ -559,7 +559,9 @@ The API applies these itself at start (`migrate --seed` on review, `migrate` on 
 | `migrations/0041_m10_video_fallback.sql` | The doctor's own room link |
 | `migrations/0043_m10_rx_withdraw_replace.sql` | Withdraw and replace a signed prescription; notice version 2026-12-rx2 |
 | `migrations/0044_m10_access_fixes.sql` | Calendar reconnect marker; `rx_withdraw` with its own checks |
+| `migrations/0045_uatfix_care_plan_once.sql` | UAT fix: an identical open follow-up on the same note is refused (trigger, serialised per note), and the doctor may remove a follow-up while the note is unsigned (DELETE grant and policy `cp_doctor_del`). No new table (87 tables unchanged) |
 | `migrations/0048_uatfix_schedule_open_times.sql` | UAT fix: weekly hours and open times in one step (`adm_schedule_open_times`), remove a weekly session (`adm_schedule_remove`). Functions only, no new table (87 tables unchanged) |
+| `migrations/0051_verification_writes.sql` | Production verification: `pt_listed(..., 'prod_verification')` lists only the synthetic verification doctor during the owner's write window. Function only, no new table (87 tables unchanged) |
 | `seed/0001_synthetic.sql` to `seed/0006_platform_brand_name.sql` | Synthetic seed (review, tests, demo only; refused on production): people, clinical rows, admin settings, patient and family values, one seed clock, platform name "MedBridge platform" |
 | `tests/rls_smoke.sql` | Row level security smoke test run by `tests_saas` |
 
