@@ -222,6 +222,10 @@ export function DeviceRecords({ pid, name, lang }: { pid: string; name: string; 
       {err ? <p className="m-0 rounded-[10px] bg-[#fdecee] p-2 text-[15px] text-[#8a1c2b]" role="alert" data-testid="lg-error">{err}</p> : null}
       {okLine ? <p className="m-0 rounded-[10px] bg-[#eaf5ef] p-2 text-[15px] text-[#245a3f]" role="status" data-testid="lg-ok">{okLine}</p> : null}
       <Hint testId="lg-keep">{lt(lang, "keepNote")}</Hint>
+      <section className="grid gap-2" data-testid="lg-open-v1-step">
+        <p className="m-0 text-[15px]">{lt(lang, "openV1Line")}</p>
+        <a href={`${import.meta.env.BASE_URL}records/`} className="inline-flex min-h-11 items-center justify-center rounded-[12px] border-[1.5px] border-[#800020] bg-white px-4 text-[16px] font-semibold text-[#800020] hover:bg-[#f8edf0]" data-testid="lg-open-v1">{lt(lang, "openV1")}</a>
+      </section>
     </div>
   );
 }

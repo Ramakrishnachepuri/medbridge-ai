@@ -156,9 +156,13 @@ services:
     rootDir: frontend
     buildFilter:
       paths: ["frontend/**", "data/**"]
-    # The same build the rollback rehearsal used for the SaaS (ROLLBACK-REHEARSAL.md): root page as today
-    # (owner decision D1), the five workspaces at /patient.html, /family.html, /doctor.html, /admin.html.
-    # check-bundle.mjs runs in "production" mode inside build:demo and refuses review or demo-only markers.
+    # Owner decision D1 (replaced 2026-12-20): the root page is the MedBridge landing page (sign in only, no
+    # sign-up, noindex); the five workspaces at /patient.html, /family.html, /doctor.html, /admin.html (clinic
+    # admin /admin.html#clinic, platform admin /admin.html#platform); the v1.1.1 app at the unlisted page
+    # /records/ on this same origin (its device records in IndexedDB medbridge-personal stay readable; noindex,
+    # not linked from the landing, reached from the patient workspace's "Records on this device").
+    # check-bundle.mjs runs in "production root-landing" mode inside build:demo and refuses review or demo-only
+    # markers, a root that is not the landing page, and a missing or indexable /records/ page.
     buildCommand: npm ci && npm run build:demo
     staticPublishPath: ./dist-demo
     envVars:
@@ -206,6 +210,9 @@ services:
       - path: /
         name: Cache-Control
         value: no-cache # the root page (index.html) is not matched by /*.html
+      - path: /records/
+        name: Cache-Control
+        value: no-cache # the v1.1.1 page (records/index.html) at its folder address
       # The app-shell service worker (and, on a rollback, sw-retire.js in its place) is always revalidated.
       - path: /sw.js
         name: Cache-Control
@@ -230,3 +237,10 @@ services:
       - type: rewrite
         source: /admin/*
         destination: /admin.html
+      # D1 (2026-12-20): the v1.1.1 app at its unlisted page, with or without the trailing slash.
+      - type: rewrite
+        source: /records
+        destination: /records/index.html
+      - type: rewrite
+        source: /records/*
+        destination: /records/index.html

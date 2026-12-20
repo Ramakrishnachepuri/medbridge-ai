@@ -5,6 +5,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { embedDemoData } from "./scripts/embed-demo-data.ts";
 import { cspMetaTag } from "./src/build/csp.ts";
 import { ADMIN_ALIASES, adminAliasHtml, reviewIndexHtml } from "./src/build/reviewHtml.ts";
+import { rootLandingIndexHtml } from "./src/build/rootLanding.ts";
 import { saasServiceWorker } from "./src/build/swPlugin.ts";
 
 // VITE_DEMO=1 builds the static browser demo (no backend); its data files are copied into
@@ -53,6 +54,22 @@ function reviewSignInRoot(): Plugin {
   };
 }
 
+// Production build only (build:demo sets VITE_ROOT_LANDING=1; owner decision D1 as replaced on 2026-12-20): the
+// site root (index.html) becomes the MedBridge landing page (src/saas/landing/landing-entry.tsx, noindex) and
+// the v1.1.1 app is served at the unlisted page /records/ (records/index.html, an input of every multi-page
+// build). The review build keeps its sign-in root; the demo environment and the single-file preview are untouched.
+const rootLanding = process.env.VITE_ROOT_LANDING === "1" && !review && !single && process.env.VITE_DEMO_ENV !== "1";
+function rootLandingPage(): Plugin {
+  return {
+    name: "medbridge-root-landing",
+    apply: "build",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html, ctx) => (/^\/?index\.html$/.test(ctx.path) ? rootLandingIndexHtml(html) : html), // the site root only
+    },
+  };
+}
+
 // The demo database passes PGlite its WebAssembly and file bundle itself (gzip-compressed, see
 // src/demo-env/boot.ts), so PGlite's own `new URL("./pglite.wasm", import.meta.url)` fallbacks are
 // never fetched. Neutralise them so the bundler does not copy (or, in the single-file preview,
@@ -72,21 +89,22 @@ function pgliteNoDefaultAssets(): Plugin {
 
 export default defineConfig({
   // __REVIEW_ENV__ (build:review): the invite-only review site; review banner + password/TOTP sign-in.
-  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1"), __SAAS_SW__: JSON.stringify(saasSw) },
+  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1"), __SAAS_SW__: JSON.stringify(saasSw), __ROOT_LANDING__: JSON.stringify(rootLanding) },
   base: single ? "./" : base,
   publicDir: single ? false : "public",
-  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : []), ...(saasSw ? [saasServiceWorker(review)] : [])],
+  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : []), ...(rootLanding ? [rootLandingPage()] : []), ...(saasSw ? [saasServiceWorker(review)] : [])],
   server: {
     port: 5173,
     fs: { allow: [".."] },
     proxy: { "/api": { target: process.env.API_URL ?? "http://127.0.0.1:8000", changeOrigin: true } },
   },
-  // The four SaaS workspace entry points (M1) are separate pages next to the patient app. The
+  // The four SaaS workspace entry points (M1) are separate pages next to the patient app; records/index.html is
+  // the v1.1.1 app again at /records/ (the production root is the landing page, rootLandingPage above). The
   // single-file preview has one page; its demo reaches the workspaces through #/w/<workspace>.
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1500,
-    rollupOptions: single ? {} : { input: { main: "index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html", gcalCallback: "gcal/callback/index.html" } },
+    rollupOptions: single ? {} : { input: { main: "index.html", records: "records/index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html", gcalCallback: "gcal/callback/index.html" } },
   },
   // The demo database worker (src/demo-env/pglite.worker.ts) is inlined as a blob: worker so it also runs
   // in the single-file preview: one chunk (a blob: worker cannot fetch siblings), classic format because

@@ -374,4 +374,36 @@ test.describe("M10-LEGACY: v1.1.1 records on this device", () => {
     expect(await dbNames(page)).toEqual([]);
     await v1tab.close();
   });
+
+  // Owner decision D1 (replaced 2026-12-20): v1.1.1 is no longer the site root. The device screen links to it at its
+  // unlisted page /records/ (same origin), where its own app opens the same records; the SaaS still finds them.
+  test("D1: the device screen opens the first app at /records/, which shows the same records; the SaaS still finds them", async ({ page, context }) => {
+    await mock(context);
+    await page.goto("patient.html");
+    await seed(page, V1_DB, v1Seed());
+    await page.evaluate(() => localStorage.setItem("mb.mode", "personal"));
+    const legacy = await dump(page);
+    await signIn(page);
+    await openDevice(page);
+    await expect(page.getByTestId("lg-found")).toContainText("2 people, 7 reports and 2 medicines");
+    const open = page.getByTestId("lg-open-v1");
+    await expect(open).toHaveText("Open the first MedBridge app");
+    await expect(open).toHaveAttribute("href", "/records/");
+    expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await plain(page, "lg-open-v1-step");
+    await open.click();
+    await expect(page).toHaveURL(/\/records\/(#.*)?$/);
+    await page.goto("records/#/data");
+    await expect(page.getByTestId("data-summary")).toContainText("people 2, reports 7, medicines 2");
+    await expect(page.getByTestId("clear-all")).toBeVisible();
+    await page.goto("records/#/family");
+    const names = await page.getByTestId("profile-card").allInnerTexts();
+    expect(names.some((t) => t.includes(P1)) && names.some((t) => t.includes(P2)), names.join(" | ")).toBe(true);
+    // back in the SaaS: the same records are still found, with the same counts
+    await page.goto("patient.html");
+    await signIn(page);
+    await openDevice(page);
+    await expect(page.getByTestId("lg-found")).toContainText("2 people, 7 reports and 2 medicines");
+    expect(JSON.parse(await dump(page))[0]).toBe(JSON.parse(legacy)[0]); // still database version 2: no upgrade
+  });
 });

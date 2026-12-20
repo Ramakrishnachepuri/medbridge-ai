@@ -10,7 +10,7 @@
     "dev": "vite",
     "dev:demo": "cross-env VITE_DEMO=1 vite",
     "build": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && vite build && node scripts/check-bundle.mjs dist production",
-    "build:demo": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs && node scripts/check-bundle.mjs dist-demo production",
+    "build:demo": "node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && tsc -b && cross-env VITE_DEMO=1 VITE_ROOT_LANDING=1 vite build --outDir dist-demo && node scripts/pages-fallback.mjs && node scripts/check-bundle.mjs dist-demo production root-landing",
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc -b --noEmit",

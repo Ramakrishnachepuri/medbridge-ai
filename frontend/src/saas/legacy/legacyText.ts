@@ -68,6 +68,14 @@ export const LEGACY = Object.freeze({
     "ఈ పరికరంలోని రికార్డులను MedBridge ఎప్పుడూ తొలగించదు. అవి ఇక్కడ వద్దనుకుంటే, బ్యాకప్ ఫైల్ సేవ్ చేసిన తర్వాత మొదటి MedBridge యాప్‌లోని నా మొత్తం డేటా తొలగించండి ఉపయోగించండి.",
     "MedBridge इस डिवाइस के रिकॉर्ड कभी नहीं हटाता। अगर आप उन्हें यहाँ नहीं रखना चाहते, तो बैकअप फ़ाइल सेव करने के बाद पहले MedBridge ऐप का अपना मेरा सारा डेटा हटाएँ इस्तेमाल करें।",
   ],
+  // Owner decision D1 (replaced 2026-12-20): the first app is no longer the site root; it stays on this same
+  // address at an unlisted page (/records/), reached from here, for its own backup, restore and delete.
+  openV1: ["Open the first MedBridge app", "మొదటి MedBridge యాప్ తెరవండి", "पहला MedBridge ऐप खोलें"],
+  openV1Line: [
+    "It opens the same records on this device, with its own backup file and Delete all my data.",
+    "ఇది ఈ పరికరంలోని అవే రికార్డులను తెరుస్తుంది, దాని స్వంత బ్యాకప్ ఫైల్, నా మొత్తం డేటా తొలగించండి తో.",
+    "यह इसी डिवाइस के वही रिकॉर्ड खोलता है, अपनी बैकअप फ़ाइल और मेरा सारा डेटा हटाएँ के साथ।",
+  ],
   nothing: ["There is nothing for this person that can be added here.", "ఈ వ్యక్తికి ఇక్కడ జోడించగలిగేది ఏమీ లేదు.", "इस व्यक्ति का ऐसा कुछ नहीं है जो यहाँ जोड़ा जा सके।"],
   notAdded: [
     "{n} items are not added, such as a report with no date or no values. They stay on this device and in the backup file.",

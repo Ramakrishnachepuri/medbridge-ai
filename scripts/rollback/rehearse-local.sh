@@ -22,8 +22,9 @@ start)
   export SAAS_JWT_SECRET=$(head -c 48 /dev/urandom | base64 | tr -d '\n') SAAS_ALLOWED_ORIGINS=http://127.0.0.1:$PORT
   (cd "$REPO/backend" && $PY -m medbridge.saas.migrate --seed >"$W/migrate.log" 2>&1)
   (cd "$REPO/backend"; nohup $PY -m uvicorn medbridge.saas.app:create_app --factory --host 127.0.0.1 --port $APIPORT --no-access-log >"$W/api.log" 2>&1 </dev/null & echo $! >"$W/api.pid")
-  # the three builds the phases deploy: v1.1.1, this SaaS build, and v1.1.1 + the retiring /sw.js
-  rm -rf "$W/rollback" && cp -r "$V111_DIST" "$W/rollback" && cp "$HERE/sw-retire.js" "$W/rollback/sw.js"
+  # the three builds the phases deploy: v1.1.1, this SaaS build, and v1.1.1 + the retiring /sw.js + the
+  # /records/ page that forwards to the root (rollback-v111-prod, PRODUCTION-CUTOVER.md 6.1)
+  rm -rf "$W/rollback" && cp -r "$V111_DIST" "$W/rollback" && cp "$HERE/sw-retire.js" "$W/rollback/sw.js" && mkdir -p "$W/rollback/records" && cp "$HERE/records-redirect.html" "$W/rollback/records/index.html"
   ln -sfn "$V111_DIST" "$W/current"
   (nohup python3 "$HERE/one_site_server.py" "$W/current" $PORT http://127.0.0.1:$APIPORT >"$W/web.log" 2>&1 </dev/null & echo $! >"$W/web.pid")
   for i in $(seq 1 40); do curl -sf --noproxy '*' http://127.0.0.1:$PORT/api/v2/health >/dev/null && break; sleep 1; done

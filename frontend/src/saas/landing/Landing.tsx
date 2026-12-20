@@ -12,7 +12,7 @@ import { emergencyEdu } from "../patient/emergency";
 import { DsIcon } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
-import { type LandingKey, landingLinks, tl } from "./landingText";
+import { type LandingKey, landingLinks, tl, WORKSPACE_LINKS } from "./landingText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
 import { LegalLinks, LegalPage } from "../legal/LegalView";
 
@@ -71,11 +71,12 @@ const AUDIENCES: [LandingKey, LandingKey, DsIconName, string][] = [
   ["family", "familyLine", "users", "family"],
 ];
 
-export default function Landing({ review = false }: { review?: boolean }) {
+export default function Landing({ review = false, root = false }: { review?: boolean; root?: boolean }) {
   // M9 parity #3: the same remembered language as the workspaces ("en", "te" or "hi" only)
   const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
   const setLang = (l: Lang) => (rememberLang(l), setLangState(l));
-  const links = landingLinks(review);
+  const links = landingLinks(review, root);
+  const invite = root && !review;
   // M10 Phase 1 (FUNC-19): choosing a menu link closes the menu, so the section heading is not under it
   const menuRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -157,7 +158,7 @@ export default function Landing({ review = false }: { review?: boolean }) {
                 {links.getStarted ? <a href={links.getStarted} className={btnP} data-testid="landing-hero-start">{t("getStarted")}</a> : <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>}
                 <a href="#patients" className={btnS}>{t("learnMore")}</a>
               </div>
-              {links.getStarted ? null : <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t("inviteOnly")}</p>}
+              {links.getStarted ? null : <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>}
               <p className="m-0 flex w-fit max-w-full items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3 text-[14.5px]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
             </div>
             <div className="mx-auto w-full max-w-[300px] max-xl:hidden md:max-xl:block">
@@ -165,6 +166,24 @@ export default function Landing({ review = false }: { review?: boolean }) {
             </div>
           </div>
         </section>
+
+        {invite ? (
+          <div className="mx-auto max-w-[1180px] px-4 pt-8 md:px-7 xl:px-12">
+            <section id="signin" className="scroll-mt-24 rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid="landing-signin-list">
+              <h2 className="m-0 flex items-center gap-2.5 text-[19px] font-bold text-[#1f1f22]">
+                <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020]"><DsIcon name="shieldok" size={24} /></span>
+                {t("signInTitle")}
+              </h2>
+              <ul className="m-0 mt-3.5 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-5">
+                {WORKSPACE_LINKS.map((w) => (
+                  <li key={w.id} className="min-w-0">
+                    <a href={w.href} className={`${BTN.secondary} min-h-12 w-full`} data-testid={`landing-ws-${w.id}`}>{t(w.label)}</a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        ) : null}
 
         <div className="mx-auto max-w-[1180px] px-4 pt-8 md:px-7 xl:px-12">
           <ul className="m-0 grid list-none grid-cols-2 gap-2.5 md:grid-cols-4" data-testid="landing-audiences">

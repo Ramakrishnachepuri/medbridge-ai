@@ -190,3 +190,11 @@ services:
       - type: rewrite
         source: /admin/*
         destination: /admin.html
+      # D1 (2026-12-20): every multi-page build also carries the v1.1.1 app at /records/ (noindex); the review
+      # root stays the common sign-in page.
+      - type: rewrite
+        source: /records
+        destination: /records/index.html
+      - type: rewrite
+        source: /records/*
+        destination: /records/index.html

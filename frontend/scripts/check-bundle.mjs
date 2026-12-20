@@ -3,7 +3,7 @@
 // build must contain the banner and must not name a live provider adapter. The review build
 // (build:review) follows every production rule and must carry the REVIEW banner and the review
 // password + authenticator sign-in; other production builds must not.
-// usage: node scripts/check-bundle.mjs <distDir> production|demo|review
+// usage: node scripts/check-bundle.mjs <distDir> production|demo|review [root-landing]
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -74,6 +74,24 @@ if (kind === "production" || kind === "review") {
 } else {
   if (!text.some(([, t]) => t.includes("demo-env-banner"))) bad.push("demo build has no DEMO banner");
   for (const a of LIVE_ADAPTERS) for (const [f, t] of text) if (new RegExp(`VITE_[A-Z_]*PROVIDER[^\\n]{0,40}${a}`).test(t) || t.includes(`"${a}"`)) bad.push(`live adapter ${a} referenced in demo build ${f}`);
+}
+// Owner decision D1 (replaced 2026-12-20). Every production build keeps the v1.1.1 app at the unlisted page
+// /records/ (noindex). The deployed production build (build:demo, third argument "root-landing") must have the
+// MedBridge landing page at the site root (noindex), never the v1.1.1 app, and no link to /records/ on it.
+if (kind === "production") {
+  const page = (f) => text.find(([p]) => p === join(dir, f))?.[1] ?? "";
+  const records = page(join("records", "index.html"));
+  if (!records) bad.push("no records/index.html (the v1.1.1 app at /records/)");
+  else {
+    if (!records.includes('name="robots" content="noindex')) bad.push("records/index.html is not noindex");
+    if (!/<title>MedBridge<\/title>/.test(records)) bad.push("records/index.html is not the v1.1.1 app page");
+  }
+  if (process.argv[4] === "root-landing") {
+    const index = page("index.html");
+    if (!index.includes('name="robots" content="noindex')) bad.push("root index.html (landing) is not noindex");
+    if (!index.includes("<title>MedBridge: Your health, connected for life</title>")) bad.push("root index.html is not the MedBridge landing page");
+    if (index.includes("records/")) bad.push("root index.html links to the v1.1.1 page");
+  }
 }
 // M9 WP-O: the SaaS app-shell service worker. Production and review builds that have the patient
 // workspace ship /sw.js; its precache list names only static files (never /api/, a source map or a

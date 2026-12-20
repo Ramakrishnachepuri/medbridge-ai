@@ -6,8 +6,9 @@ import { join } from "node:path";
 import { CODE, mockApi, TOTP } from "./mockApi";
 import { navLabels, openTab } from "./nav";
 
+// Owner decision D1 (replaced 2026-12-20): the production root is the landing page; the v1.1.1 app is at /records/.
 async function startDemoHome(page: import("@playwright/test").Page) {
-  await page.goto("./#/welcome");
+  await page.goto("./records/#/welcome");
   await page.getByTestId("start-demo").click();
   await expect(page.getByTestId("service-grid")).toBeVisible();
 }
@@ -30,11 +31,11 @@ test.describe("production patient build: no simulated role switching (B1)", () =
     await expect(menu).not.toContainText("Role dashboards");
     for (const id of ["menu-notifications", "menu-account", "menu-family", "menu-add-person", "menu-privacy", "menu-data", "menu-about"]) await expect(menu.getByTestId(id)).toBeVisible();
     await page.keyboard.press("Escape");
-    await page.goto("./#/account");
+    await page.goto("./records/#/account");
     await expect(page.getByTestId("account-page")).toBeVisible();
     await expect(page.getByTestId("acct-roles")).toHaveCount(0);
     for (const r of ["dashboard/doctor", "dashboard/admin", "w/doctor"]) {
-      await page.goto(`./#/${r}`);
+      await page.goto(`./records/#/${r}`);
       await expect(page.getByText("This page does not exist.")).toBeVisible();
     }
   });
@@ -51,7 +52,7 @@ test.describe("production patient build: no simulated role switching (B1)", () =
   test("existing features still open in the production build", async ({ page }) => {
     await startDemoHome(page);
     for (const [hash, marker] of [["ask", "ask-input"], ["reports", "nav-home"], ["medicines", "nav-home"], ["consult", "directory-notice"], ["family", "nav-home"]]) {
-      await page.goto(`./#/${hash}`);
+      await page.goto(`./records/#/${hash}`);
       await expect(page.getByTestId(marker).first()).toBeVisible();
     }
   });

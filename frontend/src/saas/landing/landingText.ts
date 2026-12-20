@@ -57,6 +57,19 @@ export const LANDING_TEXT = Object.freeze({
   language: ["Language", "భాష", "भाषा"],
   // M10 Phase 1 (FUNC-22): the review build has no sign-up (invitation only), so it offers Sign in alone
   inviteOnly: ["This preview is by invitation only. Sign in with the account you were invited with.", "ఈ ప్రివ్యూ ఆహ్వానం ద్వారా మాత్రమే. మీకు ఆహ్వానం వచ్చిన ఖాతాతో సైన్ ఇన్ చేయండి.", "यह प्रीव्यू केवल निमंत्रण से है। जिस खाते से आपको निमंत्रण मिला है, उससे साइन इन करें।"],
+  // Owner decision D1 (replaced 2026-12-20): the production root is this page. Sign in only (no sign-up while
+  // public registration is off), one link per workspace.
+  inviteOnlyLive: [
+    "MedBridge is open by invitation only for now. Sign in with the account you were invited with.",
+    "ప్రస్తుతం MedBridge ఆహ్వానం ద్వారా మాత్రమే. మీకు ఆహ్వానం వచ్చిన ఖాతాతో సైన్ ఇన్ చేయండి.",
+    "अभी MedBridge केवल निमंत्रण से है। जिस खाते से आपको निमंत्रण मिला है, उससे साइन इन करें।",
+  ],
+  signInTitle: ["Sign in to your workspace", "మీ వర్క్‌స్పేస్‌లో సైన్ ఇన్ చేయండి", "अपने वर्कस्पेस में साइन इन करें"],
+  wsPatient: ["Patient", "రోగి", "मरीज़"],
+  wsFamily: ["Family", "కుటుంబం", "परिवार"],
+  wsDoctor: ["Doctor", "డాక్టర్", "डॉक्टर"],
+  wsClinicAdmin: ["Clinic admin", "క్లినిక్ అడ్మిన్", "क्लिनिक एडमिन"],
+  wsPlatformAdmin: ["Platform admin", "ప్లాట్‌ఫారమ్ అడ్మిన్", "प्लेटफ़ॉर्म एडमिन"],
   deviceLabel: ["Drawing of the MedBridge dashboard on a laptop and a phone", "ల్యాప్‌టాప్, ఫోన్‌లో MedBridge డాష్‌బోర్డ్ చిత్రం", "लैपटॉप और फ़ोन पर MedBridge डैशबोर्ड का चित्र"],
 } satisfies Record<string, T3>);
 
@@ -64,7 +77,18 @@ export type LandingKey = keyof typeof LANDING_TEXT;
 export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], lang);
 
 /** Where Sign in and Get started go: the review site's root is its sign-in page (no Get started there: invitation
- * only, M10 Phase 1 FUNC-22); elsewhere the patient page signs in. */
-export function landingLinks(review: boolean): { signIn: string; getStarted: string | null } {
-  return review ? { signIn: "/", getStarted: null } : { signIn: "./patient.html", getStarted: "./" };
+ * only, M10 Phase 1 FUNC-22). The production build (root = this page, owner decision D1 of 2026-12-20) has no
+ * sign-up either: Sign in opens the list of the five workspaces below. Elsewhere the patient page signs in. */
+export function landingLinks(review: boolean, root = false): { signIn: string; getStarted: string | null } {
+  if (review) return { signIn: "/", getStarted: null };
+  return root ? { signIn: "#signin", getStarted: null } : { signIn: "./patient.html", getStarted: "./" };
 }
+
+/** The five workspaces' sign-in pages (same origin, fixed list): what the production landing links to. */
+export const WORKSPACE_LINKS: readonly { id: string; label: LandingKey; href: string }[] = Object.freeze([
+  { id: "patient", label: "wsPatient", href: "/patient.html" },
+  { id: "family", label: "wsFamily", href: "/family.html" },
+  { id: "doctor", label: "wsDoctor", href: "/doctor.html" },
+  { id: "clinic-admin", label: "wsClinicAdmin", href: "/admin.html#clinic" },
+  { id: "platform-admin", label: "wsPlatformAdmin", href: "/admin.html#platform" },
+]);

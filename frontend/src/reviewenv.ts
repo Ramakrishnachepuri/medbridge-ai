@@ -4,5 +4,7 @@
 // sign-in. scripts/check-bundle.mjs fails a production build that still contains them.
 declare global {
   const __REVIEW_ENV__: boolean;
+  /** Production build only (VITE_ROOT_LANDING=1): the site root is the landing page, v1.1.1 is at /records/. */
+  const __ROOT_LANDING__: boolean;
 }
 export {};
