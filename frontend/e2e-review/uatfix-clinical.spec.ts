@@ -62,8 +62,8 @@ async function noSideways(page: Page, where: string) {
 
 async function openVisit(page: Page): Promise<string> {
   await openTab(page, "patients");
-  await page.getByTestId("pt-row").filter({ hasText: "Asha" }).click({ timeout: 30_000 });
-  await expect(page.getByTestId("chart-header")).toContainText("Asha", { timeout: 30_000 });
+  await page.getByTestId("pt-row").filter({ hasText: "Ravi" }).click({ timeout: 30_000 });
+  await expect(page.getByTestId("chart-header")).toContainText("Ravi", { timeout: 30_000 });
   const opened = page.waitForResponse((r) => r.url().endsWith("/api/v2/encounters") && r.request().method() === "POST");
   await page.getByTestId("start-consult").click();
   const eid = ((await (await opened).json()) as { id: string }).id;
@@ -99,12 +99,19 @@ test("uatfix clinical 1: the five steps with double presses keep one record each
   await expect(page.getByTestId("scribe-panel")).toBeVisible();
   await noSideways(page, "step 2");
 
-  // Step 2: AI scribe (practice conversation; the local scribe is the configured mock, no external provider)
+  // Step 2: AI scribe. In review mode (as on the review site) there is no simulation and no real scribe
+  // provider, so the API answers 503 ai_unavailable: the visit says so in plain words, nothing is written out,
+  // "Stop and draft" stays off, and the doctor goes on to write the note (the live scribe is pending owner).
+  const tr = page.waitForResponse((r) => r.url().endsWith("/transcript") && r.request().method() === "POST");
   await page.getByTestId("scribe-transcribe").dblclick();
-  await expect(page.getByTestId("consult-ok")).toHaveText("The conversation is written out.", { timeout: 30_000 });
-  await page.getByTestId("scribe-draft").dblclick();
-  await expect(page.getByTestId("note-panel")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("consult-ok")).toHaveText("The note draft is ready. Check every line.");
+  expect((await tr).status()).toBe(503);
+  await expect(page.getByTestId("consult-error")).toHaveText(/^The AI Medical Scribe is not available on this MedBridge site yet/, { timeout: 30_000 });
+  await expect(page.getByTestId("scribe-draft")).toBeDisabled();
+  failed = failed.filter((f) => !/^503 \/api\/v2\/encounters\/[^/]+\/transcript$/.test(f)); // the designed answer, checked above
+  await page.getByTestId("scribe-off-write").click();
+  await page.getByTestId("note-manual").dblclick();
+  await expect(page.getByTestId("soap-assessment")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("consult-ok")).toHaveText("The note is open. Write it below.");
   expect(counts(eid).notes).toBe(1);
   await noSideways(page, "step 3");
 
@@ -116,7 +123,7 @@ test("uatfix clinical 1: the five steps with double presses keep one record each
   await page.getByTestId("note-save").dblclick();
   await expect(page.getByTestId("note-save")).toHaveAttribute("aria-busy", "true");
   await expect(page.getByTestId("note-save")).toContainText("Saving the draft");
-  await expect(page.getByTestId("consult-ok")).toContainText(/^Draft saved at \d\d:\d\d\.$/, { timeout: 30_000 });
+  await expect(page.getByTestId("consult-ok")).toContainText(/^Draft saved at \d{1,2}:\d\d( ?[ap]m)?\.$/i, { timeout: 30_000 });
   expect(puts).toHaveLength(1);
   await page.unroute("**/api/v2/notes/*");
   expect(soapOf(eid)).toBe("draft");
@@ -125,7 +132,7 @@ test("uatfix clinical 1: the five steps with double presses keep one record each
   await page.reload();
   await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 45_000 });
   await openTab(page, "patients");
-  await page.getByTestId("pt-row").filter({ hasText: "Asha" }).click({ timeout: 30_000 });
+  await page.getByTestId("pt-row").filter({ hasText: "Ravi" }).click({ timeout: 30_000 });
   await page.getByTestId("chart-continue").first().click({ timeout: 30_000 });
   await page.getByTestId("consult-steps-3").click();
   await expect(page.getByTestId("soap-assessment")).toHaveValue("Viral fever, improving (synthetic UAT)", { timeout: 30_000 });

@@ -114,6 +114,8 @@ export interface Med {
 export interface CarePlanItem {
   id: string;
   kind: string;
+  /** The visit it was added in (doctor record; absent in older answers). */
+  encounter_id?: string;
   title: string;
   due_on: string | null;
   status: string;

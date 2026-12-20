@@ -333,6 +333,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
   const [fuDays, setFuDays] = useState("90");
   const [fuTitle, setFuTitle] = useState("Follow-up consultation");
   const [finished, setFinished] = useState(false);
+  const [scribeOff, setScribeOff] = useState(false);
   const reload = useCallback(async () => {
     setRec(await api.record(tenant, pid));
   }, [api, tenant, pid]);
@@ -374,7 +375,13 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "step_up_required") setStepUp(() => () => run(f, key, okKey, failKey));
-      else {
+      else if (e instanceof ApiError && e.code === "ai_unavailable") {
+        // UAT fix (owner item 4): the scribe is off on this site (review has no simulation and no real
+        // provider): say so in plain words and offer the way on, never a raw server line
+        setScribeOff(true);
+        setMsg(pt(lang, "scribeOff"));
+        setSeq((n) => n + 1);
+      } else {
         setMsg(failKey ? pt(lang, failKey, { reason: errText(e) }) : errText(e));
         setSeq((n) => n + 1);
       }
@@ -419,7 +426,8 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
               <Button type="submit" kind="secondary" className="max-w-full py-2" disabled={fuTitle.trim().length < 3 || (pending !== null && pending !== "fu-add")} busy={pending === "fu-add"} testId="fu-add">{waitFor("fu-add", dv(lang, "addToPlan", { name: rec.patient.name }), pt(lang, "adding"))}</Button>
             </form>
   ) : null;
-  const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up");
+  // UAT fix: this visit's follow-ups only (the record holds every visit's care plan)
+  const fuFollow = rec.care_plan.filter((c) => c.kind === "follow_up" && (!c.encounter_id || c.encounter_id === eid));
   // UAT fix (owner item 1): a follow-up added by mistake is removed here while the note is unsigned.
   const fuList = fuFollow.length ? (
     <div className="grid gap-1">
@@ -506,8 +514,9 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
                 <PendButton k="transcribe" pending={pending} lang={lang} className={bSecondary} testId="scribe-transcribe" onClick={() => void run(async () => { setTranscript(await api.transcript(tenant, eid, script, "mock_script", 0)); }, "transcribe", "transcriptReady")}>{dx(lang, "Write out the conversation")}</PendButton>
               </div>
               {transcript ? <div className="grid gap-1.5"><h3 className="m-0 text-[16px] font-bold">{dv(lang, "whatSaid")}</h3><TranscriptBox lang={lang} t={transcript} /></div> : null}
+              {scribeOff && !transcript ? <Button kind="secondary" icon="edit" className="justify-self-start" testId="scribe-off-write" onClick={() => (setMsg(null), setStep(2))}>{pt(lang, "writeMyself")}</Button> : null}
               <div className="flex flex-wrap gap-2.5 [&>*]:min-w-[11rem] [&>*]:flex-1 md:[&>*]:flex-none">
-                <Button disabled={(!transcript && !open) || busy("draft").disabled} busy={busy("draft").busy} testId="scribe-draft" onClick={() => void run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); }, "draft", "draftReady")}>{waitFor("draft", dv(lang, "stopDraft"))}</Button>
+                <Button disabled={(!transcript && (!open || scribeOff)) || busy("draft").disabled} busy={busy("draft").busy} testId="scribe-draft" onClick={() => void run(async () => { const n = await api.noteDraft(tenant, eid); setNote(n); setSoap(n.body as Soap); setStep(2); }, "draft", "draftReady")}>{waitFor("draft", dv(lang, "stopDraft"))}</Button>
                 <Button kind="secondary" className="border-[#a3262a] text-[#a3262a]" {...busy("withdraw-rec")} testId="scribe-withdraw" onClick={() => void run(async () => { await api.withdrawRecording(tenant, eid); setConsented(false); setSaid(false); setTranscript(null); setNote(null); setStep(0); }, "withdraw-rec", "recordingStopped")}>{waitFor("withdraw-rec", dv(lang, "patientStop"))}</Button>
               </div>
             </div>

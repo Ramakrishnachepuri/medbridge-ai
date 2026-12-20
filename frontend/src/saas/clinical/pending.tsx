@@ -38,6 +38,12 @@ export const PEND_TEXT = Object.freeze({
   rxReplaceOpen: ["A newer version is open. Change it, then sign it.", "కొత్త వెర్షన్ తెరిచారు. మార్చి, సంతకం చేయండి.", "नया संस्करण खुल गया है। बदलकर हस्ताक्षर करें।"],
   entrySaved: ["Saved to this visit.", "ఈ సందర్శనలో సేవ్ అయింది.", "इस मुलाक़ात में सेव हुआ।"],
   finishing: ["Finishing the visit", "సందర్శన ముగుస్తోంది", "मुलाक़ात पूरी हो रही है"],
+  scribeOff: [
+    "The AI Medical Scribe is not available on this MedBridge site yet, so nothing was recorded or written out. Write the note yourself in step 3.",
+    "ఈ MedBridge సైట్‌లో AI మెడికల్ స్క్రైబ్ ఇంకా అందుబాటులో లేదు, కాబట్టి ఏదీ రికార్డ్ చేయలేదు, రాయలేదు. స్టెప్ 3లో నోట్ మీరే రాయండి.",
+    "इस MedBridge साइट पर AI मेडिकल स्क्राइब अभी उपलब्ध नहीं है, इसलिए कुछ रिकॉर्ड या लिखा नहीं गया। स्टेप 3 में नोट ख़ुद लिखें।",
+  ],
+  writeMyself: ["Write the note myself", "నోట్ నేనే రాస్తాను", "नोट मैं ख़ुद लिखूँगा"],
 } as const satisfies Record<string, T3>);
 export type PendKey = keyof typeof PEND_TEXT;
 
