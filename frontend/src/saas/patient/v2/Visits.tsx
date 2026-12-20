@@ -48,7 +48,9 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
   const start: S[] = initial === "book" ? [{ id: "list" }, { id: "doctors" }] : [{ id: "list" }];
   const nav = useStack<S>(start);
   const [appts, aErr, reloadA] = useLoad<Appointment[]>(() => api.appointments(pid), [api, pid]);
-  const [dir, dErr] = useLoad<Directory>(() => api.directory("", ""), [api]);
+  // UAT 2026-12-19 (owner item 3): the doctor list's "Next" time is read again after every booking,
+  // move or cancellation, so a time just taken is never offered as the next free one.
+  const [dir, dErr, reloadD] = useLoad<Directory>(() => api.directory("", ""), [api]);
   const groups = useMemo(() => groupDirectory(dir?.items ?? []), [dir]);
   useEffect(() => {
     if (initial?.startsWith("visit:") && appts) {
@@ -71,7 +73,7 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
   if (s.id === "list") return <VisitsList api={api} lang={lang} appts={appts} err={aErr} groups={groups} past={!!s.past} flash={s.flash} onPast={(p) => nav.reset([{ id: "list", past: p }])} onOpen={(a) => nav.push({ id: "visit", appt: a })} onRebook={rebook} onBook={(g) => openTimes(g)} onAll={() => nav.push({ id: "doctors" })} />;
   if (s.id === "visit") {
     const a = appts?.find((x) => x.id === s.appt.id) ?? s.appt;
-    return <VisitDetail api={api} lang={lang} a={a} onBack={nav.back} onPrepare={() => onNav("records", "visit")} onChange={() => rebook(a)} onCancelled={() => (reloadA(), nav.reset([{ id: "list", flash: vt(lang, "cancelledOk") }]))} />;
+    return <VisitDetail api={api} lang={lang} a={a} onBack={nav.back} onPrepare={() => onNav("records", "visit")} onChange={() => rebook(a)} onCancelled={() => (reloadA(), reloadD(), nav.reset([{ id: "list", flash: vt(lang, "cancelledOk") }]))} />;
   }
   if (s.id === "doctors") return <Doctors lang={lang} dir={dir} err={dErr} groups={groups} onBack={nav.back} onBook={(g) => openTimes(g)} />;
   if (s.id === "places") return <Places lang={lang} g={s.g} onBack={nav.back} onPick={(d) => nav.push({ id: "times", doctor: d, rebookOf: s.rebookOf, canChange: true })} />;
@@ -79,7 +81,7 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
     const place = "organisation" in s.doctor ? placeOf(s.doctor) : s.doctor.place;
     return <Times api={api} lang={lang} doctorId={s.doctor.id} doctorName={s.doctor.display_name} place={place} canChange={s.canChange} onBack={nav.back} onPick={(slot) => nav.push({ id: "confirm", doctorName: s.doctor.display_name, slot, rebookOf: s.rebookOf })} />;
   }
-  if (s.id === "confirm") return <Confirm api={api} pid={pid} lang={lang} family={family} doctorName={s.doctorName} slot={s.slot} rebookOf={s.rebookOf} onBack={nav.back} onBooked={(a) => (reloadA(), nav.reset([{ id: "list" }, { id: "booked", appt: a, moved: !!s.rebookOf }]))} />;
+  if (s.id === "confirm") return <Confirm api={api} pid={pid} lang={lang} family={family} doctorName={s.doctorName} slot={s.slot} rebookOf={s.rebookOf} onBack={nav.back} onBooked={(a) => (reloadA(), reloadD(), nav.reset([{ id: "list" }, { id: "booked", appt: a, moved: !!s.rebookOf }]))} />;
   return <Booked lang={lang} a={s.appt} moved={s.moved} onDone={() => nav.reset([{ id: "list" }])} />;
 }
 

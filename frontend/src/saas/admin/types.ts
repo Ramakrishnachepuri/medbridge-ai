@@ -366,6 +366,10 @@ export interface AdminApi {
   addDayOff(t: string, on_date: string, reason: string, doctor_id: string | null): Promise<void>;
   removeDayOff(t: string, id: string): Promise<void>;
   generateSlots(t: string, weeks: number, scheduleId?: string | null): Promise<{ created: number; weeks: number; skipped_doctors: string[] }>;
+  /** UAT 2026-12-19 (migration 0048): open one session's times right after it is saved (absent on the in-browser demo). */
+  openTimes?(t: string, scheduleId: string, weeks: number): Promise<OpenTimesResult>;
+  /** UAT 2026-12-19 (migration 0048): remove a weekly session; its open, never booked times go with it. */
+  removeSchedule?(t: string, scheduleId: string): Promise<{ removed: number; kept_booked: number }>;
   queue(t: string, day?: string): Promise<Queue>;
   checkIn(t: string, apptId: string): Promise<string>;
   setAppointmentStatus(t: string, apptId: string, status: "no_show" | "cancelled_by_clinic", reason?: CancelReason): Promise<void>;
@@ -423,6 +427,16 @@ export function flagOptions(f: Flag): string[] | null {
   if (!f.key.startsWith("adapter.")) return null;
   const m = f.description.split(":")[1];
   return m ? m.split("|").map((x) => x.trim()).filter(Boolean) : null;
+}
+
+export interface OpenTimesResult {
+  created: number;
+  removed: number;
+  open: number;
+  weeks: number;
+  first_open: string | null;
+  last_open: string | null;
+  skipped_doctors: string[];
 }
 
 export function rupees(paise: number | null | undefined): string {

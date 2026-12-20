@@ -2,6 +2,22 @@
 // are AI-written and NOT reviewed by a translator; English is the key and stays word for word.
 import type { Lang } from "../shell/i18n";
 const S = {
+  // UAT 2026-12-19 (owner item 3): weekly hours and open times are one step; edit and remove a session; fee status
+  "Save changes": ["మార్పులు సేవ్ చేయండి", "बदलाव सेव करें"],
+  "Saved. {n} times are open for patients to book, from {first} to {last}.": ["సేవ్ అయింది. రోగులు బుక్ చేయడానికి {n} సమయాలు తెరిచి ఉన్నాయి, {first} నుండి {last} వరకు.", "सेव हो गया। मरीज़ों के बुक करने के लिए {n} समय खुले हैं, {first} से {last} तक।"],
+  "Saved. No times could open in the next {weeks} weeks. Check the days off.": ["సేవ్ అయింది. రాబోయే {weeks} వారాల్లో ఏ సమయమూ తెరవలేకపోయాం. సెలవు రోజులను చూడండి.", "सेव हो गया। अगले {weeks} हफ़्तों में कोई समय नहीं खुल सका। छुट्टी के दिन देखें।"],
+  "Saved. Times were not opened: MedBridge has not finished checking {names}.": ["సేవ్ అయింది. సమయాలు తెరవలేదు: MedBridge ఇంకా {names} ను తనిఖీ చేయడం పూర్తి చేయలేదు.", "सेव हो गया। समय नहीं खुले: MedBridge ने अभी {names} की जाँच पूरी नहीं की है।"],
+  "Saved. {n} new times are open for patients to book.": ["సేవ్ అయింది. రోగులు బుక్ చేయడానికి {n} కొత్త సమయాలు తెరిచాం.", "सेव हो गया। मरीज़ों के बुक करने के लिए {n} नए समय खुले हैं।"],
+  "{n} open times that no longer fit these hours were taken away.": ["ఈ సమయాలకు సరిపోని {n} తెరిచిన సమయాలను తీసివేశాం.", "इन घंटों से मेल न खाने वाले {n} खुले समय हटा दिए गए।"],
+  "Remove this weekly session? Its open times are taken away. Booked visits stay.": ["ఈ వారపు సెషన్‌ను తీసివేయాలా? దాని తెరిచిన సమయాలు తీసివేయబడతాయి. బుక్ అయిన విజిట్‌లు అలాగే ఉంటాయి.", "यह साप्ताहिक सेशन हटाएँ? इसके खुले समय हट जाएँगे। बुक हुई विज़िट वैसी ही रहेंगी।"],
+  "Yes, remove": ["అవును, తీసివేయండి", "हाँ, हटाएँ"],
+  "Session removed. {n} open times taken away.": ["సెషన్ తీసివేశాం. {n} తెరిచిన సమయాలు తీసివేశాం.", "सेशन हटा दिया गया। {n} खुले समय हटाए गए।"],
+  "{n} booked visits stay; please tell those patients if anything changes.": ["{n} బుక్ అయిన విజిట్‌లు అలాగే ఉన్నాయి; ఏదైనా మారితే ఆ రోగులకు తెలియజేయండి.", "{n} बुक हुई विज़िट बनी रहेंगी; कुछ बदले तो उन मरीज़ों को बताएँ।"],
+  "Fee not set": ["ఫీజు పెట్టలేదు", "फ़ीस तय नहीं"],
+  "Fee (₹)": ["ఫీజు (₹)", "फ़ीस (₹)"],
+  "Leave the fee empty if there is none yet. Patients then see: Fee not set by the clinic yet.": ["ఇంకా ఫీజు లేకపోతే ఖాళీగా ఉంచండి. అప్పుడు రోగులకు ఇలా కనిపిస్తుంది: క్లినిక్ ఇంకా ఫీజు పెట్టలేదు.", "अभी फ़ीस न हो तो खाली छोड़ें। तब मरीज़ों को दिखेगा: क्लिनिक ने अभी फ़ीस तय नहीं की है।"],
+  "Saving hours opens their times for booking at once, for the weeks chosen above.": ["సమయాలను సేవ్ చేయగానే, పైన ఎంచుకున్న వారాలకు బుకింగ్ సమయాలు వెంటనే తెరుచుకుంటాయి.", "घंटे सेव करते ही ऊपर चुने गए हफ़्तों के लिए बुकिंग के समय तुरंत खुल जाते हैं।"],
+  "Editing this session. Save changes to move its open times.": ["ఈ సెషన్‌ను సవరిస్తున్నారు. దాని తెరిచిన సమయాలను మార్చడానికి మార్పులు సేవ్ చేయండి.", "यह सेशन बदल रहे हैं। इसके खुले समय बदलने के लिए बदलाव सेव करें।"],
   "Made-up test data": ["కల్పిత టెస్ట్ డేటా", "काल्पनिक टेस्ट डेटा"],
   "No visits booked on this day. Open more times in Schedules so patients can book.": ["ఈ రోజు ఏ సందర్శనలూ బుక్ కాలేదు. రోగులు బుక్ చేసుకునేలా షెడ్యూల్‌లలో మరిన్ని సమయాలు తెరవండి.", "इस दिन कोई मुलाक़ात बुक नहीं है। मरीज़ बुक कर सकें, इसके लिए समय-सारणी में और समय खोलें।"],
   "The doctor's access for this appointment ends now, and the time opens again for booking.": ["ఈ అపాయింట్‌మెంట్‌కు డాక్టర్ యాక్సెస్ ఇప్పుడే ముగుస్తుంది, ఆ సమయం మళ్లీ బుకింగ్‌కు తెరుచుకుంటుంది.", "इस अपॉइंटमेंट के लिए डॉक्टर की पहुँच अभी खत्म होती है, और वह समय फिर से बुकिंग के लिए खुल जाता है।"],

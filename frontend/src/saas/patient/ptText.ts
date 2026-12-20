@@ -288,7 +288,7 @@ export const PT_TEXT = {
   lblLength: ["Length", "సమయం", "अवधि"],
   lblFee: ["Fee", "రుసుము", "फ़ीस"],
   minutes: ["{n} minutes", "{n} నిమిషాలు", "{n} मिनट"],
-  feeNone: ["No fee listed", "రుసుము పేర్కొనలేదు", "कोई फ़ीस नहीं बताई गई"],
+  feeNone: ["Fee not set by the clinic yet. Nothing is charged in MedBridge; ask the clinic about any fee.", "క్లినిక్ ఇంకా ఫీజు పెట్టలేదు. MedBridge‌లో ఏమీ వసూలు చేయరు; ఫీజు గురించి క్లినిక్‌ను అడగండి.", "क्लिनिक ने अभी फ़ीस तय नहीं की है। MedBridge में कुछ नहीं लिया जाता; फ़ीस के बारे में क्लिनिक से पूछें।"],
   billingOff: ["Billing is not active: nothing is charged here.", "బిల్లింగ్ ఆన్‌లో లేదు: ఇక్కడ ఏమీ వసూలు చేయరు.", "बिलिंग चालू नहीं है: यहाँ कुछ नहीं लिया जाता।"],
   shareOptional: ["Optional: share your records with this doctor (you can leave these unticked)", "ఐచ్ఛికం: మీ రికార్డులను ఈ డాక్టర్‌తో పంచుకోండి (వీటిని టిక్ చేయకుండా వదిలేయవచ్చు)", "वैकल्पिक: अपने रिकॉर्ड इस डॉक्टर के साथ साझा करें (इन्हें बिना टिक किए छोड़ सकते हैं)"],
   seeMyVisits: ["See my visits", "నా సందర్శనలు చూడండి", "मेरी मुलाक़ातें देखें"],

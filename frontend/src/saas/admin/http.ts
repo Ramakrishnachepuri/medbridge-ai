@@ -1,7 +1,7 @@
 // HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
-import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
+import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
 const qs = (f: AuditFilter) =>
@@ -100,6 +100,12 @@ export class HttpAdmin implements AdminApi {
   }
   generateSlots(t: string, weeks: number, schedule_id: string | null = null) {
     return this.h.request<{ created: number; weeks: number; skipped_doctors: string[] }>("POST", "/admin/schedules/generate", { weeks, schedule_id }, t);
+  }
+  openTimes(t: string, scheduleId: string, weeks: number) {
+    return this.h.request<OpenTimesResult>("POST", `/admin/schedules/${e(scheduleId)}/open-times`, { weeks }, t);
+  }
+  removeSchedule(t: string, scheduleId: string) {
+    return this.h.request<{ removed: number; kept_booked: number }>("POST", `/admin/schedules/${e(scheduleId)}/remove`, undefined, t);
   }
   queue(t: string, day?: string) {
     return this.h.request<Queue>("GET", `/admin/queue${day ? `?day=${e(day)}` : ""}`, undefined, t);

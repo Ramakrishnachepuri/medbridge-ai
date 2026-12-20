@@ -61,6 +61,18 @@ def confirmed(choice: str | None, in_india: bool | None) -> str | None:
     return choice if choice in table()["countries"] else None
 
 
+def service_country() -> str | None:
+    """UAT 2026-12-19 (owner item 5): the country MedBridge serves, for the emergency line of the staff
+    workspaces (doctor, clinic admin, platform admin), which have no patient profile of their own. Every
+    clinic on MedBridge is in India (consults are only for patients in India, clinics run on India time), so
+    it is India unless SAAS_SERVICE_COUNTRY names another country of the table. Never the language, the
+    browser or the device: those say nothing about where the clinic is."""
+    import os
+
+    c = os.environ.get("SAAS_SERVICE_COUNTRY", "IN").strip().upper() or "IN"
+    return c if c in table()["countries"] else "IN"
+
+
 def numbers(country: str | None) -> list[str]:
     c = _country(country)
     return list(c["numbers"]) if c else []

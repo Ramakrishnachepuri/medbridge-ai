@@ -275,6 +275,15 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         if not cookies.origin_allowed(s, request, required=False):
             raise Problem(403, "origin_not_allowed", "This site may not call the API.")
 
+    @app.get("/api/v2/emergency/service")
+    def emergency_service():
+        """UAT 2026-12-19 (owner item 5): the configured service country and its emergency numbers, for the
+        emergency line of the staff workspaces. Public facts (data/emergency.json), no sign-in, no person."""
+        from . import emergency as _em
+
+        c = _em.service_country()
+        return {"country": c, "numbers": _em.numbers(c), "source": "service"}
+
     @app.get("/api/v2/health")
     def health():
         """Cheap liveness + database read for the host's health check. Writes nothing, no auth."""

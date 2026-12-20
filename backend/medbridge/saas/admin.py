@@ -370,6 +370,16 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def generate(body: GenerateIn, c: Ctx = ctx_dep):
         return call(c, "schedule.generate_slots", "adm_generate_slots(%s, %s)", (body.weeks, uid(body.schedule_id)))
 
+    # UAT 2026-12-19 (owner item 3, migration 0048): saving weekly hours opens the times patients can book in
+    # the same step, and a weekly session can be removed (its open, never booked times go with it).
+    @app.post("/api/v2/admin/schedules/{sid}/open-times")
+    def schedule_open_times(sid: str, body: GenerateIn, c: Ctx = ctx_dep):
+        return call(c, "schedule.open_times", "adm_schedule_open_times(%s, %s)", (_uuid(sid), body.weeks))
+
+    @app.post("/api/v2/admin/schedules/{sid}/remove")
+    def schedule_remove(sid: str, c: Ctx = ctx_dep):
+        return call(c, "schedule.remove", "adm_schedule_remove(%s)", (_uuid(sid),))
+
     @app.post("/api/v2/admin/slots/{sid}/block")
     def block(sid: str, body: BlockIn, c: Ctx = ctx_dep):
         return call(c, "slot.block", "adm_slot_block(%s, %s)", (_uuid(sid), body.blocked))

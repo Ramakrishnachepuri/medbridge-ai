@@ -113,7 +113,7 @@ export const V2 = Object.freeze({
   movedTitle: ["Visit moved", "విజిట్ మారింది", "विज़िट बदल गई"],
   bookedHint: ["You can see it any time under Visits.", "దీన్ని ఎప్పుడైనా విజిట్‌లలో చూడవచ్చు.", "इसे कभी भी विज़िट में देख सकते हैं।"],
   done: ["Done", "సరే", "ठीक है"],
-  feeNone: ["No fee shown", "ఫీజు చూపలేదు", "कोई फ़ीस नहीं दिखाई गई"],
+  feeNone: ["Fee not set by the clinic yet. Nothing is charged in MedBridge; ask the clinic about any fee.", "క్లినిక్ ఇంకా ఫీజు పెట్టలేదు. MedBridge‌లో ఏమీ వసూలు చేయరు; ఫీజు గురించి క్లినిక్‌ను అడగండి.", "क्लिनिक ने अभी फ़ीस तय नहीं की है। MedBridge में कुछ नहीं लिया जाता; फ़ीस के बारे में क्लिनिक से पूछें।"],
 
   // ---------------------------------------------------------------- Records (O5)
   recordsTitle: ["My Health Records", "నా ఆరోగ్య రికార్డులు", "मेरे स्वास्थ्य रिकॉर्ड"],

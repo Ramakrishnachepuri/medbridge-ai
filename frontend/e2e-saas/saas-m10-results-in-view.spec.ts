@@ -54,7 +54,7 @@ eachSize(() => {
     await expect(form.getByTestId("pa-kv-type")).toContainText(/Video|In clinic|Phone|Chat/);
     await expect(form.getByTestId("pa-kv-place")).toContainText("Synthetic City Clinic");
     await expect(form.getByTestId("pa-kv-length")).toContainText(/\d+ minutes/);
-    await expect(form.getByTestId("pa-kv-fee")).toContainText(/₹|No fee shown/);
+    await expect(form.getByTestId("pa-kv-fee")).toContainText(/₹|Fee not set by the clinic yet/);
     await expect(form.getByTestId("pa-book-share-reports")).not.toBeChecked();
     await expect(form.getByTestId("pa-book-share-medicines")).not.toBeChecked();
     // filled Book visit, checked on press: the message at the consent box
