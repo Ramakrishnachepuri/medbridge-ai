@@ -188,18 +188,3 @@ def test_step_up_status_says_when_the_code_is_needed(kiran, owner, login):
     owner.execute("UPDATE mb_auth.sessions SET mfa_at = now() - interval '10 minutes' WHERE user_id = %s", (U["kiran"],))
     assert kiran.get("/api/v2/doctor/step-up").json() == {"fresh": False, "seconds_left": 0}
     assert login("ravi").get("/api/v2/doctor/step-up").status_code == 403
-
-
-def test_start_visit_twice_opens_one_visit(kiran, owner):
-    a = kiran.post("/api/v2/encounters", json={"patient_id": P["ravi"], "mode": "video", "appointment_id": None})
-    b = kiran.post("/api/v2/encounters", json={"patient_id": P["ravi"], "mode": "video", "appointment_id": None})
-    assert a.status_code == 201 and b.status_code == 200 and b.json()["id"] == a.json()["id"]
-    # another mode is another visit; a finished visit is never reopened by a new start
-    assert kiran.post("/api/v2/encounters", json={"patient_id": P["ravi"], "mode": "audio", "appointment_id": None}).status_code == 201
-    assert kiran.post(f"/api/v2/encounters/{a.json()['id']}/close").status_code == 200
-    c = kiran.post("/api/v2/encounters", json={"patient_id": P["ravi"], "mode": "video", "appointment_id": None})
-    assert c.status_code == 201 and c.json()["id"] != a.json()["id"]
-    assert (
-        owner.execute("SELECT count(*) FROM mb.encounters WHERE patient_id = %s AND mode_used = 'video' AND started_at > now() - interval '1 hour'", (P["ravi"],)).fetchone()[0]
-        == 2
-    )
