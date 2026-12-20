@@ -203,15 +203,19 @@ def test_verification_clinic_create_login_read_only_and_remove(prod_db, monkeypa
         assert _login(c, bad).status_code == 400
         assert c.post("/api/v2/auth/verification/login", json={"email": "someone@example.com", "password": "x" * 16, "code": "000000"}).json()["error"] == "login_invalid"
         tok = {}
+        used = {}  # the TOTP step each sign-in used (CI #223: replay that step, not the step current later)
         for key, cred in by.items():
-            r = _login(c, cred)
+            used[key] = totp.current_step()
+            r = _login(c, cred, code_step=used[key])
             assert r.status_code == 200, (key, r.text)
             assert "refresh_token" not in r.json() and r.json()["aal"] == "aal2"
             setc = " ".join(r.headers.get_list("set-cookie")).lower()
             assert "httponly" in setc and "secure" in setc and "samesite=strict" in setc
             tok[key] = {"Authorization": "Bearer " + r.json()["access_token"]}
-        # a code is single use
-        assert _login(c, by["doctor"], code_step=totp.current_step()).status_code == 400
+        # a code is single use: the doctor's own code again is refused. Replaying the step the sign-in used, not
+        # totp.current_step() again: when the 30 s step rolled over in between, that was a fresh, valid code
+        # (CI #223 at 10:50:00 UTC got 200).
+        assert _login(c, by["doctor"], code_step=used["doctor"]).status_code == 400
 
         def get(key, path, tenant=T):
             return c.get(path, headers={**tok[key], **({"X-MB-Tenant": tenant} if tenant else {})})
