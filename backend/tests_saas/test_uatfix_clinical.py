@@ -13,7 +13,7 @@ import threading
 import psycopg
 import pytest
 
-from .conftest import P, T, U
+from .conftest import P, T, U, is_superuser
 from .test_clinical import encounter, med, scribe
 
 EMPTY = {"subjective": "", "objective": "", "assessment": "", "plan": ""}
@@ -68,14 +68,20 @@ def test_database_refuses_an_identical_open_follow_up_even_at_the_same_moment(ki
     )
     results: list[str] = []
     gate = threading.Barrier(2)
+    # A raw connection as the migration owner, the way the `owner` fixture opens one: on a non-superuser owner
+    # (CI, Render) FORCE row level security applies to the owner too, so the plain login sees no encounter and
+    # the INSERT ... SELECT inserted 0 rows and "succeeded" twice (CI run 50601430586). Run as mb_definer there,
+    # and require one row per successful insert so the test cannot pass on an empty insert.
+    opts = {} if is_superuser(db_url) else {"options": "-c role=mb_definer"}
 
     def insert():
-        with psycopg.connect(db_url, autocommit=False) as conn:
+        with psycopg.connect(db_url, autocommit=False, **opts) as conn:
             gate.wait()
             try:
-                conn.execute(sql, (row[1], row[2], row[3], row[0], eid))
+                cur = conn.execute(sql, (row[1], row[2], row[3], row[0], eid))
+                inserted = cur.rowcount
                 conn.commit()
-                results.append("ok")
+                results.append("ok" if inserted == 1 else f"inserted {inserted}")
             except psycopg.errors.RaiseException as e:
                 results.append(str(e.diag.message_primary))
 
