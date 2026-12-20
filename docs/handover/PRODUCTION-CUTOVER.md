@@ -22,7 +22,7 @@ moving branch such as `saas-review` or `saas-m10-final`. Until it exists, use a 
 | G2 | **PROD-B1 resolved** (built on `saas-m10-final-prod`): `AUTH_PROVIDER=local` is MedBridge's own sign-in, and on production it starts only when every safeguard holds (`backend/medbridge/saas/prod_guard.py` C1 to C9: secure host-only cookies, the production origin, strong distinct keys, rate limits, password policy, step-up, no dev or review paths, no synthetic seed, registration off); otherwise the API refuses to start and names what is missing | CI green on the integrated SHA; rehearsal step F and G (PROD-REPORT) |
 | G3 | Final integrated SHA green in CI three times, one review deploy, owner UAT signed | m10/final reports |
 | G4 | Live rollback rehearsal (session R) done on review | ROLLBACK-REHEARSAL.md section 3 |
-| G5 | Owner decisions D1 (root page), D2 (noindex), D3 (email), D4 (real patient data), D5 (a MedBridge Verification Clinic for signed-in checks; approved 2026-12-19 with writes for the pre-cutover run only: PRODUCTION-VERIFICATION-ACCOUNTS.md) | PROD-DESIGN.md section 9, PROD-REPORT |
+| G5 | Owner decisions D1 (root page: replaced 2026-12-20, the MedBridge landing page at the root and v1.1.1 at the unlisted `/records/`), D2 (noindex), D3 (email), D4 (real patient data), D5 (a MedBridge Verification Clinic for signed-in checks; approved 2026-12-19 with writes for the pre-cutover run only: PRODUCTION-VERIFICATION-ACCOUNTS.md) | PROD-DESIGN.md section 9, PROD-REPORT |
 | G6 | Data protection checklist complete | PRODUCTION-DATA-PROTECTION.md |
 | G7 | One backup and one restore drill done on the production database (empty schema is fine) | PRODUCTION-BACKUPS.md sections 3 and 6 |
 | G9 | D5: before C1 the verification clinic is gone and both switches are off: `PROD_VERIFICATION_WRITES` off (pinned off in `render.production.yaml`; the API also refuses verification writes after `PROD_VERIFICATION_WRITES_UNTIL` and refuses to start once that time has passed or once the clinic was removed with the switch still on), `PROD_VERIFICATION_ACCOUNTS` off, `verification status` shows `"rows_in_scope": 0`. The custom domain is never switched while verification accounts exist | V5i to V5k results |
@@ -108,13 +108,13 @@ belong to the RSPRS AI website on Netlify and stay exactly as they are. Netlify 
 | C5 | 15:20 / 02:50 | Render > Custom Domains > Verify | "Certificate issued" (Render's managed TLS). Until then a browser that already follows the new DNS sees a certificate warning: this is the only expected gap | 2 to 15 min |
 | C6 | 15:35 / 03:05 | `bash scripts/prod/post-production-checks.sh` | `== N passed, 0 failed` with "served on https://medbridge.rsprsai.com" | 3 min |
 | C6a | 15:38 / 03:08 | With the R6b values set again: `python -m medbridge.saas.bootstrap new-setup-link --email <the R6b address> --base-url https://medbridge.rsprsai.com --confirm "create the first platform admin"`. Open the printed link (only on your own device; never paste it into a chat): set your password, sign in at `admin.html`, add your authenticator app | `A new one-time setup link...`; then the platform admin Home opens after the authenticator step | 5 min |
-| C7 | 15:40 / 03:10 | Device records (section 5): on a laptop that used v1.1.1 before, open https://medbridge.rsprsai.com/ | the same records as before, in the root app as built (D1) | 5 min |
+| C7 | 15:40 / 03:10 | Root page and device records (section 5, D1 as replaced 2026-12-20). (a) Open https://medbridge.rsprsai.com/ (b) on a laptop that used v1.1.1 before, open https://medbridge.rsprsai.com/records/#/data (c) on that laptop open patient.html, sign in, Profile > Privacy > Records on this device (only possible once a patient account exists; skip at the owner-only launch) | (a) the MedBridge landing page (burgundy bar, "MedBridge", Sign in with the five workspaces, no form, no link to the earlier app) (b) the v1.1.1 app with the same counts as before C2 (c) the same counts and "Open the first MedBridge app" | 5 min |
 | C8 | 15:45 / 03:15 | Tell Hark "cutover C6 C7 done" with the two result lines | Hark records it | |
 | C9 | 15:45 to 17:00 / 03:15 to 04:30 | Watch: run C6 every 15 minutes; Render > Logs for tracebacks; Neon > Monitoring | all green | 75 min |
 
 **Rollback decision (16:30 CST / 04:00 IST at the latest, or at once on any trigger below):** if any of these
-holds, go to section 6.1 now and decide the cause later: the checks fail twice in a row; the root page or a
-workspace does not draw; device records do not show where they showed before C2; a traceback repeats in the
+holds, go to section 6.1 now and decide the cause later: the checks fail twice in a row; the root page (the landing
+page) or a workspace does not draw; device records do not show at `/records/` with the counts they had at `/` before C2; a traceback repeats in the
 Render logs; Neon is suspended.
 
 **GitHub Pages: leave it exactly as it is.** Do not remove `medbridge.rsprsai.com` from the Pages settings and
@@ -131,7 +131,7 @@ keeping it configured makes the full rollback (6.2) a DNS change only. (This rep
 | P2 | T+1 day, if all green | Namecheap: TTL of `medbridge` back to Automatic. Keep 1 minute for 7 days instead if you want faster rollback |
 | P3 | T+7 days | Render > Billing > Monthly Included Usage (bandwidth, pipeline minutes); Neon > Usage (CU-hours, storage, network transfer); compare with PRODUCTION-LIMITS.md section 2 |
 | P4 | T+30 days | Restore drill (PRODUCTION-BACKUPS.md section 6) |
-| P5 | 6 months | Decide where the v1.1.1 app stays reachable for export and its own "Delete all my data" (D1) |
+| P5 | 6 months (from 2027-01-08) | Decide how long the v1.1.1 app stays at `/records/` for export, its own "Delete all my data" and the consented import, and when to retire it (D1, replaced 2026-12-20). Retiring it means removing `records/index.html` from the build in its own reviewed commit; the device records stay in the browser either way |
 
 ## 5. Legacy v1.1.1 data on the day (nothing deleted)
 
@@ -141,14 +141,28 @@ keeping it configured makes the full rollback (6.2) a DNS change only. (This rep
   of this runbook reads, moves or deletes them.
 * The SaaS only ever opens that database read-only and without a version (no upgrade), counts its stores, and
   reads profiles, reports and medicines only when the person presses "Download my records" or "Choose what to
-  add" (LEGACY-REPORT.md section 2). Copying into the SaaS account happens only after the person ticks the consent
+  add" (LEGACY-REPORT.md section 2). That screen (patient workspace, Profile > Privacy > Records on this device)
+  also has "Open the first MedBridge app", which opens `/records/`. Copying into the SaaS account happens only after the person ticks the consent
   line; each item keeps its device id `v1:<id>`, so nothing is added twice, and the device copy is never changed.
 * **On production at launch nobody can do that copy yet**: real patient onboarding is off, public registration
-  is off, and SAAS_ENV=prod refuses synthetic data (decision D5 adds only the read-only verification clinic). So on the day, people keep their
-  records on the device and keep using them in the root app (D1). The consented import becomes available only
+  is off, and SAAS_ENV=prod refuses synthetic data (decision D5 adds only the verification clinic). So on the day, people keep their
+  records on the device and keep using them in the v1.1.1 app at `/records/` (D1, replaced 2026-12-20).
+* **Root page (D1, owner decision replaced 2026-12-20).** https://medbridge.rsprsai.com/ shows the MedBridge landing
+  page (the redesigned welcome page: burgundy #800020 and white, "MedBridge" alone, Sign in to the five workspaces,
+  no sign-up, noindex). The v1.1.1 app is no longer at the root and the landing page has no link to it. It is kept,
+  unchanged (frozen code, `frontend/src/app` untouched), at the unlisted page **`/records/`** on the same origin:
+  `noindex, nofollow, noarchive` in the page and in the `X-Robots-Tag` header, in no sitemap (there is none) and not in
+  `robots.txt` (a Disallow line would publish the address). It is reached from the patient workspace's device records
+  screen and from this runbook. Its own backup file ("Export"), "Load a backup file" and "Delete all my data" work
+  there as before.
+* **Old bookmarks.** A bookmark to `/` or to a v1.1.1 screen such as `/#/reports` now opens the landing page (the
+  hash is ignored; the landing page never opens the device database). The same screen is at `/records/#/reports`.
+  The records themselves did not move: they belong to the origin, not to the page, so `/records/` shows them with the
+  same person selected (the v1.1.1 settings in local storage are per origin too). The prescription check address on
+  a printed QR code, `/#v=<code>`, still opens the public check at the root. The consented import becomes available only
   when the owner opens onboarding, with its own approval.
-* Deleting device records stays the person's own choice, in the v1.1.1 app's "Delete all my data". Keep that app
-  reachable on the same origin for at least 6 months (P5).
+* Deleting device records stays the person's own choice, in the v1.1.1 app's "Delete all my data" at `/records/#/data`.
+  Keep that page on the same origin for at least 6 months (P5).
 * A rollback (section 6) keeps the origin too, so v1.1.1 reopens the same records (rehearsed: 19 of 19 checks on
   Chromium and Firefox, database byte for byte unchanged, ROLLBACK-REHEARSAL.md).
 
@@ -161,7 +175,10 @@ forward. The device records were never changed, so v1.1.1 opens them as before.
 
 Prepared before the cutover by Hark, after the owner's yes: branch **`rollback-v111-prod`** = the code of tag
 `v1.1.1` plus `scripts/rollback/sw-retire.js` copied to `frontend/public/sw.js` (so the build serves it as
-`/sw.js`, which retires the SaaS app-shell worker and its `mb-shell-*` caches and never touches IndexedDB). It
+`/sw.js`, which retires the SaaS app-shell worker and its `mb-shell-*` caches and never touches IndexedDB) plus
+`scripts/rollback/records-redirect.html` copied to `frontend/public/records/index.html` (D1, 2026-12-20: after a
+rollback v1.1.1 is the root again, so a bookmark to `/records/` forwards to `/`; a fixed target, no script; the
+Blueprint's `/records/*` rewrite stays on the service during a rollback and then finds this page). It
 never changes `main` or the tag. It builds with the same command as production (`npm ci && npm run build:demo`,
 v1.1.1's own script, output `dist-demo`).
 
@@ -170,12 +187,12 @@ v1.1.1's own script, output `dist-demo`).
 | B1 | Render > `medbridge-web` > Environment > `VITE_API_BASE` = `https://medbridge-api-f8n7.onrender.com` > Save (v1.1.1 calls its own assistant API directly, exactly as its GitHub Pages build does; with `/` its assistant would call the SaaS API and fail) | saved | 1 min |
 | B2 | Settings > Branch > `rollback-v111-prod` > Save | saved | 1 min |
 | B3 | Manual Deploy > Deploy latest commit | Live | 3 to 6 min |
-| B4 | Open https://medbridge.rsprsai.com/ in a browser that used the SaaS; then `chrome://serviceworker-internals` | v1.1.1 with the device records; no MedBridge worker listed (reload once if one is) | 3 min |
+| B4 | Open https://medbridge.rsprsai.com/ in a browser that used the SaaS; then https://medbridge.rsprsai.com/records/; then `chrome://serviceworker-internals` | v1.1.1 at the root with the device records; `/records/` forwards to the root; no MedBridge worker listed (reload once if one is) | 3 min |
 | B5 | Tell Hark "rollback done" | Hark records it, then works out the cause | |
 
 Do not press Blueprint Sync while rolled back (it would set the branch and `VITE_API_BASE` back). The Blueprint
 headers stay on during the rollback (noindex included), which v1.1.1 does not need but does not mind.
-Roll forward: `VITE_API_BASE` = `/`, branch `saas-production`, Manual Deploy, then C6.
+Roll forward: `VITE_API_BASE` = `/`, branch `saas-production`, Manual Deploy, then C6 and C7 (a) and (b).
 
 ### 6.2 Full path: DNS back to GitHub Pages (about 40 minutes plus DNS caches)
 
@@ -186,7 +203,7 @@ Use when Render itself is the problem. GitHub Pages still serves v1.1.1 from `ma
 |---|---|---|---|
 | F1 | Namecheap > Advanced DNS > `medbridge` CNAME value back to `ramakrishnachepuri.github.io.` (TTL 1 min) | saved | 2 min |
 | F2 | GitHub > repo > Settings > Pages: custom domain still `medbridge.rsprsai.com`; wait for the DNS check, then make sure Enforce HTTPS is ticked | "DNS check successful" | 5 to 30 min |
-| F3 | Open https://medbridge.rsprsai.com/ | v1.1.1 with the device records | 2 min |
+| F3 | Open https://medbridge.rsprsai.com/ (and, for a bookmark, `/records/`) | v1.1.1 with the device records. `/records/` also shows v1.1.1 with the same records: GitHub Pages answers an unknown path with the build's `404.html`, which is the v1.1.1 app (`scripts/pages-fallback.mjs`), on the same origin | 2 min |
 | F4 | Only if G8 was not done: the SaaS app-shell worker can stay in browsers that opened the SaaS (pages still come from the network first, so v1.1.1 is shown online). Hark prepares the G8 change for approval at once | | |
 
 ## 7. Timings summary

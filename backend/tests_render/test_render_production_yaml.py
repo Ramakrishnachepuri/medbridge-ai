@@ -225,7 +225,7 @@ def test_web_security_headers(bp):
     assert h[("/*", "X-Robots-Tag")] == "noindex, nofollow, noarchive"
     assert h[("/assets/*", "Cache-Control")] == "public, max-age=31536000, immutable"
     assert h[("/*.html", "Cache-Control")] == "no-cache" and h[("/", "Cache-Control")] == "no-cache" and h[("/sw.js", "Cache-Control")] == "no-cache"
-    assert h[("/records/", "Cache-Control")] == "no-cache"  # D1 (2026-12-20): the v1.1.1 page is always revalidated
+    assert h[("/records/", "Cache-Control")] == h[("/records", "Cache-Control")] == "no-cache"  # D1 (2026-12-20): the v1.1.1 page is always revalidated
 
 
 def test_csp_header_only_adds_what_the_meta_policy_cannot_and_never_loosens_it(bp):

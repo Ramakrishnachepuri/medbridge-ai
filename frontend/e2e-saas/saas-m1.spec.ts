@@ -97,7 +97,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await expect(page.getByTestId("ws-patient-home")).toContainText("Asha (synthetic)");
     // M7: Health Passport and My Care Journey are inside My health records; consents and access history inside Privacy
     await expect.poll(() => navLabels(page)).toEqual(["Home", "My health records", "Privacy"]);
-    await expect(page.getByTestId("ws-health-tools")).toHaveAttribute("href", "./index.html#/");
+    await expect(page.getByTestId("ws-health-tools")).toHaveAttribute("href", "./records/#/"); // D1 (2026-12-20): v1.1.1 moved to /records/
     await openTab(page, "privacy");
     await expect(page.getByTestId("consent-row")).toContainText("Consulting a doctor online");
     await page.getByTestId("ws-signout").click();

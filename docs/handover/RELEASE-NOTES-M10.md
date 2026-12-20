@@ -30,7 +30,8 @@ Five parallel tracks, each on its own branch, then one integration branch (`saas
 
 **Prescriptions**
 - Patient prescription PDF (view, download, print) with a printed check code and QR. The doctor's PDF comes from the same generator (`frontend/src/saas/clinical/rxPdf.ts`).
-- Public check page at `/#v=<code>` on the site root (lazy chunk `verifyEntry`).
+- Public check page at `/#v=<code>` on the site root (lazy chunk `verifyEntry`; on production the root is the landing page, which opens it).
+- Owner decision D1 (2026-12-20): the production site root is the MedBridge landing page (Sign in to the five workspaces, no sign-up, noindex). The v1.1.1 app moved, unchanged, to the unlisted page `/records/` on the same origin (noindex), reached from the patient workspace's Records on this device screen; the device records stay readable there.
 - In-app notice "A new prescription is ready" at signing (no medicine names); a status chip for the doctor.
 - Neutral prescription email with a 72-hour sign-in link `patient.html#rx=<token>`, only with the patient's `email_updates` consent, with opt-out (`/api/v2/rx-email/optout`), bounce suppression and a daily cap.
 - Resend delivery webhooks with a Svix signature check.
@@ -56,7 +57,7 @@ Five parallel tracks, each on its own branch, then one integration branch (`saas
 - Google Calendar: booked appointments synced with neutral text; revoke on disconnect, account close and "Delete all my personal data"; a refused refresh token shows "Reconnect Google Calendar".
 - $0 video fallback: the doctor's own room link (`SAAS_VIDEO_FALLBACK=doctor_link`), shown only in the join window; public Jitsi refused.
 - Production sign-in with registration off: existing accounts sign in with password and authenticator; the first platform admin is made once with `python -m medbridge.saas.bootstrap create-owner`; `new-setup-link` replaces a setup link that expired unused.
-- Every account email link opens a SaaS workspace page (`links.py`), never the site root, which on production is the frozen v1.1.1 app. A doctor who accepts a staff invitation lands on `doctor.html`.
+- Every account email link opens a SaaS workspace page (`links.py`), never the site root, which on production is the landing page. A doctor who accepts a staff invitation lands on `doctor.html`.
 
 **Production readiness**
 - `render.production.yaml`: new services `medbridge-saas-api` and `medbridge-web`, free plans, auto deploy off, no health check path, `SAAS_ENV=prod`, `SAAS_DB_SSLMODE=verify-full`, every integration flag pinned off. Branch `saas-production` is a placeholder that Hark creates from the approved SHA at cutover ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)).

@@ -113,8 +113,9 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
   });
 
   test("/records/ is the v1.1.1 app, noindex, and opens the device records with its own backup and Delete all my data", async ({ page }) => {
-    await page.goto("./records/");
+    await page.goto("./welcome.html"); // a page of the same origin that never opens the device database
     await seedV1(page);
+    await page.goto("./records/");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow, noarchive");
     await expect(page).toHaveTitle("MedBridge");
     await page.goto("./records/#/data");

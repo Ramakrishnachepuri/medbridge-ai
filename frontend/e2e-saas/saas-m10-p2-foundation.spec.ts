@@ -111,7 +111,7 @@ eachSize((size) => {
     await expect(page.getByTestId("withdraw-error")).toHaveCount(0);
   });
 
-  test("landing (O7): burgundy bar with MedBridge only, Sign in, Get started outside review, sections reachable in view", async ({ page }) => {
+  test("landing (O7): burgundy bar with MedBridge only, Sign in, sections reachable in view", async ({ page }) => {
     await page.goto("./welcome.html");
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
     await expectInView(page.getByTestId("landing-title"));
@@ -119,7 +119,9 @@ eachSize((size) => {
     await expect(page.getByTestId("landing-brand").first()).toContainText("MedBridge");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|AI-written/);
     await expect(page.locator("img")).toHaveCount(0);
-    await expect(page.getByTestId("landing-get-started").or(page.getByTestId("landing-hero-start")).first()).toBeAttached();
+    // owner decision D1 (2026-12-20): the production build has no sign-up; Sign in lists the five workspaces
+    await expect(page.getByTestId("landing-get-started").or(page.getByTestId("landing-hero-start"))).toHaveCount(0);
+    await expect(page.getByTestId("landing-signin-list").getByRole("link")).toHaveCount(5);
     await shot(page, "landing", size);
     // a menu choice brings its section into view (FUNC-19), on every size
     const desktop = (page.viewportSize()?.width ?? 0) >= 1280;

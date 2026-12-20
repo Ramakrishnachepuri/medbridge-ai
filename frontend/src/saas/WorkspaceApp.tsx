@@ -242,7 +242,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           me={me}
           ws={ws}
           section={section}
-          healthToolsHref={(w) => (w === "patient" && !__REVIEW_ENV__ ? "./index.html#/" : undefined)}
+          healthToolsHref={(w) => (w === "patient" && !__REVIEW_ENV__ ? (__ROOT_LANDING__ ? "./records/#/" : "./index.html#/") : undefined)} // D1 (2026-12-20): in the production build the v1.1.1 tools are at /records/
           updateUrl={(d) => {
             window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
             if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;

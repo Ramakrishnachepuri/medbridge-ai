@@ -157,6 +157,16 @@ title_ok() {  # $1 = label
 }
 c=$(get "$WEB/"); [ "$c" = 200 ] && pass "web / 200" || fail "web / answered $c"
 cp "$tmp/b" "$tmp/index.html"; check_headers "web /"; title_ok "web /"
+# 8b. owner decision D1 (replaced 2026-12-20): the root is the MedBridge landing page, with no link to the v1.1.1
+# app; v1.1.1 stays at the unlisted page /records/ (always noindex in the page, whatever D2 decides later)
+grep -q '<title>MedBridge: Your health, connected for life</title>' "$tmp/index.html" && pass "web / is the MedBridge landing page (D1)" || fail "web / is not the MedBridge landing page (D1)"
+grep -qi 'records/' "$tmp/index.html" && fail "web / names /records/ (D1: no link on the landing page)" || pass "web / has no link to the v1.1.1 page (D1)"
+for p in /records/ /records; do
+  c=$(get "$WEB$p"); t="$(grep -o '<title>[^<]*</title>' "$tmp/b" | head -1)"
+  [ "$c" = 200 ] && [ "$t" = "<title>MedBridge</title>" ] && pass "web $p 200, the v1.1.1 app (D1)" || fail "web $p: $c $t"
+  grep -q '<meta name="robots" content="noindex, nofollow, noarchive"' "$tmp/b" && pass "web $p page is noindex (D1)" || fail "web $p page has no noindex meta"
+  check_headers "web $p"
+done
 
 # 9. the five workspaces, read-only: page, deep link through the Blueprint route, title, headers, scripts load
 declare -A PAGE=([patient]=/patient.html [family]=/family.html [doctor]=/doctor.html [clinic-admin]=/admin.html#clinic [platform-admin]=/admin.html#platform)

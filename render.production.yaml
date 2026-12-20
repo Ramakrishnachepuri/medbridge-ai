@@ -210,9 +210,12 @@ services:
       - path: /
         name: Cache-Control
         value: no-cache # the root page (index.html) is not matched by /*.html
+      - path: /records
+        name: Cache-Control
+        value: no-cache # the v1.1.1 page (records/index.html) at its two addresses
       - path: /records/
         name: Cache-Control
-        value: no-cache # the v1.1.1 page (records/index.html) at its folder address
+        value: no-cache
       # The app-shell service worker (and, on a rollback, sw-retire.js in its place) is always revalidated.
       - path: /sw.js
         name: Cache-Control
