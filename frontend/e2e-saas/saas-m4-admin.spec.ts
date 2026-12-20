@@ -122,7 +122,9 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
     await expect(page.getByTestId("adm-error")).toContainText("end after it starts");
     await page.getByTestId("sched-end").fill("11:00");
     await page.getByTestId("sched-add").click();
-    await expect(page.getByTestId("adm-ok")).toContainText("Session added");
+    // UAT 2026-12-19 (owner item 3): saving weekly hours opens their times at once and says how many
+    await expect(page.getByTestId("adm-ok")).toHaveText(/^Saved\. [1-9]\d* new times are open for patients to book\.$/);
+    await expect(page.getByTestId("sched-open-slots")).not.toHaveText("No open times to book yet.");
     await page.getByTestId("sched-weeks").selectOption("1");
     await page.getByTestId("sched-generate").click();
     await expect(page.getByTestId("adm-ok")).toContainText("open for booking");

@@ -97,7 +97,8 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("demo-ws-doctor").click();
     await expect(page.getByTestId("ws-doctor")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "IN");
-    await expect(page.getByTestId("ws-footer-emergency")).toHaveText("In an emergency, call 112 or 108 straight away.");
+    // the workspace language is still Hindi (chosen above): the words follow the language, the numbers do not
+    await expect(page.getByTestId("ws-footer-emergency")).toHaveText("इमरजेंसी में तुरंत 112 या 108 पर कॉल करें।"); // data/emergency.json, IN, hi
     expect(await page.getByTestId("ws-footer-safety").innerText()).not.toMatch(/\b(911|999)\b/);
     await page.evaluate(() => localStorage.removeItem("mb.country"));
   });
