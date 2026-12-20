@@ -67,7 +67,12 @@ def test_removing_a_session_takes_its_open_times_and_keeps_booked_visits(login, 
     fd.post(f"/api/v2/admin/schedules/{sid}/open-times", {"weeks": 2})
     first = sorted(_ids(owner, sid))[0]
     asha = login("asha")
-    assert asha.post(f"/api/v2/patient/{P['asha']}/appointments", {"slot_id": first, "consent": True, "language": "en"}, headers={"Idempotency-Key": "k-" + uuid.uuid4().hex[:20]}).status_code == 201
+    assert (
+        asha.post(
+            f"/api/v2/patient/{P['asha']}/appointments", {"slot_id": first, "consent": True, "language": "en"}, headers={"Idempotency-Key": "k-" + uuid.uuid4().hex[:20]}
+        ).status_code
+        == 201
+    )
     open_before = len(_ids(owner, sid))
     r = fd.post(f"/api/v2/admin/schedules/{sid}/remove")
     assert r.status_code == 200, r.text
@@ -111,7 +116,12 @@ def test_directory_next_time_moves_on_after_a_booking(login, client):
     first = client.get(f"/api/v2/directory/doctors/{kiran['id']}/slots").json()["items"][0]
     assert kiran["next_slot"] is not None
     asha = login("asha")
-    assert asha.post(f"/api/v2/patient/{P['asha']}/appointments", {"slot_id": first["id"], "consent": True, "language": "en"}, headers={"Idempotency-Key": "k-" + uuid.uuid4().hex[:20]}).status_code == 201
+    assert (
+        asha.post(
+            f"/api/v2/patient/{P['asha']}/appointments", {"slot_id": first["id"], "consent": True, "language": "en"}, headers={"Idempotency-Key": "k-" + uuid.uuid4().hex[:20]}
+        ).status_code
+        == 201
+    )
     after = next(x for x in client.get("/api/v2/directory/doctors").json()["items"] if x["id"] == kiran["id"])
     assert kiran["next_slot"] == first["starts_at"] and after["next_slot"] != first["starts_at"]
     assert first["id"] not in {s["id"] for s in client.get(f"/api/v2/directory/doctors/{kiran['id']}/slots").json()["items"]}

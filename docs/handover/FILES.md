@@ -559,6 +559,7 @@ The API applies these itself at start (`migrate --seed` on review, `migrate` on 
 | `migrations/0041_m10_video_fallback.sql` | The doctor's own room link |
 | `migrations/0043_m10_rx_withdraw_replace.sql` | Withdraw and replace a signed prescription; notice version 2026-12-rx2 |
 | `migrations/0044_m10_access_fixes.sql` | Calendar reconnect marker; `rx_withdraw` with its own checks |
+| `migrations/0048_uatfix_schedule_open_times.sql` | UAT fix: weekly hours and open times in one step (`adm_schedule_open_times`), remove a weekly session (`adm_schedule_remove`). Functions only, no new table (87 tables unchanged) |
 | `seed/0001_synthetic.sql` to `seed/0006_platform_brand_name.sql` | Synthetic seed (review, tests, demo only; refused on production): people, clinical rows, admin settings, patient and family values, one seed clock, platform name "MedBridge platform" |
 | `tests/rls_smoke.sql` | Row level security smoke test run by `tests_saas` |
 

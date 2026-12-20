@@ -9,7 +9,8 @@ import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet }
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
-import { guarded, pendingText, submitGuard } from "../ui/pendingSubmit";
+import { guarded, submitGuard } from "../ui/pendingSubmit";
+import { PendingLine } from "../ui/PendingLine";
 import { AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
 import { actionWords, auditKindWords } from "./actionWords";
 import { fmtDay, fmtWhen } from "../shell/format";
@@ -138,7 +139,10 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
           setRes((r) => ({ ok: (typeof done === "function" ? done(v) : done) ?? null, err: null, at, seq: r.seq + 1 }));
           after();
         } catch (e) {
-          if (e instanceof ApiError && e.code === "step_up_required") (setRetry({ f, done, at }), setRes((r) => ({ ...r, pending: false })));
+          if (e instanceof ApiError && e.code === "step_up_required") {
+            setRetry({ f, done, at });
+            setRes((r) => ({ ...r, pending: false }));
+          }
           else setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
         }
       });
@@ -156,7 +160,7 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
       }}
     />
   ) : null;
-  const line = res.pending ? <p className="m-0 text-[15px] text-[#5f6166]" role="status" aria-live="polite" data-testid="adm-pending">{pendingText(lang)}</p> : <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
+  const line = res.pending ? <PendingLine lang={lang} testId="adm-pending" /> : <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="adm-ok" errId="adm-error" />;
   const banner = res.at === undefined ? line : null;
   const here = (key: string) => (res.at === key ? line : null);
   // A result whose row is no longer listed (a doctor verified, rejected or suspended leaves the filter it was
@@ -1196,7 +1200,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
               {removing === x.id && api.removeSchedule ? (
                 <div className="flex w-full flex-wrap items-center gap-2 rounded-[10px] bg-[#faf3f5] px-3 py-2" role="group" data-testid="sched-remove-ask">
                   <span className="min-w-0 flex-1 basis-[14rem] text-[15px]">{ax(lang, "Remove this weekly session? Its open times are taken away. Booked visits stay.")}</span>
-                  <button type="button" className={bSecondary} onClick={() => run(async () => { const r = await api.removeSchedule!(t, x.id); setRemoving(null); if (editing === x.id) (setEditing(null), setF(blank)); return r; }, (v) => { const r = v as { removed: number; kept_booked: number }; const a = ax(lang, "Session removed. {n} open times taken away.", { n: r.removed }); return r.kept_booked ? `${a} ${ax(lang, "{n} booked visits stay; please tell those patients if anything changes.", { n: r.kept_booked })}` : a; }, "sched-row")} data-testid="sched-remove-yes">{ax(lang, "Yes, remove")}</button>
+                  <button type="button" className={bSecondary} onClick={() => run(async () => { const r = await api.removeSchedule!(t, x.id); setRemoving(null); if (editing === x.id) { setEditing(null); setF(blank); } return r; }, (v) => { const r = v as { removed: number; kept_booked: number }; const a = ax(lang, "Session removed. {n} open times taken away.", { n: r.removed }); return r.kept_booked ? `${a} ${ax(lang, "{n} booked visits stay; please tell those patients if anything changes.", { n: r.kept_booked })}` : a; }, "sched-row")} data-testid="sched-remove-yes">{ax(lang, "Yes, remove")}</button>
                   <button type="button" className={bQuiet} onClick={() => setRemoving(null)} data-testid="sched-remove-no">{ax(lang, "Cancel")}</button>
                 </div>
               ) : null}

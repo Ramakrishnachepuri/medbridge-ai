@@ -97,6 +97,7 @@ test("clinic admin: saving weekly hours opens their times at once with a summary
   await page.getByTestId("sched-add").click();
   const form = page.getByTestId("sched-form");
   await expect(form.getByTestId("adm-ok")).toContainText(/Saved\. \d+ times are open for patients to book, from .+ to .+\./, { timeout: 30_000 });
+  await expect(form.getByTestId("adm-ok")).toBeInViewport(); // owner item 6: the result is where the press was
   const row = page.getByTestId("sched-row").filter({ hasText: "06:00" });
   await expect(row).toHaveCount(1);
   await expect(row.getByTestId("sched-row-fee")).toHaveText("Fee not set");
@@ -136,3 +137,67 @@ test("emergency numbers: doctor and clinic admin footers show India's numbers ev
   await expect(page.getByTestId("consult-empty")).toHaveCount(0);
   await page.evaluate(() => localStorage.removeItem("mb.country"));
 });
+
+// Owner item 6: no horizontal overflow, no clipped header, on desktop, tablet and phone, in the patient,
+// family, clinic admin and platform admin workspaces, every level-1 menu item opened by a real press.
+const SIZES = [
+  { name: "desktop", width: 1280, height: 900 },
+  { name: "tablet", width: 820, height: 1180 },
+  { name: "phone", width: 390, height: 844 },
+];
+const LAYOUT: { ws: string; page: string; email: string }[] = [
+  { ws: "patient", page: "patient", email: "asha.patient@example.test" },
+  { ws: "family", page: "family", email: "meena.family@example.test" },
+  { ws: "clinic admin", page: "admin", email: "clinic.admin@example.test" },
+  { ws: "platform admin", page: "admin", email: "platform.admin1@example.test" },
+];
+
+async function layoutProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const vw = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > vw + 1) {
+      const wide = [...document.querySelectorAll<HTMLElement>("body *")].find((e) => {
+        const r = e.getBoundingClientRect();
+        return r.width > 0 && r.right > vw + 1 && getComputedStyle(e).position !== "fixed";
+      });
+      out.push(`page ${document.documentElement.scrollWidth}px wide on a ${vw}px screen (${wide?.dataset.testid ?? wide?.tagName ?? "?"})`);
+    }
+    const h = document.querySelector<HTMLElement>('[data-testid="ws-header"]');
+    if (!h) out.push("no header");
+    else {
+      const r = h.getBoundingClientRect();
+      if (r.left < -1 || r.right > vw + 1 || r.top < -1) out.push(`header off screen (${Math.round(r.left)}..${Math.round(r.right)})`);
+      if (h.scrollWidth > h.clientWidth + 1) out.push(`header clipped (${h.scrollWidth} > ${h.clientWidth})`);
+    }
+    return out;
+  });
+}
+
+for (const L of LAYOUT) {
+  test(`layout: ${L.ws} on desktop, tablet and phone, every menu item: no horizontal overflow and the header in full`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(SIZES[0]);
+    const a = accounts()[L.email];
+    await page.goto(`/${L.page}.html`);
+    await expect(page.getByTestId("review-signin")).toBeVisible();
+    await page.getByTestId("review-email").fill(a.email);
+    await page.getByTestId("review-password").fill(a.password);
+    await page.getByTestId("review-code").fill(await claimCode(a));
+    await page.getByTestId("review-submit").click();
+    await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 30_000 });
+    const items = page.getByTestId("ws-nav").locator("[data-nav-item]");
+    await expect.poll(() => items.count(), { timeout: 30_000 }).toBeGreaterThan(2);
+    const ids = await items.evaluateAll((els) => els.map((e) => e.getAttribute("data-nav-item") ?? "").filter(Boolean));
+    const problems: string[] = [];
+    for (const size of SIZES) {
+      await page.setViewportSize(size);
+      for (const id of ids) {
+        await openTab(page, id);
+        await page.waitForLoadState("networkidle");
+        for (const p of await layoutProblems(page)) problems.push(`${size.name} ${id}: ${p}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+}

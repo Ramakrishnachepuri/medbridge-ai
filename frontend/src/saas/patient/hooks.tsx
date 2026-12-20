@@ -5,7 +5,8 @@ import { confirmedCountry, useCountryChoice } from "../shell/prefs";
 import type { PatientApi } from "./types";
 import { ResultLine } from "../ui/reveal";
 import { whenNotPressing } from "../ui/pressHold";
-import { guarded, pendingText, submitGuard } from "../ui/pendingSubmit";
+import { guarded, submitGuard } from "../ui/pendingSubmit";
+import { PendingLine } from "../ui/PendingLine";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
@@ -38,7 +39,7 @@ export function useAction(after: () => void) {
     [after, guard],
   );
   const line = res.pending ? (
-    <p className="m-0 text-[15px] text-[#5f6166]" role="status" aria-live="polite" data-testid="pa-pending">{pendingText(typeof document === "undefined" ? "en" : document.documentElement.lang)}</p>
+    <PendingLine lang={typeof document === "undefined" ? "en" : document.documentElement.lang} testId="pa-pending" />
   ) : (
     <ResultLine ok={res.ok} err={res.err} seq={res.seq} okId="pa-ok" errId="pa-error" />
   );
