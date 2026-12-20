@@ -257,7 +257,9 @@ kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"
 stop_api
 (cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.verification remove --confirm "MedBridge Verification Clinic" > "$OUT/verification-remove.txt" 2>&1) || { cat "$OUT/verification-remove.txt"; exit 1; }
 (cd "$repo/backend" && prod_env "$PROD_A" && "$PY" -m medbridge.saas.verification status) | grep -q '"accounts": 0' && ok "removed: $(cat "$OUT/verification-remove.txt" | head -c 300)"
-psql "$PROD_A" -XtAc "SELECT string_agg(action || ' x' || n, ', ') FROM (SELECT action, count(*) n FROM mb.audit_log WHERE action LIKE 'verification.%' GROUP BY 1 ORDER BY 1) a" | sed 's/^/OK   audit: /'
+# as mb_definer: FORCE RLS hides mb.audit_log from the owner login itself (0010), so a bare query reads nothing
+audit="$(psql "$PROD_A" -XtAq -c "SET ROLE mb_definer" -c "SELECT string_agg(action || ' x' || n, ', ') FROM (SELECT action, count(*) n FROM mb.audit_log WHERE action LIKE 'verification.%' GROUP BY 1 ORDER BY 1) a")"
+case "$audit" in *verification.accounts.remove*) ok "audit: $audit" ;; *) echo "FAIL the removal is not in the audit log ($audit)"; exit 1 ;; esac
 start_api
 curl -s --noproxy '*' http://127.0.0.1:8751/api/v2/health | grep -q '"env":"prod"' && ok "PROD-mode API starts again with the flag off and the clinic removed"
 stop_api
