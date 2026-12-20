@@ -94,7 +94,7 @@ API's onrender.com address (R4), for example `https://medbridge-saas-api.onrende
 | 1 | `python -m medbridge.saas.verification status > ~/mbv-before.json` | `"tenant": false, "accounts": 0` in the file |
 | 2 | `python -m medbridge.saas.verification create --out ~/medbridge-verification.json --confirm "MedBridge Verification Clinic"` | `created the verification clinic; accounts: verify.patient@example.test, ...` |
 | 3 | Render > `medbridge-saas-api` > Environment: `PROD_VERIFICATION_ACCOUNTS=on`, `PROD_VERIFICATION_WRITES=on`, `PROD_VERIFICATION_WRITES_UNTIL=<now + 3 h, UTC, e.g. 2027-01-04T18:00:00Z>` > Save | API restarts, Live |
-| 4 | `python3 ../scripts/prod/verify-production.py run --api $API --creds ~/medbridge-verification.json --state ~/mbv-state.json` | PASS lines only; `== N passed, 0 failed` |
+| 4 | `python3 ../scripts/prod/verify-production.py run --api $API --creds ~/medbridge-verification.json --state ~/mbv-state.json` | PASS lines only; `== N passed, 0 failed` (75 in the local rehearsal of the integrated UAT fix build, 2026-12-20) |
 | 5 | Render: `PROD_VERIFICATION_WRITES=off`, delete `PROD_VERIFICATION_WRITES_UNTIL` > Save | Live |
 | 6 | `python3 ../scripts/prod/verify-production.py check-writes-off --api $API --creds ~/medbridge-verification.json` | `== 9 passed, 0 failed` |
 | 7 | `python -m medbridge.saas.verification disable` | `{"accounts_disabled": 6, ...}` |
@@ -111,12 +111,12 @@ plan may sleep: the script waits once for a sleeping host on a read, never on a 
 
 ## What the run proves (`scripts/prod/verify-production.py run`)
 
-Clinic admin: weekly session with a fee, open times for booking, overview. Public: the verification doctor
+Clinic admin: weekly session with a fee, its times opened in the same step (open-times, as the clinic workspace does), Open times again adds no copy, a second session removed with its open times, overview. Public: the verification doctor
 is not listed and its times are not open to anyone else. Patient: the verification doctor's times and fee,
 booking (three presses at once make exactly one booking), re-read, the booked time no longer offered, a
 second booking of that time refused. Front desk: the booking in the clinic's list. Doctor: dashboard and
 patient list, consultation, SOAP draft (three Save presses make one draft), update, persistence after
-reopening, follow-up (three presses make exactly one), authenticator step-up, sign, a second sign changes
+reopening, follow-up (three presses make exactly one; a second follow-up removed again before signing), authenticator step-up, sign, a second sign changes
 nothing, signed note locked, amendment version 2 signed, prescription (three Create presses make one),
 medicine (three presses make one item), sign, PDF bytes equal the server's SHA-256, issue with that PDF,
 check code equal for doctor and patient and matching the signature (and the public check when it is on), no

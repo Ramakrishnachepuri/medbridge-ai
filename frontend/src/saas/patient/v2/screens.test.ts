@@ -103,6 +103,34 @@ describe("p-home (O1)", () => {
     await click(q("pa-next-row"));
     expect(onVisit).toHaveBeenCalledWith("a1");
   });
+  it("while Home is still reading, the rows are marked loading and only become the pressable rows once their data is there (owner item 6, mobile O1 flake)", async () => {
+    const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [] }) } as unknown as RestoreApi;
+    let giveHome: (h: PatientHome) => void = () => undefined;
+    let giveRecords: (r: Records) => void = () => undefined;
+    const api = patientApi({
+      home: () => new Promise<PatientHome>((r) => { giveHome = r; }),
+      records: () => new Promise<Records>((r) => { giveRecords = r; }),
+    });
+    const onVisit = vi.fn();
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang: "en", onNav: () => undefined, onVisit })));
+    expect(q("pa-next-row")).toBeNull();
+    expect(q("pa-recent-row")).toBeNull();
+    expect(q("pa-next-loading")!.textContent).toContain("Loading");
+    expect(q("pa-next")!.getAttribute("aria-busy")).toBe("true");
+    expect(q("pa-next-loading")!.tagName).not.toBe("BUTTON");
+    expect(q("pa-recent")!.getAttribute("aria-busy")).toBe("true");
+    await act(async () => {
+      giveHome(home({ next_appointment: { id: "a1", starts_at: "2026-12-17T05:00:00Z", ends_at: "2026-12-17T05:15:00Z", mode: "video", status: "confirmed", doctor_name: "Dr Kiran (synthetic)", clinic: "Synthetic Solo Practice" } }));
+      giveRecords(records());
+    });
+    await flush();
+    await flush();
+    expect(q("pa-next-loading")).toBeNull();
+    expect(q("pa-next")!.hasAttribute("aria-busy")).toBe(false);
+    expect(q("pa-recent-empty")).not.toBeNull();
+    await click(q("pa-next-row"));
+    expect(onVisit).toHaveBeenCalledWith("a1");
+  });
 });
 
 describe("p-home in Telugu and Hindi (ported from the retired PatientHome tests, M9 parity)", () => {

@@ -160,11 +160,15 @@ export function SectionHeader({ title, action, onAction, id, testId }: { title: 
 }
 
 /** One of the three short summary rows under Home (next visit, recent report, medicines today, O1). */
-export function SummaryRow({ heading, action, onAction, empty, testId, ...row }: RowProps & { heading: string; action?: string; onAction?: () => void; empty?: string }) {
+// Integration 2026-12-20 (owner item 6): `loading` marks a summary still on its way. It shows the same
+// Loading row, marked busy, under `<testId>-loading`; `<testId>-row` appears only once the row holds its
+// data (and opens what it names), so nothing can press a placeholder that does nothing (an e2e press on
+// the Home "next visit" row landed on the placeholder while Home was still reading: CI-like run r1).
+export function SummaryRow({ heading, action, onAction, empty, testId, loading, ...row }: RowProps & { heading: string; action?: string; onAction?: () => void; empty?: string; loading?: boolean }) {
   return (
-    <section aria-label={heading} data-testid={testId}>
+    <section aria-label={heading} aria-busy={loading || undefined} data-testid={testId}>
       <SectionHeader title={heading} action={action} onAction={onAction} testId={testId ? `${testId}-head` : undefined} />
-      {empty ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p> : <Row {...row} testId={testId ? `${testId}-row` : undefined} />}
+      {empty ? <p className="m-0 rounded-[12px] border border-dashed border-[#e4dfe1] px-3.5 py-3 text-[15px] text-[#5f6166]" data-testid={testId ? `${testId}-empty` : undefined}>{empty}</p> : <Row {...row} onClick={loading ? undefined : row.onClick} testId={testId ? `${testId}-${loading ? "loading" : "row"}` : undefined} />}
     </section>
   );
 }

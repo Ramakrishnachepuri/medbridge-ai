@@ -94,6 +94,16 @@ describe("components", () => {
     expect(empty).toContain('data-testid="s-empty"');
     expect(empty).toContain("No reports yet.");
   });
+  it("a summary row still loading is marked busy under <testId>-loading, never as the pressable <testId>-row", () => {
+    const loading = html(createElement(SummaryRow, { heading: "Upcoming appointment", title: "Loading", loading: true, onClick: () => {}, testId: "s" }));
+    expect(loading).toContain('data-testid="s-loading"');
+    expect(loading).not.toContain('data-testid="s-row"');
+    expect(loading).toContain('aria-busy="true"');
+    expect(loading).not.toContain("<button");
+    const ready = html(createElement(SummaryRow, { heading: "Upcoming appointment", title: "Dr Kiran", loading: false, onClick: () => {}, testId: "s" }));
+    expect(ready).toContain('data-testid="s-row"');
+    expect(ready).not.toContain("aria-busy");
+  });
   it("initials only, never a photo (O6)", () => {
     expect(initialsOf("Asha")).toBe("A");
     expect(initialsOf("Dr Kiran Rao")).toBe("KR");

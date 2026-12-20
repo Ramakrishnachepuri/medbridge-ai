@@ -82,7 +82,7 @@ One action per step. Keep each value in the password manager only.
 | V5a | `python -m medbridge.saas.verification status > ~/mbv-before.json` | file written; `"tenant": false, "accounts": 0` |
 | V5b | `python -m medbridge.saas.verification create --out ~/medbridge-verification.json --confirm "MedBridge Verification Clinic"` | `created the verification clinic; accounts: verify.patient@example.test, ...` |
 | V5c | Render > `medbridge-saas-api` > Environment: `PROD_VERIFICATION_ACCOUNTS` = `on`, `PROD_VERIFICATION_WRITES` = `on`, add `PROD_VERIFICATION_WRITES_UNTIL` = now plus 3 hours in UTC (for example `2027-01-04T18:00:00Z`; at most 24 hours away) > Save (the API restarts) | Live; no traceback |
-| V5d | `python3 scripts/prod/verify-production.py run --api https://<R4 address> --creds ~/medbridge-verification.json --state ~/mbv-state.json` | only PASS lines; last line `== N passed, 0 failed` |
+| V5d | `python3 scripts/prod/verify-production.py run --api https://<R4 address> --creds ~/medbridge-verification.json --state ~/mbv-state.json` | only PASS lines; last line `== N passed, 0 failed` (75 in the local rehearsal of the integrated UAT fix build, 2026-12-20) |
 | V5e | Render: `PROD_VERIFICATION_WRITES` = `off`, delete `PROD_VERIFICATION_WRITES_UNTIL` > Save | Live |
 | V5f | `python3 scripts/prod/verify-production.py check-writes-off --api https://<R4 address> --creds ~/medbridge-verification.json` | `== 9 passed, 0 failed` |
 | V5g | `python -m medbridge.saas.verification disable` | `{"accounts_disabled": 6, "sessions_revoked": ...}` |

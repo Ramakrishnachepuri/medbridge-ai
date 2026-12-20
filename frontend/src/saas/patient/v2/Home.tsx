@@ -59,6 +59,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
           <SummaryRow
             heading={vt(lang, "upcoming")}
             testId="pa-next"
+            loading={!h && !err}
             empty={h && !n ? vt(lang, "noUpcoming") : undefined}
             title={n ? n.doctor_name : h ? "" : td(lang, "loading")}
             sub={
@@ -77,6 +78,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
             action={last ? vt(lang, "viewAll") : undefined}
             onAction={() => onNav("records", "reports")}
             testId="pa-recent"
+            loading={!rec && !err}
             empty={rec && !last ? vt(lang, "noReports") : undefined}
             title={last ? (last.report.lab_name ? vt(lang, "bloodTest", { lab: last.report.lab_name }) : vt(lang, "report")) : td(lang, "loading")}
             sub={last ? `${fmtDate(last.report.report_date, lang)} · ${last.outside === 0 ? vt(lang, "allIn") : last.outside === 1 ? vt(lang, "outsideOne") : vt(lang, "outside", { n: last.outside })}` : undefined}
