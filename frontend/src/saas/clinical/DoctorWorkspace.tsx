@@ -19,7 +19,7 @@ import { dv, modeWord, sharedLine } from "./visitText";
 import { td } from "../shell/dashText";
 import { tu } from "../shell/ui2Text";
 import { bPrimary, bQuiet, bSecondary, card, chipAi } from "./brand";
-import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
+import { AssistantView, EntriesPanel, PatientsView, Recorder, RxPanel, type RxReview, SimBadge, SoapEditor, StepUpDialog, VerifyView } from "./DoctorClinical";
 import { tr } from "./i18n";
 import { errText } from "./words";
 import { RxListPdfButton, RxNotifyChip } from "./RxDocs";
@@ -334,6 +334,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
   const [fuTitle, setFuTitle] = useState("Follow-up consultation");
   const [finished, setFinished] = useState(false);
   const [scribeOff, setScribeOff] = useState(false);
+  const [rxReview, setRxReview] = useState<RxReview | null>(null); // CI #222: kept across steps and reloads
   const reload = useCallback(async () => {
     setRec(await api.record(tenant, pid));
   }, [api, tenant, pid]);
@@ -531,7 +532,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
             {current ? (
               <div className="grid gap-2">
                 {current.status === "ai_draft" ? <DsNote icon="sparkle" testId="note-ai-check">{dv(lang, "aiDraftCheck")}</DsNote> : null}
-                <SoapEditor lang={lang} value={note ? soap : (current.body as Soap)} readOnly={current.status === "signed"} onChange={(s) => (setNote(current), setSoap(s))} />
+                <SoapEditor lang={lang} value={note ? soap : (current.body as Soap)} readOnly={current.status === "signed"} busy={pending !== null} onChange={(s) => (setNote(current), setSoap(s))} />
                 {current.supersedes_id && current.status !== "signed" ? <DsNote icon="edit" testId="note-amend-draft">{dx(lang, "This is an amendment to signed version {n}. Change what is needed, then sign it. The signed version stays on record and is marked as replaced.", { n: amends?.version ?? current.version - 1 })}</DsNote> : null}
                 {current.status === "signed" ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -578,7 +579,7 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
         </div>
       ) : null}
 
-      {step === 3 ? <RxPanel api={api} tenant={tenant} eid={eid} rec={rec} open={open} run={run} pending={pending} lang={lang} /> : null}
+      {step === 3 ? <RxPanel api={api} tenant={tenant} eid={eid} rec={rec} open={open} run={run} pending={pending} lang={lang} review={rxReview} onReview={setRxReview} /> : null}
 
       {step === 4 ? (
         <section className={`${card} grid gap-3`} data-testid="consult-step-5">
