@@ -318,6 +318,9 @@ jobs:
           retention-days: 7
 
   e2e-saas:
+    # 2026-12-21 (CI #240, run 50859595567, saas-m10-clientip): this job reached its 30-minute limit with all 407
+    # tests passed (29.1 min of Playwright plus setup; the same 407 took 17.8 to 28.6 min in runs on 2026-12-20).
+    # Pixel 7 moves to e2e-saas-mobile (part 7). Same tests, same browsers, same builds.
     # Split out of the e2e job when M4 grew the SaaS suite (78 -> 114 tests): v2 + remote + sandbox +
     # saas in one job took 28-29 of its 30 minutes and ran out of time on a slower runner (run
     # 49187061554, every test that ran passed). Same tests, same six browsers, same builds, own job.
@@ -328,7 +331,7 @@ jobs:
     # M9 final: this job took 10.2, 10.7 and 17.0 min for the same 278 tests in run 49633328845 attempts 1-3
     # (runner speed varies); desktop Firefox and Firefox with form history on move to e2e-saas-firefox (part 5)
     # so both jobs stay well under 20 minutes. Same tests, same browsers, same builds.
-    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium, Pixel 7; tablets in part 6)
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 1 (production patient bundle, workspace entry points, clinical, clinic and admin, patient and family, M7 inventory, tasks, copy and accessibility; desktop Chromium; Pixel 7 in part 7, tablets in part 6)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend]
@@ -350,14 +353,52 @@ jobs:
       - uses: ./.github/actions/playwright-browsers
         with:
           browsers: chromium
-      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium, Pixel 7; plus iPad-size Chromium and an Android tablet for the consultation specs, M9)
+      - name: SaaS M1+M2+M4+M5+M7 (desktop Chromium; Pixel 7 in part 7)
         env:
           PW_OUTPUT_DIR: test-results/saas-1
-        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium,mobile npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=chromium npm run test:e2e:saas 2>&1 | tee pw-logs/saas-1.log
       - uses: actions/upload-artifact@v4
         if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
           name: playwright-traces-saas-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
+          retention-days: 7
+
+  e2e-saas-mobile:
+    # 2026-12-21: Pixel 7 split out of part 1 (e2e-saas) after part 1 reached its 30-minute limit in run
+    # 50859595567 (CI #240) with all 407 tests passed. Same tests, same builds; Pixel 7 only.
+    name: Playwright SaaS M1, M2, M4, M5, M7 part 7 (same specs as part 1; Pixel 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:demo
+      - run: npm run build:demo-env
+      - name: Bundle guard rejects role-switch code in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-demoenv production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+      - name: SaaS M1+M2+M4+M5+M7 (Pixel 7)
+        env:
+          PW_OUTPUT_DIR: test-results/saas-7
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=mobile npm run test:e2e:saas 2>&1 | tee pw-logs/saas-7.log
+      - uses: actions/upload-artifact@v4
+        if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
+        with:
+          name: playwright-traces-saas-mobile-a${{ github.run_attempt }}
           path: |
             frontend/test-results/
             frontend/pw-logs/
