@@ -72,7 +72,7 @@ describe("RxPanel diagnosis (tracker 20)", () => {
         return server;
       },
     } as unknown as ClinicalApi;
-    const run = async (f: () => Promise<void>) => { await f(); };
+    const run = async (f: () => Promise<void | (() => void)>) => { (await f())?.(); };
     const panel = (): ReactElement =>
       createElement(Profiler, { id: "rx", onRender: typeOnFirstPaint },
         createElement(RxPanel, { api, tenant: "t1", eid: "enc-1", rec: null as PatientRecord | null, open: true, run, lang: "en" }));
@@ -95,7 +95,7 @@ describe("RxPanel diagnosis (tracker 20)", () => {
   it("a later refresh of the same prescription does not overwrite unsaved typing", async () => {
     let server = mkRx({ diagnosis: "" });
     const api = { catalog: async () => [], updateRx: async () => server } as unknown as ClinicalApi;
-    const run = async (f: () => Promise<void>) => { await f(); };
+    const run = async (f: () => Promise<void | (() => void)>) => { (await f())?.(); };
     const rec = (rx: Rx) => ({ prescriptions: [rx], patient: { name: "Synthetic" } }) as unknown as PatientRecord;
     el = document.createElement("div");
     document.body.appendChild(el);
@@ -116,7 +116,7 @@ describe("RxPanel diagnosis (tracker 20)", () => {
     const a = mkRx({ id: "rx-a", diagnosis: "Asthma (synthetic)" });
     const b = mkRx({ id: "rx-b", diagnosis: "Hypertension (synthetic)" });
     const api = { catalog: async () => [] } as unknown as ClinicalApi;
-    const run = async (f: () => Promise<void>) => { await f(); };
+    const run = async (f: () => Promise<void | (() => void)>) => { (await f())?.(); };
     const rec = (rx: Rx) => ({ prescriptions: [rx], patient: { name: "Synthetic" } }) as unknown as PatientRecord;
     el = document.createElement("div");
     document.body.appendChild(el);

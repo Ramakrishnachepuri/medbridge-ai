@@ -332,7 +332,7 @@ export function EntriesPanel({ api, tenant, eid, rec, onChange, onError, lang = 
  */
 export type RxReview = { rid: string; checks: Check[]; ack: boolean };
 
-export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang, review: reviewKept, onReview }: { api: ClinicalApi; tenant: string; eid: string; rec: PatientRecord | null; open: boolean; run: (f: () => Promise<void>, key?: string, ok?: PendKey) => Promise<void>; pending?: string | null; lang: Lang; review?: RxReview | null; onReview?: (r: RxReview | null) => void }) {
+export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang, review: reviewKept, onReview }: { api: ClinicalApi; tenant: string; eid: string; rec: PatientRecord | null; open: boolean; run: (f: () => Promise<void | (() => void)>, key?: string, ok?: PendKey) => Promise<void>; pending?: string | null; lang: Lang; review?: RxReview | null; onReview?: (r: RxReview | null) => void }) {
   const [rx, setRx] = useState<Rx | null>(null);
   const [cat, setCat] = useState<Med[]>([]);
   const [med, setMed] = useState("");
@@ -387,30 +387,32 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
   const refreshChecks = async (r: Rx) => {
     const c = await api.checks(tenant, r.id);
     const same = review !== null && review.rid === r.id && JSON.stringify(review.checks) === JSON.stringify(c);
-    setReview({ rid: r.id, checks: c, ack: same && review.ack });
+    return () => setReview({ rid: r.id, checks: c, ack: same && review.ack });
   };
   const draftish = cur && (cur.status === "draft" || cur.status === "ai_draft");
   // One PDF generator for doctor and patient (rxPdf.ts): the QR carries the public check code when the server serves it.
   const pdf = async (r: Rx, issue: boolean) => {
     const bytes = await downloadRxPdf(api, tenant, r, rec?.patient.name ?? "Patient");
-    if (issue) setRx(await api.issueRx(tenant, r.id, await sha256hex(bytes), bytes.length));
+    if (!issue) return undefined;
+    const done = await api.issueRx(tenant, r.id, await sha256hex(bytes), bytes.length);
+    return () => setRx(done);
   };
   return (
     <section className={card} data-testid="rx-panel">
       <h3 className="mb-2 flex flex-wrap items-center gap-2 text-[17px] font-semibold"><Icon name="pill" /> {dx(lang, "Prescription")} {cur ? <span className={chipAi} data-testid="rx-label">{cur.label}</span> : null} <SimBadge lang={lang} on={cur?.is_simulated} /></h3>
       {!cur ? (
         <div className="flex flex-wrap gap-2">
-          <PendButton type="button" className={bSecondary} disabled={!open} k="rx-ai" pending={pending} lang={lang} testId="rx-ai" onClick={() => void run(async () => setRx(await api.aiRx(tenant, eid)), "rx-ai", "rxSaved")}><Icon name="sparkle" size={18} /> {dx(lang, "Draft from consultation")}</PendButton>
-          <PendButton type="button" className={bQuiet} disabled={!open} k="rx-new" pending={pending} lang={lang} testId="rx-new" onClick={() => void run(async () => setRx(await api.createRx(tenant, eid, "")), "rx-new", "rxSaved")}>{dx(lang, "New prescription")}</PendButton>
+          <PendButton type="button" className={bSecondary} disabled={!open} k="rx-ai" pending={pending} lang={lang} testId="rx-ai" onClick={() => void run(async () => { const r = await api.aiRx(tenant, eid); return () => setRx(r); }, "rx-ai", "rxSaved")}><Icon name="sparkle" size={18} /> {dx(lang, "Draft from consultation")}</PendButton>
+          <PendButton type="button" className={bQuiet} disabled={!open} k="rx-new" pending={pending} lang={lang} testId="rx-new" onClick={() => void run(async () => { const r = await api.createRx(tenant, eid, ""); return () => setRx(r); }, "rx-new", "rxSaved")}>{dx(lang, "New prescription")}</PendButton>
         </div>
       ) : (
         <div className="grid gap-3">
           {cur.supersedes_id && draftish ? <p className="rounded-[10px] bg-brand-50 p-2 text-[15px]" data-testid="rx-replace-draft">{rt(lang, "replaceDraft")}</p> : null}
           {cur.skipped?.length ? <p className="text-[14px] text-danger" data-testid="rx-skipped">{dx(lang, "Not added: {list}", { list: cur.skipped.map((s) => `${s.medicine} (${s.reason})`).join("; ") })}</p> : null}
-          {cur.status === "ai_draft" ? <PendButton type="button" className={bPrimary} k="rx-review" pending={pending} lang={lang} testId="rx-review" onClick={() => void run(async () => setRx(await api.reviewRx(tenant, cur.id)), "rx-review", "rxSaved")}>{dx(lang, "Start reviewing this AI draft")}</PendButton> : null}
+          {cur.status === "ai_draft" ? <PendButton type="button" className={bPrimary} k="rx-review" pending={pending} lang={lang} testId="rx-review" onClick={() => void run(async () => { const r = await api.reviewRx(tenant, cur.id); return () => setRx(r); }, "rx-review", "rxSaved")}>{dx(lang, "Start reviewing this AI draft")}</PendButton> : null}
           {draftish ? (
             <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Diagnosis or provisional diagnosis")}
-              <span className="flex gap-2"><input className={input} value={diag} readOnly={busy} aria-busy={busy || undefined} onChange={(e) => editDiag(e.target.value)} data-testid="rx-diagnosis" /><PendButton k="rx-diag" pending={pending} lang={lang} className={bQuiet} disabled={cur.status !== "draft"} onClick={() => void run(async () => { const r = await api.updateRx(tenant, cur.id, diag, cur.advice); setDiagDirty(false); setRx(r); }, "rx-diag", "rxSaved")} testId="rx-diagnosis-save">{dx(lang, "Save")}</PendButton></span>
+              <span className="flex gap-2"><input className={input} value={diag} readOnly={busy} aria-busy={busy || undefined} onChange={(e) => editDiag(e.target.value)} data-testid="rx-diagnosis" /><PendButton k="rx-diag" pending={pending} lang={lang} className={bQuiet} disabled={cur.status !== "draft"} onClick={() => void run(async () => { const r = await api.updateRx(tenant, cur.id, diag, cur.advice); return () => (setDiagDirty(false), setRx(r)); }, "rx-diag", "rxSaved")} testId="rx-diagnosis-save">{dx(lang, "Save")}</PendButton></span>
             </label>
           ) : <p className="text-[15px]"><span className="font-semibold">{dx(lang, "Diagnosis:")}</span> {cur.diagnosis}</p>}
           <ul className="grid gap-2" data-testid="rx-items">
@@ -418,13 +420,13 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
               <li key={i.id} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-brand-200 p-2 text-[15px]" data-testid="rx-item">
                 <span className="flex-1"><span className="font-semibold">{i.name_as_written} {i.strength ?? ""}</span>, {i.dose_text}, {i.frequency_text}{i.duration_days ? dx(lang, ", {n} days", { n: i.duration_days }) : ""} <span className="text-[14px] text-muted">{dx(lang, "Telemedicine list {x}", { x: i.tm_list_at_issue })}{i.provenance !== "human" ? dx(lang, ", AI suggested") : ""}</span></span>
                 {i.provenance === "ai" && cur.status === "draft" ? (
-                  <AiItemEdit lang={lang} dose={i.dose_text} freq={i.frequency_text} disabled={pending !== null} onSave={(d, f) => void run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id, { dose: d, frequency: f })), `rx-item-${i.id}`, "rxSaved")} />
-                ) : i.doctor_reviewed ? <span className="flex items-center gap-1 text-[14px] font-semibold text-brand-600"><Icon name="check" size={16} /> {dx(lang, "Reviewed")}{i.provenance === "ai_edited" ? dx(lang, " (edited by you)") : ""}</span> : <PendButton k={`rx-item-${i.id}`} pending={pending} lang={lang} className={bQuiet} disabled={cur.status !== "draft"} testId="rx-item-review" onClick={() => void run(async () => setRx(await api.reviewItem(tenant, cur.id, i.id)), `rx-item-${i.id}`, "rxSaved")}>{dx(lang, "Mark reviewed")}</PendButton>}
+                  <AiItemEdit lang={lang} dose={i.dose_text} freq={i.frequency_text} disabled={pending !== null} onSave={(d, f) => void run(async () => { const r = await api.reviewItem(tenant, cur.id, i.id, { dose: d, frequency: f }); return () => setRx(r); }, `rx-item-${i.id}`, "rxSaved")} />
+                ) : i.doctor_reviewed ? <span className="flex items-center gap-1 text-[14px] font-semibold text-brand-600"><Icon name="check" size={16} /> {dx(lang, "Reviewed")}{i.provenance === "ai_edited" ? dx(lang, " (edited by you)") : ""}</span> : <PendButton k={`rx-item-${i.id}`} pending={pending} lang={lang} className={bQuiet} disabled={cur.status !== "draft"} testId="rx-item-review" onClick={() => void run(async () => { const r = await api.reviewItem(tenant, cur.id, i.id); return () => setRx(r); }, `rx-item-${i.id}`, "rxSaved")}>{dx(lang, "Mark reviewed")}</PendButton>}
               </li>
             ))}
           </ul>
           {cur.status === "draft" ? (
-            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), void run(async () => { const r = await api.addItem(tenant, cur.id, { medicine_id: med, dose, frequency: freq, days: days ? Number(days) : null }); setRx(r); setMed(""); }, "rx-add", "rxSaved"))}>
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => (e.preventDefault(), void run(async () => { const r = await api.addItem(tenant, cur.id, { medicine_id: med, dose, frequency: freq, days: days ? Number(days) : null }); return () => (setRx(r), setMed("")); }, "rx-add", "rxSaved"))}>
               <label className="grid gap-1 text-[14px] font-semibold">{dx(lang, "Medicine (synthetic catalogue)")}
                 <select className="min-h-11 rounded-[10px] border border-ink/35 px-1 font-normal" value={med} disabled={busy} aria-busy={busy || undefined} onChange={(e) => setMed(e.target.value)} data-testid="rx-med">
                   <option value="">{dx(lang, "Choose")}</option>
@@ -448,7 +450,8 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
                 // UAT fix: the diagnosis is saved and the code freshness read together; a stale code asks at once
                 const [, st] = await Promise.all([diag !== cur.diagnosis ? api.updateRx(tenant, cur.id, diag, cur.advice) : null, api.stepUpStatus ? api.stepUpStatus(tenant).catch(() => null) : null]);
                 if (st && st.seconds_left < 20) throw new ApiError(403, "step_up_required", "");
-                setRx(await api.approveRx(tenant, cur.id, ack));
+                const r = await api.approveRx(tenant, cur.id, ack);
+                return () => setRx(r);
               }, "rx-approve", "rxSigned")}>{dx(lang, "Approve and sign")}</PendButton>
             </div>
           ) : null}
@@ -475,13 +478,13 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
                     ))}
                     {reasonErr ? <p role="alert" className="text-[14px] text-danger" data-testid="rx-reason-err">{rt(lang, "withdrawPick")}</p> : null}
                     <div className="flex flex-wrap gap-2">
-                      <PendButton k="rx-withdraw" pending={pending} lang={lang} className={bPrimary} testId="rx-withdraw-confirm" onClick={() => (reason ? void run(async () => { setRx(await api.withdrawRx!(tenant, cur.id, reason)); setWithdrawing(false); setReason(""); }, "rx-withdraw", "rxWithdrawn") : setReasonErr(true))}>{rt(lang, "withdrawConfirm")}</PendButton>
+                      <PendButton k="rx-withdraw" pending={pending} lang={lang} className={bPrimary} testId="rx-withdraw-confirm" onClick={() => (reason ? void run(async () => { const r = await api.withdrawRx!(tenant, cur.id, reason); return () => (setRx(r), setWithdrawing(false), setReason("")); }, "rx-withdraw", "rxWithdrawn") : setReasonErr(true))}>{rt(lang, "withdrawConfirm")}</PendButton>
                       <button type="button" className={bQuiet} data-testid="rx-withdraw-cancel" onClick={() => { setWithdrawing(false); setReason(""); setReasonErr(false); }}>{rt(lang, "cancel")}</button>
                     </div>
                   </fieldset>
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <PendButton k="rx-replace" pending={pending} lang={lang} className={bQuiet} testId="rx-replace" onClick={() => void run(async () => setRx(await api.replaceRx!(tenant, cur.id)), "rx-replace", "rxReplaceOpen")}><Icon name="note" size={18} /> {rt(lang, "replace")}</PendButton>
+                    <PendButton k="rx-replace" pending={pending} lang={lang} className={bQuiet} testId="rx-replace" onClick={() => void run(async () => { const r = await api.replaceRx!(tenant, cur.id); return () => setRx(r); }, "rx-replace", "rxReplaceOpen")}><Icon name="note" size={18} /> {rt(lang, "replace")}</PendButton>
                     <button type="button" className={bQuiet} data-testid="rx-withdraw" onClick={() => setWithdrawing(true)}>{rt(lang, "withdraw")}</button>
                   </div>
                 )

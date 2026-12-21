@@ -183,8 +183,25 @@ test("uatfix clinical 1: the five steps with double presses keep one record each
   await expect(page.getByTestId("note-amend-draft")).toBeVisible({ timeout: 30_000 });
   expect(counts(eid).notes).toBe(2);
   await page.getByTestId("soap-plan").fill("Fluids and rest. Review in 1 week. (synthetic)");
+  // CI #236 (Firefox): the signed note showed one record reload before its result line, and the line then
+  // arrived and was revealed under the next press (Next was lost, the visit stayed on step 3). With the record
+  // reload slowed, the page must never show the signed note without "Note signed.", and Next must not move
+  // once the signed note is on screen.
+  await page.evaluate(() => {
+    const w = window as unknown as { __mbEarly: number };
+    w.__mbEarly = 0;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="note-signed"]') && !document.querySelector('[data-testid="consult-ok"]')) w.__mbEarly += 1;
+    }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+  await slow(page, "**/api/v2/doctor/patients/*/record", "GET");
   await page.getByTestId("note-approve").click();
   await expect(page.getByTestId("note-signed")).toBeVisible({ timeout: 30_000 });
+  const nextAt = await page.getByTestId("consult-next").boundingBox();
+  await expect(page.getByTestId("consult-ok")).toHaveText("Note signed.");
+  await page.unroute("**/api/v2/doctor/patients/*/record");
+  expect(await page.evaluate(() => (window as unknown as { __mbEarly: number }).__mbEarly)).toBe(0);
+  expect(await page.getByTestId("consult-next").boundingBox()).toEqual(nextAt);
 
   // Step 4: prescription: new (double), diagnosis, item (double), checks, sign (double), PDF, doctor-side check
   await page.getByTestId("consult-next").click();

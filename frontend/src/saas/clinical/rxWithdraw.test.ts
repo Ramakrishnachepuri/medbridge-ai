@@ -45,7 +45,7 @@ async function draw(el: React.ReactElement) {
 }
 const tid = (id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 const click = async (id: string) => act(async () => tid(id)!.click());
-const run = async (f: () => Promise<void>) => f();
+const run = async (f: () => Promise<void | (() => void)>) => void (await f())?.(); // the action's result (apply), as the visit's run (CI #236)
 
 describe("words (EN, TE, HI)", () => {
   it("every new line has English, Telugu and Hindi, with no dashes", () => {

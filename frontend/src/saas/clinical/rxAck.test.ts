@@ -49,15 +49,17 @@ function harness(api: ClinicalApi) {
     const [review, setReview] = useState<RxReview | null>(null);
     ctl.step = setOnStep;
     ctl.reload = () => setRec(record([rx()]));
-    const run = async (f: () => Promise<void>, key = "action") => {
+    // like the visit's run (CI #236): the action's result (apply) lands with the reloaded record
+    const run = async (f: () => Promise<void | (() => void)>, key = "action") => {
       setPending(key);
       try {
-        await f();
+        const apply = await f();
         if (hold) {
           hold = false;
           await new Promise<void>((r) => (release = r));
         }
         setRec(record([rx()]));
+        if (apply) apply();
       } finally {
         setPending(null);
       }
@@ -78,16 +80,17 @@ describe("CI #222: the reviewed-checks tick", () => {
     ctl.holdNextReload();
     await act(async () => tid("rx-run-checks")!.click());
     await flush();
-    // the checks are shown, the record reload is not back: the box must not look ready
-    expect(host.querySelectorAll('[data-testid="rx-check"]').length).toBe(1);
-    const box = tid("rx-ack")!;
-    expect(box.disabled).toBe(true);
-    expect(box.getAttribute("aria-busy")).toBe("true");
-    expect(tid("rx-ack-wait")?.textContent).toContain(pt("en", "wait"));
+    // the checks answered, the record reload is not back: nothing of the result is shown yet (CI #236: the
+    // result lands with the reloaded record, so it never shows half ready), and the panel takes no input
+    expect(host.querySelectorAll('[data-testid="rx-check"]').length).toBe(0);
+    expect(tid("rx-ack")).toBeNull();
+    expect(tid("rx-run-checks")!.getAttribute("aria-busy")).toBe("true");
+    expect(tid("rx-run-checks")!.textContent).toContain(pt("en", "wait"));
     expect(tid("rx-diagnosis")!.readOnly).toBe(true);
     expect((tid("rx-med") as unknown as HTMLSelectElement).disabled).toBe(true);
     await act(async () => ctl.release());
     await flush();
+    expect(host.querySelectorAll('[data-testid="rx-check"]').length).toBe(1);
     expect(tid("rx-ack")!.disabled).toBe(false);
     expect(tid("rx-ack-wait")).toBeNull();
     await act(async () => tid("rx-ack")!.click());
