@@ -56,18 +56,14 @@ def _post(url: str, origin: str) -> int:
         headers={"Content-Type": "application/json", "Origin": origin},
     )
     try:
-        with urllib.request.urlopen(
-            req, timeout=60, context=ssl.create_default_context()
-        ) as r:
+        with urllib.request.urlopen(req, timeout=60, context=ssl.create_default_context()) as r:
             return r.status
     except urllib.error.HTTPError as e:
         return e.code
 
 
 def main(argv: list[str]) -> int:
-    ap = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("send")
     s.add_argument("--web", required=True)
@@ -80,16 +76,10 @@ def main(argv: list[str]) -> int:
         path = "/api/v2/auth/password/login"
         direct = _post(a.api.rstrip("/") + path, a.origin)
         rewrite = _post(a.web.rstrip("/") + path, a.origin)
-        print(
-            f"direct {direct} rewrite {rewrite} (a refusal such as 400 or 401 is expected; 429 means wait 15 minutes)"
-        )
+        print(f"direct {direct} rewrite {rewrite} (a refusal such as 400 or 401 is expected; 429 means wait 15 minutes)")
         return 0 if direct < 500 and rewrite < 500 else 1
-    print(
-        f"expected bucket {bucket(a.ip)}: 2 tries (one direct, one through the rewrite)"
-    )
-    print(
-        f"expected bucket {KIND}:rewrite: at least 1 try (every try through the rewrite also counts here)"
-    )
+    print(f"expected bucket {bucket(a.ip)}: 2 tries (one direct, one through the rewrite)")
+    print(f"expected bucket {KIND}:rewrite: at least 1 try (every try through the rewrite also counts here)")
     print("no other new bucket from this check; owner SQL (read only):")
     print(SQL)
     return 0

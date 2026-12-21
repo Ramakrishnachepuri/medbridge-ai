@@ -124,7 +124,7 @@ Check after deploy: PRODUCTION-CUTOVER.md V3 (`scripts/prod/client-ip-check.py`)
 
 ## Tests
 
-`backend/tests_saas/test_m9_client_ip.py` (16): forged X-Forwarded-For / X-Real-IP / Forwarded /
+`backend/tests_saas/test_m9_client_ip.py` (39 on 2026-12-21; the static-site rewrite fix added 23: the rewrite from a Render egress gives each visitor its own bucket in three chain layouts; forged left entries, X-Real-IP, Forwarded and CF-Connecting-IP never choose the bucket; one visitor trips at 30 and another then signs in for real; a Render-hosted direct spoofer rotating X-Forwarded-For is refused at the 301st try by `otp_verify_ip:rewrite`; a non-Render direct caller and an untrusted peer are unchanged; junk, private, documentation, too-long and empty chains fall back to the egress bucket; IPv4 and IPv6 handling (IPv4-mapped normalised, zone ids, brackets and ports); `*`, `0.0.0.0/0`, `::/0`, bad CIDRs refused at settings and prod_guard; both limiters count `<kind>:rewrite` in the database; the aggregates, Cloudflare ranges and every per-IP value pinned; real uvicorn with render.production.yaml's start flags: two visitors through the rewrite, and 32 forged tries from an untrusted peer give 429 at the 31st; the V3 script's bucket names). Earlier (16): forged X-Forwarded-For / X-Real-IP / Forwarded /
 True-Client-IP / CF-Connecting-IP from an untrusted peer are ignored (direct and with the rewrite's headers);
 from Render's hop the real client is used (True-Client-IP, or the 3rd from the right), also via the rewrite's
 longer chain, and another client keeps its own allowance; short or junk chains fall back to the peer;
