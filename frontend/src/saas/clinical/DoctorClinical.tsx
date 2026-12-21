@@ -17,7 +17,8 @@ import { tip } from "../shell/i18n";
 import { CanSee, HelpTip } from "../shell/parts";
 const AREA_WORD = { reports: "Reports", medicines: "Medicines and allergies", notes: "Notes", prescriptions: "Prescriptions" } as const;
 import { parseQrPayload, qrPayload } from "./pdf";
-import { downloadRxPdf, RxCheckCode, RxNotifyChip, RxStateNote } from "./RxDocs";
+import { downloadRxPdf, RxCheckCodeLine, RxNotifyChip, RxStateNote } from "./RxDocs";
+import { fetchCheckCode } from "./rxPdf";
 import { rt, type RxKey, WITHDRAW_REASONS, type WithdrawReason } from "./rxText";
 import { fetchVerify, type PublicVerify, verifyCodeOfText } from "./verifyApi";
 import { PendButton, type PendKey, pt, Spinner, usePending } from "./pending";
@@ -390,6 +391,25 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
     return () => setReview({ rid: r.id, checks: c, ack: same && review.ack });
   };
   const draftish = cur && (cur.status === "draft" || cur.status === "ai_draft");
+  // CI #243 (Firefox, docfix.spec.ts:157): the signed prescription block was drawn first and its check code
+  // line one round trip later (GET /verification), above the buttons, so Issue demo PDF, Withdraw, Replace
+  // and the visit's Back and Next moved down while a press could be going down on them; the press ended
+  // beside the button and nothing happened. The block now draws once, with its check code: signing fetches
+  // the code with the signature and both land in one render; a signed prescription opened later waits for
+  // its code (Please wait) before its buttons are drawn.
+  const signedish = cur !== null && (cur.status === "signed" || cur.status === "issued");
+  const [codeOf, setCodeOf] = useState<{ rid: string; code: string | null } | null>(null);
+  const needCode = signedish && !!api.rxVerification && codeOf?.rid !== cur.id;
+  const codeRid = needCode ? cur.id : null;
+  useEffect(() => {
+    if (!codeRid) return;
+    let live = true;
+    void fetchCheckCode(api, tenant, codeRid).then((code) => live && setCodeOf({ rid: codeRid, code }));
+    return () => {
+      live = false;
+    };
+  }, [api, tenant, codeRid]);
+  const code = codeOf && cur && codeOf.rid === cur.id ? codeOf.code : null;
   // One PDF generator for doctor and patient (rxPdf.ts): the QR carries the public check code when the server serves it.
   const pdf = async (r: Rx, issue: boolean) => {
     const bytes = await downloadRxPdf(api, tenant, r, rec?.patient.name ?? "Patient");
@@ -451,14 +471,16 @@ export function RxPanel({ api, tenant, eid, rec, open, run, pending = null, lang
                 const [, st] = await Promise.all([diag !== cur.diagnosis ? api.updateRx(tenant, cur.id, diag, cur.advice) : null, api.stepUpStatus ? api.stepUpStatus(tenant).catch(() => null) : null]);
                 if (st && st.seconds_left < 20) throw new ApiError(403, "step_up_required", "");
                 const r = await api.approveRx(tenant, cur.id, ack);
-                return () => setRx(r);
+                const c = api.rxVerification ? await fetchCheckCode(api, tenant, r.id) : null;
+                return () => (setCodeOf({ rid: r.id, code: c }), setRx(r));
               }, "rx-approve", "rxSigned")}>{dx(lang, "Approve and sign")}</PendButton>
             </div>
           ) : null}
-          {cur.status === "signed" || cur.status === "issued" ? (
+          {signedish && needCode ? <p className="inline-flex items-center gap-2 text-[15px] text-muted" role="status" data-testid="rx-signed-wait"><Spinner /> {pt(lang, "wait")}</p> : null}
+          {signedish && !needCode ? (
             <div className="grid gap-2 rounded-[10px] border-2 border-dashed border-brand-500 p-3" data-testid="rx-signed">
               <p className="font-bold text-brand-600">{tr(lang, "demoRx")}</p>
-              <RxCheckCode api={api} tenant={tenant} rid={cur.id} lang={lang} />
+              <RxCheckCodeLine code={code} lang={lang} />
               <p className="break-all text-[14px]">{api.rxVerification ? rt(lang, "recordCode") : dx(lang, "Code printed under the QR code:")} <code data-testid="rx-qr-text">{qrPayload(cur)}</code></p>
               <div className="flex flex-wrap gap-2">
                 {cur.status === "signed" ? <PendButton k="rx-issue" pending={pending} lang={lang} className={bPrimary} testId="rx-issue" onClick={() => void run(async () => pdf(cur, true), "rx-issue", "rxPdf")}><Icon name="download" size={18} /> {dx(lang, "Issue demo PDF")}</PendButton> : <PendButton k="rx-pdf" pending={pending} lang={lang} className={bQuiet} testId="rx-pdf" onClick={() => void run(async () => pdf(cur, false), "rx-pdf", "rxPdf")}><Icon name="download" size={18} /> {dx(lang, "Download demo PDF again")}</PendButton>}

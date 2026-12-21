@@ -151,8 +151,17 @@ test("docfix 2: amend the signed v2 and sign it, prescribe in the same visit, si
   const ack = page.getByTestId("rx-ack");
   if ((await page.getByTestId("rx-check").count()) > 0) await ack.check();
   else await expect(ack).toHaveCount(0);
+  // CI #243 (Firefox): the check code line (GET /verification) used to arrive one round trip after the signed
+  // block, above Issue demo PDF, and moved the button while the press was going down (no download). With the
+  // code answered a second late, the signed block must still show its code the moment it is drawn, so the
+  // button is already where it stays.
+  await page.route("**/api/v2/prescriptions/*/verification", async (route) => {
+    await new Promise((r) => setTimeout(r, 1000));
+    await route.continue();
+  });
   await page.getByTestId("rx-approve").click();
   await stepUpIfAsked(page, page.getByTestId("rx-signed"));
+  expect(await page.getByTestId("rx-signed").getByTestId("rx-check-code").count()).toBe(1);
   const qr = await page.getByTestId("rx-qr-text").innerText();
   const issued = page.waitForEvent("download");
   await page.getByTestId("rx-issue").click();

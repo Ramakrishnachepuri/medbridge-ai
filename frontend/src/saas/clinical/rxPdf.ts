@@ -8,6 +8,15 @@ export async function rxPdfBytes(api: ClinicalApi, tenant: string, rx: Rx, name:
   return buildRxPdf(rx, name, new Date(rx.signed_at ?? Date.now()), v ? { url: verifyUrl(origin, v.verify_code), code: v.verify_code, hashPrefix: v.hash_prefix, status: v.status } : undefined);
 }
 
+/** The check code the server serves for a signed prescription (null when it serves none or the call fails). */
+export async function fetchCheckCode(api: ClinicalApi, tenant: string, rid: string): Promise<string | null> {
+  if (!api.rxVerification) return null;
+  return api.rxVerification(tenant, rid).then(
+    (v) => v.verify_code,
+    () => null,
+  );
+}
+
 export function rxFileName(rx: Pick<Rx, "id">): string {
   return `MedBridge-demo-prescription-${rx.id.slice(0, 8)}.pdf`;
 }

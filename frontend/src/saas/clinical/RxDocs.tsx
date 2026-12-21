@@ -7,7 +7,7 @@ import type { Lang } from "../shell/i18n";
 import { Button } from "../ds";
 import { bQuiet } from "./brand";
 import { Icon } from "./Icon";
-import { rxFileName, rxPdfBytes } from "./rxPdf";
+import { fetchCheckCode, rxFileName, rxPdfBytes } from "./rxPdf";
 import { reasonWord, rt, statusTone, statusWord } from "./rxText";
 import type { ClinicalApi, Rx, RxNotifyStatus } from "./types";
 
@@ -89,26 +89,27 @@ const TONE = {
   quiet: "border-[#d6cfd2] bg-[#f0eeef] text-[#4a474b]",
 };
 
-/** Doctor: the check code printed under the QR code of the PDF (the same code the patient's PDF carries). */
-export function RxCheckCode({ api, tenant, rid, lang }: { api: ClinicalApi; tenant: string; rid: string; lang: Lang }) {
-  const [code, setCode] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    if (api.rxVerification)
-      api.rxVerification(tenant, rid).then(
-        (v) => live && setCode(v.verify_code),
-        () => live && setCode(null),
-      );
-    return () => {
-      live = false;
-    };
-  }, [api, tenant, rid]);
+/** The line with the check code printed under the QR code of the PDF (nothing when there is no code). */
+export function RxCheckCodeLine({ code, lang }: { code: string | null; lang: Lang }) {
   if (!code) return null;
   return (
     <p className="m-0 break-all text-[14px]">
       {rt(lang, "checkCode")} <code data-testid="rx-check-code">{code}</code>
     </p>
   );
+}
+
+/** Doctor: the check code printed under the QR code of the PDF (the same code the patient's PDF carries). */
+export function RxCheckCode({ api, tenant, rid, lang }: { api: ClinicalApi; tenant: string; rid: string; lang: Lang }) {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchCheckCode(api, tenant, rid).then((c) => live && setCode(c));
+    return () => {
+      live = false;
+    };
+  }, [api, tenant, rid]);
+  return <RxCheckCodeLine code={code} lang={lang} />;
 }
 
 /** Doctor: download the PDF from the prescriptions list (the same generator as the patient's PDF). */
