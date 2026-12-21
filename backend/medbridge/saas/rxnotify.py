@@ -50,7 +50,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import stepup
+from . import client_ip, stepup
 from .app import Ctx, Problem, _uuid
 from .db import tx
 from .flags import Flags
@@ -66,6 +66,9 @@ PER_PATIENT_DAY = 10  # prescription emails to one patient in 24 hours
 WEBHOOK_TOLERANCE_S = 300
 MAX_WEBHOOK_BYTES = 64 * 1024
 LIMITS = {"rx_redeem_user": (10, 60), "rx_redeem_ip": (20, 60), "rx_verify_ip": (30, 60), "rx_optout_ip": (10, 60), "rx_webhook_ip": (600, 60)}
+# Through a Render-hosted caller (client_ip.ViaRewrite) each per-IP kind also counts in "<kind>:rewrite"
+# (client_ip.REWRITE_FACTOR times the per-IP max, at most 1000, same window; docs/security/client-ip.md).
+REWRITE_LIMITS = {k: (min(LIMITS[k][0] * client_ip.REWRITE_FACTOR, 1000), LIMITS[k][1]) for k in ("rx_redeem_ip", "rx_verify_ip", "rx_optout_ip", "rx_webhook_ip")}
 VERIFY_CODE = re.compile(r"^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{16})$")
 TOKEN = re.compile(r"^[A-Za-z0-9_-]{43}$")
 SIGNED = ("signed", "issued", "revoked", "superseded")
@@ -215,12 +218,14 @@ class RxNotify:
         """Per-window limiter on mb_auth.attempts (shared by all API processes); the try is counted even
         when it is refused, in its own committed transaction."""
         mx, window = LIMITS[kind]
-        bucket = f"{kind}:{hashlib.sha256(key.encode()).hexdigest()[:24]}"
+        buckets = client_ip.limit_buckets(kind, key, mx, REWRITE_LIMITS)  # + "<kind>:rewrite" via the rewrite
         with tx("mb_auth") as cur:
-            cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
-            if cur.fetchone()["n"] >= mx:
-                return False
-            cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
+            for bucket, m in buckets:
+                cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
+                if cur.fetchone()["n"] >= m:
+                    return False
+            for bucket, _m in buckets:
+                cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
         return True
 
     def limit(self, kind: str, key: str) -> None:

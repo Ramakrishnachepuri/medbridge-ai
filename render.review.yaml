@@ -95,6 +95,18 @@ services:
         value: true-client-ip
       - key: SAAS_TRUSTED_PROXY_HOPS
         value: "3"
+      # Static-site /api/* rewrite (docs/security/client-ip.md, production finding 2026-12-21): the rewrite
+      # re-enters the API's Cloudflare edge from Render's shared outbound addresses, so True-Client-IP is a
+      # Render address. When it is inside these ranges the visitor is read from X-Forwarded-For (right to
+      # left, past Render, Cloudflare and private hops) and every per-IP limit also counts in one
+      # "<kind>:rewrite" bucket (10 x the per-IP max) that bounds any Render-hosted caller in total.
+      # 74.220.48.0/20: ARIN allocation registered to Render (https://bgp.he.net/net/74.220.48.0/20); every
+      # Render egress /24 published for it is inside (https://iplens.io/ip-ranges/render): Oregon
+      # 74.220.48.0/24 (PTR oregon-egress.render.com; the rewrite was seen at 74.220.48.242 on 2026-12-21),
+      # Singapore 74.220.52.0/24 (PTR singapore-egress.render.com) and 74.220.60.0/24. Ranges per service:
+      # Dashboard > service > Connect > Outbound (https://render.com/docs/outbound-ip-addresses).
+      - key: SAAS_REWRITE_PROXIES
+        value: "74.220.48.0/20"
       - key: SAAS_ROBOTS
         value: noindex # X-Robots-Tag: noindex, nofollow (also forced on by SAAS_ENV=review)
       # Emergency numbers on the staff workspaces (doctor, clinic admin, platform admin) come from the

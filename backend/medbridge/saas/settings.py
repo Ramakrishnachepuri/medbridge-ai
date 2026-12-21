@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
-from .client_ip import ClientIp, parse_trusted
+from .client_ip import ClientIp, parse_rewrite, parse_trusted
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 MIGRATIONS_DIR = REPO_ROOT / "db" / "migrations"
@@ -125,5 +125,6 @@ def get_saas_settings() -> SaasSettings:
             trusted=parse_trusted(os.environ.get("SAAS_TRUSTED_PROXIES", "")),
             header=os.environ.get("SAAS_CLIENT_IP_HEADER", "").strip().lower(),
             hops=int(os.environ.get("SAAS_TRUSTED_PROXY_HOPS", "0").strip() or "0"),
+            rewrite=parse_rewrite(os.environ.get("SAAS_REWRITE_PROXIES", "")),
         ),
     )

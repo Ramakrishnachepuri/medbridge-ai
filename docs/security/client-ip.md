@@ -49,6 +49,79 @@ So any client could send a new `X-Forwarded-For` on every request and never meet
 * Rate-limit values are unchanged (`auth.LIMITS`, pinned by a test): 5 per 5 minutes per account, 30 sign-in
   tries per 15 minutes per IP, 20 code requests per 15 minutes per IP, 10 enrolment tries per 15 minutes per IP.
 
+## Production finding 2026-12-21: the static-site rewrite shared one bucket
+
+Measured on production on 2026-12-21 (API env `SAAS_TRUSTED_PROXIES=10.0.0.0/8,127.0.0.1/32`,
+`SAAS_CLIENT_IP_HEADER=true-client-ip`, `SAAS_TRUSTED_PROXY_HOPS=3`; both services in Render region singapore):
+
+* a refused password sign-in sent DIRECT to `https://medbridge-saas-api.onrender.com` from `52.26.208.45`
+  (Hark's sandbox egress) was counted under `pw_login_ip:sha256("52.26.208.45")[:24]`: correct;
+* the same request through the web rewrite `https://medbridge-web-aqjr.onrender.com/api/v2/auth/password/login`
+  was counted under the sha256 of `74.220.48.242`, a Render shared outbound address (found by matching
+  the hash), inside `74.220.48.0/24`, whose addresses have PTR names under `oregon-egress.render.com`
+  (https://bgp.he.net/net/74.220.48.0/24).
+
+Root cause: the rewrite is a Render proxy that calls the API's public address. It leaves Render from the
+shared outbound ranges ("Outbound IP ranges are shared across all services in the same region",
+https://render.com/docs/outbound-ip-addresses) and re-enters the API's Cloudflare edge, which sets
+`True-Client-IP` to the address it saw: the Render egress. Browsers only use the rewrite (same origin), so
+every browser user shared one per-IP bucket. That failed closed, but 20 wrong passwords from anyone in 15
+minutes (`pw_login_ip` 20/900 s) locked every browser out of signing in (a sign-in denial of service).
+
+### The fix (`SAAS_REWRITE_PROXIES`)
+
+* New setting `SAAS_REWRITE_PROXIES`: Render's outbound CIDRs. Production and review: `74.220.48.0/20`,
+  the ARIN allocation registered to Render (https://bgp.he.net/net/74.220.48.0/20). Every Render egress
+  /24 published for it lies inside (https://iplens.io/ip-ranges/render): Oregon `74.220.48.0/24`
+  (PTR `oregon-egress.render.com`; the rewrite came from `74.220.48.242`) and `74.220.56.0/24`; Singapore
+  `74.220.52.0/24` (PTR `singapore-egress.render.com`, https://bgp.he.net/net/74.220.52.0/24) and
+  `74.220.60.0/24` (https://community.render.com/t/sg-region-outbound-ips-located-in-the-us/39300). The
+  static site has no Outbound tab (static sites "can't initiate outbound traffic"), and its rewrite left
+  from an Oregon address although both services are in Singapore, so the whole Render allocation is listed,
+  not only the API region's ranges. Render publishes no IPv6 outbound range. `*`, `/0`, zone ids and
+  non-public ranges are refused when the settings load; prod_guard C4 refuses a range wider than /16 (IPv4)
+  or /32 (IPv6), a private one, one that overlaps `SAAS_TRUSTED_PROXIES`, and the setting without
+  `SAAS_CLIENT_IP_HEADER`.
+* Only when the trusted header value (Cloudflare's `True-Client-IP`, which it overwrites, so a caller
+  outside Render cannot set it) is inside `SAAS_REWRITE_PROXIES` is `X-Forwarded-For` read: from the
+  RIGHT, skipping entries in `SAAS_TRUSTED_PROXIES`, `SAAS_REWRITE_PROXIES` and Cloudflare's published
+  ranges (`client_ip.CLOUDFLARE_RANGES`, from https://www.cloudflare.com/ips-v4 and /ips-v6, 2026-12-21), at
+  most 8 entries. The first other entry is the visitor if it is a valid global address. Junk, a private,
+  reserved or documentation address, or a chain with nothing left gives the Render egress address itself
+  (one shared bucket). The walk stops at the first entry it does not skip, so it never reaches what the
+  client wrote: Render "appended the visitor IP to X-Forwarded-For" and a fake X-Forwarded-For sent by the
+  visitor stays on the left (https://render.com/articles/how-to-proxy-analytics-through-your-own-domain;
+  "The fake value is kept and the real IP is appended", https://github.com/johnbeynon/header-test; client
+  third from the right direct, https://github.com/pirrozani/django-api/issues/36). It works whether the
+  rewrite appends one entry (the visitor) or more (the visitor plus Cloudflare or private hops).
+* Addresses are normalised: an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is the IPv4 address; a zone id,
+  a broken bracket or a non-numeric port is junk.
+* Aggregate cap: any service hosted on Render calls from the same egress ranges and can write the left of
+  `X-Forwarded-For`, so it could pick a new "visitor" per try. Every per-IP limit therefore also counts a
+  try that came from a Render address in one bucket per kind, `<kind>:rewrite`, with 10 times the per-IP
+  max and the same window (`auth.REWRITE_LIMITS`: `pw_login_ip` 200, `otp_start_ip` 200, `otp_verify_ip`
+  300, `code_verify_ip` 300, `google_ip` 300, `passkey_ip` 300 per 15 minutes; `reg_start_ip` 100 and
+  `forgot_ip` 100 per hour; `review_enrol_ip` 100 per 15 minutes; `rxnotify.REWRITE_LIMITS` the same 10
+  times, at most 1000 a minute). Why 10: before this fix all browser users shared ONE bucket (1 times the
+  per-IP max) and a Render-hosted caller already had 1 times per egress address it used; now browser users
+  share 10 times that in total (each visitor still only its own 20), and a Render-hosted spoofer is bounded
+  at 10 times in total whatever it forges, the same as an outside attacker with 10 addresses. The per-account
+  limits (`pw_login_email` 10, `totp_user` 5, ...) bind regardless of IP. prod_guard C4 refuses an aggregate
+  not above the per-IP max, above 25 times it or 1000, or with another window, and a per-IP kind without one;
+  a kind without an aggregate refuses every try from Render (fail closed).
+* Accepted residual risk: a Render-hosted attacker that sends 10 times the per-IP max in one window holds
+  the aggregate, and browser sign-ins through the rewrite get 429 until the window passes. Before the fix
+  anyone anywhere could do that with 1 times the max; now it takes a Render-hosted caller and 10 times
+  the volume. Visible to the owner as a `<kind>:rewrite` bucket at its max (V3 SQL).
+* A caller outside Render, direct or through the rewrite, can never choose its bucket: direct, Cloudflare
+  sets `True-Client-IP` to its real address (not a Render address), so `X-Forwarded-For` is not read;
+  through the rewrite only the entry Render appended is taken. An untrusted TCP peer still ignores every
+  header. `X-Real-IP`, `Forwarded`, `CF-Connecting-IP`, `X-Client-IP` are never read.
+* Per-IP and per-account values are unchanged and pinned (`auth.LIMITS`, `auth.M10_LIMITS`,
+  `rxnotify.LIMITS`).
+
+Check after deploy: PRODUCTION-CUTOVER.md V3 (`scripts/prod/client-ip-check.py`).
+
 ## Tests
 
 `backend/tests_saas/test_m9_client_ip.py` (16): forged X-Forwarded-For / X-Real-IP / Forwarded /

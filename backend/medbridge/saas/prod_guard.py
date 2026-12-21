@@ -197,6 +197,31 @@ def _limit_problems(s) -> list[str]:
             out.append(f"C4 SAAS_TRUSTED_PROXIES {n} trusts too much of the internet (anyone could forge their IP)")
     if s.client_ip.header and not s.client_ip.trusted:
         out.append("C4 SAAS_CLIENT_IP_HEADER needs SAAS_TRUSTED_PROXIES")
+    # Static-site rewrite (docs/security/client-ip.md): Render's outbound ranges only, never broad or private
+    for n in s.client_ip.rewrite:
+        net = ipaddress.ip_network(n)
+        if net.prefixlen < (16 if net.version == 4 else 32) or not net.is_global:
+            out.append(f"C4 SAAS_REWRITE_PROXIES {n} is broader than a provider's outbound range (a /16 at most, public)")
+        for t in s.client_ip.trusted:
+            if net.overlaps(ipaddress.ip_network(t)):
+                out.append(f"C4 SAAS_REWRITE_PROXIES {n} overlaps SAAS_TRUSTED_PROXIES {t}")
+    if s.client_ip.rewrite and not s.client_ip.header:
+        out.append("C4 SAAS_REWRITE_PROXIES needs SAAS_CLIENT_IP_HEADER")
+    # the aggregate bucket through the rewrite: every per-IP kind has one, above its per-IP max, at most 25 times
+    # it and 1000 events, same window
+    from . import client_ip, rxnotify
+
+    for agg, base in ((auth.REWRITE_LIMITS, table), (rxnotify.REWRITE_LIMITS, rxnotify.LIMITS)):
+        for k, v in agg.items():
+            mx, window = base[k]
+            amx, awin = v
+            if not (mx < amx <= min(25 * mx, 1000)) or awin != window:
+                out.append(f"C4 rewrite aggregate limit {k} = {v} is outside the production bounds (more than {mx}, at most 25 x and 1000, window {window})")
+    for k in auth.IP_KINDS:
+        if k not in auth.REWRITE_LIMITS:
+            out.append(f"C4 rewrite aggregate limit {k} is missing")
+    if client_ip.limit_buckets.__module__ != "medbridge.saas.client_ip":
+        out.append("C4 the rewrite aggregate was replaced")
     return out
 
 

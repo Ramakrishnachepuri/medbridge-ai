@@ -19,7 +19,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Protocol
 
-from . import secretbox, tokens, totp
+from . import client_ip, secretbox, tokens, totp
 from .db import CommitAndRaise, DbContext, tx
 from .settings import SaasSettings
 
@@ -53,6 +53,16 @@ M10_LIMITS = {
     "admin_reset_actor": (10, 3600),
     "invite_actor": (20, 3600),
 }
+# Static-site rewrite (docs/security/client-ip.md, production finding 2026-12-21): a per-IP attempt that came
+# through a Render-hosted caller (client_ip.ViaRewrite) also counts in one aggregate bucket per kind,
+# "<kind>:rewrite", with REWRITE_FACTOR times the per-IP max and the same window. Any service on Render can
+# write the left part of X-Forwarded-For, so this is what bounds such a caller in total whatever it forges;
+# browser users through the rewrite get their own per-IP bucket inside it. The per-IP values above are
+# unchanged. prod_guard C4 checks each against the per-IP value (more than it, at most 25 times it, at most
+# 1000, same window).
+REWRITE_FACTOR = client_ip.REWRITE_FACTOR
+IP_KINDS = ("otp_start_ip", "otp_verify_ip", "review_enrol_ip", "pw_login_ip", "reg_start_ip", "forgot_ip", "code_verify_ip", "google_ip", "passkey_ip")
+REWRITE_LIMITS = {k: ((LIMITS[k] if k in LIMITS else M10_LIMITS[k])[0] * REWRITE_FACTOR, (LIMITS[k] if k in LIMITS else M10_LIMITS[k])[1]) for k in IP_KINDS}
 
 
 class AuthError(CommitAndRaise):
@@ -125,11 +135,13 @@ class LocalDevAuthProvider:
     # -- rate limiting (shared through the database, so it holds across API processes) --
     def _limit(self, cur, kind: str, key: str) -> None:
         mx, window = LIMITS[kind] if kind in LIMITS else M10_LIMITS[kind]
-        bucket = f"{kind}:{hashlib.sha256(key.encode()).hexdigest()[:24]}"
-        cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
-        if cur.fetchone()["n"] >= mx:
-            raise AuthError("rate_limited", 429, "Too many tries. Please wait a few minutes and try again.")
-        cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
+        buckets = client_ip.limit_buckets(kind, key, mx, REWRITE_LIMITS)  # + "<kind>:rewrite" via the rewrite
+        for bucket, m in buckets:
+            cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
+            if cur.fetchone()["n"] >= m:
+                raise AuthError("rate_limited", 429, "Too many tries. Please wait a few minutes and try again.")
+        for bucket, _m in buckets:
+            cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
 
     def _audit(self, cur, action: str, user_id: str | None, outcome: str = "success", details: dict | None = None) -> None:
         import json

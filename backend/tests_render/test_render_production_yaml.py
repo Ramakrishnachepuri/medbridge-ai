@@ -142,6 +142,8 @@ def test_production_settings(bp):
     assert env["SAAS_ROBOTS"] == "noindex"
     assert env["SAAS_NOTE_FALLBACK"] == "none"
     assert env["SAAS_TRUSTED_PROXIES"] == "10.0.0.0/8,127.0.0.1/32" and env["SAAS_CLIENT_IP_HEADER"] == "true-client-ip"
+    # the static-site rewrite reaches the API from Render's outbound range (finding 2026-12-21)
+    assert env["SAAS_REWRITE_PROXIES"] == "74.220.48.0/20"
 
 
 def test_every_switch_off(bp):

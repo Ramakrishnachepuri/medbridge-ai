@@ -92,6 +92,7 @@ def test_api_trusts_forwarding_headers_only_from_render():
     assert env["SAAS_TRUSTED_PROXIES"]["value"] == "10.0.0.0/8,127.0.0.1/32"
     assert env["SAAS_CLIENT_IP_HEADER"]["value"] == "true-client-ip"
     assert env["SAAS_TRUSTED_PROXY_HOPS"]["value"] == "3"
+    assert env["SAAS_REWRITE_PROXIES"]["value"] == "74.220.48.0/20"  # Render outbound (static-site rewrite)
     for f in ("docker/saas-api.Dockerfile", "scripts/review-local-api.sh"):
         text = (REVIEW.parent / f).read_text(encoding="utf-8")
         assert "--forwarded-allow-ips" not in text and "--no-proxy-headers" in text, f

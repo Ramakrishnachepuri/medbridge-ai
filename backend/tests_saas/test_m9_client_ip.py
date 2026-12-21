@@ -20,7 +20,7 @@ import hashlib
 import pytest
 
 from medbridge.saas import auth, review
-from medbridge.saas.client_ip import ClientIp, parse_trusted
+from medbridge.saas.client_ip import CLOUDFLARE_RANGES, MAX_WALK, ClientIp, ViaRewrite, parse_rewrite, parse_trusted
 
 from .conftest import EMAIL, P, T, refresh_cookie_of
 from .test_review_env import TOKEN, _code, _enrol, _login
@@ -63,7 +63,7 @@ def make_client(db_url, monkeypatch):
     monkeypatch.setenv("SAAS_ALLOWED_ORIGINS", WEB)
     monkeypatch.setenv("SAAS_COOKIE_SAMESITE", "strict")
     monkeypatch.setenv("REVIEW_BOOTSTRAP_TOKEN", TOKEN)
-    for k in ("SAAS_TRUSTED_PROXIES", "SAAS_CLIENT_IP_HEADER", "SAAS_TRUSTED_PROXY_HOPS"):
+    for k in ("SAAS_TRUSTED_PROXIES", "SAAS_CLIENT_IP_HEADER", "SAAS_TRUSTED_PROXY_HOPS", "SAAS_REWRITE_PROXIES"):
         monkeypatch.delenv(k, raising=False)
     stack = contextlib.ExitStack()
     booted = []
@@ -303,14 +303,15 @@ def test_rate_limit_values_are_unchanged():
 # ---------------- a real uvicorn with the Blueprint's own start flags ----------------
 
 
-def _blueprint_uvicorn_flags() -> list[str]:
+def _blueprint_uvicorn_flags(blueprint: str = "render.review.yaml", service: str = "medbridge-review-api") -> list[str]:
     import shlex
     from pathlib import Path
 
     # the API service's startCommand (a folded YAML block ending before healthCheckPath); plain text so the
     # test needs no YAML library
-    text = (Path(__file__).resolve().parents[2] / "render.review.yaml").read_text(encoding="utf-8")
-    block = text.split("name: medbridge-review-api", 1)[1].split("startCommand:", 1)[1].split("healthCheckPath:", 1)[0]
+    text = (Path(__file__).resolve().parents[2] / blueprint).read_text(encoding="utf-8")
+    block = text.split(f"name: {service}", 1)[1].split("startCommand:", 1)[1]
+    block = min((block.split(k, 1)[0] for k in ("healthCheckPath:", "envVars:")), key=len)
     cmd = shlex.split(" ".join(line.strip() for line in block.splitlines() if not line.strip().startswith("#")).split("exec uvicorn ", 1)[1])
     out, skip = [], False
     for a in cmd:  # keep the flags, replace host/port with a local free port
@@ -341,7 +342,7 @@ def test_real_uvicorn_with_blueprint_flags_ignores_forged_headers(db_url, monkey
     with socket.socket() as so:
         so.bind(("127.0.0.1", 0))
         port = so.getsockname()[1]
-    env = {k: v for k, v in os.environ.items() if not k.startswith("SAAS_TRUSTED") and k != "SAAS_CLIENT_IP_HEADER"}
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SAAS_TRUSTED") and k not in ("SAAS_CLIENT_IP_HEADER", "SAAS_REWRITE_PROXIES")}
     env.update(
         SAAS_ENV="review",
         SAAS_DATABASE_URL=db_url,
@@ -389,3 +390,474 @@ def test_real_uvicorn_with_blueprint_flags_ignores_forged_headers(db_url, monkey
         except subprocess.TimeoutExpired:
             p.kill()
             p.wait(timeout=10)
+
+
+# ================= the static-site /api/* rewrite from Render's outbound range (finding 2026-12-21) =================
+#
+# Production, 2026-12-21: a refused sign-in sent through the web service's /api/* rewrite was counted under
+# the Render outbound address 74.220.48.242 (Cloudflare in front of the API saw the rewrite proxy coming from
+# Render's shared egress and set True-Client-IP to it), so every browser user shared one per-IP bucket.
+# With SAAS_REWRITE_PROXIES (Render's outbound CIDRs) the visitor comes from X-Forwarded-For, right to left
+# past Render / Cloudflare / private hops, and each per-IP kind also counts in "<kind>:rewrite".
+#
+# Visitor addresses below must be global (documentation ranges such as 198.51.100.0/24 are not global and
+# are deliberately not taken as a visitor), so the tests use 11.x.y.z (a global, non-Render, non-Cloudflare
+# block) for visitors.
+
+REWRITE_EGRESS = "74.220.48.242"  # the observed rewrite egress (Oregon range, PTR oregon-egress.render.com)
+RENDER_SG = "74.220.52.17"  # a Singapore egress address (a Render-hosted caller in the API's region)
+CF_API_EDGE = "172.71.8.8"  # Cloudflare in front of the API (172.64.0.0/13)
+CF_WEB_EDGE = "162.158.1.20"  # Cloudflare in front of the static site (162.158.0.0/15)
+PROD_ENV = {**RENDER_ENV, "SAAS_REWRITE_PROXIES": "74.220.48.0/20"}
+AGG = auth.REWRITE_LIMITS["otp_verify_ip"][0]  # 300 = 10 x 30 per 15 min
+
+
+def via_rewrite(visitor: str, forged_left: str = "", layout: int = 0) -> dict[str, str]:
+    """Headers the API sees for a browser request through the rewrite. Render does not document how many
+    entries the rewrite appends, so three layouts: the visitor alone, the visitor + the static site's
+    Cloudflare edge, and that + a private hop. Cloudflare in front of the API appends the egress and the
+    Render load balancer appends the API edge."""
+    mid = [visitor, *([CF_WEB_EDGE] if layout >= 1 else []), *(["10.17.0.4"] if layout >= 2 else [])]
+    chain = [*([forged_left] if forged_left else []), *mid, REWRITE_EGRESS, CF_API_EDGE]
+    return {"Host": API_HOST, "True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": ", ".join(chain), "X-Forwarded-Proto": "https"}
+
+
+@pytest.mark.parametrize("layout", [0, 1, 2])
+def test_rewrite_from_render_egress_gives_each_visitor_its_own_bucket(make_client, layout):
+    """The per-IP limit holds per visitor through the rewrite (forged left entries rotate on every try and
+    change nothing), and a second visitor through the same egress keeps its own allowance."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    assert_per_ip_limit_trips(c, lambda i: {**via_rewrite("11.20.30.40", f"11.9.{i // 250}.{i % 250 + 1}", layout), "X-Real-IP": f"11.8.0.{i % 250 + 1}"})
+    assert bad_login(c, 999, via_rewrite("11.20.30.41", "11.20.30.40", layout)).status_code == 400
+
+
+def test_rewrite_forged_entries_never_choose_the_bucket():
+    """Forged entries on the left (a client-written X-Forwarded-For, X-Real-IP, Forwarded, CF-Connecting-IP)
+    never become the IP; only the entry the rewrite appended does."""
+    r = ClientIp(trusted=parse_trusted("10.0.0.0/8,127.0.0.1/32"), header="true-client-ip", hops=3, rewrite=parse_rewrite("74.220.48.0/20"))
+    for layout in (0, 1, 2):
+        h = via_rewrite("11.20.30.40", "11.6.6.6, 11.7.7.7", layout)
+        h.update({"X-Real-IP": "11.5.5.5", "Forwarded": "for=11.4.4.4", "CF-Connecting-IP": "11.3.3.3"})
+        got = r.of(_Req("10.214.3.7", h))
+        assert got == "11.20.30.40" and isinstance(got, ViaRewrite), (layout, got)
+
+
+def test_render_hosted_spoofer_rotating_x_forwarded_for_is_capped_by_the_aggregate(make_client):
+    """Any service on Render shares the egress ranges and can write the left of X-Forwarded-For. A
+    Render-hosted caller calling the API directly with a new fake visitor on every try never trips a per-IP
+    bucket, but the "<kind>:rewrite" aggregate refuses it after 10 x the per-IP max in the window. A caller
+    outside Render is unaffected (Cloudflare gives its real address, not in SAAS_REWRITE_PROXIES)."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+
+    def spoof(i):
+        return {"True-Client-IP": RENDER_SG, "X-Forwarded-For": f"11.{i // 250 + 30}.{i % 250}.9, {RENDER_SG}, {CF_API_EDGE}"}
+
+    codes = [bad_login(c, i, spoof(i)).status_code for i in range(AGG + 1)]
+    assert codes[:AGG] == [400] * AGG, codes.count(429)
+    assert codes[AGG] == 429
+    # the aggregate is shared by everything that comes from Render: the bound a Render-hosted attacker can
+    # impose on browser users for one window (accepted; docs/security/client-ip.md)
+    assert bad_login(c, 5000, via_rewrite("11.20.30.50")).status_code == 429
+    # a direct caller outside Render keeps its own bucket, and its forged chain is still never read
+    assert bad_login(c, 5001, {"True-Client-IP": "11.200.0.1", "X-Forwarded-For": f"11.1.1.1, {REWRITE_EGRESS}, 11.200.0.1, {CF_API_EDGE}"}).status_code == 400
+
+
+def test_non_render_direct_caller_is_unaffected_by_the_rewrite_setting(make_client):
+    """True-Client-IP outside the Render ranges: exactly the old behaviour (its own bucket, X-Forwarded-For
+    not read even when it names a Render address and a fake visitor)."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    real = "11.100.0.7"
+    assert_per_ip_limit_trips(c, lambda i: {"True-Client-IP": real, "X-Forwarded-For": f"11.9.0.{i % 250 + 1}, {REWRITE_EGRESS}, {real}, {CF_API_EDGE}"})
+
+
+def test_untrusted_peer_ignores_a_render_true_client_ip(make_client):
+    """A peer that is not Render's hop sending True-Client-IP = a Render address and a rewrite-like chain:
+    every header is ignored (the peer is the IP)."""
+    c = make_client(INTERNET, **PROD_ENV)
+    assert_per_ip_limit_trips(c, lambda i: via_rewrite(f"11.21.0.{i % 250 + 1}", f"11.22.0.{i % 250 + 1}"))
+
+
+def test_rewrite_junk_or_short_chains_fall_back_to_the_egress_bucket(make_client):
+    """Nothing usable after the infrastructure hops: the Render egress address itself (one shared bucket),
+    never a value further left."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    bad = [
+        lambda i: f"{REWRITE_EGRESS}, {CF_API_EDGE}",  # nothing appended
+        lambda i: f"11.9.0.{i % 250 + 1}, not-an-ip, {REWRITE_EGRESS}, {CF_API_EDGE}",  # junk stops the walk
+        lambda i: f"11.9.0.{i % 250 + 1}, 192.168.1.{i % 250 + 1}, {REWRITE_EGRESS}",  # private: not a visitor
+        lambda i: f"11.9.0.{i % 250 + 1}, 198.51.100.{i % 250 + 1}, {REWRITE_EGRESS}",  # documentation range
+        lambda i: ", ".join([f"11.9.0.{i % 250 + 1}"] + [CF_API_EDGE] * MAX_WALK),  # beyond the walk limit
+        lambda i: "",
+    ]
+    assert_per_ip_limit_trips(c, lambda i: {"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": bad[i % len(bad)](i)})
+
+
+def test_resolver_rewrite_rules():
+    r = ClientIp(trusted=parse_trusted("10.0.0.0/8,127.0.0.1/32"), header="true-client-ip", hops=3, rewrite=parse_rewrite("74.220.48.0/20"))
+    lb = "10.214.3.7"
+
+    def of(h):
+        return r.of(_Req(lb, h))
+
+    v = of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"11.6.6.6, 11.20.30.40, {REWRITE_EGRESS}, {CF_API_EDGE}"})
+    assert v == "11.20.30.40" and isinstance(v, ViaRewrite) and v.via_rewrite
+    # several X-Forwarded-For header lines are one chain
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": "11.20.30.40"}) == "11.20.30.40"
+    # IPv6 visitor, with and without brackets and port
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"[2a01:4f8::1]:5000, {CF_WEB_EDGE}, {REWRITE_EGRESS}"}) == "2a01:4f8::1"
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"2a01:4f8::2, 2606:4700::1, {REWRITE_EGRESS}"}) == "2a01:4f8::2"
+    # fallbacks: the egress, still marked as through Render
+    for xff in ("", REWRITE_EGRESS, f"11.6.6.6, junk, {REWRITE_EGRESS}", f"11.6.6.6, 127.0.0.2, 100.64.0.1, {REWRITE_EGRESS}", f"11.6.6.6, 0.0.0.0, {REWRITE_EGRESS}"):
+        got = of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": xff})
+        assert got == REWRITE_EGRESS and isinstance(got, ViaRewrite), xff
+    # a visitor further left than MAX_WALK skipped hops is never reached
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": ", ".join(["11.20.30.40"] + [CF_API_EDGE] * MAX_WALK)}) == REWRITE_EGRESS
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": ", ".join(["11.20.30.40"] + [CF_API_EDGE] * (MAX_WALK - 1))}) == "11.20.30.40"
+    # a Render visitor entry is a hop, not a visitor
+    assert of({"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"11.6.6.6, {RENDER_SG}, {REWRITE_EGRESS}"}) == "11.6.6.6"
+    # True-Client-IP outside the Render ranges: a plain IP, X-Forwarded-For never read
+    plain = of({"True-Client-IP": "11.100.0.7", "X-Forwarded-For": f"11.6.6.6, {REWRITE_EGRESS}"})
+    assert plain == "11.100.0.7" and not isinstance(plain, ViaRewrite)
+    # an untrusted peer: the peer, whatever the headers say
+    assert r.of(_Req("11.0.0.1", {"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": "11.20.30.40"})) == "11.0.0.1"
+    # without SAAS_REWRITE_PROXIES the old behaviour: the egress itself, plain
+    old = ClientIp(trusted=parse_trusted("10.0.0.0/8"), header="true-client-ip", hops=3).of(_Req(lb, via_rewrite("11.20.30.40")))
+    assert old == REWRITE_EGRESS and not isinstance(old, ViaRewrite)
+
+
+def test_rewrite_setting_is_parsed_and_refused_when_broad(monkeypatch):
+    from medbridge.saas import settings
+
+    for bad in ("*", "0.0.0.0/0", "::/0", "10.0.0.0/8", "192.168.0.0/16", "74.220.48.0/20,render"):
+        with pytest.raises(ValueError, match="SAAS_REWRITE_PROXIES"):
+            parse_rewrite(bad)
+    assert parse_rewrite(" 74.220.48.0/20 , 74.220.52.7 ") == ("74.220.48.0/20", "74.220.52.7/32")
+    with pytest.raises(ValueError, match="whole internet"):
+        parse_trusted("0.0.0.0/0")
+    with pytest.raises(ValueError, match="needs SAAS_CLIENT_IP_HEADER"):
+        ClientIp(trusted=("10.0.0.0/8",), rewrite=("74.220.48.0/20",))
+    for k, v in PROD_ENV.items():
+        monkeypatch.setenv(k, v)
+    settings.get_saas_settings.cache_clear()
+    assert settings.get_saas_settings().client_ip.rewrite == ("74.220.48.0/20",)
+    monkeypatch.setenv("SAAS_REWRITE_PROXIES", "0.0.0.0/0")
+    settings.get_saas_settings.cache_clear()
+    with pytest.raises(ValueError, match="SAAS_REWRITE_PROXIES"):
+        settings.get_saas_settings()
+    monkeypatch.delenv("SAAS_REWRITE_PROXIES")
+    settings.get_saas_settings.cache_clear()
+    assert settings.get_saas_settings().client_ip.rewrite == ()  # default: no rewrite range
+    settings.get_saas_settings.cache_clear()
+
+
+def test_prod_guard_bounds_the_rewrite_setting_and_aggregates(monkeypatch):
+    from medbridge.saas import prod_guard, rxnotify
+
+    from .test_prod_auth_guard import OFF, good, refused
+
+    ok = ClientIp(trusted=("10.0.0.0/8", "127.0.0.1/32"), header="true-client-ip", hops=3, rewrite=("74.220.48.0/20",))
+    assert prod_guard.problems(good(client_ip=ok), OFF, {}) == []
+    broad = ClientIp(trusted=("10.0.0.0/8",), header="true-client-ip", rewrite=("74.0.0.0/8",))
+    assert "C4 SAAS_REWRITE_PROXIES 74.0.0.0/8 is broader" in refused(good(client_ip=broad))
+    over = ClientIp(trusted=("74.220.48.0/24",), header="true-client-ip", rewrite=("74.220.48.0/20",))
+    assert "C4 SAAS_REWRITE_PROXIES 74.220.48.0/20 overlaps SAAS_TRUSTED_PROXIES 74.220.48.0/24" in refused(good(client_ip=over))
+    monkeypatch.setitem(auth.REWRITE_LIMITS, "pw_login_ip", (20 * 26, 900))
+    assert "C4 rewrite aggregate limit pw_login_ip" in refused(good(client_ip=ok))
+    monkeypatch.setitem(auth.REWRITE_LIMITS, "pw_login_ip", (20, 900))  # not above the per-IP max
+    assert "C4 rewrite aggregate limit pw_login_ip" in refused(good(client_ip=ok))
+    monkeypatch.setitem(auth.REWRITE_LIMITS, "pw_login_ip", (200, 60))  # another window
+    assert "C4 rewrite aggregate limit pw_login_ip" in refused(good(client_ip=ok))
+    monkeypatch.delitem(auth.REWRITE_LIMITS, "pw_login_ip")
+    assert "C4 rewrite aggregate limit pw_login_ip is missing" in refused(good(client_ip=ok))
+    monkeypatch.undo()
+    monkeypatch.setitem(rxnotify.REWRITE_LIMITS, "rx_webhook_ip", (5000, 60))
+    assert "C4 rewrite aggregate limit rx_webhook_ip" in refused(good(client_ip=ok))
+
+
+def test_limiters_count_a_rewrite_key_in_the_aggregate_bucket(db_url):
+    """At the database: pw_login_ip (production's password sign-in, 20 per IP / 200 through Render per 15
+    minutes) and the prescription limiter both count "<kind>:rewrite"; a plain IP never does."""
+    import psycopg
+
+    from medbridge.saas import rxnotify, settings
+    from medbridge.saas.db import tx
+
+    p = auth.make_provider(settings.get_saas_settings())
+    mx, agg = auth.M10_LIMITS["pw_login_ip"][0], auth.REWRITE_LIMITS["pw_login_ip"][0]
+    with tx("mb_auth") as cur:
+        for i in range(agg):
+            p._limit(cur, "pw_login_ip", ViaRewrite(f"11.{i // 250 + 40}.{i % 250}.1"))
+        with pytest.raises(auth.AuthError) as ei:
+            p._limit(cur, "pw_login_ip", ViaRewrite("11.99.0.1"))
+        assert ei.value.status == 429
+        for _ in range(mx):
+            p._limit(cur, "pw_login_ip", "11.100.0.7")  # outside Render: its own bucket only
+    rx_agg = rxnotify.REWRITE_LIMITS["rx_optout_ip"][0]
+    assert all(rxnotify.RxNotify.allowed("rx_optout_ip", ViaRewrite(f"11.{i // 250 + 60}.{i % 250}.1")) for i in range(rx_agg))
+    assert rxnotify.RxNotify.allowed("rx_optout_ip", ViaRewrite("11.99.0.2")) is False
+    assert rxnotify.RxNotify.allowed("rx_optout_ip", "11.99.0.2") is True  # outside Render: own bucket
+    with psycopg.connect(db_url) as conn:
+        rows = dict(conn.execute("SELECT bucket, count(*) FROM mb_auth.attempts WHERE bucket LIKE '%:rewrite' GROUP BY bucket").fetchall())
+        plain = conn.execute("SELECT count(*) FROM mb_auth.attempts WHERE bucket = %s", ("pw_login_ip:" + hashlib.sha256(b"11.100.0.7").hexdigest()[:24],)).fetchone()[0]
+    assert rows["pw_login_ip:rewrite"] == agg and rows["rx_optout_ip:rewrite"] == rx_agg and plain == mx
+
+
+def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
+    from medbridge.saas import client_ip, rxnotify
+
+    assert client_ip.REWRITE_FACTOR == 10
+    assert auth.REWRITE_LIMITS == {
+        "otp_start_ip": (200, 900),
+        "otp_verify_ip": (300, 900),
+        "review_enrol_ip": (100, 900),
+        "pw_login_ip": (200, 900),
+        "reg_start_ip": (100, 3600),
+        "forgot_ip": (100, 3600),
+        "code_verify_ip": (300, 900),
+        "google_ip": (300, 900),
+        "passkey_ip": (300, 900),
+    }
+    assert rxnotify.REWRITE_LIMITS == {"rx_redeem_ip": (200, 60), "rx_verify_ip": (300, 60), "rx_optout_ip": (100, 60), "rx_webhook_ip": (1000, 60)}
+    # the per-IP and per-account values themselves are unchanged
+    assert auth.M10_LIMITS == {
+        "pw_login_ip": (20, 900),
+        "pw_login_email": (10, 900),
+        "reg_start_email": (3, 3600),
+        "reg_start_ip": (10, 3600),
+        "forgot_email": (3, 3600),
+        "forgot_ip": (10, 3600),
+        "flow_code_send": (3, 900),
+        "code_verify_ip": (30, 900),
+        "google_ip": (30, 900),
+        "passkey_ip": (30, 900),
+        "email_change_user": (3, 3600),
+        "recovery_user": (3, 86400),
+        "admin_reset_actor": (10, 3600),
+        "invite_actor": (20, 3600),
+    }
+    assert rxnotify.LIMITS == {"rx_redeem_user": (10, 60), "rx_redeem_ip": (20, 60), "rx_verify_ip": (30, 60), "rx_optout_ip": (10, 60), "rx_webhook_ip": (600, 60)}
+    # https://www.cloudflare.com/ips-v4 and /ips-v6 as fetched 2026-12-21
+    assert len(CLOUDFLARE_RANGES) == 22 and "172.64.0.0/13" in CLOUDFLARE_RANGES and "2606:4700::/32" in CLOUDFLARE_RANGES
+    # every IP-keyed limit kind in use has an aggregate (a kind without one refuses a rewrite key outright)
+    assert set(auth.IP_KINDS) == {k for k in {**auth.LIMITS, **auth.M10_LIMITS} if k.endswith("_ip")}
+
+
+@contextlib.contextmanager
+def _serve(db_url: str, flags: list[str], **extra: str):
+    """A real uvicorn (the given start flags) on a free local port, review mode; yields its base URL."""
+    import os
+    import socket
+    import subprocess
+    import sys
+    import time
+    from pathlib import Path
+
+    import httpx
+
+    with socket.socket() as so:
+        so.bind(("127.0.0.1", 0))
+        port = so.getsockname()[1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("SAAS_TRUSTED") and k not in ("SAAS_CLIENT_IP_HEADER", "SAAS_REWRITE_PROXIES")}
+    env.update(
+        SAAS_ENV="review",
+        SAAS_DATABASE_URL=db_url,
+        AUTH_PROVIDER="local",
+        SAAS_JWT_SECRET="review-test-secret-" + "s" * 40,
+        SAAS_TOTP_KEY=base64.b64encode(b"T" * 32).decode(),
+        SAAS_FIELD_KEY=base64.b64encode(b"F" * 32).decode(),
+        SAAS_ALLOWED_ORIGINS=WEB,
+        SAAS_COOKIE_SAMESITE="strict",
+        SAAS_ASSISTANT_RETRIEVER="keyword",
+        **extra,
+    )
+    p = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", *flags, "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        base = f"http://127.0.0.1:{port}"
+        for _ in range(150):
+            try:
+                if httpx.get(base + "/api/v2/health", timeout=2, trust_env=False).status_code == 200:
+                    break
+            except httpx.HTTPError:
+                pass
+            if p.poll() is not None:
+                pytest.fail(p.stderr.read().decode()[-2000:])
+            time.sleep(0.2)
+        yield base
+    finally:
+        p.terminate()
+        try:
+            p.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait(timeout=10)
+
+
+def _review_login(h, i: int, headers: dict[str, str]) -> int:
+    body = {"email": f"nobody{i}@example.test", "password": "not-the-password-123", "code": "000000"}
+    return h.post("/api/v2/auth/review/login", json=body, headers={"Origin": WEB, **headers}).status_code
+
+
+PROD_IP_ENV = {"SAAS_CLIENT_IP_HEADER": "true-client-ip", "SAAS_TRUSTED_PROXY_HOPS": "3", "SAAS_REWRITE_PROXIES": "74.220.48.0/20"}
+
+
+def test_real_uvicorn_rewrite_chain_gives_the_visitor(db_url):
+    """Over a real socket with render.production.yaml's API start flags, the peer trusted (as Render's hop is
+    on Render) and SAAS_REWRITE_PROXIES set: two visitors through the rewrite get separate buckets, forged
+    left entries rotating and every rewrite layout; the 31st try of the first visitor is 429, the second
+    visitor is not blocked."""
+    import httpx
+
+    flags = _blueprint_uvicorn_flags("render.production.yaml", "medbridge-saas-api")
+    assert "--no-proxy-headers" in flags and "--forwarded-allow-ips" not in flags
+    with _serve(db_url, flags, SAAS_TRUSTED_PROXIES="10.0.0.0/8,127.0.0.1/32", **PROD_IP_ENV) as base, httpx.Client(base_url=base, timeout=30, trust_env=False) as h:
+        codes = [_review_login(h, i, via_rewrite("11.20.30.40", f"11.9.0.{i % 250 + 1}", i % 3)) for i in range(PER_IP + 1)]
+        other = _review_login(h, 999, via_rewrite("11.20.30.41", "11.20.30.40"))
+    assert codes[:PER_IP] == [400] * PER_IP and codes[PER_IP] == 429, codes
+    assert other == 400
+
+
+def test_real_uvicorn_production_flags_untrusted_peer_forged_headers_still_429(db_url):
+    """End to end with render.production.yaml's API start flags and production's client-IP settings, from a
+    peer that is not trusted (127.0.0.1 outside SAAS_TRUSTED_PROXIES=10.0.0.0/8): 31+ tries, each with a
+    new forged X-Forwarded-For, True-Client-IP (also a Render egress address with a rewrite-like chain),
+    CF-Connecting-IP, X-Real-IP and Forwarded, all land in the peer's one bucket: the 31st and 32nd are 429."""
+    import httpx
+
+    flags = _blueprint_uvicorn_flags("render.production.yaml", "medbridge-saas-api")
+
+    def headers(i):
+        h = forged(i)
+        if i % 2:
+            h.update(via_rewrite(f"11.23.0.{i % 250 + 1}", f"11.24.0.{i % 250 + 1}"))
+        return h
+
+    with _serve(db_url, flags, SAAS_TRUSTED_PROXIES="10.0.0.0/8", **PROD_IP_ENV) as base, httpx.Client(base_url=base, timeout=30, trust_env=False) as h:
+        codes = [_review_login(h, i, headers(i)) for i in range(PER_IP + 2)]
+    assert codes[:PER_IP] == [400] * PER_IP and codes[PER_IP:] == [429, 429], codes
+
+
+# ---------------- owner list 2026-12-21: named coverage ----------------
+
+
+def test_rewrite_one_visitor_tripped_the_other_still_signs_in(make_client):
+    """(3) Two visitors through the same Render egress: one meets the existing per-IP limit (31st try 429),
+    the other then signs in for real (password + code) through the rewrite."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    pw, secret = _enrol(c)[EMAIL["asha"]]
+    assert_per_ip_limit_trips(c, lambda i: via_rewrite("11.20.30.70", f"11.9.1.{i % 250 + 1}", i % 3))
+    r = _login(c, EMAIL["asha"], pw, _code(secret), Origin=WEB, **via_rewrite("11.20.30.71", "11.20.30.70"))
+    assert r.status_code == 200 and "access_token" in r.json(), r.text
+    assert bad_login(c, 9999, via_rewrite("11.20.30.70")).status_code == 429  # the first is still held
+
+
+@pytest.mark.parametrize("var", ["SAAS_TRUSTED_PROXIES", "SAAS_REWRITE_PROXIES"])
+def test_trusted_proxy_validation_refuses_bad_ranges_at_settings(monkeypatch, var):
+    """(1) '*', the whole internet in IPv4 or IPv6, malformed CIDRs and names are refused when the settings
+    load (the API does not start)."""
+    from medbridge.saas import settings
+
+    for k, v in PROD_ENV.items():
+        monkeypatch.setenv(k, v)
+    for bad in ("*", "0.0.0.0/0", "::/0", "10.0.0.0/33", "2001:db8::/129", "10.0.0.0/8,render.com", "1.2.3", "fe80::1%eth0"):
+        monkeypatch.setenv(var, bad)
+        settings.get_saas_settings.cache_clear()
+        with pytest.raises(ValueError, match=var):
+            settings.get_saas_settings()
+    settings.get_saas_settings.cache_clear()
+
+
+def test_trusted_proxy_validation_refuses_broad_ranges_at_prod_guard():
+    """(1) prod_guard C4, for settings built without the parser: 0.0.0.0/0 and ::/0 (and anything wider than
+    /8 v4 or /32 v6) as trusted proxies; rewrite ranges wider than /16 v4 or /32 v6, or private."""
+    from .test_prod_auth_guard import good, refused
+
+    for n in ("0.0.0.0/0", "::/0", "8.0.0.0/7", "2000::/3"):
+        assert f"C4 SAAS_TRUSTED_PROXIES {n} trusts too much" in refused(good(client_ip=ClientIp(trusted=(n,), header="true-client-ip"))), n
+    for n in ("0.0.0.0/0", "::/0", "74.0.0.0/15", "2a06:98c0::/29", "10.0.0.0/16"):
+        msg = refused(good(client_ip=ClientIp(trusted=("127.0.0.1/32",), header="true-client-ip", rewrite=(n,))))
+        assert f"C4 SAAS_REWRITE_PROXIES {n} is broader" in msg, n
+    with pytest.raises(ValueError):
+        ClientIp(trusted=("10.0.0.0/33",))
+
+
+def test_peer_outside_trusted_proxies_ignores_every_forwarding_header():
+    """(1)(2) Unit: an untrusted peer is the IP whatever the headers, with or without the rewrite setting."""
+    for r in (ClientIp(), ClientIp(trusted=("10.0.0.0/8",), header="true-client-ip", hops=3, rewrite=("74.220.48.0/20",))):
+        for i in range(5):
+            h = {**forged(i), **(via_rewrite("11.20.30.40", "11.6.6.6", i % 3) if i % 2 else {})}
+            got = r.of(_Req("11.0.0.9", h))
+            assert got == "11.0.0.9" and not isinstance(got, ViaRewrite)
+
+
+def test_ipv4_and_ipv6_address_handling():
+    """(5) IPv6 visitors, IPv4-mapped IPv6 normalised to IPv4, zone ids / broken brackets / bad ports junk,
+    IPv6 Cloudflare hops skipped, IPv6 trusted peers. Render publishes no IPv6 outbound range (only IPv4
+    /24s inside 74.220.48.0/20), so an IPv6 True-Client-IP is never a rewrite."""
+    from medbridge.saas.client_ip import _ip
+
+    assert _ip("::ffff:1.2.3.4") == "1.2.3.4" and _ip("[::ffff:1.2.3.4]:443") == "1.2.3.4"
+    assert _ip("2001:DB8:0::0001") == "2001:db8::1" and _ip("[2001:db8::1]") == "2001:db8::1" and _ip("[2001:db8::1]:8443") == "2001:db8::1"
+    assert _ip("1.2.3.4:443") == "1.2.3.4" and _ip(" 1.2.3.4 ") == "1.2.3.4"
+    for junk in (
+        "fe80::1%eth0",
+        "[fe80::1%25eth0]:80",
+        "[2001:db8::1",
+        "[2001:db8::1]x",
+        "[2001:db8::1]:",
+        "[2001:db8::1]:99999999",
+        "1.2.3.4:abc",
+        "1.2.3.4:",
+        "[1.2.3.4]x",
+        "",
+        "[]",
+        "unknown",
+        "_hidden",
+        "1.2.3.4.5",
+    ):
+        assert _ip(junk) is None, junk
+    r = ClientIp(trusted=parse_trusted("10.0.0.0/8,fd00::/8"), header="true-client-ip", hops=3, rewrite=parse_rewrite("74.220.48.0/20"))
+    # an IPv4-mapped Render egress in True-Client-IP is still the rewrite; an IPv6 visitor behind IPv6 Cloudflare
+    got = r.of(_Req("fd00::5", {"True-Client-IP": "::ffff:74.220.48.242", "X-Forwarded-For": "2a01:4f8::9, 2a06:98c0::1, ::ffff:74.220.48.242"}))
+    assert got == "2a01:4f8::9" and isinstance(got, ViaRewrite)
+    # an IPv4-mapped visitor is the IPv4 visitor (one bucket)
+    assert r.of(_Req("10.0.0.1", {"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"::ffff:11.20.30.40, {REWRITE_EGRESS}"})) == "11.20.30.40"
+    # an IPv6 direct caller: its own address, X-Forwarded-For not read
+    direct = r.of(_Req("10.0.0.1", {"True-Client-IP": "2a01:4f8::7", "X-Forwarded-For": "2a01:4f8::66"}))
+    assert direct == "2a01:4f8::7" and not isinstance(direct, ViaRewrite)
+    # a mapped peer address is the IPv4 peer (trusted 10.0.0.0/8)
+    assert r.peer_trusted("::ffff:10.1.2.3") and not r.peer_trusted("fe80::1%eth0")
+    assert r.of(_Req("::ffff:10.1.2.3", {"True-Client-IP": "11.100.0.8"})) == "11.100.0.8"
+    # a zone-id visitor is junk: the egress bucket
+    assert r.of(_Req("10.0.0.1", {"True-Client-IP": REWRITE_EGRESS, "X-Forwarded-For": f"fe80::1%eth0, {REWRITE_EGRESS}"})) == REWRITE_EGRESS
+
+
+def test_ipv4_mapped_and_plain_ipv4_visitor_share_one_bucket(make_client):
+    """(5) End to end: alternating ::ffff:a.b.c.d and a.b.c.d for the same visitor does not double its
+    allowance; an IPv6 visitor through the rewrite has its own bucket."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    assert_per_ip_limit_trips(c, lambda i: via_rewrite("::ffff:11.20.30.80" if i % 2 else "11.20.30.80", f"11.9.2.{i % 250 + 1}"))
+    assert bad_login(c, 999, via_rewrite("2a01:4f8::80", "11.20.30.80")).status_code == 400
+
+
+def test_runbook_v3_script_names_the_buckets_the_api_writes():
+    """scripts/prod/client-ip-check.py expect <ip> prints the same bucket the limiter writes (V3)."""
+    import importlib.util
+    from pathlib import Path
+
+    from medbridge.saas import client_ip
+
+    path = Path(__file__).resolve().parents[2] / "scripts" / "prod" / "client-ip-check.py"
+    spec = importlib.util.spec_from_file_location("client_ip_check", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for ip in ("52.26.208.45", "::ffff:52.26.208.45", "2a01:4f8::9"):
+        want = client_ip.limit_buckets("pw_login_ip", client_ip._ip(ip), 20, auth.REWRITE_LIMITS)[0][0]
+        assert mod.bucket(ip) == want, ip
+    assert mod.bucket("52.26.208.45") == "pw_login_ip:" + hashlib.sha256(b"52.26.208.45").hexdigest()[:24]
+    assert "mb_auth.attempts" in mod.SQL and "pw_login_ip:%" in mod.SQL and "DELETE" not in mod.SQL.upper()
