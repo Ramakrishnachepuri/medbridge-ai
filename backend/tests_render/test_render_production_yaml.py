@@ -38,6 +38,9 @@ FLAGS_OFF = {
     "PROD_VERIFICATION_ACCOUNTS": "off",
     # UAT fix track C (D5 extension, owner approved 2026-12-19): the verification write window, pinned off
     "PROD_VERIFICATION_WRITES": "off",
+    # M12 (owner rule): Work with Us and Partner with Us application forms, pinned off
+    "SAAS_FLAG_DOCTOR_APPLICATIONS": "off",
+    "SAAS_FLAG_CLINIC_APPLICATIONS": "off",
 }
 PP = "camera=(self), geolocation=(), microphone=(self), payment=()"
 

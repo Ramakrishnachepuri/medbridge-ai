@@ -154,6 +154,12 @@ services:
         value: "off"
       - key: SAAS_FLAG_RESEND_WEBHOOKS
         value: "off"
+      # M12 (owner rule, OFF): the landing page's Work with Us and Partner with Us forms. On only after the
+      # checks in docs/handover/SELF-SERVICE-READINESS.md; a platform admin approves every application.
+      - key: SAAS_FLAG_DOCTOR_APPLICATIONS
+        value: "off"
+      - key: SAAS_FLAG_CLINIC_APPLICATIONS
+        value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.
