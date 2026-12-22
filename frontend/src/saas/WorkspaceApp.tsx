@@ -3,6 +3,7 @@
 // authorised workspaces can switch between them here (the server checks every request).
 // M9 DEC-7: a reload continues the session (HttpClient.resume: httpOnly refresh cookie + CSRF bootstrap);
 // nothing is kept in browser storage. A session still at its authenticator step resumes at that step.
+import { TotpQr } from "./auth/TotpQr";
 import { useEffect, useRef, useState } from "react";
 import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
@@ -107,6 +108,7 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
   const [code, setCode] = useState("");
   const [challenge, setChallenge] = useState("");
   const [secret, setSecret] = useState<string | null>(null);
+  const [otpUri, setOtpUri] = useState<string | null>(null); // M12 item 7: drawn as a QR code in this page
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -124,7 +126,9 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
   };
   const after = async () => {
     if (client.mfaState === "enrol_required") {
-      setSecret((await client.mfaEnrol()).secret);
+      const e = await client.mfaEnrol();
+      setSecret(e.secret);
+      setOtpUri(e.otpauth_uri ?? null);
       setCode("");
       setStep("mfa");
     } else if (client.mfaState === "verify_required") {
@@ -171,6 +175,8 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
         <form className="grid gap-3" onSubmit={run(async () => (await client.mfaVerify(code.trim()), onDone(await client.me())))} data-testid="signin-mfa">
           {secret ? (
             <Notice kind="info">
+              <TotpQr uri={otpUri} label="QR code of your authenticator key" testId="mfa-qr" />
+              {otpUri ? <span className="mb-1 block font-semibold" data-testid="mfa-scan">Scan this QR code with your authenticator app, or type the key.</span> : null}
               Doctors and admins need two-step sign-in. Add this key to an authenticator app, then enter the code it shows: <span className="select-all break-all font-mono font-semibold" data-testid="mfa-secret">{secret}</span>
             </Notice>
           ) : (

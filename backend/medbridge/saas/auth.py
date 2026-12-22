@@ -52,6 +52,9 @@ M10_LIMITS = {
     "recovery_user": (3, 86400),
     "admin_reset_actor": (10, 3600),
     "invite_actor": (20, 3600),
+    # M12 public application forms (applications.py): per address and per IP, before anything is stored
+    "application_ip": (5, 3600),
+    "application_email": (3, 86400),
 }
 # Static-site rewrite (docs/security/client-ip.md, production finding 2026-12-21): a per-IP attempt that came
 # through a Render-hosted caller (client_ip.ViaRewrite) also counts in one aggregate bucket per kind,
@@ -61,7 +64,7 @@ M10_LIMITS = {
 # unchanged. prod_guard C4 checks each against the per-IP value (more than it, at most 25 times it, at most
 # 1000, same window).
 REWRITE_FACTOR = client_ip.REWRITE_FACTOR
-IP_KINDS = ("otp_start_ip", "otp_verify_ip", "review_enrol_ip", "pw_login_ip", "reg_start_ip", "forgot_ip", "code_verify_ip", "google_ip", "passkey_ip")
+IP_KINDS = ("otp_start_ip", "otp_verify_ip", "review_enrol_ip", "pw_login_ip", "reg_start_ip", "forgot_ip", "code_verify_ip", "google_ip", "passkey_ip", "application_ip")
 REWRITE_LIMITS = {k: ((LIMITS[k] if k in LIMITS else M10_LIMITS[k])[0] * REWRITE_FACTOR, (LIMITS[k] if k in LIMITS else M10_LIMITS[k])[1]) for k in IP_KINDS}
 
 

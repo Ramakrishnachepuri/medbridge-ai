@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { landingLinks, LANDING_TEXT, WORKSPACE_LINKS } from "../saas/landing/landingText";
+import { landingLinks, LANDING_TEXT } from "../saas/landing/landingText";
 import { LANDING_ENTRY, LEGACY_HTML, LEGACY_PATH, rootLandingIndexHtml } from "./rootLanding";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -38,11 +38,12 @@ describe("production root = landing page, v1.1.1 at /records/", () => {
     expect(scripts["build:demo"]).toContain("check-bundle.mjs dist-demo production root-landing");
     for (const k of ["build:review", "build:demo-env", "build:preview", "build:remote-test", "build"]) expect(scripts[k], k).not.toContain("VITE_ROOT_LANDING");
   });
-  it("the production landing offers Sign in only, to the five workspaces, and no link to /records/", () => {
-    expect(landingLinks(false, true)).toEqual({ signIn: "#signin", getStarted: null });
-    expect(landingLinks(true, true)).toEqual({ signIn: "/", getStarted: null });
-    expect(WORKSPACE_LINKS.map((w) => w.href)).toEqual(["/patient.html", "/family.html", "/doctor.html", "/admin.html#clinic", "/admin.html#platform"]);
-    for (const w of WORKSPACE_LINKS) expect(LANDING_TEXT[w.label].every((x) => x.trim().length > 0), w.id).toBe(true);
+  it("the production landing has one Sign in, to the common sign-in page (M12), and no link to /records/", () => {
+    expect(landingLinks(false, true)).toEqual({ signIn: "/signin.html" });
+    expect(landingLinks(true, true)).toEqual({ signIn: "/" });
+    expect(read("vite.config.ts")).toContain('signin: "signin.html"');
+    expect(read("signin.html")).toContain('src="/src/saas/signin-entry.tsx"');
+    for (const k of ["workWithUs", "partnerWithUs", "patientsCta"] as const) expect(LANDING_TEXT[k].every((x) => x.trim().length > 0), k).toBe(true);
     const src = read("src/saas/landing/Landing.tsx") + read("src/saas/landing/landingText.ts");
     expect(src).not.toMatch(/records\//);
   });

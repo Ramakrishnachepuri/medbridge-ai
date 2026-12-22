@@ -218,11 +218,10 @@ export default function Layout({ children, bare = false, route }: { children: Re
       <header className="px-2 pt-3 print:hidden sm:px-3 md:px-4">
         <div className="mx-auto max-w-[1040px] rounded-[16px] border border-line bg-white" data-testid="app-header">
           <div className="flex items-center justify-between gap-3 px-3 py-3 sm:px-4">
-            <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 min-w-0 items-center gap-3" data-testid="logo" aria-label={`${PRODUCT_NAME}, Powered by RSPRS AI: home`}>
+            <a href={href(mode ? "/" : "/welcome")} className="inline-flex min-h-11 min-w-0 items-center gap-3" data-testid="logo" aria-label={`${PRODUCT_NAME}: home`}>
               <LogoTile />
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="text-[19px] font-semibold tracking-[-0.01em] text-accent">{PRODUCT_NAME}</span>
-                <span className="text-[13px] font-medium text-muted" data-testid="brand-powered">{t("brand_powered")}</span>
               </span>
             </a>
             <AccountMenu route={route} full={!!mode && !bare} />

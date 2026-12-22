@@ -73,6 +73,8 @@ REQUIRED_LIMITS = (
     "recovery_user",
     "admin_reset_actor",
     "invite_actor",
+    "application_ip",
+    "application_email",
 )
 
 

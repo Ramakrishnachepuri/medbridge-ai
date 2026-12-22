@@ -16,16 +16,24 @@ import type { AccountsApi, FlowStarted, RecoveryPending, SecondStep, SessionToke
 import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
+import { TotpQr } from "./TotpQr";
+import { totpQrModules } from "./totpQrCode";
+import { HOME_HREF } from "./home";
 import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLink, purposeOf } from "./emailLink";
 
 /** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
 export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
   return (
-    <main className="min-h-[calc(100vh-40px)] bg-white md:bg-[#faf7f8] md:py-10" data-testid="auth-page">
-      <div className="mx-auto w-full max-w-[460px] px-5 pb-10 pt-7 md:rounded-[18px] md:border md:border-[#e4dfe1] md:bg-white md:px-9 md:py-8" data-testid={testId}>
+    <main className="flex min-h-[calc(100vh-40px)] flex-col bg-white md:items-center md:justify-center md:bg-[#faf7f8] md:py-8" data-testid="auth-page">
+      <div className="mx-auto w-full max-w-[460px] px-5 pb-8 pt-5 md:rounded-[18px] md:border md:border-[#e4dfe1] md:bg-white md:px-9 md:py-7" data-testid={testId}>
+        <div className="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-2 text-[14px]">
+          {/* M12: every sign-in screen leads back to the MedBridge home page (the landing page) */}
+          <a href={HOME_HREF} className="inline-flex min-h-11 items-center gap-1 rounded-[6px] font-semibold text-[#800020] hover:underline" data-testid="auth-back-home">
+            <span aria-hidden="true">&larr;</span> {at(lang, "backHome")}
+          </a>
         {onLang ? (
-          <div className="-mt-2 mb-2 flex justify-end gap-3 text-[14px]" role="group" aria-label={at(lang, "language")} data-testid="signin-lang">
+          <div className="flex justify-end gap-3" role="group" aria-label={at(lang, "language")} data-testid="signin-lang">
             {SIGNIN_LANGS.map((l) => (
               <button key={l.id} type="button" lang={l.htmlLang} aria-pressed={lang === l.id} onClick={() => onLang(l.id)} className={`min-h-11 rounded-[6px] px-1 ${lang === l.id ? "font-bold text-[#1f1f22]" : "text-[#800020] hover:underline"}`} data-testid={`signin-lang-${l.id}`}>
                 {l.label}
@@ -33,6 +41,7 @@ export function AuthLayout({ lang, onLang, heading, children, testId = "auth-scr
             ))}
           </div>
         ) : null}
+        </div>
         <div className="grid justify-items-center">
           <BrandMark size={60} />
           <div className="mt-2.5 text-center text-[28px] font-bold leading-tight text-[#800020]" data-testid="signin-brand">MedBridge</div>
@@ -69,7 +78,7 @@ type Screen =
   | { s: "signin" }
   | { s: "passkey" }
   | { s: "code"; step: SecondStep; method: "totp" | "email_code" }
-  | { s: "enrol"; secret: string }
+  | { s: "enrol"; secret: string; uri?: string }
   | { s: "create" }
   | { s: "verify"; flow: FlowStarted; email: string; password: string; name: string }
   | { s: "addPasskey" }
@@ -85,7 +94,7 @@ type Screen =
 /** What the flow needs from the page's API client (HttpClient): take a session, enrol an authenticator. */
 export interface AuthSession {
   adopt(t: SessionTokens): void;
-  mfaEnrol(): Promise<{ secret: string }>;
+  mfaEnrol(): Promise<{ secret: string; otpauth_uri?: string }>;
   mfaVerify(code: string): Promise<void>;
 }
 
@@ -206,7 +215,10 @@ export function AuthFlow(p: AuthFlowProps) {
         /* the sign-in itself stands; linking can be tried again with Continue with Google */
       }
     }
-    if (t.mfa === "enrol_required") return go({ s: "enrol", secret: (await p.session.mfaEnrol()).secret });
+    if (t.mfa === "enrol_required") {
+      const e = await p.session.mfaEnrol();
+      return go({ s: "enrol", secret: e.secret, uri: e.otpauth_uri });
+    }
     await p.onSignedIn();
   };
   const result = async (r: SignInResult) => {
@@ -401,6 +413,13 @@ export function AuthFlow(p: AuthFlowProps) {
         "enrolTitle",
         <>
           <p className="mb-2 mt-0 text-[15px]">{t("enrolBody")}</p>
+          {totpQrModules(screen.uri) ? (
+            <>
+              <p className="mb-2 mt-0 text-[15px] font-semibold" data-testid="auth-enrol-scan">{t("enrolScan")}</p>
+              <TotpQr uri={screen.uri} label={t("enrolQrLabel")} testId="auth-enrol-qr" />
+              <p className="mb-1 mt-0 text-[14px] text-[#5f6166]">{t("enrolTyped")}</p>
+            </>
+          ) : null}
           <p className="mb-3.5 mt-0 select-all break-all rounded-[10px] bg-[#faf3f5] p-3 font-mono text-[15px] font-semibold" data-testid="auth-enrol-secret">{screen.secret}</p>
           <ErrorLine text={err} />
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>

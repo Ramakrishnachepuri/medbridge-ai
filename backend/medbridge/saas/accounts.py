@@ -218,6 +218,13 @@ def _uuid_or_none(v: str) -> str | None:
 
 
 @dataclass
+class AccountHooks:
+    """What other route modules may use from here (M12: the way in after an approved application)."""
+
+    approved_invite: Callable
+
+
+@dataclass
 class Helpers:
     s: SaasSettings
     flags: Flags
@@ -229,7 +236,7 @@ class Helpers:
     audit: Callable
 
 
-def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the M10 account routes
+def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one place for the M10 account routes
     S, F, P, M = h.s, h.flags, h.provider, h.mailer
 
     # Signing in to an existing account (F.sign_in) is separate from creating one (F.accounts, the
@@ -1015,6 +1022,32 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise fail("email_busy", 503, "We could not send the invitation right now.")
         return {"ok": True, "expires_in_days": INVITE_DAYS, "kind": body.kind}
 
+    # ================================================== M12: the way in after an approved application
+    ROLE_WORDS = {"doctor": "doctor", "tenant_admin": "clinic admin"}
+
+    def approved_invite(email: str, role: str, existing: bool) -> str:
+        """After a platform admin approved a Work with Us or Partner with Us application (applications.py): tell the
+        applicant how to get in. An existing account signs in and finds the new role (its authenticator first); a new
+        person gets a single-use staff invitation link to create the account (password with an email code, or
+        Continue with Google), then accepts the clinic invitation. "sent", or "not_sent" when no email can go (no
+        sender, or accounts are off): the admin screen then shows the way in to pass on."""
+        words = ROLE_WORDS.get(role, "staff member")
+        if not M.enabled or not M.accepts(email):
+            return "not_sent"
+        if existing:
+            return "sent" if send(email, "application_approved_existing", {"link": f"{F.app_base_url}/signin.html", "role": words}) else "not_sent"
+        if not F.accounts:
+            return "not_sent"
+        token = secrets.token_urlsafe(24)
+        with tx("mb_auth") as cur:
+            cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'invite' AND email = %s AND consumed_at IS NULL", (email,))
+            cur.execute(
+                "INSERT INTO mb_auth.email_tokens (purpose, email, link_hash, expires_at, extra) VALUES ('invite', %s, %s, now() + make_interval(days => %s), %s::jsonb)",
+                (email, sha(token), INVITE_DAYS, json.dumps({"kind": "staff"})),
+            )
+            P._audit(cur, "registration.invite", None, details={"kind": "staff", "via": "application"})
+        return "sent" if send(email, "application_approved", {"link": link_for("create", token, "admin.html"), "days": INVITE_DAYS, "role": words}) else "not_sent"
+
     # ================================================== Continue with Google (GOOGLE_SIGNIN)
     from .idtoken import GoogleTokenError, GoogleVerifier
 
@@ -1425,3 +1458,5 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             P._audit(cur, "passkey.remove", p.user_id, details={"passkey": kid})
         notify(p.user_id, "passkey_removed")
         return {"ok": True}
+
+    return AccountHooks(approved_invite=approved_invite)

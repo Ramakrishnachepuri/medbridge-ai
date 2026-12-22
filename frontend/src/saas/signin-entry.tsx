@@ -1,6 +1,6 @@
-// Entry of the review site's common sign-in page (build:review only). vite.config.ts points the
-// review build's index.html (the site root) here instead of the patient app shell, so every other
-// build keeps index.html as it is and never contains this page.
+// Entry of the common sign-in page. The review build's site root (index.html) points here; since M12 every
+// multi-page build also has it at /signin.html (the landing page's Sign in): one page for every role, which
+// finds the person's roles and opens their workspace (a chooser only for several roles).
 import "@fontsource-variable/inter";
 import "@fontsource/noto-sans-telugu/400.css";
 import "@fontsource/noto-sans-devanagari/400.css";
@@ -19,12 +19,12 @@ import { registerShellWorker } from "./offline/register";
 // M10 track RX: the QR code on a prescription PDF opens the site root with #v=<code>: the public check, no sign-in
 const verifyCode = verifyCodeOfPage();
 applySaasBrand();
-document.title = verifyCode ? "MedBridge: Check a prescription" : "MedBridge review: Sign in";
+document.title = verifyCode ? "MedBridge: Check a prescription" : __REVIEW_ENV__ ? "MedBridge review: Sign in" : "MedBridge: Sign in";
 registerShellWorker(); // M9 WP-O
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SaasStringsProvider>
-      <ReviewBanner />
+      {__REVIEW_ENV__ ? <ReviewBanner /> : null}
       <OfflineBanner />
       {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library. UAT M1
           to M3 (2026-12-18): CommonSignIn puts that gate around its sign-in screens only, so the workspace it

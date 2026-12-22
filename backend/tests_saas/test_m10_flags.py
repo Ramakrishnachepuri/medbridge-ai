@@ -28,6 +28,9 @@ NEW_ROUTES = [
     ("POST", "/api/v2/auth/google/signin", {"credential": "x.y.z"}),
     ("POST", "/api/v2/auth/passkeys/login/options", {}),
     ("POST", "/api/v2/auth/passkeys/login/verify", {"challenge_id": "x", "credential": {}}),
+    ("POST", "/api/v2/applications/doctor", {}),
+    ("POST", "/api/v2/applications/clinic", {}),
+    ("GET", "/api/v2/admin/applications", None),
 ]
 
 
@@ -53,6 +56,7 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "google_calendar": False,
         "google_meet": False,
         "video_fallback": "none",
+        "applications": {"doctor": False, "clinic": False},  # M12 Work with Us / Partner with Us forms
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

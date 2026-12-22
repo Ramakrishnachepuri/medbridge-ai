@@ -29,10 +29,15 @@ export const LANDING_TEXT = Object.freeze({
   clinicsLine: ["Run visits, schedules and staff", "సందర్శనలు, షెడ్యూల్‌లు, సిబ్బందిని నడపండి", "मुलाक़ातें, समय-सारणी और स्टाफ़ संभालें"],
   family: ["Family and NRI", "కుటుంబం, NRI", "परिवार और NRI"],
   familyLine: ["Stay connected, care from anywhere", "ఎక్కడి నుంచైనా అనుసంధానంగా ఉండి చూసుకోండి", "कहीं से भी जुड़े रहें, देखभाल करें"],
-  forPatientsTitle: ["For patients", "రోగుల కోసం", "मरीज़ों के लिए"],
+  forPatientsTitle: ["For patients and families", "రోగులు, కుటుంబాల కోసం", "मरीज़ों और परिवारों के लिए"],
   forPatients1: ["Reports, medicines, prescriptions and your doctors' notes in one place", "రిపోర్టులు, మందులు, ప్రిస్క్రిప్షన్లు, మీ డాక్టర్ల నోట్స్ ఒకే చోట", "रिपोर्ट, दवाइयाँ, पर्चे और डॉक्टरों के नोट्स एक जगह"],
   forPatients2: ["Book, change or cancel visits in clinic or by video", "క్లినిక్‌లో లేదా వీడియోలో సందర్శనలు బుక్ చేయండి, మార్చండి, రద్దు చేయండి", "क्लिनिक या वीडियो से मुलाक़ात बुक करें, बदलें या रद्द करें"],
   forPatients3: ["Ask general health questions and see the sources", "సాధారణ ఆరోగ్య ప్రశ్నలు అడిగి, మూలాలు చూడండి", "सामान्य स्वास्थ्य सवाल पूछें और स्रोत देखें"],
+  // M12: family care said once, inside the patients section (the separate audience cards are gone)
+  forPatients4: ["Family members, near or abroad, can help with care when you allow it", "మీరు అనుమతిస్తే, దగ్గర ఉన్నా విదేశాల్లో ఉన్నా కుటుంబ సభ్యులు సంరక్షణలో సహాయం చేయవచ్చు", "आपकी अनुमति से परिवार के लोग, पास हों या विदेश में, देखभाल में मदद कर सकते हैं"],
+  patientsCta: ["Sign in", "సైన్ ఇన్", "साइन इन"],
+  workWithUs: ["Work with Us", "మాతో పని చేయండి", "हमारे साथ काम करें"],
+  partnerWithUs: ["Partner with Us", "మాతో భాగస్వామ్యం", "हमारे साथ साझेदारी करें"],
   forDoctorsTitle: ["For doctors", "డాక్టర్ల కోసం", "डॉक्टरों के लिए"],
   forDoctors1: ["Your day at a glance, with the next patient ready", "తర్వాతి రోగితో సిద్ధంగా, ఒక్క చూపులో మీ రోజు", "अगले मरीज़ के साथ, एक नज़र में आपका दिन"],
   forDoctors2: ["AI Medical Scribe writes a draft note after the patient agrees; you check and sign", "రోగి ఒప్పుకున్నాక AI మెడికల్ స్క్రైబ్ డ్రాఫ్ట్ నోట్ రాస్తుంది; మీరు తనిఖీ చేసి సంతకం చేస్తారు", "मरीज़ की सहमति के बाद AI मेडिकल स्क्राइब नोट का मसौदा लिखता है; आप जाँचकर हस्ताक्षर करते हैं"],
@@ -76,19 +81,11 @@ export const LANDING_TEXT = Object.freeze({
 export type LandingKey = keyof typeof LANDING_TEXT;
 export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], lang);
 
-/** Where Sign in and Get started go: the review site's root is its sign-in page (no Get started there: invitation
- * only, M10 Phase 1 FUNC-22). The production build (root = this page, owner decision D1 of 2026-12-20) has no
- * sign-up either: Sign in opens the list of the five workspaces below. Elsewhere the patient page signs in. */
-export function landingLinks(review: boolean, root = false): { signIn: string; getStarted: string | null } {
-  if (review) return { signIn: "/", getStarted: null };
-  return root ? { signIn: "#signin", getStarted: null } : { signIn: "./patient.html", getStarted: "./" };
+/** Where Sign in goes (M12, owner 2026-12-22): one common sign-in page that finds the person's role and opens
+ * their workspace (a chooser only for someone with several roles). The review site's root is that page; every other
+ * build has it at /signin.html. Fixed same-origin addresses only, never from the URL. Sign-up lives on that page
+ * (Create account, only while the server's registration flag allows it). */
+export function landingLinks(review: boolean, root = false): { signIn: string } {
+  if (review) return { signIn: "/" };
+  return { signIn: root ? "/signin.html" : "./signin.html" };
 }
-
-/** The five workspaces' sign-in pages (same origin, fixed list): what the production landing links to. */
-export const WORKSPACE_LINKS: readonly { id: string; label: LandingKey; href: string }[] = Object.freeze([
-  { id: "patient", label: "wsPatient", href: "/patient.html" },
-  { id: "family", label: "wsFamily", href: "/family.html" },
-  { id: "doctor", label: "wsDoctor", href: "/doctor.html" },
-  { id: "clinic-admin", label: "wsClinicAdmin", href: "/admin.html#clinic" },
-  { id: "platform-admin", label: "wsPlatformAdmin", href: "/admin.html#platform" },
-]);

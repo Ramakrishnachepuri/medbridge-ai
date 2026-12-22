@@ -939,9 +939,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- M10 Phase 3: accounts, Google, passkeys (flags), scheduling integrations ----------------
     from . import accounts, scheduling
 
-    accounts.register(app, accounts.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, principal=principal, step_up=step_up, audit=audit))
+    acct = accounts.register(app, accounts.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, principal=principal, step_up=step_up, audit=audit))
     sched = scheduling.register(app, scheduling.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, require_mfa=require_mfa))
     patient_helpers.sched = sched
+
+    # ---------------- M12: Work with Us / Partner with Us applications (flags, off by default) ----------------
+    from . import applications
+
+    applications.register(
+        app, applications.Helpers(s=s, flags=flags, provider=provider, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit, approved_invite=acct.approved_invite)
+    )
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

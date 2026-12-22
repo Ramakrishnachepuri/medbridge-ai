@@ -2,8 +2,10 @@
 // (owner decision O7): the burgundy top bar with "MedBridge" alone, white page, rows, cards and tiles of the
 // design system, a drawn phone showing the patient Home (shapes only: no photos, no pictures of people),
 // a short section per audience, Pricing as a clearly marked placeholder (no prices exist yet), About and a
-// footer with the safety line. EN / TE / HI. Sign in opens the sign-in page of this build; the review build
-// is by invitation, so it never offers Get started (FUNC-22).
+// footer with the safety line. EN / TE / HI. M12 (owner 2026-12-22): one Sign in to the common sign-in page (it
+// finds the person's role and opens their workspace), Work with Us for doctors and Partner with Us for clinics
+// (their forms at #work-with-us and #partner-with-us), each audience said once: the repeated audience cards and
+// the list of five workspace links are gone.
 import { useEffect, useRef, useState } from "react";
 import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
@@ -12,7 +14,9 @@ import { emergencyEdu } from "../patient/emergency";
 import { DsIcon } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
-import { type LandingKey, landingLinks, tl, WORKSPACE_LINKS } from "./landingText";
+import { type LandingKey, landingLinks, tl } from "./landingText";
+import { ApplyForm } from "./ApplyForm";
+import { APPLY_HASH, type ApplyKind, applyFromHash } from "./applyText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
 import { LegalLinks, LegalPage } from "../legal/LegalView";
 
@@ -64,13 +68,6 @@ function PhonePreview({ label }: { label: string }) {
   );
 }
 
-const AUDIENCES: [LandingKey, LandingKey, DsIconName, string][] = [
-  ["patients", "patientsLine", "heart", "patients"],
-  ["doctors", "doctorsLine", "steth", "doctors"],
-  ["clinics", "clinicsLine", "mapclinic", "clinics"],
-  ["family", "familyLine", "users", "family"],
-];
-
 export default function Landing({ review = false, root = false }: { review?: boolean; root?: boolean }) {
   // M9 parity #3: the same remembered language as the workspaces ("en", "te" or "hi" only)
   const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
@@ -86,21 +83,23 @@ export default function Landing({ review = false, root = false }: { review?: boo
   // M10 final: welcome.html#terms and #privacy open the Terms of Use and the Privacy Notice (legal/), any other
   // hash is a section of this page; Back to home (#top) returns here
   const [doc, setDoc] = useState<LegalDoc | null>(() => legalFromHash(window.location.hash));
+  // M12: #work-with-us and #partner-with-us open the doctor and clinic forms (ApplyForm); Back to home is #top
+  const [apply, setApply] = useState<ApplyKind | null>(() => applyFromHash(window.location.hash));
   useEffect(() => {
-    const on = () => setDoc(legalFromHash(window.location.hash));
+    const on = () => (setDoc(legalFromHash(window.location.hash)), setApply(applyFromHash(window.location.hash)));
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
   useEffect(() => {
-    if (!doc) document.title = "MedBridge: Your health, connected for life";
-  }, [doc]);
+    if (!doc && !apply) document.title = "MedBridge: Your health, connected for life";
+  }, [doc, apply]);
   // Nobody is signed in here: only a country this device confirmed (Ask MedBridge's choice) names numbers
   const country = confirmedCountry(useCountryChoice(), null);
   const nav: [LandingKey, string][] = [["navHome", "#top"], ["navPatients", "#patients"], ["navDoctors", "#doctors"], ["navClinics", "#clinics"], ["navPricing", "#pricing"], ["navAbout", "#about"]];
   const btnP = `${BTN.primary} min-h-12`;
   const btnS = `${BTN.secondary} min-h-12`;
-  const section = (id: string, title: LandingKey, items: LandingKey[], icon: DsIconName) => (
-    <section id={id} className="scroll-mt-24 rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid={`landing-${id}`}>
+  const section = (id: string, title: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
+    <section id={id} className="flex scroll-mt-24 flex-col rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid={`landing-${id}`}>
       <h2 className="m-0 flex items-center gap-2.5 text-[19px] font-bold text-[#1f1f22]">
         <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020]"><DsIcon name={icon} size={24} /></span>
         {t(title)}
@@ -110,9 +109,11 @@ export default function Landing({ review = false, root = false }: { review?: boo
           <li key={k} className="flex items-start gap-2.5 text-[16px] leading-snug"><span className="mt-0.5 text-[#800020]"><DsIcon name="checkc" size={20} /></span>{t(k)}</li>
         ))}
       </ul>
+      <div className="mt-auto pt-4">{cta}</div>
     </section>
   );
   if (doc) return <LegalPage doc={doc} lang={lang} onLang={setLang} />;
+  if (apply) return <ApplyForm kind={apply} lang={lang} />;
   return (
     <div className="min-h-screen bg-white text-[#1f1f22]" id="top" lang={lang === "en" ? undefined : lang} data-testid="landing">
       <header className="sticky top-0 z-30">
@@ -133,7 +134,6 @@ export default function Landing({ review = false, root = false }: { review?: boo
                 </select>
               </label>
               <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3" data-testid="landing-signin">{t("signIn")}</a>
-              {links.getStarted ? <a href={links.getStarted} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white px-4 text-[15px] font-semibold text-white hover:bg-white/15 max-sm:hidden" data-testid="landing-get-started">{t("getStarted")}</a> : null}
             </span>
           </div>
         </div>
@@ -155,10 +155,11 @@ export default function Landing({ review = false, root = false }: { review?: boo
               <h1 className="m-0 max-w-[620px] text-balance text-[32px] font-bold leading-[1.12] text-[#1f1f22] md:text-[40px] xl:text-[46px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[17px] leading-relaxed text-[#5f6166] md:text-[18px]">{t("heroLine")}</p>
               <div className="flex flex-wrap gap-2.5">
-                {links.getStarted ? <a href={links.getStarted} className={btnP} data-testid="landing-hero-start">{t("getStarted")}</a> : <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>}
-                <a href="#patients" className={btnS}>{t("learnMore")}</a>
+                <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>
+                <a href={APPLY_HASH.doctor} className={btnS} data-testid="landing-hero-work">{t("workWithUs")}</a>
+                <a href={APPLY_HASH.clinic} className={btnS} data-testid="landing-hero-partner">{t("partnerWithUs")}</a>
               </div>
-              {links.getStarted ? null : <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>}
+              <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>
               <p className="m-0 flex w-fit max-w-full items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3 text-[14.5px]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
             </div>
             <div className="mx-auto w-full max-w-[300px] max-xl:hidden md:max-xl:block">
@@ -167,42 +168,10 @@ export default function Landing({ review = false, root = false }: { review?: boo
           </div>
         </section>
 
-        {invite ? (
-          <div className="mx-auto max-w-[1180px] px-4 pt-8 md:px-7 xl:px-12">
-            <section id="signin" className="scroll-mt-24 rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid="landing-signin-list">
-              <h2 className="m-0 flex items-center gap-2.5 text-[19px] font-bold text-[#1f1f22]">
-                <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020]"><DsIcon name="shieldok" size={24} /></span>
-                {t("signInTitle")}
-              </h2>
-              <ul className="m-0 mt-3.5 grid list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-5">
-                {WORKSPACE_LINKS.map((w) => (
-                  <li key={w.id} className="min-w-0">
-                    <a href={w.href} className={`${BTN.secondary} min-h-12 w-full`} data-testid={`landing-ws-${w.id}`}>{t(w.label)}</a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-        ) : null}
-
-        <div className="mx-auto max-w-[1180px] px-4 pt-8 md:px-7 xl:px-12">
-          <ul className="m-0 grid list-none grid-cols-2 gap-2.5 md:grid-cols-4" data-testid="landing-audiences">
-            {AUDIENCES.map(([k, line, icon, id]) => (
-              <li key={k} className="min-w-0">
-                <a href={`#${id === "family" ? "patients" : id}`} className="flex h-full min-h-24 flex-col items-center gap-2 rounded-[14px] border border-[#e4dfe1] bg-white px-2 pb-3 pt-3.5 text-center hover:border-[#800020]" data-testid={`landing-card-${id}`}>
-                  <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020]"><DsIcon name={icon} size={26} /></span>
-                  <span className="text-[16px] font-bold text-[#1f1f22]">{t(k)}</span>
-                  <span className="text-[14px] leading-snug text-[#5f6166]">{t(line)}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-
         <div className="mx-auto grid max-w-[1180px] gap-3.5 px-4 py-8 md:grid-cols-3 md:px-7 xl:px-12">
-          {section("patients", "forPatientsTitle", ["forPatients1", "forPatients2", "forPatients3"], "heart")}
-          {section("doctors", "forDoctorsTitle", ["forDoctors1", "forDoctors2", "forDoctors3"], "steth")}
-          {section("clinics", "forClinicsTitle", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic")}
+          {section("patients", "forPatientsTitle", ["forPatients1", "forPatients2", "forPatients3", "forPatients4"], "heart", <a href={links.signIn} className={`${btnP} w-full`} data-testid="landing-patients-cta">{t("patientsCta")}</a>)}
+          {section("doctors", "forDoctorsTitle", ["forDoctors1", "forDoctors2", "forDoctors3"], "steth", <a href={APPLY_HASH.doctor} className={`${btnP} w-full`} data-testid="landing-doctors-cta">{t("workWithUs")}</a>)}
+          {section("clinics", "forClinicsTitle", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic", <a href={APPLY_HASH.clinic} className={`${btnP} w-full`} data-testid="landing-clinics-cta">{t("partnerWithUs")}</a>)}
         </div>
 
         <div className="mx-auto grid max-w-[1180px] gap-3.5 px-4 pb-10 md:grid-cols-2 md:px-7 xl:px-12">

@@ -57,6 +57,7 @@ describe("BRAND-01: no RSPRS AI on a MedBridge screen", () => {
       "doctor.html": "MedBridge: Doctor workspace",
       "admin.html": "MedBridge: Clinic and platform admin workspace",
       "welcome.html": "MedBridge: Your health, connected for life",
+      "signin.html": "MedBridge: Sign in", // M12: the common sign-in page
       "gcal/callback/index.html": "MedBridge: Google Calendar",
     };
     for (const [n, title] of Object.entries(want)) {

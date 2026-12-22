@@ -28,6 +28,8 @@ const S = {
   submit: ["Sign in", "సైన్ ఇన్", "साइन इन"],
   busy: ["Signing in...", "సైన్ ఇన్ అవుతోంది...", "साइन इन हो रहा है..."],
   checking: ["Checking your sign-in...", "మీ సైన్ ఇన్‌ను తనిఖీ చేస్తోంది...", "आपका साइन इन जाँचा जा रहा है..."],
+  // M12: /signin.html when the server cannot be asked which sign-in it offers
+  unavailable: ["Sign-in is not available right now. Please try again in a few minutes.", "ప్రస్తుతం సైన్ ఇన్ అందుబాటులో లేదు. దయచేసి కొన్ని నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.", "अभी साइन इन उपलब्ध नहीं है। कृपया कुछ मिनट बाद फिर कोशिश करें।"],
   invite: [
     "Invite-only review. Accounts were set up by the project owner. Every sign-in needs the password and a fresh authenticator code.",
     "ఆహ్వానం ఉన్నవారికి మాత్రమే రివ్యూ. ఖాతాలను ప్రాజెక్ట్ యజమాని సెటప్ చేశారు. ప్రతి సైన్ ఇన్‌కు పాస్‌వర్డ్ మరియు కొత్త ఆథెంటికేటర్ కోడ్ కావాలి.",

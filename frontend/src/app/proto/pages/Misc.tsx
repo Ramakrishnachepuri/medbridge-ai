@@ -31,7 +31,7 @@ export function WhatsReal() {
       <Card className="mb-4" testId="about-sources">
         <SectionHead title="Information sources" />
         <p className="text-[15px] leading-[1.55]">{t("footer_credit")}</p>
-        <p className="mt-2 text-[15px] font-semibold text-ink" data-testid="brand-line">{PRODUCT_NAME} · Powered by RSPRS AI</p>
+        <p className="mt-2 text-[15px] font-semibold text-ink" data-testid="brand-line">{PRODUCT_NAME}</p>
         <p className="mt-1">
           <a className="inline-flex min-h-11 items-center font-semibold text-accent underline" href="https://github.com/Ramakrishnachepuri/medbridge-ai" target="_blank" rel="noreferrer" data-testid="about-github">{t("github")}</a>
         </p>

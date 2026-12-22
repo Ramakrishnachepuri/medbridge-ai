@@ -55,6 +55,18 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "You are invited to create a MedBridge account.\nOpen this link to start: {link}\nThe invitation works once and expires in {days} days.\n\n"
         "If you did not expect this, you can ignore this email.",
     ),
+    "application_approved": (
+        "Your MedBridge application is approved",
+        "Your application to join MedBridge as a {role} is approved.\nOpen this link to create your MedBridge sign-in with this email address (a password, or Continue with Google): {link}\n"
+        "The link works once and expires in {days} days. After you sign in, accept the invitation waiting for you, then set up an authenticator app. You need it before any clinic screen opens.\n\n"
+        "If you did not apply, you can ignore this email.",
+    ),
+    "application_approved_existing": (
+        "Your MedBridge application is approved",
+        "Your application to join MedBridge as a {role} is approved, and the role is now on your MedBridge account.\nSign in with this email address here: {link}\n"
+        "Doctors and clinic admins set up an authenticator app at their next sign-in. You need it before any clinic screen opens.\n\n"
+        "If you did not apply, you can ignore this email: the role does nothing until someone signs in with this address and its authenticator.",
+    ),
     "reset_code": (
         "Reset your MedBridge password",
         "Your MedBridge password reset code is {code}.\nOr open this link on the same device: {link}\nThe code works once and expires in {minutes} minutes; the link works once and expires in {link_minutes} minutes.\n\n"
@@ -117,6 +129,8 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "register_code": frozenset({"code", "link", "minutes", "link_minutes"}),
     "register_exists": frozenset({"link"}),
     "invite": frozenset({"link", "days"}),
+    "application_approved": frozenset({"link", "days", "role"}),
+    "application_approved_existing": frozenset({"link", "role"}),
     "reset_code": frozenset({"code", "link", "minutes", "link_minutes"}),
     "reset_staff": frozenset(),
     "account_changed": frozenset({"what"}),

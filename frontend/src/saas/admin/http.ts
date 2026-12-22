@@ -1,6 +1,7 @@
 // HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
+import type { ApplicationRow } from "./Applications";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -29,6 +30,15 @@ export class HttpAdmin implements AdminApi {
       return { invites: o?.registration === "invite", patients: o?.patient_onboarding === true };
     },
     send: (t: string, email: string, kind: "staff" | "patient") => this.h.request<{ expires_in_days: number }>("POST", "/admin/registration-invites", { email, kind }, t),
+  };
+  // M12: Work with Us / Partner with Us applications (backend applications.py, flags off by default)
+  readonly applications = {
+    available: async () => {
+      const o = await this.h.request<{ applications?: { doctor?: boolean; clinic?: boolean } }>("GET", "/auth/options").catch(() => null);
+      return Boolean(o?.applications?.doctor || o?.applications?.clinic);
+    },
+    list: async (t: string) => (await this.h.request<{ items: ApplicationRow[] }>("GET", "/admin/applications", undefined, t)).items,
+    decide: (t: string, id: string, decision: "approve" | "reject", note: string) => this.h.request<{ next: string | null }>("POST", `/admin/applications/${e(id)}/decision`, { decision, note }, t),
   };
   stepUpHint() {
     return null;

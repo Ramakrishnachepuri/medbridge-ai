@@ -82,8 +82,8 @@ def test_no_code_path_inserts_a_tenant_admin_membership_by_itself():
             inserts.append((f.name, m.group(0)))
     assert inserts, "expected at least the invitation accept and the patient sign-up inserts"
     for name, stmt in inserts:
-        if name in ("verification.py", "bootstrap.py"):
-            continue  # owner-run production CLIs (D5; the first platform admin), each held to its own rules below
+        if name in ("verification.py", "bootstrap.py", "0052_m12_onboarding_applications.sql"):
+            continue  # owner-run production CLIs (D5; the first platform admin) and the M12 platform admin approval, each held to its own rules below
         assert "tenant_admin" not in stmt, (name, stmt)
         assert "inv.role_code" in stmt or "'patient'" in stmt, (name, stmt)
 
@@ -220,3 +220,25 @@ def test_feature_requests_are_limited_and_checked(login):
     p = login("padmin1", T["platform"], mfa=True)
     r = p.post("/api/v2/admin/feature-requests", {"key": "scribe.enabled", "wanted": "off"})
     assert r.status_code == 409 and "clinic" in r.json()["message"], r.text
+
+
+def test_the_m12_application_approval_is_the_only_other_membership_insert_and_needs_a_platform_admin():
+    """M12 (migration 0052): application_approve() inserts one membership, with the role the application asked for
+    ('doctor' for Work with Us, 'tenant_admin' for Partner with Us), only on the tenant it creates in the same
+    transaction, and only after the platform admin check, a two-step session, a fresh authenticator code and a
+    pending application. It never gives a platform role. Without an account it makes an invitation instead."""
+    text = (ROOT / "db" / "migrations" / "0052_m12_onboarding_applications.sql").read_text(encoding="utf-8")
+    stmts = re.findall(r"INSERT INTO (?:mb\.)?memberships\b[^;]*", text, flags=re.IGNORECASE)
+    assert stmts == ["INSERT INTO memberships (tenant_id, user_id, role_code, scope, invited_by) VALUES (tid, uid, v_role, 'tenant', ctx_user()) RETURNING id INTO mid"], stmts
+    start = text.index("CREATE OR REPLACE FUNCTION application_approve(")
+    fn = text[start : text.index("END $$;", start)]
+    ins = fn.index("INSERT INTO memberships")
+    for guard in (
+        "PERFORM adm_platform();",
+        "IF ctx_aal() <> 'aal2' THEN RAISE EXCEPTION",
+        "PERFORM adm_step_up();",
+        "IF a.status <> 'pending' THEN RAISE EXCEPTION",
+        "tid := (adm_tenant_create(",
+    ):
+        assert guard in fn and fn.index(guard) < ins, guard
+    assert re.findall(r"v_role := '([a-z_]+)';", fn) == ["doctor", "tenant_admin"]

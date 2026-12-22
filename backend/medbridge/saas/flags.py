@@ -34,6 +34,11 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   production by any path (public or invited registration, Google, a patient
                                   invitation). Staff invitations (clinic admins, doctors) still work. Dev, test
                                   and review keep their synthetic patients.
+    M12 (UI/UX release; applications.py, migration 0052):
+    SAAS_FLAG_DOCTOR_APPLICATIONS off | on          the public "Work with Us" doctor application form
+    SAAS_FLAG_CLINIC_APPLICATIONS off | on          the public "Partner with Us" clinic registration and enquiry form
+                                  Both only store a pending application; a platform admin decides it, and an
+                                  approval never gives a role, an account or clinical access by itself.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -130,6 +135,13 @@ class Flags:
     verification_writes: bool = False  # D5 extension: PROD_VERIFICATION_WRITES (production only, off, needs the above)
     verification_writes_until: float = 0.0  # PROD_VERIFICATION_WRITES_UNTIL as a UTC epoch (0 = not set)
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
+    doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
+    clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
+
+    @property
+    def applications(self) -> bool:
+        """M12: at least one of the public application forms is on (the platform admin screens exist)."""
+        return self.doctor_applications or self.clinic_applications
 
     @property
     def accounts(self) -> bool:
@@ -170,6 +182,7 @@ class Flags:
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
             "video_fallback": self.video_fallback,
+            "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
         }
 
     def rx_view(self) -> dict:
@@ -372,4 +385,6 @@ def load(env: str) -> Flags:
         verification_writes=v_writes,
         verification_writes_until=v_until,
         real_patient_onboarding=real_patients,
+        doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
+        clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
     )

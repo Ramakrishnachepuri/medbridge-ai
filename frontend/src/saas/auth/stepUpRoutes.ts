@@ -34,6 +34,8 @@ const ROUTES: readonly [method: string, rx: RegExp][] = [
   ["POST", new RegExp(`^/auth/passkeys/${ID}/remove$`)],
   // M10 INTEG: where a doctor's patients join a video visit (the $0 room link)
   ["POST", /^\/doctor\/video-link$/],
+  // M12: a platform admin's decision on a Work with Us or Partner with Us application (applications.py)
+  ["POST", new RegExp(`^/admin/applications/${ID}/decision$`)],
 ];
 
 /** True when a refused call with step_up_required may be confirmed and repeated once. */

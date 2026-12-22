@@ -43,6 +43,7 @@ afterEach(() => {
   act(() => root.unmount());
   el.remove();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   document.documentElement.lang = "en";
 });
 
@@ -104,6 +105,7 @@ describe("no IndexedDB on any SaaS page", () => {
   });
 
   it("the review site's common sign-in page opens no database", async () => {
+    vi.stubGlobal("__REVIEW_ENV__", true); // the review build's root page (vitest defines it "false" on globalThis)
     await act(async () => root.render(saas({}, createElement(OfflineBanner), createElement(CommonSignIn), createElement(OfflineAskPanel))));
     await settle();
     expect(el.querySelector('[data-testid="review-email"]')).not.toBeNull();

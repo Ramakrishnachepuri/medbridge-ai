@@ -12,5 +12,5 @@ export const SAAS_BRAND_CLASS = "mb-saas-brand";
 export function applySaasBrand(root: HTMLElement = document.documentElement): void {
   if (!SAAS_BRANDED) return;
   root.classList.add(SAAS_BRAND_CLASS);
-  document.title = `${PRODUCT_NAME} · Powered by RSPRS AI`;
+  document.title = PRODUCT_NAME;
 }

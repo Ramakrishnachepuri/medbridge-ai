@@ -4,9 +4,9 @@
 // landing page) and checks what those modules can reach:
 // 1. the v1.1.1 emergency placeholders (emergency_body, emergency_topic_note: "Call 911 ... 112 or 108 ...") are
 //    read by no reached module, and the one reached reader of data/i18n.json takes only emergency_title;
-// 2. "Powered by RSPRS AI" is in two reached frozen modules only (the unused brand_powered string and
-//    applySaasBrand's title), no reached SaaS module reads brand_powered, and every entry that calls
-//    applySaasBrand() sets its own page title right after it, so that title is never left on screen.
+// 2. "Powered by RSPRS AI" is in no reached module (M12, owner 2026-12-22: the one approved src/app change took it
+//    out of the v1.1.1 app at /records/), nothing reads brand_powered, and every entry that calls applySaasBrand()
+//    sets its own page title right after it.
 // The decision left to the owner (allow a src/app change at the cutover, or keep it frozen until v1.1.1 retires)
 // is in m10/final/UI-REPORT.md.
 import { existsSync, readFileSync } from "node:fs";
@@ -74,10 +74,10 @@ describe("frozen v1.1.1 strings are never shown by a SaaS page (E3, i18n.json pl
     expect([...em.matchAll(/\.strings\.(\w+)/g)].map((m) => m[1])).toEqual(["emergency_title"]);
   });
 
-  it("the retired tagline sits only in two frozen modules; no SaaS module reads brand_powered; every applySaasBrand() is followed by the page's own title", () => {
+  it("the retired tagline is in no reached module; nothing reads brand_powered; every applySaasBrand() is followed by the page's own title", () => {
     const holders = code.filter(([, t]) => TAGLINE.test(t)).map(([f]) => rel(f)).sort();
-    expect(holders).toEqual(["src/app/i18n/strings.ts", "src/app/lib/brandName.ts"]);
-    expect(code.filter(([f, t]) => !f.endsWith("app/i18n/strings.ts") && /brand_powered/.test(t)).map(([f]) => rel(f))).toEqual([]);
+    expect(holders).toEqual([]);
+    expect(code.filter(([, t]) => /brand_powered/.test(t)).map(([f]) => rel(f))).toEqual([]);
     for (const [f, t] of code) {
       if (!/^\s*applySaasBrand\(\);/m.test(t)) continue;
       const after = t.slice(t.search(/^\s*applySaasBrand\(\);/m));

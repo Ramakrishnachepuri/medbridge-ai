@@ -119,9 +119,11 @@ eachSize((size) => {
     await expect(page.getByTestId("landing-brand").first()).toContainText("MedBridge");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|AI-written/);
     await expect(page.locator("img")).toHaveCount(0);
-    // owner decision D1 (2026-12-20): the production build has no sign-up; Sign in lists the five workspaces
+    // owner decision D1 (2026-12-20): the production build has no sign-up; M12 (2026-12-22): one Sign in, to the
+    // common sign-in page, and Work with Us and Partner with Us
     await expect(page.getByTestId("landing-get-started").or(page.getByTestId("landing-hero-start"))).toHaveCount(0);
-    await expect(page.getByTestId("landing-signin-list").getByRole("link")).toHaveCount(5);
+    await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /signin\.html$/);
+    await expectInView(page.getByTestId("landing-hero-work"));
     await shot(page, "landing", size);
     // a menu choice brings its section into view (FUNC-19), on every size
     const desktop = (page.viewportSize()?.width ?? 0) >= 1280;

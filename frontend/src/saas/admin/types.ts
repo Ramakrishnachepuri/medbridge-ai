@@ -1,3 +1,4 @@
+import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";
 // M4 Clinic and Admin workspace: one interface, two adapters (HttpAdmin -> FastAPI /api/v2/admin,
 // PgliteAdmin -> the demo's in-browser PostgreSQL). Both call the same adm_* database functions
@@ -343,6 +344,7 @@ export interface AdminApi {
   staffReset?: StaffResetApi;
   /** M10 final, access track: the platform admin's account invitations (POST /admin/registration-invites). */
   accountInvites?: AccountInvitesApi;
+  applications?: ApplicationsApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   overview(t: string): Promise<Overview>;

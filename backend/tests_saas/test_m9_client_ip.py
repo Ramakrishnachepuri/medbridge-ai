@@ -616,6 +616,7 @@ def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
         "code_verify_ip": (300, 900),
         "google_ip": (300, 900),
         "passkey_ip": (300, 900),
+        "application_ip": (50, 3600),  # M12 Work with Us / Partner with Us forms
     }
     assert rxnotify.REWRITE_LIMITS == {"rx_redeem_ip": (200, 60), "rx_verify_ip": (300, 60), "rx_optout_ip": (100, 60), "rx_webhook_ip": (1000, 60)}
     # the per-IP and per-account values themselves are unchanged
@@ -634,6 +635,8 @@ def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
         "recovery_user": (3, 86400),
         "admin_reset_actor": (10, 3600),
         "invite_actor": (20, 3600),
+        "application_ip": (5, 3600),  # M12 (new; the values above are unchanged)
+        "application_email": (3, 86400),
     }
     assert rxnotify.LIMITS == {"rx_redeem_user": (10, 60), "rx_redeem_ip": (20, 60), "rx_verify_ip": (30, 60), "rx_optout_ip": (10, 60), "rx_webhook_ip": (600, 60)}
     # https://www.cloudflare.com/ips-v4 and /ips-v6 as fetched 2026-12-21

@@ -389,7 +389,11 @@ function api(route: Route) {
   );
   return seen;
 }
-async function page() {
+// CommonSignIn reads __REVIEW_ENV__ when it runs (vitest defines it on globalThis, "false"). These tests are about
+// the review site's root page (build:review), so they run with it true; since M12 every other build has the
+// page at /signin.html, which never carries the review form (checked by the last test here and by check-bundle).
+async function page(review = true) {
+  vi.stubGlobal("__REVIEW_ENV__", review);
   el = document.createElement("div");
   document.body.appendChild(el);
   root = createRoot(el);
@@ -466,6 +470,14 @@ describe("the common sign-in page", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
     await page();
     expect(q("review-email")).not.toBeNull();
+  });
+  it("M12 /signin.html (not the review build): no options answer gives the unavailable note, never the review form", async () => {
+    api((p) => (p === "/auth/options" ? { status: 404, body: { error: "not_found" } } : undefined));
+    await page(false);
+    expect(q("signin-unavailable")).not.toBeNull();
+    expect(q("review-email")).toBeNull();
+    expect(q("review-common-signin")).toBeNull();
+    expect(q("common-signin")).not.toBeNull();
   });
   it("with the accounts flag on: the new sign-in (a-signin) instead", async () => {
     api((p) => (p === "/auth/options" ? { status: 200, body: ON } : undefined));

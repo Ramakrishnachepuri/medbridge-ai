@@ -1,0 +1,123 @@
+// M12: the platform admin's "Applications" (Work with Us doctors and Partner with Us clinics; backend
+// applications.py). Drawn only while the server has either form on (GET /auth/options, applications). Each
+// pending application shows what the person sent; Approve gives them, in one step on the server, their own
+// practice or clinic and the doctor or clinic admin role (a membership for an existing account, else an
+// invitation with an email link to create the account), and Reject gives nothing. Either decision needs a fresh
+// authenticator code (the step-up sheet asks for it) and is final. Nothing here is automatic.
+import { useCallback, useEffect, useState } from "react";
+import { ApiError } from "../types";
+import type { Lang, T3 } from "../shell/i18n";
+
+export interface ApplicationRow {
+  id: string;
+  kind: "doctor" | "clinic";
+  email: string;
+  details: Record<string, string | number>;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+export interface ApplicationsApi {
+  available(): Promise<boolean>;
+  list(t: string): Promise<ApplicationRow[]>;
+  decide(t: string, id: string, decision: "approve" | "reject", note: string): Promise<{ next: string | null }>;
+}
+
+const TEXT = Object.freeze({
+  title: ["Applications", "దరఖాస్తులు", "आवेदन"],
+  intro: [
+    "Doctors (Work with Us) and clinics (Partner with Us) who applied. Check the registration and details before you approve. Approving opens their own practice or clinic with the role they asked for; they set up an authenticator before any clinic screen.",
+    "దరఖాస్తు చేసిన డాక్టర్లు (మాతో పని చేయండి), క్లినిక్‌లు (మాతో భాగస్వామ్యం). ఆమోదించే ముందు రిజిస్ట్రేషన్, వివరాలు తనిఖీ చేయండి. ఆమోదిస్తే వారు అడిగిన పాత్రతో వారి సొంత ప్రాక్టీస్ లేదా క్లినిక్ తెరుచుకుంటుంది; ఏ క్లినిక్ స్క్రీన్‌కైనా ముందు వారు ఆథెంటికేటర్ సెటప్ చేస్తారు.",
+    "आवेदन करने वाले डॉक्टर (हमारे साथ काम करें) और क्लिनिक (हमारे साथ साझेदारी करें)। मंज़ूरी से पहले पंजीकरण और जानकारी जाँचें। मंज़ूरी से उनकी अपनी प्रैक्टिस या क्लिनिक उसी भूमिका के साथ खुलती है जो उन्होंने माँगी; किसी भी क्लिनिक स्क्रीन से पहले वे ऑथेंटिकेटर सेट करते हैं।",
+  ],
+  none: ["No applications are waiting.", "ఏ దరఖాస్తూ వేచి లేదు.", "कोई आवेदन बाकी नहीं है।"],
+  doctor: ["Doctor", "డాక్టర్", "डॉक्टर"],
+  clinic: ["Clinic", "క్లినిక్", "क्लिनिक"],
+  approve: ["Approve", "ఆమోదించండి", "मंज़ूर करें"],
+  reject: ["Reject", "తిరస్కరించండి", "अस्वीकार करें"],
+  note: ["Note for the record (optional)", "రికార్డు కోసం గమనిక (ఐచ్ఛికం)", "रिकॉर्ड के लिए नोट (वैकल्पिक)"],
+  approved: ["Approved.", "ఆమోదించారు.", "मंज़ूर किया गया।"],
+  rejected: ["Rejected. No access was given.", "తిరస్కరించారు. ఏ ప్రవేశమూ ఇవ్వలేదు.", "अस्वीकार किया गया। कोई पहुँच नहीं दी गई।"],
+  wayMember: ["The role is on their existing account now.", "పాత్ర ఇప్పుడు వారి ఉన్న ఖాతాలో ఉంది.", "भूमिका अब उनके मौजूदा खाते में है।"],
+  wayInvite: ["An invitation waits for their email address.", "వారి ఈమెయిల్ చిరునామాకు ఆహ్వానం వేచి ఉంది.", "उनके ईमेल पते के लिए निमंत्रण इंतज़ार कर रहा है।"],
+  emailSent: ["We emailed them how to sign in.", "సైన్ ఇన్ ఎలా చేయాలో వారికి ఈమెయిల్ పంపాము.", "हमने उन्हें साइन इन का तरीका ईमेल किया।"],
+  tellThem: [
+    "No email could be sent: ask them to open MedBridge, choose Sign in with this email address, and accept the invitation.",
+    "ఈమెయిల్ పంపలేకపోయాం: MedBridge తెరిచి, ఈ ఈమెయిల్‌తో సైన్ ఇన్ చేసి, ఆహ్వానాన్ని అంగీకరించమని వారికి చెప్పండి.",
+    "ईमेल नहीं भेजा जा सका: उनसे कहें कि MedBridge खोलें, इस ईमेल से साइन इन करें और निमंत्रण स्वीकार करें।",
+  ],
+  failed: ["Something did not work. Please try again.", "ఏదో పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "कुछ काम नहीं किया। कृपया फिर से कोशिश करें।"],
+} satisfies Record<string, T3>);
+type K = keyof typeof TEXT;
+const tx = (lang: Lang, k: K) => TEXT[k][lang === "te" ? 1 : lang === "hi" ? 2 : 0];
+
+/** What the admin reads after an approval (the server's "next"). */
+export function approvalWords(lang: Lang, next: string | null): string {
+  if (!next) return tx(lang, "approved");
+  const way = tx(lang, next.startsWith("membership_active") ? "wayMember" : "wayInvite");
+  return `${tx(lang, "approved")} ${way} ${tx(lang, next.endsWith("_email_sent") ? "emailSent" : "tellThem")}`;
+}
+
+const LABELS: Record<string, string> = {
+  full_name: "Name", mobile: "Mobile", qualification: "Qualification", specialization: "Specialization", council: "Council", registration_number: "Registration number",
+  years_experience: "Years of experience", practice_name: "Clinic or hospital", city: "City", country: "Country", consultation_type: "Consultation",
+  clinic_name: "Clinic", contact_person: "Contact person", address: "Address", doctors_count: "Doctors", message: "Message",
+};
+
+export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string; lang: Lang }) {
+  const [rows, setRows] = useState<ApplicationRow[] | null>(null);
+  const [note, setNote] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = useCallback(() => api.list(t).then(setRows, () => setErr(tx(lang, "failed"))), [api, t, lang]);
+  useEffect(() => void load(), [load]);
+  const decide = async (r: ApplicationRow, d: "approve" | "reject") => {
+    setBusy(r.id);
+    setErr(null);
+    setMsg(null);
+    try {
+      const out = await api.decide(t, r.id, d, note[r.id] ?? "");
+      setMsg(d === "approve" ? approvalWords(lang, out.next) : tx(lang, "rejected"));
+      await load();
+    } catch (x) {
+      setErr(x instanceof ApiError && x.message ? x.message : tx(lang, "failed"));
+    } finally {
+      setBusy(null);
+    }
+  };
+  const btn = "inline-flex min-h-11 items-center justify-center rounded-[12px] px-4 text-[15px] font-semibold disabled:opacity-60";
+  return (
+    <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-4" aria-labelledby="apps-title" data-testid="applications">
+      <h3 id="apps-title" className="m-0 text-[17px] font-bold text-[#800020]">{tx(lang, "title")}</h3>
+      <p className="m-0 text-[15px] text-[#1f1f22]">{tx(lang, "intro")}</p>
+      {msg ? <p className="m-0 text-[15px]" role="status" data-testid="applications-done">{msg}</p> : null}
+      {err ? <p className="m-0 text-[15px] text-[#b3261e]" role="alert" data-testid="applications-error">{err}</p> : null}
+      {rows && rows.length === 0 ? <p className="m-0 text-[15px] text-[#5c5458]" data-testid="applications-none">{tx(lang, "none")}</p> : null}
+      <ul className="m-0 grid list-none gap-3 p-0">
+        {(rows ?? []).map((r) => (
+          <li key={r.id} className="grid gap-2 rounded-[12px] border border-[#e4dfe1] p-3" data-testid={`application-${r.id}`}>
+            <p className="m-0 text-[16px] font-bold">{tx(lang, r.kind)}: {String(r.details.full_name ?? r.details.clinic_name ?? "")}</p>
+            <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14.5px]">
+              <dt className="font-semibold">Email</dt>
+              <dd className="m-0 break-all">{r.email}</dd>
+              {Object.entries(r.details).filter(([, v]) => v !== "" && v !== null).map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt className="font-semibold">{LABELS[k] ?? k}</dt>
+                  <dd className="m-0 break-words">{String(v)}</dd>
+                </div>
+              ))}
+            </dl>
+            <label className="grid gap-1 text-[14.5px] font-semibold">
+              {tx(lang, "note")}
+              <input className="min-h-11 rounded-[10px] border border-[#cfc6c9] px-3 text-[16px]" maxLength={500} value={note[r.id] ?? ""} onChange={(e) => setNote({ ...note, [r.id]: e.target.value })} data-testid={`application-note-${r.id}`} />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={`${btn} bg-[#800020] text-white`} disabled={busy !== null} onClick={() => void decide(r, "approve")} data-testid={`application-approve-${r.id}`}>{tx(lang, "approve")}</button>
+              <button type="button" className={`${btn} border border-[#800020] text-[#800020]`} disabled={busy !== null} onClick={() => void decide(r, "reject")} data-testid={`application-reject-${r.id}`}>{tx(lang, "reject")}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

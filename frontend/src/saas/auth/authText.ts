@@ -93,6 +93,11 @@ export const AUTH_TEXT = Object.freeze({
   resetNote: ["Other devices are signed out when you save.", "సేవ్ చేసినప్పుడు ఇతర పరికరాల నుండి సైన్ అవుట్ అవుతుంది.", "सेव करने पर दूसरे डिवाइस से साइन आउट हो जाएगा।"],
   resetStaff: ["Doctors and clinic staff cannot reset their own password here. Your clinic admin resets it for you.", "డాక్టర్లు, క్లినిక్ సిబ్బంది ఇక్కడ తమ పాస్‌వర్డ్ రీసెట్ చేయలేరు. మీ క్లినిక్ అడ్మిన్ మీ కోసం రీసెట్ చేస్తారు.", "डॉक्टर और क्लिनिक स्टाफ़ यहाँ अपना पासवर्ड रीसेट नहीं कर सकते। आपके क्लिनिक एडमिन आपके लिए रीसेट करते हैं।"],
   factorNeeded: ["This account has an authenticator. Type its 6-digit code too.", "ఈ ఖాతాకు ఆథెంటికేటర్ ఉంది. దాని 6 అంకెల కోడ్ కూడా టైప్ చేయండి.", "इस खाते में ऑथेंटिकेटर है। उसका 6 अंकों का कोड भी लिखें।"],
+  // M12 item 7: the QR code of the authenticator key, with the typed key as the fallback
+  enrolScan: ["Scan this QR code with your authenticator app.", "మీ ఆథెంటికేటర్ యాప్‌తో ఈ QR కోడ్‌ను స్కాన్ చేయండి.", "अपने ऑथेंटिकेटर ऐप से यह QR कोड स्कैन करें।"],
+  enrolQrLabel: ["QR code of your authenticator key", "మీ ఆథెంటికేటర్ కీ QR కోడ్", "आपकी ऑथेंटिकेटर कुंजी का QR कोड"],
+  enrolTyped: ["Cannot scan? Type this key into the app instead:", "స్కాన్ చేయలేకపోతున్నారా? బదులుగా ఈ కీని యాప్‌లో టైప్ చేయండి:", "स्कैन नहीं हो रहा? इसकी जगह यह कुंजी ऐप में लिखें:"],
+  backHome: ["Back to home", "హోమ్‌కు తిరిగి", "होम पर वापस"],
   appCode: ["Code from your authenticator app", "మీ ఆథెంటికేటర్ యాప్‌లోని కోడ్", "आपके ऑथेंटिकेटर ऐप का कोड"],
   lostIt: ["I lost my authenticator", "నా ఆథెంటికేటర్ పోయింది", "मेरा ऑथेंटिकेटर खो गया"],
   lostWait: ["For your safety, a reset without your authenticator waits 24 hours. We email you, and you can cancel it from that email.", "మీ భద్రత కోసం, ఆథెంటికేటర్ లేకుండా రీసెట్‌కు 24 గంటలు ఆగాలి. మేము మీకు ఈమెయిల్ పంపుతాము, ఆ ఈమెయిల్ నుండి రద్దు చేయవచ్చు.", "आपकी सुरक्षा के लिए, ऑथेंटिकेटर के बिना रीसेट 24 घंटे रुकता है। हम आपको ईमेल करेंगे, और आप उस ईमेल से इसे रद्द कर सकते हैं।"],

@@ -2,7 +2,7 @@
 // redesigned welcome page, burgundy and white, "MedBridge" alone), never the v1.1.1 data-entry app, and has no
 // link to it. The v1.1.1 app stays on the same origin at the unlisted page /records/ (noindex), where the device
 // records (IndexedDB medbridge-personal) still open with its own backup and "Delete all my data". Sign in only:
-// one link to each of the five workspaces, no sign-up. The prescription check (/#v=<code>) still opens at the
+// one common sign-in page (M12, owner 2026-12-22), no sign-up on the landing page. The prescription check (/#v=<code>) still opens at the
 // root. Production build (dist-demo, npm run build:demo), synthetic data only.
 import { expect, type Page, test } from "@playwright/test";
 import { pageOverflow } from "./inView";
@@ -80,36 +80,29 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
     }
   });
 
-  test("sign in only: Sign in opens one link per workspace (five), there is no Get started, and each link opens that sign-in", async ({ page }) => {
+  test("sign in only (M12: one common sign-in page that finds the role), no Get started, no sign-up on the landing page", async ({ page }) => {
     await mockApi(page);
     await page.goto("./");
     await expect(page.getByTestId("landing-get-started")).toHaveCount(0);
     await expect(page.getByTestId("landing-hero-start")).toHaveCount(0);
     await expect(page.getByTestId("landing-invite-only")).toHaveText("MedBridge is open by invitation only for now. Sign in with the account you were invited with.");
     await expect(page.locator("body")).not.toContainText(/Sign up|Create an account|Register/i);
-    await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", "#signin");
+    await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", "/signin.html");
+    await expect(page.getByTestId("landing-signin-list")).toHaveCount(0);
     await page.getByTestId("landing-hero-signin").click();
-    const list = page.getByTestId("landing-signin-list");
-    await expect(list).toBeInViewport();
-    await expect(list.getByRole("heading")).toHaveText("Sign in to your workspace");
-    await expect(list.getByRole("link")).toHaveText(["Patient", "Family", "Doctor", "Clinic admin", "Platform admin"]);
-    for (const [id, href] of WORKSPACES) {
-      const a = page.getByTestId(`landing-ws-${id}`);
-      await expect(a).toHaveAttribute("href", href);
-      expect((await a.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    }
-    for (const [id, , url] of WORKSPACES) {
-      await page.goto("./");
-      await page.getByTestId(`landing-ws-${id}`).click();
+    await expect(page).toHaveURL(/\/signin\.html$/);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // the five workspace pages still open their own sign-in directly (bookmarks keep working)
+    for (const [, href, url] of WORKSPACES) {
+      await page.goto(`.${href}`);
       await expect(page).toHaveURL(url);
       await expect(page.getByTestId("signin-email")).toBeVisible();
-      await expect(page.getByRole("heading", { name: /Sign in/ }).first()).toBeVisible();
     }
     await page.goto("./");
     await page.getByTestId("landing-lang").selectOption("te");
-    await expect(page.getByTestId("landing-ws-patient")).toHaveText("రోగి");
+    await expect(page.getByTestId("landing-hero-work")).toHaveText("మాతో పని చేయండి");
     await page.getByTestId("landing-lang").selectOption("hi");
-    await expect(page.getByTestId("landing-ws-platform-admin")).toHaveText("प्लेटफ़ॉर्म एडमिन");
+    await expect(page.getByTestId("landing-hero-partner")).toHaveText("हमारे साथ साझेदारी करें");
   });
 
   test("/records/ is the v1.1.1 app, noindex, and opens the device records with its own backup and Delete all my data", async ({ page }) => {
@@ -124,6 +117,7 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
     await expect(page.getByTestId("export")).toBeVisible();
     await expect(page.getByTestId("import")).toBeVisible();
     await expect(page.getByTestId("clear-all")).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/Powered by|RSPRS/); // M12 (owner 2026-12-22)
     await page.goto("./records/#/family");
     const names = await page.getByTestId("profile-card").allInnerTexts();
     expect(names.some((t) => t.includes(P1)) && names.some((t) => t.includes(P2)), names.join(" | ")).toBe(true);
@@ -154,18 +148,18 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
   });
 
   for (const size of [{ name: "desktop", width: 1440, height: 900 }, { name: "tablet", width: 820, height: 1180 }, { name: "phone", width: 390, height: 844 }]) {
-    test(`layout at ${size.name} ${size.width}x${size.height}: no sideways scroll, Sign in and the five workspaces reachable`, async ({ page }) => {
+    test(`layout at ${size.name} ${size.width}x${size.height}: no sideways scroll, Sign in, Work with Us and Partner with Us reachable`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.goto("./");
       await expect(page.getByTestId("landing-title")).toBeInViewport();
       await expect(page.getByTestId("landing-signin")).toBeInViewport();
       expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
-      await page.getByTestId("landing-signin").click();
-      for (const [id] of WORKSPACES) await expect(page.getByTestId(`landing-ws-${id}`)).toBeVisible();
-      for (const [id] of WORKSPACES) {
-        const b = (await page.getByTestId(`landing-ws-${id}`).boundingBox())!;
-        expect(b.x).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.width).toBeLessThanOrEqual(size.width);
+      for (const id of ["landing-hero-signin", "landing-hero-work", "landing-hero-partner", "landing-patients-cta", "landing-doctors-cta", "landing-clinics-cta"]) {
+        await page.getByTestId(id).scrollIntoViewIfNeeded();
+        const b = (await page.getByTestId(id).boundingBox())!;
+        expect(b.x, id).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, id).toBeLessThanOrEqual(size.width);
+        expect(b.height, id).toBeGreaterThanOrEqual(44);
       }
       expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
     });

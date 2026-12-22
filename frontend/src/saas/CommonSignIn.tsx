@@ -41,7 +41,7 @@ function SignInGate({ children }: { children: React.ReactNode }) {
 
 type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
 
-export default function CommonSignIn() {
+export default function CommonSignIn({ go }: { go?: (href: string) => void } = {}) {
   const [client] = useState(() => new HttpClient());
   // M9 DEC-7: Sign out on other devices, in every workspace header (shell/OtherDevices.tsx)
   const [security] = useState(() => httpAccountSecurity(client));
@@ -71,6 +71,9 @@ export default function CommonSignIn() {
   }, [lang]);
 
   const open = (me: Me, dest: Dest) => {
+    // M12: outside the review build (/signin.html) the workspace has its own page; the session continues there
+    // through the httpOnly refresh cookie. Always an allowlisted same-origin path (signinRoutes.ts).
+    if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(hrefFor(dest));
     window.history.replaceState(null, "", hrefFor(dest));
     document.title = `MedBridge review: ${DEST_TITLE[dest.id]} workspace`;
     setState({ kind: "open", me, dest });
@@ -79,7 +82,12 @@ export default function CommonSignIn() {
   const land = (me: Me) => {
     const dests = destinationsFor(me);
     if (dests.length === 1) open(me, dests[0]);
-    else if (dests.length === 0) setState({ kind: "none", me });
+    // M12: an account with no role yet (a staff account before it accepts its clinic's invitation) opens the
+    // patient page outside review, whose "no access" screen lists the invitations for this address
+    else if (dests.length === 0) {
+      if (!__REVIEW_ENV__) (go ?? ((u: string) => window.location.assign(u)))("/patient.html");
+      else setState({ kind: "none", me });
+    }
     else setState({ kind: "choose", me, dests });
   };
 
@@ -149,7 +157,7 @@ export default function CommonSignIn() {
     try {
       await client.signOut();
     } finally {
-      window.location.assign("/"); // fixed: back to this sign-in page
+      (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? "/" : "/signin.html"); // fixed: back to this sign-in page
     }
   };
 
@@ -195,13 +203,16 @@ export default function CommonSignIn() {
   const heading = state.kind === "choose" ? st(lang, "chooseTitle") : st(lang, "title");
   return (
     <SignInGate>
-      <AuthLayout lang={lang} onLang={setLang} heading={heading} testId="review-common-signin">
+      <AuthLayout lang={lang} onLang={setLang} heading={heading} testId={__REVIEW_ENV__ ? "review-common-signin" : "common-signin"}>
         {state.kind === "checking" ? (
           <p className="m-0 text-center text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
             {st(lang, "checking")}
           </p>
         ) : null}
-        {state.kind === "form" ? (
+        {/* M12: outside review (/signin.html) the sign-in is always the AuthFlow above; this note shows only when the
+            server could not be asked (the review password + code form is never in a production bundle) */}
+        {!__REVIEW_ENV__ && state.kind === "form" ? <Note icon="alert" testId="signin-unavailable">{st(lang, "unavailable")}</Note> : null}
+        {__REVIEW_ENV__ && state.kind === "form" ? (
           <>
             <p className="-mt-2 mb-4 text-center text-[15px] text-muted">{st(lang, "subtitle")}</p>
             {err ? (
@@ -250,7 +261,7 @@ export default function CommonSignIn() {
           </div>
         ) : null}
         <p className="mb-0 mt-4 text-center">
-          <a href="/welcome.html" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
+          <a href={__ROOT_LANDING__ ? "/" : "/welcome.html"} className="inline-flex min-h-11 items-center text-[15px] font-semibold text-brand-600 underline" data-testid="signin-about">{st(lang, "about")}</a>
         </p>
       </AuthLayout>
     </SignInGate>

@@ -41,14 +41,14 @@ test.describe("v2 home and navigation", () => {
   test("home shows the brand, burgundy hero, search, eight services and Global", async ({ page }) => {
     const errors = watchConsole(page);
     await startDemo(page);
-    // SaaS demo build brand (hardening item 6): "MedBridge", powered by RSPRS AI, burgundy #800020
+    // SaaS demo build brand (hardening item 6): "MedBridge" alone (M12), burgundy #800020
     await expect(page.getByTestId("logo")).toContainText("MedBridge");
     await expect(page.getByTestId("logo")).not.toContainText("MedBridge AI");
-    await expect(page.getByTestId("logo")).toHaveAttribute("aria-label", "MedBridge, Powered by RSPRS AI: home");
-    await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
+    await expect(page.getByTestId("logo")).toHaveAttribute("aria-label", "MedBridge: home"); // M12 owner 2026-12-22: no "Powered by RSPRS AI"
+    await expect(page.getByTestId("brand-powered")).toHaveCount(0);
     expect(await page.getByTestId("logo").locator("span span").first().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(128, 0, 32)");
     expect(await page.getByTestId("demo-env-banner").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
-    await expect(page).toHaveTitle("MedBridge · Powered by RSPRS AI");
+    await expect(page).toHaveTitle("MedBridge");
     // no long footer on service pages (sources, GitHub and prototype details are on About)
     await expect(page.locator("footer")).toHaveCount(0);
     await expect(page.getByTestId("brand-line")).toHaveCount(0);
@@ -72,7 +72,7 @@ test.describe("v2 home and navigation", () => {
     const header = page.getByTestId("app-header");
     await expect(page.getByTestId("logo")).toContainText("MedBridge");
     await expect(page.getByTestId("logo")).not.toContainText("MedBridge AI");
-    await expect(page.getByTestId("brand-powered")).toHaveText("Powered by RSPRS AI");
+    await expect(page.getByTestId("brand-powered")).toHaveCount(0);
     // the only control in the header bar (outside the nav) is the profile icon
     await expect(header.getByRole("button")).toHaveCount(1);
     await expect(header.getByRole("button")).toHaveAttribute("data-testid", "profile-icon");
@@ -273,7 +273,7 @@ test.describe("v2 home and navigation", () => {
     await page.goto("./#/about");
     const src = page.getByTestId("about-sources");
     for (const x of ["MedlinePlus", "openFDA", "RxNorm", "DailyMed", "Ramakrishna Chepuri"]) await expect(src).toContainText(x);
-    await expect(src.getByTestId("brand-line")).toHaveText("MedBridge · Powered by RSPRS AI");
+    await expect(src.getByTestId("brand-line")).toHaveText("MedBridge");
     await expect(page.getByTestId("about-github")).toHaveAttribute("href", "https://github.com/Ramakrishnachepuri/medbridge-ai");
     await expect(page.getByTestId("about-info")).toContainText("synthetic data");
     await expect(page.getByTestId("about-info")).toContainText("private drafts, pending verification");

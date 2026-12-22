@@ -63,7 +63,6 @@ const S = {
   switch_person: { en: "Change person", te: "వ్యక్తిని మార్చండి", hi: "व्यक्ति बदलें" },
 
   // home actions
-  brand_powered: { en: "Powered by RSPRS AI", te: "Powered by RSPRS AI", hi: "Powered by RSPRS AI" },
   hero_title: { en: "Your health. Your family. One bridge.", te: "మీ ఆరోగ్యం. మీ కుటుంబం. ఒకే వారధి.", hi: "आपकी सेहत। आपका परिवार। एक पुल।" },
   hero_sub: { en: "From your first consultation to everyday healthcare management.", te: "మొదటి కన్సల్టేషన్ నుంచి రోజువారీ ఆరోగ్య నిర్వహణ వరకు.", hi: "पहली कंसल्टेशन से लेकर रोज़ की सेहत संभालने तक।" },
   search_placeholder: { en: "Find doctors or ask a health question", te: "డాక్టర్లను వెతకండి లేదా ఆరోగ్య ప్రశ్న అడగండి", hi: "डॉक्टर खोजें या सेहत से जुड़ा सवाल पूछें" },
