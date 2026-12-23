@@ -8,8 +8,8 @@ Namaste, and welcome. This folder is written for the owner of the project and fo
 
 MedBridge has two products in one repository.
 
-1. **MedBridge v1.1.1 (live today)**: a single-person explainer for lab reports and medicines at https://medbridge.rsprsai.com/. Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
-2. **MedBridge SaaS (M1 to M10, not in production yet)**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. It runs today only on the invite-only **review** environment on Render (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`). A production Blueprint exists (`render.production.yaml`) but nothing is deployed to production until the owner approves the cutover ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)).
+1. **MedBridge v1.1.1**: a single-person explainer for lab reports and medicines, now at https://medbridge.rsprsai.com/records/ (before the cutover of 2026-12-22 it was the site root, served by GitHub Pages, which still serves it as the full rollback target). Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
+2. **MedBridge platform (SaaS, M1 to M12, in production since 2026-12-22)**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces, at https://medbridge.rsprsai.com (cutover 2026-12-22 08:45 CST, [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)). Production runs branch `saas-production` = `daed64f` (M12, live since 2026-12-22 21:46 CST; previous production `ca2f48f`) from `render.production.yaml`. The invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Real patient onboarding and every self-service switch are off on production.
 
 ### The five workspaces of the SaaS
 
@@ -25,6 +25,8 @@ One account can hold several roles (for example a doctor who is also a patient);
 
 ## 2. How to read these docs
 
+If you are the owner and not an engineer, start with [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) (plain English: what runs where, costs, the weekly routine, what to do if the site is down).
+
 If you are new, read in this order:
 
 1. This page, then [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) (accounts, ownership, where secrets live, first-week checks).
@@ -39,11 +41,14 @@ If you are new, read in this order:
 
 | If you want to... | Read |
 |---|---|
+| Owner's plain-English guide: what MedBridge is, what runs where, costs, weekly routine, outages, rollback, self-service, glossary | [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) |
 | Take over the project: accounts, ownership, secrets, first week | [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) |
 | Understand how everything fits together (v1.1.1 and SaaS, diagrams, data flow) | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know every library and service, its version, why it is used, and its free-tier limits | [TECH-STACK.md](TECH-STACK.md) |
 | Find out what a particular file does (v1.1.1 and the SaaS, including migrations, scripts and CI jobs) | [FILES.md](FILES.md) |
 | See what the M10 batch build contains (features, flags, migrations, CI jobs, known gaps) | [RELEASE-NOTES-M10.md](RELEASE-NOTES-M10.md) |
+| Understand the database: every migration 0001 to 0052, tables by area, row level security, roles, safe inspection | [DATABASE.md](DATABASE.md) |
+| Plan what comes next: open owner items, phases, $0-first choices, when paid tiers become necessary | [ROADMAP.md](ROADMAP.md) |
 | Take full ownership of the source: repository, branches, tags, clone, build, test, deploy | [SOURCE-HANDOVER.md](SOURCE-HANDOVER.md) |
 
 ### Run and change
@@ -78,10 +83,31 @@ If you are new, read in this order:
 | SaaS production: decision D5, the read-only MedBridge Verification Clinic (off unless approved) | [PRODUCTION-VERIFICATION-ACCOUNTS.md](PRODUCTION-VERIFICATION-ACCOUNTS.md) |
 | Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
 | Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |
+| Turn on self-service sign-up, Continue with Google, doctor and clinic applications (M12 switches and checklists) | [SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md) |
+| Every SaaS environment variable and flag | [SAAS-ENV.md](SAAS-ENV.md) |
 
-## 4. v1.1.1 in one minute (what is live today)
+## 3a. Infrastructure ownership
 
-- **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://medbridge.rsprsai.com/ (custom domain). All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
+Every account is the owner's own, on a free plan with no card on file (project rule: $0 extra spend). Secrets
+are in Render Environment and the owner's password manager only ([HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) section 2).
+
+| What | Where | Owner | Plan and cost |
+|---|---|---|---|
+| Source code, CI, v1.1.1 Pages | GitHub repository `Ramakrishnachepuri/medbridge-ai` (public); branches `main` (v1.1.1 = `8dfa2d1`), `saas-production` (`daed64f`, live); tags `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.1.1` | GitHub account `Ramakrishnachepuri` | Free, $0 |
+| MedBridge web site | Render workspace "MedBridge Production", static site `medbridge-web` (`medbridge-web-aqjr.onrender.com`) | the owner's Render login | Hobby workspace, free static site, $0 (5 GB bandwidth and 500 build minutes a month per workspace) |
+| MedBridge API | Same workspace, free web service `medbridge-saas-api` | the owner's Render login | Free, $0 (sleeps after 15 minutes, 750 instance hours a month) |
+| Database | Neon project `medbridge-prod-pg16` (PostgreSQL 16, Singapore), database `medbridge`, roles `mb_owner` and `mb_backup` ([DATABASE.md](DATABASE.md)) | the owner's Neon login | Free, $0 (100 compute hours, 1 GB storage, 5 GB transfer a month) |
+| Domain and DNS | Namecheap, `rsprsai.com`, record `medbridge` CNAME to `medbridge-web-aqjr.onrender.com.` | the owner's Namecheap login | DNS free with the domain; the domain renews yearly at Namecheap's price |
+| v1.1.1 at `/records/` and its assistant API | Served by `medbridge-web`; API Render service `medbridge-api` (`medbridge-api-f8n7.onrender.com`, `render.yaml`) with Gemini, Groq and Upstash free keys | the owner's logins | Free, $0 |
+| Email, Google sign-in (off) | Resend, Google Cloud: not set up on production yet ([SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md)) | the owner, when set up | Free tiers, $0 |
+| Backups | Encrypted `pg_dump` files made by the owner (`scripts/prod/backup.sh`), one copy off the computer ([PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md)) | the owner | $0 |
+
+A consolidated handover PDF (the founder guide first, then the technical pages) is built from these files and
+kept outside the repository. Branches, tags and clone steps: [SOURCE-HANDOVER.md](SOURCE-HANDOVER.md).
+
+## 4. v1.1.1 in one minute (now at `/records/`)
+
+- **Web app**: React 19 + TypeScript + Vite, served at https://medbridge.rsprsai.com/records/ by the SaaS web site, and still published to GitHub Pages from `main` as the full rollback target. All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
 - **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
 - **Which commit is deployed**: `/api/v1/health` returns `commit` (the first 12 characters of Render's `RENDER_GIT_COMMIT`, or `"unknown"` off Render).
 - Model order, Upstash and region notes: [DEPLOYMENT.md](DEPLOYMENT.md) sections 5 and 6.
@@ -109,4 +135,4 @@ If you are new, read in this order:
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19; FOUNDER-GUIDE.md, DATABASE.md, ROADMAP.md, this index and the M12 part of API.md were brought in line with `daed64f` (production) on 2026-12-22. If something here disagrees with the code, the code is right; please update the page.

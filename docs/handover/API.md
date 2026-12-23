@@ -1,6 +1,6 @@
 # API reference
 
-> MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice. Every example below uses made-up values.
+> MedBridge is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice. Every example below uses made-up values.
 
 There are three APIs in the repository. The first is deployed for v1.1.1 production; the third (SaaS) runs on the review environment only.
 
@@ -317,7 +317,9 @@ Invoke-RestMethod -Method Post -Uri https://<your-service>.onrender.com/api/v1/c
 
 Each chat call uses a little of the free quota and of your per-IP allowance, so keep manual tests few.
 
-## SaaS API (`/api/v2`, not in production yet)
+## SaaS API (`/api/v2`, production at https://medbridge.rsprsai.com since 2026-12-22)
+
+Production runs `saas-production` = `daed64f` (M12) since 2026-12-22 21:46 CST, on the same site through the `/api/*` rewrite. The M12 routes are in the section "New in M12" below; the rest of this section was written against `e9c6b0e` and still applies.
 
 From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each module registers its routes). Runs on the review environment only (`render.review.yaml`); the production Blueprint is prepared but not deployed. Synthetic data only. The table below lists **every** route in the code at `e9c6b0e` (2026-12-19), found by reading the route decorators; the "Exists only when" column names the flag or environment without which the route is not mounted (404). Configuration: [SAAS-ENV.md](SAAS-ENV.md).
 
@@ -377,6 +379,36 @@ From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each
 | ACCESS | `POST /api/v2/prescriptions/{rid}/withdraw` (changed) | the signing doctor, fresh step-up, in the prescription's clinic | Works after the care grant has ended (migration 0044 `rx_withdraw` SECURITY DEFINER); the audit row adds `care_grant_active`. Replace still needs an active grant. |
 Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account routes (register, password sign-in, forgot and reset, recovery, change) came with the M10 auth phase and are listed below with their flags.
 
+### New in M12 (UI/UX release, `daed64f`, migration 0052)
+
+From `backend/medbridge/saas/applications.py` (registered in `app.py`) and the M12 hook in `accounts.py`. Every
+route below is **not mounted** (404) unless its flag is on; on production both flags are pinned off in
+`render.production.yaml` and stay off until the owner turns them on ([SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md)).
+The admin routes exist while either form flag is on (`Flags.applications`).
+
+| Method and path | Who | Exists only when | What it does |
+|---|---|---|---|
+| `POST /api/v2/applications/doctor` (202) | anyone, no sign-in | `SAAS_FLAG_DOCTOR_APPLICATIONS` | "Work with Us". JSON body: `full_name`, `email`, `mobile`, `qualification`, `specialization`, `council`, `registration_number`, `years_experience` (0 to 70), `practice_name` (optional), `city`, `country`, `consultation_type` (`online`, `in_person`, `both`), `accept_terms` (must be true). Stores one pending row in `mb.onboarding_applications`; gives nobody an account or role |
+| `POST /api/v2/applications/clinic` (202) | anyone, no sign-in | `SAAS_FLAG_CLINIC_APPLICATIONS` | "Partner with Us". JSON body: `clinic_name`, `contact_person`, `email`, `mobile`, `address` (optional), `city`, `country`, `doctors_count` (1 to 1000), `message` (optional, up to 500 characters), `accept_terms` (must be true) |
+| `GET /api/v2/admin/applications?status=` | platform admin (platform tenant, `aal2`) | either flag | `status` is `pending` (default), `approved`, `rejected` or `all`; newest first, at most 200; answers `{items: [{id, kind, email, details, status, created_at, reviewed_at, review_note}]}`; audited `application.list` |
+| `POST /api/v2/admin/applications/{id}/decision` | platform admin, `aal2` and a fresh authenticator code (step-up) | either flag | Body `{decision: "approve" or "reject", note}` (note up to 500 characters). Approve runs `mb.application_approve` in one transaction: creates the doctor's own practice (plan `doctor_solo`) or the clinic (plan `pilot_free`) and gives `doctor` or `tenant_admin` to that exact address only (an active membership when the account exists, else a clinic invitation); answers the function's result plus `next`: `membership_active` or `invitation_created`, with `_email_sent` added when the applicant was emailed (an existing account gets a sign-in link to `/signin.html`; a new person gets a single-use staff invitation link to `admin.html`). Reject answers `{id, kind, status, reviewed_at, next: null}`; audited `application.reject` |
+| `GET /api/v2/auth/options` (extended) | public | always | Adds `applications: {doctor: <bool>, clinic: <bool>}`, which the landing page reads to show or hide the two forms |
+
+Rules on the public forms (applications.py and migration 0052): JSON body only (`415 json_required` otherwise);
+a foreign browser Origin is refused (`403 origin_not_allowed`); rate limited before anything is stored, per IP
+(`application_ip`, 5 an hour) and per kind and address (`application_email`, 3 a day), `429` when exceeded;
+outside production only `@example.test` addresses (`422 synthetic_only`); text fields are one plain line (no
+control characters or angle brackets, `422 field_invalid`), `422 field_required`, `invalid_email`,
+`invalid_mobile`, `terms_required`. The answer is always `{status: "received", message}` whether or not the
+address already has an open application of that kind (one open application per address and kind, unique index;
+no enumeration, no duplicate row). No applicant detail is logged; the audit row keeps the kind and whether it was
+a repeat.
+
+Decision errors: `403 forbidden` (not a platform admin), `403 step_up_required` (no fresh code), `404 not_found`
+(unknown or malformed id), `409 already_decided`, `422 refused` (any other refusal from `application_approve`).
+Doctors and clinic admins approved this way must set up an authenticator app before any clinic or clinical screen
+opens; platform roles are never given through an application.
+
 ### Every route
 
 #### Account (me)
@@ -404,6 +436,8 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 
 | Method | Path | Code | Exists only when |
 |---|---|---|---|
+| `GET` | `/api/v2/admin/applications` | `applications.py` | SAAS_FLAG_DOCTOR_APPLICATIONS or SAAS_FLAG_CLINIC_APPLICATIONS |
+| `POST` | `/api/v2/admin/applications/{aid}/decision` | `applications.py` | SAAS_FLAG_DOCTOR_APPLICATIONS or SAAS_FLAG_CLINIC_APPLICATIONS |
 | `GET` | `/api/v2/admin/analytics` | `admin.py` |  |
 | `GET` | `/api/v2/admin/appointments` | `app.py` |  |
 | `POST` | `/api/v2/admin/appointments/{aid}/check-in` | `admin.py` |  |
@@ -626,6 +660,8 @@ Passkey routes (`/api/v2/auth/passkeys/*`) and the email + password account rout
 
 | Method | Path | Code | Exists only when |
 |---|---|---|---|
+| `POST` | `/api/v2/applications/clinic` | `applications.py` | SAAS_FLAG_CLINIC_APPLICATIONS |
+| `POST` | `/api/v2/applications/doctor` | `applications.py` | SAAS_FLAG_DOCTOR_APPLICATIONS |
 | `GET` | `/api/v2/rx-email/optout` | `rxnotify.py` |  |
 | `POST` | `/api/v2/rx-email/optout` | `rxnotify.py` |  |
 | `POST` | `/api/v2/rx-links/redeem` | `rxnotify.py` |  |
