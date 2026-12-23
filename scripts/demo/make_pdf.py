@@ -29,17 +29,34 @@ def title_of(stem: str) -> str:
     return f"Step {num.lstrip('0') or '0'}: {text}" if num else text
 
 
+def parts_of(p: Path, box_w: float, box_h: float) -> list:
+    """A normal screenshot is one part. A tall full-page shot is cut top to bottom: a desktop page into slices
+    of the page's shape (one a page), a phone page into screen-high slices shown three side by side."""
+    from PIL import Image
+
+    im = Image.open(p)
+    iw, ih = im.size
+    if ih <= iw * box_h / box_w * 1.15:
+        return [im]
+    phone = iw < 1000
+    sh = int(iw * 844 / 390) if phone else int(iw * box_h / box_w)
+    slices = [im.crop((0, y, iw, min(ih, y + sh))) for y in range(0, ih, sh)]
+    if not phone:
+        return slices
+    return [slices[i : i + 3] for i in range(0, len(slices), 3)]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--shots", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--report", default="")
-    ap.add_argument("--heading", default="MedBridge M12: end-to-end demo on the local stack (synthetic data only)")
+    ap.add_argument("--heading", default="MedBridge M13: end-to-end demo on the local stack (synthetic data only)")
     a = ap.parse_args()
     shots = sorted(Path(a.shots).glob("*.png"), key=lambda p: (int(re.match(r"^(\d+)", p.stem).group(1)) if re.match(r"^\d+", p.stem) else 999, p.stem))
     W, H = landscape(A4)
     c = canvas.Canvas(a.out, pagesize=(W, H))
-    c.setTitle("MedBridge M12 end-to-end demo")
+    c.setTitle("MedBridge end-to-end demo")
     # cover
     c.setFillColorRGB(*BURGUNDY)
     c.rect(0, H - 70, W, 70, fill=1, stroke=0)
@@ -51,7 +68,7 @@ def main() -> None:
     c.drawString(36, H - 110, a.heading)
     c.setFont("Helvetica", 11)
     y = H - 140
-    for line in [f"{len(shots)} screenshots, each a real Playwright capture with an assertion on what it shows.", "Desktop 1440x900; phone 390x844 for the landing and sign-in pages.", "Contents:"]:
+    for line in [f"{len(shots)} screenshots, each a real Playwright capture with an assertion on what it shows.", "Desktop 1440x900; phone 390x844 for the landing and sign-in pages. Full-page landing shots are cut into parts, top to bottom.", "Contents:"]:
         c.drawString(36, y, line)
         y -= 16
     for p in shots:
@@ -69,15 +86,25 @@ def main() -> None:
         c.setFillColorRGB(0.37, 0.38, 0.4)
         c.setFont("Helvetica", 9)
         c.drawString(30, H - 46, p.name)
-        img = ImageReader(str(p))
-        iw, ih = img.getSize()
         box_w, box_h = W - 60, H - 80
-        s = min(box_w / iw, box_h / ih)
-        dw, dh = iw * s, ih * s
-        c.drawImage(img, (W - dw) / 2, 20 + (box_h - dh) / 2, dw, dh)
-        c.setStrokeColorRGB(0.89, 0.87, 0.88)
-        c.rect((W - dw) / 2, 20 + (box_h - dh) / 2, dw, dh, fill=0)
-        c.showPage()
+        for k, part in enumerate(parts_of(p, box_w, box_h)):
+            if k:
+                c.setFillColorRGB(*BURGUNDY)
+                c.setFont("Helvetica-Bold", 14)
+                c.drawString(30, H - 32, f"{title_of(p.stem)} (continued)")
+            cols = part if isinstance(part, list) else [part]
+            gap = 12
+            cw = (box_w - gap * (len(cols) - 1)) / len(cols)
+            for j, im in enumerate(cols):
+                img = ImageReader(im)
+                iw, ih = img.getSize()
+                s = min(cw / iw, box_h / ih)
+                dw, dh = iw * s, ih * s
+                x = 30 + j * (cw + gap) + (cw - dw) / 2
+                c.drawImage(img, x, 20 + (box_h - dh) / 2, dw, dh)
+                c.setStrokeColorRGB(0.89, 0.87, 0.88)
+                c.rect(x, 20 + (box_h - dh) / 2, dw, dh, fill=0)
+            c.showPage()
     if a.report and Path(a.report).exists():
         lines = Path(a.report).read_text(encoding="utf-8").splitlines()
         y = H - 40

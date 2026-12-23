@@ -136,6 +136,8 @@ test.describe("M13: Google-first doctor and clinic onboarding", () => {
     await page.getByTestId("onb-years_experience").fill("9");
     await page.getByTestId("onb-consultation_fee_inr").fill("500");
     await page.getByTestId("onb-consultation_type").selectOption("both");
+    // M13 demo finding (2026-12-23): the from and to times were cut off ("09:0") in 100 px columns
+    for (const k of ["start", "end"]) expect((await page.getByTestId(`onb-slot-${k}-0`).boundingBox())!.width).toBeGreaterThanOrEqual(130);
     await page.getByTestId("onb-city").fill("Hyderabad");
     await page.getByTestId("onb-country").fill("India");
     await page.getByTestId("onb-save").click();

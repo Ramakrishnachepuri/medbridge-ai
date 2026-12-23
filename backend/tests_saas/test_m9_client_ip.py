@@ -637,6 +637,7 @@ def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
         "invite_actor": (20, 3600),
         "application_ip": (5, 3600),  # M12 (new; the values above are unchanged)
         "application_email": (3, 86400),
+        "onboarding_user": (60, 3600),  # M13 onboarding workspace, per signed-in person (not per IP, so no rewrite aggregate)
     }
     assert rxnotify.LIMITS == {"rx_redeem_user": (10, 60), "rx_redeem_ip": (20, 60), "rx_verify_ip": (30, 60), "rx_optout_ip": (10, 60), "rx_webhook_ip": (600, 60)}
     # https://www.cloudflare.com/ips-v4 and /ips-v6 as fetched 2026-12-21

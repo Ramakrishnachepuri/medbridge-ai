@@ -161,6 +161,28 @@ describe("the platform admin sees the files of an application", () => {
   });
 });
 
+describe("the platform admin reads onboarding details in words (M13 demo finding 2026-12-23)", () => {
+  it("qualifications, availability, the fee, languages and the clinic's doctors never read [object Object] or a raw key", async () => {
+    const details = {
+      full_name: "Dr Lists Synthetic", qualification: "MBBS", qualifications: [{ degree: "MBBS", institution: "Synthetic Medical College", year: "2017" }],
+      availability: [{ day: "mon", start: "09:00", end: "13:00" }, { day: "thu", start: "16:00", end: "19:00" }], languages: [], consultation_fee_inr: 400,
+      doctors: [{ name: "Dr Synthetic One", registration_number: "SYN-DR-0001" }], services: ["General medicine", "Vaccination"],
+    };
+    const api: ApplicationsApi = { available: async () => true, list: async () => [{ id: "app2", kind: "doctor", email: "dr.lists@example.test", details, status: "pending", created_at: "" }], decide: async () => ({ next: null }) };
+    await render(createElement(Applications, { api, t: "00000000-0000-0000-0000-000000000001", lang: "en" }));
+    const card = q("application-app2")!.textContent!;
+    expect(card).not.toContain("[object Object]");
+    expect(card).toContain("MBBS, Synthetic Medical College, 2017");
+    expect(card).toContain("Mon 09:00 to 13:00; Thu 16:00 to 19:00");
+    expect(card).toContain("Consultation fee (INR)400");
+    expect(card).toContain("Dr Synthetic One (SYN-DR-0001)");
+    expect(card).toContain("General medicine, Vaccination");
+    for (const raw of ["consultation_fee_inr", "availability", "qualifications", "languages"]) expect(card).not.toContain(raw);
+    // the flat copy of the qualifications is not shown twice
+    expect(card).not.toContain("Qualification" + "MBBS");
+  });
+});
+
 describe("the onboarding workspace in Telugu and Hindi", () => {
   it("every string has three non-empty versions; Telugu and Hindi differ from English; no dashes", () => {
     for (const [key, t] of Object.entries(ONB_TEXT)) {

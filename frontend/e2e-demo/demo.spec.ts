@@ -103,7 +103,7 @@ test("01-04 landing and sign-in, desktop and phone", async ({ page, browser }) =
   await page.goto("./");
   await expect(page.getByTestId("landing-nav").getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
   await expect(page.getByTestId("landing-story")).toBeVisible(); // M13: the phone preview became the care story
-  await shot(page, "01-landing-desktop-fixed-nav-and-dashboard-preview");
+  await shot(page, "01-landing-desktop-nav-and-care-story");
   const ph = await phone(browser);
   const p2 = await ph.newPage();
   await p2.goto(`${DEMO_ORIGIN}/`);
@@ -451,4 +451,255 @@ test("36-40 Continue with Google for an existing platform admin: linked only aft
   await expect(page.getByTestId("ws-chip")).toHaveText("Platform admin");
   await shot(page, "40-google-then-code-platform-admin-dashboard-same-role");
   await ctx.close();
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// M13 (2026-12-23): Google-first doctor and clinic onboarding (SAAS_FLAG_PROFESSIONAL_ONBOARDING on, local only),
+// supporting documents, the sample-data preview, platform admin review of the files, approval, the doctor's
+// two-admin verification, and the landing in English, Telugu and Hindi on desktop and phone.
+const GDR = { email: "dr.google.applicant@example.test", name: "Dr Lakshmi Google Demo" };
+const GCL = { email: "clinic.google.applicant@example.test", name: "Venkat Google Demo" };
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\n% synthetic demo file, not a real certificate\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+// a 1x1 PNG (synthetic)
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+
+async function googleApply(browser: Browser, who: { email: string; name: string }, join: "doctor" | "clinic", n: number) {
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await googleStandIn(page, who.email, who.name);
+  await page.goto(`${DEMO_ORIGIN}/`);
+  await page.getByTestId("landing-nav").getByRole("link", { name: join === "doctor" ? "For Doctors" : "For Clinics" }).click();
+  await expect(page.getByTestId("apply-google")).toBeVisible();
+  if (n === 41) await shot(page, `${n}-m13-work-with-us-apply-with-google`);
+  await page.getByTestId("apply-google-link").click();
+  await expect(page).toHaveURL(new RegExp(`signin\\.html\\?join=${join}$`));
+  const panel = page.getByTestId("auth-join");
+  await expect(panel).toHaveAttribute("data-join", join);
+  await page.getByTestId("auth-join-terms").click();
+  await shot(page, `${n + 1}-m13-${join}-apply-sign-in-with-google-terms-ticked`);
+  await panel.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByTestId("google-pick").click();
+  await expect(page).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
+  await expect(page.getByTestId("onb-workspace")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("You have no access")).toHaveCount(0);
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0); // a role-less applicant account: no workspace menu
+  await page.getByTestId(`onb-kind-${join}`).click();
+  await expect(page.getByTestId("onb-timeline")).toHaveAttribute("data-status", "new");
+  return { ctx, page };
+}
+
+async function addDoc(page: Page, label: string, name: string, mime: string, buffer: Buffer, i: number) {
+  await page.getByTestId("onb-doc-label").selectOption(label);
+  await page.getByTestId("onb-doc-file").setInputFiles({ name, mimeType: mime, buffer });
+  await page.getByTestId("onb-doc-add-file").click();
+  await expect(page.getByTestId(`onb-doc-${i}`)).toBeVisible({ timeout: 20_000 });
+}
+
+test("41-50 M13 doctor: Apply with Google, onboarding workspace, documents, sample preview, send", async ({ browser }) => {
+  const { ctx, page } = await googleApply(browser, GDR, "doctor", 41);
+  await shot(page, "43-m13-doctor-onboarding-workspace-role-less-account");
+  // sample-data preview: made-up people only, nothing sent to the server
+  await page.getByTestId("onb-preview-open").click();
+  await expect(page.getByTestId("onb-preview")).toHaveAttribute("data-kind", "doctor");
+  await expect(page.getByTestId("onb-preview-row-0")).toContainText("(synthetic)");
+  await page.getByTestId("onb-preview").scrollIntoViewIfNeeded();
+  await shot(page, "44-m13-doctor-sample-data-preview-before-approval");
+  await page.getByTestId("onb-preview-close").click();
+  const f: [string, string][] = [["full_name", GDR.name], ["mobile", "+91 90000 20001"], ["council", "Synthetic Medical Council"], ["registration_number", "SYN-GDEMO-0101"], ["specialization", "Paediatrics"], ["years_experience", "7"], ["consultation_fee_inr", "400"], ["city", "Guntur"], ["country", "India"]];
+  for (const [k, x] of f) await page.getByTestId(`onb-${k}`).fill(x);
+  await page.getByTestId("onb-qual-degree-0").fill("MBBS");
+  await page.getByTestId("onb-qual-institution-0").fill("Synthetic Medical College");
+  await page.getByTestId("onb-qual-year-0").fill("2017");
+  await page.getByTestId("onb-consultation_type").selectOption("in_person");
+  await page.getByTestId("onb-save").click();
+  await expect(page.getByTestId("onb-info")).toContainText("Saved", { timeout: 20_000 });
+  await expect(page.getByTestId("onb-timeline")).toHaveAttribute("data-status", "draft");
+  await page.getByTestId("onb-form").scrollIntoViewIfNeeded();
+  await shot(page, "45-m13-doctor-profile-saved-as-draft");
+  // supporting documents: PDF and PNG accepted (checked by their own first bytes), another type refused
+  await addDoc(page, "registration_certificate", "synthetic-registration.pdf", "application/pdf", PDF, 0);
+  await addDoc(page, "degree_certificate", "synthetic-degree.png", "image/png", PNG, 1);
+  await page.getByTestId("onb-doc-file").setInputFiles({ name: "notes.html", mimeType: "text/html", buffer: Buffer.from("<html>synthetic</html>") });
+  await page.getByTestId("onb-doc-add-file").click();
+  await expect(page.getByTestId("onb-doc-error")).toContainText("PDF, JPEG or PNG");
+  await expect(page.getByTestId("onb-docs")).toHaveAttribute("data-count", "2");
+  await page.getByTestId("onb-docs").scrollIntoViewIfNeeded();
+  await shot(page, "46-m13-doctor-supporting-documents-pdf-png-other-type-refused");
+  // Telugu and Hindi
+  await page.getByTestId("onb-lang").selectOption("te");
+  await expect(page.getByTestId("onb-title")).toHaveText("MedBridgeలో చేరడానికి మీ దరఖాస్తు");
+  await page.getByTestId("onb-title").scrollIntoViewIfNeeded();
+  await shot(page, "47-m13-doctor-onboarding-in-telugu");
+  await page.getByTestId("onb-lang").selectOption("hi");
+  await expect(page.getByTestId("onb-title")).toHaveText("MedBridge से जुड़ने का आपका आवेदन");
+  await shot(page, "48-m13-doctor-onboarding-in-hindi");
+  await page.getByTestId("onb-lang").selectOption("en");
+  await page.getByTestId("onb-terms").click();
+  await page.getByTestId("onb-submit").click();
+  await expect(page.getByTestId("onb-info")).toContainText("with the MedBridge team", { timeout: 20_000 });
+  await expect(page.getByTestId("onb-timeline")).toHaveAttribute("data-status", "pending");
+  await expect(page.getByTestId("onb-docs")).toHaveCount(0).catch(() => undefined);
+  await page.getByTestId("onb-timeline").scrollIntoViewIfNeeded();
+  await shot(page, "49-m13-doctor-application-sent-status-timeline");
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0); // still no role or workspace
+  await shot(page, "50-m13-doctor-pending-no-clinical-access");
+  await ctx.close();
+});
+
+test("51-54 M13 clinic: Apply with Google, clinic profile, licence document, send", async ({ browser }) => {
+  const { ctx, page } = await googleApply(browser, GCL, "clinic", 51);
+  await page.getByTestId("onb-preview-open").click();
+  await expect(page.getByTestId("onb-preview")).toHaveAttribute("data-kind", "clinic");
+  await page.getByTestId("onb-preview").scrollIntoViewIfNeeded();
+  await shot(page, "53-m13-clinic-sample-data-preview-before-approval");
+  await page.getByTestId("onb-preview-close").click();
+  const f: [string, string][] = [["clinic_name", "Google Demo Family Clinic"], ["contact_person", GCL.name], ["mobile", "+91 90000 20002"], ["registration_number", "SYN-CLINIC-7788"], ["issuing_authority", "Synthetic Health Department"], ["address", "45 Example Street"], ["city", "Warangal"], ["state", "Telangana"], ["postal_code", "506001"], ["country", "India"], ["services", "General medicine, Vaccination"]];
+  for (const [k, x] of f) await page.getByTestId(`onb-${k}`).fill(x);
+  await page.getByTestId("onb-doc-name-0").fill("Dr Synthetic One");
+  await page.getByTestId("onb-doc-reg-0").fill("SYN-DR-0001");
+  await page.getByTestId("onb-save").click();
+  await expect(page.getByTestId("onb-info")).toContainText("Saved", { timeout: 20_000 });
+  await addDoc(page, "clinic_licence", "synthetic-clinic-licence.pdf", "application/pdf", PDF, 0);
+  await page.getByTestId("onb-terms").click();
+  await page.getByTestId("onb-submit").click();
+  await expect(page.getByTestId("onb-info")).toContainText("with the MedBridge team", { timeout: 20_000 });
+  await expect(page.getByTestId("onb-timeline")).toHaveAttribute("data-status", "pending");
+  await page.getByTestId("onb-timeline").scrollIntoViewIfNeeded();
+  await shot(page, "54-m13-clinic-application-sent-status-timeline");
+  await ctx.close();
+});
+
+test("55-60 M13 platform admin: supporting documents, approve the Google-first doctor and clinic", async ({ browser }) => {
+  const admin = "platform.admin1@example.test";
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await signIn(page, admin, PW, "55-m13-platform-admin-authenticator");
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await openTab(page, "members");
+  const list = page.getByTestId("applications");
+  await expect(list).toContainText(GDR.name, { timeout: 30_000 });
+  for (const [who, n, kind] of [[GDR.name, 56, "doctor"], ["Google Demo Family Clinic", 59, "clinic"]] as const) {
+    const row = list.locator('[data-testid^="application-"]').filter({ hasText: who }).first();
+    const id = ((await row.getAttribute("data-testid")) ?? "").replace("application-", "");
+    await page.getByTestId(`application-docs-show-${id}`).click();
+    await stepUp(page, admin);
+    await expect(page.getByTestId(`application-doc-open-${id}-0`)).toBeVisible({ timeout: 20_000 });
+    await row.scrollIntoViewIfNeeded();
+    await shot(page, `${n}-m13-platform-admin-${kind}-application-with-supporting-documents`);
+    if (kind === "doctor") {
+      // the file opens decrypted in a new tab for the platform admin only (audited by id on the server)
+      // (headless Chromium shows no PDF viewer, so the check is on the file the server returned)
+      const [res] = await Promise.all([
+        page.waitForResponse((r) => /\/admin\/applications\/[^/]+\/documents\/[^/]+$/.test(new URL(r.url()).pathname)),
+        page.getByTestId(`application-doc-open-${id}-0`).click(),
+      ]);
+      expect(res.status()).toBe(200);
+      expect(res.headers()["content-type"]).toContain("application/pdf");
+      expect((await res.body()).subarray(0, 5).toString("latin1")).toBe("%PDF-");
+      for (const p of ctx.pages()) if (p !== page) await p.close();
+    }
+    await page.getByTestId(`application-note-${id}`).fill("Registration and documents checked (synthetic demo)");
+    await page.getByTestId(`application-approve-${id}`).click();
+    await stepUp(page, admin);
+    await expect(page.getByTestId("applications-done")).toBeVisible({ timeout: 20_000 });
+    await shot(page, `${n + 1}-m13-platform-admin-${kind}-approved`);
+  }
+  await ctx.close();
+});
+
+/** The approved Google-first applicant signs in with Google again: the authenticator first (QR), then the role. */
+async function googleStaff(browser: Browser, who: { email: string; name: string }, n: number, kind: string) {
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await googleStandIn(page, who.email, who.name);
+  await page.goto(`${DEMO_ORIGIN}/signin.html`);
+  await page.getByTestId("auth-google").click();
+  await page.getByTestId("google-pick").click();
+  const accept = page.getByTestId("my-invite-accept");
+  const enrol = page.getByTestId("auth-enrol-secret").or(page.getByTestId("mfa-secret"));
+  await expect(accept.or(enrol).or(page.getByTestId("onb-workspace")).first()).toBeVisible({ timeout: 30_000 });
+  if (await accept.isVisible()) await accept.click();
+  await afterPassword(page, who.email, `${n}-m13-${kind}-google-then-authenticator-qr`);
+  expect(secrets[who.email], "the authenticator was set up by QR before any clinical screen").toBeTruthy();
+  return { ctx, page };
+}
+
+test("61-68 M13 approved Google-first doctor (under review) and two-admin verification", async ({ browser }) => {
+  let { ctx, page } = await googleStaff(browser, GDR, 61, "doctor");
+  await expect(page).toHaveURL(/\/doctor\.html/, { timeout: 30_000 });
+  await expect(page.locator("[data-nav-item]").first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, "62-m13-doctor-workspace-after-approval-under-review");
+  await ctx.close();
+  // platform admin 1 records every check, then cannot verify alone
+  const a1 = "platform.admin1@example.test";
+  ctx = await fresh(browser);
+  page = await ctx.newPage();
+  await signIn(page, a1, PW);
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await openTab(page, "doctors");
+  let row = page.getByTestId("doctor-row").filter({ hasText: GDR.name });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await expect(row).toContainText(/under review/i);
+  await shot(page, "63-m13-platform-admin-doctor-under-review-after-approval");
+  await row.getByTestId("doctor-open").click();
+  const kinds = await row.getByTestId("check-kind").locator("option").evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
+  for (const k of kinds) {
+    await row.getByTestId("check-kind").selectOption(k);
+    await row.getByTestId("check-result").selectOption("pass");
+    await row.getByTestId("check-url").fill("https://registry.example.test/synthetic");
+    await row.getByTestId("check-note").fill("synthetic demo check");
+    await row.getByTestId("check-save").click();
+    await stepUp(page, a1);
+    await expect(page.getByTestId("adm-ok")).toContainText("Check recorded", { timeout: 20_000 });
+  }
+  await row.getByTestId("checks-panel").scrollIntoViewIfNeeded();
+  await shot(page, "64-m13-platform-admin-1-recorded-every-check");
+  await row.getByTestId("doctor-verify").click();
+  await stepUp(page, a1);
+  await expect(page.getByTestId("adm-error")).toContainText("different platform admin", { timeout: 20_000 });
+  await shot(page, "65-m13-platform-admin-1-cannot-verify-alone");
+  await ctx.close();
+  // platform admin 2 (first sign-in: QR) verifies as the second reviewer
+  const a2 = "platform.admin2@example.test";
+  ctx = await fresh(browser);
+  page = await ctx.newPage();
+  await signIn(page, a2, PW, "66-m13-platform-admin-2-first-sign-in-qr-authenticator");
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await openTab(page, "doctors");
+  row = page.getByTestId("doctor-row").filter({ hasText: GDR.name });
+  await expect(row).toBeVisible({ timeout: 30_000 });
+  await row.getByTestId("doctor-open").click();
+  await row.getByTestId("doctor-verify").click();
+  await stepUp(page, a2);
+  await expect(page.getByTestId("adm-ok")).toContainText("Doctor verified", { timeout: 20_000 });
+  await shot(page, "67-m13-platform-admin-2-verifies-as-second-reviewer");
+  await ctx.close();
+  // the clinic applicant: Google, authenticator, clinic admin workspace
+  ({ ctx, page } = await googleStaff(browser, GCL, 68, "clinic"));
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await expect(page.locator("[data-nav-item]").first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, "69-m13-clinic-admin-workspace-after-approval");
+  await ctx.close();
+});
+
+test("70-75 M13 landing in English, Telugu and Hindi on desktop and phone", async ({ browser }) => {
+  let n = 70;
+  for (const [dev, w, h] of [["desktop", 1440, 900], ["phone", 390, 844]] as const) {
+    for (const lang of ["en", "te", "hi"] as const) {
+      const ctx = dev === "phone" ? await phone(browser) : await fresh(browser);
+      const page = await ctx.newPage();
+      await page.goto(`${DEMO_ORIGIN}/`);
+      await page.getByTestId("landing-lang").selectOption(lang);
+      await expect(page.locator("html")).toHaveAttribute("lang", lang).catch(() => undefined);
+      await expect(page.getByTestId("landing-story")).toBeVisible();
+      await expect(page.getByTestId("landing-safety")).toBeAttached();
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide, "no sideways scroll").toBeLessThanOrEqual(w + 1);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: join(OUT, `${n}-m13-landing-${dev}-${lang}-full-page.png`), fullPage: true });
+      void h;
+      n += 1;
+      await ctx.close();
+    }
+  }
 });

@@ -165,12 +165,17 @@ export class HttpClient implements SaasClient {
     return r.text();
   }
 
-  /** M13 supporting documents: send one file as the request body (its own type), same auth as JSON calls. */
-  async upload<T>(path: string, file: Blob, contentType: string, retried = false): Promise<T> {
+  /** M13 supporting documents: send one file as the request body (its own type), same auth as JSON calls.
+   *  CI #259 (2026-12-23, iPhone 13 / WebKit): a Blob body is streamed from the file by WebKit and reached the
+   *  request with no bytes in view; the file is now read into memory first (at most 2 MB, checked on the page) and
+   *  those exact bytes are sent, the same on every browser and again on the one retry after a refresh. A file that
+   *  can no longer be read (moved, or an iOS picker copy gone) fails here, before any request. */
+  async upload<T>(path: string, file: Blob, contentType: string, retried = false, bytes?: ArrayBuffer): Promise<T> {
+    const body = bytes ?? (await file.arrayBuffer());
     const h: Record<string, string> = { "Content-Type": contentType };
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
-    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "POST", headers: h, body: file, credentials: "omit" });
-    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.upload<T>(path, file, contentType, true);
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "POST", headers: h, body, credentials: "omit" });
+    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.upload<T>(path, file, contentType, true, body);
     const json = await readJson(r);
     const bad = answerError(r, json);
     if (bad) throw bad;

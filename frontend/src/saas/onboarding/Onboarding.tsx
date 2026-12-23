@@ -313,8 +313,8 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
               <fieldset className="mb-3.5 grid gap-2 border-0 p-0" data-testid="onb-availability">
                 <legend className={LABEL}>{t("availability")}</legend>
                 {slots.map((s, i) => (
-                  <div key={i} className="grid grid-cols-[1fr_100px_100px] gap-2">
-                    <select className={INPUT} aria-label={`${t("day")} ${i + 1}`} value={s.day} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} data-testid={`onb-slot-day-${i}`}>
+                  <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_9.5rem_9.5rem]" data-testid={`onb-slot-${i}`}>
+                    <select className={`${INPUT} col-span-2 sm:col-span-1`} aria-label={`${t("day")} ${i + 1}`} value={s.day} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} data-testid={`onb-slot-day-${i}`}>
                       {DAYS.map((d) => <option key={d} value={d}>{t(d)}</option>)}
                     </select>
                     <input className={INPUT} type="time" aria-label={`${t("from")} ${i + 1}`} value={s.start} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} data-testid={`onb-slot-start-${i}`} />

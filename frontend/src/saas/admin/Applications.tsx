@@ -12,7 +12,7 @@ export interface ApplicationRow {
   id: string;
   kind: "doctor" | "clinic";
   email: string;
-  details: Record<string, string | number>;
+  details: Record<string, unknown>; // M13: onboarding details also hold lists (qualifications, availability, doctors)
   status: "pending" | "approved" | "rejected";
   created_at: string;
 }
@@ -118,7 +118,26 @@ const LABELS: Record<string, string> = {
   full_name: "Name", mobile: "Mobile", qualification: "Qualification", specialization: "Specialization", council: "Council", registration_number: "Registration number",
   years_experience: "Years of experience", practice_name: "Clinic or hospital", city: "City", country: "Country", consultation_type: "Consultation",
   clinic_name: "Clinic", contact_person: "Contact person", address: "Address", doctors_count: "Doctors", message: "Message",
+  // M13 onboarding workspace details (lists and numbers the M12 form did not send)
+  qualifications: "Qualifications", consultation_fee_inr: "Consultation fee (INR)", availability: "Availability", languages: "Languages",
+  issuing_authority: "Registration issued by", state: "State", postal_code: "Postal code", services: "Services", doctors: "Doctors at the clinic",
 };
+
+/** M13 demo finding (2026-12-23): onboarding details hold lists of objects (qualifications, availability, doctors),
+ *  which read "[object Object]" before. Each becomes words; an empty list or the flat copy of the list is hidden. */
+export function shownDetails(details: Record<string, unknown>): [string, unknown][] {
+  const quals = Array.isArray(details.qualifications) && details.qualifications.length > 0;
+  return Object.entries(details).filter(([k, v]) => v !== "" && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0) && !(k === "qualification" && quals));
+}
+const str = (x: unknown) => (x === null || x === undefined ? "" : String(x)).trim();
+function itemText(key: string, x: unknown): string {
+  if (x === null || typeof x !== "object") return str(x);
+  const o = x as Record<string, unknown>;
+  if (key === "availability") return `${str(o.day).slice(0, 1).toUpperCase()}${str(o.day).slice(1)} ${str(o.start)} to ${str(o.end)}`.trim();
+  if (key === "qualifications") return [o.degree, o.institution, o.year].map(str).filter(Boolean).join(", ");
+  if (key === "doctors") return o.registration_number ? `${str(o.name)} (${str(o.registration_number)})` : str(o.name);
+  return Object.entries(o).map(([k, v]) => `${k}: ${str(v)}`).join(", ");
+}
 
 /** M12 follow-up (demo b): a detail as a person reads it; the stored consultation_type codes get words. */
 export function detailText(lang: Lang, key: string, value: unknown): string {
@@ -127,6 +146,8 @@ export function detailText(lang: Lang, key: string, value: unknown): string {
     if (value === "in_person") return tx(lang, "modeInPerson");
     if (value === "both") return tx(lang, "modeBoth");
   }
+  if (Array.isArray(value)) return value.map((x) => itemText(key, x)).filter(Boolean).join(key === "availability" || key === "qualifications" || key === "doctors" ? "; " : ", ");
+  if (value !== null && typeof value === "object") return itemText(key, value);
   return String(value);
 }
 
@@ -167,7 +188,7 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
             <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14.5px]">
               <dt className="font-semibold">Email</dt>
               <dd className="m-0 break-all">{r.email}</dd>
-              {Object.entries(r.details).filter(([, v]) => v !== "" && v !== null).map(([k, v]) => (
+              {shownDetails(r.details).map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="font-semibold">{LABELS[k] ?? k}</dt>
                   <dd className="m-0 break-words">{detailText(lang, k, v)}</dd>

@@ -180,3 +180,26 @@ describe("HttpClient resume after a reload (DEC-7)", () => {
     expect(c.signedIn).toBe(false);
   });
 });
+
+describe("HttpClient upload (M13 supporting documents, CI #259)", () => {
+  it("sends the file's own bytes (not a streamed Blob) with its type, and the same bytes again after one refresh", async () => {
+    const calls = fakeFetch([
+      { status: 200, body: { access_token: "a1", csrf_token: "c1", aal: "aal1", mfa: "not_required" } },
+      { status: 401, body: { error: "unauthenticated" } },
+      { status: 200, body: { access_token: "a2", csrf_token: "c2", aal: "aal1", mfa: "not_required" } },
+      { status: 201, body: { id: "d1" } },
+    ]);
+    const c = new HttpClient("https://api.test");
+    await c.verifyOtp("ch", "123456");
+    const file = new Blob(["%PDF-1.4 synthetic"], { type: "application/pdf" });
+    expect(await c.upload("/onboarding/doctor/documents?label=other", file, "application/pdf")).toEqual({ id: "d1" });
+    const sent = calls.filter((x) => x.url.endsWith("/onboarding/doctor/documents?label=other"));
+    expect(sent).toHaveLength(2);
+    for (const x of sent) {
+      expect(x.init.body).toBeInstanceOf(ArrayBuffer);
+      expect(new TextDecoder().decode(new Uint8Array(x.init.body as ArrayBuffer))).toBe("%PDF-1.4 synthetic");
+      expect(hdr(x)["Content-Type"]).toBe("application/pdf");
+    }
+    expect(hdr(sent[1]).Authorization).toBe("Bearer a2");
+  });
+});

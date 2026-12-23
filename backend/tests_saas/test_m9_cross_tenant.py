@@ -37,7 +37,7 @@ STRANGER_VISIBLE = {"users", "memberships", "tenants"}  # doctors and slots: pub
 PUBLIC_ROWS = {"doctors": "status = 'verified'", "slots": "status = 'open'", "flag_overrides": "tenant_id IS NULL"}
 # M9 revoke (0024): tables the API role has no privilege on at all (stronger than seeing no rows). Each is
 # listed by name and asserted to be unreadable, so a table can only be here on purpose.
-NO_API_ACCESS = {"revocation_records"}
+NO_API_ACCESS = {"revocation_records", "onboarding_drafts", "onboarding_documents"}  # M13 0054/0055: reached only through definer functions
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 

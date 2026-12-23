@@ -6,8 +6,8 @@
 #      the one-origin https proxy 4790 (scripts/review-tls-proxy.mjs)
 #   3. runs frontend/e2e-demo/demo.spec.ts (playwright.demo.config.ts, chromium, 1 worker) under the shared
 #      Playwright lock, screenshots to DEMO_OUT
-#   4. builds DEMO_OUT/M12-END-TO-END-DEMO.pdf (scripts/demo/make_pdf.py, report from DEMO_REPORT if set)
-# Usage: DEMO_OUT=/path/to/out [DEMO_SKIP_BUILD=1] [DEMO_RESET=1] bash scripts/demo/capture.sh
+#   4. builds DEMO_OUT/$DEMO_PDF_NAME (default M13-END-TO-END-DEMO.pdf; scripts/demo/make_pdf.py, report from DEMO_REPORT if set)
+# Usage: DEMO_OUT=/path/to/out [DEMO_SKIP_BUILD=1] [DEMO_RESET=1] [PWGREP=title-regex] bash scripts/demo/capture.sh
 # DEMO_RESET=1 restarts the API stack (fresh seeded database); otherwise a stack already listening is reused.
 # Never production: every address is 127.0.0.1 and the spec refuses any other origin.
 set -euo pipefail
@@ -56,9 +56,9 @@ fi
 cd "$FE"
 export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/workspace/.tools/pw}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-/workspace/.tools/libs/usr/lib/aarch64-linux-gnu}" DEMO_OUT="$OUT"
 set +e
-flock /workspace/work/mbsaas/pw.lock npx playwright test -c playwright.demo.config.ts --workers 1 > "$LOGS/demo.log" 2>&1
+flock /workspace/work/mbsaas/pw.lock npx playwright test -c playwright.demo.config.ts --workers 1 ${PWGREP:+-g "$PWGREP"} > "$LOGS/demo.log" 2>&1
 rc=$?
 set -e
 echo "demo spec exit $rc (log $LOGS/demo.log)"
-"$PY" "$ROOT/scripts/demo/make_pdf.py" --shots "$OUT" --out "$OUT/M12-END-TO-END-DEMO.pdf" ${DEMO_REPORT:+--report "$DEMO_REPORT"}
+"$PY" "$ROOT/scripts/demo/make_pdf.py" --shots "$OUT" --out "$OUT/${DEMO_PDF_NAME:-M13-END-TO-END-DEMO.pdf}" ${DEMO_REPORT:+--report "$DEMO_REPORT"}
 exit $rc

@@ -218,6 +218,9 @@ def test_directory_is_public_and_lists_only_verified_doctors_for_the_environment
     as_user(owner, U["asha"], T["platform"])
     assert owner.execute("SELECT jsonb_array_length(mb.pt_directory('prod'))").fetchone()[0] == 0
     owner.execute("RESET ROLE")
+    # set-up as an owner-run script, with no signed-in person left in the session: 0053's insert guard refuses a
+    # verified doctors row from any request context (app.user_id set), which as_user() above left behind
+    owner.execute("SELECT set_config('app.user_id', '', false), set_config('app.tenant_id', '', false)")
     tid, uid, did = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
     owner.execute("INSERT INTO mb.tenants (id, kind, name, slug, is_synthetic) VALUES (%s, 'clinic', 'Real Test Clinic', %s, false)", (tid, "real-" + tid[:8]))
     owner.execute(

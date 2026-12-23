@@ -29,6 +29,8 @@ export SAAS_ALLOWED_ORIGINS="$WEB" SAAS_TRUSTED_PROXIES=127.0.0.1/32 SAAS_TRUSTE
 export SAAS_APP_BASE_URL="$WEB"
 export SAAS_FLAG_PUBLIC_REGISTRATION=public SAAS_PUBLIC_REGISTRATION_APPROVAL="local demo only (synthetic, 2026-12-22)"
 export SAAS_FLAG_DOCTOR_APPLICATIONS=on SAAS_FLAG_CLINIC_APPLICATIONS=on
+# M13 (2026-12-23, local demo only): Google-first doctor and clinic onboarding with supporting documents
+export SAAS_FLAG_PROFESSIONAL_ONBOARDING=on
 export SAAS_FLAG_GOOGLE_SIGNIN=on SAAS_GOOGLE_CLIENT_ID="$CLIENT_ID" SAAS_GOOGLE_CLIENT_SECRET=demo-local-secret-not-real
 export SAAS_GOOGLE_SIGNIN_REDIRECT_URI="$WEB/patient.html"
 export SAAS_GOOGLE_TOKEN_URL="http://127.0.0.1:$G_PORT/token" SAAS_GOOGLE_JWKS_URL="http://127.0.0.1:$G_PORT/certs" SAAS_GOOGLE_ISSUER="https://fake-google.example.test"
@@ -42,7 +44,7 @@ SAAS_ENV=test "$PY" -m medbridge.saas.migrate --reset > /dev/null
 import os, psycopg
 from medbridge.saas.review import hash_password
 pw = os.environ.get("DEMO_PASSWORD", "Demo-only-pass-2026!")
-people = ["asha.patient@example.test", "meena.family@example.test", "kiran.doctor@example.test", "clinic.admin@example.test", "platform.admin1@example.test"]
+people = ["asha.patient@example.test", "meena.family@example.test", "kiran.doctor@example.test", "clinic.admin@example.test", "platform.admin1@example.test", "platform.admin2@example.test"]  # admin2: the second reviewer (M13 two-admin verification)
 with psycopg.connect(os.environ["SAAS_DATABASE_URL"], autocommit=True) as c:
     for e in people:
         c.execute("INSERT INTO mb_auth.passwords (user_id, hash, set_reason) SELECT id, %s, 'register' FROM mb.users WHERE email = %s ON CONFLICT (user_id) DO UPDATE SET hash = EXCLUDED.hash", (hash_password(pw), e))
