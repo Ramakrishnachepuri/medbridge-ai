@@ -231,3 +231,40 @@ def test_neondb_cleanup_only_runs_as_neondb_owner_on_neondb_with_the_confirmatio
     assert "DROP SCHEMA IF EXISTS mb, mb_auth, mb_gate, mb_meta CASCADE" in sql
     assert "DROP DATABASE" not in sql.upper() and "mb_owner'" not in sql.split("ARRAY[")[1].split("]")[0]
     assert "m.admin_option" in sql  # only roles neondb_owner itself created
+
+
+def _options_check():
+    """The python one-liner section 12 runs on GET /api/v2/auth/options, taken from the script itself."""
+    import re
+
+    text = (PROD / "post-production-checks.sh").read_text()
+    m = re.search(r"python3 -c '(import json,sys; d=json\.load\(open\(sys\.argv\[1\]\)\); g=d\.get\(\"google\"[^']+)' \"\$tmp/b\" \"\$EXPECT_GOOGLE\"", text)
+    assert m, "section 12 options check not found"
+    return m.group(1)
+
+
+def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
+    """M13: EXPECT_GOOGLE=on wants Google on in redirect mode with a client id; off (default) wants it off. In
+    both modes registration, patient onboarding, password reset, passkeys, Calendar and Meet must be off."""
+    import json
+    import subprocess
+    import sys
+
+    code = _options_check()
+    base = {"registration": "off", "password_sign_in": True, "password_reset": False, "patient_onboarding": False,
+            "passkeys": {"enabled": False, "rp_id": None}, "google_calendar": False, "google_meet": False, "video_fallback": "none"}
+    on = {**base, "google": {"enabled": True, "client_id": "123-x.apps.googleusercontent.com", "mode": "redirect"}}
+    off = {**base, "google": {"enabled": False, "client_id": None, "mode": None}}
+
+    def run(doc, mode):
+        f = tmp_path / "b.json"
+        f.write_text(json.dumps(doc))
+        return subprocess.run([sys.executable, "-c", code, str(f), mode], check=False).returncode
+
+    assert run(off, "off") == 0 and run(on, "on") == 0
+    assert run(on, "off") == 1 and run(off, "on") == 1
+    assert run({**on, "google": {**on["google"], "mode": "script"}}, "on") == 1
+    for bad in ({"registration": "public"}, {"patient_onboarding": True}, {"password_reset": True}, {"google_meet": True}):
+        assert run({**on, **bad}, "on") == 1, bad
+        assert run({**off, **bad}, "off") == 1, bad
+    assert _bash(str(PROD / "post-production-checks.sh"), env={"EXPECT_GOOGLE": "maybe"}).returncode == 2

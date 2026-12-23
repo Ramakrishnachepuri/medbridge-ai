@@ -1,5 +1,5 @@
 """render.production.yaml guard (M10 final, track PROD): the production Blueprint stays $0, holds no secret value,
-keeps every switch OFF, cannot deploy by itself, and can never touch the live v1.1.1 API (render.yaml) or the
+keeps every switch OFF (Google sign-in is owner-set, sync: false, M13), cannot deploy by itself, and can never touch the live v1.1.1 API (render.yaml) or the
 review services (render.review.yaml).
 
 Run: python -m pytest tests_render -v   (needs only pyyaml + pytest)
@@ -24,7 +24,6 @@ PAID_KEYS = {"preDeployCommand", "disk", "disks", "scaling", "numInstances", "re
 SECRET_WORDS = ("SECRET", "KEY", "TOKEN", "PASSWORD", "PASSPHRASE", "DATABASE_URL")
 FLAGS_OFF = {
     "SAAS_FLAG_PUBLIC_REGISTRATION": "off",
-    "SAAS_FLAG_GOOGLE_SIGNIN": "off",
     "SAAS_FLAG_PASSKEYS": "off",
     "SAAS_FLAG_GOOGLE_CALENDAR": "off",
     "SAAS_FLAG_REAL_PATIENT_ONBOARDING": "off",
@@ -42,6 +41,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_DOCTOR_APPLICATIONS": "off",
     "SAAS_FLAG_CLINIC_APPLICATIONS": "off",
 }
+# M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
+OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")
 PP = "camera=(self), geolocation=(), microphone=(self), payment=()"
 
 
@@ -153,14 +154,14 @@ def test_every_switch_off(bp):
     env = {k: e.get("value") for k, e in _env(_svc(bp, "medbridge-saas-api")).items()}
     for k, want in FLAGS_OFF.items():
         assert env.get(k) == want, f"{k} must be {want}"
-    assert not [k for k in env if k.startswith("SAAS_GOOGLE") or k.startswith("SAAS_WEBAUTHN") or k == "SAAS_PUBLIC_REGISTRATION_APPROVAL"]
+    assert not [k for k in env if (k.startswith("SAAS_GOOGLE") and k not in OWNER_SET) or k.startswith("SAAS_WEBAUTHN") or k == "SAAS_PUBLIC_REGISTRATION_APPROVAL"]
 
 
 def test_every_switch_flags_py_reads_is_pinned_off(bp):
     """A switch added to flags.py later must be pinned off here too: the Blueprint never relies on a default.
     Read from the source text (this job installs no API dependencies)."""
     src = (ROOT / "backend/medbridge/saas/flags.py").read_text()
-    switches = set(re.findall(r'_bool\("([A-Z_]+)"\)', src)) | {"SAAS_FLAG_PUBLIC_REGISTRATION", "SAAS_EMAIL_SENDER", "SAAS_VIDEO_FALLBACK"}
+    switches = (set(re.findall(r'_bool\("([A-Z_]+)"\)', src)) | {"SAAS_FLAG_PUBLIC_REGISTRATION", "SAAS_EMAIL_SENDER", "SAAS_VIDEO_FALLBACK"}) - set(OWNER_SET)
     assert {"SAAS_FLAG_GOOGLE_MEET", "SAAS_FLAG_RESEND_WEBHOOKS", "SAAS_FLAG_REAL_PATIENT_ONBOARDING", "PROD_VERIFICATION_ACCOUNTS"} <= switches
     assert switches <= set(FLAGS_OFF), f"not pinned off in FLAGS_OFF: {sorted(switches - set(FLAGS_OFF))}"
     env = {k: e.get("value") for k, e in _env(_svc(bp, "medbridge-saas-api")).items()}
@@ -199,7 +200,7 @@ def test_flags_from_the_blueprint_load_all_off_in_prod(bp, monkeypatch):
 
 # M12 follow-up (owner 2026-12-22 22:58 CST): Continue with Google for an owner-only test. The owner sets
 # SAAS_FLAG_GOOGLE_SIGNIN=on and SAAS_GOOGLE_SIGNIN_REDIRECT_URI by hand in Render (client id and secret are
-# already there); the yaml keeps every switch pinned off and is NOT changed for it.
+# already there). M13: those four keys are `sync: false` in the yaml (owner-set, never pinned).
 OWNER_GOOGLE = {
     "SAAS_FLAG_GOOGLE_SIGNIN": "on",
     "SAAS_GOOGLE_SIGNIN_REDIRECT_URI": "https://medbridge.rsprsai.com/patient.html",
@@ -237,18 +238,60 @@ def test_prod_accepts_google_on_with_the_redirect_at_the_patient_page_and_everyt
             flags.load("prod")
 
 
-def test_the_yaml_pins_google_off_and_does_not_hold_the_owner_keys(bp):
-    """Reported, not changed (owner rule): a Blueprint sync puts SAAS_FLAG_GOOGLE_SIGNIN back to the pinned "off";
-    the redirect, client id and secret are not in the yaml, so a sync keeps them (Render preserves keys the file
-    does not list). With the redirect kept and the flag reset to off, start-up refuses (next test): after any
-    Blueprint sync the owner sets the flag on again, or removes the redirect, before deploying."""
+def test_google_is_owner_set_sync_false_never_pinned_and_holds_no_value(bp):
+    """M13 permanent Blueprint fix: the yaml no longer pins SAAS_FLAG_GOOGLE_SIGNIN (production has it on by the
+    owner's hand). The flag, the redirect, the client id and the secret are all `sync: false` with no value, so a
+    Blueprint sync never resets one of them without the others."""
     env = {e["key"]: e for e in _svc(bp, "medbridge-saas-api")["envVars"]}
-    assert env["SAAS_FLAG_GOOGLE_SIGNIN"]["value"] == "off"
-    for k in ("SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET"):
-        assert k not in env
+    for k in OWNER_SET:
+        assert env[k] == {"key": k, "sync": False}, (k, env[k])
 
 
-def test_after_a_blueprint_sync_resets_the_flag_the_kept_redirect_stops_start_up(bp, monkeypatch):
+def test_registration_and_patient_onboarding_stay_pinned_off(bp):
+    """Whatever the owner sets for Google, a sync puts public registration, real patient onboarding, the doctor
+    and clinic applications and the email sender back to their pinned values: Google can never create a patient
+    account on production through the Blueprint."""
+    env = {e["key"]: e for e in _svc(bp, "medbridge-saas-api")["envVars"]}
+    for k, want in (
+        ("SAAS_FLAG_PUBLIC_REGISTRATION", "off"),
+        ("SAAS_FLAG_REAL_PATIENT_ONBOARDING", "off"),
+        ("SAAS_FLAG_DOCTOR_APPLICATIONS", "off"),
+        ("SAAS_FLAG_CLINIC_APPLICATIONS", "off"),
+        ("SAAS_EMAIL_SENDER", "none"),
+    ):
+        assert env[k].get("value") == want and "sync" not in env[k], k
+    assert "SAAS_PUBLIC_REGISTRATION_APPROVAL" not in env
+
+
+def _after_sync(bp, owner_values: dict) -> dict:
+    """What Render holds after a Blueprint sync: pinned values from the yaml, `sync: false` keys keep the
+    owner's value (or stay unset), keys the yaml does not list keep whatever was there."""
+    out = dict(owner_values)
+    for e in _svc(bp, "medbridge-saas-api")["envVars"]:
+        if "value" in e:
+            out[e["key"]] = str(e["value"])
+    return out
+
+
+@pytest.mark.parametrize("owner_values", [OWNER_GOOGLE, {}], ids=["google-on", "google-unset"])
+def test_a_blueprint_sync_never_leaves_the_redirect_with_the_flag_off(bp, monkeypatch, owner_values):
+    from medbridge.saas import flags
+
+    after = _after_sync(bp, owner_values)
+    assert after.get("SAAS_FLAG_GOOGLE_SIGNIN") == owner_values.get("SAAS_FLAG_GOOGLE_SIGNIN")
+    assert after.get("SAAS_GOOGLE_SIGNIN_REDIRECT_URI") == owner_values.get("SAAS_GOOGLE_SIGNIN_REDIRECT_URI")
+    for k in list(os.environ):
+        if k.startswith("SAAS_") or k in ("RESEND_API_KEY",):
+            monkeypatch.delenv(k, raising=False)
+    for k, v in after.items():
+        monkeypatch.setenv(k, v)
+    f = flags.load("prod")  # starts in both cases
+    assert f.google_signin is bool(owner_values)
+    assert f.registration == "off" and not f.real_patient_onboarding and not f.patient_accounts
+
+
+def test_the_start_up_guard_still_refuses_the_redirect_with_the_flag_off(bp, monkeypatch):
+    """The fail-closed start-up rule stays (a hand edit could still make that state); the Blueprint just never does."""
     from medbridge.saas import flags
 
     _blueprint_env(bp, monkeypatch, **{k: v for k, v in OWNER_GOOGLE.items() if k != "SAAS_FLAG_GOOGLE_SIGNIN"})

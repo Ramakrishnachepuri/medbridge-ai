@@ -130,8 +130,19 @@ services:
       # ---- every switch OFF (owner rule 2026-12-18 22:55: real patient onboarding off) ----
       - key: SAAS_FLAG_PUBLIC_REGISTRATION
         value: "off"
+      # M13 Blueprint fix (owner 2026-12-23): Continue with Google is owner-set in Render, never pinned here.
+      # The flag and the redirect, client id and secret are all sync: false, so a Blueprint sync keeps the
+      # owner's values together (never "flag off, redirect still set", which stops start-up). A new Blueprint
+      # asks for them; leave all four empty for Google off. Google never gives a role and never skips the
+      # authenticator; registration and real patient onboarding stay pinned off below and above.
       - key: SAAS_FLAG_GOOGLE_SIGNIN
-        value: "off"
+        sync: false
+      - key: SAAS_GOOGLE_SIGNIN_REDIRECT_URI
+        sync: false
+      - key: SAAS_GOOGLE_CLIENT_ID
+        sync: false
+      - key: SAAS_GOOGLE_CLIENT_SECRET
+        sync: false
       - key: SAAS_FLAG_PASSKEYS
         value: "off"
       - key: SAAS_FLAG_GOOGLE_CALENDAR

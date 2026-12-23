@@ -33,12 +33,16 @@ API="${API:-https://medbridge-saas-api.onrender.com}"
 ORIGIN="${ORIGIN:-$WEB}"
 EXPECT_ENV="${EXPECT_ENV:-prod}"
 ROBOTS="${ROBOTS:-noindex}"
+# M13: Continue with Google is owner-set (render.production.yaml sync: false). EXPECT_GOOGLE=off (default) wants it
+# off; EXPECT_GOOGLE=on wants it on in redirect mode with a client id. Everything else stays off either way.
+EXPECT_GOOGLE="${EXPECT_GOOGLE:-off}"
 UA="MedBridge-post-production-check/1.0"
 fails=0; passes=0
 pass() { echo "PASS $*"; passes=$((passes + 1)); }
 fail() { echo "FAIL $*"; fails=$((fails + 1)); }
 info() { echo "INFO $*"; }
 case "$ROBOTS" in noindex | index) ;; *) echo "ROBOTS must be noindex or index"; exit 2 ;; esac
+case "$EXPECT_GOOGLE" in off | on) ;; *) echo "EXPECT_GOOGLE must be off or on"; exit 2 ;; esac
 case "$WEB$API$ORIGIN" in *http://*) echo "refusing: https only"; exit 2 ;; esac
 LOCAL=0; K=()
 case "$WEB" in https://127.0.0.1:*)
@@ -215,11 +219,11 @@ if [ -n "$a1" ]; then get "$WEB$a1" > /dev/null; case "$(hdr cache-control)" in 
 
 # 12. every integration flag and public registration OFF (public, no secret)
 c=$(get "$WEB/api/v2/auth/options")
-if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); ok = d.get("registration")=="off" and d.get("google",{}).get("enabled") is False and d.get("google",{}).get("client_id") is None and d.get("passkeys",{}).get("enabled") is False and d.get("google_calendar") is False and d.get("password_sign_in") is True and d.get("password_reset") is False and d.get("patient_onboarding") is False and d.get("google_meet") is False and d.get("video_fallback") == "none"; sys.exit(0 if ok else 1)' "$tmp/b" 2> /dev/null; then
+if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); g=d.get("google",{}); want=sys.argv[2]=="on"; google_ok = (g.get("enabled") is True and g.get("mode")=="redirect" and isinstance(g.get("client_id"),str) and g.get("client_id","").endswith(".apps.googleusercontent.com")) if want else (g.get("enabled") is False and g.get("client_id") is None); ok = google_ok and d.get("registration")=="off" and d.get("passkeys",{}).get("enabled") is False and d.get("google_calendar") is False and d.get("password_sign_in") is True and d.get("password_reset") is False and d.get("patient_onboarding") is False and d.get("google_meet") is False and d.get("video_fallback") == "none"; sys.exit(0 if ok else 1)' "$tmp/b" "$EXPECT_GOOGLE" 2> /dev/null; then
   # PROD-B1 (AUTH_PROVIDER=local): MedBridge's own password sign-in is ON on production; password reset by email is off
   # (SAAS_EMAIL_SENDER none, D3); real patient onboarding, Google Meet and the video fallback are off
-  pass "flags: registration off, Google sign-in off, passkeys off, Google Calendar and Meet off, patient onboarding off, password sign-in on (PROD-B1), password reset off (no email, D3)"
-else fail "auth options $c: $(head -c 300 "$tmp/b") (want every switch off)"; fi
+  pass "flags: registration off, Google sign-in $EXPECT_GOOGLE (EXPECT_GOOGLE), passkeys off, Google Calendar and Meet off, patient onboarding off, password sign-in on (PROD-B1), password reset off (no email, D3)"
+else fail "auth options $c: $(head -c 300 "$tmp/b") (want Google $EXPECT_GOOGLE and every other switch off)"; fi
 
 # 13. legacy v1.1.1 rollback prerequisites (same origin keeps the device records; ROLLBACK-REHEARSAL.md)
 c=$(get "$WEB/sw.js")
