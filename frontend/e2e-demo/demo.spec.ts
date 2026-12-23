@@ -57,14 +57,25 @@ async function firstProfile(page: Page, name: string, shotName?: string) {
   return true;
 }
 
-/** A fresh authenticator code (never one already used: the server accepts each step once). */
+/** A fresh authenticator code (never one already used: the server accepts each step once). The server also
+ *  allows each account 5 authenticator tries in any 5 minutes, successful ones included (auth.py LIMITS
+ *  totp_user = (5, 300)); the full demo signs the same platform admin in again and again, so before a sixth code
+ *  inside 5 minutes it waits until the oldest of the last five is out of that window (demo only, not CI). */
 const usedStep: Record<string, number> = {};
+const usedAt: Record<string, number[]> = {};
+const TOTP_MAX = 5;
+const TOTP_WINDOW_MS = 300_000;
 async function totp(secret: string): Promise<string> {
+  const recent = (usedAt[secret] ?? []).filter((t) => t > Date.now() - TOTP_WINDOW_MS);
+  if (recent.length >= TOTP_MAX) {
+    await new Promise((r) => setTimeout(r, recent[recent.length - TOTP_MAX] + TOTP_WINDOW_MS + 5_000 - Date.now()));
+  }
   let step = Math.floor(Date.now() / 30_000);
   if (usedStep[secret] !== undefined && step <= usedStep[secret]) {
     await new Promise((r) => setTimeout(r, (usedStep[secret] + 1) * 30_000 - Date.now() + 1500));
     step = Math.floor(Date.now() / 30_000);
   }
+  usedAt[secret] = [...recent, Date.now()];
   usedStep[secret] = step;
   return codeAt(secret.replace(/\s+/g, ""), step);
 }
@@ -625,6 +636,9 @@ async function googleStaff(browser: Browser, who: { email: string; name: string 
 }
 
 test("61-68 M13 approved Google-first doctor (under review) and two-admin verification", async ({ browser }) => {
+  // platform admin 1 used its authenticator 5 times in the previous minutes (55-60), so its sign-in here may wait
+  // for the server's 5-tries-in-5-minutes window (see totp()); the wait is part of this test's time.
+  test.setTimeout(240_000 + 330_000);
   let { ctx, page } = await googleStaff(browser, GDR, 61, "doctor");
   await expect(page).toHaveURL(/\/doctor\.html/, { timeout: 30_000 });
   await expect(page.locator("[data-nav-item]").first()).toBeVisible({ timeout: 30_000 });

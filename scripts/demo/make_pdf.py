@@ -40,7 +40,14 @@ def parts_of(p: Path, box_w: float, box_h: float) -> list:
         return [im]
     phone = iw < 1000
     sh = int(iw * 844 / 390) if phone else int(iw * box_h / box_w)
-    slices = [im.crop((0, y, iw, min(ih, y + sh))) for y in range(0, ih, sh)]
+    slices = []
+    for y in range(0, ih, sh):
+        piece = im.crop((0, y, iw, min(ih, y + sh)))
+        if piece.size[1] < sh:  # the last, shorter slice keeps the scale of the others, top-aligned on white
+            full = Image.new(piece.mode, (iw, sh), "white")
+            full.paste(piece, (0, 0))
+            piece = full
+        slices.append(piece)
     if not phone:
         return slices
     return [slices[i : i + 3] for i in range(0, len(slices), 3)]
@@ -94,7 +101,8 @@ def main() -> None:
                 c.drawString(30, H - 32, f"{title_of(p.stem)} (continued)")
             cols = part if isinstance(part, list) else [part]
             gap = 12
-            cw = (box_w - gap * (len(cols) - 1)) / len(cols)
+            n = 3 if isinstance(part, list) else 1  # phone slices: always three columns, so every slice has one scale
+            cw = (box_w - gap * (n - 1)) / n
             for j, im in enumerate(cols):
                 img = ImageReader(im)
                 iw, ih = img.getSize()
