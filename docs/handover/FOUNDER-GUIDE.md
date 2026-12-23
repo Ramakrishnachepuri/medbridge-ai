@@ -63,20 +63,23 @@ the workspaces that account is allowed to see. Detailed guides: [PATIENT-FAMILY-
  People's browsers
         |
         v
- medbridge.rsprsai.com  (Namecheap DNS: CNAME to the Render web site)
+ medbridge.rsprsai.com   (Namecheap DNS: CNAME to the Render web site)
         |
         v
  Render workspace "MedBridge Production" (Hobby, no card)
-   medbridge-web       static web site (landing page, sign-in, five workspaces, v1.1.1 at /records/)
+   medbridge-web         static site: landing page, sign-in,
+     |                   five workspaces, v1.1.1 at /records/
      | /api/* forwarded on the same site
      v
-   medbridge-saas-api  MedBridge API (Python, FastAPI)
+   medbridge-saas-api    MedBridge API (Python, FastAPI)
         |
         v
- Neon project medbridge-prod-pg16 (Free, PostgreSQL 16, Singapore), database "medbridge"
+ Neon project medbridge-prod-pg16 (Free, PostgreSQL 16, Singapore)
+   database "medbridge"
 
- v1.1.1 at /records/  -->  its own assistant API "medbridge-api" on Render (medbridge-api-f8n7.onrender.com)
- GitHub Pages still serves v1.1.1 from branch main: the full rollback target
+ v1.1.1 at /records/ --> its own assistant API "medbridge-api" on Render
+                         (medbridge-api-f8n7.onrender.com)
+ GitHub Pages still serves v1.1.1 from branch main (full rollback target)
 ```
 
 | Piece | Where | What it is |
