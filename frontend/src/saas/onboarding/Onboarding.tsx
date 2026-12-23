@@ -2,16 +2,26 @@
 // usually one made by Continue with Google from "Apply as a doctor / clinic". The person keeps a draft, sends it
 // to the MedBridge team (the platform admin's Applications list) and follows what happens next. Nothing here
 // gives access: only a platform admin's approval gives a role, a doctor is then checked by two different
-// MedBridge reviewers, and every clinical role needs an authenticator app. English only for now (Telugu and
-// Hindi follow with the human translation review). Renders nothing when the server does not offer onboarding.
+// MedBridge reviewers, and every clinical role needs an authenticator app. English, Telugu and Hindi (onbText.ts).
+// Supporting documents (PDF, JPEG, PNG, 2 MB, 5 a kind; migration 0055) are sent sealed with the application.
+// Renders nothing when the server does not offer onboarding.
 import { useEffect, useState } from "react";
 import { Button, Checkbox, Note, TextField } from "../ds/components";
 import { INPUT, LABEL } from "../ds/tokens";
+import type { Lang } from "../shell/i18n";
+import { LANGS, rememberLang, storedLang } from "../shell/prefs";
 import { ApiError } from "../types";
-import type { Details, Mine, MyApplication, OnboardingApi, OnboardKind } from "./api";
+import { DOC_MAX_BYTES, DOC_MAX_COUNT, DOC_TYPES, type DocLabel, type Details, type Mine, type MyApplication, type MyDocument, type OnboardingApi, type OnboardKind } from "./api";
+import { onbT, type OnbKey } from "./onbText";
 import { stepsFor } from "./steps";
 
-const DAYS: [string, string][] = [["mon", "Monday"], ["tue", "Tuesday"], ["wed", "Wednesday"], ["thu", "Thursday"], ["fri", "Friday"], ["sat", "Saturday"], ["sun", "Sunday"]];
+const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+const LANG_NAME: Record<Lang, string> = { en: "English", te: "తెలుగు", hi: "हिन्दी" };
+const DOC_LABELS: Record<OnboardKind, [DocLabel, OnbKey][]> = {
+  doctor: [["registration_certificate", "lblRegistration"], ["degree_certificate", "lblDegree"], ["identity_proof", "lblIdentity"], ["other", "lblOther"]],
+  clinic: [["clinic_licence", "lblLicence"], ["registration_certificate", "lblRegistration"], ["identity_proof", "lblIdentity"], ["other", "lblOther"]],
+};
+const LABEL_KEY: Record<DocLabel, OnbKey> = { registration_certificate: "lblRegistration", degree_certificate: "lblDegree", identity_proof: "lblIdentity", clinic_licence: "lblLicence", other: "lblOther" };
 type Qual = { degree: string; institution: string; year: string };
 type Slot = { day: string; start: string; end: string };
 type Doc = { name: string; registration_number: string };
@@ -20,9 +30,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ?
 const num = (v: string) => (v.trim() === "" ? null : Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : null);
 const listOf = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
 
-function Timeline({ kind, a, draftSaved, mfa }: { kind: OnboardKind; a?: MyApplication; draftSaved: boolean; mfa: boolean }) {
-  const steps = stepsFor(kind, a, draftSaved, mfa);
-  const mark = { done: "Done", now: "In progress", todo: "Next", stopped: "Closed" } as const;
+function Timeline({ kind, a, draftSaved, mfa, lang }: { kind: OnboardKind; a?: MyApplication; draftSaved: boolean; mfa: boolean; lang: Lang }) {
+  const steps = stepsFor(kind, a, draftSaved, mfa, lang);
+  const mark = { done: onbT("mkDone", lang), now: onbT("mkNow", lang), todo: onbT("mkTodo", lang), stopped: onbT("mkStopped", lang) } as const;
   return (
     <ol className="m-0 grid list-none gap-2 p-0" data-testid="onb-timeline" data-status={a?.status ?? (draftSaved ? "draft" : "new")}>
       {steps.map((s) => (
@@ -35,7 +45,114 @@ function Timeline({ kind, a, draftSaved, mfa }: { kind: OnboardKind; a?: MyAppli
   );
 }
 
-export function Onboarding({ api, onAvailable }: { api: OnboardingApi; onAvailable?: (on: boolean) => void }) {
+/** M13 item 3: the supporting files of one application kind. Checks type, size and count before sending; the
+ * server checks them again by the file's own bytes. */
+function Documents({ api, kind, locked, lang }: { api: OnboardingApi; kind: OnboardKind; locked: boolean; lang: Lang }) {
+  const [items, setItems] = useState<MyDocument[] | null>(null);
+  const [label, setLabel] = useState<DocLabel>(DOC_LABELS[kind][0][0]);
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const t = (k: OnbKey) => onbT(k, lang);
+  const load = async () => {
+    try {
+      setItems((await api.documents?.(kind)) ?? []);
+    } catch {
+      setItems([]);
+    }
+  };
+  useEffect(() => {
+    setLabel(DOC_LABELS[kind][0][0]);
+    setFile(null);
+    setMsg(null);
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- per kind
+  }, [kind]);
+  if (!api.documents || !api.addDocument) return null;
+  const add = async () => {
+    if (!file || busy) return;
+    setMsg(null);
+    if (!(DOC_TYPES as readonly string[]).includes(file.type)) return setMsg({ kind: "err", text: t("docType") });
+    if (file.size > DOC_MAX_BYTES) return setMsg({ kind: "err", text: t("docBig") });
+    if ((items?.length ?? 0) >= DOC_MAX_COUNT) return setMsg({ kind: "err", text: t("docMany") });
+    setBusy(true);
+    try {
+      await api.addDocument!(kind, label, file);
+      setFile(null);
+      setMsg({ kind: "ok", text: t("docAdded") });
+      await load();
+    } catch (e) {
+      const code = e instanceof ApiError ? e.code : "";
+      setMsg({ kind: "err", text: code === "file_type" ? t("docType") : code === "too_large" ? t("docBig") : code === "too_many" ? t("docMany") : t("failed") });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const open = async (d: MyDocument) => {
+    try {
+      const blob = await api.openDocument!(d.id);
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setMsg({ kind: "err", text: t("failed") });
+    }
+  };
+  const remove = async (d: MyDocument) => {
+    try {
+      await api.removeDocument!(d.id);
+      await load();
+    } catch {
+      setMsg({ kind: "err", text: t("failed") });
+    }
+  };
+  return (
+    <fieldset className="mb-3.5 grid gap-2 border-0 p-0" data-testid="onb-docs" data-count={items?.length ?? 0}>
+      <legend className={LABEL}>{t("docsTitle")}</legend>
+      <p className="m-0 text-[14px] text-[#5f6166]">{t("docsLead")}</p>
+      {items && items.length === 0 ? <p className="m-0 text-[14px] text-[#5f6166]" data-testid="onb-docs-none">{t("docNone")}</p> : null}
+      {items && items.length > 0 ? (
+        <ul className="m-0 grid list-none gap-1.5 p-0">
+          {items.map((d, i) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[#e4dfe1] px-3 py-2 text-[15px]" data-testid={`onb-doc-${i}`} data-sent={d.sent}>
+              <span className="text-[#1f1f22]">
+                {t(LABEL_KEY[d.label])} <span className="text-[#5f6166]">({d.content_type === "application/pdf" ? "PDF" : d.content_type === "image/png" ? "PNG" : "JPEG"}, {Math.max(1, Math.round(d.bytes / 1024))} KB)</span>
+              </span>
+              <span className="flex gap-2">
+                {api.openDocument ? <Button kind="secondary" small onClick={() => void open(d)} testId={`onb-doc-open-${i}`}>{t("docOpen")}</Button> : null}
+                {d.sent || locked ? <span className="self-center font-semibold text-[#1d6b3a]">{t("docSent")}</span> : <Button kind="secondary" small onClick={() => void remove(d)} testId={`onb-doc-remove-${i}`}>{t("docRemove")}</Button>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {!locked && (items?.length ?? 0) < DOC_MAX_COUNT ? (
+        <div className="grid gap-2 md:grid-cols-[1fr_1fr_auto] md:items-end">
+          <div>
+            <label htmlFor="onb-doc-label" className={LABEL}>{t("docKind")}</label>
+            <select id="onb-doc-label" className={INPUT} value={label} onChange={(e) => setLabel(e.target.value as DocLabel)} data-testid="onb-doc-label">
+              {DOC_LABELS[kind].map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="onb-doc-file" className={LABEL}>{t("docChoose")}</label>
+            <input id="onb-doc-file" className={INPUT} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={(e) => setFile(e.target.files?.[0] ?? null)} data-testid="onb-doc-file" />
+          </div>
+          <Button kind="secondary" small onClick={() => void add()} disabled={!file || busy} testId="onb-doc-add-file">{t("docAdd")}</Button>
+        </div>
+      ) : null}
+      {msg ? (
+        <div role={msg.kind === "err" ? "alert" : "status"} data-testid={msg.kind === "err" ? "onb-doc-error" : "onb-doc-info"}>
+          <Note alert={msg.kind === "err"}>{msg.text}</Note>
+        </div>
+      ) : null}
+    </fieldset>
+  );
+}
+
+export function Onboarding({ api, onAvailable, lang: langIn }: { api: OnboardingApi; onAvailable?: (on: boolean) => void; lang?: Lang }) {
+  const [lang, setLang] = useState<Lang>(() => langIn ?? storedLang() ?? "en");
+  const t = (k: OnbKey, vars?: Record<string, string>) => onbT(k, lang, vars);
   const [mine, setMine] = useState<Mine | null | false>(null);
   const [kind, setKind] = useState<OnboardKind>("doctor");
   const [v, setV] = useState<Record<string, string>>({});
@@ -70,7 +187,7 @@ export function Onboarding({ api, onAvailable }: { api: OnboardingApi; onAvailab
       if (e instanceof ApiError && e.status === 404) {
         setMine(false);
         onAvailable?.(false);
-      } else setMsg({ kind: "err", text: "We could not load your application. Please try again." });
+      } else setMsg({ kind: "err", text: t("loadFailed") });
     }
   };
   useEffect(() => {
@@ -108,13 +225,13 @@ export function Onboarding({ api, onAvailable }: { api: OnboardingApi; onAvailab
     try {
       await api.save(kind, details());
       if (what === "submit") {
-        if (!terms) throw new ApiError(422, "terms_required", "Please tick that you agree to the Terms and Privacy notice.");
+        if (!terms) throw new ApiError(422, "terms_required", t("termsNeeded"));
         await api.submit(kind, true);
-        setMsg({ kind: "ok", text: "Thank you. Your application is with the MedBridge team. You can follow it here." });
-      } else setMsg({ kind: "ok", text: "Saved. You can come back and finish later." });
+        setMsg({ kind: "ok", text: t("sent") });
+      } else setMsg({ kind: "ok", text: t("saved") });
       await load(kind);
     } catch (e) {
-      setMsg({ kind: "err", text: e instanceof ApiError && e.message ? e.message : "That did not work. Please try again." });
+      setMsg({ kind: "err", text: e instanceof ApiError && e.message ? e.message : t("failed") });
     } finally {
       setBusy(false);
     }
@@ -123,107 +240,117 @@ export function Onboarding({ api, onAvailable }: { api: OnboardingApi; onAvailab
   return (
     <section className="grid gap-4 rounded-[14px] border border-brand-200 bg-white p-4" data-testid="onb-workspace" data-kind={kind}>
       <div>
-        <h2 className="m-0 text-[20px] font-semibold text-[#1f1f22]" data-testid="onb-title">Your application to join MedBridge</h2>
-        <p className="mb-0 mt-1 text-[15px] text-[#5f6166]">
-          Signed in as {mine.email}. This account has no access to patients or clinic screens until the MedBridge team approves your application and you set up an authenticator app.
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h2 className="m-0 text-[20px] font-semibold text-[#1f1f22]" data-testid="onb-title">{t("title")}</h2>
+          <label className="flex items-center gap-2 text-[14px] text-[#5f6166]">
+            {t("language")}
+            <select className="rounded-[8px] border border-[#e4dfe1] bg-white px-2 py-1 text-[14px] text-[#1f1f22]" value={lang} onChange={(e) => { const l = e.target.value as Lang; setLang(l); rememberLang(l); }} data-testid="onb-lang">
+              {LANGS.map((l) => <option key={l} value={l}>{LANG_NAME[l]}</option>)}
+            </select>
+          </label>
+        </div>
+        <p className="mb-0 mt-1 text-[15px] text-[#5f6166]" lang={lang}>
+          {t("signedInAs", { email: mine.email })} {t("noAccessYet")}
         </p>
       </div>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="I am applying as">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("applyingAs")}>
         {(["doctor", "clinic"] as const).map((k) => (
           <Button key={k} kind={kind === k ? "primary" : "secondary"} small onClick={() => (setKind(k), fill(mine, k), setMsg(null))} testId={`onb-kind-${k}`} aria-pressed={kind === k}>
-            {k === "doctor" ? "A doctor" : "A clinic"}
+            {k === "doctor" ? t("aDoctor") : t("aClinic")}
           </Button>
         ))}
       </div>
-      <Timeline kind={kind} a={app} draftSaved={!!mine.drafts[kind]} mfa={mine.mfa_enrolled} />
+      <Timeline kind={kind} a={app} draftSaved={!!mine.drafts[kind]} mfa={mine.mfa_enrolled} lang={lang} />
       {msg ? (
         <div role={msg.kind === "err" ? "alert" : "status"} data-testid={msg.kind === "err" ? "onb-error" : "onb-info"}>
           <Note alert={msg.kind === "err"}>{msg.text}</Note>
         </div>
       ) : null}
-      {app?.status === "approved" && app.invitation_waiting ? <Note testId="onb-invitation">Your role is waiting for you below: accept it, then set up your authenticator app.</Note> : null}
+      {app?.status === "approved" && app.invitation_waiting ? <Note testId="onb-invitation">{t("invitation")}</Note> : null}
+      {locked ? <Documents api={api} kind={kind} locked lang={lang} /> : null}
       {locked ? null : (
         <form noValidate onSubmit={(e) => (e.preventDefault(), void act("submit"))} data-testid="onb-form">
           {kind === "doctor" ? (
             <>
-              {field("full_name", "Full name")}
-              {field("mobile", "Mobile number", false, "tel")}
-              {field("council", "Medical council")}
-              {field("registration_number", "Medical registration number")}
-              {field("specialization", "Specialization")}
+              {field("full_name", t("fullName"))}
+              {field("mobile", t("mobile"), false, "tel")}
+              {field("council", t("council"))}
+              {field("registration_number", t("regNo"))}
+              {field("specialization", t("specialization"))}
               <fieldset className="mb-3.5 grid gap-2 border-0 p-0" data-testid="onb-qualifications">
-                <legend className={LABEL}>Qualifications</legend>
+                <legend className={LABEL}>{t("qualifications")}</legend>
                 {quals.map((q, i) => (
                   <div key={i} className="grid gap-2 md:grid-cols-[1fr_1fr_110px]">
-                    <input className={INPUT} aria-label={`Degree ${i + 1}`} placeholder="Degree" value={q.degree} maxLength={80} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, degree: e.target.value } : x)))} data-testid={`onb-qual-degree-${i}`} />
-                    <input className={INPUT} aria-label={`Institution ${i + 1}`} placeholder="Institution" value={q.institution} maxLength={120} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, institution: e.target.value } : x)))} data-testid={`onb-qual-institution-${i}`} />
-                    <input className={INPUT} aria-label={`Year ${i + 1}`} placeholder="Year" inputMode="numeric" value={q.year} maxLength={4} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, year: e.target.value } : x)))} data-testid={`onb-qual-year-${i}`} />
+                    <input className={INPUT} aria-label={`${t("degree")} ${i + 1}`} placeholder={t("degree")} value={q.degree} maxLength={80} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, degree: e.target.value } : x)))} data-testid={`onb-qual-degree-${i}`} />
+                    <input className={INPUT} aria-label={`${t("institution")} ${i + 1}`} placeholder={t("institution")} value={q.institution} maxLength={120} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, institution: e.target.value } : x)))} data-testid={`onb-qual-institution-${i}`} />
+                    <input className={INPUT} aria-label={`${t("year")} ${i + 1}`} placeholder={t("year")} inputMode="numeric" value={q.year} maxLength={4} onChange={(e) => setQuals(quals.map((x, j) => (j === i ? { ...x, year: e.target.value } : x)))} data-testid={`onb-qual-year-${i}`} />
                   </div>
                 ))}
-                {quals.length < 5 ? <Button kind="secondary" small onClick={() => setQuals([...quals, { degree: "", institution: "", year: "" }])} testId="onb-qual-add">Add a qualification</Button> : null}
+                {quals.length < 5 ? <Button kind="secondary" small onClick={() => setQuals([...quals, { degree: "", institution: "", year: "" }])} testId="onb-qual-add">{t("addQual")}</Button> : null}
               </fieldset>
-              {field("years_experience", "Years of experience", false, "number")}
-              {field("consultation_fee_inr", "Proposed consultation fee (INR)", false, "number")}
+              {field("years_experience", t("experience"), false, "number")}
+              {field("consultation_fee_inr", t("fee"), false, "number")}
               <div className="mb-3.5">
-                <label htmlFor="onb-consult" className={LABEL}>How you consult</label>
+                <label htmlFor="onb-consult" className={LABEL}>{t("consult")}</label>
                 <select id="onb-consult" className={INPUT} value={v.consultation_type ?? ""} onChange={set("consultation_type")} data-testid="onb-consultation_type">
-                  <option value="">Choose</option>
-                  <option value="in_person">In person</option>
-                  <option value="online">Video</option>
-                  <option value="both">In person and video</option>
+                  <option value="">{t("choose")}</option>
+                  <option value="in_person">{t("inPerson")}</option>
+                  <option value="online">{t("video")}</option>
+                  <option value="both">{t("both")}</option>
                 </select>
               </div>
               <fieldset className="mb-3.5 grid gap-2 border-0 p-0" data-testid="onb-availability">
-                <legend className={LABEL}>When you are available (a proposal; nothing can be booked before approval)</legend>
+                <legend className={LABEL}>{t("availability")}</legend>
                 {slots.map((s, i) => (
                   <div key={i} className="grid grid-cols-[1fr_100px_100px] gap-2">
-                    <select className={INPUT} aria-label={`Day ${i + 1}`} value={s.day} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} data-testid={`onb-slot-day-${i}`}>
-                      {DAYS.map(([d, n]) => <option key={d} value={d}>{n}</option>)}
+                    <select className={INPUT} aria-label={`${t("day")} ${i + 1}`} value={s.day} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, day: e.target.value } : x)))} data-testid={`onb-slot-day-${i}`}>
+                      {DAYS.map((d) => <option key={d} value={d}>{t(d)}</option>)}
                     </select>
-                    <input className={INPUT} type="time" aria-label={`From ${i + 1}`} value={s.start} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} data-testid={`onb-slot-start-${i}`} />
-                    <input className={INPUT} type="time" aria-label={`To ${i + 1}`} value={s.end} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} data-testid={`onb-slot-end-${i}`} />
+                    <input className={INPUT} type="time" aria-label={`${t("from")} ${i + 1}`} value={s.start} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, start: e.target.value } : x)))} data-testid={`onb-slot-start-${i}`} />
+                    <input className={INPUT} type="time" aria-label={`${t("to")} ${i + 1}`} value={s.end} onChange={(e) => setSlots(slots.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)))} data-testid={`onb-slot-end-${i}`} />
                   </div>
                 ))}
-                {slots.length < 14 ? <Button kind="secondary" small onClick={() => setSlots([...slots, { day: "tue", start: "09:00", end: "13:00" }])} testId="onb-slot-add">Add a time</Button> : null}
+                {slots.length < 14 ? <Button kind="secondary" small onClick={() => setSlots([...slots, { day: "tue", start: "09:00", end: "13:00" }])} testId="onb-slot-add">{t("addTime")}</Button> : null}
               </fieldset>
-              {field("languages", "Languages you consult in (separated by commas)", true)}
-              {field("practice_name", "Clinic or hospital", true)}
-              {field("city", "City")}
-              {field("country", "Country")}
+              {field("languages", t("languages"), true)}
+              {field("practice_name", t("practice"), true)}
+              {field("city", t("city"))}
+              {field("country", t("country"))}
             </>
           ) : (
             <>
-              {field("clinic_name", "Clinic name")}
-              {field("contact_person", "Contact person")}
-              {field("mobile", "Mobile number", false, "tel")}
-              {field("registration_number", "Clinic registration or licence number")}
-              {field("issuing_authority", "Issued by")}
-              {field("address", "Address")}
-              {field("city", "City")}
-              {field("state", "State")}
-              {field("postal_code", "Postal code")}
-              {field("country", "Country")}
-              {field("services", "Services (separated by commas)")}
+              {field("clinic_name", t("clinicName"))}
+              {field("contact_person", t("contact"))}
+              {field("mobile", t("mobile"), false, "tel")}
+              {field("registration_number", t("clinicRegNo"))}
+              {field("issuing_authority", t("issuedBy"))}
+              {field("address", t("address"))}
+              {field("city", t("city"))}
+              {field("state", t("state"))}
+              {field("postal_code", t("postal"))}
+              {field("country", t("country"))}
+              {field("services", t("services"))}
               <fieldset className="mb-3.5 grid gap-2 border-0 p-0" data-testid="onb-doctors">
-                <legend className={LABEL}>Doctors at the clinic (each is invited only after approval)</legend>
+                <legend className={LABEL}>{t("doctors")}</legend>
                 {docs.map((d, i) => (
                   <div key={i} className="grid gap-2 md:grid-cols-2">
-                    <input className={INPUT} aria-label={`Doctor ${i + 1} name`} placeholder="Name" value={d.name} maxLength={120} onChange={(e) => setDocs(docs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} data-testid={`onb-doc-name-${i}`} />
-                    <input className={INPUT} aria-label={`Doctor ${i + 1} registration number`} placeholder="Registration number" value={d.registration_number} maxLength={60} onChange={(e) => setDocs(docs.map((x, j) => (j === i ? { ...x, registration_number: e.target.value } : x)))} data-testid={`onb-doc-reg-${i}`} />
+                    <input className={INPUT} aria-label={`${t("name")} ${i + 1}`} placeholder={t("name")} value={d.name} maxLength={120} onChange={(e) => setDocs(docs.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} data-testid={`onb-doc-name-${i}`} />
+                    <input className={INPUT} aria-label={`${t("regNumber")} ${i + 1}`} placeholder={t("regNumber")} value={d.registration_number} maxLength={60} onChange={(e) => setDocs(docs.map((x, j) => (j === i ? { ...x, registration_number: e.target.value } : x)))} data-testid={`onb-doc-reg-${i}`} />
                   </div>
                 ))}
-                {docs.length < 20 ? <Button kind="secondary" small onClick={() => setDocs([...docs, { name: "", registration_number: "" }])} testId="onb-doc-add">Add a doctor</Button> : null}
+                {docs.length < 20 ? <Button kind="secondary" small onClick={() => setDocs([...docs, { name: "", registration_number: "" }])} testId="onb-doc-add">{t("addDoctor")}</Button> : null}
               </fieldset>
               <div className="mb-3.5">
-                <label htmlFor="onb-message" className={LABEL}>Anything else (optional)</label>
+                <label htmlFor="onb-message" className={LABEL}>{t("message")}</label>
                 <textarea id="onb-message" className={`${INPUT} min-h-20`} maxLength={500} value={v.message ?? ""} onChange={set("message")} data-testid="onb-message" />
               </div>
             </>
           )}
-          <Checkbox checked={terms} onChange={setTerms} testId="onb-terms">I agree to the Terms and Privacy notice, and confirm these details are true.</Checkbox>
+          <Documents api={api} kind={kind} locked={false} lang={lang} />
+          <Checkbox checked={terms} onChange={setTerms} testId="onb-terms">{t("terms")}</Checkbox>
           <div className="mt-3 flex flex-wrap gap-2.5">
-            <Button kind="secondary" onClick={() => void act("save")} disabled={busy} testId="onb-save">Save and finish later</Button>
-            <Button type="submit" disabled={busy} testId="onb-submit">Send my application</Button>
+            <Button kind="secondary" onClick={() => void act("save")} disabled={busy} testId="onb-save">{t("saveLater")}</Button>
+            <Button type="submit" disabled={busy} testId="onb-submit">{t("send")}</Button>
           </div>
         </form>
       )}

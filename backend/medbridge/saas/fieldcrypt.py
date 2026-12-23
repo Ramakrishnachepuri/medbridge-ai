@@ -37,6 +37,7 @@ COLUMNS = (
     "prescriptions.diagnosis_enc",
     "prescriptions.advice_enc",
     "scribe_transcripts.segments_enc",
+    "onboarding_documents.body_enc",  # M13 0055: an applicant's supporting file, bound to "<owner id>/<document id>"
 )
 
 
@@ -64,6 +65,19 @@ def _aad(column: str, patient_id: str) -> bytes:
 def seal(s: SaasSettings, column: str, patient_id: str, text: str) -> bytes:
     nonce = os.urandom(12)
     return VERSION + nonce + AESGCM(_key(s)).encrypt(nonce, text.encode("utf-8"), _aad(column, patient_id))
+
+
+def seal_bytes(s: SaasSettings, column: str, binding: str, data: bytes) -> bytes:
+    """Same format and key as seal(), for a file (M13 supporting documents)."""
+    nonce = os.urandom(12)
+    return VERSION + nonce + AESGCM(_key(s)).encrypt(nonce, data, _aad(column, binding))
+
+
+def open_bytes(s: SaasSettings, column: str, binding: str, blob: bytes | memoryview) -> bytes:
+    b = bytes(blob)
+    if b[:2] != VERSION or len(b) < 2 + 12 + 16:
+        raise FieldCryptoError("value is not in the encrypted field format")
+    return AESGCM(_key(s)).decrypt(b[2:14], b[14:], _aad(column, binding))
 
 
 def seal_opt(s: SaasSettings, column: str, patient_id: str, text: str | None) -> bytes | None:

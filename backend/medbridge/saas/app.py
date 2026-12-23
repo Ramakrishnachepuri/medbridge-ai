@@ -954,6 +954,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import onboarding
 
     onboarding.register(app, onboarding.Helpers(s=s, flags=flags, provider=provider, principal=principal, is_verification=verification.is_verification))
+    from . import onboarding_docs
+
+    onboarding_docs.register(
+        app, onboarding_docs.Helpers(s=s, flags=flags, principal=principal, context=context, require_mfa=require_mfa, is_verification=verification.is_verification)
+    )
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

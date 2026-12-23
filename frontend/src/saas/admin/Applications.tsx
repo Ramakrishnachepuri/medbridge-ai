@@ -20,6 +20,15 @@ export interface ApplicationsApi {
   available(): Promise<boolean>;
   list(t: string): Promise<ApplicationRow[]>;
   decide(t: string, id: string, decision: "approve" | "reject", note: string): Promise<{ next: string | null }>;
+  /** M13 item 3: the supporting files sent with an application (404 while onboarding is off) and one file. */
+  documents?(t: string, id: string): Promise<AppDocument[]>;
+  openDocument?(t: string, id: string, docId: string): Promise<Blob>;
+}
+export interface AppDocument {
+  id: string;
+  label: string;
+  content_type: string;
+  bytes: number;
 }
 
 const TEXT = Object.freeze({
@@ -48,10 +57,55 @@ const TEXT = Object.freeze({
   modeOnline: ["Video", "వీడియో", "वीडियो"],
   modeInPerson: ["In person", "నేరుగా", "आमने-सामने"],
   modeBoth: ["In person and video", "నేరుగా మరియు వీడియో", "आमने-सामने और वीडियो"],
+  docs: ["Supporting documents", "సహాయక పత్రాలు", "सहायक दस्तावेज़"],
+  docsNone: ["No files were sent.", "ఏ ఫైళ్లూ పంపలేదు.", "कोई फ़ाइल नहीं भेजी गई।"],
+  docOpen: ["Open", "తెరవండి", "खोलें"],
+  lbl_registration_certificate: ["Registration certificate", "రిజిస్ట్రేషన్ సర్టిఫికెట్", "पंजीकरण प्रमाणपत्र"],
+  lbl_degree_certificate: ["Degree certificate", "డిగ్రీ సర్టిఫికెట్", "डिग्री प्रमाणपत्र"],
+  lbl_identity_proof: ["Proof of identity", "గుర్తింపు పత్రం", "पहचान का प्रमाण"],
+  lbl_clinic_licence: ["Clinic licence", "క్లినిక్ లైసెన్స్", "क्लिनिक लाइसेंस"],
+  lbl_other: ["Other", "ఇతరం", "अन्य"],
   failed: ["Something did not work. Please try again.", "ఏదో పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "कुछ काम नहीं किया। कृपया फिर से कोशिश करें।"],
 } satisfies Record<string, T3>);
 type K = keyof typeof TEXT;
 const tx = (lang: Lang, k: K) => TEXT[k][lang === "te" ? 1 : lang === "hi" ? 2 : 0];
+
+/** M13 item 3: the files an applicant sent, listed on request; each opens in a new tab (audited on the server). */
+function AppDocs({ api, t, id, lang }: { api: ApplicationsApi; t: string; id: string; lang: Lang }) {
+  const [docs, setDocs] = useState<AppDocument[] | null>(null);
+  const [err, setErr] = useState(false);
+  if (!api.documents) return null;
+  const load = () => api.documents!(t, id).then(setDocs, () => setErr(true));
+  const open = async (d: AppDocument) => {
+    try {
+      const url = URL.createObjectURL(await api.openDocument!(t, id, d.id));
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setErr(true);
+    }
+  };
+  const lbl = (l: string) => (`lbl_${l}` in TEXT ? tx(lang, `lbl_${l}` as K) : l);
+  return (
+    <div className="grid gap-1.5" data-testid={`application-docs-${id}`}>
+      {docs === null ? (
+        <button type="button" className="min-h-11 justify-self-start rounded-[10px] border border-[#800020] px-3 text-[15px] font-semibold text-[#800020]" onClick={() => void load()} data-testid={`application-docs-show-${id}`}>{tx(lang, "docs")}</button>
+      ) : docs.length === 0 ? (
+        <p className="m-0 text-[14.5px] text-[#5c5458]">{tx(lang, "docsNone")}</p>
+      ) : (
+        <ul className="m-0 grid list-none gap-1 p-0">
+          {docs.map((d, i) => (
+            <li key={d.id} className="flex items-center justify-between gap-2 text-[14.5px]">
+              <span>{lbl(d.label)} ({d.content_type === "application/pdf" ? "PDF" : d.content_type === "image/png" ? "PNG" : "JPEG"}, {Math.max(1, Math.round(d.bytes / 1024))} KB)</span>
+              {api.openDocument ? <button type="button" className="min-h-11 rounded-[10px] border border-[#800020] px-3 font-semibold text-[#800020]" onClick={() => void open(d)} data-testid={`application-doc-open-${id}-${i}`}>{tx(lang, "docOpen")}</button> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {err ? <p className="m-0 text-[14.5px] text-[#b3261e]" role="alert">{tx(lang, "failed")}</p> : null}
+    </div>
+  );
+}
 
 /** What the admin reads after an approval (the server's "next"). */
 export function approvalWords(lang: Lang, next: string | null): string {
@@ -120,6 +174,7 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
                 </div>
               ))}
             </dl>
+            <AppDocs api={api} t={t} id={r.id} lang={lang} />
             <label className="grid gap-1 text-[14.5px] font-semibold">
               {tx(lang, "note")}
               <input className="min-h-11 rounded-[10px] border border-[#cfc6c9] px-3 text-[16px]" maxLength={500} value={note[r.id] ?? ""} onChange={(e) => setNote({ ...note, [r.id]: e.target.value })} data-testid={`application-note-${r.id}`} />

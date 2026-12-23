@@ -2,7 +2,7 @@
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
-import type { ApplicationRow } from "./Applications";
+import type { AppDocument, ApplicationRow } from "./Applications";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -44,6 +44,8 @@ export class HttpAdmin implements AdminApi {
     },
     list: async (t: string) => (await this.h.request<{ items: ApplicationRow[] }>("GET", "/admin/applications", undefined, t)).items,
     decide: (t: string, id: string, decision: "approve" | "reject", note: string) => this.h.request<{ next: string | null }>("POST", `/admin/applications/${e(id)}/decision`, { decision, note }, t),
+    documents: async (t: string, id: string) => (await this.h.request<{ items: AppDocument[] }>("GET", `/admin/applications/${e(id)}/documents`, undefined, t)).items,
+    openDocument: (t: string, id: string, docId: string) => this.h.file(`/admin/applications/${e(id)}/documents/${e(docId)}`, t),
   };
   stepUpHint() {
     return null;

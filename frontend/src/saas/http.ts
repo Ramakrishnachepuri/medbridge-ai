@@ -165,6 +165,28 @@ export class HttpClient implements SaasClient {
     return r.text();
   }
 
+  /** M13 supporting documents: send one file as the request body (its own type), same auth as JSON calls. */
+  async upload<T>(path: string, file: Blob, contentType: string, retried = false): Promise<T> {
+    const h: Record<string, string> = { "Content-Type": contentType };
+    if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "POST", headers: h, body: file, credentials: "omit" });
+    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.upload<T>(path, file, contentType, true);
+    const json = await readJson(r);
+    const bad = answerError(r, json);
+    if (bad) throw bad;
+    return (json ?? {}) as T;
+  }
+
+  /** M13 supporting documents: one file back as a Blob (the applicant's own, or a platform admin's view). */
+  async file(path: string, tenantId?: string, retried = false): Promise<Blob> {
+    const h: Record<string, string> = tenantId ? { "X-MB-Tenant": tenantId } : {};
+    if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "GET", headers: h, credentials: "omit" }, READ_TIMEOUT_MS);
+    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.file(path, tenantId, true);
+    if (!r.ok) throw answerError(r, await readJson(r))!;
+    return r.blob();
+  }
+
   get signedIn(): boolean {
     return this.tokens !== null;
   }

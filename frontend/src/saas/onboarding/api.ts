@@ -24,8 +24,25 @@ export interface Mine {
   applications: MyApplication[];
 }
 
+export type DocLabel = "registration_certificate" | "degree_certificate" | "identity_proof" | "clinic_licence" | "other";
+export interface MyDocument {
+  id: string;
+  label: DocLabel;
+  content_type: "application/pdf" | "image/jpeg" | "image/png";
+  bytes: number;
+  created_at?: string;
+  sent: boolean;
+}
+export const DOC_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+export const DOC_MAX_BYTES = 2 * 1024 * 1024;
+export const DOC_MAX_COUNT = 5;
+
 export interface OnboardingApi {
   mine(): Promise<Mine>;
+  documents?(kind: OnboardKind): Promise<MyDocument[]>;
+  addDocument?(kind: OnboardKind, label: DocLabel, file: File): Promise<MyDocument>;
+  removeDocument?(id: string): Promise<void>;
+  openDocument?(id: string): Promise<Blob>;
   save(kind: OnboardKind, details: Details): Promise<void>;
   submit(kind: OnboardKind, acceptTerms: boolean): Promise<void>;
 }
@@ -40,5 +57,17 @@ export class HttpOnboarding implements OnboardingApi {
   }
   async submit(kind: OnboardKind, acceptTerms: boolean) {
     await this.h.request("POST", `/onboarding/${kind}/submit`, { accept_terms: acceptTerms });
+  }
+  async documents(kind: OnboardKind) {
+    return (await this.h.request<{ items: MyDocument[] }>("GET", `/onboarding/${kind}/documents`)).items;
+  }
+  addDocument(kind: OnboardKind, label: DocLabel, file: File) {
+    return this.h.upload<MyDocument>(`/onboarding/${kind}/documents?label=${label}`, file, file.type);
+  }
+  async removeDocument(id: string) {
+    await this.h.request("DELETE", `/onboarding/documents/${encodeURIComponent(id)}`);
+  }
+  openDocument(id: string) {
+    return this.h.file(`/onboarding/documents/${encodeURIComponent(id)}`);
   }
 }

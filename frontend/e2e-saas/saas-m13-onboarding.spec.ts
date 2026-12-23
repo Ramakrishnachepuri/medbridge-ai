@@ -12,11 +12,14 @@ const GOOGLE = "https://accounts.google.com/o/oauth2/v2/auth";
 
 async function api(page: Page, { onboarding = true, signedIn = false } = {}) {
   const calls: { method: string; path: string; body: unknown }[] = [];
+  const docs: Record<string, unknown>[] = [];
+  const uploads: { ctype: string; label: string; head: string }[] = [];
   const mine = { email: "dr.onb@example.test", mfa_enrolled: false, drafts: {} as Record<string, unknown>, applications: [] as unknown[] };
   await page.route("**/api/v2/**", async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname.replace(/^.*\/api\/v2/, "");
-    const body = ["POST", "PUT"].includes(req.method()) ? req.postDataJSON() : null;
+    const ctype = req.headers()["content-type"] ?? "";
+    const body = ["POST", "PUT"].includes(req.method()) && ctype.startsWith("application/json") ? req.postDataJSON() : null;
     calls.push({ method: req.method(), path, body });
     const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
     if (path === "/auth/options") return json(200, { ...OPTS, applications: { doctor: false, clinic: false }, professional_onboarding: onboarding });
@@ -26,6 +29,14 @@ async function api(page: Page, { onboarding = true, signedIn = false } = {}) {
     if (path === "/me" && signedIn) return json(200, { user_id: "u-app", display_name: "Dr Onboarda (synthetic)", aal: "aal1", mfa_required: false, mfa_satisfied: true, workspaces: [], memberships: [] });
     if (path === "/me/invitations") return json(200, { items: [] });
     if (path === "/onboarding" && onboarding) return json(200, mine);
+    if (path === "/onboarding/doctor/documents" && onboarding && req.method() === "GET") return json(200, { items: docs });
+    if (path === "/onboarding/doctor/documents" && onboarding && req.method() === "POST") {
+      const raw = req.postDataBuffer();
+      uploads.push({ ctype, label: new URL(req.url()).searchParams.get("label") ?? "", head: raw ? raw.subarray(0, 5).toString("latin1") : "" });
+      const d = { id: `d${docs.length + 1}`, label: new URL(req.url()).searchParams.get("label"), content_type: ctype, bytes: raw?.length ?? 0, sent: false };
+      docs.push(d);
+      return json(201, d);
+    }
     if (path === "/onboarding/doctor" && req.method() === "PUT" && onboarding) {
       mine.drafts = { doctor: { details: (body as { details: unknown }).details, updated_at: "2026-12-23T21:00:00Z" } };
       return json(200, { ok: true, kind: "doctor" });
@@ -42,7 +53,7 @@ async function api(page: Page, { onboarding = true, signedIn = false } = {}) {
     google.push(r.request().url());
     await r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>Google stand-in</title><h1 data-testid=google-standin>Google stand-in</h1>" });
   });
-  return { calls, google };
+  return { calls, google, uploads };
 }
 
 test.describe("M13: Google-first doctor and clinic onboarding", () => {
@@ -65,6 +76,29 @@ test.describe("M13: Google-first doctor and clinic onboarding", () => {
     const start = calls.filter((c) => c.path === "/auth/google/start");
     expect(start.map((c) => c.body)).toEqual([{ accept_terms: true, invite: "", intent: "doctor" }]);
     expect(google.length).toBe(1);
+  });
+
+  test("item 3 and 4: a supporting PDF is sent with its label; the workspace changes to Telugu and Hindi", async ({ page }) => {
+    const { uploads } = await api(page, { signedIn: true });
+    await page.goto("./patient.html");
+    await expect(page.getByTestId("onb-docs-none")).toBeVisible();
+    await page.getByTestId("onb-doc-label").selectOption("registration_certificate");
+    await page.getByTestId("onb-doc-file").setInputFiles({ name: "synthetic-registration.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% synthetic test file\n%%EOF\n") });
+    await page.getByTestId("onb-doc-add-file").click();
+    await expect(page.getByTestId("onb-doc-0")).toContainText("Registration certificate");
+    expect(uploads).toEqual([{ ctype: "application/pdf", label: "registration_certificate", head: "%PDF-" }]);
+    // a file of another type never leaves the page
+    await page.getByTestId("onb-doc-file").setInputFiles({ name: "x.html", mimeType: "text/html", buffer: Buffer.from("<html></html>") });
+    await page.getByTestId("onb-doc-add-file").click();
+    await expect(page.getByTestId("onb-doc-error")).toContainText("PDF, JPEG or PNG");
+    expect(uploads).toHaveLength(1);
+    await page.getByTestId("onb-lang").selectOption("te");
+    await expect(page.getByTestId("onb-title")).toHaveText("MedBridgeలో చేరడానికి మీ దరఖాస్తు");
+    await page.getByTestId("onb-lang").selectOption("hi");
+    await expect(page.getByTestId("onb-title")).toHaveText("MedBridge से जुड़ने का आपका आवेदन");
+    await expect(page.getByTestId("onb-submit")).toHaveText("मेरा आवेदन भेजें");
+    const box = await page.getByTestId("onb-docs").boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   });
 
   test("a role-less account fills, saves and sends its doctor application, then sees its status", async ({ page }) => {
