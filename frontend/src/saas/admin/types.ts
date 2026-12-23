@@ -352,6 +352,8 @@ export interface AdminApi {
   invite(t: string, email: string, role: string, scope?: string): Promise<Json>;
   revokeInvite(t: string, id: string): Promise<void>;
   setMemberStatus(t: string, membershipId: string, status: "active" | "suspended"): Promise<void>;
+  /** M13: Google-first doctor and clinic onboarding (absent on the in-browser demo). */
+  readonly onboarding?: import("../onboarding/api").OnboardingApi;
   myInvitations(): Promise<MyInvitation[]>;
   acceptInvitation(id: string): Promise<void>;
   clinics(t: string): Promise<Clinic[]>;

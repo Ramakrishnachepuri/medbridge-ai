@@ -55,6 +55,8 @@ M10_LIMITS = {
     # M12 public application forms (applications.py): per address and per IP, before anything is stored
     "application_ip": (5, 3600),
     "application_email": (3, 86400),
+    # M13 onboarding workspace (onboarding.py): draft saves and submissions per signed-in person
+    "onboarding_user": (60, 3600),
 }
 # Static-site rewrite (docs/security/client-ip.md, production finding 2026-12-21): a per-IP attempt that came
 # through a Render-hosted caller (client_ip.ViaRewrite) also counts in one aggregate bucket per kind,

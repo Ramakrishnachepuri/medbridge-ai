@@ -40,6 +40,7 @@ import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppN
 import { deviceZone } from "./shell/zone";
 import { REVEAL_MARGIN, revealStart, useReveal } from "./ui/reveal";
 import { dropStaleV1Database } from "./offline/register";
+import { Onboarding } from "./onboarding/Onboarding";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -54,7 +55,7 @@ const QUEUE_ROLES = ["front_desk", "tenant_admin", "doctor_assistant"];
 /** Where Accept on a clinic invitation goes: the accepted role's own page, or this page again. Tests pass a fake. */
 const browserGo = { assign: (href: string) => window.location.assign(href), reload: () => window.location.reload() };
 
-export function NoAccess({ ws, client, go = browserGo }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void } }) {
+export function NoAccess({ ws, client, go = browserGo, me }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void }; me?: Pick<Me, "memberships"> }) {
   // M10 final: a doctor invited as staff creates the account on admin.html; once they accept the clinic's doctor
   // invitation here, doctor.html opens (admin.html is not their workspace) instead of reloading this page.
   const accepted = (role: string) => {
@@ -65,10 +66,15 @@ export function NoAccess({ ws, client, go = browserGo }: { ws: string; client?: 
   // M12 follow-up (demo a): an approved applicant opens this page before accepting the role; the waiting
   // invitation and its Accept come first, and the no-access notice shows only when nothing is waiting.
   const [waiting, setWaiting] = useState<number | null>(client?.admin ? null : 0);
+  // M13: an account with no role at all (made by "Apply as a doctor / clinic") opens its onboarding workspace here
+  // while the server offers it; the no-access notice is then not shown.
+  const onboardingApi = me && me.memberships.length === 0 ? client?.admin?.onboarding : undefined;
+  const [onboarding, setOnboarding] = useState<boolean | null>(onboardingApi ? null : false);
   return (
     <div className="grid gap-3" data-testid="ws-no-access" data-waiting={waiting ?? "loading"}>
+      {onboardingApi ? <Onboarding api={onboardingApi} onAvailable={setOnboarding} /> : null}
       {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} onCount={setWaiting} /> : null}
-      {waiting === 0 ? <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice> : null}
+      {waiting === 0 && onboarding === false ? <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice> : null}
       {waiting === null ? <Spinner label="Loading" /> : null}
     </div>
   );
@@ -292,7 +298,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     return adminOn ? navFor("platform_admin", roles, lang) : keep(["home", ...(roles.includes("platform_admin") ? ["members"] : [])]);
   }, [probed, shellWs, clinOn, ptOn, adminOn, roles, lang, client.clinical]);
 
-  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} />;
+  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} me={me} />;
   // M9 restore WP-P: the chosen person (own profile first), else the first profile the home lists.
   const pid = (pidSel && people?.some((p) => p.id === pidSel) ? pidSel : people?.[0]?.id) ?? home?.profiles?.[0]?.id;
   const pname = people?.find((p) => p.id === pid)?.name ?? home?.profiles?.[0]?.name ?? "";

@@ -35,6 +35,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 import psycopg
 from fastapi import Depends, FastAPI, Request
@@ -63,6 +64,9 @@ MAX_ATTEMPTS = 5
 STAFF_RESET_HOURS = 24
 INVITE_DAYS = 7
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# account kinds made with no membership at all: a staff invitation (the clinic's member invitation gives the role)
+# and an M13 Google-first applicant (only a platform admin's approval gives a role)
+ROLELESS = ("staff", "applicant")
 COMMON = {"password123", "1234567890", "qwertyuiop", "medbridge123", "iloveyou12", "password12", "123456789a", "abcdefghij"}
 TERMS_VERSION = "2026-12-m10-draft"  # the Terms and Privacy notice shown at account creation (pending legal review)
 PATIENT_CLOSED = "MedBridge is not open for new patient or family accounts yet. Clinic staff can join with an invitation from MedBridge."
@@ -161,12 +165,15 @@ class GoogleIn(BaseModel):
     device_label: str = Field(default="Browser", max_length=80)
     invite: str = Field(default="", max_length=100)
     accept_terms: bool = False  # needed only when this creates a new account
+    # M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): "Apply as a doctor / clinic"; only ever makes a role-less applicant
+    intent: Literal["", "doctor", "clinic"] = ""
 
 
 class GoogleStartIn(BaseModel):
     device_label: str = Field(default="Browser", max_length=80)
     invite: str = Field(default="", max_length=100)
     accept_terms: bool = False  # needed only when this creates a new account
+    intent: Literal["", "doctor", "clinic"] = ""  # M13: kept with the one-time state, never read from Google's return
 
 
 class GoogleCallbackIn(BaseModel):
@@ -481,7 +488,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         return k if k in INVITE_KINDS else "patient"
 
     def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
-        if kind != "staff" and not F.patient_accounts:  # last line of defence for every creation path
+        if kind not in ROLELESS and not F.patient_accounts:  # last line of defence for every creation path
             with tx("mb_auth") as cur:
                 P._audit(cur, "user.register", None, "denied", {"reason": "patient_onboarding_closed"})
             raise patients_closed()
@@ -499,7 +506,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
             # roles never come from registration or Google: a patient on the platform tenant, no records. A staff
             # invitation makes an account with no role at all; the clinic's member invitation gives the role.
-            if kind != "staff":
+            if kind not in ROLELESS:
                 cur.execute("INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'patient')", (PLATFORM_TENANT, uid))
             if pw_hash:
                 set_password(cur, uid, pw_hash, "register")
@@ -1092,11 +1099,14 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             if not cur.fetchone():
                 P._audit(cur, "login.google", None, "denied", {"reason": "nonce"})
                 raise fail("google_invalid", 401, "Google sign-in did not work. Please try again.")
-        return google_outcome(claims, body.invite, body.accept_terms, body.device_label, ip, request)
+        return google_outcome(claims, body.invite, body.accept_terms, body.device_label, ip, request, body.intent)
 
-    def google_outcome(claims: dict, invite: str, accept_terms: bool, device_label: str, ip: str, request: Request) -> JSONResponse:
+    def google_outcome(claims: dict, invite: str, accept_terms: bool, device_label: str, ip: str, request: Request, intent: str = "") -> JSONResponse:
         """After a verified ID token (script or redirect flow): the linked account, a link_required answer for
-        an address that already has an account, or a new patient account (registration rules apply)."""
+        an address that already has an account, or a new patient account (registration rules apply). M13: with
+        SAAS_FLAG_PROFESSIONAL_ONBOARDING on and an "Apply as a doctor / clinic" intent, an unknown Google account
+        becomes an applicant account with no membership and no role (registration and patient onboarding may stay
+        off); roles still come only from a platform admin's approval, and clinical roles need the authenticator."""
         with tx("mb_auth") as cur:
             cur.execute("SELECT g.user_id, u.status FROM mb_auth.google_identities g JOIN mb.users u ON u.id = g.user_id WHERE g.sub = %s", (claims["sub"],))
             linked = cur.fetchone()
@@ -1127,6 +1137,14 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
         if S.env != "prod" and not email.endswith("@example.test"):
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
+        if F.professional_onboarding and intent in ("doctor", "clinic") and not invite.strip():
+            with tx("mb_auth") as cur:
+                if not accept_terms:
+                    P._audit(cur, "login.google", None, "denied", {"reason": "terms_required", "applicant": intent})
+                    raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
+                P._audit(cur, "login.google", None, "success", {"applicant": intent})
+            uid = create_patient_account(email, claims["name"], None, claims, "applicant")
+            return session(uid, device_label, ip, "aal1", "google", True, request, 201)
         with tx("mb_auth") as cur:
             inv = invite_ok(cur, invite, email)
             if F.registration == "off" or (F.registration == "invite" and not inv):
@@ -1160,8 +1178,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             verifier, challenge = pkce_pair()
             aad = "goidc:" + sha(state).hex()
             cur.execute(
-                "INSERT INTO mb_auth.google_oidc_states (state_hash, binding_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, expires_at)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, now() + interval '10 minutes')",
+                "INSERT INTO mb_auth.google_oidc_states (state_hash, binding_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent, expires_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, now() + interval '10 minutes')",
                 (
                     sha(state),
                     sha(bind),
@@ -1170,6 +1188,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     secretbox.seal(S, body.invite.strip(), aad + ":invite") if body.invite.strip() else None,
                     body.accept_terms,
                     body.device_label[:80],
+                    body.intent if (F.professional_onboarding and body.intent) else None,
                 ),
             )
             cur.execute("DELETE FROM mb_auth.google_oidc_states WHERE expires_at < now() - interval '1 day'")
@@ -1189,7 +1208,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             P._limit(cur, "google_ip", ip)
             cur.execute(
                 "UPDATE mb_auth.google_oidc_states SET used_at = now() WHERE state_hash = %s AND binding_hash = %s AND used_at IS NULL AND expires_at > now()"
-                " RETURNING state_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label",
+                " RETURNING state_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent",
                 (sha(body.state.strip()), sha(bind) if bind else b"\0"),
             )
             st = cur.fetchone()
@@ -1209,7 +1228,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             with tx("mb_auth") as cur:
                 P._audit(cur, "login.google", None, "denied", {"reason": "nonce"})
             raise fail("google_invalid", 401, bad)
-        resp = google_outcome(claims, invite, bool(st["accept_terms"]), st["device_label"], ip, request)
+        resp = google_outcome(claims, invite, bool(st["accept_terms"]), st["device_label"], ip, request, st["intent"] or "")
         resp.delete_cookie(GOOGLE_OIDC_COOKIE, path="/api/v2/auth/google")
         return resp
 

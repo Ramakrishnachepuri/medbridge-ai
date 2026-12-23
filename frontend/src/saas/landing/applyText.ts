@@ -5,6 +5,13 @@ import { type Lang, pick, type T3 } from "../shell/i18n";
 
 export const APPLY_TEXT = Object.freeze({
   workTitle: ["Work with Us", "మాతో పని చేయండి", "हमारे साथ काम करें"],
+  // M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): apply from your own MedBridge sign-in with Google
+  googleLead: [
+    "Apply with your Google account: you can save your details, come back later and follow your application.",
+    "మీ Google ఖాతాతో దరఖాస్తు చేయండి: మీ వివరాలను సేవ్ చేసి, తర్వాత తిరిగి వచ్చి మీ దరఖాస్తును అనుసరించవచ్చు.",
+    "अपने Google खाते से आवेदन करें: आप अपना विवरण सहेज सकते हैं, बाद में लौट सकते हैं और अपना आवेदन देख सकते हैं।",
+  ],
+  googleApply: ["Apply with Google", "Google తో దరఖాస్తు చేయండి", "Google से आवेदन करें"],
   workIntro: [
     "Doctors can apply to see patients on MedBridge. Our team checks your medical registration before your account is opened.",
     "డాక్టర్లు MedBridgeలో రోగులను చూడటానికి దరఖాస్తు చేయవచ్చు. మీ ఖాతా తెరిచే ముందు మా బృందం మీ వైద్య రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది.",

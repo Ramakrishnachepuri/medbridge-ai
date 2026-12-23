@@ -7,6 +7,15 @@ export const AUTH_TEXT = Object.freeze({
   // a-signin
   welcome: ["Welcome to MedBridge", "MedBridge కు స్వాగతం", "MedBridge में आपका स्वागत है"],
   google: ["Continue with Google", "Google తో కొనసాగండి", "Google से जारी रखें"],
+  // M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): signin.html?join=doctor or ?join=clinic
+  joinDoctor: ["Apply to join MedBridge as a doctor", "డాక్టర్‌గా MedBridgeలో చేరడానికి దరఖాస్తు చేయండి", "डॉक्टर के रूप में MedBridge से जुड़ने के लिए आवेदन करें"],
+  joinClinic: ["Apply to bring your clinic to MedBridge", "మీ క్లినిక్‌ను MedBridgeకు తీసుకురావడానికి దరఖాస్తు చేయండి", "अपने क्लिनिक को MedBridge पर लाने के लिए आवेदन करें"],
+  joinLead: [
+    "Continue with Google to open your application. Your account has no access to patients until our team approves you and you set up an authenticator app.",
+    "మీ దరఖాస్తును తెరవడానికి Google తో కొనసాగండి. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు మీ ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు.",
+    "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, आपके खाते से मरीज़ों की जानकारी नहीं दिखती।",
+  ],
+  joinTerms: ["I agree to the Terms and Privacy notice", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ"],
   orEmail: ["or continue with email", "లేదా ఈమెయిల్‌తో కొనసాగండి", "या ईमेल से जारी रखें"],
   orWithEmail: ["or with email", "లేదా ఈమెయిల్‌తో", "या ईमेल से"],
   email: ["Email address", "ఈమెయిల్ చిరునామా", "ईमेल पता"],

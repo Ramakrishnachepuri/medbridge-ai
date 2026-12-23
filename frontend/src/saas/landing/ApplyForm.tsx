@@ -19,6 +19,7 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
   const f = fetcher ?? ((u: Parameters<Fetch>[0], i?: RequestInit) => safeFetch(String(u), i ?? {}, READ_TIMEOUT_MS));
   const t = (k: ApplyKey) => ap(lang, k);
   const [open, setOpen] = useState<boolean | null>(null);
+  const [withGoogle, setWithGoogle] = useState(false); // M13: doctor and clinic onboarding with Google is on
   const [v, setV] = useState<Record<string, string>>({});
   const [consult, setConsult] = useState("both");
   const [terms, setTerms] = useState(false);
@@ -30,7 +31,11 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
     let live = true;
     f(`${API}/api/v2/auth/options`, { credentials: "omit" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((o: { applications?: Record<string, boolean> } | null) => live && setOpen(o?.applications?.[kind] === true))
+      .then((o: { applications?: Record<string, boolean>; professional_onboarding?: boolean; google?: { enabled?: boolean } } | null) => {
+        if (!live) return;
+        setWithGoogle(o?.professional_onboarding === true && o?.google?.enabled === true);
+        setOpen(o?.applications?.[kind] === true);
+      })
       .catch(() => live && setOpen(false));
     return () => {
       live = false;
@@ -83,7 +88,13 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
         <h1 className="mb-2 mt-3 text-center text-[24px] font-bold text-[#1f1f22]" data-testid="apply-title">{t(kind === "doctor" ? "workTitle" : "partnerTitle")}</h1>
         <p className="mb-4 mt-0 text-center text-[15.5px] text-[#5f6166]">{t(kind === "doctor" ? "workIntro" : "partnerIntro")}</p>
         {open === null ? <p className="m-0 text-center text-[15px] text-[#5f6166]" role="status" data-testid="apply-checking">{t("checking")}</p> : null}
-        {open === false ? <Note testId="apply-closed">{t("closed")}</Note> : null}
+        {withGoogle && !done ? (
+          <div className="mb-4 grid gap-2 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="apply-google">
+            <p className="m-0 text-[15px] text-[#5f6166]">{t("googleLead")}</p>
+            <a href={`/signin.html?join=${kind}`} className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#800020] px-4 text-[15px] font-semibold text-white hover:bg-[#6a001a]" data-testid="apply-google-link">{t("googleApply")}</a>
+          </div>
+        ) : null}
+        {open === false && !withGoogle ? <Note testId="apply-closed">{t("closed")}</Note> : null}
         {open && done ? <SuccessState title={t("doneTitle")} text={t("done")} testId="apply-done" /> : null}
         {open && !done ? (
           <form noValidate onSubmit={(e) => void submit(e)} data-testid="apply-form">

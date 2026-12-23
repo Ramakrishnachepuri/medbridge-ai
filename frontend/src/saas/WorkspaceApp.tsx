@@ -288,7 +288,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           <OfflineAskPanel />
         </>
       ) : (
-        <NoAccess ws={ws} client={client} />
+        <NoAccess ws={ws} client={client} me={me} />
       )}
     </main>
   );

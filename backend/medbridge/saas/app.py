@@ -950,6 +950,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         app, applications.Helpers(s=s, flags=flags, provider=provider, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit, approved_invite=acct.approved_invite)
     )
 
+    # ---------------- M13: Google-first doctor and clinic onboarding workspace (flag, off by default) ----------------
+    from . import onboarding
+
+    onboarding.register(app, onboarding.Helpers(s=s, flags=flags, provider=provider, principal=principal, is_verification=verification.is_verification))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):
