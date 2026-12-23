@@ -82,7 +82,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
   // M13: each audience is one plain row (no card): its icon and title, a lead and the button on the left, its
   // points on the right (on a phone: title, points, then the button); rows are divided by a thin line
   const section = (id: string, title: LandingKey, lead: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
-    <section id={id} className="grid scroll-mt-24 gap-5 border-t border-[#ece6e8] py-9 first:border-t-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-10 md:gap-y-5 md:py-12" data-testid={`landing-${id}`}>
+    <section id={id} className="grid scroll-mt-24 gap-5 border-t border-[#ece6e8] py-9 first:border-t-0 max-md:gap-4 max-md:py-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-10 md:gap-y-5 md:py-12" data-testid={`landing-${id}`}>
       <div className="grid content-start gap-3 md:col-start-1 md:row-start-1">
         <span className="text-[#800020]"><DsIcon name={icon} size={30} stroke={1.6} /></span>
         <h2 className="m-0 text-[24px] font-bold leading-tight text-[#1f1f22] md:text-[28px]">{t(title)}</h2>
@@ -146,7 +146,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
 
       <main>
         <section className="border-b border-[#ece6e8] bg-gradient-to-b from-[#fbf6f7] to-white">
-          <div className="mx-auto grid max-w-[1180px] items-center gap-10 px-4 pb-12 pt-9 md:px-7 md:pt-14 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-14 xl:px-12 xl:pb-16">
+          <div className="mx-auto grid max-w-[1180px] items-center gap-10 px-4 pb-10 pt-7 max-md:gap-8 md:px-7 md:pb-12 md:pt-14 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-14 xl:px-12 xl:pb-16">
             <div className="grid gap-4">
               <h1 className="m-0 max-w-[620px] text-balance text-[32px] font-bold leading-[1.12] text-[#1f1f22] md:text-[40px] xl:text-[46px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[17px] leading-relaxed text-[#5f6166] md:text-[18px]">{t("heroLine")}</p>
@@ -160,7 +160,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
             </div>
             <figure className="m-0 w-full max-w-[520px] xl:ml-auto" data-testid="landing-story">
               <figcaption className="mb-5 text-[18px] font-bold leading-snug text-[#1f1f22]">{t("storyTitle")}</figcaption>
-              <ol className="relative m-0 grid list-none gap-6 p-0 before:absolute before:bottom-5 before:left-5 before:top-5 before:w-px before:bg-[#e2c4cc]">
+              <ol className="relative m-0 grid list-none gap-5 p-0 md:gap-6 before:absolute before:bottom-5 before:left-5 before:top-5 before:w-px before:bg-[#e2c4cc]">
                 {story.map(([name, role, text], i) => (
                   <li key={name} className="relative flex items-start gap-4" data-testid="landing-story-step">
                     <InitialsAvatar name={name} size={40} light={i !== 2} testId="landing-story-avatar" />
@@ -184,10 +184,10 @@ export default function Landing({ review = false, root = false }: { review?: boo
         </div>
 
         <section id="safety" className="scroll-mt-24 bg-[#faf5f6]" data-testid="landing-safety">
-          <div className="mx-auto max-w-[1180px] px-4 py-12 md:px-7 md:py-16 xl:px-12">
+          <div className="mx-auto max-w-[1180px] px-4 py-10 md:px-7 md:py-16 xl:px-12">
             <h2 className="m-0 text-[24px] font-bold leading-tight text-[#1f1f22] md:text-[28px]">{t("trustTitle")}</h2>
             <p className="m-0 mt-3 max-w-[620px] text-[16px] leading-relaxed text-[#5f6166]">{t("trustLead")}</p>
-            <ul className="m-0 mt-8 grid list-none gap-x-12 gap-y-8 p-0 md:grid-cols-2">
+            <ul className="m-0 mt-6 grid list-none gap-x-12 gap-y-6 p-0 md:mt-8 md:grid-cols-2 md:gap-y-8">
               {trust.map(([icon, title, text]) => (
                 <li key={title} className="flex items-start gap-4" data-testid="landing-safety-item">
                   <span className="mt-0.5 shrink-0 text-[#800020]"><DsIcon name={icon} size={26} stroke={1.6} /></span>
@@ -202,7 +202,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
         </section>
 
         <section id="about" className="scroll-mt-24 bg-[#800020] text-white" data-testid="landing-about">
-          <div className="mx-auto grid max-w-[1180px] gap-3 px-4 py-12 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-10 md:px-7 md:py-14 xl:px-12">
+          <div className="mx-auto grid max-w-[1180px] gap-3 px-4 py-10 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-10 md:px-7 md:py-14 xl:px-12">
             <h2 className="m-0 flex items-center gap-2.5 text-[24px] font-bold leading-tight md:text-[28px]"><DsIcon name="logo" size={28} stroke={1.8} />{t("aboutTitle")}</h2>
             <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-white">{t("aboutLine")}</p>
           </div>

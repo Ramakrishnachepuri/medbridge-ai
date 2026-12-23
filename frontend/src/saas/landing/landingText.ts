@@ -14,21 +14,17 @@ export const LANDING_TEXT = Object.freeze({
   signIn: ["Sign in", "సైన్ ఇన్", "साइन इन"],
   menu: ["Menu", "మెనూ", "मेनू"],
   heroTitle: ["Your health, connected for life", "మీ ఆరోగ్యం, జీవితాంతం అనుసంధానంగా", "आपकी सेहत, हमेशा जुड़ी हुई"],
-  heroLine: [
-    "Reports, prescriptions and visits in one place, shared only with the family members and doctors you choose. Doctors on MedBridge are checked before they see a single patient.",
-    "రిపోర్టులు, ప్రిస్క్రిప్షన్లు, అపాయింట్‌మెంట్లు అన్నీ ఒకే చోట. మీరు ఎంచుకున్న కుటుంబ సభ్యులు, డాక్టర్లు మాత్రమే వాటిని చూడగలరు. MedBridgeలో ప్రతి డాక్టర్‌ను, రోగులను చూడటానికి ముందే మేము తనిఖీ చేస్తాం.",
-    "रिपोर्ट, पर्चे और डॉक्टर से मुलाक़ातें, सब एक जगह। इन्हें सिर्फ़ वही परिवारजन और डॉक्टर देख सकते हैं जिन्हें आप चुनें। MedBridge पर हर डॉक्टर की जाँच, मरीज़ देखने से पहले ही हो जाती है।",
-  ],
-  heroNote: ["English, Telugu and Hindi. You decide who sees your records.", "ఇంగ్లీష్, తెలుగు, హిందీ. మీ రికార్డులు ఎవరు చూడాలో మీరే నిర్ణయిస్తారు.", "अंग्रेज़ी, तेलुगु और हिंदी। आपके रिकॉर्ड कौन देखे, यह आप तय करते हैं।"],
+  heroLine: ["Reports, prescriptions and visits in one place, shared only with the family members and doctors you choose.", "రిపోర్టులు, ప్రిస్క్రిప్షన్లు, సందర్శనలు ఒకే చోట; మీరు ఎంచుకున్న కుటుంబ సభ్యులు, డాక్టర్లతో మాత్రమే పంచుకుంటారు.", "रिपोर्ट, पर्चे और मुलाक़ातें एक ही जगह, सिर्फ़ उन परिवारजनों और डॉक्टरों के साथ साझा जिन्हें आप चुनते हैं।"],
+  heroNote: ["In English, Telugu and Hindi.", "ఇంగ్లీష్, తెలుగు, హిందీలో.", "अंग्रेज़ी, तेलुगु और हिंदी में।"],
   // M13 (owner 2026-12-23): the hero shows how one family's care moves on MedBridge, three people with
   // initials only (no photos, no drawn phone). Names are made up and the line under it says so.
   storyTitle: ["One report, three people, no running around", "ఒక రిపోర్ట్, ముగ్గురు వ్యక్తులు, తిరగాల్సిన పని లేదు", "एक रिपोर्ट, तीन लोग, कोई भाग-दौड़ नहीं"],
   storyRole1: ["Patient, Vijayawada", "రోగి, విజయవాడ", "मरीज़, विजयवाड़ा"],
   storyText1: ["Adds her blood test report from her phone as soon as the lab sends it.", "ల్యాబ్ నుంచి రిపోర్ట్ రాగానే తన ఫోన్ నుంచే దాన్ని జత చేస్తారు.", "लैब से रिपोर्ट आते ही अपने फ़ोन से उसे जोड़ देती हैं।"],
   storyRole2: ["Her son, in Bengaluru", "ఆమె కుమారుడు, బెంగళూరులో", "उनके बेटे, बेंगलुरु में"],
-  storyText2: ["Sees the report because his mother allowed it, and books a video visit for her.", "అమ్మ అనుమతి ఇచ్చినందువల్ల రిపోర్ట్ చూసి, ఆమె కోసం వీడియో అపాయింట్‌మెంట్ బుక్ చేస్తారు.", "माँ ने अनुमति दी है, इसलिए रिपोर्ट देखकर उनके लिए वीडियो मुलाक़ात बुक करते हैं।"],
+  storyText2: ["Sees the report because his mother allowed it, and books her next visit.", "తల్లి అనుమతించినందున రిపోర్ట్ చూస్తాడు, ఆమె తదుపరి సందర్శనను బుక్ చేస్తాడు.", "माँ ने अनुमति दी है, इसलिए वह रिपोर्ट देखता है और उनकी अगली मुलाक़ात बुक करता है।"],
   storyRole3: ["Family physician, registration checked", "ఫ్యామిలీ డాక్టర్, రిజిస్ట్రేషన్ తనిఖీ అయింది", "फ़ैमिली डॉक्टर, रजिस्ट्रेशन जाँचा हुआ"],
-  storyText3: ["Reads the report before the call, talks it through and signs the prescription.", "కాల్‌కు ముందే రిపోర్ట్ చదివి, వివరంగా మాట్లాడి, ప్రిస్క్రిప్షన్‌పై సంతకం చేస్తారు.", "कॉल से पहले रिपोर्ट पढ़ती हैं, आराम से समझाती हैं और पर्चे पर हस्ताक्षर करती हैं।"],
+  storyText3: ["Reads the report before the visit, talks it through and signs the prescription.", "సందర్శనకు ముందే రిపోర్ట్ చదివి, దాని గురించి వివరించి, ప్రిస్క్రిప్షన్\u200cపై సంతకం చేస్తారు.", "मुलाक़ात से पहले रिपोर्ट पढ़ती हैं, उस पर बात करती हैं और पर्चे पर हस्ताक्षर करती हैं।"],
   storyNote: ["An example with made-up names.", "ఇది కల్పిత పేర్లతో ఒక ఉదాహరణ.", "यह बनावटी नामों वाला एक उदाहरण है।"],
   forPatientsTitle: ["For patients and families", "రోగులు, కుటుంబాల కోసం", "मरीज़ों और परिवारों के लिए"],
   forPatientsLead: [
@@ -37,7 +33,7 @@ export const LANDING_TEXT = Object.freeze({
     "आप किसी भी क्लिनिक या शहर में हों, आपकी सेहत का पूरा ब्योरा आपके साथ रहता है। मुलाक़ात से पहले पुरानी फ़ाइल ढूँढने की ज़रूरत नहीं।",
   ],
   forPatients1: ["Reports, medicines, prescriptions and your doctors' notes in one place", "రిపోర్టులు, మందులు, ప్రిస్క్రిప్షన్లు, మీ డాక్టర్ల నోట్స్ ఒకే చోట", "रिपोर्ट, दवाइयाँ, पर्चे और डॉक्टरों के नोट्स एक जगह"],
-  forPatients2: ["Book, change or cancel visits in clinic or by video", "క్లినిక్‌లో లేదా వీడియోలో సందర్శనలు బుక్ చేయండి, మార్చండి, రద్దు చేయండి", "क्लिनिक या वीडियो से मुलाक़ात बुक करें, बदलें या रद्द करें"],
+  forPatients2: ["Book, change or cancel clinic visits", "క్లినిక్ సందర్శనలను బుక్ చేయండి, మార్చండి లేదా రద్దు చేయండి", "क्लिनिक की मुलाक़ातें बुक करें, बदलें या रद्द करें"],
   forPatients3: ["Ask general health questions and see the sources", "సాధారణ ఆరోగ్య ప్రశ్నలు అడిగి, మూలాలు చూడండి", "सामान्य स्वास्थ्य सवाल पूछें और स्रोत देखें"],
   // M12: family care said once, inside the patients section (the separate audience cards are gone)
   forPatients4: ["Family members, near or abroad, can help with care when you allow it", "మీరు అనుమతిస్తే, దగ్గర ఉన్నా విదేశాల్లో ఉన్నా కుటుంబ సభ్యులు సంరక్షణలో సహాయం చేయవచ్చు", "आपकी अनुमति से परिवार के लोग, पास हों या विदेश में, देखभाल में मदद कर सकते हैं"],
@@ -51,9 +47,9 @@ export const LANDING_TEXT = Object.freeze({
     "मुलाक़ात का समय काग़ज़ी काम में नहीं, मरीज़ के साथ बिताइए। मरीज़ के आने से पहले उनका पूरा ब्योरा दिखता है, और हर नोट व पर्चा आपके ही हाथ में रहता है।",
   ],
   forDoctors1: ["Your day at a glance, with the next patient ready", "తర్వాతి రోగితో సిద్ధంగా, ఒక్క చూపులో మీ రోజు", "अगले मरीज़ के साथ, एक नज़र में आपका दिन"],
-  forDoctors2: ["AI Medical Scribe writes a draft note after the patient agrees; you check and sign", "రోగి ఒప్పుకున్నాక AI మెడికల్ స్క్రైబ్ డ్రాఫ్ట్ నోట్ రాస్తుంది; మీరు తనిఖీ చేసి సంతకం చేస్తారు", "मरीज़ की सहमति के बाद AI मेडिकल स्क्राइब नोट का मसौदा लिखता है; आप जाँचकर हस्ताक्षर करते हैं"],
+  forDoctors2: ["Write your visit notes and sign them yourself", "మీ సందర్శన నోట్స్ మీరే రాసి, మీరే సంతకం చేయండి", "अपने विज़िट नोट्स खुद लिखें और खुद हस्ताक्षर करें"],
   forDoctors3: ["Prescriptions with safety checks, signed only by you", "భద్రతా తనిఖీలతో ప్రిస్క్రిప్షన్లు, మీ సంతకంతో మాత్రమే", "सुरक्षा जाँच के साथ पर्चे, सिर्फ़ आपके हस्ताक्षर से"],
-  forDoctors4: ["Video or in-person consultations, at the hours you set", "మీరు నిర్ణయించిన సమయాల్లో, వీడియో లేదా నేరుగా సంప్రదింపులు", "आपके तय किए समय पर, वीडियो या आमने-सामने परामर्श"],
+  forDoctors4: ["Consultations at the hours you set", "మీరు నిర్ణయించిన సమయాల్లో సంప్రదింపులు", "आपके तय किए गए समय पर परामर्श"],
   forClinicsTitle: ["For clinics", "క్లినిక్‌ల కోసం", "क्लिनिकों के लिए"],
   forClinicsLead: [
     "Run the front desk and your doctors' calendars from one screen, so the waiting room moves and nobody is double booked.",
@@ -62,7 +58,7 @@ export const LANDING_TEXT = Object.freeze({
   ],
   forClinics1: ["Today's queue with check in, in one screen", "ఈ రోజు క్యూ, చెక్-ఇన్ ఒకే స్క్రీన్‌లో", "आज की कतार और चेक-इन एक ही स्क्रीन पर"],
   forClinics2: ["Doctors' hours, open times and days off", "డాక్టర్ల సమయాలు, ఖాళీ సమయాలు, సెలవులు", "डॉक्टरों के घंटे, खुले समय और छुट्टियाँ"],
-  forClinics3: ["Staff invitations and an activity log nobody can change", "సిబ్బంది ఆహ్వానాలు, ఎవరూ మార్చలేని కార్యకలాపాల లాగ్", "स्टाफ़ के निमंत्रण और ऐसा गतिविधि लॉग जिसे कोई बदल नहीं सकता"],
+  forClinics3: ["Invite your staff and choose what each person can do", "మీ సిబ్బందిని ఆహ్వానించి, ఒక్కొక్కరు ఏమి చేయగలరో ఎంచుకోండి", "अपने स्टाफ़ को आमंत्रित करें और तय करें कि कौन क्या कर सकता है"],
   // M13: trust and safety in plain words; what is in place today, no compliance or certification claims
   trustTitle: ["How we look after your records", "మీ రికార్డులను మేము ఎలా కాపాడతాం", "हम आपके रिकॉर्ड का ध्यान कैसे रखते हैं"],
   trustLead: [
@@ -77,11 +73,7 @@ export const LANDING_TEXT = Object.freeze({
     "डॉक्टर, क्लिनिक स्टाफ़ और हमारी अपनी टीम, किसी भी मरीज़ का रिकॉर्ड खोलने से पहले अपने फ़ोन के ऑथेंटिकेटर ऐप का कोड डालते हैं।",
   ],
   trustDoctorTitle: ["Doctors are checked first", "ముందు డాక్టర్ల తనిఖీ", "पहले डॉक्टरों की जाँच"],
-  trustDoctor: [
-    "Before a doctor can see patients here, our team checks their medical registration number and the documents they send us.",
-    "ఇక్కడ ఒక డాక్టర్ రోగులను చూడటానికి ముందు, వారి మెడికల్ రిజిస్ట్రేషన్ నంబర్‌ను, వారు పంపిన పత్రాలను మా బృందం తనిఖీ చేస్తుంది.",
-    "यहाँ कोई डॉक्टर मरीज़ देखे, उससे पहले हमारी टीम उनका मेडिकल रजिस्ट्रेशन नंबर और भेजे गए दस्तावेज़ जाँचती है।",
-  ],
+  trustDoctor: ["Before a doctor can see patients here, two different people on our team check their medical registration.", "ఇక్కడ డాక్టర్ రోగులను చూసే ముందు, మా బృందంలోని ఇద్దరు వేర్వేరు వ్యక్తులు వారి మెడికల్ రిజిస్ట్రేషన్\u200cను తనిఖీ చేస్తారు.", "यहाँ कोई डॉक्टर मरीज़ों को देखे, इससे पहले हमारी टीम के दो अलग-अलग लोग उनका मेडिकल पंजीकरण जाँचते हैं।"],
   trustPrivateTitle: ["Your records stay private", "మీ రికార్డులు గోప్యంగా ఉంటాయి", "आपके रिकॉर्ड निजी रहते हैं"],
   trustPrivate: [
     "Only you, the family members you allow and the doctors caring for you can see them. You can take back a family member's access at any time.",
@@ -95,11 +87,7 @@ export const LANDING_TEXT = Object.freeze({
     "पर्चे पर हस्ताक्षर, रिकॉर्ड कौन देखे इसमें बदलाव और ऐसे दूसरे ज़रूरी काम एक गतिविधि लॉग में दर्ज होते हैं, जिसे कोई बदल नहीं सकता।",
   ],
   aboutTitle: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
-  aboutLine: [
-    "MedBridge is being built in India for patients, the families who look after them, and the doctors and clinics they trust. We are starting small and by invitation, so every person and record in this preview is made up.",
-    "MedBridgeను భారతదేశంలో రోగుల కోసం, వారిని చూసుకునే కుటుంబాల కోసం, వారు నమ్మే డాక్టర్లు, క్లినిక్‌ల కోసం తయారు చేస్తున్నాం. చిన్నగా, ఆహ్వానం ద్వారా మొదలుపెడుతున్నాం, అందుకే ఈ ప్రివ్యూలోని వ్యక్తులు, రికార్డులు అన్నీ కల్పితం.",
-    "MedBridge भारत में बन रहा है, मरीज़ों के लिए, उनका ख़याल रखने वाले परिवारों के लिए, और उन डॉक्टरों व क्लिनिकों के लिए जिन पर वे भरोसा करते हैं। हम छोटे स्तर पर और निमंत्रण से शुरुआत कर रहे हैं, इसलिए इस प्रीव्यू के सभी लोग और रिकॉर्ड बनावटी हैं।",
-  ],
+  aboutLine: ["MedBridge is being built in India for patients, the families who look after them, and the doctors and clinics they trust. We are starting small and by invitation.", "రోగులు, వారిని చూసుకునే కుటుంబాలు, వారు నమ్మే డాక్టర్లు, క్లినిక్\u200cల కోసం MedBridge భారతదేశంలో రూపొందుతోంది. మేము చిన్నగా, ఆహ్వానం ద్వారా ప్రారంభిస్తున్నాం.", "MedBridge भारत में मरीज़ों, उनकी देखभाल करने वाले परिवारों और उन डॉक्टरों व क्लिनिकों के लिए बन रहा है जिन पर वे भरोसा करते हैं। हम छोटे स्तर पर, निमंत्रण से शुरुआत कर रहे हैं।"],
   // M10 UAT 2026-12-17: no emergency number in the text itself; Landing.tsx adds the line for the country this
   // device confirmed (data/emergency.json via patient/emergency.ts), else "contact your local emergency services"
   footerNote: ["Health information here is for learning, not medical advice.", "ఇక్కడి ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే, వైద్య సలహా కాదు.", "यहाँ की स्वास्थ्य जानकारी सीखने के लिए है, चिकित्सा सलाह नहीं।"],
