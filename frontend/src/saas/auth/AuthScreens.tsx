@@ -6,7 +6,7 @@
 // a refused first step never says whether an email has an account; doctors and admins always take an
 // authenticator code or a passkey (the server never offers them an email code, so neither does this);
 // "Create an account" shows only when registration is public, or with an invitation link in invite mode.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LegalLinks } from "../legal/LegalView";
 import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButton, Note, OrDivider, PasswordField, SuccessState, TextField } from "../ds/components";
 import { type Lang } from "../shell/i18n";
@@ -131,6 +131,14 @@ const browserCredentials = {
   create: async (o: PublicKeyCredentialCreationOptions) => (await navigator.credentials.create({ publicKey: o })) as PublicKeyCredential,
 };
 
+/** Moves the focus to the screen heading (#auth-title), unless the person is already in a field: focus is
+ * never taken out of an input, text area, select or editable element. */
+export function focusTitleUnlessTyping(doc: Document = document): void {
+  const a = doc.activeElement as HTMLElement | null;
+  if (a && a !== doc.body && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  doc.getElementById("auth-title")?.focus({ preventScroll: true });
+}
+
 export function AuthFlow(p: AuthFlowProps) {
   const { api, options, lang } = p;
   const creds = p.credentials ?? browserCredentials;
@@ -183,8 +191,17 @@ export function AuthFlow(p: AuthFlowProps) {
     setCode("");
     setScreen(s);
     window.scrollTo({ top: 0 });
-    requestAnimationFrame(() => document.getElementById("auth-title")?.focus({ preventScroll: true }));
+    titleFocus.current = true;
   };
+  // M12 (CI #254 iPhone): the new screen's heading takes the focus in the same commit that draws it. It used
+  // to move one animation frame later, so a person (or autofill) already in the new screen's first field lost
+  // the focus and the letters typed in that frame (the reset form then went off with an empty email).
+  const titleFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!titleFocus.current) return;
+    titleFocus.current = false;
+    focusTitleUnlessTyping();
+  }, [screen]);
   const run = async (f: () => Promise<void>, fallback: AuthKey = "failed") => {
     setErr(null);
     setInfo(null);

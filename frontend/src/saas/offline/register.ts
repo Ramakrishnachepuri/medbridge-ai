@@ -11,7 +11,10 @@ const swOk = () => typeof navigator !== "undefined" && "serviceWorker" in naviga
 export function registerShellWorker(enabled: boolean = __SAAS_SW__ && import.meta.env.PROD): void {
   if (!enabled || !swOk() || typeof window === "undefined" || !window.isSecureContext) return;
   const url = `${import.meta.env.BASE_URL}sw.js`;
-  const watch = (reg: ServiceWorkerRegistration) => {
+  // M12 (CI #254): register() can resolve without a registration (WebKit when the worker is blocked, as
+  // Playwright does); that used to throw "undefined is not an object (evaluating 'e.waiting')" unhandled.
+  const watch = (reg: ServiceWorkerRegistration | undefined | null) => {
+    if (!reg) return;
     const check = () => {
       // An update waits only when an older worker controls this page; the very first install activates.
       if (reg.waiting && navigator.serviceWorker.controller) {

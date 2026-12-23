@@ -487,3 +487,37 @@ describe("the common sign-in page", () => {
     expect(q("auth-create")).toBeNull();
   });
 });
+
+describe("screen change focus (CI #254 iPhone: the reset form went off with an empty email)", () => {
+  it("the heading has the focus as soon as the new screen is drawn, and a field focused next keeps it and its text", async () => {
+    // animation frames are held back (a slow phone frame); nothing may move the focus after the person is in the field
+    const frames: (() => void)[] = [];
+    vi.stubGlobal("requestAnimationFrame", (f: () => void) => (frames.push(f), frames.length));
+    const api = fakeApi();
+    await flow(api);
+    await click("auth-forgot");
+    expect(document.activeElement?.id).toBe("auth-title");
+    const input = q("auth-forgot-email") as HTMLInputElement;
+    input.focus();
+    await type("auth-forgot-email", "asha@example.test");
+    await act(async () => frames.splice(0).forEach((f) => f()));
+    expect(document.activeElement).toBe(input);
+    expect(input.value).toBe("asha@example.test");
+    await submit("auth-forgot-submit");
+    expect(api.log).toContain("forgot:asha@example.test");
+  });
+  it("focusTitleUnlessTyping never takes the focus out of a field", async () => {
+    const { focusTitleUnlessTyping } = await import("./AuthScreens");
+    el = document.createElement("div");
+    el.innerHTML = '<h1 id="auth-title" tabindex="-1">T</h1><input id="f"><textarea id="t"></textarea><button id="b">B</button>';
+    document.body.appendChild(el);
+    for (const id of ["f", "t"]) {
+      (document.getElementById(id) as HTMLElement).focus();
+      focusTitleUnlessTyping();
+      expect(document.activeElement?.id).toBe(id);
+    }
+    (document.getElementById("b") as HTMLElement).focus();
+    focusTitleUnlessTyping();
+    expect(document.activeElement?.id).toBe("auth-title");
+  });
+});

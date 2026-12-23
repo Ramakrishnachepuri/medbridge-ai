@@ -43,4 +43,20 @@ describe("registerShellWorker", () => {
     registerShellWorker(false);
     expect(e.register).not.toHaveBeenCalled();
   });
+  it("register() resolving without a registration (WebKit, worker blocked) throws nothing (CI #254)", async () => {
+    const e = env(true);
+    e.register.mockResolvedValue(undefined);
+    vi.stubGlobal("document", { readyState: "complete" });
+    const seen: unknown[] = [];
+    const onRej = (r: unknown) => seen.push(r);
+    process.on("unhandledRejection", onRej);
+    try {
+      registerShellWorker(true);
+      expect(e.register).toHaveBeenCalledTimes(1);
+      await new Promise((r) => setTimeout(r, 20));
+    } finally {
+      process.off("unhandledRejection", onRej);
+    }
+    expect(seen).toEqual([]);
+  });
 });
