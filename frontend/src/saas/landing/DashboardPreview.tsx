@@ -66,7 +66,7 @@ export function DashboardPreview({ lang }: { lang: Lang }) {
         </div>
         </div>
       </div>
-      <figcaption className="mt-2 text-center text-[13px] text-[#5f6166]" data-testid="landing-preview-caption">{tl(lang, "previewCaption")}</figcaption>
+      <figcaption className="mt-2 text-center text-[14px] text-[#5f6166]" data-testid="landing-preview-caption">{tl(lang, "previewCaption")}</figcaption>
     </figure>
   );
 }
