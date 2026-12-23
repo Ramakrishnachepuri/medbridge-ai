@@ -11,6 +11,7 @@ import { expect, type Browser, type Page, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { codeAt } from "../e2e-review/creds";
+import { openTab } from "../e2e-saas/nav";
 import { DEMO_ORIGIN } from "../playwright.demo.config";
 
 const OUT = process.env.DEMO_OUT ?? join(import.meta.dirname, "..", "demo-out");
@@ -40,6 +41,21 @@ async function mailTo(to: string, after = 0): Promise<Mail> {
 const mailCount = async () => ((await (await fetch(`${RESEND}/messages`)).json()) as Mail[]).length;
 const codeOf = (m: Mail) => /\b(\d{6})\b/.exec(m.text)?.[1] ?? "";
 const linkOf = (m: Mail) => new RegExp(`${DEMO_ORIGIN.replace(/[.]/g, "\\.")}/[^\\s"<>]+`).exec(m.text)?.[0] ?? "";
+
+/** A new patient account opens on "Make your profile to start": fill the person's own profile (synthetic age),
+ *  save, and the patient home shows. `shotName` captures the filled form. */
+async function firstProfile(page: Page, name: string, shotName?: string) {
+  const first = page.getByTestId("prof-first");
+  await expect(first.or(page.getByTestId("pa-home")).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await first.isVisible())) return false;
+  const nm = first.getByTestId("prof-name");
+  if (!(await nm.inputValue())) await nm.fill(name);
+  await first.getByTestId("prof-age").fill("34");
+  if (shotName) await shot(page, shotName);
+  await first.getByTestId("prof-save").click();
+  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
+  return true;
+}
 
 /** A fresh authenticator code (never one already used: the server accepts each step once). */
 const usedStep: Record<string, number> = {};
@@ -123,9 +139,10 @@ test("05-07 patient: Create account, email code, patient dashboard", async ({ pa
   await shot(page, "06-patient-email-code-step");
   await page.getByTestId("auth-verify-submit").click();
   await expect(page).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
-  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("pa-next-empty")).toBeVisible();
-  await shot(page, "07-patient-dashboard-after-auto-redirect");
+  expect(await firstProfile(page, "Anika Demo", "07-patient-make-your-profile-to-start"), "a new patient makes a profile first").toBe(true);
+  await expect(page.getByTestId("pa-name")).toContainText("Anika");
+  await expect(page.getByTestId("pa-next")).toBeVisible();
+  await shot(page, "07b-patient-dashboard-after-profile");
 });
 
 test("08-10 patient: Continue with Google (local stand-in for Google's page) to the patient dashboard", async ({ browser }) => {
@@ -141,6 +158,7 @@ test("08-10 patient: Continue with Google (local stand-in for Google's page) to 
   await shot(page, "09-google-account-chooser-local-stand-in");
   await page.getByTestId("google-pick").click();
   await expect(page).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
+  await firstProfile(page, "Ravi Google Demo", "09a-google-patient-make-your-profile-to-start");
   await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
   await expect(page).not.toHaveURL(/code=/);
   await shot(page, "10-patient-dashboard-after-google");
@@ -169,29 +187,47 @@ async function signIn(page: Page, email: string, password: string, enrolShot?: s
   await page.goto(`${DEMO_ORIGIN}/signin.html`);
   await page.getByTestId("auth-email").fill(email);
   await page.getByTestId("auth-password").fill(password);
+  const before = await mailCount();
   await page.getByTestId("auth-submit").click();
-  await afterPassword(page, email, enrolShot);
+  await afterPassword(page, email, enrolShot, before);
 }
-async function afterPassword(page: Page, email: string, enrolShot?: string) {
+/** After the password: QR authenticator set-up (first staff sign-in), the authenticator code, or the 6-digit code
+ *  emailed to a patient (read from the local fake email server, messages after `mailsBefore`). */
+async function afterPassword(page: Page, email: string, enrolShot?: string, mailsBefore?: number) {
   const enrol = page.getByTestId("auth-enrol-secret");
+  // a staff page opened right after accepting a role sets the authenticator up in the workspace (same QR code)
+  const wsEnrol = page.getByTestId("mfa-secret");
   const code = page.getByTestId("auth-code");
   const out = page.getByTestId("ws-nav-more").or(page.locator("[data-nav-item]")).or(page.getByTestId("role-chooser")).first();
-  await expect(enrol.or(code).or(out).first()).toBeVisible({ timeout: 30_000 });
+  await expect(enrol.or(wsEnrol).or(code).or(out).first()).toBeVisible({ timeout: 30_000 });
   if (await enrol.isVisible()) {
     await expect(page.getByTestId("auth-enrol-qr")).toBeVisible();
     secrets[email] = (await enrol.innerText()).trim();
     await page.getByTestId("auth-enrol-code").fill(await totp(secrets[email]));
     if (enrolShot) await shot(page, enrolShot);
     await page.getByTestId("auth-enrol-verify").click();
+  } else if (await wsEnrol.isVisible()) {
+    await expect(page.getByTestId("mfa-qr")).toBeVisible();
+    secrets[email] = (await wsEnrol.innerText()).trim();
+    await page.getByTestId("mfa-code").fill(await totp(secrets[email]));
+    if (enrolShot) await shot(page, enrolShot);
+    await page.getByTestId("mfa-verify").click();
   } else if (await code.isVisible()) {
-    await code.fill(await totp(secrets[email]));
+    if (secrets[email]) await code.fill(await totp(secrets[email]));
+    else {
+      expect(mailsBefore, "an emailed code needs the mail count from before the password step").not.toBeUndefined();
+      const c = codeOf(await mailTo(email, mailsBefore));
+      expect(c).toMatch(/^\d{6}$/);
+      await code.fill(c);
+    }
     await page.getByTestId("auth-verify").click();
   }
 }
 /** Confirm it is you (a fresh authenticator code), when the server asks for it. */
 async function stepUp(page: Page, email: string, shotName?: string) {
   const sheet = page.getByTestId("stepup-sheet");
-  if (!(await sheet.isVisible({ timeout: 5_000 }).catch(() => false))) return false;
+  // isVisible() does not wait; wait up to 10 s for the server's step_up_required answer to open the sheet
+  if (!(await sheet.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false))) return false;
   await page.getByTestId("stepup-code").click();
   await page.getByTestId("stepup-code-input").fill(await totp(secrets[email]));
   if (shotName) await shot(page, shotName);
@@ -231,20 +267,25 @@ test("17-22 platform admin: first sign-in with QR enrolment, Applications, appro
   const admin = "platform.admin1@example.test";
   await signIn(page, admin, PW, "17-platform-admin-first-sign-in-qr-authenticator");
   await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
-  await page.getByRole("button", { name: "Members", exact: true }).first().click();
+  // Applications sit in Settings > Members for a platform admin (the approved M12 place)
+  await openTab(page, "members");
   const list = page.getByTestId("applications");
   await expect(list).toBeVisible({ timeout: 30_000 });
   await expect(list).toContainText(DR.name);
   await expect(list).toContainText("Demo Partner Clinic");
   await list.scrollIntoViewIfNeeded();
   await shot(page, "18-platform-admin-applications-list");
+  // A code counts as fresh for 5 minutes (settings.step_up_window_s = 300). To show the step-up check each
+  // decision asks for, the demo waits past that window on this same page before each approval (demo only, not CI).
+  test.setTimeout(240_000 + 2 * 330_000);
   for (const [who, n] of [[DR.name, 19], ["Demo Partner Clinic", 21]] as const) {
     const row = list.locator('[data-testid^="application-"]').filter({ hasText: who }).first();
     const id = ((await row.getAttribute("data-testid")) ?? "").replace("application-", "");
     await page.getByTestId(`application-note-${id}`).fill("Registration checked against the council list (synthetic demo)");
+    await page.waitForTimeout(310_000);
     await page.getByTestId(`application-approve-${id}`).click();
     const asked = await stepUp(page, admin, `${n}-platform-admin-approve-${n === 19 ? "doctor" : "clinic"}-step-up-code`);
-    if (!asked) await shot(page, `${n}-platform-admin-approve-${n === 19 ? "doctor" : "clinic"}-no-step-up-needed`);
+    expect(asked, "an approval after the 5 minute window asks for a fresh authenticator code").toBe(true);
     await expect(page.getByTestId("applications-done")).toBeVisible({ timeout: 20_000 });
     await shot(page, `${n + 1}-platform-admin-${n === 19 ? "doctor" : "clinic"}-approved`);
   }
@@ -346,5 +387,53 @@ test("29-35 existing people: multi-role chooser and the five dashboards", async 
   await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
   await expect(page.locator("[data-nav-item]").first()).toBeVisible({ timeout: 30_000 });
   await shot(page, "35-dashboard-platform-admin");
+  await ctx.close();
+});
+
+test("36-40 Continue with Google for an existing platform admin: linked only after password and authenticator, then the code is still asked", async ({ browser }) => {
+  // M12 follow-up (owner 2026-12-22 22:58 CST): the owner's platform admin email is also his Google account.
+  const admin = "platform.admin1@example.test";
+  expect(secrets[admin], "the platform admin set up the authenticator in step 17").toBeTruthy();
+  let ctx = await fresh(browser);
+  let page = await ctx.newPage();
+  await googleStandIn(page, admin, "Platform Admin One");
+  await page.goto(`${DEMO_ORIGIN}/signin.html`);
+  await page.getByTestId("auth-google").click();
+  await page.getByTestId("google-pick").click();
+  // an account already has this address: no session from Google, sign in with the account's own password first
+  await expect(page.getByTestId("auth-info")).toContainText("Sign in with your password once", { timeout: 30_000 });
+  await expect(page.getByTestId("auth-email")).toBeVisible();
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0);
+  await shot(page, "36-google-existing-admin-asked-for-password-first");
+  await page.getByTestId("auth-email").fill(admin);
+  await page.getByTestId("auth-password").fill(PW);
+  await page.getByTestId("auth-submit").click();
+  await expect(page.getByTestId("auth-code")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0); // nothing before the authenticator code
+  await page.getByTestId("auth-code").fill(await totp(secrets[admin]));
+  await shot(page, "37-google-link-needs-the-authenticator-code-too");
+  await page.getByTestId("auth-verify").click();
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await expect(page.locator("[data-nav-item]").first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, "38-google-linked-platform-admin-dashboard");
+  await ctx.close();
+  // a later Continue with Google: linked now (no password asked), but the authenticator code still comes first
+  ctx = await fresh(browser);
+  page = await ctx.newPage();
+  await googleStandIn(page, admin, "Platform Admin One");
+  await page.goto(`${DEMO_ORIGIN}/signin.html`);
+  await page.getByTestId("auth-google").click();
+  await page.getByTestId("google-pick").click();
+  await expect(page.getByTestId("auth-code")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("auth-email-code")).toHaveCount(0); // staff: never an email code instead
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/\/admin\.html/);
+  await shot(page, "39-google-sign-in-still-asks-the-authenticator-code");
+  await page.getByTestId("auth-code").fill(await totp(secrets[admin]));
+  await page.getByTestId("auth-verify").click();
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  // Google granted no role: the same platform admin workspace, nothing more
+  await expect(page.getByTestId("ws-chip")).toHaveText("Platform admin");
+  await shot(page, "40-google-then-code-platform-admin-dashboard-same-role");
   await ctx.close();
 });

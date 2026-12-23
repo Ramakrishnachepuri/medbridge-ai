@@ -197,6 +197,65 @@ def test_flags_from_the_blueprint_load_all_off_in_prod(bp, monkeypatch):
     assert view["password_reset"] is False and view["patient_onboarding"] is False
 
 
+# M12 follow-up (owner 2026-12-22 22:58 CST): Continue with Google for an owner-only test. The owner sets
+# SAAS_FLAG_GOOGLE_SIGNIN=on and SAAS_GOOGLE_SIGNIN_REDIRECT_URI by hand in Render (client id and secret are
+# already there); the yaml keeps every switch pinned off and is NOT changed for it.
+OWNER_GOOGLE = {
+    "SAAS_FLAG_GOOGLE_SIGNIN": "on",
+    "SAAS_GOOGLE_SIGNIN_REDIRECT_URI": "https://medbridge.rsprsai.com/patient.html",
+    "SAAS_GOOGLE_CLIENT_ID": "123456789012-placeholder.apps.googleusercontent.com",
+    "SAAS_GOOGLE_CLIENT_SECRET": "placeholder-not-a-secret",
+}
+
+
+def _blueprint_env(bp, monkeypatch, **extra):
+    for k in list(os.environ):
+        if k.startswith("SAAS_") or k in ("RESEND_API_KEY",):
+            monkeypatch.delenv(k, raising=False)
+    for e in _svc(bp, "medbridge-saas-api")["envVars"]:
+        if "value" in e:
+            monkeypatch.setenv(e["key"], str(e["value"]))
+    for k, v in extra.items():
+        monkeypatch.setenv(k, v)
+
+
+def test_prod_accepts_google_on_with_the_redirect_at_the_patient_page_and_everything_else_off(bp, monkeypatch):
+    from medbridge.saas import flags
+
+    _blueprint_env(bp, monkeypatch, **OWNER_GOOGLE)
+    f = flags.load("prod")
+    assert f.google_signin and f.google_signin_redirect_uri == "https://medbridge.rsprsai.com/patient.html"
+    assert f.public_view()["google"]["mode"] == "redirect"
+    # registration and real patient onboarding stay off: Google can sign in an existing account only
+    assert f.registration == "off" and not f.real_patient_onboarding and not f.patient_accounts
+    # the production Google endpoints, never a test issuer
+    assert f.google_auth_url == flags.GOOGLE_AUTH_URL and f.google_token_url == flags.GOOGLE_TOKEN_URL and f.google_jwks_url == flags.GOOGLE_JWKS
+    # the site root (the v1.1.1 app) or another host's path is refused at start-up
+    for bad in ("https://medbridge.rsprsai.com/", "https://medbridge.rsprsai.com/index.html", "https://medbridge.rsprsai.com/patient.html?x=1"):
+        monkeypatch.setenv("SAAS_GOOGLE_SIGNIN_REDIRECT_URI", bad)
+        with pytest.raises(flags.FlagError):
+            flags.load("prod")
+
+
+def test_the_yaml_pins_google_off_and_does_not_hold_the_owner_keys(bp):
+    """Reported, not changed (owner rule): a Blueprint sync puts SAAS_FLAG_GOOGLE_SIGNIN back to the pinned "off";
+    the redirect, client id and secret are not in the yaml, so a sync keeps them (Render preserves keys the file
+    does not list). With the redirect kept and the flag reset to off, start-up refuses (next test): after any
+    Blueprint sync the owner sets the flag on again, or removes the redirect, before deploying."""
+    env = {e["key"]: e for e in _svc(bp, "medbridge-saas-api")["envVars"]}
+    assert env["SAAS_FLAG_GOOGLE_SIGNIN"]["value"] == "off"
+    for k in ("SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET"):
+        assert k not in env
+
+
+def test_after_a_blueprint_sync_resets_the_flag_the_kept_redirect_stops_start_up(bp, monkeypatch):
+    from medbridge.saas import flags
+
+    _blueprint_env(bp, monkeypatch, **{k: v for k, v in OWNER_GOOGLE.items() if k != "SAAS_FLAG_GOOGLE_SIGNIN"})
+    with pytest.raises(flags.FlagError, match="SAAS_FLAG_GOOGLE_SIGNIN is off"):
+        flags.load("prod")
+
+
 # The two checks that start the API's production check with these Blueprint values import the API (auth,
 # secretbox, starlette) and so live in tests_saas/test_prod_blueprint_api.py, where its requirements are installed.
 

@@ -76,7 +76,7 @@ test.describe("workspace entry points (mocked /api/v2)", () => {
     await page.getByTestId("mfa-code").fill(TOTP);
     await page.getByTestId("mfa-verify").click();
     await expect(page.getByTestId("ws-chip")).toHaveText("Doctor");
-    await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge AI"); // production build keeps the v1.1.0 name (item 6)
+    await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge"); // M12 follow-up 2026-12-22: the SaaS workspace says MedBridge only (legacy /records/ keeps its v1.1.1 logo)
     // M7: without the clinical API (this mock) the doctor workspace offers Today and Patients; the M1 list is under Patients
     await expect.poll(() => navLabels(page)).toEqual(["Today", "Patients"]);
     await openTab(page, "patients");

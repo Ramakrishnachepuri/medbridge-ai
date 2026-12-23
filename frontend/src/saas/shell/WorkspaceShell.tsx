@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import { revealPageTop } from "../ui/reveal";
 import { useDesktop, useTablet } from "./useDesktop";
 import { tu } from "./ui2Text";
-import { PRODUCT_NAME } from "../../app/lib/brandName";
 import type { Me } from "../types";
 import { type Lang, pick, ts, WS_TEXT } from "./i18n";
 import { ShellIcon } from "./icons";
@@ -21,6 +20,10 @@ import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
 import { OfflineGate } from "../offline/OfflineGate";
 import { offlineAllowed } from "../offline/rules";
+
+// M12 follow-up (2026-12-22): the workspace top bar says "MedBridge" in every build (owner standing rule: MedBridge only
+// in the SaaS UI). The frozen src/app brandName keeps "MedBridge AI" for the legacy /records/ (v1.1.1) page only.
+const WORKSPACE_BRAND = "MedBridge";
 
 export function Initials({ name, size = 36 }: { name: string; size?: number }) {
   const words = name.replace(/\(.*?\)/g, "").replace(/^Dr\.?\s+/i, "").trim().split(/\s+/).filter(Boolean);
@@ -259,7 +262,7 @@ export function WorkspaceShell(p: ShellProps) {
   const brand = (
     <span className="flex min-w-0 items-center gap-[9px] text-white" data-testid="mb-brand">
       <DsIcon name="logo" size={30} stroke={1.9} />
-      <span className="truncate text-[18px] font-bold leading-tight" data-testid="ws-brand">{PRODUCT_NAME}</span>
+      <span className="truncate text-[18px] font-bold leading-tight" data-testid="ws-brand">{WORKSPACE_BRAND}</span>
     </span>
   );
   const user = (
