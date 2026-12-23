@@ -145,7 +145,8 @@ describe("landing page (items 1 and 2)", () => {
       expect(items, where).toEqual([["Home", "#top"], ["For Patients", "/signin.html"], ["For Doctors", "#work-with-us"], ["For Clinics", "#partner-with-us"], ["About", "#about"]]);
     }
     expect(el!.querySelector("header")!.textContent).not.toContain("Pricing");
-    expect(q("landing-pricing")).not.toBeNull(); // the Coming soon card stays on the page
+    expect(q("landing-pricing")).toBeNull(); // M13 (owner 2026-12-23): the Pricing "Coming soon" card is gone
+    expect(el!.textContent).not.toMatch(/Coming soon|Pricing/);
     expect(el!.querySelector("#top")).not.toBeNull();
     expect(el!.querySelector("#about")).not.toBeNull();
   });

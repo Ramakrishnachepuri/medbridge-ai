@@ -1,7 +1,7 @@
 // M12 follow-up (owner 2026-12-22 21:46 to 21:56 CST, live site): every visible button, link and form on the
 // landing page and the sign-in page works, on desktop and on phones (every project of the suite runs this file),
-// and the hero shows a preview of the patient Home built from the real design-system parts with made-up data
-// (no grey placeholder bars, no picture, no network call). Production build (dist-demo, the root is the landing
+// and (M13, owner 2026-12-23) the hero shows the care story with initials only, no phone preview and no
+// Pricing card (no picture, no network call). Production build (dist-demo, the root is the landing
 // page), mocked /api/v2, synthetic @example.test people only.
 import { expect, type Page, test } from "@playwright/test";
 
@@ -42,37 +42,36 @@ const desktopOf = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1280;
 const y = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
 test.describe("M12 follow-up: the landing page, every visible control", () => {
-  test("hero preview: the patient Home with made-up data, readable labels, initials, no placeholder bars, no picture, no network", async ({ page }) => {
+  test("hero (M13): the care story with initials only, no phone preview, no Pricing card, the trust section, no picture, no network", async ({ page }) => {
     const outside: string[] = [];
     page.on("request", (q) => !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(q.url()) && outside.push(q.url()));
     await api(page);
     await page.goto("./");
-    const pv = page.getByTestId("landing-preview");
-    await expect(pv).toBeVisible();
-    await expect(page.getByTestId("landing-phone")).toHaveCount(0); // the drawn phone of grey bars is gone
-    await expect(page.getByTestId("landing-preview-frame")).toHaveAttribute("role", "img");
-    await expect(page.getByTestId("landing-preview-frame")).toHaveAttribute("aria-label", /patient home with made-up data/);
-    await expect(page.getByTestId("landing-preview-hello")).toHaveText("Good morning, Anika");
-    for (const label of ["Book a doctor", "Health records", "My medicines", "Upcoming appointment", "Dr Meera Iyer", "Thu 8 Jan, 10:30 am · Video visit", "Recent reports", "Report from City Lab", "All in range", "Medicines today", "Next: 8:00 pm", "2 medicines", "My family"]) {
-      await expect(pv.getByText(label, { exact: true }), label).toBeVisible();
-    }
-    await expect(page.getByTestId("landing-preview-family")).toContainText("Ravi Rao");
-    await expect(page.getByTestId("landing-preview-family")).toContainText("Lakshmi Rao");
-    await expect(page.getByTestId("landing-preview-avatar")).toHaveText("AR");
-    await expect(page.getByTestId("landing-preview-doctor")).toHaveText("MI");
-    await expect(page.getByTestId("landing-preview-member")).toHaveText(["RR", "LR"]);
-    // no skeleton: no drawn bars, no picture, nothing to press, every box holds words or an icon
-    // the only drawings are the small design-system icons (24 px at most), never a drawn screen of bars
-    const bigDrawings = await pv.evaluate((root) => [...root.querySelectorAll("svg")].filter((g) => g.getBoundingClientRect().width > 32 || g.getBoundingClientRect().height > 32).length);
-    expect(bigDrawings).toBe(0);
-    await expect(pv.locator("img, image, button, a, input")).toHaveCount(0);
-    const empty = await pv.evaluate((root) => [...root.querySelectorAll<HTMLElement>("span, div")].filter((e) => e.offsetWidth > 40 && e.offsetHeight > 6 && !e.textContent?.trim() && !e.querySelector("svg")).length);
-    expect(empty).toBe(0);
-    const box = await pv.boundingBox();
+    // owner 2026-12-23: the phone dashboard preview and the Pricing "Coming soon" card are removed
+    for (const gone of ["landing-preview", "landing-preview-frame", "landing-phone", "landing-pricing"]) await expect(page.getByTestId(gone), gone).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/Coming soon|Pricing/);
+    const story = page.getByTestId("landing-story");
+    await expect(story).toBeVisible();
+    await expect(story.getByText("One report, three people, no running around", { exact: true })).toBeVisible();
+    await expect(page.getByTestId("landing-story-step")).toHaveCount(3);
+    for (const name of ["Lakshmi Rao", "Ravi Rao", "Dr Meera Iyer"]) await expect(story.getByText(name, { exact: true }), name).toBeVisible();
+    await expect(page.getByTestId("landing-story-avatar")).toHaveText(["LR", "RR", "MI"]);
+    await expect(page.getByTestId("landing-story-note")).toHaveText("An example with made-up names.");
+    // trust and safety in plain words, no compliance claims
+    const safety = page.getByTestId("landing-safety");
+    await expect(safety.getByRole("heading", { level: 2 })).toHaveText("How we look after your records");
+    await expect(page.getByTestId("landing-safety-item")).toHaveCount(4);
+    for (const title of ["A second check at sign in", "Doctors are checked first", "Your records stay private", "Important actions are written down"]) await expect(safety.getByText(title, { exact: true }), title).toBeVisible();
+    await expect(page.locator("body")).not.toContainText(/HIPAA|DPDP|ABDM|complian|certified|\u2013|\u2014/i);
+    // no picture anywhere, and the story is inside the window
+    await expect(page.locator("img, picture, image")).toHaveCount(0);
+    const box = await story.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
     await page.getByTestId("landing-lang").selectOption("hi");
-    await expect(pv.getByText("आज की दवाइयाँ", { exact: true })).toBeVisible();
+    await expect(story.getByText("एक रिपोर्ट, तीन लोग, कोई भाग-दौड़ नहीं", { exact: true })).toBeVisible();
+    await page.getByTestId("landing-lang").selectOption("te");
+    await expect(safety.getByRole("heading", { level: 2 })).toHaveText("మీ రికార్డులను మేము ఎలా కాపాడతాం");
     await page.getByTestId("landing-lang").selectOption("en");
     expect(outside).toEqual([]);
   });

@@ -188,7 +188,8 @@ test("demo bar is one slim bar on desktop and still says the data is made up; la
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
     await expect(page.getByTestId("landing-hero-note")).toBeVisible();
     await expect(page.getByTestId("landing-hero-partner")).toBeVisible(); // M12: the audience cards became each section's button
-    await expect(page.getByTestId("landing-pricing")).toContainText("Coming soon");
+    await expect(page.getByTestId("landing-pricing")).toHaveCount(0); // M13: the Pricing "Coming soon" card is gone
+    await expect(page.getByTestId("landing-safety")).toBeAttached();
     await expect(page.getByTestId("landing-signin")).toBeVisible();
     // M10 BRAND-01 (owner 2026-12-16): the landing page carries no "Powered by" or "built by RSPRS AI" line
     await expect(page.getByText(/RSPRS/)).toHaveCount(0);

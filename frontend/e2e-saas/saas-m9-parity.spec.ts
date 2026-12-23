@@ -40,7 +40,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await expect(page.getByTestId("landing")).toBeVisible();
     await expect(page).toHaveTitle(/MedBridge/);
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
-    for (const id of ["landing-hero-work", "landing-patients", "landing-doctors", "landing-clinics", "landing-pricing", "landing-about"]) await expect(page.getByTestId(id)).toBeAttached();
+    for (const id of ["landing-hero-work", "landing-patients", "landing-doctors", "landing-clinics", "landing-safety", "landing-about"]) await expect(page.getByTestId(id)).toBeAttached();
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /.+/);
     expect(await page.locator("img").count()).toBe(0);
     await noEmDash(page);

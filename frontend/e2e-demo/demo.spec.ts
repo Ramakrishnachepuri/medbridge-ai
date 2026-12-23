@@ -102,7 +102,7 @@ async function fresh(browser: Browser) {
 test("01-04 landing and sign-in, desktop and phone", async ({ page, browser }) => {
   await page.goto("./");
   await expect(page.getByTestId("landing-nav").getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
-  await expect(page.getByTestId("landing-preview-hello")).toBeVisible();
+  await expect(page.getByTestId("landing-story")).toBeVisible(); // M13: the phone preview became the care story
   await shot(page, "01-landing-desktop-fixed-nav-and-dashboard-preview");
   const ph = await phone(browser);
   const p2 = await ph.newPage();

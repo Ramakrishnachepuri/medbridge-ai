@@ -1,8 +1,9 @@
 // M9 public landing page (welcome.html), redrawn in M10 Phase 2a in the style of the approved redesign
 // (owner decision O7): the burgundy top bar with "MedBridge" alone, white page, rows, cards and tiles of the
-// design system, a preview of the patient Home (DashboardPreview.tsx, M12 follow-up: real design-system parts, made-up data, no photos),
-// a short section per audience, Pricing as a clearly marked placeholder (no prices exist yet), About and a
-// footer with the safety line. EN / TE / HI. M12 (owner 2026-12-22): one Sign in to the common sign-in page (it
+// design system, a short section per audience, About and a footer with the safety line. M13 (owner 2026-12-23):
+// the phone preview of the patient Home and the Pricing "Coming soon" card are gone; the hero tells how one
+// family's care moves (three made-up people, initials only), each audience is a plain row with its lead and
+// points, and a trust section says what protects records today (no compliance claims). EN / TE / HI. M12 (owner 2026-12-22): one Sign in to the common sign-in page (it
 // finds the person's role and opens their workspace), Work with Us for doctors and Partner with Us for clinics
 // (their forms at #work-with-us and #partner-with-us), each audience said once: the repeated audience cards and
 // the list of five workspace links are gone.
@@ -11,12 +12,11 @@ import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
 import { confirmedCountry, rememberLang, storedLang, useCountryChoice } from "../shell/prefs";
 import { emergencyEdu } from "../patient/emergency";
-import { DsIcon } from "../ds/components";
+import { DsIcon, InitialsAvatar } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
 import { type LandingKey, landingLinks, landingNav, tl } from "./landingText";
 import { ApplyForm } from "./ApplyForm";
-import { DashboardPreview } from "./DashboardPreview";
 import { APPLY_HASH, type ApplyKind, applyFromHash } from "./applyText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
 import { LegalLinks, LegalPage } from "../legal/LegalView";
@@ -75,24 +75,39 @@ export default function Landing({ review = false, root = false }: { review?: boo
   // About all scrolled to the same bottom position: after the first press nothing moved and the menu looked
   // broken. Each item now goes somewhere a person can see: Home to the top, For Patients to the common sign-in
   // page (Create account is there), For Doctors to Work with Us, For Clinics to Partner with Us, About to its
-  // section. Pricing is not in the menu: no prices exist yet (the page keeps its Coming soon card).
+  // section. Pricing is not in the menu: no prices exist yet (M13: and no Pricing section).
   const nav: [LandingKey, string][] = landingNav(links.signIn);
   const btnP = `${BTN.primary} min-h-12`;
   const btnS = `${BTN.secondary} min-h-12`;
-  const section = (id: string, title: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
-    <section id={id} className="flex scroll-mt-24 flex-col rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid={`landing-${id}`}>
-      <h2 className="m-0 flex items-center gap-2.5 text-[19px] font-bold text-[#1f1f22]">
-        <span className="grid h-11 w-11 place-items-center rounded-[12px] bg-[#f8edf0] text-[#800020]"><DsIcon name={icon} size={24} /></span>
-        {t(title)}
-      </h2>
-      <ul className="m-0 mt-3.5 grid list-none gap-2.5 p-0">
+  // M13: each audience is one plain row (no card): its icon and title, a lead and the button on the left, its
+  // points on the right (on a phone: title, points, then the button); rows are divided by a thin line
+  const section = (id: string, title: LandingKey, lead: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
+    <section id={id} className="grid scroll-mt-24 gap-5 border-t border-[#ece6e8] py-9 first:border-t-0 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-10 md:gap-y-5 md:py-12" data-testid={`landing-${id}`}>
+      <div className="grid content-start gap-3 md:col-start-1 md:row-start-1">
+        <span className="text-[#800020]"><DsIcon name={icon} size={30} stroke={1.6} /></span>
+        <h2 className="m-0 text-[24px] font-bold leading-tight text-[#1f1f22] md:text-[28px]">{t(title)}</h2>
+        <p className="m-0 max-w-[460px] text-pretty text-[16px] leading-relaxed text-[#5f6166]">{t(lead)}</p>
+      </div>
+      <ul className="m-0 grid list-none content-start gap-x-8 gap-y-4 p-0 sm:grid-cols-2 md:col-start-2 md:row-span-2 md:row-start-1 md:pt-11">
         {items.map((k) => (
-          <li key={k} className="flex items-start gap-2.5 text-[16px] leading-snug"><span className="mt-0.5 text-[#800020]"><DsIcon name="checkc" size={20} /></span>{t(k)}</li>
+          <li key={k} className="text-pretty border-l-2 border-[#e9c9d2] pl-3.5 text-[16px] leading-snug text-[#1f1f22]">{t(k)}</li>
         ))}
       </ul>
-      <div className="mt-auto pt-4">{cta}</div>
+      {/* on a phone the button comes after the points; on wider screens it sits under the lead */}
+      <div className="md:col-start-1 md:row-start-2">{cta}</div>
     </section>
   );
+  const story: [string, LandingKey, LandingKey][] = [
+    ["Lakshmi Rao", "storyRole1", "storyText1"],
+    ["Ravi Rao", "storyRole2", "storyText2"],
+    ["Dr Meera Iyer", "storyRole3", "storyText3"],
+  ];
+  const trust: [DsIconName, LandingKey, LandingKey][] = [
+    ["key", "trustMfaTitle", "trustMfa"],
+    ["idcard", "trustDoctorTitle", "trustDoctor"],
+    ["lock", "trustPrivateTitle", "trustPrivate"],
+    ["note", "trustLogTitle", "trustLog"],
+  ];
   if (doc) return <LegalPage doc={doc} lang={lang} onLang={setLang} />;
   if (apply) return <ApplyForm kind={apply} lang={lang} />;
   return (
@@ -130,8 +145,8 @@ export default function Landing({ review = false, root = false }: { review?: boo
       </header>
 
       <main>
-        <section className="border-b border-[#e4dfe1] bg-white">
-          <div className="mx-auto grid max-w-[1180px] items-center gap-8 px-4 pb-10 pt-8 md:px-7 md:pt-12 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] xl:px-12 xl:pb-14">
+        <section className="border-b border-[#ece6e8] bg-gradient-to-b from-[#fbf6f7] to-white">
+          <div className="mx-auto grid max-w-[1180px] items-center gap-10 px-4 pb-12 pt-9 md:px-7 md:pt-14 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-14 xl:px-12 xl:pb-16">
             <div className="grid gap-4">
               <h1 className="m-0 max-w-[620px] text-balance text-[32px] font-bold leading-[1.12] text-[#1f1f22] md:text-[40px] xl:text-[46px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[17px] leading-relaxed text-[#5f6166] md:text-[18px]">{t("heroLine")}</p>
@@ -141,30 +156,57 @@ export default function Landing({ review = false, root = false }: { review?: boo
                 <a href={APPLY_HASH.clinic} className={btnS} data-testid="landing-hero-partner">{t("partnerWithUs")}</a>
               </div>
               <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>
-              <p className="m-0 flex w-fit max-w-full items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3 text-[14.5px]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
+              <p className="m-0 flex w-fit max-w-full items-start gap-2.5 text-[15px] text-[#1f1f22]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
             </div>
-            <div className="mx-auto w-full max-w-[360px]">
-              <DashboardPreview lang={lang} />
-            </div>
+            <figure className="m-0 w-full max-w-[520px] xl:ml-auto" data-testid="landing-story">
+              <figcaption className="mb-5 text-[18px] font-bold leading-snug text-[#1f1f22]">{t("storyTitle")}</figcaption>
+              <ol className="relative m-0 grid list-none gap-6 p-0 before:absolute before:bottom-5 before:left-5 before:top-5 before:w-px before:bg-[#e2c4cc]">
+                {story.map(([name, role, text], i) => (
+                  <li key={name} className="relative flex items-start gap-4" data-testid="landing-story-step">
+                    <InitialsAvatar name={name} size={40} light={i !== 2} testId="landing-story-avatar" />
+                    <span className="grid gap-0.5">
+                      <span className="text-[16px] font-bold text-[#1f1f22]">{name}</span>
+                      <span className="text-[14px] font-semibold text-[#800020]">{t(role)}</span>
+                      <span className="mt-1 text-[16px] leading-relaxed text-[#45474c]">{t(text)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <p className="m-0 mt-5 pl-14 text-[14px] text-[#5f6166]" data-testid="landing-story-note">{t("storyNote")}</p>
+            </figure>
           </div>
         </section>
 
-        <div className="mx-auto grid max-w-[1180px] gap-3.5 px-4 py-8 md:grid-cols-3 md:px-7 xl:px-12">
-          {section("patients", "forPatientsTitle", ["forPatients1", "forPatients2", "forPatients3", "forPatients4"], "heart", <a href={links.signIn} className={`${btnP} w-full`} data-testid="landing-patients-cta">{t("patientsCta")}</a>)}
-          {section("doctors", "forDoctorsTitle", ["forDoctors1", "forDoctors2", "forDoctors3"], "steth", <a href={APPLY_HASH.doctor} className={`${btnP} w-full`} data-testid="landing-doctors-cta">{t("workWithUs")}</a>)}
-          {section("clinics", "forClinicsTitle", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic", <a href={APPLY_HASH.clinic} className={`${btnP} w-full`} data-testid="landing-clinics-cta">{t("partnerWithUs")}</a>)}
+        <div className="mx-auto max-w-[1180px] px-4 md:px-7 xl:px-12">
+          {section("patients", "forPatientsTitle", "forPatientsLead", ["forPatients1", "forPatients2", "forPatients3", "forPatients4"], "folderheart", <a href={links.signIn} className={btnP} data-testid="landing-patients-cta">{t("patientsCta")}</a>)}
+          {section("doctors", "forDoctorsTitle", "forDoctorsLead", ["forDoctors1", "forDoctors2", "forDoctors3", "forDoctors4"], "steth", <a href={APPLY_HASH.doctor} className={btnP} data-testid="landing-doctors-cta">{t("workWithUs")}</a>)}
+          {section("clinics", "forClinicsTitle", "forClinicsLead", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic", <a href={APPLY_HASH.clinic} className={btnP} data-testid="landing-clinics-cta">{t("partnerWithUs")}</a>)}
         </div>
 
-        <div className="mx-auto grid max-w-[1180px] gap-3.5 px-4 pb-10 md:grid-cols-2 md:px-7 xl:px-12">
-          <section id="pricing" className="scroll-mt-24 rounded-[14px] border border-dashed border-[#d3a6b2] bg-white p-5" data-testid="landing-pricing">
-            <h2 className="m-0 flex flex-wrap items-center gap-2 text-[19px] font-bold">{t("pricingTitle")}<span className="inline-block rounded-[10px] bg-[#fbe7ec] px-2 py-0.5 text-[14px] font-semibold text-[#800020]">{t("comingSoon")}</span></h2>
-            <p className="m-0 mt-2 text-[16px] text-[#5f6166]">{t("pricingLine")}</p>
-          </section>
-          <section id="about" className="scroll-mt-24 rounded-[14px] bg-[#800020] p-5 text-white" data-testid="landing-about">
-            <h2 className="m-0 flex items-center gap-2 text-[19px] font-bold"><DsIcon name="logo" size={24} />{t("aboutTitle")}</h2>
-            <p className="m-0 mt-2 text-[16px] text-white">{t("aboutLine")}</p>
-          </section>
-        </div>
+        <section id="safety" className="scroll-mt-24 bg-[#faf5f6]" data-testid="landing-safety">
+          <div className="mx-auto max-w-[1180px] px-4 py-12 md:px-7 md:py-16 xl:px-12">
+            <h2 className="m-0 text-[24px] font-bold leading-tight text-[#1f1f22] md:text-[28px]">{t("trustTitle")}</h2>
+            <p className="m-0 mt-3 max-w-[620px] text-[16px] leading-relaxed text-[#5f6166]">{t("trustLead")}</p>
+            <ul className="m-0 mt-8 grid list-none gap-x-12 gap-y-8 p-0 md:grid-cols-2">
+              {trust.map(([icon, title, text]) => (
+                <li key={title} className="flex items-start gap-4" data-testid="landing-safety-item">
+                  <span className="mt-0.5 shrink-0 text-[#800020]"><DsIcon name={icon} size={26} stroke={1.6} /></span>
+                  <span className="grid gap-1">
+                    <span className="text-[17px] font-bold text-[#1f1f22]">{t(title)}</span>
+                    <span className="text-[16px] leading-relaxed text-[#45474c]">{t(text)}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="about" className="scroll-mt-24 bg-[#800020] text-white" data-testid="landing-about">
+          <div className="mx-auto grid max-w-[1180px] gap-3 px-4 py-12 md:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] md:gap-10 md:px-7 md:py-14 xl:px-12">
+            <h2 className="m-0 flex items-center gap-2.5 text-[24px] font-bold leading-tight md:text-[28px]"><DsIcon name="logo" size={28} stroke={1.8} />{t("aboutTitle")}</h2>
+            <p className="m-0 max-w-[680px] text-[17px] leading-relaxed text-white">{t("aboutLine")}</p>
+          </div>
+        </section>
       </main>
       <footer className="border-t border-[#e4dfe1] bg-[#faf7f8]">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-6 md:px-7 xl:px-12">
