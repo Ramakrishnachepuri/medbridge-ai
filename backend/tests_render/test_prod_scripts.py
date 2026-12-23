@@ -264,7 +264,7 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
     assert run(off, "off") == 0 and run(on, "on") == 0
     assert run(on, "off") == 1 and run(off, "on") == 1
     assert run({**on, "google": {**on["google"], "mode": "script"}}, "on") == 1
-    for bad in ({"registration": "public"}, {"patient_onboarding": True}, {"password_reset": True}, {"google_meet": True}):
+    for bad in ({"registration": "public"}, {"patient_onboarding": True}, {"password_reset": True}, {"google_meet": True}, {"professional_onboarding": True}):
         assert run({**on, **bad}, "on") == 1, bad
         assert run({**off, **bad}, "off") == 1, bad
     assert _bash(str(PROD / "post-production-checks.sh"), env={"EXPECT_GOOGLE": "maybe"}).returncode == 2

@@ -39,6 +39,13 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_FLAG_CLINIC_APPLICATIONS off | on          the public "Partner with Us" clinic registration and enquiry form
                                   Both only store a pending application; a platform admin decides it, and an
                                   approval never gives a role, an account or clinical access by itself.
+    M13 (onboarding.py, migration 0054):
+    SAAS_FLAG_PROFESSIONAL_ONBOARDING off | on      Google-first doctor and clinic onboarding: Continue with Google
+                                  from "Apply as a doctor / clinic" creates an applicant account with NO role
+                                  (never a patient, never staff), whose onboarding workspace keeps a draft and
+                                  submits it to the platform admin's Applications list. Independent of public
+                                  registration and real patient onboarding (both stay off). Approval still needs
+                                  two different platform admins to verify a doctor (0053) and the authenticator.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -137,11 +144,12 @@ class Flags:
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
     doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
     clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
+    professional_onboarding: bool = False  # M13 SAAS_FLAG_PROFESSIONAL_ONBOARDING (off by default)
 
     @property
     def applications(self) -> bool:
-        """M12: at least one of the public application forms is on (the platform admin screens exist)."""
-        return self.doctor_applications or self.clinic_applications
+        """M12: at least one of the public application forms (or M13 onboarding) is on (the platform admin screens exist)."""
+        return self.doctor_applications or self.clinic_applications or self.professional_onboarding
 
     @property
     def accounts(self) -> bool:
@@ -183,6 +191,7 @@ class Flags:
             "google_meet": self.google_calendar and self.google_meet,
             "video_fallback": self.video_fallback,
             "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
+            "professional_onboarding": self.professional_onboarding,
         }
 
     def rx_view(self) -> dict:
@@ -387,4 +396,5 @@ def load(env: str) -> Flags:
         real_patient_onboarding=real_patients,
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
+        professional_onboarding=_bool("SAAS_FLAG_PROFESSIONAL_ONBOARDING"),
     )

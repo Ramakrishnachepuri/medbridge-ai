@@ -27,7 +27,12 @@ export interface SignInOptions {
   /** M10 INTEG: a Meet link for video visits (with Google Calendar), and the $0 fallback (the doctor's own room link). */
   google_meet?: boolean;
   video_fallback?: "none" | "doctor_link";
+  /** M13: Google-first doctor and clinic onboarding (SAAS_FLAG_PROFESSIONAL_ONBOARDING); older servers send nothing. */
+  professional_onboarding?: boolean;
 }
+
+/** M13: "Apply as a doctor / clinic" (signin.html?join=...). It only ever makes an account with no role. */
+export type JoinIntent = "doctor" | "clinic";
 
 export interface SessionTokens {
   access_token: string;
@@ -164,9 +169,9 @@ export interface AccountsApi {
   recoveryFinishStart(recoveryId: string): Promise<void>;
   recoveryFinishVerify(recoveryId: string, code: string): Promise<void>;
   googleNonce(): Promise<{ nonce: string; client_id: string }>;
-  googleSignIn(credential: string, invite?: string, acceptTerms?: boolean): Promise<SignInResult>;
+  googleSignIn(credential: string, invite?: string, acceptTerms?: boolean, intent?: JoinIntent): Promise<SignInResult>;
   /** Redirect flow: the address of Google's own sign-in page for this attempt (state, nonce and PKCE are kept on the server). */
-  googleStart(acceptTerms: boolean, invite?: string): Promise<{ auth_url: string }>;
+  googleStart(acceptTerms: boolean, invite?: string, intent?: JoinIntent): Promise<{ auth_url: string }>;
   /** Redirect flow: the one-time code and state Google sent back to this page. */
   googleCallback(code: string, state: string): Promise<SignInResult>;
   googleLink(linkTicket: string): Promise<void>;
@@ -209,11 +214,11 @@ export function httpAccounts(h: Requester): AccountsApi {
       await post("/auth/recovery/finish/verify", { recovery_id: recoveryId, code: code.trim() });
     },
     googleNonce: () => post("/auth/google/nonce"),
-    async googleSignIn(credential, invite = "", acceptTerms = false) {
-      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite, accept_terms: acceptTerms }));
+    async googleSignIn(credential, invite = "", acceptTerms = false, intent) {
+      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}) }));
     },
-    async googleStart(acceptTerms, invite = "") {
-      const r = await post<{ auth_url: string }>("/auth/google/start", { accept_terms: acceptTerms, invite });
+    async googleStart(acceptTerms, invite = "", intent) {
+      const r = await post<{ auth_url: string }>("/auth/google/start", { accept_terms: acceptTerms, invite, ...(intent ? { intent } : {}) });
       return { auth_url: String(r.auth_url) };
     },
     async googleCallback(code, state) {

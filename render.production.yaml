@@ -171,6 +171,10 @@ services:
         value: "off"
       - key: SAAS_FLAG_CLINIC_APPLICATIONS
         value: "off"
+      # M13 (owner rule, OFF): Google-first doctor and clinic onboarding (applicant accounts with no role, the
+      # onboarding workspace). On only by a written owner decision; approval rules are unchanged.
+      - key: SAAS_FLAG_PROFESSIONAL_ONBOARDING
+        value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

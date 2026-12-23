@@ -12,7 +12,8 @@ import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButto
 import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
-import type { AccountsApi, FlowStarted, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
+import { joinIntentFrom } from "./join";
+import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
 import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
@@ -264,18 +265,22 @@ export function AuthFlow(p: AuthFlowProps) {
   const passkeySignIn = (flowId?: string) => run(async () => session(await api.passkeySignIn((o) => creds.get(o), flowId)), "passkeyFailed");
   // acceptTerms: the create screen's tick box (a new account needs it); the sign-in screen sends false, so a
   // person without an account is asked to agree on the create screen first (terms_required).
-  const google = (acceptTerms = false) =>
+  const google = (acceptTerms = false, intent?: JoinIntent) =>
     run(async () => {
       if (options.google.mode === "redirect") {
         // OpenID Connect code flow: Google's own page, then back to this page with a one-time code (below)
-        const { auth_url } = await api.googleStart(acceptTerms, p.invite ?? "");
+        const { auth_url } = intent ? await api.googleStart(acceptTerms, p.invite ?? "", intent) : await api.googleStart(acceptTerms, p.invite ?? "");
         if (!goToGoogle(auth_url, p.navigate)) throw new ApiError(400, "google_invalid", "");
         return;
       }
       const n = await api.googleNonce();
       const credential = await (p.google ?? googleCredential)(options.google.client_id ?? n.client_id, n.nonce);
-      await result(await api.googleSignIn(credential, p.invite ?? "", acceptTerms));
+      await result(intent ? await api.googleSignIn(credential, p.invite ?? "", acceptTerms, intent) : await api.googleSignIn(credential, p.invite ?? "", acceptTerms));
     }, "googleFailed");
+  // M13: signin.html?join=doctor|clinic, only while the server offers doctor and clinic onboarding. The intent
+  // only decides that a new Google account is made with no role (the server keeps it with the one-time state).
+  const join = joinIntentFrom(p.search ?? (typeof window !== "undefined" ? window.location.search : ""));
+  const joinOn = !!join && !!options.professional_onboarding && options.google.enabled && !p.invite;
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);
   useEffect(() => {
@@ -343,7 +348,15 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         "welcome",
         <>
-          {options.google.enabled ? (
+          {joinOn && join ? (
+            <section className="mb-4 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="auth-join" data-join={join}>
+              <h2 className="m-0 text-[17px] font-semibold text-[#1f1f22]">{t(join === "doctor" ? "joinDoctor" : "joinClinic")}</h2>
+              <p className="mb-3 mt-1 text-[15px] text-[#5f6166]">{t("joinLead")}</p>
+              <Checkbox checked={terms} onChange={setTerms} testId="auth-join-terms">{t("joinTerms")}</Checkbox>
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, join) : setErr(t("termsNeeded")))} disabled={busy} />
+            </section>
+          ) : null}
+          {options.google.enabled && !joinOn ? (
             <>
               <GoogleButton label={t("google")} onClick={() => void google()} disabled={busy} />
               <OrDivider>{t("orEmail")}</OrDivider>

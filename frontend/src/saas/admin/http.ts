@@ -1,6 +1,7 @@
 // HttpAdmin: the M4 Clinic and Admin screens against the FastAPI API (/api/v2/admin). Step-up
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
+import { HttpOnboarding } from "../onboarding/api";
 import type { ApplicationRow } from "./Applications";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
@@ -13,7 +14,11 @@ const qs = (f: AuditFilter) =>
 
 export class HttpAdmin implements AdminApi {
   readonly offline = false;
-  constructor(private h: HttpClient) {}
+  constructor(private h: HttpClient) {
+    this.onboarding = new HttpOnboarding(h);
+  }
+  /** M13: the signed-in person's own doctor or clinic application (404 when the server does not offer it). */
+  readonly onboarding: HttpOnboarding;
   // M10 Phase 2b: the admin side of "staff reset through an admin" (backend accounts.py, flag accounts + email)
   readonly staffReset = {
     available: async () => {

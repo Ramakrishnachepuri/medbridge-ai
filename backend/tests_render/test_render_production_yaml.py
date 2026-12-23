@@ -40,6 +40,8 @@ FLAGS_OFF = {
     # M12 (owner rule): Work with Us and Partner with Us application forms, pinned off
     "SAAS_FLAG_DOCTOR_APPLICATIONS": "off",
     "SAAS_FLAG_CLINIC_APPLICATIONS": "off",
+    # M13 (owner rule): Google-first doctor and clinic onboarding, pinned off
+    "SAAS_FLAG_PROFESSIONAL_ONBOARDING": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")
@@ -257,6 +259,7 @@ def test_registration_and_patient_onboarding_stay_pinned_off(bp):
         ("SAAS_FLAG_REAL_PATIENT_ONBOARDING", "off"),
         ("SAAS_FLAG_DOCTOR_APPLICATIONS", "off"),
         ("SAAS_FLAG_CLINIC_APPLICATIONS", "off"),
+        ("SAAS_FLAG_PROFESSIONAL_ONBOARDING", "off"),
         ("SAAS_EMAIL_SENDER", "none"),
     ):
         assert env[k].get("value") == want and "sync" not in env[k], k
