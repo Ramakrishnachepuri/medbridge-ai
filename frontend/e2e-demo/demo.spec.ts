@@ -315,7 +315,7 @@ async function staffOnboard(page: Page, who: { email: string; name: string }, n:
   const enrol = page.getByTestId("auth-enrol-secret");
   await expect(accept.or(enrol).first()).toBeVisible({ timeout: 30_000 });
   if (await accept.isVisible()) {
-    await shot(page, `${n}-${kind}-accept-role`);
+    await shot(page, `${n}b-${kind}-accept-role`);
     await accept.click();
   }
   // first sign-in to the staff workspace: the authenticator first (QR code), then the dashboard
@@ -346,7 +346,7 @@ test("29-35 existing people: multi-role chooser and the five dashboards", async 
   let page = await ctx.newPage();
   await signIn(page, "kiran.doctor@example.test", PW, "29-multi-role-staff-first-sign-in-qr-authenticator");
   await expect(page.getByTestId("role-chooser")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("role-chooser").getByRole("button")).toHaveCount(2);
+  await expect(page.getByTestId("role-chooser").getByRole("listitem")).toHaveCount(2); // Doctor and Clinic admin (plus Sign out)
   await shot(page, "30-multi-role-workspace-chooser");
   await page.getByTestId("choose-doctor").click();
   await expect(page).toHaveURL(/\/doctor\.html/);

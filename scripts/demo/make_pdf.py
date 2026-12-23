@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import textwrap
 from pathlib import Path
 
 from reportlab.lib.pagesizes import A4, landscape
@@ -99,12 +100,18 @@ def main() -> None:
                 continue
             c.setFillColorRGB(0.12, 0.12, 0.13)
             c.setFont("Helvetica", 9.5)
-            c.drawString(30, y, line[:170])
-            y -= 13
+            indent = len(line) - len(line.lstrip())
+            for k, part in enumerate(textwrap.wrap(line, 150, subsequent_indent=" " * (indent + 2)) or [""]):
+                if y < 30:
+                    c.showPage()
+                    y = H - 40
+                    c.setFont("Helvetica", 9.5)
+                c.drawString(30, y, part)
+                y -= 13
         c.showPage()
     c.save()
-    for t in [title_of(p.stem) for p in shots]:
-        assert "\u2013" not in t and "\u2014" not in t
+    for t in [title_of(p.stem) for p in shots] + (Path(a.report).read_text(encoding="utf-8").splitlines() if a.report and Path(a.report).exists() else []):
+        assert "\u2013" not in t and "\u2014" not in t, t
     print(f"wrote {a.out}: {len(shots)} steps")
 
 
