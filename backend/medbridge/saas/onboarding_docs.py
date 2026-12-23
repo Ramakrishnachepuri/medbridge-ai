@@ -124,7 +124,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return {"items": call(me(p), "mb.onboarding_docs_mine(%s)", (kind_of(kind),))}
 
     @when(F.professional_onboarding, app.post("/api/v2/onboarding/{kind}/documents", status_code=201))
-    async def add(kind: str, request: Request, label: Literal["registration_certificate", "degree_certificate", "identity_proof", "clinic_licence", "other"] = "other", p: Principal = Depends(h.principal)):
+    async def add(
+        kind: str,
+        request: Request,
+        label: Literal["registration_certificate", "degree_certificate", "identity_proof", "clinic_licence", "other"] = "other",
+        p: Principal = Depends(h.principal),
+    ):
         k = kind_of(kind)
         ctx = me(p)
         declared = (request.headers.get("content-type") or "").split(";")[0].strip().lower()
@@ -146,8 +151,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(415, "file_type", "Please add a PDF, JPEG or PNG file.")
         doc_id = str(uuid.uuid4())
         sealed = fieldcrypt.seal_bytes(S, COLUMN, binding(p.user_id, doc_id), data)
-        return call(ctx, "mb.onboarding_doc_add(%s, %s, %s, %s, %s, %s, %s)",
-                    (doc_id, k, label, real, len(data), hashlib.sha256(data).digest(), sealed))
+        return call(ctx, "mb.onboarding_doc_add(%s, %s, %s, %s, %s, %s, %s)", (doc_id, k, label, real, len(data), hashlib.sha256(data).digest(), sealed))
 
     @when(F.professional_onboarding, app.get("/api/v2/onboarding/documents/{doc_id}"))
     def open_mine(doc_id: str, p: Principal = Depends(h.principal)):

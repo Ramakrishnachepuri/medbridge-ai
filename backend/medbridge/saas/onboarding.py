@@ -165,14 +165,18 @@ def doctor_details(d: DoctorDraft, complete: bool) -> dict:
         "country": _t(d.country, "your country", complete),
     }
     if complete:
-        missing = [n for n, ok in (
-            ("your mobile number", bool(mobile)),
-            ("at least one qualification", bool(quals)),
-            ("your years of experience", d.years_experience is not None),
-            ("your proposed consultation fee", d.consultation_fee_inr is not None),
-            ("how you consult", bool(d.consultation_type)),
-            ("when you are available", bool(out["availability"])),
-        ) if not ok]
+        missing = [
+            n
+            for n, ok in (
+                ("your mobile number", bool(mobile)),
+                ("at least one qualification", bool(quals)),
+                ("your years of experience", d.years_experience is not None),
+                ("your proposed consultation fee", d.consultation_fee_inr is not None),
+                ("how you consult", bool(d.consultation_type)),
+                ("when you are available", bool(out["availability"])),
+            )
+            if not ok
+        ]
         if missing:
             raise _fail("field_required", 422, f"Please fill in {missing[0]}.")
     return out

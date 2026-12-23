@@ -17,8 +17,12 @@
 -- verification clinic CLI) keep working. Existing rows are not touched: no UPDATE or DELETE here.
 -- Additive only; nothing from 0052 is dropped.
 
+-- Functions replaced here (later migrations that replace the same ones must keep these lines):
+--   onboarding_doctor_verified (0052). After 0052 apply_definer_exemptions() made mb_definer its owner, so it is
+--   replaced as mb_definer (as 0018 and 0051 do); a non-superuser owner (Render, Neon) is not its owner.
 SET search_path = mb, public;
 
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION onboarding_doctor_verified() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE a onboarding_applications;
 BEGIN
@@ -35,6 +39,7 @@ BEGIN
   RETURN NEW;
 END $$;
 REVOKE ALL ON FUNCTION onboarding_doctor_verified() FROM PUBLIC;
+RESET ROLE;
 
 CREATE OR REPLACE FUNCTION doctor_verify_insert_guard() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 BEGIN

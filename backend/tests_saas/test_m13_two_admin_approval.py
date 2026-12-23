@@ -14,7 +14,7 @@ import pytest
 
 from medbridge.saas import migrate
 
-from .conftest import ADMIN_URL, T, U, Session, _drop_database, _url
+from .conftest import ADMIN_URL, Session, T, U, _drop_database, _url, is_superuser
 from .m10_support import FLAGS_ON, captured, m10, register  # noqa: F401
 from .test_m12_applications import doctor
 
@@ -66,7 +66,10 @@ def test_two_different_platform_admins_verify_the_approved_doctor(m10, owner):  
     _uid, did, p1 = _approved_doctor(c, owner, "dr.tworeview@example.test")
     p2 = Session(c, "padmin2", T["platform"]).mfa()
     for k in REQUIRED:
-        assert p1.post(f"/api/v2/admin/doctors/{did}/verification-checks", {"check_kind": k, "result": "pass", "source_url": "https://example.test/synthetic/check"}).status_code == 201
+        assert (
+            p1.post(f"/api/v2/admin/doctors/{did}/verification-checks", {"check_kind": k, "result": "pass", "source_url": "https://example.test/synthetic/check"}).status_code
+            == 201
+        )
     r = p2.post(f"/api/v2/admin/doctors/{did}/verify")
     assert r.status_code == 200 and r.json()["status"] == "verified", r.text
     st = _status(owner, did)
@@ -122,7 +125,9 @@ def test_0053_applies_on_a_copy_that_holds_0052_rows_and_changes_none(monkeypatc
         monkeypatch.setattr(migrate, "MIGRATIONS_DIR", part)
         applied = migrate.apply(url, seed=True)
         assert applied[-1].startswith("seed/") and not any("0053" in a for a in applied)
-        with psycopg.connect(url, autocommit=True) as c:
+        # like the owner fixture: a non-superuser owner (CI Render-like job) sees and writes FORCE RLS rows as mb_definer
+        opts = {} if is_superuser(url) else {"options": "-c role=mb_definer"}
+        with psycopg.connect(url, autocommit=True, **opts) as c:
             c.execute("SET search_path = mb, public")
             c.execute(
                 "INSERT INTO mb.onboarding_applications (id, kind, email, details, status, reviewed_by, reviewed_at, granted_tenant_id, granted_role) "
@@ -134,7 +139,7 @@ def test_0053_applies_on_a_copy_that_holds_0052_rows_and_changes_none(monkeypatc
         monkeypatch.setattr(migrate, "MIGRATIONS_DIR", real)
         later = migrate.apply(url, seed=True)
         assert later[0] == "migrations/0053_m13_two_admin_doctor_approval.sql" and all(p.startswith("migrations/005") for p in later)
-        with psycopg.connect(url, autocommit=True) as c:
+        with psycopg.connect(url, autocommit=True, **opts) as c:
             assert c.execute("SELECT id::text, status::text, verified_at, council, registration_number FROM mb.doctors ORDER BY id").fetchall() == before
             assert c.execute("SELECT id::text, status, granted_role FROM mb.onboarding_applications ORDER BY id").fetchall() == apps
             assert c.execute("SELECT count(*) FROM pg_trigger WHERE tgname = 'zz_doctor_verify_insert_guard'").fetchone()[0] == 1

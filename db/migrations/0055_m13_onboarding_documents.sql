@@ -114,6 +114,10 @@ BEGIN
 END $$;
 
 -- 0054 onboarding_submit, unchanged, plus: the files of that kind are linked to the application and fixed.
+-- Functions replaced here (later migrations that replace the same ones must keep these lines):
+--   onboarding_submit (0054). 0054's apply_definer_exemptions() made mb_definer its owner, so it is replaced as
+--   mb_definer (as 0018 and 0051 do); a non-superuser owner (Render, Neon) is not its owner.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION onboarding_submit(p_kind TEXT, p_details JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE me users; aid UUID := gen_random_uuid();
 BEGIN
@@ -132,6 +136,7 @@ BEGIN
   PERFORM adm_audit(platform_tenant(), 'onboarding.submit', 'onboarding_application', aid::text, jsonb_build_object('kind', p_kind));
   RETURN jsonb_build_object('id', aid, 'kind', p_kind, 'status', 'pending');
 END $$;
+RESET ROLE;
 
 REVOKE ALL ON FUNCTION onboarding_doc_me(), onboarding_docs_mine(TEXT),
   onboarding_doc_add(UUID, TEXT, TEXT, TEXT, INTEGER, BYTEA, BYTEA), onboarding_doc_remove(UUID), onboarding_doc_body_mine(UUID),

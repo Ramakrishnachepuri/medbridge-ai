@@ -10,7 +10,7 @@ import hashlib
 
 import pytest
 
-from .conftest import T, Session
+from .conftest import Session, T
 from .m10_support import FLAGS_ON, FakeIssuer, Tokens, cookie_from, google_nonce, m10  # noqa: F401
 from .test_m10_integ import oidc_app  # noqa: F401
 from .test_m13_professional_onboarding import CLINIC, CLOSED, DOCTOR, ON, _app, _applicant, put
@@ -97,7 +97,9 @@ def test_submit_links_and_fixes_files_and_the_platform_admin_views_them(m10, own
     pid = up(t, "doctor", PNG, "image/png", "identity_proof").json()["id"]
     assert t.post("/api/v2/onboarding/doctor/submit", {"accept_terms": True}).status_code == 201
     aid = owner.execute("SELECT id::text FROM mb.onboarding_applications WHERE email = 'docs.submit@example.test'").fetchone()[0]
-    assert {r[0] for r in owner.execute("SELECT application_id::text FROM mb.onboarding_documents WHERE user_id = (SELECT id FROM mb.users WHERE email = 'docs.submit@example.test')")} == {aid}
+    assert {
+        r[0] for r in owner.execute("SELECT application_id::text FROM mb.onboarding_documents WHERE user_id = (SELECT id FROM mb.users WHERE email = 'docs.submit@example.test')")
+    } == {aid}
     # fixed: no new file, no removal, while it is with the team
     assert up(t, "doctor", PDF, "application/pdf").status_code == 409
     assert t.c.delete(f"/api/v2/onboarding/documents/{did}", headers=t.h()).status_code == 409

@@ -251,8 +251,16 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
     import sys
 
     code = _options_check()
-    base = {"registration": "off", "password_sign_in": True, "password_reset": False, "patient_onboarding": False,
-            "passkeys": {"enabled": False, "rp_id": None}, "google_calendar": False, "google_meet": False, "video_fallback": "none"}
+    base = {
+        "registration": "off",
+        "password_sign_in": True,
+        "password_reset": False,
+        "patient_onboarding": False,
+        "passkeys": {"enabled": False, "rp_id": None},
+        "google_calendar": False,
+        "google_meet": False,
+        "video_fallback": "none",
+    }
     on = {**base, "google": {"enabled": True, "client_id": "123-x.apps.googleusercontent.com", "mode": "redirect"}}
     off = {**base, "google": {"enabled": False, "client_id": None, "mode": None}}
 

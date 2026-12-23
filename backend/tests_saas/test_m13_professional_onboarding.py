@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from .conftest import T, Session
+from .conftest import Session, T
 from .m10_support import FLAGS_ON, FakeIssuer, Tokens, cookie_from, google_nonce, m10  # noqa: F401
 from .test_m10_integ import oidc_app
 
@@ -25,7 +25,10 @@ DOCTOR = {
     "mobile": "+91 90000 00011",
     "council": "Synthetic Medical Council",
     "registration_number": "SYN-ONB-0001",
-    "qualifications": [{"degree": "MBBS", "institution": "Synthetic Medical College", "year": 2012}, {"degree": "MD General Medicine", "institution": "Synthetic Institute", "year": 2016}],
+    "qualifications": [
+        {"degree": "MBBS", "institution": "Synthetic Medical College", "year": 2012},
+        {"degree": "MD General Medicine", "institution": "Synthetic Institute", "year": 2016},
+    ],
     "specialization": "General medicine",
     "years_experience": 9,
     "consultation_fee_inr": 500,
@@ -120,7 +123,11 @@ def test_google_creates_a_role_less_applicant_only_with_the_intent_and_the_terms
 def test_an_unknown_intent_is_refused(m10):  # noqa: F811
     c, issuer = _app(m10, **ON)
     nonce, bind = google_nonce(c)
-    r = c.post("/api/v2/auth/google/signin", json={"credential": issuer.mint(nonce, sub="m13-x", email="x.m13@example.test"), "accept_terms": True, "intent": "platform_admin"}, headers={"Cookie": f"mb_gbind={bind}"})
+    r = c.post(
+        "/api/v2/auth/google/signin",
+        json={"credential": issuer.mint(nonce, sub="m13-x", email="x.m13@example.test"), "accept_terms": True, "intent": "platform_admin"},
+        headers={"Cookie": f"mb_gbind={bind}"},
+    )
     assert r.status_code == 422
 
 
@@ -152,7 +159,9 @@ def test_draft_submit_status_and_privacy_for_a_doctor(m10, owner):  # noqa: F811
     assert put(t, "doctor", DOCTOR).status_code == 409
     assert t.post("/api/v2/onboarding/doctor/submit", {"accept_terms": True}).status_code == 404
     # the row is the ordinary 0052 pending application, linked to the account; no role was given
-    row = owner.execute("SELECT kind, email, status, user_id::text, details->>'consultation_fee_inr' FROM mb.onboarding_applications WHERE email = 'dr.onb@example.test'").fetchone()
+    row = owner.execute(
+        "SELECT kind, email, status, user_id::text, details->>'consultation_fee_inr' FROM mb.onboarding_applications WHERE email = 'dr.onb@example.test'"
+    ).fetchone()
     uid = owner.execute("SELECT id::text FROM mb.users WHERE email = 'dr.onb@example.test'").fetchone()[0]
     assert row == ("doctor", "dr.onb@example.test", "pending", uid, "500")
     assert _roles(owner, "m13-d-1") == set()
@@ -203,7 +212,10 @@ def test_clinic_onboarding_draft_and_submit(m10, owner):  # noqa: F811
 
 
 def test_the_redirect_flow_keeps_the_intent_with_the_state(m10, owner):  # noqa: F811
-    c, g = oidc_app(m10, **{"SAAS_FLAG_PUBLIC_REGISTRATION": "off", "SAAS_FLAG_REAL_PATIENT_ONBOARDING": "off", "SAAS_PUBLIC_REGISTRATION_APPROVAL": "", "SAAS_FLAG_PROFESSIONAL_ONBOARDING": "on"})
+    c, g = oidc_app(
+        m10,
+        **{"SAAS_FLAG_PUBLIC_REGISTRATION": "off", "SAAS_FLAG_REAL_PATIENT_ONBOARDING": "off", "SAAS_PUBLIC_REGISTRATION_APPROVAL": "", "SAAS_FLAG_PROFESSIONAL_ONBOARDING": "on"},
+    )
     r = c.post("/api/v2/auth/google/start", json={"accept_terms": True, "intent": "doctor"})
     assert r.status_code == 200, r.text
     url, bind = r.json()["auth_url"], cookie_from(r, "mb_goidc")
