@@ -244,6 +244,7 @@ above are the cutover runbook as it was used on 2026-12-22.
 | Database | migration head `0052` (unchanged by this release) |
 | CI | runs #255 (51282878763), #256 (51287180508), #257 (51291088813): each 27/27 jobs green, 8035 tests |
 | Pre-deploy backup | encrypted backup verified, 88 tables; Neon manual snapshot replaced at 2026-12-23 18:43:03 UTC (Neon Free keeps one) |
+| Post-deploy backup | medbridge-prod-20261223T2009Z.dump.enc, encrypted backup verified 2026-12-23, 88 tables, ledger and HMAC tags OK; Neon snapshot of 18:43:03 UTC kept |
 | Post-deploy checks | `scripts/prod/post-production-checks.sh`: 136 passed, 1 failed. The one failure is the flags check, which still expects Google sign-in off; that is expected now. The script needs a "Google on" expectation mode in a future code release |
 
 By design, not faults: the Applications card and list are hidden while the doctor and clinic application flags
@@ -329,7 +330,8 @@ Render > `medbridge-saas-api` > Environment, Save, then Manual Deploy.
 
 | Item | Status |
 |---|---|
-| Post-deploy encrypted backup with an off-computer copy | in progress (owner) |
+| Post-deploy encrypted backup | done 2026-12-23 (medbridge-prod-20261223T2009Z, 88 tables, verified) |
+| Off-computer copy of the newest backup | open (owner) |
 | P2 Namecheap TTL of `medbridge` back to a normal value | open |
 | P3 Usage review (Render bandwidth and build minutes, Neon compute, storage, transfer) | due about 2026-12-29 |
 | C9 log watch after the deploy | open |
