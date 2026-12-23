@@ -157,7 +157,7 @@ def test_only_a_platform_admin_with_two_step_reads_and_decides(m10, owner):  # n
     assert s.post("/api/v2/admin/applications/not-a-uuid/decision", {"decision": "reject"}).status_code == 404
 
 
-def test_approved_doctor_without_an_account_gets_in_by_itself_verified_and_behind_the_authenticator(m10, owner):  # noqa: F811
+def test_approved_doctor_without_an_account_gets_in_by_itself_under_review_and_behind_the_authenticator(m10, owner):  # noqa: F811
     c = m10(**ON)
     email = "dr.new@example.test"
     assert c.post("/api/v2/applications/doctor", json=doctor(email)).status_code == 202
@@ -171,7 +171,8 @@ def test_approved_doctor_without_an_account_gets_in_by_itself_verified_and_behin
     assert owner.execute("SELECT kind::text, is_synthetic FROM mb.tenants WHERE id = %s", (tid,)).fetchone() == ("independent_doctor", True)
     assert owner.execute("SELECT status, reviewed_by::text, granted_role FROM mb.onboarding_applications WHERE id = %s", (aid,)).fetchone() == ("approved", U["padmin1"], "doctor")
     assert s.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "reject"}).status_code == 409
-    # the applicant follows the emailed staff link: creates the account (email code), accepts, and is verified
+    # the applicant follows the emailed staff link: creates the account (email code), accepts, and waits for the
+    # two-reviewer verification (0053: approval alone never verifies a doctor)
     mail = captured(c, email)
     assert mail["template"] == "application_approved" and "/admin.html#/create?t=" in mail["params"]["link"]
     token = mail["params"]["link"].split("t=", 1)[1]
@@ -186,7 +187,7 @@ def test_approved_doctor_without_an_account_gets_in_by_itself_verified_and_behin
     uid = owner.execute("SELECT id::text FROM mb.users WHERE email = %s", (email,)).fetchone()[0]
     assert owner.execute("SELECT role_code FROM mb.memberships WHERE user_id = %s", (uid,)).fetchall() == [("doctor",)]
     assert owner.execute("SELECT status::text, council, registration_number FROM mb.doctors WHERE user_id = %s", (uid,)).fetchone() == (
-        "verified",
+        "under_review",
         "Synthetic Medical Council",
         "SYN-REG-0001",
     )
