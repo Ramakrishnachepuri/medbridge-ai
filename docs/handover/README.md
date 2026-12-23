@@ -8,8 +8,8 @@ Namaste, and welcome. This folder is written for the owner of the project and fo
 
 MedBridge has two products in one repository.
 
-1. **MedBridge v1.1.1 (live today)**: a single-person explainer for lab reports and medicines at https://medbridge.rsprsai.com/. Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
-2. **MedBridge SaaS (M1 to M10, not in production yet)**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. It runs today only on the invite-only **review** environment on Render (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`). A production Blueprint exists (`render.production.yaml`) but nothing is deployed to production until the owner approves the cutover ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)).
+1. **MedBridge v1.1.1**: a single-person explainer for lab reports and medicines, first published at https://medbridge.rsprsai.com/. Since the SaaS cutover (December 2026) it is served privately at `/records/` on the same site (the SaaS landing is at `/`). Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
+2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `2559d13`, the M12 nav fix release, on 2026-12-23; M13 is prepared on `saas-m13`, release candidate `14f479f`, not deployed, see [M13-RELEASE.md](M13-RELEASE.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
 
 ### The five workspaces of the SaaS
 
@@ -79,7 +79,7 @@ If you are new, read in this order:
 | Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
 | Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |
 
-## 4. v1.1.1 in one minute (what is live today)
+## 4. v1.1.1 in one minute (now at /records/)
 
 - **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://medbridge.rsprsai.com/ (custom domain). All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
 - **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
@@ -109,4 +109,4 @@ If you are new, read in this order:
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. Production commit references were updated on 2026-12-23: production `2559d13` (M12 nav fix), M13 release candidate `14f479f` (prepared, not deployed). If something here disagrees with the code, the code is right; please update the page.

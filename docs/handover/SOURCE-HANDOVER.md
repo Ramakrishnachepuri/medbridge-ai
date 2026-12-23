@@ -33,11 +33,11 @@ State on 2026-12-19. Do not delete anything listed under "keep".
 | `saas-m10-docs-final` | Documentation follow-up on top of `1a35c3e` (docs and root README only). To be merged into `saas-m10-final` and then carried to `saas-review` with the next approved review deploy | Developers |
 | `release-v1.1.0`, `release-v1.0.1`, `release-2026-12-09`, `release-2026-12-10`, `fix/v1.1.1-privacy` | v1 release history | Nobody (history) |
 
-**Planned, created at production cutover only**
+**Production branches (created at the production cutover)**
 
-| Branch | What it will be |
+| Branch | What it is |
 |---|---|
-| `saas-production` | What the production Blueprint (`render.production.yaml`) deploys. Hark creates it from the approved SHA (the review commit the owner approves for production in writing) and pushes it only after the owner's yes ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) step R2). It does not exist on 2026-12-19 |
+| `saas-production` | What the production Blueprint (`render.production.yaml`) deploys. Hark creates it from the approved SHA (the review commit the owner approves for production in writing) and pushes it only after the owner's yes ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) step R2). Created at the cutover (2026-12-20); on 2026-12-23 it is `2559d13` (M12 nav fix). M13 (`saas-m13`, candidate `14f479f`) moves it only after written approval |
 | `rollback-v111-prod` | The v1.1.1 code prepared for the fast rollback path ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 6.1) |
 
 **History (safe to keep; delete only if the owner wants a tidy list)**
