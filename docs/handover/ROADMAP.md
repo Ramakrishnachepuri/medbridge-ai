@@ -1,6 +1,6 @@
 # MedBridge roadmap: future development and scaling
 
-Written 2026-12-22, after the M12 release (`daed64f`, production since 2026-12-22 21:46 CST). Grounded in
+Written 2026-12-22, after the M12 release (`daed64f`), and updated 2026-12-23 (production `2559d13`, Continue with Google on). Grounded in
 [SCALING.md](SCALING.md) (growth steps), [SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md) (switches),
 [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md) (free-tier limits) and the v1.1.1 next-release backlog recorded on
 2026-12-13. Nothing here is a commitment or a date promise. Every step that costs money needs the owner's written
@@ -11,8 +11,8 @@ claim at any phase.
 
 * Production: the MedBridge platform at https://medbridge.rsprsai.com on Render free (static site + one free API
   instance) and Neon Free, $0. v1.1.1 stays available at `/records/`.
-* Every self-service switch is off: public registration, real patient onboarding, Continue with Google, doctor
-  and clinic applications. Email (Resend) is off. Google Calendar and Meet, passkeys and the public prescription
+* Continue with Google is on since 2026-12-23 for existing accounts only (Google app in Testing). Every
+  self-service switch is off: public registration, real patient onboarding, doctor and clinic applications. Email (Resend) is off. Google Calendar and Meet, passkeys and the public prescription
   check are built and off.
 * Synthetic data only. Real patient onboarding stays off until the gates in Phase 2 are met.
 
@@ -25,7 +25,7 @@ claim at any phase.
 | Real-device UAT: Safari macOS, iPhone and iPad Safari, Android Chrome (session persistence UAT-S01 to S09, legacy v1.1.1 device data on real devices) | Sandbox browsers are not real devices; live browser coverage is owner UAT | Phase 1 public sign-up |
 | Groq zero data retention (ZDR) and commercial terms verified in writing | No personal health information may reach any LLM until then; personal questions stay AI-free | Any feature that sends personal health information to an AI (Phase 3) |
 | Rate-limit residual risk (client-IP fix `ca2f48f`): a Render-hosted caller sending ten times the per-IP limit in one window can fill the shared rewrite bucket, so sign-ins through the rewrite get 429 until the window passes | Accepted and documented; visible as a `<kind>:rewrite` bucket at its maximum | Review before public registration (Phase 1); fully addressed when a paid edge or WAF is in place (Phase 3) |
-| Owner follow-ups after the cutover: P1 weekly backup with an off-computer copy, P2 DNS TTL back to a normal value, P3 usage review at cutover plus 7 days | Normal running safety | Now |
+| Owner follow-ups (2026-12-23): post-deploy encrypted backup (in progress), P2 DNS TTL back to a normal value, P3 usage review about 2026-12-29, C9 log watch, K3 offline key copy (declined for now) | Normal running safety | Now |
 | Field and authenticator key rotation (`SAAS_FIELD_KEY`, `SAAS_TOTP_KEY`): no re-encryption tool yet | Losing or leaking a key has no recovery path today | Phase 2 |
 
 ## 3. Small fixes carried from the v1.1.1 backlog (next appropriate release)
@@ -45,8 +45,10 @@ Groq budgets run at half rate without Upstash; phone-like digit sequences are tr
 ### Phase 0: stable soft launch (now, $0)
 
 * Weekly backup and checks ([FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) section 6), monthly restore drill.
-* Navigation fixes and local end-to-end demo screenshots (branch `saas-m12-navfix`, in progress; needs a new SHA
-  approval and a web redeploy).
+* Navigation fixes: **done**, live as `2559d13` since 2026-12-23.
+* Next release (requirements captured from the owner's feedback of 2026-12-23, not built): those requirements;
+  `render.production.yaml` no longer pins `SAAS_FLAG_GOOGLE_SIGNIN` (`sync: false`) plus a Blueprint guard test;
+  a "Google on" expectation mode in `scripts/prod/post-production-checks.sh`.
 * Close the owner follow-ups P1 to P3.
 * Cost: $0. Free tiers are enough at synthetic scale (the seeded synthetic database is about 13 MB).
 
@@ -55,7 +57,7 @@ Groq budgets run at half rate without Upstash; phone-like digit sequences are tr
 * Turn on email (Resend Free, 100 a day, 3,000 a month), then `SAAS_FLAG_PUBLIC_REGISTRATION=invite` and the doctor
   and clinic application forms, one switch at a time, each with its checklist
   ([SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md)).
-* Continue with Google with a free Google Cloud OAuth client (no billing account).
+* Continue with Google: on since 2026-12-23 for existing accounts; publish the Google app (leave Testing) before others use it.
 * Real-device UAT done and recorded; rate-limit residual reviewed.
 * Still no real patient records: staff accounts and synthetic demo data only.
 * $0 choices: Render free, Neon Free, Resend Free, Google Cloud without billing.

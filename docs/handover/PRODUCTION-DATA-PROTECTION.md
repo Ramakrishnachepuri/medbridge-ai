@@ -42,7 +42,7 @@ onboarding stays OFF until the owner's clinical, legal, privacy and security app
 
 | # | Check | How | Done |
 |---|---|---|---|
-| S1 | Public registration OFF, Google sign-in OFF, passkeys OFF, Google Calendar OFF, email sender none, real patient onboarding OFF | `post-production-checks.sh` section 12 (`/api/v2/auth/options`) and Blueprint CI | [ ] after deploy |
+| S1 | Public registration OFF, Google sign-in ON since 2026-12-23 for existing accounts only (owner decision; was OFF at cutover), passkeys OFF, Google Calendar OFF, email sender none, real patient onboarding OFF | `post-production-checks.sh` section 12 (`/api/v2/auth/options`) and Blueprint CI | [ ] after deploy |
 | S2 | `noindex` on the API and the web until the owner opens indexing (D2) | `post-production-checks.sh` | [ ] after deploy |
 | S3 | Permissions-Policy `camera=(self), geolocation=(), microphone=(self), payment=()` (owner DEC-4, 2026-12-17) | `post-production-checks.sh` | [ ] after deploy |
 

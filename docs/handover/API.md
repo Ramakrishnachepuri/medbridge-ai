@@ -8,7 +8,7 @@ There are three APIs in the repository. The first is deployed for v1.1.1 product
 |---|---|---|---|
 | Hosted API, contract v1 | `backend/medbridge/hosted/app.py` | `/api/v1` | Yes, on Render (`render.yaml`) |
 | Legacy local API (v1 app) | `backend/medbridge/main.py` | `/api` | No. Local and Docker only |
-| SaaS API (M1 to M10) | `backend/medbridge/saas` | `/api/v2` | Review environment only (`render.review.yaml`); production prepared, not deployed |
+| SaaS API (M1 to M10) | `backend/medbridge/saas` | `/api/v2` | Review (`render.review.yaml`) and production (`render.production.yaml`, live since 2026-12-22, `2559d13` since 2026-12-23) |
 
 The examples marked "real output" were produced on 8 Dec 2026 by running the hosted app locally with no LLM keys (`EMBEDDER=keyword`, `WARMUP_ON_START=false`), so they show the retrieval fallback. With keys, `mode` would usually be `llm` and `provider` would name the model.
 
@@ -319,9 +319,9 @@ Each chat call uses a little of the free quota and of your per-IP allowance, so 
 
 ## SaaS API (`/api/v2`, production at https://medbridge.rsprsai.com since 2026-12-22)
 
-Production runs `saas-production` = `daed64f` (M12) since 2026-12-22 21:46 CST, on the same site through the `/api/*` rewrite. The M12 routes are in the section "New in M12" below; the rest of this section was written against `e9c6b0e` and still applies.
+Production runs `saas-production` = `2559d13` (M12 with navigation fixes, same routes and migrations as `daed64f`) since 2026-12-23 13:04 CST, with Continue with Google on (redirect mode) and registration off, on the same site through the `/api/*` rewrite. The M12 routes are in the section "New in M12" below; the rest of this section was written against `e9c6b0e` and still applies.
 
-From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each module registers its routes). Runs on the review environment only (`render.review.yaml`); the production Blueprint is prepared but not deployed. Synthetic data only. The table below lists **every** route in the code at `e9c6b0e` (2026-12-19), found by reading the route decorators; the "Exists only when" column names the flag or environment without which the route is not mounted (404). Configuration: [SAAS-ENV.md](SAAS-ENV.md).
+From `backend/medbridge/saas` (`app.py` builds the app with `create_app()`, each module registers its routes). Written when it ran on the review environment only; production now runs it too (see above). Synthetic data only. The table below lists **every** route in the code at `e9c6b0e` (2026-12-19), found by reading the route decorators; the "Exists only when" column names the flag or environment without which the route is not mounted (404). Configuration: [SAAS-ENV.md](SAAS-ENV.md).
 
 ### Conventions
 

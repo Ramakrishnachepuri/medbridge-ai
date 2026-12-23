@@ -1,6 +1,6 @@
 # MedBridge database: migrations, tables, row level security, roles and safe inspection
 
-Written 2026-12-22 from the files in `db/migrations` at commit `daed64f` (production since 2026-12-22 21:46 CST),
+Written 2026-12-22 from the files in `db/migrations` at commit `daed64f` (production 2026-12-22; current production `2559d13` has the same migrations, head `0052`),
 `backend/medbridge/saas/db.py`, `backend/medbridge/saas/migrate.py`, `backend/medbridge/saas/prod_guard.py`,
 `scripts/prod/*.sql` and `scripts/review-backup-role.sql`. If this page and the SQL disagree, the SQL is right;
 please update the page. Per-file notes for the same migrations are also in [FILES.md](FILES.md) (section `db/`).

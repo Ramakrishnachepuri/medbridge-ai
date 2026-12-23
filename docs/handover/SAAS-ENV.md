@@ -7,7 +7,7 @@ Checked against the code at `e9c6b0e` on 2026-12-19: `settings.py`, `flags.py`, 
 ## How to read the tables
 
 - **Default**: what the code uses when the variable is not set.
-- **Review** and **Prod**: the value in `render.review.yaml` and `render.production.yaml`. "not set" means the Blueprint does not list it, so the code default applies. Production is prepared, not deployed.
+- **Review** and **Prod**: the value in `render.review.yaml` and `render.production.yaml`. "not set" means the Blueprint does not list it, so the code default applies. Production is live; on production `SAAS_FLAG_GOOGLE_SIGNIN=on` and the Google client and redirect settings were set by hand in Render on 2026-12-23, overriding the Blueprint ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 8.3: never run a Blueprint sync while Google is on).
 - **Who sets it**:
   - **Hark**: a value written in a Blueprint or in code. It changes only through a reviewed commit (by Hark or the developer who takes over), never by hand in the dashboard, or the next Blueprint sync puts it back.
   - **Render**: `generateValue: true`; Render creates a random value once. The owner copies it to their offline password manager on the day it is created.

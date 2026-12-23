@@ -566,4 +566,4 @@ The complete table of environment variables is [SAAS-ENV.md](SAAS-ENV.md).
 | Local | `uvicorn medbridge.saas.app:create_app --factory` | Vite preview of a build | your PostgreSQL 16 | synthetic |
 | CI | the same, started by the suites | builds per suite | `postgres:16` service, superuser and non-superuser jobs | synthetic |
 | Review | Render `medbridge-review-api` (free, Singapore); start command runs `migrate --seed` and `review bootstrap` | Render `medbridge-review-web` with the `/api/*` rewrite | Render free PostgreSQL (30-day renewal) | synthetic `@example.test` |
-| Production (prepared, not deployed) | Render `medbridge-saas-api`; `migrate` without seed; no HTTP health check (lets Neon sleep) | Render `medbridge-web`, custom domain added at cutover | Neon Free, Postgres 16, `verify-full` TLS | none until approvals |
+| Production (live since 2026-12-22; `2559d13` since 2026-12-23) | Render `medbridge-saas-api`; `migrate` without seed; no HTTP health check (lets Neon sleep) | Render `medbridge-web`, custom domain `medbridge.rsprsai.com` | Neon Free, Postgres 16, `verify-full` TLS | synthetic and staff accounts only; real patient onboarding off |

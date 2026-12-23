@@ -1,6 +1,6 @@
 # Backup and restore: one page for every MedBridge database
 
-> Synthetic data only on review. Production is prepared, not deployed. Connection strings, passwords and passphrases live only in the owner's password manager: never in the repository, a chat, an email, a ticket or a screenshot. You run every step below yourself; nobody else needs those values.
+> Synthetic data only. Production is live (since 2026-12-22; `2559d13` since 2026-12-23); its backups are in [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md). Connection strings, passwords and passphrases live only in the owner's password manager: never in the repository, a chat, an email, a ticket or a screenshot. You run every step below yourself; nobody else needs those values.
 
 This page is the overview. Each environment has a detailed, tested procedure; follow that one step by step:
 

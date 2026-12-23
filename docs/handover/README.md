@@ -93,13 +93,14 @@ are in Render Environment and the owner's password manager only ([HANDOVER-CHECK
 
 | What | Where | Owner | Plan and cost |
 |---|---|---|---|
-| Source code, CI, v1.1.1 Pages | GitHub repository `Ramakrishnachepuri/medbridge-ai` (public); branches `main` (v1.1.1 = `8dfa2d1`), `saas-production` (`daed64f`, live); tags `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.1.1` | GitHub account `Ramakrishnachepuri` | Free, $0 |
+| Source code, CI, v1.1.1 Pages | GitHub repository `Ramakrishnachepuri/medbridge-ai` (public); branches `main` (v1.1.1 = `8dfa2d1`), `saas-production` (`2559d13`, live since 2026-12-23; previous `daed64f`); tags `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.1.1` | GitHub account `Ramakrishnachepuri` | Free, $0 |
 | MedBridge web site | Render workspace "MedBridge Production", static site `medbridge-web` (`medbridge-web-aqjr.onrender.com`) | the owner's Render login | Hobby workspace, free static site, $0 (5 GB bandwidth and 500 build minutes a month per workspace) |
 | MedBridge API | Same workspace, free web service `medbridge-saas-api` | the owner's Render login | Free, $0 (sleeps after 15 minutes, 750 instance hours a month) |
 | Database | Neon project `medbridge-prod-pg16` (PostgreSQL 16, Singapore), database `medbridge`, roles `mb_owner` and `mb_backup` ([DATABASE.md](DATABASE.md)) | the owner's Neon login | Free, $0 (100 compute hours, 1 GB storage, 5 GB transfer a month) |
 | Domain and DNS | Namecheap, `rsprsai.com`, record `medbridge` CNAME to `medbridge-web-aqjr.onrender.com.` | the owner's Namecheap login | DNS free with the domain; the domain renews yearly at Namecheap's price |
 | v1.1.1 at `/records/` and its assistant API | Served by `medbridge-web`; API Render service `medbridge-api` (`medbridge-api-f8n7.onrender.com`, `render.yaml`) with Gemini, Groq and Upstash free keys | the owner's logins | Free, $0 |
-| Email, Google sign-in (off) | Resend, Google Cloud: not set up on production yet ([SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md)) | the owner, when set up | Free tiers, $0 |
+| Google sign-in (on since 2026-12-23, existing accounts only) | Google Cloud project `medbridge-ai`, OAuth client "MedBridge production" (Testing); ID and secret only in the owner's Bitwarden ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 8.2) | the owner | No billing account, $0 |
+| Email (off, test mode) | Resend: not set up on production yet ([SELF-SERVICE-READINESS.md](SELF-SERVICE-READINESS.md)) | the owner, when set up | Free tier, $0 |
 | Backups | Encrypted `pg_dump` files made by the owner (`scripts/prod/backup.sh`), one copy off the computer ([PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md)) | the owner | $0 |
 
 A consolidated handover PDF (the founder guide first, then the technical pages) is built from these files and
@@ -116,7 +117,7 @@ kept outside the repository. Branches, tags and clone steps: [SOURCE-HANDOVER.md
 
 - **API**: `backend/medbridge/saas` (FastAPI, `uvicorn medbridge.saas.app:create_app --factory`), PostgreSQL 16, migrations in `db/migrations` (`python -m medbridge.saas.migrate`), synthetic seed in `db/seed`.
 - **Web**: the same Vite project (`frontend/`) builds the SaaS pages (`patient.html`, `family.html`, `doctor.html`, `admin.html`, `welcome.html`, the common sign-in at the site root). `npm run build:review` makes the review site.
-- **Sign-in**: MedBridge's own first-party sign-in (email and password with an authenticator code; on review an invite-only email + password + authenticator page). Google sign-in, passkeys, Google Calendar and Meet, prescription email and the public prescription check are built and **off by default** behind flags ([SAAS-ENV.md](SAAS-ENV.md)).
+- **Sign-in**: MedBridge's own first-party sign-in (email and password with an authenticator code; on review an invite-only email + password + authenticator page). Passkeys, Google Calendar and Meet, prescription email and the public prescription check are built and **off by default** behind flags; Continue with Google is on in production since 2026-12-23 for existing accounts ([SAAS-ENV.md](SAAS-ENV.md)).
 - **Cost**: $0 on free tiers (Render, Neon for production, Resend Free, Google Cloud without billing). Limits: [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md).
 
 ## 6. Ground rules
@@ -135,4 +136,4 @@ kept outside the repository. Branches, tags and clone steps: [SOURCE-HANDOVER.md
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19; FOUNDER-GUIDE.md, DATABASE.md, ROADMAP.md, this index and the M12 part of API.md were brought in line with `daed64f` (production) on 2026-12-22. If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19; FOUNDER-GUIDE.md, DATABASE.md, ROADMAP.md, this index and the M12 part of API.md were brought in line with `daed64f` (production) on 2026-12-22, and the production state pages (FOUNDER-GUIDE.md, PRODUCTION-CUTOVER.md section 8, HANDOVER-CHECKLIST.md, ROADMAP.md) with `2559d13` and Google on, on 2026-12-23. If something here disagrees with the code, the code is right; please update the page.

@@ -11,7 +11,7 @@ Synthetic `@example.test` accounts only in every test environment.
 |---|---|---|
 | `SAAS_FLAG_PUBLIC_REGISTRATION=public` (+ `SAAS_PUBLIC_REGISTRATION_APPROVAL`) | `off` | Create account on the sign-in page: email + password with a 6-digit email code, or Continue with Google |
 | `SAAS_FLAG_REAL_PATIENT_ONBOARDING=on` | `off` | Lets those new accounts be real patient accounts on production (while off, no patient or family account can be created by any path) |
-| `SAAS_FLAG_GOOGLE_SIGNIN=on` (+ `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_SIGNIN_REDIRECT_URI`, `SAAS_GOOGLE_CLIENT_SECRET`) | `off` | Continue with Google (redirect flow) for sign-in and account creation |
+| `SAAS_FLAG_GOOGLE_SIGNIN=on` (+ `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_SIGNIN_REDIRECT_URI`, `SAAS_GOOGLE_CLIENT_SECRET`) | `on` since 2026-12-23 (existing accounts only, registration off; set by hand, see PRODUCTION-CUTOVER.md section 8) | Continue with Google (redirect flow) for sign-in and account creation |
 | `SAAS_FLAG_DOCTOR_APPLICATIONS=on` | `off` | Work with Us form for doctors |
 | `SAAS_FLAG_CLINIC_APPLICATIONS=on` | `off` | Partner with Us form for clinics |
 

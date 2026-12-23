@@ -1,6 +1,8 @@
 # MedBridge production cutover runbook: https://medbridge.rsprsai.com (v1.1.1 to the SaaS), with rollback
 
-Status: **prepared, not started.** Nothing in this runbook has been done. Every step waits for the owner's
+Status on 2026-12-23: **done.** The cutover ran on 2026-12-22 (08:45 CST) and production now runs `2559d13`
+with Continue with Google on; the current state, the Blueprint sync risk and the rollback for `2559d13` are in
+**section 8**. The text below is the runbook as it was prepared before the cutover. Every step waited for the owner's
 written production approval (owner rule: production on https://medbridge.rsprsai.com only after explicit
 approval). Hark never touches `main`, tags, DNS, Netlify, GitHub Pages settings or Render without that approval,
 and never sees a password, key or connection string. Earliest date proposed by the owner: 2027-01-08.
@@ -225,3 +227,115 @@ Use when Render itself is the problem. GitHub Pages still serves v1.1.1 from `ma
 | Fast rollback 6.1 | about 10 minutes |
 | Full rollback 6.2 | about 40 minutes plus resolver caches (TTL 1 minute from D1) |
 | Disaster restore (PRODUCTION-BACKUPS.md section 7) | 30 to 60 minutes |
+
+## 8. Production state since 2026-12-23: commit `2559d13`, Continue with Google on
+
+Recorded 2026-12-23 (all items verified that day). This section is the current production state; sections 0 to 7
+above are the cutover runbook as it was used on 2026-12-22.
+
+### 8.1 Release
+
+| Item | Value |
+|---|---|
+| Production code | branch `saas-production` = `2559d13` (from branch `saas-m12-navfix`) |
+| Render services | API `medbridge-saas-api` and web `medbridge-web` both Live on `2559d13`, deployed by the owner 2026-12-23 12:54 to 13:04 CST |
+| Previous production | `daed64f` (the rollback target; no migration between `daed64f` and `2559d13`); before that `ca2f48f` |
+| v1.1.1 | branch `main` = tag `v1.1.1` = `8dfa2d1`, untouched |
+| Database | migration head `0052` (unchanged by this release) |
+| CI | runs #255 (51282878763), #256 (51287180508), #257 (51291088813): each 27/27 jobs green, 8035 tests |
+| Pre-deploy backup | encrypted backup verified, 88 tables; Neon manual snapshot replaced at 2026-12-23 18:43:03 UTC (Neon Free keeps one) |
+| Post-deploy checks | `scripts/prod/post-production-checks.sh`: 136 passed, 1 failed. The one failure is the flags check, which still expects Google sign-in off; that is expected now. The script needs a "Google on" expectation mode in a future code release |
+
+By design, not faults: the Applications card and list are hidden while the doctor and clinic application flags
+are off (the admin page reads `/api/v2/auth/options` for `applications.available`), and email is in test mode
+with no sender (owner decision D3).
+
+### 8.2 Continue with Google on production
+
+Google Cloud (the owner's account, no billing account):
+
+| Item | Value |
+|---|---|
+| Project | `medbridge-ai` |
+| OAuth consent screen | External, publishing status Testing, the owner's Gmail is the only test user |
+| Scopes | `openid`, `email`, `profile` only |
+| OAuth client | Web application "MedBridge production"; authorised JavaScript origin `https://medbridge.rsprsai.com`; authorised redirect URI `https://medbridge.rsprsai.com/patient.html` |
+| Client ID and secret | held only in the owner's Bitwarden entry "MB prod Google OAuth client". The first secret was disabled after it was exposed and a new one was created; never paste either value anywhere else |
+
+Render `medbridge-saas-api` > Environment (set by hand by the owner, Save only, then a manual deploy):
+
+| Variable | Value |
+|---|---|
+| `SAAS_GOOGLE_CLIENT_ID` | from the Bitwarden entry |
+| `SAAS_GOOGLE_CLIENT_SECRET` | from the Bitwarden entry |
+| `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` | `https://medbridge.rsprsai.com/patient.html` |
+| `SAAS_FLAG_GOOGLE_SIGNIN` | `on` |
+
+Still off on production: public registration, real patient onboarding, doctor and clinic applications, password
+reset email, passkeys, Google Calendar, Google Meet. `GET /api/v2/auth/options` answers Google enabled with
+mode `redirect` and registration off. Google only signs in an account that already exists; it never creates one
+while registration is off.
+
+Live test by the owner on 2026-12-23:
+
+| Step | Result |
+|---|---|
+| 7a | Password plus authenticator code to the platform admin workspace: PASS |
+| 7b | First Continue with Google asked for the password sign-in once, then linked the Google account: PASS |
+| 7c | A later Google sign-in asked only for the authenticator code, showed no dashboard before it, and the role stayed Platform admin only: PASS |
+
+Backend tests `tests_saas/test_m12_google_prod.py` (5/5) prove: no second-step bypass for platform admin, doctor
+or clinic admin through Google; Google never grants a role; an unknown Google account is refused. The
+unknown-account refusal was not tested live.
+
+### 8.3 Blueprint sync risk and recovery (read before touching the Blueprint)
+
+**The risk.** `render.production.yaml` pins `SAAS_FLAG_GOOGLE_SIGNIN` to `"off"`. A Blueprint sync would reset
+the flag to off while the hand-set `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` stays. The API then refuses to start with
+"SAAS_GOOGLE_SIGNIN_REDIRECT_URI is set but SAAS_FLAG_GOOGLE_SIGNIN is off", and the platform is down until it
+is fixed.
+
+**Rule: never run a Blueprint sync while Google sign-in is on.** Change production settings only by hand in
+Render > `medbridge-saas-api` > Environment, Save, then Manual Deploy.
+
+**Recovery if a sync happened anyway:**
+
+1. Render > `medbridge-saas-api` > Environment. Either set `SAAS_FLAG_GOOGLE_SIGNIN=on` again (Google stays
+   on), or delete `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` (Google goes off). Save.
+2. Manual Deploy of the API (`medbridge-saas-api`), latest commit of `saas-production`.
+3. Verify: `https://medbridge.rsprsai.com/api/v2/health` answers 200, and
+   `https://medbridge.rsprsai.com/api/v2/auth/options` shows Google as you intended (enabled with mode
+   `redirect`, or off).
+
+**Permanent fix (future code release, not built yet):** change `render.production.yaml` so it does not pin
+`SAAS_FLAG_GOOGLE_SIGNIN` (`sync: false`), and add a Blueprint guard test for it.
+
+**Turning Google off on purpose:** in Render Environment remove `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` and set
+`SAAS_FLAG_GOOGLE_SIGNIN=off` together, Save, then Manual Deploy of the API. Check `/api/v2/auth/options`.
+
+### 8.4 Rollback for `2559d13`
+
+1. Hark points branch `saas-production` back to `daed64f`, only with the owner's approval of that push.
+2. The owner runs Manual Deploy of `medbridge-saas-api`, then of `medbridge-web` with "Clear build cache and
+   deploy".
+3. Google environment settings can stay (`daed64f` has the same Google code), or be removed together as in 8.3
+   "Turning Google off on purpose".
+4. No database step: there is no migration between `daed64f` and `2559d13`. A rollback across migration `0052`
+   (to `ca2f48f` or earlier) is untested and must be confirmed by a developer before it is tried.
+5. DNS is unchanged by this release. The full DNS rollback stays as in section 6.2: Namecheap `medbridge` CNAME
+   back to `ramakrishnachepuri.github.io.`.
+
+### 8.5 Owner follow-ups still open (2026-12-23)
+
+| Item | Status |
+|---|---|
+| Post-deploy encrypted backup with an off-computer copy | in progress (owner) |
+| P2 Namecheap TTL of `medbridge` back to a normal value | open |
+| P3 Usage review (Render bandwidth and build minutes, Neon compute, storage, transfer) | due about 2026-12-29 |
+| C9 log watch after the deploy | open |
+| Legal drafts in `docs/legal/` | pending counsel |
+| Real-device UAT (Safari macOS, iPhone and iPad, Android Chrome) | open |
+| K3 offline copy of the generated keys | declined by the owner for now |
+
+Next release: the owner's feedback of 2026-12-23 is captured as requirements for the next release (not built,
+not deployed), together with the Blueprint fix in 8.3 and the "Google on" mode for the post-deploy checks.

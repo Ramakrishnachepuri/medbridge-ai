@@ -1,6 +1,6 @@
 # MedBridge founder guide: plain English for the owner
 
-Written 2026-12-22 for the owner of MedBridge, who does not need to be an engineer. It explains what MedBridge
+Written 2026-12-22 and updated 2026-12-23 (production `2559d13`, Continue with Google on) for the owner of MedBridge, who does not need to be an engineer. It explains what MedBridge
 is, what runs where, who owns each account, what it costs, what to do every week, and what to do when something
 goes wrong. Every technical page it mentions is in this folder ([README.md](README.md) is the index).
 
@@ -16,8 +16,8 @@ https://medbridge.rsprsai.com.
 
 * **The MedBridge platform (SaaS).** Since the cutover on 2026-12-22 (08:45 CST) the address opens the new
   MedBridge: a landing page, one common sign-in, and five workspaces (below). It keeps each clinic's data
-  separate from every other clinic's data inside one database. The code running today is commit `daed64f`
-  (the M12 release, live since 2026-12-22 21:46 CST).
+  separate from every other clinic's data inside one database. The code running today is commit `2559d13`
+  (the M12 release with navigation fixes, live since 2026-12-23 13:04 CST).
 * **The original MedBridge v1.1.1.** The earlier single-person explainer for lab reports and medicines still
   works at https://medbridge.rsprsai.com/records/. Its records live only in each person's own browser, never on
   a server, and the new platform never deletes them. It has its own small assistant API on Render.
@@ -51,6 +51,10 @@ the workspaces that account is allowed to see. Detailed guides: [PATIENT-FAMILY-
   checks the doctor's council registration (or the clinic), then approves or rejects with a fresh authenticator
   code. Approval creates the practice or clinic and sends the applicant a single-use link to set up their
   sign-in. Both forms are **off** on production today.
+* **Continue with Google is on (since 2026-12-23), for existing accounts only.** An account that already exists
+  can link Google once, after a normal password sign-in, and then sign in with Google. Staff still enter the
+  authenticator code after Google, and Google never gives anyone a role. While the Google app is in "Testing",
+  only the test users listed in Google Cloud (today only the owner) can use it.
 * **Patients sign themselves up later.** Patient self sign-up (email with a code, or Continue with Google) is
   built and tested on made-up accounts, and **off** on production. Real patient onboarding is also off.
 * **Who is the platform admin today.** The first platform admin account was set up on 2026-12-22 with an
@@ -85,7 +89,7 @@ the workspaces that account is allowed to see. Detailed guides: [PATIENT-FAMILY-
 | Piece | Where | What it is |
 |---|---|---|
 | Source code | GitHub repository `Ramakrishnachepuri/medbridge-ai` (public) | All code, tests, documents and the Render Blueprints |
-| Production code | Branch `saas-production` = `daed64f` | What Render deploys for the platform; previous production `ca2f48f` is the code rollback |
+| Production code | Branch `saas-production` = `2559d13` | What Render deploys for the platform; previous production `daed64f` is the code rollback |
 | v1.1.1 code | Branch `main` = tag `v1.1.1` = `8dfa2d1` | The original app and its assistant API; tag `v1.1.0` (`a8278cf`) is the older rollback |
 | Other tags | `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.1.1` | Earlier releases of the original app |
 | Web site | Render static site `medbridge-web` (`medbridge-web-aqjr.onrender.com`) | Pages and scripts; uses no server time |
@@ -107,7 +111,7 @@ holds a login to any of them. Project rule: $0 extra spend; if a service asks fo
 | Neon, project `medbridge-prod-pg16` | the owner's Neon login | Free: $0 | **100 compute hours a month**, **1 GB storage**, **5 GB transfer a month**, sleeps after 5 minutes, only 6 hours of undo history and 1 manual snapshot; out of hours or transfer means the database is paused until next month |
 | Namecheap | the owner's Namecheap login | DNS is free with the domain | The domain `rsprsai.com` itself renews every year at Namecheap's own price (outside the MedBridge services); keep auto-renew on |
 | Resend (email) | not in use yet | Free when set up: $0 | 100 emails a day, 3,000 a month |
-| Google Cloud (Continue with Google) | not in use yet | No billing account: $0 | Sign-in only scopes; an unverified app with sensitive scopes is capped at 100 users |
+| Google Cloud, project `medbridge-ai` (Continue with Google) | the owner's Google account; client ID and secret only in the Bitwarden entry "MB prod Google OAuth client" | No billing account: $0 | Testing status: only listed test users (today the owner); scopes `openid email profile` only |
 | Gemini and Groq (v1.1.1 only) | the owner's logins | Free keys: $0 | Daily and per-minute request budgets ([DEPLOYMENT.md](DEPLOYMENT.md)) |
 
 The verified table with every source link is [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md). No uptime is
@@ -155,9 +159,10 @@ records are never changed.
 1. **Undo the last deploy (2 minutes).** Render > the service > Events > the previous good deploy > Rollback.
    Render free keeps only the two most recent previous deploys. Roll back the web site and the API together if
    both were deployed.
-2. **Go back to the previous production code.** A developer moves branch `saas-production` back to `ca2f48f`
-   and deploys the API, then the web site. Ask the developer to confirm first that the database migrations are
-   compatible (migration `0052` only adds a table).
+2. **Go back to the previous production code.** Hark (with your approval) moves branch `saas-production` back to
+   `daed64f`; you deploy the API, then the web site (clear the build cache). There is no database change between
+   the two. Going back further, to `ca2f48f`, crosses migration `0052`: that is untested and a developer must
+   confirm it first. Steps: [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 8.4.
 3. **Back to v1.1.1 on the same Render site (about 10 minutes).** [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md)
    section 6.1.
 4. **Back to v1.1.1 on GitHub Pages (about 40 minutes).** Namecheap: `medbridge` CNAME back to
@@ -174,13 +179,18 @@ of its checklist is true and you have written down the date and the reason. The 
 2. Doctor and clinic applications next (`SAAS_FLAG_DOCTOR_APPLICATIONS`, `SAAS_FLAG_CLINIC_APPLICATIONS`), with
    staff account creation possible (`SAAS_FLAG_PUBLIC_REGISTRATION=invite`) so the approval link works, and a
    platform admin who will check each doctor's council registration before approving.
-3. Continue with Google (a free Google Cloud OAuth client, redirect exactly `https://medbridge.rsprsai.com/patient.html`).
+3. Continue with Google: **done 2026-12-23** for existing accounts (free Google Cloud OAuth client, redirect exactly `https://medbridge.rsprsai.com/patient.html`).
 4. Patient self sign-up **last**, and only after legal review of the Terms and Privacy Notice, human review of the
    Telugu and Hindi text, and a verified zero data retention promise from any AI provider that would see personal
    health information.
 
 Each switch is a Render environment setting on `medbridge-saas-api`, followed by a manual deploy. To switch one
 off again, set it back to `off` and deploy.
+
+> **Never run a Blueprint sync while Google sign-in is on.** The Blueprint would turn the Google flag off while
+> the Google return address stays set, and the API would refuse to start. If it happens: in Render Environment
+> set `SAAS_FLAG_GOOGLE_SIGNIN=on` again (or delete `SAAS_GOOGLE_SIGNIN_REDIRECT_URI`), Save, deploy the API, and
+> check `/api/v2/health`. Details: [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 8.3.
 
 ## 10. Where to go next
 

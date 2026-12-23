@@ -2,6 +2,16 @@
 
 > MedBridge is an educational portfolio project by RSPRS AI, built and tested with synthetic data only. It makes no claim of HIPAA, DPDP, ABDM or clinical compliance. Real patient onboarding is off until clinical, legal, privacy and security approvals exist.
 
+## 0. Current production state (2026-12-23)
+
+Production is **live**: the cutover ran on 2026-12-22. Branch `saas-production` = `2559d13`; Render
+`medbridge-saas-api` and `medbridge-web` both Live on it since 2026-12-23 13:04 CST; previous production `daed64f`
+is the code rollback (no migration between them); migration head `0052`; `main` = `v1.1.1` = `8dfa2d1`
+untouched. Continue with Google is **on** for existing accounts (Google Cloud project `medbridge-ai`, Testing,
+the owner as only test user); every other self-service switch is off. **Never run a Blueprint sync while Google
+is on.** Full state, recovery and rollback: [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) section 8. Some rows
+below were written before the cutover; where they say "planned", section 8 is the current truth.
+
 Use this page when ownership or day-to-day care of MedBridge moves to a new person, and once a year to check nothing drifted. Tick each line. Where a value is a secret, this page says **where it lives**, never the value.
 
 ## 1. Accounts and ownership
@@ -11,11 +21,11 @@ Every account is the **owner's own** account, on the free plan, with no card on 
 | Service | What MedBridge uses it for | Owner | What to check at handover |
 |---|---|---|---|
 | **GitHub** | Repository `Ramakrishnachepuri/medbridge-ai` (public), GitHub Actions CI, GitHub Pages for v1.1.1 (`pages.yml`) | GitHub account `Ramakrishnachepuri` | [ ] two-factor on; [ ] who has write access (Settings > Collaborators); [ ] branch protection on `main`; [ ] tags `v1.1.1` (`8dfa2d1`) and `v1.1.0` (`a8278cf`) exist; [ ] Pages custom domain `medbridge.rsprsai.com` still configured; [ ] no database URL or key in Actions secrets for the review workflows (they are not used) |
-| **Render** | v1.1.1 hosted API `medbridge-api` (`render.yaml`); review workspace with `medbridge-review-api`, `medbridge-review-web`, `medbridge-review-db` (`render.review.yaml`); production workspace planned with `medbridge-saas-api` and `medbridge-web` (`render.production.yaml`, not created yet) | the owner's Render login | [ ] two-factor on; [ ] each workspace is on the free (Hobby) plan with no card; [ ] auto-deploy is off on review and production services (`autoDeployTrigger: off`); [ ] GitHub access limited to this one repository |
-| **Neon** | Production database (planned): project `medbridge-prod`, Singapore, Postgres 16, owner `mb_owner` (no BYPASSRLS), backup login `mb_backup` | the owner's Neon login | [ ] Free plan, no card; [ ] compute fixed at 0.25 CU; [ ] `scripts/prod/neon-owner.sql` was run; [ ] project not shared with anyone |
+| **Render** | v1.1.1 hosted API `medbridge-api` (`render.yaml`); review workspace with `medbridge-review-api`, `medbridge-review-web`, `medbridge-review-db` (`render.review.yaml`); production workspace "MedBridge Production" with `medbridge-saas-api` and `medbridge-web` (`render.production.yaml`, live since 2026-12-22, `2559d13` since 2026-12-23; settings changed by hand, no Blueprint sync while Google is on) | the owner's Render login | [ ] two-factor on; [ ] each workspace is on the free (Hobby) plan with no card; [ ] auto-deploy is off on review and production services (`autoDeployTrigger: off`); [ ] GitHub access limited to this one repository |
+| **Neon** | Production database (live): project `medbridge-prod-pg16`, database `medbridge`, Singapore, Postgres 16, owner `mb_owner` (no BYPASSRLS), backup login `mb_backup` | the owner's Neon login | [ ] Free plan, no card; [ ] compute fixed at 0.25 CU; [ ] `scripts/prod/neon-owner.sql` was run; [ ] project not shared with anyone |
 | **Resend** | Account and prescription email (planned, off): one verified sending domain, API key, one webhook endpoint per environment | the owner's Resend login | [ ] Free plan; [ ] sending domain verified (SPF and DKIM records at Namecheap); [ ] the API key has sending access to that domain only; [ ] webhook endpoints point at `/api/v2/webhooks/resend` on the right host |
-| **Google Cloud** | Continue with Google and Google Calendar and Meet (planned, off): two projects, "MedBridge Review" (Testing) and "MedBridge" (production, after approval) | the owner's Google account | [ ] no billing account attached; [ ] OAuth consent screen app name "MedBridge"; [ ] scopes only `openid`, `email`, `profile`, and for doctors `calendar.freebusy` and `calendar.app.created`; [ ] redirect URIs exactly `/patient.html` (Continue with Google) and `/gcal/callback/` (Calendar) of each web host: review `https://medbridge-review-web.onrender.com/patient.html` and `https://medbridge-review-web.onrender.com/gcal/callback/`, production `https://medbridge.rsprsai.com/patient.html` and `https://medbridge.rsprsai.com/gcal/callback/` (never the site root: on production it is the MedBridge landing page); [ ] test users are synthetic accounts only |
-| **Namecheap** | DNS for `rsprsai.com`: the `medbridge` record (today GitHub Pages; at cutover a CNAME to `medbridge-web-aqjr.onrender.com.`, the production web address of PRODUCTION-CUTOVER.md R8; `medbridge-web.onrender.com` is not ours), Resend's sending records, Google's domain verification TXT | the owner's Namecheap login | [ ] two-factor on; [ ] domain auto-renew on and the renewal date noted; [ ] the Netlify records are untouched; [ ] the `medbridge` record's current target and TTL noted |
+| **Google Cloud** | Continue with Google (production: **on** since 2026-12-23, project `medbridge-ai`, consent screen External and Testing, owner as only test user, Web client "MedBridge production"; ID and secret only in the owner's Bitwarden entry "MB prod Google OAuth client"); Google Calendar and Meet off; review uses its own project | the owner's Google account | [ ] no billing account attached; [ ] OAuth consent screen app name "MedBridge"; [ ] scopes only `openid`, `email`, `profile`, and for doctors `calendar.freebusy` and `calendar.app.created`; [ ] redirect URIs exactly `/patient.html` (Continue with Google) and `/gcal/callback/` (Calendar) of each web host: review `https://medbridge-review-web.onrender.com/patient.html` and `https://medbridge-review-web.onrender.com/gcal/callback/`, production `https://medbridge.rsprsai.com/patient.html` and `https://medbridge.rsprsai.com/gcal/callback/` (never the site root: on production it is the MedBridge landing page); [ ] test users are synthetic accounts only |
+| **Namecheap** | DNS for `rsprsai.com`: the `medbridge` record (since the 2026-12-22 cutover a CNAME to `medbridge-web-aqjr.onrender.com.`, the production web address of PRODUCTION-CUTOVER.md R8; rollback value `ramakrishnachepuri.github.io.`; `medbridge-web.onrender.com` is not ours), Resend's sending records, Google's domain verification TXT | the owner's Namecheap login | [ ] two-factor on; [ ] domain auto-renew on and the renewal date noted; [ ] the Netlify records are untouched; [ ] the `medbridge` record's current target and TTL noted |
 | v1.1.1 providers | Gemini and Groq keys and Upstash Redis for the live v1.1.1 hosted API ([DEPLOYMENT.md](DEPLOYMENT.md) sections 4 and 6) | the owner's logins | [ ] keys only in Render (`medbridge-api` Environment); [ ] free plans |
 
 ## 2. Where secrets live
@@ -29,19 +39,19 @@ Rule: **owner offline, never in the repository.** The repository holds only plac
 | Database URLs (review owner and backup login; Neon `mb_owner` and `mb_backup`) | Render Environment (review: from the Render database) and the owner's password manager | Yes |
 | Backup dump passphrases (review, production; 24+ characters for production) | the owner's password manager only | Yes; without it no backup can be restored |
 | `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET` (one per environment) | Render Environment | Yes, or create new ones at Resend |
-| `SAAS_GOOGLE_CLIENT_SECRET` (one per Google Cloud project) | Render Environment | Yes, or create a new one in Google Cloud |
+| `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET` (one pair per Google Cloud project) | Render Environment; production pair also in the owner's Bitwarden entry "MB prod Google OAuth client" (the first production secret was disabled after exposure and rotated) | Yes, or create a new one in Google Cloud |
 | `REVIEW_BOOTSTRAP_TOKEN`, `REVIEW_ENROL_FARAH` | Render Environment, **only while enrolling**, then deleted | No need after enrolment |
 | Review account passwords and authenticator secrets (synthetic `@example.test`) | the owner's password manager and authenticator app | Yes |
 | v1.1.1 `GEMINI_API_KEY`, `GROQ_API_KEY`, Upstash token, `IP_HASH_SECRET` | Render Environment of `medbridge-api` | As the owner prefers ([DEPLOYMENT.md](DEPLOYMENT.md) section 4) |
 
 Never paste any of these into a chat (including with Hark), an issue, a commit, a screenshot or a support ticket. Load them into a shell with `read -rs` so they never reach the shell history.
 
-## 3. Switches the owner controls (all off today)
+## 3. Switches the owner controls (all off on production except Google sign-in, on since 2026-12-23)
 
 Each one is turned on per environment, only after the owner's approval, by setting it in Render and redeploying. Details and dependencies: [SAAS-ENV.md](SAAS-ENV.md).
 
 - [ ] Public registration (`SAAS_FLAG_PUBLIC_REGISTRATION`: off, invite, public) and email (`SAAS_EMAIL_SENDER=resend` with `RESEND_API_KEY`, `SAAS_EMAIL_FROM`, `SAAS_APP_BASE_URL`)
-- [ ] Google sign-in (`SAAS_FLAG_GOOGLE_SIGNIN` with `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET`, `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` = `https://medbridge-review-web.onrender.com/patient.html` on review, `https://medbridge.rsprsai.com/patient.html` on production; production refuses to start with the site root)
+- [x] Google sign-in, **on in production since 2026-12-23** (existing accounts only; never run a Blueprint sync while it is on) (`SAAS_FLAG_GOOGLE_SIGNIN` with `SAAS_GOOGLE_CLIENT_ID`, `SAAS_GOOGLE_CLIENT_SECRET`, `SAAS_GOOGLE_SIGNIN_REDIRECT_URI` = `https://medbridge-review-web.onrender.com/patient.html` on review, `https://medbridge.rsprsai.com/patient.html` on production; production refuses to start with the site root)
 - [ ] Passkeys (`SAAS_FLAG_PASSKEYS` with `SAAS_WEBAUTHN_RP_ID`, `SAAS_WEBAUTHN_ORIGINS`; set the RP ID once, at cutover, for production)
 - [ ] Google Calendar and Meet (`SAAS_FLAG_GOOGLE_CALENDAR`, `SAAS_FLAG_GOOGLE_MEET`), or the $0 fallback `SAAS_VIDEO_FALLBACK=doctor_link`
 - [ ] Prescription notice, email, public check and delivery webhooks (`SAAS_FLAG_RX_PATIENT_NOTIFY`, `SAAS_FLAG_EMAIL_NOTIFICATIONS`, `SAAS_FLAG_RX_PUBLIC_VERIFY`, `SAAS_FLAG_RESEND_WEBHOOKS` with `RESEND_WEBHOOK_SECRET`)
