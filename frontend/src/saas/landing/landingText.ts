@@ -2,6 +2,7 @@
 // Hindi were written with AI help and are NOT reviewed by a translator (the page says so). No
 // compliance claims, no em dashes, no technical words (checked by landing.test.ts with the copy rules).
 import { type Lang, pick, type T3 } from "../shell/i18n";
+import { APPLY_HASH } from "./applyText";
 
 export const LANDING_TEXT = Object.freeze({
   navHome: ["Home", "హోమ్", "होम"],
@@ -75,7 +76,11 @@ export const LANDING_TEXT = Object.freeze({
   wsDoctor: ["Doctor", "డాక్టర్", "डॉक्टर"],
   wsClinicAdmin: ["Clinic admin", "క్లినిక్ అడ్మిన్", "क्लिनिक एडमिन"],
   wsPlatformAdmin: ["Platform admin", "ప్లాట్‌ఫారమ్ అడ్మిన్", "प्लेटफ़ॉर्म एडमिन"],
-  deviceLabel: ["Drawing of the MedBridge dashboard on a laptop and a phone", "ల్యాప్‌టాప్, ఫోన్‌లో MedBridge డాష్‌బోర్డ్ చిత్రం", "लैपटॉप और फ़ोन पर MedBridge डैशबोर्ड का चित्र"],
+  previewLabel: ["Preview of the MedBridge patient home with made-up data: upcoming visit, recent report, medicines today and family", "కల్పిత వివరాలతో MedBridge రోగి హోమ్ ప్రివ్యూ: రాబోయే అపాయింట్‌మెంట్, ఇటీవలి రిపోర్ట్, ఈ రోజు మందులు, కుటుంబం", "बनावटी जानकारी के साथ MedBridge मरीज़ होम की झलक: अगली अपॉइंटमेंट, हाल की रिपोर्ट, आज की दवाइयाँ और परिवार"],
+  previewCaption: ["A preview with made-up details", "కల్పిత వివరాలతో ప్రివ్యూ", "बनावटी जानकारी के साथ झलक"],
+  previewVisitWhen: ["Thu 8 Jan, 10:30 am", "గురు 8 జన, ఉ 10:30", "गुरु 8 जन, सुबह 10:30"],
+  previewVideo: ["Video visit", "వీడియో అపాయింట్‌మెంట్", "वीडियो विज़िट"],
+  previewReportDate: ["12 Dec 2026", "12 డిసెం 2026", "12 दिसं 2026"],
 } satisfies Record<string, T3>);
 
 export type LandingKey = keyof typeof LANDING_TEXT;
@@ -88,4 +93,12 @@ export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], l
 export function landingLinks(review: boolean, root = false): { signIn: string } {
   if (review) return { signIn: "/" };
   return { signIn: root ? "/signin.html" : "./signin.html" };
+}
+
+/** The header menu (desktop bar and phone Menu), M12 nav fix 2026-12-22: every item moves the person somewhere
+ * they can see. Home is the top of this page; For Patients is the common sign-in page (with Create account);
+ * For Doctors and For Clinics open the Work with Us and Partner with Us forms; About is its own section. No
+ * Pricing item: there are no prices yet. */
+export function landingNav(signIn: string): [LandingKey, string][] {
+  return [["navHome", "#top"], ["navPatients", signIn], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]];
 }

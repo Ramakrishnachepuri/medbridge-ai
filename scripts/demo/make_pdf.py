@@ -1,0 +1,112 @@
+"""Assemble the local end-to-end demo PDF (M12 follow-up): one page per step, its title and its screenshot,
+then a short verification report (scripts/demo/verification.txt or --report). Plain ASCII titles, no em or en
+dashes. Needs reportlab (backend venv).
+
+    python scripts/demo/make_pdf.py --shots /path/to/demo --out /path/to/demo/M12-END-TO-END-DEMO.pdf [--report file]
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+
+WORDS = {"qr": "QR", "signin": "sign-in", "mfa": "MFA", "pdf": "PDF", "admin": "admin"}
+BURGUNDY = (0x80 / 255, 0, 0x20 / 255)
+
+
+def title_of(stem: str) -> str:
+    m = re.match(r"^(\d+[a-z]?)-(.*)$", stem)
+    num, rest = (m.group(1), m.group(2)) if m else ("", stem)
+    words = [WORDS.get(w, w) for w in rest.split("-")]
+    text = " ".join(words)
+    text = text[:1].upper() + text[1:]
+    return f"Step {num.lstrip('0') or '0'}: {text}" if num else text
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--shots", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--report", default="")
+    ap.add_argument("--heading", default="MedBridge M12: end-to-end demo on the local stack (synthetic data only)")
+    a = ap.parse_args()
+    shots = sorted(Path(a.shots).glob("*.png"), key=lambda p: (int(re.match(r"^(\d+)", p.stem).group(1)) if re.match(r"^\d+", p.stem) else 999, p.stem))
+    W, H = landscape(A4)
+    c = canvas.Canvas(a.out, pagesize=(W, H))
+    c.setTitle("MedBridge M12 end-to-end demo")
+    # cover
+    c.setFillColorRGB(*BURGUNDY)
+    c.rect(0, H - 70, W, 70, fill=1, stroke=0)
+    c.setFillColorRGB(1, 1, 1)
+    c.setFont("Helvetica-Bold", 20)
+    c.drawString(36, H - 45, "MedBridge")
+    c.setFillColorRGB(0.12, 0.12, 0.13)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawString(36, H - 110, a.heading)
+    c.setFont("Helvetica", 11)
+    y = H - 140
+    for line in [f"{len(shots)} screenshots, each a real Playwright capture with an assertion on what it shows.", "Desktop 1440x900; phone 390x844 for the landing and sign-in pages.", "Contents:"]:
+        c.drawString(36, y, line)
+        y -= 16
+    for p in shots:
+        if y < 40:
+            c.showPage()
+            y = H - 40
+            c.setFont("Helvetica", 11)
+        c.drawString(52, y, title_of(p.stem))
+        y -= 14
+    c.showPage()
+    for p in shots:
+        c.setFillColorRGB(*BURGUNDY)
+        c.setFont("Helvetica-Bold", 14)
+        c.drawString(30, H - 32, title_of(p.stem))
+        c.setFillColorRGB(0.37, 0.38, 0.4)
+        c.setFont("Helvetica", 9)
+        c.drawString(30, H - 46, p.name)
+        img = ImageReader(str(p))
+        iw, ih = img.getSize()
+        box_w, box_h = W - 60, H - 80
+        s = min(box_w / iw, box_h / ih)
+        dw, dh = iw * s, ih * s
+        c.drawImage(img, (W - dw) / 2, 20 + (box_h - dh) / 2, dw, dh)
+        c.setStrokeColorRGB(0.89, 0.87, 0.88)
+        c.rect((W - dw) / 2, 20 + (box_h - dh) / 2, dw, dh, fill=0)
+        c.showPage()
+    if a.report and Path(a.report).exists():
+        lines = Path(a.report).read_text(encoding="utf-8").splitlines()
+        y = H - 40
+        for i, line in enumerate(lines):
+            if y < 30:
+                c.showPage()
+                y = H - 40
+            if line.startswith("# "):
+                c.setFillColorRGB(*BURGUNDY)
+                c.setFont("Helvetica-Bold", 15)
+                c.drawString(30, y, line[2:])
+                y -= 22
+                continue
+            if line.startswith("## "):
+                c.setFillColorRGB(0.12, 0.12, 0.13)
+                c.setFont("Helvetica-Bold", 12)
+                y -= 4
+                c.drawString(30, y, line[3:])
+                y -= 17
+                continue
+            c.setFillColorRGB(0.12, 0.12, 0.13)
+            c.setFont("Helvetica", 9.5)
+            c.drawString(30, y, line[:170])
+            y -= 13
+        c.showPage()
+    c.save()
+    for t in [title_of(p.stem) for p in shots]:
+        assert "\u2013" not in t and "\u2014" not in t
+    print(f"wrote {a.out}: {len(shots)} steps")
+
+
+if __name__ == "__main__":
+    main()

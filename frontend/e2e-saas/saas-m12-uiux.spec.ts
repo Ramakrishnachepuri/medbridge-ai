@@ -49,19 +49,54 @@ async function api(page: Page, o: { forms?: boolean; signedIn?: string } = {}) {
 
 async function openMenu(page: Page) {
   const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
-  if (!desktop) await page.getByTestId("landing-menu").locator("summary").click();
+  // opens the phone Menu if it is closed (a second press on Menu would close it again)
+  if (!desktop && (await page.getByTestId("landing-menu").getAttribute("open")) === null) await page.getByTestId("landing-menu").locator("summary").click();
   return desktop ? page.getByTestId("landing-nav") : page.getByTestId("landing-menu");
 }
 
 test.describe("M12 landing: every link and button works, each audience said once", () => {
-  test("the menu links bring their sections into view; Patients, Doctors and Clinics each have their own working button", async ({ page }) => {
+  test("nav fix: every menu item visibly moves the person (Home, For Patients, For Doctors, For Clinics, About), no Pricing item", async ({ page }) => {
+    // live site 2026-12-22: on a desktop window For Patients, For Doctors, For Clinics, Pricing and About all
+    // scrolled to the same bottom position, so after the first press nothing moved. toBeInViewport alone passed
+    // (the three cards are side by side), so each step here also checks the movement the person sees.
     await api(page);
     await page.goto("./");
-    for (const [name, id] of [["For Patients", "landing-patients"], ["For Doctors", "landing-doctors"], ["For Clinics", "landing-clinics"], ["Pricing", "landing-pricing"], ["About", "landing-about"]] as const) {
-      const nav = await openMenu(page);
-      await nav.getByRole("link", { name, exact: true }).click();
-      await expect(page.getByTestId(id)).toBeInViewport();
+    const y = () => page.evaluate(() => Math.round(window.scrollY));
+    const nav0 = await openMenu(page);
+    await expect(nav0.getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
+    await expect(page.locator("header").getByRole("link", { name: "Pricing" })).toHaveCount(0);
+    // About: from the top, the page scrolls down to the About section
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await y()).toBe(0);
+    await (await openMenu(page)).getByRole("link", { name: "About", exact: true }).click();
+    await expect.poll(y).toBeGreaterThan(0);
+    await expect(page.getByTestId("landing-about")).toBeInViewport();
+    await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
+    // Home: from there, back to the very top
+    await (await openMenu(page)).getByRole("link", { name: "Home", exact: true }).click();
+    await expect.poll(y).toBe(0);
+    await expect(page.getByTestId("landing-title")).toBeInViewport();
+    // For Doctors and For Clinics: their forms open, from a scrolled page, at the form's top
+    for (const [name, id] of [["For Doctors", "apply-doctor"], ["For Clinics", "apply-clinic"]] as const) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await (await openMenu(page)).getByRole("link", { name, exact: true }).click();
+      await expect(page.getByTestId(id)).toBeVisible();
+      await expect(page.getByTestId("landing")).toHaveCount(0);
+      await expect(page.getByTestId("apply-back-home")).toBeInViewport();
+      await expect.poll(y).toBe(0);
+      await page.getByTestId("apply-back-home").click();
+      await expect(page.getByTestId("landing-title")).toBeInViewport();
+      await expect.poll(y).toBe(0);
     }
+    // For Patients: the common sign-in page (Create account is there)
+    await (await openMenu(page)).getByRole("link", { name: "For Patients", exact: true }).click();
+    await expect(page).toHaveURL(/\/signin\.html$/);
+    await expect(page.getByTestId("auth-signin")).toBeVisible();
+  });
+
+  test("Patients, Doctors and Clinics each have their own working button", async ({ page }) => {
+    await api(page);
+    await page.goto("./");
     await expect(page.getByTestId("landing-audiences")).toHaveCount(0); // the repeated audience cards are gone
     await expect(page.getByTestId("landing-signin-list")).toHaveCount(0); // so is the list of five workspace links
     await expect(page.getByTestId("landing-patients-cta")).toHaveAttribute("href", "/signin.html");

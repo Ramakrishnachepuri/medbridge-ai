@@ -36,3 +36,5 @@ frontend/src/demo-env/pglite-assets/
 frontend/dist-demoenv/
 frontend/dist-review/
 frontend/.review-e2e/
+frontend/dist-localdemo/
+frontend/test-results-demo/

@@ -125,15 +125,16 @@ eachSize((size) => {
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /signin\.html$/);
     await expectInView(page.getByTestId("landing-hero-work"));
     await shot(page, "landing", size);
-    // a menu choice brings its section into view (FUNC-19), on every size
+    // a menu choice brings its section into view (FUNC-19), on every size. M12 nav fix (2026-12-22): For Clinics
+    // now opens Partner with Us (saas-m12-uiux.spec.ts), so the section item checked here is About
     const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
-    if (desktop) await page.getByTestId("landing-nav").getByRole("link", { name: "For Clinics" }).click();
+    if (desktop) await page.getByTestId("landing-nav").getByRole("link", { name: "About" }).click();
     else {
       await page.getByTestId("landing-menu").locator("summary").click();
-      await page.getByTestId("landing-menu").getByRole("link", { name: "For Clinics" }).click();
+      await page.getByTestId("landing-menu").getByRole("link", { name: "About" }).click();
       await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
     }
-    await expectInView(page.getByTestId("landing-clinics"));
+    await expectInView(page.getByTestId("landing-about"));
     await page.getByTestId("landing-lang").selectOption("hi");
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
     await expect(page.getByTestId("landing-ai-note")).toHaveCount(0);

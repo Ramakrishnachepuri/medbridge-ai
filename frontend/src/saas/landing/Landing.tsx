@@ -1,12 +1,12 @@
 // M9 public landing page (welcome.html), redrawn in M10 Phase 2a in the style of the approved redesign
 // (owner decision O7): the burgundy top bar with "MedBridge" alone, white page, rows, cards and tiles of the
-// design system, a drawn phone showing the patient Home (shapes only: no photos, no pictures of people),
+// design system, a preview of the patient Home (DashboardPreview.tsx, M12 follow-up: real design-system parts, made-up data, no photos),
 // a short section per audience, Pricing as a clearly marked placeholder (no prices exist yet), About and a
 // footer with the safety line. EN / TE / HI. M12 (owner 2026-12-22): one Sign in to the common sign-in page (it
 // finds the person's role and opens their workspace), Work with Us for doctors and Partner with Us for clinics
 // (their forms at #work-with-us and #partner-with-us), each audience said once: the repeated audience cards and
 // the list of five workspace links are gone.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
 import { confirmedCountry, rememberLang, storedLang, useCountryChoice } from "../shell/prefs";
@@ -14,8 +14,9 @@ import { emergencyEdu } from "../patient/emergency";
 import { DsIcon } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
-import { type LandingKey, landingLinks, tl } from "./landingText";
+import { type LandingKey, landingLinks, landingNav, tl } from "./landingText";
 import { ApplyForm } from "./ApplyForm";
+import { DashboardPreview } from "./DashboardPreview";
 import { APPLY_HASH, type ApplyKind, applyFromHash } from "./applyText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
 import { LegalLinks, LegalPage } from "../legal/LegalView";
@@ -26,45 +27,6 @@ function Logo({ light = false }: { light?: boolean }) {
       <DsIcon name="logo" size={30} stroke={1.9} />
       <span className="text-[20px] font-bold leading-tight">MedBridge</span>
     </a>
-  );
-}
-
-/** A phone showing the redesigned patient Home (top bar, six tiles, bottom bar), drawn with shapes. */
-function PhonePreview({ label }: { label: string }) {
-  const tiles = [0, 1, 2, 3, 4, 5];
-  return (
-    <svg viewBox="0 0 300 560" className="mx-auto h-auto w-full max-w-[300px]" role="img" aria-label={label} data-testid="landing-phone">
-      <rect x="6" y="6" width="288" height="548" rx="40" fill="#1f1f22" />
-      <rect x="18" y="18" width="264" height="524" rx="30" fill="#ffffff" />
-      <path d="M18 48a30 30 0 0 1 30-30h204a30 30 0 0 1 30 30v40H18z" fill="#800020" />
-      <path d="M44 62c0 0-8-4.8-8-11a4.4 4.4 0 0 1 8-2.6A4.4 4.4 0 0 1 52 51c0 6.2-8 11-8 11z" fill="none" stroke="#ffffff" strokeWidth="2" />
-      <rect x="60" y="48" width="70" height="10" rx="5" fill="#ffffff" />
-      <circle cx="256" cy="54" r="11" fill="#ffffff" />
-      <rect x="36" y="108" width="120" height="14" rx="7" fill="#1f1f22" />
-      <rect x="36" y="130" width="160" height="9" rx="4.5" fill="#5f6166" opacity="0.6" />
-      {tiles.map((i) => {
-        const x = 36 + (i % 3) * 78;
-        const y = 156 + Math.floor(i / 3) * 92;
-        return (
-          <g key={i}>
-            <rect x={x} y={y} width="70" height="82" rx="12" fill="#ffffff" stroke="#e4dfe1" strokeWidth="1.5" />
-            <rect x={x + 19} y={y + 14} width="32" height="32" rx="9" fill="#f8edf0" />
-            <circle cx={x + 35} cy={y + 30} r="7" fill="none" stroke="#800020" strokeWidth="2" />
-            <rect x={x + 12} y={y + 58} width="46" height="8" rx="4" fill="#1f1f22" opacity="0.75" />
-          </g>
-        );
-      })}
-      {[0, 1, 2].map((i) => (
-        <g key={i}>
-          <rect x="36" y={354 + i * 50} width="228" height="42" rx="10" fill="#ffffff" stroke="#e4dfe1" strokeWidth="1.5" />
-          <circle cx="56" cy={375 + i * 50} r="10" fill={i ? "#f8edf0" : "#800020"} />
-          <rect x="74" y={366 + i * 50} width="110" height="8" rx="4" fill="#1f1f22" opacity="0.75" />
-          <rect x="74" y={379 + i * 50} width="80" height="6" rx="3" fill="#5f6166" opacity="0.5" />
-        </g>
-      ))}
-      <rect x="18" y="500" width="264" height="1.5" fill="#e4dfe1" />
-      {[0, 1, 2, 3, 4].map((i) => <rect key={i} x={38 + i * 50} y="512" width="24" height="16" rx="5" fill={i ? "#cfc8ca" : "#800020"} />)}
-    </svg>
   );
 }
 
@@ -90,12 +52,31 @@ export default function Landing({ review = false, root = false }: { review?: boo
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+  // M12 nav fix: when the hash swaps the page (a form or a legal page opens, or Back to home returns), the new
+  // page starts at its top (or at the section the hash names), not wherever the old page was scrolled to
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const id = window.location.hash.slice(1);
+    const el = !doc && !apply && id && id !== "top" ? document.getElementById(id) : null;
+    if (el) el.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [doc, apply]);
   useEffect(() => {
     if (!doc && !apply) document.title = "MedBridge: Your health, connected for life";
   }, [doc, apply]);
   // Nobody is signed in here: only a country this device confirmed (Ask MedBridge's choice) names numbers
   const country = confirmedCountry(useCountryChoice(), null);
-  const nav: [LandingKey, string][] = [["navHome", "#top"], ["navPatients", "#patients"], ["navDoctors", "#doctors"], ["navClinics", "#clinics"], ["navPricing", "#pricing"], ["navAbout", "#about"]];
+  // M12 nav fix (owner 2026-12-22, live site): the three audience cards sit side by side in one row and the
+  // page is only a little taller than a desktop window, so For Patients, For Doctors, For Clinics, Pricing and
+  // About all scrolled to the same bottom position: after the first press nothing moved and the menu looked
+  // broken. Each item now goes somewhere a person can see: Home to the top, For Patients to the common sign-in
+  // page (Create account is there), For Doctors to Work with Us, For Clinics to Partner with Us, About to its
+  // section. Pricing is not in the menu: no prices exist yet (the page keeps its Coming soon card).
+  const nav: [LandingKey, string][] = landingNav(links.signIn);
   const btnP = `${BTN.primary} min-h-12`;
   const btnS = `${BTN.secondary} min-h-12`;
   const section = (id: string, title: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
@@ -122,7 +103,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
             <Logo light />
             <nav aria-label="MedBridge" className="ml-auto hidden items-center gap-0.5 xl:flex" data-testid="landing-nav">
               {nav.map(([k, h]) => (
-                <a key={k} href={h} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-white hover:bg-white/15">{t(k)}</a>
+                <a key={k} href={h} data-testid={`landing-nav-${k}`} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-white hover:bg-white/15">{t(k)}</a>
               ))}
             </nav>
             <span className="ml-auto flex items-center gap-2 xl:ml-2">
@@ -141,7 +122,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold text-[#800020]"><ShellIcon name="list" size={18} />{t("menu")}</summary>
           <nav aria-label="MedBridge" className="grid pb-2">
             {nav.map(([k, h]) => (
-              <a key={k} href={h} onClick={() => menuRef.current?.removeAttribute("open")} className="flex min-h-11 items-center rounded-[10px] px-2 text-[16px] font-semibold text-[#1f1f22] hover:bg-[#f8edf0]">{t(k)}</a>
+              <a key={k} href={h} onClick={() => menuRef.current?.removeAttribute("open")} data-testid={`landing-menu-${k}`} className="flex min-h-11 items-center rounded-[10px] px-2 text-[16px] font-semibold text-[#1f1f22] hover:bg-[#f8edf0]">{t(k)}</a>
             ))}
           </nav>
         </details>
@@ -162,8 +143,8 @@ export default function Landing({ review = false, root = false }: { review?: boo
               <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>
               <p className="m-0 flex w-fit max-w-full items-start gap-2.5 rounded-[12px] bg-[#faf3f5] px-3.5 py-3 text-[14.5px]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
             </div>
-            <div className="mx-auto w-full max-w-[300px] max-xl:hidden md:max-xl:block">
-              <PhonePreview label={t("deviceLabel")} />
+            <div className="mx-auto w-full max-w-[360px]">
+              <DashboardPreview lang={lang} />
             </div>
           </div>
         </section>

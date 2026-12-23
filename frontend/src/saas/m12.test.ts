@@ -17,6 +17,7 @@ import { isStepUpRoute } from "./auth/stepUpRoutes";
 import { ApplyForm } from "./landing/ApplyForm";
 import { APPLY_HASH, APPLY_TEXT, applyBody, applyErrorKey, applyFromHash, applyProblems } from "./landing/applyText";
 import Landing from "./landing/Landing";
+import { landingLinks, landingNav } from "./landing/landingText";
 import { Applications, approvalWords, type ApplicationsApi } from "./admin/Applications";
 import { destinationsFor } from "./signinRoutes";
 
@@ -131,6 +132,44 @@ describe("landing page (items 1 and 2)", () => {
     }
     expect(el!.textContent).not.toMatch(/RSPRS|Powered by|MedBridge AI/);
     expect(el!.textContent).not.toMatch(DASH);
+  });
+  it("nav fix: the header menu and the phone Menu go somewhere a person can see, with no Pricing item", async () => {
+    // live site 2026-12-22: For Patients, For Doctors, For Clinics, Pricing and About all scrolled to the same
+    // bottom position on a desktop window, so the menu looked broken
+    for (const [root, signIn] of [[true, "/signin.html"], [false, "./signin.html"]] as const) {
+      expect(landingNav(landingLinks(false, root).signIn)).toEqual([["navHome", "#top"], ["navPatients", signIn], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]]);
+    }
+    await mount(createElement(Landing, { root: true }));
+    for (const where of ["nav", "menu"]) {
+      const items = [...el!.querySelectorAll<HTMLAnchorElement>(`[data-testid^="landing-${where}-nav"]`)].map((a) => [a.textContent, a.getAttribute("href")]);
+      expect(items, where).toEqual([["Home", "#top"], ["For Patients", "/signin.html"], ["For Doctors", "#work-with-us"], ["For Clinics", "#partner-with-us"], ["About", "#about"]]);
+    }
+    expect(el!.querySelector("header")!.textContent).not.toContain("Pricing");
+    expect(q("landing-pricing")).not.toBeNull(); // the Coming soon card stays on the page
+    expect(el!.querySelector("#top")).not.toBeNull();
+    expect(el!.querySelector("#about")).not.toBeNull();
+  });
+  it("nav fix: opening a form from a scrolled page starts the form at its top; Back to home returns to the top", async () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    window.location.hash = "";
+    await mount(createElement(Landing, { root: true }));
+    expect(scrollTo).not.toHaveBeenCalled(); // a first load keeps the browser's own position (deep links)
+    await act(async () => {
+      window.location.hash = APPLY_HASH.doctor;
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(q("apply-doctor")).not.toBeNull();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockClear();
+    await act(async () => {
+      window.location.hash = "#top";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(q("landing")).not.toBeNull();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    window.location.hash = "";
+    vi.unstubAllGlobals();
   });
   it("#work-with-us and #partner-with-us open their forms; the closed note when the flag is off", async () => {
     expect(applyFromHash("#work-with-us")).toBe("doctor");
