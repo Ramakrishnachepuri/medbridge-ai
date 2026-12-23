@@ -18,7 +18,7 @@ import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
 import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
-import { Applications } from "./Applications";
+import { Applications, type ApplicationsApi } from "./Applications";
 import {
   type AdminApi,
   type Analytics,
@@ -240,14 +240,35 @@ function AttentionRow({ icon, title, sub, onClick, testId }: { icon: IconName; t
  * overview). The day's numbers, each opening its page, then what needs a person. Only counts the
  * overview already returns; nothing here is estimated.
  */
-export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean }) {
+/** M12 follow-up (demo e): how many applications wait for a platform admin (null: none offered or not known yet). */
+export function usePendingApplications(api: ApplicationsApi | undefined, t: string | undefined, platform: boolean): number | null {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    setN(null);
+    if (!platform || !api || !t) return;
+    let live = true;
+    api.available().then(
+      (on) => (on ? api.list(t).then((rows) => live && setN(rows.filter((r) => r.status === "pending").length)) : undefined),
+      () => undefined,
+    ).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, t, platform]);
+  return n;
+}
+
+export function AdminOverview({ o, lang, onNav, apps, tenant }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean; apps?: ApplicationsApi; tenant?: string }) {
   const to = (tab?: string) => (onNav && tab ? () => onNav(tab) : undefined);
+  // the Applications list lives in Settings > Members (kept); Home now says how many wait and opens it
+  const pendingApps = usePendingApplications(apps, tenant, Boolean(o.platform));
   const waiting = (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0);
   // the platform organisation is called "MedBridge platform" (owner, 2026-12-16), whatever an older seed named it
   const orgName = o.platform ? axs(lang, "MedBridge platform") : o.tenant.name;
   const k = (label: string, value: number | null, id: string, tab?: string, help?: string) =>
     value === null ? null : <KpiButton key={id} label={label} value={value} testId={`kpi-${id}`} onClick={to(tab)} help={help} lang={lang} />;
   const needs: React.ReactNode[] = [];
+  if (o.platform && (pendingApps ?? 0) > 0) needs.push(<AttentionRow key="apps" icon="users" testId="adm-needs-applications" title={pendingApps === 1 ? ax(lang, "1 application is waiting for you") : ax(lang, "{n} applications are waiting for you", { n: pendingApps ?? 0 })} sub={ax(lang, "Doctors and clinics who applied. Open Applications to approve or reject.")} onClick={to("members")} />);
   if (waiting > 0) needs.push(<AttentionRow key="d" icon="shield" testId="adm-needs-doctors" title={waiting === 1 ? ax(lang, "1 doctor is waiting for checks") : ax(lang, "{n} doctors are waiting for checks", { n: waiting })} sub={o.platform ? ax(lang, "Two different platform admins check every registration.") : ax(lang, "MedBridge checks every registration before the doctor sees patients.")} onClick={to("doctors")} />);
   if (o.platform && (o.break_glass_waiting ?? 0) > 0) needs.push(<AttentionRow key="bw" icon="alert" testId="adm-needs-bg" title={ax(lang, "Emergency access request")} sub={ax(lang, "Waiting for a second admin")} onClick={to("breakglass")} />);
   if (o.platform && (o.break_glass_to_review ?? 0) > 0) needs.push(<AttentionRow key="br" icon="alert" testId="adm-needs-bg-review" title={ax(lang, "Emergency session to review")} sub={ax(lang, "Another admin reviews it, then the patient is told")} onClick={to("breakglass")} />);
@@ -269,6 +290,7 @@ export function AdminOverview({ o, lang, onNav }: { o: Overview; lang: Lang; onN
         {o.platform ? k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "doctors-verified", "doctors") : null}
         {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), waiting, "doctors-review", "doctors", tip(lang, "doctorChecks"))}
         {o.platform ? null : k(ax(lang, "Invitations waiting"), o.open_invites, "invites", "members")}
+        {o.platform && pendingApps !== null ? k(ax(lang, "Applications waiting"), pendingApps, "applications", "members") : null}
         {o.platform ? k(ax(lang, "Emergency requests waiting"), o.break_glass_waiting, "bg-waiting", "breakglass", tip(lang, "emergencyAccess")) : null}
         {o.platform ? k(ax(lang, "Emergency sessions to review"), o.break_glass_to_review, "bg-review", "breakglass") : null}
       </div>
@@ -1993,11 +2015,17 @@ function OrganisationsView({ api, t, lang }: { api: AdminApi; t: string; lang: L
 }
 
 // ---------------------------------------------------------------- invitee view
-export function MyInvitations({ api, onAccepted, lang = "en" }: { api: AdminApi; onAccepted: (role: string) => void; lang?: Lang }) {
+/** `onCount` (M12 follow-up): how many invitations are waiting, once known (0 when the list fails), so
+ * NoAccess shows the invitation first and the no-access notice only when nothing is waiting. */
+export function MyInvitations({ api, onAccepted, lang = "en", onCount }: { api: AdminApi; onAccepted: (role: string) => void; lang?: Lang; onCount?: (n: number) => void }) {
   const [items, setItems] = useState<Awaited<ReturnType<AdminApi["myInvitations"]>> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    api.myInvitations().then(setItems, () => setItems([]));
+    api.myInvitations().then(
+      (xs) => (setItems(xs), onCount?.(xs.length)),
+      () => (setItems([]), onCount?.(0)),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
   if (!items?.length) return null;
   return (

@@ -142,6 +142,9 @@ test("05-07 patient: Create account, email code, patient dashboard", async ({ pa
   expect(await firstProfile(page, "Anika Demo", "07-patient-make-your-profile-to-start"), "a new patient makes a profile first").toBe(true);
   await expect(page.getByTestId("pa-name")).toContainText("Anika");
   await expect(page.getByTestId("pa-next")).toBeVisible();
+  // M12 follow-up (demo c): a new patient gets the same India emergency line as every other patient
+  await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "IN");
+  await expect(page.getByTestId("ws-footer-emergency")).toHaveText("In an emergency, call 112 or 108 straight away.");
   await shot(page, "07b-patient-dashboard-after-profile");
 });
 
@@ -267,12 +270,22 @@ test("17-22 platform admin: first sign-in with QR enrolment, Applications, appro
   const admin = "platform.admin1@example.test";
   await signIn(page, admin, PW, "17-platform-admin-first-sign-in-qr-authenticator");
   await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
-  // Applications sit in Settings > Members for a platform admin (the approved M12 place)
-  await openTab(page, "members");
+  // M12 follow-up (demo e): Home says how many applications wait and opens them; Settings > Members keeps them too
+  const waiting = page.getByTestId("adm-needs-applications");
+  await expect(waiting).toContainText("2 applications are waiting for you", { timeout: 30_000 });
+  await expect(page.getByTestId("kpi-applications")).toContainText("2");
+  await shot(page, "17b-platform-admin-home-pending-applications");
+  await waiting.click();
   const list = page.getByTestId("applications");
+  await expect(list).toBeVisible({ timeout: 30_000 });
+  await openTab(page, "home");
+  await openTab(page, "members");
   await expect(list).toBeVisible({ timeout: 30_000 });
   await expect(list).toContainText(DR.name);
   await expect(list).toContainText("Demo Partner Clinic");
+  // M12 follow-up (demo b): the consultation type in words, not the stored code
+  await expect(list.locator('[data-testid^="application-"]').filter({ hasText: DR.name }).first()).toContainText("In person and video");
+  await expect(list).not.toContainText(/Consultation\s*:?\s*both/);
   await list.scrollIntoViewIfNeeded();
   await shot(page, "18-platform-admin-applications-list");
   // A code counts as fresh for 5 minutes (settings.step_up_window_s = 300). To show the step-up check each
@@ -315,6 +328,8 @@ async function staffOnboard(page: Page, who: { email: string; name: string }, n:
   const enrol = page.getByTestId("auth-enrol-secret");
   await expect(accept.or(enrol).first()).toBeVisible({ timeout: 30_000 });
   if (await accept.isVisible()) {
+    // M12 follow-up (demo a): the waiting invitation first, and no access-denied notice while it waits
+    await expect(page.getByText("You have no access")).toHaveCount(0);
     await shot(page, `${n}b-${kind}-accept-role`);
     await accept.click();
   }

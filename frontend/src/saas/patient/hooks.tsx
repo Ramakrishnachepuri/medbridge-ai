@@ -73,8 +73,10 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]): [T | null, 
   return [v, err, () => setN((x) => x + 1)];
 }
 
-/** The server's profile country (emergency.country_for: "in India" at sign-up), or null; loaded once. */
-export function useProfileCountry(api: PatientApi | undefined): { country: string | null; loaded: boolean } {
+/** The server's profile country (emergency.country_for: "in India" at sign-up), or null; loaded once per
+ * api, and again when `profiles` changes (M12 follow-up: a new patient's footer was read before the first
+ * profile existed and kept "local emergency services" after the profile said in India). */
+export function useProfileCountry(api: PatientApi | undefined, profiles = 0): { country: string | null; loaded: boolean } {
   const [st, setSt] = useState<{ country: string | null; loaded: boolean }>({ country: null, loaded: false });
   useEffect(() => {
     let live = true;
@@ -87,7 +89,7 @@ export function useProfileCountry(api: PatientApi | undefined): { country: strin
     return () => {
       live = false;
     };
-  }, [api]);
+  }, [api, profiles]);
   return st;
 }
 
@@ -96,8 +98,8 @@ export function useProfileCountry(api: PatientApi | undefined): { country: strin
  * on this device (M9 parity #26), else the profile rule of the server; null when not known, and then the
  * line names no number, only "local emergency services".
  */
-export function useEmergencyCountry(api: PatientApi | undefined): string | null {
+export function useEmergencyCountry(api: PatientApi | undefined, profiles = 0): string | null {
   const choice = useCountryChoice();
-  const { country } = useProfileCountry(api);
+  const { country } = useProfileCountry(api, profiles);
   return confirmedCountry(choice, country);
 }

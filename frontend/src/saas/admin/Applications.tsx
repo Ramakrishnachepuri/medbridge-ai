@@ -45,6 +45,9 @@ const TEXT = Object.freeze({
     "ఈమెయిల్ పంపలేకపోయాం: MedBridge తెరిచి, ఈ ఈమెయిల్‌తో సైన్ ఇన్ చేసి, ఆహ్వానాన్ని అంగీకరించమని వారికి చెప్పండి.",
     "ईमेल नहीं भेजा जा सका: उनसे कहें कि MedBridge खोलें, इस ईमेल से साइन इन करें और निमंत्रण स्वीकार करें।",
   ],
+  modeOnline: ["Video", "వీడియో", "वीडियो"],
+  modeInPerson: ["In person", "నేరుగా", "आमने-सामने"],
+  modeBoth: ["In person and video", "నేరుగా మరియు వీడియో", "आमने-सामने और वीडियो"],
   failed: ["Something did not work. Please try again.", "ఏదో పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "कुछ काम नहीं किया। कृपया फिर से कोशिश करें।"],
 } satisfies Record<string, T3>);
 type K = keyof typeof TEXT;
@@ -62,6 +65,16 @@ const LABELS: Record<string, string> = {
   years_experience: "Years of experience", practice_name: "Clinic or hospital", city: "City", country: "Country", consultation_type: "Consultation",
   clinic_name: "Clinic", contact_person: "Contact person", address: "Address", doctors_count: "Doctors", message: "Message",
 };
+
+/** M12 follow-up (demo b): a detail as a person reads it; the stored consultation_type codes get words. */
+export function detailText(lang: Lang, key: string, value: unknown): string {
+  if (key === "consultation_type") {
+    if (value === "online") return tx(lang, "modeOnline");
+    if (value === "in_person") return tx(lang, "modeInPerson");
+    if (value === "both") return tx(lang, "modeBoth");
+  }
+  return String(value);
+}
 
 export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string; lang: Lang }) {
   const [rows, setRows] = useState<ApplicationRow[] | null>(null);
@@ -103,7 +116,7 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
               {Object.entries(r.details).filter(([, v]) => v !== "" && v !== null).map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="font-semibold">{LABELS[k] ?? k}</dt>
-                  <dd className="m-0 break-words">{String(v)}</dd>
+                  <dd className="m-0 break-words">{detailText(lang, k, v)}</dd>
                 </div>
               ))}
             </dl>

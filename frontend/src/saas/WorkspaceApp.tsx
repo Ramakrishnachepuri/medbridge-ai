@@ -271,8 +271,11 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       </AccountSecurityCtx.Provider>
     );
   }
+  // M12 follow-up (demo d): a full sign-in screen (AuthLayout) fills the window here too, as on signin.html;
+  // the page frame (width, padding) stays for everything else
+  const fill = "has-[[data-testid=auth-page]]:max-w-none has-[[data-testid=auth-page]]:p-0";
   return (
-    <main className="mx-auto w-full max-w-[1040px] px-4 py-6">
+    <main className={`mx-auto w-full max-w-[1040px] px-4 py-6 ${fill}`}>
       {checking ? (
         <SessionCheck />
       ) : !me ? (

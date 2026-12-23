@@ -62,10 +62,14 @@ export function NoAccess({ ws, client, go = browserGo }: { ws: string; client?: 
     if (href) go.assign(__REVIEW_ENV__ ? href : `.${href}`);
     else go.reload();
   };
+  // M12 follow-up (demo a): an approved applicant opens this page before accepting the role; the waiting
+  // invitation and its Accept come first, and the no-access notice shows only when nothing is waiting.
+  const [waiting, setWaiting] = useState<number | null>(client?.admin ? null : 0);
   return (
-    <div className="grid gap-3" data-testid="ws-no-access">
-      <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice>
-      {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} /> : null}
+    <div className="grid gap-3" data-testid="ws-no-access" data-waiting={waiting ?? "loading"}>
+      {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} onCount={setWaiting} /> : null}
+      {waiting === 0 ? <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice> : null}
+      {waiting === null ? <Spinner label="Loading" /> : null}
     </div>
   );
 }
@@ -357,7 +361,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
-      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} />}
+      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
       extraHeader={extraHeader}
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
@@ -547,7 +551,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
       {home && probed && adminOn && overview && shellWs === "platform_admin" && show("home") ? (
         <>
-          <AdminOverview o={overview} lang={lang} onNav={go} />
+          <AdminOverview o={overview} lang={lang} onNav={go} apps={roles.includes("platform_admin") ? client.admin?.applications : undefined} tenant={tenant} />
           {roles.includes("platform_admin") ? <AdminSection api={client.admin!} tenant={tenant} tab="analytics" lang={lang} roles={roles} overview={overview} /> : null}
         </>
       ) : null}

@@ -164,6 +164,24 @@ test.describe("M12 follow-up: the sign-in page, every visible control", () => {
     await expect(page.getByTestId("landing-title")).toBeVisible();
   });
 
+  test("the sign-in page fills the window: no white band under the card (demo item d)", async ({ page }) => {
+    await api(page);
+    // the common sign-in page and a workspace page's own sign-in (same screen inside the page frame)
+    for (const url of ["./signin.html", "./patient.html"]) {
+      await page.goto(url);
+      await expect(page.getByTestId("auth-signin")).toBeVisible();
+      const box = await page.evaluate(() => {
+        const r = document.querySelector<HTMLElement>("[data-testid=auth-page]")!.getBoundingClientRect();
+        return { top: r.top, left: r.left, right: r.right, bottom: r.bottom, w: document.documentElement.clientWidth, h: window.innerHeight };
+      });
+      // the page's own background reaches every edge of the window (1440x900 left a white band under it)
+      expect(box.bottom, url).toBeGreaterThanOrEqual(box.h - 0.5);
+      expect(box.top, url).toBeLessThanOrEqual(0.5);
+      expect(box.left, url).toBeLessThanOrEqual(0.5);
+      expect(box.right, url).toBeGreaterThanOrEqual(box.w - 0.5);
+    }
+  });
+
   test("Sign in with email and password opens the patient's page", async ({ page }) => {
     const { calls } = await api(page);
     await page.goto("./signin.html");

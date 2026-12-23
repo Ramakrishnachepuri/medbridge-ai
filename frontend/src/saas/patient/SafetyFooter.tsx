@@ -39,8 +39,8 @@ function Line({ lang, country, source }: { lang: Lang; country: string | null; s
   );
 }
 
-function PersonFooter({ api, lang }: { api?: PatientApi; lang: Lang }) {
-  const country = useEmergencyCountry(api);
+function PersonFooter({ api, lang, profiles }: { api?: PatientApi; lang: Lang; profiles?: number }) {
+  const country = useEmergencyCountry(api, profiles);
   return <Line lang={lang} country={country} source="person" />;
 }
 
@@ -49,6 +49,8 @@ function StaffFooter({ lang, serviceCountry }: { lang: Lang; serviceCountry?: ()
   return <Line lang={lang} country={country} source={source} />;
 }
 
-export function SafetyFooter({ api, lang, staff = false, serviceCountry }: { api?: PatientApi; lang: Lang; staff?: boolean; serviceCountry?: () => Promise<string | null> }) {
-  return staff ? <StaffFooter lang={lang} serviceCountry={serviceCountry} /> : <PersonFooter api={api} lang={lang} />;
+/** `profiles`: how many profiles the person has; the patient line is read again when it changes (a new
+ * patient's first profile, in India by default, gives the same 112 or 108 line every other patient sees). */
+export function SafetyFooter({ api, lang, staff = false, serviceCountry, profiles }: { api?: PatientApi; lang: Lang; staff?: boolean; serviceCountry?: () => Promise<string | null>; profiles?: number }) {
+  return staff ? <StaffFooter lang={lang} serviceCountry={serviceCountry} /> : <PersonFooter api={api} lang={lang} profiles={profiles} />;
 }

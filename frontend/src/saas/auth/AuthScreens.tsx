@@ -25,7 +25,9 @@ import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLin
 /** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
 export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
   return (
-    <main className="flex min-h-[calc(100vh-40px)] flex-col bg-white md:items-center md:justify-center md:bg-[#faf7f8] md:py-8" data-testid="auth-page">
+    // M12 follow-up (demo d): the page fills the window (1440x900 had a white band under the card); only the
+    // review build keeps 40 px for its banner above
+    <main className={`flex ${__REVIEW_ENV__ ? "min-h-[calc(100vh-40px)]" : "min-h-screen"} flex-col bg-white md:items-center md:justify-center md:bg-[#faf7f8] md:py-8`} data-testid="auth-page">
       <div className="mx-auto w-full max-w-[460px] px-5 pb-8 pt-5 md:rounded-[18px] md:border md:border-[#e4dfe1] md:bg-white md:px-9 md:py-7" data-testid={testId}>
         <div className="-mt-1 mb-1 flex flex-wrap items-center justify-between gap-2 text-[14px]">
           {/* M12: every sign-in screen leads back to the MedBridge home page (the landing page) */}
@@ -203,21 +205,31 @@ export function AuthFlow(p: AuthFlowProps) {
     p.session.adopt(t);
     setPassword("");
     setPassword2("");
+    // M12 follow-up (demo f): a staff account with no authenticator yet cannot link Google (the server needs
+    // the password AND the authenticator code; it refuses an enrol-only session). Nothing is sent then, and the
+    // enrol screen says plainly to set up the authenticator first and use Continue with Google again.
+    const enrolFirst = t.mfa === "enrol_required";
+    let linkAfterEnrol = false;
     if (linkTicket) {
       // Continue with Google found this account's address: the person has now signed in with the account's
       // own password (and second step), so Google is linked (the server checks that sign-in again).
       const ticket = linkTicket;
       setLinkTicket(null);
-      try {
-        await api.googleLink(ticket);
-        setInfo(at(lang, "googleLinked"));
-      } catch {
-        /* the sign-in itself stands; linking can be tried again with Continue with Google */
+      if (enrolFirst) linkAfterEnrol = true;
+      else {
+        try {
+          await api.googleLink(ticket);
+          setInfo(at(lang, "googleLinked"));
+        } catch {
+          /* the sign-in itself stands; linking can be tried again with Continue with Google */
+        }
       }
     }
-    if (t.mfa === "enrol_required") {
+    if (enrolFirst) {
       const e = await p.session.mfaEnrol();
-      return go({ s: "enrol", secret: e.secret, uri: e.otpauth_uri });
+      go({ s: "enrol", secret: e.secret, uri: e.otpauth_uri });
+      if (linkAfterEnrol) setInfo(at(lang, "googleLinkAfterEnrol"));
+      return;
     }
     await p.onSignedIn();
   };
@@ -412,6 +424,7 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         "enrolTitle",
         <>
+          {info ? <div className="mb-3.5" role="status" data-testid="auth-google-enrol-first"><Note>{info}</Note></div> : null}
           <p className="mb-2 mt-0 text-[15px]">{t("enrolBody")}</p>
           {totpQrModules(screen.uri) ? (
             <>

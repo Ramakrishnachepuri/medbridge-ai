@@ -440,6 +440,11 @@ const S = {
   "The patient sees this reason with the cancelled visit.": ["రద్దైన సందర్శనతో పాటు రోగి ఈ కారణాన్ని చూస్తారు.", "रद्द हुई मुलाक़ात के साथ मरीज़ यह कारण देखते हैं।"],
   "The patient refused this request on {when}. It cannot be approved.": ["రోగి {when}న ఈ అభ్యర్థనను నిరాకరించారు. దీన్ని ఆమోదించలేరు.", "मरीज़ ने {when} को यह अनुरोध मना कर दिया। इसे मंज़ूर नहीं किया जा सकता।"],
   "Refused by the patient": ["రోగి నిరాకరించారు", "मरीज़ ने मना किया"],
+  // M12 follow-up (demo e): pending Work with Us / Partner with Us applications on the platform admin's Home
+  "Applications waiting": ["వేచి ఉన్న దరఖాస్తులు", "इंतज़ार कर रहे आवेदन"],
+  "1 application is waiting for you": ["1 దరఖాస్తు మీ కోసం వేచి ఉంది", "1 आवेदन आपका इंतज़ार कर रहा है"],
+  "{n} applications are waiting for you": ["{n} దరఖాస్తులు మీ కోసం వేచి ఉన్నాయి", "{n} आवेदन आपका इंतज़ार कर रहे हैं"],
+  "Doctors and clinics who applied. Open Applications to approve or reject.": ["దరఖాస్తు చేసిన డాక్టర్లు, క్లినిక్‌లు. ఆమోదించడానికి లేదా తిరస్కరించడానికి దరఖాస్తులు తెరవండి.", "आवेदन करने वाले डॉक्टर और क्लिनिक। मंज़ूर या अस्वीकार करने के लिए आवेदन खोलें।"],
 } as const;
 export type AXKey = keyof typeof S;
 const fill = (s: string, vars?: Record<string, string | number>) => (vars ? s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : s);

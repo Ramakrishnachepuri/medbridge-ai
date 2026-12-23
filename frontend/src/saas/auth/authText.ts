@@ -138,6 +138,7 @@ export const AUTH_TEXT = Object.freeze({
   googleFailed: ["Google sign-in did not work. Please try again.", "Google సైన్ ఇన్ పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "Google साइन इन नहीं हो पाया। कृपया फिर से कोशिश करें।"],
   googleCancelled: ["Google sign-in was stopped. Nothing was changed.", "Google సైన్ ఇన్ ఆపివేయబడింది. ఏదీ మారలేదు.", "Google साइन इन रोक दिया गया। कुछ नहीं बदला।"],
   googleLinkFirst: ["You already have a MedBridge account with this email. Sign in with your password once, and Google will be linked to it.", "ఈ ఈమెయిల్‌తో మీకు ఇప్పటికే MedBridge ఖాతా ఉంది. ఒకసారి మీ పాస్‌వర్డ్‌తో సైన్ ఇన్ చేయండి, Google దానికి జోడించబడుతుంది.", "इस ईमेल से आपका MedBridge खाता पहले से है। एक बार अपने पासवर्ड से साइन इन करें, Google उससे जुड़ जाएगा।"],
+  googleLinkAfterEnrol: ["Google is not linked yet. Set up your authenticator app first, then use Continue with Google again to link it.", "Google ఇంకా జోడించబడలేదు. ముందుగా మీ ఆథెంటికేటర్ యాప్ సెటప్ చేయండి, తర్వాత జోడించడానికి మళ్ళీ Google తో కొనసాగండి వాడండి.", "Google अभी जुड़ा नहीं है। पहले अपना ऑथेंटिकेटर ऐप सेट करें, फिर जोड़ने के लिए दोबारा Google से जारी रखें इस्तेमाल करें।"],
   googleLinked: ["Google is now linked to your account. Next time you can use Continue with Google.", "Google ఇప్పుడు మీ ఖాతాకు జోడించబడింది. ఇకపై Google తో కొనసాగండి వాడవచ్చు.", "Google अब आपके खाते से जुड़ गया है। अगली बार Google से जारी रखें इस्तेमाल कर सकते हैं।"],
   // /gcal/callback
   gcalTitle: ["Google Calendar", "Google క్యాలెండర్", "Google कैलेंडर"],
