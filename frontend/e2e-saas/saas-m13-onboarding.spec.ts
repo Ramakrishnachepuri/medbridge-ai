@@ -101,6 +101,25 @@ test.describe("M13: Google-first doctor and clinic onboarding", () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   });
 
+  test("item 6: the sample preview shows made-up rows only and sends nothing to the server", async ({ page }) => {
+    const { calls } = await api(page, { signedIn: true });
+    await page.goto("./patient.html");
+    await expect(page.getByTestId("onb-workspace")).toBeVisible();
+    const n = calls.length;
+    await page.getByTestId("onb-preview-open").click();
+    await expect(page.getByTestId("onb-preview")).toBeVisible();
+    await expect(page.getByTestId("onb-preview-sample")).toContainText("made up");
+    await expect(page.getByTestId("onb-preview-row-0")).toContainText("Asha (synthetic)");
+    await page.getByTestId("onb-kind-clinic").click();
+    await expect(page.getByTestId("onb-preview")).toHaveAttribute("data-kind", "clinic");
+    const box = await page.getByTestId("onb-preview").boundingBox();
+    expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
+    await page.getByTestId("onb-preview-close").click();
+    await expect(page.getByTestId("onb-preview")).toHaveCount(0);
+    // only the clinic documents list was read (switching kind); nothing was written
+    expect(calls.slice(n).filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
   test("a role-less account fills, saves and sends its doctor application, then sees its status", async ({ page }) => {
     const { calls } = await api(page, { signedIn: true });
     await page.goto("./patient.html");

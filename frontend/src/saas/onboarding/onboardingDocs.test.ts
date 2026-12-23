@@ -200,3 +200,35 @@ describe("the onboarding workspace in Telugu and Hindi", () => {
     expect(stepsFor("doctor", undefined, false, false)[0].label).toBe("Your details");
   });
 });
+
+describe("item 6: the sample preview before approval", () => {
+  it("opens with made-up rows only, makes no server call and closes again; it is not offered after approval", async () => {
+    const { api } = fakeApi();
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    await render(createElement(Onboarding, { api }));
+    const before = { mine: api.mine.mock.calls.length, save: api.save.mock.calls.length, docs: api.documents.mock.calls.length };
+    await click("onb-preview-open");
+    expect(q("onb-preview")?.dataset.kind).toBe("doctor");
+    expect(q("onb-preview-sample")?.textContent).toContain("made up");
+    for (let i = 0; i < 3; i++) expect(q(`onb-preview-row-${i}`)?.textContent).toContain("(synthetic)");
+    expect(q("onb-preview")!.querySelectorAll("input, textarea").length).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect({ mine: api.mine.mock.calls.length, save: api.save.mock.calls.length, docs: api.documents.mock.calls.length }).toEqual(before);
+    await click("onb-preview-close");
+    expect(q("onb-preview")).toBeNull();
+    // clinic: the queue and the doctors' hours, in Hindi when chosen
+    await click("onb-kind-clinic");
+    await choose("onb-lang", "hi");
+    await click("onb-preview-open");
+    expect(q("onb-preview")?.dataset.kind).toBe("clinic");
+    expect(q("onb-preview")?.textContent).toContain(ONB_TEXT.pvHours[2]);
+    expect(q("onb-preview")?.textContent).toContain("09:00 से 13:00 तक");
+  });
+  it("is not offered once the application is approved", async () => {
+    const { api } = fakeApi({ applications: [{ id: "a1", kind: "doctor", status: "approved", submitted_at: "", decided_at: "", role: "doctor", doctor_status: "under_review", membership: true, invitation_waiting: false }] });
+    await render(createElement(Onboarding, { api }));
+    expect(q("onb-preview-offer")).toBeNull();
+    expect(q("onb-preview-open")).toBeNull();
+  });
+});

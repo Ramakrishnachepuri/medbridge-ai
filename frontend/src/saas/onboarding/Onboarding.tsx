@@ -13,6 +13,7 @@ import { LANGS, rememberLang, storedLang } from "../shell/prefs";
 import { ApiError } from "../types";
 import { DOC_MAX_BYTES, DOC_MAX_COUNT, DOC_TYPES, type DocLabel, type Details, type Mine, type MyApplication, type MyDocument, type OnboardingApi, type OnboardKind } from "./api";
 import { onbT, type OnbKey } from "./onbText";
+import { OnboardingPreview } from "./OnboardingPreview";
 import { stepsFor } from "./steps";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -160,6 +161,7 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
   const [slots, setSlots] = useState<Slot[]>([{ day: "mon", start: "09:00", end: "13:00" }]);
   const [docs, setDocs] = useState<Doc[]>([{ name: "", registration_number: "" }]);
   const [terms, setTerms] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -261,6 +263,15 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
         ))}
       </div>
       <Timeline kind={kind} a={app} draftSaved={!!mine.drafts[kind]} mfa={mine.mfa_enrolled} lang={lang} />
+      {app?.status === "approved" ? null : preview ? (
+        <OnboardingPreview kind={kind} lang={lang} onClose={() => setPreview(false)} />
+      ) : (
+        <div className="grid gap-2 rounded-[12px] border border-[#e4dfe1] p-3.5" data-testid="onb-preview-offer">
+          <p className="m-0 text-[16px] font-semibold text-[#1f1f22]">{t("previewTitle")}</p>
+          <p className="m-0 text-[14px] text-[#5f6166]">{t("previewLead")}</p>
+          <Button kind="secondary" small className="justify-self-start" onClick={() => setPreview(true)} testId="onb-preview-open">{t("previewOpen")}</Button>
+        </div>
+      )}
       {msg ? (
         <div role={msg.kind === "err" ? "alert" : "status"} data-testid={msg.kind === "err" ? "onb-error" : "onb-info"}>
           <Note alert={msg.kind === "err"}>{msg.text}</Note>
