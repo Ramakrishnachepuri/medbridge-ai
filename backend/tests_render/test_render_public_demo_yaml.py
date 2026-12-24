@@ -74,6 +74,8 @@ def test_headers_noindex_security_and_csp(svc: dict) -> None:
     for k, v in d.items():
         if k != "frame-ancestors":
             assert f'["{k}", [' in src, k
+            for token in v:
+                assert f'"{token}"' in src, (k, token)
     assert h[("/assets/*", "Cache-Control")] == "public, max-age=31536000, immutable"
     assert h[("/", "Cache-Control")] == "no-cache"
 
