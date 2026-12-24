@@ -54,8 +54,8 @@ of the phone Menu, in English, Telugu and Hindi. With the variable unset there i
 
 - `frontend/e2e-public-demo/public-demo.spec.ts` (config `playwright.public-demo.config.ts`): the chooser (title,
   noindex, banner in EN/TE/HI, footer, five choices, no password field); one crawl per workspace that presses every
-  navigation item, every tab of every group and the buttons, tabs and in-page links of each screen (up to 8 per
-  screen), asserting after each step no console error, no request outside the origin, no `/api/` request, the
+  navigation item, every tab of every group and the buttons, tabs and in-page links of each screen (up to 20 distinct
+  controls per screen), asserting after each step no console error, no request outside the origin, no `/api/` request, the
   banner on screen, nothing still loading and no blank or error screen; the role switcher; the free text hint;
   Reset demo with its confirm; an unknown address.
 - `frontend/e2e-public-demo/landing-cta.spec.ts`: the landing button in the first screen on every size, its address,
