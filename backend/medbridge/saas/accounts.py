@@ -1212,7 +1212,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 P._audit(cur, "login.google", None, "success", {"applicant": intent})
             uid = create_patient_account(email, claims["name"], None, claims, "applicant")
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
-        if not F.accounts and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
+        if not F.accounts and F.patient_test_open and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
             # M14: the production patient sign-up test window (allow-listed address only; Google verified the email)
             with tx("mb_auth") as cur:
                 if not accept_terms:
