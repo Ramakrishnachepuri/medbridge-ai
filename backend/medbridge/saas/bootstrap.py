@@ -219,7 +219,8 @@ def recover_platform_admin(url: str, email: str, base_url: str, reason: str) -> 
 def _send_setup_email(conn, email: str, link: str, lang: str) -> str:
     """Sends the setup link with the API's own Resend sender (same template rules and quota table). Returns
     "sent", or the reason it was not sent ("email_off", "email_busy", "email_failed"); never raises."""
-    from . import flags as flags_mod, mailer
+    from . import flags as flags_mod
+    from . import mailer
 
     try:
         f = flags_mod.load("prod")

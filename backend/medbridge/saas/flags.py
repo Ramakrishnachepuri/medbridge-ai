@@ -297,7 +297,9 @@ def _onboarding_window(env: str, on: bool, raw_emails: str, raw_until: str, now:
     if not on:
         return frozenset(emails), 0.0
     if env == "prod" and not emails:
-        raise FlagError("SAAS_FLAG_PROFESSIONAL_ONBOARDING or SAAS_FLAG_PATIENT_SIGNUP_TEST on production needs SAAS_ONBOARDING_ALLOWED_EMAILS (the Google accounts of the people invited to apply)")
+        raise FlagError(
+            "SAAS_FLAG_PROFESSIONAL_ONBOARDING or SAAS_FLAG_PATIENT_SIGNUP_TEST on production needs SAAS_ONBOARDING_ALLOWED_EMAILS (the Google accounts of the people invited to apply)"
+        )
     if raw_until.strip() or env == "prod":
         try:
             t = datetime.fromisoformat(raw_until.strip().replace("Z", "+00:00"))
