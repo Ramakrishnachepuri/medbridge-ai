@@ -109,15 +109,21 @@ def test_the_only_other_membership_insert_is_the_owner_run_verification_clinic()
 
 
 def test_the_bootstrap_membership_insert_is_the_one_time_first_platform_admin():
-    """M10 final (access track): bootstrap.py's one membership insert is the owner-run, production-only, typed
-    confirmation CLI `create-owner`: exactly one 'platform_admin' row on the platform tenant, never tenant_admin,
-    and only after it checked that no platform admin exists. It has no HTTP route."""
+    """M10 final (access track), widened in M14 for the owner-approved second admin: bootstrap.py has exactly two
+    membership inserts, both owner-run, production-only, typed-confirmation CLIs with no HTTP route. `create-owner`
+    inserts one 'platform_admin' row only after it checked that no platform admin exists; `add-platform-admin`
+    inserts one only after it checked, under a table lock, that exactly one exists. Never tenant_admin."""
     text = (ROOT / "backend" / "medbridge" / "saas" / "bootstrap.py").read_text(encoding="utf-8")
     stmts = re.findall(r"INSERT INTO (?:mb\.)?memberships \([^)]*\) VALUES \([^)]*\)", text, flags=re.IGNORECASE)
-    assert stmts == ["INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'platform_admin')"], stmts
-    assert len(re.findall(r"INSERT INTO (?:mb\.)?memberships", text, flags=re.IGNORECASE)) == 1
+    assert stmts == ["INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'platform_admin')"] * 2, stmts
+    assert len(re.findall(r"INSERT INTO (?:mb\.)?memberships", text, flags=re.IGNORECASE)) == 2
     create_src = text[text.index("def create_owner(") : text.index("\ndef ", text.index("def create_owner(") + 1)]
-    assert "INSERT INTO mb.memberships" in create_src and create_src.index("platform admin already exists") < create_src.index("INSERT INTO mb.memberships")
+    assert create_src.count("INSERT INTO mb.memberships") == 1 and create_src.index("platform admin already exists") < create_src.index("INSERT INTO mb.memberships")
+    add_src = text[text.index("def add_platform_admin(") : text.index("\ndef ", text.index("def add_platform_admin(") + 1)]
+    assert add_src.count("INSERT INTO mb.memberships") == 1
+    assert add_src.index("LOCK TABLE mb.memberships") < add_src.index("exactly one platform admin exists") < add_src.index("INSERT INTO mb.memberships")
+    assert "@example.test" in add_src and "already has an account" in add_src
+    assert 'CONFIRM_ADD = "add a second platform admin"' in text and "a.confirm != CONFIRM_ADD" in text
     assert 'if s.env != "prod"' in text and "CONFIRM" in text and "APIRouter" not in text and "@app." not in text
 
 
