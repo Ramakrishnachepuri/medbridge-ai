@@ -175,6 +175,9 @@ services:
       # onboarding workspace). On only by a written owner decision; approval rules are unchanged.
       - key: SAAS_FLAG_PROFESSIONAL_ONBOARDING
         value: "off"
+      # M14 (owner, OFF): the allow-listed, time-boxed patient sign-up test window (same two window keys below).
+      - key: SAAS_FLAG_PATIENT_SIGNUP_TEST
+        value: "off"
       # M14: only for an owner-approved onboarding window (set in the dashboard, never here): the exact Google
       # account emails allowed to apply, and the end of the window (ISO time with a zone, at most 24 hours away).
       # With the flag on production refuses to start unless both are set; after the end it treats onboarding as off.

@@ -526,7 +526,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         return k if k in INVITE_KINDS else "patient"
 
     def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
-        if kind not in ROLELESS and not F.patient_accounts:  # last line of defence for every creation path
+        if kind not in ROLELESS and not F.patient_signup_allows(email):  # last line of defence for every creation path
             with tx("mb_auth") as cur:
                 P._audit(cur, "user.register", None, "denied", {"reason": "patient_onboarding_closed"})
             raise patients_closed()
@@ -540,7 +540,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         with tx("mb_auth", DbContext(signup=True)) as cur:
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
-                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod"),
+                # M14: an account made in the production patient sign-up test window is a test account
+                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts)),
             )
             # roles never come from registration or Google: a patient on the platform tenant, no records. A staff
             # invitation makes an account with no role at all; the clinic's member invitation gives the role.
@@ -670,9 +671,11 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         return session(uid, body.device_label or label, ip, aal, f"{first}+{method}", True, request)
 
     # ================================================== registration (PUBLIC_REGISTRATION invite | public)
-    @when(F.accounts, app.post("/api/v2/auth/register/start", status_code=202))
+    signup_on = F.accounts or F.patient_signup_test  # M14: the allow-listed patient sign-up test window (production)
+
+    @when(signup_on, app.post("/api/v2/auth/register/start", status_code=202))
     def register_start(body: RegisterStart, request: Request):
-        gate(F.accounts)
+        gate(F.accounts or F.patient_test_open)
         ip = ip_of(request)
         email = valid_email(body.email)
         if not body.accept_terms:
@@ -687,11 +690,11 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         with tx("mb_auth") as cur:
             P._limit(cur, "reg_start_ip", ip)
             P._limit(cur, "reg_start_email", email)
-            inv = invite_ok(cur, body.invite, email)
+            inv = invite_ok(cur, body.invite, email) if F.accounts else None
             if F.registration == "invite" and not inv:
                 raise fail("invite_required", 403, "Creating an account needs an invitation right now.")
             kind = kind_of(inv["extra"]) if inv else "patient"
-            if kind != "staff" and not F.patient_accounts:
+            if kind != "staff" and not F.patient_signup_allows(email):
                 P._audit(cur, "register.start", None, "denied", {"reason": "patient_onboarding_closed"})
                 raise patients_closed()
             cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
@@ -715,9 +718,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             send(email, "register_code", {"code": code, "link": link_for("create/verify", link, page), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
         return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
 
-    @when(F.accounts, app.post("/api/v2/auth/register/verify", status_code=201))
+    @when(signup_on, app.post("/api/v2/auth/register/verify", status_code=201))
     def register_verify(body: CodeOrLink, request: Request):
-        gate(F.accounts)
+        gate(F.accounts or F.patient_test_open)
         same_site(request)
         ip = ip_of(request)
         with tx("mb_auth") as cur:
@@ -1208,6 +1211,14 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
                 P._audit(cur, "login.google", None, "success", {"applicant": intent})
             uid = create_patient_account(email, claims["name"], None, claims, "applicant")
+            return session(uid, device_label, ip, "aal1", "google", True, request, 201)
+        if not F.accounts and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
+            # M14: the production patient sign-up test window (allow-listed address only; Google verified the email)
+            with tx("mb_auth") as cur:
+                if not accept_terms:
+                    raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
+                P._audit(cur, "login.google", None, "success", {"patient_signup_window": True})
+            uid = create_patient_account(email, claims["name"], None, claims, "patient")
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
         with tx("mb_auth") as cur:
             inv = invite_ok(cur, invite, email)

@@ -282,5 +282,5 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
     assert run({**on, "password_reset": True, "professional_onboarding": True}, "on", "on", "on") == 0
     assert run({**on, "password_reset": True}, "on", "on", "on") == 1
     assert run({**on, "password_reset": True, "patient_onboarding": True}, "on", "on") == 1
-    for k in ("EXPECT_EMAIL", "EXPECT_ONBOARDING"):
+    for k in ("EXPECT_EMAIL", "EXPECT_ONBOARDING", "EXPECT_PATIENT_SIGNUP"):
         assert _bash(str(PROD / "post-production-checks.sh"), env={k: "maybe"}).returncode == 2

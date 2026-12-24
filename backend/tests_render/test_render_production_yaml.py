@@ -42,6 +42,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_CLINIC_APPLICATIONS": "off",
     # M13 (owner rule): Google-first doctor and clinic onboarding, pinned off
     "SAAS_FLAG_PROFESSIONAL_ONBOARDING": "off",
+    # M14 (owner rule): the allow-listed patient sign-up test window, pinned off
+    "SAAS_FLAG_PATIENT_SIGNUP_TEST": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

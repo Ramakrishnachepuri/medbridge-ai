@@ -29,6 +29,8 @@ export interface SignInOptions {
   video_fallback?: "none" | "doctor_link";
   /** M13: Google-first doctor and clinic onboarding (SAAS_FLAG_PROFESSIONAL_ONBOARDING); older servers send nothing. */
   professional_onboarding?: boolean;
+  /** M14: a time-boxed, allow-listed patient sign-up test window is open on production (never the list). */
+  patient_signup_window?: boolean;
 }
 
 /** M13: "Apply as a doctor / clinic" (signin.html?join=...). It only ever makes an account with no role. */

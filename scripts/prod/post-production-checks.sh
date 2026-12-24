@@ -40,6 +40,8 @@ EXPECT_GOOGLE="${EXPECT_GOOGLE:-off}"
 # EXPECT_ONBOARDING=on only during an owner-approved, timed doctor and clinic onboarding window.
 EXPECT_EMAIL="${EXPECT_EMAIL:-off}"
 EXPECT_ONBOARDING="${EXPECT_ONBOARDING:-off}"
+# M14: EXPECT_PATIENT_SIGNUP=on only during an owner-approved, allow-listed patient sign-up test window.
+EXPECT_PATIENT_SIGNUP="${EXPECT_PATIENT_SIGNUP:-off}"
 UA="MedBridge-post-production-check/1.0"
 fails=0; passes=0
 pass() { echo "PASS $*"; passes=$((passes + 1)); }
@@ -49,6 +51,7 @@ case "$ROBOTS" in noindex | index) ;; *) echo "ROBOTS must be noindex or index";
 case "$EXPECT_GOOGLE" in off | on) ;; *) echo "EXPECT_GOOGLE must be off or on"; exit 2 ;; esac
 case "$EXPECT_EMAIL" in off | on) ;; *) echo "EXPECT_EMAIL must be off or on"; exit 2 ;; esac
 case "$EXPECT_ONBOARDING" in off | on) ;; *) echo "EXPECT_ONBOARDING must be off or on"; exit 2 ;; esac
+case "$EXPECT_PATIENT_SIGNUP" in off | on) ;; *) echo "EXPECT_PATIENT_SIGNUP must be off or on"; exit 2 ;; esac
 case "$WEB$API$ORIGIN" in *http://*) echo "refusing: https only"; exit 2 ;; esac
 LOCAL=0; K=()
 case "$WEB" in https://127.0.0.1:*)
@@ -243,6 +246,10 @@ else
   python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); sys.exit(0 if o.get("professional_onboarding_until") in (None,) else 1)' "$tmp/b" 2> /dev/null \
     && pass "onboarding window: none open (professional_onboarding_until null)" || fail "onboarding window: an end time is published while EXPECT_ONBOARDING=off"
 fi
+
+# 12c. M14: the patient sign-up test window (allow-listed, time-boxed) is open only when expected
+python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); sys.exit(0 if (o.get("patient_signup_window") is True) == (sys.argv[2] == "on") else 1)' "$tmp/b" "$EXPECT_PATIENT_SIGNUP" 2> /dev/null \
+  && pass "patient sign-up test window $EXPECT_PATIENT_SIGNUP (EXPECT_PATIENT_SIGNUP)" || fail "patient sign-up test window does not match EXPECT_PATIENT_SIGNUP=$EXPECT_PATIENT_SIGNUP"
 
 # 13. legacy v1.1.1 rollback prerequisites (same origin keeps the device records; ROLLBACK-REHEARSAL.md)
 c=$(get "$WEB/sw.js")

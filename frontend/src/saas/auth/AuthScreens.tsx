@@ -144,7 +144,7 @@ export function AuthFlow(p: AuthFlowProps) {
   const { api, options, lang } = p;
   const creds = p.credentials ?? browserCredentials;
   const passkeysOn = options.passkeys.enabled && (!!p.credentials || passkeysSupported());
-  const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite);
+  const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite) || options.patient_signup_window === true;
   const [screen, setScreen] = useState<Screen>(() =>
     p.emailLink?.kind === "recovery_cancel"
       ? { s: "recoveryCancel", token: p.emailLink.token }

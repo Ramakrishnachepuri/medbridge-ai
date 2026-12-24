@@ -121,6 +121,14 @@ describe("sign-in screen (a-signin)", () => {
     await flow(fakeApi(), { ...ON, registration: "public", google: { enabled: true, client_id: "cid" }, passkeys: { enabled: true, rp_id: "x" } }, { credentials: { get: vi.fn(), create: vi.fn() } });
     for (const id of ["auth-google", "auth-passkey", "auth-create", "auth-forgot", "auth-submit"]) expect(q(id), id).not.toBeNull();
   });
+  it("M14: registration off but the patient sign-up test window open: Create an account is offered", async () => {
+    await flow(fakeApi(), { ...OFF, password_sign_in: true, patient_signup_window: true });
+    expect(q("auth-create")).not.toBeNull();
+  });
+  it("M14: registration off and no window: no Create an account", async () => {
+    await flow(fakeApi(), { ...OFF, password_sign_in: true, patient_signup_window: false });
+    expect(q("auth-create")).toBeNull();
+  });
   it("a signed-in patient with no second step: the session is taken in memory and the page opens", async () => {
     const api = fakeApi();
     const { session, onSignedIn } = await flow(api);
