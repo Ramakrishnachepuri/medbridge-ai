@@ -738,7 +738,7 @@ async function showMail(browser: Browser, m: Mail, name: string) {
   await ctx.close();
 }
 
-test("76 M14 onboarding allow-list: a Google account that is not on the list gets the normal not open answer", async ({ browser }) => {
+test("76 M14 onboarding allow-list: a Google account that is not on the list gets the applicant not open answer", async ({ browser }) => {
   const ctx = await fresh(browser);
   const page = await ctx.newPage();
   await googleStandIn(page, "not.invited.doctor@example.test", "Not Invited Demo");
@@ -748,7 +748,8 @@ test("76 M14 onboarding allow-list: a Google account that is not on the list get
   await page.getByTestId("auth-join-terms").click();
   await panel.getByRole("button", { name: "Continue with Google" }).click();
   await page.getByTestId("google-pick").click();
-  await expect(page.getByText(/not open right now/i).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Online applications are not open for this account right now.").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/by invitation/i)).toHaveCount(0);
   await expect(page.getByTestId("onb-workspace")).toHaveCount(0);
   await shot(page, "76-m14-onboarding-not-on-allow-list-not-open");
   await ctx.close();

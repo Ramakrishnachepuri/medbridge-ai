@@ -23,6 +23,7 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
   terms_required: "termsNeeded",
   invite_required: "inviteOnly",
   registration_closed: "inviteOnly",
+  applications_closed: "applicationsClosed",
   passkey_invalid: "passkeyFailed",
   factor_required: "factorNeeded",
   mismatch: "mismatch",

@@ -7,6 +7,8 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../types";
+import { authErrorText } from "./authErrors";
+import { AUTH_TEXT } from "./authText";
 import { SETUP_TEXT, SetupAccount, setupProblem, setupTokenFrom, sx } from "./SetupAccount";
 import { AccountInvites, INVITE_TEXT, inviteError, ix, validInviteEmail } from "../admin/AccountInvites";
 import { CalendarReconnectNotice, AccountExtrasDialog } from "./AccountExtras";
@@ -112,6 +114,17 @@ describe("one-time setup link", () => {
     await press("setup-save");
     await flush();
     expect(q("setup-error")!.textContent).toBe(SETUP_TEXT.used[2]);
+  });
+});
+
+describe("M14 Apply with Google refusal", () => {
+  it("an applicant refused by the server gets applicant words, not the invitation line, in every language", () => {
+    const e = new ApiError(403, "applications_closed", "Online applications are not open for this account right now.");
+    expect(authErrorText("en", e)).toBe("Online applications are not open for this account right now.");
+    expect(authErrorText("te", e)).toBe(AUTH_TEXT.applicationsClosed[1]);
+    expect(authErrorText("hi", e)).toBe(AUTH_TEXT.applicationsClosed[2]);
+    for (const w of AUTH_TEXT.applicationsClosed) expect(/invit|list|allow/i.test(w) || /[\u2013\u2014]/.test(w)).toBe(false);
+    expect(authErrorText("en", new ApiError(403, "registration_closed", "x"))).toBe(AUTH_TEXT.inviteOnly[0]);
   });
 });
 

@@ -15,6 +15,8 @@ export const AUTH_TEXT = Object.freeze({
     "మీ దరఖాస్తును తెరవడానికి Google తో కొనసాగండి. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు మీ ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు.",
     "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, आपके खाते से मरीज़ों की जानकारी नहीं दिखती।",
   ],
+  // M14: an Apply with Google that the server refuses (applications_closed); never says why, so no allow-list is revealed
+  applicationsClosed: ["Online applications are not open for this account right now.", "ఈ ఖాతాకు ప్రస్తుతం ఆన్‌లైన్ దరఖాస్తులు తెరవలేదు.", "इस खाते के लिए अभी ऑनलाइन आवेदन खुले नहीं हैं।"],
   joinTerms: ["I agree to the Terms and Privacy notice", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ"],
   orEmail: ["or continue with email", "లేదా ఈమెయిల్‌తో కొనసాగండి", "या ईमेल से जारी रखें"],
   orWithEmail: ["or with email", "లేదా ఈమెయిల్‌తో", "या ईमेल से"],
