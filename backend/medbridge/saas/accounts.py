@@ -1195,10 +1195,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
         if intent in ("doctor", "clinic") and not invite.strip() and F.professional_onboarding and not F.onboarding_allows(email):
             # M14: outside the window, or a Google account not on SAAS_ONBOARDING_ALLOWED_EMAILS: the normal "not
-            # open" answer, and no account is made (never a fall through to patient registration)
+            # open" answer, and no account is made (never a fall through to patient registration). Its own code
+            # (applications_closed) so the screen speaks to an applicant, not about invitations; it never says why
+            # (window over or not on the list), so the allow-list is not revealed.
             with tx("mb_auth") as cur:
                 P._audit(cur, "login.google", None, "denied", {"reason": "onboarding_closed", "applicant": intent})
-            raise fail("registration_closed", 403, "Creating a new account is not open right now.")
+            raise fail("applications_closed", 403, "Online applications are not open for this account right now.")
         if F.onboarding_open and intent in ("doctor", "clinic") and not invite.strip():
             with tx("mb_auth") as cur:
                 if not accept_terms:

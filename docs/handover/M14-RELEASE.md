@@ -17,7 +17,7 @@ production. Every production step waits for the owner's written approval of the 
 | Enumeration-safe screens and answer | Same JSON, status and message for every address ("If an account uses this email, we sent instructions to it."); the email is sent after the answer (background task) and every path does the same hashing work, so the response time no longer tells a known address from an unknown one. The screens promise no code, link or time; the code entry is "My email has a code" | `accounts.py`, `frontend/src/saas/auth/authText.ts`, `AuthScreens.tsx` |
 | English, Telugu and Hindi recovery emails | Reset code, Google variant, the four staff variants, recovery requested, recovery code, account changed, and the admin-sent `staff_reset` link. The page language goes with the request; the admin-sent link uses the person's account language. Telugu and Hindi need a human translator review before real users | `mailer.py` |
 | Platform admin break-glass | `python -m medbridge.saas.bootstrap recover-platform-admin` (owner terminal only, owner database URL, typed confirmation and reason): removes the password, authenticator and passkeys, ends every session, prints a single-use 24-hour setup link once, audit `platform.break_glass_reset`; the authenticator must be added again. Steps in [RECOVERY.md](RECOVERY.md) section 3 | `backend/medbridge/saas/bootstrap.py` |
-| Onboarding allow-list and auto-off window | `SAAS_ONBOARDING_ALLOWED_EMAILS` and `SAAS_ONBOARDING_UNTIL` for `SAAS_FLAG_PROFESSIONAL_ONBOARDING` (section 2) | `backend/medbridge/saas/flags.py`, `accounts.py` |
+| Onboarding allow-list and auto-off window | `SAAS_ONBOARDING_ALLOWED_EMAILS` and `SAAS_ONBOARDING_UNTIL` for `SAAS_FLAG_PROFESSIONAL_ONBOARDING` (section 2). An Apply with Google that is refused (not on the list, or the window is over) answers `applications_closed` and the screen says "Online applications are not open for this account right now." in English, Telugu or Hindi, never why and never the invitation line | `backend/medbridge/saas/flags.py`, `accounts.py` |
 | Landing page | The health disclaimer banner and emergency line are removed from the public landing footer (owner decision). Health screens, Ask MedBridge answers and medical information keep theirs | `frontend/src/saas/landing/` |
 | Cleanup after an onboarding test | `scripts/prod/cleanup-onboarding-test.sql`: dry run by default, removes only the listed test applicant accounts, their drafts, documents and applications; keeps every audit row | `scripts/prod/` |
 | Post-production checks | `EXPECT_EMAIL=on` (password reset on with Resend), `EXPECT_ONBOARDING=on` (an open window must publish `professional_onboarding_until`), check 12b (no window published while off) | `scripts/prod/post-production-checks.sh` |
@@ -104,14 +104,15 @@ step per message.
 
 ## 8. Release candidate
 
-- **Candidate**: the head of branch `saas-m14` that contains this section: a docs-only commit (this page,
-  [README.md](README.md), [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md)) whose parent is code commit `d8f52cb`.
-  A commit cannot name its own SHA, so the exact candidate SHA and its three CI run ids are given with the
-  owner's approval request and kept in the release package (m14/CI-M14.md). The code is identical to `d8f52cb`.
-- **CI on the code commit `d8f52cb`**: run #264 (id 51512970770), success, 27 of 27 jobs, 8221 tests passed
-  (the sum of the "N passed" lines in each job's own log), no failed, skipped or flaky tests.
-- **Gate for production**: three consecutive green runs (27 of 27 jobs each) on the candidate SHA, run one at a
-  time on 2026-12-24.
-- Baseline: 8155 tests passed per run on production `14f479f` (M13, runs #260 to #262); M14 adds 66.
-- Earlier M14 runs: #263 (51510337361, on `9d321ba`) was cancelled after test pin failures (options keys,
-  flags check arguments), fixed in `d8f52cb`.
+- **Latest commit on `saas-m14`**: the head that contains this section (a commit cannot name its own SHA; the
+  SHA and its CI run are reported with the owner's approval request and kept in the release package,
+  m14/CI-M14.md). It adds, on top of code commit `d8f52cb`, the applicant wording fix (`applications_closed`),
+  the docs of this page, README, HANDOVER-CHECKLIST and SAAS-ENV, and a generic demo PDF heading.
+- **CI on `d8f52cb`**: run #264 (id 51512970770), success, 27 of 27 jobs, 8221 tests passed (the sum of the
+  "N passed" lines in each job's own log), no failed, skipped or flaky tests. Baseline: 8155 per run on
+  production `14f479f` (M13, runs #260 to #262).
+- Earlier M14 run #263 (51510337361, on `9d321ba`) was cancelled after test pin failures (options keys, flags
+  check arguments), fixed in `d8f52cb`.
+- **Not yet a release candidate**: the public no-sign-up demo (branch `saas-m14-demo`) merges into `saas-m14`
+  first. The production gate stays three consecutive green CI runs (27 of 27 jobs each) on the final commit,
+  run one at a time, before the owner's written approval.

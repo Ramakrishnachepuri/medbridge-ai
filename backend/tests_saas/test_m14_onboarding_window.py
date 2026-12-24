@@ -80,7 +80,8 @@ def test_only_allow_listed_google_accounts_can_start_an_application(m10, owner):
     c, issuer = _app(m10, **ON, SAAS_ONBOARDING_ALLOWED_EMAILS="invited.doctor@example.test,invited.clinic@example.test", SAAS_ONBOARDING_UNTIL=_until(1))
     assert c.get("/api/v2/auth/options").json()["professional_onboarding"] is True
     r = _google(c, issuer, "doctor", sub="m14-w-1", email="not.invited@example.test")
-    assert r.status_code == 403 and r.json()["error"] == "registration_closed", r.text
+    assert r.status_code == 403 and r.json()["error"] == "applications_closed", r.text
+    assert r.json()["message"] == "Online applications are not open for this account right now."  # no word about a list
     assert owner.execute("SELECT count(*) FROM mb.users WHERE email = 'not.invited@example.test'").fetchone()[0] == 0
     assert owner.execute("SELECT count(*) FROM mb_auth.google_identities WHERE sub = 'm14-w-1'").fetchone()[0] == 0
     denied = owner.execute("SELECT details FROM mb.audit_log WHERE action = 'login.google' AND outcome = 'denied' ORDER BY id DESC LIMIT 1").fetchone()[0]
@@ -108,7 +109,8 @@ def test_the_running_api_closes_onboarding_when_the_window_ends(m10, owner):  # 
     assert t.get("/api/v2/onboarding").status_code == 404
     assert t.c.put("/api/v2/onboarding/doctor", json={"details": {}}, headers=t.h()).status_code == 404
     late = _google(c, issuer, "doctor", sub="m14-w-4", email="late.doctor@example.test")
-    assert late.status_code == 403 and late.json()["error"] == "registration_closed"
+    assert late.status_code == 403 and late.json()["error"] == "applications_closed"
+    assert late.json()["message"] == "Online applications are not open for this account right now."
     assert owner.execute("SELECT count(*) FROM mb.users WHERE email = 'late.doctor@example.test'").fetchone()[0] == 0
 
 

@@ -58,7 +58,7 @@ def main() -> None:
     ap.add_argument("--shots", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--report", default="")
-    ap.add_argument("--heading", default="MedBridge M13: end-to-end demo on the local stack (synthetic data only)")
+    ap.add_argument("--heading", default="MedBridge: end-to-end demo on the local stack (synthetic data only)")
     a = ap.parse_args()
     shots = sorted(Path(a.shots).glob("*.png"), key=lambda p: (int(re.match(r"^(\d+)", p.stem).group(1)) if re.match(r"^\d+", p.stem) else 999, p.stem))
     W, H = landscape(A4)
