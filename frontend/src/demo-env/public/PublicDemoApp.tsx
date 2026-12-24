@@ -16,7 +16,7 @@ const DemoWorkspace = lazy(() => import("../DemoWorkspace"));
 
 /** The demo page's address. Only "#/..." addresses are demo pages; an in-page anchor such as the workspace's
  * "Skip to main content" (#ws-main) moves focus on the open page and never changes the page. */
-export const isDemoAddress = (h: string) => h === "" || h === "#" || h.startsWith("#/");
+const isDemoAddress = (h: string) => h === "" || h === "#" || h.startsWith("#/");
 function useHash(): string {
   const [h, setH] = useState(() => (isDemoAddress(window.location.hash) ? window.location.hash : "#/"));
   useEffect(() => {
