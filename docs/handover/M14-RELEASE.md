@@ -114,15 +114,13 @@ step per message.
 
 ## 8. Release candidate
 
-- **Latest commit on `saas-m14`**: the head that contains this section (a commit cannot name its own SHA; the
-  SHA and its CI run are reported with the owner's approval request and kept in the release package,
-  m14/CI-M14.md). It adds, on top of code commit `d8f52cb`, the applicant wording fix (`applications_closed`),
-  the docs of this page, README, HANDOVER-CHECKLIST and SAAS-ENV, and a generic demo PDF heading.
-- **CI on `d8f52cb`**: run #264 (id 51512970770), success, 27 of 27 jobs, 8221 tests passed (the sum of the
-  "N passed" lines in each job's own log), no failed, skipped or flaky tests. Baseline: 8155 per run on
-  production `14f479f` (M13, runs #260 to #262).
-- Earlier M14 run #263 (51510337361, on `9d321ba`) was cancelled after test pin failures (options keys, flags
-  check arguments), fixed in `d8f52cb`.
-- The public demo is dropped (owner 2026-12-24). The production gate stays three consecutive green CI runs
-  (every job) on the final commit, run one at a time, before the owner's written approval. The product status
-  audit is kept in the release package (m14/PRODUCT-STATUS.md).
+- **Release candidate**: the head of `saas-m14` that contains this section (a commit cannot name its own SHA;
+  the SHA and its three CI runs are reported with the owner's approval request and kept in the release package,
+  m14/CI-M14.md). On top of `6907d61` (CI #265 green, 27 of 27 jobs, 8222 tests) it adds: `bootstrap
+  add-platform-admin` (`5317204`), the gated patient sign-up test window (`8e91b98`, `69e1115`), the real app
+  crawl and docs (`5835170`), a lint fix (`a69a414`) and this page.
+- Run #269 (51616075079, on `5835170`) failed on ruff import order in `bootstrap.py` (2 lint jobs) and was
+  cancelled; fixed in `a69a414`.
+- The production gate: three consecutive green CI runs on that one commit, every job, run one at a time,
+  counts from each job's own log, then the owner's written approval of the SHA and a window
+  (LIVE-VERIFY-M14.md in the release package). The public demo (`saas-m14-demo`) is dropped and never merged.
