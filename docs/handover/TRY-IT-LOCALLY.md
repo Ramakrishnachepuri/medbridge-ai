@@ -48,9 +48,11 @@ made-up address such as `lakshmi.try@example.test`, a password of at least 10 ch
 Privacy notice. Open the mailbox: the newest email "Confirm your email for MedBridge" has a 6-digit code. Type it
 on the MedBridge page. You land on your own, empty patient home.
 
-**3.2 Register with Google.** Sign out. On the patient sign-in, choose **Continue with Google**. The Google
-stand-in page opens (it is local; nothing goes to Google). Type a made-up address such as `ravi.google@example.test`
-and a name, press Continue, accept the Terms when MedBridge asks. You land on a new, empty patient home.
+**3.2 Register with Google.** Sign out. On the sign-in page choose **Create an account**, tick the Terms and
+Privacy notice box, then press **Continue with Google**. The "Google stand-in" page opens (it is local; nothing goes
+to Google). Type a made-up address that ends with `@example.test`, such as `ravi.google@example.test`, and a name,
+then press **Continue**. You are back on MedBridge on "Make your profile to start"; fill it in and Save to reach
+your new, empty patient home.
 
 **3.3 Forgot password.** Sign out. On the sign-in page choose **Forgot password?**, type `asha.patient@example.test`
 and press **Email me the next steps**. The screen says the same thing for every address. In the mailbox, "Reset
@@ -60,33 +62,42 @@ password was just reset, MedBridge asks for one extra check (an emailed code), t
 code again: it is refused. Try it for `kiran.doctor@example.test` or `platform.admin1@example.test`: the email has
 no code and says who can reset that sign-in (the clinic admin, or another platform admin).
 
-**3.4 The patient dashboard.** Sign in as `asha.patient@example.test`. Look at the home, Reports, Medicines,
-Visits, Ask MedBridge (health information with its own disclaimer and emergency line) and Settings. Change the
-language to Telugu or Hindi from the header.
+**3.4 The patient dashboard.** Sign in as `asha.patient@example.test`. The menu has Home, Visits, Ask MedBridge
+(health information with its own disclaimer and emergency line), My health records and Profile; the home has
+Book a doctor, Upload report, My medicines and My family. Change the language to Telugu or Hindi from the header.
 
-**3.5 Family access.** Still as Asha, open Family: Meena is linked with what Asha chose to share. Sign out and sign
-in as `meena.family@example.test`: the family page shows only what Asha shared.
+**3.5 Family access.** Still as Asha, press **My family** on the home. "Family and Sharing" lists Meena (synthetic
+family member) with what Asha lets her see (for example Summary, Reports, Visits, Book visits) and the doctors
+who can see Asha's records. Sign out and sign in as `meena.family@example.test` (she is also a patient, so choose
+the family workspace if MedBridge asks): the family page shows only what Asha shared.
 
-**3.6 Book an appointment.** As Asha, open Visits, **Book a visit**, pick the doctor, a day and a free time, and
-confirm. The visit appears in Visits, and a short "MedBridge appointment update" email (no health detail) appears
-in the mailbox.
+**3.6 Book an appointment.** As Asha, press **Book a doctor** on the home. Each synthetic doctor shows the next
+open time; press the doctor's times, a place if MedBridge asks, then a free time. The confirmation shows the type,
+place, length and fee; tick the consent box and press **Book visit**. MedBridge says "Booked" and the visit is
+under Visits.
 
 ## 4. Doctor and clinic journeys
 
-**4.1 Apply as a doctor with Google.** On the landing page open **Work with Us** and choose **Continue with Google**
-(or open https://127.0.0.1:4790/signin.html?join=doctor). In the Google stand-in type `new.doctor@example.test`.
-The onboarding workspace opens: fill in the made-up details (council and registration number, qualifications,
-availability), add a small PDF as a supporting document, look at the sample preview, and **Submit**. The page then
-shows the application status (waiting for review).
+**4.1 Apply as a doctor with Google.** On the landing page press **For Doctors** in the menu, then **Apply with
+Google** (or open https://127.0.0.1:4790/signin.html?join=doctor). Tick the Terms box and press **Continue with
+Google**. In the Google stand-in type `new.doctor@example.test` and a name, then **Continue**. "Your application
+to join MedBridge" opens (this account has no access to patients until it is approved): choose **A doctor**, fill
+in the made-up details (council and registration number, qualifications, availability), add a small PDF as a
+supporting document, look at the sample preview, and press **Send my application**. The page then shows the
+application status.
 
-**4.2 Apply as a clinic.** Sign out, open **Partner with Us** (or `signin.html?join=clinic`), Continue with Google as
-`new.clinic@example.test`, fill in the clinic details, add a document and Submit.
+**4.2 Apply as a clinic.** Sign out, press **For Clinics** in the menu, then Apply with Google (or open
+`signin.html?join=clinic`), Continue with Google as `new.clinic@example.test`, choose **A clinic**, fill in the
+clinic details, add a document and press **Send my application**.
 
-**4.3 Two platform admins approve.** Sign in at the admin page as `platform.admin1@example.test` with the password.
-The first time, MedBridge shows a QR code: scan it with your phone's authenticator app and type its 6-digit code.
-Open **Applications**, open the doctor's application, look at the document, and **Approve**. The doctor is now
-"under review": a second, different platform admin must verify. Sign out and do the same as
-`platform.admin2@example.test` (its own authenticator), open the doctor and **Verify**. Approve the clinic too.
+**4.3 Two platform admins approve.** Sign in as `platform.admin1@example.test` with the password. The first time,
+MedBridge shows a QR code: scan it with your phone's authenticator app and type its 6-digit code. Open
+**Applications**, show the doctor's supporting documents, open one, and press **Approve** (MedBridge asks "Confirm
+it is you": type a fresh authenticator code). Approve the clinic the same way. The doctor is now "under review":
+in **Doctors**, open the doctor, record each check (result, a made-up registry link and a note), then press
+**Verify**: MedBridge refuses, because a different platform admin must verify. Sign out, sign in as
+`platform.admin2@example.test` (its own QR code and authenticator), open **Doctors**, the doctor, and **Verify**:
+"Doctor verified".
 
 **4.4 The doctor's and the clinic's dashboards.** Sign in again with Continue with Google as `new.doctor@example.test`.
 MedBridge asks for an authenticator first (a doctor always needs one), then opens the doctor workspace. Do the same
@@ -104,4 +115,8 @@ as `new.clinic@example.test` for the clinic admin workspace. The seeded `kiran.d
 | No email in the mailbox | Reload the mailbox page; codes arrive within a second. |
 | Something else | The logs are in `.try-logs/` in the repository folder (`api.log`, `web.log`, `proxy.log`, `build.log`). |
 
-This local run was checked in the Hark sandbox on 2026-12-23 (section 6 of M14-RELEASE.md).
+The web site for this local run is built in development mode into `frontend/dist-localtry` (only that build may
+open the local Google stand-in page; a production build opens Google's own page only). Never deploy that folder.
+
+This walkthrough was run in the Hark sandbox on 2026-12-24 (sections 2, 3.2 to 3.6 and 4.1 by a script driving a
+browser, the rest by the local end-to-end demo; section 6 of M14-RELEASE.md).

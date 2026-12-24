@@ -1,0 +1,99 @@
+# M14 release: prepared, not deployed
+
+Status on 2026-12-24 (CST): M14 is **prepared on branch `saas-m14` and not deployed**. Production still runs
+`14f479f` (branch `saas-production`, the M13 release with Resend email). Nothing in this page has been done in
+production. Every production step waits for the owner's written approval of the release candidate SHA and a window.
+
+- **Release candidate SHA and CI**: see section 8 (filled in when three consecutive CI runs on one commit are green).
+- Base: production `14f479f`. `frontend/src/app/**` (the v1.1.1 records app) is identical to `2559d13` and `14f479f`.
+- **No database migration.** M14 changes code, templates, scripts and docs only; the schema stays at 0055.
+- One consolidated release, $0 only (free plans, no paid services or credits).
+
+## 1. What M14 changes
+
+| Item | What | Where |
+|---|---|---|
+| Forgot password, the right email per role | The owner's production platform admin got "ask your clinic admin". Now every `requires_mfa` role gets its own email with no code and no link: `reset_platform_admin` (ask another MedBridge platform admin; else the owner's documented recovery), `reset_clinic_admin` (another admin of the clinic or organisation; else the MedBridge team), `reset_platform_team` (auditor, support: a platform admin), `reset_staff` (doctor and other clinic staff: the clinic admin). Patients and family members keep the working 6-digit code (10 minutes) and link (15 minutes); a Google-linked account is told Google still works. Root cause and the full list in [RECOVERY.md](RECOVERY.md) | `backend/medbridge/saas/accounts.py`, `mailer.py` |
+| Enumeration-safe screens and answer | Same JSON, status and message for every address ("If an account uses this email, we sent instructions to it."); the email is sent after the answer (background task) and every path does the same hashing work, so the response time no longer tells a known address from an unknown one. The screens promise no code, link or time; the code entry is "My email has a code" | `accounts.py`, `frontend/src/saas/auth/authText.ts`, `AuthScreens.tsx` |
+| English, Telugu and Hindi recovery emails | Reset code, Google variant, the four staff variants, recovery requested, recovery code, account changed, and the admin-sent `staff_reset` link. The page language goes with the request; the admin-sent link uses the person's account language. Telugu and Hindi need a human translator review before real users | `mailer.py` |
+| Platform admin break-glass | `python -m medbridge.saas.bootstrap recover-platform-admin` (owner terminal only, owner database URL, typed confirmation and reason): removes the password, authenticator and passkeys, ends every session, prints a single-use 24-hour setup link once, audit `platform.break_glass_reset`; the authenticator must be added again. Steps in [RECOVERY.md](RECOVERY.md) section 3 | `backend/medbridge/saas/bootstrap.py` |
+| Onboarding allow-list and auto-off window | `SAAS_ONBOARDING_ALLOWED_EMAILS` and `SAAS_ONBOARDING_UNTIL` for `SAAS_FLAG_PROFESSIONAL_ONBOARDING` (section 2) | `backend/medbridge/saas/flags.py`, `accounts.py` |
+| Landing page | The health disclaimer banner and emergency line are removed from the public landing footer (owner decision). Health screens, Ask MedBridge answers and medical information keep theirs | `frontend/src/saas/landing/` |
+| Cleanup after an onboarding test | `scripts/prod/cleanup-onboarding-test.sql`: dry run by default, removes only the listed test applicant accounts, their drafts, documents and applications; keeps every audit row | `scripts/prod/` |
+| Post-production checks | `EXPECT_EMAIL=on` (password reset on with Resend), `EXPECT_ONBOARDING=on` (an open window must publish `professional_onboarding_until`), check 12b (no window published while off) | `scripts/prod/post-production-checks.sh` |
+| Try it yourself | `scripts/demo/try-it-locally.sh` and [TRY-IT-LOCALLY.md](TRY-IT-LOCALLY.md): one command, every journey on your own computer with made-up people, a local mailbox and a local Google stand-in page | `scripts/demo/` |
+
+`/api/v2/auth/options` gains one key, `professional_onboarding_until` (null unless an onboarding window is open).
+`POST /api/v2/admin/staff/{uid}/reset-sign-in` takes an optional `lang` (`en`, `te`, `hi`).
+
+## 2. New environment values (API service only)
+
+| Key | Production value | Notes |
+|---|---|---|
+| `SAAS_ONBOARDING_ALLOWED_EMAILS` | not set (owner sets it only for a window, `sync: false`) | Comma list of the exact Google account emails that may start a doctor or clinic application. With the flag on in production it is required and non-empty, or the API refuses to start. Never shown in `auth/options`, a log or an error |
+| `SAAS_ONBOARDING_UNTIL` | not set (owner, only for a window, `sync: false`) | ISO time with a zone, for example `2026-12-24T22:00:00-06:00`, in the future and at most 24 hours away. After it the running API treats onboarding as off; a restart with the flag still on is refused |
+| `SAAS_FLAG_PROFESSIONAL_ONBOARDING` | `off` (pinned in `render.production.yaml`) | unchanged; on only for an owner-approved window, together with the two keys above |
+
+Everything else is unchanged: registration and real patient onboarding stay off; Google sign-in stays owner-set;
+`SAAS_EMAIL_SENDER=resend` stays as the owner set it in M13. Never run a Blueprint sync on production (the
+Blueprint pins `SAAS_EMAIL_SENDER` to `none` and the Google keys are `sync: false`).
+
+## 3. Deploy order (only after written approval of the release SHA and a window)
+
+1. Backup with the backup role ([PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md)); note the table count (90).
+2. Neon snapshot of the production database; note its time.
+3. `saas-production` fast-forward from `14f479f` to the approved commit (main, tags and DNS untouched).
+4. API (`medbridge-saas-api`): Manual Deploy of the latest commit. `migrate` finds nothing to apply (no new
+   migration). Wait for Live.
+5. Web (`medbridge-web`): Manual Deploy, clear build cache. Wait for Live.
+6. Checks: `EXPECT_GOOGLE=on EXPECT_EMAIL=on bash scripts/prod/post-production-checks.sh`.
+7. Recovery test on a synthetic account the owner controls (never the owner's production admin password).
+
+The owner's step-by-step plan is kept outside the repository (LIVE-VERIFY-M14.md in the release package), one
+step per message.
+
+## 4. Rollback
+
+- **Code only**: there is no M14 migration, so a rollback is a Render rollback of both services to `14f479f`
+  (API first, then web), or `saas-production` back to `14f479f` and deploy. No database step.
+- Remove `SAAS_ONBOARDING_ALLOWED_EMAILS` and `SAAS_ONBOARDING_UNTIL` and keep `SAAS_FLAG_PROFESSIONAL_ONBOARDING=off`
+  before rolling back (`14f479f` ignores the two keys; with the flag on it would open onboarding to any Google
+  account).
+- Audit rows written by M14 (`platform.break_glass_reset`, `password.forgot` with its kind) stay; `14f479f` reads
+  them as ordinary audit rows.
+
+## 5. Known limitations
+
+- Telugu and Hindi email and screen texts need a human translator's review before real users.
+- The admin's Reset sign-in screen does not offer a language choice yet; the email follows the person's account
+  language.
+- A platform admin who is the only one left, without a second platform admin, recovers only through the
+  break-glass command on the owner's own computer.
+- WebKit and iPhone cannot run in the development sandbox; their proof is CI.
+- The local end-to-end demo (`scripts/demo/capture.sh`) and `try-it-locally.sh` are not part of CI.
+
+## 6. Checked in the sandbox (2026-12-23 and 2026-12-24, synthetic data only)
+
+- Vitest 1361 of 1361, TypeScript and ESLint clean; the M14 and M10 recovery, accounts, bootstrap, onboarding
+  window and flags pytest files; the cleanup script test on a non-superuser owner; the review auth screens spec
+  (Chromium, 10 of 10); Playwright desktop Chromium and Pixel 7 for the touched specs (60 of 60).
+- `try-it-locally.sh` started (4/4 ready) and a browser script walked TRY-IT-LOCALLY.md sections 3.2 to 3.6 and 4.1
+  against it. Two demo-only defects were fixed on the way: the Google stand-in page refused every address and its
+  form-action rule stopped the return to MedBridge, and the local build could not open the stand-in page (it is now
+  a development-mode build in `frontend/dist-localtry`, never deployed).
+- Review database compatibility: the review data at `1a35c3e` migrated to this branch on a non-superuser owner,
+  review bootstrap, API start in review mode, `rls-check` all PASS (release package `m14/rb/`).
+
+## 7. Files
+
+`backend/medbridge/saas/{accounts,app,bootstrap,flags,mailer}.py`; tests `backend/tests_saas/test_m14_*.py`,
+`test_m10_bootstrap.py`, `test_m10_accounts.py`, `test_m10_flags.py`, `backend/tests_render/test_prod_scripts.py`;
+`frontend/src/saas/auth/*`, `frontend/src/saas/landing/*`; specs `frontend/e2e-saas/saas-m14-recovery.spec.ts`,
+`saas-m10-p2-foundation.spec.ts`, `frontend/e2e-review/auth-screens.spec.ts`, `frontend/e2e-demo/demo.spec.ts`;
+`render.production.yaml` (two `sync: false` keys); `scripts/prod/cleanup-onboarding-test.sql`,
+`scripts/prod/post-production-checks.sh`; `scripts/demo/*`, `scripts/fake-resend.mjs`; docs `RECOVERY.md`,
+`TRY-IT-LOCALLY.md`, `SAAS-ENV.md`, `EMAIL-RESEND-SETUP.md`, this page and the index.
+
+## 8. Release candidate
+
+Filled in after CI.

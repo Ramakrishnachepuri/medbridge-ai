@@ -46,10 +46,13 @@ with psycopg.connect(sys.argv[1], autocommit=True) as c:
     c.execute("CREATE DATABASE mb_try")
 EOF
 
-if [ ! -f "$FE/dist-localdemo/index.html" ] || [ -n "${TRY_REBUILD:-}" ]; then
+# A local-only build (--mode development) in its own folder: the same pages as production, plus the one thing a
+# production build refuses, opening the local Google stand-in page (NODE_ENV=development; authErrors.ts googlePageOk allows a
+# 127.0.0.1 page only when import.meta.env.DEV). Never deploy dist-localtry.
+if [ ! -f "$FE/dist-localtry/index.html" ] || [ -n "${TRY_REBUILD:-}" ]; then
   echo "2/4 building the web site (a few minutes the first time; log $LOGS/build.log)"
   (cd "$FE" && node scripts/build-demo-data.mjs && node scripts/pglite-assets.mjs && npx tsc -b \
-    && npx cross-env VITE_DEMO=1 VITE_ROOT_LANDING=1 VITE_API_BASE=/ vite build --outDir dist-localdemo) > "$LOGS/build.log" 2>&1
+    && npx cross-env NODE_ENV=development VITE_DEMO=1 VITE_ROOT_LANDING=1 VITE_API_BASE=/ vite build --mode development --outDir dist-localtry) > "$LOGS/build.log" 2>&1
 else
   echo "2/4 web site already built (TRY_REBUILD=1 to build again)"
 fi
@@ -61,7 +64,7 @@ echo "3/4 starting the API, the Google stand-in and the local mailbox (log $LOGS
 SAAS_DATABASE_URL="$DB_URL" bash "$ROOT/scripts/demo/local-demo-api.sh" > "$LOGS/api.log" 2>&1 &
 PIDS+=($!)
 wait_up 8796 && wait_up 8797 && wait_up 8798
-(cd "$FE" && exec npx vite preview --outDir dist-localdemo --host 127.0.0.1 --port 4791 --strictPort) > "$LOGS/web.log" 2>&1 &
+(cd "$FE" && exec npx vite preview --outDir dist-localtry --host 127.0.0.1 --port 4791 --strictPort) > "$LOGS/web.log" 2>&1 &
 PIDS+=($!)
 wait_up 4791
 (cd "$FE" && exec node ../scripts/review-tls-proxy.mjs --listen 127.0.0.1:4790 --route /api/=http://127.0.0.1:8796 --route /=http://127.0.0.1:4791) > "$LOGS/proxy.log" 2>&1 &

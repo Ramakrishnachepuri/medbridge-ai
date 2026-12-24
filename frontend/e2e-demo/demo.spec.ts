@@ -717,3 +717,139 @@ test("70-75 M13 landing in English, Telugu and Hindi on desktop and phone", asyn
     }
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// M14 (2026-12-23): onboarding allow-list (capture.sh with SAAS_ONBOARDING_ALLOWED_EMAILS set to the two
+// Google-first applicants above and SAAS_ONBOARDING_UNTIL a few hours ahead), family access, a booking, and the
+// accurate, enumeration-safe forgot password: the same screen for every address, a working code for a patient,
+// no code for staff and platform admins (their email says who can help), in English, Telugu and Hindi.
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** The email as the local mailbox holds it, drawn on a plain page for the screenshot (synthetic only). */
+async function showMail(browser: Browser, m: Mail, name: string) {
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await page.setContent(`<!doctype html><body style="font-family:sans-serif;background:#f6f3f4;margin:0;padding:32px">
+<main style="background:#fff;border-radius:12px;max-width:760px;padding:24px 28px;box-shadow:0 1px 3px #0002">
+<p style="color:#5f6166;margin:0 0 4px">Local mailbox (demo only, nothing is sent)</p>
+<p style="margin:0 0 4px"><b>To:</b> ${esc([m.to].flat().join(", "))}</p>
+<h1 style="font-size:22px;color:#800020;margin:8px 0 16px">${esc(m.subject)}</h1>
+<pre style="white-space:pre-wrap;font:15px/1.5 sans-serif;margin:0">${esc(m.text)}</pre></main>`);
+  await shot(page, name);
+  await ctx.close();
+}
+
+test("76 M14 onboarding allow-list: a Google account that is not on the list gets the normal not open answer", async ({ browser }) => {
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await googleStandIn(page, "not.invited.doctor@example.test", "Not Invited Demo");
+  await page.goto(`${DEMO_ORIGIN}/signin.html?join=doctor`);
+  const panel = page.getByTestId("auth-join");
+  await expect(panel).toHaveAttribute("data-join", "doctor");
+  await page.getByTestId("auth-join-terms").click();
+  await panel.getByRole("button", { name: "Continue with Google" }).click();
+  await page.getByTestId("google-pick").click();
+  await expect(page.getByText(/not open right now/i).first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("onb-workspace")).toHaveCount(0);
+  await shot(page, "76-m14-onboarding-not-on-allow-list-not-open");
+  await ctx.close();
+});
+
+test("77-79 M14 patient family access and booking a visit", async ({ browser }) => {
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await signIn(page, "asha.patient@example.test", PW);
+  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("pa-quick-share").click();
+  await expect(page.getByTestId("pa-family").first()).toBeVisible({ timeout: 30_000 });
+  await shot(page, "77-m14-patient-family-access-who-sees-what");
+  await openTab(page, "home");
+  await page.getByTestId("pa-quick-book").click();
+  // the first doctor with an open time (a place with none says so); one press per step
+  const doctors = await page.getByTestId("pa-doctor-times").count();
+  let found = false;
+  for (let d = 0; d < Math.max(doctors, 1) && !found; d++) {
+    await page.getByTestId("pa-doctor-times").nth(d).click();
+    const places = page.getByTestId("pa-doctor-place");
+    await expect(page.getByTestId("pa-slot").first().or(places.first()).or(page.getByTestId("pa-no-slots")).first()).toBeVisible({ timeout: 20_000 });
+    if (await page.getByTestId("pa-slot").first().isVisible()) { found = true; break; }
+    const nPlaces = await places.count();
+    for (let i = 0; i < nPlaces && !found; i++) {
+      if (/No open times/.test(await places.nth(i).innerText())) continue;
+      await places.nth(i).getByRole("button").first().click();
+      found = await page.getByTestId("pa-slot").first().waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+      if (!found) await page.getByTestId("pa-back").click();
+    }
+    if (!found) await page.getByTestId("pa-back").click();
+  }
+  expect(found, "a synthetic doctor with an open time").toBe(true);
+  await page.getByTestId("pa-slot").first().click();
+  const form = page.getByTestId("pa-book-form");
+  await expect(form).toBeVisible({ timeout: 30_000 });
+  await form.getByTestId("pa-book-consent").check();
+  await shot(page, "78-m14-patient-book-a-visit-confirm");
+  await form.getByTestId("pa-book-submit").click();
+  await expect(page.getByTestId("pa-ok").filter({ hasText: "Booked" })).toBeVisible({ timeout: 30_000 });
+  await shot(page, "79-m14-patient-visit-booked");
+  await ctx.close();
+});
+
+test("80-86 M14 forgot password: same screen for everyone, a patient resets with the code, staff and platform admins get who can help", async ({ browser }) => {
+  const ask = async (page: Page, email: string) => {
+    await page.goto(`${DEMO_ORIGIN}/signin.html`);
+    await page.getByTestId("auth-forgot").click();
+    await page.getByTestId("auth-forgot-email").fill(email);
+    await page.getByTestId("auth-forgot-submit").click();
+    await expect(page.getByTestId("auth-sent")).toBeVisible({ timeout: 20_000 });
+  };
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  // a patient: the neutral screen, then the email's code works once
+  let before = await mailCount();
+  await ask(page, "anika.demo@example.test");
+  await expect(page.getByTestId("auth-sent")).toHaveText("If an account uses this email, we sent instructions to it. Please follow the instructions in the email.");
+  await shot(page, "80-m14-forgot-sent-same-screen-for-every-address");
+  const pm = await mailTo("anika.demo@example.test", before);
+  const code = codeOf(pm);
+  expect(code).toMatch(/^\d{6}$/);
+  await showMail(browser, pm, "81-m14-patient-reset-email-code-and-link");
+  await page.getByTestId("auth-have-code").click();
+  await page.getByTestId("auth-reset-code").fill(code);
+  await page.getByTestId("auth-new-password").fill("Synthetic-demo-reset-88");
+  await page.getByTestId("auth-new-password2").fill("Synthetic-demo-reset-88");
+  await page.getByTestId("auth-reset-submit").click();
+  await expect(page.getByTestId("auth-reset-done")).toBeVisible({ timeout: 20_000 });
+  await shot(page, "82-m14-patient-new-password-saved");
+  before = await mailCount();
+  await signIn(page, "anika.demo@example.test", "Synthetic-demo-reset-88");
+  await expect(page).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
+  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
+  await shot(page, "83-m14-patient-signed-in-with-the-new-password");
+  await ctx.close();
+  // a platform admin and a doctor: the same screen, an email with no code that says who can help
+  for (const [email, n, who] of [["platform.admin2@example.test", 84, "platform-admin"], ["kiran.doctor@example.test", 85, "doctor"]] as const) {
+    const c2 = await fresh(browser);
+    const p2 = await c2.newPage();
+    before = await mailCount();
+    await ask(p2, email);
+    await expect(p2.getByTestId("auth-sent")).toHaveText("If an account uses this email, we sent instructions to it. Please follow the instructions in the email.");
+    const m = await mailTo(email, before);
+    expect(codeOf(m)).toBe("");
+    expect(m.text).not.toMatch(/https?:\/\//);
+    if (who === "platform-admin") expect(m.text).toMatch(/platform admin/i);
+    await showMail(browser, m, `${n}-m14-${who}-reset-email-no-code-who-can-help`);
+    await c2.close();
+  }
+  // Telugu: the screen and the email in Telugu
+  const c3 = await fresh(browser);
+  const p3 = await c3.newPage();
+  await p3.goto(`${DEMO_ORIGIN}/signin.html`);
+  await p3.getByTestId("signin-lang-te").click();
+  before = await mailCount();
+  await p3.getByTestId("auth-forgot").click();
+  await p3.getByTestId("auth-forgot-email").fill("clinic.admin@example.test");
+  await p3.getByTestId("auth-forgot-submit").click();
+  await expect(p3.getByTestId("auth-sent")).toBeVisible({ timeout: 20_000 });
+  await shot(p3, "86-m14-forgot-sent-in-telugu");
+  await showMail(browser, await mailTo("clinic.admin@example.test", before), "86b-m14-clinic-admin-reset-email-in-telugu");
+  await c3.close();
+});

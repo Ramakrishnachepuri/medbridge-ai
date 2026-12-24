@@ -264,10 +264,11 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
     on = {**base, "google": {"enabled": True, "client_id": "123-x.apps.googleusercontent.com", "mode": "redirect"}}
     off = {**base, "google": {"enabled": False, "client_id": None, "mode": None}}
 
-    def run(doc, mode):
+    def run(doc, mode, email="off", onboarding="off"):
+        # the script passes EXPECT_GOOGLE, EXPECT_EMAIL and EXPECT_ONBOARDING (M14)
         f = tmp_path / "b.json"
         f.write_text(json.dumps(doc))
-        return subprocess.run([sys.executable, "-c", code, str(f), mode], check=False).returncode
+        return subprocess.run([sys.executable, "-c", code, str(f), mode, email, onboarding], check=False).returncode
 
     assert run(off, "off") == 0 and run(on, "on") == 0
     assert run(on, "off") == 1 and run(off, "on") == 1
@@ -276,3 +277,10 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
         assert run({**on, **bad}, "on") == 1, bad
         assert run({**off, **bad}, "off") == 1, bad
     assert _bash(str(PROD / "post-production-checks.sh"), env={"EXPECT_GOOGLE": "maybe"}).returncode == 2
+    # M14: EXPECT_EMAIL=on wants password reset on (Resend live); EXPECT_ONBOARDING=on wants the window open
+    assert run({**on, "password_reset": True}, "on", "on") == 0 and run(on, "on", "on") == 1
+    assert run({**on, "password_reset": True, "professional_onboarding": True}, "on", "on", "on") == 0
+    assert run({**on, "password_reset": True}, "on", "on", "on") == 1
+    assert run({**on, "password_reset": True, "patient_onboarding": True}, "on", "on") == 1
+    for k in ("EXPECT_EMAIL", "EXPECT_ONBOARDING"):
+        assert _bash(str(PROD / "post-production-checks.sh"), env={k: "maybe"}).returncode == 2

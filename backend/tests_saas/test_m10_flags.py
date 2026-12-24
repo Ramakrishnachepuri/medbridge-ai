@@ -58,6 +58,7 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "video_fallback": "none",
         "applications": {"doctor": False, "clinic": False},  # M12 Work with Us / Partner with Us forms
         "professional_onboarding": False,  # M13 Google-first doctor and clinic onboarding
+        "professional_onboarding_until": None,  # M14: the end of an open onboarding window (none while it is off)
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

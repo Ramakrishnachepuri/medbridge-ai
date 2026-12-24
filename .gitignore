@@ -37,5 +37,6 @@ frontend/dist-demoenv/
 frontend/dist-review/
 frontend/.review-e2e/
 frontend/dist-localdemo/
+frontend/dist-localtry/
 frontend/test-results-demo/
 .try-logs/

@@ -19,8 +19,8 @@ import base64
 import json
 import time
 import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from html import escape
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from cryptography.hazmat.primitives import hashes
@@ -71,7 +71,8 @@ def main() -> None:
             if location:
                 self.send_header("Location", location)
             self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'")
+            # no form-action: Chrome applies it to the 302 back to MedBridge (another origin) and stops there
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
@@ -87,7 +88,8 @@ def main() -> None:
                 if q.get("client_id") != a.client_id or b.hostname not in ("127.0.0.1", "localhost") or not q.get("state") or not q.get("nonce"):
                     return self._html(400, "<p>Not a request from the local MedBridge demo.</p>")
                 email = q.get("email", "").strip().lower()
-                if u.path == "/auth/choose" and email.endswith("@example.test") and "@" in email[:-13]:
+                local = email[: -len("@example.test")] if email.endswith("@example.test") else ""
+                if u.path == "/auth/choose" and local and "@" not in local and not any(ch.isspace() for ch in local):
                     code = b64u(json.dumps({"nonce": q["nonce"], "email": email, "name": q.get("name", "").strip()[:80] or email.split("@")[0]}).encode())
                     return self._html(302, "", f"{back}?{urlencode({'code': code, 'state': q['state'], 'scope': 'openid email profile'})}")
                 hidden = "".join(f'<input type=hidden name="{k}" value="{escape(q.get(k, ""))}">' for k in ("client_id", "redirect_uri", "state", "nonce"))
