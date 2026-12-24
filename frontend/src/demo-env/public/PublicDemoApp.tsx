@@ -184,6 +184,11 @@ export default function PublicDemoApp() {
 
 function Chooser({ lang }: { lang: Lang }) {
   const t = (k: PublicDemoKey) => pd(lang, k);
+  // Start the demo database while the visitor reads the chooser (one database per page load, boot.ts), so the
+  // workspace they pick opens sooner on a phone. A failed or stalled start is shown by the workspace itself.
+  useEffect(() => {
+    void import("../boot").then((m) => m.bootDemoDb()).catch(() => undefined);
+  }, []);
   return (
     <div className="mx-auto grid max-w-[1180px] gap-5 px-4 py-6 md:px-7 md:py-10" data-testid="public-demo-chooser">
       <div className="grid gap-2">
