@@ -37,6 +37,16 @@ known browser and sign-in step, stops any earlier setup or reset link and makes 
 password and MUST add an authenticator before any screen opens (the second step is never skipped). Audited as
 `platform.break_glass_reset` (reason length, how many other platform admins exist; never the reason text, the
 link or the address).
+
+`add-platform-admin` (M14, --email, --name, --base-url, --lang en|te|hi, --confirm "add a second platform admin"):
+the only way to add the SECOND platform admin on production (Members, Invite needs an invitation email
+adapter production does not have, and an existing account). Refuses unless exactly ONE active platform admin
+exists and the address has no account; refuses @example.test. Creates the account (no password, no second
+step) with the platform_admin role, makes a single-use 24-hour setup link (SHA-256 hash only), sends it to
+that address through the Resend sender when the owner's terminal has it set up (SAAS_EMAIL_SENDER=resend and
+the key), and prints it ONCE either way. The new admin must add an authenticator before any platform screen
+opens (a platform admin always needs the second step). Audited as `platform.add_admin` (domain only, whether
+the email went out; never the link or the address). Then two different platform admins can verify a doctor.
 """
 
 from __future__ import annotations
@@ -55,6 +65,7 @@ from .verification import PLATFORM_TENANT, _connect
 
 CONFIRM = "create the first platform admin"
 CONFIRM_RECOVER = "recover a platform admin"
+CONFIRM_ADD = "add a second platform admin"
 SETUP_HOURS = 24
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -205,14 +216,97 @@ def recover_platform_admin(url: str, email: str, base_url: str, reason: str) -> 
     return f"{base}/admin.html#/setup?t={token}"
 
 
+def _send_setup_email(conn, email: str, link: str, lang: str) -> str:
+    """Sends the setup link with the API's own Resend sender (same template rules and quota table). Returns
+    "sent", or the reason it was not sent ("email_off", "email_busy", "email_failed"); never raises."""
+    from . import flags as flags_mod, mailer
+
+    try:
+        f = flags_mod.load("prod")
+    except Exception:  # noqa: BLE001 - a flag problem in the owner's terminal only means "not emailed"
+        return "email_off"
+    if f.email_sender != "resend":
+        return "email_off"
+    template = mailer.localized("platform_admin_setup", lang)
+    try:
+        subject, text = mailer.render(template, {"link": link, "hours": SETUP_HOURS})
+        row = conn.execute(
+            "INSERT INTO mb_auth.email_quota AS q (day, sent) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)"
+            " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent",
+            (f.email_daily_cap,),
+        ).fetchone()
+        conn.commit()
+        if row is None:
+            return "email_busy"
+        mailer.Mailer(f, "prod")._resend(email, subject, text)
+    except mailer.EmailUnavailable as e:
+        return e.code
+    return "sent"
+
+
+def add_platform_admin(url: str, email: str, name: str, base_url: str, lang: str = "en", send=None) -> tuple[str, str]:
+    """M14: the second platform admin (see the module docstring). Returns (one-time setup link, email outcome)."""
+    email = email.strip().lower()
+    if not _EMAIL.match(email) or len(email) > 254:
+        raise BootstrapError("please give a valid email address")
+    if email.endswith("@example.test"):
+        raise BootstrapError("a synthetic @example.test address cannot be a production platform admin")
+    name = " ".join(name.split())[:80]
+    if not name:
+        raise BootstrapError("please give the new admin's name (--name)")
+    if lang not in ("en", "te", "hi"):
+        raise BootstrapError("--lang must be en, te or hi")
+    base = base_url.strip().rstrip("/")
+    if not re.match(r"^https://[a-z0-9.-]+\.[a-z]{2,}$", base):
+        raise BootstrapError("--base-url must be the production web origin, for example https://medbridge.rsprsai.com")
+    token = secrets.token_urlsafe(32)
+    uid = str(uuid.uuid4())
+    with _connect(url) as conn, conn.cursor() as cur:
+        cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")  # two runs at once cannot both pass
+        cur.execute(
+            "SELECT count(DISTINCT m.user_id) AS n FROM mb.memberships m JOIN mb.users u ON u.id = m.user_id"
+            " WHERE m.tenant_id = %s AND m.role_code = 'platform_admin' AND m.status = 'active' AND u.status = 'active'",
+            (PLATFORM_TENANT,),
+        )
+        active = cur.fetchone()["n"]
+        cur.execute("SELECT count(*) AS n FROM mb.memberships WHERE role_code = 'platform_admin'")
+        total = cur.fetchone()["n"]
+        if active != 1 or total != 1:
+            raise BootstrapError(f"this command works only while exactly one platform admin exists (found {total}); nothing was changed")
+        cur.execute("SELECT 1 AS x FROM mb.users WHERE email = %s", (email,))
+        if cur.fetchone():
+            raise BootstrapError("that address already has an account; nothing was created")
+        cur.execute(
+            "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic, mfa_enrolled, language) VALUES (%s, %s, %s, %s, false, false, %s)",
+            (uid, f"local:{uid}", email, name, lang),
+        )
+        cur.execute("INSERT INTO mb.memberships (tenant_id, user_id, role_code) VALUES (%s, %s, 'platform_admin')", (PLATFORM_TENANT, uid))
+        cur.execute(
+            "INSERT INTO mb_auth.email_tokens (purpose, email, user_id, link_hash, expires_at, extra)"
+            " VALUES ('staff_reset', %s, %s, %s, now() + make_interval(hours => %s), %s::jsonb)",
+            (email, uid, _sha(token), SETUP_HOURS, json.dumps({"by": "add_platform_admin"})),
+        )
+        conn.commit()
+        link = f"{base}/admin.html#/setup?t={token}"
+        outcome = (send or _send_setup_email)(conn, email, link, lang)
+        cur.execute(
+            "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+            " VALUES (%s, NULL, 'platform.add_admin', 'user', %s, 'success', %s::jsonb)",
+            (PLATFORM_TENANT, uid, json.dumps({"email_domain": email.split("@", 1)[1], "setup_hours": SETUP_HOURS, "emailed": outcome == "sent", "by": "owner terminal"})),
+        )
+        conn.commit()
+    return link, outcome
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m medbridge.saas.bootstrap")
-    ap.add_argument("action", choices=("create-owner", "new-setup-link", "recover-platform-admin", "status"))
+    ap.add_argument("action", choices=("create-owner", "new-setup-link", "recover-platform-admin", "add-platform-admin", "status"))
     ap.add_argument("--email", default="")
     ap.add_argument("--name", default="")
     ap.add_argument("--base-url", default="")
     ap.add_argument("--reason", default="")
-    ap.add_argument("--confirm", default="", help=f'type "{CONFIRM}" (recover-platform-admin: "{CONFIRM_RECOVER}")')
+    ap.add_argument("--lang", default="en", help="add-platform-admin: the setup email language (en, te, hi)")
+    ap.add_argument("--confirm", default="", help=f'type "{CONFIRM}" (recover-platform-admin: "{CONFIRM_RECOVER}"; add-platform-admin: "{CONFIRM_ADD}")')
     a = ap.parse_args(argv)
     s = get_saas_settings()
     if s.env != "prod":
@@ -236,6 +330,17 @@ def main(argv: list[str] | None = None) -> int:
             print("Give this one-time setup link (24 hours, works once) to that person over a channel you trust. It is shown only now:")
             print(link)
             print("They set a new password, then MedBridge asks them to add an authenticator app before anything else.")
+            return 0
+        if a.action == "add-platform-admin":
+            if a.confirm != CONFIRM_ADD:
+                print(f'refusing: add --confirm "{CONFIRM_ADD}"', file=sys.stderr)
+                return 2
+            link, outcome = add_platform_admin(s.database_url, a.email, a.name, a.base_url, a.lang)
+            print("The second platform admin was created with no password and no authenticator yet.")
+            print("The setup email was sent to that address." if outcome == "sent" else f"The setup email was NOT sent ({outcome}); give them the link over a channel you trust.")
+            print("One-time setup link (24 hours, works once). It is shown only now:")
+            print(link)
+            print("They set a password, then MedBridge asks them to add an authenticator app before anything else.")
             return 0
         if a.confirm != CONFIRM:
             print(f'refusing: add --confirm "{CONFIRM}"', file=sys.stderr)

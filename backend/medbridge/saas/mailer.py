@@ -233,6 +233,7 @@ LOCALIZED = (
     "recovery_code",
     "account_changed",
     "staff_reset",
+    "platform_admin_setup",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -265,6 +266,28 @@ TEMPLATES["staff_reset_hi"] = (
     "एक एडमिन ने आपका MedBridge साइन इन रीसेट किया (आपके क्लिनिक एडमिन, या प्लेटफ़ॉर्म खाते के लिए MedBridge प्लेटफ़ॉर्म एडमिन)।\n"
     "यहाँ नया पासवर्ड सेट करें: {link}\nयह लिंक एक बार चलता है और {hours} घंटे में खत्म हो जाता है। "
     "उसके बाद आप अपना ऑथेंटिकेटर या पासकी फिर से सेट करते हैं।\n\nअगर आपको इसकी उम्मीद नहीं थी, तो अपने क्लिनिक एडमिन या MedBridge टीम से संपर्क करें।",
+)
+# M14: the second platform admin's one-time setup link (bootstrap add-platform-admin, owner terminal)
+TEMPLATES["platform_admin_setup"] = (
+    "Set up your MedBridge platform admin account",
+    "The MedBridge owner added you as a platform admin.\n"
+    "Set your password here: {link}\nThe link works once and expires in {hours} hours. "
+    "After you sign in, MedBridge asks you to add an authenticator app before anything else.\n\n"
+    "If you did not expect this, do not open the link and tell the MedBridge owner.",
+)
+TEMPLATES["platform_admin_setup_te"] = (
+    "మీ MedBridge ప్లాట్‌ఫామ్ అడ్మిన్ ఖాతాను సెట్ చేయండి",
+    "MedBridge యజమాని మిమ్మల్ని ప్లాట్‌ఫామ్ అడ్మిన్‌గా చేర్చారు.\n"
+    "ఇక్కడ మీ పాస్‌వర్డ్ సెట్ చేయండి: {link}\nఈ లింక్ ఒక్కసారే పనిచేస్తుంది, {hours} గంటల్లో ముగుస్తుంది. "
+    "సైన్ ఇన్ చేసిన తర్వాత, ఏదైనా చేసే ముందు ఆథెంటికేటర్ యాప్ జోడించమని MedBridge అడుగుతుంది.\n\n"
+    "మీరు దీన్ని ఊహించకపోతే, లింక్ తెరవకండి, MedBridge యజమానికి చెప్పండి.",
+)
+TEMPLATES["platform_admin_setup_hi"] = (
+    "अपना MedBridge प्लेटफ़ॉर्म एडमिन खाता सेट करें",
+    "MedBridge के मालिक ने आपको प्लेटफ़ॉर्म एडमिन के रूप में जोड़ा है।\n"
+    "यहाँ अपना पासवर्ड सेट करें: {link}\nयह लिंक एक बार चलता है और {hours} घंटे में खत्म हो जाता है। "
+    "साइन इन के बाद, MedBridge कुछ भी करने से पहले ऑथेंटिकेटर ऐप जोड़ने को कहता है।\n\n"
+    "अगर आपको इसकी उम्मीद नहीं थी, तो लिंक न खोलें और MedBridge के मालिक को बताएँ।",
 )
 TEMPLATES["account_changed_te"] = (
     "మీ MedBridge ఖాతా మార్చబడింది",
@@ -300,6 +323,7 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "recovery_code": frozenset({"code", "minutes"}),
     "email_change_code": frozenset({"code", "minutes"}),
     "staff_reset": frozenset({"link", "hours"}),
+    "platform_admin_setup": frozenset({"link", "hours"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
     "rx_ready": frozenset({"link", "optout"}),
     "rx_ready_te": frozenset({"link", "optout"}),
