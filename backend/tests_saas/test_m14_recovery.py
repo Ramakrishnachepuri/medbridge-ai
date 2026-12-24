@@ -13,7 +13,7 @@ import re
 from medbridge.saas import mailer, totp
 
 from .conftest import EMAIL, Session, T, U
-from .m10_support import FakeIssuer, Tokens, all_mail, captured, give_password, google_signin, m10, password_login, register  # noqa: F401
+from .m10_support import FakeIssuer, Tokens, all_mail, captured, give_password, google_signin, m10, password_login, register, staff_with_totp  # noqa: F401
 
 HEALTH_WORDS = re.compile(r"(?i)diabet|sugar|cardio|symptom|medicine|prescri|diagnos|fever|pain|report")
 CLINIC_WORDS = re.compile(r"(?i)clinic|క్లినిక్|क्लिनिक")
@@ -266,3 +266,28 @@ def test_staff_templates_are_fixed_and_take_no_parameters():
     assert mailer.localized("rx_ready", "te") == "rx_ready"  # only the recovery emails are switched here
     assert mailer.localized("reset_code", "fr") == "reset_code"
     assert T["platform"]
+
+
+# ---------------------------------------------------------------- the admin-sent reset link in the person's language
+def test_admin_sent_staff_reset_link_comes_in_telugu_or_hindi(m10, owner):  # noqa: F811
+    c = m10()
+    Session(c, "farah").mfa()
+    give_password(owner, "farah")
+    assert forgot(c, EMAIL["farah"], "te").status_code == 202  # the doctor asked for help in Telugu
+    assert captured(c, EMAIL["farah"])["template"] == "reset_staff_te"
+    owner.execute("UPDATE mb.users SET language = 'te' WHERE id = %s", (U["farah"],))  # her account language
+    admin = Session(c, "clinicadmin", tenant=T["clinic"]).mfa()
+    body = {"reason": "lost phone, checked by video call", "identity_checked": True}
+    assert admin.post(f"/api/v2/admin/staff/{U['farah']}/reset-sign-in", body).status_code == 200
+    m = captured(c, EMAIL["farah"])
+    assert m["template"] == "staff_reset_te" and "/doctor.html#/staff/reset?t=" in m["params"]["link"]
+    assert "MedBridge" in m["text"] and "గంటల" in m["text"] and not HEALTH_WORDS.search(m["text"].replace(m["params"]["link"], ""))
+    # the admin may name the language; Hindi here, and the subject and footer follow it (account language: English)
+    staff_with_totp(c, owner, "frontdesk")
+    assert admin.post(f"/api/v2/admin/staff/{U['frontdesk']}/reset-sign-in", {**body, "lang": "hi"}).status_code == 200
+    m = captured(c, EMAIL["frontdesk"])
+    assert m["template"] == "staff_reset_hi" and "पासवर्ड" in m["subject"] and "स्वचालित" in m["text"]
+    # every language says the link works once and names its hours; English stays the default
+    for lang in ("", "te", "hi"):
+        subject, text = mailer.render(mailer.localized("staff_reset", lang), {"link": "https://x.example.test/a", "hours": 24})
+        assert "24" in text and "https://x.example.test/a" in text and "MedBridge" in subject + text

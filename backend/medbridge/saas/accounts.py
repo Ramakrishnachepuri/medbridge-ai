@@ -156,6 +156,8 @@ class EmailChangeVerify(BaseModel):
 class StaffResetIn(BaseModel):
     reason: str = Field(default="", max_length=300)  # checked after the role check (10+ characters)
     identity_checked: bool = False
+    # M14: the language of the person's email (en, te, hi). Empty: their account language (mb.users.language).
+    lang: Lang = ""
 
 
 class InviteIn(BaseModel):
@@ -758,7 +760,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if kind != "self":
                     _hash_code(new_code(), secrets.token_bytes(16))  # same work as the other paths
                     template = localized(f"reset_{kind}", lang)  # who can help; no code, no link
-                    P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset", "kind": kind})
+                    P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset", "kind": kind, **({"lang": lang} if lang else {})})
                 else:
                     code, link = issue_token(cur, "reset", email, uid, flow, True, LINK_TTL, extra={"lang": lang} if lang else None)
                     base = "reset_code_google" if has_google(cur, uid) else "reset_code"
@@ -1002,10 +1004,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         with tx("mb_auth") as cur:
             P._limit(cur, "admin_reset_actor", c.p.user_id)
             cur.execute(
-                "SELECT u.email, bool_or(r.requires_mfa) AS staff, bool_or(m.role_code = 'platform_admin') AS padmin,"
+                "SELECT u.email, u.language::text AS language, bool_or(r.requires_mfa) AS staff, bool_or(m.role_code = 'platform_admin') AS padmin,"
                 " bool_or(m.role_code = 'doctor') AS doctor,"
                 " bool_or(m.tenant_id = %s) AS here FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id AND m.status = 'active'"
-                " JOIN mb.roles r ON r.code = m.role_code WHERE u.id = %s AND u.status = 'active' GROUP BY u.email",
+                " JOIN mb.roles r ON r.code = m.role_code WHERE u.id = %s AND u.status = 'active' GROUP BY u.email, u.language",
                 (c.tenant_id, target),
             )
             t = cur.fetchone()
@@ -1025,9 +1027,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 (t["email"], target, sha(token), STAFF_RESET_HOURS, '{"by":"admin"}'),
             )
             P._audit(cur, "staff.reset", c.p.user_id, details={"target": target, "reason_len": len(body.reason), "identity_checked": True})
+            # M14: the email in the language the admin chose, else the person's own account language (mb.users.language)
+            lang = body.lang if body.lang in ("te", "hi") else ("" if body.lang else str(t["language"] or ""))
+            lang = lang if lang in ("te", "hi") else ""
         # Staff sign in on a workspace page, not the patient site root: a doctor on doctor.html, every other staff role on admin.html.
         page = "doctor.html" if t["doctor"] else "admin.html"
-        send(str(t["email"]), "staff_reset", {"link": link_for("staff/reset", token, page), "hours": STAFF_RESET_HOURS})
+        send(str(t["email"]), localized("staff_reset", lang), {"link": link_for("staff/reset", token, page), "hours": STAFF_RESET_HOURS})
         return {"ok": True, "message": "Their sign-in is reset and every device is signed out. They got a link to set a new password."}
 
     @when(F.sign_in, app.post("/api/v2/auth/staff-reset/complete"))

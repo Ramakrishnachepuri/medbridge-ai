@@ -74,7 +74,9 @@ setup link by email to an address you have not confirmed.
 
 The Telugu and Hindi versions of these emails (`mailer.py`: `reset_code_te/_hi`, `reset_code_google_te/_hi`,
 `reset_staff_te/_hi`, `reset_clinic_admin_te/_hi`, `reset_platform_admin_te/_hi`, `reset_platform_team_te/_hi`,
-`recovery_requested_te/_hi`, `recovery_code_te/_hi`, `account_changed_te/_hi`) and the new screen lines in
+`recovery_requested_te/_hi`, `recovery_code_te/_hi`, `account_changed_te/_hi`, `staff_reset_te/_hi`) and the new screen lines in
 `frontend/src/saas/auth/authText.ts` (`resetBody`, `sendLink`, `sentBody`, `sentStaff`, `sentGoogle`, `haveCode`,
 `resetStaff`, `lostStaff`) need a **human translator review** before real patients. The admin-sent staff reset email
-(`staff_reset`) is English only (the admin's screen does not know the person's language).
+(`staff_reset`) comes in the person's account language (`mb.users.language`: en, te or hi); the API also takes an
+optional `lang` in the Reset sign-in request (the admin screen does not send one yet, so the account language is used).
+Its English text now names both cases: "your clinic admin, or a MedBridge platform admin for a platform account".

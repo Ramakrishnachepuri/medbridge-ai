@@ -50,8 +50,8 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_ONBOARDING_ALLOWED_EMAILS comma list of exact Google account emails that may start an application.
                                   Production with SAAS_FLAG_PROFESSIONAL_ONBOARDING=on: required and non-empty
                                   or the API refuses to start. Any other Google account gets the normal "not open"
-                                  answer and no account is made. Outside production an empty list means anyone
-                                  with a synthetic @example.test address (dev, test and the local demo).
+                                  answer and no account is made. Outside production an empty list means any
+                                  Google account (dev, test and the local demo use synthetic @example.test people).
     SAAS_ONBOARDING_UNTIL         ISO time with a zone, in the future and at most 24 hours away (production with
                                   the flag on: required). After it the running API treats professional onboarding
                                   as off (applicant routes answer 404, auth/options says false, no new applicant)

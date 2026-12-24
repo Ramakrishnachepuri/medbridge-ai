@@ -194,8 +194,9 @@ TEMPLATES: dict[str, tuple[str, str]] = {
     ),
     "staff_reset": (
         "Set a new MedBridge password",
-        "Your clinic's administrator reset your MedBridge sign-in.\nSet a new password here: {link}\nThe link works once and expires in {hours} hours. "
-        "After that you set up your authenticator or passkey again.\n\nIf you did not expect this, contact your clinic admin.",
+        "An administrator reset your MedBridge sign-in (your clinic admin, or a MedBridge platform admin for a platform account).\n"
+        "Set a new password here: {link}\nThe link works once and expires in {hours} hours. "
+        "After that you set up your authenticator or passkey again.\n\nIf you did not expect this, contact your clinic admin or the MedBridge team.",
     ),
     "appointment_update": (
         "MedBridge appointment update",
@@ -231,6 +232,7 @@ LOCALIZED = (
     "recovery_requested",
     "recovery_code",
     "account_changed",
+    "staff_reset",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -250,6 +252,19 @@ TEMPLATES["recovery_code_te"] = ("మీ MedBridge ఖాతా రికవర�
 TEMPLATES["recovery_code_hi"] = (
     "अपना MedBridge खाता रिकवरी पूरा करें",
     "आपका MedBridge रिकवरी कोड {code} है।\nयह एक बार चलता है और {minutes} मिनट में खत्म हो जाता है।\n\n" + _NOT_YOU_L["hi"],
+)
+# M14: the admin-sent reset link (needs a human translator review before real staff, owner rule)
+TEMPLATES["staff_reset_te"] = (
+    "కొత్త MedBridge పాస్‌వర్డ్ సెట్ చేయండి",
+    "ఒక అడ్మిన్ మీ MedBridge సైన్ ఇన్ రీసెట్ చేశారు (మీ క్లినిక్ అడ్మిన్, లేదా ప్లాట్‌ఫామ్ ఖాతాకు MedBridge ప్లాట్‌ఫామ్ అడ్మిన్).\n"
+    "ఇక్కడ కొత్త పాస్‌వర్డ్ సెట్ చేయండి: {link}\nఈ లింక్ ఒక్కసారే పనిచేస్తుంది, {hours} గంటల్లో ముగుస్తుంది. "
+    "ఆ తర్వాత మీ ఆథెంటికేటర్ లేదా పాస్‌కీని మళ్ళీ సెట్ చేయాలి.\n\nమీరు దీన్ని ఊహించకపోతే, మీ క్లినిక్ అడ్మిన్‌ను లేదా MedBridge బృందాన్ని సంప్రదించండి.",
+)
+TEMPLATES["staff_reset_hi"] = (
+    "नया MedBridge पासवर्ड सेट करें",
+    "एक एडमिन ने आपका MedBridge साइन इन रीसेट किया (आपके क्लिनिक एडमिन, या प्लेटफ़ॉर्म खाते के लिए MedBridge प्लेटफ़ॉर्म एडमिन)।\n"
+    "यहाँ नया पासवर्ड सेट करें: {link}\nयह लिंक एक बार चलता है और {hours} घंटे में खत्म हो जाता है। "
+    "उसके बाद आप अपना ऑथेंटिकेटर या पासकी फिर से सेट करते हैं।\n\nअगर आपको इसकी उम्मीद नहीं थी, तो अपने क्लिनिक एडमिन या MedBridge टीम से संपर्क करें।",
 )
 TEMPLATES["account_changed_te"] = (
     "మీ MedBridge ఖాతా మార్చబడింది",
