@@ -57,6 +57,16 @@ describe("accounts API client", () => {
     expect(calls[5].tenant).toBe("tenant-9");
   });
 
+  it("M14: forgot sends the page language for Telugu and Hindi, nothing for English", async () => {
+    const { h, calls } = fake({});
+    const api = httpAccounts(h);
+    await api.forgot("a@example.test", "te");
+    await api.forgot("a@example.test", "hi");
+    await api.forgot("a@example.test", "en");
+    await api.forgot("a@example.test", "fr");
+    expect(calls.map((c) => c.body)).toEqual([{ email: "a@example.test", lang: "te" }, { email: "a@example.test", lang: "hi" }, { email: "a@example.test" }, { email: "a@example.test" }]);
+  });
+
   it("never reads a code from a response", async () => {
     const { h } = fake({ "/auth/register/start": { flow_id: "f", expires_in: 600, message: "m", code: "123456" } });
     const r = await httpAccounts(h).registerStart("n@example.test", "pw");

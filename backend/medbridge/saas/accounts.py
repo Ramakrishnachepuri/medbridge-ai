@@ -38,7 +38,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 import psycopg
-from fastapi import Depends, FastAPI, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -47,7 +47,7 @@ from .auth import PLATFORM_TENANT, AuthError, Principal, _hash_code, _ip_hash
 from .db import DbContext, tx
 from .flags import Flags
 from .links import WORKSPACE_PAGES, page_for_roles
-from .mailer import CHANGES, EmailUnavailable, Mailer
+from .mailer import CHANGES, CHANGES_L, EmailUnavailable, Mailer, localized
 from .review import hash_password, password_ok
 from .settings import SaasSettings
 
@@ -107,8 +107,12 @@ class CodeOrLink(BaseModel):
     device_label: str = Field(default="Browser", max_length=80)
 
 
+Lang = Literal["", "en", "te", "hi"]  # M14: the language of the recovery email (the page's language; "" = English)
+
+
 class ForgotIn(BaseModel):
     email: str = Field(max_length=254)
+    lang: Lang = ""
 
 
 class ResetIn(BaseModel):
@@ -123,6 +127,7 @@ class ResetIn(BaseModel):
 class RecoveryIn(BaseModel):
     recovery_id: str = Field(max_length=64)
     code: str = Field(default="", max_length=12)
+    lang: Lang = ""
 
 
 class TokenIn(BaseModel):
@@ -298,7 +303,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             log.warning("account email not sent: %s", e.code)
             return False
 
-    def notify(uid: str, what: str) -> None:
+    def notify(uid: str, what: str, lang: str = "") -> None:
         """Change notice to the account's own address (best effort, never blocks the change)."""
         if not M.enabled:
             return
@@ -306,7 +311,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             cur.execute("SELECT email FROM mb.users WHERE id = %s AND status = 'active'", (uid,))
             r = cur.fetchone()
         if r and r["email"] and M.accepts(str(r["email"])):
-            send(str(r["email"]), "account_changed", {"what": CHANGES[what]})
+            text = CHANGES_L[lang][what] if lang in CHANGES_L else CHANGES[what]
+            send(str(r["email"]), localized("account_changed", lang), {"what": text})
 
     # -------------------------------------------------- account facts
     def is_staff(cur, uid: str) -> bool:
@@ -315,6 +321,36 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             (uid,),
         )
         return bool(cur.fetchone()["staff"])
+
+    def recovery_kind(cur, uid: str) -> str:
+        """M14: who helps a person who may not reset their own sign-in by email (every requires_mfa role):
+        platform_admin (another platform admin, else the owner's break-glass), clinic_admin (another admin of
+        the clinic or organisation, else the MedBridge team), platform_team (an auditor or support account on
+        the platform tenant: a platform admin) and staff (their clinic admin). "self" = may reset by email."""
+        cur.execute(
+            "SELECT coalesce(bool_or(m.role_code = 'platform_admin'), false) AS padmin, coalesce(bool_or(m.role_code = 'tenant_admin'), false) AS tadmin,"
+            " coalesce(bool_or(r.requires_mfa AND m.tenant_id = %s), false) AS team, coalesce(bool_or(r.requires_mfa), false) AS staff"
+            " FROM mb.memberships m JOIN mb.roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'",
+            (PLATFORM_TENANT, uid),
+        )
+        k = cur.fetchone()
+        if k["padmin"]:
+            return "platform_admin"
+        if k["tadmin"]:
+            return "clinic_admin"
+        if k["team"]:
+            return "platform_team"
+        return "staff" if k["staff"] else "self"
+
+    def has_google(cur, uid: str) -> bool:
+        cur.execute("SELECT 1 FROM mb_auth.google_identities WHERE user_id = %s LIMIT 1", (uid,))
+        return cur.fetchone() is not None
+
+    def last_lang(cur, uid: str) -> str:
+        """The language of this account's latest reset request (kept in the token's extra), for later emails."""
+        cur.execute("SELECT extra->>'lang' AS l FROM mb_auth.email_tokens WHERE purpose = 'reset' AND user_id = %s ORDER BY created_at DESC LIMIT 1", (uid,))
+        r = cur.fetchone()
+        return r["l"] if r and r["l"] in ("te", "hi") else ""
 
     def factors(cur, uid: str) -> dict:
         cur.execute("SELECT confirmed_at IS NOT NULL AS ok FROM mb_auth.totp_factors WHERE user_id = %s", (uid,))
@@ -698,13 +734,18 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     # ================================================== forgot password, reset, recovery
     @when(email_on, app.post("/api/v2/auth/password/forgot", status_code=202))
-    def forgot(body: ForgotIn, request: Request):
+    def forgot(body: ForgotIn, request: Request, background: BackgroundTasks):
+        """M14: the same answer, the same work and the same time for every address. The email itself says what
+        to do: a code and a link for an account that may reset itself, or who can help for a staff account
+        (no code, no link: a staff reset never bypasses the authenticator). The email is sent after the answer
+        (background), so a slow email provider cannot tell a known address from an unknown one."""
         gate(email_on)
         ip = ip_of(request)
         email = valid_email(body.email)
         if M.remaining_today() <= 0:  # checked before any lookup: the same answer for every address
             raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
         flow = str(uuid.uuid4())
+        lang = body.lang if body.lang in ("te", "hi") else ""
         template, params = None, {}
         with tx("mb_auth") as cur:
             P._limit(cur, "forgot_ip", ip)
@@ -713,21 +754,24 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             row = cur.fetchone()
             if row:
                 uid = str(row["id"])
-                if is_staff(cur, uid):
-                    template = "reset_staff"  # staff reset goes through their clinic admin
-                    P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset"})
+                kind = recovery_kind(cur, uid)
+                if kind != "self":
+                    _hash_code(new_code(), secrets.token_bytes(16))  # same work as the other paths
+                    template = localized(f"reset_{kind}", lang)  # who can help; no code, no link
+                    P._audit(cur, "password.forgot", uid, "denied", {"reason": "staff_admin_reset", "kind": kind})
                 else:
-                    code, link = issue_token(cur, "reset", email, uid, flow, True, LINK_TTL)
+                    code, link = issue_token(cur, "reset", email, uid, flow, True, LINK_TTL, extra={"lang": lang} if lang else None)
+                    base = "reset_code_google" if has_google(cur, uid) else "reset_code"
                     template, params = (
-                        "reset_code",
+                        localized(base, lang),
                         {"code": code, "link": link_for("forgot/reset", link, home_page(cur, uid)), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60},
                     )
                     P._audit(cur, "password.forgot", uid)
             else:
                 _hash_code(new_code(), secrets.token_bytes(16))  # same work for an unknown address
         if template:
-            send(email, template, params)
-        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If an account uses this email, we sent a code to it."}
+            background.add_task(send, email, template, params)
+        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If an account uses this email, we sent instructions to it. Please follow the email."}
 
     @when(email_on, app.post("/api/v2/auth/password/reset"))
     def reset(body: ResetIn, request: Request):
@@ -741,6 +785,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             peek = cur.fetchone() if fid else None
             uid = str(peek["user_id"]) if peek else ""
             email = str(peek["email"]) if peek else ""
+            lang = ((peek["extra"] or {}).get("lang") if peek else "") or ""
             problem = password_problem(body.new_password, email or "x@x")
             if problem:
                 raise fail("weak_password", 422, problem)
@@ -801,9 +846,13 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 end_everything(cur, uid)
                 P._audit(cur, "password.reset", uid)
         if recovery:
-            send(email, "recovery_requested", {"hours": max(1, F.recovery_delay_s // 3600), "link": link_for("recovery/cancel", recovery.pop("cancel"), recovery.pop("page"))})
+            send(
+                email,
+                localized("recovery_requested", lang),
+                {"hours": max(1, F.recovery_delay_s // 3600), "link": link_for("recovery/cancel", recovery.pop("cancel"), recovery.pop("page"))},
+            )
             return JSONResponse({"status": "recovery_pending", **recovery, "message": "For your safety, recovery completes after the waiting time. We emailed you."}, 202)
-        notify(uid, "password")
+        notify(uid, "password", lang)
         return {"ok": True, "message": "Your password is changed. Please sign in."}
 
     @when(email_on, app.post("/api/v2/auth/recovery/cancel"))
@@ -831,8 +880,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             if r["not_before"].timestamp() > time.time():
                 return JSONResponse({"error": "recovery_waiting", "message": "Recovery is still in its waiting time.", "not_before": r["not_before"].isoformat()}, 409)
             P._limit(cur, "flow_code_send", rid)
+            lang = body.lang if body.lang in ("te", "hi") else last_lang(cur, str(r["user_id"]))
             code, _ = issue_token(cur, "recovery", str(r["email"]), str(r["user_id"]), rid, False, CODE_TTL)
-        if not send(str(r["email"]), "recovery_code", {"code": code, "minutes": CODE_TTL // 60}):
+        if not send(str(r["email"]), localized("recovery_code", lang), {"code": code, "minutes": CODE_TTL // 60}):
             raise fail("email_busy", 503, "We could not send the code right now. Please try again later.")
         return {"ok": True, "expires_in": CODE_TTL}
 
@@ -855,7 +905,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             cur.execute("UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
             end_everything(cur, uid)
             P._audit(cur, "recovery.complete", uid)
-        notify(uid, "recovered")
+            lang = body.lang if body.lang in ("te", "hi") else last_lang(cur, uid)
+        notify(uid, "recovered", lang)
         return {"ok": True, "message": "Your account is recovered. Please sign in and set up your second step again."}
 
     # ================================================== signed-in account changes (step-up)
@@ -1137,7 +1188,13 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
         if S.env != "prod" and not email.endswith("@example.test"):
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
-        if F.professional_onboarding and intent in ("doctor", "clinic") and not invite.strip():
+        if intent in ("doctor", "clinic") and not invite.strip() and F.professional_onboarding and not F.onboarding_allows(email):
+            # M14: outside the window, or a Google account not on SAAS_ONBOARDING_ALLOWED_EMAILS: the normal "not
+            # open" answer, and no account is made (never a fall through to patient registration)
+            with tx("mb_auth") as cur:
+                P._audit(cur, "login.google", None, "denied", {"reason": "onboarding_closed", "applicant": intent})
+            raise fail("registration_closed", 403, "Creating a new account is not open right now.")
+        if F.onboarding_open and intent in ("doctor", "clinic") and not invite.strip():
             with tx("mb_auth") as cur:
                 if not accept_terms:
                     P._audit(cur, "login.google", None, "denied", {"reason": "terms_required", "applicant": intent})
@@ -1188,7 +1245,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     secretbox.seal(S, body.invite.strip(), aad + ":invite") if body.invite.strip() else None,
                     body.accept_terms,
                     body.device_label[:80],
-                    body.intent if (F.professional_onboarding and body.intent) else None,
+                    body.intent if (F.onboarding_open and body.intent) else None,
                 ),
             )
             cur.execute("DELETE FROM mb_auth.google_oidc_states WHERE expires_at < now() - interval '1 day'")

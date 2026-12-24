@@ -1,8 +1,14 @@
 # Account email with Resend (free plan, $0)
 
-Written 2026-12-23 (M13, branch saas-m13). Nothing here has been done yet: no Resend account, no API key and no
-DNS record exist. Every step is the owner's. Production stays `SAAS_EMAIL_SENDER=none` until the owner finishes
-these steps and approves the change in writing.
+Written 2026-12-23 (M13, branch saas-m13). **Status: done, Resend live on production since 2026-12-23**
+(steps 6 to 11 of the M13 owner session, 21:17 to 21:43 CST): Resend Free account, sending domain
+`mail.rsprsai.com` Verified 21:29 CST (one DKIM TXT and two CNAME records added in Namecheap Advanced DNS, nothing else
+changed), a Sending-access API key limited to `mail.rsprsai.com` kept in the owner's Bitwarden ("MB Resend API key"),
+and on Render `medbridge-saas-api` the four values below set with Save only, then a manual deploy of 14f479f. After it
+`auth/options` showed `password_reset: true` with registration off, patient onboarding false and professional
+onboarding false, and the post-production checks passed with `EXPECT_GOOGLE=on EXPECT_EMAIL=on`. The owner's
+Forgot password test on the platform admin account then found the wrong staff wording fixed in M14
+([RECOVERY.md](RECOVERY.md)). The steps below are kept as the record and for a rebuild.
 
 ## What email turns on
 

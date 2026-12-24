@@ -163,7 +163,8 @@ export interface AccountsApi {
   verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
   registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean): Promise<FlowStarted>;
   registerVerify(flowId: string, codeOrLink: { code?: string; link?: string }): Promise<SessionTokens>;
-  forgot(email: string): Promise<FlowStarted>;
+  /** M14: lang = the page language, so the recovery email comes in English, Telugu or Hindi */
+  forgot(email: string, lang?: string): Promise<FlowStarted>;
   reset(flowId: string, codeOrLink: { code?: string; link?: string }, newPassword: string, extra?: { totp_code?: string; lost_factor?: boolean }): Promise<{ ok: true } | RecoveryPending>;
   recoveryCancel(token: string): Promise<void>;
   recoveryFinishStart(recoveryId: string): Promise<void>;
@@ -201,7 +202,7 @@ export function httpAccounts(h: Requester): AccountsApi {
     registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false) =>
       flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms })),
     registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
-    forgot: async (email) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim() })),
+    forgot: async (email, lang) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim(), ...(lang === "te" || lang === "hi" ? { lang } : {}) })),
     reset: (flowId, c, newPassword, extra = {}) =>
       post("/auth/password/reset", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "", new_password: newPassword, totp_code: extra.totp_code ?? "", lost_factor: !!extra.lost_factor }),
     async recoveryCancel(token) {

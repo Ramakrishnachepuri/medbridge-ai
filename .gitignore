@@ -38,3 +38,4 @@ frontend/dist-review/
 frontend/.review-e2e/
 frontend/dist-localdemo/
 frontend/test-results-demo/
+.try-logs/

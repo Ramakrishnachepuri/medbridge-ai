@@ -321,7 +321,8 @@ def test_staff_cannot_reset_themselves_by_email(m10, owner):  # noqa: F811
     r = c.post("/api/v2/auth/password/forgot", json={"email": EMAIL["kiran"]})
     assert r.status_code == 202
     m = captured(c, EMAIL["kiran"])
-    assert m["template"] == "reset_staff" and "code" not in m["params"] and "admin" in m["text"]
+    # M14: Dr Kiran is also the tenant admin of his own practice, so the email names the clinic admin path
+    assert m["template"] == "reset_clinic_admin" and "code" not in m["params"] and "admin" in m["text"]
     bad = c.post("/api/v2/auth/password/reset", json={"flow_id": r.json()["flow_id"], "code": "123456", "new_password": "Brand new pass 123"})
     assert bad.status_code == 400
 

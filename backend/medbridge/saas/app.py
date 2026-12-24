@@ -265,6 +265,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             if st != "open":
                 code = {"sealed": "restore_pending", "synthetic": "synthetic_data_refused", "role": "database_role_refused"}.get(st, "database_unavailable")
                 return JSONResponse({"error": code, "message": "The service is not open yet. Please try again later."}, status_code=503)
+        if flags.professional_onboarding and not flags.onboarding_open and request.url.path.startswith("/api/v2/onboarding"):
+            # M14: the onboarding window (SAAS_ONBOARDING_UNTIL) is over while the API keeps running: the
+            # applicant routes answer as if the flag were off (platform admins still review in Applications)
+            return JSONResponse({"error": "not_found", "message": "not_found"}, status_code=404)
         if verify_on and request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path not in verification.WRITE_ALLOW:
             # D5: a verification session is read-only unless PROD_VERIFICATION_WRITES is on, and then may write
             # only on the allow-list, in the Verification Clinic, until PROD_VERIFICATION_WRITES_UNTIL

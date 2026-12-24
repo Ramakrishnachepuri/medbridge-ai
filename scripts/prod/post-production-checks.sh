@@ -231,6 +231,19 @@ if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1]))
   pass "flags: registration off, Google sign-in $EXPECT_GOOGLE (EXPECT_GOOGLE), passkeys off, Google Calendar and Meet off, patient onboarding off, doctor and clinic onboarding $EXPECT_ONBOARDING (EXPECT_ONBOARDING), password sign-in on (PROD-B1), password reset $EXPECT_EMAIL (EXPECT_EMAIL)"
 else fail "auth options $c: $(head -c 300 "$tmp/b") (want Google $EXPECT_GOOGLE and every other switch off)"; fi
 
+# 12b. M14: an onboarding window is closed to everyone but the allow-list and ends on time (public answer only;
+# the allow-list itself is never published, so the owner confirms it in the dashboard: LIVE-VERIFY-M14.md)
+if [ "$EXPECT_ONBOARDING" = on ]; then
+  if python3 -c 'import json,sys,datetime as d; o=json.load(open(sys.argv[1])); u=o.get("professional_onboarding_until"); t=d.datetime.fromisoformat(u) if u else None; n=d.datetime.now(d.timezone.utc); sys.exit(0 if t and n < t <= n + d.timedelta(hours=24) else 1)' "$tmp/b" 2> /dev/null; then
+    pass "onboarding window: open until $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["professional_onboarding_until"])' "$tmp/b") UTC, at most 24 hours (SAAS_ONBOARDING_UNTIL)"
+  else fail "onboarding window: professional_onboarding_until missing, past or more than 24 hours away"; fi
+  c=$(get "$WEB/api/v2/onboarding")
+  case "$c" in 401 | 403) pass "onboarding routes need a signed-in applicant ($c)" ;; *) fail "GET /api/v2/onboarding answered $c without a session" ;; esac
+else
+  python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); sys.exit(0 if o.get("professional_onboarding_until") in (None,) else 1)' "$tmp/b" 2> /dev/null \
+    && pass "onboarding window: none open (professional_onboarding_until null)" || fail "onboarding window: an end time is published while EXPECT_ONBOARDING=off"
+fi
+
 # 13. legacy v1.1.1 rollback prerequisites (same origin keeps the device records; ROLLBACK-REHEARSAL.md)
 c=$(get "$WEB/sw.js")
 if [ "$c" = 200 ]; then

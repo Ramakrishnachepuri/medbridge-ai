@@ -175,6 +175,13 @@ services:
       # onboarding workspace). On only by a written owner decision; approval rules are unchanged.
       - key: SAAS_FLAG_PROFESSIONAL_ONBOARDING
         value: "off"
+      # M14: only for an owner-approved onboarding window (set in the dashboard, never here): the exact Google
+      # account emails allowed to apply, and the end of the window (ISO time with a zone, at most 24 hours away).
+      # With the flag on production refuses to start unless both are set; after the end it treats onboarding as off.
+      - key: SAAS_ONBOARDING_ALLOWED_EMAILS
+        sync: false
+      - key: SAAS_ONBOARDING_UNTIL
+        sync: false
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

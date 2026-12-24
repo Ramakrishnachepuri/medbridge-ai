@@ -46,6 +46,16 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   submits it to the platform admin's Applications list. Independent of public
                                   registration and real patient onboarding (both stay off). Approval still needs
                                   two different platform admins to verify a doctor (0053) and the authenticator.
+    M14 (owner, 2026-12-23): a professional onboarding window on production is closed to everyone else:
+    SAAS_ONBOARDING_ALLOWED_EMAILS comma list of exact Google account emails that may start an application.
+                                  Production with SAAS_FLAG_PROFESSIONAL_ONBOARDING=on: required and non-empty
+                                  or the API refuses to start. Any other Google account gets the normal "not open"
+                                  answer and no account is made. Outside production an empty list means anyone
+                                  with a synthetic @example.test address (dev, test and the local demo).
+    SAAS_ONBOARDING_UNTIL         ISO time with a zone, in the future and at most 24 hours away (production with
+                                  the flag on: required). After it the running API treats professional onboarding
+                                  as off (applicant routes answer 404, auth/options says false, no new applicant)
+                                  and a restart with the flag still on is refused (like PROD_VERIFICATION_WRITES_UNTIL).
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -145,6 +155,19 @@ class Flags:
     doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
     clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
     professional_onboarding: bool = False  # M13 SAAS_FLAG_PROFESSIONAL_ONBOARDING (off by default)
+    onboarding_allowed_emails: frozenset = field(default_factory=frozenset, repr=False)  # M14 SAAS_ONBOARDING_ALLOWED_EMAILS
+    onboarding_until: float = 0.0  # M14 SAAS_ONBOARDING_UNTIL as a UTC epoch (0 = not set)
+
+    @property
+    def onboarding_open(self) -> bool:
+        """M14: professional onboarding is on AND its window (SAAS_ONBOARDING_UNTIL, when set) has not ended."""
+        import time
+
+        return self.professional_onboarding and (self.onboarding_until == 0.0 or self.onboarding_until > time.time())
+
+    def onboarding_allows(self, email: str) -> bool:
+        """M14: may this Google account start an application? Open window, and on the allow-list when there is one."""
+        return self.onboarding_open and (not self.onboarding_allowed_emails or email.strip().lower() in self.onboarding_allowed_emails)
 
     @property
     def applications(self) -> bool:
@@ -191,7 +214,9 @@ class Flags:
             "google_meet": self.google_calendar and self.google_meet,
             "video_fallback": self.video_fallback,
             "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
-            "professional_onboarding": self.professional_onboarding,
+            "professional_onboarding": self.onboarding_open,
+            # M14: when the open window ends (never the allow-list); the post-production checks read it
+            "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until else None,
         }
 
     def rx_view(self) -> dict:
@@ -226,6 +251,48 @@ def _verification_until(env: str, accounts_on: bool, raw: str, now: float | None
     if until - now > VERIFICATION_WRITES_MAX_S:
         raise FlagError("PROD_VERIFICATION_WRITES_UNTIL is more than 24 hours away (keep the write window short)")
     return until
+
+
+def _iso(epoch: float) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(epoch, UTC).isoformat(timespec="seconds")
+
+
+ONBOARDING_MAX_S = 24 * 3600  # an onboarding window may be at most 24 hours long
+
+
+def _onboarding_window(env: str, on: bool, raw_emails: str, raw_until: str, now: float | None = None) -> tuple[frozenset, float]:
+    """M14: the allow-list and the end of a professional onboarding window. Production with the flag on needs
+    both; a bad or stale value stops the API from starting (fail closed)."""
+    import time
+    from datetime import datetime
+
+    emails = [e.strip().lower() for e in raw_emails.split(",") if e.strip()]
+    for e in emails:
+        if not _ADDR_RE.match(e) or len(e) > 254:
+            raise FlagError("SAAS_ONBOARDING_ALLOWED_EMAILS: a comma list of exact email addresses")
+    until = 0.0
+    if not on:
+        return frozenset(emails), 0.0
+    if env == "prod" and not emails:
+        raise FlagError("SAAS_FLAG_PROFESSIONAL_ONBOARDING on production needs SAAS_ONBOARDING_ALLOWED_EMAILS (the Google accounts of the people invited to apply)")
+    if raw_until.strip() or env == "prod":
+        try:
+            t = datetime.fromisoformat(raw_until.strip().replace("Z", "+00:00"))
+        except ValueError:
+            t = None
+        if t is None or t.tzinfo is None:
+            raise FlagError("SAAS_FLAG_PROFESSIONAL_ONBOARDING needs SAAS_ONBOARDING_UNTIL, an ISO time with a zone (for example 2026-12-24T22:00:00-06:00)")
+        until, now = t.timestamp(), time.time() if now is None else now
+        if until <= now:
+            raise FlagError("SAAS_ONBOARDING_UNTIL has passed: set SAAS_FLAG_PROFESSIONAL_ONBOARDING=off (the onboarding window is over)")
+        if until - now > ONBOARDING_MAX_S:
+            raise FlagError("SAAS_ONBOARDING_UNTIL is more than 24 hours away (keep the onboarding window short)")
+    return frozenset(emails), until
+
+
+_ADDR_RE = re.compile(r"^[^@\s,]+@[^@\s,]+\.[^@\s,]+$")
 
 
 def load(env: str) -> Flags:
@@ -297,6 +364,9 @@ def load(env: str) -> Flags:
     v_until = 0.0
     if v_writes:
         v_until = _verification_until(env, verification, g("PROD_VERIFICATION_WRITES_UNTIL", ""))
+
+    onboarding_on = _bool("SAAS_FLAG_PROFESSIONAL_ONBOARDING")
+    onboarding_emails, onboarding_until = _onboarding_window(env, onboarding_on, g("SAAS_ONBOARDING_ALLOWED_EMAILS", ""), g("SAAS_ONBOARDING_UNTIL", ""))
 
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
     redirect = g("SAAS_GCAL_REDIRECT_URI", "").strip()
@@ -396,5 +466,7 @@ def load(env: str) -> Flags:
         real_patient_onboarding=real_patients,
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
-        professional_onboarding=_bool("SAAS_FLAG_PROFESSIONAL_ONBOARDING"),
+        professional_onboarding=onboarding_on,
+        onboarding_allowed_emails=onboarding_emails,
+        onboarding_until=onboarding_until,
     )

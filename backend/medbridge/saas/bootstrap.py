@@ -27,6 +27,16 @@ Members screen, with a fresh second step.
 used. It works only while the one platform admin is the account this bootstrap made, for that address, and
 it has never set a password, added an authenticator or passkey, or signed in. Any earlier link stops working.
 Once the owner has set a password it refuses (a forgotten password then goes through another admin).
+
+`recover-platform-admin` (M14 break-glass, --email, --base-url, --reason, --confirm "recover a platform admin"):
+only when a platform admin cannot sign in AND no other platform admin can use Members, Reset sign-in for them
+(the normal path). It needs the production owner URL (mb_owner), which no web role has. For an active platform
+admin on the platform tenant it removes the password, the authenticator and every passkey, ends every session,
+known browser and sign-in step, stops any earlier setup or reset link and makes a new one-time setup link
+(24 hours, single use, stored as a SHA-256 hash) printed ONCE to this terminal. The person then sets a new
+password and MUST add an authenticator before any screen opens (the second step is never skipped). Audited as
+`platform.break_glass_reset` (reason length, how many other platform admins exist; never the reason text, the
+link or the address).
 """
 
 from __future__ import annotations
@@ -44,6 +54,7 @@ from .settings import get_saas_settings
 from .verification import PLATFORM_TENANT, _connect
 
 CONFIRM = "create the first platform admin"
+CONFIRM_RECOVER = "recover a platform admin"
 SETUP_HOURS = 24
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -145,13 +156,63 @@ def new_setup_link(url: str, email: str, base_url: str) -> str:
     return f"{base}/admin.html#/setup?t={token}"
 
 
+def recover_platform_admin(url: str, email: str, base_url: str, reason: str) -> str:
+    """M14 break-glass: a fresh one-time setup link for a platform admin who cannot sign in (see the module docstring)."""
+    email = email.strip().lower()
+    base = base_url.strip().rstrip("/")
+    if not re.match(r"^https://[a-z0-9.-]+\.[a-z]{2,}$", base):
+        raise BootstrapError("--base-url must be the production web origin, for example https://medbridge.rsprsai.com")
+    if len(" ".join(reason.split())) < 10:
+        raise BootstrapError("please say why in --reason (at least 10 characters; only its length is recorded)")
+    token = secrets.token_urlsafe(32)
+    with _connect(url) as conn, conn.cursor() as cur:
+        cur.execute("SET LOCAL ROLE mb_definer")  # owner of the guarded sign-in rows (FORCE RLS: zz_definer_all)
+        cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")
+        cur.execute(
+            "SELECT u.id FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id AND m.tenant_id = %s AND m.role_code = 'platform_admin' AND m.status = 'active'"
+            " WHERE u.email = %s AND u.status = 'active'",
+            (PLATFORM_TENANT, email),
+        )
+        u = cur.fetchone()
+        if not u:
+            raise BootstrapError("that address is not an active platform admin; nothing was changed")
+        uid = str(u["id"])
+        cur.execute(
+            "SELECT count(DISTINCT m.user_id) AS n FROM mb.memberships m JOIN mb.users u ON u.id = m.user_id"
+            " WHERE m.tenant_id = %s AND m.role_code = 'platform_admin' AND m.status = 'active' AND u.status = 'active' AND m.user_id <> %s",
+            (PLATFORM_TENANT, uid),
+        )
+        others = cur.fetchone()["n"]
+        cur.execute("DELETE FROM mb_auth.totp_factors WHERE user_id = %s", (uid,))
+        cur.execute("DELETE FROM mb_auth.passwords WHERE user_id = %s", (uid,))
+        cur.execute("UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+        cur.execute("UPDATE mb.users SET mfa_enrolled = false WHERE id = %s", (uid,))
+        cur.execute("UPDATE mb_auth.sessions SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+        cur.execute("UPDATE mb_auth.known_devices SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (uid,))
+        cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE user_id = %s AND consumed_at IS NULL", (uid,))
+        cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose IN ('staff_reset', 'reset') AND user_id = %s AND consumed_at IS NULL", (uid,))
+        cur.execute(
+            "INSERT INTO mb_auth.email_tokens (purpose, email, user_id, link_hash, expires_at, extra)"
+            " VALUES ('staff_reset', %s, %s, %s, now() + make_interval(hours => %s), %s::jsonb)",
+            (email, uid, _sha(token), SETUP_HOURS, json.dumps({"by": "break_glass"})),
+        )
+        cur.execute(
+            "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+            " VALUES (%s, NULL, 'platform.break_glass_reset', 'user', %s, 'success', %s::jsonb)",
+            (PLATFORM_TENANT, uid, json.dumps({"by": "owner terminal", "reason_len": len(reason.strip()), "other_platform_admins": others, "setup_hours": SETUP_HOURS})),
+        )
+        conn.commit()
+    return f"{base}/admin.html#/setup?t={token}"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m medbridge.saas.bootstrap")
-    ap.add_argument("action", choices=("create-owner", "new-setup-link", "status"))
+    ap.add_argument("action", choices=("create-owner", "new-setup-link", "recover-platform-admin", "status"))
     ap.add_argument("--email", default="")
     ap.add_argument("--name", default="")
     ap.add_argument("--base-url", default="")
-    ap.add_argument("--confirm", default="", help=f'type "{CONFIRM}"')
+    ap.add_argument("--reason", default="")
+    ap.add_argument("--confirm", default="", help=f'type "{CONFIRM}" (recover-platform-admin: "{CONFIRM_RECOVER}")')
     a = ap.parse_args(argv)
     s = get_saas_settings()
     if s.env != "prod":
@@ -165,6 +226,16 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.action == "status":
             print(json.dumps(status(s.database_url)))
+            return 0
+        if a.action == "recover-platform-admin":
+            if a.confirm != CONFIRM_RECOVER:
+                print(f'refusing: add --confirm "{CONFIRM_RECOVER}"', file=sys.stderr)
+                return 2
+            link = recover_platform_admin(s.database_url, a.email, a.base_url, a.reason)
+            print("Break-glass: the platform admin's password, authenticator and passkeys are removed and every device is signed out.")
+            print("Give this one-time setup link (24 hours, works once) to that person over a channel you trust. It is shown only now:")
+            print(link)
+            print("They set a new password, then MedBridge asks them to add an authenticator app before anything else.")
             return 0
         if a.confirm != CONFIRM:
             print(f'refusing: add --confirm "{CONFIRM}"', file=sys.stderr)

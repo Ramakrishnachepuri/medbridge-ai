@@ -10,8 +10,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
-import { confirmedCountry, rememberLang, storedLang, useCountryChoice } from "../shell/prefs";
-import { emergencyEdu } from "../patient/emergency";
+import { rememberLang, storedLang } from "../shell/prefs";
 import { DsIcon, InitialsAvatar } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
@@ -68,8 +67,6 @@ export default function Landing({ review = false, root = false }: { review?: boo
   useEffect(() => {
     if (!doc && !apply) document.title = "MedBridge: Your health, connected for life";
   }, [doc, apply]);
-  // Nobody is signed in here: only a country this device confirmed (Ask MedBridge's choice) names numbers
-  const country = confirmedCountry(useCountryChoice(), null);
   // M12 nav fix (owner 2026-12-22, live site): the three audience cards sit side by side in one row and the
   // page is only a little taller than a desktop window, so For Patients, For Doctors, For Clinics, Pricing and
   // About all scrolled to the same bottom position: after the first press nothing moved and the menu looked
@@ -211,7 +208,8 @@ export default function Landing({ review = false, root = false }: { review?: boo
       <footer className="border-t border-[#e4dfe1] bg-[#faf7f8]">
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-4 py-6 md:px-7 xl:px-12">
           <Logo />
-          <p className="m-0 flex max-w-[560px] items-start gap-1.5 text-[14px] text-[#5f6166]"><span className="mt-px"><DsIcon name="info" size={16} /></span><span>{t("footerNote")} <span className="font-semibold text-[#800020]" data-testid="landing-emergency" data-country={country ?? "unknown"}>{emergencyEdu(country, lang)}</span></span></p>
+          {/* M14 (owner, 2026-12-23): no health disclaimer banner on the public landing page; health screens,
+              Ask answers and medical information keep their own disclaimer and emergency line (SafetyFooter). */}
           <LegalLinks lang={lang} testId="landing-legal" className="w-full justify-start md:w-auto" />
         </div>
       </footer>

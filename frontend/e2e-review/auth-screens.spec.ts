@@ -154,9 +154,12 @@ for (const size of Object.keys(SIZES) as SizeName[]) {
       await page.getByTestId("auth-forgot-email").fill("asha.patient@example.test");
       await page.getByTestId("auth-forgot-submit").click();
       await expect(page.getByTestId("auth-sent")).toHaveText(T("sentBody"));
-      await expect(page.getByTestId("auth-sent")).toContainText("15 minutes");
+      // M14: the sent screen promises no code, link or time (the email says what to do, for every role)
+      await expect(page.getByTestId("auth-sent")).not.toContainText("15 minutes");
+      await expect(page.getByTestId("auth-sent")).not.toContainText("link");
       await expectInView(page.getByTestId("auth-sent"));
       await expectInView(page.getByTestId("auth-sent-staff"));
+      await expect(page.getByTestId("auth-have-code")).toHaveText(T("haveCode"));
       await shot(page, "a-forgot-sent", size);
       await page.getByTestId("auth-have-code").click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(T("newPwTitle"));

@@ -140,16 +140,18 @@ eachSize((size) => {
     await expect(page.getByTestId("landing-ai-note")).toHaveCount(0);
     await noSideways(page);
     await page.getByTestId("landing-lang").selectOption("en");
-    // M10 UAT 2026-12-17: the footer names emergency numbers only for a country this device confirmed
-    const em = page.getByTestId("landing-emergency");
-    await expect(em).toHaveAttribute("data-country", "unknown");
-    await expect(em).toHaveText("In an emergency, contact your local emergency services straight away.");
-    expect(await page.locator("footer").innerText()).not.toMatch(/\b(112|108|911|999)\b/);
+    // M14 (owner, 2026-12-23): no health disclaimer banner on the public landing page (desktop and phones,
+    // English, Telugu and Hindi, whatever country this device chose); the legal links stay in the footer
     await page.evaluate(() => localStorage.setItem("mb.country", "IN"));
     await page.reload();
-    await expect(em).toHaveAttribute("data-country", "IN");
-    await expect(em).toHaveText("In an emergency, call 112 or 108 straight away.");
-    expect(await page.locator("footer").innerText()).not.toContain("911");
+    for (const l of ["en", "te", "hi"]) {
+      await page.getByTestId("landing-lang").selectOption(l);
+      await expect(page.getByTestId("landing-emergency")).toHaveCount(0);
+      const foot = await page.locator("footer").innerText();
+      expect(foot).not.toMatch(/not medical advice|emergency|వైద్య సలహా|चिकित्सा सलाह|\b(112|108|911|999)\b/i);
+      await expect(page.getByTestId("landing-legal-terms")).toBeVisible();
+    }
+    await page.getByTestId("landing-lang").selectOption("en");
     await page.evaluate(() => localStorage.removeItem("mb.country"));
   });
 });

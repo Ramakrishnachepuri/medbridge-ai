@@ -548,7 +548,7 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           <p className="mb-3.5 mt-0 text-center text-[#5f6166]">{t("resetBody")}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-forgot-email", !email.trim() && "needEmail"]]) && void run(async () => go({ s: "sent", flow: await api.forgot(email) })))}>
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-forgot-email", !email.trim() && "needEmail"]]) && void run(async () => go({ s: "sent", flow: await api.forgot(email, lang) })))}>
             <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-forgot-email"))} lang={lang} error={fErr("auth-forgot-email")} testId="auth-forgot-email" />
             <Button type="submit" full busy={busy} testId="auth-forgot-submit">{t("sendLink")}</Button>
           </form>
@@ -562,7 +562,8 @@ export function AuthFlow(p: AuthFlowProps) {
         <>
           <span className="mx-auto mb-3 mt-1 grid place-items-center text-[#800020]"><DsIcon name="mail" size={52} stroke={1.5} /></span>
           <p className="mb-2 mt-0 text-center" role="status" data-testid="auth-sent">{t("sentBody")}</p>
-          <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-sent-staff">{t("sentStaff")}</p>
+          <p className="mb-2 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-sent-staff">{t("sentStaff")}</p>
+          {options.google.enabled ? <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-sent-google">{t("sentGoogle")}</p> : <div className="mb-1.5" />}
           {elsewhereNote}
           <Button full kind="secondary" onClick={() => go({ s: "reset", flow: screen.flow })} testId="auth-have-code">{t("haveCode")}</Button>
           <p className="mb-0 mt-4 text-center"><LinkButton onClick={() => go({ s: "signin" })} testId="auth-back">{t("backToSignIn")}</LinkButton></p>

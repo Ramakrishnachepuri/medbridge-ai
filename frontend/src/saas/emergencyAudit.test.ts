@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import table from "../../../data/emergency.json";
 import { SafetyLine } from "./ds/components";
 import Landing from "./landing/Landing";
-import { tl } from "./landing/landingText";
+import { LANDING_TEXT } from "./landing/landingText";
 import { emergencyEdu, emergencyNumbers, emergencyText, topicNote, usSourceNote } from "./patient/emergency";
 import { COUNTRY_KEY } from "./shell/prefs";
 
@@ -75,31 +75,26 @@ describe("landing page footer (nobody signed in)", () => {
     div.remove();
     return html.slice(html.indexOf("<footer"));
   };
-  it("names no number when this device has not confirmed a country", async () => {
-    const footer = await draw();
-    expect(footer).toContain('data-country="unknown"');
-    expect(footer).toContain("In an emergency, contact your local emergency services straight away.");
-    expect(footer).not.toMatch(NUM);
-  });
-  it("India confirmed on this device: 112 or 108, from the table", async () => {
-    localStorage.setItem(COUNTRY_KEY, "IN");
-    const footer = await draw();
-    expect(footer).toContain('data-country="IN"');
-    expect(footer).toContain("In an emergency, call 112 or 108 straight away.");
-    expect(footer).not.toContain("911");
-  });
-  it("another country confirmed: its own number, never India's", async () => {
-    localStorage.setItem(COUNTRY_KEY, "GB");
-    const footer = await draw();
-    expect(footer).toContain("999 or 112");
-    expect(footer).not.toContain("108");
-  });
-  it('"other" (confirmed, not in the table): no number', async () => {
-    localStorage.setItem(COUNTRY_KEY, "other");
-    expect(await draw()).not.toMatch(NUM);
-  });
-  it("the footer text itself has no number in English, Telugu or Hindi", () => {
-    for (const l of LANGS) expect(tl(l, "footerNote")).not.toMatch(NUM);
+  // M14 (owner, 2026-12-23): the public landing page has no health disclaimer banner any more, on any device
+  // or language; the health screens keep theirs (SafetyFooter, the Ask answers). The legal links stay.
+  for (const l of LANGS) {
+    it(`has no disclaimer or emergency line, keeps the legal links, whatever country the device chose (${l})`, async () => {
+      localStorage.setItem("mb.lang", l);
+      for (const c of [null, "IN", "GB", "other"]) {
+        if (c) localStorage.setItem(COUNTRY_KEY, c);
+        else localStorage.removeItem(COUNTRY_KEY);
+        const footer = await draw();
+        expect(footer).not.toContain("landing-emergency");
+        expect(footer).not.toMatch(/not medical advice|emergency|వైద్య సలహా|अत्यावश्यक|आपात/i);
+        expect(footer).not.toMatch(NUM);
+        expect(footer).toContain('data-testid="landing-legal');
+      }
+      localStorage.removeItem(COUNTRY_KEY);
+      localStorage.removeItem("mb.lang");
+    });
+  }
+  it("the landing text no longer has the footer disclaimer in any language", () => {
+    expect(Object.keys(LANDING_TEXT)).not.toContain("footerNote");
   });
 });
 

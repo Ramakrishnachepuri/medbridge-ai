@@ -105,3 +105,43 @@ def test_prod_bootstrap_new_setup_link_only_before_the_owner_used_one(prod_db, c
     with pytest.raises(bootstrap.BootstrapError, match="already set up"):
         bootstrap.new_setup_link(prod_db, OWNER_EMAIL, ORIGIN)
     assert bootstrap.status(prod_db)["platform_admins"] == 1
+
+
+# ---------------------------------------------------------------- M14 break-glass for a platform admin
+def test_prod_break_glass_recovers_a_platform_admin_who_must_add_an_authenticator_again(prod_db, capsys):  # noqa: F811
+    token = _bootstrap(prod_db)
+    with TestClient(_app()) as c:
+        assert c.post("/api/v2/auth/staff-reset/complete", json={"token": token, "new_password": GOOD_PW}).status_code == 200
+        h = sign_in_and_enrol(c, OWNER_EMAIL)  # the owner is signed in with password + authenticator
+        assert c.get("/api/v2/me", headers={"Authorization": h["Authorization"]}).status_code == 200
+    reason = "lost phone and password, checked in person"
+    with pytest.raises(bootstrap.BootstrapError, match="not an active platform admin"):
+        bootstrap.recover_platform_admin(prod_db, "someone.else@example.com", ORIGIN, reason)
+    with pytest.raises(bootstrap.BootstrapError, match="reason"):
+        bootstrap.recover_platform_admin(prod_db, OWNER_EMAIL, ORIGIN, "short")
+    with pytest.raises(bootstrap.BootstrapError, match="base-url"):
+        bootstrap.recover_platform_admin(prod_db, OWNER_EMAIL, "http://127.0.0.1:4780", reason)
+    args = ["recover-platform-admin", "--email", OWNER_EMAIL, "--base-url", ORIGIN, "--reason", reason]
+    assert bootstrap.main(args) == 2  # needs its own --confirm
+    assert bootstrap.main([*args, "--confirm", CONFIRM]) == 2  # the bootstrap phrase is not enough
+    assert bootstrap.main([*args, "--confirm", bootstrap.CONFIRM_RECOVER]) == 0
+    out = capsys.readouterr().out
+    assert out.count("/admin.html#/setup?t=") == 1
+    link = out.split("t=", 1)[1].split()[0]
+    with _db(prod_db) as conn:
+        uid = conn.execute("SELECT id FROM mb.users WHERE email = %s", (OWNER_EMAIL,)).fetchone()[0]
+        for q in (
+            "SELECT count(*) FROM mb_auth.totp_factors WHERE user_id = %s",
+            "SELECT count(*) FROM mb_auth.passwords WHERE user_id = %s",
+            "SELECT count(*) FROM mb_auth.sessions WHERE user_id = %s AND revoked_at IS NULL",
+        ):
+            assert conn.execute(q, (uid,)).fetchone()[0] == 0, q
+        a = conn.execute("SELECT details FROM mb.audit_log WHERE action = 'platform.break_glass_reset' AND entity_id = %s", (str(uid),)).fetchone()[0]
+        assert a["reason_len"] == len(reason) and a["other_platform_admins"] == 0
+        assert reason not in json.dumps(a) and link not in json.dumps(a) and OWNER_EMAIL not in json.dumps(a)
+    with TestClient(_app()) as c:
+        assert c.get("/api/v2/me", headers={"Authorization": h["Authorization"]}).status_code == 401  # old session ended
+        assert c.post("/api/v2/auth/password/login", json={"email": OWNER_EMAIL, "password": GOOD_PW}).status_code == 400  # old password gone
+        assert c.post("/api/v2/auth/staff-reset/complete", json={"token": link, "new_password": GOOD_PW}).status_code == 200
+        assert c.post("/api/v2/auth/staff-reset/complete", json={"token": link, "new_password": GOOD_PW}).status_code == 400  # once
+        sign_in_and_enrol(c, OWNER_EMAIL)  # asserts aal1 + enrol_required first: the second step is never skipped

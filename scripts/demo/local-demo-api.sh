@@ -34,6 +34,9 @@ export SAAS_FLAG_PROFESSIONAL_ONBOARDING=on
 export SAAS_FLAG_GOOGLE_SIGNIN=on SAAS_GOOGLE_CLIENT_ID="$CLIENT_ID" SAAS_GOOGLE_CLIENT_SECRET=demo-local-secret-not-real
 export SAAS_GOOGLE_SIGNIN_REDIRECT_URI="$WEB/patient.html"
 export SAAS_GOOGLE_TOKEN_URL="http://127.0.0.1:$G_PORT/token" SAAS_GOOGLE_JWKS_URL="http://127.0.0.1:$G_PORT/certs" SAAS_GOOGLE_ISSUER="https://fake-google.example.test"
+# M14 (TRY-IT-LOCALLY.md): DEMO_HUMAN=1 sends the browser to the local Google stand-in page instead of Google's
+# (the demo spec stands in for Google's page itself, so it leaves this unset)
+[ -n "${DEMO_HUMAN:-}" ] && export SAAS_GOOGLE_AUTH_URL="http://127.0.0.1:$G_PORT/auth"
 export SAAS_EMAIL_SENDER=resend RESEND_API_KEY=re_demo_local_fake_only SAAS_EMAIL_FROM="MedBridge <no-reply@mail.example.test>" SAAS_RESEND_API_URL="http://127.0.0.1:$R_PORT"
 cd "$ROOT/backend"
 SAAS_ENV=test "$PY" -m medbridge.saas.migrate --reset > /dev/null

@@ -20,7 +20,8 @@ import json
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs
+from html import escape
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -64,7 +65,41 @@ def main() -> None:
             self.end_headers()
             self.wfile.write(data)
 
+        def _html(self, code: int, body: str, location: str = "") -> None:
+            data = body.encode()
+            self.send_response(code)
+            if location:
+                self.send_header("Location", location)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
         def do_GET(self):  # noqa: N802
+            # M14 (TRY-IT-LOCALLY.md, SAAS_GOOGLE_AUTH_URL=http://127.0.0.1:<port>/auth): a page where a person trying
+            # MedBridge locally picks a synthetic Google account; it sends the browser back exactly as Google would.
+            u = urlsplit(self.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            if u.path in ("/auth", "/auth/choose"):
+                back = q.get("redirect_uri", "")
+                b = urlsplit(back)
+                if q.get("client_id") != a.client_id or b.hostname not in ("127.0.0.1", "localhost") or not q.get("state") or not q.get("nonce"):
+                    return self._html(400, "<p>Not a request from the local MedBridge demo.</p>")
+                email = q.get("email", "").strip().lower()
+                if u.path == "/auth/choose" and email.endswith("@example.test") and "@" in email[:-13]:
+                    code = b64u(json.dumps({"nonce": q["nonce"], "email": email, "name": q.get("name", "").strip()[:80] or email.split("@")[0]}).encode())
+                    return self._html(302, "", f"{back}?{urlencode({'code': code, 'state': q['state'], 'scope': 'openid email profile'})}")
+                hidden = "".join(f'<input type=hidden name="{k}" value="{escape(q.get(k, ""))}">' for k in ("client_id", "redirect_uri", "state", "nonce"))
+                note = "<p style='color:#800020'>Please use an address that ends with @example.test.</p>" if u.path == "/auth/choose" else ""
+                return self._html(
+                    200,
+                    "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>Google stand-in (local demo)</title>"
+                    "<style>body{font:16px system-ui;margin:24px;max-width:480px}label{display:block;margin:12px 0 4px}input{font:16px system-ui;padding:8px;width:100%}button{margin-top:16px;padding:10px 16px;font:16px system-ui}</style>"
+                    "<h1>Google stand-in</h1><p>Local MedBridge demo only. Nothing goes to Google. Choose a made-up account.</p>" + note + f"<form action='/auth/choose' method=get>{hidden}"
+                    "<label for=e>Email (made up, ends with @example.test)</label><input id=e name=email value='new.person@example.test' required>"
+                    "<label for=n>Name</label><input id=n name=name value='New Person (synthetic)'><button type=submit>Continue</button></form>",
+                )
             if self.path == "/certs":
                 return self._send(200, jwks)
             if self.path == "/health":

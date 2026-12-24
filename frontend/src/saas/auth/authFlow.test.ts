@@ -297,17 +297,21 @@ describe("create an account (a-create, a-create-verify, a-create-passkey)", () =
 });
 
 describe("forgot password (a-forgot, a-forgot-sent, a-forgot-reset)", () => {
-  it("a neutral sent screen (link lasts 15 minutes, staff ask their admin), then the code and a new password", async () => {
+  it("a neutral sent screen that promises no code or link (M14: follow the email; staff get who can help), then the code and a new password", async () => {
     const api = fakeApi();
     await flow(api);
     await click("auth-forgot");
     await type("auth-forgot-email", "asha@example.test");
     await submit("auth-forgot-submit");
     expect(api.log).toContain("forgot:asha@example.test");
+    expect(api.forgot).toHaveBeenCalledWith("asha@example.test", "en");
     expect(q("auth-sent")!.textContent).toBe(T("sentBody"));
-    expect(q("auth-sent")!.textContent).toContain("15 minutes");
-    expect(q("auth-sent")!.textContent).not.toContain("30");
+    // M14: the same screen for every address and role, and it promises no code, link or time it may not keep
+    expect(q("auth-sent")!.textContent).toBe("If an account uses this email, we sent instructions to it. Please follow the instructions in the email.");
+    expect(q("auth-sent")!.textContent).not.toMatch(/link|code|minutes|clinic admin/i);
     expect(q("auth-sent-staff")!.textContent).toBe(T("sentStaff"));
+    expect(q("auth-sent-staff")!.textContent).toContain("admins get no code");
+    expect(q("auth-have-code")!.textContent).toBe("My email has a code");
     await click("auth-have-code");
     expect(q("auth-reset-staff")!.textContent).toBe(T("resetStaff"));
     await type("auth-reset-code", "135790");
@@ -361,7 +365,12 @@ describe("words", () => {
       expect(t[1], k).not.toBe(t[0]);
       expect(t[2], k).not.toBe(t[0]);
     }
-    expect(AUTH_TEXT.sentBody.every((s) => s.includes("15"))).toBe(true);
+    // M14: no promise of a link, a code or a time on the sent screen in any language; no clinic wording for
+    // every staff role (a platform admin is not clinic staff)
+    expect(AUTH_TEXT.sentBody.every((s) => !/15|link|లింక్|लिंक/.test(s))).toBe(true);
+    expect(AUTH_TEXT.resetBody.every((s) => !/link|లింక్|लिंक/.test(s))).toBe(true);
+    expect(AUTH_TEXT.resetStaff[0]).not.toMatch(/clinic admin resets/);
+    expect(AUTH_TEXT.lostStaff[0]).toContain("platform admin");
   });
   it("the sign-in screen in Telugu", async () => {
     const session = fakeSession();

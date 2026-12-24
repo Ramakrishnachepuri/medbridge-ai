@@ -37,6 +37,92 @@ _ADDR = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _NOT_YOU = "If this was not you, you can ignore this email. Nobody can sign in with it unless they can read your email."
 FOOTER = "\n\nMedBridge\nThis is an automatic message. Please do not reply."
 
+_GOOGLE_EN = "This account also signs in with Continue with Google. You can keep using that instead; it does not need a new password."
+_STAFF_EN = "Someone asked to reset the password of this MedBridge account. For your safety, this kind of account cannot be reset by email, so this email has no code."
+_ASK_EN = {
+    "staff": "Ask your clinic admin to reset your sign-in. They can send you a link to set a new password. After that you set up your authenticator app again.",
+    "clinic_admin": "Ask another admin of your clinic or organisation to reset your sign-in. If there is no other admin, ask the MedBridge team. They can send you a link to set a new password. After that you set up your authenticator app again.",
+    "platform_admin": "Ask another MedBridge platform admin to reset your sign-in from the Admin workspace (Members, Reset sign-in). If no other platform admin can help, the MedBridge owner follows the platform admin recovery procedure. After a reset you set a new password and set up your authenticator app again.",
+    "platform_team": "Ask a MedBridge platform admin to reset your sign-in. They can send you a link to set a new password. After that you set up your authenticator app again.",
+}
+_STAFF_GOOGLE_EN = "If you use Continue with Google, it still works, always together with your authenticator app."
+_STAFF_NOT_YOU_EN = "If this was not you, you can ignore this email. Nothing has changed on your account."
+# M14: Telugu and Hindi versions of the recovery emails. TE and HI need a human translator review before real
+# patients (owner rule; docs/handover/RECOVERY.md lists them).
+_NOT_YOU_L = {
+    "te": "ఇది మీరు కాకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి. మీ ఈమెయిల్ చదవగలిగితే తప్ప దీనితో ఎవరూ సైన్ ఇన్ చేయలేరు.",
+    "hi": "अगर यह आप नहीं थे, तो इस ईमेल को अनदेखा करें। आपका ईमेल पढ़े बिना इससे कोई साइन इन नहीं कर सकता।",
+}
+_GOOGLE_L = {
+    "te": "ఈ ఖాతా Google తో కొనసాగండి ద్వారా కూడా సైన్ ఇన్ అవుతుంది. మీరు దాన్నే వాడవచ్చు; దానికి కొత్త పాస్‌వర్డ్ అవసరం లేదు.",
+    "hi": "यह खाता Google से जारी रखें से भी साइन इन होता है। आप वही इस्तेमाल कर सकते हैं; उसके लिए नया पासवर्ड ज़रूरी नहीं है।",
+}
+_STAFF_L = {
+    "te": "ఈ MedBridge ఖాతా పాస్‌వర్డ్ రీసెట్ చేయమని ఎవరో అడిగారు. మీ భద్రత కోసం, ఈ రకమైన ఖాతాను ఈమెయిల్‌తో రీసెట్ చేయలేము, అందుకే ఈ ఈమెయిల్‌లో కోడ్ లేదు.",
+    "hi": "किसी ने इस MedBridge खाते का पासवर्ड रीसेट करने को कहा। आपकी सुरक्षा के लिए इस तरह का खाता ईमेल से रीसेट नहीं हो सकता, इसलिए इस ईमेल में कोई कोड नहीं है।",
+}
+_ASK_L = {
+    "te": {
+        "staff": "మీ సైన్ ఇన్ రీసెట్ చేయమని మీ క్లినిక్ అడ్మిన్‌ను అడగండి. కొత్త పాస్‌వర్డ్ పెట్టడానికి వారు మీకు లింక్ పంపగలరు. ఆ తర్వాత మీ ఆథెంటికేటర్ యాప్‌ను మళ్ళీ సెటప్ చేయాలి.",
+        "clinic_admin": "మీ సైన్ ఇన్ రీసెట్ చేయమని మీ క్లినిక్ లేదా సంస్థలోని మరో అడ్మిన్‌ను అడగండి. వేరే అడ్మిన్ లేకపోతే, MedBridge బృందాన్ని అడగండి. కొత్త పాస్‌వర్డ్ పెట్టడానికి వారు మీకు లింక్ పంపగలరు. ఆ తర్వాత మీ ఆథెంటికేటర్ యాప్‌ను మళ్ళీ సెటప్ చేయాలి.",
+        "platform_admin": "Admin వర్క్‌స్పేస్ నుండి (Members, Reset sign-in) మీ సైన్ ఇన్ రీసెట్ చేయమని మరో MedBridge ప్లాట్‌ఫామ్ అడ్మిన్‌ను అడగండి. వేరే ప్లాట్‌ఫామ్ అడ్మిన్ సహాయం చేయలేకపోతే, MedBridge యజమాని ప్లాట్‌ఫామ్ అడ్మిన్ రికవరీ విధానాన్ని పాటిస్తారు. రీసెట్ తర్వాత మీరు కొత్త పాస్‌వర్డ్ పెట్టి, మీ ఆథెంటికేటర్ యాప్‌ను మళ్ళీ సెటప్ చేయాలి.",
+        "platform_team": "మీ సైన్ ఇన్ రీసెట్ చేయమని MedBridge ప్లాట్‌ఫామ్ అడ్మిన్‌ను అడగండి. కొత్త పాస్‌వర్డ్ పెట్టడానికి వారు మీకు లింక్ పంపగలరు. ఆ తర్వాత మీ ఆథెంటికేటర్ యాప్‌ను మళ్ళీ సెటప్ చేయాలి.",
+    },
+    "hi": {
+        "staff": "अपने क्लिनिक एडमिन से अपना साइन इन रीसेट करने को कहें। वे नया पासवर्ड रखने के लिए आपको लिंक भेज सकते हैं। उसके बाद आप अपना ऑथेंटिकेटर ऐप फिर से सेट करें।",
+        "clinic_admin": "अपने क्लिनिक या संगठन के किसी दूसरे एडमिन से अपना साइन इन रीसेट करने को कहें। अगर कोई दूसरा एडमिन नहीं है, तो MedBridge टीम से कहें। वे नया पासवर्ड रखने के लिए आपको लिंक भेज सकते हैं। उसके बाद आप अपना ऑथेंटिकेटर ऐप फिर से सेट करें।",
+        "platform_admin": "Admin वर्कस्पेस से (Members, Reset sign-in) किसी दूसरे MedBridge प्लेटफ़ॉर्म एडमिन से अपना साइन इन रीसेट करने को कहें। अगर कोई दूसरा प्लेटफ़ॉर्म एडमिन मदद नहीं कर सकता, तो MedBridge के मालिक प्लेटफ़ॉर्म एडमिन रिकवरी प्रक्रिया अपनाते हैं। रीसेट के बाद आप नया पासवर्ड रखें और अपना ऑथेंटिकेटर ऐप फिर से सेट करें।",
+        "platform_team": "किसी MedBridge प्लेटफ़ॉर्म एडमिन से अपना साइन इन रीसेट करने को कहें। वे नया पासवर्ड रखने के लिए आपको लिंक भेज सकते हैं। उसके बाद आप अपना ऑथेंटिकेटर ऐप फिर से सेट करें।",
+    },
+}
+_STAFF_GOOGLE_L = {
+    "te": "మీరు Google తో కొనసాగండి వాడితే, అది ఇంకా పనిచేస్తుంది, ఎప్పుడూ మీ ఆథెంటికేటర్ యాప్‌తో కలిపి.",
+    "hi": "अगर आप Google से जारी रखें इस्तेमाल करते हैं, तो वह अब भी चलता है, हमेशा आपके ऑथेंटिकेटर ऐप के साथ।",
+}
+_STAFF_NOT_YOU_L = {
+    "te": "ఇది మీరు కాకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి. మీ ఖాతాలో ఏమీ మారలేదు.",
+    "hi": "अगर यह आप नहीं थे, तो इस ईमेल को अनदेखा करें। आपके खाते में कुछ नहीं बदला है।",
+}
+_RESET_CODE_L = {
+    "te": (
+        "మీ MedBridge పాస్‌వర్డ్ రీసెట్ చేయండి",
+        "మీ MedBridge పాస్‌వర్డ్ రీసెట్ కోడ్ {code}.\nలేదా ఇదే పరికరంలో ఈ లింక్ తెరవండి: {link}\nకోడ్ ఒక్కసారే పనిచేస్తుంది, {minutes} నిమిషాల్లో ముగుస్తుంది; లింక్ ఒక్కసారే పనిచేస్తుంది, {link_minutes} నిమిషాల్లో ముగుస్తుంది.",
+        "మీరు పాస్‌వర్డ్ రీసెట్ అడగకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి. మీ పాస్‌వర్డ్ మారదు.",
+    ),
+    "hi": (
+        "अपना MedBridge पासवर्ड रीसेट करें",
+        "आपका MedBridge पासवर्ड रीसेट कोड {code} है।\nया इसी डिवाइस पर यह लिंक खोलें: {link}\nकोड एक बार चलता है और {minutes} मिनट में खत्म हो जाता है; लिंक एक बार चलता है और {link_minutes} मिनट में खत्म हो जाता है।",
+        "अगर आपने पासवर्ड रीसेट नहीं माँगा, तो इस ईमेल को अनदेखा करें। आपका पासवर्ड वही रहेगा।",
+    ),
+}
+_SIGNIN_SUBJECT_L = {"te": "మీ MedBridge సైన్ ఇన్ రీసెట్", "hi": "अपना MedBridge साइन इन रीसेट करें"}
+CHANGES_L = {
+    "te": {
+        "password": "మీ పాస్‌వర్డ్ మార్చబడింది",
+        "passkey_added": "పాస్‌కీ (వేలిముద్ర లేదా ముఖంతో సైన్ ఇన్) జోడించబడింది",
+        "passkey_removed": "పాస్‌కీ తీసివేయబడింది",
+        "google_linked": "సైన్ ఇన్ కోసం Google ఖాతా జోడించబడింది",
+        "email_changed": "సైన్ ఇన్ ఈమెయిల్ చిరునామా మార్చబడింది",
+        "recovered": "మీ ఖాతా రికవర్ చేయబడింది, అన్ని పరికరాల నుండి సైన్ అవుట్ చేయబడింది",
+        "authenticator_removed": "ఆథెంటికేటర్ యాప్ తీసివేయబడింది",
+        "staff_reset": "మీ క్లినిక్ అడ్మిన్ మీ సైన్ ఇన్ రీసెట్ చేశారు",
+    },
+    "hi": {
+        "password": "आपका पासवर्ड बदला गया",
+        "passkey_added": "एक पासकी (फ़िंगरप्रिंट या चेहरे से साइन इन) जोड़ी गई",
+        "passkey_removed": "एक पासकी हटाई गई",
+        "google_linked": "साइन इन के लिए एक Google खाता जोड़ा गया",
+        "email_changed": "साइन इन का ईमेल पता बदला गया",
+        "recovered": "आपका खाता रिकवर किया गया और सभी डिवाइस से साइन आउट किया गया",
+        "authenticator_removed": "ऑथेंटिकेटर ऐप हटाया गया",
+        "staff_reset": "आपके क्लिनिक एडमिन ने आपका साइन इन रीसेट किया",
+    },
+}
+FOOTER_L = {
+    "te": "\n\nMedBridge\nఇది ఆటోమేటిక్ సందేశం. దయచేసి జవాబు ఇవ్వకండి.",
+    "hi": "\n\nMedBridge\nयह एक स्वचालित संदेश है। कृपया जवाब न दें।",
+}
+
 # template -> (subject, body); {name} placeholders only from TEMPLATE_PARAMS
 TEMPLATES: dict[str, tuple[str, str]] = {
     "login_code": ("Your MedBridge sign-in code", "Your MedBridge sign-in code is {code}.\nIt works once and expires in {minutes} minutes.\n\n" + _NOT_YOU),
@@ -72,11 +158,20 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "Your MedBridge password reset code is {code}.\nOr open this link on the same device: {link}\nThe code works once and expires in {minutes} minutes; the link works once and expires in {link_minutes} minutes.\n\n"
         "If you did not ask to reset your password, you can ignore this email. Your password stays the same.",
     ),
-    "reset_staff": (
-        "Reset your MedBridge sign-in",
-        "A password reset was asked for this MedBridge account. Clinic staff accounts are reset by your clinic's administrator.\n"
-        "Please ask your clinic admin to reset your sign-in.\n\n" + _NOT_YOU,
+    # M14: an account that resets its own password by email gets the code and the link; one that signs in
+    # with Google too is told it can keep using Google (no new password needed for that).
+    "reset_code_google": (
+        "Reset your MedBridge password",
+        "Your MedBridge password reset code is {code}.\nOr open this link on the same device: {link}\nThe code works once and expires in {minutes} minutes; the link works once and expires in {link_minutes} minutes.\n\n"
+        + _GOOGLE_EN
+        + "\n\nIf you did not ask to reset your password, you can ignore this email. Your password stays the same.",
     ),
+    # M14: accounts that may NOT reset themselves by email (every role with requires_mfa) get no code and no
+    # link, only who can help. One template per kind of account, so a platform admin never reads clinic wording.
+    "reset_staff": ("Reset your MedBridge sign-in", _STAFF_EN + "\n" + _ASK_EN["staff"] + "\n" + _STAFF_GOOGLE_EN + "\n\n" + _STAFF_NOT_YOU_EN),
+    "reset_clinic_admin": ("Reset your MedBridge sign-in", _STAFF_EN + "\n" + _ASK_EN["clinic_admin"] + "\n" + _STAFF_GOOGLE_EN + "\n\n" + _STAFF_NOT_YOU_EN),
+    "reset_platform_admin": ("Reset your MedBridge sign-in", _STAFF_EN + "\n" + _ASK_EN["platform_admin"] + "\n" + _STAFF_GOOGLE_EN + "\n\n" + _STAFF_NOT_YOU_EN),
+    "reset_platform_team": ("Reset your MedBridge sign-in", _STAFF_EN + "\n" + _ASK_EN["platform_team"] + "\n" + _STAFF_GOOGLE_EN + "\n\n" + _STAFF_NOT_YOU_EN),
     "account_changed": (
         "Your MedBridge account was changed",
         "This is to let you know: {what} on your MedBridge account.\n\n"
@@ -124,6 +219,54 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "अगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।\nये ईमेल बंद करने के लिए: {optout}",
     ),
 }
+# M14: Telugu and Hindi recovery emails (key + "_te" / "_hi"; same parameters as the English one)
+LANGS = ("en", "te", "hi")
+LOCALIZED = (
+    "reset_code",
+    "reset_code_google",
+    "reset_staff",
+    "reset_clinic_admin",
+    "reset_platform_admin",
+    "reset_platform_team",
+    "recovery_requested",
+    "recovery_code",
+    "account_changed",
+)
+for _l in ("te", "hi"):
+    _s, _b, _ign = _RESET_CODE_L[_l]
+    TEMPLATES[f"reset_code_{_l}"] = (_s, _b + "\n\n" + _ign)
+    TEMPLATES[f"reset_code_google_{_l}"] = (_s, _b + "\n\n" + _GOOGLE_L[_l] + "\n\n" + _ign)
+    for _kind in ("staff", "clinic_admin", "platform_admin", "platform_team"):
+        TEMPLATES[f"reset_{_kind}_{_l}"] = (_SIGNIN_SUBJECT_L[_l], _STAFF_L[_l] + "\n" + _ASK_L[_l][_kind] + "\n" + _STAFF_GOOGLE_L[_l] + "\n\n" + _STAFF_NOT_YOU_L[_l])
+TEMPLATES["recovery_requested_te"] = (
+    "MedBridge ఖాతా రికవరీ అభ్యర్థన",
+    "రెండో సైన్ ఇన్ దశ లేకుండా మీ MedBridge ఖాతాను రికవర్ చేయమని ఎవరో అడిగారు.\nమీ భద్రత కోసం ఇది {hours} గంటల తర్వాత మాత్రమే పూర్తవుతుంది. అప్పటివరకు ఏమీ మారదు.\nఇది మీరు కాకపోతే, ఇప్పుడే రద్దు చేయండి: {link}",
+)
+TEMPLATES["recovery_requested_hi"] = (
+    "MedBridge खाता रिकवरी का अनुरोध",
+    "किसी ने दूसरे साइन इन चरण के बिना आपका MedBridge खाता रिकवर करने को कहा।\nआपकी सुरक्षा के लिए यह {hours} घंटे बाद ही पूरा होगा। तब तक कुछ नहीं बदलेगा।\nअगर यह आप नहीं थे, तो अभी रद्द करें: {link}",
+)
+TEMPLATES["recovery_code_te"] = ("మీ MedBridge ఖాతా రికవరీ పూర్తి చేయండి", "మీ MedBridge రికవరీ కోడ్ {code}.\nఇది ఒక్కసారే పనిచేస్తుంది, {minutes} నిమిషాల్లో ముగుస్తుంది.\n\n" + _NOT_YOU_L["te"])
+TEMPLATES["recovery_code_hi"] = (
+    "अपना MedBridge खाता रिकवरी पूरा करें",
+    "आपका MedBridge रिकवरी कोड {code} है।\nयह एक बार चलता है और {minutes} मिनट में खत्म हो जाता है।\n\n" + _NOT_YOU_L["hi"],
+)
+TEMPLATES["account_changed_te"] = (
+    "మీ MedBridge ఖాతా మార్చబడింది",
+    "మీకు తెలియజేయడానికి: మీ MedBridge ఖాతాలో {what}.\n\nఇది మీరు కాకపోతే, ఇప్పుడే మీ పాస్‌వర్డ్ రీసెట్ చేసి, మీ క్లినిక్‌కు చెప్పండి. మీ ఖాతా సెట్టింగ్స్ నుండి అన్ని పరికరాల నుండి సైన్ అవుట్ కూడా చేయవచ్చు.",
+)
+TEMPLATES["account_changed_hi"] = (
+    "आपका MedBridge खाता बदला गया",
+    "आपकी जानकारी के लिए: आपके MedBridge खाते में {what}।\n\nअगर यह आप नहीं थे, तो अभी अपना पासवर्ड रीसेट करें और अपने क्लिनिक को बताएँ। आप अपने खाते की सेटिंग से सभी डिवाइस से साइन आउट भी कर सकते हैं।",
+)
+
+
+def localized(template: str, lang: str | None) -> str:
+    """The template in the person's language (en, te, hi); English when there is no version in that language."""
+    key = f"{template}_{lang}"
+    return key if lang in ("te", "hi") and template in LOCALIZED and key in TEMPLATES else template
+
+
 TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "login_code": frozenset({"code", "minutes"}),
     "register_code": frozenset({"code", "link", "minutes", "link_minutes"}),
@@ -132,7 +275,11 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "application_approved": frozenset({"link", "days", "role"}),
     "application_approved_existing": frozenset({"link", "role"}),
     "reset_code": frozenset({"code", "link", "minutes", "link_minutes"}),
+    "reset_code_google": frozenset({"code", "link", "minutes", "link_minutes"}),
     "reset_staff": frozenset(),
+    "reset_clinic_admin": frozenset(),
+    "reset_platform_admin": frozenset(),
+    "reset_platform_team": frozenset(),
     "account_changed": frozenset({"what"}),
     "recovery_requested": frozenset({"hours", "link"}),
     "recovery_code": frozenset({"code", "minutes"}),
@@ -143,6 +290,9 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "rx_ready_te": frozenset({"link", "optout"}),
     "rx_ready_hi": frozenset({"link", "optout"}),
 }
+for _t in LOCALIZED:
+    for _l in ("te", "hi"):
+        TEMPLATE_PARAMS[f"{_t}_{_l}"] = TEMPLATE_PARAMS[_t]
 RX_TEMPLATES = {"en": "rx_ready", "te": "rx_ready_te", "hi": "rx_ready_hi"}
 # "account_changed" may say only one of these (no free text)
 CHANGES = {
@@ -155,6 +305,7 @@ CHANGES = {
     "authenticator_removed": "the authenticator app was removed",
     "staff_reset": "your clinic admin reset your sign-in",
 }
+ALL_CHANGE_TEXTS = frozenset(CHANGES.values()) | {v for d in CHANGES_L.values() for v in d.values()}
 APPOINTMENT_KINDS = {"booked": "booked", "changed": "changed", "cancelled": "cancelled"}
 AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values())
 # the only extra headers a caller may add (RFC 8058 one-click unsubscribe), each a single https URL line
@@ -180,14 +331,15 @@ def render(template: str, params: dict) -> tuple[str, str]:
             raise EmailUnavailable("bad_template_params")
         if k in ("minutes", "link_minutes", "hours", "days") and not re.fullmatch(r"\d{1,4}", v):
             raise EmailUnavailable("bad_template_params")
-        if k == "what" and v not in CHANGES.values():
+        if k == "what" and v not in ALL_CHANGE_TEXTS:
             raise EmailUnavailable("bad_template_params")
         if k == "kind" and v not in APPOINTMENT_KINDS.values():
             raise EmailUnavailable("bad_template_params")
         if k == "when" and not re.fullmatch(r"[0-9A-Za-z ,:()+-]{4,60}", v):
             raise EmailUnavailable("bad_template_params")
     subject, body = TEMPLATES[template]
-    return subject, body.format(**{k: str(v) for k, v in params.items()}) + FOOTER
+    lang = template.rsplit("_", 1)[1] if template.rsplit("_", 1)[0] in LOCALIZED else "en"
+    return subject, body.format(**{k: str(v) for k, v in params.items()}) + FOOTER_L.get(lang, FOOTER)
 
 
 @dataclass
