@@ -46,11 +46,15 @@ async function closeOverlays(page: Page) {
   for (const p of page.context().pages()) if (p !== page) await p.close();
 }
 
-/** Every primary button of the screen (the burgundy buttons of the design system), not in the navigation. */
-function primaries(page: Page): Locator {
-  return page.getByTestId("public-demo-main").locator('button[class*="bg-[#800020]"]:visible, a[class*="bg-[#800020]"][href^="#"]:visible').filter({ hasNot: page.getByTestId("ws-nav") });
+/** Every button, tab and in-page link of the screen (not the workspace navigation, not the Demo sign-in bar,
+ * not the header's language and notices controls, which the other tests and the crawl's navigation cover). */
+function clickables(page: Page): Locator {
+  return page
+    .getByTestId("public-demo-main")
+    .locator('button:visible, [role="tab"]:visible, a[href^="#"]:visible, summary:visible')
+    .and(page.locator(':not([data-testid="ws-nav"] *):not([data-testid="demo-ws-switcher"] *):not([data-testid="ws-nav-more"])'));
 }
-
+const PER_SCREEN = 8;
 /** Opens nav item `id` (and, when given, the group tab `child`) from a fresh press of the navigation. */
 async function goTo(page: Page, id: string, child?: string) {
   await press(page, page.getByTestId("ws-nav").locator(`[data-testid="ws-nav-${id}"][data-nav-item]`).first());
@@ -68,15 +72,17 @@ async function crawlScreen(page: Page, g: Awaited<ReturnType<typeof guard>>, id:
   const where = `${id}${child ? `/${child}` : ""}`;
   await expectScreen(page, where);
   expectClean(g, where);
-  const labels = (await primaries(page).allInnerTexts()).map((s) => s.trim());
+  // external links (sources) open in a new tab and are not followed: the guard would stop them anyway
+  for (const a of await page.getByTestId("public-demo-main").locator('a[href^="http"]:visible').all()) await expect(a, `${where}: external link`).toHaveAttribute("target", "_blank");
+  const labels = (await clickables(page).evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") || e.textContent || "").trim()))).filter((l) => l && !/^(english|తెలుగు|हिंदी)$/i.test(l));
   const pressed = new Set<string>();
-  for (let i = 0; i < labels.length && pressed.size < 6; i++) {
+  for (let i = 0; i < labels.length && pressed.size < PER_SCREEN; i++) {
     const label = labels[i];
     if (!label || SKIP.test(label) || pressed.has(label)) continue;
     pressed.add(label);
     await goTo(page, id, child);
     await expectScreen(page, where);
-    const b = primaries(page).filter({ hasText: label }).first();
+    const b = clickables(page).filter({ hasText: label }).or(clickables(page).and(page.getByLabel(label, { exact: true }))).first();
     if (!(await b.isVisible().catch(() => false)) || (await b.isDisabled().catch(() => true))) continue;
     await b.click();
     log.push(`${where}: pressed "${label}"`);
@@ -86,7 +92,7 @@ async function crawlScreen(page: Page, g: Awaited<ReturnType<typeof guard>>, id:
     expectClean(g, `${where} "${label}"`);
     await closeOverlays(page);
   }
-  log.push(`${where}: screen ok, ${pressed.size} primary buttons`);
+  log.push(`${where}: screen ok, ${pressed.size} of ${labels.length} controls pressed`);
   return pressed.size;
 }
 
@@ -114,7 +120,7 @@ test.describe("public demo", () => {
   });
 
   for (const c of CHOICES) {
-    test(`${c.id}: every navigation item, group tab and primary button works, with no request outside the demo`, async ({ page }) => {
+    test(`${c.id}: every navigation item, group tab and button works, with no request outside the demo`, async ({ page }) => {
       const g = await guard(page);
       const t0 = Date.now();
       await openWorkspace(page, c.id);
@@ -137,9 +143,9 @@ test.describe("public demo", () => {
           screens++;
         }
       }
-      console.log(`[crawl ${c.id}] ${screens} screens, ${buttons} primary buttons\n  ${log.join("\n  ")}`);
+      console.log(`[crawl ${c.id}] ${screens} screens, ${buttons} controls\n  ${log.join("\n  ")}`);
       expect(screens).toBe(items.reduce((n, it) => n + 1 + it.children.length, 0));
-      expect(buttons, "primary buttons pressed").toBeGreaterThan(0);
+      expect(buttons, "controls pressed").toBeGreaterThan(0);
       // the workspace's own language choice: the banner follows it
       expectClean(g, `${c.id} end`);
       await expect(page).toHaveURL(/^http:\/\/127\.0\.0\.1:\d+\//);

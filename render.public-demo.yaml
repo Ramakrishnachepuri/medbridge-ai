@@ -1,0 +1,66 @@
+# M14 public demo (owner 2026-12-23): medbridge-demo, a free Render Static Site. Reference only: the owner creates
+# the service by hand in the dashboard (docs/handover/PUBLIC-DEMO.md section 4); this file records the exact
+# settings and is checked by backend/tests_render/test_render_public_demo_yaml.py. It is NOT render.production.yaml
+# and NOT render.review.yaml, and syncing it as a Blueprint is not needed.
+#
+#   * Static Sites are free on Render (no plan key, no disk, no server, no database, no environment secrets).
+#   * The demo runs entirely in the visitor's browser (PGlite in a Web Worker) with made-up data. It has no /api/
+#     route and no rewrite to any API: it cannot reach the production API or database.
+#   * The page's own CSP (a <meta> tag, src/build/publicDemo.ts) allows connect-src 'self' only; the header below
+#     repeats it and adds frame-ancestors, which a <meta> policy cannot carry.
+#   * Address: https://medbridge-demo.onrender.com (Render adds a suffix if the name is taken). A custom domain
+#     such as demo.rsprsai.com is optional (one CNAME to the onrender.com address), not required.
+services:
+  - type: web
+    name: medbridge-demo
+    runtime: static
+    branch: saas-m14-demo # or saas-m14 once saas-m14-demo is merged into it
+    autoDeployTrigger: commit
+    rootDir: frontend
+    buildFilter:
+      paths: ["frontend/**", "data/**", "db/**"]
+    buildCommand: npm ci && npm run build:public-demo
+    staticPublishPath: ./dist-public-demo
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    headers:
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex, nofollow, noarchive
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), geolocation=(), microphone=(self), payment=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'"
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+    routes:
+      # One page with hash addresses (#/w/doctor); any other path shows that page too (no 404 dead end).
+      - type: rewrite
+        source: /*
+        destination: /index.html

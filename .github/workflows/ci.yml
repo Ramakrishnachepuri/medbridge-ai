@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite, saas-m9-tz, saas-m9-ui2, saas-m9-offline, saas-m9-parity, saas-m10-p1, saas-m10-auth, saas-m10-p2]  # SaaS branches added on those branches only
+    branches: [main, enhance-v2, saas-foundation, saas-m2, saas-hardening, saas-review, saas-m4, saas-m5, saas-m6, saas-m7, saas-m8, saas-m9, saas-m9-v111, saas-m9-reports, saas-m9-int, saas-m9-restore, saas-m9-sec, saas-m9-ui, saas-m9-askv, saas-m9-revoke, saas-m9-session, saas-m9-final, saas-m9-samesite, saas-m9-tz, saas-m9-ui2, saas-m9-offline, saas-m9-parity, saas-m10-p1, saas-m10-auth, saas-m10-p2, saas-m14-demo]  # SaaS branches added on those branches only
   pull_request:
   workflow_dispatch:
 
@@ -602,6 +602,58 @@ jobs:
         if: always() # CI diagnostics: also on a timeout; a green run uploads only the step logs
         with:
           name: playwright-traces-saas-iphone-a${{ github.run_attempt }}
+          path: |
+            frontend/test-results/
+            frontend/pw-logs/
+          retention-days: 7
+
+  e2e-public-demo:
+    # M14 (owner 2026-12-23): the public, no sign-up demo (build:public-demo, its own origin) and the landing page's
+    # Try the demo button (build:demo with VITE_PUBLIC_DEMO_URL). The crawl presses every navigation item, group tab
+    # and button of the five workspaces and fails on any console error, any request outside the demo's origin or
+    # to /api/, and any blank screen. Every browser project: Chromium, Pixel 7 and Firefox; WebKit and iPhone 13.
+    name: Playwright public demo (${{ matrix.browsers }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [frontend]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browsers: chromium,mobile,firefox
+            install: chromium firefox
+          - browsers: webkit,iphone
+            install: webkit
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Production build with the demo button (check-bundle production root-landing keeps the demo code out)
+        run: npm run build:demo
+        env:
+          VITE_PUBLIC_DEMO_URL: http://127.0.0.1:4191/
+      - name: Public demo build (check-bundle demo and check-public-demo)
+        run: npm run build:public-demo
+      - name: Bundle guard rejects the public demo in a production check (negative control)
+        run: "! node scripts/check-bundle.mjs dist-public-demo production"
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: ${{ matrix.install }}
+      - name: Public demo crawl and landing button
+        env:
+          PW_OUTPUT_DIR: test-results/public-demo
+        run: set -o pipefail; mkdir -p pw-logs; PW_BROWSERS=${{ matrix.browsers }} npm run test:e2e:public-demo 2>&1 | tee pw-logs/public-demo.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-traces-public-demo-${{ strategy.job-index }}-a${{ github.run_attempt }}
           path: |
             frontend/test-results/
             frontend/pw-logs/
