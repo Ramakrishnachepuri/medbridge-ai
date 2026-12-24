@@ -207,7 +207,11 @@ def test_approved_clinic_for_an_existing_account_gets_the_clinic_admin_role_at_o
     assert c.post("/api/v2/applications/clinic", json=clinic(email)).status_code == 202
     s = admin(c)
     aid = s.get("/api/v2/admin/applications").json()["items"][0]["id"]
-    d = s.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()
+    # M15 (0056): a clinic needs two different platform admins; the first approval gives nothing yet
+    first = s.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()
+    assert (first["status"], first["first_approval"], first["next"]) == ("pending", True, "second_admin_needed")
+    s2 = Session(c, "padmin2", T["platform"]).mfa()
+    d = s2.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()
     assert (d["role"], d["membership"], d["invitation"], d["existing_account"], d["next"]) == ("tenant_admin", True, False, True, "membership_active_email_sent")
     assert captured(c, email)["template"] == "application_approved_existing"
     uid = owner.execute("SELECT id::text FROM mb.users WHERE email = %s", (email,)).fetchone()[0]

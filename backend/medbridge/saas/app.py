@@ -376,6 +376,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             rows = cur.fetchall()
             cur.execute("SELECT bool_or(r.requires_mfa) AS need FROM memberships m JOIN roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active'", (p.user_id,))
             need = bool(cur.fetchone()["need"])
+            notice = s.env == "prod" and pilot.notice_required(cur, p.user_id)  # M15: the pilot notice comes first
+        if notice:
+            raise Problem(403, "pilot_notice_required", "Please read and accept the pilot notice first.")
         if not rows:
             raise Problem(403, "not_a_member", "You are not a member of this organisation.")
         if any(r["tenant_status"] != "active" for r in rows):  # M4: a suspended organisation is closed to its members
@@ -399,8 +402,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         with tx("mb_auth") as cur:
             cur.execute("SELECT 1 FROM memberships WHERE user_id = %s AND status = 'active' LIMIT 1", (p.user_id,))
             has_role = cur.fetchone() is not None
+            notice = not has_role and s.env == "prod" and pilot.notice_required(cur, p.user_id)
         if has_role:
             return context(p, x_mb_tenant, x_mb_break_glass)
+        if notice:
+            raise Problem(403, "pilot_notice_required", "Please read and accept the pilot notice first.")
         return Ctx(p, PLATFORM_TENANT, (), False)
 
     def fresh_identity(c: Ctx, action: str) -> None:
@@ -920,7 +926,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- clinic and admin workspace (M4) ----------------
     from . import admin
 
-    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up, invitee=invitee_context))
+    hooks: dict = {}  # M15: filled once accounts.register has run (the Resend path of Members, Invite)
+
+    def member_email(*a, **k):
+        acct_hooks = hooks.get("acct")
+        return acct_hooks.member_invite(*a, **k) if acct_hooks and acct_hooks.member_invite else None
+
+    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up, invitee=invitee_context, member_email=member_email))
 
     # ---------------- patient and family workspace (M5) ----------------
     from . import patient
@@ -946,6 +958,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     acct = accounts.register(app, accounts.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, principal=principal, step_up=step_up, audit=audit))
     sched = scheduling.register(app, scheduling.Helpers(s=s, flags=flags, provider=provider, mailer=mailer, context=context, require_mfa=require_mfa))
     patient_helpers.sched = sched
+    hooks["acct"] = acct
 
     # ---------------- M12: Work with Us / Partner with Us applications (flags, off by default) ----------------
     from . import applications
@@ -963,6 +976,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     onboarding_docs.register(
         app, onboarding_docs.Helpers(s=s, flags=flags, principal=principal, context=context, require_mfa=require_mfa, is_verification=verification.is_verification)
     )
+
+    # ---------------- M15: the invite-only pilot (notice, revoke; flag off by default) ----------------
+    from . import pilot
+
+    pilot.register(app, pilot.Helpers(s=s, flags=flags, provider=provider, principal=principal, context=context, require_mfa=require_mfa, step_up=step_up))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

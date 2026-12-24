@@ -236,6 +236,7 @@ class AccountHooks:
     """What other route modules may use from here (M12: the way in after an approved application)."""
 
     approved_invite: Callable
+    member_invite: Callable | None = None  # M15: admin.py Members, Invite through the Resend sender
 
 
 @dataclass
@@ -257,6 +258,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
     # registration flag): on production sign-in is always on while registration stays off. The routes that
     # mail a code or a link (forgot, recovery, email change, staff reset) also need an email sender.
     email_on = F.sign_in and F.email
+    # M15: on production a clinic admin's member invitation (admin.py) emails a single-use link through the
+    # Resend sender; the invitee creates the account from it even with public registration off.
+    staff_links = S.env == "prod" and F.email and not F.accounts
 
     def ip_of(request: Request) -> str:
         return client_ip.of(request, S)
@@ -530,6 +534,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             with tx("mb_auth") as cur:
                 P._audit(cur, "user.register", None, "denied", {"reason": "patient_onboarding_closed"})
             raise patients_closed()
+        if S.env == "prod" and F.invite_pilot and not F.pilot_allows(email):
+            # M15: while the invite-only pilot is on, every new production account (patient, family, applicant,
+            # invited staff) must be on the pilot list; after its end date no new account is made at all
+            with tx("mb_auth") as cur:
+                P._audit(cur, "user.register", None, "denied", {"reason": "pilot_closed", "kind": kind})
+            raise fail("registration_closed", 403, "Creating a new account is not open right now.")
         try:
             return _create_patient_account(email, display, pw_hash, google, kind)
         except psycopg.errors.UniqueViolation:  # the address (or Google account) was taken a moment ago
@@ -541,8 +551,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 # M14: an account made in the production patient sign-up test window is a test account
-                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts)),
+                # M15: a pilot account is a real account (not synthetic)
+                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts and not F.pilot_allows(email))),
             )
+            if S.env == "prod" and F.pilot_allows(email):
+                # M15: the pilot marker; the pilot notice must be accepted before any workspace opens (pilot.py)
+                cur.execute("INSERT INTO mb_auth.pilot_accounts (user_id, kind) VALUES (%s, %s)", (uid, kind))
             # roles never come from registration or Google: a patient on the platform tenant, no records. A staff
             # invitation makes an account with no role at all; the clinic's member invitation gives the role.
             if kind not in ROLELESS:
@@ -671,11 +685,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         return session(uid, body.device_label or label, ip, aal, f"{first}+{method}", True, request)
 
     # ================================================== registration (PUBLIC_REGISTRATION invite | public)
-    signup_on = F.accounts or F.patient_signup_test  # M14: the allow-listed patient sign-up test window (production)
+    signup_on = F.accounts or F.patient_signup_test or F.invite_pilot or staff_links  # M14 test window, M15 pilot and member invitations
+    STAFF_INVITE_GONE = "This invitation was already used or has expired."
 
     @when(signup_on, app.post("/api/v2/auth/register/start", status_code=202))
     def register_start(body: RegisterStart, request: Request):
-        gate(F.accounts or F.patient_test_open)
+        gate(F.accounts or F.patient_test_open or F.pilot_open or (staff_links and bool(body.invite.strip())))
         ip = ip_of(request)
         email = valid_email(body.email)
         if not body.accept_terms:
@@ -690,13 +705,21 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         with tx("mb_auth") as cur:
             P._limit(cur, "reg_start_ip", ip)
             P._limit(cur, "reg_start_email", email)
-            inv = invite_ok(cur, body.invite, email) if F.accounts else None
+            inv = invite_ok(cur, body.invite, email) if (F.accounts or staff_links) else None
             if F.registration == "invite" and not inv:
                 raise fail("invite_required", 403, "Creating an account needs an invitation right now.")
+            if staff_links and body.invite.strip() and not (inv and kind_of(inv["extra"]) == "staff"):
+                raise fail("invite_required", 403, STAFF_INVITE_GONE)  # M15: only a staff member invitation opens this
             kind = kind_of(inv["extra"]) if inv else "patient"
-            if kind != "staff" and not F.patient_signup_allows(email):
+            pilot_quiet = F.pilot_open and not F.patient_signup_allows(email)
+            if kind != "staff" and not F.patient_signup_allows(email) and not pilot_quiet:
                 P._audit(cur, "register.start", None, "denied", {"reason": "patient_onboarding_closed"})
                 raise patients_closed()
+            if pilot_quiet or (kind == "staff" and S.env == "prod" and F.invite_pilot and not F.pilot_allows(email)):
+                # M15: an address that is not on the pilot list gets the same neutral answer as a listed one and
+                # no email (so the answer never tells whether an address is on the list); nothing is stored
+                P._audit(cur, "register.start", None, "denied", {"reason": "pilot_not_listed"})
+                return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
             cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
             found = cur.fetchone()
             exists = found is not None
@@ -720,13 +743,16 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     @when(signup_on, app.post("/api/v2/auth/register/verify", status_code=201))
     def register_verify(body: CodeOrLink, request: Request):
-        gate(F.accounts or F.patient_test_open)
+        gate(F.accounts or F.patient_test_open or F.pilot_open or staff_links)
         same_site(request)
         ip = ip_of(request)
         with tx("mb_auth") as cur:
             t = check_token(cur, "register", body.flow_id, body.code, body.link, ip)
             inv_id = (t["extra"] or {}).get("invite_id")
-            if F.registration == "invite":
+            staff_link = staff_links and kind_of(t["extra"]) == "staff" and bool(inv_id)
+            if not (F.accounts or F.patient_test_open or F.pilot_open or staff_link):
+                raise fail("not_found", 404, "not_found")
+            if F.registration == "invite" or staff_link:  # M15: the member invitation link is single use
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s AND purpose = 'invite' AND consumed_at IS NULL RETURNING id", (inv_id,))
                 if not inv_id or not cur.fetchone():
                     raise fail("invite_required", 403, "This invitation was already used or has expired.")
@@ -1102,7 +1128,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             return "not_sent"
         if existing:
             return "sent" if send(email, "application_approved_existing", {"link": f"{F.app_base_url}/signin.html", "role": words}) else "not_sent"
-        if not F.accounts:
+        if not (F.accounts or staff_links):
             return "not_sent"
         token = secrets.token_urlsafe(24)
         with tx("mb_auth") as cur:
@@ -1113,6 +1139,50 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
             P._audit(cur, "registration.invite", None, details={"kind": "staff", "via": "application"})
         return "sent" if send(email, "application_approved", {"link": link_for("create", token, "admin.html"), "days": INVITE_DAYS, "role": words}) else "not_sent"
+
+    # ================================================== M15: a clinic admin's member invitation by email
+    MEMBER_ROLE_L = {
+        "en": {"doctor": "a doctor", "doctor_assistant": "a doctor's assistant", "front_desk": "front desk staff", "tenant_admin": "a clinic admin", "billing_admin": "a billing admin"},
+        "te": {"doctor": "డాక్టర్", "doctor_assistant": "డాక్టర్ సహాయకుడు", "front_desk": "ఫ్రంట్ డెస్క్ సిబ్బంది", "tenant_admin": "క్లినిక్ అడ్మిన్", "billing_admin": "బిల్లింగ్ అడ్మిన్"},
+        "hi": {"doctor": "डॉक्टर", "doctor_assistant": "डॉक्टर के सहायक", "front_desk": "फ्रंट डेस्क स्टाफ़", "tenant_admin": "क्लिनिक एडमिन", "billing_admin": "बिलिंग एडमिन"},
+    }
+
+    def member_invite(email: str, clinic: str, role: str, days: int, lang: str = "", probe: bool = False) -> str | None:
+        """Send a member invitation through the Resend sender (production). None: not this path (dev, test and
+        review keep the invitation adapter). "sent" or "not_sent"; "not_listed" while the pilot is on and the
+        address is not on the pilot list (the invitation could not be used). A person with no account gets a
+        single-use staff link (7 days at most, never longer than the invitation) that creates a roleless
+        account even with registration off; the role comes when they accept the invitation."""
+        if S.env != "prod" or not F.email:
+            return None
+        if probe:  # admin.py asks only whether this path is on
+            return "on"
+        email = email.strip().lower()
+        if not M.accepts(email):
+            return "not_sent"
+        lang = lang if lang in ("te", "hi") else "en"
+        words = MEMBER_ROLE_L[lang].get(role) or MEMBER_ROLE_L["en"].get(role) or "a staff member"
+        clinic = " ".join(clinic.split())[:120] or "Your clinic"
+        days = max(1, min(int(days), INVITE_DAYS))
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
+            existing = cur.fetchone() is not None
+            # no audit row here: the caller (admin.py) holds the audit chain in its own transaction and audits
+            # member.invite_email with the outcome (a second connection writing audit_log would wait on it)
+            if not existing and F.invite_pilot and not F.pilot_allows(email):
+                return "not_listed"
+            if not existing:
+                token = secrets.token_urlsafe(24)
+                cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'invite' AND email = %s AND consumed_at IS NULL", (email,))
+                cur.execute(
+                    "INSERT INTO mb_auth.email_tokens (purpose, email, link_hash, expires_at, extra) VALUES ('invite', %s, %s, now() + make_interval(days => %s), %s::jsonb)",
+                    (email, sha(token), days, json.dumps({"kind": "staff", "via": "member_invitation"})),
+                )
+        if existing:
+            ok = send(email, localized("member_invite_existing", lang), {"link": f"{F.app_base_url}/signin.html", "days": days, "clinic": clinic, "role": words})
+        else:
+            ok = send(email, localized("member_invite", lang), {"link": link_for("create", token, "admin.html"), "days": days, "clinic": clinic, "role": words})
+        return "sent" if ok else "not_sent"
 
     # ================================================== Continue with Google (GOOGLE_SIGNIN)
     from .idtoken import GoogleTokenError, GoogleVerifier
@@ -1212,17 +1282,18 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 P._audit(cur, "login.google", None, "success", {"applicant": intent})
             uid = create_patient_account(email, claims["name"], None, claims, "applicant")
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
-        if not F.accounts and F.patient_test_open and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
+        if not F.accounts and (F.patient_test_open or F.pilot_open) and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
             # M14: the production patient sign-up test window (allow-listed address only; Google verified the email)
             with tx("mb_auth") as cur:
                 if not accept_terms:
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
-                P._audit(cur, "login.google", None, "success", {"patient_signup_window": True})
+                P._audit(cur, "login.google", None, "success", {"pilot": True} if F.pilot_open else {"patient_signup_window": True})
             uid = create_patient_account(email, claims["name"], None, claims, "patient")
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
         with tx("mb_auth") as cur:
             inv = invite_ok(cur, invite, email)
-            if F.registration == "off" or (F.registration == "invite" and not inv):
+            staff_link = staff_links and bool(inv) and kind_of(inv["extra"]) == "staff"  # M15: a member invitation link
+            if (F.registration == "off" and not staff_link) or (F.registration == "invite" and not inv):
                 raise fail("registration_closed", 403, "Creating a new account is not open right now.")
             kind = kind_of(inv["extra"]) if inv else "patient"
             if kind != "staff" and not F.patient_accounts:
@@ -1553,4 +1624,4 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         notify(p.user_id, "passkey_removed")
         return {"ok": True}
 
-    return AccountHooks(approved_invite=approved_invite)
+    return AccountHooks(approved_invite=approved_invite, member_invite=member_invite)

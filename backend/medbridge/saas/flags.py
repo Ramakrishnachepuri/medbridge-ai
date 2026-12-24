@@ -62,6 +62,21 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   Google) until SAAS_ONBOARDING_UNTIL (both required, same rules as above). Such an
                                   account is marked synthetic (a test account). Every other address gets the usual
                                   "not open" answer. auth/options says patient_signup_window (never the list).
+    M15 (owner, 2026-12-24): a small invite-only pilot on production (owner's family, friends, family doctor):
+    SAAS_FLAG_INVITE_PILOT        off | on          production only, off, pinned off in render.production.yaml. Only the
+                                  addresses on SAAS_PILOT_ALLOWED_EMAILS can create an account: a patient or family
+                                  member (email + password with an emailed code, or Continue with Google), a doctor or
+                                  clinic applicant (Apply with Google; two-admin verification still applies) or a
+                                  member invited by a clinic admin. Every other address gets the usual "not open"
+                                  answer. Pilot accounts are real (not synthetic) and must accept the pilot notice
+                                  (pilot.py) before any workspace opens; AI features stay off for them. Needs an email
+                                  sender; refused together with real patient onboarding, the patient sign-up test
+                                  window or the professional onboarding window (the pilot replaces both windows).
+    SAAS_PILOT_ALLOWED_EMAILS     comma list of exact email addresses (required and non-empty with the pilot on).
+                                  Never shown in auth/options, a log or an error.
+    SAAS_PILOT_UNTIL              optional ISO time with a zone, in the future (no 24-hour limit). After it no new pilot
+                                  account can be made (existing ones keep working until a platform admin revokes them);
+                                  a restart with the flag on and a passed end time is refused.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -164,16 +179,34 @@ class Flags:
     onboarding_allowed_emails: frozenset = field(default_factory=frozenset, repr=False)  # M14 SAAS_ONBOARDING_ALLOWED_EMAILS
     onboarding_until: float = 0.0  # M14 SAAS_ONBOARDING_UNTIL as a UTC epoch (0 = not set)
     patient_signup_test: bool = False  # M14 SAAS_FLAG_PATIENT_SIGNUP_TEST (production only, off by default)
+    invite_pilot: bool = False  # M15 SAAS_FLAG_INVITE_PILOT (production only, off by default)
+    pilot_allowed_emails: frozenset = field(default_factory=frozenset, repr=False)  # M15 SAAS_PILOT_ALLOWED_EMAILS
+    pilot_until: float = 0.0  # M15 SAAS_PILOT_UNTIL as a UTC epoch (0 = no end date)
+
+    @property
+    def pilot_open(self) -> bool:
+        """M15: production, the invite-only pilot on, real patient onboarding off, and its end date (if any) not passed."""
+        import time
+
+        return self.env == "prod" and self.invite_pilot and not self.real_patient_onboarding and (self.pilot_until == 0.0 or self.pilot_until > time.time())
+
+    def pilot_allows(self, email: str) -> bool:
+        """M15: may an account be made for this address in the pilot? Open pilot and on the pilot list."""
+        return self.pilot_open and email.strip().lower() in self.pilot_allowed_emails
 
     @property
     def onboarding_open(self) -> bool:
         """M14: professional onboarding is on AND its window (SAAS_ONBOARDING_UNTIL, when set) has not ended."""
         import time
 
+        if self.invite_pilot:  # M15: the pilot opens Apply with Google for the pilot list only
+            return self.pilot_open
         return self.professional_onboarding and (self.onboarding_until == 0.0 or self.onboarding_until > time.time())
 
     def onboarding_allows(self, email: str) -> bool:
         """M14: may this Google account start an application? Open window, and on the allow-list when there is one."""
+        if self.invite_pilot:  # M15: in the pilot the doctor and clinic applicants come from the pilot list
+            return self.pilot_allows(email)
         return self.onboarding_open and (not self.onboarding_allowed_emails or email.strip().lower() in self.onboarding_allowed_emails)
 
     @property
@@ -186,7 +219,7 @@ class Flags:
     def patient_signup_allows(self, email: str) -> bool:
         """M14: may a new patient account be made for this address? Always outside production and with real
         patient onboarding on; otherwise only an allow-listed address inside the test window."""
-        return self.patient_accounts or (self.patient_test_open and email.strip().lower() in self.onboarding_allowed_emails)
+        return self.patient_accounts or (self.patient_test_open and email.strip().lower() in self.onboarding_allowed_emails) or self.pilot_allows(email)
 
     @property
     def applications(self) -> bool:
@@ -230,6 +263,8 @@ class Flags:
             "patient_onboarding": self.patient_accounts,
             # M14: a time-boxed, allow-listed patient sign-up test window is open (never the list itself)
             "patient_signup_window": self.patient_test_open,
+            # M15: the invite-only pilot is open (never the list); the sign-in page then offers Create an account
+            "invite_pilot": self.pilot_open,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -237,7 +272,7 @@ class Flags:
             "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
             "professional_onboarding": self.onboarding_open,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
-            "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until else None,
+            "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
 
     def rx_view(self) -> dict:
@@ -318,6 +353,36 @@ def _onboarding_window(env: str, on: bool, raw_emails: str, raw_until: str, now:
 _ADDR_RE = re.compile(r"^[^@\s,]+@[^@\s,]+\.[^@\s,]+$")
 
 
+def _pilot(env: str, on: bool, raw_emails: str, raw_until: str, now: float | None = None) -> tuple[frozenset, float]:
+    """M15: the pilot list and its optional end date. With the pilot on: production only, a non-empty list, and an
+    end date (when set) in the future. No 24-hour limit (the pilot runs for weeks). Fail closed."""
+    import time
+    from datetime import datetime
+
+    emails = [e.strip().lower() for e in raw_emails.split(",") if e.strip()]
+    for e in emails:
+        if not _ADDR_RE.match(e) or len(e) > 254:
+            raise FlagError("SAAS_PILOT_ALLOWED_EMAILS: a comma list of exact email addresses")
+    if not on:
+        return frozenset(emails), 0.0
+    if env != "prod":
+        raise FlagError("SAAS_FLAG_INVITE_PILOT is for production only (dev, test and review already allow synthetic people)")
+    if not emails:
+        raise FlagError("SAAS_FLAG_INVITE_PILOT needs SAAS_PILOT_ALLOWED_EMAILS (the addresses of the people invited to the pilot)")
+    until = 0.0
+    if raw_until.strip():
+        try:
+            t = datetime.fromisoformat(raw_until.strip().replace("Z", "+00:00"))
+        except ValueError:
+            t = None
+        if t is None or t.tzinfo is None:
+            raise FlagError("SAAS_PILOT_UNTIL must be an ISO time with a zone (for example 2027-02-28T23:59:00-06:00)")
+        until, now = t.timestamp(), time.time() if now is None else now
+        if until <= now:
+            raise FlagError("SAAS_PILOT_UNTIL has passed: set SAAS_FLAG_INVITE_PILOT off (the pilot is over) or move the date")
+    return frozenset(emails), until
+
+
 def load(env: str) -> Flags:
     """Read and check the flags for this environment (called by create_app; not cached)."""
     g = os.environ.get
@@ -396,6 +461,15 @@ def load(env: str) -> Flags:
         raise FlagError("SAAS_FLAG_PATIENT_SIGNUP_TEST needs an email sender (the sign-up code is emailed)")
     if patient_test and real_patients:
         raise FlagError("SAAS_FLAG_PATIENT_SIGNUP_TEST is not needed while SAAS_FLAG_REAL_PATIENT_ONBOARDING is on")
+    pilot_on = _bool("SAAS_FLAG_INVITE_PILOT")
+    if pilot_on:
+        if sender == "none":
+            raise FlagError("SAAS_FLAG_INVITE_PILOT needs an email sender (sign-up codes and invitations are emailed)")
+        if real_patients:
+            raise FlagError("SAAS_FLAG_INVITE_PILOT cannot run with SAAS_FLAG_REAL_PATIENT_ONBOARDING on")
+        if patient_test or onboarding_on:
+            raise FlagError("SAAS_FLAG_INVITE_PILOT replaces SAAS_FLAG_PATIENT_SIGNUP_TEST and SAAS_FLAG_PROFESSIONAL_ONBOARDING: set those off")
+    pilot_emails, pilot_until = _pilot(env, pilot_on, g("SAAS_PILOT_ALLOWED_EMAILS", ""), g("SAAS_PILOT_UNTIL", ""))
     onboarding_emails, onboarding_until = _onboarding_window(env, onboarding_on or patient_test, g("SAAS_ONBOARDING_ALLOWED_EMAILS", ""), g("SAAS_ONBOARDING_UNTIL", ""))
 
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
@@ -496,8 +570,11 @@ def load(env: str) -> Flags:
         real_patient_onboarding=real_patients,
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
-        professional_onboarding=onboarding_on,
+        professional_onboarding=onboarding_on or pilot_on,  # M15: the pilot opens Apply with Google (pilot list only)
         onboarding_allowed_emails=onboarding_emails,
         onboarding_until=onboarding_until,
         patient_signup_test=patient_test,
+        invite_pilot=pilot_on,
+        pilot_allowed_emails=pilot_emails,
+        pilot_until=pilot_until,
     )

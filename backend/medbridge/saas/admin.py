@@ -66,12 +66,14 @@ class Helpers:
     audit: Callable
     step_up: Callable
     invitee: Callable | None = None  # /me/invitations: also an account with no role yet (app.invitee_context)
+    member_email: Callable | None = None  # M15: the Resend path of Members, Invite (accounts.member_invite), production
 
 
 class InviteIn(BaseModel):
     email: str = Field(max_length=254)
     role: str = Field(max_length=40)
     scope: str = Field(default="tenant", pattern="^(tenant|subtree)$")
+    lang: str = Field(default="", pattern="^(|en|te|hi)$")  # M15: the language of the invitation email
 
 
 class FeatureRequestIn(BaseModel):
@@ -255,6 +257,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.post("/api/v2/admin/members/invite", status_code=201)
     def invite(body: InviteIn, c: Ctx = ctx_dep):
         sensitive = c.tenant_id == "00000000-0000-0000-0000-000000000001"  # platform roles need a fresh step-up
+        if h.member_email is not None and h.member_email("probe@invalid.invalid", "", "", 0, probe=True) is not None:
+            return invite_by_sender(body, c, sensitive)
         if not email_adapter().accepts(body.email):
             raise Problem(422, "email_refused", "We could not send an invitation to that address. Test environments accept only @example.test addresses.")
         with tx("mb_app", db_ctx(c, sensitive)) as cur:
@@ -272,6 +276,27 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 run(cur, c, "member.invite_revoke", "adm_invite_revoke(%s)", (r["id"],))  # no email, no open invitation
                 raise Problem(422, "email_refused", "We could not send the invitation email, so the invitation was withdrawn.") from e
             h.audit(cur, c, "member.invite_email", "member_invitation", str(r["id"]), details={"adapter": email_adapter().name, "message": mid})
+            return {**r, "email_sent": True}
+
+    def invite_by_sender(body: InviteIn, c: Ctx, sensitive: bool):
+        """M15: production sends the invitation through the Resend sender (no SAAS_EMAIL_ADAPTER needed). The
+        invitation row and its email are one step: when no email can go, the invitation is withdrawn."""
+        import math
+        from datetime import UTC, datetime
+
+        with tx("mb_app", db_ctx(c, sensitive)) as cur:
+            r = run(cur, c, "member.invite", "adm_invite(%s, %s, %s)", (body.email, body.role, body.scope))
+            exp = r["expires_at"]
+            exp = exp if isinstance(exp, datetime) else datetime.fromisoformat(str(exp))
+            days = max(1, math.floor((exp - datetime.now(UTC)).total_seconds() / 86400))
+            out = h.member_email(str(r["email"]), str(r["tenant_name"]), str(r["role"]), days, lang=body.lang)
+            if out != "sent":
+                run(cur, c, "member.invite_revoke", "adm_invite_revoke(%s)", (r["id"],))  # no email, no open invitation
+                h.audit(cur, c, "member.invite_email", "member_invitation", str(r["id"]), outcome="denied", details={"reason": out})
+                if out == "not_listed":
+                    raise Problem(422, "pilot_not_listed", "This address is not on the pilot list, so the invitation was withdrawn.")
+                raise Problem(503, "email_busy", "We could not send the invitation email, so the invitation was withdrawn.")
+            h.audit(cur, c, "member.invite_email", "member_invitation", str(r["id"]), details={"adapter": "resend"})
             return {**r, "email_sent": True}
 
     @app.post("/api/v2/admin/invitations/{iid}/revoke")

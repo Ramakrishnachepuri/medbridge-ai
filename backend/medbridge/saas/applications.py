@@ -208,6 +208,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 (status, status),
             )
             items = cur.fetchall()
+            # M15 (0056): a clinic needs two platform admins; show the first approval and whether it was mine
+            cur.execute("SELECT application_id, approved_at, by_me FROM mb.application_first_approvals()")
+            first = {str(r["application_id"]): r for r in cur.fetchall()}
+            for i in items:
+                f = first.get(str(i["id"]))
+                i["first_approval"] = {"at": f["approved_at"], "by_me": bool(f["by_me"])} if f else None
             h.audit(cur, c, "application.list", "onboarding_application", None, details={"status": status, "count": len(items)})
         return {"items": items}
 
@@ -222,13 +228,21 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         h.step_up(c)  # every decision needs a fresh authenticator code
         if body.decision == "approve":
             with tx("mb_app", replace(c.db(), step_up=True)) as cur:
-                cur.execute("SELECT email FROM mb.onboarding_applications WHERE id = %s", (app_id,))
+                cur.execute("SELECT email, kind FROM mb.onboarding_applications WHERE id = %s", (app_id,))
                 found = cur.fetchone()
                 if not found:
                     raise Problem(404, "not_found", "That application was not found.")
+                first_step = False
+                if found["kind"] == "clinic":
+                    # M15 (0056): the first platform admin records a first approval; a different one approves
+                    cur.execute("SELECT 1 FROM mb.application_first_approvals() WHERE application_id = %s", (app_id,))
+                    first_step = cur.fetchone() is None
                 try:
                     with cur.connection.transaction():
-                        cur.execute("SELECT mb.application_approve(%s, %s, %s) AS r", (app_id, note, S.env != "prod"))
+                        if first_step:
+                            cur.execute("SELECT mb.application_first_approve(%s) AS r", (app_id,))
+                        else:
+                            cur.execute("SELECT mb.application_approve(%s, %s, %s) AS r", (app_id, note, S.env != "prod"))
                         r = cur.fetchone()["r"]
                 except psycopg.errors.RaiseException as e:
                     msg = str(e.diag.message_primary or "refused")
@@ -236,6 +250,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                     st = {"already_decided": 409, "not_found": 404, "forbidden": 403, "step_up_required": 403}.get(code, 422)
                     h.audit(cur, c, "application.approve", "onboarding_application", app_id, outcome="denied", details={"reason": code})
                     raise Problem(st, code if st != 422 else "refused", text.strip() or "This application cannot be approved.") from e
+            if first_step:
+                return {**r, "next": "second_admin_needed"}
             email = str(found["email"])
             way_in = "membership_active" if r["membership"] else "invitation_created"
             if h.approved_invite:

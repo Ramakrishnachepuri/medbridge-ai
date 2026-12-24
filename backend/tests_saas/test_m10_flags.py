@@ -60,6 +60,7 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "professional_onboarding": False,  # M13 Google-first doctor and clinic onboarding
         "professional_onboarding_until": None,  # M14: the end of an open onboarding window (none while it is off)
         "patient_signup_window": False,  # M14: the allow-listed patient sign-up test window (production only)
+        "invite_pilot": False,  # M15: the invite-only pilot (production only)
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

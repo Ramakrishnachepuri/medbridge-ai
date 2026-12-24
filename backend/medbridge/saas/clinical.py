@@ -23,7 +23,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, Request, Response
 from pydantic import BaseModel, Field
 
 from . import clinical_ai as ai
-from . import fieldcrypt
+from . import fieldcrypt, pilot
 from .app import Ctx, Problem, _uuid
 from .db import DbContext, tx
 from .settings import SaasSettings
@@ -599,10 +599,19 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             label = "Simulated transcript (scripted, demo only), audio not kept" if t["is_simulated"] else "AI transcript (self-hosted), audio not kept"
             return {"id": tid, "language": t["language"], "segments": t["segments"], "label": label, "is_simulated": t["is_simulated"]}
 
+    def no_ai_for_real_accounts(c: Ctx) -> None:
+        """M15: AI features run for synthetic accounts only; a real (pilot) account gets "not available during the
+        pilot" before anything is read, stored or sent to any provider."""
+        with tx("mb_app", c.db()) as cur:
+            blocked = pilot.ai_blocked(cur, c.p.user_id)
+        if blocked:
+            raise pilot.ai_problem()
+
     @app.post("/api/v2/encounters/{eid}/transcript", status_code=201)
     def transcript(eid: str, body: TranscriptIn, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
+        no_ai_for_real_accounts(c)
         try:
             ai.require_simulation(h.s.env)
         except ai.AIUnavailable as e:
@@ -643,6 +652,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def note_draft(eid: str, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
+        no_ai_for_real_accounts(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "note.ai_draft.create")
             e = encounter_or_404(cur, c, eid)
@@ -905,6 +915,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def rx_ai_draft(eid: str, c: Ctx = ctx_dep):
         eid = _uuid(eid)
         doctor_ctx(c)
+        no_ai_for_real_accounts(c)
         with tx("mb_app", c.db()) as cur:
             h.need(cur, c, "rx.draft.create")
             e = encounter_or_404(cur, c, eid)
@@ -1388,6 +1399,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         stored and never sent to any third party. Off by default (501)."""
         eid = _uuid(eid)
         doctor_ctx(c)
+        no_ai_for_real_accounts(c)
         if not ai.whisper_enabled():
             raise Problem(501, "transcriber_off", "Self-hosted transcription is not switched on here. Use a scripted consultation.")
         audio = await request.body()
@@ -1413,6 +1425,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.post("/api/v2/assistant/ask")
     def assistant(body: AskIn, c: Ctx = ctx_dep):
         doctor_ctx(c)
+        no_ai_for_real_accounts(c)
         res = ai.ask(body.question)
         with tx("mb_app", c.db()) as cur:
             cur.execute(

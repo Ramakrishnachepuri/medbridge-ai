@@ -99,6 +99,12 @@ SELECT
 
 DELETE FROM onboarding_documents WHERE user_id IN (SELECT id FROM cleanup_users) OR application_id IN (SELECT id FROM cleanup_apps);
 DELETE FROM onboarding_drafts WHERE user_id IN (SELECT id FROM cleanup_users);
+-- M15 (0056): a first approval of a clinic application goes with its application (absent before 0056)
+DO $$ BEGIN
+  IF to_regclass('mb.onboarding_application_approvals') IS NOT NULL THEN
+    DELETE FROM mb.onboarding_application_approvals WHERE application_id IN (SELECT id FROM cleanup_apps);
+  END IF;
+END $$;
 DELETE FROM onboarding_applications WHERE id IN (SELECT id FROM cleanup_apps);
 UPDATE member_invitations SET status = 'revoked', revoked_at = now(), updated_at = now()
  WHERE lower(email::text) IN (SELECT email FROM cleanup_emails) AND status = 'invited';

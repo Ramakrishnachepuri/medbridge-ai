@@ -185,6 +185,14 @@ services:
         sync: false
       - key: SAAS_ONBOARDING_UNTIL
         sync: false
+      # M15: the invite-only pilot (owner's family, friends, family doctor). Pinned off here; the owner turns it on
+      # in the dashboard (Save only, never a Blueprint sync) with the exact addresses and an optional end date.
+      - key: SAAS_FLAG_INVITE_PILOT
+        value: "off"
+      - key: SAAS_PILOT_ALLOWED_EMAILS
+        sync: false
+      - key: SAAS_PILOT_UNTIL
+        sync: false
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

@@ -234,6 +234,8 @@ LOCALIZED = (
     "account_changed",
     "staff_reset",
     "platform_admin_setup",
+    "member_invite",
+    "member_invite_existing",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -289,6 +291,50 @@ TEMPLATES["platform_admin_setup_hi"] = (
     "साइन इन के बाद, MedBridge कुछ भी करने से पहले ऑथेंटिकेटर ऐप जोड़ने को कहता है।\n\n"
     "अगर आपको इसकी उम्मीद नहीं थी, तो लिंक न खोलें और MedBridge के मालिक को बताएँ।",
 )
+# M15: a clinic admin's member invitation through the Resend sender (admin.py Members, Invite). A new person gets a
+# single-use link that expires; a person who already has an account signs in and accepts it under Invitations.
+TEMPLATES["member_invite"] = (
+    "You are invited to join {clinic} on MedBridge",
+    "{clinic} has invited you to join MedBridge as {role}.\n"
+    "Open this link to create your MedBridge sign-in with this email address (a password, or Continue with Google): {link}\n"
+    "The link works once and expires in {days} days. After you sign in, accept the invitation under Invitations.\n\n"
+    "If you did not expect this, you can ignore this email.",
+)
+TEMPLATES["member_invite_te"] = (
+    "MedBridge లో {clinic} లో చేరమని మీకు ఆహ్వానం",
+    "{clinic} మిమ్మల్ని MedBridge లో {role}గా చేరమని ఆహ్వానించింది.\n"
+    "ఈ ఇమెయిల్ చిరునామాతో మీ MedBridge సైన్ ఇన్ సృష్టించడానికి ఈ లింక్ తెరవండి (పాస్‌వర్డ్ లేదా Googleతో కొనసాగండి): {link}\n"
+    "ఈ లింక్ ఒక్కసారే పనిచేస్తుంది, {days} రోజుల్లో ముగుస్తుంది. సైన్ ఇన్ చేసిన తర్వాత, ఆహ్వానాలు లో ఆహ్వానాన్ని అంగీకరించండి.\n\n"
+    "మీరు దీన్ని ఊహించకపోతే, ఈ ఇమెయిల్‌ను పట్టించుకోనవసరం లేదు.",
+)
+TEMPLATES["member_invite_hi"] = (
+    "MedBridge पर {clinic} से जुड़ने का निमंत्रण",
+    "{clinic} ने आपको MedBridge पर {role} के रूप में जुड़ने का निमंत्रण दिया है।\n"
+    "इस ईमेल पते से अपना MedBridge साइन इन बनाने के लिए यह लिंक खोलें (पासवर्ड, या Google से जारी रखें): {link}\n"
+    "यह लिंक एक बार चलता है और {days} दिन में खत्म हो जाता है। साइन इन के बाद, निमंत्रण में जाकर इसे स्वीकार करें।\n\n"
+    "अगर आपको इसकी उम्मीद नहीं थी, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
+)
+TEMPLATES["member_invite_existing"] = (
+    "You are invited to join {clinic} on MedBridge",
+    "{clinic} has invited you to join MedBridge as {role}.\n"
+    "Sign in to MedBridge with this email address and open Invitations to accept: {link}\n"
+    "The invitation is open for {days} days.\n\n"
+    "If you did not expect this, you can ignore this email.",
+)
+TEMPLATES["member_invite_existing_te"] = (
+    "MedBridge లో {clinic} లో చేరమని మీకు ఆహ్వానం",
+    "{clinic} మిమ్మల్ని MedBridge లో {role}గా చేరమని ఆహ్వానించింది.\n"
+    "ఈ ఇమెయిల్ చిరునామాతో MedBridge లో సైన్ ఇన్ చేసి, ఆహ్వానాలు తెరిచి అంగీకరించండి: {link}\n"
+    "ఈ ఆహ్వానం {days} రోజులు తెరిచి ఉంటుంది.\n\n"
+    "మీరు దీన్ని ఊహించకపోతే, ఈ ఇమెయిల్‌ను పట్టించుకోనవసరం లేదు.",
+)
+TEMPLATES["member_invite_existing_hi"] = (
+    "MedBridge पर {clinic} से जुड़ने का निमंत्रण",
+    "{clinic} ने आपको MedBridge पर {role} के रूप में जुड़ने का निमंत्रण दिया है।\n"
+    "इस ईमेल पते से MedBridge में साइन इन करें और स्वीकार करने के लिए निमंत्रण खोलें: {link}\n"
+    "यह निमंत्रण {days} दिन तक खुला है।\n\n"
+    "अगर आपको इसकी उम्मीद नहीं थी, तो आप इस ईमेल को अनदेखा कर सकते हैं।",
+)
 TEMPLATES["account_changed_te"] = (
     "మీ MedBridge ఖాతా మార్చబడింది",
     "మీకు తెలియజేయడానికి: మీ MedBridge ఖాతాలో {what}.\n\nఇది మీరు కాకపోతే, ఇప్పుడే మీ పాస్‌వర్డ్ రీసెట్ చేసి, మీ క్లినిక్‌కు చెప్పండి. మీ ఖాతా సెట్టింగ్స్ నుండి అన్ని పరికరాల నుండి సైన్ అవుట్ కూడా చేయవచ్చు.",
@@ -324,6 +370,8 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "email_change_code": frozenset({"code", "minutes"}),
     "staff_reset": frozenset({"link", "hours"}),
     "platform_admin_setup": frozenset({"link", "hours"}),
+    "member_invite": frozenset({"link", "days", "clinic", "role"}),
+    "member_invite_existing": frozenset({"link", "days", "clinic", "role"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
     "rx_ready": frozenset({"link", "optout"}),
     "rx_ready_te": frozenset({"link", "optout"}),
@@ -369,6 +417,8 @@ def render(template: str, params: dict) -> tuple[str, str]:
         if k in ("link", "optout") and not re.fullmatch(r"https?://[A-Za-z0-9.:-]+(/[A-Za-z0-9._~/#=?&%-]*)?", v):
             raise EmailUnavailable("bad_template_params")
         if k in ("minutes", "link_minutes", "hours", "days") and not re.fullmatch(r"\d{1,4}", v):
+            raise EmailUnavailable("bad_template_params")
+        if k == "clinic" and not re.fullmatch(r"[^\r\n<>{}]{1,120}", v):  # M15: the clinic's own name, one line
             raise EmailUnavailable("bad_template_params")
         if k == "what" and v not in ALL_CHANGE_TEXTS:
             raise EmailUnavailable("bad_template_params")

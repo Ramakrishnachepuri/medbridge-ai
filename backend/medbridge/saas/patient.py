@@ -28,7 +28,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
-from . import clinical_ai, emergency, fieldcrypt, replay
+from . import clinical_ai, emergency, fieldcrypt, pilot, replay
 from .admin import PREFIX, _map
 from .app import Ctx, Problem, _uuid
 from .auth import PLATFORM_TENANT
@@ -488,6 +488,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 return {**base, "kind": "private", "private": True, "ai_used": False, "answer": PRIVATE_TEXT[lang], "citations": []}
             # M9 parity #25: a follow-up ("what are its symptoms?") is answered together with the newest
             # earlier question that names a library topic; a question with its own topic stands alone.
+            if pilot.ai_blocked(cur, c.p.user_id):
+                # M15: a real (pilot) account: the Ask library is not available during the pilot; nothing is searched
+                # or sent anywhere and no ai_runs row is written (emergency guidance above still answers)
+                h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "pilot_unavailable", "ai_used": False})
+                return {**base, "kind": "pilot_unavailable", "private": False, "ai_used": False, "answer": pilot.AI_PILOT_TEXT[lang], "citations": []}
             follow = followup_question(q, earlier)
             if follow:
                 q = follow
