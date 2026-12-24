@@ -45,3 +45,28 @@ def test_the_database_refuses_a_one_admin_clinic_approval(m10, owner):  # noqa: 
     owner.execute("RESET ROLE")
     assert owner.execute("SELECT status FROM mb.onboarding_applications WHERE id = %s", (aid,)).fetchone()[0] == "pending"
     assert not owner.execute("SELECT has_table_privilege('mb_app', 'mb.onboarding_application_approvals', 'SELECT')").fetchone()[0]
+
+
+def test_the_first_approvals_table_is_a_platform_tenant_table_reached_only_by_definer_functions(m10, owner):  # noqa: F811
+    """onboarding_application_approvals follows onboarding_applications (0052) and onboarding_drafts (0054): a
+    tenant_id that is the platform tenant (NOT NULL, default platform_tenant(), written explicitly by
+    application_first_approve), RLS enabled and forced, no privilege for any API role and no policy except the
+    mb_definer one that apply_definer_exemptions() adds for the definer functions."""
+    col = owner.execute(
+        "SELECT is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'mb' AND table_name = 'onboarding_application_approvals' AND column_name = 'tenant_id'"
+    ).fetchone()
+    assert col == ("NO", "platform_tenant()"), col
+    rls = owner.execute("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'mb.onboarding_application_approvals'::regclass").fetchone()
+    assert rls == (True, True)
+    policies = owner.execute("SELECT policyname, roles::text FROM pg_policies WHERE schemaname = 'mb' AND tablename = 'onboarding_application_approvals'").fetchall()
+    assert policies == [("zz_definer_all", "{mb_definer}")], policies
+    for role in ("mb_app", "mb_ai", "mb_job", "mb_auth", "mb_api"):
+        for priv in ("SELECT", "INSERT", "UPDATE", "DELETE"):
+            assert not owner.execute("SELECT has_table_privilege(%s, 'mb.onboarding_application_approvals', %s)", (role, priv)).fetchone()[0], (role, priv)
+    c = m10(**ON)
+    assert c.post("/api/v2/applications/clinic", json=clinic("tenant.row.clinic@example.test")).status_code == 202
+    p1 = Session(c, "padmin1", T["platform"]).mfa()
+    aid = p1.get("/api/v2/admin/applications").json()["items"][0]["id"]
+    assert p1.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()["next"] == "second_admin_needed"
+    owner.execute("RESET ROLE")
+    assert owner.execute("SELECT tenant_id::text FROM mb.onboarding_application_approvals WHERE application_id = %s", (aid,)).fetchone()[0] == T["platform"]

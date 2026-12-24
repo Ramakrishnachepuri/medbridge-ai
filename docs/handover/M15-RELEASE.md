@@ -55,7 +55,7 @@ Details in [SAAS-ENV.md](SAAS-ENV.md). Everything else is unchanged.
 ## 4. Migration 0056
 
 - `mb_auth.pilot_accounts` (user, kind, added, notice version, accepted, revoked); grants to `mb_auth` only.
-- `mb.onboarding_application_approvals` (RLS on, no API grant; read and written only through
+- `mb.onboarding_application_approvals` (`tenant_id` = the platform tenant like `onboarding_applications`, RLS on and forced, no API grant; read and written only through
   `application_first_approve()` and `application_first_approvals()`, both platform admin + aal2, the first also step-up).
 - `application_approve()` replaced (as `mb_definer`, like 0053): a clinic needs a first approval by a different admin;
   doctor path unchanged. Additive only: no existing row is changed or removed.

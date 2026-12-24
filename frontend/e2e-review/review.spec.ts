@@ -85,10 +85,14 @@ test("M9 WP-O: the review build's app-shell service worker is active and control
   await expect(page.getByTestId("review-signin")).toBeVisible();
   const active = await page.evaluate(async () => (await navigator.serviceWorker.ready).active?.scriptURL ?? "");
   expect(new URL(active).pathname).toBe("/sw.js");
+  // M15 (CI #275, iPad WebKit): the first worker claims this first visit; that is never "a new version is ready"
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await expect(page.getByTestId("update-ready")).toHaveCount(0);
   // the next load of the page goes through the worker (a reload signs nobody out here: no one is signed in)
   await page.reload();
   await expect(page.getByTestId("review-signin")).toBeVisible();
   expect(await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? "")).toBe(active);
+  await expect(page.getByTestId("update-ready")).toHaveCount(0);
 });
 
 test("health and noindex headers from the API in review mode", async ({ request }) => {

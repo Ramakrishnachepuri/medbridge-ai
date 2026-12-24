@@ -36,12 +36,15 @@ GRANT SELECT, INSERT, UPDATE ON mb_auth.pilot_accounts TO mb_auth;
 
 CREATE TABLE onboarding_application_approvals (
   application_id  UUID PRIMARY KEY REFERENCES onboarding_applications(id),
+  tenant_id       UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),  -- the platform tenant, like onboarding_applications (0052)
   approved_by     UUID NOT NULL REFERENCES users(id),
   approved_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE onboarding_application_approvals ENABLE ROW LEVEL SECURITY;
 ALTER TABLE onboarding_application_approvals FORCE ROW LEVEL SECURITY;
--- no grant to mb_app: written and read only through the definer functions below (like onboarding_drafts)
+REVOKE ALL ON onboarding_application_approvals FROM PUBLIC;
+-- no grant and no policy for mb_app: written and read only through the definer functions below (like
+-- onboarding_drafts, 0054); apply_definer_exemptions() adds the mb_definer policy those functions run under.
 
 CREATE OR REPLACE FUNCTION application_first_approve(p_id UUID) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE a onboarding_applications; prior onboarding_application_approvals;
@@ -60,7 +63,7 @@ BEGIN
     END IF;
     RAISE EXCEPTION 'refused: the first approval is already recorded; approve it as the second platform admin';
   END IF;
-  INSERT INTO onboarding_application_approvals (application_id, approved_by) VALUES (p_id, ctx_user());
+  INSERT INTO onboarding_application_approvals (application_id, tenant_id, approved_by) VALUES (p_id, platform_tenant(), ctx_user());
   PERFORM adm_audit(platform_tenant(), 'application.first_approve', 'onboarding_application', p_id::text, jsonb_build_object('kind', a.kind));
   RETURN jsonb_build_object('id', p_id, 'kind', a.kind, 'status', 'pending', 'first_approval', true);
 END $$;
@@ -101,7 +104,7 @@ BEGIN
     nm := left(coalesce(nullif(trim(a.details->>'practice_name'), ''), trim(a.details->>'full_name') || ' practice'), 120);
   ELSE
     -- M15: a clinic needs a first approval by a different platform admin (application_first_approve)
-    SELECT approved_by INTO first_by FROM onboarding_application_approvals WHERE application_id = p_id;
+    SELECT approved_by INTO first_by FROM onboarding_application_approvals WHERE application_id = p_id AND tenant_id = platform_tenant();
     IF first_by IS NULL THEN
       RAISE EXCEPTION 'refused: a clinic needs two platform admins; give the first approval, then a different admin approves';
     END IF;

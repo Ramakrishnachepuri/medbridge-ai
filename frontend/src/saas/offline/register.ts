@@ -13,19 +13,28 @@ export function registerShellWorker(enabled: boolean = __SAAS_SW__ && import.met
   const url = `${import.meta.env.BASE_URL}sw.js`;
   // M12 (CI #254): register() can resolve without a registration (WebKit when the worker is blocked, as
   // Playwright does); that used to throw "undefined is not an object (evaluating 'e.waiting')" unhandled.
+  // M15 (CI #275, iPad WebKit): on a first visit the first worker installs, activates and claims this page. WebKit
+  // can deliver its "installed" state change after that claim, while reg.waiting still names that same worker, so
+  // "waiting and controlled" was true and "A new version is ready" appeared on a first visit, moving the page down
+  // under a click. The worker that first took control of a page that loaded uncontrolled is never an update.
+  const sw = navigator.serviceWorker;
+  let firstClaim: ServiceWorker | null = null;
+  if (!sw.controller) sw.addEventListener?.("controllerchange", () => void (firstClaim = sw.controller), { once: true });
   const watch = (reg: ServiceWorkerRegistration | undefined | null) => {
     if (!reg) return;
     const check = () => {
       // An update waits only when an older worker controls this page; the very first install activates.
-      if (reg.waiting && navigator.serviceWorker.controller) {
-        waiting = reg.waiting;
+      const w = reg.waiting;
+      const c = sw.controller;
+      if (w && c && w !== c && w !== firstClaim && w.state === "installed") {
+        waiting = w;
         emit();
       }
     };
     check();
     reg.addEventListener("updatefound", () => reg.installing?.addEventListener("statechange", check));
   };
-  const go = () => navigator.serviceWorker.register(url, { scope: import.meta.env.BASE_URL, updateViaCache: "none" }).then(watch, () => undefined);
+  const go = () => sw.register(url, { scope: import.meta.env.BASE_URL, updateViaCache: "none" }).then(watch, () => undefined);
   if (document.readyState === "complete") void go();
   else window.addEventListener("load", () => void go(), { once: true });
 }
