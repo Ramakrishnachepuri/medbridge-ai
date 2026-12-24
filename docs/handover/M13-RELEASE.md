@@ -4,8 +4,13 @@ Status on 2026-12-23 (CST): M13 is **prepared on branch `saas-m13` and not deplo
 `2559d13` (branch `saas-production`, the M12 nav fix release). Nothing in this page has been done in production.
 Every step below waits for the owner's written approval of the release candidate SHA and a window.
 
-- **Release candidate SHA: `14f479f`** (branch `saas-m13`). The three consecutive green CI runs are on this commit
-  (run ids in the M13 regression report). Later commits on `saas-m13` change only `docs/handover/` (no code).
+- **Release candidate SHA: `14f479f`** (branch `saas-m13`). Three consecutive green CI runs on this commit:
+  CI #260 (run 51459187630), #261 (run 51462722703), #262 (run 51466468622), each 27/27 jobs (six browsers), 8155 tests passed from the job logs, 0 failed, flaky or
+  skipped (baseline 8035 on `2559d13`). Branch `saas-m13-docs` (parent `14f479f`) adds only `docs/handover/` and the
+  local demo harness (`frontend/e2e-demo`, `scripts/demo`; neither runs in CI nor ships) and is merged into the
+  release after approval.
+- Full local end-to-end demo (2026-12-23): 14 of 14 journeys passed, 77 screenshots, M13-END-TO-END-DEMO.pdf
+  (89 pages) in the release package.
 - Base: production `2559d13`. `frontend/src/app/**` (the v1.1.1 records app) is identical to `2559d13`.
 - One consolidated release, $0 only (free plans, no paid services or credits).
 
@@ -51,12 +56,13 @@ Never run a Blueprint sync on the production workspace as part of this release. 
 With M13 a sync no longer resets Google (all four Google keys are `sync: false`), but it would still reset any
 switch the owner changed by hand that the Blueprint pins (for example `SAAS_EMAIL_SENDER`).
 
-## 5. Deploy order (only after written approval of `14f479f` and a window)
+## 5. Deploy order (only after written approval of the release SHA and a window)
 
 1. **Backup**: one encrypted backup with the backup role ([PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md));
    note the table count.
 2. **Neon snapshot** of the production database; note its time.
-3. **Branch**: `saas-production` fast-forward from `2559d13` to `14f479f` (main, tags and DNS untouched).
+3. **Branch**: `saas-production` fast-forward from `2559d13` to the approved release commit (code `14f479f`;
+   main, tags and DNS untouched).
 4. **API** (`medbridge-saas-api`): Manual Deploy of the latest commit. The start command runs
    `python -m medbridge.saas.migrate`, which applies **0053, then 0054, then 0055** (each once, in one transaction
    each). Wait for Live.

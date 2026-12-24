@@ -1,6 +1,6 @@
 # M13 remaining tasks (consolidated release after 2027-01-13)
 
-Status 2026-12-23 (evening, CST): M13 development items 1 to 6 are built and committed on saas-m13 (local tests only; nothing deployed, no CI run). Production stays on 2559d13. Every new switch is off by default and pinned off in render.production.yaml (Google keys are owner-set, sync: false). One consolidated release, $0 only.
+Status 2026-12-23 (evening, CST): M13 is built on saas-m13 and the release gate is done on code SHA 14f479f: CI #260 (run 51459187630), #261 (run 51462722703), #262 (run 51466468622), three consecutive green runs, each 27/27 jobs, six browsers, 8155 tests passed from logs, 0 failed, flaky or skipped; full local demo 14/14 journeys, 77 shots, PDF 89 pages. Nothing deployed: production stays on 2559d13. Every new switch is off by default and pinned off in render.production.yaml (Google keys are owner-set, sync: false). One consolidated release, $0 only. Doc and demo harness commits are on saas-m13-docs (parent 14f479f).
 
 ## Done on saas-m13 (2026-12-23)
 | Item | Commit | What | Local tests (from logs) |
@@ -14,13 +14,15 @@ Status 2026-12-23 (evening, CST): M13 development items 1 to 6 are built and com
 | Landing refinements | 8bec587 | claims match production (no video, no scribe, no document claim), repeats removed, shorter phone page (EN 4224 to 3804 px); 6 shots re-taken | vitest 16 passed; Playwright 106 passed |
 | Final local check after items 3 to 6 | (no code) | tsc, eslint, full vitest | tsc 0; eslint 0 errors (63 warnings); vitest 131 files, 1359 passed |
 | Sample-data preview | d1f0d4d | read-only preview inside the onboarding workspace with the synthetic seed people (Asha, Ravi, Meena), no server call, not offered after approval | vitest onboarding 20 passed; Playwright chromium+mobile m13-onboarding + m1 28 passed |
+| CI #258 to #259 fixes | ffa19cc, 14f479f | 0053/0055 replace definer functions as mb_definer; upload sends the file's bytes (WebKit); test pins; Applications card in words; availability times | see the M13 regression report |
+| Release gate | 14f479f | three consecutive green CI runs: #260 51459187630, #261 51462722703, #262 51466468622 (27/27 jobs, 8155 tests each); demo 14/14, 77 shots, 89 pages | from job logs (jobs.py) |
 
 
 ## Landing (approved design, refinements)
 - Done (8bec587): slightly shorter mobile page; repeated content removed; claims checked against production.
 - Still open: the sign-in buttons stay three (header, hero, For patients) because every testid and link is kept.
 - Check every healthcare and security claim against what production actually does today; reword or remove any that are not operational. Review the About band line on made-up records once real accounts exist.
-- Still open: rename the demo screenshot still called "dashboard-preview"; run the demo spec.
+- Done: the full demo spec ran (14/14 journeys, 2026-12-23). Still open: rename the demo screenshot still called "dashboard-preview".
 - Telugu and Hindi text needs review by a human translator before real patients.
 
 ## Patient onboarding (built, switched off)
@@ -49,14 +51,12 @@ Status 2026-12-23 (evening, CST): M13 development items 1 to 6 are built and com
 - All existing accounts, records, workspaces (patient, family, doctor, clinic admin, platform admin) and security controls. Common sign-in with automatic role-based redirect. frontend/src/app unchanged.
 
 ## Release gate
-- Full regression: three consecutive green CI runs (27/27 jobs, six browsers, 0 flaky), end-to-end demo with screenshots, report every failed attempt.
-- Update the handover documentation, including outdated production commit references.
+- Done 2026-12-23: three consecutive green CI runs on 14f479f (#260, #261, #262; 27/27 jobs, six browsers, 0 flaky), end-to-end demo with screenshots, every failed attempt reported (#258, #259, demo run 1).
+- Done 2026-12-23 (saas-m13-docs): handover documentation updated (README, SOURCE-HANDOVER, M13-RELEASE; production 2559d13, release code 14f479f).
 - Owner written approval of the final SHA and window before any deploy; pre-deploy backup and Neon snapshot; no Blueprint sync.
 
 ## What remains for after 2027-01-13
-- CI: three consecutive green runs (27/27 jobs, six browsers, 0 flaky) on the final SHA; report every failed attempt.
-- End-to-end demo with screenshots (landing, Google-first applicant, documents, preview, platform admin approval, two-admin verification, authenticator).
-- Handover docs: update outdated production commit references (production 2559d13; release SHA once chosen).
+- Developer: confirm on a copy of the database that 2559d13 code runs over migrations 0053 to 0055 (rollback).
 - Owner: Resend setup (account, DNS for mail.rsprsai.com, Render env, Save only) per EMAIL-RESEND-SETUP.md; verify real delivery on review first.
 - Owner: written approval of the final SHA and deploy window; pre-deploy backup and Neon snapshot; no Blueprint sync.
 - Human translator review of Telugu and Hindi (landing and onboarding) before real applicants or patients.
