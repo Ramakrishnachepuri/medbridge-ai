@@ -5,6 +5,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { embedDemoData } from "./scripts/embed-demo-data.ts";
 import { cspMetaTag } from "./src/build/csp.ts";
 import { ADMIN_ALIASES, adminAliasHtml, reviewIndexHtml } from "./src/build/reviewHtml.ts";
+import { publicDemoIndexHtml } from "./src/build/publicDemo.ts";
 import { rootLandingIndexHtml } from "./src/build/rootLanding.ts";
 import { saasServiceWorker } from "./src/build/swPlugin.ts";
 
@@ -70,6 +71,18 @@ function rootLandingPage(): Plugin {
   };
 }
 
+// M14 public demo (build:public-demo, VITE_PUBLIC_DEMO=1 with VITE_DEMO_ENV=1): one page, index.html, mounts the
+// demo chooser and the five workspaces on PGlite (src/demo-env/public); title "MedBridge Demo", noindex and its
+// own CSP with connect-src 'self' only (src/build/publicDemo.ts). Relative base so it can live at any origin.
+const publicDemo = process.env.VITE_PUBLIC_DEMO === "1" && process.env.VITE_DEMO_ENV === "1" && !single && !review;
+function publicDemoPage(): Plugin {
+  return {
+    name: "medbridge-public-demo",
+    apply: "build",
+    transformIndexHtml: { order: "pre", handler: (html) => publicDemoIndexHtml(html) },
+  };
+}
+
 // The demo database passes PGlite its WebAssembly and file bundle itself (gzip-compressed, see
 // src/demo-env/boot.ts), so PGlite's own `new URL("./pglite.wasm", import.meta.url)` fallbacks are
 // never fetched. Neutralise them so the bundler does not copy (or, in the single-file preview,
@@ -89,10 +102,10 @@ function pgliteNoDefaultAssets(): Plugin {
 
 export default defineConfig({
   // __REVIEW_ENV__ (build:review): the invite-only review site; review banner + password/TOTP sign-in.
-  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1"), __SAAS_SW__: JSON.stringify(saasSw), __ROOT_LANDING__: JSON.stringify(rootLanding) },
-  base: single ? "./" : base,
+  define: { __DEMO_ENV__: JSON.stringify(process.env.VITE_DEMO_ENV === "1"), __REVIEW_ENV__: JSON.stringify(process.env.VITE_REVIEW_ENV === "1"), __SAAS_SW__: JSON.stringify(saasSw), __ROOT_LANDING__: JSON.stringify(rootLanding), __PUBLIC_DEMO__: JSON.stringify(publicDemo) },
+  base: single || publicDemo ? "./" : base,
   publicDir: single ? false : "public",
-  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : []), ...(rootLanding ? [rootLandingPage()] : []), ...(saasSw ? [saasServiceWorker(review)] : [])],
+  plugins: single ? [pgliteNoDefaultAssets(), react(), tailwindcss(), embedDemoData(), viteSingleFile()] : publicDemo ? [pgliteNoDefaultAssets(), react(), tailwindcss(), publicDemoPage()] : [pgliteNoDefaultAssets(), react(), tailwindcss(), contentSecurityPolicy(), ...(review ? [reviewSignInRoot()] : []), ...(rootLanding ? [rootLandingPage()] : []), ...(saasSw ? [saasServiceWorker(review)] : [])],
   server: {
     port: 5173,
     fs: { allow: [".."] },
@@ -104,7 +117,7 @@ export default defineConfig({
   build: {
     target: "es2022",
     chunkSizeWarningLimit: 1500,
-    rollupOptions: single ? {} : { input: { main: "index.html", records: "records/index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html", signin: "signin.html", gcalCallback: "gcal/callback/index.html" } },
+    rollupOptions: single ? {} : publicDemo ? { input: { main: "index.html" } } : { input: { main: "index.html", records: "records/index.html", patient: "patient.html", family: "family.html", doctor: "doctor.html", admin: "admin.html", welcome: "welcome.html", signin: "signin.html", gcalCallback: "gcal/callback/index.html" } },
   },
   // The demo database worker (src/demo-env/pglite.worker.ts) is inlined as a blob: worker so it also runs
   // in the single-file preview: one chunk (a blob: worker cannot fetch siblings), classic format because

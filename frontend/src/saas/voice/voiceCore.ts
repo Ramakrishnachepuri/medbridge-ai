@@ -17,7 +17,9 @@ export type Rec = {
 };
 
 export const recognitionCtor = (): (new () => Rec) | null => {
-  if (typeof window === "undefined") return null;
+  // The public demo never uses the browser's speech service (some browsers send the audio to an online
+  // service); voice input then shows its usual "not available on this device" words.
+  if (typeof window === "undefined" || __PUBLIC_DEMO__) return null;
   const w = window as unknown as { SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };

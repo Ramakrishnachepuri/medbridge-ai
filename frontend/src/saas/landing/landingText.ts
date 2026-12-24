@@ -86,6 +86,13 @@ export const LANDING_TEXT = Object.freeze({
     "ప్రిస్క్రిప్షన్‌పై సంతకం, రికార్డులు ఎవరు చూడాలో మార్చడం వంటి ముఖ్యమైన పనులు ఎవరూ మార్చలేని కార్యకలాపాల లాగ్‌లో నమోదవుతాయి.",
     "पर्चे पर हस्ताक्षर, रिकॉर्ड कौन देखे इसमें बदलाव और ऐसे दूसरे ज़रूरी काम एक गतिविधि लॉग में दर्ज होते हैं, जिसे कोई बदल नहीं सकता।",
   ],
+  // M14 (owner 2026-12-23): the public demo, a separate site with made-up data, linked only when the build names it
+  tryDemo: ["Try the demo", "డెమో ప్రయత్నించండి", "डेमो आज़माएँ"],
+  tryDemoNote: [
+    "A demo with made-up sample data. No sign up, nothing real is stored.",
+    "కల్పిత నమూనా డేటాతో డెమో. సైన్ అప్ అవసరం లేదు, నిజమైనది ఏదీ నిల్వ కాదు.",
+    "बनावटी नमूना डेटा वाला डेमो। साइन अप की ज़रूरत नहीं, कुछ भी असली सहेजा नहीं जाता।",
+  ],
   aboutTitle: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
   aboutLine: ["MedBridge is being built in India for patients, the families who look after them, and the doctors and clinics they trust. We are starting small and by invitation.", "రోగులు, వారిని చూసుకునే కుటుంబాలు, వారు నమ్మే డాక్టర్లు, క్లినిక్\u200cల కోసం MedBridge భారతదేశంలో రూపొందుతోంది. మేము చిన్నగా, ఆహ్వానం ద్వారా ప్రారంభిస్తున్నాం.", "MedBridge भारत में मरीज़ों, उनकी देखभाल करने वाले परिवारों और उन डॉक्टरों व क्लिनिकों के लिए बन रहा है जिन पर वे भरोसा करते हैं। हम छोटे स्तर पर, निमंत्रण से शुरुआत कर रहे हैं।"],
   aiNote: ["", "ఈ తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా సమీక్షించలేదు. ఇంగ్లీష్ ప్రామాణికం.", "यह हिंदी पाठ AI की मदद से लिखा गया है, अभी समीक्षा नहीं हुई। अंग्रेज़ी ही मानक है।"],
@@ -119,4 +126,20 @@ export function landingLinks(review: boolean, root = false): { signIn: string } 
  * Pricing item: there are no prices yet (M13: the Pricing section is gone too). */
 export function landingNav(signIn: string): [LandingKey, string][] {
   return [["navHome", "#top"], ["navPatients", signIn], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]];
+}
+
+/** M14 public demo: the address of the "Try the demo" button, from the build-time VITE_PUBLIC_DEMO_URL. Only an
+ * https address (or a local http address for the tests) with no credentials is used; anything else, or nothing,
+ * means no button. */
+export function publicDemoUrl(raw: string | undefined): string | null {
+  const v = (raw ?? "").trim();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    const local = u.protocol === "http:" && /^(127\.0\.0\.1|localhost)$/.test(u.hostname);
+    if ((u.protocol !== "https:" && !local) || u.username || u.password) return null;
+    return u.href;
+  } catch {
+    return null;
+  }
 }

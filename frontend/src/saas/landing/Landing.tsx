@@ -14,7 +14,10 @@ import { rememberLang, storedLang } from "../shell/prefs";
 import { DsIcon, InitialsAvatar } from "../ds/components";
 import { type DsIconName } from "../ds/iconPaths";
 import { BTN } from "../ds/tokens";
-import { type LandingKey, landingLinks, landingNav, tl } from "./landingText";
+import { type LandingKey, landingLinks, landingNav, publicDemoUrl, tl } from "./landingText";
+
+// M14 (owner 2026-12-23): the public demo's address, set at build time (VITE_PUBLIC_DEMO_URL); unset = no button
+const DEMO_URL = publicDemoUrl(import.meta.env.VITE_PUBLIC_DEMO_URL as string | undefined);
 import { ApplyForm } from "./ApplyForm";
 import { APPLY_HASH, type ApplyKind, applyFromHash } from "./applyText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
@@ -126,6 +129,12 @@ export default function Landing({ review = false, root = false }: { review?: boo
                   <option value="hi">हिंदी</option>
                 </select>
               </label>
+              {DEMO_URL ? (
+                <a href={DEMO_URL} className="inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[12px] border border-white px-4 text-[15px] font-semibold text-white hover:bg-white/15 max-sm:hidden" data-testid="landing-demo-nav">
+                  <DsIcon name="sparkle" size={18} />
+                  {t("tryDemo")}
+                </a>
+              ) : null}
               <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3" data-testid="landing-signin">{t("signIn")}</a>
             </span>
           </div>
@@ -133,6 +142,12 @@ export default function Landing({ review = false, root = false }: { review?: boo
         <details ref={menuRef} className="border-b border-[#e4dfe1] bg-white px-4 xl:hidden" data-testid="landing-menu">
           <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] font-semibold text-[#800020]"><ShellIcon name="list" size={18} />{t("menu")}</summary>
           <nav aria-label="MedBridge" className="grid pb-2">
+            {DEMO_URL ? (
+              <a href={DEMO_URL} className="flex min-h-11 items-center gap-2 rounded-[10px] px-2 text-[16px] font-semibold text-[#800020] hover:bg-[#f8edf0]" data-testid="landing-menu-demo">
+                <DsIcon name="sparkle" size={18} />
+                {t("tryDemo")}
+              </a>
+            ) : null}
             {nav.map(([k, h]) => (
               <a key={k} href={h} onClick={() => menuRef.current?.removeAttribute("open")} data-testid={`landing-menu-${k}`} className="flex min-h-11 items-center rounded-[10px] px-2 text-[16px] font-semibold text-[#1f1f22] hover:bg-[#f8edf0]">{t(k)}</a>
             ))}
@@ -147,6 +162,15 @@ export default function Landing({ review = false, root = false }: { review?: boo
             <div className="grid gap-4">
               <h1 className="m-0 max-w-[620px] text-balance text-[32px] font-bold leading-[1.12] text-[#1f1f22] md:text-[40px] xl:text-[46px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[17px] leading-relaxed text-[#5f6166] md:text-[18px]">{t("heroLine")}</p>
+              {DEMO_URL ? (
+                <div className="grid gap-2 rounded-[16px] border-[1.5px] border-[#800020] bg-white p-3.5 sm:flex sm:flex-wrap sm:items-center sm:gap-4" data-testid="landing-demo">
+                  <a href={DEMO_URL} className={`${btnP} gap-2 text-[17px] max-sm:w-full`} data-testid="landing-demo-cta">
+                    <DsIcon name="sparkle" size={20} />
+                    {t("tryDemo")}
+                  </a>
+                  <span className="text-[15px] leading-snug text-[#45474c] sm:max-w-[320px]">{t("tryDemoNote")}</span>
+                </div>
+              ) : null}
               <div className="flex flex-wrap gap-2.5">
                 <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>
                 <a href={APPLY_HASH.doctor} className={btnS} data-testid="landing-hero-work">{t("workWithUs")}</a>

@@ -53,6 +53,10 @@ export const isCountryChoice = (v: unknown): v is CountryChoice => typeof v === 
 
 /** The language this device chose, or null when none was chosen yet. */
 export const storedLang = (): Lang | null => read(LANG_KEY, isLang) as Lang | null;
+/** The remembered language as a hook (the public demo's banner follows the workspace's language choice). */
+export function useStoredLang(): Lang | null {
+  return useSyncExternalStore(subscribe, storedLang, () => null);
+}
 export function rememberLang(l: Lang) {
   if (isLang(l)) write(LANG_KEY, l);
 }

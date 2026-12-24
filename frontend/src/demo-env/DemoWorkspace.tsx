@@ -15,11 +15,14 @@ import { isStalled } from "./bootControl";
 import { BOOT_LANGS, type BootLang, bt } from "./bootText";
 import { PERSONAS, PgliteClient } from "./pglite";
 
-export default function DemoWorkspace({ ws }: { ws: string }) {
+/** `persona` picks the first persona (the public demo's chooser, for example the platform admin); `publicDemo`
+ * (build:public-demo) leaves out the link to the v1.1.1 health tools and the second made-up data note (the
+ * public demo shows one banner on every screen instead). */
+export default function DemoWorkspace({ ws, persona: first, publicDemo = false, actions }: { ws: string; persona?: string; publicDemo?: boolean; actions?: React.ReactNode }) {
   const [db, setDb] = useState<DemoDb | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const valid = (WORKSPACES as string[]).includes(ws);
-  const [persona, setPersona] = useState(valid ? PERSONAS[ws as Ws][0].id : "");
+  const [persona, setPersona] = useState(valid ? (PERSONAS[ws as Ws].find((x) => x.id === first) ?? PERSONAS[ws as Ws][0]).id : "");
   const [me, setMe] = useState<Me | null>(null);
   // M9 final: the start stopped making progress (startup watchdog); "Start again" is the only way on.
   const [stalled, setStalled] = useState(false);
@@ -86,14 +89,15 @@ export default function DemoWorkspace({ ws }: { ws: string }) {
             ))}
           </select>
         </label>
-        <p className="m-0 text-[14px] text-muted max-lg:basis-full lg:ml-2" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>
+        {publicDemo ? null : <p className="m-0 text-[14px] text-muted max-lg:basis-full lg:ml-2" data-testid="demo-db-note">Demo: made-up people only. Closing this tab clears everything.</p>}
+        {actions ? <span className="flex items-center gap-1 lg:order-2">{actions}</span> : null}
       </div>
       {err ? <Notice kind="error">The demo could not start: {err}</Notice> : null}
       {stalled && !err ? <DemoStalled onStartAgain={startAgain} /> : null}
       {!err && !stalled && (!db || !me || me.user_id !== p?.user_id) ? <Spinner label="Starting the demo in your browser" /> : null}
       {/* Mount only once `me` belongs to the chosen persona: right after a switch, `client` is already the
           new persona's while `me` is still the previous one's, and the workspace would keep that tenant. */}
-      {client && me && p && me.user_id === p.user_id ? <SwitchableWorkspace key={me.user_id} client={client} me={me} ws={ws as Ws} healthToolsHref={(w) => (w === "patient" ? href("/") : undefined)} /> : null}
+      {client && me && p && me.user_id === p.user_id ? <SwitchableWorkspace key={me.user_id} client={client} me={me} ws={ws as Ws} healthToolsHref={(w) => (w === "patient" && !publicDemo ? href("/") : undefined)} /> : null}
     </div>
   );
 }

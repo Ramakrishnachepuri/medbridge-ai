@@ -159,11 +159,13 @@ export async function getMedicine(name: string): Promise<{ raw: Raw | null; orig
   const key = name.toLowerCase().trim();
   if (cache.has(key)) return cache.get(key)!;
   try {
+    // The public demo makes no request outside its own site: the saved copy only.
+    if (__PUBLIC_DEMO__) throw new Error("public demo: saved copy only");
     const out = { raw: await deadline(fetchLive(key), LIVE_DEADLINE_MS), origin: "live" };
     cache.set(key, out); // only live results are kept, so a failed lookup can be retried
     return out;
   } catch (e) {
-    console.warn(`MedBridge demo: live lookup for ${key} failed, using the saved copy.`, e);
+    if (!__PUBLIC_DEMO__) console.warn(`MedBridge demo: live lookup for ${key} failed, using the saved copy.`, e);
     const slug = key.replace(/[^a-z0-9-]+/g, "-");
     const r = await fetch(`${DEMO_BASE}/medicines/${slug}.json`).catch(() => null);
     // A host may answer a missing file with an HTML page, so a parse failure also means "missing".

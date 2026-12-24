@@ -5,5 +5,7 @@
 // that still contains them.
 declare global {
   const __DEMO_ENV__: boolean;
+  /** True only in build:public-demo (VITE_PUBLIC_DEMO=1): the public, no sign-up demo (src/demo-env/public). */
+  const __PUBLIC_DEMO__: boolean;
 }
 export {};
