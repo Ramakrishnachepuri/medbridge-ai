@@ -112,4 +112,4 @@ If you are new, read in this order:
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. Production commit references were updated on 2026-12-23: production `2559d13` (M12 nav fix), M13 release candidate `14f479f` (prepared, not deployed). If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. Production commit references were updated on 2026-12-24: production `14f479f` (M13, deployed 2026-12-23 with Resend email); M14 release candidate on `saas-m14` (prepared, not deployed; SHA and CI runs in [M14-RELEASE.md](M14-RELEASE.md) section 8). If something here disagrees with the code, the code is right; please update the page.

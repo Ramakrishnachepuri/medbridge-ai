@@ -69,6 +69,14 @@ step per message.
   language.
 - A platform admin who is the only one left, without a second platform admin, recovers only through the
   break-glass command on the owner's own computer.
+- Production has one platform admin and cannot add a second today: `bootstrap create-owner` refuses once one
+  exists, and Settings, Platform team, Invite (`POST /api/v2/admin/members/invite`) sends through the invitation
+  adapter `SAAS_EMAIL_ADAPTER`, not the Resend sender; it is not set on production, so the invite answers 503
+  "Email is not set up on this server." The invited address would also need an existing account, and with
+  registration off none can be made for a Gmail plus alias. So the two-admin doctor verification cannot finish
+  on production. Proposed, not in M14: a `bootstrap add-platform-admin` command (owner terminal, typed
+  confirmation, only when exactly one platform admin exists, single-use 24-hour setup link, audit row; the
+  second admin sets up the authenticator before any platform action).
 - WebKit and iPhone cannot run in the development sandbox; their proof is CI.
 - The local end-to-end demo (`scripts/demo/capture.sh`) and `try-it-locally.sh` are not part of CI.
 
@@ -96,4 +104,14 @@ step per message.
 
 ## 8. Release candidate
 
-Filled in after CI.
+- **Candidate**: the head of branch `saas-m14` that contains this section: a docs-only commit (this page,
+  [README.md](README.md), [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md)) whose parent is code commit `d8f52cb`.
+  A commit cannot name its own SHA, so the exact candidate SHA and its three CI run ids are given with the
+  owner's approval request and kept in the release package (m14/CI-M14.md). The code is identical to `d8f52cb`.
+- **CI on the code commit `d8f52cb`**: run #264 (id 51512970770), success, 27 of 27 jobs, 8221 tests passed
+  (the sum of the "N passed" lines in each job's own log), no failed, skipped or flaky tests.
+- **Gate for production**: three consecutive green runs (27 of 27 jobs each) on the candidate SHA, run one at a
+  time on 2026-12-24.
+- Baseline: 8155 tests passed per run on production `14f479f` (M13, runs #260 to #262); M14 adds 66.
+- Earlier M14 runs: #263 (51510337361, on `9d321ba`) was cancelled after test pin failures (options keys,
+  flags check arguments), fixed in `d8f52cb`.
