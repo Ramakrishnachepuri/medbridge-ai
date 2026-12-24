@@ -157,8 +157,12 @@ def test_listed_address_gets_a_real_account_others_the_same_answer_and_no_email(
         ok = c.post("/api/v2/auth/register/verify", json={"flow_id": listed.json()["flow_id"], "code": _code(box.last(LISTED))})
         assert ok.status_code == 201, ok.text
         with _db(prod_db) as conn:
-            assert conn.execute("SELECT u.is_synthetic, m.role_code FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id WHERE u.email = %s", (LISTED,)).fetchall() == [(False, "patient")]
-            assert conn.execute("SELECT a.kind, a.notice_version FROM mb_auth.pilot_accounts a JOIN mb.users u ON u.id = a.user_id WHERE u.email = %s", (LISTED,)).fetchall() == [("patient", None)]
+            assert conn.execute("SELECT u.is_synthetic, m.role_code FROM mb.users u JOIN mb.memberships m ON m.user_id = u.id WHERE u.email = %s", (LISTED,)).fetchall() == [
+                (False, "patient")
+            ]
+            assert conn.execute("SELECT a.kind, a.notice_version FROM mb_auth.pilot_accounts a JOIN mb.users u ON u.id = a.user_id WHERE u.email = %s", (LISTED,)).fetchall() == [
+                ("patient", None)
+            ]
             assert conn.execute("SELECT count(*) FROM mb.users WHERE email = %s", (OTHER,)).fetchone()[0] == 0
     finally:
         c.__exit__(None, None, None)
@@ -284,7 +288,10 @@ def test_a_platform_admin_revokes_a_pilot_account(prod_db, monkeypatch):  # noqa
         assert c.post("/api/v2/auth/password/login", json={"email": LISTED, "password": GOOD_PW}).status_code == 400
         with _db(prod_db) as conn:
             assert conn.execute("SELECT status::text FROM mb.users WHERE email = %s", (LISTED,)).fetchone()[0] == "suspended"
-            assert conn.execute("SELECT count(*) FROM mb_auth.sessions s JOIN mb.users u ON u.id = s.user_id WHERE u.email = %s AND s.revoked_at IS NULL", (LISTED,)).fetchone()[0] == 0
+            assert (
+                conn.execute("SELECT count(*) FROM mb_auth.sessions s JOIN mb.users u ON u.id = s.user_id WHERE u.email = %s AND s.revoked_at IS NULL", (LISTED,)).fetchone()[0]
+                == 0
+            )
             assert conn.execute("SELECT details->>'kind' FROM mb.audit_log WHERE action = 'pilot.revoke'").fetchone()[0] == "pilot"
         # not a pilot or test account: refused
         assert c.post("/api/v2/admin/pilot/accounts/00000000-0000-0000-0000-00000000beef/revoke", json={}, headers=ah).status_code == 404
@@ -296,7 +303,12 @@ def test_a_test_window_patient_is_listed_and_closed_by_the_admin(prod_db, monkey
     """M14 pending item: a patient made in the M14 sign-up test window (a synthetic account on production) is
     closed by a platform admin through the same revoke (cleanup-onboarding-test.sql refuses accounts with records)."""
     _clear(monkeypatch)
-    window = {**RESEND, "SAAS_FLAG_PATIENT_SIGNUP_TEST": "on", "SAAS_ONBOARDING_ALLOWED_EMAILS": OTHER, "SAAS_ONBOARDING_UNTIL": (datetime.now(UTC) + timedelta(hours=2)).isoformat()}
+    window = {
+        **RESEND,
+        "SAAS_FLAG_PATIENT_SIGNUP_TEST": "on",
+        "SAAS_ONBOARDING_ALLOWED_EMAILS": OTHER,
+        "SAAS_ONBOARDING_UNTIL": (datetime.now(UTC) + timedelta(hours=2)).isoformat(),
+    }
     c, box = prod_client(monkeypatch, **window)
     try:
         _register(c, box, OTHER)

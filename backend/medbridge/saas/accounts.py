@@ -552,7 +552,13 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 # M14: an account made in the production patient sign-up test window is a test account
                 # M15: a pilot account is a real account (not synthetic)
-                (uid, f"local:{uid}", email, (display.strip() or email.split("@")[0])[:80], S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts and not F.pilot_allows(email))),
+                (
+                    uid,
+                    f"local:{uid}",
+                    email,
+                    (display.strip() or email.split("@")[0])[:80],
+                    S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts and not F.pilot_allows(email)),
+                ),
             )
             if S.env == "prod" and F.pilot_allows(email):
                 # M15: the pilot marker; the pilot notice must be accepted before any workspace opens (pilot.py)
@@ -1142,7 +1148,13 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     # ================================================== M15: a clinic admin's member invitation by email
     MEMBER_ROLE_L = {
-        "en": {"doctor": "a doctor", "doctor_assistant": "a doctor's assistant", "front_desk": "front desk staff", "tenant_admin": "a clinic admin", "billing_admin": "a billing admin"},
+        "en": {
+            "doctor": "a doctor",
+            "doctor_assistant": "a doctor's assistant",
+            "front_desk": "front desk staff",
+            "tenant_admin": "a clinic admin",
+            "billing_admin": "a billing admin",
+        },
         "te": {"doctor": "డాక్టర్", "doctor_assistant": "డాక్టర్ సహాయకుడు", "front_desk": "ఫ్రంట్ డెస్క్ సిబ్బంది", "tenant_admin": "క్లినిక్ అడ్మిన్", "billing_admin": "బిల్లింగ్ అడ్మిన్"},
         "hi": {"doctor": "डॉक्टर", "doctor_assistant": "डॉक्टर के सहायक", "front_desk": "फ्रंट डेस्क स्टाफ़", "tenant_admin": "क्लिनिक एडमिन", "billing_admin": "बिलिंग एडमिन"},
     }

@@ -158,7 +158,9 @@ def register(app: FastAPI, h: Helpers) -> None:
                 test_window = cur.fetchone() is not None
             if not pilot and not test_window:
                 raise Problem(404, "not_found", "That is not a pilot or test account.")
-            cur.execute("SELECT 1 FROM mb.memberships m JOIN mb.roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active' AND m.role_code = 'platform_admin'", (target,))
+            cur.execute(
+                "SELECT 1 FROM mb.memberships m JOIN mb.roles r ON r.code = m.role_code WHERE m.user_id = %s AND m.status = 'active' AND m.role_code = 'platform_admin'", (target,)
+            )
             if cur.fetchone():
                 raise Problem(409, "refused", "A platform admin account is not revoked here.")
             cur.execute("UPDATE mb.users SET status = 'suspended' WHERE id = %s AND status = 'active'", (target,))
