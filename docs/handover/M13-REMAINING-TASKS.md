@@ -62,3 +62,14 @@ Status 2026-12-23 (evening, CST): M13 is built on saas-m13 and the release gate 
 - Human translator review of Telugu and Hindi (landing and onboarding) before real applicants or patients.
 - Flags that stay off until separately approved: SAAS_FLAG_PUBLIC_REGISTRATION, SAAS_FLAG_REAL_PATIENT_ONBOARDING, SAAS_FLAG_PROFESSIONAL_ONBOARDING, doctor and clinic applications, email sender.
 - Storage note: documents are kept as ciphertext in Postgres (no object storage); 2 MB x 5 per kind keeps the Neon free tier safe for a small pilot. Revisit before volume grows.
+
+## M14 update (2026-12-24, CST)
+- Public demo dropped by the owner; `saas-m14-demo` archived at `37c986c`, never merged or deployed.
+- Done on `saas-m14` (not deployed): `bootstrap add-platform-admin` (second platform admin, owner terminal);
+  `SAAS_FLAG_PATIENT_SIGNUP_TEST` (allow-listed, time-boxed patient sign-up test window; real patient onboarding
+  stays off); crawl of the real app (`frontend/e2e-review/crawl.spec.ts`). Details in M14-RELEASE.md.
+- Still open (engineering): two-admin approval of a clinic application (migration); Members, Invite through
+  the Resend sender; language choice on the admin Reset sign-in screen; cleanup of sign-up window test patients.
+- Still open (outside engineering): counsel review of Terms and Privacy Notice, clinical safety review of AI
+  explanations, Groq zero data retention and terms, Telugu and Hindi translator review, real-device UAT,
+  security review, off-site backups, monitoring and a support contact before real patients.

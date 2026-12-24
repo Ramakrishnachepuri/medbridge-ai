@@ -7,6 +7,7 @@ production. Every production step waits for the owner's written approval of the 
 - **Release candidate SHA and CI**: see section 8 (filled in when three consecutive CI runs on one commit are green).
 - Base: production `14f479f`. `frontend/src/app/**` (the v1.1.1 records app) is identical to `2559d13` and `14f479f`.
 - **No database migration.** M14 changes code, templates, scripts and docs only; the schema stays at 0055.
+  Rollback stays code only.
 - One consolidated release, $0 only (free plans, no paid services or credits).
 
 ## 1. What M14 changes
@@ -21,9 +22,13 @@ production. Every production step waits for the owner's written approval of the 
 | Landing page | The health disclaimer banner and emergency line are removed from the public landing footer (owner decision). Health screens, Ask MedBridge answers and medical information keep theirs | `frontend/src/saas/landing/` |
 | Cleanup after an onboarding test | `scripts/prod/cleanup-onboarding-test.sql`: dry run by default, removes only the listed test applicant accounts, their drafts, documents and applications; keeps every audit row | `scripts/prod/` |
 | Post-production checks | `EXPECT_EMAIL=on` (password reset on with Resend), `EXPECT_ONBOARDING=on` (an open window must publish `professional_onboarding_until`), check 12b (no window published while off) | `scripts/prod/post-production-checks.sh` |
+| Second platform admin (owner approved 2026-12-24) | `python -m medbridge.saas.bootstrap add-platform-admin --email ... --name ... --base-url https://medbridge.rsprsai.com [--lang en\|te\|hi] --confirm "add a second platform admin"` (owner terminal, owner database URL). Only while exactly one platform admin exists and the address has no account; no @example.test. Creates the account with the platform_admin role and no password, a single-use 24-hour setup link (SHA-256 hash only) sent through the Resend sender when the terminal has it set up and printed once either way, audit `platform.add_admin` (domain and whether emailed; never the link or address). The new admin must add an authenticator before any screen. Setup email in English, Telugu and Hindi. With two admins the two-admin doctor verification (0053) can finish on production | `backend/medbridge/saas/bootstrap.py`, `mailer.py` |
+| Patient sign-up test window (gated) | `SAAS_FLAG_PATIENT_SIGNUP_TEST` (production only, off, pinned off). With `SAAS_ONBOARDING_ALLOWED_EMAILS` and `SAAS_ONBOARDING_UNTIL` (both required, at most 24 hours) ONLY the listed addresses can create a patient account: email and password with the emailed 6-digit code (Resend), or Continue with Google. Accounts are marked as test accounts (is_synthetic). Every other address gets the usual "not open" answer; a known address gets the neutral answer and an "already have an account" email; the existing sign-up rate limits apply; the routes close while running when the end time passes. Real patient onboarding stays OFF. `auth/options` gains `patient_signup_window` (true only inside the window, never the list); the sign-in page then offers Create an account | `flags.py`, `accounts.py`, `frontend/src/saas/auth/` |
+| Crawl of the real app | `frontend/e2e-review/crawl.spec.ts`: patient, family, doctor, clinic admin and platform admin on the review build against the real API: every menu item and its viewing buttons, no console error, no page error, no 5xx, no blank or error screen, Skip to main content keeps the page | `frontend/e2e-review/` |
 | Try it yourself | `scripts/demo/try-it-locally.sh` and [TRY-IT-LOCALLY.md](TRY-IT-LOCALLY.md): one command, every journey on your own computer with made-up people, a local mailbox and a local Google stand-in page | `scripts/demo/` |
 
-`/api/v2/auth/options` gains one key, `professional_onboarding_until` (null unless an onboarding window is open).
+`/api/v2/auth/options` gains two keys, `professional_onboarding_until` (null unless an onboarding window is open)
+and `patient_signup_window` (false unless the patient sign-up test window is open).
 `POST /api/v2/admin/staff/{uid}/reset-sign-in` takes an optional `lang` (`en`, `te`, `hi`).
 
 ## 2. New environment values (API service only)
@@ -32,6 +37,7 @@ production. Every production step waits for the owner's written approval of the 
 |---|---|---|
 | `SAAS_ONBOARDING_ALLOWED_EMAILS` | not set (owner sets it only for a window, `sync: false`) | Comma list of the exact Google account emails that may start a doctor or clinic application. With the flag on in production it is required and non-empty, or the API refuses to start. Never shown in `auth/options`, a log or an error |
 | `SAAS_ONBOARDING_UNTIL` | not set (owner, only for a window, `sync: false`) | ISO time with a zone, for example `2026-12-24T22:00:00-06:00`, in the future and at most 24 hours away. After it the running API treats onboarding as off; a restart with the flag still on is refused |
+| `SAAS_FLAG_PATIENT_SIGNUP_TEST` | `off` (pinned in `render.production.yaml`) | production only; on only for an owner-approved patient sign-up test window, with the two keys above (refused with real patient onboarding on, or with no email sender) |
 | `SAAS_FLAG_PROFESSIONAL_ONBOARDING` | `off` (pinned in `render.production.yaml`) | unchanged; on only for an owner-approved window, together with the two keys above |
 
 Everything else is unchanged: registration and real patient onboarding stay off; Google sign-in stays owner-set;
@@ -69,14 +75,18 @@ step per message.
   language.
 - A platform admin who is the only one left, without a second platform admin, recovers only through the
   break-glass command on the owner's own computer.
-- Production has one platform admin and cannot add a second today: `bootstrap create-owner` refuses once one
+- Fixed in this release (`bootstrap add-platform-admin`, section 1). Background, as before M14: `bootstrap create-owner` refuses once one
   exists, and Settings, Platform team, Invite (`POST /api/v2/admin/members/invite`) sends through the invitation
   adapter `SAAS_EMAIL_ADAPTER`, not the Resend sender; it is not set on production, so the invite answers 503
   "Email is not set up on this server." The invited address would also need an existing account, and with
   registration off none can be made for a Gmail plus alias. So the two-admin doctor verification cannot finish
-  on production. Proposed, not in M14: a `bootstrap add-platform-admin` command (owner terminal, typed
-  confirmation, only when exactly one platform admin exists, single-use 24-hour setup link, audit row; the
-  second admin sets up the authenticator before any platform action).
+  on production without a second admin.
+- A clinic application is approved by one platform admin (with a fresh authenticator code); doctors at that
+  clinic still need two different platform admins to be verified before any patient access. A two-admin clinic
+  approval needs a migration and is not in M14.
+- Test patients from the sign-up window: `cleanup-onboarding-test.sql` refuses accounts that own patient
+  records, so a platform admin closes them; a dedicated cleanup is not in M14.
+- The public demo (branch `saas-m14-demo`, archived at `37c986c`) is dropped and never merged or deployed.
 - WebKit and iPhone cannot run in the development sandbox; their proof is CI.
 - The local end-to-end demo (`scripts/demo/capture.sh`) and `try-it-locally.sh` are not part of CI.
 
@@ -113,6 +123,6 @@ step per message.
   production `14f479f` (M13, runs #260 to #262).
 - Earlier M14 run #263 (51510337361, on `9d321ba`) was cancelled after test pin failures (options keys, flags
   check arguments), fixed in `d8f52cb`.
-- **Not yet a release candidate**: the public no-sign-up demo (branch `saas-m14-demo`) merges into `saas-m14`
-  first. The production gate stays three consecutive green CI runs (27 of 27 jobs each) on the final commit,
-  run one at a time, before the owner's written approval.
+- The public demo is dropped (owner 2026-12-24). The production gate stays three consecutive green CI runs
+  (every job) on the final commit, run one at a time, before the owner's written approval. The product status
+  audit is kept in the release package (m14/PRODUCT-STATUS.md).
