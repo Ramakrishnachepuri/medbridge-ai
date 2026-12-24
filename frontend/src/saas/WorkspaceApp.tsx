@@ -13,6 +13,7 @@ import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle } from "./signin
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
+import { PilotGate } from "./shell/PilotNotice";
 import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineGate } from "./offline/OfflineGate";
 import { clearOfflineData } from "./offline/register";
@@ -239,6 +240,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
     // M7: the shell draws its own header and main region; Switch workspace stays in this page and
     // moves the address to the allowlisted page of the chosen workspace (same session, nothing stored).
     return (
+      <PilotGate client={client}>
       <AccountSecurityCtx.Provider value={security}>
         {/* M10 Phase 2a (FR-19): consent changes, export and account changes ask "Confirm it is you", then retry */}
         <StepUpHost target={client} security={security} />
@@ -269,6 +271,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
         />
         </IntegrationsCtx.Provider>
       </AccountSecurityCtx.Provider>
+      </PilotGate>
     );
   }
   // M12 follow-up (demo d): a full sign-in screen (AuthLayout) fills the window here too, as on signin.html;

@@ -388,7 +388,12 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
       }
     } catch (e) {
       if (e instanceof ApiError && e.code === "step_up_required") setStepUp(() => () => run(f, key, okKey, failKey));
-      else if (e instanceof ApiError && e.code === "ai_unavailable") {
+      else if (e instanceof ApiError && e.code === "ai_pilot_off") {
+        // M15: AI is off for real accounts during the pilot (nothing sent to any AI service)
+        setScribeOff(true);
+        setMsg(pt(lang, "aiPilotOff"));
+        setSeq((n) => n + 1);
+      } else if (e instanceof ApiError && e.code === "ai_unavailable") {
         // UAT fix (owner item 4): the scribe is off on this site (review has no simulation and no real
         // provider): say so in plain words and offer the way on, never a raw server line
         setScribeOff(true);

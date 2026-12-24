@@ -15,6 +15,17 @@ export interface ApplicationRow {
   details: Record<string, unknown>; // M13: onboarding details also hold lists (qualifications, availability, doctors)
   status: "pending" | "approved" | "rejected";
   created_at: string;
+  first_approval?: { at: string; by_me: boolean } | null; // M15 (0056): clinic first approval
+}
+/** M15: a pilot account or an M14 test-window patient (platform admin view). */
+export interface PilotRow {
+  id: string;
+  email: string;
+  display_name: string;
+  status: string;
+  kind: string;
+  notice_current: boolean;
+  revoked_at: string | null;
 }
 export interface ApplicationsApi {
   available(): Promise<boolean>;
@@ -23,6 +34,8 @@ export interface ApplicationsApi {
   /** M13 item 3: the supporting files sent with an application (404 while onboarding is off) and one file. */
   documents?(t: string, id: string): Promise<AppDocument[]>;
   openDocument?(t: string, id: string, docId: string): Promise<Blob>;
+  pilotList?(t: string): Promise<PilotRow[]>;
+  pilotRevoke?(t: string, id: string): Promise<{ ok: boolean }>;
 }
 export interface AppDocument {
   id: string;
@@ -45,6 +58,20 @@ const TEXT = Object.freeze({
   reject: ["Reject", "తిరస్కరించండి", "अस्वीकार करें"],
   note: ["Note for the record (optional)", "రికార్డు కోసం గమనిక (ఐచ్ఛికం)", "रिकॉर्ड के लिए नोट (वैकल्पिक)"],
   approved: ["Approved.", "ఆమోదించారు.", "मंज़ूर किया गया।"],
+  firstByMe: ["You gave the first approval. A different platform admin gives the second.", "మీరు మొదటి ఆమోదం ఇచ్చారు. రెండవది వేరే ప్లాట్‌ఫామ్ అడ్మిన్ ఇస్తారు.", "पहली मंज़ूरी आपने दी है। दूसरी मंज़ूरी कोई दूसरा प्लेटफ़ॉर्म एडमिन देगा।"],
+  firstByOther: ["Another platform admin gave the first approval. Your approval completes it.", "వేరే ప్లాట్‌ఫామ్ అడ్మిన్ మొదటి ఆమోదం ఇచ్చారు. మీ ఆమోదంతో పూర్తవుతుంది.", "किसी दूसरे प्लेटफ़ॉर्म एडमिन ने पहली मंज़ूरी दी है। आपकी मंज़ूरी से यह पूरा होगा।"],
+  pilotTitle: ["Pilot accounts", "పైలట్ ఖాతాలు", "पायलट खाते"],
+  pilotRevoke: ["Revoke", "రద్దు చేయండి", "रद्द करें"],
+  pilotRevoked: ["Revoked. This account can no longer sign in.", "రద్దు చేశారు. ఈ ఖాతా ఇకపై సైన్ ఇన్ చేయలేదు.", "रद्द कर दिया। यह खाता अब साइन इन नहीं कर सकता।"],
+  pilotNoticeOk: ["Notice accepted", "నోటీసు అంగీకరించారు", "सूचना स्वीकार की"],
+  pilotNoticeWaiting: ["Notice not accepted yet", "నోటీసు ఇంకా అంగీకరించలేదు", "सूचना अभी स्वीकार नहीं की"],
+  pilotTest: ["Test account", "పరీక్ష ఖాతా", "परीक्षण खाता"],
+  // M15 (0056): a clinic needs two different platform admins
+  firstApproved: [
+    "First approval recorded. A different platform admin must approve this clinic too.",
+    "మొదటి ఆమోదం నమోదైంది. ఈ క్లినిక్‌ను వేరే ప్లాట్‌ఫామ్ అడ్మిన్ కూడా ఆమోదించాలి.",
+    "पहली मंज़ूरी दर्ज हो गई। इस क्लिनिक को किसी दूसरे प्लेटफ़ॉर्म एडमिन को भी मंज़ूर करना होगा।",
+  ],
   rejected: ["Rejected. No access was given.", "తిరస్కరించారు. ఏ ప్రవేశమూ ఇవ్వలేదు.", "अस्वीकार किया गया। कोई पहुँच नहीं दी गई।"],
   wayMember: ["The role is on their existing account now.", "పాత్ర ఇప్పుడు వారి ఉన్న ఖాతాలో ఉంది.", "भूमिका अब उनके मौजूदा खाते में है।"],
   wayInvite: ["An invitation waits for their email address.", "వారి ఈమెయిల్ చిరునామాకు ఆహ్వానం వేచి ఉంది.", "उनके ईमेल पते के लिए निमंत्रण इंतज़ार कर रहा है।"],
@@ -110,6 +137,7 @@ function AppDocs({ api, t, id, lang }: { api: ApplicationsApi; t: string; id: st
 /** What the admin reads after an approval (the server's "next"). */
 export function approvalWords(lang: Lang, next: string | null): string {
   if (!next) return tx(lang, "approved");
+  if (next === "second_admin_needed") return tx(lang, "firstApproved");
   const way = tx(lang, next.startsWith("membership_active") ? "wayMember" : "wayInvite");
   return `${tx(lang, "approved")} ${way} ${tx(lang, next.endsWith("_email_sent") ? "emailSent" : "tellThem")}`;
 }
@@ -195,6 +223,7 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
                 </div>
               ))}
             </dl>
+            {r.first_approval ? <p className="m-0 text-[14.5px] font-semibold" data-testid={`application-first-${r.id}`}>{tx(lang, r.first_approval.by_me ? "firstByMe" : "firstByOther")}</p> : null}
             <AppDocs api={api} t={t} id={r.id} lang={lang} />
             <label className="grid gap-1 text-[14.5px] font-semibold">
               {tx(lang, "note")}
@@ -204,6 +233,53 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
               <button type="button" className={`${btn} bg-[#800020] text-white`} disabled={busy !== null} onClick={() => void decide(r, "approve")} data-testid={`application-approve-${r.id}`}>{tx(lang, "approve")}</button>
               <button type="button" className={`${btn} border border-[#800020] text-[#800020]`} disabled={busy !== null} onClick={() => void decide(r, "reject")} data-testid={`application-reject-${r.id}`}>{tx(lang, "reject")}</button>
             </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** M15: the platform admin's list of pilot accounts (and M14 test-window patients) with Revoke. */
+export function PilotAccounts({ api, t, lang }: { api: ApplicationsApi; t: string; lang: Lang }) {
+  const [rows, setRows] = useState<PilotRow[] | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => (api.pilotList ? api.pilotList(t).then(setRows, () => setRows(null)) : Promise.resolve()), [api, t]);
+  useEffect(() => void load(), [load]);
+  if (!api.pilotList || rows === null || rows.length === 0) return null; // nothing to show outside a pilot
+  const revoke = async (r: PilotRow) => {
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    try {
+      await api.pilotRevoke?.(t, r.id);
+      setMsg(tx(lang, "pilotRevoked"));
+      await load();
+    } catch (x) {
+      setErr(x instanceof ApiError && x.message ? x.message : tx(lang, "failed"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-4" aria-labelledby="pilot-title" data-testid="pilot-accounts">
+      <h3 id="pilot-title" className="m-0 text-[17px] font-bold text-[#800020]">{tx(lang, "pilotTitle")}</h3>
+      {msg ? <p className="m-0 text-[15px]" role="status">{msg}</p> : null}
+      {err ? <p className="m-0 text-[15px] text-[#b3261e]" role="alert">{err}</p> : null}
+      <ul className="m-0 grid list-none gap-2 p-0">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#e4dfe1] p-3" data-testid={`pilot-${r.id}`}>
+            <span className="grid text-[14.5px]">
+              <strong className="break-all">{r.email}</strong>
+              <span>{r.kind === "test_window" ? tx(lang, "pilotTest") : tx(lang, r.notice_current ? "pilotNoticeOk" : "pilotNoticeWaiting")} · {r.status}</span>
+            </span>
+            {r.status === "active" ? (
+              <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-[#800020] px-4 text-[15px] font-semibold text-[#800020] disabled:opacity-60" disabled={busy} onClick={() => void revoke(r)} data-testid={`pilot-revoke-${r.id}`}>
+                {tx(lang, "pilotRevoke")}
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>

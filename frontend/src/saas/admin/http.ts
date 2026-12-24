@@ -2,7 +2,7 @@
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
-import type { AppDocument, ApplicationRow } from "./Applications";
+import type { AppDocument, ApplicationRow, PilotRow } from "./Applications";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -39,13 +39,17 @@ export class HttpAdmin implements AdminApi {
   // M12: Work with Us / Partner with Us applications (backend applications.py, flags off by default)
   readonly applications = {
     available: async () => {
-      const o = await this.h.request<{ applications?: { doctor?: boolean; clinic?: boolean } }>("GET", "/auth/options").catch(() => null);
-      return Boolean(o?.applications?.doctor || o?.applications?.clinic);
+      const o = await this.h.request<{ applications?: { doctor?: boolean; clinic?: boolean }; professional_onboarding?: boolean; invite_pilot?: boolean }>("GET", "/auth/options").catch(() => null);
+      // M15: the pilot opens Apply as a doctor / clinic (professional onboarding) without the M12 forms
+      return Boolean(o?.applications?.doctor || o?.applications?.clinic || o?.professional_onboarding || o?.invite_pilot);
     },
     list: async (t: string) => (await this.h.request<{ items: ApplicationRow[] }>("GET", "/admin/applications", undefined, t)).items,
     decide: (t: string, id: string, decision: "approve" | "reject", note: string) => this.h.request<{ next: string | null }>("POST", `/admin/applications/${e(id)}/decision`, { decision, note }, t),
     documents: async (t: string, id: string) => (await this.h.request<{ items: AppDocument[] }>("GET", `/admin/applications/${e(id)}/documents`, undefined, t)).items,
     openDocument: (t: string, id: string, docId: string) => this.h.file(`/admin/applications/${e(id)}/documents/${e(docId)}`, t),
+    // M15: pilot accounts (and M14 test-window patients): list and revoke (platform admin, fresh authenticator code)
+    pilotList: async (t: string) => (await this.h.request<{ items: PilotRow[] }>("GET", "/admin/pilot/accounts", undefined, t)).items,
+    pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
   };
   stepUpHint() {
     return null;

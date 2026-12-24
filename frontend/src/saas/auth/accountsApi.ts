@@ -31,6 +31,7 @@ export interface SignInOptions {
   professional_onboarding?: boolean;
   /** M14: a time-boxed, allow-listed patient sign-up test window is open on production (never the list). */
   patient_signup_window?: boolean;
+  invite_pilot?: boolean; // M15: the invite-only pilot is open (never the list)
 }
 
 /** M13: "Apply as a doctor / clinic" (signin.html?join=...). It only ever makes an account with no role. */

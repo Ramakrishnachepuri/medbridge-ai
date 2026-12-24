@@ -206,7 +206,9 @@ def test_clinic_onboarding_draft_and_submit(m10, owner):  # noqa: F811
     assert det["services"] == ["General medicine", "Paediatrics"] and det["doctors_count"] == 2 and det["registration_number"] == "SYN-CLN-42"
     admin = Session(c, "padmin1", T["platform"]).mfa()
     aid = admin.get("/api/v2/admin/applications").json()["items"][0]["id"]
-    d = admin.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()
+    # M15 (0056): a clinic is approved by two different platform admins (first approval, then the second)
+    assert admin.post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()["next"] == "second_admin_needed"
+    d = Session(c, "padmin2", T["platform"]).mfa().post(f"/api/v2/admin/applications/{aid}/decision", {"decision": "approve"}).json()
     assert (d["role"], d["membership"]) == ("tenant_admin", True)
     assert _roles(owner, "m13-c-1") == {"tenant_admin"}
 

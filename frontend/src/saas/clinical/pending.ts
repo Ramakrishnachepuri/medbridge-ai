@@ -46,6 +46,12 @@ export const PEND_TEXT = Object.freeze({
     "ఈ MedBridge సైట్‌లో AI మెడికల్ స్క్రైబ్ ఇంకా అందుబాటులో లేదు, కాబట్టి ఏదీ రికార్డ్ చేయలేదు, రాయలేదు. స్టెప్ 3లో నోట్ మీరే రాయండి.",
     "इस MedBridge साइट पर AI मेडिकल स्क्राइब अभी उपलब्ध नहीं है, इसलिए कुछ रिकॉर्ड या लिखा नहीं गया। स्टेप 3 में नोट ख़ुद लिखें।",
   ],
+  // M15: a real (pilot) account: AI is off and nothing is sent to any AI service
+  aiPilotOff: [
+    "AI features are not available during the pilot, so nothing was sent to any AI service. Write the note yourself in step 3.",
+    "పైలట్ సమయంలో AI సౌకర్యాలు అందుబాటులో లేవు, కాబట్టి ఏ AI సేవకూ ఏదీ పంపలేదు. స్టెప్ 3లో నోట్ మీరే రాయండి.",
+    "पायलट के दौरान AI सुविधाएँ उपलब्ध नहीं हैं, इसलिए किसी AI सेवा को कुछ नहीं भेजा गया। स्टेप 3 में नोट ख़ुद लिखें।",
+  ],
   writeMyself: ["Write the note myself", "నోట్ నేనే రాస్తాను", "नोट मैं ख़ुद लिखूँगा"],
 } as const satisfies Record<string, T3>);
 export type PendKey = keyof typeof PEND_TEXT;

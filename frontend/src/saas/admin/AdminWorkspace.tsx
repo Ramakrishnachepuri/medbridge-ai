@@ -18,7 +18,7 @@ import { SOLO_TEXT, pick, tip } from "../shell/i18n";
 import { HelpTip, Steps } from "../shell/parts";
 import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
-import { Applications, type ApplicationsApi } from "./Applications";
+import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
 import {
   type AdminApi,
   type Analytics,
@@ -516,6 +516,7 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
     <Section title={title} icon="users" testId="adm-members" right={<button type="button" className={bPrimary} aria-expanded={inviting} onClick={() => setInviting((v) => !v)} data-testid="invite-open"><DsIcon name="plus" size={20} /> {ax(lang, "Invite")}</button>}>
       {banner}
       {platform && apps && api.applications ? <Applications api={api.applications} t={t} lang={lang} /> : null}
+      {platform && api.applications ? <PilotAccounts api={api.applications} t={t} lang={lang} /> : null}
       {platform && acct?.invites && api.accountInvites ? <AccountInvites api={api.accountInvites} t={t} lang={lang} patients={acct.patients} /> : null}
       {orphan(keys)}
       {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}

@@ -55,7 +55,9 @@ def test_cleanup_dry_run_then_apply_removes_only_the_listed_test_applicants(m10,
     admin = Session(c, "padmin1", T["platform"]).mfa()
     items = admin.get("/api/v2/admin/applications").json()["items"]
     cid = next(a["id"] for a in items if a["email"] == "test.clinic.one@example.test")
-    d = admin.post(f"/api/v2/admin/applications/{cid}/decision", {"decision": "approve"}).json()
+    # M15 (0056): a clinic is approved by two different platform admins (first approval, then the second)
+    assert admin.post(f"/api/v2/admin/applications/{cid}/decision", {"decision": "approve"}).json()["next"] == "second_admin_needed"
+    d = Session(c, "padmin2", T["platform"]).mfa().post(f"/api/v2/admin/applications/{cid}/decision", {"decision": "approve"}).json()
     tid = d["tenant_id"]
     listed = ["test.doctor.one@example.test", "test.clinic.one@example.test", "test.doctor.two@example.test"]
     before = counts(owner, listed)
