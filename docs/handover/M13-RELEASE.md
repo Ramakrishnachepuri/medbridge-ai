@@ -79,12 +79,30 @@ package), one step per message, with every new switch off.
 
 - **Code**: Render rollback of both services to `2559d13` (API first, then web), or move `saas-production` back to
   `2559d13` and deploy. `frontend/src/app` is the same in both, so device records are unaffected.
-- **Database**: migrations 0053 to 0055 are additive and stay in place on a code rollback. Running `2559d13` code
-  over a database at 0055 is expected to work (the new columns are nullable, the new tables are unused by the old
-  code, and the 0053 guard only makes doctor approval stricter), but **a developer must confirm this on a copy of
-  the database before relying on it**. Never drop the M13 tables or restore the backup over live data without the
-  owner's written decision.
+- **Database**: migrations 0053 to 0055 are additive and stay in place on a code rollback. Confirmed on a local
+  copy (section 6a): no down script is needed. Never drop the M13 tables or restore the backup over live data
+  without the owner's written decision.
 - If the API refuses to start after a deploy, roll back the code first, then investigate from the logs.
+
+## 6a. Rollback check (done 2026-12-23, local copy, synthetic data)
+
+Code-only rollback from 14f479f to 2559d13 after 0053 to 0055 is safe; no down script. Fresh PostgreSQL 16
+cluster, owner NOSUPERUSER NOBYPASSRLS; 2559d13 migrated to 0052, 14f479f to 0055, M13 rows added (a draft, two
+sealed documents, an approved application with an under_review doctor).
+
+- 2559d13 migrate over 0055: no-op. 2559d13 API in production mode: starts (prod_guard role guard, no synthetic
+  users, restore gate, local sign-in safeguards); `/api/v2/health` 200 database ok; `/auth/options` same as at
+  0052. `scripts/prod/rls-check.sql`: all PASS. `review-backup-role.sql` covers the new tables (run it once after
+  the M13 migrations).
+- 2559d13 tests_saas subset (auth, admin, verification, applications, patient, clinical records, cross-tenant,
+  RLS, role guard, bootstrap) on a 0055 schema: 242 tests, 232 passed, 10 failed; roles, production sign-in,
+  backup coverage and restore data rights: 55 of 55 passed. All 10 are test pins that
+  14f479f already updated (cross-tenant x8 for onboarding_documents with no API grant, patient directory set-up
+  under a request context, and the old "approval verifies" assertion); no runtime path fails.
+- 0053 guard: the 2559d13 single-admin approval (flag off in production) still completes; the doctor starts
+  under_review and 2559d13's two-admin verification verifies it (1 extra test passed).
+- While on 2559d13: M13 drafts and documents stay sealed and unused; nothing is lost; rolling forward again needs
+  no migration step. If a doctor was approved during the M13 window, verify them through the two-admin flow.
 
 ## 7. Known limitations
 

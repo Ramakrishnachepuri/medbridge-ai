@@ -22,7 +22,7 @@ Status 2026-12-23 (evening, CST): M13 is built on saas-m13 and the release gate 
 - Done (8bec587): slightly shorter mobile page; repeated content removed; claims checked against production.
 - Still open: the sign-in buttons stay three (header, hero, For patients) because every testid and link is kept.
 - Check every healthcare and security claim against what production actually does today; reword or remove any that are not operational. Review the About band line on made-up records once real accounts exist.
-- Done: the full demo spec ran (14/14 journeys, 2026-12-23). Still open: rename the demo screenshot still called "dashboard-preview".
+- Done: the full demo spec ran (14/14 journeys, 2026-12-23). Demo screenshot "dashboard-preview": not in this branch; the M13 demo already names it 01-landing-desktop-nav-and-care-story (the phone dashboard preview was removed in c438e9a). The old name lives only in the local M12 demo output, outside the repo.
 - Telugu and Hindi text needs review by a human translator before real patients.
 
 ## Patient onboarding (built, switched off)
@@ -56,7 +56,7 @@ Status 2026-12-23 (evening, CST): M13 is built on saas-m13 and the release gate 
 - Owner written approval of the final SHA and window before any deploy; pre-deploy backup and Neon snapshot; no Blueprint sync.
 
 ## What remains for after 2027-01-13
-- Developer: confirm on a copy of the database that 2559d13 code runs over migrations 0053 to 0055 (rollback).
+- Done 2026-12-23 (developer, local copy): 2559d13 code runs over migrations 0053 to 0055; code-only rollback, no down script (M13-RELEASE.md section 6a).
 - Owner: Resend setup (account, DNS for mail.rsprsai.com, Render env, Save only) per EMAIL-RESEND-SETUP.md; verify real delivery on review first.
 - Owner: written approval of the final SHA and deploy window; pre-deploy backup and Neon snapshot; no Blueprint sync.
 - Human translator review of Telugu and Hindi (landing and onboarding) before real applicants or patients.
