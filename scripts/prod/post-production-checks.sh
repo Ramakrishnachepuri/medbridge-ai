@@ -42,6 +42,10 @@ EXPECT_EMAIL="${EXPECT_EMAIL:-off}"
 EXPECT_ONBOARDING="${EXPECT_ONBOARDING:-off}"
 # M14: EXPECT_PATIENT_SIGNUP=on only during an owner-approved, allow-listed patient sign-up test window.
 EXPECT_PATIENT_SIGNUP="${EXPECT_PATIENT_SIGNUP:-off}"
+# M15: EXPECT_PILOT=on while the invite-only pilot is on (use it with EXPECT_ONBOARDING=on: the pilot opens Apply with
+# Google for the pilot list, with no window end); EXPECT_CALENDAR=on (Google Calendar) or meet (Calendar and Meet).
+EXPECT_PILOT="${EXPECT_PILOT:-off}"
+EXPECT_CALENDAR="${EXPECT_CALENDAR:-off}"
 UA="MedBridge-post-production-check/1.0"
 fails=0; passes=0
 pass() { echo "PASS $*"; passes=$((passes + 1)); }
@@ -52,6 +56,8 @@ case "$EXPECT_GOOGLE" in off | on) ;; *) echo "EXPECT_GOOGLE must be off or on";
 case "$EXPECT_EMAIL" in off | on) ;; *) echo "EXPECT_EMAIL must be off or on"; exit 2 ;; esac
 case "$EXPECT_ONBOARDING" in off | on) ;; *) echo "EXPECT_ONBOARDING must be off or on"; exit 2 ;; esac
 case "$EXPECT_PATIENT_SIGNUP" in off | on) ;; *) echo "EXPECT_PATIENT_SIGNUP must be off or on"; exit 2 ;; esac
+case "$EXPECT_PILOT" in off | on) ;; *) echo "EXPECT_PILOT must be off or on"; exit 2 ;; esac
+case "$EXPECT_CALENDAR" in off | on | meet) ;; *) echo "EXPECT_CALENDAR must be off, on or meet"; exit 2 ;; esac
 case "$WEB$API$ORIGIN" in *http://*) echo "refusing: https only"; exit 2 ;; esac
 LOCAL=0; K=()
 case "$WEB" in https://127.0.0.1:*)
@@ -228,7 +234,7 @@ if [ -n "$a1" ]; then get "$WEB$a1" > /dev/null; case "$(hdr cache-control)" in 
 
 # 12. every integration flag and public registration OFF (public, no secret)
 c=$(get "$WEB/api/v2/auth/options")
-if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); g=d.get("google",{}); want=sys.argv[2]=="on"; google_ok = (g.get("enabled") is True and g.get("mode")=="redirect" and isinstance(g.get("client_id"),str) and g.get("client_id","").endswith(".apps.googleusercontent.com")) if want else (g.get("enabled") is False and g.get("client_id") is None); ok = google_ok and d.get("registration")=="off" and d.get("passkeys",{}).get("enabled") is False and d.get("google_calendar") is False and d.get("password_sign_in") is True and d.get("password_reset") is (sys.argv[3]=="on") and d.get("patient_onboarding") is False and d.get("google_meet") is False and d.get("video_fallback") == "none" and (d.get("professional_onboarding") is True if sys.argv[4]=="on" else d.get("professional_onboarding") in (False, None)); sys.exit(0 if ok else 1)' "$tmp/b" "$EXPECT_GOOGLE" "$EXPECT_EMAIL" "$EXPECT_ONBOARDING" 2> /dev/null; then
+if [ "$c" = 200 ] && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); g=d.get("google",{}); want=sys.argv[2]=="on"; google_ok = (g.get("enabled") is True and g.get("mode")=="redirect" and isinstance(g.get("client_id"),str) and g.get("client_id","").endswith(".apps.googleusercontent.com")) if want else (g.get("enabled") is False and g.get("client_id") is None); ok = google_ok and d.get("registration")=="off" and d.get("passkeys",{}).get("enabled") is False and d.get("google_calendar") is ((sys.argv[5] if len(sys.argv) > 5 else "off") != "off") and d.get("password_sign_in") is True and d.get("password_reset") is (sys.argv[3]=="on") and d.get("patient_onboarding") is False and d.get("google_meet") is ((sys.argv[5] if len(sys.argv) > 5 else "off") == "meet") and d.get("video_fallback") == "none" and (d.get("professional_onboarding") is True if sys.argv[4]=="on" else d.get("professional_onboarding") in (False, None)); sys.exit(0 if ok else 1)' "$tmp/b" "$EXPECT_GOOGLE" "$EXPECT_EMAIL" "$EXPECT_ONBOARDING" "$EXPECT_CALENDAR" 2> /dev/null; then
   # PROD-B1 (AUTH_PROVIDER=local): MedBridge's own password sign-in is ON on production; password reset by email follows EXPECT_EMAIL
   # (off while SAAS_EMAIL_SENDER is none, D3); real patient onboarding, Google Meet and the video fallback are off
   pass "flags: registration off, Google sign-in $EXPECT_GOOGLE (EXPECT_GOOGLE), passkeys off, Google Calendar and Meet off, patient onboarding off, doctor and clinic onboarding $EXPECT_ONBOARDING (EXPECT_ONBOARDING), password sign-in on (PROD-B1), password reset $EXPECT_EMAIL (EXPECT_EMAIL)"
@@ -236,7 +242,10 @@ else fail "auth options $c: $(head -c 300 "$tmp/b") (want Google $EXPECT_GOOGLE 
 
 # 12b. M14: an onboarding window is closed to everyone but the allow-list and ends on time (public answer only;
 # the allow-list itself is never published, so the owner confirms it in the dashboard: LIVE-VERIFY-M14.md)
-if [ "$EXPECT_ONBOARDING" = on ]; then
+if [ "$EXPECT_ONBOARDING" = on ] && [ "$EXPECT_PILOT" = on ]; then
+  python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); sys.exit(0 if o.get("professional_onboarding") is True and o.get("professional_onboarding_until") is None else 1)' "$tmp/b" 2> /dev/null \
+    && pass "onboarding open for the pilot list only (no window end published; SAAS_PILOT_UNTIL is never published)" || fail "pilot: professional onboarding is not open, or a window end is published"
+elif [ "$EXPECT_ONBOARDING" = on ]; then
   if python3 -c 'import json,sys,datetime as d; o=json.load(open(sys.argv[1])); u=o.get("professional_onboarding_until"); t=d.datetime.fromisoformat(u) if u else None; n=d.datetime.now(d.timezone.utc); sys.exit(0 if t and n < t <= n + d.timedelta(hours=24) else 1)' "$tmp/b" 2> /dev/null; then
     pass "onboarding window: open until $(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["professional_onboarding_until"])' "$tmp/b") UTC, at most 24 hours (SAAS_ONBOARDING_UNTIL)"
   else fail "onboarding window: professional_onboarding_until missing, past or more than 24 hours away"; fi
@@ -250,6 +259,10 @@ fi
 # 12c. M14: the patient sign-up test window (allow-listed, time-boxed) is open only when expected
 python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); sys.exit(0 if (o.get("patient_signup_window") is True) == (sys.argv[2] == "on") else 1)' "$tmp/b" "$EXPECT_PATIENT_SIGNUP" 2> /dev/null \
   && pass "patient sign-up test window $EXPECT_PATIENT_SIGNUP (EXPECT_PATIENT_SIGNUP)" || fail "patient sign-up test window does not match EXPECT_PATIENT_SIGNUP=$EXPECT_PATIENT_SIGNUP"
+
+# 12d. M15: the invite-only pilot is open only when expected (the allow-list is never published)
+python3 -c 'import json,sys; o=json.load(open(sys.argv[1])); s=json.dumps(o); sys.exit(0 if (o.get("invite_pilot") is True) == (sys.argv[2] == "on") and "@" not in s else 1)' "$tmp/b" "$EXPECT_PILOT" 2> /dev/null \
+  && pass "invite-only pilot $EXPECT_PILOT (EXPECT_PILOT), no address published" || fail "invite-only pilot does not match EXPECT_PILOT=$EXPECT_PILOT (or an address is published)"
 
 # 13. legacy v1.1.1 rollback prerequisites (same origin keeps the device records; ROLLBACK-REHEARSAL.md)
 c=$(get "$WEB/sw.js")

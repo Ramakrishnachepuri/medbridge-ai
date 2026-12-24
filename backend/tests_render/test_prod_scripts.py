@@ -282,5 +282,16 @@ def test_post_production_flags_check_has_a_google_on_mode(tmp_path):
     assert run({**on, "password_reset": True, "professional_onboarding": True}, "on", "on", "on") == 0
     assert run({**on, "password_reset": True}, "on", "on", "on") == 1
     assert run({**on, "password_reset": True, "patient_onboarding": True}, "on", "on") == 1
-    for k in ("EXPECT_EMAIL", "EXPECT_ONBOARDING", "EXPECT_PATIENT_SIGNUP"):
+
+    # M15: EXPECT_CALENDAR (fifth argument) wants Google Calendar on, and with meet also Meet
+    def run5(doc, cal):
+        f = tmp_path / "c.json"
+        f.write_text(json.dumps(doc))
+        return subprocess.run([sys.executable, "-c", code, str(f), "on", "on", "off", cal], check=False).returncode
+
+    ok = {**on, "password_reset": True}
+    assert run5(ok, "off") == 0 and run5({**ok, "google_calendar": True}, "off") == 1
+    assert run5({**ok, "google_calendar": True}, "on") == 0 and run5(ok, "on") == 1
+    assert run5({**ok, "google_calendar": True, "google_meet": True}, "meet") == 0 and run5({**ok, "google_calendar": True}, "meet") == 1
+    for k in ("EXPECT_EMAIL", "EXPECT_ONBOARDING", "EXPECT_PATIENT_SIGNUP", "EXPECT_PILOT", "EXPECT_CALENDAR"):
         assert _bash(str(PROD / "post-production-checks.sh"), env={k: "maybe"}).returncode == 2

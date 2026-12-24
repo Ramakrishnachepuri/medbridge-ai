@@ -9,7 +9,7 @@ Namaste, and welcome. This folder is written for the owner of the project and fo
 MedBridge has two products in one repository.
 
 1. **MedBridge v1.1.1**: a single-person explainer for lab reports and medicines, first published at https://medbridge.rsprsai.com/. Since the SaaS cutover (December 2026) it is served privately at `/records/` on the same site (the SaaS landing is at `/`). Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
-2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `14f479f`, the M13 release, deployed 2026-12-23 with Resend email; M14 (recovery wording per role, onboarding allow-list and window, second platform admin command, gated patient sign-up test window, landing without the disclaimer banner) is prepared on `saas-m14`, not deployed, see [M14-RELEASE.md](M14-RELEASE.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
+2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `14f479f`, the M13 release, deployed 2026-12-23 with Resend email; M14 (recovery wording per role, onboarding allow-list and window, second platform admin command, gated patient sign-up test window, landing without the disclaimer banner) is prepared on `saas-m14`, not deployed, see [M14-RELEASE.md](M14-RELEASE.md); M15 (invite-only pilot on top of M14) is prepared on `saas-m15`, not deployed, see [M15-RELEASE.md](M15-RELEASE.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
 
 ### The five workspaces of the SaaS
 
@@ -48,6 +48,7 @@ If you are new, read in this order:
 | Try every patient, doctor and clinic journey yourself on your own computer (one command, made-up people) | [TRY-IT-LOCALLY.md](TRY-IT-LOCALLY.md) |
 | Forgot password and account recovery for every role, and the platform admin break-glass | [RECOVERY.md](RECOVERY.md) |
 | What release M14 changes, how to deploy it and how to roll it back | [M14-RELEASE.md](M14-RELEASE.md) |
+| What release M15 (invite-only pilot, Resend staff invitations, two-admin clinic approval, migration 0056) changes, how to deploy and roll back | [M15-RELEASE.md](M15-RELEASE.md) |
 
 ### Run and change
 
