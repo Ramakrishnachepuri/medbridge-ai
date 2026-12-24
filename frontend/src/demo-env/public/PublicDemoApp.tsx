@@ -14,10 +14,13 @@ import { demoTitle, resetDemoStorage, RESET_FLAG } from "./reset";
 
 const DemoWorkspace = lazy(() => import("../DemoWorkspace"));
 
+/** The demo page's address. Only "#/..." addresses are demo pages; an in-page anchor such as the workspace's
+ * "Skip to main content" (#ws-main) moves focus on the open page and never changes the page. */
+export const isDemoAddress = (h: string) => h === "" || h === "#" || h.startsWith("#/");
 function useHash(): string {
-  const [h, setH] = useState(() => window.location.hash);
+  const [h, setH] = useState(() => (isDemoAddress(window.location.hash) ? window.location.hash : "#/"));
   useEffect(() => {
-    const on = () => setH(window.location.hash);
+    const on = () => isDemoAddress(window.location.hash) && setH(window.location.hash);
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);

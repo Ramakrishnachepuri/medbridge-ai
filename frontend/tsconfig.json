@@ -30,11 +30,13 @@
     "e2e-live",
     "e2e-sandbox",
     "e2e-saas",
+    "e2e-public-demo",
     "scripts",
     "vite.config.ts",
     "playwright.v2.config.ts",
     "playwright.remote.config.ts",
     "playwright.live.config.ts",
-    "playwright.sandbox.config.ts"
+    "playwright.sandbox.config.ts",
+    "playwright.public-demo.config.ts"
   ]
 }

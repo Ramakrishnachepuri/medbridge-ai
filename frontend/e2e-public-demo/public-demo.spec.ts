@@ -30,10 +30,12 @@ async function press(page: Page, b: Locator) {
     const more = page.getByTestId("ws-nav-more");
     if (await more.isVisible()) await more.click();
   }
-  await b.click();
+  await b.click({ timeout: 10_000 });
 }
 
 async function closeOverlays(page: Page) {
+  // what a person does to close a tip, a menu or a dialog that the press opened
+  await page.keyboard.press("Escape");
   for (let i = 0; i < 3; i++) {
     const dialog = page.locator('[role="dialog"]:visible, [role="alertdialog"]:visible');
     if ((await dialog.count()) === 0) break;
@@ -52,9 +54,9 @@ function clickables(page: Page): Locator {
   return page
     .getByTestId("public-demo-main")
     .locator('button:visible, [role="tab"]:visible, a[href^="#"]:visible, summary:visible')
-    .and(page.locator(':not([data-testid="ws-nav"] *):not([data-testid="demo-ws-switcher"] *):not([data-testid="ws-nav-more"])'));
+    .and(page.locator(':not([data-testid="ws-nav"] *):not([data-testid="demo-ws-switcher"] *):not([data-testid="ws-nav-more"]):not(.sr-only)'));
 }
-const PER_SCREEN = 8;
+const PER_SCREEN = 20;
 /** Opens nav item `id` (and, when given, the group tab `child`) from a fresh press of the navigation. */
 async function goTo(page: Page, id: string, child?: string) {
   await press(page, page.getByTestId("ws-nav").locator(`[data-testid="ws-nav-${id}"][data-nav-item]`).first());
@@ -80,11 +82,12 @@ async function crawlScreen(page: Page, g: Awaited<ReturnType<typeof guard>>, id:
     const label = labels[i];
     if (!label || SKIP.test(label) || pressed.has(label)) continue;
     pressed.add(label);
+    log.push(`${where}: pressing "${label}"`);
     await goTo(page, id, child);
     await expectScreen(page, where);
     const b = clickables(page).filter({ hasText: label }).or(clickables(page).and(page.getByLabel(label, { exact: true }))).first();
     if (!(await b.isVisible().catch(() => false)) || (await b.isDisabled().catch(() => true))) continue;
-    await b.click();
+    await b.click({ timeout: 10_000 });
     log.push(`${where}: pressed "${label}"`);
     await page.waitForTimeout(300);
     await expect(page.locator(".animate-spin"), `${where} "${label}": still busy`).toHaveCount(0, { timeout: 30_000 });
@@ -126,6 +129,7 @@ test.describe("public demo", () => {
       await openWorkspace(page, c.id);
       await expectScreen(page, `${c.id} home`);
       test.info().annotations.push({ type: "start", description: `${c.id} ready after ${Date.now() - t0} ms` });
+      console.log(`[start ${test.info().project.name} ${c.id}] chooser to workspace ready (PGlite start, migrations, seed) ${Date.now() - t0} ms`);
       await expect(page).toHaveTitle(/^MedBridge Demo/);
       await expect(page.getByTestId("demo-persona").locator("option:checked")).toContainText(c.name);
       const items = await page.getByTestId("ws-nav").locator("[data-nav-item]").evaluateAll((els) => els.map((e) => ({ id: (e.getAttribute("data-testid") ?? "").replace(/^ws-nav-/, ""), children: (e.getAttribute("data-nav-children") ?? "").split(" ").filter(Boolean) })));
@@ -133,15 +137,20 @@ test.describe("public demo", () => {
       log.length = 0;
       let screens = 0;
       let buttons = 0;
-      for (const it of items) {
-        await goTo(page, it.id);
-        buttons += await crawlScreen(page, g, it.id);
-        screens++;
-        for (const child of it.children) {
-          await goTo(page, it.id, child);
-          buttons += await crawlScreen(page, g, it.id, child);
+      try {
+        for (const it of items) {
+          await goTo(page, it.id);
+          buttons += await crawlScreen(page, g, it.id);
           screens++;
+          for (const child of it.children) {
+            await goTo(page, it.id, child);
+            buttons += await crawlScreen(page, g, it.id, child);
+            screens++;
+          }
         }
+      } catch (e) {
+        console.log(`[crawl ${c.id}] stopped after:\n  ${log.slice(-12).join("\n  ")}`);
+        throw e;
       }
       console.log(`[crawl ${c.id}] ${screens} screens, ${buttons} controls\n  ${log.join("\n  ")}`);
       expect(screens).toBe(items.reduce((n, it) => n + 1 + it.children.length, 0));
@@ -161,6 +170,12 @@ test.describe("public demo", () => {
     await page.getByTestId("demo-ws-doctor").click();
     await expect(page.getByTestId("ws-nav-today")).toBeAttached({ timeout: 60_000 });
     await expectScreen(page, "doctor via switcher");
+    // the keyboard-only "Skip to main content" link (an in-page anchor) stays on the open workspace
+    const skip = page.locator('a[href="#ws-main"]').first();
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("ws-nav-today")).toBeAttached();
+    await expect(page.getByTestId("public-demo-not-found")).toHaveCount(0);
     await page.getByTestId("public-demo-chooser-link").click();
     await expect(page.getByTestId("public-demo-chooser")).toBeVisible();
     expectClean(g, "switcher");
