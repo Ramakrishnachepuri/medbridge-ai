@@ -138,6 +138,16 @@ async function storageDump(page: Page) {
   });
 }
 
+/** M17 UAT-07: sessionStorage may also hold the per-tab "a workspace was opened in this tab" mark of
+ * shell/historyGuard.ts, key mb.ws.visited with exactly the value "1" (never a token, an id or health data;
+ * pinned in src/saas/noTokenStorage.test.ts). Every other key is the language or the country, as before. */
+function expectSessionKeys(session: Record<string, string>, where: string) {
+  for (const [k, v] of Object.entries(session)) {
+    if (k === "mb.ws.visited") expect(v, `${where} key mb.ws.visited`).toBe("1");
+    else expect(["mb.lang", "mb.country"], `${where} key ${k}`).toContain(k);
+  }
+}
+
 function expectNoPersonalData(d: Awaited<ReturnType<typeof storageDump>>) {
   for (const c of d.caches) {
     expect(c.name.startsWith("mb-shell-"), `cache ${c.name}`).toBe(true);
@@ -145,7 +155,8 @@ function expectNoPersonalData(d: Awaited<ReturnType<typeof storageDump>>) {
     for (const m of MARKERS) expect(c.body.includes(m), `${m} in cached ${c.url}`).toBe(false);
   }
   expect(d.idbNames, `IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual([]);
-  for (const k of [...Object.keys(JSON.parse(d.local) as object), ...Object.keys(JSON.parse(d.session) as object)]) expect(["mb.lang", "mb.country"], `storage key ${k}`).toContain(k);
+  for (const k of Object.keys(JSON.parse(d.local) as object)) expect(["mb.lang", "mb.country"], `localStorage key ${k}`).toContain(k);
+  expectSessionKeys(JSON.parse(d.session) as Record<string, string>, "sessionStorage");
   const rest = [d.local, d.session, ...d.idb.map((x) => x.data)].join("\n");
   for (const m of MARKERS) expect(rest.includes(m), `${m} in IndexedDB / localStorage / sessionStorage`).toBe(false);
   expect(rest).not.toMatch(/access_token|csrf_token|Bearer /);
@@ -453,7 +464,7 @@ async function expectShellOnly(page: Page, files: string[], when: string, opts: 
   const local = JSON.parse(d.local) as Record<string, string>;
   const session = JSON.parse(d.session) as Record<string, string>;
   for (const k of Object.keys(local)) expect(ALLOWED_KEYS, `${when}: localStorage key ${k}`).toContain(k);
-  for (const k of Object.keys(session)) expect(ALLOWED_KEYS, `${when}: sessionStorage key ${k}`).toContain(k);
+  expectSessionKeys(session, `${when}: sessionStorage`);
   // IndexedDB: nothing at all (the dump of every database and store is in the message, as evidence);
   // with a pre-seeded v1.1.1 database, exactly that one, byte for byte as it was seeded
   expect(d.idbNames, `${when}: IndexedDB databases ${JSON.stringify(d.idb)}`).toEqual(opts.legacy ? [V1_DB] : []);
