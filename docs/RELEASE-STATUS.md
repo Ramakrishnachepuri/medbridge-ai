@@ -45,7 +45,7 @@ Links: `https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/<id>`.
 | API and web deploys | Done |
 | Post-production checks | Done: 140 of 140 passed, 2026-12-25 11:28 CST |
 | Correct the owner's doctor pilot account made before the UAT-03 fix (no data deleted) | Done 2026-12-25: old pilot account suspended, a new one applied with email and was approved by two admins |
-| Owner testing on production | Done 2026-12-25. New findings UAT-06 to UAT-09 go to M17 |
+| Owner testing on production | Partly done 2026-12-25: emergency numbers, doctor apply with email, application and approval passed. Doctor sign-in, authenticator setup and clinic testing resume after M17. New findings UAT-06 to UAT-09 go to M17 |
 | Encrypted backup after the deploy | Done 2026-12-25, 92 tables. M16 closed |
 
 ## Next release: M17 (candidate, not live)
