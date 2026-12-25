@@ -279,6 +279,8 @@ describe("create an account (a-create, a-create-verify, a-create-passkey)", () =
     expect(q("auth-sent-to")!.textContent).toBe("We sent a 6-digit code to a\u2022\u2022\u2022@example.test");
     await click("auth-resend");
     expect(q("auth-resent")!.textContent).toBe(T("resent"));
+    // M16 UAT-04: the resend carries the terms the person agreed to (the server refuses a resend without them)
+    expect(api.registerStart).toHaveBeenLastCalledWith("asha.new@example.test", "long-password-1", "Asha", "inv_0123456789abcdef", true);
     await type("auth-verify-code", "246810");
     await submit("auth-verify-submit");
     expect(api.log).toContain("register-verify:r1:246810");
