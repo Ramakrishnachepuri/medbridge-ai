@@ -948,7 +948,19 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         acct_hooks = hooks.get("acct")
         return acct_hooks.member_invite(*a, **k) if acct_hooks and acct_hooks.member_invite else None
 
-    admin.register(app, admin.Helpers(s=s, context=context, require_mfa=require_mfa, audit=audit, step_up=step_up, invitee=invitee_context, member_email=member_email, email_sending=admin.email_sending_status(flags.email_sender, flags.email_from)))
+    admin.register(
+        app,
+        admin.Helpers(
+            s=s,
+            context=context,
+            require_mfa=require_mfa,
+            audit=audit,
+            step_up=step_up,
+            invitee=invitee_context,
+            member_email=member_email,
+            email_sending=admin.email_sending_status(flags.email_sender, flags.email_from),
+        ),
+    )
 
     # ---------------- patient and family workspace (M5) ----------------
     from . import patient
