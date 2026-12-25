@@ -9,6 +9,11 @@
 // The one value kept is a per-tab yes/no ("a workspace page was opened in this tab"), never a token or any data.
 const VISITED = "mb.ws.visited";
 
+/** The workspace pages (signinRoutes.ts). On the review site the sign-in page opens a workspace in its own
+ * document and moves the address to one of these, so that document counts as a workspace page then. */
+const WORKSPACE_PATH = /\/(patient|family|doctor|admin)\.html$/;
+export const onWorkspacePath = (path: string = window.location.pathname) => WORKSPACE_PATH.test(path);
+
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 const store = (): Store | null => {
   try {
@@ -55,11 +60,17 @@ function takeVisit(): boolean {
  */
 export async function guardPublicPage(signOut: () => Promise<void>, reload: () => void = () => window.location.reload()): Promise<boolean> {
   window.addEventListener("pageshow", (e) => {
-    if (!e.persisted || !takeVisit()) return;
+    if (!e.persisted) return;
+    if (onWorkspacePath()) {
+      // the review sign-in page showing a workspace in this document: load it again, like a workspace page
+      document.documentElement.style.visibility = "hidden";
+      return reload();
+    }
+    if (!takeVisit()) return;
     document.documentElement.style.visibility = "hidden";
     void signOut().finally(reload);
   });
-  if (navigationType() !== "back_forward" || !takeVisit()) return false;
+  if (navigationType() !== "back_forward" || onWorkspacePath() || !takeVisit()) return false;
   await signOut();
   return true;
 }

@@ -62,6 +62,18 @@ describe("UAT-07 history guard", () => {
     expect(document.documentElement.style.visibility).toBe("hidden");
     expect(reload).toHaveBeenCalledTimes(1);
   });
+  it("the review sign-in document showing a workspace (address moved to /patient.html) never signs out on Back or Forward", async () => {
+    window.history.replaceState(null, "", "/patient.html");
+    try {
+      nav("back_forward");
+      markWorkspaceVisit();
+      const signOut = vi.fn(async () => undefined);
+      expect(await guardPublicPage(signOut, vi.fn())).toBe(false);
+      expect(signOut).not.toHaveBeenCalled();
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
+  });
   it("navigationType falls back to navigate", () => {
     vi.spyOn(performance, "getEntriesByType").mockReturnValue([]);
     expect(navigationType()).toBe("navigate");
