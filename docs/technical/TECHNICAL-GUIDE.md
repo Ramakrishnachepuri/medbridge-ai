@@ -1,6 +1,6 @@
 # MedBridge technical guide (release M16)
 
-For developers and technical reviewers. It describes the code at commit `86c4b9e` (production since 2026-12-25). Deeper pages live in [../handover/](../handover/README.md) and are linked where useful. If this page and the code disagree, the code is right.
+For developers and technical reviewers. What MedBridge is and what is live are on the [README](../../README.md); this page covers only how it is built. It describes the code at commit `86c4b9e` (production since 2026-12-25). Deeper pages live in [../handover/](../handover/README.md) and are linked where useful. If this page and the code disagree, the code is right.
 
 ## Words used here
 

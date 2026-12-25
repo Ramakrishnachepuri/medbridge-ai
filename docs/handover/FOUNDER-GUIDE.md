@@ -1,6 +1,6 @@
 # MedBridge founder guide: hosting, upkeep and handover (release M16)
 
-This page is for the owner, or anyone taking over MedBridge without a software background. It says where everything lives, what it costs, how to keep it running, and how to hand it on. Detailed developer pages are linked; this page does not repeat them.
+This page is for the owner, or anyone taking over MedBridge without a software background. It says where everything lives, what it costs, how to keep it running, and how to hand it on. What MedBridge is and its roadmap are on the [README](../../README.md). Detailed developer pages are linked; this page does not repeat them.
 
 > Never paste a password, key, code, connection string or backup passphrase into chat, an issue, a commit or a document. They live only in the provider dashboards and in the owner's own password manager.
 

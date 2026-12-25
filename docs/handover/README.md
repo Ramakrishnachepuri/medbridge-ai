@@ -1,27 +1,17 @@
-# MedBridge: technical handover
+# MedBridge: developer index and technical handover
 
-> **Please read first.** MedBridge is an **educational portfolio project** by RSPRS AI. It was built and tested only with **synthetic (made-up) data**. It is **not clinically validated**, it is not a medical device, and nothing it shows is **medical advice**. MedBridge makes **no claim** of HIPAA, DPDP, ABDM or any clinical or legal compliance. Real patient onboarding is **off** and stays off until clinical, legal, privacy and security approvals exist. Please keep using only made-up names and values while you develop and test.
+> **Please read first.** MedBridge is an invite-only pilot with **sample (made-up) information only**. It is not a medical device, is not clinically validated, gives no medical advice and makes **no claim** of HIPAA, DPDP, ABDM or any clinical or legal compliance. Real patient onboarding is **off**. Please use only made-up names and values while you develop and test.
 
-Namaste, and welcome. This folder is written for the owner of the project and for any developer who takes it over: someone on Windows (or macOS or Linux) with VS Code who wants to understand, change, run and redeploy the whole system without needing anyone else. Each page stands on its own, so you can jump straight to what you need.
+This folder is the **developer index**: deep pages for the owner and for any developer who takes MedBridge over, on Windows, macOS or Linux with VS Code. What MedBridge is, its five workspaces, what is live and the roadmap are on the [project README](../../README.md); this page does not repeat them. Current release: [../RELEASE-STATUS.md](../RELEASE-STATUS.md).
 
-## 1. What MedBridge is
+## 1. Two apps in one repository
 
-MedBridge has two products in one repository.
-
-1. **MedBridge v1.1.1**: a single-person explainer for lab reports and medicines, first published at https://medbridge.rsprsai.com/. Since the SaaS cutover (December 2026) it is served privately at `/records/` on the same site (the SaaS landing is at `/`). Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
-2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `86c4b9e`, release M16, live since 2026-12-25; status in [../RELEASE-STATUS.md](../RELEASE-STATUS.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
-
-### The five workspaces of the SaaS
-
-| Workspace | Page | Who | Guide |
+| App | Where the code is | Where it runs | Deep pages |
 |---|---|---|---|
-| Patient | `patient.html` | A person and the people they manage (their own records, reports, medicines, visits, Ask MedBridge, consents, data rights) | [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md) |
-| Family | `family.html` | A caregiver the patient invited, seeing only what the patient shared | [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md) |
-| Doctor | `doctor.html` | A verified doctor: today, schedule, visit steps with the AI Medical Scribe, notes, prescriptions | [DOCTOR-WORKSPACE.md](DOCTOR-WORKSPACE.md) |
-| Clinic admin | `admin.html` (`#clinic`) | Clinic admin, front desk, doctor's assistant, billing admin, clinic auditor | [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md) |
-| Platform admin | `admin.html` (`#platform`) | The MedBridge platform team: organisations, doctor checks, emergency access, platform settings, activity log | [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md) |
+| MedBridge SaaS (the platform) | `frontend/src/saas`, `backend/medbridge/saas` (`/api/v2`), `db/migrations` | Branch `saas-production` (M16, `86c4b9e`) on Render (`render.production.yaml`, services `medbridge-saas-api` and `medbridge-web`) with Neon PostgreSQL. Invite-only review stack: `render.review.yaml`, branch `saas-review`, `@example.test` accounts | [ARCHITECTURE.md](ARCHITECTURE.md) section 13, [API.md](API.md), [SAAS-ENV.md](SAAS-ENV.md) |
+| MedBridge v1.1.1 (the original explainer) | `frontend/src/app` (frozen), `backend/medbridge/hosted` (`/api/v1`, `render.yaml`) | Branch `main` and tag `v1.1.1`, served privately at `/records/` | [ARCHITECTURE.md](ARCHITECTURE.md) sections 1 to 12, [DEPLOYMENT.md](DEPLOYMENT.md) |
 
-One account can hold several roles (for example a doctor who is also a patient); the role chip in the header switches between the workspaces the server lists for that account (`frontend/src/saas/shell/workspaces.ts`). The internals of the two admin workspaces (data model, permission matrix, adapters) are in [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md).
+Workspace guides for developers: [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md), [DOCTOR-WORKSPACE.md](DOCTOR-WORKSPACE.md), [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md), [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md), and admin internals in [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md). One account can hold several roles; the server lists its workspaces (`frontend/src/saas/shell/workspaces.ts`).
 
 ## 2. How to read these docs
 
@@ -84,21 +74,7 @@ If you are new, read in this order:
 | Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
 | Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |
 
-## 4. v1.1.1 in one minute (now at /records/)
-
-- **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://medbridge.rsprsai.com/ (custom domain). All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
-- **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
-- **Which commit is deployed**: `/api/v1/health` returns `commit` (the first 12 characters of Render's `RENDER_GIT_COMMIT`, or `"unknown"` off Render).
-- Model order, Upstash and region notes: [DEPLOYMENT.md](DEPLOYMENT.md) sections 5 and 6.
-
-## 5. The SaaS in one minute
-
-- **API**: `backend/medbridge/saas` (FastAPI, `uvicorn medbridge.saas.app:create_app --factory`), PostgreSQL 16, migrations in `db/migrations` (`python -m medbridge.saas.migrate`), synthetic seed in `db/seed`.
-- **Web**: the same Vite project (`frontend/`) builds the SaaS pages (`patient.html`, `family.html`, `doctor.html`, `admin.html`, `welcome.html`, the common sign-in at the site root). `npm run build:review` makes the review site.
-- **Sign-in**: MedBridge's own first-party sign-in (email and password with an authenticator code; on review an invite-only email + password + authenticator page). On production (M16) Google sign-in and Resend email are on and the invite-only pilot is on; passkeys, Google Calendar and Meet, prescription email and the public prescription check are built and **off** behind flags ([SAAS-ENV.md](SAAS-ENV.md)).
-- **Cost**: $0 on free tiers (Render, Neon for production, Resend Free, Google Cloud without billing). Limits: [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md).
-
-## 6. Ground rules
+## 4. Ground rules
 
 - Keys and secrets never go into Git. They live in the Render dashboard (review, production) and in the owner's own offline password manager. Never paste one into chat, an issue or a commit.
 - Synthetic data only. Outside production the API accepts only `@example.test` addresses and synthetic tenants; production refuses synthetic tenants.
@@ -106,9 +82,9 @@ If you are new, read in this order:
 - `frontend/src/app/**` (the v1.1.1 app) is frozen until v1.1.1 retires; SaaS work goes in `frontend/src/saas`, `backend`, `db`, `scripts`, `docs` and tests.
 - UI text: brand "MedBridge" only, English + Telugu + Hindi for every new string, no em or en dashes, absolute ISO dates (YYYY-MM-DD).
 
-## 7. Other documentation in the repository
+## 5. Other documentation in the repository
 
-- [`../../README.md`](../../README.md): the public project page.
+- [`../../README.md`](../../README.md): the project page (vision, workspaces, status, roadmap).
 - [`../backend.md`](../backend.md): deep notes on the v1 hosted backend.
 - [`../frontend-v2.md`](../frontend-v2.md): v1 frontend layout and privacy model.
 - [`../security/`](../security/): security notes, including the session persistence design.

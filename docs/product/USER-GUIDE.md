@@ -1,57 +1,16 @@
 # MedBridge user guide (release M16)
 
-This guide explains how each person uses MedBridge, in plain words. It describes only what is in the production release M16 (commit `86c4b9e`, live since 2026-12-25). Every screenshot comes from the real app with **sample (made-up) people**.
+This guide explains how each person uses MedBridge, in plain words. It describes only what is in the production release M16 (commit `86c4b9e`, live since 2026-12-25). Every screenshot comes from the real app with **sample (made-up) people**. For the overview, start with the [README](../../README.md).
 
 > MedBridge is an invite-only pilot with sample information only. It gives no medical advice and makes no claim of HIPAA, DPDP, ABDM or clinical compliance.
 
-## Why we are building MedBridge (the intended vision)
+## Before you start
 
-> **This section describes where MedBridge is heading, not what is live today.** The table right after it shows what M16 really does.
+The vision, the two problems MedBridge solves, the five workspaces and the overall status are on the [project page (README)](../../README.md). This guide does not repeat them; it walks through each workspace step by step.
 
-**From health questions to professional medical care, all in one connected platform.**
+**Safety first.** MedBridge AI gives educational health information only. Qualified doctors make clinical decisions and prescribe medicines.
 
-### The problem
-
-Many people use ChatGPT, Google and other AI tools to understand their symptoms, medical reports and medicines. Some then take medicines based on what they read online, without seeing a qualified doctor. This can lead to the wrong treatment and real health risks.
-
-### What MedBridge aims to do
-
-MedBridge aims to bridge the gap between AI health information and professional medical care, in one place. The intended journey for a patient is:
-
-1. **Ask** health questions through MedBridge AI.
-2. **Understand** symptoms, reports and general health information in English, Telugu or Hindi.
-3. **Connect** with a verified doctor when professional advice is needed.
-4. **Consult** the doctor for an affordable fee.
-5. **Receive** a valid prescription from the doctor when it is medically appropriate.
-6. **Manage** prescriptions, medicines, records and follow-ups in MedBridge.
-
-```mermaid
-flowchart LR
-    A[Ask MedBridge AI] --> U[Understand in<br/>English, Telugu or Hindi]
-    U --> C[Connect with a<br/>verified doctor]
-    C --> CO[Consult for an<br/>affordable fee]
-    CO --> RX[Prescription when<br/>medically appropriate]
-    RX --> M[Manage medicines,<br/>records and follow-ups]
-```
-
-### Who it helps
-
-**For patients**
-- Care that is easier to reach and easier to afford.
-- Less risk from guessing and self-medicating.
-- Help in their own language: English, Telugu or Hindi.
-- Records and consultations connected in one place.
-
-**For doctors**
-- A way to reach more patients.
-- Extra income from consultations.
-- Appointments, notes, prescriptions and follow-ups managed digitally.
-
-### Safety first
-
-MedBridge AI gives educational health information only. Qualified doctors make clinical decisions and prescribe medicines. MedBridge makes no claim of HIPAA, DPDP, ABDM or clinical compliance.
-
-### Where it stands today (M16, `86c4b9e`)
+### Each journey step in M16 (`86c4b9e`), in detail
 
 | Journey step | Status today | What that means |
 |---|---|---|
@@ -169,10 +128,13 @@ The platform team sees counts of organisations, verified doctors, doctors waitin
 | Invitation and code emails | Working | Sent by Resend, free plan limits (see the founder guide) |
 | Five workspaces, booking, check-in, visit steps, prescriptions, follow-up | Working | |
 | Two-admin approval of doctors and clinics | Working | |
+| Medicines with daily reminders, family sharing and consents | Working | Sample data only |
 | Apply with Google or with email as a doctor or clinic | Working for pilot addresses | Others get the same neutral answer |
 | English, Telugu and Hindi screens | Partly done | Telugu and Hindi need human review before real patients |
 | AI help (Ask MedBridge, AI scribe drafts) | Partly done | Runs only for sample accounts; off for every other account |
+| Consultation fee and payments | Partly done | A fee can be shown at booking; payments are a test-only mock and nothing is charged |
 | Country for emergency numbers | Partly done | Suggested from the device time zone; the person confirms or picks it; only reviewed numbers are shown |
+| Real patient data | Off | Sample information only in the pilot |
 | Public registration | Off | Pilot only |
 | Real patient onboarding | Off | Waits for clinical, legal, privacy and security approval |
 | Google Calendar and Meet links | Off | Built; waits for the owner's Google setup steps |

@@ -1,6 +1,6 @@
 # MedBridge release status
 
-Last updated 2026-12-25 (CST).
+Last updated 2026-12-25 (CST). Overview of MedBridge: [README](../README.md).
 
 ## Current production release: M16
 
@@ -44,17 +44,23 @@ Links: `https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/<id>`.
 | `saas-production` moved to `86c4b9e` | Done |
 | API and web deploys | Done |
 | Post-production checks | Done: 140 of 140 passed, 2026-12-25 11:28 CST |
-| Correct the owner's doctor pilot account made before the UAT-03 fix (no data deleted) | **Pending (owner)** |
-| Owner retest in a private window | **Pending (owner)** |
-| Encrypted backup after the deploy (92 tables expected) | **Pending (owner)** |
+| Correct the owner's doctor pilot account made before the UAT-03 fix (no data deleted) | Done 2026-12-25: old pilot account suspended, a new one applied with email and was approved by two admins |
+| Owner testing on production | Done 2026-12-25. New findings UAT-06 to UAT-09 go to M17 |
+| Encrypted backup after the deploy | Done 2026-12-25, 92 tables. M16 closed |
+
+## Next release: M17 (candidate, not live)
+
+M17 gathers the fixes for UAT-06 to UAT-09 from owner testing of M16. It is in testing and is **not live**. It goes to production only after three green CI runs and the owner's written approval of the exact commit and time window.
 
 ## Working, off and partly done in M16
 
-**Working:** email sign-in with authenticator for staff, Google sign-in, Resend emails, the five workspaces, booking to follow-up, two-admin approval of doctors and clinics, invitations, English, Telugu and Hindi screens.
+**Working:** email sign-in with authenticator for staff, Google sign-in, Resend emails, the five workspaces, booking to follow-up, medicines and reminders, family sharing and consents, two-admin approval of doctors and clinics, invitations.
 
-**Off on purpose:** public registration, real patient onboarding, Google Calendar and Meet (waits for owner Google steps), passkeys, prescription emails to patients, public prescription check.
+**Off on purpose:** real patient data, public registration, real patient onboarding, Google Calendar and Meet (waits for owner Google steps), passkeys, prescription emails to patients, public prescription check.
 
-**Partly done:** AI help only for sample accounts; Telugu and Hindi need human review; country is a suggestion from the time zone that the person confirms.
+**Partly done:** AI help only for sample accounts; English, Telugu and Hindi screens work, but Telugu and Hindi text needs human review; country is a suggestion from the time zone that the person confirms; a consultation fee can be shown, but payments are a test-only mock and nothing is charged.
+
+**Not built yet:** real patient onboarding with signed legal terms, online payments through a real payment provider, a reviewed medical translation of Telugu and Hindi.
 
 Full list: [product/USER-GUIDE.md](product/USER-GUIDE.md#what-works-what-is-off-what-is-partly-done).
 
