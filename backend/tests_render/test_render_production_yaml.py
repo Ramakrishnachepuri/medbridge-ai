@@ -27,7 +27,6 @@ FLAGS_OFF = {
     "SAAS_FLAG_PASSKEYS": "off",
     "SAAS_FLAG_GOOGLE_CALENDAR": "off",
     "SAAS_FLAG_REAL_PATIENT_ONBOARDING": "off",
-    "SAAS_EMAIL_SENDER": "none",
     "SAAS_FLAG_GOOGLE_MEET": "off",
     "SAAS_VIDEO_FALLBACK": "none",
     "SAAS_FLAG_RX_PATIENT_NOTIFY": "off",
@@ -49,6 +48,8 @@ FLAGS_OFF = {
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")
+# M16 (owner, 2026-12-24): the email sender is owner-set too (`sync: false`, no value); a sync reset it to none once.
+OWNER_SET_EMAIL = ("SAAS_EMAIL_SENDER",)
 PP = "camera=(self), geolocation=(), microphone=(self), payment=()"
 
 
@@ -167,7 +168,8 @@ def test_every_switch_flags_py_reads_is_pinned_off(bp):
     """A switch added to flags.py later must be pinned off here too: the Blueprint never relies on a default.
     Read from the source text (this job installs no API dependencies)."""
     src = (ROOT / "backend/medbridge/saas/flags.py").read_text()
-    switches = (set(re.findall(r'_bool\("([A-Z_]+)"\)', src)) | {"SAAS_FLAG_PUBLIC_REGISTRATION", "SAAS_EMAIL_SENDER", "SAAS_VIDEO_FALLBACK"}) - set(OWNER_SET)
+    switches = (set(re.findall(r'_bool\("([A-Z_]+)"\)', src)) | {"SAAS_FLAG_PUBLIC_REGISTRATION", "SAAS_VIDEO_FALLBACK"}) - set(OWNER_SET)
+    assert "SAAS_EMAIL_SENDER" in src and "SAAS_EMAIL_SENDER" not in switches  # owner-set (OWNER_SET_EMAIL), checked below
     assert {"SAAS_FLAG_GOOGLE_MEET", "SAAS_FLAG_RESEND_WEBHOOKS", "SAAS_FLAG_REAL_PATIENT_ONBOARDING", "PROD_VERIFICATION_ACCOUNTS"} <= switches
     assert switches <= set(FLAGS_OFF), f"not pinned off in FLAGS_OFF: {sorted(switches - set(FLAGS_OFF))}"
     env = {k: e.get("value") for k, e in _env(_svc(bp, "medbridge-saas-api")).items()}
@@ -264,10 +266,39 @@ def test_registration_and_patient_onboarding_stay_pinned_off(bp):
         ("SAAS_FLAG_DOCTOR_APPLICATIONS", "off"),
         ("SAAS_FLAG_CLINIC_APPLICATIONS", "off"),
         ("SAAS_FLAG_PROFESSIONAL_ONBOARDING", "off"),
-        ("SAAS_EMAIL_SENDER", "none"),
     ):
         assert env[k].get("value") == want and "sync" not in env[k], k
     assert "SAAS_PUBLIC_REGISTRATION_APPROVAL" not in env
+
+
+def test_email_sender_is_owner_set_sync_false_and_a_sync_keeps_registration_closed(bp, monkeypatch):
+    """M16: SAAS_EMAIL_SENDER is `sync: false` with no value (a Blueprint sync on 2026-12-24 reset a pinned none and
+    stopped the live Resend email). It is listed exactly once, nothing about it is generated, and no email key or
+    sender address is in the yaml. A sync over an owner value of resend keeps resend, and registration, real patient
+    onboarding and the applications stay pinned off, so email being on can never open sign-up by itself."""
+    from medbridge.saas import flags
+
+    entries = [e for e in _svc(bp, "medbridge-saas-api")["envVars"] if e["key"] in OWNER_SET_EMAIL]
+    assert entries == [{"key": "SAAS_EMAIL_SENDER", "sync": False}], entries
+    keys = {e["key"] for e in _svc(bp, "medbridge-saas-api")["envVars"]}
+    assert not keys & {"RESEND_API_KEY", "SAAS_EMAIL_FROM", "SAAS_EMAIL_ADAPTER"}
+    after = _after_sync(bp, {"SAAS_EMAIL_SENDER": "resend"})
+    assert after["SAAS_EMAIL_SENDER"] == "resend"
+    for k in (
+        "SAAS_FLAG_PUBLIC_REGISTRATION",
+        "SAAS_FLAG_REAL_PATIENT_ONBOARDING",
+        "SAAS_FLAG_DOCTOR_APPLICATIONS",
+        "SAAS_FLAG_CLINIC_APPLICATIONS",
+        "SAAS_FLAG_PROFESSIONAL_ONBOARDING",
+        "SAAS_FLAG_INVITE_PILOT",
+    ):
+        assert after[k] == "off", k
+    unset = _after_sync(bp, {})
+    assert "SAAS_EMAIL_SENDER" not in unset  # a new service: unset, which flags.py reads as none
+    for k in list(os.environ):
+        if k.startswith("SAAS_FLAG") or k.startswith("SAAS_EMAIL"):
+            monkeypatch.delenv(k, raising=False)
+    assert flags.load("prod").email is False
 
 
 def _after_sync(bp, owner_values: dict) -> dict:

@@ -147,8 +147,11 @@ services:
         value: "off"
       - key: SAAS_FLAG_GOOGLE_CALENDAR
         value: "off"
+      # M16 (owner, 2026-12-24): owner-set in Render (resend since 2026-12-23), never pinned. A Blueprint sync on
+      # 2026-12-24 reset a pinned "none" and stopped every email; `sync: false` keeps the owner's value. Unset on
+      # a new service means none (flags.py). RESEND_API_KEY and SAAS_EMAIL_FROM are owner-set outside this file.
       - key: SAAS_EMAIL_SENDER
-        value: none # owner decision D3: no account email on production until Resend is approved
+        sync: false
       # Real patient onboarding gate (owner rule; flags.py, accounts.py): while off, no patient or family
       # account can be created on production by any path. Staff (clinic admin, doctor) invitations still work.
       - key: SAAS_FLAG_REAL_PATIENT_ONBOARDING

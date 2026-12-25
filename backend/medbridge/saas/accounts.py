@@ -694,7 +694,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     # ================================================== registration (PUBLIC_REGISTRATION invite | public)
     # M16 UAT-03: professional onboarding (doctor and clinic applicants) also creates its account by email
-    signup_on = F.accounts or F.patient_signup_test or F.invite_pilot or staff_links or (F.professional_onboarding and email_on)  # M14 test window, M15 pilot and member invitations
+    signup_on = (
+        F.accounts or F.patient_signup_test or F.invite_pilot or staff_links or (F.professional_onboarding and email_on)
+    )  # M14 test window, M15 pilot and member invitations
     STAFF_INVITE_GONE = "This invitation was already used or has expired."
 
     @when(signup_on, app.post("/api/v2/auth/register/start", status_code=202))
