@@ -9,6 +9,36 @@
 
 ![Patient home in the live app, with sample data](docs/product/images/patient.png)
 
+## Why we are building MedBridge (the intended vision)
+
+**From health questions to professional medical care, all in one connected platform.**
+
+**The problem.** Many people use ChatGPT, Google and other AI tools to understand their symptoms, medical reports and medicines. Some then take medicines based on what they read online, without seeing a qualified doctor. This can lead to the wrong treatment and real health risks.
+
+**What MedBridge aims to do.** MedBridge aims to bridge the gap between AI health information and professional medical care, in one place. The intended journey for a patient is:
+
+1. Ask health questions through MedBridge AI.
+2. Understand symptoms, reports and general health information in English, Telugu or Hindi.
+3. Connect with a verified doctor when professional advice is needed.
+4. Consult the doctor for an affordable fee.
+5. Receive a valid prescription from the doctor when it is medically appropriate.
+6. Keep prescriptions, medicines, records and follow-ups together in MedBridge.
+
+**Safety first.** MedBridge AI gives educational health information only. Qualified doctors make clinical decisions and prescribe medicines.
+
+This is where we are heading, not what is live today. More on the vision, and who it helps: [docs/product/USER-GUIDE.md](docs/product/USER-GUIDE.md#why-we-are-building-medbridge-the-intended-vision).
+
+### Where it stands today (M16, `86c4b9e`)
+
+| Journey step | Status today |
+|---|---|
+| 1. Ask health questions | Partly done. Ask MedBridge answers only on sample (made-up) accounts. It is off for every other pilot account |
+| 2. Understand in English, Telugu or Hindi | Partly done. Screens work in all three languages; Telugu and Hindi text still needs human review |
+| 3. Connect with a verified doctor | Working for the pilot. Doctors and clinics apply, and two different platform admins must approve them |
+| 4. Consult for an affordable fee | Partly done. Booking, check-in and the visit steps work with sample data. A fee can be shown, but no payment provider is connected and nothing is charged. Google Meet video links are off |
+| 5. Receive a prescription | Working with sample data. Prescription emails to patients and the public prescription check are off |
+| 6. Manage records and follow-ups | Working with sample data. Real patient data and real patient onboarding are off |
+
 ## What MedBridge is
 
 MedBridge is a website where patients, their families, doctors and clinics work from the same records.

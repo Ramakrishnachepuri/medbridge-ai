@@ -4,6 +4,66 @@ This guide explains how each person uses MedBridge, in plain words. It describes
 
 > MedBridge is an invite-only pilot with sample information only. It gives no medical advice and makes no claim of HIPAA, DPDP, ABDM or clinical compliance.
 
+## Why we are building MedBridge (the intended vision)
+
+> **This section describes where MedBridge is heading, not what is live today.** The table right after it shows what M16 really does.
+
+**From health questions to professional medical care, all in one connected platform.**
+
+### The problem
+
+Many people use ChatGPT, Google and other AI tools to understand their symptoms, medical reports and medicines. Some then take medicines based on what they read online, without seeing a qualified doctor. This can lead to the wrong treatment and real health risks.
+
+### What MedBridge aims to do
+
+MedBridge aims to bridge the gap between AI health information and professional medical care, in one place. The intended journey for a patient is:
+
+1. **Ask** health questions through MedBridge AI.
+2. **Understand** symptoms, reports and general health information in English, Telugu or Hindi.
+3. **Connect** with a verified doctor when professional advice is needed.
+4. **Consult** the doctor for an affordable fee.
+5. **Receive** a valid prescription from the doctor when it is medically appropriate.
+6. **Manage** prescriptions, medicines, records and follow-ups in MedBridge.
+
+```mermaid
+flowchart LR
+    A[Ask MedBridge AI] --> U[Understand in<br/>English, Telugu or Hindi]
+    U --> C[Connect with a<br/>verified doctor]
+    C --> CO[Consult for an<br/>affordable fee]
+    CO --> RX[Prescription when<br/>medically appropriate]
+    RX --> M[Manage medicines,<br/>records and follow-ups]
+```
+
+### Who it helps
+
+**For patients**
+- Care that is easier to reach and easier to afford.
+- Less risk from guessing and self-medicating.
+- Help in their own language: English, Telugu or Hindi.
+- Records and consultations connected in one place.
+
+**For doctors**
+- A way to reach more patients.
+- Extra income from consultations.
+- Appointments, notes, prescriptions and follow-ups managed digitally.
+
+### Safety first
+
+MedBridge AI gives educational health information only. Qualified doctors make clinical decisions and prescribe medicines. MedBridge makes no claim of HIPAA, DPDP, ABDM or clinical compliance.
+
+### Where it stands today (M16, `86c4b9e`)
+
+| Journey step | Status today | What that means |
+|---|---|---|
+| 1. Ask health questions through MedBridge AI | Partly done | Ask MedBridge (and the AI scribe for doctors) answers only on sample (made-up) accounts. It is off for every other pilot account |
+| 2. Understand in English, Telugu or Hindi | Partly done | Screens work in all three languages. Telugu and Hindi text still needs human review before real patients use it. Uploaded reports show their values with normal ranges |
+| 3. Connect with a verified doctor | Working for the pilot | Doctors and clinics apply with Google or email and start with no role. Two different platform admins must approve them, each with a fresh authenticator code. Public registration is off |
+| 4. Consult the doctor for an affordable fee | Partly done | Booking, check-in and the visit steps (note, prescription, follow-up) work with sample data. A doctor can propose a fee when applying, and a fee can be shown at booking, but billing is not active: no payment provider is connected and nothing is charged. The payment code is a test-only mock that cannot run in production. Google Calendar and Meet links are off |
+| 5. Receive a prescription when medically appropriate | Working with sample data | The doctor writes and signs a prescription in the visit (or skips it when none is needed). Prescription emails to patients and the public prescription check are off |
+| 6. Manage prescriptions, medicines, records and follow-ups | Working with sample data | Health records, medicines with daily reminders, visits, follow-ups and family sharing work. Real patient data and real patient onboarding are off until clinical, legal, privacy and security approvals exist |
+
+Today MedBridge is an invite-only pilot with sample information only. The full feature list is in [What works, what is off, what is partly done](#what-works-what-is-off-what-is-partly-done).
+
 ## Words used in this guide
 
 | Word | Meaning |
