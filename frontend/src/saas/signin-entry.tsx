@@ -15,13 +15,19 @@ import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { registerShellWorker } from "./offline/register";
+import { HttpClient } from "./http";
+import { guardPublicPage } from "./shell/historyGuard";
 
 // M10 track RX: the QR code on a prescription PDF opens the site root with #v=<code>: the public check, no sign-in
 const verifyCode = verifyCodeOfPage();
 applySaasBrand();
 document.title = verifyCode ? "MedBridge: Check a prescription" : __REVIEW_ENV__ ? "MedBridge review: Sign in" : "MedBridge: Sign in";
 registerShellWorker(); // M9 WP-O
-createRoot(document.getElementById("root")!).render(
+// M17 UAT-07: reached with Back or Forward from a workspace in this tab: sign out before the sign-in page draws,
+// so it never opens that workspace again from the old session (shell/historyGuard.ts). The prescription check
+// (#v=) is public and is not guarded.
+const draw = () =>
+  createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SaasStringsProvider>
       {__REVIEW_ENV__ ? <ReviewBanner /> : null}
@@ -33,3 +39,5 @@ createRoot(document.getElementById("root")!).render(
     </SaasStringsProvider>
   </StrictMode>,
 );
+if (verifyCode) draw();
+else void guardPublicPage(() => new HttpClient().signOut()).finally(draw);

@@ -9,15 +9,20 @@ import { createRoot } from "react-dom/client";
 import "../../index.css";
 import { verifyCodeOfPage } from "../clinical/verifyCode";
 import Landing from "./Landing";
+import { HttpClient } from "../http";
+import { guardPublicPage } from "../shell/historyGuard";
 
 const root = document.getElementById("root")!;
 const rxCode = __ROOT_LANDING__ ? verifyCodeOfPage() : null;
 if (rxCode) {
   void import("../clinical/verifyEntry").then((m) => m.mountVerifyPage(root, rxCode));
 } else {
-  createRoot(root).render(
-    <StrictMode>
-      <Landing review={__REVIEW_ENV__} root={__ROOT_LANDING__} />
-    </StrictMode>,
+  // M17 UAT-07: reached with Back or Forward from a workspace in this tab: sign out first (shell/historyGuard.ts)
+  void guardPublicPage(() => new HttpClient().signOut()).finally(() =>
+    createRoot(root).render(
+      <StrictMode>
+        <Landing review={__REVIEW_ENV__} root={__ROOT_LANDING__} />
+      </StrictMode>,
+    ),
   );
 }

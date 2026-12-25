@@ -24,6 +24,7 @@ import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
 import { AuthFlow, AuthLayout } from "./auth/AuthScreens";
 import { pageInvite } from "./auth/authErrors";
 import { StepUpHost } from "./auth/StepUp";
+import { markWorkspaceVisit } from "./shell/historyGuard";
 import { IntegrationsCtx } from "./auth/extrasLogic";
 import { Button, Note, TextField } from "./ds/components";
 import { OfflineAskPanel } from "./offline/OfflineAskPanel";
@@ -75,6 +76,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
     // M12: outside the review build (/signin.html) the workspace has its own page; the session continues there
     // through the httpOnly refresh cookie. Always an allowlisted same-origin path (signinRoutes.ts).
     if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(hrefFor(dest));
+    markWorkspaceVisit(); // M17 UAT-07: a later back/forward restore of this page signs out and loads again
     window.history.replaceState(null, "", hrefFor(dest));
     document.title = `MedBridge review: ${DEST_TITLE[dest.id]} workspace`;
     setState({ kind: "open", me, dest });

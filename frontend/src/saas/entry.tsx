@@ -13,12 +13,14 @@ import { type Ws, WORKSPACES, WS_LABEL } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { registerShellWorker } from "./offline/register";
+import { guardWorkspacePage } from "./shell/historyGuard";
 
 const el = document.getElementById("root")!;
 const ws = (el.dataset.workspace ?? "patient") as Ws;
 applySaasBrand();
 if (SAAS_BRANDED) document.title = saasTitle(WORKSPACES.includes(ws) ? `${WS_LABEL[ws]} workspace` : undefined); // BRAND-01: no "Powered by" in the title
 registerShellWorker(); // M9 WP-O: the app shell opens offline (static files only, never /api/)
+guardWorkspacePage(); // M17 UAT-07: Back to a public page signs out; a page restored from the back/forward cache loads again
 if (__REVIEW_ENV__ && WORKSPACES.includes(ws)) document.title = `MedBridge review: ${WS_LABEL[ws]} workspace`;
 // The kit's language and strings (SaaS provider: never opens IndexedDB, unlike the v1 AppProvider).
 createRoot(el).render(
