@@ -1,3 +1,5 @@
+> This page covers the older v1.1.1 personal app (its hosted API, `/api/v1`). For the MedBridge platform see the [project README](../../README.md).
+
 # MedBridge AI hosted backend (API v1)
 
 The hosted backend gives the GitHub Pages frontend real AI conversations in English, Telugu and

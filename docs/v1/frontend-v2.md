@@ -1,3 +1,5 @@
+> This page covers the older v1.1.1 personal app (its browser frontend, `frontend/src/app`). For the MedBridge platform see the [project README](../../README.md).
+
 # MedBridge AI frontend v2
 
 The browser app published at https://medbridge.rsprsai.com/ (GitHub Pages, custom domain; until v1.0.1 it was at https://ramakrishnachepuri.github.io/medbridge-ai/). It is a static

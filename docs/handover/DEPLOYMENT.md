@@ -1,5 +1,7 @@
 # Deployment
 
+> **Scope (2026-12-25):** this page covers only the older v1.1.1 app (now at `/records/`) and its v1 API on `medbridge-api-f8n7.onrender.com`. The SaaS in production (M16, `86c4b9e`) does not use that host; it is reached at `https://medbridge.rsprsai.com/api/v2`. For SaaS deploys read [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) and [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md).
+
 > MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice.
 
 Two things are deployed, both on free plans:
@@ -46,7 +48,7 @@ To check a deploy: Actions > Pages > the latest run should be green, then open t
 
 `--no-access-log` keeps client IP addresses out of the Render logs (uvicorn's access log takes the IP from `X-Forwarded-For`, which a caller can forge). The app also sets the `uvicorn.access` logger to WARNING, so the IPs stay out even if the start command is edited in the Dashboard. `--no-server-header` drops uvicorn's `server` header; it only takes effect if the Dashboard start command matches `render.yaml` (Render > medbridge-api > Settings > Start Command, or a Blueprint sync).
 
-First-time deploy (from `docs/backend.md`):
+First-time deploy (from `docs/v1/backend.md`):
 
 1. Sign in at https://dashboard.render.com with GitHub. Hobby workspace, **no payment method**.
 2. **New > Blueprint**, give Render access to the `medbridge-ai` repository only, select it.
@@ -55,7 +57,7 @@ First-time deploy (from `docs/backend.md`):
 5. Deploy. The build downloads the ONNX query model into `backend/.fastembed_cache` as part of the build, so wake-ups do not download it again.
 6. Open `https://<service>.onrender.com/api/v1/health` and check `"status": "ok"`, `"rag_ready": true`, `"llm_available": true`, and that `global_llm_cap.enforced` is `true` with `cap_today` 250 (125 without Upstash).
 7. Put that URL into `VITE_API_BASE` in `.github/workflows/pages.yml` and push (section 1).
-8. Watch Render > the service > **Metrics > Memory** while asking a few questions; it should stay far below 512 MB (measured locally: about 261 MB after warm-up, about 296 MB peak with the Gemini SDK loaded, per `docs/backend.md`).
+8. Watch Render > the service > **Metrics > Memory** while asking a few questions; it should stay far below 512 MB (measured locally: about 261 MB after warm-up, about 296 MB peak with the Gemini SDK loaded, per `docs/v1/backend.md`).
 
 Important Render behaviour (from Render's own docs, https://render.com/docs/blueprint-spec and https://render.com/docs/infrastructure-as-code):
 
@@ -147,7 +149,7 @@ Rotate only if it leaked. A new value resets every per-IP minute and day counter
 
 ### Why
 
-On 7 Dec 2026 both Gemini models failed on every call with `APIError 400 FAILED_PRECONDITION msg=location_not_supported` ("User location is not supported for the API use") from the Render service in `singapore`. So every general question went to Groq. Details are in `docs/backend.md`, "Live status: why Gemini is not answering". The United States is on Google's available-regions list (https://aistudio.google.com/docs/available-regions); Singapore is on that list too, so Google is judging Render's outbound address rather than the region's name. Moving to Oregon is the expected fix, but confirm it with health after the move (step 9).
+On 7 Dec 2026 both Gemini models failed on every call with `APIError 400 FAILED_PRECONDITION msg=location_not_supported` ("User location is not supported for the API use") from the Render service in `singapore`. So every general question went to Groq. Details are in `docs/v1/backend.md`, "Live status: why Gemini is not answering". The United States is on Google's available-regions list (https://aistudio.google.com/docs/available-regions); Singapore is on that list too, so Google is judging Render's outbound address rather than the region's name. Moving to Oregon is the expected fix, but confirm it with health after the move (step 9).
 
 ### Why a new service
 
@@ -203,7 +205,7 @@ With this option `render.yaml` no longer describes the live service. Update its 
     ```yaml
           VITE_API_BASE: https://medbridge-api-f8n7.onrender.com
     ```
-    becomes your new URL (no trailing slash, no `/api`). Commit and push to `main`. The Pages workflow rebuilds and publishes. This line is the only place in the repository that sets the production API address. You may also update the two example URLs in `docs/backend.md` (lines 421 and 474) and `docs/eval/results-live.json` is historical, so leave it.
+    becomes your new URL (no trailing slash, no `/api`). Commit and push to `main`. The Pages workflow rebuilds and publishes. This line is the only place in the repository that sets the production API address. You may also update the two example URLs in `docs/v1/backend.md` (lines 421 and 474) and `docs/eval/results-live.json` is historical, so leave it.
 11. **ALLOWED_ORIGINS.** This is the address of the frontend, not of the API. The site is on `https://medbridge.rsprsai.com` (old origin `https://ramakrishnachepuri.github.io` kept), so the new service keeps exactly `ALLOWED_ORIGINS=https://medbridge.rsprsai.com,https://ramakrishnachepuri.github.io`. Change it only if the frontend moves to another domain (then add that origin, comma separated, no trailing slash).
 12. **Test the live site.** Open https://medbridge.rsprsai.com/ (hard refresh with Ctrl+F5), press Try the demo, ask a general question, and check the answer badge says it is an AI answer. In DevTools > Network the request should go to the new host. Optionally run the live smoke test (SETUP-WINDOWS.md section 7).
 13. **Delete the old Singapore service.** Do this soon, because both services draw from the same 750 free hours.

@@ -1,45 +1,93 @@
-# MedBridge AI: technical handover
+# MedBridge: developer index and technical handover
 
-> **Please read first.** MedBridge AI is an **educational portfolio project**. It was built and tested only with **synthetic (made-up) data**. It is **not clinically validated**, it is not a medical device, and nothing it shows is **medical advice**. Please keep using only made-up names and values while you develop and test.
+> **Please read first.** MedBridge is an invite-only pilot with **sample (made-up) information only**. It is not a medical device, is not clinically validated, gives no medical advice and makes **no claim** of HIPAA, DPDP, ABDM or any clinical or legal compliance. Real patient onboarding is **off**. Please use only made-up names and values while you develop and test.
 
-Namaste, and welcome. This folder is written for the owner of the project: a developer on Windows with VS Code who wants to understand, change, run and redeploy the whole app without needing anyone else. Each page stands on its own, so you can jump straight to what you need.
+This folder is the **developer index**: deep pages for the owner and for any developer who takes MedBridge over, on Windows, macOS or Linux with VS Code. What MedBridge is, its five workspaces, what is live and the roadmap are on the [project README](../../README.md); this page does not repeat them. Current release: [../RELEASE-STATUS.md](../RELEASE-STATUS.md).
 
-## Start here
+## 1. Two apps in one repository
+
+| App | Where the code is | Where it runs | Deep pages |
+|---|---|---|---|
+| MedBridge SaaS (the platform) | `frontend/src/saas`, `backend/medbridge/saas` (`/api/v2`), `db/migrations` | Branch `saas-production` (M16, `86c4b9e`) on Render (`render.production.yaml`, services `medbridge-saas-api` and `medbridge-web`) with Neon PostgreSQL. Invite-only review stack: `render.review.yaml`, branch `saas-review`, `@example.test` accounts | [ARCHITECTURE.md](ARCHITECTURE.md) section 13, [API.md](API.md), [SAAS-ENV.md](SAAS-ENV.md) |
+| MedBridge v1.1.1 (the original explainer) | `frontend/src/app` (frozen), `backend/medbridge/hosted` (`/api/v1`, `render.yaml`) | Branch `main` and tag `v1.1.1`, served privately at `/records/` | [ARCHITECTURE.md](ARCHITECTURE.md) sections 1 to 12, [DEPLOYMENT.md](DEPLOYMENT.md) |
+
+Workspace guides for developers: [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md), [DOCTOR-WORKSPACE.md](DOCTOR-WORKSPACE.md), [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md), [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md), and admin internals in [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md). One account can hold several roles; the server lists its workspaces (`frontend/src/saas/shell/workspaces.ts`).
+
+## 2. How to read these docs
+
+If you are new, read in this order:
+
+1. This page, then [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) (accounts, ownership, where secrets live, first-week checks).
+2. [ARCHITECTURE.md](ARCHITECTURE.md): the v1.1.1 design (sections 1 to 12) and the SaaS design (section 13, with a component diagram).
+3. [SETUP-VSCODE.md](SETUP-VSCODE.md): get everything running and tested on your machine. Windows specifics are in [SETUP-WINDOWS.md](SETUP-WINDOWS.md).
+4. The workspace guide for the part you will change.
+5. [MAINTENANCE.md](MAINTENANCE.md) and [BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md) before you touch a deployed environment.
+
+## 3. Index
+
+### Start and understand
 
 | If you want to... | Read |
 |---|---|
-| Understand how everything fits together (diagrams, data flow, what leaves the device) | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Plain-words guide for the owner: hosting, costs, deploy, rollback, backups, handover | [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) |
+| Take over the project: accounts, ownership, secrets, first week | [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) |
+| Understand how everything fits together (v1.1.1 and SaaS, diagrams, data flow) | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know every library and service, its version, why it is used, and its free-tier limits | [TECH-STACK.md](TECH-STACK.md) |
-| Call or change the API (endpoints, schemas, examples, errors, CORS, rate limits, health) | [API.md](API.md) |
-| Find out what a particular file does | [FILES.md](FILES.md) |
-| Set up your Windows machine, run the app and the tests | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) |
-| Deploy, change environment variables, rotate keys, move Render to Oregon, set up Upstash | [DEPLOYMENT.md](DEPLOYMENT.md) |
-| Keep it healthy: routine checks, updates, index rebuilds, new topics, new strings, new tests, CI failures, rollback, limitations | [MAINTENANCE.md](MAINTENANCE.md) |
+| Find out what a particular file does (v1.1.1 and the SaaS, including migrations, scripts and CI jobs) | [FILES.md](FILES.md) |
+| See what the M10 batch build contains (features, flags, migrations, CI jobs, known gaps) | [RELEASE-NOTES-M10.md](RELEASE-NOTES-M10.md) |
+| Take full ownership of the source: repository, branches, tags, clone, build, test, deploy | [SOURCE-HANDOVER.md](SOURCE-HANDOVER.md) |
+| Try every patient, doctor and clinic journey yourself on your own computer (one command, made-up people) | [TRY-IT-LOCALLY.md](TRY-IT-LOCALLY.md) |
+| Forgot password and account recovery for every role, and the platform admin break-glass | [RECOVERY.md](RECOVERY.md) |
+| What release M14 changes, how to deploy it and how to roll it back | [M14-RELEASE.md](M14-RELEASE.md) |
+| What release M15 (invite-only pilot, Resend staff invitations, two-admin clinic approval, migration 0056) changes, how to deploy and roll back | [M15-RELEASE.md](M15-RELEASE.md) |
 
-## The project in one minute
+### Run and change
 
-- **Web app**: React 19 + TypeScript + Vite, published to GitHub Pages at https://medbridge.rsprsai.com/ (custom domain). All personal data stays in the browser (IndexedDB). Reports are read on the device with pdf.js and tesseract.js.
-- **Hosted API**: Python 3.12 + FastAPI on Render's free plan (`render.yaml`). Two endpoints: `GET /api/v1/health` and `POST /api/v1/chat`. It runs a safety pre-screen, scrubs identifiers, retrieves from 52 MedlinePlus pages (376 passages, FAISS + fastembed), asks Gemini (general questions: `gemini-3.1-flash-lite` first, `gemini-3.5-flash-lite` as fallback, then Groq) or Groq only (anything with report values, only after consent), checks every sentence against its sources, and falls back to a MedlinePlus answer when no model is available.
-- **Cost**: $0 a month on free tiers (GitHub Pages and Actions, Render, Gemini, Groq, Upstash).
-- **Repository**: https://github.com/Ramakrishnachepuri/medbridge-ai, branch `main`.
+| If you want to... | Read |
+|---|---|
+| Set up VS Code, Python, Node and PostgreSQL; run the API, the web app and every test suite | [SETUP-VSCODE.md](SETUP-VSCODE.md) |
+| Windows-only details (PowerShell, line endings, long paths) | [SETUP-WINDOWS.md](SETUP-WINDOWS.md) |
+| Call or change the API (`/api/v1` and every `/api/v2` route) | [API.md](API.md) |
+| Configure the SaaS API: every environment variable and flag, default, scope and who sets it | [SAAS-ENV.md](SAAS-ENV.md) |
+| Switch a provider adapter (email, notices, calendar, PDF, health info, FHIR, video, maps, seal, AI chain) | [PROVIDERS.md](PROVIDERS.md) |
+| Patient and Family workspace | [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md) |
+| Doctor workspace | [DOCTOR-WORKSPACE.md](DOCTOR-WORKSPACE.md) |
+| Clinic admin workspace | [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md) |
+| Platform admin workspace | [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md) |
+| Admin internals (data model 0013, permission matrix, adapters, tests) | [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md) |
 
-## Production state (December 2026)
+### Operate
 
-- **Gemini answers general questions** from the Singapore Render service. The live model order (Render Environment) is `GEMINI_MODEL=gemini-3.1-flash-lite` with `GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite`; `render.yaml` lists the same order. (On 2026-12-07 Gemini refused this region with `location_not_supported`; it has answered since, so the Oregon move in [DEPLOYMENT.md, section 5](DEPLOYMENT.md#5-moving-the-render-service-to-oregon-fixes-gemini-location_not_supported) is only needed if that error comes back. Watch the health `budgets[]` rows.)
-- **Groq** (`openai/gpt-oss-120b`) is the last fallback for general questions and the only provider for anything with personal data (report values, after consent). Profile and report data never go to Gemini.
-- **Upstash is live** (free plan): health shows `counters.store` `"upstash"`, `durable` `true`, so rate limits survive restarts and are not halved. Setup notes: [DEPLOYMENT.md, section 6](DEPLOYMENT.md#6-upstash-redis-durable-counters-free-no-card).
-- **Which commit is deployed**: `/api/v1/health` returns `commit` (the first 12 characters of Render's `RENDER_GIT_COMMIT`, or `"unknown"` off Render). Compare it with `git rev-parse --short=12 origin/main` after a push.
+| If you want to... | Read |
+|---|---|
+| Routine tasks, dependency updates, keys, migrations, strings, flags, incidents | [MAINTENANCE.md](MAINTENANCE.md) |
+| Back up and restore any database (review and production, one page with links) | [BACKUP-AND-RESTORE.md](BACKUP-AND-RESTORE.md) |
+| Deploy v1.1.1 (GitHub Pages + Render hosted API), rotate v1 keys, Upstash | [DEPLOYMENT.md](DEPLOYMENT.md) |
+| Deploy the invite-only SaaS review site on Render | [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md) |
+| Back up, restore and renew the review database (detail) | [REVIEW-BACKUPS.md](REVIEW-BACKUPS.md) |
+| Maintain the review stack (components, tests, upgrades, calendar, gotchas) | [REVIEW-MAINTENANCE.md](REVIEW-MAINTENANCE.md) |
+| SaaS production: free-tier limits and what they mean | [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md) |
+| SaaS production: cutover to https://medbridge.rsprsai.com, v1.1.1 device records, rollback | [PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) |
+| SaaS production: encrypted backups, verification, restore drill, retention (detail) | [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md) |
+| SaaS production: pre-cutover data protection checklist | [PRODUCTION-DATA-PROTECTION.md](PRODUCTION-DATA-PROTECTION.md) |
+| SaaS production: decision D5, the read-only MedBridge Verification Clinic (off unless approved) | [PRODUCTION-VERIFICATION-ACCOUNTS.md](PRODUCTION-VERIFICATION-ACCOUNTS.md) |
+| Move the review stack to another host (Docker, plain PostgreSQL) | [PROVIDER-SWITCH.md](PROVIDER-SWITCH.md) |
+| Plan growth beyond the review (what changes at each step) | [SCALING.md](SCALING.md) |
 
-## Ground rules
+## 4. Ground rules
 
-- Keys never go into Git. They live only in the Render dashboard. A test scans the repository for key-shaped strings.
-- Profile names are never sent anywhere. Report values leave the device only after the person agrees, and then go only to Groq, never to Gemini.
-- Every push to `main` runs CI, redeploys GitHub Pages and redeploys Render.
+- Keys and secrets never go into Git. They live in the Render dashboard (review, production) and in the owner's own offline password manager. Never paste one into chat, an issue or a commit.
+- Synthetic data only. Outside production the API accepts only `@example.test` addresses and synthetic tenants; production refuses synthetic tenants.
+- Every integration flag is off by default. Turning one on is an owner decision, environment by environment.
+- `frontend/src/app/**` (the v1.1.1 app) is frozen until v1.1.1 retires; SaaS work goes in `frontend/src/saas`, `backend`, `db`, `scripts`, `docs` and tests.
+- UI text: brand "MedBridge" only, English + Telugu + Hindi for every new string, no em or en dashes, absolute ISO dates (YYYY-MM-DD).
 
-## Other documentation in the repository
+## 5. Other documentation in the repository
 
-- [`../../README.md`](../../README.md): the public project page (features, screenshots, test results, cost, limitations).
-- [`../backend.md`](../backend.md): deep notes on the hosted backend (pipeline, quota handling, Upstash keys and TTLs, memory measurements, live evaluation).
-- [`../frontend-v2.md`](../frontend-v2.md): frontend layout and privacy model.
+- [`../../README.md`](../../README.md): the project page (vision, workspaces, status, roadmap).
+- [`../v1/backend.md`](../v1/backend.md): deep notes on the v1 hosted backend.
+- [`../v1/frontend-v2.md`](../v1/frontend-v2.md): v1 frontend layout and privacy model.
+- [`../security/`](../security/): security notes, including the session persistence design.
+- [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These handover pages were first written from the code at commit `baace67` and updated for the releases of 2026-12-09 and 2026-12-10 (see the commit that last changed this line). If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build) on 2026-12-19. Production references were updated on 2026-12-25 for release M16 (`86c4b9e`). Plain-words guides for M16: [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md), [../product/USER-GUIDE.md](../product/USER-GUIDE.md), [../technical/TECHNICAL-GUIDE.md](../technical/TECHNICAL-GUIDE.md). If something here disagrees with the code, the code is right; please update the page.
