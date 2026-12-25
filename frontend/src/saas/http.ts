@@ -89,6 +89,11 @@ export class HttpClient implements SaasClient {
     return (await this.call<{ country: string | null }>("GET", "/emergency/service")).country ?? null;
   }
 
+  /** M16 UAT-02: a suggested country from the edge (GET /emergency/detect, CF-IPCountry; public, nothing stored). */
+  async detectCountry(): Promise<string | null> {
+    return (await this.call<{ country: string | null }>("GET", "/emergency/detect")).country ?? null;
+  }
+
   /** One tab of this browser at a time touches the refresh cookie (Web Locks; plain call where absent). */
   private exclusive<T>(fn: () => Promise<T>): Promise<T> {
     const locks = (globalThis.navigator as Navigator | undefined)?.locks;

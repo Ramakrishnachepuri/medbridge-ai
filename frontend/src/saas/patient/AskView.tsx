@@ -10,7 +10,7 @@
 // * a "waking up" notice while the service starts, and a safe offline answer (emergency guidance for red
 //   flag words, otherwise "try again later") when MedBridge cannot be reached, made without the network;
 // * the adults-only line.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { tr } from "../../app/i18n/strings";
 import { toSpeech } from "../../app/lib/richtext";
 import { suggestionsFor } from "../../lib/suggestions";
@@ -18,11 +18,12 @@ import { bPrimary, bQuiet, chipAi, input } from "../clinical/brand";
 import { vt } from "./v2/text";
 import { DsIcon, Row } from "../ds";
 import { BTN } from "../ds/tokens";
-import { COUNTRIES, type CountryChoice, confirmedCountry, rememberCountry, suggestCountry, useCountryChoice } from "../shell/prefs";
+import { confirmedCountry, useCountryChoice } from "../shell/prefs";
+import { CountryPicker } from "./CountryPicker";
 import { SpeakButton, VoiceInput } from "../voice/voice";
 import { at } from "./askText";
 import { askOnce, conversations, fromYourReports, type Turn } from "./askLocal";
-import { countryName, EDUCATIONAL, emergencyEdu, emergencyNumbers } from "./emergency";
+import { EDUCATIONAL, emergencyEdu, emergencyNumbers } from "./emergency";
 import { errText, useProfileCountry } from "./hooks";
 import { tp } from "./i18n";
 import { Chip, Section } from "./parts";
@@ -34,33 +35,7 @@ import { ot } from "../offline/offlineText";
 export const MIN_AGE = 18;
 const WAKING_AFTER_MS = 4000;
 
-export function CountryPicker({ lang, choice, profileCountry }: { lang: Lang; choice: CountryChoice | null; profileCountry: string | null }) {
-  const suggestion = useMemo(() => suggestCountry(), []);
-  const [picking, setPicking] = useState(false);
-  const shown = confirmedCountry(choice, profileCountry);
-  const askConfirm = choice === null && !profileCountry && suggestion && !picking;
-  return (
-    <div className="grid gap-1 text-[15px]" data-testid="country-picker" data-country={shown ?? ""}>
-      {askConfirm ? (
-        <div className="flex flex-wrap items-center gap-2" data-testid="country-suggest" data-suggested={suggestion}>
-          <span>{tr("country_suggest", lang, { name: countryName(suggestion, lang) })}</span>
-          <button type="button" className={bQuiet} onClick={() => rememberCountry(suggestion)} data-testid="country-confirm">{tr("country_yes", lang)}</button>
-          <button type="button" className={bQuiet} onClick={() => setPicking(true)} data-testid="country-choose">{tr("country_choose", lang)}</button>
-        </div>
-      ) : (
-        <label className="flex flex-wrap items-center gap-2">
-          <span>{tr("country_label", lang)}</span>
-          <select className={`${input} w-auto min-w-[200px]`} value={choice ?? (profileCountry ?? "")} onChange={(e) => rememberCountry(e.target.value || null)} data-testid="country-select">
-            <option value="">{tr("country_none", lang)}</option>
-            {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
-            <option value="other">{tr("country_other", lang)}</option>
-          </select>
-        </label>
-      )}
-      <p className="m-0 text-[14px] text-muted">{at(lang, "countrySaved")}</p>
-    </div>
-  );
-}
+export { CountryPicker }; // M16: own module (CountryPicker.tsx), also used by the workspace footer
 
 function Answer({ t, lang, country, last, onBook }: { t: Turn; lang: Lang; country: string | null; last: boolean; onBook?: () => void }) {
   const a = t.a!;

@@ -247,6 +247,8 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [now] = useState(() => Date.now());
   // UAT 2026-12-19 (owner item 5): the staff emergency line reads the configured service country (stable function)
   const serviceCountry = useMemo(() => (client.serviceCountry ? () => client.serviceCountry!() : undefined), [client]);
+  // M16 UAT-02: the edge's suggested country (confirmed by the person before any number is shown)
+  const detectCountry = useMemo(() => (client.detectCountry ? () => client.detectCountry!() : undefined), [client]);
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
   // the navigation never flashes a shorter list first.
   const [probed, setProbed] = useState(false);
@@ -367,7 +369,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
-      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
+      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
       extraHeader={extraHeader}
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}

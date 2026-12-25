@@ -2,13 +2,18 @@
 // workspace page, in the workspace language.
 // * Patient and family: the numbers of the confirmed country (the person's choice on this device, else the
 //   patient profile rule); not known: no number, only "local emergency services".
-// * UAT 2026-12-19 (owner item 5): doctor, clinic admin and platform admin: the configured service country
+// * M16 UAT-02 (owner, 2026-12-24) replaces the next point: every workspace shows the country the person
+//   confirmed on this device (a suggestion from the edge or the time zone is never used until confirmed);
+//   none confirmed: no number, and the picker below the line asks. useServiceCountry is kept for the API only.
+// * (before M16) UAT 2026-12-19 (owner item 5): doctor, clinic admin and platform admin: the configured service country
 //   of MedBridge (GET /emergency/service, SAAS_SERVICE_COUNTRY, India by default), never a choice stored on
 //   this device (a patient's Ask choice, or the frozen app's language-based suggestion, on a shared
 //   browser) and never the language. While it loads, and on the in-browser demo, it is India: every clinic
 //   on MedBridge is in India.
 import { useEffect, useState } from "react";
-import { useEmergencyCountry } from "./hooks";
+import { confirmedCountry, useCountryChoice } from "../shell/prefs";
+import { CountryPicker } from "./CountryPicker";
+import { useProfileCountry } from "./hooks";
 import { EDUCATIONAL, emergencyEdu } from "./emergency";
 import type { Lang, PatientApi } from "./types";
 
@@ -39,18 +44,53 @@ function Line({ lang, country, source }: { lang: Lang; country: string | null; s
   );
 }
 
-function PersonFooter({ api, lang, profiles }: { api?: PatientApi; lang: Lang; profiles?: number }) {
-  const country = useEmergencyCountry(api, profiles);
-  return <Line lang={lang} country={country} source="person" />;
+/** M16 UAT-02: the edge's suggested country (GET /emergency/detect), asked once per page; null when none. */
+export function useDetectedCountry(load?: () => Promise<string | null>): string | null {
+  const [c, setC] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    if (!load) return;
+    load().then(
+      (x) => live && setC(x),
+      () => undefined, // not reachable: the browser time zone hint, else the person chooses
+    );
+    return () => {
+      live = false;
+    };
+  }, [load]);
+  return c;
 }
 
-function StaffFooter({ lang, serviceCountry }: { lang: Lang; serviceCountry?: () => Promise<string | null> }) {
-  const { country, source } = useServiceCountry(serviceCountry);
-  return <Line lang={lang} country={country} source={source} />;
+function PersonFooter({ api, lang, profiles, detect }: { api?: PatientApi; lang: Lang; profiles?: number; detect?: () => Promise<string | null> }) {
+  const choice = useCountryChoice();
+  const { country: profileCountry } = useProfileCountry(api, profiles);
+  const detected = useDetectedCountry(detect);
+  const country = confirmedCountry(choice, profileCountry);
+  return (
+    <div className="grid gap-1.5">
+      <Line lang={lang} country={country} source="person" />
+      <CountryPicker lang={lang} choice={choice} profileCountry={profileCountry} detected={detected} id="ws-footer-" />
+    </div>
+  );
 }
 
-/** `profiles`: how many profiles the person has; the patient line is read again when it changes (a new
- * patient's first profile, in India by default, gives the same 112 or 108 line every other patient sees). */
-export function SafetyFooter({ api, lang, staff = false, serviceCountry, profiles }: { api?: PatientApi; lang: Lang; staff?: boolean; serviceCountry?: () => Promise<string | null>; profiles?: number }) {
-  return staff ? <StaffFooter lang={lang} serviceCountry={serviceCountry} /> : <PersonFooter api={api} lang={lang} profiles={profiles} />;
+/** M16 UAT-02 (owner, 2026-12-24; replaces the UAT 2026-12-19 service-country line): doctor, clinic admin and
+ * platform admin also see the numbers of the country the person confirmed on this device, never India or any
+ * other country by default; with none confirmed, no number and the picker asks. */
+function StaffFooter({ lang, detect }: { lang: Lang; detect?: () => Promise<string | null> }) {
+  const choice = useCountryChoice();
+  const detected = useDetectedCountry(detect);
+  const country = confirmedCountry(choice, null);
+  return (
+    <div className="grid gap-1.5">
+      <Line lang={lang} country={country} source={country ? "person" : "unknown"} />
+      <CountryPicker lang={lang} choice={choice} profileCountry={null} detected={detected} id="ws-footer-" />
+    </div>
+  );
+}
+
+/** `profiles`: how many profiles the person has; the patient line is read again when it changes. `detect`: the
+ * edge suggestion (SaasClient.detectCountry), absent on the in-browser demo (time zone hint only). */
+export function SafetyFooter({ api, lang, staff = false, profiles, detect }: { api?: PatientApi; lang: Lang; staff?: boolean; serviceCountry?: () => Promise<string | null>; profiles?: number; detect?: () => Promise<string | null> }) {
+  return staff ? <StaffFooter lang={lang} detect={detect} /> : <PersonFooter api={api} lang={lang} profiles={profiles} detect={detect} />;
 }

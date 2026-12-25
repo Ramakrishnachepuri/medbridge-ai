@@ -91,15 +91,15 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("demo-ws-family").click();
     await expect(page.getByTestId("ws-family")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("ws-footer-safety")).toBeVisible();
-    // UAT 2026-12-19 (owner item 5; replaces the M10 UAT 2026-12-17 "no number" line): a doctor's line is the
-    // configured service country, India, never a country chosen on this device or the language
+    // M16 UAT-02 (owner, 2026-12-24; replaces the UAT 2026-12-19 service-country line): a doctor's line follows
+    // the country the person confirmed on this device, never India by default and never the language
     await page.evaluate(() => localStorage.setItem("mb.country", "GB"));
     await page.getByTestId("demo-ws-doctor").click();
     await expect(page.getByTestId("ws-doctor")).toBeVisible({ timeout: 45_000 });
-    await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "IN");
-    // the workspace language is still Hindi (chosen above): the words follow the language, the numbers do not
-    await expect(page.getByTestId("ws-footer-emergency")).toHaveText("इमरजेंसी में तुरंत 112 या 108 पर कॉल करें।"); // data/emergency.json, IN, hi
-    expect(await page.getByTestId("ws-footer-safety").innerText()).not.toMatch(/\b(911|999)\b/);
+    await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "GB");
+    // the workspace language is still Hindi (chosen above): the words follow the language, the numbers the country
+    await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
+    expect(await page.getByTestId("ws-footer-safety").innerText()).not.toMatch(/\b(911|108)\b/);
     await page.evaluate(() => localStorage.removeItem("mb.country"));
   });
 

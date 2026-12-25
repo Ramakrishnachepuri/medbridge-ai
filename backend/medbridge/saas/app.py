@@ -333,6 +333,22 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         c = _em.service_country()
         return {"country": c, "numbers": _em.numbers(c), "source": "service"}
 
+    @app.get("/api/v2/emergency/detect")
+    def emergency_detect(request: Request):
+        """M16 UAT-02 (owner, 2026-12-24): a SUGGESTED country for the emergency numbers, from the edge's
+        CF-IPCountry request header (Cloudflare's country of the caller's IP; never GPS, never stored, nothing
+        logged). Only a country of data/emergency.json counts, and never when the request came through the web
+        site's /api/* rewrite (client_ip.ViaRewrite): the edge then saw Render's outbound address, so its country
+        says nothing about the visitor. The browser asks the person to confirm or change it before any number is
+        shown; with no answer here it falls back to the browser time zone hint, else asks the person to choose."""
+        from . import emergency as _em
+
+        raw = (request.headers.get("cf-ipcountry") or "").strip().upper()
+        raw = raw if len(raw) == 2 and raw.isalpha() else ""  # exactly an ISO 3166 alpha-2 code, never a cut-down value
+        via = getattr(ip_of(request), "via_rewrite", False)
+        c = raw if raw and not via and raw in _em.table()["countries"] else None
+        return {"country": c, "source": "edge" if c else None}
+
     @app.get("/api/v2/health")
     def health():
         """Cheap liveness + database read for the host's health check. Writes nothing, no auth."""

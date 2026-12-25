@@ -69,3 +69,26 @@ def test_uat03_intent_is_ignored_outside_doctor_and_clinic(prod_db, monkeypatch)
             assert conn.execute("SELECT m.role_code FROM mb.memberships m JOIN mb.users u ON u.id = m.user_id WHERE u.email = %s", (LISTED,)).fetchall() == [("patient",)]
     finally:
         c.__exit__(None, None, None)
+
+
+# ---------------------------------------------------------------- UAT-02 GET /api/v2/emergency/detect
+from .test_m9_client_ip import PROD_ENV, RENDER_LB, make_client, via_rewrite  # noqa: E402,F401
+
+
+def test_uat02_detect_suggests_only_a_reviewed_country_from_the_edge_header(make_client):  # noqa: F811
+    c = make_client(RENDER_LB, **PROD_ENV)
+    direct = {"True-Client-IP": "11.20.30.40"}  # Cloudflare in front of the API saw the visitor itself
+    assert c.get("/api/v2/emergency/detect", headers={**direct, "CF-IPCountry": "gb"}).json() == {"country": "GB", "source": "edge"}
+    assert c.get("/api/v2/emergency/detect", headers={**direct, "CF-IPCountry": "US"}).json()["country"] == "US"
+    for raw in ("FR", "XX", "T1", "", "INDIA"):  # not in data/emergency.json, unknown, Tor, none, junk: no guess
+        assert c.get("/api/v2/emergency/detect", headers={**direct, "CF-IPCountry": raw}).json() == {"country": None, "source": None}, raw
+    assert c.get("/api/v2/emergency/detect", headers=direct).json()["country"] is None
+
+
+def test_uat02_detect_ignores_the_header_through_the_web_rewrite(make_client):  # noqa: F811
+    """Through the static site's /api/* rewrite the edge saw Render's outbound address, so its country is not the
+    visitor's: nothing is suggested (the browser falls back to the time zone hint, else asks)."""
+    c = make_client(RENDER_LB, **PROD_ENV)
+    for layout in (0, 1, 2):
+        h = {**via_rewrite("11.20.30.40", "11.20.30.40", layout), "CF-IPCountry": "US"}
+        assert c.get("/api/v2/emergency/detect", headers=h).json() == {"country": None, "source": None}

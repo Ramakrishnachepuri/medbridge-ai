@@ -89,6 +89,8 @@ export interface SaasClient {
   /** UAT 2026-12-19 (owner item 5): the configured service country (GET /emergency/service) for the
    * emergency line of the staff workspaces; absent on the in-browser demo, which is India only. */
   serviceCountry?(): Promise<string | null>;
+  /** M16 UAT-02: a SUGGESTED country for the emergency numbers (GET /emergency/detect); the person confirms it. */
+  detectCountry?(): Promise<string | null>;
 }
 
 export class ApiError extends Error {

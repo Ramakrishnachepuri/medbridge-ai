@@ -116,21 +116,22 @@ test("clinic admin: saving weekly hours opens their times at once with a summary
   await page.getByTestId("sched-remove-yes").click();
   await expect(page.getByTestId("adm-ok").filter({ hasText: /Session removed\. \d+ open times taken away\./ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("sched-row").filter({ hasText: "06:40" })).toHaveCount(0);
-  // the clinic admin's footer: India, never another device choice
-  await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "IN");
+  // M16 UAT-02: the clinic admin's footer with no country confirmed on this device: no number, never India assumed
+  await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "unknown");
+  await expect(page.getByTestId("ws-footer-country-picker")).toBeVisible();
 });
 
-test("emergency numbers: doctor and clinic admin footers show India's numbers even after this device confirmed the UK; the patient sees her profile's country", async ({ page, request }) => {
+test("emergency numbers (M16 UAT-02): the doctor's footer follows the country confirmed on this device (the UK), never the service default", async ({ page, request }) => {
   const svc = await (await request.get(`${API}/api/v2/emergency/service`)).json();
   expect(svc).toEqual({ country: "IN", numbers: ["112", "108", "14416"], source: "service" });
   await page.goto("/doctor.html");
   await page.evaluate(() => localStorage.setItem("mb.country", "GB"));
   await signIn(page, "doctor", "kiran.doctor@example.test");
   const f = page.getByTestId("ws-footer-safety");
-  await expect(f).toHaveAttribute("data-country", "IN");
-  await expect(f).toHaveAttribute("data-source", "service");
-  await expect(page.getByTestId("ws-footer-emergency")).toHaveText("In an emergency, call 112 or 108 straight away.");
-  expect(await f.innerText()).not.toMatch(/\b999\b/);
+  await expect(f).toHaveAttribute("data-country", "GB");
+  await expect(f).toHaveAttribute("data-source", "person");
+  await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
+  expect(await f.innerText()).not.toMatch(/\b(112 or 108|911)\b/);
   // Schedule opens on the appointments, never on the empty visit page
   await page.getByTestId("ws-nav-schedule").click();
   await expect(page.getByTestId("dr-appointments").or(page.getByTestId("dr-appts-empty"))).toBeVisible({ timeout: 30_000 });
