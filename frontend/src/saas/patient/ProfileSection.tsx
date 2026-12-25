@@ -47,7 +47,9 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
   const err = (k: string) => (errs[k] ? <span role="alert" className="text-[15px] text-danger" data-testid={`prof-err-${k}`}>{v1(lang, errs[k])}</span> : null);
   const opt = <span className="font-normal text-muted">({v1(lang, "optional")})</span>;
   const save = async () => {
-    const e = profileErrors(f);
+    // M16 UAT-01: a valid date of birth always gives the age that is saved (never a stale typed age)
+    const f2 = age !== null ? { ...f, age } : f;
+    const e = profileErrors(f2);
     setErrs(e);
     setFail(null);
     if (Object.keys(e).length) return;
@@ -55,9 +57,9 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
     setBusy(true);
     try {
       if (pid) {
-        await api.updateProfile(pid, stuck ? { ...f, replace_unreadable: true } : f);
+        await api.updateProfile(pid, stuck ? { ...f2, replace_unreadable: true } : f2);
         onSaved(pid);
-      } else onSaved((await api.createProfile(f)).id);
+      } else onSaved((await api.createProfile(f2)).id);
     } catch (x) {
       setFail(errText(x));
     } finally {
@@ -88,9 +90,10 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
       ) : null}
       <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_name")}</span><input className={input} value={f.name} maxLength={60} aria-invalid={!!errs.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="prof-name" />{err("name")}</label>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => setF({ ...f, dob: e.target.value })} data-testid="prof-dob" />
-          {age !== null ? <span className="text-[14px] text-muted" data-testid="prof-age-from-dob">{v1(lang, "age_from_dob", { n: age })}</span> : null}{err("dob")}</label>
-        <label className="grid gap-1"><span className="font-semibold">{rt(lang, "prof_or_age")}</span><input inputMode="numeric" className={input} value={f.age ?? ""} aria-invalid={!!errs.age} onChange={(e) => setF({ ...f, age: e.target.value.trim() === "" ? null : Number(e.target.value) })} data-testid="prof-age" />{err("age")}</label>
+        <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => { const dob = e.target.value; const a = computedAge(dob); setF({ ...f, dob, age: a !== null ? a : f.age }); }} data-testid="prof-dob" />
+          {age !== null ? <span id="prof-age-from-dob" className="text-[14px] text-muted" data-testid="prof-age-from-dob">{v1(lang, "age_from_dob", { n: age })}</span> : null}{err("dob")}</label>
+        <label className="grid gap-1"><span className="font-semibold">{rt(lang, "prof_or_age")}</span>{/* M16 UAT-01: filled in and read-only while the date of birth is valid; typed by hand only without one */}
+          <input inputMode="numeric" className={`${input}${age !== null ? " bg-[#f6f4f5]" : ""}`} value={age !== null ? String(age) : (f.age ?? "")} readOnly={age !== null} aria-readonly={age !== null} aria-describedby={age !== null ? "prof-age-from-dob" : undefined} aria-invalid={!!errs.age} onChange={(e) => age === null && setF({ ...f, age: e.target.value.trim() === "" ? null : Number(e.target.value) })} data-testid="prof-age" data-from-dob={age !== null ? "true" : "false"} />{err("age")}</label>
       </div>
       <p className="m-0 text-[14px] text-muted">{rt(lang, "prof_dob_wins")}</p>
       {f.kind === "dependent" ? (
