@@ -198,4 +198,30 @@ describe("CI #236: a visit result and its result line arrive in one render", () 
     w.stop();
     expect(w.bad).toEqual([]);
   });
+
+  // M16 UAT-05 (local tablet crawl, 2026-12-25): a double tap on New prescription; the first tap clears "Note
+  // signed." and the page moves up, so the second tap landed on "Skip, no prescription needed" and left step 4.
+  it("Back and Next are off while a visit action runs, so a double tap cannot leave the step", async () => {
+    const api = fakeApi([note({})]);
+    await openAmendment(api);
+    await act(async () => byId("note-approve")!.click());
+    await flush();
+    await act(async () => byId("consult-next")!.click());
+    await flush();
+    expect(byId("rx-new")).not.toBeNull();
+    api.hold();
+    await act(async () => byId("rx-new")!.click());
+    await flush();
+    expect((byId("consult-next") as HTMLButtonElement).disabled).toBe(true);
+    expect((byId("consult-back") as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => byId("consult-next")!.click());
+    await flush();
+    expect(byId("consult-step-label")!.textContent).toContain("4");
+    await act(async () => api.release());
+    await flush();
+    expect(byId("rx-diagnosis")).not.toBeNull();
+    expect(byId("consult-step-label")!.textContent).toContain("4");
+    expect((byId("consult-next") as HTMLButtonElement).disabled).toBe(false);
+    expect((byId("consult-back") as HTMLButtonElement).disabled).toBe(false);
+  });
 });

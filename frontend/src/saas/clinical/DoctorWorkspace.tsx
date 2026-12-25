@@ -460,12 +460,14 @@ function ConsultationFlow({ api, tenant, lang, pid, eid, apptId, startStep = 0, 
       {canPlan ? <p className="m-0 text-[14px] text-muted" data-testid="fu-remove-note">{pt(lang, "lockedNote")}</p> : null}
     </div>
   ) : null;
+  // M16 UAT-05: Back and Next are off while a visit action runs. The action clears the result line at once, so the
+  // page moves up and a second tap of a double tap could land on Next ("Skip, no prescription needed") and leave the step.
   const nav = (
     <div className="flex flex-wrap items-center justify-between gap-2" data-testid="consult-nav">
-      <Button kind="plain" small disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))} testId="consult-back">{tr(lang, "back")}</Button>
+      <Button kind="plain" small disabled={step === 0 || pending !== null} onClick={() => setStep((s) => Math.max(0, s - 1))} testId="consult-back">{tr(lang, "back")}</Button>
       <span className="text-[14px] font-semibold text-muted" data-testid="consult-step-label">{tr(lang, "stepOf").replace("{n}", String(step + 1))}: {stepNames[step]}</span>
       {step < 4 ? (
-        <Button kind="secondary" small onClick={() => setStep((s) => Math.min(4, s + 1))} testId="consult-next">{step === 3 && !rec.prescriptions.some((r) => r.encounter_id === eid) ? tr(lang, "skipRx") : step === 0 && !consented ? tr(lang, "skipRec") : tr(lang, "next")}</Button>
+        <Button kind="secondary" small disabled={pending !== null} onClick={() => setStep((s) => Math.min(4, s + 1))} testId="consult-next">{step === 3 && !rec.prescriptions.some((r) => r.encounter_id === eid) ? tr(lang, "skipRx") : step === 0 && !consented ? tr(lang, "skipRec") : tr(lang, "next")}</Button>
       ) : <span />}
     </div>
   );
