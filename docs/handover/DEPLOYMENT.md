@@ -1,5 +1,7 @@
 # Deployment
 
+> **Scope (2026-12-25):** this page covers only the older v1.1.1 app (now at `/records/`) and its v1 API on `medbridge-api-f8n7.onrender.com`. The SaaS in production (M16, `86c4b9e`) does not use that host; it is reached at `https://medbridge.rsprsai.com/api/v2`. For SaaS deploys read [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) and [PRODUCTION-BACKUPS.md](PRODUCTION-BACKUPS.md).
+
 > MedBridge AI is an educational portfolio project, tested with synthetic data only. It is not clinically validated and it is not medical advice.
 
 Two things are deployed, both on free plans:

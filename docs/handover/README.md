@@ -9,7 +9,7 @@ Namaste, and welcome. This folder is written for the owner of the project and fo
 MedBridge has two products in one repository.
 
 1. **MedBridge v1.1.1**: a single-person explainer for lab reports and medicines, first published at https://medbridge.rsprsai.com/. Since the SaaS cutover (December 2026) it is served privately at `/records/` on the same site (the SaaS landing is at `/`). Personal data stays in the browser (IndexedDB). A small hosted API (`/api/v1`, `render.yaml`) answers general questions with retrieval from MedlinePlus. Production runs `main` = tag `v1.1.1` (commit `8dfa2d1`); rollback target tag `v1.1.0`.
-2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `14f479f`, the M13 release, deployed 2026-12-23 with Resend email; M14 (recovery wording per role, onboarding allow-list and window, second platform admin command, gated patient sign-up test window, landing without the disclaimer banner) is prepared on `saas-m14`, not deployed, see [M14-RELEASE.md](M14-RELEASE.md); M15 (invite-only pilot on top of M14) is prepared on `saas-m15`, not deployed, see [M15-RELEASE.md](M15-RELEASE.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
+2. **MedBridge SaaS (in production since December 2026; production runs branch `saas-production` = `86c4b9e`, release M16, live since 2026-12-25; status in [../RELEASE-STATUS.md](../RELEASE-STATUS.md))**: a multi-tenant clinic platform with its own API (`/api/v2`, `backend/medbridge/saas`, FastAPI on PostgreSQL 16 with row level security) and five workspaces. Production uses `render.production.yaml` (Render services `medbridge-saas-api` and `medbridge-web`, Neon PostgreSQL); the invite-only **review** environment (`render.review.yaml`, branch `saas-review`, synthetic accounts `@example.test`) is kept for testing. Each production deploy needs the owner's written approval of the SHA ([PRODUCTION-CUTOVER.md](PRODUCTION-CUTOVER.md) for the first cutover).
 
 ### The five workspaces of the SaaS
 
@@ -39,6 +39,7 @@ If you are new, read in this order:
 
 | If you want to... | Read |
 |---|---|
+| Plain-words guide for the owner: hosting, costs, deploy, rollback, backups, handover | [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md) |
 | Take over the project: accounts, ownership, secrets, first week | [HANDOVER-CHECKLIST.md](HANDOVER-CHECKLIST.md) |
 | Understand how everything fits together (v1.1.1 and SaaS, diagrams, data flow) | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Know every library and service, its version, why it is used, and its free-tier limits | [TECH-STACK.md](TECH-STACK.md) |
@@ -94,7 +95,7 @@ If you are new, read in this order:
 
 - **API**: `backend/medbridge/saas` (FastAPI, `uvicorn medbridge.saas.app:create_app --factory`), PostgreSQL 16, migrations in `db/migrations` (`python -m medbridge.saas.migrate`), synthetic seed in `db/seed`.
 - **Web**: the same Vite project (`frontend/`) builds the SaaS pages (`patient.html`, `family.html`, `doctor.html`, `admin.html`, `welcome.html`, the common sign-in at the site root). `npm run build:review` makes the review site.
-- **Sign-in**: MedBridge's own first-party sign-in (email and password with an authenticator code; on review an invite-only email + password + authenticator page). Google sign-in, passkeys, Google Calendar and Meet, prescription email and the public prescription check are built and **off by default** behind flags ([SAAS-ENV.md](SAAS-ENV.md)).
+- **Sign-in**: MedBridge's own first-party sign-in (email and password with an authenticator code; on review an invite-only email + password + authenticator page). On production (M16) Google sign-in and Resend email are on and the invite-only pilot is on; passkeys, Google Calendar and Meet, prescription email and the public prescription check are built and **off** behind flags ([SAAS-ENV.md](SAAS-ENV.md)).
 - **Cost**: $0 on free tiers (Render, Neon for production, Resend Free, Google Cloud without billing). Limits: [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md).
 
 ## 6. Ground rules
@@ -113,4 +114,4 @@ If you are new, read in this order:
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build, branch `saas-m10-final`) on 2026-12-19. Production commit references were updated on 2026-12-24: production `14f479f` (M13, deployed 2026-12-23 with Resend email); M14 release candidate on `saas-m14` (prepared, not deployed; SHA and CI runs in [M14-RELEASE.md](M14-RELEASE.md) section 8). If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build) on 2026-12-19. Production references were updated on 2026-12-25 for release M16 (`86c4b9e`). Plain-words guides for M16: [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md), [../product/USER-GUIDE.md](../product/USER-GUIDE.md), [../technical/TECHNICAL-GUIDE.md](../technical/TECHNICAL-GUIDE.md). If something here disagrees with the code, the code is right; please update the page.
