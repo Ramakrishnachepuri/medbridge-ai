@@ -17,3 +17,8 @@ export function pageJoinIntent(): JoinIntent | undefined {
 export function joinPage(j: JoinIntent | undefined): string {
   return j === "doctor" || j === "clinic" ? `/signin.html?join=${j}` : "/signin.html";
 }
+
+/** M16 UAT-03: Work with Us > Apply with email opens signin.html?join=...&with=email on the email form. */
+export function joinWithEmailFrom(search: string): boolean {
+  return !!joinIntentFrom(search) && new URLSearchParams(search || "").get("with") === "email";
+}

@@ -12,6 +12,8 @@ export const APPLY_TEXT = Object.freeze({
     "अपने Google खाते से आवेदन करें: आप अपना विवरण सहेज सकते हैं, बाद में लौट सकते हैं और अपना आवेदन देख सकते हैं।",
   ],
   googleApply: ["Apply with Google", "Google తో దరఖాస్తు చేయండి", "Google से आवेदन करें"],
+  // M16 UAT-03: the same page also takes an application with email (an address that is not a Google account)
+  emailApply: ["Apply with email", "ఈమెయిల్‌తో దరఖాస్తు చేయండి", "ईमेल से आवेदन करें"],
   workIntro: [
     "Doctors can apply to see patients on MedBridge. Our team checks your medical registration before your account is opened.",
     "డాక్టర్లు MedBridgeలో రోగులను చూడటానికి దరఖాస్తు చేయవచ్చు. మీ ఖాతా తెరిచే ముందు మా బృందం మీ వైద్య రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది.",

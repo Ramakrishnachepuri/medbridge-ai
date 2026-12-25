@@ -12,7 +12,7 @@ import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButto
 import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
-import { joinIntentFrom } from "./join";
+import { joinIntentFrom, joinWithEmailFrom } from "./join";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
 import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
 import { at, type AuthKey } from "./authText";
@@ -152,7 +152,9 @@ export function AuthFlow(p: AuthFlowProps) {
         ? { s: "linkWait", link: p.emailLink }
         : canCreate && p.invite
           ? { s: "create" }
-          : { s: "signin" },
+          : !p.invite && options.professional_onboarding && options.google.enabled && joinWithEmailFrom(p.search ?? (typeof window !== "undefined" ? window.location.search : ""))
+            ? { s: "create" } // M16 UAT-03: the applicant chose Apply with email (the create screen keeps the intent)
+            : { s: "signin" },
   );
   const channel = p.linkChannel ?? browserChannel;
   const [openedElsewhere, setOpenedElsewhere] = useState(false);

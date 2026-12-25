@@ -123,6 +123,11 @@ describe("joining with Google from signin.html?join=", () => {
     await act(async () => {});
     expect(registerStart).toHaveBeenCalledWith("clinic.email@example.test", "long-password-1", "Clinic Synthetic", "", true, "clinic");
   });
+  it("M16 UAT-03: Work with Us > Apply with email (?join=doctor&with=email) opens the email application form", async () => {
+    await signin(fakeAccounts(), OPTS(), "?join=doctor&with=email");
+    expect(q("auth-join-email-lead")?.dataset.join).toBe("doctor");
+    expect(q("auth-create-email")).not.toBeNull();
+  });
   it("is not shown when the server does not offer onboarding, without ?join, or without Google", async () => {
     for (const [opts, search] of [[OPTS({ professional_onboarding: false }), "?join=doctor"], [OPTS(), ""], [OPTS({ google: { enabled: false, client_id: null, mode: null } }), "?join=doctor"]] as const) {
       await signin(fakeAccounts(), opts, search);
