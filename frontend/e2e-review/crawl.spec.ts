@@ -11,12 +11,14 @@ import { openTab } from "../e2e-saas/nav";
 import { accounts, claimCode } from "./creds";
 
 const WORKSPACES = [
-  { ws: "patient", page: "patient", email: "asha.patient@example.test" },
-  { ws: "family", page: "family", email: "meena.family@example.test" },
-  { ws: "doctor", page: "doctor", email: "kiran.doctor@example.test" },
-  { ws: "clinic admin", page: "admin", email: "clinic.admin@example.test" },
-  { ws: "platform admin", page: "admin", email: "platform.admin1@example.test" },
+  { ws: "patient", page: "patient", email: "asha.patient@example.test", lang: "pa-lang" },
+  { ws: "family", page: "family", email: "meena.family@example.test", lang: "pa-lang" },
+  { ws: "doctor", page: "doctor", email: "kiran.doctor@example.test", lang: "dc-lang" },
+  { ws: "clinic admin", page: "admin", email: "clinic.admin@example.test", lang: "adm-lang" },
+  { ws: "platform admin", page: "admin", email: "platform.admin1@example.test", lang: "adm-lang" },
 ] as const;
+/** M16 UAT: the first menu item in Telugu and Hindi shows that script (no English fallback screen), then English again. */
+const SCRIPT = { te: /[\u0C00-\u0C7F]/, hi: /[\u0900-\u097F]/, en: /[A-Za-z]/ } as const;
 
 /** Presses that commit something or end the visit; the crawl only opens and views. */
 const SKIP = /sign out|log out|close my account|delete|erase|remove|revoke|withdraw|cancel|submit|send|save|book|confirm|sign the|sign and|approve|reject|verify|decline|accept|reset|end |stop|disconnect|connect|upload|download|print|copy|call|share|invite|add |new |create|start|record|mark|pay|request|change|edit|turn|allow|block|import|export|use /i;
@@ -117,7 +119,14 @@ for (const W of WORKSPACES) {
       }
       pressedTotal += pressed.size;
     }
-    test.info().annotations.push({ type: "crawl", description: `${W.ws}: ${ids.length} menu items, ${pressedTotal} buttons pressed` });
+    for (const lang of ["te", "hi", "en"] as const) {
+      await openTab(page, ids[0]);
+      await page.getByTestId(W.lang).selectOption(lang);
+      await expectScreen(page, w, `${W.ws} ${ids[0]} ${lang}`);
+      await expect(page.locator("html"), `${W.ws} ${lang}: page language`).toHaveAttribute("lang", lang);
+      expect(await page.getByTestId("shell-main").innerText(), `${W.ws} ${ids[0]} ${lang}: script`).toMatch(SCRIPT[lang]);
+    }
+    test.info().annotations.push({ type: "crawl", description: `${W.ws}: ${ids.length} menu items, ${pressedTotal} buttons pressed, Home in TE/HI/EN` });
     expect(ids.length).toBeGreaterThan(2);
   });
 }

@@ -40,6 +40,10 @@ fi
 if [ -n "${DEMO_RESET:-}" ] || ! up 8796; then
   [ -f "$LOGS/api.pid" ] && kill -- -"$(cat "$LOGS/api.pid")" 2>/dev/null || true
   sleep 1
+  # demo steps 76 and 87 (M14 allow-list, M16 Apply with email): only these synthetic applicants may start an
+  # application, for the next 6 hours (step 76 shows the "not open" answer for an address that is not listed)
+  export SAAS_ONBOARDING_ALLOWED_EMAILS="${SAAS_ONBOARDING_ALLOWED_EMAILS:-dr.google.applicant@example.test,clinic.google.applicant@example.test,dr.email.applicant@example.test}"
+  export SAAS_ONBOARDING_UNTIL="${SAAS_ONBOARDING_UNTIL:-$(date -u -d '+6 hours' +%Y-%m-%dT%H:%M:%SZ)}"
   SAAS_DATABASE_URL="postgresql://postgres@127.0.0.1:$PG_PORT/mb_demo" setsid nohup bash "$ROOT/scripts/demo/local-demo-api.sh" > "$LOGS/api.log" 2>&1 &
   echo $! > "$LOGS/api.pid"
   wait_up 8796; wait_up 8797; wait_up 8798

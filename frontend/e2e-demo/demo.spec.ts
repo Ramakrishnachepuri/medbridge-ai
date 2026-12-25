@@ -277,7 +277,7 @@ test("13-16 doctor Work with Us and clinic Partner with Us: filled, then pending
   await shot(page, "16-clinic-application-submitted-pending");
 });
 
-test("17-22 platform admin: first sign-in with QR enrolment, Applications, approve doctor and clinic with a fresh code", async ({ page }) => {
+test("17-22 platform admin: first sign-in with QR enrolment, Applications, approve doctor and clinic with a fresh code", async ({ page, browser }) => {
   const admin = "platform.admin1@example.test";
   await signIn(page, admin, PW, "17-platform-admin-first-sign-in-qr-authenticator");
   await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
@@ -311,9 +311,33 @@ test("17-22 platform admin: first sign-in with QR enrolment, Applications, appro
     const asked = await stepUp(page, admin, `${n}-platform-admin-approve-${n === 19 ? "doctor" : "clinic"}-step-up-code`);
     expect(asked, "an approval after the 5 minute window asks for a fresh authenticator code").toBe(true);
     await expect(page.getByTestId("applications-done")).toBeVisible({ timeout: 20_000 });
-    await shot(page, `${n + 1}-platform-admin-${n === 19 ? "doctor" : "clinic"}-approved`);
+    // M15 (0056): one platform admin only records the clinic's first approval
+    if (n === 21) await expect(page.getByTestId("applications-done")).toContainText("First approval recorded");
+    await shot(page, `${n + 1}-platform-admin-${n === 19 ? "doctor" : "clinic-first-approval"}-approved`);
   }
+  // M15 (0056): a different platform admin (first sign-in: QR) completes the clinic approval
+  await secondClinicApproval(browser, "Demo Partner Clinic", "22b-platform-admin-2-first-sign-in-qr-authenticator", "22c-platform-admin-2-clinic-approved");
 });
+
+/** M15 (0056): platform admin 2 gives the clinic's second approval; the approval email goes out only then. */
+async function secondClinicApproval(browser: Browser, clinicName: string, enrolShot: string | undefined, doneShot: string) {
+  const a2 = "platform.admin2@example.test";
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  await signIn(page, a2, PW, enrolShot);
+  await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
+  await openTab(page, "members");
+  const list = page.getByTestId("applications");
+  await expect(list).toContainText(clinicName, { timeout: 30_000 });
+  const row = list.locator('[data-testid^="application-"]').filter({ hasText: clinicName }).first();
+  const id = ((await row.getAttribute("data-testid")) ?? "").replace("application-", "");
+  await expect(page.getByTestId(`application-first-${id}`)).toContainText("Another platform admin gave the first approval");
+  await page.getByTestId(`application-approve-${id}`).click();
+  await stepUp(page, a2);
+  await expect(page.getByTestId("applications-done")).toContainText("Approved.", { timeout: 20_000 });
+  await shot(page, doneShot);
+  await ctx.close();
+}
 
 /** The approved applicant follows the emailed single-use link: creates the sign-in (email code), accepts the
  *  role, sets up the authenticator by QR code, and lands on the workspace. */
@@ -613,9 +637,11 @@ test("55-60 M13 platform admin: supporting documents, approve the Google-first d
     await page.getByTestId(`application-approve-${id}`).click();
     await stepUp(page, admin);
     await expect(page.getByTestId("applications-done")).toBeVisible({ timeout: 20_000 });
-    await shot(page, `${n + 1}-m13-platform-admin-${kind}-approved`);
+    await shot(page, `${n + 1}-m13-platform-admin-${kind}-${kind === "clinic" ? "first-approval" : "approved"}`);
   }
   await ctx.close();
+  // M15 (0056): the second platform admin completes the Google-first clinic's approval
+  await secondClinicApproval(browser, "Google Demo Family Clinic", undefined, "60b-m13-platform-admin-2-clinic-approved");
 });
 
 /** The approved Google-first applicant signs in with Google again: the authenticator first (QR), then the role. */
@@ -673,11 +699,11 @@ test("61-68 M13 approved Google-first doctor (under review) and two-admin verifi
   await expect(page.getByTestId("adm-error")).toContainText("different platform admin", { timeout: 20_000 });
   await shot(page, "65-m13-platform-admin-1-cannot-verify-alone");
   await ctx.close();
-  // platform admin 2 (first sign-in: QR) verifies as the second reviewer
+  // platform admin 2 (set up by QR in step 22b) verifies as the second reviewer
   const a2 = "platform.admin2@example.test";
   ctx = await fresh(browser);
   page = await ctx.newPage();
-  await signIn(page, a2, PW, "66-m13-platform-admin-2-first-sign-in-qr-authenticator");
+  await signIn(page, a2, PW);
   await expect(page).toHaveURL(/\/admin\.html/, { timeout: 30_000 });
   await openTab(page, "doctors");
   row = page.getByTestId("doctor-row").filter({ hasText: GDR.name });
@@ -885,6 +911,9 @@ test("87-92 M16 UAT: doctor applies with email (no Google), applicant not patien
   const c2 = await fresh(browser);
   const p2 = await c2.newPage();
   await signIn(p2, "asha.patient@example.test", PW);
+  // signed in for real first (the session is set once the patient workspace opens), then the application page
+  await expect(p2).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
+  await expect(p2.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
   await p2.goto(`${DEMO_ORIGIN}/signin.html?join=doctor`);
   await expect(p2.getByTestId("signin-join-signed-in")).toBeVisible({ timeout: 30_000 });
   await shot(p2, "89-m16-apply-page-while-another-account-is-signed-in");
@@ -902,6 +931,10 @@ test("87-92 M16 UAT: doctor applies with email (no Google), applicant not patien
   const c3 = await fresh(browser);
   const p3 = await c3.newPage();
   await signIn(p3, "kiran.doctor@example.test", PW);
+  // Dr Kiran is doctor and clinic admin of the same practice: the chooser first (step 30), then the Doctor workspace
+  await expect(p3.getByTestId("role-chooser")).toBeVisible({ timeout: 30_000 });
+  await p3.getByTestId("choose-doctor").click();
+  await expect(p3).toHaveURL(/\/doctor\.html/, { timeout: 30_000 });
   await expect(p3.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "unknown", { timeout: 30_000 });
   await p3.getByTestId("ws-footer-country-picker").scrollIntoViewIfNeeded();
   await shot(p3, "90-m16-doctor-footer-asks-for-the-country-no-number-assumed");
