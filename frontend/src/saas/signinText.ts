@@ -47,6 +47,14 @@ const S = {
     "इस खाते के लिए यहाँ से खुलने वाला कोई वर्कस्पेस नहीं है. अगर यह गलत लगे, तो प्रोजेक्ट के मालिक से पूछें.",
   ],
   signOut: ["Sign out", "సైన్ అవుట్", "साइन आउट"],
+  // M16 UAT-03: signin.html?join=doctor|clinic opened while another account is still signed in on this browser
+  joinSignedIn: [
+    "You are signed in with another MedBridge account. To apply as a doctor or a clinic, sign out first, then apply with the email you want to use.",
+    "మీరు మరో MedBridge ఖాతాతో సైన్ ఇన్ అయి ఉన్నారు. డాక్టర్‌గా లేదా క్లినిక్‌గా దరఖాస్తు చేయడానికి ముందు సైన్ అవుట్ చేసి, మీరు వాడాలనుకునే ఈమెయిల్‌తో దరఖాస్తు చేయండి.",
+    "आप किसी दूसरे MedBridge खाते से साइन इन हैं। डॉक्टर या क्लिनिक के रूप में आवेदन करने के लिए पहले साइन आउट करें, फिर उस ईमेल से आवेदन करें जिसे आप इस्तेमाल करना चाहते हैं।",
+  ],
+  joinSignOut: ["Sign out and apply", "సైన్ అవుట్ చేసి దరఖాస్తు చేయండి", "साइन आउट करके आवेदन करें"],
+  joinStay: ["Open my workspace instead", "బదులుగా నా వర్క్‌స్పేస్ తెరవండి", "इसके बजाय मेरा वर्कस्पेस खोलें"],
   // M10 Phase 2b (owner acceptance): checked when Sign in is pressed, each message under its field
   needEmail: ["Enter your email address.", "మీ ఈమెయిల్ చిరునామా ఇవ్వండి.", "अपना ईमेल पता लिखें."],
   needPassword: ["Enter your password.", "మీ పాస్‌వర్డ్ ఇవ్వండి.", "अपना पासवर्ड लिखें."],

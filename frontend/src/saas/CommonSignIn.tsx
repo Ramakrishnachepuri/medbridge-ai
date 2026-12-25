@@ -12,6 +12,7 @@
 // is still signed in to their workspace (or the chooser), exactly as after signing in.
 import { useEffect, useState } from "react";
 import { Notice } from "./ui/kit";
+import { joinIntentFrom } from "./auth/join";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
@@ -39,7 +40,7 @@ function SignInGate({ children }: { children: React.ReactNode }) {
   );
 }
 
-type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest };
+type State = { kind: "checking" } | { kind: "form" } | { kind: "choose"; me: Me; dests: Dest[] } | { kind: "none"; me: Me } | { kind: "open"; me: Me; dest: Dest } | { kind: "joinSigned"; me: Me };
 
 export default function CommonSignIn({ go }: { go?: (href: string) => void } = {}) {
   const [client] = useState(() => new HttpClient());
@@ -99,7 +100,10 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
         // shows the form
         if ((await client.resume()) && (client.mfaState === "done" || client.mfaState === "not_required")) {
           const me = await client.me();
-          if (live) land(me);
+          // M16 UAT-03: "Apply as a doctor / clinic" (?join=) opened while another account with a role is still
+          // signed in on this browser: say so and offer Sign out, instead of opening that account's workspace
+          if (live && joinIntentFrom(typeof window !== "undefined" ? window.location.search : "") && me.memberships.length > 0) setState({ kind: "joinSigned", me });
+          else if (live) land(me);
           return;
         }
       } catch {
@@ -158,6 +162,16 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
       await client.signOut();
     } finally {
       (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? "/" : "/signin.html"); // fixed: back to this sign-in page
+    }
+  };
+
+  // M16 UAT-03: sign out, then this same application page again (the ?join= value is re-checked on load)
+  const joinSignOut = async () => {
+    const j = joinIntentFrom(window.location.search);
+    try {
+      await client.signOut();
+    } finally {
+      (go ?? ((u: string) => window.location.assign(u)))(j ? `/signin.html?join=${j}` : "/signin.html");
     }
   };
 
@@ -250,6 +264,14 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
               {st(lang, "signOut")}
             </Button>
           </section>
+        ) : null}
+
+        {state.kind === "joinSigned" ? (
+          <div className="grid gap-3" data-testid="signin-join-signed-in">
+            <Note icon="alert">{st(lang, "joinSignedIn")}</Note>
+            <Button onClick={() => void joinSignOut()} testId="signin-join-signout">{st(lang, "joinSignOut")}</Button>
+            <Button kind="ghost" onClick={() => land(state.me)} testId="signin-join-stay">{st(lang, "joinStay")}</Button>
+          </div>
         ) : null}
 
         {state.kind === "none" ? (

@@ -281,6 +281,8 @@ export function AuthFlow(p: AuthFlowProps) {
   // only decides that a new Google account is made with no role (the server keeps it with the one-time state).
   const join = joinIntentFrom(p.search ?? (typeof window !== "undefined" ? window.location.search : ""));
   const joinOn = !!join && !!options.professional_onboarding && options.google.enabled && !p.invite;
+  // M16 UAT-03: the email path of the same application (an account with no role, never a patient account)
+  const joinIntent = joinOn ? join : undefined;
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);
   useEffect(() => {
@@ -354,6 +356,9 @@ export function AuthFlow(p: AuthFlowProps) {
               <p className="mb-3 mt-1 text-[15px] text-[#5f6166]">{t("joinLead")}</p>
               <Checkbox checked={terms} onChange={setTerms} testId="auth-join-terms">{t("joinTerms")}</Checkbox>
               <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, join) : setErr(t("termsNeeded")))} disabled={busy} />
+              <p className="mb-0 mt-3 text-center text-[15px]">
+                <LinkButton onClick={() => go({ s: "create" })} testId="auth-join-email">{t("joinEmail")}</LinkButton>
+              </p>
             </section>
           ) : null}
           {options.google.enabled && !joinOn ? (
@@ -473,20 +478,21 @@ export function AuthFlow(p: AuthFlowProps) {
         "auth-enrol-screen",
       );
     case "create":
-      if (!canCreate) return layout("createTitle", <Note testId="auth-invite-only">{t("inviteOnly")}</Note>, "auth-create-screen");
+      if (!canCreate && !joinIntent) return layout("createTitle", <Note testId="auth-invite-only">{t("inviteOnly")}</Note>, "auth-create-screen");
       return layout(
-        "createTitle",
+        joinIntent ? (joinIntent === "doctor" ? "joinDoctor" : "joinClinic") : "createTitle",
         <>
+          {joinIntent ? <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-email-lead" data-join={joinIntent}>{t("joinEmailLead")}</p> : null}
           {options.google.enabled ? (
             <>
-              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true) : setErr(t("termsNeeded")))} disabled={busy} />
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, joinIntent) : setErr(t("termsNeeded")))} disabled={busy} />
               <OrDivider>{t("orWithEmail")}</OrDivider>
             </>
           ) : null}
           <ErrorLine text={err} />
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-create-email", !email.trim() && "needEmail"], ["auth-create-password", password.length < 10 && "shortPassword"]]) && void run(async () => {
             if (!terms) throw new ApiError(400, "terms_required", "");
-            const flow = await api.registerStart(email, password, name.trim(), p.invite ?? "", terms);
+            const flow = joinIntent ? await api.registerStart(email, password, name.trim(), "", terms, joinIntent) : await api.registerStart(email, password, name.trim(), p.invite ?? "", terms);
             go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
           }))}>
             <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />
@@ -521,7 +527,7 @@ export function AuthFlow(p: AuthFlowProps) {
           </form>
           <p className="mb-0 mt-4 text-center">
             <LinkButton onClick={() => void run(async () => {
-              const flow = await api.registerStart(screen.email, screen.password, screen.name, p.invite ?? "");
+              const flow = joinIntent ? await api.registerStart(screen.email, screen.password, screen.name, "", true, joinIntent) : await api.registerStart(screen.email, screen.password, screen.name, p.invite ?? "", true); // M16 UAT-04: the terms were agreed on the screen before (the server refuses a resend without them)
               setScreen({ ...screen, flow });
               setInfo(t("resent"));
             })} testId="auth-resend">{t("resend")}</LinkButton>

@@ -17,6 +17,13 @@ export const AUTH_TEXT = Object.freeze({
   ],
   // M14: an Apply with Google that the server refuses (applications_closed); never says why, so no allow-list is revealed
   applicationsClosed: ["Online applications are not open for this account right now.", "ఈ ఖాతాకు ప్రస్తుతం ఆన్‌లైన్ దరఖాస్తులు తెరవలేదు.", "इस खाते के लिए अभी ऑनलाइन आवेदन खुले नहीं हैं।"],
+  // M16 UAT-03: an applicant whose email is not a Google account (for example a Gmail plus address) applies with email
+  joinEmail: ["No Google account for this email? Apply with email", "ఈ ఈమెయిల్‌కు Google ఖాతా లేదా? ఈమెయిల్‌తో దరఖాస్తు చేయండి", "इस ईमेल का Google खाता नहीं है? ईमेल से आवेदन करें"],
+  joinEmailLead: [
+    "Your application account is made with this email and a password. It has no access to patients until our team approves you and you set up an authenticator app.",
+    "మీ దరఖాస్తు ఖాతా ఈ ఈమెయిల్, పాస్‌వర్డ్‌తో తయారవుతుంది. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు దానికి రోగుల సమాచారం అందుబాటులో ఉండదు.",
+    "आपका आवेदन खाता इस ईमेल और पासवर्ड से बनता है। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, इससे मरीज़ों की जानकारी नहीं दिखती।",
+  ],
   joinTerms: ["I agree to the Terms and Privacy notice", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ"],
   orEmail: ["or continue with email", "లేదా ఈమెయిల్‌తో కొనసాగండి", "या ईमेल से जारी रखें"],
   orWithEmail: ["or with email", "లేదా ఈమెయిల్‌తో", "या ईमेल से"],

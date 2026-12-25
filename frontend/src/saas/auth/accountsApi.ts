@@ -164,7 +164,8 @@ export interface AccountsApi {
   passwordSignIn(email: string, password: string, deviceLabel?: string): Promise<SignInResult>;
   sendEmailCode(flowId: string): Promise<void>;
   verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
-  registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean): Promise<FlowStarted>;
+  /** M16 UAT-03: `intent` (signin.html?join=doctor|clinic) makes an applicant account with no role, never a patient. */
+  registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean, intent?: JoinIntent): Promise<FlowStarted>;
   registerVerify(flowId: string, codeOrLink: { code?: string; link?: string }): Promise<SessionTokens>;
   /** M14: lang = the page language, so the recovery email comes in English, Telugu or Hindi */
   forgot(email: string, lang?: string): Promise<FlowStarted>;
@@ -202,8 +203,8 @@ export function httpAccounts(h: Requester): AccountsApi {
       await post("/auth/login/email-code", { flow_id: flowId });
     },
     verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
-    registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false) =>
-      flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms })),
+    registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false, intent?: JoinIntent) =>
+      flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}) })),
     registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
     forgot: async (email, lang) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim(), ...(lang === "te" || lang === "hi" ? { lang } : {}) })),
     reset: (flowId, c, newPassword, extra = {}) =>

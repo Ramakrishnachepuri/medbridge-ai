@@ -98,6 +98,8 @@ class RegisterStart(BaseModel):
     display_name: str = Field(default="", max_length=80)
     invite: str = Field(default="", max_length=100)
     accept_terms: bool = False  # the a-create screen's "I agree to the Terms and Privacy notice"
+    # M16 UAT-03: "Apply as a doctor / clinic" with email (signin.html?join=...): the account is made with no role
+    intent: str = Field(default="", max_length=10)
 
 
 class CodeOrLink(BaseModel):
@@ -527,7 +529,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     def kind_of(extra: dict | None) -> str:
         k = (extra or {}).get("kind", "patient")
-        return k if k in INVITE_KINDS else "patient"
+        return k if k in INVITE_KINDS or k == "applicant" else "patient"  # M16: "applicant" only from register_start
 
     def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
         if kind not in ROLELESS and not F.patient_signup_allows(email):  # last line of defence for every creation path
@@ -691,12 +693,18 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         return session(uid, body.device_label or label, ip, aal, f"{first}+{method}", True, request)
 
     # ================================================== registration (PUBLIC_REGISTRATION invite | public)
-    signup_on = F.accounts or F.patient_signup_test or F.invite_pilot or staff_links  # M14 test window, M15 pilot and member invitations
+    # M16 UAT-03: professional onboarding (doctor and clinic applicants) also creates its account by email
+    signup_on = F.accounts or F.patient_signup_test or F.invite_pilot or staff_links or (F.professional_onboarding and email_on)  # M14 test window, M15 pilot and member invitations
     STAFF_INVITE_GONE = "This invitation was already used or has expired."
 
     @when(signup_on, app.post("/api/v2/auth/register/start", status_code=202))
     def register_start(body: RegisterStart, request: Request):
-        gate(F.accounts or F.patient_test_open or F.pilot_open or (staff_links and bool(body.invite.strip())))
+        # M16 UAT-03 (owner, 2026-12-24): a doctor or clinic applicant who cannot use Google (a Gmail plus address
+        # such as name+doctor@gmail.com is never what Google returns) applies with email. Before M16 the email
+        # form on signin.html?join=doctor made a PATIENT account; now it makes an account with no role
+        # ("applicant", the same as Apply with Google), only while onboarding is open for this address.
+        applicant = body.intent in ("doctor", "clinic") and not body.invite.strip()
+        gate(F.accounts or F.patient_test_open or F.pilot_open or (staff_links and bool(body.invite.strip())) or (applicant and F.onboarding_open and email_on))
         ip = ip_of(request)
         email = valid_email(body.email)
         if not body.accept_terms:
@@ -716,9 +724,13 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 raise fail("invite_required", 403, "Creating an account needs an invitation right now.")
             if staff_links and body.invite.strip() and not (inv and kind_of(inv["extra"]) == "staff"):
                 raise fail("invite_required", 403, STAFF_INVITE_GONE)  # M15: only a staff member invitation opens this
-            kind = kind_of(inv["extra"]) if inv else "patient"
-            pilot_quiet = F.pilot_open and not F.patient_signup_allows(email)
-            if kind != "staff" and not F.patient_signup_allows(email) and not pilot_quiet:
+            kind = kind_of(inv["extra"]) if inv else ("applicant" if applicant else "patient")
+            pilot_quiet = F.pilot_open and not (F.onboarding_allows(email) if kind == "applicant" else F.patient_signup_allows(email))
+            if kind == "applicant" and not pilot_quiet and not (F.onboarding_open and F.onboarding_allows(email)):
+                # the same answer as Apply with Google outside the window or the allow-list (never says which)
+                P._audit(cur, "register.start", None, "denied", {"reason": "onboarding_closed", "applicant": body.intent})
+                raise fail("applications_closed", 403, "Online applications are not open for this account right now.")
+            if kind not in ("staff", "applicant") and not F.patient_signup_allows(email) and not pilot_quiet:
                 P._audit(cur, "register.start", None, "denied", {"reason": "patient_onboarding_closed"})
                 raise patients_closed()
             if pilot_quiet or (kind == "staff" and S.env == "prod" and F.invite_pilot and not F.pilot_allows(email)):
@@ -739,8 +751,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if inv:
                     extra["invite_id"] = str(inv["id"])
                     extra["kind"] = kind
+                elif kind == "applicant":
+                    extra["kind"] = "applicant"
                 code, link = issue_token(cur, "register", email, None, flow, True, LINK_TTL, pending, extra)
-                P._audit(cur, "register.start", None)
+                P._audit(cur, "register.start", None, details={"applicant": body.intent} if kind == "applicant" else None)
         if exists:
             send(email, "register_exists", {"link": f"{F.app_base_url}/{page}"})
         else:
@@ -749,14 +763,15 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     @when(signup_on, app.post("/api/v2/auth/register/verify", status_code=201))
     def register_verify(body: CodeOrLink, request: Request):
-        gate(F.accounts or F.patient_test_open or F.pilot_open or staff_links)
+        gate(F.accounts or F.patient_test_open or F.pilot_open or staff_links or (F.onboarding_open and email_on))
         same_site(request)
         ip = ip_of(request)
         with tx("mb_auth") as cur:
             t = check_token(cur, "register", body.flow_id, body.code, body.link, ip)
             inv_id = (t["extra"] or {}).get("invite_id")
             staff_link = staff_links and kind_of(t["extra"]) == "staff" and bool(inv_id)
-            if not (F.accounts or F.patient_test_open or F.pilot_open or staff_link):
+            applicant = kind_of(t["extra"]) == "applicant" and F.onboarding_open and F.onboarding_allows(str(t["email"]))  # M16 UAT-03
+            if not (F.accounts or F.patient_test_open or F.pilot_open or staff_link or applicant):
                 raise fail("not_found", 404, "not_found")
             if F.registration == "invite" or staff_link:  # M15: the member invitation link is single use
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s AND purpose = 'invite' AND consumed_at IS NULL RETURNING id", (inv_id,))
