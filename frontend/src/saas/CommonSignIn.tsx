@@ -12,7 +12,7 @@
 // is still signed in to their workspace (or the chooser), exactly as after signing in.
 import { useEffect, useState } from "react";
 import { Notice } from "./ui/kit";
-import { joinIntentFrom } from "./auth/join";
+import { joinPage, pageJoinIntent } from "./auth/join";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
@@ -102,7 +102,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
           const me = await client.me();
           // M16 UAT-03: "Apply as a doctor / clinic" (?join=) opened while another account with a role is still
           // signed in on this browser: say so and offer Sign out, instead of opening that account's workspace
-          if (live && joinIntentFrom(typeof window !== "undefined" ? window.location.search : "") && me.memberships.length > 0) setState({ kind: "joinSigned", me });
+          if (live && pageJoinIntent() && me.memberships.length > 0) setState({ kind: "joinSigned", me });
           else if (live) land(me);
           return;
         }
@@ -167,11 +167,11 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
 
   // M16 UAT-03: sign out, then this same application page again (the ?join= value is re-checked on load)
   const joinSignOut = async () => {
-    const j = joinIntentFrom(window.location.search);
+    const j = pageJoinIntent();
     try {
       await client.signOut();
     } finally {
-      (go ?? ((u: string) => window.location.assign(u)))(j ? `/signin.html?join=${j}` : "/signin.html");
+      (go ?? ((u: string) => window.location.assign(u)))(joinPage(j));
     }
   };
 

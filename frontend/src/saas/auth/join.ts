@@ -7,3 +7,13 @@ export function joinIntentFrom(search: string): JoinIntent | undefined {
   const v = new URLSearchParams(search || "").get("join");
   return v === "doctor" || v === "clinic" ? v : undefined;
 }
+
+/** M16 UAT-03: the join intent of this page (signin.html?join=...), for the common sign-in page. */
+export function pageJoinIntent(): JoinIntent | undefined {
+  return typeof window !== "undefined" ? joinIntentFrom(window.location.search) : undefined;
+}
+
+/** M16 UAT-03: the fixed same-origin page to return to after Sign out on the application page. */
+export function joinPage(j: JoinIntent | undefined): string {
+  return j === "doctor" || j === "clinic" ? `/signin.html?join=${j}` : "/signin.html";
+}

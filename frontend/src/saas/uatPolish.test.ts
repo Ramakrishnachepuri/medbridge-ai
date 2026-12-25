@@ -18,7 +18,7 @@ describe("UAT 46b04e2 design floors", () => {
     expect(shell).not.toContain('<span className="truncate font-semibold">{p.me.display_name}</span>');
   });
   it("D-L3: the Ask notes on phones are at least 14 px", () => {
-    expect(src("patient/AskView.tsx")).toContain('text-[14px] text-muted">{at(lang, "countrySaved")}');
+    expect(src("patient/CountryPicker.tsx")).toContain('text-[14px] text-muted">{at(lang, "countrySaved")}'); // M16: moved out of AskView.tsx
     expect(src("voice/voice.tsx")).toContain('<p className="m-0 text-[14px] text-muted" data-testid={`${testId}-note`}>');
   });
   it("D-L4: the skip link is at least 44 px tall when shown", () => {
