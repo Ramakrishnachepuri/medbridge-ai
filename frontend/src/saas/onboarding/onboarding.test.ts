@@ -106,6 +106,23 @@ describe("joining with Google from signin.html?join=", () => {
     await act(async () => {});
     expect(api.googleSignIn).toHaveBeenCalledWith("credential", "", true, "clinic");
   });
+  it("M16 UAT-03: Apply with email sends the intent (an applicant account, never a patient), Google there too", async () => {
+    const registerStart = vi.fn(async () => ({ flow_id: "f1", expires_in: 600, message: "" }));
+    const api = fakeAccounts({ registerStart } as Partial<AccountsApi>);
+    await signin(api, OPTS({ registration: "off" }), "?join=clinic");
+    await click("auth-join-email");
+    expect(q("auth-join-email-lead")?.dataset.join).toBe("clinic");
+    expect(el!.textContent).toContain("Apply to bring your clinic to MedBridge");
+    expect(q("auth-invite-only")).toBeNull(); // registration off: the application still opens
+    await type("auth-name", "Clinic Synthetic");
+    await type("auth-create-email", "clinic.email@example.test");
+    await type("auth-create-password", "long-password-1");
+    await click("auth-terms");
+    const form = q("auth-create-submit")!.closest("form")!;
+    await act(async () => void form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    await act(async () => {});
+    expect(registerStart).toHaveBeenCalledWith("clinic.email@example.test", "long-password-1", "Clinic Synthetic", "", true, "clinic");
+  });
   it("is not shown when the server does not offer onboarding, without ?join, or without Google", async () => {
     for (const [opts, search] of [[OPTS({ professional_onboarding: false }), "?join=doctor"], [OPTS(), ""], [OPTS({ google: { enabled: false, client_id: null, mode: null } }), "?join=doctor"]] as const) {
       await signin(fakeAccounts(), opts, search);

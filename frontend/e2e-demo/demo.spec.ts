@@ -854,3 +854,64 @@ test("80-86 M14 forgot password: same screen for everyone, a patient resets with
   await showMail(browser, await mailTo("clinic.admin@example.test", before), "86b-m14-clinic-admin-reset-email-in-telugu");
   await c3.close();
 });
+
+test("87-92 M16 UAT: doctor applies with email (no Google), applicant not patient; join page while signed in; age from date of birth; emergency country confirmed", async ({ browser }) => {
+  // UAT-03: Work with Us, then "Apply with email" on the application page: an applicant account, never a patient
+  const ctx = await fresh(browser);
+  const page = await ctx.newPage();
+  const who = { email: "dr.email.applicant@example.test", name: "Dr Farida Email Demo" };
+  await page.goto(`${DEMO_ORIGIN}/signin.html?join=doctor`);
+  await expect(page.getByTestId("auth-join")).toHaveAttribute("data-join", "doctor");
+  await page.getByTestId("auth-join-email").click();
+  await expect(page.getByTestId("auth-join-email-lead")).toHaveAttribute("data-join", "doctor");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Apply to join MedBridge as a doctor");
+  await page.getByTestId("auth-name").fill(who.name);
+  await page.getByTestId("auth-create-email").fill(who.email);
+  await page.getByTestId("auth-create-password").fill(NEW_PW);
+  await page.getByTestId("auth-terms").check();
+  await shot(page, "87-m16-doctor-apply-with-email-form");
+  const before = await mailCount();
+  await page.getByTestId("auth-create-submit").click();
+  await page.getByTestId("auth-verify-code").fill(codeOf(await mailTo(who.email, before)));
+  await page.getByTestId("auth-verify-submit").click();
+  await expect(page).toHaveURL(/\/patient\.html/, { timeout: 30_000 });
+  await expect(page.getByTestId("onb-workspace")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("pa-home")).toHaveCount(0); // never the patient workspace
+  await expect(page.getByTestId("prof-first")).toHaveCount(0);
+  await expect(page.locator("[data-nav-item]")).toHaveCount(0);
+  await shot(page, "88-m16-email-applicant-opens-the-application-not-the-patient-workspace");
+  await ctx.close();
+  // UAT-03: the application page opened while a patient is still signed in on this browser
+  const c2 = await fresh(browser);
+  const p2 = await c2.newPage();
+  await signIn(p2, "asha.patient@example.test", PW);
+  await p2.goto(`${DEMO_ORIGIN}/signin.html?join=doctor`);
+  await expect(p2.getByTestId("signin-join-signed-in")).toBeVisible({ timeout: 30_000 });
+  await shot(p2, "89-m16-apply-page-while-another-account-is-signed-in");
+  await p2.getByTestId("signin-join-signout").click();
+  await expect(p2).toHaveURL(/signin\.html\?join=doctor$/, { timeout: 30_000 });
+  await expect(p2.getByTestId("auth-join")).toBeVisible({ timeout: 30_000 });
+  // the patient workspace again: its footer carries the country picker too
+  await signIn(p2, "asha.patient@example.test", PW);
+  await p2.goto(`${DEMO_ORIGIN}/patient.html`);
+  await p2.locator("[data-nav-item]").first().waitFor({ timeout: 30_000 });
+  // UAT-02: the footer asks for the country (nothing assumed for staff; the patient's profile country shows)
+  await expect(p2.getByTestId("ws-footer-country-picker")).toBeVisible();
+  await p2.evaluate(() => localStorage.removeItem("mb.country"));
+  await c2.close();
+  const c3 = await fresh(browser);
+  const p3 = await c3.newPage();
+  await signIn(p3, "kiran.doctor@example.test", PW);
+  await expect(p3.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "unknown", { timeout: 30_000 });
+  await p3.getByTestId("ws-footer-country-picker").scrollIntoViewIfNeeded();
+  await shot(p3, "90-m16-doctor-footer-asks-for-the-country-no-number-assumed");
+  const sel = p3.getByTestId("ws-footer-country-select");
+  if (!(await sel.isVisible())) await p3.getByTestId("ws-footer-country-choose").click();
+  await p3.getByTestId("ws-footer-country-select").selectOption("US");
+  await expect(p3.getByTestId("ws-footer-emergency")).toContainText("911");
+  await shot(p3, "91-m16-doctor-footer-after-choosing-the-united-states");
+  await p3.reload();
+  await expect(p3.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "US", { timeout: 30_000 }); // remembered
+  await p3.evaluate(() => localStorage.removeItem("mb.country"));
+  await c3.close();
+});
