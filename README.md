@@ -124,4 +124,4 @@ The first MedBridge (v1.1.1, a lab report and medicine explainer that keeps data
 
 ## Licence
 
-See [LICENSE](LICENSE). Built by RSPRS AI.
+See [LICENSE](LICENSE). Built by Ramakrishna Chepuri.
