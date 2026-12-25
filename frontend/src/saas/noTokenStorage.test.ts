@@ -30,16 +30,20 @@ describe("no auth token in browser storage (DEC-7)", () => {
   // mb.country, a language code and a country code only, shell/prefs.ts) and saas-m9-offline's removal of
   // the provably empty v1 "medbridge-personal" database (IndexedDB, offline/register.ts, owner rule
   // 15 Dec 12:30). M10-LEGACY adds a third, legacy/v1Device.ts: the read-only detection and backup of the
-  // records the v1.1.1 app keeps in that same database (owner, 15 Dec 12:30). Every other SaaS source still
-  // touches none of them, and those three are pinned below.
+  // records the v1.1.1 app keeps in that same database (owner, 15 Dec 12:30). M17 UAT-07 (owner, 2026-12-25)
+  // adds a fourth, shell/historyGuard.ts: one per-tab yes/no in sessionStorage ("a workspace page was opened in
+  // this tab", key mb.ws.visited, value "1"), so Back from a workspace to a public page signs out. Every other SaaS
+  // source still touches none of them, and those four are pinned below.
   const STORAGE = /\b(localStorage|sessionStorage|indexedDB|IDBFactory|document\.cookie)\b/;
   const PREFS = join(ROOT, "shell", "prefs.ts");
   const LEGACY_DB = join(ROOT, "offline", "register.ts");
   const V1_DEVICE = join(ROOT, "legacy", "v1Device.ts");
+  const HISTORY = join(ROOT, "shell", "historyGuard.ts");
 
-  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie (except the three pinned below)", () => {
-    const bad = files.filter((f) => f !== PREFS && f !== LEGACY_DB && f !== V1_DEVICE && STORAGE.test(code(readFileSync(f, "utf8"))));
+  it("no SaaS source uses localStorage, sessionStorage, IndexedDB or document.cookie (except the four pinned below)", () => {
+    const bad = files.filter((f) => f !== PREFS && f !== LEGACY_DB && f !== V1_DEVICE && f !== HISTORY && STORAGE.test(code(readFileSync(f, "utf8"))));
     expect(bad).toEqual([]);
+    expect(files).toContain(HISTORY);
     expect(files).toContain(PREFS);
     expect(files).toContain(LEGACY_DB);
     expect(files).toContain(V1_DEVICE);
@@ -59,6 +63,16 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(src.match(/objectStore\([^)]*\)\.\w+\(/g)).toEqual(["objectStore(n).count(", 'objectStore("profiles").getAll(', 'objectStore("reports").getAll(', 'objectStore("medicines").getAll(']);
     expect(src).not.toMatch(/open\([^)]*V1_DEMO_DB|openExisting\(\w+, V1_DEMO_DB|"medbridge-demo"\)/); // medbridge-demo is never opened
     expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|token|csrf|bearer/i);
+  });
+
+  it("shell/historyGuard.ts (M17 UAT-07): sessionStorage only, one key mb.ws.visited with the value \"1\", never a token", () => {
+    const src = code(readFileSync(HISTORY, "utf8"));
+    expect(src).not.toMatch(/\b(localStorage|indexedDB|IDBFactory|document\.cookie|caches)\b/);
+    expect(src.match(/\bsessionStorage\b/g)).toEqual(["sessionStorage"]);
+    expect(src).toMatch(/return window\.sessionStorage;/);
+    expect(src).toMatch(/const VISITED = "mb\.ws\.visited";/);
+    expect(src.match(/\.(getItem|setItem|removeItem)\([^)]*\)/g)).toEqual(['.setItem(VISITED, "1")', ".getItem(VISITED)", ".removeItem(VISITED)"]);
+    expect(src).not.toMatch(/token|csrf|refresh|bearer|password|access/i);
   });
 
   it("shell/prefs.ts: localStorage only, for the keys mb.lang and mb.country only, with checked values", () => {
