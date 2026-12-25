@@ -1747,10 +1747,11 @@ function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
       {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
       {fl && !fl.editable ? <p className="m-0 text-[15px]" data-testid="flags-readonly">{ax(lang, "These settings can only be read here. Changes are made on the main site.")}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {fl?.items.map((f) => (
+        {fl?.items.filter((f) => f.key !== "adapter.email").map((f) => (
           <FlagRow lang={lang} key={f.key} f={f} editable={Boolean(fl.editable)} onSet={(v) => run(() => api.setFlag(t, f.key, v), `${axs(lang, FEATURE_NAME[f.key]) ?? f.key} changed.`)} onClear={() => run(() => api.clearFlag(t, f.key), `${axs(lang, FEATURE_NAME[f.key]) ?? f.key} is back to its default.`)} />
         ))}
       </ul>
+      {fl?.email_sending ? <EmailSendingRow lang={lang} st={fl.email_sending} /> : null}
       <p className="m-0 text-[14px] text-muted">{ax(lang, "Live payments, messages and document seals can be chosen only on the main site. Every change asks for your authenticator code and is recorded in the activity log. The small grey names are for the MedBridge team.")}</p>
       <h3 className="m-0 text-[17px] font-semibold">{ax(lang, "Requests from clinics")}</h3>
       {reqs && reqs.length === 0 ? <p className="m-0 text-muted" data-testid="freq-empty">{ax(lang, "No clinic has asked for a change.")}</p> : null}
@@ -1764,6 +1765,21 @@ function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
       </ul>
       {dialog}
     </Section>
+  );
+}
+
+/** M17 UAT-09: Email sending is read from the real sender on the server, never from the obsolete adapter.email row. */
+export function EmailSendingRow({ st, lang = "en" }: { st: NonNullable<Flags["email_sending"]>; lang?: Lang }) {
+  const state = st.sender === "resend" && st.on ? ax(lang, "On, sent through Resend") : st.sender === "capture" ? ax(lang, "Test capture, kept on this computer only") : ax(lang, "Off, nothing is sent");
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-2 ${ROWBOX}`} data-testid="email-sending">
+      <span className="grid min-w-0">
+        <span className="font-semibold">{ax(lang, "Email sending")}</span>
+        {st.domain ? <span className="break-words text-[14px] text-muted" data-testid="email-sending-domain">{ax(lang, "Sender domain: {domain}", { domain: st.domain })}</span> : null}
+        <span className="text-[14px] text-muted">{ax(lang, "Set on the server. It cannot be changed here.")}</span>
+      </span>
+      <Chip testId="email-sending-state">{state}</Chip>
+    </div>
   );
 }
 

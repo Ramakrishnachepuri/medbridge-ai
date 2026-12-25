@@ -636,6 +636,24 @@ def test_flags_platform_step_up_tenant_scope_and_adapter_rules(login, owner):
     assert [r[0]["to"] for r in rows] == [True, "razorpay_test"]  # L4: every change audited
 
 
+def test_m17_uat09_email_sending_is_a_read_only_status_not_the_obsolete_flag(login):
+    """M17 UAT-09: adapter.email (migration 0001, read by no code) is not listed and cannot be set or cleared;
+    the list carries the real sender status (SAAS_EMAIL_SENDER on or off, the sender domain only, no key)."""
+    from medbridge.saas.admin import email_sending_status
+
+    p = login("padmin1", mfa=True)
+    view = p.get("/api/v2/admin/flags").json()
+    assert "adapter.email" not in {i["key"] for i in view["items"]} and "adapter.payment" in {i["key"] for i in view["items"]}
+    st = view["email_sending"]
+    assert set(st) == {"sender", "on", "domain"} and st["sender"] in ("none", "resend", "capture")
+    assert not any("key" in k.lower() or "re_" in str(v) for k, v in st.items())
+    assert p.c.put("/api/v2/admin/flags/adapter.email", json={"value": "resend"}, headers=p.h()).status_code == 404
+    assert p.c.delete("/api/v2/admin/flags/adapter.email", headers=p.h()).status_code == 404
+    assert email_sending_status("resend", "MedBridge <no-reply@mail.example.com>") == {"sender": "resend", "on": True, "domain": "mail.example.com"}
+    assert email_sending_status("none", "") == {"sender": "none", "on": False, "domain": None}
+    assert email_sending_status("capture", "MedBridge <no-reply@example.test>")["on"] is False
+
+
 def test_flag_value_rules_hold_in_the_database_for_every_role(owner):
     owner.execute("RESET ROLE")
     with pytest.raises(psycopg.errors.RaiseException, match="live adapter"):

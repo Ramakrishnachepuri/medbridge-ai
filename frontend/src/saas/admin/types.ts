@@ -291,6 +291,8 @@ export interface Flags {
   environment: string;
   editable: boolean;
   items: Flag[];
+  /** M17 UAT-09: the real email sender (SAAS_EMAIL_SENDER), read only: on or off and the sender domain, never a key. */
+  email_sending?: { sender: "resend" | "capture" | "none"; on: boolean; domain: string | null };
 }
 /** M7: a clinic's request to the MedBridge team to turn a feature on or off (kept in the activity log). */
 export interface FeatureRequest {

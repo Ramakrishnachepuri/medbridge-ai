@@ -67,6 +67,21 @@ class Helpers:
     step_up: Callable
     invitee: Callable | None = None  # /me/invitations: also an account with no role yet (app.invitee_context)
     member_email: Callable | None = None  # M15: the Resend path of Members, Invite (accounts.member_invite), production
+    # M17 UAT-09: what really sends email (SAAS_EMAIL_SENDER and the SAAS_EMAIL_FROM domain only, never a key)
+    email_sending: dict | None = None
+
+
+# M17 UAT-09: adapter.email (migration 0001) is read by no code since M10 Phase 3 (mail goes through
+# SAAS_EMAIL_SENDER, mailer.py); it is left out of Platform settings and cannot be changed, so the list never
+# shows "Test mode" for a sender that is really on. The row stays in the database (no migration).
+HIDDEN_FLAGS = frozenset({"adapter.email"})
+
+
+def email_sending_status(sender: str, email_from: str) -> dict:
+    """Read-only Email sending status: the sender kind, on or off, and the sender domain only."""
+    m = re.search(r"@([A-Za-z0-9.-]+)>?\s*$", email_from or "")
+    on = sender == "resend"
+    return {"sender": sender if sender in ("resend", "capture") else "none", "on": on, "domain": (m.group(1).lower() if m and sender != "none" else None)}
 
 
 class InviteIn(BaseModel):
@@ -507,13 +522,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     # ---------------- feature flags ----------------
     @app.get("/api/v2/admin/flags")
     def flags(c: Ctx = ctx_dep):
-        return call(c, "flag.list", "adm_flags(%s)", (S.env,))
+        out = call(c, "flag.list", "adm_flags(%s)", (S.env,))
+        if isinstance(out, dict):
+            out = {**out, "items": [i for i in out.get("items") or [] if i.get("key") not in HIDDEN_FLAGS]}
+            out["email_sending"] = h.email_sending or email_sending_status("none", "")
+        return out
 
     @app.put("/api/v2/admin/flags/{key}")
     def flag_set(key: str, body: FlagIn, c: Ctx = ctx_dep):
         if S.env == "review":
             raise Problem(409, "refused", "Flags are read-only on the review site.")
-        if not re.fullmatch(r"[a-z_.]{3,60}", key):
+        if not re.fullmatch(r"[a-z_.]{3,60}", key) or key in HIDDEN_FLAGS:
             raise Problem(404, "not_found")
         return call(c, "flag.set", "adm_flag_set(%s, %s, %s, %s::jsonb)", (key, S.env, uid(body.tenant_id), json.dumps(body.value)), sensitive=True)
 
@@ -521,7 +540,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def flag_clear(key: str, tenant_id: str = "", c: Ctx = ctx_dep):
         if S.env == "review":
             raise Problem(409, "refused", "Flags are read-only on the review site.")
-        if not re.fullmatch(r"[a-z_.]{3,60}", key):
+        if not re.fullmatch(r"[a-z_.]{3,60}", key) or key in HIDDEN_FLAGS:
             raise Problem(404, "not_found")
         return call(c, "flag.clear", "adm_flag_clear(%s, %s, %s)", (key, S.env, uid(tenant_id)), sensitive=True)
 
