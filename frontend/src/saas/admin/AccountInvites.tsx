@@ -7,6 +7,8 @@
 // The section draws only where the server offers invitations (registration = invite).
 import { useState } from "react";
 import { ApiError } from "../types";
+import { StepUpDialog } from "../clinical/DoctorClinical";
+import type { ClinicalApi } from "../clinical/types";
 import type { Lang, T3 } from "../shell/i18n";
 
 export const INVITE_TEXT = Object.freeze({
@@ -60,7 +62,10 @@ export function inviteError(lang: Lang, e: unknown): string {
   return ix(lang, "failed");
 }
 
-export function AccountInvites({ api, t, lang, patients, onSent }: { api: AccountInvitesApi; t: string; lang: Lang; patients: boolean; onSent?: () => void }) {
+export function AccountInvites({ api, t, lang, patients, onSent, stepApi }: { api: AccountInvitesApi; t: string; lang: Lang; patients: boolean; onSent?: () => void; stepApi?: Pick<ClinicalApi, "stepUp" | "stepUpHint"> }) {
+  // M17 (UAT-06 audit): a send the server refuses with step_up_required opens the authenticator code dialog
+  // (StepUpDialog, as the admin useAction does) and sends once more after a valid code.
+  const [confirm, setConfirm] = useState(false);
   const [email, setEmail] = useState("");
   const [kind, setKind] = useState<InviteKind>("staff");
   const [busy, setBusy] = useState(false);
@@ -68,8 +73,8 @@ export function AccountInvites({ api, t, lang, patients, onSent }: { api: Accoun
   const [ok, setOk] = useState<string | null>(null);
   const inp = "min-h-11 w-full rounded-[10px] border border-[#cfc6c9] px-3 text-[16px] focus:border-[#800020] focus:outline-none";
   const primary = "inline-flex min-h-11 items-center justify-center rounded-[12px] bg-[#800020] px-4 text-[15px] font-semibold text-white disabled:opacity-60";
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (busy) return;
     setOk(null);
     if (!validInviteEmail(email)) return setErr(ix(lang, "badEmail"));
@@ -81,7 +86,8 @@ export function AccountInvites({ api, t, lang, patients, onSent }: { api: Accoun
       setEmail("");
       onSent?.();
     } catch (x) {
-      setErr(inviteError(lang, x));
+      if (x instanceof ApiError && x.code === "step_up_required" && stepApi) setConfirm(true);
+      else setErr(inviteError(lang, x));
     } finally {
       setBusy(false);
     }
@@ -112,6 +118,17 @@ export function AccountInvites({ api, t, lang, patients, onSent }: { api: Accoun
         {ok ? <p className="m-0 text-[15px] text-[#1f1f22]" role="status" data-testid="account-invite-sent">{ok}</p> : null}
         <button type="submit" className={`${primary} justify-self-start`} disabled={busy} data-testid="account-invite-send">{busy ? ix(lang, "sending") : ix(lang, "send")}</button>
       </form>
+      {confirm && stepApi ? (
+        <StepUpDialog
+          lang={lang}
+          api={stepApi}
+          onCancel={() => setConfirm(false)}
+          onDone={() => {
+            setConfirm(false);
+            void submit();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

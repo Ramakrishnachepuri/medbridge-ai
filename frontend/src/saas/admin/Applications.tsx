@@ -6,6 +6,8 @@
 // authenticator code (the step-up sheet asks for it) and is final. Nothing here is automatic.
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../types";
+import { StepUpDialog } from "../clinical/DoctorClinical";
+import type { ClinicalApi } from "../clinical/types";
 import type { Lang, T3 } from "../shell/i18n";
 
 export interface ApplicationRow {
@@ -62,6 +64,7 @@ const TEXT = Object.freeze({
   firstByOther: ["Another platform admin gave the first approval. Your approval completes it.", "వేరే ప్లాట్‌ఫామ్ అడ్మిన్ మొదటి ఆమోదం ఇచ్చారు. మీ ఆమోదంతో పూర్తవుతుంది.", "किसी दूसरे प्लेटफ़ॉर्म एडमिन ने पहली मंज़ूरी दी है। आपकी मंज़ूरी से यह पूरा होगा।"],
   pilotTitle: ["Pilot accounts", "పైలట్ ఖాతాలు", "पायलट खाते"],
   pilotRevoke: ["Revoke", "రద్దు చేయండి", "रद्द करें"],
+  pilotLoadFailed: ["Pilot accounts could not be loaded. Please open this page again.", "పైలట్ ఖాతాలను చూపలేకపోయాము. దయచేసి ఈ పేజీని మళ్ళీ తెరవండి.", "पायलट खाते नहीं दिखा सके। कृपया यह पेज फिर से खोलें।"],
   pilotRevoked: ["Revoked. This account can no longer sign in.", "రద్దు చేశారు. ఈ ఖాతా ఇకపై సైన్ ఇన్ చేయలేదు.", "रद्द कर दिया। यह खाता अब साइन इन नहीं कर सकता।"],
   pilotNoticeOk: ["Notice accepted", "నోటీసు అంగీకరించారు", "सूचना स्वीकार की"],
   pilotNoticeWaiting: ["Notice not accepted yet", "నోటీసు ఇంకా అంగీకరించలేదు", "सूचना अभी स्वीकार नहीं की"],
@@ -241,15 +244,37 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
 }
 
 /** M15: the platform admin's list of pilot accounts (and M14 test-window patients) with Revoke. */
-export function PilotAccounts({ api, t, lang }: { api: ApplicationsApi; t: string; lang: Lang }) {
+export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi; t: string; lang: Lang; stepApi?: Pick<ClinicalApi, "stepUp" | "stepUpHint"> }) {
   const [rows, setRows] = useState<PilotRow[] | null>(null);
+  const [loadErr, setLoadErr] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const load = useCallback(() => (api.pilotList ? api.pilotList(t).then(setRows, () => setRows(null)) : Promise.resolve()), [api, t]);
+  // M17 UAT-06: a Revoke the server refuses with step_up_required opens the authenticator code dialog (the
+  // same StepUpDialog the admin useAction opens) and runs once more after a valid code; Cancel leaves the row.
+  const [confirm, setConfirm] = useState<PilotRow | null>(null);
+  const load = useCallback(
+    () =>
+      api.pilotList
+        ? api.pilotList(t).then(
+            (r) => (setRows(r), setLoadErr(false)),
+            () => (setRows(null), setLoadErr(true)),
+          )
+        : Promise.resolve(),
+    [api, t],
+  );
   useEffect(() => void load(), [load]);
+  // M17 UAT-06: a list that fails to load says so (an empty list outside a pilot still shows nothing)
+  if (api.pilotList && loadErr)
+    return (
+      <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-4" aria-labelledby="pilot-title" data-testid="pilot-accounts">
+        <h3 id="pilot-title" className="m-0 text-[17px] font-bold text-[#800020]">{tx(lang, "pilotTitle")}</h3>
+        <p className="m-0 text-[15px] text-[#b3261e]" role="alert" data-testid="pilot-load-error">{tx(lang, "pilotLoadFailed")}</p>
+      </section>
+    );
   if (!api.pilotList || rows === null || rows.length === 0) return null; // nothing to show outside a pilot
   const revoke = async (r: PilotRow) => {
+    if (busy) return;
     setBusy(true);
     setErr(null);
     setMsg(null);
@@ -258,7 +283,8 @@ export function PilotAccounts({ api, t, lang }: { api: ApplicationsApi; t: strin
       setMsg(tx(lang, "pilotRevoked"));
       await load();
     } catch (x) {
-      setErr(x instanceof ApiError && x.message ? x.message : tx(lang, "failed"));
+      if (x instanceof ApiError && x.code === "step_up_required" && stepApi) setConfirm(r);
+      else setErr(x instanceof ApiError && x.message ? x.message : tx(lang, "failed"));
     } finally {
       setBusy(false);
     }
@@ -283,6 +309,18 @@ export function PilotAccounts({ api, t, lang }: { api: ApplicationsApi; t: strin
           </li>
         ))}
       </ul>
+      {confirm && stepApi ? (
+        <StepUpDialog
+          lang={lang}
+          api={stepApi}
+          onCancel={() => setConfirm(null)}
+          onDone={() => {
+            const r = confirm;
+            setConfirm(null);
+            void revoke(r);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
