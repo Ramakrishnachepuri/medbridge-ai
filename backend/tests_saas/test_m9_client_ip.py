@@ -617,6 +617,7 @@ def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
         "google_ip": (300, 900),
         "passkey_ip": (300, 900),
         "application_ip": (50, 3600),  # M12 Work with Us / Partner with Us forms
+        "open_pilot_ip": (50, 86400),  # open pilot (2026-12-27): new open accounts per address a day, 10 times 5
     }
     assert rxnotify.REWRITE_LIMITS == {"rx_redeem_ip": (200, 60), "rx_verify_ip": (300, 60), "rx_optout_ip": (100, 60), "rx_webhook_ip": (1000, 60)}
     # the per-IP and per-account values themselves are unchanged
@@ -638,6 +639,8 @@ def test_rewrite_aggregate_values_and_cloudflare_ranges_are_pinned():
         "application_ip": (5, 3600),  # M12 (new; the values above are unchanged)
         "application_email": (3, 86400),
         "onboarding_user": (60, 3600),  # M13 onboarding workspace, per signed-in person (not per IP, so no rewrite aggregate)
+        "open_pilot_ip": (5, 86400),  # open pilot (2026-12-27): new open accounts per client address a day
+        "login_code_email": (3, 900),  # pilot email code sign-in: codes per address per 15 minutes (not per IP)
     }
     assert rxnotify.LIMITS == {"rx_redeem_user": (10, 60), "rx_redeem_ip": (20, 60), "rx_verify_ip": (30, 60), "rx_optout_ip": (10, 60), "rx_webhook_ip": (600, 60)}
     # https://www.cloudflare.com/ips-v4 and /ips-v6 as fetched 2026-12-21

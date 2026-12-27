@@ -292,19 +292,30 @@ async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boo
     S.missing.push(path);
     return json(404, { error: "not_found", message: "not found" });
   });
-  // Google's page: a stand-in that sends the browser back with a code, as Google does after a sign-in
+  // Google's page: a stand-in that sends the browser back with a code, as Google does after a sign-in (a page that
+  // moves on by itself: WebKit's route.fulfill takes no redirect status)
   await page.route("https://accounts.google.com/**", async (r) => {
     const u = new URL(r.request().url());
     const origin = new URL(page.url()).origin;
-    await r.fulfill({ status: 302, headers: { location: `${origin}/signin.html?code=g-${u.searchParams.get("state")}&state=${u.searchParams.get("state")}` } });
+    const back = `${origin}/signin.html?code=g-${u.searchParams.get("state")}&state=${u.searchParams.get("state")}`;
+    await r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Google stand-in</title><script>location.replace(${JSON.stringify(back)})</script>` });
   });
   return S;
 }
 
 const codeScreen = (page: Page) => expect(page.getByTestId("auth-code")).toBeVisible();
+/** Type a code on the sign-in code screen, press Verify and wait for the server's answer. */
 async function enterCode(page: Page, code: string) {
   await page.getByTestId("auth-code").fill(code);
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith("/auth/login/verify"));
   await page.getByTestId("auth-verify").click();
+  await answered;
+}
+/** Press a button that asks the server for a code and wait for its answer (the screen changes only after it). */
+async function askCode(page: Page, testId: string, path: string) {
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(path));
+  await page.getByTestId(testId).click();
+  await answered;
 }
 async function passwordStep(page: Page, email: string) {
   await expect(page.getByTestId("auth-signin")).toBeVisible();
@@ -514,7 +525,7 @@ test.describe("Pilot email code sign-in", () => {
     S.advance(10 * MIN + 1000);
     await enterCode(page, old);
     await err(page, /expired|new code/i);
-    await page.getByTestId("auth-code-resend").click();
+    await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await expect(page.getByTestId("auth-code-resent")).toContainText("A new code is on its way. It works for 10 minutes.");
     await enterCode(page, S.codeFor("slow@example.test"));
     await expect(page).toHaveURL(PAGE.patient);
@@ -546,17 +557,17 @@ test.describe("Pilot email code sign-in", () => {
     await page.goto("./signin.html");
     await passwordStep(page, "again@example.test");
     await codeScreen(page);
-    await page.getByTestId("auth-code-resend").click();
+    await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await err(page, "Please wait a minute before asking for a new code.");
     expect(S.mailbox).toHaveLength(1);
     S.advance(61_000);
-    await page.getByTestId("auth-code-resend").click();
+    await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await expect(page.getByTestId("auth-code-resent")).toBeVisible();
     S.advance(61_000);
-    await page.getByTestId("auth-code-resend").click();
-    await expect.poll(() => S.mailbox.length).toBe(3);
+    await askCode(page, "auth-code-resend", "/auth/login/email-code");
+    expect(S.mailbox).toHaveLength(3);
     S.advance(61_000);
-    await page.getByTestId("auth-code-resend").click();
+    await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await err(page, "Too many");
     expect(S.mailbox).toHaveLength(3);
     // only the newest code works
@@ -617,8 +628,9 @@ test.describe("Pilot email code sign-in", () => {
     await page.goto("./signin.html");
     await passwordStep(page, "ca.totp@example.test");
     await codeScreen(page);
-    await page.getByTestId("auth-email-code").click();
-    await expect.poll(() => S.mailbox.length).toBe(1);
+    await askCode(page, "auth-email-code", "/auth/login/email-code");
+    expect(S.mailbox).toHaveLength(1);
+    await expect(page.getByTestId("auth-code-resend")).toBeVisible(); // the code screen is in emailed-code mode
     await enterCode(page, S.codeFor("ca.totp@example.test"));
     await expect(page).toHaveURL(PAGE["clinic admin"]);
   });
@@ -655,7 +667,7 @@ test.describe("Platform admin: pilot monitoring and step-up by email code", () =
     const dlg = page.getByTestId("stepup-dialog");
     await expect(dlg).toBeVisible();
     await expect(dlg).toContainText("this check lasts 5 minutes");
-    await page.getByTestId("stepup-email-send").click();
+    await askCode(page, "stepup-email-send", "/auth/stepup/email-code");
     await expect(page.getByTestId("stepup-email-sent")).toBeVisible();
     await page.getByTestId("stepup-code").fill(S.codeFor("padmin@example.test"));
     await page.getByTestId("stepup-submit").click();
@@ -671,7 +683,7 @@ test.describe("Platform admin: pilot monitoring and step-up by email code", () =
     S.advance(2 * MIN);
     await page.getByTestId(`pilot-revoke-${g.id}`).click();
     await expect(dlg).toBeVisible();
-    await page.getByTestId("stepup-email-send").click();
+    await askCode(page, "stepup-email-send", "/auth/stepup/email-code");
     await page.getByTestId("stepup-code").fill("000001");
     await page.getByTestId("stepup-submit").click();
     await expect(dlg.getByRole("alert")).toContainText(/not right/);

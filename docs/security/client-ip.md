@@ -101,7 +101,8 @@ minutes (`pw_login_ip` 20/900 s) locked every browser out of signing in (a sign-
   try that came from a Render address in one bucket per kind, `<kind>:rewrite`, with 10 times the per-IP
   max and the same window (`auth.REWRITE_LIMITS`: `pw_login_ip` 200, `otp_start_ip` 200, `otp_verify_ip`
   300, `code_verify_ip` 300, `google_ip` 300, `passkey_ip` 300 per 15 minutes; `reg_start_ip` 100 and
-  `forgot_ip` 100 per hour; `review_enrol_ip` 100 per 15 minutes; `rxnotify.REWRITE_LIMITS` the same 10
+  `forgot_ip` 100 per hour; `review_enrol_ip` 100 per 15 minutes; `open_pilot_ip` 50 per day (open pilot,
+  2026-12-27; the pilot's own limit of new accounts a day, 20 by default, is lower); `rxnotify.REWRITE_LIMITS` the same 10
   times, at most 1000 a minute). Why 10: before this fix all browser users shared ONE bucket (1 times the
   per-IP max) and a Render-hosted caller already had 1 times per egress address it used; now browser users
   share 10 times that in total (each visitor still only its own 20), and a Render-hosted spoofer is bounded
