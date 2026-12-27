@@ -291,7 +291,11 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           <OfflineAskPanel />
         </>
       ) : (
-        <NoAccess ws={ws} client={client} me={me} />
+        // open pilot (2026-12-27): a role-less pilot account (a doctor or clinic applicant) reads and accepts the
+        // pilot notice before its application opens too, as a workspace does (the API refuses /me/invitations first)
+        <PilotGate client={client}>
+          <NoAccess ws={ws} client={client} me={me} />
+        </PilotGate>
       )}
     </main>
   );
