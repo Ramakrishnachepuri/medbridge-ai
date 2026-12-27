@@ -49,7 +49,7 @@ Links: `https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/<id>`.
 | Web deploy | Done, Live 2026-12-27 11:51 CST |
 | Health check | Done: 200 directly and through `/api` |
 | Post-production checks | Done: 140 passed, 0 failed, 2026-12-27 |
-| Owner retest of UAT-06, UAT-07, UAT-08 and UAT-09 in production | Done 2026-12-27, all pass |
+| Owner retest of UAT-06, UAT-07, UAT-08 and UAT-09 in production | Done 2026-12-27, all pass. UAT-06: code popup shown after the 5-minute window; a Revoke 254.6 seconds after sign-in went through without a popup, as designed ([details](handover/M17-RELEASE.md)) |
 | Encrypted backup after the deploy | Done 2026-12-27, 92 tables, ledger and HMAC OK. M17 closed |
 
 ## Next release: M18 (not started)

@@ -42,6 +42,13 @@ Three CI runs on GitHub Actions (`workflow_dispatch`) on `fc95271`, each **27 of
 | 8. Owner retest of UAT-06, UAT-07, UAT-08 and UAT-09 in production | All pass |
 | 9. Encrypted backup after the deploy | Done, 92 tables, ledger and HMAC OK |
 
+UAT-06 in production, in detail (2026-12-27, sample test accounts only):
+
+- After more than 5 minutes without an authenticator code, Send invitation on Platform team opened the "Confirm it is you" code popup. The admin stayed signed in, and Cancel changed nothing.
+- Pilot accounts Revoke on an owner test account went through with no popup. The Activity log export shows the admin's sign-in second step at `2026-12-27T18:55:56.769656+00:00` and `pilot.revoke` at `2026-12-27T19:00:11.350968+00:00`, 254.6 seconds apart. That is inside the 5-minute (300 second) fresh check, so no popup is the intended result. The admin stayed signed in.
+- Revoke and the invitation use the same server check (`step_up`) and the same code popup in the web app, so the popup shown for the invitation also covers Revoke. A Revoke more than 5 minutes after a code was not repeated in production; automated tests cover it.
+- Cleanup: the owner test pilot account used for this check is revoked (sign-in off, no health records).
+
 Never press Blueprint Sync (Manual Sync) in Render; see [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md).
 
 ## 4. Rollback
@@ -61,6 +68,8 @@ Never press Blueprint Sync (Manual Sync) in Render; see [FOUNDER-GUIDE.md](FOUND
 
 - Telugu and Hindi texts still need a human translator review.
 - The 5-minute fresh check means a second sensitive action soon after a code shows no popup. This is intended.
+- The Activity log shows times in India time (IST). The downloaded file has exact UTC times with seconds.
+- A new sign-up always starts as a patient. Family access comes only from a patient's family-sharing invitation, whatever the email address looks like.
 
 ## 6. Next
 
