@@ -29,6 +29,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import re
 import secrets
 import time
@@ -43,6 +44,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import client_ip, cookies, secretbox, stepup, totp
+from . import open_pilot as op
 from .auth import PLATFORM_TENANT, AuthError, Principal, _hash_code, _ip_hash
 from .db import DbContext, tx
 from .flags import Flags
@@ -100,6 +102,7 @@ class RegisterStart(BaseModel):
     accept_terms: bool = False  # the a-create screen's "I agree to the Terms and Privacy notice"
     # M16 UAT-03: "Apply as a doctor / clinic" with email (signin.html?join=...): the account is made with no role
     intent: str = Field(default="", max_length=10)
+    turnstile: str = Field(default="", max_length=2048)  # open pilot: optional Cloudflare Turnstile token
 
 
 class CodeOrLink(BaseModel):
@@ -176,6 +179,7 @@ class GoogleIn(BaseModel):
     accept_terms: bool = False  # needed only when this creates a new account
     # M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): "Apply as a doctor / clinic"; only ever makes a role-less applicant
     intent: Literal["", "doctor", "clinic"] = ""
+    turnstile: str = Field(default="", max_length=2048)  # open pilot: optional Cloudflare Turnstile token
 
 
 class GoogleStartIn(BaseModel):
@@ -183,6 +187,7 @@ class GoogleStartIn(BaseModel):
     invite: str = Field(default="", max_length=100)
     accept_terms: bool = False  # needed only when this creates a new account
     intent: Literal["", "doctor", "clinic"] = ""  # M13: kept with the one-time state, never read from Google's return
+    turnstile: str = Field(default="", max_length=2048)  # open pilot: optional Cloudflare Turnstile token
 
 
 class GoogleCallbackIn(BaseModel):
@@ -269,6 +274,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     def fail(code: str, status: int, message: str) -> AuthError:
         return AuthError(code, status, message)
+
+    turnstile = op.Turnstile()  # open pilot: used only when SAAS_TURNSTILE_SECRET is set
+    app.state.turnstile = turnstile  # tests point its transport at a local fake siteverify
 
     def when(on: bool, deco):
         """Register the route only while its flag is on: with the flag off it does not exist (404)."""
@@ -531,25 +539,59 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         k = (extra or {}).get("kind", "patient")
         return k if k in INVITE_KINDS or k == "applicant" else "patient"  # M16: "applicant" only from register_start
 
-    def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
+    def open_refused(code: str, details: dict) -> AuthError:
+        """Open pilot refusals (limits, end date, Turnstile): audited, clear words in the web app (EN/TE/HI)."""
+        with tx("mb_auth") as cur:
+            P._audit(cur, "pilot.open_signup", None, "denied", {"reason": code, **details})
+        return fail(code, 429 if code in ("open_pilot_full", "open_pilot_today_full") else 403, op.TEXT[code])
+
+    def pilot_closed_check(email: str, kind: str, invite: str) -> None:
+        """Open pilot flag on but the pilot has ended (SAAS_PILOT_UNTIL passed while running): a clear answer."""
+        if S.env == "prod" and F.open_pilot and not F.pilot_open and kind in ("patient", "applicant") and not invite.strip():
+            raise open_refused("open_pilot_closed", {"kind": kind})
+
+    def turnstile_check(token: str, ip: str, kind: str) -> None:
+        """Optional Cloudflare Turnstile (SAAS_TURNSTILE_SECRET set): the step that can start an open sign-up."""
+        if not (F.turnstile and F.open_pilot_on):
+            return
+        if not turnstile.verify(os.environ.get("SAAS_TURNSTILE_SECRET", "").strip(), token, ip):
+            raise open_refused("turnstile_failed", {"kind": kind})
+
+    def create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient", ip: str = "") -> str:
+        open_up = F.open_signup(email, kind)
+        if open_up:
+            # open pilot: a per-IP limit on new open accounts (on top of google_ip and reg_start_ip), audited
+            with tx("mb_auth") as cur:
+                try:
+                    P._limit(cur, "open_pilot_ip", ip or "unknown")
+                except AuthError:
+                    P._audit(cur, "pilot.open_signup", None, "denied", {"reason": "ip_limit", "kind": kind})
+                    raise
         if kind not in ROLELESS and not F.patient_signup_allows(email):  # last line of defence for every creation path
             with tx("mb_auth") as cur:
                 P._audit(cur, "user.register", None, "denied", {"reason": "patient_onboarding_closed"})
             raise patients_closed()
-        if S.env == "prod" and F.invite_pilot and not F.pilot_allows(email):
+        if S.env == "prod" and F.invite_pilot and not F.pilot_allows(email) and not open_up:
             # M15: while the invite-only pilot is on, every new production account (patient, family, applicant,
             # invited staff) must be on the pilot list; after its end date no new account is made at all
             with tx("mb_auth") as cur:
                 P._audit(cur, "user.register", None, "denied", {"reason": "pilot_closed", "kind": kind})
             raise fail("registration_closed", 403, "Creating a new account is not open right now.")
         try:
-            return _create_patient_account(email, display, pw_hash, google, kind)
+            return _create_patient_account(email, display, pw_hash, google, kind, open_up)
         except psycopg.errors.UniqueViolation:  # the address (or Google account) was taken a moment ago
             raise fail("code_invalid", 400, "That code is not right.") from None
 
-    def _create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient") -> str:
+    def _create_patient_account(email: str, display: str, pw_hash: bytes | None, google: dict | None, kind: str = "patient", open_up: bool = False) -> str:
         uid = str(uuid.uuid4())
+        via = "google" if google else "email"
         with tx("mb_auth", DbContext(signup=True)) as cur:
+            if open_up:
+                # open pilot limits, under one advisory lock held until this transaction ends (fail closed)
+                refused, c = op.reserve(cur, F)
+                if refused:
+                    P._audit(cur, "pilot.open_signup", None, "denied", {"reason": refused, "kind": kind, "via": via, **c})
+                    raise fail(refused, 429, op.TEXT[refused])
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 # M14: an account made in the production patient sign-up test window is a test account
@@ -559,12 +601,16 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     f"local:{uid}",
                     email,
                     (display.strip() or email.split("@")[0])[:80],
-                    S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts and not F.pilot_allows(email)),
+                    # open pilot: an open sign-up is a real account too (AI stays off: pilot.ai_blocked)
+                    S.env != "prod" or (kind not in ROLELESS and not F.patient_accounts and not F.pilot_allows(email) and not open_up),
                 ),
             )
-            if S.env == "prod" and F.pilot_allows(email):
+            if S.env == "prod" and (F.pilot_allows(email) or open_up):
                 # M15: the pilot marker; the pilot notice must be accepted before any workspace opens (pilot.py)
                 cur.execute("INSERT INTO mb_auth.pilot_accounts (user_id, kind) VALUES (%s, %s)", (uid, kind))
+            if open_up:
+                op.mark(cur, uid, via)  # how it joined (open, google or email), for the limits and the admin list
+                P._audit(cur, "pilot.open_signup", uid, details={"kind": kind, "via": via})
             # roles never come from registration or Google: a patient on the platform tenant, no records. A staff
             # invitation makes an account with no role at all; the clinic's member invitation gives the role.
             if kind not in ROLELESS:
@@ -573,7 +619,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 set_password(cur, uid, pw_hash, "register")
             if google:
                 cur.execute("INSERT INTO mb_auth.google_identities (sub, user_id, email, last_used_at) VALUES (%s, %s, %s, now())", (google["sub"], uid, email))
-            P._audit(cur, "user.register", uid, details={"via": "google" if google else "email", "terms": TERMS_VERSION, "kind": kind})
+            P._audit(cur, "user.register", uid, details={"via": via, "terms": TERMS_VERSION, "kind": kind, **({"open_pilot": True} if open_up else {})})
         return uid
 
     def invite_ok(cur, invite: str, email: str) -> dict | None:
@@ -716,6 +762,15 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             raise fail("weak_password", 422, problem)
         if M.remaining_today() <= 0:
             raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
+        open_kind = "applicant" if applicant else "patient"
+        if not body.invite.strip() and F.open_signup(email, open_kind):
+            # open pilot: the optional Turnstile check, then no code is emailed while the open pilot is full
+            turnstile_check(body.turnstile, ip, open_kind)
+            with tx("mb_auth") as cur:
+                c = op.counts(cur)
+            refused = op.refusal(c, F)
+            if refused:
+                raise open_refused(refused, {"kind": open_kind, "via": "email", "step": "start", **c})
         pending = hash_password(body.password)  # same work on every path
         flow = str(uuid.uuid4())
         with tx("mb_auth") as cur:
@@ -783,7 +838,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             cur.execute("SELECT 1 FROM mb.users WHERE email = %s", (email,))
             if cur.fetchone():
                 raise fail("code_invalid", 400, "That code is not right.")
-        uid = create_patient_account(email, display, pending, None, kind_of(t["extra"]))
+        uid = create_patient_account(email, display, pending, None, kind_of(t["extra"]), ip)
         return session(uid, body.device_label, ip, "aal1", "email_code", True, request, 201)
 
     # ================================================== forgot password, reset, recovery
@@ -1242,6 +1297,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         ip = ip_of(request)
         with tx("mb_auth") as cur:
             P._limit(cur, "google_ip", ip)
+        if body.accept_terms and not body.invite.strip():  # the step that can create an account
+            turnstile_check(body.turnstile, ip, "applicant" if body.intent else "patient")
         try:
             claims = verifier.verify(body.credential)
         except GoogleTokenError as e:
@@ -1295,6 +1352,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
         if S.env != "prod" and not email.endswith("@example.test"):
             raise fail("synthetic_only", 403, "This test environment accepts only @example.test addresses.")
+        pilot_closed_check(email, "applicant" if intent in ("doctor", "clinic") else "patient", invite)
         if intent in ("doctor", "clinic") and not invite.strip() and F.professional_onboarding and not F.onboarding_allows(email):
             # M14: outside the window, or a Google account not on SAAS_ONBOARDING_ALLOWED_EMAILS: the normal "not
             # open" answer, and no account is made (never a fall through to patient registration). Its own code
@@ -1309,7 +1367,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     P._audit(cur, "login.google", None, "denied", {"reason": "terms_required", "applicant": intent})
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
                 P._audit(cur, "login.google", None, "success", {"applicant": intent})
-            uid = create_patient_account(email, claims["name"], None, claims, "applicant")
+            uid = create_patient_account(email, claims["name"], None, claims, "applicant", ip)
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
         if not F.accounts and (F.patient_test_open or F.pilot_open) and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
             # M14: the production patient sign-up test window (allow-listed address only; Google verified the email)
@@ -1317,7 +1375,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if not accept_terms:
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
                 P._audit(cur, "login.google", None, "success", {"pilot": True} if F.pilot_open else {"patient_signup_window": True})
-            uid = create_patient_account(email, claims["name"], None, claims, "patient")
+            uid = create_patient_account(email, claims["name"], None, claims, "patient", ip)
             return session(uid, device_label, ip, "aal1", "google", True, request, 201)
         with tx("mb_auth") as cur:
             inv = invite_ok(cur, invite, email)
@@ -1332,7 +1390,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
             if inv:
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (inv["id"],))
-        uid = create_patient_account(email, claims["name"], None, claims, kind)
+        uid = create_patient_account(email, claims["name"], None, claims, kind, ip)
         return session(uid, device_label, ip, "aal1", "google", True, request, 201)
 
     # ---------------------------------------- Continue with Google by redirect (OIDC code + PKCE + state + nonce)
@@ -1349,6 +1407,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         same_site(request)
         with tx("mb_auth") as cur:
             P._limit(cur, "google_ip", ip_of(request))
+        if body.accept_terms and not body.invite.strip():  # only this step can lead to a new account
+            turnstile_check(body.turnstile, ip_of(request), "applicant" if body.intent else "patient")
+        with tx("mb_auth") as cur:
             state, nonce, bind = secrets.token_urlsafe(32), secrets.token_urlsafe(24), secrets.token_urlsafe(24)
             verifier, challenge = pkce_pair()
             aad = "goidc:" + sha(state).hex()

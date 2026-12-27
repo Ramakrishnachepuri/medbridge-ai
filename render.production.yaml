@@ -196,6 +196,19 @@ services:
         sync: false
       - key: SAAS_PILOT_UNTIL
         sync: false
+      # Open pilot (owner, 2026-12-27): with the invite pilot on, ANYONE may create a patient account (Google or email
+      # with the emailed code) and doctors and clinics may apply (no role; two-admin approval unchanged). Pinned off
+      # here; the owner turns it on in the dashboard (Save only, never a Blueprint sync), and it then needs
+      # SAAS_PILOT_UNTIL (at most 30 days away). Limits: 100 open sign-ups in total and 20 a day (India day) by
+      # default; the two numbers and the optional Cloudflare Turnstile secret are owner-set (sync: false).
+      - key: SAAS_FLAG_OPEN_PILOT
+        value: "off"
+      - key: SAAS_OPEN_PILOT_MAX_ACCOUNTS
+        sync: false
+      - key: SAAS_OPEN_PILOT_DAILY_MAX
+        sync: false
+      - key: SAAS_TURNSTILE_SECRET
+        sync: false
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

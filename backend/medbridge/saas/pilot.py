@@ -24,9 +24,10 @@ from dataclasses import dataclass
 from fastapi import Depends, FastAPI
 from pydantic import BaseModel, Field
 
+from . import open_pilot as op
 from .app import PLATFORM_TENANT, Problem, _uuid
 from .db import tx
-from .flags import Flags
+from .flags import OPEN_PILOT_DAY_ZONE, Flags, _iso
 from .settings import SaasSettings
 from .verification import USER_IDS
 
@@ -34,7 +35,9 @@ VERIFY_IDS = list(USER_IDS)  # the six production verification accounts are neve
 
 # Bump when the notice text changes (frontend/src/saas/shell/pilotNotice.ts keeps the same value): everyone
 # accepts the new version once.
-NOTICE_VERSION = "pilot-2026-12-24"
+# Open pilot (2026-12-27): the text now says made-up information only and testing only, so every pilot account
+# (pilot list and open sign-ups) accepts this version once.
+NOTICE_VERSION = "pilot-2026-12-27"
 
 AI_PILOT_TEXT = {
     "en": "AI features are not available during the pilot. Nothing was sent to any AI service.",
@@ -116,7 +119,8 @@ def register(app: FastAPI, h: Helpers) -> None:
         # M14 test-window patients: synthetic accounts on production that are not verification accounts and not
         # seed people (the seed never runs on production), with a patient membership on the platform tenant
         "SELECT u.id, u.email, u.display_name, u.status::text AS status, u.created_at, 'test_window' AS kind, NULL::text AS notice_version,"
-        " NULL::timestamptz AS accepted_at, NULL::timestamptz AS revoked_at FROM mb.users u"
+        " NULL::timestamptz AS accepted_at, NULL::timestamptz AS revoked_at, 'test_window' AS joined, " + op.LAST_SIGN_IN_SQL.format(u="u.id") + " AS last_sign_in"
+        " FROM mb.users u"
         " WHERE u.is_synthetic AND NOT (u.id = ANY(%s::uuid[])) AND EXISTS (SELECT 1 FROM mb.memberships m WHERE m.user_id = u.id AND m.tenant_id = %s AND m.role_code = 'patient')"
         " AND NOT EXISTS (SELECT 1 FROM mb_auth.pilot_accounts a WHERE a.user_id = u.id)"
     )
@@ -126,10 +130,12 @@ def register(app: FastAPI, h: Helpers) -> None:
         platform_admin(c)
         with tx("mb_auth") as cur:
             cur.execute(
-                "SELECT u.id, u.email, u.display_name, u.status::text AS status, a.added_at AS created_at, a.kind, a.notice_version, a.accepted_at, a.revoked_at"
-                " FROM mb_auth.pilot_accounts a JOIN mb.users u ON u.id = a.user_id ORDER BY a.added_at DESC LIMIT 500"
+                "SELECT u.id, u.email, u.display_name, u.status::text AS status, a.added_at AS created_at, a.kind, a.notice_version, a.accepted_at, a.revoked_at,"
+                " " + op.VIA_SQL.format(u="a.user_id") + " AS joined, " + op.LAST_SIGN_IN_SQL.format(u="a.user_id") + " AS last_sign_in"
+                " FROM mb_auth.pilot_accounts a JOIN mb.users u ON u.id = a.user_id ORDER BY a.added_at DESC LIMIT 1000"
             )
             items = [dict(r) for r in cur.fetchall()]
+            counts = op.counts(cur)
             if h.s.env == "prod":
                 cur.execute(TEST_WINDOW_SQL + " ORDER BY u.created_at DESC LIMIT 200", (VERIFY_IDS, PLATFORM_TENANT))
                 items += [dict(r) for r in cur.fetchall()]
@@ -137,7 +143,19 @@ def register(app: FastAPI, h: Helpers) -> None:
         for i in items:
             i["id"] = str(i["id"])
             i["notice_current"] = i["notice_version"] == NOTICE_VERSION
-        return {"items": items, "pilot_open": h.flags.pilot_open, "notice_version": NOTICE_VERSION}
+        f = h.flags
+        open_view = {
+            # the open pilot's limits for the admin (patients and applicants together; the day is the India day)
+            "on": f.open_pilot_on,
+            "flag": f.open_pilot,
+            "total": counts["total"],
+            "max": f.open_pilot_max,
+            "today": counts["today"],
+            "daily_max": f.open_pilot_daily_max,
+            "ends_at": _iso(f.pilot_until) if f.pilot_until else None,
+            "day_zone": OPEN_PILOT_DAY_ZONE,
+        }
+        return {"items": items, "pilot_open": f.pilot_open, "notice_version": NOTICE_VERSION, "open_pilot": open_view}
 
     @app.post("/api/v2/admin/pilot/accounts/{uid}/revoke")
     def revoke(uid: str, body: RevokeIn, c=Depends(h.context)):

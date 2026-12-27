@@ -75,6 +75,7 @@ REQUIRED_LIMITS = (
     "invite_actor",
     "application_ip",
     "application_email",
+    "open_pilot_ip",
 )
 
 

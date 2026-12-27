@@ -61,6 +61,9 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "professional_onboarding_until": None,  # M14: the end of an open onboarding window (none while it is off)
         "patient_signup_window": False,  # M14: the allow-listed patient sign-up test window (production only)
         "invite_pilot": False,  # M15: the invite-only pilot (production only)
+        "open_pilot": False,  # open pilot (production only, 2026-12-27)
+        "open_pilot_until": None,
+        "turnstile": False,  # optional Cloudflare Turnstile on open sign-up
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

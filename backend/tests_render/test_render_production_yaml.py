@@ -45,6 +45,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_PATIENT_SIGNUP_TEST": "off",
     # M15 (owner rule): the invite-only pilot, pinned off (the owner turns it on in the dashboard, Save only)
     "SAAS_FLAG_INVITE_PILOT": "off",
+    # open pilot (owner, 2026-12-27): anyone may sign up while it is on; pinned off (dashboard, Save only)
+    "SAAS_FLAG_OPEN_PILOT": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")
@@ -291,6 +293,7 @@ def test_email_sender_is_owner_set_sync_false_and_a_sync_keeps_registration_clos
         "SAAS_FLAG_CLINIC_APPLICATIONS",
         "SAAS_FLAG_PROFESSIONAL_ONBOARDING",
         "SAAS_FLAG_INVITE_PILOT",
+        "SAAS_FLAG_OPEN_PILOT",
     ):
         assert after[k] == "off", k
     unset = _after_sync(bp, {})

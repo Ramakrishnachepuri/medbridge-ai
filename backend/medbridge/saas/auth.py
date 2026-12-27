@@ -57,6 +57,9 @@ M10_LIMITS = {
     "application_email": (3, 86400),
     # M13 onboarding workspace (onboarding.py): draft saves and submissions per signed-in person
     "onboarding_user": (60, 3600),
+    # Open pilot (open_pilot.py): new open sign-up accounts per client IP per day (Google or email), on top of
+    # google_ip and reg_start_ip. Mobile carriers in India share addresses, so not lower than 5.
+    "open_pilot_ip": (5, 86400),
 }
 # Static-site rewrite (docs/security/client-ip.md, production finding 2026-12-21): a per-IP attempt that came
 # through a Render-hosted caller (client_ip.ViaRewrite) also counts in one aggregate bucket per kind,
@@ -66,7 +69,19 @@ M10_LIMITS = {
 # unchanged. prod_guard C4 checks each against the per-IP value (more than it, at most 25 times it, at most
 # 1000, same window).
 REWRITE_FACTOR = client_ip.REWRITE_FACTOR
-IP_KINDS = ("otp_start_ip", "otp_verify_ip", "review_enrol_ip", "pw_login_ip", "reg_start_ip", "forgot_ip", "code_verify_ip", "google_ip", "passkey_ip", "application_ip")
+IP_KINDS = (
+    "otp_start_ip",
+    "otp_verify_ip",
+    "review_enrol_ip",
+    "pw_login_ip",
+    "reg_start_ip",
+    "forgot_ip",
+    "code_verify_ip",
+    "google_ip",
+    "passkey_ip",
+    "application_ip",
+    "open_pilot_ip",
+)
 REWRITE_LIMITS = {k: ((LIMITS[k] if k in LIMITS else M10_LIMITS[k])[0] * REWRITE_FACTOR, (LIMITS[k] if k in LIMITS else M10_LIMITS[k])[1]) for k in IP_KINDS}
 
 

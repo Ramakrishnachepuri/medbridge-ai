@@ -77,6 +77,23 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_PILOT_UNTIL              optional ISO time with a zone, in the future (no 24-hour limit). After it no new pilot
                                   account can be made (existing ones keep working until a platform admin revokes them);
                                   a restart with the flag on and a passed end time is refused.
+    Open Google pilot (owner, 2026-12-27; pilot.py, accounts.py):
+    SAAS_FLAG_OPEN_PILOT          off | on          production only, off, pinned off in render.production.yaml. Needs
+                                  SAAS_FLAG_INVITE_PILOT=on and SAAS_PILOT_UNTIL (required
+                                  here, at most 30 days away when the API starts). Then ANYONE (no allow-list) may create a
+                                  PATIENT account on the platform tenant, with Continue with Google (an email Google has
+                                  verified) or with email + password and the emailed code, and doctors and clinics may
+                                  Apply with Google or with email: an applicant account with NO role, exactly as today
+                                  (two-admin approval unchanged). Staff (member) invitations, family access (a patient's
+                                  family-sharing invitation) and platform admin access are unchanged. Each such account is
+                                  a pilot account (marker, notice first, AI off). Needs an email sender (as the pilot).
+    SAAS_OPEN_PILOT_MAX_ACCOUNTS  open sign-ups in total, patients and applicants together (default 100, 1 to 1000).
+                                  Revoked ones still count. Pilot-list accounts are counted apart and never limited here.
+    SAAS_OPEN_PILOT_DAILY_MAX     new open sign-ups per day, patients and applicants together (default 20, 1 to 100). The day is the calendar day
+                                  in India (Asia/Kolkata, UTC+05:30), from 00:00 to 24:00 IST.
+    SAAS_TURNSTILE_SECRET         optional, never required (Cloudflare Turnstile, free). When set, an open pilot sign-up
+                                  (Google or email) needs a Turnstile token that Cloudflare confirms (the web app must be built with
+                                  VITE_TURNSTILE_SITE_KEY). Unset: no Turnstile anywhere.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -107,6 +124,11 @@ GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_ISSUERS = ("accounts.google.com", "https://accounts.google.com")
 GOOGLE_JWKS = "https://www.googleapis.com/oauth2/v3/certs"
+TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
+OPEN_PILOT_MAX = 100  # owner default: open sign-ups in total (patients and applicants)
+OPEN_PILOT_DAILY_MAX = 20  # owner default: new open sign-ups per day (Asia/Kolkata calendar day)
+OPEN_PILOT_DAY_ZONE = "Asia/Kolkata"
+OPEN_PILOT_MAX_DAYS = 30  # SAAS_PILOT_UNTIL at most 30 days away while the open pilot is on
 _CLIENT_ID = re.compile(r"^[0-9A-Za-z._-]{8,200}$")
 _FROM = re.compile(r"^[^<>@\s]{1,60} <[^<>@\s]+@[a-z0-9.-]+\.[a-z]{2,}>$")
 
@@ -182,6 +204,10 @@ class Flags:
     invite_pilot: bool = False  # M15 SAAS_FLAG_INVITE_PILOT (production only, off by default)
     pilot_allowed_emails: frozenset = field(default_factory=frozenset, repr=False)  # M15 SAAS_PILOT_ALLOWED_EMAILS
     pilot_until: float = 0.0  # M15 SAAS_PILOT_UNTIL as a UTC epoch (0 = no end date)
+    open_pilot: bool = False  # SAAS_FLAG_OPEN_PILOT (production only, off by default; needs the invite pilot)
+    open_pilot_max: int = OPEN_PILOT_MAX
+    open_pilot_daily_max: int = OPEN_PILOT_DAILY_MAX
+    turnstile: bool = False  # SAAS_TURNSTILE_SECRET is set (the secret itself is read where it is used)
 
     @property
     def pilot_open(self) -> bool:
@@ -189,6 +215,11 @@ class Flags:
         import time
 
         return self.env == "prod" and self.invite_pilot and not self.real_patient_onboarding and (self.pilot_until == 0.0 or self.pilot_until > time.time())
+
+    @property
+    def open_pilot_on(self) -> bool:
+        """Open Google pilot: the flag on and the pilot open (production, invite pilot on, end date not passed)."""
+        return self.open_pilot and self.pilot_open
 
     def pilot_allows(self, email: str) -> bool:
         """M15: may an account be made for this address in the pilot? Open pilot and on the pilot list."""
@@ -206,7 +237,7 @@ class Flags:
     def onboarding_allows(self, email: str) -> bool:
         """M14: may this Google account start an application? Open window, and on the allow-list when there is one."""
         if self.invite_pilot:  # M15: in the pilot the doctor and clinic applicants come from the pilot list
-            return self.pilot_allows(email)
+            return self.pilot_allows(email) or self.open_pilot_on  # open pilot: any address (no role, approvals unchanged)
         return self.onboarding_open and (not self.onboarding_allowed_emails or email.strip().lower() in self.onboarding_allowed_emails)
 
     @property
@@ -219,7 +250,18 @@ class Flags:
     def patient_signup_allows(self, email: str) -> bool:
         """M14: may a new patient account be made for this address? Always outside production and with real
         patient onboarding on; otherwise only an allow-listed address inside the test window."""
-        return self.patient_accounts or (self.patient_test_open and email.strip().lower() in self.onboarding_allowed_emails) or self.pilot_allows(email)
+        return (
+            self.patient_accounts
+            or (self.patient_test_open and email.strip().lower() in self.onboarding_allowed_emails)
+            or self.pilot_allows(email)
+            or self.open_pilot_on  # open pilot: any address (Google-verified, or confirmed by the emailed code)
+        )
+
+    def open_signup(self, email: str, kind: str) -> bool:
+        """Open pilot: is a new account for this address and kind an OPEN sign-up (counted against the open pilot
+        limits)? Only a patient or a role-less applicant, never staff; an address on the pilot list stays a
+        pilot-list account, counted apart."""
+        return self.env == "prod" and self.open_pilot_on and kind in ("patient", "applicant") and not self.pilot_allows(email)
 
     @property
     def applications(self) -> bool:
@@ -265,6 +307,10 @@ class Flags:
             "patient_signup_window": self.patient_test_open,
             # M15: the invite-only pilot is open (never the list); the sign-in page then offers Create an account
             "invite_pilot": self.pilot_open,
+            # open pilot: anyone may create a patient account (Google or email) and doctors and clinics may apply
+            "open_pilot": self.open_pilot_on,
+            "open_pilot_until": _iso(self.pilot_until) if self.open_pilot_on else None,
+            "turnstile": self.open_pilot_on and self.turnstile,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -383,6 +429,22 @@ def _pilot(env: str, on: bool, raw_emails: str, raw_until: str, now: float | Non
     return frozenset(emails), until
 
 
+def _open_pilot(env: str, pilot_on: bool, pilot_until: float, now: float | None = None) -> None:
+    """Open pilot: production only, with the invite pilot on, and a required end
+    time (SAAS_PILOT_UNTIL) at most 30 days away. Fail closed: the API does not start otherwise."""
+    import time
+
+    if env != "prod":
+        raise FlagError("SAAS_FLAG_OPEN_PILOT is for production only (dev, test and review already allow synthetic people)")
+    if not pilot_on:
+        raise FlagError("SAAS_FLAG_OPEN_PILOT needs SAAS_FLAG_INVITE_PILOT=on (the open pilot is part of the pilot)")
+    if not pilot_until:
+        raise FlagError("SAAS_FLAG_OPEN_PILOT needs SAAS_PILOT_UNTIL, the end of the pilot (an ISO time with a zone, at most 30 days away)")
+    now = time.time() if now is None else now
+    if pilot_until - now > OPEN_PILOT_MAX_DAYS * 86400:
+        raise FlagError("SAAS_PILOT_UNTIL is more than 30 days away (the open pilot runs for 30 days at most)")
+
+
 def load(env: str) -> Flags:
     """Read and check the flags for this environment (called by create_app; not cached)."""
     g = os.environ.get
@@ -470,6 +532,12 @@ def load(env: str) -> Flags:
         if patient_test or onboarding_on:
             raise FlagError("SAAS_FLAG_INVITE_PILOT replaces SAAS_FLAG_PATIENT_SIGNUP_TEST and SAAS_FLAG_PROFESSIONAL_ONBOARDING: set those off")
     pilot_emails, pilot_until = _pilot(env, pilot_on, g("SAAS_PILOT_ALLOWED_EMAILS", ""), g("SAAS_PILOT_UNTIL", ""))
+    open_on = _bool("SAAS_FLAG_OPEN_PILOT")
+    if open_on:
+        _open_pilot(env, pilot_on, pilot_until)
+    turnstile_on = bool(g("SAAS_TURNSTILE_SECRET", "").strip())
+    if turnstile_on and not re.match(r"^[0-9A-Za-z._-]{10,200}$", g("SAAS_TURNSTILE_SECRET", "").strip()):
+        raise FlagError("SAAS_TURNSTILE_SECRET does not look like a Turnstile secret key")
     onboarding_emails, onboarding_until = _onboarding_window(env, onboarding_on or patient_test, g("SAAS_ONBOARDING_ALLOWED_EMAILS", ""), g("SAAS_ONBOARDING_UNTIL", ""))
 
     gcal_adapter = g("SAAS_GCAL_ADAPTER", "google").strip().lower() or "google"
@@ -577,4 +645,8 @@ def load(env: str) -> Flags:
         invite_pilot=pilot_on,
         pilot_allowed_emails=pilot_emails,
         pilot_until=pilot_until,
+        open_pilot=open_on,
+        open_pilot_max=ints("SAAS_OPEN_PILOT_MAX_ACCOUNTS", OPEN_PILOT_MAX, 1, 1000),
+        open_pilot_daily_max=ints("SAAS_OPEN_PILOT_DAILY_MAX", OPEN_PILOT_DAILY_MAX, 1, 100),
+        turnstile=turnstile_on,
     )
