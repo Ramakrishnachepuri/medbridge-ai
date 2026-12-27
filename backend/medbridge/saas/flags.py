@@ -94,6 +94,20 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_TURNSTILE_SECRET         optional, never required (Cloudflare Turnstile, free). When set, an open pilot sign-up
                                   (Google or email) needs a Turnstile token that Cloudflare confirms (the web app must be built with
                                   VITE_TURNSTILE_SITE_KEY). Unset: no Turnstile anywhere.
+    Email code sign-in for the pilot (owner, 2026-12-27 14:25 CST; accounts.py, mailer.py):
+    SAAS_FLAG_EMAIL_CODE_SIGNIN   off | on          production only, off, pinned off in render.production.yaml. Needs
+                                  SAAS_FLAG_INVITE_PILOT=on and an email sender. Every sign-in (password or Google, all
+                                  five workspaces) then needs a 6-digit code emailed to the account's address (10 minutes,
+                                  single use, 5 wrong tries end it, a new one after 60 seconds, at most 3 per address per
+                                  15 minutes). An authenticator or passkey stays usable instead (optional; staff are no
+                                  longer made to enrol one). A verified email code gives the session aal2 (mfa_at), and a
+                                  step-up may be confirmed with an emailed code too; the 5-minute window is unchanged.
+                                  While on (or with the open pilot), no invitation can give or accept platform admin.
+                                  Email budget (every Resend email counts; UTC days and months):
+    SAAS_EMAIL_DAILY_BUDGET       emails a day in total (default 90, at most 100)
+    SAAS_EMAIL_STAFF_RESERVE      of those, kept for staff and platform admin sign-in and step-up codes (default 15)
+    SAAS_EMAIL_MONTHLY_GUARD      every other email stops at this many in a calendar month (default 2700); the staff
+                                  reserve stops at SAAS_EMAIL_MONTHLY_CAP (default 3000)
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -208,6 +222,15 @@ class Flags:
     open_pilot_max: int = OPEN_PILOT_MAX
     open_pilot_daily_max: int = OPEN_PILOT_DAILY_MAX
     turnstile: bool = False  # SAAS_TURNSTILE_SECRET is set (the secret itself is read where it is used)
+    email_code_signin: bool = False  # SAAS_FLAG_EMAIL_CODE_SIGNIN (production only, off; needs the invite pilot)
+    email_daily_budget: int = 90
+    email_staff_reserve: int = 15
+    email_monthly_guard: int = 2700
+
+    @property
+    def platform_admin_locked(self) -> bool:
+        """Pilot modes: no invitation may give or accept the platform admin role (the existing accounts only)."""
+        return self.env == "prod" and (self.open_pilot or self.email_code_signin)
 
     @property
     def pilot_open(self) -> bool:
@@ -311,6 +334,8 @@ class Flags:
             "open_pilot": self.open_pilot_on,
             "open_pilot_until": _iso(self.pilot_until) if self.open_pilot_on else None,
             "turnstile": self.open_pilot_on and self.turnstile,
+            # pilot: every sign-in needs a code emailed to the account (an authenticator or passkey also works)
+            "email_code_signin": self.email_code_signin,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -445,6 +470,18 @@ def _open_pilot(env: str, pilot_on: bool, pilot_until: float, now: float | None 
         raise FlagError("SAAS_PILOT_UNTIL is more than 30 days away (the open pilot runs for 30 days at most)")
 
 
+def _budget(ints, on: bool) -> dict:
+    """Pilot email budget (Resend Free: 100 a day, 3,000 a month). Read only with email code sign-in on."""
+    if not on:
+        return {}
+    daily = ints("SAAS_EMAIL_DAILY_BUDGET", 90, 1, 100)
+    reserve = ints("SAAS_EMAIL_STAFF_RESERVE", 15, 0, 50)
+    guard = ints("SAAS_EMAIL_MONTHLY_GUARD", 2700, 1, 3000)
+    if reserve >= daily:
+        raise FlagError("SAAS_EMAIL_STAFF_RESERVE must be smaller than SAAS_EMAIL_DAILY_BUDGET")
+    return {"email_daily_budget": daily, "email_staff_reserve": reserve, "email_monthly_guard": guard}
+
+
 def load(env: str) -> Flags:
     """Read and check the flags for this environment (called by create_app; not cached)."""
     g = os.environ.get
@@ -535,6 +572,14 @@ def load(env: str) -> Flags:
     open_on = _bool("SAAS_FLAG_OPEN_PILOT")
     if open_on:
         _open_pilot(env, pilot_on, pilot_until)
+    email_codes = _bool("SAAS_FLAG_EMAIL_CODE_SIGNIN")
+    if email_codes:
+        if env != "prod":
+            raise FlagError("SAAS_FLAG_EMAIL_CODE_SIGNIN is for production only")
+        if not pilot_on:
+            raise FlagError("SAAS_FLAG_EMAIL_CODE_SIGNIN needs SAAS_FLAG_INVITE_PILOT=on (it is a pilot mode)")
+        if sender == "none":
+            raise FlagError("SAAS_FLAG_EMAIL_CODE_SIGNIN needs an email sender (the codes are emailed)")
     turnstile_on = bool(g("SAAS_TURNSTILE_SECRET", "").strip())
     if turnstile_on and not re.match(r"^[0-9A-Za-z._-]{10,200}$", g("SAAS_TURNSTILE_SECRET", "").strip()):
         raise FlagError("SAAS_TURNSTILE_SECRET does not look like a Turnstile secret key")
@@ -600,6 +645,8 @@ def load(env: str) -> Flags:
             raise FlagError("SAAS_RESEND_API_URL may only point at a local fake Resend (http://127.0.0.1:<port>), never in prod")
         resend_url = local + "/emails"
 
+    if email_codes and _budget(ints, True)["email_monthly_guard"] > ints("SAAS_EMAIL_MONTHLY_CAP", 3000, 1, 10000000):
+        raise FlagError("SAAS_EMAIL_MONTHLY_GUARD must not be more than SAAS_EMAIL_MONTHLY_CAP")
     return Flags(
         env=env,
         google_signin=google,
@@ -649,4 +696,6 @@ def load(env: str) -> Flags:
         open_pilot_max=ints("SAAS_OPEN_PILOT_MAX_ACCOUNTS", OPEN_PILOT_MAX, 1, 1000),
         open_pilot_daily_max=ints("SAAS_OPEN_PILOT_DAILY_MAX", OPEN_PILOT_DAILY_MAX, 1, 100),
         turnstile=turnstile_on,
+        email_code_signin=email_codes,
+        **_budget(ints, email_codes),
     )

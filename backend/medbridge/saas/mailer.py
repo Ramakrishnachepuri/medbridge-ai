@@ -452,6 +452,8 @@ class Mailer:
     # -- quota (Resend Free: 100/day, 3,000/month) --
     def _take_quota(self, priority: str) -> None:
         f = self.flags
+        if f.email_code_signin:
+            return self._take_budget(priority)
         cap = f.email_daily_cap if priority == "auth" else max(0, f.email_daily_cap - f.email_auth_reserve)
         if cap <= 0:
             raise EmailUnavailable("email_busy")
@@ -467,7 +469,70 @@ class Mailer:
             if cur.fetchone() is None:
                 raise EmailUnavailable("email_busy")
 
-    def remaining_today(self) -> int:
+    # -- pilot email budget (SAAS_FLAG_EMAIL_CODE_SIGNIN): every email counts in mb_auth.email_quota (UTC days) --
+    # A shared pool (daily budget less the staff reserve, and the monthly guard) for every email, and a reserve
+    # (the rest of the day, up to the monthly cap) that only staff and platform admin sign-in and step-up codes
+    # (priority "reserve") may use. Fail closed; every refusal is audited (email.budget_refused).
+    def usage(self) -> dict:
+        f = self.flags
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "SELECT coalesce(sum(sent) FILTER (WHERE day = (now() AT TIME ZONE 'UTC')::date), 0) AS today,"
+                " coalesce(sum(sent), 0) AS month FROM mb_auth.email_quota WHERE date_trunc('month', day) = date_trunc('month', (now() AT TIME ZONE 'UTC')::date)"
+            )
+            r = cur.fetchone()
+        today, month = int(r["today"]), int(r["month"])
+        if not f.email_code_signin:
+            return {"budget": False, "today": today, "month": month, "daily_cap": f.email_daily_cap, "monthly_cap": f.email_monthly_cap}
+        shared = f.email_daily_budget - f.email_staff_reserve
+        return {
+            "budget": True,
+            "today": today,
+            "month": month,
+            "daily_budget": f.email_daily_budget,
+            "shared_left": max(0, shared - today) if month < f.email_monthly_guard else 0,
+            "reserve_left": max(0, f.email_daily_budget - max(today, shared)) if month < f.email_monthly_cap else 0,
+            "monthly_guard": f.email_monthly_guard,
+            "monthly_cap": f.email_monthly_cap,
+        }
+
+    def _refused(self, priority: str, reason: str) -> None:
+        import json
+
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+                " VALUES ('00000000-0000-0000-0000-000000000001', NULL, 'email.budget_refused', 'email', NULL, 'denied', %s::jsonb)",
+                (json.dumps({"priority": priority, "reason": reason}),),
+            )
+        raise EmailUnavailable("email_budget")
+
+    def _take_budget(self, priority: str) -> None:
+        f = self.flags
+        reserve = priority == "reserve"
+        day_limit = f.email_daily_budget if reserve else f.email_daily_budget - f.email_staff_reserve
+        month_limit = f.email_monthly_cap if reserve else f.email_monthly_guard
+        reason = None
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(2026122702)")  # one count at a time (no two sends past a limit)
+            cur.execute("SELECT coalesce(sum(sent), 0) AS n FROM mb_auth.email_quota WHERE date_trunc('month', day) = date_trunc('month', (now() AT TIME ZONE 'UTC')::date)")
+            if cur.fetchone()["n"] >= month_limit:
+                reason = "monthly_cap" if reserve else "monthly_guard"
+            else:
+                cur.execute(
+                    "INSERT INTO mb_auth.email_quota AS q (day, sent) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)"
+                    " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent",
+                    (day_limit,),
+                )
+                if cur.fetchone() is None:
+                    reason = "daily_reserve" if reserve else "daily_shared"
+        if reason:
+            self._refused(priority, reason)
+
+    def remaining_today(self, priority: str = "auth") -> int:
+        if self.flags.email_code_signin:
+            u = self.usage()
+            return u["reserve_left"] + u["shared_left"] if priority == "reserve" else u["shared_left"]
         with tx("mb_auth") as cur:
             cur.execute("SELECT sent FROM mb_auth.email_quota WHERE day = (now() AT TIME ZONE 'UTC')::date")
             r = cur.fetchone()
@@ -479,6 +544,8 @@ class Mailer:
         to = to.strip().lower()
         if not self.accepts(to):
             raise EmailUnavailable("synthetic_only" if _ADDR.match(to) else "invalid_address")
+        if priority == "reserve" and template != "login_code":
+            priority = "auth"  # the staff reserve is for sign-in and step-up codes only
         if priority == "auth" and template not in AUTH_TEMPLATES:
             priority = "notice"
         subject, text = render(template, params)

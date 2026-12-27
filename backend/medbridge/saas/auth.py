@@ -60,6 +60,9 @@ M10_LIMITS = {
     # Open pilot (open_pilot.py): new open sign-up accounts per client IP per day (Google or email), on top of
     # google_ip and reg_start_ip. Mobile carriers in India share addresses, so not lower than 5.
     "open_pilot_ip": (5, 86400),
+    # Pilot email code sign-in (SAAS_FLAG_EMAIL_CODE_SIGNIN): at most 3 sign-in or step-up codes per address per
+    # 15 minutes (with 60 seconds between two codes of one sign-in, accounts.code_pace)
+    "login_code_email": (3, 900),
 }
 # Static-site rewrite (docs/security/client-ip.md, production finding 2026-12-21): a per-IP attempt that came
 # through a Render-hosted caller (client_ip.ViaRewrite) also counts in one aggregate bucket per kind,

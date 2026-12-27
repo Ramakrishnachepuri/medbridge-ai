@@ -209,6 +209,18 @@ services:
         sync: false
       - key: SAAS_TURNSTILE_SECRET
         sync: false
+      # Pilot email code sign-in (owner, 2026-12-27 14:25 CST): every sign-in needs a code emailed to the account
+      # (authenticator or passkey optional). Pinned off here (dashboard, Save only). With it on, every email counts
+      # against a daily budget of 90 (15 kept for staff and platform admin codes) and a monthly guard of 2,700
+      # (Resend Free: 100 a day, 3,000 a month); the three numbers are owner-set (sync: false).
+      - key: SAAS_FLAG_EMAIL_CODE_SIGNIN
+        value: "off"
+      - key: SAAS_EMAIL_DAILY_BUDGET
+        sync: false
+      - key: SAAS_EMAIL_STAFF_RESERVE
+        sync: false
+      - key: SAAS_EMAIL_MONTHLY_GUARD
+        sync: false
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

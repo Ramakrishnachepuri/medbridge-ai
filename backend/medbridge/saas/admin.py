@@ -269,8 +269,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def members(c: Ctx = ctx_dep):
         return call(c, "member.list", "adm_members()")
 
+    def platform_admin_locked() -> bool:
+        f = getattr(app.state, "flags", None)
+        return bool(f and f.platform_admin_locked)
+
     @app.post("/api/v2/admin/members/invite", status_code=201)
     def invite(body: InviteIn, c: Ctx = ctx_dep):
+        if body.role.strip() == "platform_admin" and platform_admin_locked():
+            # pilot modes (open pilot, email code sign-in): platform admin stays with the existing accounts only
+            with tx("mb_app", c.db()) as cur:
+                h.audit(cur, c, "member.invite", "member_invitation", None, outcome="denied", details={"reason": "platform_admin_locked"})
+            raise Problem(403, "platform_admin_locked", "Platform admin cannot be given by invitation during the pilot.")
         sensitive = c.tenant_id == "00000000-0000-0000-0000-000000000001"  # platform roles need a fresh step-up
         if h.member_email is not None and h.member_email("probe@invalid.invalid", "", "", 0, probe=True) is not None:
             return invite_by_sender(body, c, sensitive)
@@ -332,6 +341,15 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
 
     @app.post("/api/v2/me/invitations/{iid}/accept")
     def accept(iid: str, c: Ctx = invitee_dep):
+        if platform_admin_locked():
+            refused = False
+            with tx("mb_app", c.db()) as cur:
+                mine = run(cur, c, "member.invitations", "my_invitations()", ())
+                if any(str(i.get("id")) == iid and i.get("role") == "platform_admin" for i in (mine or [])):
+                    h.audit(cur, c, "member.invite_accept", "member_invitation", iid[:40], outcome="denied", details={"reason": "platform_admin_locked"})
+                    refused = True
+            if refused:
+                raise Problem(403, "platform_admin_locked", "Platform admin cannot be given by invitation during the pilot.")
         with tx("mb_app", c.db()) as cur:
             return run(cur, c, "member.invite_accept", "accept_invitation(%s)", (_uuid(iid),))
 

@@ -344,13 +344,32 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         except AuthError as e:
             raise Problem(e.status, e.code, e.message) from e
 
+    def email_stepup(request: Request, c: Ctx):
+        """Pilot email code sign-in (SAAS_FLAG_EMAIL_CODE_SIGNIN): an account with no authenticator confirms with a
+        code sent through the real email sender (accounts.stepup_email_*), staff included."""
+        flags = getattr(request.app.state, "flags", None)
+        hooks = getattr(request.app.state, "email_stepup", None)
+        if not (flags and flags.email_code_signin and hooks):
+            return None
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT 1 FROM mb_auth.totp_factors WHERE user_id = %s AND confirmed_at IS NOT NULL", (c.p.user_id,))
+            if cur.fetchone():
+                return None  # the authenticator, as before
+        return hooks
+
     @app.post("/api/v2/auth/reauth/start")
     def reauth_start(request: Request, c: Ctx = Depends(h.context)):
         """Confirm it is you: an authenticator code if one is set up, else a new code to your own email."""
+        hooks = email_stepup(request, c)
+        if hooks:
+            return auth_call(hooks[0], c.p, ip_of(request))
         return auth_call(h.provider.reauth_start, c.p, ip_of(request))
 
     @app.post("/api/v2/auth/reauth/verify")
     def reauth_verify(body: ReauthIn, request: Request, c: Ctx = Depends(h.context)):
+        hooks = email_stepup(request, c)
+        if hooks and body.challenge_id == c.p.session_id:
+            return auth_call(hooks[1], c.p, body.code, ip_of(request))
         return auth_call(h.provider.reauth_verify, c.p, body.challenge_id, body.code, ip_of(request))
 
     @app.get("/api/v2/patient/data-rights")

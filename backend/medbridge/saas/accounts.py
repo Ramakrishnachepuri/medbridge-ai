@@ -73,6 +73,9 @@ COMMON = {"password123", "1234567890", "qwertyuiop", "medbridge123", "iloveyou12
 TERMS_VERSION = "2026-12-m10-draft"  # the Terms and Privacy notice shown at account creation (pending legal review)
 PATIENT_CLOSED = "MedBridge is not open for new patient or family accounts yet. Clinic staff can join with an invitation from MedBridge."
 INVITE_KINDS = ("staff", "patient")
+# Pilot email code sign-in (SAAS_FLAG_EMAIL_CODE_SIGNIN): a new code no sooner than this after the last one
+CODE_RESEND_S = 60
+CODES_USED_UP = "Sign-in codes are used up for today. Please try again tomorrow, or use your authenticator app if you have one."
 NEUTRAL_LOGIN = {"error": "login_invalid", "message": "That email or password is not right."}
 
 
@@ -188,6 +191,10 @@ class GoogleStartIn(BaseModel):
     accept_terms: bool = False  # needed only when this creates a new account
     intent: Literal["", "doctor", "clinic"] = ""  # M13: kept with the one-time state, never read from Google's return
     turnstile: str = Field(default="", max_length=2048)  # open pilot: optional Cloudflare Turnstile token
+
+
+class StepUpCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=12)  # pilot: a step-up code emailed to the account
 
 
 class GoogleCallbackIn(BaseModel):
@@ -319,6 +326,29 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             log.warning("account email not sent: %s", e.code)
             return False
 
+    def send_code(to: str, params: dict, staff: bool) -> None:
+        """Pilot email code sign-in: a sign-in or step-up code. Staff and platform admin codes may use the daily
+        reserve (mailer budget); a spent budget answers codes_used_up (EN/TE/HI in the web app)."""
+        try:
+            M.send(to, "login_code", params, "reserve" if staff else "auth")
+        except EmailUnavailable as e:
+            log.warning("code email not sent: %s", e.code)
+            if e.code == "email_budget":
+                raise fail("codes_used_up", 503, CODES_USED_UP) from None
+            raise fail("email_busy", 503, "We could not send the code right now. Please try again later or use another way.") from None
+
+    def code_pace(cur, email: str, flow: str) -> None:
+        """Pilot email codes: a new code for this flow no sooner than 60 seconds after the last one, and at most 3
+        codes per address per 15 minutes (login_code_email), on top of flow_code_send and the per-IP limits."""
+        cur.execute(
+            "SELECT extract(epoch FROM now() - max(created_at)) AS age FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s",
+            (flow,),
+        )
+        age = cur.fetchone()["age"]
+        if age is not None and float(age) < CODE_RESEND_S:
+            raise fail("code_wait", 429, "Please wait a minute before asking for a new code.")
+        P._limit(cur, "login_code_email", email)
+
     def notify(uid: str, what: str, lang: str = "") -> None:
         """Change notice to the account's own address (best effort, never blocks the change)."""
         if not M.enabled:
@@ -439,12 +469,21 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         with tx("mb_auth") as cur:
             staff = is_staff(cur, uid)
             f = factors(cur, uid)
-            if staff:
+            if F.email_code_signin:
+                # pilot: every sign-in, every workspace, a code emailed to the account; an authenticator or a
+                # passkey works instead (optional, never forced, also for staff)
+                methods, reasons = strong_methods(f) + (["email_code"] if M.enabled else []), ["email_code_signin"]
+                # login_flows.staff means "the staff policy (authenticator or passkey only) applies to this flow";
+                # its check constraint (0029: no email code on a staff-policy flow) stays as it is. In this owner-
+                # approved pilot mode the staff policy is replaced by the email code, so the flow is not marked
+                # staff-policy; whether the person is staff is read again when a code is sent (the email reserve).
+                staff = False
+            elif staff:
                 methods, reasons = strong_methods(f), ["staff_mfa"]
             else:
                 reasons = risk(cur, uid, request.cookies.get(DEVICE_COOKIE, ""))
                 methods = strong_methods(f) + (["email_code"] if reasons and M.enabled else [])
-            if staff and not methods:  # no factor yet: an aal1 session that can only enrol one (mfa: enrol_required)
+            if staff and not methods and not F.email_code_signin:  # no factor yet: an aal1 session that can only enrol one (mfa: enrol_required)
                 flow = None
             elif reasons:
                 if not methods:
@@ -683,13 +722,28 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         gate(F.sign_in or F.google_signin)
         with tx("mb_auth") as cur:
             fl = open_flow(cur, body.flow_id)
-            if fl["staff"] or "email_code" not in fl["methods"]:
+            if (fl["staff"] and not F.email_code_signin) or "email_code" not in fl["methods"]:
                 P._audit(cur, "login.email_code", str(fl["user_id"]), "denied", {"reason": "not_allowed"})
                 raise fail("method_not_allowed", 403, "Please use your authenticator app or passkey.")
-            P._limit(cur, "flow_code_send", str(fl["id"]))
             cur.execute("SELECT email FROM mb.users WHERE id = %s", (fl["user_id"],))
             email = str(cur.fetchone()["email"])
+            if F.email_code_signin:
+                code_pace(cur, email, str(fl["id"]))
+            P._limit(cur, "flow_code_send", str(fl["id"]))
             code, _ = issue_token(cur, "login", email, str(fl["user_id"]), str(fl["id"]), False, CODE_TTL)
+        if F.email_code_signin:
+            try:
+                with tx("mb_auth") as cur:
+                    staff_now = is_staff(cur, str(fl["user_id"]))
+                send_code(email, {"code": code, "minutes": CODE_TTL // 60}, staff_now)
+            except AuthError as e:
+                with tx("mb_auth") as cur:
+                    cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL", (str(fl["id"]),))
+                    P._audit(cur, "login.email_code", str(fl["user_id"]), "denied", {"reason": e.code})
+                raise
+            with tx("mb_auth") as cur:
+                P._audit(cur, "login.email_code", str(fl["user_id"]), details={"staff": staff_now})
+            return {"ok": True, "expires_in": CODE_TTL, "resend_after": CODE_RESEND_S}
         if not send(email, "login_code", {"code": code, "minutes": CODE_TTL // 60}):
             raise fail("email_busy", 503, "We could not send the code right now. Please try again later or use another way.")
         return {"ok": True, "expires_in": CODE_TTL}
@@ -704,7 +758,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             P._limit(cur, "code_verify_ip", ip)
             fl = open_flow(cur, body.flow_id)
             uid = str(fl["user_id"])
-            if method not in fl["methods"] or method not in ("totp", "email_code") or (fl["staff"] and method == "email_code"):
+            if method not in fl["methods"] or method not in ("totp", "email_code") or (fl["staff"] and method == "email_code" and not F.email_code_signin):
                 P._audit(cur, "login.verify", uid, "denied", {"method": method, "reason": "method_not_allowed"})
                 raise fail("method_not_allowed", 403, "Please use your authenticator app or passkey.")
             ok = False
@@ -735,8 +789,74 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 raise fail("code_invalid", 400, "That code is not right.")
             cur.execute("UPDATE mb_auth.login_flows SET consumed_at = now() WHERE id = %s", (fl["id"],))
             first, label = fl["first_factor"], fl["device_label"]
-        aal = "aal2" if method == "totp" else "aal1"
+        # pilot email code sign-in: a verified emailed code is the second step (aal2 and mfa_at, as staff need)
+        aal = "aal2" if method == "totp" or (method == "email_code" and F.email_code_signin) else "aal1"
         return session(uid, body.device_label or label, ip, aal, f"{first}+{method}", True, request)
+
+    # ================================================== pilot: step-up with an emailed code (EMAIL_CODE_SIGNIN)
+    # A sensitive action that answers step_up_required may be confirmed with a code emailed to the account (or the
+    # authenticator, as before). The code is a 'login' email token bound to this session (flow_id = session id,
+    # extra.stepup); the same rules as the sign-in code. A verified code marks the session fresh (reauth_at, and
+    # mfa_at for an aal2 session) for the unchanged 5-minute step-up window.
+    def stepup_email_start(p: Principal, ip: str) -> dict:
+        if not F.email_code_signin:
+            raise fail("not_found", 404, "not_found")
+        with tx("mb_auth") as cur:
+            P._limit(cur, "otp_start_ip", ip)
+            cur.execute("SELECT email FROM mb.users WHERE id = %s AND status = 'active'", (p.user_id,))
+            r = cur.fetchone()
+            if not r:
+                raise fail("reauth_unavailable", 409, "Please sign in again.")
+            email = str(r["email"])
+            staff = is_staff(cur, p.user_id)
+            code_pace(cur, email, p.session_id)
+            code, _ = issue_token(cur, "login", email, p.user_id, p.session_id, False, CODE_TTL, None, {"stepup": True})
+        try:
+            send_code(email, {"code": code, "minutes": CODE_TTL // 60}, staff)
+        except AuthError as e:
+            with tx("mb_auth") as cur:
+                cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL", (p.session_id,))
+                P._audit(cur, "session.reauth", p.user_id, "denied", {"method": "email_code", "reason": e.code})
+            raise
+        return {"method": "email_code", "challenge_id": p.session_id, "expires_in": CODE_TTL, "resend_after": CODE_RESEND_S}
+
+    def stepup_email_verify(p: Principal, code: str, ip: str) -> dict:
+        if not F.email_code_signin:
+            raise fail("not_found", 404, "not_found")
+        with tx("mb_auth") as cur:
+            P._limit(cur, "code_verify_ip", ip)
+            cur.execute(
+                "SELECT * FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s AND user_id = %s AND consumed_at IS NULL"
+                " AND (extra->>'stepup') = 'true' ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
+                (p.session_id, p.user_id),
+            )
+            t = cur.fetchone()
+            ok = False
+            if t and t["attempts"] < MAX_ATTEMPTS and t["expires_at"].timestamp() > time.time():
+                if hmac.compare_digest(_hash_code(code.strip(), bytes(t["salt"])), bytes(t["code_hash"])):
+                    cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (t["id"],))
+                    cur.execute("UPDATE mb_auth.sessions SET reauth_at = now(), mfa_at = CASE WHEN aal = 'aal2' THEN now() ELSE mfa_at END WHERE id = %s", (p.session_id,))
+                    ok = True
+                else:
+                    cur.execute("UPDATE mb_auth.email_tokens SET attempts = attempts + 1 WHERE id = %s", (t["id"],))
+            P._audit(cur, "session.reauth", p.user_id, "success" if ok else "denied", {"method": "email_code"})
+            if not ok:
+                if t and t["attempts"] >= MAX_ATTEMPTS:
+                    raise fail("code_locked", 400, "Too many wrong tries. Please ask for a new code.")
+                raise fail("code_invalid", 400, "That code is not right.")
+        return {"ok": True, "method": "email_code", "fresh_for_s": S.step_up_window_s}
+
+    app.state.email_stepup = (stepup_email_start, stepup_email_verify)
+
+    @when(F.email_code_signin, app.post("/api/v2/auth/stepup/email-code"))
+    def stepup_email_code(request: Request, p: Principal = Depends(h.principal)):
+        same_site(request)
+        return stepup_email_start(p, ip_of(request))
+
+    @when(F.email_code_signin, app.post("/api/v2/auth/stepup/email-verify"))
+    def stepup_email_check(body: StepUpCodeIn, request: Request, p: Principal = Depends(h.principal)):
+        same_site(request)
+        return stepup_email_verify(p, body.code, ip_of(request))
 
     # ================================================== registration (PUBLIC_REGISTRATION invite | public)
     # M16 UAT-03: professional onboarding (doctor and clinic applicants) also creates its account by email
@@ -761,6 +881,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         if problem:
             raise fail("weak_password", 422, problem)
         if M.remaining_today() <= 0:
+            if F.email_code_signin:  # pilot email budget: the shared pool is spent for today or this month
+                raise fail("codes_used_up", 503, CODES_USED_UP)
             raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
         open_kind = "applicant" if applicant else "patient"
         if not body.invite.strip() and F.open_signup(email, open_kind):
@@ -852,6 +974,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         ip = ip_of(request)
         email = valid_email(body.email)
         if M.remaining_today() <= 0:  # checked before any lookup: the same answer for every address
+            if F.email_code_signin:  # pilot email budget: the shared pool is spent for today or this month
+                raise fail("codes_used_up", 503, CODES_USED_UP)
             raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
         flow = str(uuid.uuid4())
         lang = body.lang if body.lang in ("te", "hi") else ""

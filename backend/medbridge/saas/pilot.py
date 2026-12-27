@@ -21,7 +21,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
 from pydantic import BaseModel, Field
 
 from . import open_pilot as op
@@ -126,7 +126,7 @@ def register(app: FastAPI, h: Helpers) -> None:
     )
 
     @app.get("/api/v2/admin/pilot/accounts")
-    def list_accounts(c=Depends(h.context)):
+    def list_accounts(request: Request, c=Depends(h.context)):
         platform_admin(c)
         with tx("mb_auth") as cur:
             cur.execute(
@@ -155,7 +155,9 @@ def register(app: FastAPI, h: Helpers) -> None:
             "ends_at": _iso(f.pilot_until) if f.pilot_until else None,
             "day_zone": OPEN_PILOT_DAY_ZONE,
         }
-        return {"items": items, "pilot_open": f.pilot_open, "notice_version": NOTICE_VERSION, "open_pilot": open_view}
+        mailer = getattr(request.app.state, "mailer", None)
+        email = mailer.usage() if mailer is not None and f.email else None  # every email this month and today (no address)
+        return {"items": items, "pilot_open": f.pilot_open, "notice_version": NOTICE_VERSION, "open_pilot": open_view, "email": email}
 
     @app.post("/api/v2/admin/pilot/accounts/{uid}/revoke")
     def revoke(uid: str, body: RevokeIn, c=Depends(h.context)):
