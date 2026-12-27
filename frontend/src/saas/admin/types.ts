@@ -1,3 +1,4 @@
+import type { StepUpEmailApi } from "../clinical/types";
 import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";
 // M4 Clinic and Admin workspace: one interface, two adapters (HttpAdmin -> FastAPI /api/v2/admin,
@@ -349,6 +350,8 @@ export interface AdminApi {
   applications?: ApplicationsApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
+  /** Pilot email code sign-in: confirm a step-up with a code emailed to the account. */
+  stepUpEmail?: StepUpEmailApi;
   overview(t: string): Promise<Overview>;
   members(t: string): Promise<Members>;
   invite(t: string, email: string, role: string, scope?: string): Promise<Json>;

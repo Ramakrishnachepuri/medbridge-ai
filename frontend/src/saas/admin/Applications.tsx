@@ -44,7 +44,19 @@ export interface OpenPilotSummary {
   ends_at: string | null;
   day_zone: string;
 }
-export type PilotListAnswer = PilotRow[] | { items: PilotRow[]; open_pilot?: OpenPilotSummary };
+/** Every email MedBridge sent today and this month (UTC days), and what the pilot budget leaves. */
+export interface EmailUsage {
+  budget: boolean;
+  today: number;
+  month: number;
+  daily_budget?: number;
+  shared_left?: number;
+  reserve_left?: number;
+  monthly_guard?: number;
+  daily_cap?: number;
+  monthly_cap: number;
+}
+export type PilotListAnswer = PilotRow[] | { items: PilotRow[]; open_pilot?: OpenPilotSummary; email?: EmailUsage | null };
 export interface ApplicationsApi {
   available(): Promise<boolean>;
   list(t: string): Promise<ApplicationRow[]>;
@@ -103,6 +115,12 @@ const TEXT = Object.freeze({
     "ఓపెన్ సైన్ అప్‌లు: మొత్తం {max} లో {total}, ఈ రోజు {daily} లో {today} (భారత రోజు). ఓపెన్ సైన్ అప్ {end} న ముగుస్తుంది.",
     "ओपन साइन अप: कुल {max} में से {total}, आज {daily} में से {today} (भारतीय दिन)। ओपन साइन अप {end} को खत्म होगा।",
   ],
+  emailBudget: [
+    "Emails today (UTC): {today} of {budget}, {shared} left for everyone and {reserve} kept for staff sign-in codes. This month: {month} of {guard}.",
+    "ఈ రోజు ఈమెయిల్స్ (UTC): {budget} లో {today}, అందరికీ {shared} మిగిలి ఉన్నాయి, సిబ్బంది సైన్ ఇన్ కోడ్‌ల కోసం {reserve} ఉంచాము. ఈ నెల: {guard} లో {month}.",
+    "आज के ईमेल (UTC): {budget} में से {today}, सबके लिए {shared} बाकी और स्टाफ़ साइन इन कोड के लिए {reserve} रखे हैं। इस महीने: {guard} में से {month}।",
+  ],
+  emailPlain: ["Emails today (UTC): {today} of {cap}. This month: {month} of {mcap}.", "ఈ రోజు ఈమెయిల్స్ (UTC): {cap} లో {today}. ఈ నెల: {mcap} లో {month}.", "आज के ईमेल (UTC): {cap} में से {today}। इस महीने: {mcap} में से {month}।"],
   openOff: ["Open sign-up is off.", "ఓపెన్ సైన్ అప్ ఆపివేయబడింది.", "ओपन साइन अप बंद है।"],
   // M15 (0056): a clinic needs two different platform admins
   firstApproved: [
@@ -301,6 +319,7 @@ const KIND: Record<string, K> = { patient: "kindPatient", applicant: "kindApplic
 export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi; t: string; lang: Lang; stepApi?: Pick<ClinicalApi, "stepUp" | "stepUpHint"> }) {
   const [rows, setRows] = useState<PilotRow[] | null>(null);
   const [summary, setSummary] = useState<OpenPilotSummary | null>(null);
+  const [mail, setMail] = useState<EmailUsage | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -312,7 +331,7 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
     () =>
       api.pilotList
         ? api.pilotList(t).then(
-            (r) => (setRows(Array.isArray(r) ? r : r.items), setSummary(Array.isArray(r) ? null : (r.open_pilot ?? null)), setLoadErr(false)),
+            (r) => (setRows(Array.isArray(r) ? r : r.items), setSummary(Array.isArray(r) ? null : (r.open_pilot ?? null)), setMail(Array.isArray(r) ? null : (r.email ?? null)), setLoadErr(false)),
             () => (setRows(null), setLoadErr(true)),
           )
         : Promise.resolve(),
@@ -353,6 +372,13 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
           {summary.on
             ? tx(lang, "openSummary", { total: String(summary.total), max: String(summary.max), today: String(summary.today), daily: String(summary.daily_max), end: istStamp(summary.ends_at) })
             : `${tx(lang, "openOff")} ${tx(lang, "openSummary", { total: String(summary.total), max: String(summary.max), today: String(summary.today), daily: String(summary.daily_max), end: istStamp(summary.ends_at) })}`}
+        </p>
+      ) : null}
+      {mail && (showSummary || mail.budget) ? (
+        <p className="m-0 rounded-[12px] bg-[#faf3f5] p-3 text-[15px]" data-testid="pilot-email-usage">
+          {mail.budget
+            ? tx(lang, "emailBudget", { today: String(mail.today), budget: String(mail.daily_budget ?? 0), shared: String(mail.shared_left ?? 0), reserve: String(mail.reserve_left ?? 0), month: String(mail.month), guard: String(mail.monthly_guard ?? 0) })
+            : tx(lang, "emailPlain", { today: String(mail.today), cap: String(mail.daily_cap ?? 0), month: String(mail.month), mcap: String(mail.monthly_cap) })}
         </p>
       ) : null}
       {msg ? <p className="m-0 text-[15px]" role="status">{msg}</p> : null}

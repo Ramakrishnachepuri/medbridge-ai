@@ -1,6 +1,7 @@
 // HttpClinical: the M2 clinical screens against the FastAPI API (/api/v2). Step-up re-verifies the
 // authenticator code, which refreshes the session's MFA time on the server.
 import type { HttpClient } from "../http";
+import { httpStepUpEmail } from "../shell/stepUpEmail";
 import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
 import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, Soap, TimelineItem, Transcript } from "./types";
 
@@ -13,6 +14,9 @@ export class HttpClinical implements ClinicalApi {
   }
   async stepUp(code: string) {
     await this.h.mfaVerify(code);
+  }
+  get stepUpEmail() {
+    return httpStepUpEmail(this.h);
   }
   async recordingNotice(lang: string) {
     const r = await this.h.request<{ items: { purpose: string; title: string; body: string; ai_written: boolean }[] }>("GET", `/consent-notices?language=${e(lang)}`);

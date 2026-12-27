@@ -9,6 +9,7 @@ import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet }
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
+import { authErrorText } from "../auth/authErrors";
 import { guarded, submitGuard } from "../ui/pendingSubmit";
 import { PendingLine } from "../ui/PendingLine";
 import { AUDIT_KINDS, CHECK_NAME, FEATURE_NAME, KIND_NAME, type Lang, MODE_NAME, PLAN_NAME, REQUESTABLE, ROLE_NAME, SERVICE_NAME, STATUS_NAME, ta, WEEKDAY } from "./i18n";
@@ -144,7 +145,8 @@ function useAction(api: AdminApi, after: () => void, lang: Lang = "en") {
             setRetry({ f, done, at });
             setRes((r) => ({ ...r, pending: false }));
           }
-          else setRes((r) => ({ ok: null, err: errText(e), at, seq: r.seq + 1 }));
+          // pilot: the platform admin lock speaks the admin's language (EN/TE/HI)
+          else setRes((r) => ({ ok: null, err: e instanceof ApiError && e.code === "platform_admin_locked" ? authErrorText(lang, e) : errText(e), at, seq: r.seq + 1 }));
         }
       });
     },

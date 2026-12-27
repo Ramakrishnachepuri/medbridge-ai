@@ -2,7 +2,8 @@
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
-import type { AppDocument, ApplicationRow, OpenPilotSummary, PilotRow } from "./Applications";
+import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRow } from "./Applications";
+import { httpStepUpEmail } from "../shell/stepUpEmail";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -50,8 +51,8 @@ export class HttpAdmin implements AdminApi {
     // M15: pilot accounts (and M14 test-window patients): list and revoke (platform admin, fresh authenticator code)
     // open pilot (2026-12-27): the rows and the open sign-up limits together
     pilotList: async (t: string) => {
-      const r = await this.h.request<{ items: PilotRow[]; open_pilot?: OpenPilotSummary }>("GET", "/admin/pilot/accounts", undefined, t);
-      return { items: r.items, open_pilot: r.open_pilot };
+      const r = await this.h.request<{ items: PilotRow[]; open_pilot?: OpenPilotSummary; email?: EmailUsage | null }>("GET", "/admin/pilot/accounts", undefined, t);
+      return { items: r.items, open_pilot: r.open_pilot, email: r.email ?? null };
     },
     pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
   };
@@ -60,6 +61,9 @@ export class HttpAdmin implements AdminApi {
   }
   async stepUp(code: string) {
     await this.h.mfaVerify(code);
+  }
+  get stepUpEmail() {
+    return httpStepUpEmail(this.h);
   }
   overview(t: string) {
     return this.h.request<Overview>("GET", "/admin/overview", undefined, t);

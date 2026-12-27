@@ -6,6 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { BackHeader, Button, DsIcon, InitialsAvatar, Segmented } from "../ds";
 import { revealPageTop } from "../ui/reveal";
 import { dv, type DvKey } from "./visitText";
+import { authErrorText } from "../auth/authErrors";
 import { dx, dxs } from "./drText";
 import { bDanger, bPrimary, bQuiet, bSecondary, card, chipAi, input } from "./brand";
 import { type Lang, tr } from "./i18n";
@@ -44,11 +45,40 @@ export function AiItemEdit({ dose, freq, onSave, disabled, lang = "en" }: { dose
   );
 }
 
-export function StepUpDialog({ api, onDone, onCancel, lang = "en" }: { api: Pick<ClinicalApi, "stepUp" | "stepUpHint">; onDone: () => void; onCancel: () => void; lang?: Lang }) {
+export function StepUpDialog({ api, onDone, onCancel, lang = "en" }: { api: Pick<ClinicalApi, "stepUp" | "stepUpHint"> & Partial<Pick<ClinicalApi, "stepUpEmail">>; onDone: () => void; onCancel: () => void; lang?: Lang }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
+  // pilot email code sign-in: an emailed code is offered (and comes first) while the server says so
+  const [emailOn, setEmailOn] = useState(false);
+  const [mode, setMode] = useState<"app" | "email">("app");
+  const [sent, setSent] = useState(false);
   const hint = api.stepUpHint();
+  const email = api.stepUpEmail;
+  useEffect(() => {
+    let live = true;
+    email?.available().then(
+      (on) => live && on && (setEmailOn(true), setMode("email")),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [email]);
+  const sendCode = async () => {
+    if (!email || checking) return;
+    setChecking(true);
+    setErr(null);
+    try {
+      await email.send();
+      setSent(true);
+    } catch (x) {
+      setErr(authErrorText(lang, x));
+    } finally {
+      setChecking(false);
+    }
+  };
+  const byEmail = emailOn && mode === "email";
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="stepup-title" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4" data-testid="stepup-dialog">
       <form
@@ -56,30 +86,45 @@ export function StepUpDialog({ api, onDone, onCancel, lang = "en" }: { api: Pick
         onSubmit={async (e) => {
           e.preventDefault();
           if (checking) return;
+          if (byEmail && !sent) return void sendCode();
           setChecking(true);
           setErr(null);
           try {
-            await api.stepUp(code);
+            if (byEmail && email) await email.verify(code);
+            else await api.stepUp(code);
             onDone();
           } catch (x) {
-            setErr(errText(x));
+            setErr(byEmail ? authErrorText(lang, x) : errText(x));
           } finally {
             setChecking(false);
           }
         }}
       >
         <h2 id="stepup-title" className="flex items-center gap-2 text-[18px] font-semibold text-brand-600"><Icon name="shield" /> {dx(lang, "Confirm it is you")}</h2>
-        <p className="text-[15px]">{dx(lang, "This step needs your authenticator code again (valid for 5 minutes).")}</p>
+        <p className="text-[15px]">{byEmail ? dx(lang, "We can email a 6-digit code to you. The code works for 10 minutes, and this check lasts 5 minutes.") : dx(lang, "This step needs your authenticator code again (valid for 5 minutes).")}</p>
         {hint ? <p className="rounded-[10px] bg-brand-100 p-2 text-[14px]" data-testid="stepup-hint">{hint}</p> : null}
-        <label className="grid gap-1 text-[15px] font-semibold">
-          {dx(lang, "Authenticator code")}
-          <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} data-testid="stepup-code" />
-        </label>
+        {byEmail && sent ? <p className="text-[15px]" role="status" data-testid="stepup-email-sent">{dx(lang, "We sent a code to your email.")}</p> : null}
+        {!byEmail || sent ? (
+          <label className="grid gap-1 text-[15px] font-semibold">
+            {byEmail ? dx(lang, "Code from your email") : dx(lang, "Authenticator code")}
+            <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} data-testid="stepup-code" />
+          </label>
+        ) : null}
         {err ? <p className="text-[15px] text-danger" role="alert">{err}</p> : null}
-        <div className="flex gap-2">
-          <button type="submit" className={bPrimary} disabled={checking} aria-busy={checking || undefined} data-testid="stepup-submit">{checking ? <span className="inline-flex items-center gap-2"><Spinner />{pt(lang, "codeCheck")}</span> : dx(lang, "Confirm")}</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" className={bPrimary} disabled={checking} aria-busy={checking || undefined} data-testid={byEmail && !sent ? "stepup-email-send" : "stepup-submit"}>
+            {checking ? <span className="inline-flex items-center gap-2"><Spinner />{pt(lang, "codeCheck")}</span> : byEmail && !sent ? dx(lang, "Email me a code") : dx(lang, "Confirm")}
+          </button>
           <button type="button" className={bQuiet} onClick={onCancel}>{dx(lang, "Cancel")}</button>
         </div>
+        {byEmail && sent ? (
+          <button type="button" className={`${bQuiet} justify-self-start`} disabled={checking} onClick={() => void sendCode()} data-testid="stepup-email-resend">{dx(lang, "Send a new code")}</button>
+        ) : null}
+        {emailOn ? (
+          <button type="button" className={`${bQuiet} justify-self-start`} onClick={() => (setMode(byEmail ? "app" : "email"), setErr(null), setCode(""))} data-testid="stepup-switch">
+            {byEmail ? dx(lang, "Use my authenticator app instead") : dx(lang, "Email me a code instead")}
+          </button>
+        ) : null}
       </form>
     </div>
   );

@@ -17,6 +17,12 @@ export const AUTH_TEXT = Object.freeze({
   ],
   // M14: an Apply with Google that the server refuses (applications_closed); never says why, so no allow-list is revealed
   // Open pilot (2026-12-27): limits, end and the optional Turnstile check. TE and HI wait for a human review.
+  // Pilot email code sign-in (2026-12-27). TE and HI wait for a human review.
+  codesUsedUp: ["Sign-in codes are used up for today. Please try again tomorrow, or use your authenticator app if you have one.", "ఈ రోజుకు సైన్ ఇన్ కోడ్‌లు అయిపోయాయి. దయచేసి రేపు మళ్ళీ ప్రయత్నించండి, లేదా మీకు ఆథెంటికేటర్ యాప్ ఉంటే దాన్ని వాడండి.", "आज के साइन इन कोड खत्म हो गए हैं। कृपया कल फिर कोशिश करें, या अगर आपके पास ऑथेंटिकेटर ऐप है तो उसका इस्तेमाल करें।"],
+  codeWait: ["Please wait a minute before asking for a new code.", "కొత్త కోడ్ అడిగే ముందు దయచేసి ఒక నిమిషం ఆగండి.", "नया कोड माँगने से पहले कृपया एक मिनट रुकें।"],
+  codePilot: ["During the pilot, every sign-in needs a code from your email. You can use your authenticator app instead if you have one.", "పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌కు మీ ఈమెయిల్‌లోని కోడ్ అవసరం. మీకు ఆథెంటికేటర్ యాప్ ఉంటే బదులుగా దాన్ని వాడవచ్చు.", "पायलट के दौरान हर साइन इन के लिए आपके ईमेल वाला कोड ज़रूरी है। अगर आपके पास ऑथेंटिकेटर ऐप है तो आप उसका इस्तेमाल कर सकते हैं।"],
+  codeResent: ["A new code is on its way. It works for 10 minutes.", "కొత్త కోడ్ వస్తోంది. ఇది 10 నిమిషాలు పని చేస్తుంది.", "नया कोड आ रहा है। यह 10 मिनट तक काम करता है।"],
+  platformAdminLocked: ["Platform admin cannot be given by invitation during the pilot.", "పైలట్ సమయంలో ప్లాట్‌ఫామ్ అడ్మిన్ పాత్రను ఆహ్వానం ద్వారా ఇవ్వలేము.", "पायलट के दौरान प्लेटफ़ॉर्म एडमिन की भूमिका निमंत्रण से नहीं दी जा सकती।"],
   openPilotFull: ["The MedBridge pilot is full, so no new accounts can be made. Thank you for your interest.", "MedBridge పైలట్ నిండిపోయింది, కాబట్టి కొత్త ఖాతాలు తెరవలేము. మీ ఆసక్తికి ధన్యవాదాలు.", "MedBridge पायलट भर गया है, इसलिए नए खाते नहीं बन सकते। आपकी रुचि के लिए धन्यवाद।"],
   openPilotToday: ["Today's places in the MedBridge pilot are taken. Please try again tomorrow (India time).", "ఈ రోజు MedBridge పైలట్‌లో స్థానాలు నిండిపోయాయి. దయచేసి రేపు (భారత కాలమానం) మళ్ళీ ప్రయత్నించండి.", "आज MedBridge पायलट की जगहें भर गई हैं। कृपया कल (भारतीय समय) फिर कोशिश करें।"],
   openPilotClosed: ["The MedBridge pilot is closed for new accounts.", "MedBridge పైలట్‌లో కొత్త ఖాతాలు తెరవడం ముగిసింది.", "MedBridge पायलट में नए खाते बनना बंद हो गया है।"],

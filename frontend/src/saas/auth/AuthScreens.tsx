@@ -435,7 +435,8 @@ export function AuthFlow(p: AuthFlowProps) {
         "codeTitle",
         <>
           <p className="mb-1 mt-0 text-center text-[#5f6166]">{t(method === "totp" ? "codeTotp" : "codeEmail")}</p>
-          <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-why">{t(staff ? "codeStaff" : "codeWhy")}</p>
+          <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-why">{t(step.reasons.includes("email_code_signin") ? "codePilot" : staff ? "codeStaff" : "codeWhy")}</p>
+          {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-code-resent">{info}</p> : null}
           <ErrorLine text={err} />
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-code", code.length < 6 && "needCode"]]) && void run(async () => session(await api.verifySecondStep(step.flow_id, method, code))))}>
             <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-code"))} lang={lang} autoFocus error={fErr("auth-code")} testId="auth-code" />
@@ -451,6 +452,11 @@ export function AuthFlow(p: AuthFlowProps) {
           {method === "totp" && step.methods.includes("email_code") && !staff ? (
             <div className="mt-2 text-center">
               <LinkButton onClick={() => void run(async () => (await api.sendEmailCode(step.flow_id), go({ s: "code", step, method: "email_code" })))} testId="auth-email-code">{t("emailMeCode")}</LinkButton>
+            </div>
+          ) : null}
+          {method === "email_code" && step.reasons.includes("email_code_signin") ? (
+            <div className="mt-2 text-center">
+              <LinkButton onClick={() => void run(async () => (await api.sendEmailCode(step.flow_id), setInfo(t("codeResent"))))} testId="auth-code-resend">{t("resend")}</LinkButton>
             </div>
           ) : null}
           {method === "email_code" && step.methods.includes("totp") ? (

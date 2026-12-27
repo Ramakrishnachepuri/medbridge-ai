@@ -13,6 +13,7 @@ import { pilotEndDate } from "./auth/AuthScreens";
 import { authErrorText } from "./auth/authErrors";
 import { AUTH_TEXT } from "./auth/authText";
 import { TurnstileBox } from "./auth/Turnstile";
+import { StepUpDialog } from "./clinical/DoctorClinical";
 import { ApiError } from "./types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -142,5 +143,64 @@ describe("Pilot accounts (platform admin)", () => {
   it("with the open pilot off and no accounts, nothing shows (as before)", async () => {
     await mount(createElement(PilotAccounts, { api: { pilotList: async () => ({ items: [], open_pilot: { ...summary, on: false, flag: false, total: 0, today: 0 } }) } as unknown as ApplicationsApi, t: "t", lang: "en" }));
     expect(q("pilot-accounts")).toBeNull();
+  });
+});
+
+describe("pilot email code sign-in (web)", () => {
+  it("its refusals have their own words in three languages", () => {
+    for (const [code, key] of [["codes_used_up", "codesUsedUp"], ["code_wait", "codeWait"], ["platform_admin_locked", "platformAdminLocked"]] as const) {
+      for (const [i, lang] of (["en", "te", "hi"] as const).entries()) expect(authErrorText(lang, new ApiError(503, code, "x"))).toBe(AUTH_TEXT[key][i]);
+    }
+    expect(AUTH_TEXT.codesUsedUp[0]).toBe("Sign-in codes are used up for today. Please try again tomorrow, or use your authenticator app if you have one.");
+    const all = JSON.stringify([AUTH_TEXT.codesUsedUp, AUTH_TEXT.codeWait, AUTH_TEXT.codePilot, AUTH_TEXT.codeResent, AUTH_TEXT.platformAdminLocked]);
+    expect(all).not.toMatch(/[\u2013\u2014]/);
+  });
+
+  it("the step-up popup offers an emailed code first while the server says so, and the authenticator stays", async () => {
+    const send = vi.fn(async () => undefined);
+    const verify = vi.fn(async () => undefined);
+    const stepUp = vi.fn(async () => undefined);
+    const onDone = vi.fn();
+    const api = { stepUp, stepUpHint: () => null, stepUpEmail: { available: async () => true, send, verify } };
+    await mount(createElement(StepUpDialog, { api, onDone, onCancel: () => undefined, lang: "en" }));
+    expect(q("stepup-dialog")!.textContent).toContain("The code works for 10 minutes, and this check lasts 5 minutes.");
+    await act(async () => q("stepup-email-send")!.click());
+    await flush();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(q("stepup-email-sent")!.textContent).toBe("We sent a code to your email.");
+    const input = q("stepup-code") as HTMLInputElement;
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    await act(async () => (set.call(input, "123456"), input.dispatchEvent(new Event("input", { bubbles: true }))));
+    await act(async () => q("stepup-submit")!.click());
+    await flush();
+    expect(verify).toHaveBeenCalledWith("123456");
+    expect(stepUp).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("a spent email budget shows the words, and switching to the authenticator works", async () => {
+    const api = { stepUp: vi.fn(async () => undefined), stepUpHint: () => null, stepUpEmail: { available: async () => true, send: async () => Promise.reject(new ApiError(503, "codes_used_up", "x")), verify: vi.fn() } };
+    await mount(createElement(StepUpDialog, { api, onDone: () => undefined, onCancel: () => undefined, lang: "hi" }));
+    await act(async () => q("stepup-email-send")!.click());
+    await flush();
+    expect(document.querySelector("[data-testid=stepup-dialog] [role=alert]")!.textContent).toBe(AUTH_TEXT.codesUsedUp[2]);
+    await act(async () => q("stepup-switch")!.click());
+    await flush();
+    expect(q("stepup-code")).not.toBeNull();
+    expect(q("stepup-submit")).not.toBeNull();
+  });
+
+  it("without the pilot mode the popup is the authenticator only, as before", async () => {
+    const api = { stepUp: vi.fn(async () => undefined), stepUpHint: () => null, stepUpEmail: { available: async () => false, send: vi.fn(), verify: vi.fn() } };
+    await mount(createElement(StepUpDialog, { api, onDone: () => undefined, onCancel: () => undefined, lang: "en" }));
+    expect(q("stepup-switch")).toBeNull();
+    expect(q("stepup-email-send")).toBeNull();
+    expect(q("stepup-dialog")!.textContent).toContain("This step needs your authenticator code again (valid for 5 minutes).");
+  });
+
+  it("the admin sees today's and this month's email use", async () => {
+    const email = { budget: true, today: 40, month: 900, daily_budget: 90, shared_left: 35, reserve_left: 15, monthly_guard: 2700, monthly_cap: 3000 };
+    await mount(createElement(PilotAccounts, { api: { pilotList: async () => ({ items: [], open_pilot: { on: true, flag: true, total: 0, max: 100, today: 0, daily_max: 20, ends_at: null, day_zone: "Asia/Kolkata" }, email }) } as unknown as ApplicationsApi, t: "t", lang: "en" }));
+    expect(q("pilot-email-usage")!.textContent).toBe("Emails today (UTC): 40 of 90, 35 left for everyone and 15 kept for staff sign-in codes. This month: 900 of 2700.");
   });
 });

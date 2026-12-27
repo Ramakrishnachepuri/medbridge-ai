@@ -237,12 +237,20 @@ export interface JoinInfo {
   join_url: string | null;
   link_status: "ready" | "none" | "pending";
 }
+/** Pilot email code sign-in (SAAS_FLAG_EMAIL_CODE_SIGNIN): the step-up check by an emailed code. */
+export interface StepUpEmailApi {
+  available(): Promise<boolean>;
+  send(): Promise<void>;
+  verify(code: string): Promise<void>;
+}
 export interface ClinicalApi {
   readonly offline: boolean; // true in the PGlite demo (keyword retrieval, demo step-up)
   stepUpHint(): string | null;
   /** Join video for a visit (server-side Meet or Jitsi when its flag is on; native visits have no link). Absent in the demo. */
   join?(t: string, apptId: string): Promise<JoinInfo>;
   stepUp(code: string): Promise<void>;
+  /** Pilot email code sign-in: confirm a step-up with a code emailed to the account (absent in the demo). */
+  stepUpEmail?: StepUpEmailApi;
   recordingNotice(lang: string): Promise<{ title: string; body: string; ai_written: boolean }>;
   dashboard(t: string): Promise<Dashboard>;
   /** M10 final (gap 6): Schedule > My hours, the signed-in doctor's own hours at this clinic (read only). */
