@@ -9,8 +9,8 @@ MedBridge brings a family's health records, health questions, verified doctors, 
 | | |
 |---|---|
 | Live site | https://medbridge.rsprsai.com (invited pilot accounts only) |
-| In production | Release M16, commit `86c4b9e`, live since 2026-12-25 |
-| Next release | M17, a candidate in testing. Not live |
+| In production | Release M17, commit `fc95271`, live since 2026-12-27 |
+| Next release | M18, not started. The owner is first working on business strategy |
 | Running cost today | $0 a month, all free plans |
 
 ![Patient home in the live app, with a sample patient](docs/product/images/patient.png)
@@ -73,7 +73,7 @@ flowchart LR
     R --> F[Family sees what<br/>the patient shared]
 ```
 
-| Journey step | Where it stands in M16 |
+| Journey step | Where it stands in M17 |
 |---|---|
 | Ask health questions | Partly done. Ask MedBridge answers only on sample accounts |
 | Understand in English, Telugu or Hindi | Partly done. All screens work in three languages; Telugu and Hindi text waits for human review |
@@ -148,12 +148,13 @@ Code layout, database tables, security and integrations: [docs/technical/TECHNIC
 
 ## Current production status
 
-- **Release M16, commit `86c4b9e`**, branch `saas-production`, live at https://medbridge.rsprsai.com since 2026-12-25. Previous release M15 (`cdcfc67`) is the code-only rollback target.
-- Before release, three CI runs each passed 27 of 27 jobs and 8,319 tests. After release, 140 of 140 production checks passed on 2026-12-25. Encrypted backups were taken before and after the deploy.
+- **Release M17, commit `fc95271`**, branch `saas-production`, live at https://medbridge.rsprsai.com since 2026-12-27. Previous release M16 (`86c4b9e`) is the code-only rollback target. M17 adds no database change (migrations up to `0056`, 92 tables).
+- M17 brings the fixes from the owner's testing of M16: the authenticator code popup for Revoke and team invitations, browser Back from a workspace to a public page signs the person out, an "Already registered? Sign in" link on Work with Us and Partner with Us, and a read-only Email sending status in Platform settings.
+- Before release, three CI runs each passed 27 of 27 jobs and 8,413 tests, with none failed, flaky or skipped. After release, 140 of 140 production checks passed on 2026-12-27 and the owner retested every M17 fix in production. Encrypted backups were taken before and after the deploy.
 - **Invite-only pilot with sample information only.** Real patient data stays off until clinical, legal, privacy and security approvals exist.
-- **M17** (fixes from the owner's M16 testing) is a candidate in testing. It is not live and goes live only after the owner approves the exact commit and time window in writing.
+- **M18** has not started. The owner is first working on business strategy. Any future release goes live only after the owner approves the exact commit and time window in writing.
 
-Release details and history: [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md) and [CHANGELOG.md](https://github.com/Ramakrishnachepuri/medbridge-ai/blob/86c4b9ee5b576bfda73076700a497f8102206fe2/CHANGELOG.md).
+Release details and history: [docs/RELEASE-STATUS.md](docs/RELEASE-STATUS.md) and [CHANGELOG.md](https://github.com/Ramakrishnachepuri/medbridge-ai/blob/fc952714be9803b3200751c8867b427cae61ed6b/CHANGELOG.md).
 
 ## Roadmap (intended, not live)
 
@@ -189,7 +190,7 @@ Its notes: [docs/v1/backend.md](docs/v1/backend.md), [docs/v1/frontend-v2.md](do
 
 Every journey can be run locally with sample people, a local database and a local mailbox. Nothing reaches production.
 
-The platform code and the scripts below are on branch `saas-production` ([release M16 source](https://github.com/Ramakrishnachepuri/medbridge-ai/tree/86c4b9ee5b576bfda73076700a497f8102206fe2)); branch `main` holds the v1.1.1 app and these docs, so check out `saas-production` first.
+The platform code and the scripts below are on branch `saas-production` ([release M17 source](https://github.com/Ramakrishnachepuri/medbridge-ai/tree/fc952714be9803b3200751c8867b427cae61ed6b)); branch `main` holds the v1.1.1 app and these docs, so check out `saas-production` first.
 
 ```bash
 bash scripts/demo/try-it-locally.sh   # from the repository root, in Git Bash or any shell

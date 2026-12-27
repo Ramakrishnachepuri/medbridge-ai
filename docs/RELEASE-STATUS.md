@@ -1,37 +1,40 @@
 # MedBridge release status
 
-Last updated 2026-12-25 (CST). Overview of MedBridge: [README](../README.md).
+Last updated 2026-12-27 (CST). Overview of MedBridge: [README](../README.md).
 
-## Current production release: M16
+## Current production release: M17
 
 | Item | Value |
 |---|---|
-| Release | M16, consolidated fixes from owner testing (UAT) |
-| Commit | `86c4b9e` on branch `saas-production` |
-| Live since | 2026-12-25, about 11:28 CST |
-| Previous release | M15, `cdcfc67` (rollback target, code only) |
-| Database | Migrations up to `0056`, 92 tables. M16 adds no migration |
+| Release | M17, fixes from the owner's testing of M16 (UAT-06 to UAT-09) |
+| Commit | `fc95271` on branch `saas-production` |
+| Live since | 2026-12-27: API Live 11:47 CST, web Live 11:51 CST |
+| Previous release | M16, `86c4b9e` (rollback target, code only) |
+| Database | Migrations up to `0056`, 92 tables. M17 adds no migration |
 | Mode | Invite-only pilot, sample information only, real patient onboarding off |
 
-## What M16 fixed
+Release page with deploy and rollback steps: [handover/M17-RELEASE.md](handover/M17-RELEASE.md).
+
+## What M17 fixed
 
 | Id | Problem | Fix |
 |---|---|---|
-| UAT-01 | Age stayed blank after entering a date of birth (patient and family profiles) | Age fills from the date of birth and locks; it can be typed when the date is unknown |
-| UAT-02 | Emergency numbers did not follow the person's country | Each workspace asks for the country, suggests one from the device time zone, and shows only reviewed numbers. Only the country code is stored, on the device |
-| UAT-03 | A doctor applying with an email address ended up in the Patient workspace | Apply with email now makes an applicant with no role, like Apply with Google |
-| UAT-04 | "Send the code again" on the Create account screen always failed | The resend now carries the terms the person already accepted |
-| UAT-05 | A double tap on New prescription could skip the prescription step on tablets | Back and Next are off while a visit step is saving |
+| UAT-06 | Pilot accounts Revoke and the Platform team invitation signed the admin out when a fresh authenticator check was needed | The authenticator code popup opens and the action goes ahead after the code. No sign-out. The check stays fresh for 5 minutes after a code, so within 5 minutes no popup is shown (by design) |
+| UAT-07 | Browser Back from a workspace to a public page left the person signed in | Back (or Forward) from any of the five workspaces to a public page signs the person out. Normal navigation inside the workspace is unchanged |
+| UAT-08 | Work with Us and Partner with Us had no sign-in link for people who already have an account | An "Already registered? Sign in" link, using the existing sign-in |
+| UAT-09 | Platform settings showed an obsolete "Test mode, nothing is sent" email row | The row is removed. A read-only Email sending status shows the real sender (On, sent through Resend, sender domain shown). It cannot be changed in the screen |
+
+Owner decision: break-glass End now and member Pause access keep their existing behaviour (authorisation check and audit, no authenticator code).
 
 ## Tests before release
 
-Three CI runs on GitHub Actions (`workflow_dispatch`) on `86c4b9e`, each with **27 of 27 jobs and 8,319 tests passed**:
+Three CI runs on GitHub Actions (`workflow_dispatch`) on `fc95271`, each with **27 of 27 jobs and 8,413 tests passed, 0 failed, 0 flaky, 0 skipped**:
 
 | Run | Id |
 |---|---|
-| #280 | 51740788258 |
-| #281 | 51743770115 |
-| #282 | 51747051888 |
+| #285 | 51838763163 |
+| #286 | 51841448183 |
+| #287 | 51844450282 |
 
 Links: `https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/<id>`.
 
@@ -39,20 +42,25 @@ Links: `https://github.com/Ramakrishnachepuri/medbridge-ai/actions/runs/<id>`.
 
 | Step | Status |
 |---|---|
-| Encrypted backup before the deploy (92 tables) | Done 2026-12-25 |
-| Neon snapshot | Done 2026-12-25 17:12:13 UTC |
-| `saas-production` moved to `86c4b9e` | Done |
-| API and web deploys | Done |
-| Post-production checks | Done: 140 of 140 passed, 2026-12-25 11:28 CST |
-| Correct the owner's doctor pilot account made before the UAT-03 fix (no data deleted) | Done 2026-12-25: old pilot account suspended, a new one applied with email and was approved by two admins |
-| Owner testing on production | Partly done 2026-12-25: emergency numbers, doctor apply with email, application and approval passed. Doctor sign-in, authenticator setup and clinic testing resume after M17. New findings UAT-06 to UAT-09 go to M17 |
-| Encrypted backup after the deploy | Done 2026-12-25, 92 tables. M16 closed |
+| Encrypted backup before the deploy (92 tables) | Done 2026-12-27 |
+| Neon snapshot | Done 2026-12-27 |
+| `saas-production` moved to `fc95271` | Done |
+| API deploy | Done, Live 2026-12-27 11:47 CST |
+| Web deploy | Done, Live 2026-12-27 11:51 CST |
+| Health check | Done: 200 directly and through `/api` |
+| Post-production checks | Done: 140 passed, 0 failed, 2026-12-27 |
+| Owner retest of UAT-06, UAT-07, UAT-08 and UAT-09 in production | Done 2026-12-27, all pass |
+| Encrypted backup after the deploy | Done 2026-12-27, 92 tables, ledger and HMAC OK. M17 closed |
 
-## Next release: M17 (candidate, not live)
+## Next release: M18 (not started)
 
-M17 gathers the fixes for UAT-06 to UAT-09 from owner testing of M16. It is in testing and is **not live**. It goes to production only after three green CI runs and the owner's written approval of the exact commit and time window.
+M18 has not started. The owner is first working on business strategy. Any release goes to production only after three green CI runs and the owner's written approval of the exact commit and time window.
 
-## Working, off and partly done in M16
+## Previous release: M16 (`86c4b9e`, live 2026-12-25 to 2026-12-27)
+
+M16 brought the consolidated fixes from the first round of owner testing: age filled from the date of birth (UAT-01), emergency numbers by the person's confirmed country (UAT-02), Apply with email makes an applicant with no role (UAT-03), "Send the code again" works on Create account (UAT-04), and Back and Next are off while a visit step saves (UAT-05). Three CI runs (#280, #281, #282) each passed 27 of 27 jobs and 8,319 tests; 140 of 140 production checks passed on 2026-12-25. Owner testing of M16 found UAT-06 to UAT-09, which M17 fixes. M16 is now the code-only rollback target.
+
+## Working, off and partly done in M17
 
 **Working:** email sign-in with authenticator for staff, Google sign-in, Resend emails, the five workspaces, booking to follow-up, medicines and reminders, family sharing and consents, two-admin approval of doctors and clinics, invitations.
 
@@ -64,6 +72,6 @@ M17 gathers the fixes for UAT-06 to UAT-09 from owner testing of M16. It is in t
 
 Full list: [product/USER-GUIDE.md](product/USER-GUIDE.md#what-works-what-is-off-what-is-partly-done).
 
-## Earlier releases
+## Release pages
 
-[M15](handover/M15-RELEASE.md), [M14](handover/M14-RELEASE.md), [M13](handover/M13-RELEASE.md), [M10](handover/RELEASE-NOTES-M10.md), and [CHANGELOG.md](https://github.com/Ramakrishnachepuri/medbridge-ai/blob/86c4b9ee5b576bfda73076700a497f8102206fe2/CHANGELOG.md).
+Current: [M17](handover/M17-RELEASE.md). Earlier: [M15](handover/M15-RELEASE.md), [M14](handover/M14-RELEASE.md), [M13](handover/M13-RELEASE.md), [M10](handover/RELEASE-NOTES-M10.md), and [CHANGELOG.md](https://github.com/Ramakrishnachepuri/medbridge-ai/blob/fc952714be9803b3200751c8867b427cae61ed6b/CHANGELOG.md).

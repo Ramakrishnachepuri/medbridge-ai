@@ -1,4 +1,4 @@
-# MedBridge founder guide: hosting, upkeep and handover (release M16)
+# MedBridge founder guide: hosting, upkeep and handover (release M17)
 
 This page is for the owner, or anyone taking over MedBridge without a software background. It says where everything lives, what it costs, how to keep it running, and how to hand it on. What MedBridge is and its roadmap are on the [README](../../README.md). Detailed developer pages are linked; this page does not repeat them.
 
@@ -8,7 +8,7 @@ This page is for the owner, or anyone taking over MedBridge without a software b
 
 | What | Where | Plan |
 |---|---|---|
-| Code | GitHub, `Ramakrishnachepuri/medbridge-ai`. Production code is branch `saas-production` (now `86c4b9e`, M16) | Free (public repository) |
+| Code | GitHub, `Ramakrishnachepuri/medbridge-ai`. Production code is branch `saas-production` (now `fc95271`, M17) | Free (public repository) |
 | Web site | Render static site `medbridge-web`, shown at https://medbridge.rsprsai.com | Free |
 | API (server) | Render web service `medbridge-saas-api`, Singapore region, reached at `https://medbridge.rsprsai.com/api/v2` | Free instance |
 | Database | Neon PostgreSQL 16, AWS Singapore, 92 tables | Free |
@@ -42,7 +42,7 @@ A release goes live only after the owner approves the exact commit and a time wi
 4. The developer moves `saas-production` to the approved commit (fast-forward only).
 5. Render > `medbridge-saas-api` > Manual Deploy > Deploy latest commit. Wait until the status says **Live** and the commit matches.
 6. Render > `medbridge-web` > Manual Deploy > Clear build cache and deploy. Wait for **Live**.
-7. The developer runs `scripts/prod/post-production-checks.sh`. You should see every check pass (M16: 140 of 140).
+7. The developer runs `scripts/prod/post-production-checks.sh`. You should see every check pass (M17: 140 of 140).
 8. Open https://medbridge.rsprsai.com in a private window and sign in with a pilot account. You should see your workspace.
 9. Take a post-deploy backup (section 5).
 
@@ -52,11 +52,11 @@ A release goes live only after the owner approves the exact commit and a time wi
 
 If something is wrong after a deploy:
 
-1. Render > `medbridge-saas-api` > Events > find the previous good deploy (for M16 that is `cdcfc67`) > Rollback. Wait for **Live**.
+1. Render > `medbridge-saas-api` > Events > find the previous good deploy (for M17 that is `86c4b9e`, release M16) > Rollback. Wait for **Live**.
 2. Do the same for `medbridge-web`.
 3. Run the post-production checks again. You should see them pass.
 
-M16 added no database change, so rolling back is code only. If a release ever includes a migration, read its release page first: [M15-RELEASE.md](M15-RELEASE.md) shows the pattern.
+M17 added no database change, so rolling back is code only. What changes for people after a rollback is listed in [M17-RELEASE.md](M17-RELEASE.md). If a release ever includes a migration, read its release page first: [M15-RELEASE.md](M15-RELEASE.md) shows the pattern.
 
 ## 5. Backups and recovery
 

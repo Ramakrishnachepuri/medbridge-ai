@@ -1,6 +1,6 @@
-# MedBridge user guide (release M16)
+# MedBridge user guide (release M17)
 
-This guide explains how each person uses MedBridge, in plain words. It describes only what is in the production release M16 (commit `86c4b9e`, live since 2026-12-25). Every screenshot comes from the real app with **sample (made-up) people**. For the overview, start with the [README](../../README.md).
+This guide explains how each person uses MedBridge, in plain words. It describes only what is in the production release M17 (commit `fc95271`, live since 2026-12-27). Every screenshot comes from the real app with **sample (made-up) people**. For the overview, start with the [README](../../README.md).
 
 > MedBridge is an invite-only pilot with sample information only. It gives no medical advice and makes no claim of HIPAA, DPDP, ABDM or clinical compliance.
 
@@ -10,7 +10,7 @@ The vision, the two problems MedBridge solves, the five workspaces and the overa
 
 **Safety first.** MedBridge AI gives educational health information only. Qualified doctors make clinical decisions and prescribe medicines.
 
-### Each journey step in M16 (`86c4b9e`), in detail
+### Each journey step in M17 (`fc95271`), in detail
 
 | Journey step | Status today | What that means |
 |---|---|---|
@@ -57,9 +57,11 @@ flowchart TD
 - **Email sign-in.** Type email and password. Staff then type the 6-digit code from their authenticator app.
 - **Google sign-in.** Press Continue with Google. Google returns the account's own address, so it must be the address that was invited.
 - **Applying as a doctor or clinic.** Press Work with Us (doctors) or Partner with Us (clinics). Apply with Google or Apply with email. Either way the account starts with **no role**. It never becomes a patient account by accident (this was fixed in M16, UAT-03).
+- **Already registered? Sign in.** Work with Us and Partner with Us show this link below the apply buttons. It opens the usual sign-in, so an applicant who already has an account does not apply twice (added in M17, UAT-08).
 - **Two-admin approval.** A doctor or clinic is approved only when two different platform admins agree, each confirming with a fresh authenticator code.
 - **Invitations.** Clinic admins invite their team (front desk, assistant, doctor). The person opens the emailed link, accepts the role and scans a QR code into their authenticator app.
 - **Forgot password.** The same screen shows for every address, so nobody can tell which addresses have accounts. Patients get a code and link; staff are told who can help them.
+- **Leaving with the browser Back button.** If you press Back (or Forward) from any of the five workspaces to a public page, such as the home page or the sign-in page, MedBridge signs you out first. Moving between sections inside your workspace with its own buttons, or Back between them, does not sign you out (added in M17, UAT-07).
 - **Several roles.** One account can hold more than one role, for example a doctor who is also a patient. The Switch workspace button moves between them.
 
 ## 2. Patient workspace
@@ -119,6 +121,9 @@ Example: the front desk at Synthetic City Clinic opens Appointments for Today, f
 
 The platform team sees counts of organisations, verified doctors, doctors waiting for checks, applications and emergency access requests. "2 doctors are waiting for checks" means two different admins must each review. Patient records open only through recorded emergency access, which is reviewed afterwards.
 
+- **Authenticator code popup.** Pilot accounts Revoke and inviting someone to the Platform team need a fresh authenticator check. When one is needed, a popup asks for the 6-digit code and the action then goes ahead; you are not signed out. After a code the check stays fresh for 5 minutes, so within that time no popup is shown. This is by design (fixed in M17, UAT-06). Break-glass End now and member Pause access keep their earlier behaviour: an authorisation check and an audit record, with no code.
+- **Email sending status.** Platform settings shows Email sending as a read-only status: On, sent through Resend, with the sender domain. It cannot be changed in the screen. The old "Test mode, nothing is sent" row is gone (fixed in M17, UAT-09).
+
 ## What works, what is off, what is partly done
 
 | Feature | Status | Notes |
@@ -142,7 +147,7 @@ The platform team sees counts of organisations, verified doctors, doctors waitin
 
 ## Not built yet
 
-These are ideas only. They are not in M16.
+These are ideas only. They are not in M17.
 - Real patient onboarding with signed legal terms.
 - Online payments for patients (tables exist; no payment provider is connected).
 - A reviewed medical translation of Telugu and Hindi text.

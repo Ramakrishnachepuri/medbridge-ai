@@ -8,7 +8,7 @@ This folder is the **developer index**: deep pages for the owner and for any dev
 
 | App | Where the code is | Where it runs | Deep pages |
 |---|---|---|---|
-| MedBridge SaaS (the platform) | `frontend/src/saas`, `backend/medbridge/saas` (`/api/v2`), `db/migrations` | Branch `saas-production` (M16, `86c4b9e`) on Render (`render.production.yaml`, services `medbridge-saas-api` and `medbridge-web`) with Neon PostgreSQL. Invite-only review stack: `render.review.yaml`, branch `saas-review`, `@example.test` accounts | [ARCHITECTURE.md](ARCHITECTURE.md) section 13, [API.md](API.md), [SAAS-ENV.md](SAAS-ENV.md) |
+| MedBridge SaaS (the platform) | `frontend/src/saas`, `backend/medbridge/saas` (`/api/v2`), `db/migrations` | Branch `saas-production` (M17, `fc95271`) on Render (`render.production.yaml`, services `medbridge-saas-api` and `medbridge-web`) with Neon PostgreSQL. Invite-only review stack: `render.review.yaml`, branch `saas-review`, `@example.test` accounts | [ARCHITECTURE.md](ARCHITECTURE.md) section 13, [API.md](API.md), [SAAS-ENV.md](SAAS-ENV.md) |
 | MedBridge v1.1.1 (the original explainer) | `frontend/src/app` (frozen), `backend/medbridge/hosted` (`/api/v1`, `render.yaml`) | Branch `main` and tag `v1.1.1`, served privately at `/records/` | [ARCHITECTURE.md](ARCHITECTURE.md) sections 1 to 12, [DEPLOYMENT.md](DEPLOYMENT.md) |
 
 Workspace guides for developers: [PATIENT-FAMILY-WORKSPACE.md](PATIENT-FAMILY-WORKSPACE.md), [DOCTOR-WORKSPACE.md](DOCTOR-WORKSPACE.md), [CLINIC-ADMIN-WORKSPACE.md](CLINIC-ADMIN-WORKSPACE.md), [PLATFORM-ADMIN-WORKSPACE.md](PLATFORM-ADMIN-WORKSPACE.md), and admin internals in [ADMIN-WORKSPACE.md](ADMIN-WORKSPACE.md). One account can hold several roles; the server lists its workspaces (`frontend/src/saas/shell/workspaces.ts`).
@@ -39,6 +39,7 @@ If you are new, read in this order:
 | Try every patient, doctor and clinic journey yourself on your own computer (one command, made-up people) | [TRY-IT-LOCALLY.md](TRY-IT-LOCALLY.md) |
 | Forgot password and account recovery for every role, and the platform admin break-glass | [RECOVERY.md](RECOVERY.md) |
 | What release M14 changes, how to deploy it and how to roll it back | [M14-RELEASE.md](M14-RELEASE.md) |
+| What release M17 (live since 2026-12-27: authenticator code popup for Revoke and team invitations, Back from a workspace signs out, sign-in link on the apply pages, read-only Email sending status; no migration) changes, how it was deployed and how to roll back to M16 | [M17-RELEASE.md](M17-RELEASE.md) |
 | What release M15 (invite-only pilot, Resend staff invitations, two-admin clinic approval, migration 0056) changes, how to deploy and roll back | [M15-RELEASE.md](M15-RELEASE.md) |
 
 ### Run and change
@@ -90,4 +91,4 @@ If you are new, read in this order:
 - [`../security/`](../security/): security notes, including the session persistence design.
 - [`../legal/`](../legal/): Terms of Use and Privacy Notice **drafts** (not reviewed by a lawyer).
 
-These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build) on 2026-12-19. Production references were updated on 2026-12-25 for release M16 (`86c4b9e`). Plain-words guides for M16: [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md), [../product/USER-GUIDE.md](../product/USER-GUIDE.md), [../technical/TECHNICAL-GUIDE.md](../technical/TECHNICAL-GUIDE.md). If something here disagrees with the code, the code is right; please update the page.
+These pages were last brought in line with the code at commit `e9c6b0e` (the M10 integrated batch build) on 2026-12-19. Production references were updated on 2026-12-27 for release M17 (`fc95271`); its release page is [M17-RELEASE.md](M17-RELEASE.md). Plain-words guides for M17: [FOUNDER-GUIDE.md](FOUNDER-GUIDE.md), [../product/USER-GUIDE.md](../product/USER-GUIDE.md), [../technical/TECHNICAL-GUIDE.md](../technical/TECHNICAL-GUIDE.md). If something here disagrees with the code, the code is right; please update the page.

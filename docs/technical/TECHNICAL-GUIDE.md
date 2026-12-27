@@ -1,6 +1,6 @@
-# MedBridge technical guide (release M16)
+# MedBridge technical guide (release M17)
 
-For developers and technical reviewers. What MedBridge is and what is live are on the [README](../../README.md); this page covers only how it is built. It describes the code at commit `86c4b9e` (production since 2026-12-25). Deeper pages live in [../handover/](../handover/README.md) and are linked where useful. If this page and the code disagree, the code is right.
+For developers and technical reviewers. What MedBridge is and what is live are on the [README](../../README.md); this page covers only how it is built. It describes the code at commit `fc95271` (production since 2026-12-27). Deeper pages live in [../handover/](../handover/README.md) and are linked where useful. If this page and the code disagree, the code is right.
 
 ## Words used here
 
@@ -10,7 +10,7 @@ For developers and technical reviewers. What MedBridge is and what is live are o
 | Backend or API | The server program the pages talk to, at `/api/v2` |
 | Tenant | One organisation (a clinic, a solo practice, or a patient's own space). Data is kept apart per tenant |
 | Row level security (RLS) | A PostgreSQL rule that hides every row a tenant is not allowed to see, even if the code forgets to filter |
-| Migration | A numbered SQL file that changes the database shape. M16 uses migrations up to `0056` |
+| Migration | A numbered SQL file that changes the database shape. M17 uses migrations up to `0056` |
 | Flag | An on or off switch read from an environment value, for example `SAAS_FLAG_GOOGLE_CALENDAR` |
 
 ## 1. Folder structure
@@ -107,6 +107,8 @@ erDiagram
 - **Passwords and authenticator.** Staff sign in with password plus a time-based one-time code (TOTP) from an authenticator app (`backend/medbridge/saas/totp.py`). Approving a doctor or clinic needs a fresh code.
 - **Google sign-in.** OpenID Connect (`oidc.py`, `idtoken.py`). Doctor and clinic applicants start with no role.
 - **Cookies.** The long-lived sign-in token sits in `mb_refresh` (httpOnly, Secure, SameSite strict, path `/api/v2/auth`). A second cookie `mb_csrf` guards against cross-site requests. No token is kept in browser storage (`cookies.py`; test `noTokenStorage.test.ts`).
+- **Back from a workspace signs out** (M17, `frontend/src/saas/shell/historyGuard.ts`). A workspace page sets a per-tab `sessionStorage` mark `mb.ws.visited` with the value `1` (a yes or no only, never a token or any data). When a public page is reached through the browser's Back or Forward after a workspace in that tab, it runs the existing sign-out before it draws. Pages restored from the back/forward cache load again. Moving inside a workspace never signs out. The offline storage check allows only this key and value besides language and country.
+- **Fresh authenticator check (step-up).** Sensitive admin actions such as Pilot accounts Revoke and Platform team invitations ask for a fresh authenticator code. Since M17 the page opens the code popup on `step_up_required` and retries, instead of signing out. A check stays fresh for 5 minutes after a code.
 - **Web headers** (set in `render.production.yaml`): HSTS for one year, a Content Security Policy (main policy in the page, plus `frame-ancestors 'none'`), `X-Frame-Options`, `X-Content-Type-Options`, a strict `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin`.
 - **Tenant isolation.** RLS on every tenant table. The production database owner role `mb_owner` cannot bypass RLS (checked by `scripts/prod/rls-check.sql`).
 - **Consent.** A family member or doctor sees a patient's data only through a consent and access grant, which the patient can withdraw.
@@ -118,7 +120,7 @@ More: [../security/](../security/), [../handover/RECOVERY.md](../handover/RECOVE
 
 ## 5. Integrations
 
-| Service | What MedBridge uses it for | State in M16 |
+| Service | What MedBridge uses it for | State in M17 |
 |---|---|---|
 | Google sign-in | Continue with Google, Apply with Google | On |
 | Resend | Sign-in codes, invitations, recovery emails | On (free plan) |
@@ -137,6 +139,6 @@ Provider switching: [../handover/PROVIDERS.md](../handover/PROVIDERS.md). Every 
 3. **Unit tests for the pages:** `cd frontend && npm ci && npm run test:unit` (Vitest). Also `npm run lint` and `npm run typecheck`.
 4. **API tests:** from `backend/`, `SAAS_TEST_ADMIN_URL=postgresql://postgres:<password>@127.0.0.1:55432/postgres python -m pytest tests_saas -p no:cacheprovider`. Blueprint checks: `python -m pytest tests_render -p no:cacheprovider`.
 5. **Browser tests:** `cd frontend && npm run test:e2e:saas` (Playwright). Review stack suites: `npm run test:e2e:review`.
-6. **CI.** GitHub > Actions > CI > Run workflow, pick the branch, press Run workflow (this is the `workflow_dispatch` trigger). The M16 release ran it three times: 27 of 27 jobs, 8,319 tests passed each time.
+6. **CI.** GitHub > Actions > CI > Run workflow, pick the branch, press Run workflow (this is the `workflow_dispatch` trigger). The M17 release ran it three times (runs #285, #286 and #287): 27 of 27 jobs, 8,413 tests passed each time, with none failed, flaky or skipped.
 
 Never use real names or health data in tests. Outside production the API accepts only `@example.test` addresses.
