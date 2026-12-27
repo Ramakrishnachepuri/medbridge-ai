@@ -240,6 +240,15 @@ def register(app: FastAPI, h: Helpers) -> None:
     def me(p: Principal) -> DbContext:
         if h.is_verification and h.is_verification(p.email):
             raise Problem(403, "forbidden", "This account cannot apply.")
+        if S.env == "prod":
+            # Pilot accounts (open or pilot list) accept the current pilot notice before any application route
+            # works: the same refusal as every other notice-gated route (app.context, app.invitee_context).
+            from . import pilot
+
+            with tx("mb_auth") as cur:
+                required = pilot.notice_required(cur, p.user_id)
+            if required:
+                raise Problem(403, "pilot_notice_required", "Please read and accept the pilot notice first.")
         return DbContext(user_id=p.user_id, tenant_id=PLATFORM_TENANT, aal=p.aal)
 
     def run(ctx: DbContext, sql: str, params: tuple, limit: bool = False):

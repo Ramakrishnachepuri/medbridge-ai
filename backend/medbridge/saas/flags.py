@@ -76,7 +76,9 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   Never shown in auth/options, a log or an error.
     SAAS_PILOT_UNTIL              optional ISO time with a zone, in the future (no 24-hour limit). After it no new pilot
                                   account can be made (existing ones keep working until a platform admin revokes them);
-                                  a restart with the flag on and a passed end time is refused.
+                                  a passed end time never stops the API from starting (a free Render restart after the
+                                  end must not take the service down): the pilot, the open pilot and open sign-up are
+                                  simply closed (pilot_open is False), and an open sign-up gets open_pilot_closed.
     Open Google pilot (owner, 2026-12-27; pilot.py, accounts.py):
     SAAS_FLAG_OPEN_PILOT          off | on          production only, off, pinned off in render.production.yaml. Needs
                                   SAAS_FLAG_INVITE_PILOT=on and SAAS_PILOT_UNTIL (required
@@ -424,10 +426,10 @@ def _onboarding_window(env: str, on: bool, raw_emails: str, raw_until: str, now:
 _ADDR_RE = re.compile(r"^[^@\s,]+@[^@\s,]+\.[^@\s,]+$")
 
 
-def _pilot(env: str, on: bool, raw_emails: str, raw_until: str, now: float | None = None) -> tuple[frozenset, float]:
+def _pilot(env: str, on: bool, raw_emails: str, raw_until: str) -> tuple[frozenset, float]:
     """M15: the pilot list and its optional end date. With the pilot on: production only, a non-empty list, and an
-    end date (when set) in the future. No 24-hour limit (the pilot runs for weeks). Fail closed."""
-    import time
+    end date (when set) as an ISO time with a zone. No 24-hour limit (the pilot runs for weeks). Fail closed on a bad
+    value, but a passed end date never stops the API from starting: the pilot is then closed (Flags.pilot_open)."""
     from datetime import datetime
 
     emails = [e.strip().lower() for e in raw_emails.split(",") if e.strip()]
@@ -448,15 +450,14 @@ def _pilot(env: str, on: bool, raw_emails: str, raw_until: str, now: float | Non
             t = None
         if t is None or t.tzinfo is None:
             raise FlagError("SAAS_PILOT_UNTIL must be an ISO time with a zone (for example 2027-02-28T23:59:00-06:00)")
-        until, now = t.timestamp(), time.time() if now is None else now
-        if until <= now:
-            raise FlagError("SAAS_PILOT_UNTIL has passed: set SAAS_FLAG_INVITE_PILOT off (the pilot is over) or move the date")
+        until = t.timestamp()  # a passed end time is allowed: the pilot is closed (Flags.pilot_open), the API still starts
     return frozenset(emails), until
 
 
 def _open_pilot(env: str, pilot_on: bool, pilot_until: float, now: float | None = None) -> None:
     """Open pilot: production only, with the invite pilot on, and a required end
-    time (SAAS_PILOT_UNTIL) at most 30 days away. Fail closed: the API does not start otherwise."""
+    time (SAAS_PILOT_UNTIL) at most 30 days away. Fail closed: the API does not start otherwise. An end time that
+    has already passed is NOT refused: the open pilot is then closed (Flags.open_pilot_on is False)."""
     import time
 
     if env != "prod":

@@ -121,8 +121,10 @@ def test_flag_rules(monkeypatch):
     with pytest.raises(flags_mod.FlagError, match="more than 30 days"):
         flags_mod.load("prod")
     monkeypatch.setenv("SAAS_PILOT_UNTIL", _at(-0.01))
-    with pytest.raises(flags_mod.FlagError, match="has passed"):
-        flags_mod.load("prod")
+    f = flags_mod.load("prod")  # a passed end time never stops the API from starting: the open pilot is closed
+    assert f.open_pilot and not f.pilot_open and not f.open_pilot_on and f.public_view()["open_pilot"] is False
+    assert not f.open_signup("anyone@example.test", "patient") and not f.open_signup("anyone@example.test", "applicant")
+    assert not f.patient_signup_allows("anyone@example.test") and not f.onboarding_allows("anyone@example.test")
     monkeypatch.setenv("SAAS_PILOT_UNTIL", _at(29.9))
     f = flags_mod.load("prod")
     assert f.open_pilot_on and f.open_pilot_max == 100 and f.open_pilot_daily_max == 20 and f.turnstile is False
@@ -332,9 +334,57 @@ def test_the_end_time_closes_open_sign_up_while_running(prod_db, monkeypatch):  
         assert late.status_code == 404
         r = google(c, g, sub="late-g", email="late.google@example.test", name="Late")
         assert r.status_code == 403 and r.json()["error"] == "open_pilot_closed", r.text
+        r = _email_signup(c, box, "late.email@example.test", intent="doctor")  # email sign-up: the same clear answer
+        assert r.status_code == 403 and r.json()["error"] == "open_pilot_closed", r.text
+        assert r.json()["message"] == op.TEXT["open_pilot_closed"]
         with _db(prod_db) as conn:
             assert conn.execute("SELECT count(*) FROM mb.users WHERE email LIKE 'late%%'").fetchone()[0] == 0
-        assert [d["reason"] for o, d in _audits(prod_db, "pilot.open_signup") if o == "denied"] == ["open_pilot_closed"]
+        denied = [d for o, d in _audits(prod_db, "pilot.open_signup") if o == "denied"]
+        assert [d["reason"] for d in denied] == ["open_pilot_closed", "open_pilot_closed"] and [d["kind"] for d in denied] == ["patient", "applicant"]
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_a_restart_after_the_end_time_starts_the_api_with_the_open_pilot_closed(prod_db, monkeypatch):  # noqa: F811
+    # A free Render service restarts after sleeping: an elapsed SAAS_PILOT_UNTIL must not take the API down.
+    c, box, g = _client(monkeypatch, SAAS_PILOT_UNTIL=_at(-1))
+    try:
+        assert c.get("/api/v2/health").status_code == 200
+        opts = c.get("/api/v2/auth/options").json()
+        assert opts["open_pilot"] is False and opts["invite_pilot"] is False and opts["open_pilot_until"] is None
+        r = _email_signup(c, box, "after.end@example.test")
+        assert r.status_code == 403 and r.json()["error"] == "open_pilot_closed", r.text
+        r = google(c, g, sub="after-end-g", email="after.end.google@example.test", name="After End")
+        assert r.status_code == 403 and r.json()["error"] == "open_pilot_closed", r.text
+        with _db(prod_db) as conn:
+            assert conn.execute("SELECT count(*) FROM mb.users WHERE email LIKE 'after.end%%'").fetchone()[0] == 0
+        assert [d["reason"] for o, d in _audits(prod_db, "pilot.open_signup") if o == "denied"] == ["open_pilot_closed", "open_pilot_closed"]
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_pilot_accounts_accept_the_notice_before_any_application_route(prod_db, monkeypatch):  # noqa: F811
+    c, box, g = _client(monkeypatch)
+    try:
+        for email, kind in (("open.notice.doctor@example.test", "doctor"), (LISTED, "clinic")):  # open, then the pilot list
+            r = _email_signup(c, box, email, intent=kind)
+            assert r.status_code == 201, r.text
+            h = _bearer(r)
+            assert c.get("/api/v2/me/pilot", headers=h).json()["notice_required"] is True
+            refused = (
+                c.get("/api/v2/onboarding", headers=h),
+                c.put(f"/api/v2/onboarding/{kind}", json={"details": {}}, headers=h),
+                c.post(f"/api/v2/onboarding/{kind}/submit", json={"accept_terms": True}, headers=h),
+                c.get(f"/api/v2/onboarding/{kind}/documents", headers=h),
+                c.post(f"/api/v2/onboarding/{kind}/documents", content=b"%PDF-1.4 x", headers={**h, "Content-Type": "application/pdf"}),
+                c.get("/api/v2/onboarding/documents/00000000-0000-0000-0000-000000000000", headers=h),
+                c.delete("/api/v2/onboarding/documents/00000000-0000-0000-0000-000000000000", headers=h),
+            )
+            for r in refused:
+                assert r.status_code == 403 and r.json()["error"] == "pilot_notice_required", r.text
+            assert c.post("/api/v2/me/pilot/accept", json={"version": NOTICE_VERSION}, headers=h).status_code == 200
+            assert c.get("/api/v2/onboarding", headers=h).status_code == 200
+            assert c.get(f"/api/v2/onboarding/{kind}/documents", headers=h).status_code == 200
     finally:
         c.__exit__(None, None, None)
 

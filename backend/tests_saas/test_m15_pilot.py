@@ -115,8 +115,8 @@ def test_flag_rules(monkeypatch):
     monkeypatch.setenv("SAAS_PILOT_UNTIL", _at(60))  # weeks away is fine
     assert flags_mod.load("prod").pilot_until > time.time() + 59 * 86400
     monkeypatch.setenv("SAAS_PILOT_UNTIL", _at(-1))
-    with pytest.raises(flags_mod.FlagError, match="SAAS_PILOT_UNTIL has passed"):
-        flags_mod.load("prod")
+    f = flags_mod.load("prod")  # a passed end date never stops the API from starting: the pilot is closed
+    assert f.invite_pilot and not f.pilot_open and not f.patient_signup_allows(LISTED) and not f.onboarding_allows(STAFF)
     monkeypatch.setenv("SAAS_PILOT_UNTIL", "2027-02-28")
     with pytest.raises(flags_mod.FlagError, match="ISO time with a zone"):
         flags_mod.load("prod")

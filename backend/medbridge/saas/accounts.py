@@ -872,6 +872,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         # form on signin.html?join=doctor made a PATIENT account; now it makes an account with no role
         # ("applicant", the same as Apply with Google), only while onboarding is open for this address.
         applicant = body.intent in ("doctor", "clinic") and not body.invite.strip()
+        # the open pilot has ended (SAAS_PILOT_UNTIL passed): a clear, audited answer instead of a bare 404
+        pilot_closed_check(body.email, "applicant" if applicant else "patient", body.invite)
         gate(F.accounts or F.patient_test_open or F.pilot_open or (staff_links and bool(body.invite.strip())) or (applicant and F.onboarding_open and email_on))
         ip = ip_of(request)
         email = valid_email(body.email)
