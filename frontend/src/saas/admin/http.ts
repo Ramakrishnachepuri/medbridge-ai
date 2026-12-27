@@ -2,7 +2,7 @@
 // re-verifies the authenticator code, which refreshes the session's two-step time on the server.
 import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
-import type { AppDocument, ApplicationRow, PilotRow } from "./Applications";
+import type { AppDocument, ApplicationRow, OpenPilotSummary, PilotRow } from "./Applications";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -48,7 +48,11 @@ export class HttpAdmin implements AdminApi {
     documents: async (t: string, id: string) => (await this.h.request<{ items: AppDocument[] }>("GET", `/admin/applications/${e(id)}/documents`, undefined, t)).items,
     openDocument: (t: string, id: string, docId: string) => this.h.file(`/admin/applications/${e(id)}/documents/${e(docId)}`, t),
     // M15: pilot accounts (and M14 test-window patients): list and revoke (platform admin, fresh authenticator code)
-    pilotList: async (t: string) => (await this.h.request<{ items: PilotRow[] }>("GET", "/admin/pilot/accounts", undefined, t)).items,
+    // open pilot (2026-12-27): the rows and the open sign-up limits together
+    pilotList: async (t: string) => {
+      const r = await this.h.request<{ items: PilotRow[]; open_pilot?: OpenPilotSummary }>("GET", "/admin/pilot/accounts", undefined, t);
+      return { items: r.items, open_pilot: r.open_pilot };
+    },
     pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
   };
   stepUpHint() {

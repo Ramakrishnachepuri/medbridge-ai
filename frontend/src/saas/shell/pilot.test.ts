@@ -11,8 +11,8 @@ describe("pilot notice", () => {
     expect(all).not.toMatch(/[\u2013\u2014]/);
     expect(all).not.toMatch(/HIPAA|DPDP|ABDM|complian/i);
     const en = pilotText("en").points.join(" ");
-    expect(en).toContain("invite-only pilot");
-    expect(en).toContain("sample information only, not your real medical records, for now");
+    expect(en).toContain("pilot for testing only");
+    expect(en).toContain("Use made-up information only. Do not enter real medical details");
     expect(en).toContain("not a medical service");
     expect(en).toContain("emergencies");
     expect(en).toContain("exported or deleted");

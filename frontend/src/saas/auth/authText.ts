@@ -16,6 +16,13 @@ export const AUTH_TEXT = Object.freeze({
     "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, आपके खाते से मरीज़ों की जानकारी नहीं दिखती।",
   ],
   // M14: an Apply with Google that the server refuses (applications_closed); never says why, so no allow-list is revealed
+  // Open pilot (2026-12-27): limits, end and the optional Turnstile check. TE and HI wait for a human review.
+  openPilotFull: ["The MedBridge pilot is full, so no new accounts can be made. Thank you for your interest.", "MedBridge పైలట్ నిండిపోయింది, కాబట్టి కొత్త ఖాతాలు తెరవలేము. మీ ఆసక్తికి ధన్యవాదాలు.", "MedBridge पायलट भर गया है, इसलिए नए खाते नहीं बन सकते। आपकी रुचि के लिए धन्यवाद।"],
+  openPilotToday: ["Today's places in the MedBridge pilot are taken. Please try again tomorrow (India time).", "ఈ రోజు MedBridge పైలట్‌లో స్థానాలు నిండిపోయాయి. దయచేసి రేపు (భారత కాలమానం) మళ్ళీ ప్రయత్నించండి.", "आज MedBridge पायलट की जगहें भर गई हैं। कृपया कल (भारतीय समय) फिर कोशिश करें।"],
+  openPilotClosed: ["The MedBridge pilot is closed for new accounts.", "MedBridge పైలట్‌లో కొత్త ఖాతాలు తెరవడం ముగిసింది.", "MedBridge पायलट में नए खाते बनना बंद हो गया है।"],
+  turnstileFailed: ["We could not check that you are a person. Please try the check again.", "మీరు మనిషేనని నిర్ధారించలేకపోయాము. దయచేసి ఆ తనిఖీని మళ్ళీ చేయండి.", "हम यह पक्का नहीं कर पाए कि आप इंसान हैं। कृपया जाँच फिर से करें।"],
+  openPilotNote: ["MedBridge is in a small pilot for testing until {date}. Anyone can create an account. Use made-up information only, never real medical details.", "MedBridge {date} వరకు పరీక్ష కోసం చిన్న పైలట్‌లో ఉంది. ఎవరైనా ఖాతా తెరవవచ్చు. కల్పిత సమాచారం మాత్రమే వాడండి, నిజమైన వైద్య వివరాలు ఎప్పుడూ వద్దు.", "MedBridge {date} तक परीक्षण के लिए एक छोटे पायलट में है। कोई भी खाता बना सकता है। केवल बनावटी जानकारी डालें, असली मेडिकल विवरण कभी नहीं।"],
+  turnstileLabel: ["Quick check that you are a person", "మీరు మనిషేనని చిన్న తనిఖీ", "आप इंसान हैं, इसकी छोटी जाँच"],
   applicationsClosed: ["Online applications are not open for this account right now.", "ఈ ఖాతాకు ప్రస్తుతం ఆన్‌లైన్ దరఖాస్తులు తెరవలేదు.", "इस खाते के लिए अभी ऑनलाइन आवेदन खुले नहीं हैं।"],
   // M16 UAT-03: an applicant whose email is not a Google account (for example a Gmail plus address) applies with email
   joinEmail: ["No Google account for this email? Apply with email", "ఈ ఈమెయిల్‌కు Google ఖాతా లేదా? ఈమెయిల్‌తో దరఖాస్తు చేయండి", "इस ईमेल का Google खाता नहीं है? ईमेल से आवेदन करें"],

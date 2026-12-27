@@ -32,7 +32,20 @@ export interface SignInOptions {
   /** M14: a time-boxed, allow-listed patient sign-up test window is open on production (never the list). */
   patient_signup_window?: boolean;
   invite_pilot?: boolean; // M15: the invite-only pilot is open (never the list)
+  /** Open pilot (2026-12-27): anyone may create a patient account or apply as a doctor or clinic, until open_pilot_until. */
+  open_pilot?: boolean;
+  open_pilot_until?: string | null;
+  /** Open pilot: the server asks for a Cloudflare Turnstile token on the step that can create an account (optional). */
+  turnstile?: boolean;
 }
+
+/** Open pilot: the latest Cloudflare Turnstile token from the create screen (TurnstileBox), sent with the steps that
+ * can create an account and nowhere else; empty when Turnstile is not in use. */
+let turnstileToken = "";
+export function setTurnstileToken(t: string): void {
+  turnstileToken = t;
+}
+const ts = () => (turnstileToken ? { turnstile: turnstileToken } : {});
 
 /** M13: "Apply as a doctor / clinic" (signin.html?join=...). It only ever makes an account with no role. */
 export type JoinIntent = "doctor" | "clinic";
@@ -204,7 +217,7 @@ export function httpAccounts(h: Requester): AccountsApi {
     },
     verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
     registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false, intent?: JoinIntent) =>
-      flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}) })),
+      flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}), ...(acceptTerms ? ts() : {}) })),
     registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
     forgot: async (email, lang) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim(), ...(lang === "te" || lang === "hi" ? { lang } : {}) })),
     reset: (flowId, c, newPassword, extra = {}) =>
@@ -220,10 +233,10 @@ export function httpAccounts(h: Requester): AccountsApi {
     },
     googleNonce: () => post("/auth/google/nonce"),
     async googleSignIn(credential, invite = "", acceptTerms = false, intent) {
-      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}) }));
+      return asSignIn(await post<Json>("/auth/google/signin", { credential, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}), ...(acceptTerms ? ts() : {}) }));
     },
     async googleStart(acceptTerms, invite = "", intent) {
-      const r = await post<{ auth_url: string }>("/auth/google/start", { accept_terms: acceptTerms, invite, ...(intent ? { intent } : {}) });
+      const r = await post<{ auth_url: string }>("/auth/google/start", { accept_terms: acceptTerms, invite, ...(intent ? { intent } : {}), ...(acceptTerms ? ts() : {}) });
       return { auth_url: String(r.auth_url) };
     },
     async googleCallback(code, state) {

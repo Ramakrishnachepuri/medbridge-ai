@@ -1,7 +1,7 @@
 // M15 (owner, 2026-12-24): the one-time pilot notice. A pilot account (invite-only pilot on production) reads and
 // accepts it before any workspace opens; the API records the version (backend pilot.py NOTICE_VERSION, the same
 // value as PILOT_NOTICE_VERSION here) and refuses workspace calls until then (403 pilot_notice_required).
-// Owner decision 12:08 CST: the pilot starts with sample information only, not real medical records.
+// Owner decision 12:08 CST: sample information only. Open pilot (2026-12-27): made-up information only, testing only.
 import { useEffect, useState, type ReactNode } from "react";
 import type { HttpClient } from "../http";
 import { storedLang } from "./prefs";

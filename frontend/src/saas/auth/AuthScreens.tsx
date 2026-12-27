@@ -19,6 +19,7 @@ import { at, type AuthKey } from "./authText";
 import { googleCredential } from "./google";
 import { TotpQr } from "./TotpQr";
 import { totpQrModules } from "./totpQrCode";
+import { TurnstileBox } from "./Turnstile";
 import { HOME_HREF } from "./home";
 import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLink, purposeOf } from "./emailLink";
@@ -140,11 +141,21 @@ export function focusTitleUnlessTyping(doc: Document = document): void {
   doc.getElementById("auth-title")?.focus({ preventScroll: true });
 }
 
+/** Open pilot: the pilot's last day as an absolute ISO date in India time (the pilot's own zone), for example
+ * "2027-01-26 (IST)"; an unreadable value gives an empty string. */
+export function pilotEndDate(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  return `${parts} (IST)`;
+}
+
 export function AuthFlow(p: AuthFlowProps) {
   const { api, options, lang } = p;
   const creds = p.credentials ?? browserCredentials;
   const passkeysOn = options.passkeys.enabled && (!!p.credentials || passkeysSupported());
-  const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite) || options.patient_signup_window === true || options.invite_pilot === true || !!p.invite;
+  const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite) || options.patient_signup_window === true || options.invite_pilot === true || options.open_pilot === true || !!p.invite;
   const [screen, setScreen] = useState<Screen>(() =>
     p.emailLink?.kind === "recovery_cancel"
       ? { s: "recoveryCancel", token: p.emailLink.token }
@@ -485,6 +496,8 @@ export function AuthFlow(p: AuthFlowProps) {
         joinIntent ? (joinIntent === "doctor" ? "joinDoctor" : "joinClinic") : "createTitle",
         <>
           {joinIntent ? <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-email-lead" data-join={joinIntent}>{t("joinEmailLead")}</p> : null}
+          {options.open_pilot && !p.invite ? <div className="mb-3.5" data-testid="auth-open-pilot"><Note>{t("openPilotNote", { date: pilotEndDate(options.open_pilot_until) })}</Note></div> : null}
+          <TurnstileBox needed={!!options.open_pilot && !!options.turnstile && !p.invite} lang={lang} label={t("turnstileLabel")} />
           {options.google.enabled ? (
             <>
               <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, joinIntent) : setErr(t("termsNeeded")))} disabled={busy} />

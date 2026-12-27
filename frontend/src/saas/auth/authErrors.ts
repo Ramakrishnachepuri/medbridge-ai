@@ -24,6 +24,10 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
   invite_required: "inviteOnly",
   registration_closed: "inviteOnly",
   applications_closed: "applicationsClosed",
+  open_pilot_full: "openPilotFull",
+  open_pilot_today_full: "openPilotToday",
+  open_pilot_closed: "openPilotClosed",
+  turnstile_failed: "turnstileFailed",
   passkey_invalid: "passkeyFailed",
   factor_required: "factorNeeded",
   mismatch: "mismatch",
@@ -34,9 +38,9 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
 export function authErrorText(lang: Lang, e: unknown, fallback: AuthKey = "failed"): string {
   if (e instanceof ApiError) {
     if (e.status === 0 || e.code === "network") return NETWORK_MESSAGES[lang];
-    if (e.status === 429) return at(lang, "tooMany");
     const k = BY_CODE[e.code];
-    if (k) return at(lang, k);
+    if (k) return at(lang, k); // open pilot: a full pilot answers 429 with its own words
+    if (e.status === 429) return at(lang, "tooMany");
     if (e.status === 400 || e.status === 401) return at(lang, fallback);
     return at(lang, "failed");
   }

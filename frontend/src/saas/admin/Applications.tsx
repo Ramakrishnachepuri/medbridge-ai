@@ -28,7 +28,23 @@ export interface PilotRow {
   kind: string;
   notice_current: boolean;
   revoked_at: string | null;
+  /** Open pilot (2026-12-27): how the account joined, when, and its last sign-in (older servers send none). */
+  joined?: "open_google" | "open_email" | "allowlist_google" | "allowlist_email" | "test_window";
+  created_at?: string | null;
+  last_sign_in?: string | null;
 }
+/** Open pilot: the limits as the server counts them (patients and applicants together; the India day). */
+export interface OpenPilotSummary {
+  on: boolean;
+  flag: boolean;
+  total: number;
+  max: number;
+  today: number;
+  daily_max: number;
+  ends_at: string | null;
+  day_zone: string;
+}
+export type PilotListAnswer = PilotRow[] | { items: PilotRow[]; open_pilot?: OpenPilotSummary };
 export interface ApplicationsApi {
   available(): Promise<boolean>;
   list(t: string): Promise<ApplicationRow[]>;
@@ -36,7 +52,7 @@ export interface ApplicationsApi {
   /** M13 item 3: the supporting files sent with an application (404 while onboarding is off) and one file. */
   documents?(t: string, id: string): Promise<AppDocument[]>;
   openDocument?(t: string, id: string, docId: string): Promise<Blob>;
-  pilotList?(t: string): Promise<PilotRow[]>;
+  pilotList?(t: string): Promise<PilotListAnswer>;
   pilotRevoke?(t: string, id: string): Promise<{ ok: boolean }>;
 }
 export interface AppDocument {
@@ -69,6 +85,25 @@ const TEXT = Object.freeze({
   pilotNoticeOk: ["Notice accepted", "నోటీసు అంగీకరించారు", "सूचना स्वीकार की"],
   pilotNoticeWaiting: ["Notice not accepted yet", "నోటీసు ఇంకా అంగీకరించలేదు", "सूचना अभी स्वीकार नहीं की"],
   pilotTest: ["Test account", "పరీక్ష ఖాతా", "परीक्षण खाता"],
+  // Open pilot (2026-12-27): how each account joined, its dates and the limits. TE and HI wait for a human review.
+  joinedOpenGoogle: ["Open sign-up with Google", "Google ద్వారా ఓపెన్ సైన్ అప్", "Google से ओपन साइन अप"],
+  joinedOpenEmail: ["Open sign-up with email", "ఈమెయిల్ ద్వారా ఓపెన్ సైన్ అప్", "ईमेल से ओपन साइन अप"],
+  joinedListGoogle: ["Pilot list, with Google", "పైలట్ జాబితా, Google ద్వారా", "पायलट सूची, Google से"],
+  joinedListEmail: ["Pilot list, with email", "పైలట్ జాబితా, ఈమెయిల్ ద్వారా", "पायलट सूची, ईमेल से"],
+  kindPatient: ["Patient", "రోగి", "मरीज़"],
+  kindApplicant: ["Doctor or clinic applicant (no role yet)", "డాక్టర్ లేదా క్లినిక్ దరఖాస్తుదారు (ఇంకా పాత్ర లేదు)", "डॉक्टर या क्लिनिक आवेदक (अभी कोई भूमिका नहीं)"],
+  kindStaff: ["Invited staff", "ఆహ్వానించిన సిబ్బంది", "आमंत्रित स्टाफ़"],
+  registered: ["Registered {d}", "నమోదు {d}", "पंजीकरण {d}"],
+  lastSignIn: ["Last sign-in {d}", "చివరి సైన్ ఇన్ {d}", "आख़िरी साइन इन {d}"],
+  neverSignedIn: ["No sign-in yet", "ఇంకా సైన్ ఇన్ కాలేదు", "अभी तक साइन इन नहीं"],
+  statusActive: ["Active", "యాక్టివ్", "सक्रिय"],
+  statusSuspended: ["Suspended", "నిలిపివేశారు", "निलंबित"],
+  openSummary: [
+    "Open sign-ups: {total} of {max} in total, {today} of {daily} today (India day). Open sign-up ends {end}.",
+    "ఓపెన్ సైన్ అప్‌లు: మొత్తం {max} లో {total}, ఈ రోజు {daily} లో {today} (భారత రోజు). ఓపెన్ సైన్ అప్ {end} న ముగుస్తుంది.",
+    "ओपन साइन अप: कुल {max} में से {total}, आज {daily} में से {today} (भारतीय दिन)। ओपन साइन अप {end} को खत्म होगा।",
+  ],
+  openOff: ["Open sign-up is off.", "ఓపెన్ సైన్ అప్ ఆపివేయబడింది.", "ओपन साइन अप बंद है।"],
   // M15 (0056): a clinic needs two different platform admins
   firstApproved: [
     "First approval recorded. A different platform admin must approve this clinic too.",
@@ -98,7 +133,10 @@ const TEXT = Object.freeze({
   failed: ["Something did not work. Please try again.", "ఏదో పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి.", "कुछ काम नहीं किया। कृपया फिर से कोशिश करें।"],
 } satisfies Record<string, T3>);
 type K = keyof typeof TEXT;
-const tx = (lang: Lang, k: K) => TEXT[k][lang === "te" ? 1 : lang === "hi" ? 2 : 0];
+const tx = (lang: Lang, k: K, v?: Record<string, string>) => {
+  const s = TEXT[k][lang === "te" ? 1 : lang === "hi" ? 2 : 0];
+  return v ? s.replace(/\{(\w+)\}/g, (m, n: string) => v[n] ?? m) : s;
+};
 
 /** M13 item 3: the files an applicant sent, listed on request; each opens in a new tab (audited on the server). */
 function AppDocs({ api, t, id, lang }: { api: ApplicationsApi; t: string; id: string; lang: Lang }) {
@@ -244,8 +282,25 @@ export function Applications({ api, t, lang }: { api: ApplicationsApi; t: string
 }
 
 /** M15: the platform admin's list of pilot accounts (and M14 test-window patients) with Revoke. */
+/** An absolute date and time in India time (the pilot's zone), for example "2026-12-27 19:40 IST". */
+export function istStamp(iso: string | null | undefined, withTime = true): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+      .formatToParts(d)
+      .map((x) => [x.type, x.value]),
+  );
+  return withTime ? `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} IST` : `${p.year}-${p.month}-${p.day}`;
+}
+
+const JOINED: Record<string, K> = { open_google: "joinedOpenGoogle", open_email: "joinedOpenEmail", allowlist_google: "joinedListGoogle", allowlist_email: "joinedListEmail", test_window: "pilotTest" };
+const KIND: Record<string, K> = { patient: "kindPatient", applicant: "kindApplicant", staff: "kindStaff" };
+
 export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi; t: string; lang: Lang; stepApi?: Pick<ClinicalApi, "stepUp" | "stepUpHint"> }) {
   const [rows, setRows] = useState<PilotRow[] | null>(null);
+  const [summary, setSummary] = useState<OpenPilotSummary | null>(null);
   const [loadErr, setLoadErr] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -257,7 +312,7 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
     () =>
       api.pilotList
         ? api.pilotList(t).then(
-            (r) => (setRows(r), setLoadErr(false)),
+            (r) => (setRows(Array.isArray(r) ? r : r.items), setSummary(Array.isArray(r) ? null : (r.open_pilot ?? null)), setLoadErr(false)),
             () => (setRows(null), setLoadErr(true)),
           )
         : Promise.resolve(),
@@ -272,7 +327,8 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
         <p className="m-0 text-[15px] text-[#b3261e]" role="alert" data-testid="pilot-load-error">{tx(lang, "pilotLoadFailed")}</p>
       </section>
     );
-  if (!api.pilotList || rows === null || rows.length === 0) return null; // nothing to show outside a pilot
+  const showSummary = !!summary && (summary.flag || summary.total > 0);
+  if (!api.pilotList || rows === null || (rows.length === 0 && !showSummary)) return null; // nothing to show outside a pilot
   const revoke = async (r: PilotRow) => {
     if (busy) return;
     setBusy(true);
@@ -292,6 +348,13 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
   return (
     <section className="grid gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-4" aria-labelledby="pilot-title" data-testid="pilot-accounts">
       <h3 id="pilot-title" className="m-0 text-[17px] font-bold text-[#800020]">{tx(lang, "pilotTitle")}</h3>
+      {showSummary && summary ? (
+        <p className="m-0 rounded-[12px] bg-[#faf3f5] p-3 text-[15px]" data-testid="pilot-open-summary" data-on={summary.on ? "1" : "0"}>
+          {summary.on
+            ? tx(lang, "openSummary", { total: String(summary.total), max: String(summary.max), today: String(summary.today), daily: String(summary.daily_max), end: istStamp(summary.ends_at) })
+            : `${tx(lang, "openOff")} ${tx(lang, "openSummary", { total: String(summary.total), max: String(summary.max), today: String(summary.today), daily: String(summary.daily_max), end: istStamp(summary.ends_at) })}`}
+        </p>
+      ) : null}
       {msg ? <p className="m-0 text-[15px]" role="status">{msg}</p> : null}
       {err ? <p className="m-0 text-[15px] text-[#b3261e]" role="alert">{err}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
@@ -299,7 +362,24 @@ export function PilotAccounts({ api, t, lang, stepApi }: { api: ApplicationsApi;
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[#e4dfe1] p-3" data-testid={`pilot-${r.id}`}>
             <span className="grid text-[14.5px]">
               <strong className="break-all">{r.email}</strong>
-              <span>{r.kind === "test_window" ? tx(lang, "pilotTest") : tx(lang, r.notice_current ? "pilotNoticeOk" : "pilotNoticeWaiting")} · {r.status}</span>
+              {r.display_name ? <span>{r.display_name}</span> : null}
+              {r.joined ? (
+                <span data-testid={`pilot-joined-${r.id}`} data-joined={r.joined}>
+                  {tx(lang, JOINED[r.joined] ?? "pilotTest")}
+                  {KIND[r.kind] ? ` · ${tx(lang, KIND[r.kind])}` : ""}
+                </span>
+              ) : null}
+              {r.joined ? (
+                <span className="text-[#5f6166]" data-testid={`pilot-dates-${r.id}`}>
+                  {r.created_at ? tx(lang, "registered", { d: istStamp(r.created_at) }) : ""}
+                  {" · "}
+                  {r.last_sign_in ? tx(lang, "lastSignIn", { d: istStamp(r.last_sign_in) }) : tx(lang, "neverSignedIn")}
+                </span>
+              ) : null}
+              <span data-testid={`pilot-state-${r.id}`}>
+                {r.kind === "test_window" ? tx(lang, "pilotTest") : tx(lang, r.notice_current ? "pilotNoticeOk" : "pilotNoticeWaiting")} ·{" "}
+                {r.status === "active" ? tx(lang, "statusActive") : r.status === "suspended" ? tx(lang, "statusSuspended") : r.status}
+              </span>
             </span>
             {r.status === "active" ? (
               <button type="button" className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-[#800020] px-4 text-[15px] font-semibold text-[#800020] disabled:opacity-60" disabled={busy} onClick={() => void revoke(r)} data-testid={`pilot-revoke-${r.id}`}>

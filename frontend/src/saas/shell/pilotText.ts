@@ -1,28 +1,30 @@
 // M15: the pilot notice text (EN/TE/HI) and version; the same version as backend pilot.py NOTICE_VERSION.
-export const PILOT_NOTICE_VERSION = "pilot-2026-12-24";
+export const PILOT_NOTICE_VERSION = "pilot-2026-12-27";
 export type L = "en" | "te" | "hi";
 const I = { en: 0, te: 1, hi: 2 } as const;
 
+// Open pilot (owner, 2026-12-27): the text says made-up information only and testing only, so every pilot account
+// accepts this new version once (the pilot list and the open sign-ups alike). TE and HI wait for a human review.
 export const PILOT_TEXT = Object.freeze({
   title: ["Before you start: MedBridge pilot", "మొదలుపెట్టే ముందు: MedBridge పైలట్", "शुरू करने से पहले: MedBridge पायलट"],
   points: [
     [
-      "This is a small, invite-only pilot of MedBridge for people the owner invited.",
-      "Please use sample information only, not your real medical records, for now.",
+      "This is a small MedBridge pilot for testing only.",
+      "Use made-up information only. Do not enter real medical details about yourself or anyone else.",
       "MedBridge is not a medical service. Do not rely on it for emergencies: call your local emergency number.",
       "AI features are switched off during the pilot.",
       "You can ask for your data to be exported or deleted at any time.",
     ],
     [
-      "ఇది యజమాని ఆహ్వానించిన వారి కోసం MedBridge యొక్క చిన్న, ఆహ్వానం ద్వారా మాత్రమే జరిగే పైలట్.",
-      "ప్రస్తుతానికి దయచేసి నమూనా సమాచారం మాత్రమే వాడండి, మీ నిజమైన వైద్య రికార్డులు కాదు.",
+      "ఇది కేవలం పరీక్ష కోసం జరుగుతున్న MedBridge యొక్క చిన్న పైలట్.",
+      "కల్పిత (ఊహించిన) సమాచారం మాత్రమే వాడండి. మీ గురించి గానీ ఇతరుల గురించి గానీ నిజమైన వైద్య వివరాలు నమోదు చేయకండి.",
       "MedBridge వైద్య సేవ కాదు. అత్యవసర పరిస్థితుల్లో దీనిపై ఆధారపడకండి: మీ స్థానిక అత్యవసర నంబర్‌కు కాల్ చేయండి.",
       "పైలట్ సమయంలో AI సౌకర్యాలు ఆపివేయబడ్డాయి.",
       "మీ డేటాను ఎగుమతి చేయమని లేదా తొలగించమని మీరు ఎప్పుడైనా అడగవచ్చు.",
     ],
     [
-      "यह MedBridge का एक छोटा, केवल निमंत्रण वाला पायलट है, उन लोगों के लिए जिन्हें मालिक ने बुलाया है।",
-      "अभी के लिए कृपया केवल नमूना जानकारी डालें, अपने असली मेडिकल रिकॉर्ड नहीं।",
+      "यह MedBridge का एक छोटा पायलट है, केवल परीक्षण के लिए।",
+      "केवल बनावटी (काल्पनिक) जानकारी डालें। अपने या किसी और के असली मेडिकल विवरण न डालें।",
       "MedBridge कोई चिकित्सा सेवा नहीं है। आपात स्थिति में इस पर भरोसा न करें: अपने स्थानीय आपातकालीन नंबर पर कॉल करें।",
       "पायलट के दौरान AI सुविधाएँ बंद हैं।",
       "आप कभी भी अपना डेटा निर्यात करने या हटाने के लिए कह सकते हैं।",

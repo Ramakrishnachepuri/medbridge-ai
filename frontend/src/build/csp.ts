@@ -24,11 +24,16 @@ export function apiOrigin(apiBase: string | undefined): string | null {
   return u.origin;
 }
 
-export function buildCsp(apiBase: string | undefined): string {
+/** Open pilot: Cloudflare Turnstile (optional, free) when the build has VITE_TURNSTILE_SITE_KEY; otherwise the CSP is
+ * exactly as before. Its script and its check frame come from this one origin. */
+export const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
+export function buildCsp(apiBase: string | undefined, turnstile = false): string {
   const api = apiOrigin(apiBase);
+  const cf = turnstile ? [TURNSTILE_ORIGIN] : [];
   const directives: [string, string[]][] = [
     ["default-src", ["'self'"]],
-    ["script-src", ["'self'", "'wasm-unsafe-eval'"]],
+    ["script-src", ["'self'", "'wasm-unsafe-eval'", ...cf]],
     ["worker-src", ["'self'", "blob:"]],
     ["style-src", ["'self'"]],
     ["font-src", ["'self'"]],
@@ -37,10 +42,11 @@ export function buildCsp(apiBase: string | undefined): string {
     ["object-src", ["'none'"]],
     ["base-uri", ["'self'"]],
     ["form-action", ["'self'"]],
+    ...(turnstile ? ([["frame-src", ["'self'", TURNSTILE_ORIGIN]]] as [string, string[]][]) : []),
   ];
   return directives.map(([k, v]) => `${k} ${v.join(" ")}`).join("; ");
 }
 
-export function cspMetaTag(apiBase: string | undefined): string {
-  return `<meta http-equiv="Content-Security-Policy" content="${buildCsp(apiBase)}" />`;
+export function cspMetaTag(apiBase: string | undefined, turnstile = false): string {
+  return `<meta http-equiv="Content-Security-Policy" content="${buildCsp(apiBase, turnstile)}" />`;
 }
