@@ -81,9 +81,12 @@ def _ledger(url: str) -> dict:
 def _copy(template: str, tag: str) -> tuple[str, str]:
     """A copy of a database (the seeded template = an older backup, or the test's own database = a backup
     taken now). CREATE DATABASE ... TEMPLATE needs the source to have no other connection: the test client
-    keeps none between requests, and an autovacuum worker that is briefly on the source is waited out
+    keeps none once its idle pool is closed (db.pool_clear), and an autovacuum worker that is briefly on the source is waited out
     (bounded), the same way conftest._drop_database waits before a drop."""
     name = f"mb_saas_rv{tag}_" + uuid.uuid4().hex[:8]
+    from medbridge.saas import db as _db
+
+    _db.pool_clear()  # login latency (2026-12-27): the API keeps up to 5 idle connections; close them first
     deadline = time.monotonic() + 30
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
         while True:

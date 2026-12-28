@@ -21,6 +21,7 @@ from medbridge.saas import totp
 from medbridge.saas.db import DbContext, request_scope, tx
 
 from .access_support import PLATFORM
+from .conftest import ADMIN_URL
 from .m10_support import GOOD_PW
 from .test_pilot_email_code import PAT, _client, _code, _first, _person
 from .test_prod_local_auth import ORIGIN, _db, prod_db, prod_template  # noqa: F401
@@ -192,7 +193,7 @@ def test_pool_is_bounded_and_can_be_turned_off(scoped, monkeypatch):
 def test_a_pooled_connection_closed_by_the_server_is_replaced(scoped, monkeypatch):
     with request_scope(), tx("mb_auth") as cur:
         p1 = _pid(cur)
-    with _db(scoped, autocommit=True) as conn:  # as when Neon suspends its compute
+    with psycopg.connect(ADMIN_URL, autocommit=True) as conn:  # as when Neon suspends its compute (the owner login)
         conn.execute("SELECT pg_terminate_backend(%s)", (p1,))
     time.sleep(0.2)
     with request_scope(), tx("mb_auth") as cur:
@@ -219,8 +220,8 @@ def test_every_pooled_connection_cut_off_at_once_is_replaced(scoped):
     for t in ts:
         t.join(10)
     assert dbmod.POOL.size() == 3
-    with _db(scoped, autocommit=True) as conn:
-        conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+    with psycopg.connect(ADMIN_URL, autocommit=True) as conn:  # the owner login, as conftest's drop uses
+        conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid = ANY(%s)", (scoped.rsplit("/", 1)[1], pids))
     time.sleep(0.2)
     with request_scope(), tx("mb_auth") as cur:
         assert _pid(cur) not in pids and _ctx_seen(cur)["u"] == "mb_auth"
