@@ -639,9 +639,13 @@ test.describe("Pilot email code sign-in", () => {
     await expect(page.locator("body")).toContainText("Slow Verify");
     expect(S.calls.filter((c) => c.path === "/auth/login/verify")).toHaveLength(1);
     await expect(page.locator("body")).not.toContainText("Please sign in again");
-    // the workspace page resumed in one call and used the me that came with it (no /auth/session, /auth/refresh)
-    expect(S.calls.filter((c) => c.path === "/auth/resume")).toHaveLength(1);
+    // one resume when the sign-in page opened (no session yet) and one on the workspace page, which used the me that
+    // came with it; never /auth/session or /auth/refresh
+    expect(S.calls.filter((c) => c.path === "/auth/resume")).toHaveLength(2);
     expect(S.calls.filter((c) => c.path === "/auth/session" || c.path === "/auth/refresh")).toEqual([]);
+    expect(S.calls.filter((c) => c.path === "/me")).toEqual([]);
+    // the warm-up: exactly one call for the one sign-in page open (the code screen was on view under 4 minutes)
+    expect(S.calls.filter((c) => c.path === "/health")).toHaveLength(1);
   });
 
   test("an authenticator stays a backup: a doctor with one signs in with it instead of an emailed code", async ({ page }) => {

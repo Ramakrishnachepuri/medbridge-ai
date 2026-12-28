@@ -29,8 +29,9 @@ async function api(page: Page, who: keyof typeof PEOPLE) {
     const req = route.request();
     const path = new URL(req.url()).pathname.replace(/^.*\/api\/v2/, "");
     const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(data) });
-    // login latency (2026-12-27): /auth/resume is the one-call form of /auth/session + /auth/refresh (no workspace data)
-    if (s.logouts > 0 && !s.on && !["/auth/options", "/auth/session", "/auth/refresh", "/auth/resume", "/auth/logout"].includes(path)) s.afterLogout.push(path);
+    // login latency (2026-12-27): /auth/resume is the one-call form of /auth/session + /auth/refresh, and /health is
+    // the sign-in page's warm-up call (once per page open); neither is workspace data
+    if (s.logouts > 0 && !s.on && !["/auth/options", "/auth/session", "/auth/refresh", "/auth/resume", "/auth/logout", "/health"].includes(path)) s.afterLogout.push(path);
     if (path === "/auth/options") return json(200, OPTS);
     if (path === "/auth/session") return s.on ? json(200, { csrf_token: "c0" }) : json(401, { error: "no_session", message: "Please sign in." });
     if (path === "/auth/refresh") return s.on ? json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done" }) : json(401, { error: "invalid_refresh", message: "Please sign in." });
