@@ -346,7 +346,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
@@ -384,7 +388,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
@@ -432,7 +440,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
@@ -469,7 +481,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - uses: ./.github/actions/playwright-browsers
         with:
@@ -510,7 +526,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
@@ -550,7 +570,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
@@ -587,7 +611,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      # P1 (2026-12-28): built with Cloudflare's published TEST site key, as production has a real one, so the
+      # Turnstile-on spec (saas-p1-auth) runs the widget path; its script is a local stand-in, nothing reaches Cloudflare
       - run: npm run build:demo
+        env:
+          VITE_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"

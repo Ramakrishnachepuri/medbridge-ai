@@ -28,6 +28,10 @@ const S = {
   submit: ["Sign in", "సైన్ ఇన్", "साइन इन"],
   busy: ["Signing in...", "సైన్ ఇన్ అవుతోంది...", "साइन इन हो रहा है..."],
   checking: ["Checking your sign-in...", "మీ సైన్ ఇన్‌ను తనిఖీ చేస్తోంది...", "आपका साइन इन जाँचा जा रहा है..."],
+  // P1 (2026-12-28, D9, D10): the free API may be asleep when the page first asks it something; never "not available"
+  wakeUp: ["MedBridge is waking up. This can take up to a minute.", "MedBridge మేల్కొంటోంది. దీనికి ఒక నిమిషం వరకు పట్టవచ్చు.", "MedBridge जाग रहा है। इसमें एक मिनट तक लग सकता है।"],
+  wakeFailed: ["MedBridge did not answer yet. Please press Try again.", "MedBridge ఇంకా స్పందించలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి నొక్కండి.", "MedBridge ने अभी जवाब नहीं दिया। कृपया फिर से कोशिश करें दबाएँ।"],
+  wakeRetry: ["Try again", "మళ్ళీ ప్రయత్నించండి", "फिर से कोशिश करें"],
   // M12: /signin.html when the server cannot be asked which sign-in it offers
   unavailable: ["Sign-in is not available right now. Please try again in a few minutes.", "ప్రస్తుతం సైన్ ఇన్ అందుబాటులో లేదు. దయచేసి కొన్ని నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.", "अभी साइन इन उपलब्ध नहीं है। कृपया कुछ मिनट बाद फिर कोशिश करें।"],
   invite: [

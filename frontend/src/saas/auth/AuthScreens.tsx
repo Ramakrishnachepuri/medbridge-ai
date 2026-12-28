@@ -14,13 +14,13 @@ import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import { joinIntentFrom, joinWithEmailFrom } from "./join";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
-import { authErrorText, maskEmail, passkeysSupported, retryable } from "./authErrors";
+import { authErrorText, passkeysSupported, retryable } from "./authErrors";
 import { at, type AuthKey } from "./authText";
 import { STILL_WORKING_MS, WARM_EVERY_MS } from "./latency";
 import { googleCredential } from "./google";
 import { TotpQr } from "./TotpQr";
 import { totpQrModules } from "./totpQrCode";
-import { TurnstileBox } from "./Turnstile";
+import { TurnstileBox, turnstileNeeded, useTurnstileToken } from "./Turnstile";
 import { HOME_HREF } from "./home";
 import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLink, purposeOf } from "./emailLink";
@@ -183,6 +183,15 @@ export function AuthFlow(p: AuthFlowProps) {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [linkTicket, setLinkTicket] = useState<string | null>(null);
+  // P1 (2026-12-28, D1 to D6): the Turnstile check on every screen whose step can create an account (the create
+  // screen and the Work with Us / Partner with Us box); buttons wait for its token; a refused check offers Try again
+  // (the widget has already run again by then). The email sign-up code screen re-sends without a new check.
+  const tsAsked = !!options.open_pilot && !!options.turnstile && !p.invite;
+  const tsToken = useTurnstileToken();
+  const tsWait = turnstileNeeded(tsAsked) && !tsToken;
+  const [tsRetry, setTsRetry] = useState<(() => void) | null>(null);
+  const [codeNotSent, setCodeNotSent] = useState(false); // the first code email of a sign-in did not go out
+  const [flowGone, setFlowGone] = useState(false); // the email sign-up is older than its 15 minutes
   // M10 Phase 2b (owner acceptance): primary buttons stay filled and pressable; a form is checked when its
   // button is pressed, each message sits under its field, and the cursor goes to the first field to fix.
   const [fe, setFe] = useState<Partial<Record<string, AuthKey>>>({});
@@ -203,6 +212,9 @@ export function AuthFlow(p: AuthFlowProps) {
     setFe({});
     setErr(null);
     setInfo(null);
+    setTsRetry(null);
+    setCodeNotSent(false);
+    setFlowGone(false);
     setCode("");
     setScreen(s);
     window.scrollTo({ top: 0 });
@@ -231,6 +243,7 @@ export function AuthFlow(p: AuthFlowProps) {
     setErr(null);
     setInfo(null);
     setRetry(null);
+    setTsRetry(null);
     setBusy(true);
     try {
       await f();
@@ -239,6 +252,7 @@ export function AuthFlow(p: AuthFlowProps) {
       if (e instanceof ApiError && e.code === "factor_required") setNeedFactor(true);
       setErr(authErrorText(lang, e, fallback));
       if (retryable(e)) setRetry(() => () => void run(f, fallback));
+      if (e instanceof ApiError && e.code === "turnstile_failed") setTsRetry(() => () => void run(f, fallback));
       setCode("");
       setTotp("");
     } finally {
@@ -317,6 +331,7 @@ export function AuthFlow(p: AuthFlowProps) {
   /** Ask for an emailed code. Already sent under a minute ago: no new email, and the person is told so. */
   const sendCode = async (flowId: string, sentInfo: AuthKey | null) => {
     const r = await api.sendEmailCode(flowId);
+    setCodeNotSent(false);
     if (r && r.already_sent) setInfo(t("codeAlreadySent"));
     else if (sentInfo) setInfo(t(sentInfo));
   };
@@ -332,6 +347,7 @@ export function AuthFlow(p: AuthFlowProps) {
           // so the person can ask again at once without typing the password again; a spent budget stays here
           if (!(e instanceof ApiError && (e.code === "code_send_failed" || e.code === "email_busy" || retryable(e)))) throw e;
           go({ s: "code", step: r.step, method: m });
+          setCodeNotSent(true); // P1 (D4): the screen does not say "we sent a code" when it did not go out
           setErr(e instanceof ApiError && !retryable(e) ? t("codeSendFailed") : authErrorText(lang, e));
           return;
         }
@@ -418,6 +434,14 @@ export function AuthFlow(p: AuthFlowProps) {
   }, [answering?.purpose, answering?.flowId]);
   const elsewhereNote = openedElsewhere ? <div className="mb-3.5" role="status" data-testid="auth-link-elsewhere"><Note>{at(lang, "linkOpenedElsewhere")}</Note></div> : null;
 
+  const tsWords = { label: t("turnstileLabel"), checking: t("turnstileChecking"), failed: t("turnstileLoadFailed"), tryAgain: t("tryAgain") };
+  const tsRetryButton =
+    tsRetry && !busy ? (
+      <div className="mb-3.5">
+        <Button kind="secondary" full disabled={tsWait} onClick={tsRetry} testId="auth-turnstile-retry">{t("tryAgain")}</Button>
+      </div>
+    ) : null;
+
   const layout = (heading: AuthKey, body: React.ReactNode, testId: string, langs = false) => (
     <AuthLayout lang={lang} onLang={langs ? p.onLang : undefined} heading={t(heading)} testId={testId}>
       {body}
@@ -441,9 +465,11 @@ export function AuthFlow(p: AuthFlowProps) {
           {joinOn && join ? (
             <section className="mb-4 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="auth-join" data-join={join}>
               <h2 className="m-0 text-[17px] font-semibold text-[#1f1f22]">{t(join === "doctor" ? "joinDoctor" : "joinClinic")}</h2>
-              <p className="mb-3 mt-1 text-[15px] text-[#5f6166]">{t("joinLead")}</p>
+              <p className="mb-3 mt-1 text-[15px] text-[#5f6166]" data-testid="auth-join-lead">{t(options.email_code_signin ? "joinLeadPilot" : "joinLead")}</p>
               <Checkbox checked={terms} onChange={setTerms} testId="auth-join-terms">{t("joinTerms")}</Checkbox>
-              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, join) : setErr(t("termsNeeded")))} disabled={busy} />
+              {/* P1 (D7, D8): the Google button here makes an applicant account, so it carries the check like the create screen */}
+              <TurnstileBox needed={tsAsked} lang={lang} words={tsWords} />
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, join) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
               <p className="mb-0 mt-3 text-center text-[15px]">
                 <LinkButton onClick={() => go({ s: "create" })} testId="auth-join-email">{t("joinEmail")}</LinkButton>
               </p>
@@ -456,6 +482,7 @@ export function AuthFlow(p: AuthFlowProps) {
             </>
           ) : null}
           <ErrorLine text={err} testId="auth-signin-error" />
+          {joinOn ? tsRetryButton : null}
           {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-email", !email.trim() && "needEmail"], ["auth-password", !password && "needPassword"]]) && void run(async () => result(await api.passwordSignIn(email, password)), "badLogin"))}>
             <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="username" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-email"))} lang={lang} error={fErr("auth-email")} testId="auth-email" />
@@ -509,7 +536,9 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         "codeTitle",
         <>
-          <p className="mb-1 mt-0 text-center text-[#5f6166]">{t(method === "totp" ? "codeTotp" : "codeEmail")}</p>
+          {method === "email_code" && codeNotSent ? null : (
+            <p className="mb-1 mt-0 text-center text-[#5f6166]" data-testid="auth-code-lead">{method === "totp" ? t("codeTotp") : step.email_hint ? t("codeEmailGoogle", { email: step.email_hint }) : t("codeEmail")}</p>
+          )}
           <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-why">{t(step.reasons.includes("email_code_signin") ? "codePilot" : staff ? "codeStaff" : "codeWhy")}</p>
           {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-code-resent">{info}</p> : null}
           <ErrorLine text={err} />
@@ -576,28 +605,37 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         joinIntent ? (joinIntent === "doctor" ? "joinDoctor" : "joinClinic") : "createTitle",
         <>
-          {joinIntent ? <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-email-lead" data-join={joinIntent}>{t("joinEmailLead")}</p> : null}
+          {joinIntent ? <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-email-lead" data-join={joinIntent}>{t(options.email_code_signin ? "joinEmailLeadPilot" : "joinEmailLead")}</p> : null}
           {options.open_pilot && !p.invite ? <div className="mb-3.5" data-testid="auth-open-pilot"><Note>{t("openPilotNote", { date: pilotEndDate(options.open_pilot_until) })}</Note></div> : null}
-          <TurnstileBox needed={!!options.open_pilot && !!options.turnstile && !p.invite} lang={lang} label={t("turnstileLabel")} />
+          <TurnstileBox needed={tsAsked} lang={lang} words={tsWords} />
           {options.google.enabled ? (
             <>
-              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, joinIntent) : setErr(t("termsNeeded")))} disabled={busy} />
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, joinIntent) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
               <OrDivider>{t("orWithEmail")}</OrDivider>
             </>
           ) : null}
           <ErrorLine text={err} />
+          {tsRetryButton}
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-create-email", !email.trim() && "needEmail"], ["auth-create-password", password.length < 10 && "shortPassword"]]) && void run(async () => {
             if (!terms) throw new ApiError(400, "terms_required", "");
-            const flow = joinIntent ? await api.registerStart(email, password, name.trim(), "", terms, joinIntent) : await api.registerStart(email, password, name.trim(), p.invite ?? "", terms);
+            let flow: FlowStarted;
+            try {
+              flow = joinIntent ? await api.registerStart(email, password, name.trim(), "", terms, joinIntent) : await api.registerStart(email, password, name.trim(), p.invite ?? "", terms);
+            } catch (e) {
+              // P1 (D4): the email did not go out; the person stays here to check the address and press again
+              if (e instanceof ApiError && e.code === "code_send_failed") throw new ApiError(e.status, "reg_send_failed", "");
+              throw e;
+            }
             go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
           }))}>
             <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />
             <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-create-email"))} lang={lang} error={fErr("auth-create-email")} testId="auth-create-email" />
             <PasswordField label={t("password")} placeholder={t("newPasswordPh")} autoComplete="new-password" minLength={10} value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-create-password"))} lang={lang} error={fErr("auth-create-password")} testId="auth-create-password" />
             <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t("agree")}</Checkbox>
-            <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-create-submit">{t("createBtn")}</Button></div>
+            <div className="mt-4"><Button type="submit" full busy={busy} disabled={tsWait} testId="auth-create-submit">{t("createBtn")}</Button></div>
           </form>
-          <p className="mb-0 mt-4 text-center text-[14px] text-[#5f6166]">{t("staffInvite")}</p>
+          {/* P1: not on a doctor's or clinic's own application screen (it contradicted Work with Us) */}
+          {joinIntent ? null : <p className="mb-0 mt-4 text-center text-[14px] text-[#5f6166]">{t("staffInvite")}</p>}
           <p className="mb-0 mt-1 text-center">
             {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-to-signin">{t("signIn")}</LinkButton>
           </p>
@@ -608,8 +646,11 @@ export function AuthFlow(p: AuthFlowProps) {
       return layout(
         "checkEmail",
         <>
-          <p className="mb-1 mt-0 text-center text-[#5f6166]" data-testid="auth-sent-to">{t("sentTo", { email: maskEmail(screen.email) })}</p>
-          <p className="mb-3 mt-0 text-center text-[14px] text-[#5f6166]">{t("codeLife")}</p>
+          {/* P1 (D4, D5): the full address just typed on this device (a typo is visible), neutral words, Change it */}
+          <p className="mb-1 mt-0 break-words text-center text-[#5f6166]" data-testid="auth-sent-to">{t("regSentTo", { email: screen.email })}</p>
+          <p className="mb-1 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-life">{t("codeLife")} {t("newestOnly")}</p>
+          <p className="mb-2 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-reg-tips">{t("spamTip")} {t("regExistsTip")}</p>
+          <p className="mb-3 mt-0 text-center"><LinkButton onClick={() => go({ s: "create" })} testId="auth-change-address">{t("changeAddress")}</LinkButton></p>
           {elsewhereNote}
           <ErrorLine text={err} />
           {info ? <p className="mb-3 mt-0 text-center text-[15px] text-[#1d6b3a]" role="status" data-testid="auth-resent">{info}</p> : null}
@@ -621,13 +662,26 @@ export function AuthFlow(p: AuthFlowProps) {
             <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-verify-code"))} lang={lang} autoFocus error={fErr("auth-verify-code")} testId="auth-verify-code" />
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-verify-submit">{t("confirm")}</Button></div>
           </form>
-          <p className="mb-0 mt-4 text-center">
-            <LinkButton onClick={() => void run(async () => {
-              const flow = joinIntent ? await api.registerStart(screen.email, screen.password, screen.name, "", true, joinIntent) : await api.registerStart(screen.email, screen.password, screen.name, p.invite ?? "", true); // M16 UAT-04: the terms were agreed on the screen before (the server refuses a resend without them)
-              setScreen({ ...screen, flow });
-              setInfo(t("resent"));
-            })} testId="auth-resend">{t("resend")}</LinkButton>
-          </p>
+          {flowGone ? (
+            <div className="mt-4"><Button kind="secondary" full onClick={() => go({ s: "create" })} testId="auth-start-again">{t("startAgain")}</Button></div>
+          ) : (
+            <p className="mb-0 mt-4 text-center">
+              {/* P1 (D1): a new code for THIS sign-up (POST /auth/register/resend). It used to start the sign-up again
+                  (register/start), which asks Turnstile again with no widget on this screen: always refused. */}
+              <LinkButton disabled={busy} onClick={() => void run(async () => {
+                try {
+                  const r = await api.registerResend(screen.flow.flow_id, screen.email);
+                  setInfo(t(r.already_sent ? "codeAlreadySent" : "regResent"));
+                } catch (e) {
+                  if (e instanceof ApiError && e.code === "flow_invalid") {
+                    setFlowGone(true);
+                    throw new ApiError(e.status, "reg_flow_old", "");
+                  }
+                  throw e;
+                }
+              })} testId="auth-resend">{t("resend")}</LinkButton>
+            </p>
+          )}
         </>,
         "auth-verify-screen",
       );

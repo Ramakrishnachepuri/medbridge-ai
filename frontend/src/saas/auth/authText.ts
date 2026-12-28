@@ -34,7 +34,10 @@ export const AUTH_TEXT = Object.freeze({
   openPilotFull: ["The MedBridge pilot is full, so no new accounts can be made. Thank you for your interest.", "MedBridge పైలట్ నిండిపోయింది, కాబట్టి కొత్త ఖాతాలు తెరవలేము. మీ ఆసక్తికి ధన్యవాదాలు.", "MedBridge पायलट भर गया है, इसलिए नए खाते नहीं बन सकते। आपकी रुचि के लिए धन्यवाद।"],
   openPilotToday: ["Today's places in the MedBridge pilot are taken. Please try again tomorrow (India time).", "ఈ రోజు MedBridge పైలట్‌లో స్థానాలు నిండిపోయాయి. దయచేసి రేపు (భారత కాలమానం) మళ్ళీ ప్రయత్నించండి.", "आज MedBridge पायलट की जगहें भर गई हैं। कृपया कल (भारतीय समय) फिर कोशिश करें।"],
   openPilotClosed: ["The MedBridge pilot is closed for new accounts.", "MedBridge పైలట్‌లో కొత్త ఖాతాలు తెరవడం ముగిసింది.", "MedBridge पायलट में नए खाते बनना बंद हो गया है।"],
-  turnstileFailed: ["We could not check that you are a person. Please try the check again.", "మీరు మనిషేనని నిర్ధారించలేకపోయాము. దయచేసి ఆ తనిఖీని మళ్ళీ చేయండి.", "हम यह पक्का नहीं कर पाए कि आप इंसान हैं। कृपया जाँच फिर से करें।"],
+  // P1 (2026-12-28, D2, D3): the check runs again by itself after each use; this shows only when the server refused it
+  turnstileFailed: ["The automatic check did not work. Please press Try again.", "ఆటోమేటిక్ తనిఖీ పని చేయలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి నొక్కండి.", "अपने-आप होने वाली जाँच काम नहीं की। कृपया फिर से कोशिश करें दबाएँ।"],
+  turnstileChecking: ["Checking you are a person...", "మీరు మనిషేనని తనిఖీ చేస్తోంది...", "जाँच हो रही है कि आप इंसान हैं..."],
+  turnstileLoadFailed: ["The check did not load. Please press Try again.", "తనిఖీ లోడ్ కాలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి నొక్కండి.", "जाँच लोड नहीं हुई। कृपया फिर से कोशिश करें दबाएँ।"],
   openPilotNote: ["MedBridge is in a small pilot for testing until {date}. Anyone can create an account. Use made-up information only, never real medical details.", "MedBridge {date} వరకు పరీక్ష కోసం చిన్న పైలట్‌లో ఉంది. ఎవరైనా ఖాతా తెరవవచ్చు. కల్పిత సమాచారం మాత్రమే వాడండి, నిజమైన వైద్య వివరాలు ఎప్పుడూ వద్దు.", "MedBridge {date} तक परीक्षण के लिए एक छोटे पायलट में है। कोई भी खाता बना सकता है। केवल बनावटी जानकारी डालें, असली मेडिकल विवरण कभी नहीं।"],
   turnstileLabel: ["Quick check that you are a person", "మీరు మనిషేనని చిన్న తనిఖీ", "आप इंसान हैं, इसकी छोटी जाँच"],
   applicationsClosed: ["Online applications are not open for this account right now.", "ఈ ఖాతాకు ప్రస్తుతం ఆన్‌లైన్ దరఖాస్తులు తెరవలేదు.", "इस खाते के लिए अभी ऑनलाइन आवेदन खुले नहीं हैं।"],
@@ -44,6 +47,17 @@ export const AUTH_TEXT = Object.freeze({
     "Your application account is made with this email and a password. It has no access to patients until our team approves you and you set up an authenticator app.",
     "మీ దరఖాస్తు ఖాతా ఈ ఈమెయిల్, పాస్‌వర్డ్‌తో తయారవుతుంది. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు దానికి రోగుల సమాచారం అందుబాటులో ఉండదు.",
     "आपका आवेदन खाता इस ईमेल और पासवर्ड से बनता है। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, इससे मरीज़ों की जानकारी नहीं दिखती।",
+  ],
+  // P1 (2026-12-28, owner decision 7): while every sign-in uses the emailed code (pilot), no authenticator app is set up
+  joinLeadPilot: [
+    "Continue with Google to open your application. Your account has no access to patients until our team approves you. During the pilot, you confirm each sign-in with a code from your email.",
+    "మీ దరఖాస్తును తెరవడానికి Google తో కొనసాగండి. మా బృందం మిమ్మల్ని ఆమోదించే వరకు మీ ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.",
+    "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती, आपके खाते से मरीज़ों की जानकारी नहीं दिखती। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।",
+  ],
+  joinEmailLeadPilot: [
+    "Your application account is made with this email and a password. It has no access to patients until our team approves you. During the pilot, you confirm each sign-in with a code from your email.",
+    "మీ దరఖాస్తు ఖాతా ఈ ఈమెయిల్, పాస్‌వర్డ్‌తో తయారవుతుంది. మా బృందం మిమ్మల్ని ఆమోదించే వరకు దానికి రోగుల సమాచారం అందుబాటులో ఉండదు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.",
+    "आपका आवेदन खाता इस ईमेल और पासवर्ड से बनता है। जब तक हमारी टीम आपको स्वीकृति नहीं देती, इससे मरीज़ों की जानकारी नहीं दिखती। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।",
   ],
   joinTerms: ["I agree to the Terms and Privacy notice", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ"],
   orEmail: ["or continue with email", "లేదా ఈమెయిల్‌తో కొనసాగండి", "या ईमेल से जारी रखें"],
@@ -73,6 +87,8 @@ export const AUTH_TEXT = Object.freeze({
   codeTitle: ["Enter your code", "మీ కోడ్ ఇవ్వండి", "अपना कोड डालें"],
   codeTotp: ["Open your authenticator app and type the 6-digit code.", "మీ ఆథెంటికేటర్ యాప్ తెరిచి 6 అంకెల కోడ్ టైప్ చేయండి.", "अपना ऑथेंटिकेटर ऐप खोलें और 6 अंकों का कोड लिखें।"],
   codeEmail: ["We sent a 6-digit code to your email. Type it here.", "మీ ఈమెయిల్‌కు 6 అంకెల కోడ్ పంపాము. దాన్ని ఇక్కడ టైప్ చేయండి.", "हमने आपके ईमेल पर 6 अंकों का कोड भेजा है। उसे यहाँ लिखें।"],
+  // P1 (D6): after Continue with Google, the code goes to that Google account's own email: say which one
+  codeEmailGoogle: ["We sent a 6-digit code to the email of the Google account you chose ({email}). Type it here.", "మీరు ఎంచుకున్న Google ఖాతా ఈమెయిల్‌కు ({email}) 6 అంకెల కోడ్ పంపాము. దాన్ని ఇక్కడ టైప్ చేయండి.", "आपके चुने गए Google खाते के ईमेल ({email}) पर हमने 6 अंकों का कोड भेजा है। उसे यहाँ लिखें।"],
   codeWhy: ["For your safety we need one more step on this sign-in.", "మీ భద్రత కోసం ఈ సైన్ ఇన్‌కు ఇంకో అడుగు కావాలి.", "आपकी सुरक्षा के लिए इस साइन इन में एक और कदम चाहिए।"],
   codeStaff: ["Doctors and admins confirm with their authenticator or passkey every time.", "డాక్టర్లు, అడ్మిన్‌లు ప్రతిసారీ ఆథెంటికేటర్ లేదా పాస్‌కీతో నిర్ధారిస్తారు.", "डॉक्टर और एडमिन हर बार अपने ऑथेंटिकेटर या पासकी से पुष्टि करते हैं।"],
   verify: ["Verify", "ధృవీకరించండి", "पुष्टि करें"],
@@ -105,11 +121,19 @@ export const AUTH_TEXT = Object.freeze({
   termsNeeded: ["Please tick that you agree first.", "దయచేసి ముందుగా అంగీకార పెట్టెను టిక్ చేయండి.", "कृपया पहले सहमति वाले बॉक्स पर टिक करें।"],
   // a-create-verify
   checkEmail: ["Check your email", "మీ ఈమెయిల్ చూడండి", "अपना ईमेल देखें"],
-  sentTo: ["We sent a 6-digit code to {email}", "{email} కు 6 అంకెల కోడ్ పంపాము", "हमने {email} पर 6 अंकों का कोड भेजा है"],
+  // P1 (2026-12-28, D4, D5): the full address just typed, neutral words (an address with an account gets a reminder, no code)
+  regSentTo: ["If {email} can be used for a new MedBridge account, a 6-digit code is on its way to it.", "{email} తో కొత్త MedBridge ఖాతా తెరవగలిగితే, దానికి 6 అంకెల కోడ్ వస్తోంది.", "अगर {email} से नया MedBridge खाता बन सकता है, तो उस पर 6 अंकों का कोड आ रहा है।"],
+  regExistsTip: ["If this address already has a MedBridge account, we emailed a sign-in reminder instead of a code.", "ఈ చిరునామాకు ఇప్పటికే MedBridge ఖాతా ఉంటే, కోడ్‌కు బదులు సైన్ ఇన్ గుర్తుచేసే ఈమెయిల్ పంపాము.", "अगर इस पते पर पहले से MedBridge खाता है, तो हमने कोड की जगह साइन इन की याद दिलाने वाला ईमेल भेजा है।"],
+  newestOnly: ["Only the newest code works.", "తాజా కోడ్ మాత్రమే పని చేస్తుంది.", "केवल सबसे नया कोड काम करता है।"],
+  spamTip: ["Not there? Check Spam and Promotions.", "కనిపించలేదా? స్పామ్, ప్రమోషన్స్ ఫోల్డర్లు చూడండి.", "नहीं मिला? स्पैम और प्रमोशन फ़ोल्डर देखें।"],
+  changeAddress: ["Wrong address? Change it", "చిరునామా తప్పా? మార్చండి", "पता गलत है? बदलें"],
+  regSendFailed: ["We could not send the code to this address. Please check the address, then press Create account again.", "ఈ చిరునామాకు కోడ్ పంపలేకపోయాము. దయచేసి చిరునామా సరిచూసి, మళ్ళీ ఖాతా తెరవండి నొక్కండి.", "हम इस पते पर कोड नहीं भेज पाए। कृपया पता जाँचें, फिर से खाता बनाएँ दबाएँ।"],
+  regFlowOld: ["This sign-up took too long. Please start again.", "ఈ ఖాతా తెరవడానికి చాలా సమయం పట్టింది. దయచేసి మళ్ళీ మొదలుపెట్టండి.", "खाता बनाने में बहुत समय लग गया। कृपया फिर से शुरू करें।"],
+  startAgain: ["Start again", "మళ్ళీ మొదలుపెట్టండి", "फिर से शुरू करें"],
   codeLife: ["The code works for 10 minutes.", "కోడ్ 10 నిమిషాలు పని చేస్తుంది.", "कोड 10 मिनट तक काम करता है।"],
   confirm: ["Confirm", "నిర్ధారించండి", "पुष्टि करें"],
   resend: ["Send a new code", "కొత్త కోడ్ పంపండి", "नया कोड भेजें"],
-  resent: ["A new code is on its way.", "కొత్త కోడ్ వస్తోంది.", "नया कोड आ रहा है।"],
+  regResent: ["If this address can be used, a new code is on its way. It works for 10 minutes.", "ఈ చిరునామా వాడగలిగితే, కొత్త కోడ్ వస్తోంది. ఇది 10 నిమిషాలు పని చేస్తుంది.", "अगर यह पता इस्तेमाल हो सकता है, तो नया कोड आ रहा है। यह 10 मिनट तक काम करता है।"],
   // a-create-passkey
   easierTitle: ["Make sign-in easier", "సైన్ ఇన్ సులభం చేసుకోండి", "साइन इन आसान बनाएँ"],
   easierBody: ["Add a passkey to sign in with your fingerprint, face or screen lock.", "మీ వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్‌తో సైన్ ఇన్ చేయడానికి పాస్‌కీ జోడించండి.", "फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से साइन इन के लिए पासकी जोड़ें।"],

@@ -108,6 +108,14 @@ class RegisterStart(BaseModel):
     turnstile: str = Field(default="", max_length=2048)  # open pilot: optional Cloudflare Turnstile token
 
 
+class RegisterResend(BaseModel):
+    """P1 (2026-12-28): "Send a new code" on the email sign-up code screen. Bound to the flow that register/start
+    gave (which already passed Turnstile); the address is the one the person typed on that same screen."""
+
+    flow_id: str = Field(max_length=64)
+    email: str = Field(max_length=254)
+
+
 class CodeOrLink(BaseModel):
     flow_id: str = Field(max_length=64)
     code: str = Field(default="", max_length=12)
@@ -224,6 +232,11 @@ WITHDRAW_FAILED_SQL = (
     "UPDATE mb_auth.email_tokens SET consumed_at = now(), extra = extra || '{\"send_failed\": true}'::jsonb WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL"
 )
 CODE_SEND_FAILED = "We could not send the code. Please press Resend code to try again."
+# P1 (2026-12-28): a pending email sign-up is remembered by one attempts row per code sent (bucket reg_flow:<flow id>,
+# no address, nothing secret), so "Send a new code" paces and ends the same way for every address (no enumeration).
+REG_FLOW_BUCKET = "reg_flow:"
+REG_NEUTRAL = "If this email can be used, we sent a code to it."
+REG_FLOW_OLD = "This sign-up took too long. Please start again."
 
 
 def sha(v: str) -> bytes:
@@ -244,6 +257,12 @@ def password_problem(pw: str, email: str) -> str | None:
     if len(local) >= 4 and local in pw.lower():
         return "Please do not use your email name in the password."
     return None
+
+
+def mask_email(email: str) -> str:
+    """P1 (D6): "r\u2022\u2022\u2022@gmail.com", the first letter and the domain, for the Google code screen."""
+    user, _, domain = email.strip().partition("@")
+    return f"{user[:1]}\u2022\u2022\u2022@{domain}" if user and domain else ""
 
 
 def _uuid_or_none(v: str) -> str | None:
@@ -333,6 +352,20 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         except EmailUnavailable as e:
             log.warning("account email not sent: %s", e.code)
             return False
+
+    def send_registration(to: str, template: str, params: dict) -> None:
+        """P1 (D4, 2026-12-28): a sign-up email (the code, or "you already have an account") that did not go out is
+        answered as not sent, never as "we sent a code". Both kinds fail the same way, so the answer still never
+        tells whether the address has an account. A spent budget keeps its own words."""
+        try:
+            M.send(to, template, params, "auth")
+        except EmailUnavailable as e:
+            log.warning("sign-up email not sent: %s", e.code)
+            if e.code == "email_budget":
+                if F.email_code_signin:
+                    raise fail("codes_used_up", 503, CODES_USED_UP) from None
+                raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.") from None
+            raise fail("code_send_failed", 503, CODE_SEND_FAILED) from None
 
     def send_code(to: str, params: dict, staff: bool) -> None:
         """Pilot email code sign-in: a sign-in or step-up code. Staff and platform admin codes may use the daily
@@ -530,7 +563,15 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             else:
                 flow = None
         if flow:
-            return JSONResponse({"step": "verify", "flow_id": flow, "methods": methods, "reasons": reasons, "expires_in": FLOW_TTL})
+            step = {"step": "verify", "flow_id": flow, "methods": methods, "reasons": reasons, "expires_in": FLOW_TTL}
+            if first == "google" and "email_code" in methods:
+                # P1 (D6): which inbox the code goes to (the Google account the person just chose), masked
+                with tx("mb_auth") as cur:
+                    cur.execute("SELECT email FROM mb.users WHERE id = %s", (uid,))
+                    row = cur.fetchone()
+                if row and mask_email(str(row["email"])):
+                    step["email_hint"] = mask_email(str(row["email"]))
+            return JSONResponse(step)
         return session(uid, label, ip, "aal1", first, False, request)
 
     def open_flow(cur, flow_id: str) -> dict:
@@ -955,7 +996,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 # M15: an address that is not on the pilot list gets the same neutral answer as a listed one and
                 # no email (so the answer never tells whether an address is on the list); nothing is stored
                 P._audit(cur, "register.start", None, "denied", {"reason": "pilot_not_listed"})
-                return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
+                cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (REG_FLOW_BUCKET + flow,))  # P1: same resend rules
+                return {"flow_id": flow, "expires_in": CODE_TTL, "message": REG_NEUTRAL}
             cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
             found = cur.fetchone()
             exists = found is not None
@@ -963,6 +1005,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             page = home_page(cur, str(found["id"])) if exists else ("admin.html" if kind == "staff" else "patient.html")
             if exists:
                 code = link = ""
+                # P1: the flow is remembered like a new one (a code no one is told, never usable: register_verify
+                # refuses an "exists" token), so Send a new code answers and sends exactly as for a new address
+                issue_token(cur, "register", email, None, flow, False, LINK_TTL, pending, {"exists": True})
                 P._audit(cur, "register.start", None, details={"existing": True})
             else:
                 extra = {"display_name": body.display_name.strip()[:80], "terms": TERMS_VERSION}
@@ -973,11 +1018,98 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     extra["kind"] = "applicant"
                 code, link = issue_token(cur, "register", email, None, flow, True, LINK_TTL, pending, extra)
                 P._audit(cur, "register.start", None, details={"applicant": body.intent} if kind == "applicant" else None)
-        if exists:
-            send(email, "register_exists", {"link": f"{F.app_base_url}/{page}"})
-        else:
-            send(email, "register_code", {"code": code, "link": link_for("create/verify", link, page), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
-        return {"flow_id": flow, "expires_in": CODE_TTL, "message": "If this email can be used, we sent a code to it."}
+            cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (REG_FLOW_BUCKET + flow,))
+        try:
+            if exists:
+                send_registration(email, "register_exists", {"link": f"{F.app_base_url}/{page}"})
+            else:
+                send_registration(email, "register_code", {"code": code, "link": link_for("create/verify", link, page), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60})
+        except AuthError as e:
+            # P1 (D4): never "we sent a code" when the email did not go out; the code is withdrawn and the refusal audited
+            with tx("mb_auth") as cur:
+                withdraw_registration(cur, flow)
+                P._audit(cur, "register.start", None, "denied", {"reason": e.code})
+            raise
+        return {"flow_id": flow, "expires_in": CODE_TTL, "message": REG_NEUTRAL}
+
+    def withdraw_registration(cur, flow: str) -> None:
+        cur.execute(
+            "UPDATE mb_auth.email_tokens SET consumed_at = now(), extra = extra || '{\"send_failed\": true}'::jsonb WHERE purpose = 'register' AND flow_id = %s AND consumed_at IS NULL",
+            (flow,),
+        )
+
+    @when(signup_on, app.post("/api/v2/auth/register/resend"))
+    def register_resend(body: RegisterResend, request: Request):
+        """P1 (D1, 2026-12-28): "Send a new code" on the email sign-up code screen. It used to call register/start
+        again, which asks Cloudflare Turnstile again; the widget is gone by then and its token is single use, so
+        every resend was refused (turnstile_failed). This route cannot create an account or a new flow: it only
+        re-sends for a flow that register/start already started, after its Turnstile check. The rules are those
+        of every emailed code: 60 seconds between codes (a second press inside them sends nothing and says so),
+        at most 3 codes per address per 15 minutes, 3 per flow per 15 minutes, the register per-address and per-IP
+        limits and the email budget; a flow older than 15 minutes must start again. Every flow, whether the
+        address is new, already has an account, or (invite pilot) is not on the list, is paced, limited and
+        answered the same way, so the answer never tells which; only a new address gets a code."""
+        gate(F.accounts or F.patient_test_open or F.pilot_open or staff_links or (F.onboarding_open and email_on))
+        same_site(request)
+        ip = ip_of(request)
+        email = valid_email(body.email)
+        fid = _uuid_or_none(body.flow_id)
+        if not fid:
+            raise fail("flow_invalid", 400, REG_FLOW_OLD)
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "SELECT extract(epoch FROM now() - min(created_at)) AS first_age, extract(epoch FROM now() - max(created_at)) AS last_age FROM mb_auth.attempts WHERE bucket = %s",
+                (REG_FLOW_BUCKET + fid,),
+            )
+            ages = cur.fetchone()
+            if ages is None or ages["first_age"] is None or float(ages["first_age"]) > LINK_TTL:
+                P._audit(cur, "register.resend", None, "denied", {"reason": "flow_invalid"})
+                raise fail("flow_invalid", 400, REG_FLOW_OLD)
+            if float(ages["last_age"]) < CODE_RESEND_S:  # the code sent under a minute ago: no second email (idempotent)
+                return {
+                    "ok": True,
+                    "expires_in": CODE_TTL,
+                    "resend_after": max(1, int(CODE_RESEND_S - float(ages["last_age"]) + 0.999)),
+                    "already_sent": True,
+                    "message": REG_NEUTRAL,
+                }
+        if M.remaining_today() <= 0:
+            if F.email_code_signin:
+                raise fail("codes_used_up", 503, CODES_USED_UP)
+            raise fail("email_busy", 503, "We cannot send email right now. Please try again tomorrow.")
+        with tx("mb_auth") as cur:
+            P._limit(cur, "reg_start_ip", ip)
+            P._limit(cur, "reg_start_email", email)
+            P._limit(cur, "login_code_email", email)
+            P._limit(cur, "flow_code_send", fid)
+            cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s) RETURNING id", (REG_FLOW_BUCKET + fid,))
+            pace_id = cur.fetchone()["id"]
+            cur.execute("SELECT * FROM mb_auth.email_tokens WHERE purpose = 'register' AND flow_id = %s ORDER BY created_at DESC LIMIT 1", (fid,))
+            t = cur.fetchone()
+            what, params = None, {}
+            if t is not None and str(t["email"]).lower() == email:  # never to another address than the flow's own
+                extra = dict(t["extra"] or {})
+                extra.pop("send_failed", None)
+                cur.execute("SELECT id FROM mb.users WHERE email = %s", (email,))
+                u = cur.fetchone()
+                if u:  # the address has an account (from the start, or made since): the same email as register/start
+                    what, params = "register_exists", {"link": f"{F.app_base_url}/{home_page(cur, str(u['id']))}"}
+                elif not extra.get("exists") and t["pending_hash"] is not None:
+                    page = "admin.html" if kind_of(extra) == "staff" else "patient.html"
+                    code, link = issue_token(cur, "register", email, None, fid, True, LINK_TTL, bytes(t["pending_hash"]), extra)
+                    what, params = "register_code", {"code": code, "link": link_for("create/verify", link, page), "minutes": CODE_TTL // 60, "link_minutes": LINK_TTL // 60}
+            P._audit(cur, "register.resend", None)
+        if what:
+            try:
+                send_registration(email, what, params)
+            except AuthError as e:
+                with tx("mb_auth") as cur:
+                    if what == "register_code":
+                        withdraw_registration(cur, fid)
+                    cur.execute("DELETE FROM mb_auth.attempts WHERE id = %s", (pace_id,))  # a failed send may be retried at once
+                    P._audit(cur, "register.resend", None, "denied", {"reason": e.code})
+                raise
+        return {"ok": True, "expires_in": CODE_TTL, "resend_after": CODE_RESEND_S, "message": REG_NEUTRAL}
 
     @when(signup_on, app.post("/api/v2/auth/register/verify", status_code=201))
     def register_verify(body: CodeOrLink, request: Request):
@@ -986,6 +1118,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         ip = ip_of(request)
         with tx("mb_auth") as cur:
             t = check_token(cur, "register", body.flow_id, body.code, body.link, ip)
+            if (t["extra"] or {}).get("exists") or t["pending_hash"] is None:  # P1: the "already has an account" flow
+                raise fail("code_invalid", 400, "That code is not right.")
             inv_id = (t["extra"] or {}).get("invite_id")
             staff_link = staff_links and kind_of(t["extra"]) == "staff" and bool(inv_id)
             applicant = kind_of(t["extra"]) == "applicant" and F.onboarding_open and F.onboarding_allows(str(t["email"]))  # M16 UAT-03

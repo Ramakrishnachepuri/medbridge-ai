@@ -39,15 +39,43 @@ export interface SignInOptions {
   open_pilot_until?: string | null;
   /** Open pilot: the server asks for a Cloudflare Turnstile token on the step that can create an account (optional). */
   turnstile?: boolean;
+  /** Pilot email code sign-in (2026-12-27): every sign-in confirmed by an emailed code (P1: no authenticator wording). */
+  email_code_signin?: boolean;
 }
 
-/** Open pilot: the latest Cloudflare Turnstile token from the create screen (TurnstileBox), sent with the steps that
- * can create an account and nowhere else; empty when Turnstile is not in use. */
+/** Open pilot: the latest Cloudflare Turnstile token from the widget on screen (TurnstileBox), sent with the steps that
+ * can create an account and nowhere else; empty when Turnstile is not in use.
+ * P1 (2026-12-28, D2): a Cloudflare token is single use, so a step that sends it also spends it here: the token is
+ * cleared at once and the widget is told to run again (TurnstileBox resets it), so a second press never sends a
+ * spent token. Screens read whether a token is ready (useTurnstileToken) to make their buttons wait for it (D3). */
 let turnstileToken = "";
+const tokenListeners = new Set<() => void>();
+const spentListeners = new Set<() => void>();
 export function setTurnstileToken(t: string): void {
+  if (t === turnstileToken) return;
   turnstileToken = t;
+  for (const f of [...tokenListeners]) f();
 }
-const ts = () => (turnstileToken ? { turnstile: turnstileToken } : {});
+export function turnstileTokenNow(): string {
+  return turnstileToken;
+}
+/** Subscribe to token changes (React useSyncExternalStore). */
+export function onTurnstileToken(f: () => void): () => void {
+  tokenListeners.add(f);
+  return () => void tokenListeners.delete(f);
+}
+/** Subscribe to "a step used the token" (the widget resets itself). */
+export function onTurnstileSpent(f: () => void): () => void {
+  spentListeners.add(f);
+  return () => void spentListeners.delete(f);
+}
+const ts = (): { turnstile?: string } => {
+  if (!turnstileToken) return {};
+  const t = turnstileToken;
+  setTurnstileToken("");
+  for (const f of [...spentListeners]) f();
+  return { turnstile: t };
+};
 
 /** M13: "Apply as a doctor / clinic" (signin.html?join=...). It only ever makes an account with no role. */
 export type JoinIntent = "doctor" | "clinic";
@@ -77,6 +105,8 @@ export interface SecondStep {
   methods: SecondStepMethod[];
   reasons: string[];
   expires_in: number;
+  /** P1 (D6): after Continue with Google, the masked address the code goes to (the Google account chosen). */
+  email_hint?: string;
 }
 
 export interface LinkRequired {
@@ -192,6 +222,8 @@ export interface AccountsApi {
   verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
   /** M16 UAT-03: `intent` (signin.html?join=doctor|clinic) makes an applicant account with no role, never a patient. */
   registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean, intent?: JoinIntent): Promise<FlowStarted>;
+  /** P1 (D1): Send a new code for the email sign-up this page started (no new Turnstile check; that step passed it). */
+  registerResend(flowId: string, email: string): Promise<EmailCodeSent>;
   registerVerify(flowId: string, codeOrLink: { code?: string; link?: string }): Promise<SessionTokens>;
   /** M14: lang = the page language, so the recovery email comes in English, Telugu or Hindi */
   forgot(email: string, lang?: string): Promise<FlowStarted>;
@@ -239,6 +271,10 @@ export function httpAccounts(h: Requester): AccountsApi {
     verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
     registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false, intent?: JoinIntent) =>
       flowOnly(await post<FlowStarted>("/auth/register/start", { email: email.trim(), password, display_name: displayName, invite, accept_terms: acceptTerms, ...(intent ? { intent } : {}), ...(acceptTerms ? ts() : {}) })),
+    async registerResend(flowId, email) {
+      const r = await post<EmailCodeSent>("/auth/register/resend", { flow_id: flowId, email: email.trim() });
+      return { already_sent: r?.already_sent === true, resend_after: Number(r?.resend_after ?? 0) || undefined };
+    },
     registerVerify: (flowId, c) => post<SessionTokens>("/auth/register/verify", { flow_id: flowId, code: c.code?.trim() ?? "", link: c.link ?? "" }),
     forgot: async (email, lang) => flowOnly(await post<FlowStarted>("/auth/password/forgot", { email: email.trim(), ...(lang === "te" || lang === "hi" ? { lang } : {}) })),
     reset: (flowId, c, newPassword, extra = {}) =>

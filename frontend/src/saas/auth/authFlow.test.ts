@@ -70,6 +70,7 @@ function fakeApi(over: Partial<AccountsApi> = {}): AccountsApi & { log: string[]
     sendEmailCode: vi.fn(async (f: string) => void log.push(`email-code:${f}`)),
     verifySecondStep: vi.fn(async (f: string, m: string, c: string) => (log.push(`verify:${f}:${m}:${c}`), tokens("done"))),
     registerStart: vi.fn(async (e: string, _p: string, n?: string, i?: string) => (log.push(`register:${e}:${n}:${i}`), { flow_id: "r1", expires_in: 600, message: "" })),
+    registerResend: vi.fn(async (f: string, e: string) => (log.push(`register-resend:${f}:${e}`), { already_sent: false, resend_after: 60 })),
     registerVerify: vi.fn(async (f: string, c: { code?: string }) => (log.push(`register-verify:${f}:${c.code}`), tokens())),
     forgot: vi.fn(async (e: string) => (log.push(`forgot:${e}`), { flow_id: "p1", expires_in: 900, message: "" })),
     reset: vi.fn(async () => ({ ok: true as const })),
@@ -276,11 +277,14 @@ describe("create an account (a-create, a-create-verify, a-create-passkey)", () =
     await tick("auth-terms");
     await submit("auth-create-submit");
     expect(api.log).toContain("register:asha.new@example.test:Asha:inv_0123456789abcdef");
-    expect(q("auth-sent-to")!.textContent).toBe("We sent a 6-digit code to a\u2022\u2022\u2022@example.test");
+    // P1 (D4, D5, 2026-12-28): the full address just typed (4a35085 showed "a\u2022\u2022\u2022@example.test"), neutral words
+    expect(q("auth-sent-to")!.textContent).toBe("If asha.new@example.test can be used for a new MedBridge account, a 6-digit code is on its way to it.");
     await click("auth-resend");
-    expect(q("auth-resent")!.textContent).toBe(T("resent"));
-    // M16 UAT-04: the resend carries the terms the person agreed to (the server refuses a resend without them)
-    expect(api.registerStart).toHaveBeenLastCalledWith("asha.new@example.test", "long-password-1", "Asha", "inv_0123456789abcdef", true);
+    expect(q("auth-resent")!.textContent).toBe(T("regResent"));
+    // P1 (D1): Send a new code re-sends for THIS sign-up (register/resend); it no longer starts the sign-up again
+    // (4a35085 called registerStart a second time, which asks Turnstile again and was always refused in the pilot)
+    expect(api.log).toContain("register-resend:r1:asha.new@example.test");
+    expect(api.registerStart).toHaveBeenCalledTimes(1);
     await type("auth-verify-code", "246810");
     await submit("auth-verify-submit");
     expect(api.log).toContain("register-verify:r1:246810");

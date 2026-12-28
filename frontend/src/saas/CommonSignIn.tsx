@@ -29,6 +29,7 @@ import { IntegrationsCtx } from "./auth/extrasLogic";
 import { Button, Note, TextField } from "./ds/components";
 import { OfflineAskPanel } from "./offline/OfflineAskPanel";
 import { OfflineGate } from "./offline/OfflineGate";
+import { wakeable, withWake } from "./wake";
 
 /** M9 WP-O, UAT M1 to M3: the sign-in screens need the internet (offline: the notice, the form disabled, and a
  * general question from the built-in library). Only these screens: the opened workspace is never inside it. */
@@ -62,6 +63,8 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
   const [code, setCode] = useState("");
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // P1 (2026-12-28, D9): GET /auth/options while the free API wakes: "waking" during the tries, "failed" after them
+  const [wake, setWake] = useState<"no" | "waking" | "failed">("no");
   // M10 Phase 2b (owner acceptance, as the auth screens): Sign in stays filled and pressable; the form is
   // checked when it is pressed, each message sits under its field and the cursor goes to the first one.
   const [fe, setFe] = useState<Partial<Record<string, SignInKey>>>({});
@@ -94,8 +97,34 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
     else setState({ kind: "choose", me, dests });
   };
 
+  /** GET /auth/options. P1 (D9): outside review, a waking API (gateway page, no connection, no answer in time) is
+   * tried again for about a minute (wake.ts) and then offers Try again; only a real answer that sign-in is not offered
+   * (404, or options without the new sign-in) shows "not available". Review keeps its one try. */
+  const askOptions = (live: () => boolean) =>
+    (__REVIEW_ENV__ ? accounts.options() : withWake(() => accounts.options(), { live, onWaking: () => live() && setWake("waking") })).then(
+      (r) => ({ ok: true as const, o: r && r.password_sign_in === true ? r : null }),
+      (e: unknown) => ({ ok: false as const, waking: !__REVIEW_ENV__ && wakeable(e) }),
+    );
+  const showOptions = (res: Awaited<ReturnType<typeof askOptions>>) => {
+    if (!res.ok && res.waking) {
+      setWake("failed");
+      setOpts(null);
+    } else {
+      setWake("no");
+      setOpts(res.ok ? res.o : null); // not offered here (404) or not the new sign-in: the review sign-in
+    }
+    setState((s) => (s.kind === "checking" ? { kind: "form" } : s));
+  };
+  const retryOptions = async () => {
+    setWake("waking");
+    setState({ kind: "checking" });
+    showOptions(await askOptions(() => true));
+  };
+
   useEffect(() => {
     let live = true;
+    // P1 (D9): the options are asked at the same time as the session is resumed (one wake wait, not two in a row)
+    const optsAnswer = askOptions(() => live);
     (async () => {
       try {
         // review sessions are always past the authenticator (password + code together); anything else
@@ -111,17 +140,8 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
       } catch {
         /* no session to continue */
       }
-      let o: SignInOptions | null = null;
-      try {
-        const r = await accounts.options();
-        o = r && r.password_sign_in === true ? r : null;
-      } catch {
-        /* not offered here (404) or not reachable: the review sign-in */
-      }
-      if (live) {
-        setOpts(o);
-        setState((s) => (s.kind === "checking" ? { kind: "form" } : s));
-      }
+      const res = await optsAnswer;
+      if (live) showOptions(res);
     })();
     return () => {
       live = false;
@@ -225,9 +245,21 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
             {st(lang, "checking")}
           </p>
         ) : null}
+        {state.kind === "checking" && wake === "waking" ? (
+          <p className="mb-0 mt-2 text-center text-[15px] text-muted" role="status" aria-live="polite" data-testid="signin-waking">
+            {st(lang, "wakeUp")}
+          </p>
+        ) : null}
         {/* M12: outside review (/signin.html) the sign-in is always the AuthFlow above; this note shows only when the
-            server could not be asked (the review password + code form is never in a production bundle) */}
-        {!__REVIEW_ENV__ && state.kind === "form" ? <Note icon="alert" testId="signin-unavailable">{st(lang, "unavailable")}</Note> : null}
+            server answered that it is not offered (the review password + code form is never in a production bundle).
+            P1 (D9): a server that did not answer yet (waking) gets Try again instead */}
+        {!__REVIEW_ENV__ && state.kind === "form" && wake === "failed" ? (
+          <div className="grid gap-3" data-testid="signin-wake-failed">
+            <Note icon="alert">{st(lang, "wakeFailed")}</Note>
+            <Button onClick={() => void retryOptions()} testId="signin-wake-retry">{st(lang, "wakeRetry")}</Button>
+          </div>
+        ) : null}
+        {!__REVIEW_ENV__ && state.kind === "form" && wake !== "failed" ? <Note icon="alert" testId="signin-unavailable">{st(lang, "unavailable")}</Note> : null}
         {__REVIEW_ENV__ && state.kind === "form" ? (
           <>
             <p className="-mt-2 mb-4 text-center text-[15px] text-muted">{st(lang, "subtitle")}</p>

@@ -31,6 +31,8 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
   codes_used_up: "codesUsedUp",
   code_wait: "codeWait",
   code_send_failed: "codeSendFailed",
+  reg_send_failed: "regSendFailed", // P1: the create screen's own words (AuthScreens maps code_send_failed there)
+  reg_flow_old: "regFlowOld", // P1: Send a new code for an email sign-up older than 15 minutes
   platform_admin_locked: "platformAdminLocked",
   passkey_invalid: "passkeyFailed",
   factor_required: "factorNeeded",

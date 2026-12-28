@@ -54,6 +54,10 @@ export const APPLY_TEXT = Object.freeze({
   sendEnquiry: ["Send", "పంపండి", "भेजें"],
   sending: ["Sending...", "పంపుతోంది...", "भेजा जा रहा है..."],
   checking: ["Checking...", "తనిఖీ చేస్తోంది...", "जाँच हो रही है..."],
+  // P1 (2026-12-28, D9, D10): the free API may be asleep when the page first asks it something; never "not available"
+  wakeUp: ["MedBridge is waking up. This can take up to a minute.", "MedBridge మేల్కొంటోంది. దీనికి ఒక నిమిషం వరకు పట్టవచ్చు.", "MedBridge जाग रहा है। इसमें एक मिनट तक लग सकता है।"],
+  wakeFailed: ["MedBridge did not answer yet. Please press Try again.", "MedBridge ఇంకా స్పందించలేదు. దయచేసి మళ్ళీ ప్రయత్నించండి నొక్కండి.", "MedBridge ने अभी जवाब नहीं दिया। कृपया फिर से कोशिश करें दबाएँ।"],
+  wakeRetry: ["Try again", "మళ్ళీ ప్రయత్నించండి", "फिर से कोशिश करें"],
   closed: [
     "Online applications are not open yet. Please check this page again soon.",
     "ఆన్‌లైన్ దరఖాస్తులు ఇంకా తెరవలేదు. దయచేసి త్వరలో ఈ పేజీని మళ్ళీ చూడండి.",

@@ -71,16 +71,21 @@ describe("open pilot sign-in words", () => {
     await api.googleStart(true, "");
     await api.googleStart(false, "");
     await api.registerStart("a@example.test", "pw-0123456789", "A", "", true);
-    expect(sent.map((s) => s.body.turnstile ?? null)).toEqual([null, "tok-1", null, "tok-1"]);
+    // P1 (D2, 2026-12-28): a Cloudflare token is single use, so the step that sends it spends it; the register step
+    // after it carries no token until the widget gives a new one (4a35085 sent the spent "tok-1" again here)
+    expect(sent.map((s) => s.body.turnstile ?? null)).toEqual([null, "tok-1", null, null]);
+    setTurnstileToken("tok-2");
+    await api.registerStart("a@example.test", "pw-0123456789", "A", "", true);
+    expect(sent.at(-1)!.body.turnstile).toBe("tok-2");
   });
 });
 
 describe("Turnstile box (optional)", () => {
   it("shows nothing without a site key or when the server does not ask", async () => {
-    await mount(createElement(TurnstileBox, { needed: true, lang: "en", label: "Check", siteKey: "" }));
+    await mount(createElement(TurnstileBox, { needed: true, lang: "en", words: { label: "Check", checking: "Checking", failed: "Failed", tryAgain: "Try again" }, siteKey: "" }));
     expect(q("auth-turnstile")).toBeNull();
     act(() => root?.unmount());
-    await mount(createElement(TurnstileBox, { needed: false, lang: "en", label: "Check", siteKey: "1x00000000000000000000AA" }));
+    await mount(createElement(TurnstileBox, { needed: false, lang: "en", words: { label: "Check", checking: "Checking", failed: "Failed", tryAgain: "Try again" }, siteKey: "1x00000000000000000000AA" }));
     expect(q("auth-turnstile")).toBeNull();
     expect(document.querySelector("script[src*='challenges.cloudflare.com']")).toBeNull();
   });
@@ -90,7 +95,7 @@ describe("Turnstile box (optional)", () => {
     (window as { turnstile?: unknown }).turnstile = { render, remove: vi.fn() };
     const sent: Record<string, unknown>[] = [];
     const api = httpAccounts({ request: async (_m: string, _p: string, body?: unknown) => (sent.push(body as Record<string, unknown>), { auth_url: "https://accounts.google.com/x" }) } as never);
-    await mount(createElement(TurnstileBox, { needed: true, lang: "te", label: "Check", siteKey: "1x00000000000000000000AA" }));
+    await mount(createElement(TurnstileBox, { needed: true, lang: "te", words: { label: "Check", checking: "Checking", failed: "Failed", tryAgain: "Try again" }, siteKey: "1x00000000000000000000AA" }));
     expect(q("auth-turnstile")).not.toBeNull();
     expect(render).toHaveBeenCalledTimes(1);
     expect((render.mock.calls[0][1] as unknown as { sitekey: string; language: string }).sitekey).toBe("1x00000000000000000000AA");

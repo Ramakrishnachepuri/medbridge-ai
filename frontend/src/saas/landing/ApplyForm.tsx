@@ -10,6 +10,8 @@ import { INPUT, LABEL } from "../ds/tokens";
 import { type Lang } from "../shell/i18n";
 import { LegalLinks } from "../legal/LegalView";
 import { READ_TIMEOUT_MS, safeFetch } from "../networkError";
+import { ApiError } from "../types";
+import { withWake } from "../wake";
 import { type ApplyKey, type ApplyKind, CLINIC_FIELDS, DOCTOR_FIELDS, FIELD_LABEL, OPTIONAL, ap, applyBody, applyErrorKey, applyProblems } from "./applyText";
 
 const API = ((import.meta.env.VITE_API_BASE as string | undefined) ?? "").trim().replace(/\/+$/, "");
@@ -27,21 +29,38 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
   const [err, setErr] = useState<ApplyKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  // P1 (2026-12-28, D10): while the free API wakes, its first answer may be a gateway page, no connection or no answer
+  // in time. That used to read as "applications are closed" (and hid Apply with Google and with email). Now the page
+  // says MedBridge is waking up and tries again (wake.ts, about a minute), then offers Try again. Only a real answer
+  // (JSON options, or a 404 for a server without them) decides open or closed.
+  const [wake, setWake] = useState<"no" | "waking" | "failed">("no");
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    f(`${API}/api/v2/auth/options`, { credentials: "omit" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((o: { applications?: Record<string, boolean>; professional_onboarding?: boolean; google?: { enabled?: boolean } } | null) => {
+    type Opts = { applications?: Record<string, boolean>; professional_onboarding?: boolean; google?: { enabled?: boolean } } | null;
+    const ask = async (): Promise<Opts> => {
+      const r = await f(`${API}/api/v2/auth/options`, { credentials: "omit" });
+      if (r.status >= 500) throw new ApiError(r.status, "unavailable", "");
+      if (!r.ok) return null; // the server answered: not offered here
+      try {
+        return (await r.json()) as Opts;
+      } catch {
+        throw new ApiError(r.status, "unavailable", ""); // a host page instead of MedBridge's answer: still waking
+      }
+    };
+    withWake(ask, { live: () => live, onWaking: () => live && setWake("waking") })
+      .then((o) => {
         if (!live) return;
+        setWake("no");
         setWithGoogle(o?.professional_onboarding === true && o?.google?.enabled === true);
         setOpen(o?.applications?.[kind] === true);
       })
-      .catch(() => live && setOpen(false));
+      .catch(() => live && setWake("failed"));
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per form
-  }, [kind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per form (and per Try again)
+  }, [kind, round]);
   useEffect(() => {
     document.title = `MedBridge: ${ap("en", kind === "doctor" ? "workTitle" : "partnerTitle")}`;
     window.scrollTo({ top: 0 });
@@ -87,7 +106,14 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
         </div>
         <h1 className="mb-2 mt-3 text-center text-[24px] font-bold text-[#1f1f22]" data-testid="apply-title">{t(kind === "doctor" ? "workTitle" : "partnerTitle")}</h1>
         <p className="mb-4 mt-0 text-center text-[15.5px] text-[#5f6166]">{t(kind === "doctor" ? "workIntro" : "partnerIntro")}</p>
-        {open === null ? <p className="m-0 text-center text-[15px] text-[#5f6166]" role="status" data-testid="apply-checking">{t("checking")}</p> : null}
+        {open === null && wake !== "failed" ? <p className="m-0 text-center text-[15px] text-[#5f6166]" role="status" data-testid="apply-checking">{t("checking")}</p> : null}
+        {open === null && wake === "waking" ? <p className="mb-0 mt-2 text-center text-[15px] text-[#5f6166]" role="status" aria-live="polite" data-testid="apply-waking">{t("wakeUp")}</p> : null}
+        {open === null && wake === "failed" ? (
+          <div className="grid gap-3" data-testid="apply-wake-failed">
+            <Note icon="alert">{t("wakeFailed")}</Note>
+            <Button onClick={() => (setWake("waking"), setRound((x) => x + 1))} testId="apply-wake-retry">{t("wakeRetry")}</Button>
+          </div>
+        ) : null}
         {withGoogle && !done ? (
           <div className="mb-4 grid gap-2 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="apply-google">
             <p className="m-0 text-[15px] text-[#5f6166]">{t("googleLead")}</p>
