@@ -117,7 +117,7 @@ test("a reload and normal navigation keep the person signed in; no token in any 
   const seen = collectTokens(page);
   const asked: { url: string; origin: string | null; csrf: string | null }[] = [];
   page.on("request", async (r) => {
-    if (/\/api\/v2\/auth\/(session|refresh)$/.test(r.url())) asked.push({ url: r.url(), origin: await r.headerValue("origin"), csrf: await r.headerValue("x-mb-csrf") });
+    if (/\/api\/v2\/auth\/(session|refresh|resume)$/.test(r.url())) asked.push({ url: r.url(), origin: await r.headerValue("origin"), csrf: await r.headerValue("x-mb-csrf") });
   });
   await signInAtRoot(page, ASHA);
   expect(new URL(page.url()).pathname).toBe("/patient.html");
@@ -133,8 +133,9 @@ test("a reload and normal navigation keep the person signed in; no token in any 
   await expect(page.getByTestId("ws-patient")).toBeVisible();
   await expect(page.getByTestId("review-signin")).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe("/patient.html");
-  // the reload asked for the CSRF value from the web origin, then refreshed with it (one rotation)
-  const boot = asked.filter((a) => a.url.endsWith("/auth/session"));
+  // the reload resumed from the web origin (login latency, 2026-12-27: one /auth/resume call does the /auth/session
+  // Origin check and one rotation; /auth/refresh, when used, still carries the CSRF header)
+  const boot = asked.filter((a) => a.url.endsWith("/auth/resume"));
   expect(boot.length).toBeGreaterThan(0);
   for (const a of asked) expect(a.origin).toBe(WEB);
   for (const a of asked.filter((x) => x.url.endsWith("/auth/refresh"))) expect(a.csrf).toBeTruthy();

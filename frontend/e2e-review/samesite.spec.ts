@@ -58,7 +58,8 @@ test("reload, address bar and site root: same origin keeps every browser signed 
   const answers: { path: string; status: number; error?: string }[] = [];
   page.on("response", async (res) => {
     const p = new URL(res.url()).pathname;
-    if (p === "/api/v2/auth/session" || p === "/api/v2/auth/refresh") answers.push({ path: p, status: res.status(), error: ((await res.json().catch(() => ({}))) as { error?: string }).error });
+    // login latency (2026-12-27): /auth/resume is the page's one-call bootstrap (the /auth/session Origin rule + the refresh)
+    if (p === "/api/v2/auth/session" || p === "/api/v2/auth/refresh" || p === "/api/v2/auth/resume") answers.push({ path: p, status: res.status(), error: ((await res.json().catch(() => ({}))) as { error?: string }).error });
   });
   await signInAtRoot(page, ASHA);
   expect(new URL(page.url()).pathname).toBe("/patient.html");
@@ -82,7 +83,7 @@ test("reload, address bar and site root: same origin keeps every browser signed 
     await reloadAndSettle(page);
     await expect(page.getByTestId("review-signin").or(page.getByTestId("review-common-signin").getByTestId("review-email"))).toBeVisible();
     await expect(page.getByTestId("ws-header")).toHaveCount(0);
-    const boot = answers.filter((a) => a.path === "/api/v2/auth/session");
+    const boot = answers.filter((a) => a.path === "/api/v2/auth/session" || a.path === "/api/v2/auth/resume");
     expect(boot.length).toBeGreaterThan(0);
     for (const a of boot) expect(a).toMatchObject({ status: 401, error: "no_session" });
     return;
@@ -95,7 +96,7 @@ test("reload, address bar and site root: same origin keeps every browser signed 
   expect(new URL(page.url()).pathname).toBe("/patient.html");
   const c2 = await refreshCookie(context);
   expect(c2!.value).not.toBe(c1!.value); // the reload rotated the refresh token
-  expect(answers.map((a) => a.path)).toContain("/api/v2/auth/session");
+  expect(answers.map((a) => a.path)).toContain("/api/v2/auth/resume");
   for (const a of answers) expect(a.status).toBe(200);
   await page.goto("/patient.html");
   await expect(page.getByTestId("ws-header")).toBeVisible({ timeout: 30_000 });
