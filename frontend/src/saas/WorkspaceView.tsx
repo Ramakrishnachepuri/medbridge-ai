@@ -55,7 +55,7 @@ const QUEUE_ROLES = ["front_desk", "tenant_admin", "doctor_assistant"];
 /** Where Accept on a clinic invitation goes: the accepted role's own page, or this page again. Tests pass a fake. */
 const browserGo = { assign: (href: string) => window.location.assign(href), reload: () => window.location.reload() };
 
-export function NoAccess({ ws, client, go = browserGo, me }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void }; me?: Pick<Me, "memberships"> }) {
+export function NoAccess({ ws, client, go = browserGo, me, onSignOut }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void }; me?: Pick<Me, "memberships">; onSignOut?: () => void }) {
   // M10 final: a doctor invited as staff creates the account on admin.html; once they accept the clinic's doctor
   // invitation here, doctor.html opens (admin.html is not their workspace) instead of reloading this page.
   const accepted = (role: string) => {
@@ -72,6 +72,13 @@ export function NoAccess({ ws, client, go = browserGo, me }: { ws: string; clien
   const [onboarding, setOnboarding] = useState<boolean | null>(onboardingApi ? null : false);
   return (
     <div className="grid gap-3" data-testid="ws-no-access" data-waiting={waiting ?? "loading"}>
+      {/* Pilot UAT-15 (2026-12-28): this page (an applicant's application, or a workspace the account has no access to)
+          has no workspace header, so it offers Sign out itself; before, the only way out was closing the browser */}
+      {onSignOut ? (
+        <div className="flex justify-end">
+          <button type="button" className={btnSecondary} onClick={onSignOut} data-testid="ws-no-access-signout">{ts(storedLang() ?? "en", "signOut")}</button>
+        </div>
+      ) : null}
       {onboardingApi ? <Onboarding api={onboardingApi} onAvailable={setOnboarding} /> : null}
       {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} onCount={setWaiting} /> : null}
       {waiting === 0 && onboarding === false ? <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice> : null}
@@ -231,6 +238,11 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const [pidSel, setPidSel] = useState<string | null>(null);
   const [rightsNotice, setRightsNotice] = useState<string | null>(null); // M9 restore WP-D: what a delete did, shown after the list reloads
   const rightsRef = useReveal<HTMLParagraphElement>(rightsNotice); // M10 Phase 1: brought into view (the delete was pressed at the foot of Privacy)
+  // Pilot UAT-11 (owner, 2026-12-28): a new patient must save a first profile before any other screen can show (every
+  // patient screen is about one person). The menu buttons used to change the tab behind the form, so nothing on the
+  // screen changed. Now a press says why, each time (a counter, so the same words are revealed again).
+  const [gateSeq, setGateSeq] = useState(0);
+  const gateRef = useReveal<HTMLParagraphElement>(gateSeq || null);
   const [fallbackErr, setFallbackErr] = useState<string | null>(null);
   const [clinOn, setClinOn] = useState<boolean | null>(null);
   const [medRef, setMedRef] = useState(false);
@@ -300,12 +312,14 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     return adminOn ? navFor("platform_admin", roles, lang) : keep(["home", ...(roles.includes("platform_admin") ? ["members"] : [])]);
   }, [probed, shellWs, clinOn, ptOn, adminOn, roles, lang, client.clinical]);
 
-  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} me={me} />;
+  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} me={me} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} />;
   // M9 restore WP-P: the chosen person (own profile first), else the first profile the home lists.
   const pid = (pidSel && people?.some((p) => p.id === pidSel) ? pidSel : people?.[0]?.id) ?? home?.profiles?.[0]?.id;
   const pname = people?.find((p) => p.id === pid)?.name ?? home?.profiles?.[0]?.name ?? "";
   const empty = (id: string) => tabText(shellWs, id, lang)?.empty ?? "";
   const show = (id: string) => tab === id && items.some((n) => n.id === id);
+  // Pilot UAT-11: the first-profile form is the only screen until it is saved (Sign out is not a menu item and stays usable)
+  const firstProfileGate = Boolean(home && probed && shellWs === "patient" && ptOn && client.patient && people && people.length === 0 && client.restore);
   // CI #166 a2: the Medical reference button used to appear only once the clinical probe answered, so the
   // top bar changed under the doctor's first click (on a desktop the context row wrapped, the bar grew and
   // Sign out moved down). Its place is now kept from the first frame: while the probe is out the same box
@@ -364,7 +378,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onTenant={(id) => (setProbed(false), setTenant(id), go(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
       items={items}
       tab={tab}
-      onTab={(t) => go(t)}
+      onTab={(t) => (firstProfileGate ? setGateSeq((n) => n + 1) : go(t))}
       navKey={navKey}
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
@@ -419,7 +433,12 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
         <p ref={rightsRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-[#eaf5ef] p-3 text-[15px] text-[#245a3f] outline-none ${REVEAL_MARGIN}`} role="status" data-testid="dr-notice">{rightsNotice}</p>
       ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && people && people.length === 0 && client.restore ? (
-        <FirstProfile lang={lang} onDone={(id) => (setPidSel(id), void load())} />
+        <>
+          {gateSeq ? (
+            <p key={gateSeq} ref={gateRef} tabIndex={-1} className={`m-0 rounded-[10px] border-2 border-brand-600 bg-brand-50 p-3 text-[16px] font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${REVEAL_MARGIN}`} role="alert" data-testid="prof-first-gate">{rt(lang, "prof_first_gate")}</p>
+          ) : null}
+          <FirstProfile lang={lang} onDone={(id) => (setGateSeq(0), setPidSel(id), void load())} />
+        </>
       ) : null}
       {home && probed && shellWs === "patient" && ptOn && client.patient && pid ? (
         <>

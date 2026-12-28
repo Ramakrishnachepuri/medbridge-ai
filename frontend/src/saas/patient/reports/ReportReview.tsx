@@ -66,13 +66,14 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
       {draft.ocrConfidence !== null ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="rep-ocr-note">{t("review_ocr_note", { conf: draft.ocrConfidence })}</p> : null}
       {formErr ? <p ref={errRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none ${REVEAL_MARGIN}`} role="alert" data-testid="rep-review-error">{formErr}</p> : null}
       <div className="grid gap-2 md:grid-cols-2">
-        <label className="grid gap-1 text-[15px] font-semibold">
+        {/* Pilot UAT-13: content-start, so the date's check line or error never stretches the Lab box beside it */}
+        <label className="grid content-start gap-1 text-[15px] font-semibold">
           {t("r_date")}
           <input type="date" max={todayIndia()} className={input} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={!!errors.date} data-testid="rv-date" />
           {draft.dateUncertain && draft.dateRaw ? <span className="font-normal text-[#6b4600]">{t("r_date_check", { raw: draft.dateRaw })}</span> : null}
           {err("date")}
         </label>
-        <label className="grid gap-1 text-[15px] font-semibold">
+        <label className="grid content-start gap-1 text-[15px] font-semibold">
           {t("r_lab")} ({t("optional")})
           <input className={input} value={lab} maxLength={120} onChange={(e) => setLab(e.target.value)} data-testid="rv-lab" />
         </label>

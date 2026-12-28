@@ -234,13 +234,26 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       live = false;
     };
   }, [client]);
+  // M9 WP-O: sign-out also works offline (the in-memory token is dropped even when the logout call cannot reach
+  // the API) and clears every Cache Storage entry and the offline memory. Pilot UAT-14: also from the pilot notice.
+  const signOut = async () => {
+    try {
+      await client.signOut();
+    } catch {
+      /* offline: signed out on this device */
+    } finally {
+      await clearOfflineData();
+      setAtMfa(false);
+      setMe(null);
+    }
+  };
   // admin.html#clinic or #platform (fixed values only) opens that admin section first.
   const [section] = useState(() => (ws === "admin" ? adminSectionFrom(window.location.hash) : undefined));
   if (me && me.workspaces.includes(ws)) {
     // M7: the shell draws its own header and main region; Switch workspace stays in this page and
     // moves the address to the allowlisted page of the chosen workspace (same session, nothing stored).
     return (
-      <PilotGate client={client}>
+      <PilotGate client={client} onSignOut={() => void signOut()}>
       <AccountSecurityCtx.Provider value={security}>
         {/* M10 Phase 2a (FR-19): consent changes, export and account changes ask "Confirm it is you", then retry */}
         <StepUpHost target={client} security={security} />
@@ -255,19 +268,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
             window.history.replaceState(null, "", __REVIEW_ENV__ ? hrefFor(d) : `.${hrefFor(d)}`);
             if (__REVIEW_ENV__) document.title = `MedBridge review: ${DEST_TITLE[d.id]} workspace`;
           }}
-          onSignOut={async () => {
-            // M9 WP-O: sign-out also works offline (the in-memory token is dropped even when the logout
-            // call cannot reach the API) and clears every Cache Storage entry and the offline memory.
-            try {
-              await client.signOut();
-            } catch {
-              /* offline: signed out on this device */
-            } finally {
-              await clearOfflineData();
-              setAtMfa(false);
-              setMe(null);
-            }
-          }}
+          onSignOut={signOut}
         />
         </IntegrationsCtx.Provider>
       </AccountSecurityCtx.Provider>
@@ -293,8 +294,8 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
       ) : (
         // open pilot (2026-12-27): a role-less pilot account (a doctor or clinic applicant) reads and accepts the
         // pilot notice before its application opens too, as a workspace does (the API refuses /me/invitations first)
-        <PilotGate client={client}>
-          <NoAccess ws={ws} client={client} me={me} />
+        <PilotGate client={client} onSignOut={() => void signOut()}>
+          <NoAccess ws={ws} client={client} me={me} onSignOut={() => void signOut()} />
         </PilotGate>
       )}
     </main>

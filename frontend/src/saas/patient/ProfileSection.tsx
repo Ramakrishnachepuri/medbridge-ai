@@ -89,10 +89,13 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
         </div>
       ) : null}
       <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_name")}</span><input className={input} value={f.name} maxLength={60} aria-invalid={!!errs.name} onChange={(e) => setF({ ...f, name: e.target.value })} data-testid="prof-name" />{err("name")}</label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => { const dob = e.target.value; const a = computedAge(dob); setF({ ...f, dob, age: a !== null ? a : f.age }); }} data-testid="prof-dob" />
-          {age !== null ? <span id="prof-age-from-dob" className="text-[14px] text-muted" data-testid="prof-age-from-dob">{v1(lang, "age_from_dob", { n: age })}</span> : null}{err("dob")}</label>
-        <label className="grid gap-1"><span className="font-semibold">{rt(lang, "prof_or_age")}</span>{/* M16 UAT-01: filled in and read-only while the date of birth is valid; typed by hand only without one */}
+      {/* Pilot UAT-12 (owner, 2026-12-28): the two boxes of a row share its tracks (subgrid: label, box, help), so a
+          date of birth's help line or a label on two lines never stretches the other box; content-start keeps the
+          boxes at their own height where the columns stack (phones) or subgrid is missing. */}
+      <div className={PAIR3}>
+        <label className={CELL3}><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => { const dob = e.target.value; const a = computedAge(dob); setF({ ...f, dob, age: a !== null ? a : f.age }); }} data-testid="prof-dob" />
+          {age !== null || errs.dob ? <span className="grid content-start gap-1">{age !== null ? <span id="prof-age-from-dob" className="text-[14px] text-muted" data-testid="prof-age-from-dob">{v1(lang, "age_from_dob", { n: age })}</span> : null}{err("dob")}</span> : null}</label>
+        <label className={CELL3}><span className="font-semibold">{rt(lang, "prof_or_age")}</span>{/* M16 UAT-01: filled in and read-only while the date of birth is valid; typed by hand only without one */}
           <input inputMode="numeric" className={`${input}${age !== null ? " bg-[#f6f4f5]" : ""}`} value={age !== null ? String(age) : (f.age ?? "")} readOnly={age !== null} aria-readonly={age !== null} aria-describedby={age !== null ? "prof-age-from-dob" : undefined} aria-invalid={!!errs.age} onChange={(e) => age === null && setF({ ...f, age: e.target.value.trim() === "" ? null : Number(e.target.value) })} data-testid="prof-age" data-from-dob={age !== null ? "true" : "false"} />{err("age")}</label>
       </div>
       <p className="m-0 text-[14px] text-muted">{rt(lang, "prof_dob_wins")}</p>
@@ -102,12 +105,12 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
             {RELATIONSHIPS.filter((r) => r !== "self").map((r) => <option key={r} value={r}>{v1(lang, `rel_${r}` as Key)}</option>)}
           </select>{err("relationship")}</label>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_language")}</span>
+      <div className={PAIR2}>
+        <label className={CELL2}><span className="font-semibold">{v1(lang, "f_language")}</span>
           <select className={input} value={f.language} onChange={(e) => setF({ ...f, language: e.target.value as Lang })} data-testid="prof-language">
             <option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option>
           </select></label>
-        <label className="grid gap-1"><span className="font-semibold">{v1(lang, "f_sex")} {opt}</span>
+        <label className={CELL2}><span className="font-semibold">{v1(lang, "f_sex")} {opt}</span>
           <select className={input} value={f.sex} onChange={(e) => setF({ ...f, sex: e.target.value as ProfileIn["sex"] })} data-testid="prof-sex">
             <option value="">{v1(lang, "sex_unset")}</option><option value="female">{v1(lang, "sex_female")}</option><option value="male">{v1(lang, "sex_male")}</option><option value="other">{v1(lang, "sex_other")}</option>
           </select></label>
@@ -126,6 +129,13 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
 }
 
 /** First sign-in with no profile: make one (records start empty). */
+/** Pilot UAT-12: two fields side by side from the sm width, each label using the row's own tracks (label, box and,
+ * for PAIR3, a help or error line), so both boxes keep one height and their tops line up whatever the words. */
+const PAIR3 = "grid gap-3 sm:grid-cols-2 sm:grid-rows-[auto_auto_auto] sm:gap-y-1";
+const CELL3 = "grid content-start gap-1 sm:row-span-3 sm:grid-rows-subgrid";
+const PAIR2 = "grid gap-3 sm:grid-cols-2 sm:grid-rows-[auto_auto] sm:gap-y-1";
+const CELL2 = "grid content-start gap-1 sm:row-span-2 sm:grid-rows-subgrid";
+
 export function FirstProfile({ lang, onDone }: { lang: Lang; onDone: (id: string) => void }) {
   const api = useContext(RestoreCtx);
   if (!api) return null;

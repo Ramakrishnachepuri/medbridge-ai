@@ -1247,16 +1247,19 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Add hours")}</h3>
       <p className="m-0 text-[14px] text-[#5f6166]" data-testid="sched-one-step">{ax(lang, "Saving hours opens their times for booking at once, for the weeks chosen above.")}</p>
       {editing ? <p className="m-0 text-[15px] font-semibold text-[#800020]" data-testid="sched-editing">{ax(lang, "Editing this session. Save changes to move its open times.")}</p> : null}
+      {/* Pilot UAT-16 (2026-12-28 audit): two columns up to the lg width (at tablet width four columns left the From and
+          To boxes about 96 px wide, cutting "12:00 PM"), and content-end so a label on two lines ("Length of each
+          visit") never stretches or lowers the box beside it */}
       <form
         ref={formRef}
-        className={`grid gap-2 ${ROWBOX} sm:grid-cols-4`}
+        className={`grid gap-2 ${ROWBOX} sm:grid-cols-2 lg:grid-cols-4`}
         onSubmit={(e) => {
           e.preventDefault();
           void run(saveHours, done, "sched-form");
         }}
         data-testid="sched-form"
       >
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Doctor")}
           <select className={input} value={f.doctor_id} onChange={(e) => setF({ ...f, doctor_id: e.target.value })} data-testid="sched-doctor">
             {doctors.map((d) => (
@@ -1266,7 +1269,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Day")}
           <select className={input} value={f.weekday} onChange={(e) => setF({ ...f, weekday: Number(e.target.value) })} data-testid="sched-day">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -1276,15 +1279,15 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "From")}
           <input type="time" className={input} value={f.start_local} onChange={(e) => setF({ ...f, start_local: e.target.value })} data-testid="sched-start" />
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "To")}
           <input type="time" className={input} value={f.end_local} onChange={(e) => setF({ ...f, end_local: e.target.value })} data-testid="sched-end" />
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Length of each visit")}
           <select className={input} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => (
@@ -1294,7 +1297,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-[14px] font-semibold text-[#38363a]">
+        <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Fee (₹)")}
           <input className={input} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-describedby="sched-fee-hint" data-testid="sched-fee" />
         </label>
@@ -1302,8 +1305,8 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
           {editing ? ax(lang, "Save changes") : ax(lang, "Add video session")}
         </button>
         {editing ? <button type="button" className={`${bQuiet} self-end`} onClick={() => (setEditing(null), setF(blank))} data-testid="sched-edit-cancel">{ax(lang, "Cancel")}</button> : null}
-        <p className="m-0 text-[14px] font-normal text-[#5f6166] sm:col-span-4" id="sched-fee-hint">{ax(lang, "Leave the fee empty if there is none yet. Patients then see: Fee not set by the clinic yet.")}</p>
-        <div className="sm:col-span-4">{here("sched-form")}</div>
+        <p className="m-0 text-[14px] font-normal text-[#5f6166] col-span-full" id="sched-fee-hint">{ax(lang, "Leave the fee empty if there is none yet. Patients then see: Fee not set by the clinic yet.")}</p>
+        <div className="col-span-full">{here("sched-form")}</div>
       </form>
       <h3 className="m-0 mt-1 text-[18px] font-bold">{ax(lang, "Days off")}</h3>
       <ul className="m-0 grid list-none gap-2.5 p-0">

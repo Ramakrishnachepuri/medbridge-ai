@@ -214,11 +214,17 @@ def test_register_by_google_and_email_then_sign_in_with_a_code(prod_db, monkeypa
         assert ok.status_code == 201, ok.text
         h = _signin(c, box, NEW)
         assert c.post("/api/v2/me/pilot/accept", json={"version": NOTICE_VERSION}, headers=h).status_code == 200
-        # Google registration (test double), then Continue with Google asks for the emailed code too
+        # Google registration (test double): pilot UAT-10, the first session also needs the emailed code
         r = c.post("/api/v2/auth/google/start", json={"accept_terms": True})
         bind = cookie_from(r, "mb_goidc")
         code, state = g.authorize(r.json()["auth_url"], sub="code-g-1", email="code.google@example.test", name="G Person")
-        assert c.post("/api/v2/auth/google/callback", json={"code": code, "state": state}, headers={"Cookie": f"mb_goidc={bind}"}).status_code == 201
+        first = c.post("/api/v2/auth/google/callback", json={"code": code, "state": state}, headers={"Cookie": f"mb_goidc={bind}"})
+        assert first.status_code == 200 and first.json()["step"] == "verify" and first.json()["methods"] == ["email_code"], first.text
+        assert "access_token" not in first.json()
+        assert c.post("/api/v2/auth/login/email-code", json={"flow_id": first.json()["flow_id"]}).status_code == 200
+        v = c.post("/api/v2/auth/login/verify", json={"flow_id": first.json()["flow_id"], "method": "email_code", "code": _code(box, "code.google@example.test")})
+        assert v.status_code == 200 and v.json()["aal"] == "aal2", v.text
+        # then a later Continue with Google asks for the emailed code too
         r = c.post("/api/v2/auth/google/start", json={"accept_terms": False})
         bind = cookie_from(r, "mb_goidc")
         code, state = g.authorize(r.json()["auth_url"], sub="code-g-1", email="code.google@example.test", name="G Person")
@@ -483,7 +489,9 @@ def test_no_platform_admin_by_sign_up_invitation_or_google_and_access_stays_by_r
             r = c.post("/api/v2/auth/google/start", json={"accept_terms": True, **({"intent": intent} if intent else {})})
             bind = cookie_from(r, "mb_goidc")
             code, state = g.authorize(r.json()["auth_url"], sub=sub, email=email, name="X")
-            assert c.post("/api/v2/auth/google/callback", json={"code": code, "state": state}, headers={"Cookie": f"mb_goidc={bind}"}).status_code == 201
+            # pilot UAT-10: the new Google account is made, and its first session waits for the emailed code
+            step = c.post("/api/v2/auth/google/callback", json={"code": code, "state": state}, headers={"Cookie": f"mb_goidc={bind}"})
+            assert step.status_code == 200 and step.json()["step"] == "verify" and step.json()["methods"] == ["email_code"], step.text
         with _db(prod_db) as conn:
             admins = sorted(r[0] for r in conn.execute("SELECT u.email FROM mb.memberships m JOIN mb.users u ON u.id = m.user_id WHERE m.role_code = 'platform_admin'").fetchall())
             roles = dict(

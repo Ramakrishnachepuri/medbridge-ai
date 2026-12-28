@@ -1531,7 +1531,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
                 P._audit(cur, "login.google", None, "success", {"applicant": intent})
             uid = create_patient_account(email, claims["name"], None, claims, "applicant", ip)
-            return session(uid, device_label, ip, "aal1", "google", True, request, 201)
+            return new_google_session(uid, device_label, ip, request)
         if not F.accounts and (F.patient_test_open or F.pilot_open) and not invite.strip() and intent not in ("doctor", "clinic") and F.patient_signup_allows(email):
             # M14: the production patient sign-up test window (allow-listed address only; Google verified the email)
             with tx("mb_auth") as cur:
@@ -1539,7 +1539,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     raise fail("terms_required", 422, "Please agree to the Terms and Privacy notice to create an account.")
                 P._audit(cur, "login.google", None, "success", {"pilot": True} if F.pilot_open else {"patient_signup_window": True})
             uid = create_patient_account(email, claims["name"], None, claims, "patient", ip)
-            return session(uid, device_label, ip, "aal1", "google", True, request, 201)
+            return new_google_session(uid, device_label, ip, request)
         with tx("mb_auth") as cur:
             inv = invite_ok(cur, invite, email)
             staff_link = staff_links and bool(inv) and kind_of(inv["extra"]) == "staff"  # M15: a member invitation link
@@ -1554,6 +1554,18 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             if inv:
                 cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE id = %s", (inv["id"],))
         uid = create_patient_account(email, claims["name"], None, claims, kind, ip)
+        return new_google_session(uid, device_label, ip, request)
+
+    def new_google_session(uid: str, device_label: str, ip: str, request: Request) -> JSONResponse:
+        """A new account made by Continue with Google (patient, applicant or invited member).
+        Pilot UAT-10 (owner, 2026-12-28): with SAAS_FLAG_EMAIL_CODE_SIGNIN on, the agreed rule is an emailed code for
+        every sign-in in all five workspaces, and the owner was told a new Google account also gets one
+        (LIVE-VERIFY-PILOT steps 16 and 17). Before this fix the first Google session opened the workspace at
+        once (aal1, no code), and only the second sign-in asked for the code. Now the new account goes through
+        the same second step as every later Google sign-in (after_first_factor: step verify, email_code); the
+        account itself is made first (Google verified the address), exactly as before. Flag off: unchanged."""
+        if F.email_code_signin:
+            return after_first_factor(uid, "google", device_label, ip, request)
         return session(uid, device_label, ip, "aal1", "google", True, request, 201)
 
     # ---------------------------------------- Continue with Google by redirect (OIDC code + PKCE + state + nonce)

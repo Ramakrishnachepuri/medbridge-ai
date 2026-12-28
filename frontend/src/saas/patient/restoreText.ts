@@ -41,6 +41,7 @@ export const RT = {
   prof_dob_wins: { en: "When both are given, the date of birth is used.", te: "రెండూ ఇస్తే, పుట్టిన తేదీనే వాడతాం.", hi: "दोनों देने पर जन्म की तारीख ही ली जाती है।" },
   prof_in_india: { en: "Lives in India (doctor visits online are only for people in India)", te: "భారత్‌లో ఉంటారు (ఆన్‌లైన్ డాక్టర్ విజిట్లు భారత్‌లో ఉన్నవారికే)", hi: "भारत में रहते हैं (ऑनलाइन डॉक्टर विज़िट सिर्फ़ भारत में रहने वालों के लिए)" },
   prof_first_title: { en: "Make your profile to start", te: "మొదలుపెట్టడానికి మీ ప్రొఫైల్ తయారుచేయండి", hi: "शुरू करने के लिए अपनी प्रोफ़ाइल बनाएँ" },
+  prof_first_gate: { en: "Please save your profile first. Then you can open the other parts of MedBridge.", te: "ముందుగా మీ ప్రొఫైల్ సేవ్ చేయండి. తర్వాత MedBridge లోని ఇతర భాగాలు తెరవగలరు.", hi: "पहले अपनी प्रोफ़ाइल सेव करें। उसके बाद आप MedBridge के दूसरे हिस्से खोल सकते हैं।" },
   prof_first_intro: { en: "Your records start empty. Only you decide who can see them.", te: "మీ రికార్డులు ఖాళీగా మొదలవుతాయి. వాటిని ఎవరు చూడాలో మీరే నిర్ణయిస్తారు.", hi: "आपके रिकॉर्ड ख़ाली से शुरू होते हैं। कौन देख सकता है, यह सिर्फ़ आप तय करते हैं।" },
   prof_showing: { en: "Showing records for", te: "ఎవరి రికార్డులు చూపిస్తున్నాం", hi: "किसके रिकॉर्ड दिख रहे हैं" },
   prof_whose: { en: "Whose profile is this?", te: "ఇది ఎవరి ప్రొఫైల్?", hi: "यह किसकी प्रोफ़ाइल है?" },
