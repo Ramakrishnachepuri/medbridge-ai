@@ -30,6 +30,7 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
   turnstile_failed: "turnstileFailed",
   codes_used_up: "codesUsedUp",
   code_wait: "codeWait",
+  code_send_failed: "codeSendFailed",
   platform_admin_locked: "platformAdminLocked",
   passkey_invalid: "passkeyFailed",
   factor_required: "factorNeeded",
@@ -40,6 +41,7 @@ const BY_CODE: Readonly<Record<string, AuthKey>> = Object.freeze({
 /** The words for an error of a sign-in or account call; `fallback` is used for a refused first step. */
 export function authErrorText(lang: Lang, e: unknown, fallback: AuthKey = "failed"): string {
   if (e instanceof ApiError) {
+    if (e.code === "timeout") return at(lang, "tooSlow"); // login latency: no answer within the 75-second limit
     if (e.status === 0 || e.code === "network") return NETWORK_MESSAGES[lang];
     const k = BY_CODE[e.code];
     if (k) return at(lang, k); // open pilot: a full pilot answers 429 with its own words
@@ -103,4 +105,9 @@ export function inviteFrom(search: string): string | undefined {
 export function inviteFromHash(hash: string): string | undefined {
   const m = /^#\/create\?t=([A-Za-z0-9_-]{16,200})$/.exec(hash);
   return m ? m[1] : undefined;
+}
+
+/** Login latency (2026-12-27): an error that a plain Try again can fix (no answer in time, or no connection). */
+export function retryable(e: unknown): boolean {
+  return e instanceof ApiError && (e.code === "timeout" || e.code === "network" || e.status === 0);
 }

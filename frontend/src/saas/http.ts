@@ -26,7 +26,13 @@ export interface Tokens {
   csrf_token: string;
   aal: string;
   mfa: "not_required" | "enrol_required" | "verify_required" | "done";
+  /** Login latency (2026-12-27): what GET /me says, sent along with a finished sign-in or a resume. */
+  me?: Me;
 }
+
+/** Login latency (2026-12-27): sign-in and session calls (POST /auth/...) wait at most this long for an answer, then
+ * say so with a clear message and a Try again button (a sleeping free API wakes in about a minute). */
+export const SIGNIN_TIMEOUT_MS = 75_000;
 
 /** The API base URL calls are made against. "" or "/" (M9 S15: the review site with the Render rewrite of
  * /api/* to the API) is the page's own origin; otherwise an absolute URL, trailing slashes removed. */
@@ -38,6 +44,8 @@ export class HttpClient implements SaasClient {
   readonly kind = "http" as const;
   private tokens: Tokens | null = null;
   private rotating: Promise<boolean> | null = null;
+  /** Login latency: the GET /me answer that came with the last sign-in or resume, used once (takeMe). */
+  private knownMe: Me | null = null;
   private resuming: Promise<boolean> | null = null;
   readonly clinical: ClinicalApi = new HttpClinical(this);
   readonly admin: AdminApi = new HttpAdmin(this);
@@ -61,6 +69,15 @@ export class HttpClient implements SaasClient {
   /** M10 Phase 2a: take the session tokens of a new sign-in call (accountsApi.ts), in memory only. */
   adopt(t: Tokens) {
     this.tokens = { access_token: t.access_token, csrf_token: t.csrf_token, aal: t.aal, mfa: t.mfa };
+    this.knownMe = t.me ?? null;
+  }
+
+  /** Login latency (2026-12-27): the GET /me answer that came with the sign-in or resume just done, once; null
+   * when there is none (the caller then asks GET /me as before). Memory only, like the tokens. */
+  takeMe(): Me | null {
+    const m = this.tokens ? this.knownMe : null;
+    this.knownMe = null;
+    return m;
   }
 
   private async call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}, retried = false, stepped = false): Promise<T> {
@@ -69,7 +86,7 @@ export class HttpClient implements SaasClient {
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
     // Only the auth endpoints send or receive the refresh cookie.
     const credentials: RequestCredentials = path.startsWith("/auth/") ? "include" : "omit";
-    const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials }, method === "GET" ? READ_TIMEOUT_MS : undefined);
+    const r = await safeFetch(`${this.base}/api/v2${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), credentials }, method === "GET" ? READ_TIMEOUT_MS : path.startsWith("/auth/") ? SIGNIN_TIMEOUT_MS : undefined);
     const json = await readJson(r);
     const data = json ?? {};
     if (r.status === 401 && !retried && this.tokens && !path.startsWith("/auth/") && (await this.refresh())) {
@@ -139,6 +156,19 @@ export class HttpClient implements SaasClient {
     this.resuming ??= this.exclusive(async () => {
       if (this.tokens) return true;
       try {
+        // Login latency (2026-12-27): one call (/auth/resume: the /auth/session Origin rule, then the same
+        // rotation as /auth/refresh, plus what GET /me says) instead of /auth/session, /auth/refresh and /me
+        const r = await this.call<Tokens>("POST", "/auth/resume");
+        this.adopt(r);
+        return true;
+      } catch (e) {
+        if (!(e instanceof ApiError && (e.status === 404 || e.status === 405))) {
+          this.tokens = null;
+          return false;
+        }
+      }
+      try {
+        // an API without /auth/resume (older release): the two calls as before
         this.tokens = await this.call<Tokens>("POST", "/auth/refresh", undefined, { "X-MB-CSRF": await this.currentCsrf() });
         return true;
       } catch {
@@ -240,6 +270,7 @@ export class HttpClient implements SaasClient {
       /* nothing left to end (no cookie), or offline */
     } finally {
       this.tokens = null;
+      this.knownMe = null;
     }
   }
 

@@ -14,8 +14,9 @@ import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import { joinIntentFrom, joinWithEmailFrom } from "./join";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
-import { authErrorText, maskEmail, passkeysSupported } from "./authErrors";
+import { authErrorText, maskEmail, passkeysSupported, retryable } from "./authErrors";
 import { at, type AuthKey } from "./authText";
+import { STILL_WORKING_MS, WARM_EVERY_MS } from "./latency";
 import { googleCredential } from "./google";
 import { TotpQr } from "./TotpQr";
 import { totpQrModules } from "./totpQrCode";
@@ -216,21 +217,69 @@ export function AuthFlow(p: AuthFlowProps) {
     titleFocus.current = false;
     focusTitleUnlessTyping();
   }, [screen]);
+  // Login latency (2026-12-27): one sign-in call at a time (a second press or Enter while one is in flight does
+  // nothing), and after a successful sign-in the buttons stay disabled until the next page opens (leaving), so a
+  // second press can never send the used flow again ("Please sign in again"). A call that got no answer in time
+  // (75 s) or no connection offers Try again, which runs the same step once more.
+  const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
+  const inFlight = useRef(false);
+  const leaving = useRef(false);
+  const [retry, setRetry] = useState<(() => void) | null>(null);
   const run = async (f: () => Promise<void>, fallback: AuthKey = "failed") => {
+    if (inFlight.current || leaving.current) return;
+    inFlight.current = true;
     setErr(null);
     setInfo(null);
+    setRetry(null);
     setBusy(true);
     try {
       await f();
     } catch (e) {
+      leaving.current = false;
       if (e instanceof ApiError && e.code === "factor_required") setNeedFactor(true);
       setErr(authErrorText(lang, e, fallback));
+      if (retryable(e)) setRetry(() => () => void run(f, fallback));
       setCode("");
       setTotp("");
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      if (!leaving.current) setBusy(false);
     }
   };
+  // which call is in flight on the code screen: a code being sent, or the code being checked
+  const [sendingNow, setSendingNow] = useState(false);
+  const sending = async (f: () => Promise<void>) => {
+    if (inFlight.current || leaving.current) return;
+    setSendingNow(true);
+    try {
+      await f();
+    } finally {
+      setSendingNow(false);
+    }
+  };
+  // "Still working" after 5 seconds of one call (a sleeping service wakes in about a minute)
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) return setSlow(false);
+    const tm = setTimeout(() => setSlow(true), STILL_WORKING_MS);
+    return () => clearTimeout(tm);
+  }, [busy]);
+  // Warm-up (login latency): one light call when the sign-in opens (wakes the API and its database while the person
+  // types), then one every 4 minutes only while the code screen is on view. Never awaited, nothing shown.
+  const warmed = useRef(false);
+  useEffect(() => {
+    if (warmed.current || !api.warm) return;
+    warmed.current = true;
+    void api.warm();
+  }, [api]);
+  const onCode = screen.s === "code";
+  useEffect(() => {
+    if (!onCode || !api.warm) return;
+    const id = setInterval(() => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") void api.warm?.();
+    }, WARM_EVERY_MS);
+    return () => clearInterval(id);
+  }, [onCode, api]);
   /** A full session (or a staff account that still has to enrol its authenticator). */
   const session = async (t: SessionTokens) => {
     p.session.adopt(t);
@@ -262,13 +311,31 @@ export function AuthFlow(p: AuthFlowProps) {
       if (linkAfterEnrol) setInfo(at(lang, "googleLinkAfterEnrol"));
       return;
     }
+    leaving.current = true; // the buttons stay disabled until the workspace opens
     await p.onSignedIn();
+  };
+  /** Ask for an emailed code. Already sent under a minute ago: no new email, and the person is told so. */
+  const sendCode = async (flowId: string, sentInfo: AuthKey | null) => {
+    const r = await api.sendEmailCode(flowId);
+    if (r && r.already_sent) setInfo(t("codeAlreadySent"));
+    else if (sentInfo) setInfo(t(sentInfo));
   };
   const result = async (r: SignInResult) => {
     if (r.kind === "session") return session(r.tokens);
     if (r.kind === "second_step") {
       const m = r.step.methods.includes("totp") ? "totp" : r.step.methods.includes("email_code") ? "email_code" : "totp";
-      if (m === "email_code" && !r.step.methods.includes("totp")) await api.sendEmailCode(r.step.flow_id);
+      if (m === "email_code" && !r.step.methods.includes("totp")) {
+        try {
+          await api.sendEmailCode(r.step.flow_id);
+        } catch (e) {
+          // the code email did not go out (or no answer): show the code screen with the reason and Send a new code,
+          // so the person can ask again at once without typing the password again; a spent budget stays here
+          if (!(e instanceof ApiError && (e.code === "code_send_failed" || e.code === "email_busy" || retryable(e)))) throw e;
+          go({ s: "code", step: r.step, method: m });
+          setErr(e instanceof ApiError && !retryable(e) ? t("codeSendFailed") : authErrorText(lang, e));
+          return;
+        }
+      }
       return go({ s: "code", step: r.step, method: m });
     }
     setLinkTicket(r.link.link_ticket || null);
@@ -351,10 +418,18 @@ export function AuthFlow(p: AuthFlowProps) {
   }, [answering?.purpose, answering?.flowId]);
   const elsewhereNote = openedElsewhere ? <div className="mb-3.5" role="status" data-testid="auth-link-elsewhere"><Note>{at(lang, "linkOpenedElsewhere")}</Note></div> : null;
 
-  const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
   const layout = (heading: AuthKey, body: React.ReactNode, testId: string, langs = false) => (
     <AuthLayout lang={lang} onLang={langs ? p.onLang : undefined} heading={t(heading)} testId={testId}>
       {body}
+      {/* login latency: progress words for screen readers too, and Try again after no answer */}
+      <p className="mb-0 mt-3 text-center text-[15px] text-[#5f6166]" role="status" aria-live="polite" data-testid="auth-still-working">
+        {busy && slow ? t("stillWorking") : ""}
+      </p>
+      {retry && !busy ? (
+        <div className="mt-3">
+          <Button kind="secondary" full onClick={retry} testId="auth-try-again">{t("tryAgain")}</Button>
+        </div>
+      ) : null}
     </AuthLayout>
   );
 
@@ -441,7 +516,7 @@ export function AuthFlow(p: AuthFlowProps) {
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-code", code.length < 6 && "needCode"]]) && void run(async () => session(await api.verifySecondStep(step.flow_id, method, code))))}>
             <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-code"))} lang={lang} autoFocus error={fErr("auth-code")} testId="auth-code" />
             <div className="mt-4">
-              <Button type="submit" full busy={busy} testId="auth-verify">{t("verify")}</Button>
+              <Button type="submit" full busy={busy} testId="auth-verify">{busy ? t(sendingNow ? "sendingCode" : "verifying") : t("verify")}</Button>
             </div>
           </form>
           {step.methods.includes("passkey") && passkeysOn ? (
@@ -451,12 +526,12 @@ export function AuthFlow(p: AuthFlowProps) {
           ) : null}
           {method === "totp" && step.methods.includes("email_code") && !staff ? (
             <div className="mt-2 text-center">
-              <LinkButton onClick={() => void run(async () => (await api.sendEmailCode(step.flow_id), go({ s: "code", step, method: "email_code" })))} testId="auth-email-code">{t("emailMeCode")}</LinkButton>
+              <LinkButton disabled={busy} onClick={() => void sending(() => run(async () => (await sendCode(step.flow_id, null), go({ s: "code", step, method: "email_code" }))))} testId="auth-email-code">{busy && sendingNow ? t("sendingCode") : t("emailMeCode")}</LinkButton>
             </div>
           ) : null}
           {method === "email_code" && step.reasons.includes("email_code_signin") ? (
             <div className="mt-2 text-center">
-              <LinkButton onClick={() => void run(async () => (await api.sendEmailCode(step.flow_id), setInfo(t("codeResent"))))} testId="auth-code-resend">{t("resend")}</LinkButton>
+              <LinkButton disabled={busy} onClick={() => void sending(() => run(async () => sendCode(step.flow_id, "codeResent")))} testId="auth-code-resend">{busy && sendingNow ? t("sendingCode") : t("resend")}</LinkButton>
             </div>
           ) : null}
           {method === "email_code" && step.methods.includes("totp") ? (

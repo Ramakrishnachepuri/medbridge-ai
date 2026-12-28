@@ -72,9 +72,9 @@ export function ButtonRow({ children, two = false }: { children: React.ReactNode
 }
 
 /** A text link that does something (not a page change): looks like a link, behaves like a button. */
-export function LinkButton({ children, onClick, testId, className = "" }: { children: React.ReactNode; onClick: () => void; testId?: string; className?: string }) {
+export function LinkButton({ children, onClick, testId, className = "", disabled = false }: { children: React.ReactNode; onClick: () => void; testId?: string; className?: string; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick} className={`inline-flex min-h-11 items-center rounded-[6px] px-1 text-[15px] font-semibold text-[#800020] hover:underline ${FOCUS} ${className}`} data-testid={testId}>
+    <button type="button" onClick={onClick} disabled={disabled} aria-busy={disabled || undefined} className={`inline-flex min-h-11 items-center rounded-[6px] px-1 text-[15px] font-semibold text-[#800020] hover:underline disabled:cursor-not-allowed disabled:text-[#8a6b72] disabled:no-underline ${FOCUS} ${className}`} data-testid={testId}>
       {children}
     </button>
   );

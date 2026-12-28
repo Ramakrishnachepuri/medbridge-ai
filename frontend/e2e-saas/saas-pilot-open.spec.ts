@@ -54,7 +54,7 @@ interface Flow {
 }
 
 /** The mocked API with its own clock (S.now): a test moves time with S.advance, never the browser's clock. */
-async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boolean; total?: number; today?: number; ipUsed?: number; googleEmail?: string } = {}) {
+async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boolean; total?: number; today?: number; ipUsed?: number; googleEmail?: string; slowVerifyMs?: number } = {}) {
   const S = {
     now: Date.parse("2026-12-28T05:00:00Z"),
     open: opt.open ?? true,
@@ -121,7 +121,12 @@ async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boo
   };
   const sendCode = (fl: Flow, staff: boolean): { status: number; body: unknown } | null => {
     const last = fl.codes.at(-1);
-    if (last && S.now - last.at < MIN) return { status: 429, body: { error: "code_wait", message: "Please wait a minute before asking for a new code." } };
+    if (last && S.now - last.at < MIN) {
+      // login latency (2026-12-27, accounts.code_pace): the code sent under a minute ago is still good, so a second
+      // request is idempotent (success, no second email); a used or locked one still waits (code_wait)
+      if (!last.used && fl.tries < 5) return { status: 200, body: { ok: true, expires_in: 600, resend_after: Math.ceil((MIN - (S.now - last.at)) / 1000), already_sent: true } };
+      return { status: 429, body: { error: "code_wait", message: "Please wait a minute before asking for a new code." } };
+    }
     const recent = S.mailbox.filter((m) => m.to === fl.email && S.now - m.at < 15 * MIN).length;
     if (recent >= 3) return { status: 429, body: { error: "rate_limited", message: "Too many tries." } };
     if (!takeEmail(staff)) return { status: 503, body: { error: "codes_used_up", message: "Sign-in codes are used up." } };
@@ -171,11 +176,17 @@ async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boo
     S.calls.push({ method: req.method(), path, body });
     const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(data) });
     const answer = (r: { status: number; body: unknown }) => json(r.status, r.body);
+    const meOf = (a: Acct) => ({ user_id: a.id, display_name: a.name, aal: "aal2", mfa_required: a.staff, mfa_satisfied: true, workspaces: a.workspaces, memberships: a.memberships });
+    // login latency (2026-12-27): a finished sign-in and /auth/resume carry GET /me's answer, as the API does
     const signedIn = (a: Acct) => {
       S.session = a.id;
       a.last_sign_in = new Date(S.now).toISOString();
-      return json(200, { access_token: "a1", csrf_token: "c1", aal: "aal2", mfa: "done" });
+      return json(200, { access_token: "a1", csrf_token: "c1", aal: "aal2", mfa: "done", me: meOf(a) });
     };
+    if (path === "/auth/resume") {
+      const a = me();
+      return a ? json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done", me: meOf(a) }) : json(401, { error: "no_session", message: "Please sign in." });
+    }
     if (path === "/auth/options") return json(200, opts());
     if (path === "/auth/session") return S.session ? json(200, { csrf_token: "c0" }) : json(401, { error: "no_session", message: "Please sign in." });
     if (path === "/auth/refresh") return S.session ? json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done" }) : json(401, { error: "invalid_refresh", message: "Please sign in." });
@@ -193,6 +204,7 @@ async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boo
       return r ? answer(r) : json(200, { ok: true });
     }
     if (path === "/auth/login/verify") {
+      if (opt.slowVerifyMs) await new Promise((r) => setTimeout(r, opt.slowVerifyMs)); // a waking service
       const fl = S.flows.get(String(body?.flow_id));
       const a = fl && S.accounts.get(fl.email);
       if (!fl || !a) return json(400, { error: "flow_invalid", message: "x" });
@@ -260,7 +272,7 @@ async function pilotApi(page: Page, opt: { open?: boolean; closedAfterLoad?: boo
     }
     const a = me();
     if (!a) return json(401, { error: "unauthenticated", message: "Please sign in." });
-    if (path === "/me") return json(200, { user_id: a.id, display_name: a.name, aal: "aal2", mfa_required: a.staff, mfa_satisfied: true, workspaces: a.workspaces, memberships: a.memberships });
+    if (path === "/me") return json(200, meOf(a));
     if (path === "/me/pilot") return json(200, { pilot: true, notice_required: !a.notice, version: "pilot-2026-12-27" });
     if (path === "/me/pilot/accept") return body?.version === "pilot-2026-12-27" ? ((a.notice = true), json(200, { ok: true })) : json(400, { error: "notice_version", message: "x" });
     if (path === "/me/invitations") return json(200, { items: [] });
@@ -551,14 +563,15 @@ test.describe("Pilot email code sign-in", () => {
     expect(S.session).toBeNull();
   });
 
-  test("resend: not within 60 seconds, then a new code; at most 3 codes per 15 minutes", async ({ page }) => {
+  test("resend: no second email within 60 seconds, then a new code; at most 3 codes per 15 minutes", async ({ page }) => {
     const S = await pilotApi(page);
     S.add("patient", "again@example.test");
     await page.goto("./signin.html");
     await passwordStep(page, "again@example.test");
     await codeScreen(page);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
-    await err(page, "Please wait a minute before asking for a new code.");
+    // login latency (2026-12-27): inside the minute the code already sent is still good: no second email
+    await expect(page.getByTestId("auth-code-resent")).toContainText("We sent you a code less than a minute ago.");
     expect(S.mailbox).toHaveLength(1);
     S.advance(61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
@@ -607,6 +620,27 @@ test.describe("Pilot email code sign-in", () => {
     await codeScreen(page);
     await enterCode(page, S.codeFor("month.admin@example.test"));
     await expect(page).toHaveURL(PAGE["clinic admin"]);
+  });
+
+  test("login latency: Verifying... then Still working on a slow answer; a second press sends nothing more; the workspace opens", async ({ page }) => {
+    const S = await pilotApi(page, { slowVerifyMs: 6_500 });
+    S.add("patient", "slow.verify@example.test", { name: "Slow Verify" });
+    await page.goto("./signin.html");
+    await passwordStep(page, "slow.verify@example.test");
+    await codeScreen(page);
+    await page.getByTestId("auth-code").fill(S.codeFor("slow.verify@example.test"));
+    await page.getByTestId("auth-verify").click();
+    await expect(page.getByTestId("auth-verify")).toHaveText("Verifying...");
+    await expect(page.getByTestId("auth-verify")).toBeDisabled();
+    await page.getByTestId("auth-verify").click({ force: true }); // a second press while it runs
+    await expect(page.getByTestId("auth-still-working")).toContainText("Still working, MedBridge may be waking up.");
+    await expect(page).toHaveURL(PAGE.patient);
+    await expect(page.locator("body")).toContainText("Slow Verify");
+    expect(S.calls.filter((c) => c.path === "/auth/login/verify")).toHaveLength(1);
+    await expect(page.locator("body")).not.toContainText("Please sign in again");
+    // the workspace page resumed in one call and used the me that came with it (no /auth/session, /auth/refresh)
+    expect(S.calls.filter((c) => c.path === "/auth/resume")).toHaveLength(1);
+    expect(S.calls.filter((c) => c.path === "/auth/session" || c.path === "/auth/refresh")).toEqual([]);
   });
 
   test("an authenticator stays a backup: a doctor with one signs in with it instead of an emailed code", async ({ page }) => {

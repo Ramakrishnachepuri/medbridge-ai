@@ -11,6 +11,8 @@
 // * passkeys: user verification is required by the server; this file only converts between the JSON the
 //   API speaks and the ArrayBuffers navigator.credentials wants (no extra library).
 
+import type { Me } from "../types";
+
 export interface Requester {
   request<T>(method: string, path: string, body?: unknown, tenantId?: string): Promise<T>;
 }
@@ -55,6 +57,15 @@ export interface SessionTokens {
   csrf_token: string;
   aal: "aal1" | "aal2";
   mfa: "not_required" | "enrol_required" | "verify_required" | "done";
+  /** Login latency (2026-12-27): GET /me's answer, sent with a finished sign-in (no separate GET /me). */
+  me?: Me;
+}
+
+/** POST /auth/login/email-code: already_sent when the code sent under a minute ago is still good (no new email). */
+export interface EmailCodeSent {
+  ok?: boolean;
+  already_sent?: boolean;
+  resend_after?: number;
 }
 
 export type SecondStepMethod = "passkey" | "totp" | "email_code";
@@ -115,8 +126,8 @@ function flowOnly(r: FlowStarted): FlowStarted {
 function asSignIn(r: Record<string, unknown>): SignInResult {
   if (r.step === "verify") return { kind: "second_step", step: r as unknown as SecondStep };
   if (r.step === "link_required") return { kind: "link_required", link: r as unknown as LinkRequired };
-  const { access_token, csrf_token, aal, mfa } = r as unknown as SessionTokens;
-  return { kind: "session", tokens: { access_token, csrf_token, aal, mfa } };
+  const { access_token, csrf_token, aal, mfa, me } = r as unknown as SessionTokens;
+  return { kind: "session", tokens: { access_token, csrf_token, aal, mfa, ...(me ? { me } : {}) } };
 }
 
 // ---------------------------------------------------------------- WebAuthn JSON <-> ArrayBuffer
@@ -175,7 +186,9 @@ export function credentialJson(c: PublicKeyCredential): Json {
 export interface AccountsApi {
   options(): Promise<SignInOptions>;
   passwordSignIn(email: string, password: string, deviceLabel?: string): Promise<SignInResult>;
-  sendEmailCode(flowId: string): Promise<void>;
+  sendEmailCode(flowId: string): Promise<EmailCodeSent | void>;
+  /** Login latency (2026-12-27): wake the API and its database while the person types (GET /health, no data). */
+  warm?(): Promise<void>;
   verifySecondStep(flowId: string, method: "totp" | "email_code", code: string): Promise<SessionTokens>;
   /** M16 UAT-03: `intent` (signin.html?join=doctor|clinic) makes an applicant account with no role, never a patient. */
   registerStart(email: string, password: string, displayName?: string, invite?: string, acceptTerms?: boolean, intent?: JoinIntent): Promise<FlowStarted>;
@@ -213,7 +226,15 @@ export function httpAccounts(h: Requester): AccountsApi {
       return asSignIn(await post<Json>("/auth/password/login", { email: email.trim(), password, device_label: deviceLabel }));
     },
     async sendEmailCode(flowId) {
-      await post("/auth/login/email-code", { flow_id: flowId });
+      const r = await post<EmailCodeSent>("/auth/login/email-code", { flow_id: flowId });
+      return { already_sent: r?.already_sent === true, resend_after: Number(r?.resend_after ?? 0) || undefined };
+    },
+    async warm() {
+      try {
+        await h.request("GET", "/health");
+      } catch {
+        /* a warm-up only: nothing is shown and nothing waits on it */
+      }
     },
     verifySecondStep: (flowId, method, code) => post<SessionTokens>("/auth/login/verify", { flow_id: flowId, method, code: code.trim() }),
     registerStart: async (email, password, displayName = "", invite = "", acceptTerms = false, intent?: JoinIntent) =>
