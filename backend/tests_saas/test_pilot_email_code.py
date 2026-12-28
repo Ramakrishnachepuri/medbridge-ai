@@ -288,8 +288,12 @@ def test_resend_after_60_seconds_and_at_most_3_codes_per_address_in_15_minutes(p
         _person(prod_db, PAT, "patient")
         step = _first(c, PAT)
         assert c.post("/api/v2/auth/login/email-code", json={"flow_id": step["flow_id"]}).status_code == 200
+        sent = len([m for m in box.sent if m["to"] == [PAT]])
+        # login latency (2026-12-27): a second request inside the 60 seconds while the code is still good is
+        # idempotent: success, no second email, no new code (a double press or a retried request)
         r = c.post("/api/v2/auth/login/email-code", json={"flow_id": step["flow_id"]})
-        assert r.status_code == 429 and r.json()["error"] == "code_wait", r.text
+        assert r.status_code == 200 and r.json()["already_sent"] is True and 0 < r.json()["resend_after"] <= 60, r.text
+        assert len([m for m in box.sent if m["to"] == [PAT]]) == sent
         with _db(prod_db, autocommit=True) as conn:
             conn.execute("UPDATE mb_auth.email_tokens SET created_at = now() - interval '61 seconds' WHERE flow_id = %s", (step["flow_id"],))
         first = _code(box, PAT)
@@ -418,7 +422,8 @@ def test_step_up_with_an_emailed_code_and_the_unchanged_5_minute_window(prod_db,
         assert r.status_code == 403 and r.json()["error"] == "step_up_required", r.text
         s = c.post("/api/v2/auth/stepup/email-code", headers=h)
         assert s.status_code == 200 and s.json()["method"] == "email_code", s.text
-        assert c.post("/api/v2/auth/stepup/email-code", headers=h).json()["error"] == "code_wait"
+        again = c.post("/api/v2/auth/stepup/email-code", headers=h).json()  # idempotent inside the 60 seconds
+        assert again["already_sent"] is True and again["method"] == "email_code", again
         for _ in range(5):
             bad = c.post("/api/v2/auth/stepup/email-verify", json={"code": "000000" if _code(box, PADM) != "000000" else "111111"}, headers=h)
             assert bad.json().get("error") == "code_invalid", bad.text

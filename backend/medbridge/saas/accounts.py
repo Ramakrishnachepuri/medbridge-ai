@@ -218,6 +218,14 @@ class PasskeyVerifyIn(BaseModel):
 
 
 # ---------------------------------------------------------------- small helpers
+# Login latency (2026-12-27): a code whose email did not go out is withdrawn (used) and marked send_failed, so a
+# Resend may follow at once (code_pace) and nobody waits on an email that never left.
+WITHDRAW_FAILED_SQL = (
+    "UPDATE mb_auth.email_tokens SET consumed_at = now(), extra = extra || '{\"send_failed\": true}'::jsonb"
+    " WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL"
+)
+CODE_SEND_FAILED = "We could not send the code. Please press Resend code to try again."
+
 def sha(v: str) -> bytes:
     return hashlib.sha256(("mb-m10:" + v).encode()).digest()
 
@@ -335,19 +343,41 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             log.warning("code email not sent: %s", e.code)
             if e.code == "email_budget":
                 raise fail("codes_used_up", 503, CODES_USED_UP) from None
-            raise fail("email_busy", 503, "We could not send the code right now. Please try again later or use another way.") from None
+            # Resend failed, refused or timed out: the budget was given back (mailer), the code is withdrawn and the
+            # failure audited by the caller; the person is told and may press Resend code at once
+            raise fail("code_send_failed", 503, CODE_SEND_FAILED) from None
 
-    def code_pace(cur, email: str, flow: str) -> None:
+    def code_pace(cur, email: str, flow: str) -> int | None:
         """Pilot email codes: a new code for this flow no sooner than 60 seconds after the last one, and at most 3
-        codes per address per 15 minutes (login_code_email), on top of flow_code_send and the per-IP limits."""
+        codes per address per 15 minutes (login_code_email), on top of flow_code_send and the per-IP limits.
+        Login latency (2026-12-27): a second request while the code sent under 60 seconds ago is still good (not
+        used, not expired, fewer than 5 wrong tries) is idempotent: the seconds until a new code may be asked are
+        returned and the caller answers success without a second email (a double press, a retried request). A
+        code whose send failed is marked used at once, so Resend works straight away after a failed send. Any other
+        request inside the 60 seconds (the last code was locked by wrong tries) is still refused (code_wait)."""
         cur.execute(
-            "SELECT extract(epoch FROM now() - max(created_at)) AS age FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s",
+            "SELECT extract(epoch FROM now() - created_at) AS age, (consumed_at IS NULL AND attempts < %s AND expires_at > now()) AS good"
+            " FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s ORDER BY created_at DESC LIMIT 1",
+            (MAX_ATTEMPTS, flow),
+        )
+        last = cur.fetchone()
+        if last is not None and float(last["age"]) < CODE_RESEND_S:
+            if last["good"]:
+                return max(1, int(CODE_RESEND_S - float(last["age"]) + 0.999))
+            if not _send_failed(cur, flow):
+                raise fail("code_wait", 429, "Please wait a minute before asking for a new code.")
+        P._limit(cur, "login_code_email", email)
+        return None
+
+    def _send_failed(cur, flow: str) -> bool:
+        """The newest code of this flow was withdrawn because its email could not be sent (extra.send_failed)."""
+        cur.execute(
+            "SELECT coalesce((extra->>'send_failed') = 'true', false) AS f FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s ORDER BY created_at DESC LIMIT 1",
             (flow,),
         )
-        age = cur.fetchone()["age"]
-        if age is not None and float(age) < CODE_RESEND_S:
-            raise fail("code_wait", 429, "Please wait a minute before asking for a new code.")
-        P._limit(cur, "login_code_email", email)
+        r = cur.fetchone()
+        return bool(r and r["f"])
+
 
     def notify(uid: str, what: str, lang: str = "") -> None:
         """Change notice to the account's own address (best effort, never blocks the change)."""
@@ -458,7 +488,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 dt = request.cookies.get(DEVICE_COOKIE, "")
                 if dt:
                     cur.execute("UPDATE mb_auth.known_devices SET last_seen_at = now() WHERE user_id = %s AND token_hash = %s", (uid, sha(dt)))
-        resp = cookies.token_response(S, out, status)
+        # login latency (2026-12-27): the answer carries what GET /me would say, so the web app skips that call
+        me_for = getattr(app.state, "me_for_tokens", None)
+        me_now = me_for(out) if me_for else None
+        resp = cookies.token_response(S, {**out, "me": me_now} if me_now is not None else out, status)
         if token:
             resp.set_cookie(DEVICE_COOKIE, token, max_age=DEVICE_MAX_AGE, path=cookies.REFRESH_PATH, secure=True, httponly=True, samesite=S.cookie_samesite)
             cookies._mark_partitioned(S, resp)
@@ -727,10 +760,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 raise fail("method_not_allowed", 403, "Please use your authenticator app or passkey.")
             cur.execute("SELECT email FROM mb.users WHERE id = %s", (fl["user_id"],))
             email = str(cur.fetchone()["email"])
-            if F.email_code_signin:
-                code_pace(cur, email, str(fl["id"]))
-            P._limit(cur, "flow_code_send", str(fl["id"]))
-            code, _ = issue_token(cur, "login", email, str(fl["user_id"]), str(fl["id"]), False, CODE_TTL)
+            wait = code_pace(cur, email, str(fl["id"])) if F.email_code_signin else None
+            if wait is None:
+                P._limit(cur, "flow_code_send", str(fl["id"]))
+                code, _ = issue_token(cur, "login", email, str(fl["user_id"]), str(fl["id"]), False, CODE_TTL)
+        if wait is not None:  # the code sent under a minute ago is still good: no second email (idempotent)
+            return {"ok": True, "expires_in": CODE_TTL, "resend_after": wait, "already_sent": True}
         if F.email_code_signin:
             try:
                 with tx("mb_auth") as cur:
@@ -738,7 +773,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 send_code(email, {"code": code, "minutes": CODE_TTL // 60}, staff_now)
             except AuthError as e:
                 with tx("mb_auth") as cur:
-                    cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL", (str(fl["id"]),))
+                    cur.execute(WITHDRAW_FAILED_SQL, (str(fl["id"]),))
                     P._audit(cur, "login.email_code", str(fl["user_id"]), "denied", {"reason": e.code})
                 raise
             with tx("mb_auth") as cur:
@@ -809,13 +844,16 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 raise fail("reauth_unavailable", 409, "Please sign in again.")
             email = str(r["email"])
             staff = is_staff(cur, p.user_id)
-            code_pace(cur, email, p.session_id)
-            code, _ = issue_token(cur, "login", email, p.user_id, p.session_id, False, CODE_TTL, None, {"stepup": True})
+            wait = code_pace(cur, email, p.session_id)
+            if wait is None:
+                code, _ = issue_token(cur, "login", email, p.user_id, p.session_id, False, CODE_TTL, None, {"stepup": True})
+        if wait is not None:  # the step-up code sent under a minute ago is still good: no second email
+            return {"method": "email_code", "challenge_id": p.session_id, "expires_in": CODE_TTL, "resend_after": wait, "already_sent": True}
         try:
             send_code(email, {"code": code, "minutes": CODE_TTL // 60}, staff)
         except AuthError as e:
             with tx("mb_auth") as cur:
-                cur.execute("UPDATE mb_auth.email_tokens SET consumed_at = now() WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL", (p.session_id,))
+                cur.execute(WITHDRAW_FAILED_SQL, (p.session_id,))
                 P._audit(cur, "session.reauth", p.user_id, "denied", {"method": "email_code", "reason": e.code})
             raise
         return {"method": "email_code", "challenge_id": p.session_id, "expires_in": CODE_TTL, "resend_after": CODE_RESEND_S}

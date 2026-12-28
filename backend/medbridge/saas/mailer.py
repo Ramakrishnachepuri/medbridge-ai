@@ -400,9 +400,10 @@ EXTRA_HEADERS = frozenset({"List-Unsubscribe", "List-Unsubscribe-Post"})
 
 
 class EmailUnavailable(RuntimeError):
-    def __init__(self, code: str):
+    def __init__(self, code: str, detail: str = ""):
         super().__init__(code)
         self.code = code
+        self.detail = detail or code  # e.g. "timeout" for an email_failed that timed out (audit only)
 
 
 def render(template: str, params: dict) -> tuple[str, str]:
@@ -431,6 +432,16 @@ def render(template: str, params: dict) -> tuple[str, str]:
     return subject, body.format(**{k: str(v) for k, v in params.items()}) + FOOTER_L.get(lang, FOOTER)
 
 
+# Login latency (2026-12-27): a bounded Resend call. Connect at most 3 s; the request write and the answer read at
+# most 3 s each and a free keep-alive connection at most 1 s, so a sick Resend answers "could not send" in about
+# 6 s (connect + answer), never the 10 s per phase (up to about 30 s) of before. No retry here: a retry could send
+# the same code twice; the person presses Resend (server-side pace and limits unchanged).
+RESEND_TIMEOUT = httpx.Timeout(connect=3.0, read=3.0, write=3.0, pool=1.0)
+RESEND_LIMITS = httpx.Limits(max_connections=10, max_keepalive_connections=2, keepalive_expiry=60.0)
+_SHARED: httpx.Client | None = None
+_CLIENT_LOCK = threading.Lock()
+
+
 @dataclass
 class Mailer:
     flags: Flags
@@ -450,7 +461,8 @@ class Mailer:
         return bool(_ADDR.match(to)) and len(to) <= 254 and (self.env == "prod" or to.endswith("@example.test"))
 
     # -- quota (Resend Free: 100/day, 3,000/month) --
-    def _take_quota(self, priority: str) -> None:
+    def _take_quota(self, priority: str):
+        """Count one email against the day's quota; returns the (UTC) day it was counted on."""
         f = self.flags
         if f.email_code_signin:
             return self._take_budget(priority)
@@ -463,11 +475,13 @@ class Mailer:
                 raise EmailUnavailable("email_busy")
             cur.execute(
                 "INSERT INTO mb_auth.email_quota AS q (day, sent) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)"
-                " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent",
+                " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent, day",
                 (cap,),
             )
-            if cur.fetchone() is None:
+            got = cur.fetchone()
+            if got is None:
                 raise EmailUnavailable("email_busy")
+        return got["day"]
 
     # -- pilot email budget (SAAS_FLAG_EMAIL_CODE_SIGNIN): every email counts in mb_auth.email_quota (UTC days) --
     # A shared pool (daily budget less the staff reserve, and the monthly guard) for every email, and a reserve
@@ -507,12 +521,13 @@ class Mailer:
             )
         raise EmailUnavailable("email_budget")
 
-    def _take_budget(self, priority: str) -> None:
+    def _take_budget(self, priority: str):
         f = self.flags
         reserve = priority == "reserve"
         day_limit = f.email_daily_budget if reserve else f.email_daily_budget - f.email_staff_reserve
         month_limit = f.email_monthly_cap if reserve else f.email_monthly_guard
         reason = None
+        day = None
         with tx("mb_auth") as cur:
             cur.execute("SELECT pg_advisory_xact_lock(2026122702)")  # one count at a time (no two sends past a limit)
             cur.execute("SELECT coalesce(sum(sent), 0) AS n FROM mb_auth.email_quota WHERE date_trunc('month', day) = date_trunc('month', (now() AT TIME ZONE 'UTC')::date)")
@@ -521,13 +536,32 @@ class Mailer:
             else:
                 cur.execute(
                     "INSERT INTO mb_auth.email_quota AS q (day, sent) VALUES ((now() AT TIME ZONE 'UTC')::date, 1)"
-                    " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent",
+                    " ON CONFLICT (day) DO UPDATE SET sent = q.sent + 1 WHERE q.sent < %s RETURNING sent, day",
                     (day_limit,),
                 )
-                if cur.fetchone() is None:
+                got = cur.fetchone()
+                if got is None:
                     reason = "daily_reserve" if reserve else "daily_shared"
+                else:
+                    day = got["day"]
         if reason:
             self._refused(priority, reason)
+        return day
+
+    def _give_back(self, day, priority: str, template: str, reason: str) -> None:
+        """Login latency and delivery (2026-12-27): an email that did not go out (Resend failed, refused or timed
+        out) is taken off the day it was counted on, so a failed send never spends the budget, and the failure is
+        audited (email.send_failed, outcome error; no address, no code). Same advisory lock as _take_budget."""
+        import json
+
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(2026122702)")
+            cur.execute("UPDATE mb_auth.email_quota SET sent = sent - 1 WHERE day = %s AND sent > 0", (day,))
+            cur.execute(
+                "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+                " VALUES ('00000000-0000-0000-0000-000000000001', NULL, 'email.send_failed', 'email', NULL, 'error', %s::jsonb)",
+                (json.dumps({"priority": priority, "template": template, "reason": reason, "refunded": True}),),
+            )
 
     def remaining_today(self, priority: str = "auth") -> int:
         if self.flags.email_code_signin:
@@ -552,35 +586,57 @@ class Mailer:
         headers = dict(headers or {})
         if set(headers) - EXTRA_HEADERS or any(not re.fullmatch(r"[ -~]{1,300}", str(v)) for v in headers.values()):
             raise EmailUnavailable("bad_headers")
-        self._take_quota(priority)
+        day = self._take_quota(priority)
         if self.flags.email_sender == "capture":
             mid = "cap_" + uuid.uuid4().hex[:16]
             with self._lock:
                 self.captured.append({"id": mid, "to": to, "template": template, "subject": subject, "text": text, "params": dict(params), "headers": headers, "at": time.time()})
                 del self.captured[:-300]
             return mid
-        return self._resend(to, subject, text, headers)
+        try:
+            return self._resend(to, subject, text, headers)
+        except EmailUnavailable as e:
+            if day is not None and e.code in ("email_failed", "email_busy", "email_off"):
+                self._give_back(day, priority, template, e.detail)
+            raise
+
+    def _client(self) -> httpx.Client:
+        """One Resend client per process (keep-alive: no new TCP and TLS handshake for every email). A test's
+        injected transport gets its own client, made again when the transport changes."""
+        global _SHARED
+        with _CLIENT_LOCK:
+            if self.transport is None:
+                if _SHARED is None or _SHARED.is_closed:
+                    _SHARED = httpx.Client(timeout=RESEND_TIMEOUT, limits=RESEND_LIMITS)
+                return _SHARED
+            c = self.__dict__.get("_own_client")
+            if c is None or c.is_closed or self.__dict__.get("_own_transport") is not self.transport:
+                c = httpx.Client(transport=self.transport, timeout=RESEND_TIMEOUT, limits=RESEND_LIMITS)
+                self.__dict__["_own_client"], self.__dict__["_own_transport"] = c, self.transport
+            return c
 
     def _resend(self, to: str, subject: str, text: str, headers: dict | None = None) -> str:
         key = os.environ.get("RESEND_API_KEY", "").strip()
         if not key:
             raise EmailUnavailable("email_off")
         try:
-            with httpx.Client(transport=self.transport, timeout=10.0) as h:
-                r = h.post(
-                    self.flags.resend_url or RESEND_URL,
-                    headers={"Authorization": f"Bearer {key}", "Idempotency-Key": uuid.uuid4().hex, "User-Agent": "MedBridge"},
-                    json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text, **({"headers": headers} if headers else {})},
-                )
+            r = self._client().post(
+                self.flags.resend_url or RESEND_URL,
+                headers={"Authorization": f"Bearer {key}", "Idempotency-Key": uuid.uuid4().hex, "User-Agent": "MedBridge"},
+                json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text, **({"headers": headers} if headers else {})},
+            )
+        except httpx.TimeoutException as e:
+            log.warning("resend send timed out: %s", e.__class__.__name__)  # never the key, never the address
+            raise EmailUnavailable("email_failed", "timeout") from None
         except httpx.HTTPError as e:
             log.warning("resend send failed: %s", e.__class__.__name__)  # never the key, never the address
             raise EmailUnavailable("email_failed") from None
         if r.status_code == 429:
             log.warning("resend send refused: rate or daily limit")
-            raise EmailUnavailable("email_busy")
+            raise EmailUnavailable("email_busy", "resend_429")
         if r.status_code >= 300:
             log.warning("resend send refused: status %s", r.status_code)
-            raise EmailUnavailable("email_failed")
+            raise EmailUnavailable("email_failed", f"status_{r.status_code}")
         try:
             return str(r.json().get("id") or "")[:100] or "resend"
         except ValueError:

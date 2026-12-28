@@ -77,6 +77,9 @@ def _drop_database(name: str, wait_s: float = 30.0, retries: int = 20) -> None:
     the TestClient fixture closes before this teardown. So: (1) wait, bounded, until
     pg_stat_activity shows no other backend on the database (readable by any role), then (2) drop
     with FORCE, (3) retry briefly only as a backup in case a new autovacuum worker started in between."""
+    from medbridge.saas import db as _db
+
+    _db.pool_clear()  # login latency (2026-12-27): idle pooled API connections are closed before the drop
     deadline = time.monotonic() + wait_s
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
         while time.monotonic() < deadline:

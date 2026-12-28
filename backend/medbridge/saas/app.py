@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 from . import client_ip, cookies, fieldcrypt, stepup
 from . import flags as m10_flags
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
-from .db import CommitAndRaise, DbContext, tx
+from .db import CommitAndRaise, DbContext, RequestScope, pool_clear, tx
 from .settings import SaasSettings, get_saas_settings
 
 WORKSPACES = ("patient", "family", "doctor", "admin")
@@ -230,7 +230,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             gone = await run_in_threadpool(verification_missing)
             if gone:
                 raise RuntimeError("PROD_VERIFICATION_WRITES is on but the verification clinic does not exist (removed): set PROD_VERIFICATION_WRITES=off")
-        yield
+        try:
+            yield
+        finally:
+            pool_clear()  # login latency (2026-12-27): no idle database connection outlives the app
 
     app = FastAPI(
         lifespan=lifespan,
@@ -492,6 +495,25 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             # the session is over: tell the browser to drop the cookies too
             return cookies.clear(s, JSONResponse({"error": e.code, "message": e.message}, status_code=e.status))
 
+    @app.post("/api/v2/auth/resume")
+    def resume(request: Request):
+        """Login latency (2026-12-27): /auth/session and /auth/refresh in one call after a page load, with the
+        same controls. The Origin check is the strict one of /auth/session (a missing or foreign Origin is
+        refused); /auth/session hands the CSRF value to exactly such a request, so a caller that passes here
+        could always make both calls, and one that fails here could make neither. The refresh token still comes
+        only from the httpOnly cookie, rotates as on /auth/refresh (reuse detection, idle and absolute limits),
+        and a refused resume clears the cookies the same way. The answer adds `me` (GET /me for the new token)."""
+        cookies.csrf_bootstrap(s, request)  # strict Origin check, and a refresh cookie must be there (raises)
+        raw = request.cookies.get(cookies.REFRESH_COOKIE, "")
+        try:
+            out = provider.refresh(raw)
+        except AuthError as e:
+            return cookies.clear(s, JSONResponse({"error": e.code, "message": e.message}, status_code=e.status))
+        me_now = me_for_tokens(out)
+        if me_now is not None:
+            out = {**out, "me": me_now}
+        return cookies.token_response(s, out)
+
     @app.post("/api/v2/auth/session")
     def session_bootstrap(request: Request):
         """M9 DEC-7: after a page reload the web app has no CSRF value (memory only). This returns the
@@ -584,6 +606,19 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- me and workspaces ----------------
     @app.get("/api/v2/me")
     def me(p: Principal = Depends(principal)):
+        return me_payload(p)
+
+    def me_for_tokens(out: dict) -> dict | None:
+        """Login latency (2026-12-27): what GET /me would answer for a token response that was just issued, so
+        the web app needs no separate GET /me after a sign-in or a resume. The access token is checked exactly as
+        GET /me checks it (provider.authenticate). Only for a finished sign-in (no authenticator step left)."""
+        if out.get("mfa") not in ("done", "not_required") or not out.get("access_token"):
+            return None
+        return me_payload(provider.authenticate(str(out["access_token"])))
+
+    app.state.me_for_tokens = me_for_tokens
+
+    def me_payload(p: Principal) -> dict:
         with tx("mb_app", DbContext(user_id=p.user_id, tenant_id=PLATFORM_TENANT)) as cur:
             cur.execute(
                 "SELECT m.tenant_id, t.name AS tenant_name, t.kind, m.role_code, m.scope, r.requires_mfa FROM memberships m JOIN roles r ON r.code = m.role_code"
@@ -1021,4 +1056,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             cur.execute("SELECT id, doctor_name, mode, status, kind, starts_at FROM v_appointments_admin WHERE tenant_id = %s ORDER BY starts_at", (c.tenant_id,))
             return {"items": cur.fetchall()}
 
+    # Login latency (2026-12-27): added last, so it is the outermost layer: one database connection per request
+    # (db.RequestScope), opened by the first tx() and reused by every later tx() of the same request.
+    app.add_middleware(RequestScope)
     return app
