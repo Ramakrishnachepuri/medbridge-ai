@@ -216,7 +216,7 @@ done
 # 10. page CSP (the build's meta tag, VITE_API_BASE=/)
 csp="$(grep -o '<meta http-equiv="Content-Security-Policy" content="[^"]*"' "$tmp/index.html" | sed 's/.*content="//; s/"$//')"
 if [ -z "$csp" ]; then fail "no CSP meta tag on /"; else
-  echo "$csp" | grep -q "default-src 'self'" && echo "$csp" | grep -q "object-src 'none'" && echo "$csp" | grep -q "script-src 'self' 'wasm-unsafe-eval';" \
+  echo "$csp" | grep -q "default-src 'self'" && echo "$csp" | grep -q "object-src 'none'" && echo "$csp" | grep -Eq "script-src 'self' 'wasm-unsafe-eval'( https://challenges\.cloudflare\.com)?;" \
     && pass "CSP meta base directives" || fail "CSP meta base directives: $csp"
   echo "$csp" | grep -Eq "'unsafe-inline'|'unsafe-eval'" && fail "CSP allows unsafe-inline or unsafe-eval" || pass "CSP has no unsafe-inline or unsafe-eval"
   conn="$(echo "$csp" | tr ';' '\n' | grep connect-src | sed 's/^ *//')"
