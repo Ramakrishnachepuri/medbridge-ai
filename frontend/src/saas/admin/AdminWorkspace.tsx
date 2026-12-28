@@ -63,6 +63,8 @@ const bSecondary = `${BTN.secondary} ${BTN_SMALL}`;
 const bQuiet = `${BTN.secondary} ${BTN_SMALL}`;
 const bDanger = `${BTN.danger} ${BTN_SMALL}`;
 const input = INPUT;
+/** Pilot UAT-16: the Add hours boxes, one fixed height in every browser (WebKit draws a select 4 px taller than an input) */
+const HOURS_BOX = `${INPUT} h-12`;
 const card = `${CARD} p-4`;
 /**
  * M10 Phase 2b: after a form was checked on press, bring its first message on screen and put the cursor in
@@ -1249,7 +1251,8 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       {editing ? <p className="m-0 text-[15px] font-semibold text-[#800020]" data-testid="sched-editing">{ax(lang, "Editing this session. Save changes to move its open times.")}</p> : null}
       {/* Pilot UAT-16 (2026-12-28 audit): two columns up to the lg width (at tablet width four columns left the From and
           To boxes about 96 px wide, cutting "12:00 PM"), and content-end so a label on two lines ("Length of each
-          visit") never stretches or lowers the box beside it */}
+          visit") never stretches or lowers the box beside it. Every box has one fixed height (HOURS_BOX): WebKit (Safari,
+          iPad) draws a select 52 px tall next to 48 px inputs, which CI #300 caught on desktop WebKit and iPad */}
       <form
         ref={formRef}
         className={`grid gap-2 ${ROWBOX} sm:grid-cols-2 lg:grid-cols-4`}
@@ -1261,7 +1264,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
       >
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Doctor")}
-          <select className={input} value={f.doctor_id} onChange={(e) => setF({ ...f, doctor_id: e.target.value })} data-testid="sched-doctor">
+          <select className={HOURS_BOX} value={f.doctor_id} onChange={(e) => setF({ ...f, doctor_id: e.target.value })} data-testid="sched-doctor">
             {doctors.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}
@@ -1271,7 +1274,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </label>
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Day")}
-          <select className={input} value={f.weekday} onChange={(e) => setF({ ...f, weekday: Number(e.target.value) })} data-testid="sched-day">
+          <select className={HOURS_BOX} value={f.weekday} onChange={(e) => setF({ ...f, weekday: Number(e.target.value) })} data-testid="sched-day">
             {[1, 2, 3, 4, 5, 6, 7].map((d) => (
               <option key={d} value={d}>
                 {axs(lang, WEEKDAY[d])}
@@ -1281,15 +1284,15 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </label>
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "From")}
-          <input type="time" className={input} value={f.start_local} onChange={(e) => setF({ ...f, start_local: e.target.value })} data-testid="sched-start" />
+          <input type="time" className={HOURS_BOX} value={f.start_local} onChange={(e) => setF({ ...f, start_local: e.target.value })} data-testid="sched-start" />
         </label>
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "To")}
-          <input type="time" className={input} value={f.end_local} onChange={(e) => setF({ ...f, end_local: e.target.value })} data-testid="sched-end" />
+          <input type="time" className={HOURS_BOX} value={f.end_local} onChange={(e) => setF({ ...f, end_local: e.target.value })} data-testid="sched-end" />
         </label>
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Length of each visit")}
-          <select className={input} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
+          <select className={HOURS_BOX} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => (
               <option key={m} value={m}>
                 {m} minutes
@@ -1299,7 +1302,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
         </label>
         <label className="grid content-end gap-1.5 text-[14px] font-semibold text-[#38363a]">
           {ax(lang, "Fee (₹)")}
-          <input className={input} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-describedby="sched-fee-hint" data-testid="sched-fee" />
+          <input className={HOURS_BOX} inputMode="decimal" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} aria-describedby="sched-fee-hint" data-testid="sched-fee" />
         </label>
         <button type="submit" className={`${bSecondary} self-end sm:col-span-2`} data-testid="sched-add">
           {editing ? ax(lang, "Save changes") : ax(lang, "Add video session")}
