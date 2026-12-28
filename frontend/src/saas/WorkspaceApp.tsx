@@ -68,7 +68,7 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { c
   // read before AuthFlow clears the query: this page was opened by Google's return
   const [fromGoogle] = useState(() => googleReturn(window.location.search) !== null);
   const signedIn = async () => {
-    const me = client.takeMe() ?? (await client.me()); // login latency: the sign-in answer already said who this is
+    const me = client.takeMe?.() ?? (await client.me()); // login latency: the sign-in answer already said who this is
     const href = fromGoogle ? pageAfterGoogle(me, ws) : undefined;
     if (href) return (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? href : `.${href}`); // the session continues there (refresh cookie)
     onDone(me);
@@ -220,7 +220,7 @@ export default function WorkspaceApp({ ws }: { ws: Ws }) {
           if (client.mfaState === "enrol_required" || client.mfaState === "verify_required") {
             if (live) setAtMfa(true);
           } else {
-            const m = client.takeMe() ?? (await client.me()); // login latency: /auth/resume already said who this is
+            const m = client.takeMe?.() ?? (await client.me()); // login latency: /auth/resume already said who this is
             if (live) setMe(m);
           }
         }

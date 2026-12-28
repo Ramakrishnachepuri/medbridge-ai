@@ -64,20 +64,33 @@ describe("HttpClient refresh (S7)", () => {
 describe("HttpClient resume after a reload (DEC-7)", () => {
   const TOK = (a: string, c: string, mfa = "not_required") => ({ status: 200, body: { access_token: a, csrf_token: c, aal: "aal1", mfa } });
 
-  it("asks /auth/session for the CSRF value of its cookie, then refreshes with it", async () => {
-    const calls = fakeFetch([{ status: 200, body: { csrf_token: "boot" } }, TOK("a1", "c1"), { status: 200, body: { user_id: "u" } }]);
+  it("resumes in one call: POST /auth/resume with the cookie (no body), then the access token for later calls", async () => {
+    // login latency (2026-12-27): /auth/resume does the /auth/session Origin check and the /auth/refresh rotation
+    const calls = fakeFetch([TOK("a1", "c1"), { status: 200, body: { user_id: "u" } }]);
     const c = new HttpClient("https://api.test");
     expect(c.signedIn).toBe(false);
     expect(await c.resume()).toBe(true);
     expect(c.signedIn).toBe(true);
     await c.me();
-    expect(calls.map((x) => `${x.init.method} ${x.url}`)).toEqual(["POST https://api.test/api/v2/auth/session", "POST https://api.test/api/v2/auth/refresh", "GET https://api.test/api/v2/me"]);
+    expect(calls.map((x) => `${x.init.method} ${x.url}`)).toEqual(["POST https://api.test/api/v2/auth/resume", "GET https://api.test/api/v2/me"]);
     expect(calls[0].init.credentials).toBe("include");
     expect(calls[0].init.body).toBeUndefined();
-    expect(hdr(calls[1])["X-MB-CSRF"]).toBe("boot");
+    expect(hdr(calls[1]).Authorization).toBe("Bearer a1");
+    expect(calls[1].init.credentials).toBe("omit");
+  });
+
+  it("an API without /auth/resume: asks /auth/session for the CSRF value of its cookie, then refreshes with it", async () => {
+    const calls = fakeFetch([{ status: 404, body: { error: "not_found" } }, { status: 200, body: { csrf_token: "boot" } }, TOK("a1", "c1"), { status: 200, body: { user_id: "u" } }]);
+    const c = new HttpClient("https://api.test");
+    expect(await c.resume()).toBe(true);
+    await c.me();
+    expect(calls.map((x) => `${x.init.method} ${x.url}`)).toEqual(["POST https://api.test/api/v2/auth/resume", "POST https://api.test/api/v2/auth/session", "POST https://api.test/api/v2/auth/refresh", "GET https://api.test/api/v2/me"]);
     expect(calls[1].init.credentials).toBe("include");
-    expect(hdr(calls[2]).Authorization).toBe("Bearer a1");
-    expect(calls[2].init.credentials).toBe("omit");
+    expect(calls[1].init.body).toBeUndefined();
+    expect(hdr(calls[2])["X-MB-CSRF"]).toBe("boot");
+    expect(calls[2].init.credentials).toBe("include");
+    expect(hdr(calls[3]).Authorization).toBe("Bearer a1");
+    expect(calls[3].init.credentials).toBe("omit");
   });
 
   it("stays signed out when there is no session to continue, and asks only once", async () => {
@@ -89,24 +102,26 @@ describe("HttpClient resume after a reload (DEC-7)", () => {
   });
 
   it("an expired or revoked session resumes to signed out", async () => {
-    fakeFetch([{ status: 200, body: { csrf_token: "boot" } }, { status: 401, body: { error: "session_expired" } }]);
+    const calls = fakeFetch([{ status: 401, body: { error: "session_expired" } }]);
     const c = new HttpClient("");
     expect(await c.resume()).toBe(false);
     expect(c.signedIn).toBe(false);
+    expect(calls).toHaveLength(1);
   });
 
   it("keeps the server's MFA state: a session at its authenticator step resumes at that step", async () => {
-    fakeFetch([{ status: 200, body: { csrf_token: "boot" } }, TOK("a1", "c1", "verify_required")]);
+    fakeFetch([TOK("a1", "c1", "verify_required")]);
     const c = new HttpClient("");
     expect(await c.resume()).toBe(true);
     expect(c.mfaState).toBe("verify_required");
+    expect(c.takeMe()).toBeNull(); // no me before the authenticator step
   });
 
-  it("two resumes at once (React StrictMode) make one bootstrap and one refresh", async () => {
-    const calls = fakeFetch([{ status: 200, body: { csrf_token: "boot" } }, TOK("a1", "c1")]);
+  it("two resumes at once (React StrictMode) make one resume call", async () => {
+    const calls = fakeFetch([TOK("a1", "c1")]);
     const c = new HttpClient("");
     expect(await Promise.all([c.resume(), c.resume()])).toEqual([true, true]);
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
   });
 
   it("parallel 401s share one rotation (a second use of a rotated token would end the session)", async () => {

@@ -101,7 +101,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
         // review sessions are always past the authenticator (password + code together); anything else
         // shows the form
         if ((await client.resume()) && (client.mfaState === "done" || client.mfaState === "not_required")) {
-          const me = client.takeMe() ?? (await client.me()); // login latency: /auth/resume already said who this is
+          const me = client.takeMe?.() ?? (await client.me()); // login latency: /auth/resume already said who this is
           // M16 UAT-03: "Apply as a doctor / clinic" (?join=) opened while another account with a role is still
           // signed in on this browser: say so and offer Sign out, instead of opening that account's workspace
           if (live && pageJoinIntent() && me.memberships.length > 0) setState({ kind: "joinSigned", me });
@@ -208,7 +208,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
           lang={lang}
           onLang={setLang}
           invite={invite}
-          onSignedIn={async () => land(client.takeMe() ?? (await client.me()))}
+          onSignedIn={async () => land(client.takeMe?.() ?? (await client.me()))}
         />
       </SignInGate>
     );

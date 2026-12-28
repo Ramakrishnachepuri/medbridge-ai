@@ -20,7 +20,7 @@ describe("API base (same origin or absolute)", () => {
     const creds: (RequestCredentials | undefined)[] = [];
     const bodies = [
       { status: 200, body: { access_token: "a1", csrf_token: "c1", aal: "aal1", mfa: "not_required" } },
-      { status: 200, body: { csrf_token: "c1" } },
+      // login latency (2026-12-27): the reload resumes in one call (/auth/resume = bootstrap + refresh)
       { status: 200, body: { access_token: "a2", csrf_token: "c2", aal: "aal1", mfa: "not_required" } },
     ];
     vi.stubGlobal("navigator", { userAgent: "vitest" });
@@ -37,8 +37,8 @@ describe("API base (same origin or absolute)", () => {
     await c.verifyOtp("ch", "123456");
     const fresh = new HttpClient("/"); // after a reload: memory is empty
     expect(await fresh.resume()).toBe(true);
-    expect(urls).toEqual(["/api/v2/auth/otp/verify", "/api/v2/auth/session", "/api/v2/auth/refresh"]);
+    expect(urls).toEqual(["/api/v2/auth/otp/verify", "/api/v2/auth/resume"]);
     for (const u of urls) expect(u.startsWith("//")).toBe(false);
-    expect(creds).toEqual(["include", "include", "include"]);
+    expect(creds).toEqual(["include", "include"]);
   });
 });
