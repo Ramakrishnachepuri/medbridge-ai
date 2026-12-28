@@ -33,6 +33,8 @@ async function flagsOn(page: Page) {
     if (path === "/auth/password/login") return String(body.email).startsWith("kiran") ? json(r, 200, { step: "verify", flow_id: "f1", methods: ["totp", "passkey"], reasons: ["staff_mfa"], expires_in: 600 }) : json(r, 400, { error: "login_invalid", message: "x" });
     if (path === "/auth/login/verify") return json(r, 400, { error: "code_invalid", message: "x" });
     if (path === "/auth/register/start") return json(r, 202, { flow_id: "r1", expires_in: 600, message: "x" });
+    // P1 (D1, 2026-12-28): Send a new code on the sign-up code screen is POST /auth/register/resend (no second Turnstile)
+    if (path === "/auth/register/resend") return json(r, 200, { ok: true, expires_in: 600, resend_after: 60, message: "x" });
     if (path === "/auth/register/verify") return json(r, 200, { access_token: "e2e-only", csrf_token: "e2e-only", aal: "aal1", mfa: "not_required" });
     if (path === "/auth/password/forgot") return json(r, 202, { flow_id: "p1", expires_in: 900, message: "x" });
     if (path === "/auth/password/reset") return json(r, 200, { ok: true });
@@ -134,11 +136,16 @@ for (const size of Object.keys(SIZES) as SizeName[]) {
       await expectInView(page.getByTestId("auth-error")); // the terms box first
       await page.getByTestId("auth-terms").check();
       await page.getByTestId("auth-create-submit").click();
-      await expect(page.getByTestId("auth-sent-to")).toHaveText("We sent a 6-digit code to a\u2022\u2022\u2022@example.test");
+      // P1 (D4, D5): the full address just typed (a typo is visible), neutral words; no longer the masked address
+      await expect(page.getByTestId("auth-sent-to")).toHaveText(T("regSentTo").replace("{email}", "asha.new@example.test"));
+      await expectInView(page.getByTestId("auth-change-address"));
       await expectInView(page.getByTestId("auth-verify-code"));
       await shot(page, "a-create-verify", size);
       await page.getByTestId("auth-resend").click();
       await expectInView(page.getByTestId("auth-resent"));
+      await expect(page.getByTestId("auth-resent")).toHaveText(T("regResent"));
+      expect(seen.filter((x) => x === "/auth/register/start")).toHaveLength(1); // P1 (D1): the resend never starts the sign-up again
+      expect(seen).toContain("/auth/register/resend");
       await page.getByTestId("auth-verify-code").fill("246810");
       await page.getByTestId("auth-verify-submit").click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(T("easierTitle"));
