@@ -633,7 +633,8 @@ test.describe("Pilot email code sign-in", () => {
     await expect(page.getByTestId("auth-verify")).toHaveText("Verifying...");
     await expect(page.getByTestId("auth-verify")).toBeDisabled();
     await page.getByTestId("auth-verify").click({ force: true }); // a second press while it runs
-    await expect(page.getByTestId("auth-still-working")).toContainText("Still working, MedBridge may be waking up.");
+    // the line appears 5 s after the press (STILL_WORKING_MS); the stand-in answers after 6.5 s
+    await expect(page.getByTestId("auth-still-working")).toContainText("Still working, MedBridge may be waking up.", { timeout: 6_000 });
     await expect(page).toHaveURL(PAGE.patient);
     await expect(page.locator("body")).toContainText("Slow Verify");
     expect(S.calls.filter((c) => c.path === "/auth/login/verify")).toHaveLength(1);

@@ -41,9 +41,7 @@ CONNECT_TIMEOUT_S = 10  # a stuck connect fails with a clear error instead of ha
 def connect(url: str | None = None) -> psycopg.Connection:
     # M9-TZ: the session zone is pinned to UTC, so nothing the database returns or compares depends on the
     # server's configured zone. Every calendar day is taken in a named zone in SQL (0027 zone_day/ctx_today).
-    return psycopg.connect(
-        url or get_saas_settings().database_url, row_factory=dict_row, options="-c TimeZone=UTC", connect_timeout=CONNECT_TIMEOUT_S
-    )
+    return psycopg.connect(url or get_saas_settings().database_url, row_factory=dict_row, options="-c TimeZone=UTC", connect_timeout=CONNECT_TIMEOUT_S)
 
 
 # ---------------------------------------------------------------- connection reuse (login latency, 2026-12-27)
@@ -118,6 +116,15 @@ class _Pool:
             self._idle = [i for i in self._idle if now - i[1] <= POOL_IDLE_S]
             self._arm()
         for c in old:
+            _close(c)
+
+    def drop_url(self, url: str) -> None:
+        """Close every idle connection to this database (one was found dead: the others likely died with it,
+        e.g. Neon suspended its compute or the database was dropped and made again)."""
+        with self._lock:
+            gone = [c for u, _at, c in self._idle if u == url]
+            self._idle = [i for i in self._idle if i[0] != url]
+        for c in gone:
             _close(c)
 
     def clear(self) -> None:
@@ -281,8 +288,10 @@ def tx(role: str = "mb_app", ctx: DbContext | None = None, url: str | None = Non
         except psycopg.OperationalError:
             if not reused:
                 raise
-            # an idle pooled connection the server closed: nothing of this block ran on it, so take a new one
+            # an idle pooled connection the server closed: nothing of this block ran on it, so open a new one
+            # (and drop the other idle ones to this database, which most likely died at the same moment)
             sc.release(key, True)
+            POOL.drop_url(key)
             got = sc.acquire(key)
             if got is None:  # pragma: no cover - this url was just released
                 raise

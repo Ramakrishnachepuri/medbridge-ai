@@ -21,9 +21,9 @@ from medbridge.saas import totp
 from medbridge.saas.db import DbContext, request_scope, tx
 
 from .access_support import PLATFORM
+from .m10_support import GOOD_PW
 from .test_pilot_email_code import PAT, _client, _code, _first, _person
 from .test_prod_local_auth import ORIGIN, _db, prod_db, prod_template  # noqa: F401
-from .m10_support import GOOD_PW
 
 PADM = "latency.padmin@example.test"
 
@@ -197,6 +197,34 @@ def test_a_pooled_connection_closed_by_the_server_is_replaced(scoped, monkeypatc
     time.sleep(0.2)
     with request_scope(), tx("mb_auth") as cur:
         assert _pid(cur) != p1 and _ctx_seen(cur)["u"] == "mb_auth"
+
+
+def test_every_pooled_connection_cut_off_at_once_is_replaced(scoped):
+    """CI #293 (review e2e): the harness restores the database with DROP DATABASE ... WITH (FORCE) between tests,
+    which cuts off every idle pooled connection at once; the next request must still answer (not 503)."""
+    import threading
+
+    gate = threading.Barrier(4)
+    pids: list[int] = []
+
+    def one():
+        with request_scope(), tx("mb_auth") as cur:
+            pids.append(_pid(cur))
+            gate.wait(10)
+
+    ts = [threading.Thread(target=one) for _ in range(3)]
+    for t in ts:
+        t.start()
+    gate.wait(10)
+    for t in ts:
+        t.join(10)
+    assert dbmod.POOL.size() == 3
+    with _db(scoped, autocommit=True) as conn:
+        conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()")
+    time.sleep(0.2)
+    with request_scope(), tx("mb_auth") as cur:
+        assert _pid(cur) not in pids and _ctx_seen(cur)["u"] == "mb_auth"
+    assert dbmod.POOL.size() == 1  # the dead ones are gone; only the new one is kept
 
 
 def test_connect_timeout_is_set():

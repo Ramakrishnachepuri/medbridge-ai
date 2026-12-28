@@ -221,10 +221,10 @@ class PasskeyVerifyIn(BaseModel):
 # Login latency (2026-12-27): a code whose email did not go out is withdrawn (used) and marked send_failed, so a
 # Resend may follow at once (code_pace) and nobody waits on an email that never left.
 WITHDRAW_FAILED_SQL = (
-    "UPDATE mb_auth.email_tokens SET consumed_at = now(), extra = extra || '{\"send_failed\": true}'::jsonb"
-    " WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL"
+    "UPDATE mb_auth.email_tokens SET consumed_at = now(), extra = extra || '{\"send_failed\": true}'::jsonb WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL"
 )
 CODE_SEND_FAILED = "We could not send the code. Please press Resend code to try again."
+
 
 def sha(v: str) -> bytes:
     return hashlib.sha256(("mb-m10:" + v).encode()).digest()
@@ -377,7 +377,6 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
         )
         r = cur.fetchone()
         return bool(r and r["f"])
-
 
     def notify(uid: str, what: str, lang: str = "") -> None:
         """Change notice to the account's own address (best effort, never blocks the change)."""
