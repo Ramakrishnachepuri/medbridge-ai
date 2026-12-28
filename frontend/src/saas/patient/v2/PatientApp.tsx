@@ -89,7 +89,11 @@ export function PatientApp(p: PatientAppProps) {
           </Screen>
         );
       case "account":
-        return p.people ? <ProfileTab key={k} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
+        // CI #296 (2026-12-27): keyed by navigation only, not by the person shown. Adding a person selects them (pid
+        // changes when the profile list reloads); a pid in the key remounted this tab at that moment and wiped its
+        // "Saved" line, so it was on screen only while the list reloaded (about 40 ms once sign-in and requests got
+        // faster). The tab takes pid as a prop and shows every person, so nothing in it depends on a remount.
+        return p.people ? <ProfileTab key={`account:${p.navKey}`} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
       case "sharing":
         return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} />;
       case "privacy":
