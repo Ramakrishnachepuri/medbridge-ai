@@ -80,6 +80,8 @@ def _native_negated(before: str, after: str, matched: str = "") -> bool:
     if m and not inverting.search(tail + " " + after[: m.end()]):
         return True
     return bool(before_rx.search(before))
+
+
 _CLAUSE = re.compile(r"[.;:!?\n]+|,|\bbut\b|\band\b|\bwith\b|\bhowever\b|\balso\b|\bplus\b|\bor\b|\bలేదా\b|\bమరియు\b|\bऔर\b|\bलेकिन\b|\bपर\b", re.I)
 _INVISIBLE = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]")
 _AGE_TEXT = re.compile(r"\b(\d{1,3})[- ](year|month|week)s?[- ]old\b", re.I)
