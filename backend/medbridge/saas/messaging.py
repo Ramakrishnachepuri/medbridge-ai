@@ -277,7 +277,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def thread(tid: str, c: Ctx = aw):
         tid = _uid(tid)
         with tx("mb_app", c.db()) as cur:
-            return thread_out(run(cur, c, "messaging.thread.read", "mb.msg_thread_get(%s)", (tid,), "message_thread", tid))
+            out = thread_out(run(cur, c, "messaging.thread.read", "mb.msg_thread_get(%s)", (tid,), "message_thread", tid))
+        if not h.flags.records_library:
+            # files are shared from the P5.L library; while it is off the web app must not ask for it (a 404 there is
+            # a console error), so the conversation offers no sharing
+            out["can_share"] = False
+        return out
 
     def thread_meta(c: Ctx, tid: str) -> dict:
         with tx("mb_app", c.db()) as cur:
@@ -312,6 +317,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         pid, side = meta["patient_id"], meta["side"]
         docs = sorted({_uid(x, "file") for x in body.document_ids})
         if docs:
+            if not h.flags.records_library:
+                raise Problem(409, "sharing_off", "Sharing files is not available yet.")
             if not body.consent:
                 raise Problem(403, "consent_required", "Please read and accept the sharing notice first.")
             h.fresh(c, "messaging.share")  # sharing medical files: confirm it is you

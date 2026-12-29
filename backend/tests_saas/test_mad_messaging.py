@@ -286,3 +286,18 @@ def test_paid_messaging_hook_is_free_in_the_pilot_and_a_price_needs_activation(m
 
     with pytest.raises(RuntimeError, match="paid activation"):
         create_app()
+
+
+@pytest.fixture
+def library_off(flag_on, monkeypatch):  # noqa: F811 - flag_on is the fixture above
+    """Messaging on, the P5.L records library off (its production setting until the owner turns it on)."""
+    monkeypatch.setenv("SAAS_FLAG_RECORDS_LIBRARY", "off")
+
+
+def test_with_the_library_off_a_conversation_offers_no_sharing_and_refuses_files(library_off, login):
+    asha, kiran, t = _thread(login)
+    hist = asha.get(f"/api/v2/threads/{t['id']}").json()
+    assert hist["can_share"] is False and hist["can_book"] is True  # the web app then never asks the library (no 404)
+    r = send(asha, t["id"], "Here is my report.", document_ids=[str(uuid.uuid4())], consent=True)
+    assert r.status_code == 409 and r.json()["error"] == "sharing_off", r.text
+    assert send(asha, t["id"], "Plain text still goes.").status_code == 201
