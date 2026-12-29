@@ -250,7 +250,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.exception_handler(Problem)
     async def _problem(_: Request, e: Problem):
-        return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+        # P5.L: a refusal may name a safe id (the file already in the library), never content
+        return JSONResponse({"error": e.code, "message": e.message, **(getattr(e, "extra", None) or {})}, status_code=e.status)
 
     @app.exception_handler(AuthError)
     async def _auth(_: Request, e: AuthError):
@@ -1044,6 +1045,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import pilot
 
     pilot.register(app, pilot.Helpers(s=s, flags=flags, provider=provider, principal=principal, context=context, require_mfa=require_mfa, step_up=step_up))
+
+    # ---------------- P5.L: My Health Records library (flag, off by default; migration 0060) ----------------
+    from . import records
+
+    records.register(app, records.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

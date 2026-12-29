@@ -38,6 +38,10 @@ COLUMNS = (
     "prescriptions.advice_enc",
     "scribe_transcripts.segments_enc",
     "onboarding_documents.body_enc",  # M13 0055: an applicant's supporting file, bound to "<owner id>/<document id>"
+    "documents.title_enc",  # P5.L 0060: library metadata, bound to "<patient id>/<document id>"
+    "documents.hospital_enc",
+    "documents.doctor_enc",
+    "record_folders.name_enc",  # P5.L 0060: a person's own folder name, bound to the patient
 )
 
 
