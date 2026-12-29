@@ -31,16 +31,16 @@ export function EmergencyLine({ lang, extra }: { lang: Lang; extra?: string | nu
   );
 }
 
-export function PatientMessages({ api, pid, lang, onNav }: { api: MessagingApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void }) {
+export function PatientMessages({ api, pid, lang, onNav, onBack }: { api: MessagingApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onBack?: () => void }) {
   const [tid, setTid] = useState<string | null>(null);
   return tid ? (
     <ThreadView key={tid} api={api} tid={tid} pid={pid} lang={lang} onBack={() => setTid(null)} onNav={onNav} />
   ) : (
-    <ListView api={api} pid={pid} lang={lang} onOpen={setTid} />
+    <ListView api={api} pid={pid} lang={lang} onOpen={setTid} onBack={onBack} />
   );
 }
 
-function ListView({ api, pid, lang, onOpen }: { api: MessagingApi; pid: string; lang: Lang; onOpen: (id: string) => void }) {
+function ListView({ api, pid, lang, onOpen, onBack }: { api: MessagingApi; pid: string; lang: Lang; onOpen: (id: string) => void; onBack?: () => void }) {
   const [threads, setThreads] = useState<MsgThread[] | null>(null);
   const [doctors, setDoctors] = useState<MsgDoctor[] | null>(null);
   const [free, setFree] = useState(true);
@@ -67,7 +67,7 @@ function ListView({ api, pid, lang, onOpen }: { api: MessagingApi; pid: string; 
     }
   };
   return (
-    <Screen title={mt(lang, "title")} lead={mt(lang, "lead")} lang={lang} testId="msg-patient" tab="messages">
+    <Screen title={mt(lang, "title")} lead={mt(lang, "lead")} onBack={onBack} lang={lang} testId="msg-patient" tab="messages">
       <EmergencyLine lang={lang} />
       {err ? <p className="m-0 mb-3 rounded-[12px] bg-[#fbeaea] p-3 text-[16px] text-[#a3262a]" role="alert" data-testid="msg-error">{err}</p> : null}
       <SectionHeader title={mt(lang, "myConversations")} />

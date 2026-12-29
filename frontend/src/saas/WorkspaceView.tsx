@@ -533,6 +533,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               lang={lang}
               name={me.display_name}
               onSubpage={setFamSub}
+              messaging={msgApi}
               care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
             />
           ) : null}
