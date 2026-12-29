@@ -881,6 +881,20 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
   // under review) and Done (verified, suspended, rejected); a clinic keeps its status filters.
   const [stage, setStage] = useState<"waiting" | "done">("waiting");
   const [all, err, reload] = useLoad<Doctor[]>(() => api.doctors(t, platform ? "" : status), [t, status, platform]);
+  // P4.1 put the all-doctors list above these checks, so Waiting / Done can sit low on the screen: the first row
+  // of the list just picked is brought on screen (CI #331 run 52475983142, tablet, saas-m10-results-in-view:345)
+  const rowsRef = useRef<HTMLUListElement>(null);
+  const stagePicked = useRef(false);
+  const pickStage = (s: "waiting" | "done") => {
+    stagePicked.current = true;
+    setStage(s);
+  };
+  useEffect(() => {
+    if (!stagePicked.current) return;
+    stagePicked.current = false;
+    const first = rowsRef.current?.firstElementChild;
+    if (first instanceof HTMLElement) reveal(first, { focus: false, block: "nearest" });
+  }, [stage]);
   const ds = all && platform ? all.filter((d) => (DOCTOR_STAGE[stage] as readonly string[]).includes(d.status)) : all;
   const waitingN = all && platform ? all.filter((d) => (DOCTOR_STAGE.waiting as readonly string[]).includes(d.status)).length : 0;
   const [open, setOpen] = useState<string | null>(null);
@@ -892,7 +906,7 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
   return (
     <Section title={ta(lang, "doctors")} icon="stethoscope" testId="adm-doctors">
       {platform ? (
-        <Segmented label={ax(lang, "Show")} value={stage} onChange={setStage} testId="doc-stage" options={[{ id: "waiting", label: ax(lang, "Waiting ({n})", { n: waitingN }), testId: "doc-stage-waiting" }, { id: "done", label: ax(lang, "Done"), testId: "doc-stage-done" }]} />
+        <Segmented label={ax(lang, "Show")} value={stage} onChange={pickStage} testId="doc-stage" options={[{ id: "waiting", label: ax(lang, "Waiting ({n})", { n: waitingN }), testId: "doc-stage-waiting" }, { id: "done", label: ax(lang, "Done"), testId: "doc-stage-done" }]} />
       ) : (
       <div className="flex flex-wrap gap-1" role="group" aria-label={ax(lang, "Filter by status")}>
         {["", "applied", "under_review", "verified", "suspended", "rejected"].map((s) => (
@@ -906,9 +920,9 @@ function DoctorsView({ api, t, lang, roles, platform }: { api: AdminApi; t: stri
       {orphan(ds ? ds.map((d) => `doc:${d.id}`) : null)}
       {err ? <p className="text-danger" role="alert">{err}</p> : null}
       {ds && ds.length === 0 ? <p className="m-0 text-muted" data-testid="doctors-empty">{platform ? (stage === "waiting" ? ax(lang, "No doctors are waiting for checks.") : ax(lang, "No checks are done yet.")) : ax(lang, "No doctors with this status.")}</p> : null}
-      <ul className="grid gap-2">
+      <ul className="grid gap-2" ref={rowsRef}>
         {ds?.map((d) => (
-          <li key={d.id} className={`grid gap-2 ${ROWBOX}`} data-testid="doctor-row">
+          <li key={d.id} className={`grid gap-2 ${ROWBOX} ${REVEAL_MARGIN}`} data-testid="doctor-row">
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-3">
                 <Avatar name={d.display_name} />
