@@ -162,7 +162,7 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
         if not cannot:
             cannot.append("No clear conclusion is printed on this document.")
     # a4 concern
-    main = next((t for t in sorted(tri.triggers, key=lambda t: -_rank(t)) if t.source != "possible_critical"), None)
+    main = next((t for t in sorted(tri.triggers, key=_rank, reverse=True) if t.source != "possible_critical"), None)
     if main is not None:
         if main.measurement is not None and main.measurement.get("value") is not None:
             a4 = f"The main concern is {_meas_line(main.measurement)}."
