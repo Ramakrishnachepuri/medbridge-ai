@@ -52,8 +52,11 @@ CREATE TABLE record_folders (
 CREATE INDEX record_folders_by_patient ON record_folders (patient_id, sort);
 CREATE TRIGGER record_folders_touch BEFORE UPDATE ON record_folders FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 
+-- tenant_id: the encrypted originals belong to the platform tenant, like the library documents that point to them
+-- (documents.tenant_id = platform_tenant()); every tenant table carries tenant_id (test_schema_rls).
 CREATE TABLE document_blobs (
   id           UUID PRIMARY KEY,
+  tenant_id    UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   owner_id     UUID NOT NULL REFERENCES patients(id),
   size_bytes   INTEGER NOT NULL CHECK (size_bytes > 0 AND size_bytes <= 26214400),
   sha256       BYTEA NOT NULL CHECK (octet_length(sha256) = 32),
@@ -245,8 +248,8 @@ BEGIN
   IF p_size > mf THEN RAISE EXCEPTION 'file_too_large: this file is larger than the limit for one file'; END IF;
   IF person + p_size > mp THEN RAISE EXCEPTION 'person_cap: the storage for this person is full. Please remove a file you no longer need first'; END IF;
   IF platform + p_size > pc THEN RAISE EXCEPTION 'platform_cap: new uploads are paused for a while. Your saved records can still be opened'; END IF;
-  INSERT INTO document_blobs (id, owner_id, size_bytes, sha256, content_type, key_ref, wrapped_key, body_enc)
-    VALUES (p_id, p_owner, p_size, p_sha, p_type, p_key_ref, p_wrapped, p_body);
+  INSERT INTO document_blobs (id, tenant_id, owner_id, size_bytes, sha256, content_type, key_ref, wrapped_key, body_enc)
+    VALUES (p_id, platform_tenant(), p_owner, p_size, p_sha, p_type, p_key_ref, p_wrapped, p_body);
   RETURN jsonb_build_object('alert', platform + p_size >= al, 'person_used', person + p_size, 'platform_used', platform + p_size);
 END $$;
 

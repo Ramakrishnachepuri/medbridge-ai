@@ -7,7 +7,7 @@
 -- It refuses while the library holds anything (files, own folders, shares), so no record is lost by accident. To
 -- discard them on purpose (after an export), run it in one transaction after:  SET LOCAL mb.p5l_down = 'discard';
 -- What it puts back: the documents and access_grants tables exactly as before 0060 (columns, checks, indexes), no
--- rec_* function, no shred trigger, no record_folders or document_blobs table, and the 0060 ledger row removed so
+-- rec_* function, no shred trigger, no record_folders or document_blobs table (with its tenant_id column), and the 0060 ledger row removed so
 -- migrate.py can apply 0060 again. Kept on purpose: the enum value consent_purpose 'records_sharing' (PostgreSQL
 -- cannot drop an enum value; nothing uses it once the functions are gone) and any consent rows that used it.
 SET search_path = mb, public;
@@ -20,7 +20,10 @@ SET LOCAL ROLE mb_definer;
 DO $$
 DECLARE files BIGINT; folders BIGINT; shares BIGINT;
 BEGIN
-  SELECT count(*) INTO files FROM mb.documents WHERE storage_backend IS NOT NULL;
+  -- files: library documents, or encrypted originals (document_blobs, platform tenant) not yet linked to one
+  SELECT count(*) INTO files FROM (SELECT id FROM mb.documents WHERE storage_backend IS NOT NULL
+                                   UNION ALL SELECT id FROM mb.document_blobs b
+                                    WHERE NOT EXISTS (SELECT 1 FROM mb.documents d WHERE d.object_key = 'pgs:' || b.id::text)) x;
   SELECT count(*) INTO folders FROM mb.record_folders WHERE kind = 'custom';
   SELECT count(*) INTO shares FROM mb.access_grants WHERE document_ids IS NOT NULL;
   IF (files + folders + shares) > 0 AND coalesce(current_setting('mb.p5l_down', true), '') <> 'discard' THEN
@@ -28,6 +31,7 @@ BEGIN
   END IF;
   DELETE FROM mb.access_grants WHERE document_ids IS NOT NULL;
   DELETE FROM mb.documents WHERE storage_backend IS NOT NULL;
+  DELETE FROM mb.document_blobs;
 END $$;
 
 DROP FUNCTION IF EXISTS mb.rec_shred_blob();

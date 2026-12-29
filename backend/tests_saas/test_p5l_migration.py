@@ -113,3 +113,19 @@ def test_down_refuses_while_the_library_holds_files_unless_told_to_discard(flag_
 def test_the_up_file_holds_only_the_two_planned_tables():
     body = UP_FILE.read_text()
     assert body.count("CREATE TABLE ") == 2 and "CREATE TABLE record_folders" in body and "CREATE TABLE document_blobs" in body
+
+
+def test_both_new_tables_carry_the_platform_tenant(flag_on, login, owner):  # noqa: F811
+    """Every tenant table has tenant_id (test_schema_rls); the encrypted originals belong to the platform tenant, like
+    the library documents that point to them."""
+    for table in ("record_folders", "document_blobs"):
+        row = owner.execute(
+            "SELECT is_nullable, column_default FROM information_schema.columns WHERE table_schema = 'mb' AND table_name = %s AND column_name = 'tenant_id'",
+            (table,),
+        ).fetchone()
+        assert row is not None and row[0] == "NO" and "platform_tenant()" in row[1], table
+    asha = login("asha")
+    doc = up(asha, pdf("tenant check")).json()
+    pt = owner.execute("SELECT mb.platform_tenant()").fetchone()[0]
+    blob = owner.execute("SELECT b.tenant_id FROM mb.document_blobs b JOIN mb.documents d ON d.object_key = 'pgs:' || b.id::text WHERE d.id = %s", (doc["id"],)).fetchone()
+    assert blob is not None and blob[0] == pt
