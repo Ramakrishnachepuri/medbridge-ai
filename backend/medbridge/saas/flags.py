@@ -36,6 +36,11 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   production by any path (public or invited registration, Google, a patient
                                   invitation). Staff invitations (clinic admins, doctors) still work. Dev, test
                                   and review keep their synthetic patients.
+    P5.2 (guidance_api.py, migration 0063):
+    SAAS_FLAG_WHICH_DOCTOR        off | on          Which Doctor to Consult? for patients and family members: rules only,
+                                  no model, red flags first. While its rules await clinician review it answers only
+                                  synthetic accounts; a real account gets the emergency check and nothing else.
+                                  Pinned off in render.production.yaml.
     M12 (UI/UX release; applications.py, migration 0052):
     SAAS_FLAG_DOCTOR_APPLICATIONS off | on          the public "Work with Us" doctor application form
     SAAS_FLAG_CLINIC_APPLICATIONS off | on          the public "Partner with Us" clinic registration and enquiry form
@@ -223,6 +228,7 @@ class Flags:
     verification_writes: bool = False  # D5 extension: PROD_VERIFICATION_WRITES (production only, off, needs the above)
     verification_writes_until: float = 0.0  # PROD_VERIFICATION_WRITES_UNTIL as a UTC epoch (0 = not set)
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
+    which_doctor: bool = False  # P5.2 SAAS_FLAG_WHICH_DOCTOR (off by default; pinned off on production)
     doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
     clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
     professional_onboarding: bool = False  # M13 SAAS_FLAG_PROFESSIONAL_ONBOARDING (off by default)
@@ -360,6 +366,8 @@ class Flags:
             "professional_onboarding": self.onboarding_open,
             # P5.5: the connected medical history (timeline and trends) on My health records
             "connected_history": self.connected_history,
+            # P5.2: Which Doctor to Consult? is served (the web app shows its Home tile only then; no probe of a 404 route)
+            "which_doctor": self.which_doctor,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
@@ -701,6 +709,7 @@ def load(env: str) -> Flags:
         verification_writes=v_writes,
         verification_writes_until=v_until,
         real_patient_onboarding=real_patients,
+        which_doctor=_bool("SAAS_FLAG_WHICH_DOCTOR"),
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
         professional_onboarding=onboarding_on or pilot_on,  # M15: the pilot opens Apply with Google (pilot list only)

@@ -19,6 +19,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..reports.catalog import norm_unit
+from . import engine
 from .answers import SERIOUSNESS_ORDER, URGENCY_ORDER
 from .doctype import ocr_letters
 from .extraction import CONCLUSION_SECTIONS, FINDING_SECTIONS, Extraction, rules
@@ -294,24 +295,11 @@ def assess(ex: Extraction, doc_type: str) -> Triage:
             if t.source == "finding" and not t.red_flag and URGENCY_ORDER[t.urgency] > URGENCY_ORDER["within_1_2_weeks"]:
                 t.urgency = "within_1_2_weeks"  # the illness was treated in hospital; this is the follow-up visit
     normal_ev = [p for p in rules()["normal_patterns"] if re.search(p, " ".join(lines), re.I)]
-    urgency_floor = seriousness_floor = None
-    red = []
-    for t in triggers:
-        if t.red_flag:
-            red.append(t.red_flag)
-            urgency_floor = _max(URGENCY_ORDER, urgency_floor, t.urgency)
-            seriousness_floor = _max(SERIOUSNESS_ORDER, seriousness_floor, t.seriousness)
-    urgency = "routine"
-    seriousness = "low"
-    for t in triggers:
-        urgency = _max(URGENCY_ORDER, urgency, t.urgency)
-        seriousness = _max(SERIOUSNESS_ORDER, seriousness, t.seriousness)
-    if urgency == "emergency":
-        seriousness = _max(SERIOUSNESS_ORDER, seriousness, "high")
-    src_rank = {"critical": 5, "measure": 4, "finding": 3, "referral": 3, "lab": 2, "qualitative": 1, "possible_critical": 0}
-    if triggers:
-        top = max(triggers, key=lambda t: (URGENCY_ORDER[t.urgency], SERIOUSNESS_ORDER[t.seriousness], src_rank[t.source], t.specialty != "general_physician"))
-        specialty, alternative = top.specialty, top.alternative or "general_physician"
+    # P5.2: urgency, the rule floor and the deciding evidence come from the shared Which Doctor engine
+    urgency, seriousness, urgency_floor, seriousness_floor, red = engine.combine(triggers)
+    first = engine.top(triggers)
+    if first is not None:
+        specialty, alternative = first.specialty, first.alternative or "general_physician"
     else:
         specialty = rules()["type_defaults"].get(doc_type, "general_physician")
         alternative = SPECIALIST_TYPES.get(doc_type, "general_physician")
@@ -329,7 +317,7 @@ def assess(ex: Extraction, doc_type: str) -> Triage:
         status = "normal"
     else:
         status = "cannot_determine"
-    return Triage(status, specialty, alternative, urgency, seriousness, urgency_floor, seriousness_floor, triggers, sorted(set(red)), normal_ev)
+    return Triage(status, specialty, alternative, urgency, seriousness, urgency_floor, seriousness_floor, triggers, red, normal_ev)
 
 
 def enforce_floor(answers: dict, urgency_floor: str | None, seriousness_floor: str | None) -> list[str]:

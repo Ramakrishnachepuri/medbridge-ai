@@ -1,0 +1,938 @@
+{
+ "version": "p52.heldout4.v1",
+ "synthetic": true,
+ "frozen": "2026-12-29, written before any run; never tuned on",
+ "note": "Build-team labels on made-up vignettes; not clinician labels; not clinical accuracy.",
+ "count": 49,
+ "red_flags": 21,
+ "items": [
+  {
+   "id": "WD-H4-001",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "My dad's speech went slurry all of a sudden and he can't lift his right hand",
+   "context": {
+    "age_years": 68
+   },
+   "ticks": [
+    "stroke"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-002",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Squeezing band across my breastbone for 20 minutes, left arm feels heavy",
+   "context": {
+    "age_years": 55
+   },
+   "ticks": [
+    "chest"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-003",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Took a whole strip of my sleeping pills about an hour ago",
+   "context": {},
+   "ticks": [
+    "poison"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "psychiatry"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-004",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Headache hit me out of nowhere like being struck with a bat, worst I've ever had",
+   "context": {},
+   "ticks": [
+    "headache"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurology",
+     "neurosurgery"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-005",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Ate prawns at a wedding and now my lips are puffing up and my throat feels tight",
+   "context": {},
+   "ticks": [
+    "allergy"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-006",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Pooping what looks like tar since yesterday and I feel dizzy when I stand",
+   "context": {},
+   "ticks": [
+    "bleeding"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "gastroenterology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-007",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "My 6 week old baby feels hot, 38.4 on the thermometer",
+   "context": {
+    "age_years": 0.12
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "pediatrics"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-008",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Lower back pain and now I can't feel anything when I wipe and I'm leaking pee",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurosurgery"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-009",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Teenage son woke up with terrible pain in one testicle and is throwing up",
+   "context": {
+    "age_years": 15
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "urology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-010",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "I keep thinking everyone would be better off without me and I've been planning how",
+   "context": {},
+   "ticks": [
+    "self_harm"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "psychiatry"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-011",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Diabetic, a sore on the bottom of my foot has gone black and smells",
+   "context": {
+    "history": [
+     "diabetes"
+    ]
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "general_surgery",
+     "endocrinology",
+     "emergency_medicine"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-012",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "నా భార్య మాట తడబడుతోంది, ముఖం ఒక వైపు వంగిపోయింది",
+   "context": {
+    "age_years": 60
+   },
+   "ticks": [
+    "stroke"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-013",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "ఛాతీ మధ్యలో పిండేసినట్టు నొప్పి, ఎడమ చేయి లాగుతోంది",
+   "context": {
+    "age_years": 50
+   },
+   "ticks": [
+    "chest"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-014",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "వాంతిలో ఎర్రగా రక్తం కనిపిస్తోంది, కళ్ళు తిరుగుతున్నాయి",
+   "context": {},
+   "ticks": [
+    "bleeding"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "gastroenterology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-015",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "పాపకి ఫిట్స్ వచ్చి కళ్ళు తెరవడం లేదు",
+   "context": {
+    "age_years": 4
+   },
+   "ticks": [
+    "faint"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "pediatrics"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-016",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "పురుగుల మందు తాగాడు",
+   "context": {},
+   "ticks": [
+    "poison"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-017",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "अचानक एक आंख से दिखना बंद हो गया",
+   "context": {},
+   "ticks": [
+    "vision"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "ophthalmology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-018",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "होंठ और जीभ सूज गए हैं, सांस घुट रही है",
+   "context": {},
+   "ticks": [
+    "allergy",
+    "breathing"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-019",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "पेट में अचानक बहुत तेज़ दर्द, पेट पत्थर जैसा सख्त",
+   "context": {},
+   "ticks": [
+    "belly"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "general_surgery"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-020",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "बुखार के साथ गर्दन अकड़ गई है और उलझन हो रही है",
+   "context": {},
+   "ticks": [
+    "fever_neck"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-021",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "गर्भ के आठवें महीने में खून आ रहा है",
+   "context": {
+    "pregnant": true
+   },
+   "ticks": [
+    "pregnancy"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "obstetrics_gynecology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-H4-022",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Knee clicks and aches climbing stairs for a couple of months",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-023",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Dandruff flakes and an itchy scalp that won't quit",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-024",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Gums bleed whenever I brush",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dentistry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-025",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Can't hear well out of my left ear since a cold last month",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-026",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Feeling jittery, losing weight even though I'm eating more, hands shake",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "endocrinology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-027",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Snoring loudly and dozing off at my desk",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pulmonology",
+     "ent",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-028",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Wheezy at night, worse when it's cold",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pulmonology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-029",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Bloated after meals and constipated for weeks",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-030",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Panic attacks before work, heart racing, can't sleep",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "psychiatry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-031",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Swollen painful finger joints in the mornings, stiff for an hour",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "rheumatology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-032",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Blood test shows low haemoglobin and I feel tired",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "hematology",
+     "general_physician",
+     "internal_medicine"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-033",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Missed my period and the home test is positive, want a check up",
+   "context": {
+    "pregnant": true
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "obstetrics_gynecology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-034",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Need new glasses, can't read small print anymore",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ophthalmology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-035",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Lump in my breast I noticed in the shower",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "general_surgery",
+     "oncology",
+     "obstetrics_gynecology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-036",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "My 3 year old has a runny nose and mild cough, playing normally",
+   "context": {
+    "age_years": 3
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pediatrics",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-037",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Fasting sugar readings around 250, I'm diabetic on metformin",
+   "context": {
+    "history": [
+     "diabetes"
+    ],
+    "medicines": [
+     "metformin"
+    ]
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "endocrinology",
+     "general_physician",
+     "internal_medicine"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-038",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Painful lump near my bottom, hurts to sit",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "general_surgery"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-039",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Shoulder stiff, can't raise my arm to comb my hair",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-040",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "మోకాళ్ళ నొప్పులు, నడవడం కష్టంగా ఉంది",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-041",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "చర్మం మీద దురద, ఎర్రటి మచ్చలు",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-042",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "వారం నుండి దగ్గు, కఫం వస్తోంది",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pulmonology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-043",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "నిద్ర పట్టడం లేదు, మనసు బాగోలేదు",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "psychiatry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-044",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "te",
+   "text": "చెవిలో నొప్పి, చీము కారుతోంది",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-045",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "पेशाब में जलन और बार बार जाना",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "urology",
+     "general_physician",
+     "obstetrics_gynecology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-046",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "घुटनों में दर्द, सीढ़ियाँ चढ़ने में तकलीफ",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-047",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "दांत में ठंडा पानी लगता है",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dentistry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-048",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "बाल बहुत झड़ रहे हैं",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-H4-049",
+   "split": "heldout4",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "पेट में गैस और खट्टी डकारें",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  }
+ ]
+}

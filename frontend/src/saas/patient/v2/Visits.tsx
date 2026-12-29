@@ -15,6 +15,7 @@ import { dateStrip, dayParts, istTime, matchDoctor, saveFile, slotsByPart, split
 import { vt } from "./text";
 import { ActionRow, Badge, H2, Hint, KV, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
+import { parseBookSub, startChip } from "../whichDoctor/logic";
 
 type S =
   | { id: "list"; past?: boolean; flash?: string }
@@ -45,7 +46,9 @@ function statusKind(s: string): "ok" | "warn" | "brand" | "plain" {
 }
 
 export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { api: PatientApi; pid: string; lang: Lang; initial?: string; onNav: (t: PatientTab, sub?: string) => void; family?: boolean }) {
-  const start: S[] = initial === "book" ? [{ id: "list" }, { id: "doctors" }] : [{ id: "list" }];
+  // P5.2: a hand-off from Which Doctor ("book:spec=...&wd=...&doc=...") opens the doctors filtered to the specialty
+  const handOff = useMemo(() => parseBookSub(initial), [initial]);
+  const start: S[] = initial === "book" || handOff ? [{ id: "list" }, { id: "doctors" }] : [{ id: "list" }];
   const nav = useStack<S>(start);
   const [appts, aErr, reloadA] = useLoad<Appointment[]>(() => api.appointments(pid), [api, pid]);
   // UAT 2026-12-19 (owner item 3): the doctor list's "Next" time is read again after every booking,
@@ -60,6 +63,18 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
     // only once the visits first arrive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [appts === null]);
+  useEffect(() => {
+    // P5.2: Book on one doctor of the Which Doctor answer goes straight to that doctor's times once the list arrives
+    if (!handOff?.doc || !dir) return;
+    const g = groups.find((x) => x.places.some((p) => p.id === handOff.doc));
+    const place = g?.places.find((p) => p.id === handOff.doc);
+    if (place) nav.push({ id: "times", doctor: place, canChange: true });
+    // only once the directory first arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dir === null]);
+  const booked = () => {
+    if (handOff?.wd) api.whichDoctorOutcome?.(pid, handOff.wd, "booked").catch(() => undefined);
+  };
   const s = nav.top;
   const openTimes = (g: DoctorGroup<DirectoryDoctor>, rebookOf?: Appointment) =>
     g.places.length > 1 ? nav.push({ id: "places", g, rebookOf }) : nav.push({ id: "times", doctor: g.places[0], rebookOf, canChange: false });
@@ -75,13 +90,13 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
     const a = appts?.find((x) => x.id === s.appt.id) ?? s.appt;
     return <VisitDetail api={api} lang={lang} a={a} onBack={nav.back} onPrepare={() => onNav("records", "visit")} onChange={() => rebook(a)} onCancelled={() => (reloadA(), reloadD(), nav.reset([{ id: "list", flash: vt(lang, "cancelledOk") }]))} />;
   }
-  if (s.id === "doctors") return <Doctors lang={lang} dir={dir} err={dErr} groups={groups} onBack={nav.back} onBook={(g) => openTimes(g)} />;
+  if (s.id === "doctors") return <Doctors lang={lang} dir={dir} err={dErr} groups={groups} onBack={nav.back} onBook={(g) => openTimes(g)} startSpec={handOff?.spec} />;
   if (s.id === "places") return <Places lang={lang} g={s.g} onBack={nav.back} onPick={(d) => nav.push({ id: "times", doctor: d, rebookOf: s.rebookOf, canChange: true })} />;
   if (s.id === "times") {
     const place = "organisation" in s.doctor ? placeOf(s.doctor) : s.doctor.place;
     return <Times api={api} lang={lang} doctorId={s.doctor.id} doctorName={s.doctor.display_name} place={place} canChange={s.canChange} onBack={nav.back} onPick={(slot) => nav.push({ id: "confirm", doctorName: s.doctor.display_name, slot, rebookOf: s.rebookOf })} />;
   }
-  if (s.id === "confirm") return <Confirm api={api} pid={pid} lang={lang} family={family} doctorName={s.doctorName} slot={s.slot} rebookOf={s.rebookOf} onBack={nav.back} onBooked={(a) => (reloadA(), reloadD(), nav.reset([{ id: "list" }, { id: "booked", appt: a, moved: !!s.rebookOf }]))} />;
+  if (s.id === "confirm") return <Confirm api={api} pid={pid} lang={lang} family={family} doctorName={s.doctorName} slot={s.slot} rebookOf={s.rebookOf} onBack={nav.back} onBooked={(a) => (booked(), reloadA(), reloadD(), nav.reset([{ id: "list" }, { id: "booked", appt: a, moved: !!s.rebookOf }]))} />;
   return <Booked lang={lang} a={s.appt} moved={s.moved} onDone={() => nav.reset([{ id: "list" }])} />;
 }
 
@@ -226,10 +241,16 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
 }
 
 // ---------------------------------------------------------------- p-book-1-doctor
-function Doctors({ lang, dir, err, groups, onBack, onBook }: { lang: Lang; dir: Directory | null; err: string | null; groups: DoctorGroup<DirectoryDoctor>[]; onBack: () => void; onBook: (g: DoctorGroup<DirectoryDoctor>) => void }) {
+function Doctors({ lang, dir, err, groups, onBack, onBook, startSpec }: { lang: Lang; dir: Directory | null; err: string | null; groups: DoctorGroup<DirectoryDoctor>[]; onBack: () => void; onBook: (g: DoctorGroup<DirectoryDoctor>) => void; startSpec?: string[] }) {
   const [q, setQ] = useState("");
   const [chip, setChip] = useState("");
   const specialties = [...new Set((dir?.items ?? []).flatMap((d) => d.specialties))].sort();
+  // P5.2: opened from Which Doctor, the list starts filtered to the suggested specialty (when a listed doctor has it)
+  useEffect(() => {
+    if (dir && startSpec?.length) setChip(startChip(specialties, startSpec));
+    // only once the directory first arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dir === null]);
   const langs = [...new Set((dir?.items ?? []).flatMap((d) => d.languages))].filter((l) => l === "te" || l === "hi");
   const shown = groups.filter((g) => g.places.some((p) => matchDoctor(p, q, chip)));
   const next = (g: DoctorGroup<DirectoryDoctor>) => g.places.map((p) => p.next_slot).filter((x): x is string => !!x).sort()[0];

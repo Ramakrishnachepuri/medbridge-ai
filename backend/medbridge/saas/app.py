@@ -1067,6 +1067,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     platform_admin.register(app, platform_admin.Helpers(s=s, flags=flags, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
 
+    # ---------------- P5.2: Which Doctor to Consult? (flag off by default; migration 0063) ----------------
+    from . import guidance_api
+
+    guidance_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):

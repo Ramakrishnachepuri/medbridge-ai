@@ -118,6 +118,17 @@ class DocumentAnalysis:
             return None
         return apply(self.base_answers, self.composition, lang)
 
+    def which_doctor(self, lang: str = "en") -> dict | None:
+        """P5.2: the Which Doctor card included after every report analysis (requirement 5.7), from the same
+        triage that gives answers 9 to 11 (shared engine)."""
+        if self.triage is None:
+            return None
+        from .guidance import card_from_triage
+
+        shown = self.localized(lang) or self.answers or {}
+        a10 = shown.get("a10_why_specialist") or {}
+        return card_from_triage(self.triage, self.type.type, lang, a10.get("text", "") if a10.get("determinable", True) else "")
+
     def check(self, answers: dict) -> list[str]:
         """Schema, policy, number grounding and quality checks for a rendered answer of this analysis."""
         return _check(answers, self.triage, self.source_text, self.composition)
