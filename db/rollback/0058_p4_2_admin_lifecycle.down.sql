@@ -20,6 +20,9 @@ DROP TRIGGER IF EXISTS platform_admin_lock_trg ON memberships;
 DROP TRIGGER IF EXISTS protected_user_trg ON users;
 DROP FUNCTION IF EXISTS platform_admin_lock_guard();
 DROP FUNCTION IF EXISTS protected_user_guard();
+-- the SECURITY DEFINER functions belong to mb_definer (apply_definer_exemptions); a non-superuser database owner
+-- (Render, Neon) drops and recreates them as mb_definer, as the migrations replace them
+SET LOCAL ROLE mb_definer;
 DROP FUNCTION IF EXISTS adm_lifecycle_bulk(TEXT, UUID[], TEXT);
 DROP FUNCTION IF EXISTS adm_lifecycle(TEXT, UUID, TEXT, TEXT);
 DROP FUNCTION IF EXISTS adm_account_details(UUID);
@@ -27,11 +30,13 @@ DROP FUNCTION IF EXISTS adm_account_activity(UUID, INT);
 DROP FUNCTION IF EXISTS is_protected_admin(UUID);
 DROP FUNCTION IF EXISTS platform_admin_lock_armed();
 DROP FUNCTION IF EXISTS adm_archived(TEXT, UUID);
+RESET ROLE;
 DROP TABLE IF EXISTS admin_record_state;
 DROP FUNCTION IF EXISTS admin_record_state_guard();
 DROP FUNCTION IF EXISTS adm_owner_terminal();
 DROP INDEX IF EXISTS audit_entity_idx;
 -- adm_platform_list as in 0057 (copied verbatim from db/migrations/0057_p4_1_platform_admin_lists.sql)
+SET LOCAL ROLE mb_definer;
 DROP FUNCTION IF EXISTS adm_platform_list(TEXT, JSONB);
 CREATE OR REPLACE FUNCTION adm_platform_list(p_kind TEXT, p JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE
@@ -139,6 +144,7 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION adm_platform_list(TEXT, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION adm_platform_list(TEXT, JSONB) TO mb_app;
+RESET ROLE;
 
 SELECT mb_meta.apply_definer_exemptions();
 DELETE FROM mb_meta.schema_migrations WHERE version = 'migrations/0058_p4_2_admin_lifecycle.sql';

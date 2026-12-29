@@ -329,7 +329,9 @@ def protect_platform_admins(url: str) -> int:
         ids = sorted(str(r["user_id"]) for r in rows)
         real = [r for r in rows if r["status"] == "active" and not r["is_synthetic"]]
         if len(ids) != 2 or len(real) != 2:
-            raise BootstrapError(f"this needs exactly two active platform admin roles, both on active real accounts (found {len(ids)} roles, {len(real)} real); nothing was changed")
+            raise BootstrapError(
+                f"this needs exactly two active platform admin roles, both on active real accounts (found {len(ids)} roles, {len(real)} real); nothing was changed"
+            )
         cur.execute("UPDATE mb.admin_record_state SET protected = false, protected_at = NULL, updated_at = now() WHERE protected AND NOT (entity_id = ANY(%s::uuid[]))", (ids,))
         for uid in ids:
             cur.execute(

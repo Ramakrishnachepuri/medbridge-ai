@@ -317,6 +317,9 @@ BEGIN
 END $$;
 
 -- ---------------------------------------------------------------- the four lists, with Archived
+-- After 0057 apply_definer_exemptions() made mb_definer the owner of adm_platform_list, so it is replaced as
+-- mb_definer (as 0053 and 0056 do); a non-superuser database owner (Render, Neon) is not its owner.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION adm_platform_list(p_kind TEXT, p JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE
   st   TEXT := lower(trim(coalesce(p->>'status', '')));
@@ -435,8 +438,11 @@ BEGIN
   RETURN jsonb_build_object('kind', p_kind, 'status', st, 'sort', srt, 'limit', lim, 'offset', off, 'items', items, 'counts', counts,
                             'next_offset', CASE WHEN n > lim THEN off + lim END, 'lock_armed', platform_admin_lock_armed());
 END $$;
+REVOKE ALL ON FUNCTION adm_platform_list(TEXT, JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION adm_platform_list(TEXT, JSONB) TO mb_app;
+RESET ROLE;
 
-REVOKE ALL ON FUNCTION adm_lifecycle(TEXT, UUID, TEXT, TEXT), adm_lifecycle_bulk(TEXT, UUID[], TEXT), adm_account_details(UUID), adm_account_activity(UUID, INT), adm_platform_list(TEXT, JSONB) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION adm_lifecycle(TEXT, UUID, TEXT, TEXT), adm_lifecycle_bulk(TEXT, UUID[], TEXT), adm_account_details(UUID), adm_account_activity(UUID, INT), adm_platform_list(TEXT, JSONB) TO mb_app;
+REVOKE ALL ON FUNCTION adm_lifecycle(TEXT, UUID, TEXT, TEXT), adm_lifecycle_bulk(TEXT, UUID[], TEXT), adm_account_details(UUID), adm_account_activity(UUID, INT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION adm_lifecycle(TEXT, UUID, TEXT, TEXT), adm_lifecycle_bulk(TEXT, UUID[], TEXT), adm_account_details(UUID), adm_account_activity(UUID, INT) TO mb_app;
 
 SELECT mb_meta.apply_definer_exemptions();

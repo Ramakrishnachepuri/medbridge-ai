@@ -114,9 +114,20 @@ describe("P4.2 record lifecycle in the demo (PGlite, same database functions as 
 
   it("applications and doctors are archived only when decided (or rejected, suspended, practice closed); never suspended here", async () => {
     const a = await fresh("padmin1");
-    const pend = (await a.platform.list(PLATFORM, "applications", { ...P, status: "all" })).items.find((x) => (x as { status: string }).status === "pending") as { id: string } | undefined;
-    expect(pend, "the synthetic seed has a pending application").toBeDefined();
-    await expect(a.platform.lifecycle!(PLATFORM, "applications", pend!.id, "archive", WHY)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/decide the application first/i) });
+    // two synthetic applications (the seed has none): one pending, one rejected by the other platform admin
+    const pend = "30000000-0000-0000-0000-0000000000a1";
+    const rej = "30000000-0000-0000-0000-0000000000a2";
+    await db.query(
+      `INSERT INTO mb.onboarding_applications (id, kind, email, details, status, reviewed_by, reviewed_at) VALUES
+         ($1, 'doctor', 'p42.pending@example.test', '{"full_name": "P42 Pending (synthetic)"}', 'pending', NULL, NULL),
+         ($2, 'doctor', 'p42.rejected@example.test', '{"full_name": "P42 Rejected (synthetic)"}', 'rejected', $3, now())`,
+      [pend, rej, uid("padmin2")],
+    );
+    await expect(a.platform.lifecycle!(PLATFORM, "applications", pend, "archive", WHY)).rejects.toMatchObject({ status: 409, message: expect.stringMatching(/decide the application first/i) });
+    expect(await a.platform.lifecycle!(PLATFORM, "applications", rej, "archive", WHY)).toMatchObject({ ok: true, archived: true, changed: true });
+    const apps = await a.platform.list(PLATFORM, "applications", { ...P, status: "archived" });
+    expect(ids(apps)).toEqual([rej]);
+    expect(ids(await a.platform.list(PLATFORM, "applications", { ...P, status: "rejected" }))).not.toContain(rej);
     const doc = (await a.platform.list(PLATFORM, "doctors", { ...P, status: "all" })).items[0] as { id: string };
     await expect(a.platform.lifecycle!(PLATFORM, "doctors", doc.id, "suspend", WHY)).rejects.toMatchObject({ status: 409 });
   });
