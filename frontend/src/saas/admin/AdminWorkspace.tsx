@@ -2117,7 +2117,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
     case "doctors":
       return (
         <>
-          {platform && roles.includes("platform_admin") && api.platform ? <PlatformListView key="p41-doctors" api={api.platform} t={tenant} kind="doctors" title={ta(lang, "allDoctors")} testId="p41-doctors" lang={lang} /> : null}
+          {platform && roles.includes("platform_admin") && api.platform ? <PlatformListView key="p41-doctors" api={api.platform} t={tenant} kind="doctors" title={ta(lang, "allDoctors")} testId="p41-doctors" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} /> : null}
           <DoctorsView api={api} t={tenant} lang={lang} roles={roles} platform={platform} />
         </>
       );
@@ -2142,20 +2142,20 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
       return platform && api.platform ? (
         <>
           <RegistrationCard api={api.platform} t={tenant} stepApi={api} lang={lang} />
-          <PlatformListView key="p41-accounts" api={api.platform} t={tenant} kind="accounts" title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} />
+          <PlatformListView key="p41-accounts" api={api.platform} t={tenant} kind="accounts" title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} />
         </>
       ) : null;
     case "applications":
       return platform ? (
         <>
-          {api.platform ? <PlatformListView key="p41-applications" api={api.platform} t={tenant} kind="applications" title={ta(lang, "applications")} testId="p41-applications" lang={lang} /> : null}
+          {api.platform ? <PlatformListView key="p41-applications" api={api.platform} t={tenant} kind="applications" title={ta(lang, "applications")} testId="p41-applications" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} /> : null}
           {api.applications ? <AppDecisions api={api.applications} t={tenant} lang={lang} /> : null}
         </>
       ) : null;
     case "organisations":
       return (
         <>
-          {api.platform ? <PlatformListView key="p41-clinics" api={api.platform} t={tenant} kind="clinics" title={ta(lang, "allOrganisations")} testId="p41-clinics" lang={lang} /> : null}
+          {api.platform ? <PlatformListView key="p41-clinics" api={api.platform} t={tenant} kind="clinics" title={ta(lang, "allOrganisations")} testId="p41-clinics" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} /> : null}
           <OrganisationsView api={api} t={tenant} lang={lang} />
         </>
       );
