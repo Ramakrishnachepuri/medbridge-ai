@@ -265,7 +265,7 @@ export function usePendingApplications(api: ApplicationsApi | undefined, t: stri
 
 export function AdminOverview({ o, lang, onNav, apps, tenant }: { o: Overview; lang: Lang; onNav?: (tab: string) => void; queue?: boolean; apps?: ApplicationsApi; tenant?: string }) {
   const to = (tab?: string) => (onNav && tab ? () => onNav(tab) : undefined);
-  // the Applications list lives in Settings > Members (kept); Home now says how many wait and opens it
+  // P4.1: the Applications list has its own page (Directory > Applications); Home says how many wait and opens it
   const pendingApps = usePendingApplications(apps, tenant, Boolean(o.platform));
   const waiting = (o.doctors.under_review ?? 0) + (o.doctors.applied ?? 0);
   // the platform organisation is called "MedBridge platform" (owner, 2026-12-16), whatever an older seed named it
