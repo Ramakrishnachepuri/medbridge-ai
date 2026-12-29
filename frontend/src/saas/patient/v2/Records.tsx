@@ -12,6 +12,7 @@ import type { Lang } from "../../shell/i18n";
 import { useLoad } from "../hooks";
 import { istText } from "../logic";
 import { MedicinesSlot } from "../MedicinesSection";
+import { HistorySection } from "../HistorySection";
 import { pt } from "../ptText";
 import { ReportsPanel } from "../reports/ReportsPanel";
 import { RestoreCtx } from "../restoreParts";
@@ -86,7 +87,18 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
         </div>
       ),
     );
-  if (s === "trend") return sub("trend", vt(lang, "rTrend"), loading ?? <ReportsPanel api={api} pid={pid} lang={lang} reports={rec!.reports ?? []} canEdit={false} onChanged={reload} part="trend" />);
+  if (s === "trend")
+    // P5.5: the connected history under the results (HistorySection renders nothing unless the server turns it on)
+    return sub(
+      "trend",
+      vt(lang, "rTrend"),
+      loading ?? (
+        <>
+          <ReportsPanel api={api} pid={pid} lang={lang} reports={rec!.reports ?? []} canEdit={false} onChanged={reload} part="trend" />
+          <HistorySection api={api} pid={pid} lang={lang} version={rec} />
+        </>
+      ),
+    );
   if (s === "medicines") return sub("medicines", vt(lang, "rMeds"), <div className="max-w-[760px]"><MedicinesSlot pid={pid} lang={lang} /></div>);
   if (s === "passport" && clinical) return sub("passport", vt(lang, "rPassport"), <div className="max-w-[760px]"><PatientCare key="passport" api={clinical} tenant={tenant} pid={pid} name={name} view="passport" lang={lang} /></div>);
   if (s === "visit") return sub("visit", vt(lang, "rPrep"), <div className="max-w-[760px]"><VisitPrepSection api={api} pid={pid} lang={lang} name={name} onAddReport={() => nav.push("upload")} /></div>);
