@@ -34,6 +34,21 @@ _TWO_SIDED = re.compile(rf"({NUM})\s*(?:-|to)\s*({NUM})", re.I)
 _UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({NUM})", re.I)
 _LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({NUM})", re.I)
 
+# P5.1: a value cell that holds no number (an unreadable mark) must never be filled from the range
+# printed beside it (requirement 4.7, never invent). Such rows are refused here and stay empty.
+_PLACEHOLDER = re.compile(r"\[\s*(?:illegible|unreadable|not readable|\?+)\s*\]|~{2,}|\billegible\b|\bunreadable\b", re.I)
+# A unit inside the matched name means the value cell before it was not a number.
+_UNIT_IN_NAME = re.compile(r"(?:x?10\^\d+/\S+|\b(?:m?g|[uµμ]g|pg|ng|mmol|[uµμ]mol|mEq|m?IU|U)/(?:d?L|mL|[uµμ]L|L)\b|\s/hpf\b)", re.I)
+# P5.1: range-first layout, e.g. "Haemoglobin (Hb) [13.0 - 17.0] g/dL: 14.7 H". The bracketed range comes
+# before the unit and the value; without this rule the range's upper bound was read as the result.
+_RANGE_FIRST = re.compile(
+    rf"""^(?P<name>[A-Za-z0-9(][^\[:]*?)\s*\[(?P<range>[^\]]*\d[^\]]*)\]\s*
+        (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s:]*))?\s*:\s*
+        (?P<cmp>[<>])?\s?(?P<value>{NUM})(?![\d/.,A-Za-z])\s*
+        (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?P<rest>.*)$""",
+    re.VERBOSE,
+)
+
 _SKIP = re.compile(r"^(test|date|age|investigation|parameter|page \d|printed|report|sample|specimen|method|note|end of report)\b", re.I)
 _META = {
     "patient": re.compile(r"(?:patient(?: name)?|name)\s*[:\-]\s*(?P<v>[A-Za-z .]+?)(?:\s{2,}|\s+(?:age|sex|gender|date|id)\b|$)", re.I),
@@ -140,12 +155,17 @@ def parse_meta(text: str) -> ReportMeta:
 
 def parse_line(line: str, page: int = 1) -> LabValue | None:
     line = re.sub(r"\s+", " ", line).strip()
-    if len(line) < 4 or _SKIP.match(line):
+    if len(line) < 4 or _SKIP.match(line) or _PLACEHOLDER.search(line):
         return None
+    rf = _RANGE_FIRST.match(line)
+    if rf:
+        return _range_first(rf, line, page)
     m = _LINE.match(line)
     if not m:
         return None
     name = m.group("name").strip(" .:-")
+    if _UNIT_IN_NAME.search(name) or re.search(r"\[[^\]]*\d[^\]]*\]", name):
+        return None
     test = match_test(name)
     rest = (m.group("rest") or "").strip()
     ref = parse_range(rest)
@@ -167,6 +187,34 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
             name=test.name if test else name,
             value=float(m.group("value")),
             value_text=value_text,
+            comparator=m.group("cmp"),
+            unit=unit,
+            ref=ref,
+            printed_flag=pflag.upper()[0] if pflag and pflag != "*" else pflag,
+            line=line,
+            page=page,
+        )
+    except ValidationError:
+        return None
+    lv.flag = compute_flag(lv.value, lv.ref, lv.comparator)
+    return lv
+
+
+def _range_first(m: re.Match, line: str, page: int) -> LabValue | None:
+    name = m.group("name").strip(" .:-")
+    test = match_test(name)
+    ref = parse_range(m.group("range"))
+    if ref is None or (test is None and len(re.findall(r"[A-Za-z]", name)) < 2):
+        return None
+    unit = clean_unit(m.group("unit") or "")
+    pflag = m.group("pflag")
+    try:
+        lv = LabValue(
+            raw_name=name,
+            test_id=test.id if test else None,
+            name=test.name if test else name,
+            value=float(m.group("value")),
+            value_text=(m.group("cmp") or "") + m.group("value"),
             comparator=m.group("cmp"),
             unit=unit,
             ref=ref,
