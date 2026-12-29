@@ -24,6 +24,7 @@ import { Screen } from "./ui";
 import { VisitsTab } from "./Visits";
 import { WhichDoctorScreen } from "../whichDoctor/WhichDoctor";
 import { VoiceAssistantScreen, WhichDoctorVoice } from "../voiceAssistant/VoiceAssistant";
+import { useLargeTextRoot } from "../../shell/largeText";
 
 export interface PatientAppProps {
   client: SaasClient;
@@ -55,6 +56,7 @@ const LANGS: { id: Lang; label: string }[] = [
 export function PatientApp(p: PatientAppProps) {
   const api = p.client.patient!;
   const k = `${p.pid}:${p.navKey}`;
+  useLargeTextRoot(); // P5.3 (8.2): the Larger text switch on Home applies to every screen of the workspace
   // M10 track RX: opened from the email link (#rx=...): after sign-in, open that prescription in Records
   const [rxFocus, setRxFocus] = useState<string | undefined>();
   const [linkErr, setLinkErr] = useState(false);

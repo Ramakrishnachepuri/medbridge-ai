@@ -115,7 +115,12 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
     if (!(await home.isVisible()))
       await page.getByTestId("ws-nav-more").click();
     await home.click();
-    await page.getByTestId("pa-tile-ask").click();
+    await expect(page.getByTestId("pa-home")).toBeVisible();
+    await expect(page.getByTestId("pa-tile-ask")).toHaveCount(0); // P5.3: Ask opens from the menu, not a Home tile
+    const ask = page.getByTestId("ws-nav-ask");
+    if (!(await ask.isVisible()))
+      await page.getByTestId("ws-nav-more").click();
+    await ask.click();
     await expect(page.getByTestId("ws-nav-ask")).toHaveAttribute(
       "aria-current",
       "page",

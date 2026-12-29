@@ -15,6 +15,8 @@ import { dateStrip, dayParts, istTime, matchDoctor, saveFile, slotsByPart, split
 import { vt } from "./text";
 import { ActionRow, Badge, H2, Hint, KV, Narrow, Screen } from "./ui";
 import { useStack } from "./useStack";
+import { NextSteps, ReadResult } from "./results";
+import { BOOKED_NEXT, resultSpeech, rst } from "./resultsText";
 import { parseBookSub, startChip } from "../whichDoctor/logic";
 
 type S =
@@ -486,11 +488,13 @@ function Confirm({ api, pid, lang, family, doctorName, slot, rebookOf, onBack, o
 // ---------------------------------------------------------------- p-book-5-success
 function Booked({ lang, a, moved, onDone }: { lang: Lang; a: Appointment; moved: boolean; onDone: () => void }) {
   const [saved, setSaved] = useState(0);
+  const okLine = pt(lang, moved ? "rebookedOk" : "booked", { doctor: a.doctor_name, when: istText(a.starts_at) });
+  const next = BOOKED_NEXT.map((k) => rst(lang, k)); // P5.3 (8.6)
   return (
     <Screen title={vt(lang, moved ? "movedTitle" : "bookedTitle")} lang={lang} testId="pa-booked" tab="bookings">
       <Narrow className="justify-self-center text-center">
         <SuccessState title={`${a.doctor_name}`} testId="pa-booked-state">
-          <p className="m-0 text-[16px]" data-testid="pa-ok">{pt(lang, moved ? "rebookedOk" : "booked", { doctor: a.doctor_name, when: istText(a.starts_at) })}</p>
+          <p className="m-0 text-[16px]" data-testid="pa-ok">{okLine}</p>
           <p className="m-0 text-[15px] text-[#5f6166]">{apptPlace(a)} · {modeText(lang, a.mode)}</p>
         </SuccessState>
         <div className="mt-4 flex flex-wrap gap-2.5 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:basis-0">
@@ -498,6 +502,10 @@ function Booked({ lang, a, moved, onDone }: { lang: Lang; a: Appointment; moved:
           <Button onClick={onDone} testId="pa-booked-done">{vt(lang, "done")}</Button>
         </div>
         {saved ? <div className="mt-2"><StatusLine ok={vt(lang, "calSaved")} seq={saved} okId="pa-cal-ok" errId="pa-cal-err" /></div> : null}
+        <div className="mt-4 grid gap-3">
+          <NextSteps lang={lang} items={next} testId="pa-booked-next" />
+          <div className="justify-self-start"><ReadResult lang={lang} text={resultSpeech(lang, [okLine, `${apptPlace(a)}, ${modeText(lang, a.mode)}`], next)} testId="pa-booked-speak" /></div>
+        </div>
         <Hint className="mt-3 text-center">{vt(lang, "bookedHint")}</Hint>
       </Narrow>
     </Screen>

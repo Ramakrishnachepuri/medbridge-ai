@@ -52,7 +52,8 @@ test.describe("M5 Patient and Family workspace (demo env)", () => {
     await expect(page.getByTestId("pa-name")).toHaveText("Asha (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-next")).toContainText("India time");
-    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(6); // M10 O1: six tiles, then three short rows
+    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(4); // P5.3 (8.1): the four always modules (Which Doctor and Voice are off in the demo), then three short rows
+    await expect.poll(() => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("data-testid")))).toEqual(["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]); // P5.3 (8.1): the four always modules in the owner's order; no Ask or My family tile
     await expect(page.getByTestId("avatar").first()).toHaveText(/^[A-Z]{1,2}$/);
     // records (M10 O5: Records > Reports is its own screen)
     await openRecords(page, "reports");
