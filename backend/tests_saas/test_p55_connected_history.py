@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from .conftest import P, T, U, Session
+from .conftest import P, Session, T, U
 
 LINK_MEENA_ASHA = "31000000-0000-0000-0000-000000000001"
 APPT_ASHA = "13000000-0000-0000-0000-000000000001"
@@ -130,9 +130,10 @@ def test_strangers_other_patients_and_staff_see_nothing(hclient, owner):
         r = Session(hclient, who).get(H.format(P["asha"]))
         assert r.status_code == 404, who
         assert "Hemoglobin" not in r.text and "Amlodipine" not in r.text
-    farah = Session(hclient, "farah", T["clinic"])
-    r = farah.get(H.format(P["asha"]))
-    assert r.status_code == 403 and r.json()["code"] == "no_workspace_access"
+    farah = Session(hclient, "farah", T["clinic"]).mfa()  # a doctor with an active grant: not through the patient workspace
+    assert farah.get(H.format(P["asha"])).status_code == 403
+    r = Session(hclient, "padmin1").mfa().get(H.format(P["asha"]))  # platform admin: no clinical read here
+    assert r.status_code == 403 and r.json()["error"] == "no_workspace_access"
     assert Session(hclient, "asha").get(H.format("not-a-uuid")).status_code in (404, 422)
 
 
