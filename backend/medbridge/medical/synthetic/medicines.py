@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import random
 
-from .core import LABEL_SOURCE, NOTICE, Doc, Person, Template, fmt_date
+from .core import LABEL_SOURCE, NOTICE, TITLE_TR, Doc, Person, Template, fmt_date
 
 DRUGS = [
     ("Paracetamol", "Fevrol-SYN", 500, "mg", "tablet"),
@@ -157,6 +157,8 @@ def build_medicine_package(rng: random.Random, tpl: Template, person: Person, da
     mfg = f"{m:02d}/{y - 1}"
     exp = f"{m:02d}/{y + 1}"
     d.date = ""
+    if d.lang in TITLE_TR:
+        d.line(f"{TITLE_TR[d.lang]['medicine_package']} / Medicine details")
     d.line(f"{brand} {strength} {unit}")
     d.line(f"{generic} {form.title()}s IP {strength} {unit}")
     d.line(f"Each {form} contains: {generic} {strength} {unit}")
@@ -179,7 +181,7 @@ def build_medicine_package(rng: random.Random, tpl: Template, person: Person, da
             "range_high": None,
             "flag": "unknown",
             "page": 1,
-            "line": d.pages[0][0],
+            "line": next(ln for ln in d.pages[0] if ln.startswith(brand)),
         }
     )
     gold = {

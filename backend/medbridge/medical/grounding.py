@@ -96,10 +96,10 @@ _UNITS = [
 ]
 _UNIT_RX = "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True))
 _DATE_RX = re.compile(
-    r"(?<![\d.])(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}/\d{1,2}/\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4})(?![\d.])"
+    r"(?<!\d)(?<!\d\.)(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}/\d{1,2}/\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4})(?!\d|\.\d)"
 )
 # A number not glued to letters before it (FEV1, B12, T3 are names, not values) and not part of a word.
-_NUM_RX = re.compile(rf"(?<![A-Za-z0-9.^])([<>]=?)?\s?(\d+(?:\.\d+)?)(?![\d])(?!-[A-Za-z])(?:\s{{0,6}}(?:(?:H|L|\*|HIGH|LOW)\s{{1,4}})?({_UNIT_RX}))?(?![A-Za-z])")
+_NUM_RX = re.compile(rf"(?<![A-Za-z0-9.^])([<>]=?)?\s?(\d+(?:\.\d+)?)(?![\d])(?!-[A-Za-z])(?:\s{{0,6}}(?:\|\s{{0,4}})?(?:(?:H|L|\*|HIGH|LOW)\s{{1,4}})?({_UNIT_RX}))?(?![A-Za-z])")
 
 _EQUIV = {
     "ml": "ml",
@@ -200,26 +200,33 @@ class SourceIndex:
         return idx
 
     def _derive(self, toks: list[NumberToken]) -> None:
-        by_unit: dict[str, set[float]] = {}
-        for t in toks:
-            if t.unit in _TIME_UNITS:
+        """Differences and percent changes between two printed values of the same measure.
+
+        Pairs are values with the same unit, or a bare value (unit in a column header) with a value
+        that carries a unit, and only when they are of similar size (a before and after comparison),
+        so that small integers are not grounded by accident.
+        """
+        vals = [(float(t.value), t.unit) for t in toks if t.unit not in _TIME_UNITS][:400]
+        seen = set()
+        for (a, ua), (b, ub) in combinations(sorted(set(vals)), 2):
+            if ua != ub and ua and ub:
                 continue
-            by_unit.setdefault(t.unit, set()).add(float(t.value))
-        for unit, vals in by_unit.items():
-            vs = sorted(vals)[:400]
-            for a, b in combinations(vs, 2):
-                d = abs(b - a)
+            lo, hi = min(a, b), max(a, b)
+            if lo <= 0 or hi / lo > 2.0:
+                continue
+            units = {ua or ub}
+            if (lo, hi, frozenset(units)) in seen:
+                continue
+            seen.add((lo, hi, frozenset(units)))
+            d = hi - lo
+            for unit in units:
                 for nd in (0, 1, 2, 3):
                     self.derived.add((canon_num(f"{d:.{nd}f}"), unit))
-                if unit == "l":
+                if unit in ("l", ""):
                     self.derived.add((canon_num(f"{d * 1000:.0f}"), "ml"))
-                if a > 0:
+                for base in (lo, hi):
                     for nd in (0, 1):
-                        pc = canon_num(f"{(b - a) / a * 100:.{nd}f}")
-                        self.derived.add((pc, "%"))
-                if b > 0:
-                    for nd in (0, 1):
-                        self.derived.add((canon_num(f"{(b - a) / b * 100:.{nd}f}"), "%"))
+                        self.derived.add((canon_num(f"{d / base * 100:.{nd}f}"), "%"))
 
     def grounded(self, tok: NumberToken) -> str:
         """'source' | 'derived' | 'unit_mismatch' | 'date_missing' | 'ungrounded'."""

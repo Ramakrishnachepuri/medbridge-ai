@@ -321,4 +321,14 @@ def reader_noise(pages: list[str], rng: random.Random, rate: float, drop_line: f
                     chars.append(ch)
             lines.append("".join(chars))
         out.append("\n".join(lines))
+    if rate > 0 and out == list(pages):
+        # short documents can come through untouched by chance; a photo always loses something
+        for pi, page in enumerate(out):
+            lines = page.split("\n")
+            for li, ln in enumerate(lines):
+                k = next((i for i, ch in enumerate(ln) if ch in _SUBS), None)
+                if NOTICE not in ln and k is not None:
+                    lines[li] = ln[:k] + _SUBS[ln[k]] + ln[k + 1 :]
+                    out[pi] = "\n".join(lines)
+                    return out
     return out

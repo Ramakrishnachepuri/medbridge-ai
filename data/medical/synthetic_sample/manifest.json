@@ -1,0 +1,64 @@
+{
+ "generator": "p5.synth.v1",
+ "sha256": "99a7aada442fa4ece3b8ccf9cd1f1d7e6260065172a8838bcff58e8e2cb38974",
+ "summary": {
+  "documents": 12,
+  "categories": {
+   "blood_urine": 3,
+   "imaging": 2,
+   "letters": 1,
+   "cardiac": 1,
+   "rx_printed": 1,
+   "rx_handwritten": 1,
+   "medicine_package": 1,
+   "pathology": 1,
+   "pft": 1
+  },
+  "types": {
+   "blood_test": 2,
+   "ct": 1,
+   "echo": 1,
+   "medicine_package": 1,
+   "pathology": 1,
+   "pft": 1,
+   "prescription": 2,
+   "referral_letter": 1,
+   "urine_test": 1,
+   "xray": 1
+  },
+  "templates": 8,
+  "languages": {
+   "en": 11,
+   "te": 1
+  },
+  "quality": {
+   "good_photo": 3,
+   "poor_photo": 3,
+   "clean_pdf": 2,
+   "scan": 3,
+   "handwritten": 1
+  },
+  "complexity": {
+   "L1": 5,
+   "L2": 2,
+   "L3": 3,
+   "L4": 2
+  },
+  "overlays": {
+   "tables_graphs": 2,
+   "multi_page": 3,
+   "poor_photo": 3,
+   "te_hi": 1,
+   "injection": 1
+  },
+  "multi_page_docs": 3,
+  "with_tables": 4,
+  "with_figures": 2,
+  "with_abbreviations": 6,
+  "red_flag_docs": 2,
+  "measurements": 39,
+  "unreadable_values": 1,
+  "reference_answers_reviewed": 0
+ },
+ "notice": "SYNTHETIC TEST DOCUMENT - NOT A REAL PERSON OR REAL RESULT"
+}

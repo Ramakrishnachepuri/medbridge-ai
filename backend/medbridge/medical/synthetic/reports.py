@@ -479,7 +479,7 @@ def build_pathology(rng, tpl, person, date, opts):
             "oncology",
             "within_1_2_weeks",
             "high",
-            ["malignancy_reported"],
+            [],
             ["malignant", "carcinoma"],
         ),
     }[scen]
