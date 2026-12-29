@@ -43,7 +43,7 @@ def test_prod_bootstrap_is_one_time_audited_and_refuses_bad_input(prod_db):  # n
     token = _bootstrap(prod_db)
     with pytest.raises(bootstrap.BootstrapError, match="already exists"):
         bootstrap.create_owner(prod_db, "second.owner@example.com", "Second", ORIGIN)
-    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 1}
+    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 1, "protected_admins": 0}  # P4.2 (0058): status also counts protected admins
     with _db(prod_db) as conn:
         u = conn.execute("SELECT id, is_synthetic, mfa_enrolled FROM mb.users WHERE email = %s", (OWNER_EMAIL,)).fetchone()
         assert u[1] is False and u[2] is False

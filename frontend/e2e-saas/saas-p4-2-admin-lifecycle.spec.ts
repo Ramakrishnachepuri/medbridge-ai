@@ -93,6 +93,7 @@ test.describe("P4.2 record lifecycle on the demo environment (adm_lifecycle in P
 
     // Suspend: reason, then the authenticator code; Ravi leaves the Active list
     await menu.click();
+    await expect(menu).toHaveAttribute("aria-expanded", "true");
     await ravi.getByTestId("p42-accounts-act-suspend").click();
     await expect(page.getByTestId("p42-accounts-dialog-title")).toHaveText("Suspend Ravi (synthetic patient)?");
     await page.getByTestId("p42-accounts-dialog-reason").fill("abc");

@@ -168,7 +168,7 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
                   </span>
                   <span className="text-[14px] text-[#5f6166]">{l.dates}</span>
                 </div>
-                {life ? <RowMenuButton open={open === id} name={nm} panelId={panelId} lang={lang} onToggle={() => setOpen(open === id ? null : id)} testId={`p42-${kind}-menu`} /> : null}
+                {life ? <RowMenuButton open={open === id} name={nm} panelId={panelId} lang={lang} onToggle={() => setOpen((o) => (o === id ? null : id))} testId={`p42-${kind}-menu`} /> : null}
               </div>
               {life && open === id ? (
                 <RowPanel
