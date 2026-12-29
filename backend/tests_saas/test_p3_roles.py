@@ -80,9 +80,7 @@ def test_a_clinic_admin_adds_themself_as_a_doctor_of_their_clinic(m10, owner):  
     body = {"council": "SYNTH", "registration_number": "SYN-P3-SELF"}
 
     def doctor_rows() -> int:
-        return owner.execute(
-            "SELECT count(*) FROM mb.memberships WHERE tenant_id = %s AND user_id = %s AND role_code = 'doctor'", (T["clinic"], U["clinicadmin"])
-        ).fetchone()[0]
+        return owner.execute("SELECT count(*) FROM mb.memberships WHERE tenant_id = %s AND user_id = %s AND role_code = 'doctor'", (T["clinic"], U["clinicadmin"])).fetchone()[0]
 
     # the authenticator level first
     plain = Session(c, "clinicadmin", T["clinic"])
@@ -100,7 +98,10 @@ def test_a_clinic_admin_adds_themself_as_a_doctor_of_their_clinic(m10, owner):  
     bad = a.post(SELF, {"council": "Synthetic Medical Council", "registration_number": "SYN-P3-SELF"})
     assert bad.status_code in (409, 422), bad.text
     assert doctor_rows() == 0
-    assert owner.execute("SELECT count(*) FROM mb.member_invitations WHERE tenant_id = %s AND email = %s AND status = 'invited'", (T["clinic"], EMAIL["clinicadmin"])).fetchone()[0] == 0
+    assert (
+        owner.execute("SELECT count(*) FROM mb.member_invitations WHERE tenant_id = %s AND email = %s AND status = 'invited'", (T["clinic"], EMAIL["clinicadmin"])).fetchone()[0]
+        == 0
+    )
     # the shortcut: a doctor membership in this clinic, the doctor row under review, the role from the session only
     ok = a.post(SELF, {**body, "role": "platform_admin", "tenant_id": T["platform"]})
     assert ok.status_code == 201 and ok.json()["status"] == "under_review" and ok.json()["tenant_id"] == T["clinic"], ok.text
