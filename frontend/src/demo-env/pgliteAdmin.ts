@@ -5,7 +5,8 @@ import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
-import type { AccountActivity, AccountDetails, LifecycleResult, PlatformAdminApi, PlatformListKind, PlatformListResult } from "../saas/admin/platformModel";
+import type { AccountActivity, AccountDetails, LifecycleResult, PlatformListKind, PlatformListResult } from "../saas/admin/platformModel";
+import type { PlatformAdminApiP43, RetentionView, TestDeleteResult, TestPreview } from "../saas/admin/p43Model";
 import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
 
 type Row = Record<string, unknown>;
@@ -251,13 +252,32 @@ export class PgliteAdmin implements AdminApi {
   }
   // P4.1: the same adm_platform_list the API calls (migration 0057); registration and provider status are
   // server settings, so the demo has none (the cards are not drawn)
-  readonly platform: PlatformAdminApi = {
+  readonly platform: PlatformAdminApiP43 = {
     list: async (t, kind, p) => {
       const r = await this.call<PlatformListResult & { next_offset: number | null }>(t, "platform.list_read", "adm_platform_list($1, $2::jsonb)", [
         kind,
         JSON.stringify({ status: p.status, q: p.q, sort: p.sort, limit: p.limit ?? 25, offset: Number(p.cursor ?? 0) }),
       ]);
-      return { ...r, next_cursor: r.next_offset === null || r.next_offset === undefined ? null : String(r.next_offset) };
+      // P4.3: the demo is synthetic only, so Delete test data is on here (the server needs SAAS_FLAG_ADMIN_DELETION)
+      return { ...r, ...(kind === "accounts" ? { test_deletion: true } : {}), next_cursor: r.next_offset === null || r.next_offset === undefined ? null : String(r.next_offset) };
+    },
+    // P4.3: the same adm_test_delete_preview, adm_test_delete, adm_retention_view and adm_retention_sweep the API
+    // calls (migration 0059). The server signs the preview's digest into a token for 5 minutes; inside the browser
+    // the demo carries the digest itself (the database still recomputes and compares it).
+    testPreview: async (t, ids) => {
+      if (ids.some((i) => !/^[0-9a-f-]{36}$/i.test(i))) throw new ApiError(404, "not_found", "No such record.");
+      const r = await this.call<Omit<TestPreview, "token" | "expires_at"> & { digest: string }>(t, "test_data.preview", "adm_test_delete_preview($1::uuid[])", [ids]);
+      const { digest, ...rest } = r;
+      return { ...rest, token: r.deletable ? digest : null, expires_at: new Date(Date.now() + 300_000).toISOString() };
+    },
+    testDelete: async (t, ids, token, phrase, reason) => {
+      this.needFresh();
+      return this.call<TestDeleteResult>(t, "test_data.delete", "adm_test_delete($1::uuid[], $2, $3, $4)", [ids, token, phrase.trim(), reason.trim()]);
+    },
+    retention: (t) => this.call<RetentionView>(t, "retention.view", "adm_retention_view()"),
+    retentionSweep: async (t, reason) => {
+      this.needFresh();
+      return this.call<{ ok: boolean; erased: number }>(t, "retention.sweep", "adm_retention_sweep($1)", [reason.trim()]);
     },
     // P4.2: the same adm_lifecycle, adm_lifecycle_bulk, adm_account_details and adm_account_activity the API calls
     // (migration 0058); a change needs a fresh authenticator code, as on the server (the database checks it too)

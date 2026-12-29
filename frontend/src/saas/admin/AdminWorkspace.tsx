@@ -21,6 +21,7 @@ import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
 import { PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
+import { RetentionCard } from "./PlatformTestData";
 import {
   type AdminApi,
   type Analytics,
@@ -2143,6 +2144,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
         <>
           <RegistrationCard api={api.platform} t={tenant} stepApi={api} lang={lang} />
           <PlatformListView key="p41-accounts" api={api.platform} t={tenant} kind="accounts" title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} />
+          {roles.includes("platform_admin") ? <RetentionCard api={api.platform} t={tenant} stepApi={api} lang={lang} /> : null}
         </>
       ) : null;
     case "applications":
