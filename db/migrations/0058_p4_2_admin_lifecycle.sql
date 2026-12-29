@@ -7,7 +7,7 @@
 --    views (Archived chip); protected marks one of the owner's platform admin accounts by USER ID (never by
 --    address). No existing row is changed and nothing is backfilled: no row means "not archived, not
 --    protected". Forced RLS with no policy for any web role: only the SECURITY DEFINER functions below read or
---    write it, and only the owner's terminal (the migration owner, never a web role or a definer function) may
+--    write it, and only the owner's terminal (app.owner_terminal, see below) may
 --    set, change or remove `protected` (guard trigger). Rows are never deleted by a web role.
 --
 -- 2. Platform admin locked to the protected accounts. While at least one account is protected (the owner arms
@@ -15,9 +15,10 @@
 --    ids of the two active platform admins and no address):
 --    * no membership may become an active platform_admin for any other user (insert, role change, user change
 --      or reactivation), whoever writes it: a third platform admin is refused in the database;
---    * no web role (mb_app, mb_auth, mb_ai, mb_job, mb_api, or a definer function as mb_definer) may suspend or
---      delete a protected admin's platform_admin membership, change its role, or change a protected user's
---      status away from active, its email or delete it. The owner's terminal can still recover an account.
+--    * nothing but the owner's terminal (app.owner_terminal set by the bootstrap CLI, never by the API or a
+--      definer function, never under a web role) may suspend or delete a protected admin's platform_admin
+--      membership, change its role, or change a protected user's status away from active, its email or delete
+--      it. The owner's terminal can still recover an account.
 --    Before the lock is armed nothing changes for anyone (existing tests and environments behave as before).
 --
 -- 3. adm_lifecycle(kind, id, action, reason): Suspend, Reactivate, Archive and Unarchive for Accounts, and
@@ -64,14 +65,17 @@ REVOKE ALL ON admin_record_state FROM PUBLIC, mb_app, mb_ai, mb_job, mb_auth, mb
 
 CREATE INDEX IF NOT EXISTS audit_entity_idx ON audit_log (entity_id, occurred_at DESC);
 
--- The web roles: a write by any of them (or by a definer function, as mb_definer) is not the owner's terminal.
-CREATE OR REPLACE FUNCTION adm_web_role() RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
-  SELECT current_user::text IN ('mb_app', 'mb_auth', 'mb_ai', 'mb_job', 'mb_api', 'mb_definer') $$;
-GRANT EXECUTE ON FUNCTION adm_web_role() TO PUBLIC;
+-- The owner's terminal: the bootstrap CLI on the production owner URL sets app.owner_terminal = on for its own
+-- transaction (PLAN.md section 10). The API and the definer functions never set it, and a write made under a
+-- web role (SET LOCAL ROLE mb_app, mb_auth, mb_ai, mb_job, mb_api) never counts as the owner's terminal.
+CREATE OR REPLACE FUNCTION adm_owner_terminal() RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT coalesce(current_setting('app.owner_terminal', true), '') = 'on'
+     AND current_user::text NOT IN ('mb_app', 'mb_auth', 'mb_ai', 'mb_job', 'mb_api') $$;
+GRANT EXECUTE ON FUNCTION adm_owner_terminal() TO PUBLIC;
 
-CREATE OR REPLACE FUNCTION admin_record_state_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION admin_record_state_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = mb, public AS $$
 BEGIN
-  IF NOT adm_web_role() THEN RETURN coalesce(NEW, OLD); END IF;
+  IF mb.adm_owner_terminal() THEN RETURN coalesce(NEW, OLD); END IF;
   IF TG_OP = 'DELETE' THEN
     RAISE EXCEPTION 'refused: admin record state is never deleted here';
   END IF;
@@ -97,24 +101,24 @@ GRANT EXECUTE ON FUNCTION is_protected_admin(UUID), platform_admin_lock_armed() 
 GRANT EXECUTE ON FUNCTION adm_archived(TEXT, UUID) TO mb_app, mb_definer;
 
 -- Platform admin lock on memberships (SECURITY INVOKER on purpose: current_user is the writer).
-CREATE OR REPLACE FUNCTION platform_admin_lock_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION platform_admin_lock_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = mb, public AS $$
 BEGIN
-  IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.role_code = 'platform_admin' AND adm_web_role() AND is_protected_admin(OLD.user_id)
+  IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.role_code = 'platform_admin' AND NOT mb.adm_owner_terminal() AND mb.is_protected_admin(OLD.user_id)
      AND (TG_OP = 'DELETE' OR NEW.status <> 'active' OR NEW.role_code <> 'platform_admin' OR NEW.user_id <> OLD.user_id OR NEW.tenant_id <> OLD.tenant_id) THEN
     RAISE EXCEPTION 'protected: this platform admin account is protected and cannot be changed here';
   END IF;
   IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.role_code = 'platform_admin' AND NEW.status = 'active'
      AND (TG_OP = 'INSERT' OR OLD.role_code <> 'platform_admin' OR OLD.status <> 'active' OR OLD.user_id <> NEW.user_id)
-     AND platform_admin_lock_armed() AND NOT is_protected_admin(NEW.user_id) THEN
+     AND mb.platform_admin_lock_armed() AND NOT mb.is_protected_admin(NEW.user_id) THEN
     RAISE EXCEPTION 'protected: platform admin is locked to the owner''s protected accounts';
   END IF;
   RETURN coalesce(NEW, OLD);
 END $$;
 CREATE TRIGGER platform_admin_lock_trg BEFORE INSERT OR UPDATE OR DELETE ON memberships FOR EACH ROW EXECUTE FUNCTION platform_admin_lock_guard();
 
-CREATE OR REPLACE FUNCTION protected_user_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE OR REPLACE FUNCTION protected_user_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = mb, public AS $$
 BEGIN
-  IF adm_web_role() AND is_protected_admin(OLD.id)
+  IF NOT mb.adm_owner_terminal() AND mb.is_protected_admin(OLD.id)
      AND (TG_OP = 'DELETE' OR (OLD.status = 'active' AND NEW.status <> 'active') OR NEW.email IS DISTINCT FROM OLD.email OR NEW.id <> OLD.id) THEN
     RAISE EXCEPTION 'protected: this platform admin account is protected and cannot be changed here';
   END IF;

@@ -29,7 +29,7 @@ DROP FUNCTION IF EXISTS platform_admin_lock_armed();
 DROP FUNCTION IF EXISTS adm_archived(TEXT, UUID);
 DROP TABLE IF EXISTS admin_record_state;
 DROP FUNCTION IF EXISTS admin_record_state_guard();
-DROP FUNCTION IF EXISTS adm_web_role();
+DROP FUNCTION IF EXISTS adm_owner_terminal();
 DROP INDEX IF EXISTS audit_entity_idx;
 -- adm_platform_list as in 0057 (copied verbatim from db/migrations/0057_p4_1_platform_admin_lists.sql)
 DROP FUNCTION IF EXISTS adm_platform_list(TEXT, JSONB);
