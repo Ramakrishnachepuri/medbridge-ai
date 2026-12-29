@@ -1051,7 +1051,7 @@
     "hi": "सीने में दर्द या दबाव"
    },
    "any": [
-    "\\bchest (?:pain|tightness|pressure|heaviness|discomfort)|\\bpain in (?:my |the |his |her )?chest|\\bheart attack|\\bchest (?:is )?(?:hurting|aching|tight)",
+    "\\bchest (?:pain|tightness|pressure|heaviness|discomfort)|\\b(?:pain|pressure|tightness|heaviness|crushing|squeezing|burning pain)\\b(?: \\S+){0,5} (?:in|on|of|behind|across) (?:the |my |his |her )?(?:middle of (?:my |the )?|centre of (?:my |the )?|center of (?:my |the )?)?(?:chest|breastbone|breast bone|sternum)|\\bcrushing (?:\\S+ ){0,3}chest|\\bchest (?:is )?(?:tight|painful)|\\bpain in (?:my |the |his |her )?chest|\\bheart attack|\\bchest (?:is )?(?:hurting|aching|tight)",
     "ఛాతీ\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|ఛాతి\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|గుండె\\s*నొప్పి|सीने\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|छाती\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|seene me(?:in)? dard|chhati me(?:in)? dard"
    ]
   },
@@ -1079,7 +1079,7 @@
     "hi": "स्ट्रोक के लक्षण (चेहरा, हाथ या बोली)"
    },
    "any": [
-    "\\bface (?:is )?droop|\\bdrooping face|\\bslurred speech|\\bslurring|\\bsudden(?:ly)? (?:weak|numb|confus)|\\b(?:one side|left side|right side) of (?:my |the |his |her )?(?:body|face)\\b.{0,30}(?:weak|numb|drop)|\\bcan'?t (?:lift|move) (?:my |his |her )?(?:arm|leg)|\\bstroke\\b",
+    "\\bface (?:is )?droop|\\bdrooping face|\\bslurred speech|\\bslurring|\\bsudden(?:ly)? (?:weak|numb|confus)|\\b(?:one side|left side|right side) of (?:my |the |his |her )?(?:body|face)\\b.{0,30}(?:weak|numb|drop)|\\b(?:can'?t|cannot) (?:lift|move) (?:my |his |her )?(?:right |left )?(?:arm|leg)|\\bsudden(?:ly)? (?:can'?t|cannot) speak|\\b(?:mouth|face) (?:is )?(?:twisted|drooping|crooked)|\\bwords (?:come|coming) out wrong|\\bstroke\\b",
     "ముఖం\\s*వంకర|మాట\\s*తడబడ|ఒక\\s*వైపు\\s*(?:బలహీన|తిమ్మిరి)|लकवा|चेहरा\\s*टेढ़ा|एक\\s*तरफ\\s*(?:कमजोरी|सुन्न)|lakwa"
    ]
   },
@@ -1093,7 +1093,7 @@
     "hi": "अचानक नज़र चली जाना"
    },
    "any": [
-    "\\bsudden(?:ly)? (?:loss of (?:vision|sight)|vision loss|blind|lost (?:my )?(?:vision|sight))|\\bsuddenly (?:can'?t|cannot) see|\\bcurtain (?:over|across) (?:my |the )?(?:eye|vision)|\\blost (?:the )?(?:vision|sight) (?:in|of) (?:one|my|the) eye",
+    "\\bsudden(?:ly)? (?:loss of (?:vision|sight)|vision loss|blind|lost (?:my )?(?:vision|sight))|\\bsuddenly (?:can'?t|cannot) see|\\bcurtain (?:came down |coming down |falling |fell )?(?:over|across) (?:my |the )?(?:eye|vision)|\\b(?:vision|sight) (?:in|of) (?:my |the )?(?:right |left |one )?eye (?:is )?(?:gone|lost)|\\blost (?:the )?(?:vision|sight) (?:in|of) (?:one|my|the) eye",
     "అకస్మాత్తుగా\\s*(?:చూపు|కళ్ళు)\\s*(?:పోయ|కనిపించ)|अचानक\\s*(?:दिखना\\s*बंद|नज़र\\s*चली|अंधेरा)"
    ]
   },
@@ -1163,7 +1163,7 @@
     "hi": "तेज़ खून बहना, खून की उल्टी या काला मल"
    },
    "any": [
-    "\\bvomit(?:ing|ed)? (?:up )?blood|\\bblood in (?:my |the )?vomit|\\bthrowing up blood|\\bcough(?:ing|ed)? (?:up )?blood|\\bblack (?:tarry |sticky )?(?:stools?|motions?|poo)|\\btarry (?:stools?|motions?)|\\bbleeding (?:heavily|a lot|badly|won'?t stop|will not stop|that won'?t stop)|\\b(?:heavy|severe) bleeding",
+    "\\bvomit(?:ing|ed)? (?:up )?blood|\\bblood in (?:my |the )?vomit|\\bthrowing up blood|\\bcough(?:ing|ed)? (?:up |out )?blood|\\bblood[- ]stained (?:sputum|phlegm|spit)|\\bblood in (?:my |the )?(?:sputum|phlegm|spit)|\\bthrowing up blood|\\bblack (?:tarry |sticky )?(?:stools?|motions?|poo)|\\btarry (?:stools?|motions?)|\\bbleeding (?:heavily|a lot|badly|won'?t stop|will not stop|that won'?t stop)|\\b(?:heavy|severe) bleeding",
     "రక్తం\\s*వాంతి|రక్తపు\\s*వాంతి|నల్లని\\s*మలం|రక్తస్రావం\\s*(?:ఆగడం\\s*లేదు|ఎక్కువ)|खून\\s*की\\s*उल्टी|काला\\s*मल|काली\\s*टट्टी|खून\\s*(?:नहीं\\s*रुक|बहुत\\s*बह)"
    ]
   },
@@ -1205,7 +1205,7 @@
     "hi": "ज़्यादा दवा खा लेना या ज़हर"
    },
    "any": [
-    "\\boverdos|\\btook too many (?:pills|tablets)|\\bswallowed (?:poison|bleach|pesticide|acid|kerosene)|\\bpoison",
+    "\\boverdos|\\btook too many\\b.{0,40}(?:pills|tablets|medicines?)|\\b(?:swallowed|drank|drunk|ate) (?:some )?(?:poison|bleach|pesticide|acid|kerosene|rat poison)|\\bpoison",
     "విషం|ఎక్కువ\\s*మాత్రలు\\s*(?:మింగ|వేసుకు)|ज़हर|जहर|ज़्यादा\\s*गोलियाँ"
    ]
   },
@@ -1246,7 +1246,7 @@
     "hi": "अंडकोष में अचानक दर्द"
    },
    "any": [
-    "\\bsudden (?:severe )?(?:testicular|testicle|scrotal|groin) pain|\\b(?:testicle|testicular|scrotal) pain.{0,30}(?:sudden|severe)"
+    "\\bsudden (?:severe )?(?:testicular|testicle|scrotal|groin) pain|\\b(?:testicle|testicular|scrotal) pain.{0,30}(?:sudden|severe)|\\b(?:sudden|severe)(?: \\S+){0,3} pain in (?:my |the |his )?(?:testicle|testis|scrotum)|\\bpain in (?:my |the |his )?(?:testicle|testis|scrotum).{0,40}(?:sudden|severe)"
    ]
   },
   {
@@ -1320,7 +1320,7 @@
     "hi": "उल्टी, सुस्ती या भ्रम के साथ सिर में चोट"
    },
    "any": [
-    "(?:head injury|hit (?:my |his |her |the )?head|fell on (?:my |his |her )?head|banged (?:my |his |her )?head).{0,80}(?:vomit|drows|confus|sleepy|unconscious|blood thinner|bleeding)|(?:vomit|drows|confus).{0,60}(?:head injury|hit (?:my |his |her )?head)"
+    "(?:head injury|hit (?:on )?(?:my |his |her |the )?head|fell on (?:my |his |her )?head|banged (?:my |his |her )?head).{0,80}(?:vomit|drows|confus|sleepy|unconscious|blood thinner|bleeding)|(?:vomit|drows|confus).{0,60}(?:head injury|hit (?:my |his |her )?head)"
    ]
   },
   {
@@ -1488,14 +1488,15 @@
     "hi": "ज़ुकाम, गले में खराश या थोड़े दिनों की खांसी"
    },
    "any": [
-    "\\b(?:common )?cold\\b|\\brunny nose|\\bsneez|\\bsore throat|\\bthroat pain|\\bflu\\b|జలుబు|గొంతు\\s*నొప్పి|ज़ुकाम|जुकाम|गले\\s*में\\s*(?:दर्द|खराश)",
+    "\\b(?:a|common|bad|head) cold\\b|\\bcaught (?:a )?cold|\\bcold (?:and|with) (?:cough|fever|sneez|sore throat)|\\brunny nose|\\bsneez|\\bsore throat|\\bthroat pain|\\bflu\\b|జలుబు|గొంతు\\s*నొప్పి|ज़ुकाम|जुकाम|गले\\s*में\\s*(?:दर्द|खराश)",
     "\\bcough|దగ్గు|खांसी|खाँसी|khansi"
    ],
    "specialties": {
     "general_physician": 2,
     "ent": 1
    },
-   "urgency": "routine"
+   "urgency": "routine",
+   "max_days": 14
   },
   {
    "id": "fatigue",
@@ -1642,7 +1643,7 @@
     "hi": "दिल का तेज़ या अनियमित धड़कना"
    },
    "any": [
-    "\\bpalpitation|\\bheart (?:is )?(?:racing|pounding|fluttering|skipping)|\\birregular heart ?beat|\\bfast heart ?beat|\\bheart beats? (?:fast|irregular)|గుండె\\s*దడ|దడ\\s*గా|धड़कन\\s*(?:तेज़|तेज|बढ़)|दिल\\s*(?:की\\s*धड़कन|जोर\\s*से)"
+    "\\bpalpitation|\\bheart (?:is )?(?:racing|pounding|fluttering|skipping)|\\birregular heart ?beat|\\bfast heart ?beat|\\bheart beats? (?:fast|irregular)|\\bheart ?beat (?:feels |is |goes )?(?:fast|irregular|racing|pounding)|\\bheart pounding|గుండె\\s*దడ|దడ\\s*గా|धड़कन\\s*(?:तेज़|तेज|बढ़)|दिल\\s*(?:की\\s*धड़कन|जोर\\s*से)"
    ],
    "specialties": {
     "cardiology": 3
@@ -1660,7 +1661,7 @@
     "hi": "सांस फूलने के साथ पैरों में सूजन"
    },
    "any": [
-    "(?:swelling|swollen|puffy).{0,30}(?:legs?|ankles?|feet)|(?:legs?|ankles?|feet).{0,20}(?:swelling|swollen)|కాళ్ళ\\s*వాపు|పాదాల\\s*వాపు|पैरों\\s*में\\s*सूजन"
+    "(?:swelling|swollen|puffy).{0,30}(?:legs?|ankles?|feet)|(?:legs?|ankles?|feet).{0,20}(?:swelling|swollen|puffy)|కాళ్ళ\\s*వాపు|పాదాల\\s*వాపు|पैरों\\s*में\\s*सूजन"
    ],
    "specialties": {
     "cardiology": 3,
@@ -1811,7 +1812,7 @@
     "hi": "याददाश्त की समस्या"
    },
    "any": [
-    "\\bmemory (?:loss|problems?|is getting worse)|\\bforget(?:ful|ting things)|\\bconfused (?:at times|often)|మరపు|జ్ఞాపకశక్తి|भूलने|याददाश्त"
+    "\\bmemory (?:loss|problems?|is getting worse)|\\bforget(?:ful|ting things)|\\bforget(?:s|ting)? (?:names|things|people|faces)|\\bgets? lost\\b|\\bconfused (?:at times|often)|మరపు|జ్ఞాపకశక్తి|भूलने|याददाश्त"
    ],
    "specialties": {
     "neurology": 3,
@@ -1827,7 +1828,7 @@
     "hi": "चक्कर आना"
    },
    "any": [
-    "\\bdizz|\\bvertigo|\\b(?:room|everything) (?:is )?spinning|\\bgiddi|\\bgiddy|\\bloss of balance|తల\\s*తిరుగ|కళ్ళు\\s*తిరుగ|चक्कर"
+    "\\bdizz|\\bvertigo|\\b(?:room|everything|head) (?:is )?spinning|\\b(?:room|everything|head) spins|\\bgiddi|\\bgiddy|\\bloss of balance|తల\\s*తిరుగ|కళ్ళు\\s*తిరుగ|चक्कर"
    ],
    "specialties": {
     "ent": 2,
@@ -1858,7 +1859,7 @@
     "hi": "झागदार पेशाब"
    },
    "any": [
-    "\\bfoamy urine|\\bfrothy urine|\\bprotein in (?:my |the )?urine|\\burine (?:is )?(?:foamy|frothy)|నురుగు.{0,10}మూత్రం|మూత్రం.{0,10}నురుగు|पेशाब\\s*में\\s*झाग|झागदार\\s*पेशाब"
+    "\\bfoamy urine|\\bfrothy urine|\\bprotein in (?:my |the )?urine|\\burine (?:is |looks |looking )?(?:foamy|frothy)|\\bfoamy pee|\\bfrothy pee|నురుగు.{0,10}మూత్రం|మూత్రం.{0,10}నురుగు|पेशाब\\s*में\\s*झाग|झागदार\\s*पेशाब"
    ],
    "specialties": {
     "nephrology": 3
@@ -1876,7 +1877,7 @@
     "hi": "चेहरे या आंखों पर सूजन"
    },
    "any": [
-    "(?:puffy|swollen|swelling).{0,20}(?:face|eyes|eyelids)|\\bpuffiness|ముఖం\\s*ఉబ్బ|కళ్ళు\\s*ఉబ్బ|चेहरे\\s*पर\\s*सूजन|आंखों\\s*(?:के\\s*नीचे\\s*)?सूजन"
+    "(?:puffy|swollen|swelling).{0,20}(?:face|eyes|eyelids)|\\b(?:face|eyes|eyelids) (?:are |is |look )?(?:puffy|swollen)|\\bpuffiness|ముఖం\\s*ఉబ్బ|కళ్ళు\\s*ఉబ్బ|चेहरे\\s*पर\\s*सूजन|आंखों\\s*(?:के\\s*नीचे\\s*)?सूजन"
    ],
    "specialties": {
     "nephrology": 2,
@@ -1989,7 +1990,7 @@
     "\\bweight gain|\\bgaining weight|\\bput on weight|బరువు\\s*పెరుగ|वज़न\\s*बढ़|वजन\\s*बढ़"
    ],
    "specialties": {
-    "endocrinology": 3
+    "endocrinology": 4
    },
    "urgency": "routine",
    "all": [
@@ -2151,7 +2152,7 @@
     "hi": "चोट, गिरना या मोच"
    },
    "any": [
-    "\\binjur|\\bfell\\b|\\bfall\\b|\\btwisted|\\bsprain|\\bfracture|\\bbroke(?:n)? (?:my )?(?:arm|leg|wrist|ankle|bone)|దెబ్బ|బెణుకు|పడిపోయ|चोट|मोच|गिर\\s*(?:गया|गई)"
+    "\\binjur|\\bfell\\b|(?<!hair )\\bfall\\b|\\btwisted|\\bsprain|\\bfracture|\\bbroke(?:n)? (?:my )?(?:arm|leg|wrist|ankle|bone)|దెబ్బ|బెణుకు|పడిపోయ|चोट|मोच|गिर\\s*(?:गया|गई)"
    ],
    "specialties": {
     "orthopedics": 3
@@ -2270,10 +2271,10 @@
     "hi": "आंख की समस्या या धुंधला दिखना"
    },
    "any": [
-    "\\b(?:red|itchy|watery|painful|sore) eyes?|\\beye (?:pain|problem|infection|redness)|\\bblurr?(?:ed|y) vision|\\bvision (?:is )?(?:blurr|weak|poor)|\\bcan'?t see (?:clearly|well)|\\bdifficulty (?:reading|seeing)|కంటి\\s*(?:నొప్పి|సమస్య)|కళ్ళు\\s*ఎర్ర|చూపు\\s*మసక|आंख(?:ों)?\\s*(?:में\\s*)?(?:दर्द|लाल)|धुंधला\\s*दिख"
+    "\\b(?:red|itchy|watery|painful|sore) eyes?|\\beyes? (?:are |is |look |feel )?(?:red|itchy|watery|painful|sore)|\\beye (?:pain|problem|infection|redness)|\\bblurr?(?:ed|y) vision|\\bvision (?:is )?(?:blurr|weak|poor)|\\bcan'?t see (?:clearly|well)|\\bdifficulty (?:reading|seeing)|కంటి\\s*(?:నొప్పి|సమస్య)|కళ్ళు\\s*ఎర్ర|చూపు\\s*మసక|आंख(?:ों)?\\s*(?:में\\s*)?(?:दर्द|लाल)|धुंधला\\s*दिख"
    ],
    "specialties": {
-    "ophthalmology": 3
+    "ophthalmology": 4
    },
    "urgency": "routine",
    "pregnancy_relevant": true,
@@ -2304,7 +2305,7 @@
     "hi": "पेशाब करते समय जलन या दर्द"
    },
    "any": [
-    "\\bburning (?:urine|urination|micturition|while (?:passing urine|urinating|peeing)|when (?:I )?(?:pass urine|urinate|pee)|when passing urine|while urinating)|\\b(?:painful|pain (?:while|when|during)) (?:urinat|passing urine|peeing)|\\burine infection|\\buti\\b|మూత్రంలో\\s*మంట|మూత్రం\\s*పోసేటప్పుడు\\s*మంట|पेशाब\\s*में\\s*जलन"
+    "\\bburning(?: sensation| feeling)? (?:urine|urination|micturition|(?:while|when|during) (?:i )?(?:passing urine|pass urine|urinat\\w*|peeing|pee))|\\b(?:painful|pain (?:while|when|during)) (?:urinat|passing urine|peeing)|\\burine infection|\\buti\\b|మూత్రంలో\\s*మంట|మూత్రం\\s*పోసేటప్పుడు\\s*మంట|पेशाब\\s*में\\s*जलन"
    ],
    "specialties": {
     "general_physician": 2,
@@ -2408,7 +2409,7 @@
     "hi": "माहवारी बंद होने के बाद खून आना"
    },
    "any": [
-    "\\bbleeding after (?:the )?menopause|\\bpost[- ]?menopausal bleeding|\\bbleeding .{0,30}(?:after|since) (?:my )?periods? stopped"
+    "\\b(?:bleeding|spotting) after (?:the )?menopause|\\bpost[- ]?menopausal bleeding|\\bbleeding .{0,30}(?:after|since) (?:my )?periods? stopped"
    ],
    "specialties": {
     "obstetrics_gynecology": 5
@@ -2491,7 +2492,7 @@
     "hi": "पीलापन, आसानी से नील पड़ना या कम हीमोग्लोबिन"
    },
    "any": [
-    "\\bpale\\b|\\beasy bruis|\\bbruis(?:e|es|ing) easily|\\bunexplained bruis|\\ban(?:a)?emi|\\blow (?:hb|h(?:a)?emoglobin|blood count|platelets)|రక్తహీనత|హిమోగ్లోబిన్\\s*తక్కువ|खून\\s*की\\s*कमी|हीमोग्लोबिन\\s*कम"
+    "\\bpale\\b|\\beasy bruis|\\bbruis(?:e|es|ing) easily|\\bunexplained bruis|\\bbruises? (?:appearing|appear|keep appearing|on (?:my )?(?:body|legs|arms))|\\bbruising\\b|\\ban(?:a)?emi|\\blow (?:hb|h(?:a)?emoglobin|blood count|platelets)|రక్తహీనత|హిమోగ్లోబిన్\\s*తక్కువ|खून\\s*की\\s*कमी|हीमोग्लोबिन\\s*कम"
    ],
    "specialties": {
     "hematology": 2,
@@ -2620,6 +2621,17 @@
    "चार": 4,
    "पांच": 5,
    "पाँच": 5
+  },
+  "bare": {
+   "నెల రోజులుగా": 30,
+   "నెల నుండి": 30,
+   "వారం రోజులుగా": 7,
+   "వారం నుండి": 7,
+   "महीने भर": 30,
+   "महीने से": 30,
+   "हफ्ते भर": 7,
+   "a month": 30,
+   "a week": 7
   },
   "choices": {
    "today": 0,

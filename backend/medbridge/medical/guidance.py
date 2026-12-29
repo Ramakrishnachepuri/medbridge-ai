@@ -170,6 +170,9 @@ def duration_days(text: str, choice: str | None) -> int | None:
         n = int(m.group(1)) if m.group(1) else d["words"][m.group(2)]
         days = n * d["units"][m.group(3)]
         best = days if best is None else max(best, days)
+    for phrase, days in d.get("bare", {}).items():
+        if phrase in low:
+            best = days if best is None else max(best, days)
     for rx, days in ((r"\bsince yesterday\b", 1), (r"\bsince last week\b", 7), (r"\bsince last month\b", 30), (r"\bfor a long time\b", 30)):
         if re.search(rx, low):
             best = days if best is None else max(best, days)
@@ -263,6 +266,8 @@ def symptom_hits(text: str, ctx: Context) -> tuple[list[Hit], int | None]:
             continue
         if r.get("min_days") and (days is None or days < r["min_days"]):
             continue
+        if r.get("max_days") and days is not None and days > r["max_days"]:
+            continue
         if not _positive(cl, r["any"], t):
             continue
         if r.get("all") and not _positive(cl, r["all"], t):
@@ -332,7 +337,7 @@ def recommend(text: str | None, ctx: Context | None = None, lang: str = "en", re
             score[s] = score.get(s, 0) + w
     for h in reds:  # a 24-hour red flag also points to its own specialist
         if h.urgency != "emergency":
-            score[h.specialty] = score.get(h.specialty, 0) + 2
+            score[h.specialty] = score.get(h.specialty, 0) + 3
     evidence: list = list(reds) + list(hits)
     if report is not None:
         w = 4 if report.red_flags or report.urgency == "emergency" else 3
