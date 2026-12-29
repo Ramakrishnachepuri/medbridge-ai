@@ -263,7 +263,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
     const k = r as ClinicListRow;
     return {
       title: k.name,
-      sub: [kindWord(k.kind, lang), k.parent_name, p41(P41.members, { n: k.members }), p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
+      sub: [kindWord(k.kind, lang), k.parent_name, k.members === 1 ? P41.memberOne : p41(P41.members, { n: k.members }), k.doctors === 1 ? P41.doctorOne : p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
       dates: p41(P41.added, { when: p41Stamp(k.created_at, lang) }),
       status: r.archived ? "archived" : k.status,
       test: k.is_synthetic,
