@@ -11,6 +11,8 @@ import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from ".
 import { rt } from "./text";
 import { emergencyEdu } from "../emergency";
 import { SpeakButton } from "../../voice/voice";
+import { NextSteps, ReadResult } from "../v2/results";
+import { REPORT_NEXT, resultSpeech, rst } from "../v2/resultsText";
 import { REVEAL_MARGIN, useReveal } from "../../ui/reveal";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
@@ -47,6 +49,9 @@ export function SavedReports({ api, lang, reports, person, country, canEdit, onC
                 ))}
               </ul>
             </details>
+            {/* P5.3 (8.5, 8.6): the report's result read aloud on the device, and plain next steps */}
+            <NextSteps lang={lang} items={REPORT_NEXT.map((k) => rst(lang, k))} testId="pa-report-next" />
+            <span className="justify-self-start"><ReadResult lang={lang} text={resultSpeech(lang, [`${fmtDay(rep.report_date)}${rep.lab_name ? `, ${rep.lab_name}` : ""}`, tr("summary_counts", lang, countsOf(rep))], REPORT_NEXT.map((k) => rst(lang, k)))} testId="pa-report-speak" /></span>
             {canEdit ? (
               removing === rep.id ? (
                 <span className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={rt(lang, "removeReport")} data-testid="pa-report-remove-confirm">

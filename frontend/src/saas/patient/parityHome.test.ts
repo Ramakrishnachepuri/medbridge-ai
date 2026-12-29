@@ -104,7 +104,7 @@ describe("#4 disclaimer and emergency line in the footer of every page", () => {
 describe("#33 read aloud on report explanations", () => {
   function fakeSynth(voices: string[]) {
     const spoken: { text: string; lang: string }[] = [];
-    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => voices.map((lang) => ({ lang, name: lang })), speak: (u: { text: string; lang: string }) => spoken.push({ text: u.text, lang: u.lang }), cancel: () => undefined } });
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => voices.map((lang) => ({ lang, name: lang, localService: true })), speak: (u: { text: string; lang: string }) => spoken.push({ text: u.text, lang: u.lang }), cancel: () => undefined } });
     (window as unknown as Record<string, unknown>).SpeechSynthesisUtterance = class {
       lang = "";
       voice: unknown = null;
