@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { Notice } from "./ui/kit";
 import { joinPage, pageJoinIntent } from "./auth/join";
+import { applyHash } from "./shell/applyIntent";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
@@ -75,23 +76,26 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
     document.documentElement.lang = SIGNIN_LANGS.find((l) => l.id === lang)?.htmlLang ?? "en";
   }, [lang]);
 
-  const open = (me: Me, dest: Dest) => {
+  // P3 (assessment section 6 item 3): `apply` (doctor or clinic, from a Work with Us or Partner with Us journey) adds the
+  // fixed fragment #apply-doctor or #apply-clinic to a workspace page that has no admin section (shell/applyIntent.ts)
+  const open = (me: Me, dest: Dest, apply?: string) => {
+    const href = hrefFor(dest) + (dest.section ? "" : applyHash(apply));
     // M12: outside the review build (/signin.html) the workspace has its own page; the session continues there
     // through the httpOnly refresh cookie. Always an allowlisted same-origin path (signinRoutes.ts).
-    if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(hrefFor(dest));
+    if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(href);
     markWorkspaceVisit(); // M17 UAT-07: a later back/forward restore of this page signs out and loads again
-    window.history.replaceState(null, "", hrefFor(dest));
+    window.history.replaceState(null, "", href);
     document.title = `MedBridge review: ${DEST_TITLE[dest.id]} workspace`;
     setState({ kind: "open", me, dest });
   };
 
-  const land = (me: Me) => {
+  const land = (me: Me, apply?: string) => {
     const dests = destinationsFor(me);
-    if (dests.length === 1) open(me, dests[0]);
+    if (dests.length === 1) open(me, dests[0], apply);
     // M12: an account with no role yet (a staff account before it accepts its clinic's invitation) opens the
     // patient page outside review, whose "no access" screen lists the invitations for this address
     else if (dests.length === 0) {
-      if (!__REVIEW_ENV__) (go ?? ((u: string) => window.location.assign(u)))("/patient.html");
+      if (!__REVIEW_ENV__) (go ?? ((u: string) => window.location.assign(u)))(`/patient.html${applyHash(apply)}`);
       else setState({ kind: "none", me });
     }
     else setState({ kind: "choose", me, dests });
@@ -134,7 +138,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
           // M16 UAT-03: "Apply as a doctor / clinic" (?join=) opened while another account with a role is still
           // signed in on this browser: say so and offer Sign out, instead of opening that account's workspace
           if (live && pageJoinIntent() && me.memberships.length > 0) setState({ kind: "joinSigned", me });
-          else if (live) land(me);
+          else if (live) land(me, pageJoinIntent()); // P3: an applicant account opens the application kind of this page
           return;
         }
       } catch {
@@ -228,7 +232,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
           lang={lang}
           onLang={setLang}
           invite={invite}
-          onSignedIn={async () => land(client.takeMe?.() ?? (await client.me()))}
+          onSignedIn={async (apply) => land(client.takeMe?.() ?? (await client.me()), apply)}
         />
       </SignInGate>
     );
@@ -303,7 +307,9 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
         {state.kind === "joinSigned" ? (
           <div className="grid gap-3" data-testid="signin-join-signed-in">
             <Note icon="alert">{st(lang, "joinSignedIn")}</Note>
-            <Button onClick={() => void joinSignOut()} testId="signin-join-signout">{st(lang, "joinSignOut")}</Button>
+            {/* P3 (assessment section 6 item 3): apply with the same account; the workspace opens the application */}
+            <Button onClick={() => land(state.me, pageJoinIntent())} testId="signin-join-apply">{st(lang, "joinApply")}</Button>
+            <Button kind="secondary" onClick={() => void joinSignOut()} testId="signin-join-signout">{st(lang, "joinSignOut")}</Button>
             <Button kind="ghost" onClick={() => land(state.me)} testId="signin-join-stay">{st(lang, "joinStay")}</Button>
           </div>
         ) : null}

@@ -108,16 +108,25 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
   });
 
-  test("every Sign in on the page opens the sign-in page; every Work with Us and Partner with Us opens its form", async ({ page }) => {
+  // P2 (owner 2026-12-28 section 2, mockup 01): Sign in only in the header; Get started (hero) and the patient journey
+  // open the sign-up (this server offers no doctor and clinic onboarding, so no chooser); the doctor and clinic journeys
+  // of such a server open Work with Us and Partner with Us. Stricter than M12: exactly one Sign in link on the page.
+  test("the one Sign in opens the sign-in page; Get started and each journey open their first screen or form", async ({ page }) => {
     await api(page);
-    for (const id of ["landing-signin", "landing-hero-signin", "landing-patients-cta"]) {
+    await page.goto("./");
+    await expect(page.locator("a, button").filter({ hasText: /^Sign in$/ })).toHaveCount(1);
+    await page.getByTestId("landing-signin").click();
+    await expect(page).toHaveURL(/\/signin\.html$/);
+    await expect(page.getByTestId("auth-signin")).toBeVisible();
+    for (const [id, url] of [["landing-hero-start", /\/signin\.html\?start$/], ["landing-journey-patient-cta", /\/signin\.html\?start=patient$/]] as const) {
       await page.goto("./");
       await page.getByTestId(id).click();
-      await expect(page, id).toHaveURL(/\/signin\.html$/);
-      await expect(page.getByTestId("auth-signin")).toBeVisible();
+      await expect(page, id).toHaveURL(url);
+      await expect(page.getByTestId("auth-create-screen"), id).toBeVisible();
     }
-    for (const [id, form] of [["landing-hero-work", "apply-doctor"], ["landing-doctors-cta", "apply-doctor"], ["landing-hero-partner", "apply-clinic"], ["landing-clinics-cta", "apply-clinic"]] as const) {
+    for (const [id, form] of [["landing-journey-doctor-cta", "apply-doctor"], ["landing-journey-clinic-cta", "apply-clinic"]] as const) {
       await page.goto("./");
+      await expect(page.getByTestId("landing-status")).not.toHaveAttribute("data-state", "checking");
       await page.getByTestId(id).click();
       await expect(page.getByTestId(form), id).toBeVisible();
       await expect.poll(() => y(page)).toBe(0);

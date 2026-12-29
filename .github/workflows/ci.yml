@@ -111,10 +111,10 @@ jobs:
         run: python -m medbridge.hosted.build_index --fetch-model
       - name: Ruff
         run: ruff check medbridge/saas tests_saas && ruff format --check medbridge/saas tests_saas
-      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability, M4 admin authz fuzz, adapter contracts, M6 provider adapter contracts)
-        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py tests_saas/test_admin_security.py tests_saas/test_adapters.py tests_saas/test_integrations.py -v -p no:cacheprovider
+      - name: Security and AI safeguards suites (simulation fail-closed, sticky simulated flag, provider audit, privacy guard, no Gemini, synthetic/real separation, audit immutability, M4 admin authz fuzz, adapter contracts, M6 provider adapter contracts, F0 provider registry, contracts and gateway)
+        run: python -m pytest tests_saas/test_ai_safeguards.py tests_saas/test_providers.py tests_saas/test_security.py tests_saas/test_audit_immutability.py tests_saas/test_admin_security.py tests_saas/test_adapters.py tests_saas/test_integrations.py tests_saas/test_f0_registry.py tests_saas/test_f0_contracts.py tests_saas/test_f0_gateway.py -v -p no:cacheprovider
       - name: Regression suites against PostgreSQL 16 (synthetic data only)
-        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py --ignore=tests_saas/test_admin_security.py --ignore=tests_saas/test_adapters.py --ignore=tests_saas/test_integrations.py
+        run: python -m pytest tests_saas -v -p no:cacheprovider --ignore=tests_saas/test_ai_safeguards.py --ignore=tests_saas/test_providers.py --ignore=tests_saas/test_security.py --ignore=tests_saas/test_audit_immutability.py --ignore=tests_saas/test_admin_security.py --ignore=tests_saas/test_adapters.py --ignore=tests_saas/test_integrations.py --ignore=tests_saas/test_f0_registry.py --ignore=tests_saas/test_f0_contracts.py --ignore=tests_saas/test_f0_gateway.py
 
   saas-backend-nonsuperuser:
     # Hardening item 5 / backlog S5: the same tests_saas suite with a migration owner that is

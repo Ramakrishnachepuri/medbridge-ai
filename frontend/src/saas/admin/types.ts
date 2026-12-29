@@ -1,3 +1,4 @@
+import type { PlatformAdminApi } from "./platformModel";
 import type { StepUpEmailApi } from "../clinical/types";
 import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";
@@ -348,6 +349,8 @@ export interface AdminApi {
   /** M10 final, access track: the platform admin's account invitations (POST /admin/registration-invites). */
   accountInvites?: AccountInvitesApi;
   applications?: ApplicationsApi;
+  /** P4.1: the platform admin's lists (everywhere), registration switch and provider status (servers only). */
+  platform?: PlatformAdminApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   /** Pilot email code sign-in: confirm a step-up with a code emailed to the account. */
@@ -361,6 +364,8 @@ export interface AdminApi {
   readonly onboarding?: import("../onboarding/api").OnboardingApi;
   myInvitations(): Promise<MyInvitation[]>;
   acceptInvitation(id: string): Promise<void>;
+  /** P3: the clinic owner adds themself as a doctor of this clinic (POST /admin/members/self-doctor; absent on the demo). */
+  selfDoctor?(t: string, council: string, registrationNumber: string): Promise<{ status: string }>;
   clinics(t: string): Promise<Clinic[]>;
   saveClinic(t: string, c: ClinicIn, id?: string): Promise<string>;
   doctors(t: string, status?: string): Promise<Doctor[]>;

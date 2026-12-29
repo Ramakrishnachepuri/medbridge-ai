@@ -45,6 +45,9 @@ export interface OnboardingApi {
   openDocument?(id: string): Promise<Blob>;
   save(kind: OnboardKind, details: Details): Promise<void>;
   submit(kind: OnboardKind, acceptTerms: boolean): Promise<void>;
+  /** P2 (owner decision 7): the pilot's emailed code sign-in is on (GET /auth/options email_code_signin), so the
+   * screens say "a code from your email" instead of "set up an authenticator app". Optional; absent means false. */
+  emailCode?(): Promise<boolean>;
 }
 
 export class HttpOnboarding implements OnboardingApi {
@@ -57,6 +60,9 @@ export class HttpOnboarding implements OnboardingApi {
   }
   async submit(kind: OnboardKind, acceptTerms: boolean) {
     await this.h.request("POST", `/onboarding/${kind}/submit`, { accept_terms: acceptTerms });
+  }
+  async emailCode() {
+    return (await this.h.request<{ email_code_signin?: boolean }>("GET", "/auth/options"))?.email_code_signin === true;
   }
   async documents(kind: OnboardKind) {
     return (await this.h.request<{ items: MyDocument[] }>("GET", `/onboarding/${kind}/documents`)).items;

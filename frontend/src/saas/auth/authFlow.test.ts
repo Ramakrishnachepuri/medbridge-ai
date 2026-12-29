@@ -31,6 +31,7 @@ afterEach(() => {
   act(() => root?.unmount());
   el?.remove();
   root = el = null;
+  vi.useRealTimers(); // P2: the create test moves a fake clock past the resend countdown
   vi.unstubAllGlobals();
 });
 const q = (id: string) => el!.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
@@ -111,7 +112,8 @@ const T = (k: keyof typeof AUTH_TEXT, i = 0) => AUTH_TEXT[k][i];
 describe("sign-in screen (a-signin)", () => {
   it("draws only what the flags offer: no Google, no passkey, no Create an account in invite mode", async () => {
     await flow(fakeApi());
-    expect(text()).toContain(T("welcome"));
+    // P2 (mockup 03): the unified sign-in screen's heading is "Sign in" (was "Welcome to MedBridge"), the h1 itself
+    expect(el!.querySelector("h1")!.textContent).toBe(T("signInTitle"));
     expect(q("auth-google")).toBeNull();
     expect(q("auth-passkey")).toBeNull();
     expect(q("auth-create")).toBeNull(); // public registration never visible unless the flag is public
@@ -264,6 +266,7 @@ describe("Google and passkeys", () => {
 
 describe("create an account (a-create, a-create-verify, a-create-passkey)", () => {
   it("only with an invitation link in invite mode; terms must be ticked; the code confirms; a passkey is optional", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     const api = fakeApi();
     const create = vi.fn(async () => ({}) as PublicKeyCredential);
     const { onSignedIn } = await flow(api, { ...ON, passkeys: { enabled: true, rp_id: "x" } }, { invite: "inv_0123456789abcdef", credentials: { get: vi.fn(), create } });
@@ -279,6 +282,11 @@ describe("create an account (a-create, a-create-verify, a-create-passkey)", () =
     expect(api.log).toContain("register:asha.new@example.test:Asha:inv_0123456789abcdef");
     // P1 (D4, D5, 2026-12-28): the full address just typed (4a35085 showed "a\u2022\u2022\u2022@example.test"), neutral words
     expect(q("auth-sent-to")!.textContent).toBe("If asha.new@example.test can be used for a new MedBridge account, a 6-digit code is on its way to it.");
+    // P2: Send a new code waits out its 60 s countdown first (words and disabled link checked, then the clock moves on)
+    expect((q("auth-resend") as HTMLButtonElement).disabled).toBe(true);
+    expect(q("auth-resend")!.textContent).toMatch(/^Send a new code in (1:00|0:5\d)$/);
+    await act(async () => void vi.advanceTimersByTime(61_000));
+    expect((q("auth-resend") as HTMLButtonElement).disabled).toBe(false);
     await click("auth-resend");
     expect(q("auth-resent")!.textContent).toBe(T("regResent"));
     // P1 (D1): Send a new code re-sends for THIS sign-up (register/resend); it no longer starts the sign-up again
@@ -392,7 +400,7 @@ describe("words", () => {
     document.body.appendChild(el);
     root = createRoot(el);
     await act(async () => root!.render(createElement(AuthFlow, { api: fakeApi(), session, options: ON, lang: "te", onLang: () => {}, onSignedIn: () => {} })));
-    expect(text()).toContain(T("welcome", 1));
+    expect(el!.querySelector("h1")!.textContent).toBe(T("signInTitle", 1)); // P2: the heading is "Sign in" (was the welcome line)
     expect(text()).toContain(T("forgot", 1));
   });
 });

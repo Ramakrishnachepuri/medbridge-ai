@@ -18,7 +18,7 @@ const HOURS: { who: string; days: OnbKey[]; time: [string, string] }[] = [
   { who: "Dr Two Synthetic", days: ["tue", "thu", "sat"], time: ["14:00", "18:00"] },
 ];
 
-export function OnboardingPreview({ kind, lang, onClose }: { kind: OnboardKind; lang: Lang; onClose: () => void }) {
+export function OnboardingPreview({ kind, lang, onClose, emailCode = false }: { kind: OnboardKind; lang: Lang; onClose: () => void; emailCode?: boolean }) {
   const t = (k: OnbKey) => onbT(k, lang);
   return (
     <section className="grid gap-3 rounded-[12px] border border-dashed border-[#c99aa7] bg-[#fbf6f7] p-3.5" data-testid="onb-preview" data-kind={kind} aria-label={t("previewTitle")}>
@@ -52,7 +52,7 @@ export function OnboardingPreview({ kind, lang, onClose }: { kind: OnboardKind; 
           </ul>
         </>
       ) : null}
-      <Note>{t("pvNote")}</Note>
+      <Note>{t(emailCode ? "pvNotePilot" : "pvNote")}</Note>
     </section>
   );
 }

@@ -42,6 +42,12 @@ import { deviceZone } from "./shell/zone";
 import { REVEAL_MARGIN, revealStart, useReveal } from "./ui/reveal";
 import { dropStaleV1Database } from "./offline/register";
 import { Onboarding } from "./onboarding/Onboarding";
+import type { OnboardKind } from "./onboarding/api";
+import { dropApplyIntent, peekApplyIntent } from "./shell/applyIntent";
+import { rt3 } from "./shell/rolesText";
+import { PageHeader } from "./shell/WorkspaceShell";
+import { SelfDoctorCard } from "./admin/SelfDoctor";
+import { Button } from "./ds/components";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -56,7 +62,10 @@ const QUEUE_ROLES = ["front_desk", "tenant_admin", "doctor_assistant"];
 /** Where Accept on a clinic invitation goes: the accepted role's own page, or this page again. Tests pass a fake. */
 const browserGo = { assign: (href: string) => window.location.assign(href), reload: () => window.location.reload() };
 
-export function NoAccess({ ws, client, go = browserGo, me, onSignOut }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void }; me?: Pick<Me, "memberships">; onSignOut?: () => void }) {
+export function NoAccess({ ws, client, go = browserGo, me, onSignOut, initialKind }: { ws: string; client?: SaasClient; go?: { assign(href: string): void; reload(): void }; me?: Pick<Me, "memberships">; onSignOut?: () => void; initialKind?: OnboardKind }) {
+  // P3: Work with Us / Partner with Us opened the application kind the person chose (applyIntent.ts), used once
+  const [kind] = useState<OnboardKind | undefined>(() => initialKind ?? peekApplyIntent());
+  useEffect(() => dropApplyIntent(), []);
   // M10 final: a doctor invited as staff creates the account on admin.html; once they accept the clinic's doctor
   // invitation here, doctor.html opens (admin.html is not their workspace) instead of reloading this page.
   const accepted = (role: string) => {
@@ -80,7 +89,7 @@ export function NoAccess({ ws, client, go = browserGo, me, onSignOut }: { ws: st
           <button type="button" className={btnSecondary} onClick={onSignOut} data-testid="ws-no-access-signout">{ts(storedLang() ?? "en", "signOut")}</button>
         </div>
       ) : null}
-      {onboardingApi ? <Onboarding api={onboardingApi} onAvailable={setOnboarding} /> : null}
+      {onboardingApi ? <Onboarding api={onboardingApi} onAvailable={setOnboarding} initialKind={kind} /> : null}
       {client?.admin ? <MyInvitations api={client.admin} onAccepted={accepted} onCount={setWaiting} /> : null}
       {waiting === 0 && onboarding === false ? <Notice kind="warning">You have no access to the {WS_LABEL[ws as Ws] ?? ws} workspace. If you think this is wrong, ask your clinic admin.</Notice> : null}
       {waiting === null ? <Spinner label="Loading" /> : null}
@@ -216,6 +225,12 @@ function RecordsHub({ client, tenant, pid, name, lang, patientOn, initial, profi
 export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extraHeader, section, onSwitch }: { client: SaasClient; me: Me; ws: Ws; healthToolsHref?: string; onSignOut?: () => void; extraHeader?: React.ReactNode; section?: SignInSection; onSwitch?: (w: ShellWs) => void }) {
   const shellWs = shellWsFor(me, ws, section);
   const places = useMemo(() => placesFor(me, shellWs), [me, shellWs]);
+  // P3 (assessment section 6): Add a role from any workspace. The application kind kept by the sign-in page (Work with
+  // Us or Partner with Us with an account that already has a role) opens that application once.
+  const rolesApi = client.admin?.onboarding;
+  const [applyFirst] = useState<OnboardKind | undefined>(() => peekApplyIntent());
+  const [applying, setApplying] = useState<OnboardKind | null>(() => (rolesApi && me.memberships.length > 0 ? applyFirst ?? null : null));
+  useEffect(() => dropApplyIntent(), []);
   // admin.html serves clinic and platform admins: a fixed section picks the organisation it opens on.
   const [tenant, setTenant] = useState(() => tenantForSection(places, ws === "admin" ? section : undefined));
   const [tab, setTab] = useState(DEFAULT_TAB[shellWs]);
@@ -313,7 +328,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     return adminOn ? navFor("platform_admin", roles, lang) : keep(["home", ...(roles.includes("platform_admin") ? ["members"] : [])]);
   }, [probed, shellWs, clinOn, ptOn, adminOn, roles, lang, client.clinical]);
 
-  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} me={me} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} />;
+  if (!me.workspaces.includes(ws) || places.length === 0) return <NoAccess ws={ws} client={client} me={me} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} initialKind={applyFirst} />;
   // M9 restore WP-P: the chosen person (own profile first), else the first profile the home lists.
   const pid = (pidSel && people?.some((p) => p.id === pidSel) ? pidSel : people?.[0]?.id) ?? home?.profiles?.[0]?.id;
   const pname = people?.find((p) => p.id === pid)?.name ?? home?.profiles?.[0]?.name ?? "";
@@ -379,15 +394,30 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onTenant={(id) => (setProbed(false), setTenant(id), go(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
       items={items}
       tab={tab}
-      onTab={(t) => (firstProfileGate ? setGateSeq((n) => n + 1) : go(t))}
+      onTab={(t) => (setApplying(null), firstProfileGate ? setGateSeq((n) => n + 1) : go(t))}
       navKey={navKey}
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
-      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
+      // UX review: the Ask page carries its own disclaimer, emergency line and country picker next to the question
+      // box, so the page footer (the same three) is not drawn under it a second time
+      footer={shellWs === "patient" && tab === "ask" ? undefined : <SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
       extraHeader={extraHeader}
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
+      rolesApi={rolesApi}
+      onApply={rolesApi ? setApplying : undefined}
+      overlay={
+        applying && rolesApi ? (
+          <section className="grid gap-4" data-testid="add-role" data-kind={applying}>
+            <div>
+              <Button kind="secondary" small icon="chevl" onClick={() => setApplying(null)} testId="add-role-back">{rt3(lang, "back")}</Button>
+            </div>
+            <PageHeader title={rt3(lang, "addRoleTitle")} purpose={rt3(lang, "oneAccount")} />
+            <Onboarding key={applying} api={rolesApi} lang={lang} initialKind={applying} addRole />
+          </section>
+        ) : undefined
+      }
     >
       <RestoreCtx.Provider value={client.restore ?? null}>
       {err ? <Notice kind="error">{err}</Notice> : null}
@@ -567,11 +597,15 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {/* M10 Phase 2b (O9): the clinic opens on Appointments (its queue first); Home keeps the day's numbers,
           what needs attention and the week's visits. The privacy line stays on Home. */}
       {home && probed && ws === "admin" && tab === "home" ? (
-        <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{shellWs === "platform_admin" ? "Platform admins see counts and settings. Patient records open only through emergency access." : ta(lang, "noPatientData")}</p>
+        <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{ta(lang, shellWs === "platform_admin" ? "noPatientDataPlatform" : "noPatientData")}</p>
       ) : null}
       {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("home") ? (
         <>
           <AdminOverview o={overview} lang={lang} onNav={go} />
+          {/* P3 (decision 8, recommended option): the clinic owner who is also a doctor, with the same account */}
+          {client.admin?.selfDoctor && roles.includes("tenant_admin") && me.memberships.some((m) => m.tenant_id === tenant && m.role === "tenant_admin" && m.tenant_kind === "clinic") && !me.memberships.some((m) => m.tenant_id === tenant && m.role === "doctor") ? (
+            <SelfDoctorCard key={tenant} api={{ selfDoctor: (t, c, r) => client.admin!.selfDoctor!(t, c, r) }} tenant={tenant} lang={lang} />
+          ) : null}
           {roles.some((r) => QUEUE_ROLES.includes(r)) ? <ClinicInsights api={client.admin!} tenant={tenant} lang={lang} /> : null}
         </>
       ) : null}

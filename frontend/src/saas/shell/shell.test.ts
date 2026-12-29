@@ -158,7 +158,9 @@ describe("navigation", () => {
     expect(navFor("clinic_admin", ["front_desk"]).map((n) => n.id)).toEqual(["home", "appointments", "schedules", "doctors", "clinics"]);
     expect(navFor("clinic_admin", ["billing_admin"]).map((n) => n.id)).toEqual(["home", "appointments", "doctors", "clinics", "billing", "analytics"]);
     expect(navFor("clinic_admin", ["auditor"]).map((n) => n.id)).toEqual(["home", "appointments", "doctors", "audit"]);
-    expect(navFor("platform_admin", ["platform_admin"]).map((n) => n.id)).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
+    // P4.1 (owner decision 6): Accounts and Applications are their own pages, for platform admins only
+    expect(navFor("platform_admin", ["platform_admin"]).map((n) => n.id)).toEqual(["home", "accounts", "applications", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
+    expect(navFor("platform_admin", ["platform_admin"]).map((n) => n.label)).toEqual(["Home", "Accounts", "Applications", "Doctor checks", "Organisations", "Emergency access", "Platform settings", "Platform team", "Activity log"]);
     expect(navFor("platform_admin", ["auditor"]).map((n) => n.id)).toEqual(["home", "doctors", "audit"]);
     expect(navFor("platform_admin", ["platform_support"]).map((n) => n.id)).toEqual(["home", "doctors"]);
     expect(navFor("clinic_admin", ["tenant_admin"]).map((n) => n.label)).toEqual(["Home", "Appointments", "Schedules", "Doctors", "Staff", "Clinic details", "Payments and plan", "Reports", "Activity log"]); // M10 Phase 2b (O9, mockups c-*)

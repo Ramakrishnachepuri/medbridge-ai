@@ -26,6 +26,8 @@ import { emailLinkFromHash } from "./auth/emailLink";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
 import type { Lang } from "./shell/i18n";
+import { deviceOffline, wakeable, withWake } from "./wake";
+import { st } from "./signinText";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -73,17 +75,32 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { c
     if (href) return (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? href : `.${href}`); // the session continues there (refresh cookie)
     onDone(me);
   };
+  // P2 (assessment sections 12 and 17, "wake on workspace pages"): as on the common sign-in page, a free API that is
+  // still waking up (a gateway page, no connection, no answer in time) is asked again for about a minute while the page
+  // says MedBridge is waking up, then Try again. Only a real answer decides which sign-in shows. Review: one try.
+  const [wake, setWake] = useState<"no" | "waking" | "failed">("no");
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    accounts.options().then(
-      (o) => live && setOpts(o && o.password_sign_in === true ? o : null),
-      () => live && setOpts(null),
+    const ask = __REVIEW_ENV__ ? accounts.options() : withWake(() => accounts.options(), { live: () => live, onWaking: () => live && setWake("waking") });
+    ask.then(
+      (o) => live && (setWake("no"), setOpts(o && o.password_sign_in === true ? o : null)),
+      // offline (M9 WP-O): no wake and no Try again; the page draws its offline sign-in as before P2
+      (e: unknown) => live && (!__REVIEW_ENV__ && wakeable(e) && !deviceOffline() ? setWake("failed") : (setWake("no"), setOpts(null))),
     );
     return () => {
       live = false;
     };
-  }, [accounts]);
-  if (opts === undefined && !resumed) return <SessionCheck />;
+  }, [accounts, round]);
+  if (opts === undefined && !resumed && wake === "failed") {
+    return (
+      <div className="mx-auto grid max-w-[460px] gap-3" data-testid="ws-wake-failed">
+        <Notice kind="error">{st(lang, "wakeFailed")}</Notice>
+        <button type="button" className={btnPrimary} onClick={() => (setWake("waking"), setRound((r) => r + 1))} data-testid="ws-wake-retry">{st(lang, "wakeRetry")}</button>
+      </div>
+    );
+  }
+  if (opts === undefined && !resumed) return <SessionCheck waking={wake === "waking" ? st(lang, "wakeUp") : undefined} />;
   if (setup && opts) return <SetupAccount api={client} token={setup} lang={lang} onLang={setLang} onDone={() => setSetup(null)} />;
   if (opts && !resumed) {
     return (
@@ -195,11 +212,14 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
 }
 
 /** While the page checks for a session to continue (one or two quick calls after a load). */
-export function SessionCheck() {
+export function SessionCheck({ waking }: { waking?: string } = {}) {
   return (
-    <p className="mx-auto max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
-      Checking your sign-in...
-    </p>
+    <>
+      <p className="mx-auto max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
+        Checking your sign-in...
+      </p>
+      {waking ? <p className="mx-auto mt-2 max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="ws-waking">{waking}</p> : null}
+    </>
   );
 }
 

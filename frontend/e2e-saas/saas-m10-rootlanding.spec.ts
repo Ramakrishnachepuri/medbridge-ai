@@ -80,16 +80,26 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
     }
   });
 
-  test("sign in only (M12: one common sign-in page that finds the role), no Get started, no sign-up on the landing page", async ({ page }) => {
+  // P2 (owner 2026-12-28 section 2, decision 6, mockup 01): one Sign in (header), one Get started (the role chooser),
+  // three journeys, and a status line read from the server instead of the fixed "invitation only" line. This mock API
+  // has no options (404), so the line says new accounts are closed. Stricter than M12: exactly one Sign in link.
+  test("one Sign in (header), Get started and three journeys, the status line from the server, no fixed 'invitation only'", async ({ page }) => {
     await mockApi(page);
     await page.goto("./");
     await expect(page.getByTestId("landing-get-started")).toHaveCount(0);
-    await expect(page.getByTestId("landing-hero-start")).toHaveCount(0);
-    await expect(page.getByTestId("landing-invite-only")).toHaveText("MedBridge is open by invitation only for now. Sign in with the account you were invited with.");
-    await expect(page.locator("body")).not.toContainText(/Sign up|Create an account|Register/i);
+    await expect(page.getByTestId("landing-hero-start")).toHaveAttribute("href", "/signin.html?start");
+    await expect(page.getByTestId("landing-status")).toHaveAttribute("data-state", "closed");
+    await expect(page.getByTestId("landing-status")).toHaveText("New accounts are closed right now. If you already have an account, please sign in.");
+    await expect(page.getByTestId("landing-invite-only")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(/by invitation only/i);
+    await expect(page.locator("a, button").filter({ hasText: /^Sign in$/ })).toHaveCount(1);
+    await expect(page.getByTestId("landing-hero-signin")).toHaveCount(0);
+    await expect(page.getByTestId("landing-journey-patient-cta")).toHaveAttribute("href", "/signin.html?start=patient");
+    await expect(page.getByTestId("landing-journey-doctor-cta")).toHaveAttribute("href", "#work-with-us"); // no onboarding offered by this API
+    await expect(page.getByTestId("landing-journey-clinic-cta")).toHaveAttribute("href", "#partner-with-us");
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", "/signin.html");
     await expect(page.getByTestId("landing-signin-list")).toHaveCount(0);
-    await page.getByTestId("landing-hero-signin").click();
+    await page.getByTestId("landing-signin").click();
     await expect(page).toHaveURL(/\/signin\.html$/);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // the five workspace pages still open their own sign-in directly (bookmarks keep working)
@@ -100,9 +110,11 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
     }
     await page.goto("./");
     await page.getByTestId("landing-lang").selectOption("te");
-    await expect(page.getByTestId("landing-hero-work")).toHaveText("మాతో పని చేయండి");
+    await expect(page.getByTestId("landing-hero-start")).toHaveText("ప్రారంభించండి");
+    await expect(page.getByTestId("landing-journey-doctor-cta")).toHaveText("డాక్టర్‌గా దరఖాస్తు చేయండి");
     await page.getByTestId("landing-lang").selectOption("hi");
-    await expect(page.getByTestId("landing-hero-partner")).toHaveText("हमारे साथ साझेदारी करें");
+    await expect(page.getByTestId("landing-journey-clinic-cta")).toHaveText("अपना क्लिनिक पंजीकृत करें");
+    await expect(page.getByTestId("landing-status")).toHaveText("अभी नए खाते बंद हैं। अगर आपका खाता पहले से है, तो कृपया साइन इन करें।");
   });
 
   test("/records/ is the v1.1.1 app, noindex, and opens the device records with its own backup and Delete all my data", async ({ page }) => {
@@ -148,13 +160,14 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
   });
 
   for (const size of [{ name: "desktop", width: 1440, height: 900 }, { name: "tablet", width: 820, height: 1180 }, { name: "phone", width: 390, height: 844 }]) {
-    test(`layout at ${size.name} ${size.width}x${size.height}: no sideways scroll, Sign in, Work with Us and Partner with Us reachable`, async ({ page }) => {
+    test(`layout at ${size.name} ${size.width}x${size.height}: no sideways scroll, Sign in, Get started and the three journeys reachable`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await page.goto("./");
       await expect(page.getByTestId("landing-title")).toBeInViewport();
       await expect(page.getByTestId("landing-signin")).toBeInViewport();
       expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
-      for (const id of ["landing-hero-signin", "landing-hero-work", "landing-hero-partner", "landing-patients-cta", "landing-doctors-cta", "landing-clinics-cta"]) {
+      await expect(page.getByTestId("landing-hero-start")).toBeInViewport(); // P2: Get started above the fold
+      for (const id of ["landing-hero-start", "landing-journey-patient-cta", "landing-journey-doctor-cta", "landing-journey-clinic-cta", "landing-signin"]) {
         await page.getByTestId(id).scrollIntoViewIfNeeded();
         const b = (await page.getByTestId(id).boundingBox())!;
         expect(b.x, id).toBeGreaterThanOrEqual(0);

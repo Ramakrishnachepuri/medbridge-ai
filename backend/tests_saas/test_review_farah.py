@@ -389,6 +389,19 @@ BODIES = {
     "/api/v2/admin/feature-requests": {"key": "ai_scribe", "wanted": "off", "note": "m8 probe"},
     "/api/v2/admin/tenants": {"kind": "clinic", "name": "M8 probe org", "slug": "m8-probe"},
     "/api/v2/admin/tenants/{tid}/status": {"status": "suspended", "reason": "m8 probe"},
+    "/api/v2/admin/platform/registration": {"on": False, "reason": "m8 probe"},  # P4.1: a valid body, so the role check answers
+    # P4.2: valid bodies, so the role check (or 404 for a list name that is not hers to see) answers
+    "/api/v2/admin/platform/lifecycle/{kind}/bulk-archive": {"ids": ["00000000-0000-0000-0000-000000000000"], "reason": "m8 probe"},
+    "/api/v2/admin/platform/lifecycle/{kind}/{rid}": {"action": "suspend", "reason": "m8 probe"},
+    # P4.3: valid bodies, so the role check answers before the body is read
+    "/api/v2/admin/platform/test-data/preview": {"ids": ["00000000-0000-0000-0000-000000000000"]},
+    "/api/v2/admin/platform/test-data/delete": {
+        "ids": ["00000000-0000-0000-0000-000000000000"],
+        "token": "m8-probe-token",
+        "phrase": "DELETE 1 TEST ACCOUNTS",
+        "reason": "m8 probe",
+    },
+    "/api/v2/admin/platform/retention/sweep": {"reason": "m8 probe"},
 }
 STATE_SQL = (
     "SELECT tenant_id::text, user_id::text, role_code, scope, status FROM mb.memberships ORDER BY 1, 2, 3",

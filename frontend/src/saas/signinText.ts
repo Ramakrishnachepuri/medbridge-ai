@@ -52,11 +52,13 @@ const S = {
   ],
   signOut: ["Sign out", "సైన్ అవుట్", "साइन आउट"],
   // M16 UAT-03: signin.html?join=doctor|clinic opened while another account is still signed in on this browser
+  // P3 (assessment section 6 item 3): the same account can apply; another email needs a sign out first
   joinSignedIn: [
-    "You are signed in with another MedBridge account. To apply as a doctor or a clinic, sign out first, then apply with the email you want to use.",
-    "మీరు మరో MedBridge ఖాతాతో సైన్ ఇన్ అయి ఉన్నారు. డాక్టర్‌గా లేదా క్లినిక్‌గా దరఖాస్తు చేయడానికి ముందు సైన్ అవుట్ చేసి, మీరు వాడాలనుకునే ఈమెయిల్‌తో దరఖాస్తు చేయండి.",
-    "आप किसी दूसरे MedBridge खाते से साइन इन हैं। डॉक्टर या क्लिनिक के रूप में आवेदन करने के लिए पहले साइन आउट करें, फिर उस ईमेल से आवेदन करें जिसे आप इस्तेमाल करना चाहते हैं।",
+    "You are already signed in. You can apply with this same account, and your other workspaces stay as they are. To apply with a different email, sign out first.",
+    "మీరు ఇప్పటికే సైన్ ఇన్ అయి ఉన్నారు. ఇదే ఖాతాతో దరఖాస్తు చేయవచ్చు, మీ ఇతర వర్క్‌స్పేస్‌లు యథావిధిగా ఉంటాయి. వేరే ఈమెయిల్‌తో దరఖాస్తు చేయాలంటే ముందు సైన్ అవుట్ చేయండి.",
+    "आप पहले से साइन इन हैं। आप इसी खाते से आवेदन कर सकते हैं, और आपके दूसरे वर्कस्पेस वैसे ही रहते हैं। किसी दूसरे ईमेल से आवेदन करने के लिए पहले साइन आउट करें।",
   ],
+  joinApply: ["Apply with this account", "ఈ ఖాతాతో దరఖాస్తు చేయండి", "इस खाते से आवेदन करें"],
   joinSignOut: ["Sign out and apply", "సైన్ అవుట్ చేసి దరఖాస్తు చేయండి", "साइन आउट करके आवेदन करें"],
   joinStay: ["Open my workspace instead", "బదులుగా నా వర్క్‌స్పేస్ తెరవండి", "इसके बजाय मेरा वर्कस्पेस खोलें"],
   // M10 Phase 2b (owner acceptance): checked when Sign in is pressed, each message under its field

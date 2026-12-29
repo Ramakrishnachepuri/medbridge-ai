@@ -168,6 +168,10 @@ services:
         value: "off"
       - key: SAAS_FLAG_RESEND_WEBHOOKS
         value: "off"
+      # P4.3 (OFF): Platform Admin "Delete test data" (verified test accounts only) and "Run retention sweep". On
+      # only by a written owner decision after migration 0059 and the backup role re-run.
+      - key: SAAS_FLAG_ADMIN_DELETION
+        value: "off"
       # M12 (owner rule, OFF): the landing page's Work with Us and Partner with Us forms. On only after the
       # checks in docs/handover/SELF-SERVICE-READINESS.md; a platform admin approves every application.
       - key: SAAS_FLAG_DOCTOR_APPLICATIONS

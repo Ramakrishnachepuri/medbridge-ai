@@ -14,6 +14,7 @@ import { ApiError } from "../types";
 import { DOC_MAX_BYTES, DOC_MAX_COUNT, DOC_TYPES, type DocLabel, type Details, type Mine, type MyApplication, type MyDocument, type OnboardingApi, type OnboardKind } from "./api";
 import { onbT, type OnbKey } from "./onbText";
 import { OnboardingPreview } from "./OnboardingPreview";
+import { rt3 } from "../shell/rolesText";
 import { stepsFor } from "./steps";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -31,8 +32,8 @@ const str = (v: unknown) => (typeof v === "string" ? v : typeof v === "number" ?
 const num = (v: string) => (v.trim() === "" ? null : Number.isFinite(Number(v)) ? Math.trunc(Number(v)) : null);
 const listOf = (v: string) => v.split(",").map((x) => x.trim()).filter(Boolean);
 
-function Timeline({ kind, a, draftSaved, mfa, lang }: { kind: OnboardKind; a?: MyApplication; draftSaved: boolean; mfa: boolean; lang: Lang }) {
-  const steps = stepsFor(kind, a, draftSaved, mfa, lang);
+function Timeline({ kind, a, draftSaved, mfa, lang, emailCode }: { kind: OnboardKind; a?: MyApplication; draftSaved: boolean; mfa: boolean; lang: Lang; emailCode: boolean }) {
+  const steps = stepsFor(kind, a, draftSaved, mfa, lang, emailCode);
   const mark = { done: onbT("mkDone", lang), now: onbT("mkNow", lang), todo: onbT("mkTodo", lang), stopped: onbT("mkStopped", lang) } as const;
   return (
     <ol className="m-0 grid list-none gap-2 p-0" data-testid="onb-timeline" data-status={a?.status ?? (draftSaved ? "draft" : "new")}>
@@ -151,11 +152,11 @@ function Documents({ api, kind, locked, lang }: { api: OnboardingApi; kind: Onbo
   );
 }
 
-export function Onboarding({ api, onAvailable, lang: langIn }: { api: OnboardingApi; onAvailable?: (on: boolean) => void; lang?: Lang }) {
+export function Onboarding({ api, onAvailable, lang: langIn, initialKind, addRole = false }: { api: OnboardingApi; onAvailable?: (on: boolean) => void; lang?: Lang; initialKind?: OnboardKind; addRole?: boolean }) {
   const [lang, setLang] = useState<Lang>(() => langIn ?? storedLang() ?? "en");
   const t = (k: OnbKey, vars?: Record<string, string>) => onbT(k, lang, vars);
   const [mine, setMine] = useState<Mine | null | false>(null);
-  const [kind, setKind] = useState<OnboardKind>("doctor");
+  const [kind, setKind] = useState<OnboardKind>(initialKind ?? "doctor");
   const [v, setV] = useState<Record<string, string>>({});
   const [quals, setQuals] = useState<Qual[]>([{ degree: "", institution: "", year: "" }]);
   const [slots, setSlots] = useState<Slot[]>([{ day: "mon", start: "09:00", end: "13:00" }]);
@@ -164,6 +165,15 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  // P2 (owner decision 7): the pilot words (a code from your email) when the server says every sign-in uses it
+  const [emailCode, setEmailCode] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.emailCode?.().then((on) => live && setEmailCode(on), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
 
   const fill = (m: Mine, k: OnboardKind) => {
     const d = (m.drafts[k]?.details ?? {}) as Details;
@@ -182,7 +192,8 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
       const m = await api.mine();
       setMine(m);
       onAvailable?.(true);
-      const pick = k ?? (m.drafts.clinic && !m.drafts.doctor ? "clinic" : m.applications[0]?.kind ?? "doctor");
+      // P3: Add a role (or Work with Us / Partner with Us with an existing account) opens the kind the person chose
+      const pick = k ?? initialKind ?? (m.drafts.clinic && !m.drafts.doctor ? "clinic" : m.applications[0]?.kind ?? "doctor");
       setKind(pick);
       fill(m, pick);
     } catch (e) {
@@ -252,7 +263,7 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
           </label>
         </div>
         <p className="mb-0 mt-1 text-[15px] text-[#5f6166]" lang={lang}>
-          {t("signedInAs", { email: mine.email })} {t("noAccessYet")}
+          {t("signedInAs", { email: mine.email })} {addRole ? rt3(lang, "addRoleLead") : t(emailCode ? "noAccessYetPilot" : "noAccessYet")}
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("applyingAs")}>
@@ -262,9 +273,9 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
           </Button>
         ))}
       </div>
-      <Timeline kind={kind} a={app} draftSaved={!!mine.drafts[kind]} mfa={mine.mfa_enrolled} lang={lang} />
+      <Timeline kind={kind} a={app} draftSaved={!!mine.drafts[kind]} mfa={mine.mfa_enrolled} lang={lang} emailCode={emailCode} />
       {app?.status === "approved" ? null : preview ? (
-        <OnboardingPreview kind={kind} lang={lang} onClose={() => setPreview(false)} />
+        <OnboardingPreview kind={kind} lang={lang} emailCode={emailCode} onClose={() => setPreview(false)} />
       ) : (
         <div className="grid gap-2 rounded-[12px] border border-[#e4dfe1] p-3.5" data-testid="onb-preview-offer">
           <p className="m-0 text-[16px] font-semibold text-[#1f1f22]">{t("previewTitle")}</p>
@@ -277,7 +288,7 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
           <Note alert={msg.kind === "err"}>{msg.text}</Note>
         </div>
       ) : null}
-      {app?.status === "approved" && app.invitation_waiting ? <Note testId="onb-invitation">{t("invitation")}</Note> : null}
+      {app?.status === "approved" && app.invitation_waiting ? <Note testId="onb-invitation">{t(emailCode ? "invitationPilot" : "invitation")}</Note> : null}
       {locked ? <Documents api={api} kind={kind} locked lang={lang} /> : null}
       {locked ? null : (
         <form noValidate onSubmit={(e) => (e.preventDefault(), void act("submit"))} data-testid="onb-form">

@@ -55,7 +55,9 @@ export function StepUpDialog({ api, onDone, onCancel, lang = "en" }: { api: Pick
   const [mode, setMode] = useState<"app" | "email">("app");
   const [sent, setSent] = useState(false);
   const hint = api.stepUpHint();
-  const email = api.stepUpEmail;
+  // read once per popup: the http APIs hand out a new object on every read, and an effect keyed on a new object
+  // re-ran each render and put the popup back on the emailed code after "Use my authenticator app instead"
+  const [email] = useState(() => api.stepUpEmail);
   useEffect(() => {
     let live = true;
     email?.available().then(

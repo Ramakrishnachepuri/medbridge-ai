@@ -15,7 +15,8 @@ describe("admin navigation follows the role matrix", () => {
     expect(clinic(["tenant_admin"])).toEqual(["home", "appointments", "schedules", "doctors", "members", "clinics", "billing", "analytics", "audit"]);
     expect(clinic(["front_desk"])).toEqual(["home", "appointments", "schedules", "doctors", "clinics"]);
     expect(clinic(["billing_admin"])).toEqual(["home", "appointments", "doctors", "clinics", "billing", "analytics"]);
-    expect(platform(["platform_admin"])).toEqual(["home", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
+    // P4.1: Accounts and Applications pages for platform admins only
+    expect(platform(["platform_admin"])).toEqual(["home", "accounts", "applications", "doctors", "organisations", "breakglass", "flags", "members", "audit"]);
     expect(platform(["auditor"])).toEqual(["home", "doctors", "audit"]);
   });
   it("front desk never gets staff or payments; billing never gets schedules; only platform admins get emergency access and settings", () => {
@@ -28,6 +29,15 @@ describe("admin navigation follows the role matrix", () => {
       expect(clinic([r])).not.toContain("organisations");
     }
     expect(platform(["auditor"])).not.toContain("breakglass");
+    // P4.1: names and emails of every account are for platform admins only
+    for (const r of ["auditor", "platform_support"]) {
+      expect(platform([r])).not.toContain("accounts");
+      expect(platform([r])).not.toContain("applications");
+    }
+    for (const r of ["tenant_admin", "front_desk", "billing_admin", "doctor_assistant", "auditor"]) {
+      expect(clinic([r])).not.toContain("accounts");
+      expect(clinic([r])).not.toContain("applications");
+    }
   });
 });
 

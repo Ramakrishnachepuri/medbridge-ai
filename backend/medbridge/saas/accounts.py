@@ -704,6 +704,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if refused:
                     P._audit(cur, "pilot.open_signup", None, "denied", {"reason": refused, "kind": kind, "via": via, **c})
                     raise fail(refused, 429, op.TEXT[refused])
+                if not op.switch_open(cur, S.env):
+                    # P4.1: the Platform Admin closed public registration (the environment still allows it)
+                    P._audit(cur, "pilot.open_signup", None, "denied", {"reason": "open_pilot_closed", "switch": "off", "kind": kind, "via": via})
+                    raise fail("open_pilot_closed", 403, op.TEXT["open_pilot_closed"])
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 # M14: an account made in the production patient sign-up test window is a test account
@@ -754,8 +758,14 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     # ================================================== public options (always on; describes the flags)
     @app.get("/api/v2/auth/options")
-    def options():
-        return F.public_view()
+    def options(request: Request):
+        view = F.public_view()
+        if view.get("open_pilot"):
+            # P4.1: the Platform Admin's registration switch (cached 15 s for this page; sign-ups re-read it)
+            cached = getattr(request.app.state, "registration_switch_cached", None)
+            if cached is None or not cached():
+                view.update({"open_pilot": False, "open_pilot_until": None, "turnstile": False})
+        return view
 
     if S.env in ("dev", "test") and F.email_sender == "capture":
 
@@ -970,6 +980,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             turnstile_check(body.turnstile, ip, open_kind)
             with tx("mb_auth") as cur:
                 c = op.counts(cur)
+                switch_on = op.switch_open(cur, S.env)
+            if not switch_on:  # P4.1: closed by the Platform Admin's switch: no code is emailed
+                raise open_refused("open_pilot_closed", {"kind": open_kind, "via": "email", "step": "start", "switch": "off"})
             refused = op.refusal(c, F)
             if refused:
                 raise open_refused(refused, {"kind": open_kind, "via": "email", "step": "start", **c})

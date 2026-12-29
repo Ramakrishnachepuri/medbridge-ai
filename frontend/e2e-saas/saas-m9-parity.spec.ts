@@ -40,7 +40,8 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await expect(page.getByTestId("landing")).toBeVisible();
     await expect(page).toHaveTitle(/MedBridge/);
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
-    for (const id of ["landing-hero-work", "landing-patients", "landing-doctors", "landing-clinics", "landing-safety", "landing-about"]) await expect(page.getByTestId(id)).toBeAttached();
+    // P2: the hero's Get started and the three journey cards replace the hero's Work with Us / Partner with Us buttons
+    for (const id of ["landing-hero-start", "landing-journeys", "landing-patients", "landing-doctors", "landing-clinics", "landing-safety", "landing-about"]) await expect(page.getByTestId(id)).toBeAttached();
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /.+/);
     expect(await page.locator("img").count()).toBe(0);
     await noEmDash(page);
@@ -80,6 +81,18 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await patient(page);
     for (const tab of ["home", "bookings", "records", "ask", "sharing", "privacy"]) {
       await openTab(page, tab);
+      if (tab === "ask") {
+        // UX review (owner section 13): the Ask page shows the disclaimer, the emergency line and the country picker
+        // once, next to the question box; the page footer with the same three is not drawn under it again
+        const line = page.getByTestId("pa-ask-emergency-line");
+        await expect(line).toHaveAttribute("data-country", "IN");
+        await expect(line).toHaveText("Educational only, not medical advice. In an emergency, call 112 or 108 straight away.");
+        await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0);
+        await expect(page.getByTestId("ws-footer-country-picker")).toHaveCount(0);
+        await expect(page.getByTestId("country-picker")).toHaveCount(1);
+        await expect(page.getByText("Educational only, not medical advice.")).toHaveCount(1);
+        continue;
+      }
       const f = page.getByTestId("ws-footer-safety");
       await expect(f).toHaveAttribute("data-country", "IN"); // Asha's profile: in India
       await expect(f).toContainText("Educational only, not medical advice.");
@@ -91,12 +104,15 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("demo-ws-family").click();
     await expect(page.getByTestId("ws-family")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("ws-footer-safety")).toBeVisible();
+    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveText("यह केवल जानकारी के लिए है, डॉक्टर की सलाह नहीं।"); // family keeps it
     // M16 UAT-02 (owner, 2026-12-24; replaces the UAT 2026-12-19 service-country line): a doctor's line follows
     // the country the person confirmed on this device, never India by default and never the language
     await page.evaluate(() => localStorage.setItem("mb.country", "GB"));
     await page.getByTestId("demo-ws-doctor").click();
     await expect(page.getByTestId("ws-doctor")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "GB");
+    // UX review: the doctor's footer is the emergency line alone, without the patients' "educational only" line
+    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveCount(0);
     // the workspace language is still Hindi (chosen above): the words follow the language, the numbers the country
     await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
     expect(await page.getByTestId("ws-footer-safety").innerText()).not.toMatch(/\b(911|108)\b/);
@@ -139,7 +155,14 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("country-select").selectOption("GB");
     await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "GB");
     await expect(page.getByTestId("pa-ask-emergency-line")).toContainText("999");
+    // UX review: the Ask page draws its own line and picker only (no page footer under it); the footer on
+    // every other page follows the same confirmed country
+    await expect(page.getByTestId("ws-footer-emergency")).toHaveCount(0);
+    await openTab(page, "home");
+    await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "GB");
     await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
+    await openTab(page, "ask");
+    await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "GB");
     await ask(page, "I have severe chest pain right now");
     await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "emergency");
     await expect(page.getByTestId("pa-ask-text")).toContainText("999");

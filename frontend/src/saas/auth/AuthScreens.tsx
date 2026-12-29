@@ -12,7 +12,7 @@ import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButto
 import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
-import { joinIntentFrom, joinWithEmailFrom } from "./join";
+import { joinIntentFrom, joinWithEmailFrom, startFrom } from "./join";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
 import { authErrorText, passkeysSupported, retryable } from "./authErrors";
 import { at, type AuthKey } from "./authText";
@@ -24,6 +24,8 @@ import { TurnstileBox, turnstileNeeded, useTurnstileToken } from "./Turnstile";
 import { HOME_HREF } from "./home";
 import { goToGoogle, takeGoogleReturn } from "./googleRedirect";
 import { answerFlow, askFlow, browserChannel, type ChannelFactory, type EmailLink, purposeOf } from "./emailLink";
+import { pilotEndDate } from "./pilotDate";
+import { mmss, useCountdown } from "./countdown";
 
 /** The page around every sign-in screen: white on phones, a card on a soft background from 760 px. */
 export function AuthLayout({ lang, onLang, heading, children, testId = "auth-screen" }: { lang: Lang; onLang?: (l: Lang) => void; heading: string; children: React.ReactNode; testId?: string }) {
@@ -85,6 +87,8 @@ type Screen =
   | { s: "code"; step: SecondStep; method: "totp" | "email_code" }
   | { s: "enrol"; secret: string; uri?: string }
   | { s: "create" }
+  | { s: "start" }
+  | { s: "apply"; intent: JoinIntent }
   | { s: "verify"; flow: FlowStarted; email: string; password: string; name: string }
   | { s: "addPasskey" }
   | { s: "forgot" }
@@ -110,7 +114,8 @@ export interface AuthFlowProps {
   lang: Lang;
   onLang: (l: Lang) => void;
   /** Called once a full session is in memory: the page reads /me and opens the workspace. */
-  onSignedIn: () => Promise<void> | void;
+  /** P3: `apply` is the doctor or clinic journey the person signed in from, if any (the page may open that application). */
+  onSignedIn: (apply?: JoinIntent) => Promise<void> | void;
   /** An invitation token from the page address (?invite= or #/create?t=), used only for creating an account. */
   invite?: string;
   /** M10 final: the token of an account email link (#/create/verify, #/forgot/reset, #/recovery/cancel) that the
@@ -142,14 +147,34 @@ export function focusTitleUnlessTyping(doc: Document = document): void {
   doc.getElementById("auth-title")?.focus({ preventScroll: true });
 }
 
-/** Open pilot: the pilot's last day as an absolute ISO date in India time (the pilot's own zone), for example
- * "2027-01-26 (IST)"; an unreadable value gives an empty string. */
-export function pilotEndDate(iso: string | null | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-  return `${parts} (IST)`;
+export { pilotEndDate };
+
+/** Seconds between two emailed codes (the server's own pace; its resend_after wins when it sends one). */
+const RESEND_S = 60;
+
+/** P2: the step bar of a multi-step journey (filled segments up to the current step) with its words. */
+function StepBar({ step, of, text, testId }: { step: number; of: number; text: string; testId: string }) {
+  return (
+    <div className="mb-3.5" data-testid={testId} data-step={step} data-of={of}>
+      <div className="mb-2 flex gap-1.5" aria-hidden="true">
+        {Array.from({ length: of }, (_, i) => (
+          <span key={i} className={`h-1.5 flex-1 rounded-full ${i < step ? "bg-[#800020]" : "bg-[#ead7dc]"}`} />
+        ))}
+      </div>
+      <p className="m-0 text-[15px] text-[#5f6166]">{text}</p>
+    </div>
+  );
+}
+
+/** P2: the small back link at the top of a journey screen ("Change role", "Back"). */
+function BackLink({ label, onClick, testId }: { label: string; onClick: () => void; testId: string }) {
+  return (
+    <p className="-mt-2 mb-3 mt-0">
+      <button type="button" onClick={onClick} className="inline-flex min-h-11 items-center gap-1 rounded-[6px] text-[15px] font-semibold text-[#800020] hover:underline" data-testid={testId}>
+        <span aria-hidden="true">&larr;</span> {label}
+      </button>
+    </p>
+  );
 }
 
 export function AuthFlow(p: AuthFlowProps) {
@@ -157,6 +182,14 @@ export function AuthFlow(p: AuthFlowProps) {
   const creds = p.credentials ?? browserCredentials;
   const passkeysOn = options.passkeys.enabled && (!!p.credentials || passkeysSupported());
   const canCreate = options.registration === "public" || (options.registration === "invite" && !!p.invite) || options.patient_signup_window === true || options.invite_pilot === true || options.open_pilot === true || !!p.invite;
+  const search = p.search ?? (typeof window !== "undefined" ? window.location.search : "");
+  // M13: signin.html?join=doctor|clinic, only while the server offers doctor and clinic onboarding. The intent only
+  // decides that a new account is made with no role (the server keeps it with the one-time state).
+  const join = joinIntentFrom(search);
+  // P2: doctor and clinic applications are offered here (so the role chooser has more than one journey)
+  const joinAllowed = !!options.professional_onboarding && options.google.enabled && !p.invite;
+  const joinOn = !!join && joinAllowed;
+  const start = startFrom(search);
   const [screen, setScreen] = useState<Screen>(() =>
     p.emailLink?.kind === "recovery_cancel"
       ? { s: "recoveryCancel", token: p.emailLink.token }
@@ -164,10 +197,21 @@ export function AuthFlow(p: AuthFlowProps) {
         ? { s: "linkWait", link: p.emailLink }
         : canCreate && p.invite
           ? { s: "create" }
-          : !p.invite && options.professional_onboarding && options.google.enabled && joinWithEmailFrom(p.search ?? (typeof window !== "undefined" ? window.location.search : ""))
+          : joinOn && joinWithEmailFrom(search)
             ? { s: "create" } // M16 UAT-03: the applicant chose Apply with email (the create screen keeps the intent)
-            : { s: "signin" },
+            : joinOn && join
+              ? { s: "apply", intent: join } // P2: the dedicated doctor or clinic first step (no sign-in form on it)
+              : (start === "doctor" || start === "clinic") && joinAllowed
+                ? { s: "apply", intent: start }
+                : start === "patient" || (start === "chooser" && !joinAllowed && canCreate)
+                  ? { s: "create" }
+                  : start === "chooser" && joinAllowed
+                    ? { s: "start" }
+                    : { s: "signin" },
   );
+  // P2: the journey chosen (the role chooser, ?join= or ?start=): a doctor or clinic application, or none (patient)
+  const [intent, setIntent] = useState<JoinIntent | undefined>(() => (joinOn ? join : (start === "doctor" || start === "clinic") && joinAllowed ? start : undefined));
+  const [pick, setPick] = useState<"patient" | JoinIntent>(() => intent ?? "patient");
   const channel = p.linkChannel ?? browserChannel;
   const [openedElsewhere, setOpenedElsewhere] = useState(false);
   const [email, setEmail] = useState("");
@@ -208,7 +252,9 @@ export function AuthFlow(p: AuthFlowProps) {
   };
   const fErr = (id: string) => { const k = fe[id]; return k ? at(lang, k) : null; };
   const clear = (id: string) => setFe((f) => (f[id] ? { ...f, [id]: undefined } : f));
+  const [cd, startCd] = useCountdown();
   const go = (s: Screen) => {
+    startCd(0);
     setFe({});
     setErr(null);
     setInfo(null);
@@ -326,12 +372,13 @@ export function AuthFlow(p: AuthFlowProps) {
       return;
     }
     leaving.current = true; // the buttons stay disabled until the workspace opens
-    await p.onSignedIn();
+    await signedIn();
   };
   /** Ask for an emailed code. Already sent under a minute ago: no new email, and the person is told so. */
   const sendCode = async (flowId: string, sentInfo: AuthKey | null) => {
     const r = await api.sendEmailCode(flowId);
     setCodeNotSent(false);
+    startCd(r?.resend_after ?? RESEND_S); // P2: the countdown on Send a new code
     if (r && r.already_sent) setInfo(t("codeAlreadySent"));
     else if (sentInfo) setInfo(t(sentInfo));
   };
@@ -339,9 +386,10 @@ export function AuthFlow(p: AuthFlowProps) {
     if (r.kind === "session") return session(r.tokens);
     if (r.kind === "second_step") {
       const m = r.step.methods.includes("totp") ? "totp" : r.step.methods.includes("email_code") ? "email_code" : "totp";
+      let wait: number | undefined;
       if (m === "email_code" && !r.step.methods.includes("totp")) {
         try {
-          await api.sendEmailCode(r.step.flow_id);
+          wait = (await api.sendEmailCode(r.step.flow_id))?.resend_after ?? RESEND_S;
         } catch (e) {
           // the code email did not go out (or no answer): show the code screen with the reason and Send a new code,
           // so the person can ask again at once without typing the password again; a spent budget stays here
@@ -352,7 +400,9 @@ export function AuthFlow(p: AuthFlowProps) {
           return;
         }
       }
-      return go({ s: "code", step: r.step, method: m });
+      go({ s: "code", step: r.step, method: m });
+      if (wait) startCd(wait); // P2: the first code just went out: Send a new code waits its minute
+      return;
     }
     setLinkTicket(r.link.link_ticket || null);
     if (screen.s !== "signin") go({ s: "signin" });
@@ -373,12 +423,13 @@ export function AuthFlow(p: AuthFlowProps) {
       const credential = await (p.google ?? googleCredential)(options.google.client_id ?? n.client_id, n.nonce);
       await result(intent ? await api.googleSignIn(credential, p.invite ?? "", acceptTerms, intent) : await api.googleSignIn(credential, p.invite ?? "", acceptTerms));
     }, "googleFailed");
-  // M13: signin.html?join=doctor|clinic, only while the server offers doctor and clinic onboarding. The intent
-  // only decides that a new Google account is made with no role (the server keeps it with the one-time state).
-  const join = joinIntentFrom(p.search ?? (typeof window !== "undefined" ? window.location.search : ""));
-  const joinOn = !!join && !!options.professional_onboarding && options.google.enabled && !p.invite;
   // M16 UAT-03: the email path of the same application (an account with no role, never a patient account)
-  const joinIntent = joinOn ? join : undefined;
+  const joinIntent = joinAllowed ? intent : undefined;
+  // P3 (assessment section 6 item 3): signed in from a doctor or clinic journey (a new applicant, or an account that
+  // already has a role): the workspace page that opens next opens that application (shell/applyIntent.ts).
+  const signedIn = async () => {
+    await p.onSignedIn(joinIntent);
+  };
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);
   useEffect(() => {
@@ -415,7 +466,7 @@ export function AuthFlow(p: AuthFlowProps) {
       try {
         p.session.adopt(await api.registerVerify(flowId, { link: token }));
         if (passkeysOn) go({ s: "addPasskey" });
-        else await p.onSignedIn();
+        else await signedIn();
       } catch (e) {
         go({ s: "signin" });
         setErr(authErrorText(lang, e, "failed"));
@@ -459,30 +510,19 @@ export function AuthFlow(p: AuthFlowProps) {
 
   switch (screen.s) {
     case "signin":
+      // P2 (assessment section 9, mockup 03): one sign-in for every workspace. Google or email and password, then the
+      // emailed code, then the workspace (a chooser only for several). No application box here any more: doctors and
+      // clinics apply on their own screen (Get started, ?join=), so this screen has one primary button.
       return layout(
-        "welcome",
+        "signInTitle",
         <>
-          {joinOn && join ? (
-            <section className="mb-4 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="auth-join" data-join={join}>
-              <h2 className="m-0 text-[17px] font-semibold text-[#1f1f22]">{t(join === "doctor" ? "joinDoctor" : "joinClinic")}</h2>
-              <p className="mb-3 mt-1 text-[15px] text-[#5f6166]" data-testid="auth-join-lead">{t(options.email_code_signin ? "joinLeadPilot" : "joinLead")}</p>
-              <Checkbox checked={terms} onChange={setTerms} testId="auth-join-terms">{t("joinTerms")}</Checkbox>
-              {/* P1 (D7, D8): the Google button here makes an applicant account, so it carries the check like the create screen */}
-              <TurnstileBox needed={tsAsked} lang={lang} words={tsWords} />
-              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, join) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
-              <p className="mb-0 mt-3 text-center text-[15px]">
-                <LinkButton onClick={() => go({ s: "create" })} testId="auth-join-email">{t("joinEmail")}</LinkButton>
-              </p>
-            </section>
-          ) : null}
-          {options.google.enabled && !joinOn ? (
+          {options.google.enabled ? (
             <>
               <GoogleButton label={t("google")} onClick={() => void google()} disabled={busy} />
               <OrDivider>{t("orEmail")}</OrDivider>
             </>
           ) : null}
           <ErrorLine text={err} testId="auth-signin-error" />
-          {joinOn ? tsRetryButton : null}
           {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-email", !email.trim() && "needEmail"], ["auth-password", !password && "needPassword"]]) && void run(async () => result(await api.passwordSignIn(email, password)), "badLogin"))}>
             <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="username" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-email"))} lang={lang} error={fErr("auth-email")} testId="auth-email" />
@@ -503,15 +543,21 @@ export function AuthFlow(p: AuthFlowProps) {
               </Button>
             </div>
           ) : null}
+          {options.email_code_signin ? (
+            <p className="mb-0 mt-3 text-center text-[15px] text-[#5f6166]" data-testid="auth-signin-next">{t("signInNext")}</p>
+          ) : (
+            <p className="mb-0 mt-3 flex items-center justify-center gap-1.5 text-[14px] text-[#5f6166]">
+              <DsIcon name="shieldok" size={18} />
+              {t("secure")}
+            </p>
+          )}
           {canCreate ? (
-            <p className="mb-0 mt-4 text-center text-[16px]">
-              {t("newHere")} <LinkButton onClick={() => go({ s: "create" })} testId="auth-create">{t("create")}</LinkButton>
+            <p className="mb-0 mt-3 text-center text-[16px]">
+              {/* P2: Get started opens the role chooser when doctors and clinics can apply too, else the patient sign-up
+                  (shown, as before, only while new accounts can be made here) */}
+              {t("newHere")} <LinkButton onClick={() => (setIntent(undefined), go(joinAllowed ? { s: "start" } : { s: "create" }))} testId="auth-create">{t("getStarted")}</LinkButton>
             </p>
           ) : null}
-          <p className="mb-0 mt-2 flex items-center justify-center gap-1.5 text-[14px] text-[#5f6166]">
-            <DsIcon name="shieldok" size={18} />
-            {t("secure")}
-          </p>
         </>,
         "auth-signin",
         true,
@@ -560,9 +606,11 @@ export function AuthFlow(p: AuthFlowProps) {
           ) : null}
           {method === "email_code" && step.reasons.includes("email_code_signin") ? (
             <div className="mt-2 text-center">
-              <LinkButton disabled={busy} onClick={() => void sending(() => run(async () => sendCode(step.flow_id, "codeResent")))} testId="auth-code-resend">{busy && sendingNow ? t("sendingCode") : t("resend")}</LinkButton>
+              {/* P2: a 60 s countdown after each code that went out; none after a code that did not go out */}
+              <LinkButton disabled={busy || cd > 0} onClick={() => void sending(() => run(async () => sendCode(step.flow_id, "codeResent")))} testId="auth-code-resend">{busy && sendingNow ? t("sendingCode") : cd > 0 ? t("resendIn", { time: mmss(cd) }) : t("resend")}</LinkButton>
             </div>
           ) : null}
+          {method === "email_code" ? <p className="mb-0 mt-2 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-tips">{t("codeLife")} {t("newestOnly")} {t("spamTip")}</p> : null}
           {method === "email_code" && step.methods.includes("totp") ? (
             <div className="mt-2 text-center">
               <LinkButton onClick={() => go({ s: "code", step, method: "totp" })} testId="auth-app-code">{t("useAppInstead")}</LinkButton>
@@ -593,24 +641,52 @@ export function AuthFlow(p: AuthFlowProps) {
           ) : null}
           <p className="mb-3.5 mt-0 select-all break-all rounded-[10px] bg-[#faf3f5] p-3 font-mono text-[15px] font-semibold" data-testid="auth-enrol-secret">{screen.secret}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await signedIn())))}>
             <CodeField label={t("appCode")} value={code} onChange={(v) => (setCode(v), clear("auth-enrol-code"))} lang={lang} error={fErr("auth-enrol-code")} testId="auth-enrol-code" />
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-enrol-verify">{t("verify")}</Button></div>
           </form>
         </>,
         "auth-enrol-screen",
       );
-    case "create":
-      if (!canCreate && !joinIntent) return layout("createTitle", <Note testId="auth-invite-only">{t("inviteOnly")}</Note>, "auth-create-screen");
+    case "create": {
+      // P2 (mockup 04): the patient sign-up as step 1 of 3 (account, confirm email, pilot notice): the agreement first
+      // (Google needs it too), the automatic check, Google, or email. A doctor's or clinic's email application has its
+      // own step bar and no second Google button (Google was on the step before, which Back returns to).
+      const back = joinIntent ? (
+        <BackLink label={t("back")} onClick={() => go({ s: "apply", intent: joinIntent })} testId="auth-back-apply" />
+      ) : joinAllowed ? (
+        <BackLink label={t("changeRole")} onClick={() => go({ s: "start" })} testId="auth-change-role" />
+      ) : null;
+      if (!canCreate && !joinIntent)
+        return layout(
+          "createTitle",
+          <>
+            {back}
+            <Note testId="auth-invite-only">{t("inviteOnly")}</Note>
+            {/* P2: never a dead end (the patient journey of the home page can land here while sign-up is closed) */}
+            <p className="mb-0 mt-4 text-center">
+              {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-to-signin">{t("signIn")}</LinkButton>
+            </p>
+          </>,
+          "auth-create-screen",
+        );
+      const patient = !joinIntent && !p.invite;
       return layout(
-        joinIntent ? (joinIntent === "doctor" ? "joinDoctor" : "joinClinic") : "createTitle",
+        joinIntent ? (joinIntent === "doctor" ? "joinDoctor" : "joinClinic") : patient ? "patientCreateTitle" : "createTitle",
         <>
+          {back}
+          {joinIntent ? (
+            <StepBar step={1} of={4} text={t("applyEmailSteps")} testId="auth-create-steps" />
+          ) : patient ? (
+            <StepBar step={1} of={options.open_pilot ? 3 : 2} text={t(options.open_pilot ? "patientSteps3" : "patientSteps2")} testId="auth-create-steps" />
+          ) : null}
           {joinIntent ? <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-email-lead" data-join={joinIntent}>{t(options.email_code_signin ? "joinEmailLeadPilot" : "joinEmailLead")}</p> : null}
           {options.open_pilot && !p.invite ? <div className="mb-3.5" data-testid="auth-open-pilot"><Note>{t("openPilotNote", { date: pilotEndDate(options.open_pilot_until) })}</Note></div> : null}
+          <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t(joinIntent === "clinic" ? "joinTermsClinic" : "agree")}</Checkbox>
           <TurnstileBox needed={tsAsked} lang={lang} words={tsWords} />
-          {options.google.enabled ? (
+          {options.google.enabled && !joinIntent ? (
             <>
-              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, joinIntent) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
+              <GoogleButton label={t("google")} onClick={() => (terms ? void google(true) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
               <OrDivider>{t("orWithEmail")}</OrDivider>
             </>
           ) : null}
@@ -627,28 +703,99 @@ export function AuthFlow(p: AuthFlowProps) {
               throw e;
             }
             go({ s: "verify", flow, email: email.trim(), password, name: name.trim() });
+            startCd(RESEND_S); // P2: the code just went out; Send a new code waits its minute
           }))}>
             <TextField label={t("fullName")} placeholder={t("fullNamePh")} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} lang={lang} testId="auth-name" />
             <TextField label={t("email")} placeholder={t("emailPh")} type="email" autoComplete="email" value={email} onChange={(e) => (setEmail(e.target.value), clear("auth-create-email"))} lang={lang} error={fErr("auth-create-email")} testId="auth-create-email" />
             <PasswordField label={t("password")} placeholder={t("newPasswordPh")} autoComplete="new-password" minLength={10} value={password} onChange={(e) => (setPassword(e.target.value), clear("auth-create-password"))} lang={lang} error={fErr("auth-create-password")} testId="auth-create-password" />
-            <Checkbox checked={terms} onChange={setTerms} testId="auth-terms">{t("agree")}</Checkbox>
             <div className="mt-4"><Button type="submit" full busy={busy} disabled={tsWait} testId="auth-create-submit">{t("createBtn")}</Button></div>
           </form>
-          {/* P1: not on a doctor's or clinic's own application screen (it contradicted Work with Us) */}
-          {joinIntent ? null : <p className="mb-0 mt-4 text-center text-[14px] text-[#5f6166]">{t("staffInvite")}</p>}
-          <p className="mb-0 mt-1 text-center">
+          {/* P1: not on a doctor's or clinic's own application screen (it contradicted Work with Us); P2: not while
+              doctors and clinics can apply here (Change role above leads to their journeys) */}
+          {joinIntent || joinAllowed ? null : <p className="mb-0 mt-4 text-center text-[14px] text-[#5f6166]">{t("staffInvite")}</p>}
+          <p className="mb-0 mt-3 text-center">
             {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-to-signin">{t("signIn")}</LinkButton>
           </p>
         </>,
         "auth-create-screen",
       );
+    }
+    case "start":
+      // P2 (mockup 02): Get started, the role chooser. Patient and family, doctor, clinic; one primary button.
+      return layout(
+        "startTitle",
+        <>
+          <p className="-mt-2 mb-4 mt-0 text-center text-[16px] text-[#5f6166]">{t("startLead")}</p>
+          <div role="radiogroup" aria-labelledby="auth-title" className="grid gap-2.5" data-testid="auth-start-options">
+            {([["patient", "P", "startPatient", "startPatientSub"], ["doctor", "D", "startDoctor", "startDoctorSub"], ["clinic", "C", "startClinic", "startClinicSub"]] as const).map(([k, letter, title, sub]) => (
+              <button key={k} type="button" role="radio" aria-checked={pick === k} onClick={() => setPick(k)} className={`flex min-h-[72px] w-full items-start gap-3 rounded-[14px] border bg-white p-3.5 text-left ${pick === k ? "border-2 border-[#800020] bg-[#fdf8f9]" : "border-[#d9d2d5] hover:border-[#800020]"}`} data-testid={`auth-start-${k}`}>
+                <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-[#f8edf0] text-[17px] font-bold text-[#800020]">{letter}</span>
+                <span className="grid gap-0.5">
+                  <span className="text-[17px] font-bold leading-snug text-[#1f1f22]">{t(title)}</span>
+                  <span className="text-[15px] leading-snug text-[#5f6166]">{t(sub)}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-4">
+            <Button full onClick={() => (pick === "patient" ? (setIntent(undefined), go({ s: "create" })) : (setIntent(pick), go({ s: "apply", intent: pick })))} testId="auth-start-continue">{t("continue")}</Button>
+          </div>
+          <p className="mb-0 mt-4 text-center text-[16px]">
+            {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-start-signin">{t("signIn")}</LinkButton>
+          </p>
+          <p className="mb-0 mt-2 text-center text-[14px] text-[#5f6166]" data-testid="auth-start-family">{t("startFamilyNote")}</p>
+        </>,
+        "auth-start-screen",
+        true,
+      );
+    case "apply": {
+      // P2 (mockups 05 and 06, owner sections 4 and 5): the doctor's or clinic's own first step. Only the agreement, the
+      // automatic check, Continue with Google and Apply with email instead; no password sign-in, no Forgot password, no
+      // patient sign-up on it. Professional details come after the email is confirmed (saved drafts, as today).
+      const k = screen.intent;
+      return layout(
+        k === "doctor" ? "joinDoctor" : "joinClinic",
+        <>
+          <BackLink label={t("changeRole")} onClick={() => go({ s: "start" })} testId="auth-change-role" />
+          <section data-testid="auth-join" data-join={k}>
+            <div className="mb-2 flex gap-1.5" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => <span key={i} className={`h-1.5 flex-1 rounded-full ${i < 1 ? "bg-[#800020]" : "bg-[#ead7dc]"}`} />)}
+            </div>
+            <ol className="mb-3 mt-0 grid gap-1 pl-5 text-[15px] text-[#5f6166]" data-testid="auth-apply-steps">
+              <li className="font-semibold text-[#1f1f22]">{t("applyStepAccount")}</li>
+              <li>{t("applyStepConfirm")}</li>
+              <li>{t(k === "doctor" ? "applyStepDoctor" : "applyStepClinic")}</li>
+              <li>{t(k === "doctor" ? "applyStepSendDoctor" : "applyStepSendClinic")}</li>
+            </ol>
+            <p className="mb-3 mt-0 text-[15px] text-[#5f6166]" data-testid="auth-join-lead">{t(options.email_code_signin ? "joinLeadAnyPilot" : "joinLeadAny")}</p>
+            {options.open_pilot ? <div className="mb-3.5" data-testid="auth-open-pilot"><Note>{t("openPilotNote", { date: pilotEndDate(options.open_pilot_until) })}</Note></div> : null}
+            <Checkbox checked={terms} onChange={setTerms} testId="auth-join-terms">{t(k === "clinic" ? "joinTermsClinic" : "joinTerms")}</Checkbox>
+            {/* P1 (D7, D8): the Google button here makes an applicant account, so it carries the check like the create screen */}
+            <TurnstileBox needed={tsAsked} lang={lang} words={tsWords} />
+            <GoogleButton label={t("google")} onClick={() => (terms ? void google(true, k) : setErr(t("termsNeeded")))} disabled={busy || tsWait} />
+            <OrDivider>{t("or")}</OrDivider>
+            <Button kind="secondary" full onClick={() => (setIntent(k), go({ s: "create" }))} testId="auth-join-email">{t("joinEmailInstead")}</Button>
+          </section>
+          <div className="mt-3.5">
+            <ErrorLine text={err} testId="auth-signin-error" />
+            {tsRetryButton}
+            {info ? <div className="mb-3.5" role="status" data-testid="auth-info"><Note>{info}</Note></div> : null}
+          </div>
+          <p className="mb-0 mt-1 text-center text-[16px]" data-testid="auth-apply-signin">
+            {t("appliedAlready")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-apply-signin-link">{t("signInStatus")}</LinkButton>
+          </p>
+        </>,
+        "auth-apply-screen",
+        true,
+      );
+    }
     case "verify":
       return layout(
         "checkEmail",
         <>
           {/* P1 (D4, D5): the full address just typed on this device (a typo is visible), neutral words, Change it */}
           <p className="mb-1 mt-0 break-words text-center text-[#5f6166]" data-testid="auth-sent-to">{t("regSentTo", { email: screen.email })}</p>
-          <p className="mb-1 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-life">{t("codeLife")} {t("newestOnly")}</p>
+          <p className="mb-1 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-code-life">{t("codeLife")} {t("newestOnly")} {t("codeLimit")}</p>
           <p className="mb-2 mt-0 text-center text-[14px] text-[#5f6166]" data-testid="auth-reg-tips">{t("spamTip")} {t("regExistsTip")}</p>
           <p className="mb-3 mt-0 text-center"><LinkButton onClick={() => go({ s: "create" })} testId="auth-change-address">{t("changeAddress")}</LinkButton></p>
           {elsewhereNote}
@@ -657,7 +804,7 @@ export function AuthFlow(p: AuthFlowProps) {
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-verify-code", code.length < 6 && "needCode"]]) && void run(async () => {
             await p.session.adopt(await api.registerVerify(screen.flow.flow_id, { code }));
             if (passkeysOn) go({ s: "addPasskey" });
-            else await p.onSignedIn();
+            else await signedIn();
           }))}>
             <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-verify-code"))} lang={lang} autoFocus error={fErr("auth-verify-code")} testId="auth-verify-code" />
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-verify-submit">{t("confirm")}</Button></div>
@@ -668,9 +815,11 @@ export function AuthFlow(p: AuthFlowProps) {
             <p className="mb-0 mt-4 text-center">
               {/* P1 (D1): a new code for THIS sign-up (POST /auth/register/resend). It used to start the sign-up again
                   (register/start), which asks Turnstile again with no widget on this screen: always refused. */}
-              <LinkButton disabled={busy} onClick={() => void run(async () => {
+              {/* P2: a 60 s countdown first ("Send a new code in 0:42"), from the server's resend_after after a resend */}
+              <LinkButton disabled={busy || cd > 0} onClick={() => void run(async () => {
                 try {
                   const r = await api.registerResend(screen.flow.flow_id, screen.email);
+                  startCd(r.resend_after ?? RESEND_S);
                   setInfo(t(r.already_sent ? "codeAlreadySent" : "regResent"));
                 } catch (e) {
                   if (e instanceof ApiError && e.code === "flow_invalid") {
@@ -679,7 +828,7 @@ export function AuthFlow(p: AuthFlowProps) {
                   }
                   throw e;
                 }
-              })} testId="auth-resend">{t("resend")}</LinkButton>
+              })} testId="auth-resend">{cd > 0 ? t("resendIn", { time: mmss(cd) }) : t("resend")}</LinkButton>
             </p>
           )}
         </>,
@@ -693,8 +842,8 @@ export function AuthFlow(p: AuthFlowProps) {
           <p className="mb-2 mt-0 text-center">{t("easierBody")}</p>
           <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]">{t("passkeyShared")}</p>
           <ErrorLine text={err} />
-          <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await p.onSignedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
-          <div className="mt-4"><Button kind="ghost" full onClick={() => void p.onSignedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
+          <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await signedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
+          <div className="mt-4"><Button kind="ghost" full onClick={() => void signedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
         </>,
         "auth-add-passkey-screen",
       );

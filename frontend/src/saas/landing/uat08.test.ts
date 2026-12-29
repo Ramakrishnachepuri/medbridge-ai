@@ -30,16 +30,22 @@ async function form(kind: "doctor" | "clinic", lang: "en" | "te" | "hi") {
   for (let i = 0; i < 6; i++) await act(async () => await Promise.resolve());
 }
 
+// P2 (2026-12-28): Work with Us and Partner with Us now have ONE start button (apply-start-link) to the dedicated
+// application screen, where Google or email are chosen side by side; the sign-in line under it reads "Applied already?
+// Sign in to see your status". Same order check (sign-in line after the start button), same link, all three languages.
 describe("UAT-08 Already registered? Sign in", () => {
-  const WORDS = { en: ["Already registered?", "Sign in"], te: ["ఇప్పటికే నమోదు చేసుకున్నారా?", "సైన్ ఇన్ చేయండి"], hi: ["पहले से पंजीकृत हैं?", "साइन इन करें"] } as const;
+  const WORDS = { en: ["Applied already?", "Sign in to see your status"], te: ["ఇప్పటికే దరఖాస్తు చేశారా?", "మీ స్థితి చూడటానికి సైన్ ఇన్ చేయండి"], hi: ["पहले ही आवेदन कर चुके हैं?", "अपनी स्थिति देखने के लिए साइन इन करें"] } as const;
   for (const kind of ["doctor", "clinic"] as const)
     for (const lang of ["en", "te", "hi"] as const)
-      it(`${kind === "doctor" ? "Work with Us" : "Partner with Us"} ${lang}: below both apply buttons, opens the existing sign-in`, async () => {
+      it(`${kind === "doctor" ? "Work with Us" : "Partner with Us"} ${lang}: below the start button, opens the existing sign-in`, async () => {
         await form(kind, lang);
         const block = q("apply-google")!;
         const kids = [...block.children].map((c) => c.getAttribute("data-testid"));
-        expect(kids.indexOf("apply-signin")).toBeGreaterThan(kids.indexOf("apply-email-link"));
-        expect(kids.indexOf("apply-email-link")).toBeGreaterThan(kids.indexOf("apply-google-link"));
+        expect(kids.indexOf("apply-start-link")).toBeGreaterThan(-1);
+        expect(kids.indexOf("apply-signin")).toBeGreaterThan(kids.indexOf("apply-start-link"));
+        expect(kids).not.toContain("apply-google-link"); // no second Google-or-email choice before the application screen
+        expect(kids).not.toContain("apply-email-link");
+        expect(q("apply-start-link")!.getAttribute("href")).toBe(`/signin.html?join=${kind}`);
         expect(q("apply-signin")!.textContent).toBe(`${WORDS[lang][0]} ${WORDS[lang][1]}`);
         const a = q("apply-signin-link") as HTMLAnchorElement;
         expect(a.getAttribute("href")).toBe("/signin.html");
