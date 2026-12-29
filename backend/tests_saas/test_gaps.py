@@ -28,7 +28,7 @@ from medbridge.saas import flags as m10_flags
 from medbridge.saas.review import hash_password
 
 from .access_support import sign_in_and_enrol
-from .conftest import ADMIN_URL, _url
+from .conftest import ADMIN_URL, _url, is_superuser
 from .m10_support import GOOD_PW
 from .test_m10_integ import cookie_from
 from .test_p4_1_platform_admin import _staff
@@ -195,6 +195,7 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
             "DELETE FROM mb.memberships WHERE user_id = %s",
         ]
         checked = {True: 0, False: 0}
+        owner_su = is_superuser(prod_db)
         with psycopg.connect(prod_db, autocommit=True) as conn:
             # a web role with the flag; the definer role and the owner without it (the owner login taking mb_definer up
             # with the flag is the owner terminal on a non-superuser owner, checked below)
@@ -215,10 +216,19 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
                             conn.execute(f"SET LOCAL ROLE {role}")
                         conn.execute("SET LOCAL search_path = mb, public")
                         conn.execute("SELECT set_config('app.owner_terminal', 'on', true)" if flag else "SELECT 1")
+                        if role is None and not owner_su:
+                            # a non-superuser owner without a role: FORCE RLS (0010) hides the row, or (sign-in tables
+                            # without RLS) the guard's lock check is not granted to it; either way nothing changes
+                            try:
+                                with conn.transaction():
+                                    assert conn.execute(sql, (a1,)).rowcount == 0, sql
+                            except psycopg.errors.InsufficientPrivilege as e:
+                                assert "is_protected_admin" in str(e), sql
+                            continue
                         with pytest.raises(expected[0], match=expected[1]), conn.transaction():
                             conn.execute(sql, (a1,))
                         checked[granted] += 1
-        assert checked[True] >= len(paths)  # at least the owner without the flag: every path reaches the lock
+        assert checked[True] >= len(paths)  # the definer role, and a superuser owner, without the flag: every path reaches the lock
         # the owner credential with the owner's terminal flag (the bootstrap CLI) still can: the recovery path stays
         with _db(prod_db) as conn:
             conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
