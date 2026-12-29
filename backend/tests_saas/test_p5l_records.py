@@ -327,4 +327,3 @@ def test_upload_rate_limit_per_account(login, monkeypatch, db_url):
         assert up(s, pdf("r1")).status_code == 201 and up(s, pdf("r2")).status_code == 201
         r = up(s, pdf("r3"))
         assert r.status_code == 429 and r.json()["error"] == "rate_limited"
-

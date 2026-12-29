@@ -59,7 +59,9 @@ def test_a_stranger_and_another_patient_get_nothing_not_even_existence(login, ow
         assert set(got.values()) == {404}, (who, got)
     unknown = _routes(login("stranger"), str(uuid.uuid4()))
     assert set(unknown.values()) == {404}
-    denied = owner.execute("SELECT count(*) FROM mb.audit_log WHERE action LIKE 'records.%%' AND outcome = 'denied' AND actor_user_id IN (%s, %s)", (U["stranger"], U["ravi"])).fetchone()[0]
+    denied = owner.execute(
+        "SELECT count(*) FROM mb.audit_log WHERE action LIKE 'records.%%' AND outcome = 'denied' AND actor_user_id IN (%s, %s)", (U["stranger"], U["ravi"])
+    ).fetchone()[0]
     assert denied >= 18
     assert content(asha, did).status_code == 200  # nothing changed for the owner
 
