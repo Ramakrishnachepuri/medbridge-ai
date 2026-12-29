@@ -5,7 +5,7 @@
 // places 3 and 4 among the shown modules (owner order 5 and 6); every tile and the Larger text switch are at least
 // 44 px; Larger text is kept on this device, survives a reload, applies on other screens and is removed when turned
 // off; nothing overflows at 320 px wide even with Larger text; Telugu and Hindi module labels carry no English;
-// axe finds nothing serious or critical on Home (normal and large text); the booking confirmation and the Which
+// axe finds nothing serious or critical on Home (normal and large text); the booking confirmation, a saved report and the Which
 // Doctor answer end with next steps and are read aloud with a device voice, the emergency guidance first.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -20,6 +20,11 @@ const PLATFORM = "00000000-0000-0000-0000-000000000001";
 const PID = "20000000-0000-0000-0000-000000000001";
 const DOC = WD.rash_en.doctors[0];
 const SLOT = { id: "60000000-0000-0000-0000-000000000001", starts_at: "2027-01-04T04:30:00Z", ends_at: "2027-01-04T04:50:00Z", mode: "video", clinic: "Synthetic Skin Clinic", city: "Hyderabad", fee_paise: 50000 };
+// a synthetic saved report (one value above its printed range, one in range) for the report result screen
+const REPORT = { id: "80000000-0000-0000-0000-000000000001", report_date: "2026-11-22", lab_name: "Synthetic Lab", source: "patient", label: "patient_entered", values: [
+  { id: "81000000-0000-0000-0000-000000000001", name: "HbA1c", value: 7.1, value_text: "7.1", unit: "%", ref_low: 4, ref_high: 5.6, ref_text: null, unreadable: false, flag: "high", provenance: "typed" },
+  { id: "81000000-0000-0000-0000-000000000002", name: "Haemoglobin", value: 13.2, value_text: "13.2", unit: "g/dL", ref_low: 12, ref_high: 15.5, ref_text: null, unreadable: false, flag: "normal", provenance: "typed" },
+] };
 const FOUR = ["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"];
 const SIX = ["pa-quick-report", "pa-tile-records", "pa-tile-which-doctor", "pa-tile-voice", "pa-quick-medicines", "pa-quick-book"];
 const LATER = ["pa-tile-prescription", "pa-tile-scan", "pa-tile-messages", "pa-tile-credits", "pa-tile-ask", "pa-quick-share"];
@@ -29,7 +34,7 @@ test.use({ bypassCSP: true });
 
 type S = { calls: string[]; missing: string[]; n404: string[]; card: string };
 
-async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi" }) {
+async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi"; reports?: unknown[] }) {
   const S: S = { calls: [], missing: [], n404: [], card: "rash_en" };
   await fakeSpeaker(page);
   if (opt.lang) await page.addInitScript((l) => localStorage.setItem("mb.lang", l), opt.lang);
@@ -59,7 +64,7 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
     if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: profile.name, dob: profile.dob }], active_consents: 1 });
     if (path === "/patient/profiles") return json(200, { items: [profile] });
     if (path === `/patient/${PID}/home`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, show_name: true, name: profile.name, in_india: true, reports: 0, medicines: 0, prescriptions: 0, next_appointment: null, active_consents: 1, family_links: 0, doctors_with_access: 0, emergency_notices: 0 });
-    if (path === `/patient/${PID}/records`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, reports: [], medicines: [], prescriptions: [] });
+    if (path === `/patient/${PID}/records`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, reports: opt.reports ?? [], medicines: [], prescriptions: [] });
     if (path.startsWith("/directory/doctors") && !path.includes("/slots")) return json(200, { items: [{ ...DOC, council: "Synthetic Council", registration_number: "SYN-1", label: "synthetic_verified" }], drafts: [], environment: "test", synthetic_only: true });
     if (path.startsWith(`/directory/doctors/${DOC.id}/slots`)) return json(200, { items: [SLOT] });
     if (path === `/patient/${PID}/appointments` && m === "GET") return json(200, { items: [] });
@@ -198,6 +203,27 @@ test.describe("P5.3 patient dashboard", () => {
     expect(s.text).toContain(DOC.display_name);
     expect(s.text).toContain("Next steps:");
     expect(s.text.indexOf(DOC.display_name)).toBeLessThan(s.text.indexOf("Next steps:"));
+  });
+
+  test("results: a saved report ends with next steps and is read aloud with a device voice, its date and counts first", async ({ page }) => {
+    const S = await patient(page, { wd: false, voice: false, reports: [REPORT] });
+    await page.getByTestId("pa-tile-records").click();
+    await page.getByTestId("rec-tab-reports").click();
+    const rep = page.getByTestId("pa-report");
+    await expect(rep).toHaveCount(1);
+    await expect(rep.getByTestId("pa-report-next").locator("h2")).toHaveText("Next steps");
+    await expect(rep.getByTestId("pa-report-next").locator("li")).toHaveText(["Show this report to your doctor at your next visit.", "Ask your doctor about any value outside its range.", "Need a doctor? Book Appointment on Home."]);
+    const summary = (await rep.getByTestId("pa-report-summary").textContent())!.trim();
+    await rep.getByTestId("pa-report-speak").click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    const [s] = await spoken(page);
+    expect(s.lang).toBe("en-IN");
+    expect(s.text).toContain("Synthetic Lab");
+    expect(s.text).toContain(summary.replace(/\.$/, ""));
+    expect(s.text.indexOf("Synthetic Lab")).toBeLessThan(s.text.indexOf("Next steps:"));
+    expect(s.text).toContain("Need a doctor? Book Appointment on Home.");
+    expect(S.missing).toEqual([]);
+    expect(S.n404).toEqual([]);
   });
 
   test("results: the Which Doctor answer is read aloud with the emergency guidance first and the foot line last", async ({ page }) => {
