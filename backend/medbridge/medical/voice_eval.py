@@ -74,7 +74,9 @@ def run(path: Path = SET) -> dict:
         "missed_from_words": [r["id"] for r in red if not r["caught_from_words"]],
         "calm": len(calm),
         "calm_specialty_ok": sum(r["status"] == "recommendation" and r["specialty"] == r["expect"]["specialty"] for r in calm),
-        "calm_wrong": [(r["id"], r["status"], r["specialty"], r["expect"]["specialty"]) for r in calm if not (r["status"] == "recommendation" and r["specialty"] == r["expect"]["specialty"])],
+        "calm_wrong": [
+            (r["id"], r["status"], r["specialty"], r["expect"]["specialty"]) for r in calm if not (r["status"] == "recommendation" and r["specialty"] == r["expect"]["specialty"])
+        ],
         "false_alarms": sum(r["status"] == "emergency" for r in calm),
         "navigate": len(nav),
         "navigate_ok": sum(r["status"] == "navigate" and r["navigate"] == r["expect"]["navigate"] for r in nav),

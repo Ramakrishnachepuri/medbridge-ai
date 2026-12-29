@@ -59,3 +59,8 @@ BEGIN
   END IF;
   RETURN jsonb_build_object('id', g.id, 'summary', false);
 END $$;
+
+REVOKE ALL ON FUNCTION guidance_voice_summary_set(UUID, UUID, BYTEA, BOOLEAN), guidance_voice_summary_get(UUID, UUID), guidance_voice_summary_clear(UUID, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION guidance_voice_summary_set(UUID, UUID, BYTEA, BOOLEAN), guidance_voice_summary_get(UUID, UUID), guidance_voice_summary_clear(UUID, UUID) TO mb_app;
+
+SELECT mb_meta.apply_definer_exemptions();
