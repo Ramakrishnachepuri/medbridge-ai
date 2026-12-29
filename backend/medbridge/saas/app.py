@@ -1080,6 +1080,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     platform_admin.register(app, platform_admin.Helpers(s=s, flags=flags, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
 
+    # ---------------- GAPS (d): real-user account deletion with a grace period (SAAS_FLAG_ACCOUNT_DELETION, off) ----------------
+    from . import account_deletion
+
+    account_deletion.register(app, account_deletion.Helpers(s=s, flags=flags, mailer=mailer, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):
