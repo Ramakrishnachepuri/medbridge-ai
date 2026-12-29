@@ -11,6 +11,9 @@ import { useReveal } from "../ui/reveal";
 import type { Lang } from "./i18n";
 import { BulkBar, ReasonDialog, RowMenuButton, RowPanel } from "./PlatformLifecycle";
 import { p41, p41Copy } from "./platformCopy";
+import { p43Copy } from "./p43Copy";
+import { type PlatformAdminApiP43, TEST_DELETE_MAX, type TestListResult, canBulkDelete, testDeletePlan, testTag } from "./p43Model";
+import { DeleteTestDialog, RetentionCard, TestTag } from "./PlatformTestData";
 import { BULK_MAX, DEFAULT_STATUS, type LifeAction, p41Stamp, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, canBulkArchive, rowLines, rowPlan, statusWord, tilesFor } from "./platformModel";
 import { type StepApi, errText, useStepUpRun } from "./stepUpRun";
 
@@ -27,7 +30,7 @@ function nameOf(kind: PlatformListKind, r: PlatformRow): string {
 }
 
 /** One searchable, filterable, paged list (server-side), as in the owner's Pilot accounts mockup. */
-export function PlatformListView({ api, t, kind, title, testId, lang = "en", stepApi, canChange = false }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang; stepApi?: StepApi; canChange?: boolean }) {
+export function PlatformListView({ api, t, kind, title, testId, lang = "en", stepApi, canChange = false, onTestDeletion }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang; stepApi?: StepApi; canChange?: boolean; onTestDeletion?: (on: boolean) => void }) {
   const P41 = p41Copy(lang);
   const L = P41.life;
   // P4.2: row actions only for a platform admin and only where the server has the lifecycle routes
@@ -40,6 +43,10 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
   const [done, setDone] = useState<null | { text: string; n: number }>(null);
   const doneRef = useReveal<HTMLParagraphElement>(done?.n ?? null);
   const { run, dialog } = useStepUpRun(stepApi, lang);
+  // P4.3: Delete test data (accounts), only where the server turns it on (SAAS_FLAG_ADMIN_DELETION)
+  const T43 = p43Copy(lang);
+  const api43 = api as PlatformAdminApiP43;
+  const [del, setDel] = useState<string[] | null>(null);
   const [status, setStatus] = useState(DEFAULT_STATUS[kind]);
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
@@ -66,6 +73,7 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
         const r = await api.list(t, kind, { status, q, sort, cursor });
         if (n !== seq.current) return;
         setRes(r);
+        if (kind === "accounts") onTestDeletion?.(!!(r as TestListResult).test_deletion);
         setRows((old) => (cursor ? [...old, ...r.items] : r.items));
         if (!cursor) {
           // a fresh first page keeps the open panel and the ticks only for rows still on it (a late search
@@ -82,12 +90,13 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
         if (n === seq.current) setBusy(false);
       }
     },
-    [api, t, kind, status, q, sort],
+    [api, t, kind, status, q, sort, onTestDeletion],
   );
   useEffect(() => {
     void load();
   }, [load]);
   if (gone) return null;
+  const testOn = kind === "accounts" && life && !!(res as TestListResult | null)?.test_deletion && !!api43.testPreview && !!api43.testDelete;
   const chips = Object.entries(P41.chips[kind]).map(([id, label]) => ({ id, label: `${label}${res && id !== "all" ? ` ${res.counts[id] ?? 0}` : ""}`, testId: `p41-${kind}-chip-${id}` }));
   return (
     <section className={`${CARD} grid gap-3 p-4`} data-testid={testId} aria-label={title}>
@@ -167,7 +176,11 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
                   </span>
                   <span className="text-[#3d3d42]">
                     {l.sub}
-                    {l.test ? <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[14px]">{P41.synthetic}</span> : null}
+                    {kind === "accounts" ? (
+                      testTag(r) ? <TestTag basis={testTag(r)!} lang={lang} /> : null
+                    ) : l.test ? (
+                      <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[14px]">{P41.synthetic}</span>
+                    ) : null}
                   </span>
                   <span className="text-[14px] text-[#5f6166]">{l.dates}</span>
                 </div>
@@ -193,6 +206,20 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
                   }}
                 />
               ) : null}
+              {testOn && open === id && testDeletePlan(r) ? (
+                <div className="grid gap-1 rounded-[12px] border border-[#d6cfd2] bg-[#faf7f8] p-3" data-testid="p43-row-delete">
+                  <span>
+                    <button type="button" className={`${BTN.danger} ${BTN_SMALL}`} disabled={!!testDeletePlan(r)!.blocked} aria-describedby={testDeletePlan(r)!.blocked ? `p43-why-${id}` : undefined} onClick={() => setDel([id])} data-testid="p43-act-delete">
+                      {T43.deleteAction}
+                    </button>
+                  </span>
+                  {testDeletePlan(r)!.blocked ? (
+                    <span id={`p43-why-${id}`} className="text-[14px] text-[#5f6166]" data-testid="p43-delete-blocked">
+                      {T43.needSuspended}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </li>
           );
         })}
@@ -216,6 +243,43 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
             setAsk({ action: "bulk", ids: rows.filter((r) => picked.has(rowId(r))).map(rowId), name: "" });
           }}
           onClear={() => setPicked(new Set())}
+        />
+      ) : null}
+      {testOn && picked.size > 0 ? (
+        <div className="grid gap-1 rounded-[12px] border border-[#d6cfd2] bg-white p-3" role="group" aria-label={T43.bulkDelete} data-testid="p43-bulk">
+          <span>
+            <button
+              type="button"
+              className={`${BTN.danger} ${BTN_SMALL}`}
+              disabled={!canBulkDelete(rows.filter((r) => picked.has(rowId(r))))}
+              aria-describedby="p43-bulk-why"
+              onClick={() => setDel(rows.filter((r) => picked.has(rowId(r))).map(rowId))}
+              data-testid="p43-bulk-delete"
+            >
+              {T43.bulkDelete}
+            </button>
+          </span>
+          <span id="p43-bulk-why" className="text-[14px] text-[#5f6166]">
+            {canBulkDelete(rows.filter((r) => picked.has(rowId(r)))) ? p41(T43.bulkDeleteMax, { n: TEST_DELETE_MAX }) : `${T43.bulkDeleteNeed} ${p41(T43.bulkDeleteMax, { n: TEST_DELETE_MAX })}`}
+          </span>
+        </div>
+      ) : null}
+      {del ? (
+        <DeleteTestDialog
+          api={api43}
+          t={t}
+          ids={del}
+          names={Object.fromEntries(rows.filter((r) => del.includes(rowId(r))).map((r) => [rowId(r), nameOf(kind, r)]))}
+          lang={lang}
+          stepApi={stepApi}
+          onCancel={() => setDel(null)}
+          onDone={(n) => {
+            setDel(null);
+            setOpen(null);
+            setPicked(new Set());
+            setDone((d) => ({ text: n === 1 ? T43.doneOne : p41(T43.done, { n }), n: (d?.n ?? 0) + 1 }));
+            void load();
+          }}
         />
       ) : null}
       {ask ? (
@@ -394,5 +458,18 @@ export function ProviderStatus({ api, t, lang = "en" }: { api: PlatformAdminApi;
         </>
       ) : null}
     </section>
+  );
+}
+
+/** P4.3: the Accounts list and, for a platform admin, the retention card under it. The card is drawn only once the
+ * accounts list says the server has Delete test data and the retention sweep on (`test_deletion`), so a server
+ * with them off (the review site, the flag off) is never asked for a route it answers 404. */
+export function AccountsDirectory({ retention, ...props }: Omit<Parameters<typeof PlatformListView>[0], "kind" | "onTestDeletion"> & { retention: boolean }) {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      <PlatformListView {...props} kind="accounts" onTestDeletion={setOn} />
+      {retention && on ? <RetentionCard api={props.api as PlatformAdminApiP43} t={props.t} stepApi={props.stepApi} lang={props.lang} /> : null}
+    </>
   );
 }

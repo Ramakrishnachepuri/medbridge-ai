@@ -23,6 +23,8 @@ change writes an audit row; a refusal writes one with outcome denied. Search tex
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import re
 import time
@@ -51,6 +53,9 @@ CAP_FIELDS = ("runs_on", "region", "cost")
 LIFECYCLE_KINDS = {"accounts": "account", "clinics": "clinic", "doctors": "doctor", "applications": "application"}
 BULK_MAX = 25  # rows per bulk archive (PLAN.md section 5.5); the database enforces it too
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+# P4.3 (0059): Delete test data and the retention sweep (SAAS_FLAG_ADMIN_DELETION, off by default)
+TEST_DELETE_MAX = 10  # accounts per deletion (PLAN.md section 5.5); the database enforces it too
+PREVIEW_TTL_S = 300  # a preview token is good for 5 minutes (PLAN.md section 7)
 REASON_SAFE = re.compile(r"^[A-Za-z0-9 ,.;:()'_/-]{0,160}$")
 
 
@@ -72,6 +77,39 @@ class RegistrationIn(BaseModel):
 class LifecycleIn(BaseModel):
     action: str = Field(pattern=r"^(suspend|reactivate|archive|unarchive)$")
     reason: str = Field(min_length=5, max_length=200)
+
+
+class TestPreviewIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=TEST_DELETE_MAX)
+
+
+class TestDeleteIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=TEST_DELETE_MAX)
+    token: str = Field(min_length=10, max_length=300)
+    phrase: str = Field(min_length=1, max_length=80)
+    reason: str = Field(min_length=5, max_length=200)
+
+
+class SweepIn(BaseModel):
+    reason: str = Field(min_length=5, max_length=200)
+
+
+def preview_token(secret: str, admin: str, ids: list[str], digest: str, expires: int) -> str:
+    """HMAC over (admin, sorted ids, the preview's digest, expiry): ties a delete to the preview this admin saw."""
+    key = hmac.new(secret.encode(), b"medbridge.p43.test-delete.v1", hashlib.sha256).digest()
+    msg = "|".join([admin, ",".join(sorted(ids)), digest, str(expires)]).encode()
+    return f"{expires}.{digest}.{hmac.new(key, msg, hashlib.sha256).hexdigest()}"
+
+
+def check_token(secret: str, admin: str, ids: list[str], token: str, now: float | None = None) -> str | None:
+    """The digest inside a valid, unexpired token made for this admin and these ids; None otherwise."""
+    parts = token.split(".")
+    if len(parts) != 3 or not parts[0].isdigit() or not re.fullmatch(r"[0-9a-f]{32}", parts[1]):
+        return None
+    expires, digest = int(parts[0]), parts[1]
+    if expires < (now if now is not None else time.time()):
+        return None
+    return digest if hmac.compare_digest(preview_token(secret, admin, ids, digest, expires), token) else None
 
 
 class BulkArchiveIn(BaseModel):
@@ -132,6 +170,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     S = h.s
     F = h.flags
 
+    def deletion_on() -> bool:
+        """P4.3: Delete test data and the retention sweep are offered only with SAAS_FLAG_ADMIN_DELETION on, never on
+        the review site (read only)."""
+        return bool(F.admin_deletion) and S.env != "review"
+
     def platform_admin(c: Ctx, action: str) -> None:
         h.require_mfa(c)
         if c.tenant_id != PLATFORM_TENANT or "platform_admin" not in c.roles:
@@ -162,6 +205,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 raise Problem(st, code, msg) from e
         if kind == "accounts":
             from .pilot import NOTICE_VERSION
+
+            out["test_deletion"] = deletion_on()
 
             for i in out["items"]:
                 pa = i.get("pilot")
@@ -346,7 +391,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         eid = record_id(rid)
         return change(c, f"{k}.{body.action}", k, eid, "SELECT adm_lifecycle(%s, %s::uuid, %s, %s) AS r", (k, eid, body.action, reason))
 
-    def read(c: Ctx, action: str, uid: str, sql: str, args: tuple):
+    def read(c: Ctx, action: str, uid: str | None, sql: str, args: tuple):
         platform_admin(c, action)
         with tx("mb_app", c.db()) as cur:
             try:
@@ -372,3 +417,55 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         nxt = out.pop("next_offset", None)
         out["next_cursor"] = str(nxt) if nxt is not None else None
         return out
+
+    # ---------------- P4.3 Delete test data, retention sweep (0059) ----------------
+    def deletion_gate(c: Ctx, action: str) -> None:
+        platform_admin(c, action)
+        if not deletion_on():
+            with tx("mb_app", c.db()) as cur:
+                h.audit(cur, c, action, "account", None, outcome="denied", details={"reason": "feature_off"})
+            raise Problem(404, "not_found", "This is not turned on here.")
+
+    def test_ids(ids: list[str]) -> list[str]:
+        out = [record_id(i) for i in ids]
+        if len(set(out)) != len(out):
+            raise Problem(422, "invalid", "An account is listed twice.")
+        return out
+
+    @app.post("/api/v2/admin/platform/test-data/preview")
+    def test_delete_preview(body: TestPreviewIn, c: Ctx = Depends(h.context)):
+        deletion_gate(c, "test_data.preview")
+        ids = test_ids(body.ids)
+        out = read(c, "test_data.preview", None, "SELECT adm_test_delete_preview(%s::uuid[]) AS r", (ids,))
+        expires = int(time.time()) + PREVIEW_TTL_S
+        digest = out.pop("digest")  # never sent: only the signed token carries it
+        out["token"] = preview_token(S.jwt_secret, str(c.p.user_id), ids, digest, expires) if out.get("deletable") else None
+        out["expires_at"] = _iso(expires)
+        return out
+
+    @app.post("/api/v2/admin/platform/test-data/delete")
+    def test_delete(body: TestDeleteIn, c: Ctx = Depends(h.context)):
+        deletion_gate(c, "test_data.delete")
+        ids = test_ids(body.ids)
+        reason = body.reason.strip()
+        if len(reason) < 5:
+            raise Problem(422, "invalid", "Please give a reason (5 to 200 characters).")
+        digest = check_token(S.jwt_secret, str(c.p.user_id), ids, body.token)
+        if digest is None:
+            with tx("mb_app", c.db()) as cur:
+                h.audit(cur, c, "test_data.delete", "account", None, outcome="denied", details={"reason": "preview_expired"})
+            raise Problem(409, "preview_expired", "The preview has expired or does not match. Please look at the preview again.")
+        return change(c, "test_data.delete", "account", None, "SELECT adm_test_delete(%s::uuid[], %s, %s, %s) AS r", (ids, digest, body.phrase.strip(), reason))
+
+    @app.get("/api/v2/admin/platform/retention")
+    def retention_view(c: Ctx = Depends(h.context)):
+        deletion_gate(c, "retention.view")
+        return read(c, "retention.view", None, "SELECT adm_retention_view() AS r", ())
+
+    @app.post("/api/v2/admin/platform/retention/sweep")
+    def retention_sweep(body: SweepIn, c: Ctx = Depends(h.context)):
+        deletion_gate(c, "retention.sweep")
+        reason = body.reason.strip()
+        if len(reason) < 5:
+            raise Problem(422, "invalid", "Please give a reason (5 to 200 characters).")
+        return change(c, "retention.sweep", "retention", None, "SELECT adm_retention_sweep(%s) AS r", (reason,))

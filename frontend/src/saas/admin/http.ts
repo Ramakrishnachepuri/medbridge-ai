@@ -4,7 +4,8 @@ import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
 import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRow } from "./Applications";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
-import type { AccountActivity, AccountDetails, LifecycleResult, PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
+import type { AccountActivity, AccountDetails, LifecycleResult, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
+import type { PlatformAdminApiP43, RetentionView, TestDeleteResult, TestPreview } from "./p43Model";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -58,7 +59,7 @@ export class HttpAdmin implements AdminApi {
     pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
   };
   // P4.1: Platform Admin lists (server-side search, status, sort, paging), registration switch, provider status
-  readonly platform: PlatformAdminApi = {
+  readonly platform: PlatformAdminApiP43 = {
     list: (t, kind, p) => {
       const q = new URLSearchParams({ status: p.status, q: p.q, sort: p.sort, limit: String(p.limit ?? 25), ...(p.cursor ? { cursor: p.cursor } : {}) });
       return this.h.request<PlatformListResult>("GET", `/admin/platform/lists/${e(kind)}?${q.toString()}`, undefined, t);
@@ -71,6 +72,11 @@ export class HttpAdmin implements AdminApi {
     bulkArchive: (t, kind, ids, reason) => this.h.request<{ ok: boolean; rows: number; changed: number }>("POST", `/admin/platform/lifecycle/${e(kind)}/bulk-archive`, { ids, reason }, t),
     details: (t, id) => this.h.request<AccountDetails>("GET", `/admin/platform/accounts/${e(id)}`, undefined, t),
     activity: (t, id, cursor) => this.h.request<AccountActivity>("GET", `/admin/platform/accounts/${e(id)}/activity${cursor ? `?cursor=${e(cursor)}` : ""}`, undefined, t),
+    // P4.3 (0059): Delete test data (preview, then delete with the preview token) and the retention sweep
+    testPreview: (t, ids) => this.h.request<TestPreview>("POST", "/admin/platform/test-data/preview", { ids }, t),
+    testDelete: (t, ids, token, phrase, reason) => this.h.request<TestDeleteResult>("POST", "/admin/platform/test-data/delete", { ids, token, phrase, reason }, t),
+    retention: (t) => this.h.request<RetentionView>("GET", "/admin/platform/retention", undefined, t),
+    retentionSweep: (t, reason) => this.h.request<{ ok: boolean; erased: number }>("POST", "/admin/platform/retention/sweep", { reason }, t),
   };
   stepUpHint() {
     return null;
