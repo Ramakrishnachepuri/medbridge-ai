@@ -15,23 +15,31 @@
 -- fewer; the backup reads the table count from the dump).
 BEGIN;
 SET LOCAL search_path = mb, public;
+-- read as mb_definer: FORCE ROW LEVEL SECURITY hides every row from a non-superuser owner (Render, Neon)
+SET LOCAL ROLE mb_definer;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM mb.admin_account_deletions WHERE status = 'executed') THEN
     RAISE EXCEPTION 'refusing: executed deletions exist in mb.admin_account_deletions; roll back the code only';
   END IF;
 END $$;
+RESET ROLE;
+-- the SECURITY DEFINER functions belong to mb_definer (apply_definer_exemptions); a non-superuser database owner
+-- (Render, Neon) drops and recreates them as mb_definer, as the migrations replace them
+SET LOCAL ROLE mb_definer;
 DROP FUNCTION IF EXISTS adm_test_delete(UUID[], TEXT, TEXT, TEXT);
 DROP FUNCTION IF EXISTS adm_test_delete_preview(UUID[]);
 DROP FUNCTION IF EXISTS adm_retention_sweep(TEXT);
 DROP FUNCTION IF EXISTS adm_retention_view();
 DROP FUNCTION IF EXISTS admin_test_preview_core(UUID[]);
+RESET ROLE;
 DROP FUNCTION IF EXISTS admin_test_phrases(INT);
 DROP TRIGGER IF EXISTS admin_account_deletions_guard_trg ON admin_account_deletions;
 DROP FUNCTION IF EXISTS admin_account_deletions_guard();
 DROP TABLE IF EXISTS admin_account_deletions;
 
--- adm_platform_list exactly as 0058 created it
+-- adm_platform_list exactly as 0058 created it (as mb_definer, its owner)
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION adm_platform_list(p_kind TEXT, p JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE
   st   TEXT := lower(trim(coalesce(p->>'status', '')));
@@ -158,6 +166,7 @@ DROP FUNCTION IF EXISTS admin_test_basis(UUID);
 DROP FUNCTION IF EXISTS admin_patient_is_test(UUID);
 DROP FUNCTION IF EXISTS admin_doctor_is_test(UUID);
 DROP FUNCTION IF EXISTS admin_test_basis_of(TEXT, BOOLEAN);
+RESET ROLE;
 
 SELECT mb_meta.apply_definer_exemptions();
 DELETE FROM mb_meta.schema_migrations WHERE version = 'migrations/0059_p4_3_test_data_deletion.sql';

@@ -323,6 +323,10 @@ REVOKE ALL ON FUNCTION adm_test_delete_preview(UUID[]), adm_test_delete(UUID[], 
 GRANT EXECUTE ON FUNCTION adm_test_delete_preview(UUID[]), adm_test_delete(UUID[], TEXT, TEXT, TEXT), adm_retention_view(), adm_retention_sweep(TEXT) TO mb_app;
 
 -- ---------------------------------------------------------------- the account list carries the Test tag
+-- apply_definer_exemptions() made mb_definer the owner of adm_platform_list, so it is replaced as mb_definer (as
+-- 0053, 0056 and 0058 do); a non-superuser database owner (Render, Neon) is not its owner. admin_test_check is
+-- granted to mb_definer above.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION adm_platform_list(p_kind TEXT, p JSONB) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 DECLARE
   st   TEXT := lower(trim(coalesce(p->>'status', '')));
@@ -446,5 +450,6 @@ END $$;
 
 REVOKE ALL ON FUNCTION adm_platform_list(TEXT, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION adm_platform_list(TEXT, JSONB) TO mb_app;
+RESET ROLE;
 
 SELECT mb_meta.apply_definer_exemptions();

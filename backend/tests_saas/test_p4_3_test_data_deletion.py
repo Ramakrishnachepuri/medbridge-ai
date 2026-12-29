@@ -398,7 +398,7 @@ def test_non_admins_and_the_database_refuse_and_the_ledger_is_never_changed(prod
         # the ledger: never deleted, an executed row never changed (even by the owner)
         p = _preview(c, h, [uid]).json()
         assert _delete(c, h, [uid], p["token"], p["phrases"]["en"]).status_code == 200
-        with psycopg.connect(prod_db, autocommit=True) as conn:
+        with _db(prod_db, autocommit=True) as conn:  # as a DBA, who sees every row
             for sql in ("DELETE FROM mb.admin_account_deletions", "UPDATE mb.admin_account_deletions SET reason = 'changed later'"):
                 with pytest.raises(psycopg.errors.RaiseException):
                     with conn.transaction():
@@ -485,13 +485,14 @@ def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
         assert acl == (True, False, False, False)
         # with an executed deletion the down script refuses and changes nothing
         f = str(uuid.uuid4())
-        conn.execute(
-            "INSERT INTO mb.users (id, idp_subject, email, display_name, status) VALUES (%s, %s, %s, 'Closed account', 'deleted')", (f, f"local:{f}", f"{f}@closed.invalid")
-        )
-        conn.execute(
-            "INSERT INTO mb.admin_account_deletions (user_id, kind, basis, requested_by, approved_by, reason, status, executed_at) VALUES (%s, 'test_data', 'synthetic', %s, %s, 'earlier test run', 'executed', now())",
-            (f, f, f),
-        )
+        with _db(prod_db, autocommit=True) as dba:  # rows are written as a DBA (FORCE RLS applies to a non-superuser owner)
+            dba.execute(
+                "INSERT INTO mb.users (id, idp_subject, email, display_name, status) VALUES (%s, %s, %s, 'Closed account', 'deleted')", (f, f"local:{f}", f"{f}@closed.invalid")
+            )
+            dba.execute(
+                "INSERT INTO mb.admin_account_deletions (user_id, kind, basis, requested_by, approved_by, reason, status, executed_at) VALUES (%s, 'test_data', 'synthetic', %s, %s, 'earlier test run', 'executed', now())",
+                (f, f, f),
+            )
         with pytest.raises(psycopg.errors.RaiseException, match="executed deletions exist"):
             conn.execute(DOWN.read_text())
         conn.execute("ROLLBACK")
