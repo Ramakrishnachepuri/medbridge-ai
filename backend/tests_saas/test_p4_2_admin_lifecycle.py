@@ -471,6 +471,10 @@ def _shape(conn) -> tuple:
 
 def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db):  # noqa: F811
     with psycopg.connect(prod_db, autocommit=True) as conn:
+        # P4.3: 0059 sits on top of 0058; it is taken off first (its own down script) and put back at the end
+        later = ROOT / "db" / "rollback" / "0059_p4_3_test_data_deletion.down.sql"
+        if conn.execute("SELECT to_regclass('mb.admin_account_deletions')").fetchone()[0] is not None:
+            conn.execute(later.read_text())
         up = _shape(conn)
         assert len(up[2]) == 11 and len(up[3]) == 3 and up[4] == 1
         assert up[1] == 93  # 92 tables at 0057 (backup count), plus admin_record_state
@@ -493,3 +497,5 @@ def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
             " has_table_privilege('mb_app', 'mb.admin_record_state', 'SELECT')"
         ).fetchone()
         assert acl == (True, False, False)
+        with conn.transaction():
+            conn.execute((ROOT / "db" / "migrations" / "0059_p4_3_test_data_deletion.sql").read_text())
