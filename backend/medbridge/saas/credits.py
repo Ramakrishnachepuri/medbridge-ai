@@ -215,6 +215,9 @@ def register(app: FastAPI, h: Helpers) -> Credits:  # noqa: C901 - one place for
     S, F = h.s, h.flags
     credits = Credits(on=F.credits)
     app.state.credits = credits
+    from .paid_actions import PaidActions
+
+    app.state.paid_actions = PaidActions(credits)  # row 7.3: report, prescription, medicine photo and voice hooks
     gateway = None
     if F.credits:
         try:
