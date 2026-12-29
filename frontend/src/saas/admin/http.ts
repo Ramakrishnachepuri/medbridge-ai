@@ -83,6 +83,9 @@ export class HttpAdmin implements AdminApi {
   async myInvitations() {
     return (await this.h.request<{ items: MyInvitation[] }>("GET", "/me/invitations")).items;
   }
+  selfDoctor(t: string, council: string, registrationNumber: string) {
+    return this.h.request<{ status: string }>("POST", "/admin/members/self-doctor", { council, registration_number: registrationNumber }, t);
+  }
   async acceptInvitation(id: string) {
     await this.h.request("POST", `/me/invitations/${e(id)}/accept`);
   }
