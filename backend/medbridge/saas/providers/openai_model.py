@@ -54,7 +54,7 @@ ALLOWED_BASE_URLS = (BASE_URL,)
 # USD per 1M tokens (input, output), read 2026-12-29 from the OpenAI model pages and pricing page:
 #   https://developers.openai.com/api/docs/models/gpt-4o-mini   (0.15 / 0.60; deprecated, shutdown 2027-01-14)
 #   https://developers.openai.com/api/docs/models/gpt-4.1-mini  (0.40 / 1.60; deprecated, shutdown 2027-01-14)
-#   https://platform.openai.com/docs/pricing                    (gpt-6-luna 0.10 / 0.50 short context, Standard)
+#   https://developers.openai.com/api/docs/pricing              (gpt-6-luna 0.10 / 0.50 short context, Standard)
 # Re-read before activation; SAAS_OPENAI_PRICE_IN_PER_M / _OUT_PER_M override them.
 PRICES = {"gpt-6-luna": (0.10, 0.50), "gpt-4o-mini": (0.15, 0.60), "gpt-4.1-mini": (0.40, 1.60)}
 DEPRECATED = {"gpt-4o-mini": "2027-01-14", "gpt-4.1-mini": "2027-01-14"}

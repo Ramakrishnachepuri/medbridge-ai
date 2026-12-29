@@ -45,20 +45,25 @@ flag, the key and a budget). Capabilities: external, region us, paid, `phi_appro
 Prices per 1M tokens (input / output): `gpt-4o-mini` $0.15 / $0.60
 (https://developers.openai.com/api/docs/models/gpt-4o-mini), `gpt-4.1-mini` $0.40 / $1.60
 (https://developers.openai.com/api/docs/models/gpt-4.1-mini), `gpt-6-luna` $0.10 / $0.50 Standard, short context
-(https://platform.openai.com/docs/pricing). Both 4o-mini and 4.1-mini are listed as deprecated with shutdown
+(https://developers.openai.com/api/docs/pricing). Both 4o-mini and 4.1-mini are listed as deprecated with shutdown
 2027-01-14 and recommended replacement `gpt-6-luna` (https://developers.openai.com/api/docs/deprecations). The model
 pages list no free tier ("Free: Not supported").
 
-Per 1,000 analyses, using an upper-bound request size (report explanation: 2,000 input + 700 output tokens; symptom
-triage: 700 input + 100 output tokens), before tax and without prompt caching or Batch discounts:
+Per 1,000 analyses, from token counts measured on the frozen synthetic benchmark prompts (system + user message +
+JSON schema, `o200k_base` tokenizer as a stand-in for OpenAI's own count; 104 triage items, 38 reports, 58 terms):
+input mean / max triage 637 / 652, report explanation 1,300 / 1,578, term explanation 154 / 157 tokens. The
+upper bound below uses the largest measured input and the full output cap (triage 160, report 700, term 160), before
+tax and without prompt caching:
 
-| Model | 1,000 report explanations | 1,000 triage checks |
-|---|---|---|
-| gpt-6-luna | $0.55 | $0.12 |
-| gpt-4o-mini | $0.72 | $0.17 |
-| gpt-4.1-mini | $1.92 | $0.44 |
+| Model (USD per 1,000, upper bound) | Report explanations | Triage checks | Term explanations |
+|---|---|---|---|
+| gpt-6-luna Standard | $0.51 | $0.15 | $0.10 |
+| gpt-6-luna Batch (asynchronous, not for live use) | $0.25 | $0.07 | $0.05 |
+| gpt-4o-mini (deprecated) | $0.66 | $0.19 | $0.12 |
+| gpt-4.1-mini (deprecated) | $1.75 | $0.52 | $0.32 |
 
-The measured token counts of the synthetic benchmark are in the model evaluation report.
+gpt-6-luna prices from https://developers.openai.com/api/docs/pricing (read 2026-12-29). Typical-size estimates
+from the measured output lengths are in the model evaluation report.
 
 ## Data-processing terms to verify before any activation (none is claimed)
 
