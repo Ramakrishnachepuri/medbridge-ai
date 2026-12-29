@@ -1,0 +1,1629 @@
+{
+ "version": "p5.terms.en.v0.1-draft",
+ "note": "First 100 English terms for inline explanations (P5.0). Written for MedBridge in plain words; every entry is a draft awaiting review by a named clinician, and nothing here is clinically validated. Telugu and Hindi entries are added with translator review in later phases. Shown next to the word inside analysis and medicine screens; there is no standalone What It Means screen.",
+ "terms": [
+  {
+   "id": "hemoglobin",
+   "category": "measurement",
+   "en": {
+    "term": "Hemoglobin",
+    "plain": "The protein in red blood cells that carries oxygen around the body."
+   },
+   "aliases": [
+    "Haemoglobin",
+    "Hb",
+    "HGB"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "hematocrit",
+   "category": "measurement",
+   "en": {
+    "term": "Hematocrit",
+    "plain": "The share of your blood made up of red blood cells."
+   },
+   "aliases": [
+    "Haematocrit",
+    "HCT",
+    "PCV"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "rbc",
+   "category": "measurement",
+   "en": {
+    "term": "Red blood cells",
+    "plain": "Cells that carry oxygen from the lungs to the rest of the body."
+   },
+   "aliases": [
+    "RBC",
+    "RBC count"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "wbc",
+   "category": "measurement",
+   "en": {
+    "term": "White blood cells",
+    "plain": "Cells that help the body fight infection."
+   },
+   "aliases": [
+    "WBC",
+    "TLC",
+    "Total leucocyte count"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "platelets",
+   "category": "measurement",
+   "en": {
+    "term": "Platelets",
+    "plain": "Small blood cells that help blood to clot and stop bleeding."
+   },
+   "aliases": [
+    "Platelet count",
+    "PLT"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "mcv",
+   "category": "measurement",
+   "en": {
+    "term": "MCV",
+    "plain": "Mean corpuscular volume: the average size of your red blood cells."
+   },
+   "aliases": [
+    "Mean corpuscular volume"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "esr",
+   "category": "measurement",
+   "en": {
+    "term": "ESR",
+    "plain": "Erythrocyte sedimentation rate: a general sign of inflammation in the body. It does not point to one cause."
+   },
+   "aliases": [
+    "Erythrocyte sedimentation rate"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "crp",
+   "category": "measurement",
+   "en": {
+    "term": "CRP",
+    "plain": "C-reactive protein: a blood marker that rises with inflammation or infection. It does not point to one cause."
+   },
+   "aliases": [
+    "C-reactive protein"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "anemia",
+   "category": "condition",
+   "en": {
+    "term": "Anemia",
+    "plain": "Fewer red blood cells or less hemoglobin than expected, so the blood carries less oxygen."
+   },
+   "aliases": [
+    "Anaemia"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "cholesterol",
+   "category": "measurement",
+   "en": {
+    "term": "Cholesterol",
+    "plain": "A fatty substance in the blood. The body needs some, but high levels can build up in blood vessels."
+   },
+   "aliases": [
+    "Total cholesterol"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ldl",
+   "category": "measurement",
+   "en": {
+    "term": "LDL",
+    "plain": "Often called bad cholesterol. Higher levels can build up in the walls of blood vessels."
+   },
+   "aliases": [
+    "LDL cholesterol",
+    "LDL-C"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "hdl",
+   "category": "measurement",
+   "en": {
+    "term": "HDL",
+    "plain": "Often called good cholesterol. It helps carry cholesterol away from blood vessels."
+   },
+   "aliases": [
+    "HDL cholesterol",
+    "HDL-C"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "triglycerides",
+   "category": "measurement",
+   "en": {
+    "term": "Triglycerides",
+    "plain": "A type of fat in the blood that rises with sugary food, alcohol and some conditions."
+   },
+   "aliases": [
+    "TG"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "fasting_glucose",
+   "category": "measurement",
+   "en": {
+    "term": "Fasting blood sugar",
+    "plain": "The amount of sugar in the blood after not eating for at least 8 hours."
+   },
+   "aliases": [
+    "FBS",
+    "Fasting glucose",
+    "Fasting blood glucose"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "pp_glucose",
+   "category": "measurement",
+   "en": {
+    "term": "Post-meal blood sugar",
+    "plain": "The amount of sugar in the blood about two hours after a meal."
+   },
+   "aliases": [
+    "PPBS",
+    "Postprandial blood sugar"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "hba1c",
+   "category": "measurement",
+   "en": {
+    "term": "HbA1c",
+    "plain": "Shows your average blood sugar over the past two to three months."
+   },
+   "aliases": [
+    "A1c",
+    "Glycated hemoglobin",
+    "Glycosylated hemoglobin"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "tsh",
+   "category": "measurement",
+   "en": {
+    "term": "TSH",
+    "plain": "Thyroid stimulating hormone: a hormone from the brain that tells the thyroid gland how much to work."
+   },
+   "aliases": [
+    "Thyroid stimulating hormone"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "t3",
+   "category": "measurement",
+   "en": {
+    "term": "T3",
+    "plain": "A thyroid hormone that helps control how the body uses energy."
+   },
+   "aliases": [
+    "Triiodothyronine"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "t4",
+   "category": "measurement",
+   "en": {
+    "term": "T4",
+    "plain": "The main hormone made by the thyroid gland."
+   },
+   "aliases": [
+    "Thyroxine"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "creatinine",
+   "category": "measurement",
+   "en": {
+    "term": "Creatinine",
+    "plain": "A waste product filtered by the kidneys. A high level can mean the kidneys are filtering less well."
+   },
+   "aliases": [
+    "Serum creatinine"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "egfr",
+   "category": "measurement",
+   "en": {
+    "term": "eGFR",
+    "plain": "Estimated glomerular filtration rate: an estimate of how well the kidneys filter blood."
+   },
+   "aliases": [
+    "Estimated GFR"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "urea",
+   "category": "measurement",
+   "en": {
+    "term": "Blood urea",
+    "plain": "A waste product from protein that the kidneys remove from the blood."
+   },
+   "aliases": [
+    "BUN",
+    "Blood urea nitrogen",
+    "Urea"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "alt",
+   "category": "measurement",
+   "en": {
+    "term": "ALT",
+    "plain": "A liver enzyme. Higher levels can mean the liver is irritated or injured."
+   },
+   "aliases": [
+    "SGPT",
+    "ALT (SGPT)"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ast",
+   "category": "measurement",
+   "en": {
+    "term": "AST",
+    "plain": "An enzyme found in the liver and muscles. Higher levels can come from either."
+   },
+   "aliases": [
+    "SGOT",
+    "AST (SGOT)"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "alp",
+   "category": "measurement",
+   "en": {
+    "term": "Alkaline phosphatase",
+    "plain": "An enzyme from the liver and bones."
+   },
+   "aliases": [
+    "ALP"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "bilirubin",
+   "category": "measurement",
+   "en": {
+    "term": "Bilirubin",
+    "plain": "A yellow substance made when old red blood cells break down. High levels can cause yellow skin or eyes."
+   },
+   "aliases": [
+    "Total bilirubin",
+    "S. Bilirubin"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "albumin",
+   "category": "measurement",
+   "en": {
+    "term": "Albumin",
+    "plain": "A protein made by the liver that keeps fluid inside blood vessels."
+   },
+   "aliases": [
+    "Serum albumin"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "sodium",
+   "category": "measurement",
+   "en": {
+    "term": "Sodium",
+    "plain": "A salt in the blood that helps control fluid balance and nerves."
+   },
+   "aliases": [
+    "Na+",
+    "Serum sodium"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "potassium",
+   "category": "measurement",
+   "en": {
+    "term": "Potassium",
+    "plain": "A salt in the blood that the heart and muscles need to work properly."
+   },
+   "aliases": [
+    "K+",
+    "Serum potassium"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "calcium",
+   "category": "measurement",
+   "en": {
+    "term": "Calcium",
+    "plain": "A mineral needed for bones, muscles and nerves."
+   },
+   "aliases": [
+    "Serum calcium"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "uric_acid",
+   "category": "measurement",
+   "en": {
+    "term": "Uric acid",
+    "plain": "A waste product in the blood. High levels can cause gout in some people."
+   },
+   "aliases": [
+    "Serum uric acid"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "vitamin_d",
+   "category": "measurement",
+   "en": {
+    "term": "Vitamin D",
+    "plain": "A vitamin the body needs for strong bones. It is made in the skin with sunlight."
+   },
+   "aliases": [
+    "25-OH Vitamin D",
+    "Vitamin D3"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "vitamin_b12",
+   "category": "measurement",
+   "en": {
+    "term": "Vitamin B12",
+    "plain": "A vitamin needed for healthy nerves and red blood cells."
+   },
+   "aliases": [
+    "B12",
+    "Cobalamin"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ferritin",
+   "category": "measurement",
+   "en": {
+    "term": "Ferritin",
+    "plain": "Shows how much iron is stored in the body."
+   },
+   "aliases": [
+    "Serum ferritin"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "urine_protein",
+   "category": "measurement",
+   "en": {
+    "term": "Protein in urine",
+    "plain": "Protein that passes into the urine. Normally there is little or none."
+   },
+   "aliases": [
+    "Urine albumin",
+    "Proteinuria"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "pus_cells",
+   "category": "measurement",
+   "en": {
+    "term": "Pus cells",
+    "plain": "White blood cells seen in urine. Many of them can be a sign of infection."
+   },
+   "aliases": [
+    "Pus cells/hpf"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "specific_gravity",
+   "category": "measurement",
+   "en": {
+    "term": "Specific gravity",
+    "plain": "Shows how concentrated the urine is."
+   },
+   "aliases": [
+    "Sp. gravity",
+    "SG"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "reference_range",
+   "category": "general",
+   "en": {
+    "term": "Reference range",
+    "plain": "The range of results the lab expects in most healthy people. It can differ between labs."
+   },
+   "aliases": [
+    "Ref. range",
+    "Biological reference interval",
+    "Normal range"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "xray",
+   "category": "test",
+   "en": {
+    "term": "X-ray",
+    "plain": "A picture of the inside of the body made with a small dose of radiation."
+   },
+   "aliases": [
+    "X ray",
+    "Radiograph"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ct_scan",
+   "category": "test",
+   "en": {
+    "term": "CT scan",
+    "plain": "Computed tomography: many X-ray pictures put together to show slices of the body."
+   },
+   "aliases": [
+    "CT",
+    "Computed tomography"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "mri",
+   "category": "test",
+   "en": {
+    "term": "MRI",
+    "plain": "Magnetic resonance imaging: detailed pictures made with a magnet and radio waves, without radiation."
+   },
+   "aliases": [
+    "Magnetic resonance imaging"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ultrasound",
+   "category": "test",
+   "en": {
+    "term": "Ultrasound",
+    "plain": "Pictures of the inside of the body made with sound waves."
+   },
+   "aliases": [
+    "USG",
+    "Sonography"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "impression",
+   "category": "general",
+   "en": {
+    "term": "Impression",
+    "plain": "The summary at the end of a scan report where the doctor gives the main conclusion."
+   },
+   "aliases": [
+    "Conclusion"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "consolidation",
+   "category": "finding",
+   "en": {
+    "term": "Consolidation",
+    "plain": "An area of the lung filled with fluid or other material instead of air, often seen with a chest infection."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "effusion",
+   "category": "finding",
+   "en": {
+    "term": "Effusion",
+    "plain": "Extra fluid collecting in a space in the body, for example around the lungs."
+   },
+   "aliases": [
+    "Pleural effusion"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "cardiomegaly",
+   "category": "finding",
+   "en": {
+    "term": "Cardiomegaly",
+    "plain": "The heart looks larger than usual on the picture."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "nodule",
+   "category": "finding",
+   "en": {
+    "term": "Nodule",
+    "plain": "A small round lump. Most are harmless, but some need checking again."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "lesion",
+   "category": "finding",
+   "en": {
+    "term": "Lesion",
+    "plain": "Any area that looks different from normal tissue. The word alone does not say what it is."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "calculus",
+   "category": "finding",
+   "en": {
+    "term": "Calculus",
+    "plain": "A stone, for example in the kidney or gallbladder."
+   },
+   "aliases": [
+    "Calculi",
+    "Stone"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "fatty_liver",
+   "category": "finding",
+   "en": {
+    "term": "Fatty liver",
+    "plain": "Extra fat stored in the liver."
+   },
+   "aliases": [
+    "Hepatic steatosis",
+    "Grade I fatty liver"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "meniscal_tear",
+   "category": "finding",
+   "en": {
+    "term": "Meniscal tear",
+    "plain": "A tear in the rubbery cushion inside the knee joint."
+   },
+   "aliases": [
+    "Meniscus tear"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "disc_bulge",
+   "category": "finding",
+   "en": {
+    "term": "Disc bulge",
+    "plain": "A spinal disc that pushes out beyond its usual edge."
+   },
+   "aliases": [
+    "Disc protrusion"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ecg",
+   "category": "test",
+   "en": {
+    "term": "ECG",
+    "plain": "Electrocardiogram: a recording of the electrical activity of the heart."
+   },
+   "aliases": [
+    "EKG",
+    "Electrocardiogram"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "sinus_rhythm",
+   "category": "finding",
+   "en": {
+    "term": "Sinus rhythm",
+    "plain": "The normal regular rhythm of the heart."
+   },
+   "aliases": [
+    "NSR",
+    "Normal sinus rhythm"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "tachycardia",
+   "category": "finding",
+   "en": {
+    "term": "Tachycardia",
+    "plain": "A heart rate faster than usual, above about 100 beats a minute at rest."
+   },
+   "aliases": [
+    "Sinus tachycardia"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "bradycardia",
+   "category": "finding",
+   "en": {
+    "term": "Bradycardia",
+    "plain": "A heart rate slower than usual, below about 60 beats a minute at rest."
+   },
+   "aliases": [
+    "Sinus bradycardia"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "atrial_fibrillation",
+   "category": "finding",
+   "en": {
+    "term": "Atrial fibrillation",
+    "plain": "An irregular heart rhythm where the upper chambers of the heart beat out of step."
+   },
+   "aliases": [
+    "AF",
+    "AFib"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "st_elevation",
+   "category": "finding",
+   "en": {
+    "term": "ST elevation",
+    "plain": "A change on the ECG that can be a sign of a heart attack and needs urgent care."
+   },
+   "aliases": [
+    "ST segment elevation"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "qtc",
+   "category": "measurement",
+   "en": {
+    "term": "QTc",
+    "plain": "A timing measurement on the ECG, corrected for heart rate."
+   },
+   "aliases": [
+    "QT interval"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "echo",
+   "category": "test",
+   "en": {
+    "term": "Echocardiogram",
+    "plain": "An ultrasound of the heart that shows its chambers, valves and pumping."
+   },
+   "aliases": [
+    "ECHO",
+    "2D Echo"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ejection_fraction",
+   "category": "measurement",
+   "en": {
+    "term": "Ejection fraction",
+    "plain": "The share of blood the heart pumps out with each beat."
+   },
+   "aliases": [
+    "EF",
+    "LVEF"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "regurgitation",
+   "category": "finding",
+   "en": {
+    "term": "Regurgitation",
+    "plain": "A heart valve that lets some blood leak backwards."
+   },
+   "aliases": [
+    "MR",
+    "TR",
+    "Mitral regurgitation"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "tmt",
+   "category": "test",
+   "en": {
+    "term": "Treadmill test",
+    "plain": "A test that records the ECG while you walk on a treadmill, to see how the heart copes with exercise."
+   },
+   "aliases": [
+    "TMT",
+    "Stress test",
+    "Exercise stress test"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "mets",
+   "category": "measurement",
+   "en": {
+    "term": "METs",
+    "plain": "A measure of how much exercise effort was done during the test."
+   },
+   "aliases": [
+    "Metabolic equivalents"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "holter",
+   "category": "test",
+   "en": {
+    "term": "Holter monitor",
+    "plain": "A small recorder worn for a day or more to record the heart rhythm."
+   },
+   "aliases": [
+    "Holter",
+    "24 hour Holter"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ectopic_beats",
+   "category": "finding",
+   "en": {
+    "term": "Ectopic beats",
+    "plain": "Extra or early heartbeats. Occasional ones are common."
+   },
+   "aliases": [
+    "VPC",
+    "PVC",
+    "APC",
+    "Premature beats"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "spirometry",
+   "category": "test",
+   "en": {
+    "term": "Spirometry",
+    "plain": "A breathing test that measures how much air you can blow out and how fast."
+   },
+   "aliases": [
+    "PFT",
+    "Lung function test",
+    "Pulmonary function test"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "fev1",
+   "category": "measurement",
+   "en": {
+    "term": "FEV1",
+    "plain": "How much air you can blow out in the first second of a strong breath out."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "fvc",
+   "category": "measurement",
+   "en": {
+    "term": "FVC",
+    "plain": "The total amount of air you can blow out after a deep breath in."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "fev1_fvc",
+   "category": "measurement",
+   "en": {
+    "term": "FEV1/FVC",
+    "plain": "The share of your air you can blow out in the first second. A low ratio points to narrowed airways."
+   },
+   "aliases": [
+    "FEV1/FVC ratio"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "obstructive_pattern",
+   "category": "finding",
+   "en": {
+    "term": "Obstructive pattern",
+    "plain": "Air comes out of the lungs more slowly than expected, usually because the airways are narrowed."
+   },
+   "aliases": [
+    "Obstruction"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "restrictive_pattern",
+   "category": "finding",
+   "en": {
+    "term": "Restrictive pattern",
+    "plain": "The lungs hold less air than expected."
+   },
+   "aliases": [
+    "Restriction"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "bronchodilator",
+   "category": "medicine",
+   "en": {
+    "term": "Bronchodilator",
+    "plain": "A medicine, often an inhaler, that opens the airways."
+   },
+   "aliases": [
+    "Post-BD"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "biopsy",
+   "category": "procedure",
+   "en": {
+    "term": "Biopsy",
+    "plain": "A small piece of tissue taken so it can be looked at under a microscope."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "histopathology",
+   "category": "test",
+   "en": {
+    "term": "Histopathology",
+    "plain": "Looking at tissue under a microscope to find out what it is."
+   },
+   "aliases": [
+    "HPE"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "benign",
+   "category": "finding",
+   "en": {
+    "term": "Benign",
+    "plain": "Not cancer."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "malignant",
+   "category": "finding",
+   "en": {
+    "term": "Malignant",
+    "plain": "Cancer cells that can grow and spread."
+   },
+   "aliases": [
+    "Malignancy"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "carcinoma",
+   "category": "condition",
+   "en": {
+    "term": "Carcinoma",
+    "plain": "A type of cancer that starts in the lining or surface tissue of an organ."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "dysplasia",
+   "category": "finding",
+   "en": {
+    "term": "Dysplasia",
+    "plain": "Cells that look abnormal under the microscope but are not cancer."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "endoscopy",
+   "category": "procedure",
+   "en": {
+    "term": "Endoscopy",
+    "plain": "A thin tube with a camera passed through the mouth to look at the food pipe, stomach and first part of the gut."
+   },
+   "aliases": [
+    "Upper GI endoscopy",
+    "OGD",
+    "UGIE"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "colonoscopy",
+   "category": "procedure",
+   "en": {
+    "term": "Colonoscopy",
+    "plain": "A thin tube with a camera used to look inside the large bowel."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "polyp",
+   "category": "finding",
+   "en": {
+    "term": "Polyp",
+    "plain": "A small growth on the inner lining, for example of the bowel. Most are harmless; some are removed to be safe."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "gastritis",
+   "category": "finding",
+   "en": {
+    "term": "Gastritis",
+    "plain": "Irritation or swelling of the stomach lining."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ulcer",
+   "category": "finding",
+   "en": {
+    "term": "Ulcer",
+    "plain": "A sore on the inner lining, for example of the stomach or gut."
+   },
+   "aliases": [
+    "Duodenal ulcer",
+    "Gastric ulcer"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "visual_acuity",
+   "category": "measurement",
+   "en": {
+    "term": "Visual acuity",
+    "plain": "How clearly you can see letters on a chart at a set distance."
+   },
+   "aliases": [
+    "VA"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "iop",
+   "category": "measurement",
+   "en": {
+    "term": "Eye pressure",
+    "plain": "The pressure of the fluid inside the eye."
+   },
+   "aliases": [
+    "IOP",
+    "Intraocular pressure"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "cataract",
+   "category": "finding",
+   "en": {
+    "term": "Cataract",
+    "plain": "Clouding of the lens inside the eye that makes vision blurry."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "cup_disc_ratio",
+   "category": "measurement",
+   "en": {
+    "term": "Cup to disc ratio",
+    "plain": "A measurement of the optic nerve at the back of the eye, used when checking for glaucoma."
+   },
+   "aliases": [
+    "CDR",
+    "C:D ratio"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "dental_caries",
+   "category": "finding",
+   "en": {
+    "term": "Dental caries",
+    "plain": "Tooth decay that makes holes in the teeth."
+   },
+   "aliases": [
+    "Caries"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "periodontitis",
+   "category": "finding",
+   "en": {
+    "term": "Periodontitis",
+    "plain": "An infection of the gums that can loosen teeth."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "hypertension",
+   "category": "condition",
+   "en": {
+    "term": "High blood pressure",
+    "plain": "Blood pressure that stays higher than it should."
+   },
+   "aliases": [
+    "HTN",
+    "Hypertension"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "diabetes",
+   "category": "condition",
+   "en": {
+    "term": "Diabetes",
+    "plain": "A condition where blood sugar stays higher than it should."
+   },
+   "aliases": [
+    "DM",
+    "T2DM",
+    "Type 2 diabetes"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "discharge_summary",
+   "category": "general",
+   "en": {
+    "term": "Discharge summary",
+    "plain": "A letter from the hospital that explains your stay, treatment and plan after you go home."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "bd_frequency",
+   "category": "abbreviation",
+   "en": {
+    "term": "BD",
+    "plain": "Twice a day (from the Latin bis die). Used on prescriptions."
+   },
+   "aliases": [
+    "BID"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "tds_frequency",
+   "category": "abbreviation",
+   "en": {
+    "term": "TDS",
+    "plain": "Three times a day. Used on prescriptions."
+   },
+   "aliases": [
+    "TID"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "od_frequency",
+   "category": "abbreviation",
+   "en": {
+    "term": "OD",
+    "plain": "Once a day. Used on prescriptions."
+   },
+   "aliases": [
+    "QD"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "hs_frequency",
+   "category": "abbreviation",
+   "en": {
+    "term": "HS",
+    "plain": "At bedtime. Used on prescriptions."
+   },
+   "aliases": [],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "sos_frequency",
+   "category": "abbreviation",
+   "en": {
+    "term": "SOS",
+    "plain": "Only when needed. Used on prescriptions."
+   },
+   "aliases": [
+    "PRN"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "ac_pc",
+   "category": "abbreviation",
+   "en": {
+    "term": "Before food",
+    "plain": "Take before meals (written AC on some prescriptions). After meals is written PC."
+   },
+   "aliases": [
+    "AC",
+    "PC"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  },
+  {
+   "id": "generic_name",
+   "category": "medicine",
+   "en": {
+    "term": "Generic name",
+    "plain": "The name of the active medicine itself, not the brand."
+   },
+   "aliases": [
+    "Active ingredient"
+   ],
+   "review": {
+    "status": "awaiting_clinician_review",
+    "reviewer": null,
+    "reviewed_at": null
+   }
+  }
+ ]
+}
