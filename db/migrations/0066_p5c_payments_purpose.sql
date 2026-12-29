@@ -86,10 +86,13 @@ GRANT EXECUTE ON FUNCTION cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB), cr_webho
 CREATE OR REPLACE FUNCTION cr_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   -- the one change allowed: cr_on_user_closed() removing a journal row's personal links, nothing else
-  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'credit_journal' AND current_setting('mb.cr_pseudonymise', true) = 'on'
-     AND (NEW.created_by IS NULL OR NEW.created_by = OLD.created_by) AND (NEW.patient_id IS NULL OR NEW.patient_id = OLD.patient_id)
-     AND (to_jsonb(NEW) - 'created_by' - 'patient_id') = (to_jsonb(OLD) - 'created_by' - 'patient_id') THEN
-    RETURN NEW;
+  -- nested IF: PL/pgSQL AND does not short-circuit, and credit_entries has no created_by column
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'credit_journal' THEN
+    IF current_setting('mb.cr_pseudonymise', true) = 'on'
+       AND (NEW.created_by IS NULL OR NEW.created_by = OLD.created_by) AND (NEW.patient_id IS NULL OR NEW.patient_id = OLD.patient_id)
+       AND (to_jsonb(NEW) - 'created_by' - 'patient_id') = (to_jsonb(OLD) - 'created_by' - 'patient_id') THEN
+      RETURN NEW;
+    END IF;
   END IF;
   RAISE EXCEPTION 'refused: the credit ledger is append-only';
 END $$;
