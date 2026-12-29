@@ -164,7 +164,8 @@ test.describe("Message a Doctor, against the HTTP client", () => {
     const state = fresh(false);
     await messagingApi(page, state);
     await signInPatient(page);
-    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(6);
+    // saas-int: the P5.3 module registry (MaD was written against the six-tile Home): the four always modules in the owner's order
+    await expect.poll(() => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((x) => x.getAttribute("data-testid")))).toEqual(["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]);
     await expect(page.getByTestId("pa-tile-messages")).toHaveCount(0);
     await signInDoctor(page);
     await expect(page.getByTestId("msg-doctor")).toHaveCount(0);
