@@ -164,6 +164,35 @@ def test_summary_needs_consent_is_sealed_readable_deletable_and_audited(va, owne
     assert CANARY not in details and "rash" not in details
 
 
+def test_the_doctor_workspace_reads_a_consented_summary_only_with_a_grant_and_audited(va, owner):
+    asha = Session(va, "asha")
+    out = talk(asha, P["asha"], CALM)
+    sid = finish(asha, P["asha"], out[-1]["state"], key="voice-key-doc1").json()["session_id"]
+    farah = Session(va, "farah", T["clinic"]).mfa()  # Asha's appointment grant covers reports in Farah's clinic
+    lst = f"/api/v2/doctor/patients/{P['asha']}/voice-summaries"
+    assert farah.get(lst).json()["items"] == []  # nothing until the person consents
+    assert asha.post(f"/api/v2/patient/{P['asha']}/voice/{sid}/summary", {"consent": True, "state": out[-1]["state"]}).status_code == 200
+    items = farah.get(lst).json()["items"]
+    assert [i["id"] for i in items] == [sid] and items[0]["specialty"] == "dermatology" and items[0]["summary_consent_at"]
+    assert "text" not in items[0] and "summary_enc" not in items[0] and CANARY not in json.dumps(items)
+    got = farah.get(f"{lst}/{sid}")
+    assert got.status_code == 200 and CANARY in got.json()["text"] and "not a diagnosis" in got.json()["text"]
+    kiran = Session(va, "kiran", T["solo"]).mfa()  # no grant on Asha: the same answer as a stranger
+    assert kiran.get(lst).status_code == 404 and kiran.get(f"{lst}/{sid}").status_code == 404
+    assert asha.get(lst).status_code == 403  # a patient is not a doctor
+    asha.c.delete(f"/api/v2/patient/{P['asha']}/voice/{sid}/summary", headers=asha.h())
+    assert farah.get(lst).json()["items"] == [] and farah.get(f"{lst}/{sid}").status_code == 404
+    acts = [a[0] for a in owner.execute("SELECT action FROM mb.audit_log WHERE action LIKE 'guidance.voice_summary.%%' AND patient_id = %s ORDER BY id", (P["asha"],)).fetchall()]
+    assert acts.count("guidance.voice_summary.list") >= 3 and "guidance.voice_summary.read" in acts
+    details = owner.execute("SELECT string_agg(details::text, ' ') FROM mb.audit_log WHERE patient_id = %s", (P["asha"],)).fetchone()[0]
+    assert CANARY not in details and "rash" not in details
+
+
+def test_the_doctor_summary_routes_do_not_exist_with_the_flag_off(login, client):
+    farah = Session(client, "farah", T["clinic"]).mfa()
+    assert farah.get(f"/api/v2/doctor/patients/{P['asha']}/voice-summaries").status_code == 404
+
+
 def test_a_summary_cannot_go_on_a_which_doctor_row_or_unsealed_or_without_consent(va, owner):
     owner.execute(
         "INSERT INTO mb.guidance_sessions (id, tenant_id, patient_id, kind, source, language, status, specialty, urgency, kb_version, idempotency_key, created_by)"

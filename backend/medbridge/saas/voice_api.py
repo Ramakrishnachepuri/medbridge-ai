@@ -11,9 +11,13 @@
                                                          (sealed with the field key into summary_enc)
     GET    /api/v2/patient/{pid}/voice/{sid}/summary     read it (whoever may read the person's records; audited)
     DELETE /api/v2/patient/{pid}/voice/{sid}/summary     delete it (whoever may write the person's records; audited)
+    GET    /api/v2/doctor/patients/{pid}/voice-summaries        the doctor workspace: which consented summaries the
+                                                                person has (dates and codes, never the text; audited)
+    GET    /api/v2/doctor/patients/{pid}/voice-summaries/{sid}  the doctor reads one (guidance_voice_summary_get:
+                                                                only with an active grant that covers reports; audited)
 
-Walls: signed in, the platform tenant, a patient or family member; the database checks who the caller is to the
-person. Rules only (``medical.voice_dialogue`` over ``medical.guidance``): no model. No route takes audio: speech is
+Walls: signed in, the platform tenant, a patient or family member (the two doctor routes: a doctor with MFA in
+their own workspace); the database checks who the caller is to the person. Rules only (``medical.voice_dialogue`` over ``medical.guidance``): no model. No route takes audio: speech is
 turned into words on the person's device, and for real accounts only by on-device recognition. The words of a turn
 are used for that turn and dropped: never stored (except inside a consented, sealed summary), never logged, never
 sent to a provider or model; audit rows hold codes only. As in P5.2, while the rules await clinician review the
@@ -281,3 +285,40 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         pid, sid = _uuid(pid), _uuid(sid)
         with tx("mb_app", c.db()) as cur:
             return run(cur, c, "guidance.voice_summary.delete", "guidance_voice_summary_clear(%s, %s)", (sid, pid))
+
+    # 6.9: the doctor workspace view of a consented summary. Read only, through the same database function as the
+    # person (can_read 'reports', which for a doctor means an active, consented grant in the doctor's workspace),
+    # so a doctor without that grant gets the same "not found" as a stranger. The list carries no text.
+    def doctor_wall(c: Ctx = Depends(h.context)) -> Ctx:
+        if c.mfa_required and c.p.aal != "aal2":  # the same two-step rule as every doctor route (app.require_mfa)
+            raise Problem(403, "mfa_required", "Please finish two-step sign-in first.")
+        if "doctor" not in c.roles:
+            raise Problem(403, "forbidden", "Only doctors can do this.")
+        return c
+
+    doctor_dep = Depends(doctor_wall)
+
+    @app.get("/api/v2/doctor/patients/{pid}/voice-summaries")
+    def doctor_summaries(pid: str, c: Ctx = doctor_dep):
+        pid = _uuid(pid)
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT can_read(%s, 'reports') AS ok", (pid,))
+            if not cur.fetchone()["ok"]:
+                h.audit(cur, c, "guidance.voice_summary.list", "patient", None, patient_id=pid, outcome="denied", details={"reason": "not_found"})
+                raise Problem(404, "not_found", "No such person.")
+            cur.execute(
+                "SELECT id, created_at, language, specialty, urgency, summary_consent_at FROM guidance_sessions"
+                " WHERE patient_id = %s AND kind = 'voice' AND summary_enc IS NOT NULL ORDER BY created_at DESC LIMIT 20",
+                (pid,),
+            )
+            items = cur.fetchall()
+            h.audit(cur, c, "guidance.voice_summary.list", "patient", None, patient_id=pid, details={"count": len(items)})
+        return {"items": items}
+
+    @app.get("/api/v2/doctor/patients/{pid}/voice-summaries/{sid}")
+    def doctor_summary(pid: str, sid: str, c: Ctx = doctor_dep):
+        pid, sid = _uuid(pid), _uuid(sid)
+        with tx("mb_app", c.db()) as cur:
+            r = run(cur, c, "guidance.voice_summary.read", "guidance_voice_summary_get(%s, %s)", (sid, pid))
+        text = fieldcrypt.open_(S, COLUMN, pid, base64.b64decode(r.pop("summary_enc")))
+        return r | {"text": text}
