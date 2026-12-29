@@ -11,7 +11,7 @@ import psycopg
 import pytest
 
 from .conftest import T, U, as_user
-from .p5c_helpers import audit_rows, ask, balance, credits_on, fake_ask, key, ledger_sums, set_price  # noqa: F401 - fixtures
+from .p5c_helpers import ask, audit_rows, balance, credits_on, fake_ask, key, ledger_sums, set_price  # noqa: F401 - fixtures
 
 
 def test_first_visit_gives_the_registration_credits_and_the_monthly_allowance_once(credits_on, login, owner):  # noqa: F811
@@ -63,8 +63,15 @@ def test_a_failed_or_uncovered_answer_is_refunded_automatically_once(credits_on,
 
 
 def test_out_of_credits_the_answer_says_so_and_names_what_never_needs_credits(credits_on, fake_ask, login, owner):  # noqa: F811
-    set_price(owner, registration_credits=0, monthly_allowance=0, plans={"b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
-              "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6}})
+    set_price(
+        owner,
+        registration_credits=0,
+        monthly_allowance=0,
+        plans={
+            "b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
+            "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6},
+        },
+    )
     asha = login("asha")
     assert balance(asha)["balance"] == 0
     r = ask(asha, headers=key())
@@ -80,7 +87,9 @@ def test_spending_takes_the_lot_that_expires_first_and_expired_lots_move_to_expi
     owner.execute("RESET ROLE")
     # the allowance lot (end of this month) expires before the registration lot (a year): it is spent first
     assert ask(asha, headers=key()).status_code == 200
-    left = dict(owner.execute("SELECT source, remaining FROM mb.credit_lots l JOIN mb.credit_accounts a ON a.id = l.account_id WHERE a.owner_user_id = %s", (U["asha"],)).fetchall())
+    left = dict(
+        owner.execute("SELECT source, remaining FROM mb.credit_lots l JOIN mb.credit_accounts a ON a.id = l.account_id WHERE a.owner_user_id = %s", (U["asha"],)).fetchall()
+    )
     assert left == {"allowance": 29, "registration": 50}
     # the allowance lot's time passes (set-up as the owner, triggers off for this one change)
     owner.execute("ALTER TABLE mb.credit_lots DISABLE TRIGGER credit_lots_guard")
@@ -159,8 +168,15 @@ def test_an_unbalanced_journal_is_refused_at_commit_and_the_ledger_is_append_onl
 
 
 def test_a_low_balance_leaves_one_in_app_notice_a_day_with_fixed_words(credits_on, login, owner):  # noqa: F811
-    set_price(owner, registration_credits=6, monthly_allowance=0, plans={"b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
-              "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6}})
+    set_price(
+        owner,
+        registration_credits=6,
+        monthly_allowance=0,
+        plans={
+            "b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
+            "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6},
+        },
+    )
     asha = login("asha")
     assert balance(asha)["balance"] == 6
     as_user(owner, U["asha"], "00000000-0000-0000-0000-000000000001")

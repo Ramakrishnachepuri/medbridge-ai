@@ -36,7 +36,13 @@ def fake_ask(monkeypatch):
         if "boom" in q:
             raise RuntimeError("library down (synthetic)")
         covered = "uncovered" not in q
-        return {"answer": "Synthetic library answer.", "citations": [{"title": "MedlinePlus (synthetic)"}] if covered else [], "covered": covered, "retrieval": "bm25", "route": "topic"}
+        return {
+            "answer": "Synthetic library answer.",
+            "citations": [{"title": "MedlinePlus (synthetic)"}] if covered else [],
+            "covered": covered,
+            "retrieval": "bm25",
+            "route": "topic",
+        }
 
     monkeypatch.setattr(clinical_ai, "ask", _ask)
     return calls
@@ -60,8 +66,15 @@ def set_price(owner, **changes) -> None:
 
 def drain(owner, who: str) -> None:
     """Test set-up: no registration credits and no allowance for new accounts (the person starts at 0)."""
-    set_price(owner, registration_credits=0, monthly_allowance=0, plans={"b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
-              "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6}})
+    set_price(
+        owner,
+        registration_credits=0,
+        monthly_allowance=0,
+        plans={
+            "b2c_free": {"kind": "individual", "price_paise": 0, "monthly_allowance": 0},
+            "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 0, "members": 6},
+        },
+    )
 
 
 def ledger_sums(owner) -> tuple[int, int]:
