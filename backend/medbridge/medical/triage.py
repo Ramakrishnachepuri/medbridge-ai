@@ -85,6 +85,12 @@ def finding_text(ex: Extraction, doc_type: str) -> list[str]:
             if started and t:
                 body.append(t)
         lines += body
+    if not lines:
+        # no heading could be read (a photo can lose it): use the document's own written sentences
+        for ln in "\n".join(ex.pages).split("\n"):
+            t = ln.strip()
+            if t.endswith(".") and len(t.split()) >= 3 and not re.match(r"^(reported by|end of report|signature|patient|report date|referred by)", t, re.I) and ":" not in t[:30]:
+                lines.append(t)
     return lines
 
 

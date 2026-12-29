@@ -468,6 +468,12 @@ def _checked_lab(lv, line: str, page: int) -> dict:
     why = None
     if span is None or not _token_clean(line, span):
         why = "value characters unclear on the document"
+    elif re.match(r"^\s*(?:-|to)\s*\d", line[span[1] :]):
+        why = "value characters unclear on the document"  # what was read as the value is the start of a range
+    elif line.count("(") != line.count(")") or line.count("[") != line.count("]"):
+        why = "the row looks damaged on the document (an unmatched bracket); it may be misread"
+    elif _fewer_decimals(lv.value_text, lv.ref, line, span):
+        why = "the value has fewer decimals than its range; a digit may be lost"
     elif lv.unit and not _unit_ok(test, lv.unit):
         why = "unit unclear on the document"
     elif misread_number(line[: span[0]].split(lv.raw_name, 1)[-1] if lv.raw_name in line else ""):
@@ -496,6 +502,19 @@ def _checked_lab(lv, line: str, page: int) -> dict:
     m["_printed_flag"] = pflag
     m["_lab_row"] = True
     return m
+
+
+def _fewer_decimals(value_text: str, ref, line: str, span) -> bool:
+    """Labs print a value with as many decimals as its range; a value with fewer has most likely lost a digit."""
+    if ref is None or span is None:
+        return False
+    zone = line[span[1] :]
+    bounds = re.findall(r"(?<![\w.])\d+\.(\d+)(?![\w.])", zone[:40])
+    if not bounds:
+        return False
+    v = value_text.lstrip("<>")
+    vd = len(v.split(".")[1]) if "." in v else 0
+    return vd < max(len(b) for b in bounds)
 
 
 def _printed_flag(line: str, lv, span) -> str | None:
