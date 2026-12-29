@@ -95,19 +95,22 @@ describe("p-home (O1)", () => {
     await click(q("pa-tile-records"));
     expect(onNav.mock.calls).toEqual([["records", "medicines"], ["bookings", "book"], ["records", "upload"], ["records"]]);
   });
-  it("Message a Doctor: the Messages tile only when the server has messaging on (six tiles otherwise)", async () => {
+  it("Message a Doctor: the Messages tile only when the server has messaging on (the four always modules otherwise)", async () => {
+    // saas-int: MaD's test follows the P5.3 module registry (owner order; the tile opens through the onOpen hook)
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [] }) } as unknown as RestoreApi;
     const onNav = vi.fn();
-    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined, messaging: false })));
-    expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(6);
+    const onOpen = vi.fn();
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined, messaging: false, onOpen })));
+    expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(4);
     expect(q("pa-tile-messages")).toBeNull();
     await act(async () => root.unmount());
     root = createRoot(host);
-    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined, messaging: true })));
-    expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(7);
-    expect(q("pa-tile-messages")!.textContent).toBe("Message a doctor");
+    await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined, messaging: true, onOpen })));
+    expect([...q("pa-tiles")!.querySelectorAll("button")].map((b) => b.getAttribute("data-testid"))).toEqual(["pa-quick-report", "pa-tile-records", "pa-tile-messages", "pa-quick-medicines", "pa-quick-book"]);
+    expect(q("pa-tile-messages")!.textContent).toBe("Message a Doctor");
     await click(q("pa-tile-messages"));
-    expect(onNav.mock.calls).toEqual([["messages"]]);
+    expect(onOpen.mock.calls).toEqual([["messages"]]);
+    expect(onNav).not.toHaveBeenCalled();
   });
   it("with a visit, a report and medicines: the three short rows say what is next", async () => {
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [{ id: "m", name: "Metformin", times: ["23:59"], start_on: "", end_on: "" }] }) } as unknown as RestoreApi;
