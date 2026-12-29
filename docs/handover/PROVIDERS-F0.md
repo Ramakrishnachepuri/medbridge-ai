@@ -38,7 +38,7 @@ Limits and prices are from the vendor pages listed in COMMERCIAL-READINESS-ARCHI
 | Item | Value |
 |---|---|
 | Variable | `SAAS_AI_PRIMARY` (alias `SAAS_NOTE_PROVIDER`), `SAAS_AI_FALLBACK`; the clinical note chain in `clinical_ai.draft_note` is unchanged |
-| Adapters | `local` working (self-hosted Ollama, licence guard); `groq` working for synthetic data in dev and demo only; `mock` mock (labelled simulation, demo and test); `groq_paid`, `azure_openai`, `bedrock`, `sarvam` needs paid activation (code) |
+| Adapters | `local` working (self-hosted Ollama, licence guard); `groq` working for synthetic data in dev and demo only; `mock` mock (labelled simulation, demo and test); `openai` needs paid activation (flag): code complete, off until flag, key and budget, synthetic only ([AI-OPENAI.md](AI-OPENAI.md)); `groq_paid`, `azure_openai`, `bedrock`, `sarvam` needs paid activation (code) |
 | Free limits | Groq free: 10 requests a minute and 100 a day per model; synthetic data only (budget 100 a day, 3,000 a month in the gateway) |
 | Commercial alternatives | Azure OpenAI, AWS Bedrock, Sarvam, Groq paid, under signed data terms; chosen by the P5 evaluation (A7) |
 | Est. monthly (1,000) | $5 to $81 text plus about $32 vision |
