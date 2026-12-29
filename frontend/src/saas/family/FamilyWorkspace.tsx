@@ -28,6 +28,9 @@ import { useLibraryServed } from "../records/served";
 import { RecordsLibrary } from "../records/Library";
 import { canOf } from "../records/logic";
 import { rt } from "../records/text";
+import type { CreditsApi } from "../credits/api";
+import { MyCredits } from "../credits/MyCredits";
+import { ct } from "../credits/text";
 import type { MessagingApi } from "../messaging/api";
 import { PatientMessages } from "../messaging/PatientMessages";
 
@@ -265,7 +268,7 @@ export function FamilyUpdates({ src, lang, emptyText }: { src: { notifications?(
 }
 
 // ---------------------------------------------------------------- Profile (as patient Profile: language, devices, sign out)
-export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { name: string; lang: Lang; onLang: (l: Lang) => void; tenantId?: string; onSignOut?: () => void }) {
+export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut, credits }: { name: string; lang: Lang; onLang: (l: Lang) => void; tenantId?: string; onSignOut?: () => void; credits?: CreditsApi }) {
   const langs = useMemo(() => [["en", "English"], ["te", "తెలుగు"], ["hi", "हिंदी"]] as const, []);
   // M10 final: the Terms of Use and the Privacy Notice open here, with a back arrow to Profile
   const [doc, setDoc] = useState<LegalDoc | null>(null);
@@ -274,6 +277,9 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
   useLayoutEffect(() => {
     if (docMoves) revealPageTop(document.getElementById("fam-legal-title") ? "fam-legal-title" : "ws-page-title");
   }, [docMoves]);
+  // P5.C: My credits and plan for the family member (only while the server has credits on), with a back arrow to Profile
+  const [crOpen, setCrOpen] = useState(false);
+  if (crOpen && credits) return <MyCredits api={credits} lang={lang} onBack={() => setCrOpen(false)} />;
   if (doc)
     return (
       <div className="grid max-w-[760px] gap-3" data-testid={`fam-legal-${doc}`}>
@@ -295,6 +301,11 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
           {langs.map(([id, label]) => <Chip key={id} lang={id} on={lang === id} onClick={() => onLang(id)} testId={`fam-lang-${id}`}>{label}</Chip>)}
         </div>
       </section>
+      {credits ? (
+        <Rows>
+          <Row icon="star" title={ct(lang, "tile")} sub={ct(lang, "lead")} onClick={() => setCrOpen(true)} testId="fam-profile-credits" />
+        </Rows>
+      ) : null}
       <section aria-labelledby="fam-dev-h" className="grid gap-2">
         <SectionHeader id="fam-dev-h" title={ft(lang, "devices")} />
         <p className="m-0 text-[14px] text-[#5f6166]">{ft(lang, "devicesLine")}</p>

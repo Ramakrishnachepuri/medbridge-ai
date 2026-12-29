@@ -270,10 +270,10 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   // Message a Doctor (0062): a client only when this server says messaging is on (no request otherwise)
   const msgOn = Boolean(home?.features?.includes("messaging"));
   const msgApi = useMemo(() => (msgOn && tenant ? messagingFor(client, tenant) : undefined), [msgOn, client, tenant]);
-  // P5.C credits: read from GET /auth/options (no credits request at all while they are off), patient workspace only
+  // P5.C credits: read from GET /auth/options (no credits request at all while they are off), patient and family workspaces
   const [crOn, setCrOn] = useState(false);
   useEffect(() => {
-    if (shellWs !== "patient") return;
+    if (shellWs !== "patient" && shellWs !== "family") return;
     let live = true;
     creditsOn(client).then((x) => live && setCrOn(x), () => undefined);
     return () => {
@@ -552,7 +552,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           ) : null}
           {show("visits") ? <FamilyVisits api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
           {show("updates") ? <FamilyUpdates src={client} lang={lang} emptyText={ts(lang, "noUpdates")} /> : null}
-          {show("profile") ? <FamilyProfile name={me.display_name} lang={lang} onLang={setLang} tenantId={tenant} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} /> : null}
+          {show("profile") ? <FamilyProfile name={me.display_name} lang={lang} onLang={setLang} tenantId={tenant} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} credits={crApi} /> : null}
         </>
       ) : null}
       {home && probed && shellWs === "family" && !ptOn ? (

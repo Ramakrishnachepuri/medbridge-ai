@@ -13,6 +13,7 @@ import { type CreditBalance, type CreditMove, CreditsApi, creditsFor, creditsOn,
 import { actionText, costText, creditsText, draftFrom, editOf, moveText, plainDate, pricedActions, rupees, wholeNumber } from "./logic";
 import { MyCredits } from "./MyCredits";
 import { PricingAdmin } from "./PricingAdmin";
+import { FamilyProfile } from "../family/FamilyWorkspace";
 import { CR, ct } from "./text";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -245,6 +246,25 @@ describe("My credits and plan", () => {
     await act(async () => root.render(createElement(MyCredits, { api: new CreditsApi(f.t, PLATFORM), lang: "te" })));
     await flush();
     expect(q("cr-error")?.textContent).toBe(ct("te", "failed"));
+  });
+});
+
+describe("My credits in the family workspace", () => {
+  it("Profile opens My credits for a family member when credits are on, with a back arrow; no entry when off", async () => {
+    const f = fakeTransport({ "GET /credits/balance": { ...BALANCE, account: "family", plan: "b2c_family_free" }, "GET /credits/transactions?limit=50": { items: [] }, "GET /subscriptions": SUB });
+    await act(async () => root.render(createElement(FamilyProfile, { name: "Meena", lang: "en", onLang: () => undefined, credits: new CreditsApi(f.t, PLATFORM) })));
+    await flush();
+    expect(f.calls).toEqual([]); // nothing is read until the person opens it
+    expect(q("fam-profile-credits")?.textContent).toContain("My credits");
+    await click(q("fam-profile-credits"));
+    expect(q("cr-screen")).not.toBeNull();
+    expect(q("cr-family-pool")?.textContent).toBe(ct("en", "familyPool"));
+    expect(f.calls.every((c) => c.method === "GET" && c.tenant === PLATFORM)).toBe(true);
+    await click(q("pa-back"));
+    expect(q("fam-profile")).not.toBeNull();
+    await act(async () => root.render(createElement(FamilyProfile, { name: "Meena", lang: "en", onLang: () => undefined })));
+    await flush();
+    expect(q("fam-profile-credits")).toBeNull();
   });
 });
 
