@@ -6,7 +6,7 @@ import pytest
 
 from medbridge.medical.extraction import known_unit, measurements
 from medbridge.reports.parse import parse_line, parse_range
-from medbridge.reports.units import standard_unit
+from medbridge.reports.units import signed_quantity, standard_unit
 
 STANDARD = [
     "mg/L", "ng/dL", "mOsm/kg", "mg/g", "kU/L", "kUA/L", "events/hr", "million/mL", "cells/uL", "mEq/L", "mIU/mL",
@@ -61,8 +61,20 @@ def test_misread_unit_row_still_asked():
     [("-1.0-5", -1.0, 5.0), ("-2.5 to -1.0", -2.5, -1.0), ("-2 - 2", -2.0, 2.0), (">= -1.0", -1.0, None), ("3.5-5.1", 3.5, 5.1), ("12.0 - 15.5", 12.0, 15.5)],
 )
 def test_signed_ranges(s, lo, hi):
-    r = parse_range(s)
+    r = parse_range(s, signed=True)
     assert (r.low, r.high) == (lo, hi)
+
+
+@pytest.mark.parametrize("s", ["-1.0-5", "-2.5 to -1.0", ">= -1.0", "<= -1.0", "-0-1", "-0-1 after food"])
+def test_unsigned_ranges_never_negative(s):
+    # negative bounds only for a signed quantity; elsewhere a dash before a number is a separator
+    r = parse_range(s)
+    assert r is None or ((r.low is None or r.low >= 0) and (r.high is None or r.high >= 0))
+
+
+@pytest.mark.parametrize("s", ["1-0-1", "0-0-1", "1-1-1", "0-1-0", "1-0-1 after food", "-1-0-1"])
+def test_dosing_chain_is_not_a_range(s):
+    assert parse_range(s) is None and parse_range(s, signed=True) is None
 
 
 def test_dexa_t_scores_read():
@@ -108,3 +120,31 @@ def test_phone_numbers_and_dates_are_not_signed_ranges(line):
     # a dash glued to a number is a phone number or a date, never a negative range bound
     assert parse_line(line) is None
     assert _m("SYNTHETIC LAB\n" + line) == {}
+
+
+PRESCRIPTION_LINES = [
+    "Tab. Oda-SYN (Ondanseton) 4 mg -0-1 after food",  # SYN-0532 (dev 720): was read as a lab value, range -0..1, high
+    "Tab. Metformin-SYN 500 mg 1-0-1 after food",
+    "Cap. Omeprazole-SYN 20 mg 0-0-1 before breakfast",
+    "Tab. Paracetamol-SYN 650 mg 1-1-1 x 5 days",
+    "Tab. Amlodipine-SYN 5 mg 0-0-1",
+    "Syp. Cough-SYN 5 mL 1-0-1",
+]
+
+
+@pytest.mark.parametrize("line", PRESCRIPTION_LINES)
+def test_prescription_dosing_lines_are_not_lab_values(line):
+    assert parse_line(line) is None
+    assert _m("SYNTHETIC LAB\n" + line) == {}
+
+
+def test_signed_quantity_names():
+    for n in ("T-score", "Lumbar spine T-score", "Z score", "Base excess", "Base deficit", "Height SDS", "SD score"):
+        assert signed_quantity(n)
+    for n in ("Tab. Oda-SYN (Ondanseton)", "Glucose", "Potassium", "Haemoglobin", "Score", "Phone", None, ""):
+        assert not signed_quantity(n)
+
+
+def test_lab_value_next_to_prescription_still_read():
+    ms = _m("SYNTHETIC LAB\nPotassium 5.6 mmol/L 3.5-5.1\nTab. Oda-SYN (Ondanseton) 4 mg -0-1 after food")
+    assert list(ms) == ["Potassium"] and ms["Potassium"]["status"] == "high"

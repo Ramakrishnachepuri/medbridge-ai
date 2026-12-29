@@ -17,7 +17,7 @@ from pydantic import ValidationError
 
 from ..models import Flag, LabValue, RefRange, ReportMeta
 from .catalog import match_test
-from .units import standard_unit
+from .units import signed_quantity, standard_unit
 
 NUM = r"\d+(?:\.\d+)?"
 # A signed number: the minus must start the token (never the dash of a range such as 3.5-5.1).
@@ -33,9 +33,13 @@ _LINE = re.compile(
     re.VERBOSE,
 )
 
-_TWO_SIDED = re.compile(rf"({SNUM})\s*(?:-|to)\s*({SNUM})", re.I)
-_UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({SNUM})", re.I)
-_LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({SNUM})", re.I)
+# Range bounds are unsigned except for a signed quantity (units.SIGNED_NAMES); see parse_range(signed=...).
+_TWO_SIDED = re.compile(rf"({NUM})\s*(?:-|to)\s*({NUM})", re.I)
+_UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({NUM})", re.I)
+_LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({NUM})", re.I)
+_TWO_SIDED_S = re.compile(rf"({SNUM})\s*(?:-|to)\s*({SNUM})", re.I)
+_UPPER_S = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({SNUM})", re.I)
+_LOWER_S = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({SNUM})", re.I)
 
 # P5.1: a value cell that holds no number (an unreadable mark) must never be filled from the range
 # printed beside it (requirement 4.7, never invent). Such rows are refused here and stay empty.
@@ -89,21 +93,26 @@ def clean_unit(unit: str) -> str:
     return unit
 
 
-def parse_range(s: str) -> RefRange | None:
+def parse_range(s: str, signed: bool = False) -> RefRange | None:
+    """The reference range in ``s``. Negative bounds only when ``signed`` (a quantity that can be negative, such
+    as a T-score); otherwise a dash is a separator, so "4 mg -0-1" or "1-0-1" never gives a range below zero."""
     s = s.strip().strip("()[] ").strip()
     if not s:
         return None
-    m = _TWO_SIDED.search(s)
+    two, upper, lower = (_TWO_SIDED_S, _UPPER_S, _LOWER_S) if signed else (_TWO_SIDED, _UPPER, _LOWER)
+    m = two.search(s)
+    if m and (re.match(r"\s*-\s*\d", s[m.end() :]) or (m.start() > 0 and s[m.start() - 1] == "-")):
+        return None  # a chain of dashed numbers (dosing 1-0-1, "4 mg -0-1", a phone or date) is not a range
     try:
         if m:
             lo, hi = float(m.group(1)), float(m.group(2))
             return RefRange(low=lo, high=hi, text=f"{m.group(1)} - {m.group(2)}")
-        m = _UPPER.search(s)
+        m = upper.search(s)
         if m:
             op = m.group(1).lower()
             inclusive = op not in ("<", "less than", "below")
             return RefRange(high=float(m.group(2)), high_inclusive=inclusive, text=f"{'<=' if inclusive else '<'} {m.group(2)}")
-        m = _LOWER.search(s)
+        m = lower.search(s)
         if m:
             op = m.group(1).lower()
             inclusive = op not in (">", "more than", "greater than", "above")
@@ -175,12 +184,13 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     two = re.match(r"^([A-Za-z]{1,6})\b\s*(.*)$", rest)
     if unit_raw and two and standard_unit(unit_raw + " " + two.group(1)) and not standard_unit(two.group(1)):
         unit_raw, rest = unit_raw + " " + two.group(1), two.group(2)  # a unit printed in two words (dB HL)
-    ref = parse_range(rest)
+    signed = signed_quantity(name)
+    ref = parse_range(rest, signed=signed)
     # A line is only a result if the test is known, or if it carries a reference range
     # right after the unit (so lines like "Age: 34 years" or dates are not mistaken for results).
     # A dash glued to the value (phone 040-0000-1001, date 12-03-2026) is not the sign of a range bound.
     glued = line[m.end("value") : m.end("value") + 1] == "-"
-    if test is None and (ref is None or glued or not re.match(r"^[(\[]?\s*(?:[<>]=?|-?\d|less|more|up|below|above|greater)", rest, re.I)):
+    if test is None and (ref is None or glued or not re.match(rf"^[(\[]?\s*(?:[<>]=?|{'-?' if signed else ''}\d|less|more|up|below|above|greater)", rest, re.I)):
         return None
     if test is None and len(re.findall(r"[A-Za-z]", name)) < 2:
         return None
@@ -212,7 +222,7 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
 def _range_first(m: re.Match, line: str, page: int) -> LabValue | None:
     name = m.group("name").strip(" .:-")
     test = match_test(name)
-    ref = parse_range(m.group("range"))
+    ref = parse_range(m.group("range"), signed=signed_quantity(name))
     if ref is None or (test is None and len(re.findall(r"[A-Za-z]", name)) < 2):
         return None
     unit = clean_unit(m.group("unit") or "")

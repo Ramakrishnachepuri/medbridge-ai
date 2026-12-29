@@ -32,6 +32,16 @@ _WHOLE = {
 }  # fmt: skip
 _POW10 = re.compile(r"^x?10\^(?:3|6|9|12)$")
 
+# Quantities that can be negative (scores against a reference and differences). A concentration, count, size or
+# medicine dose cannot, so only these names may carry a negative value or a negative range bound; a dash before a
+# number anywhere else is a separator (a dosing pattern 1-0-1, a phone number, a date), never a sign.
+SIGNED_NAMES = re.compile(r"\b(?:[tz][\s-]?scores?|base (?:excess|deficit)|sds|sd score|standard deviation score)\b", re.I)
+
+
+def signed_quantity(name: str | None) -> bool:
+    """True when the test ``name`` is a quantity that can be negative (T-score, Z-score, base excess, SDS)."""
+    return bool(name) and bool(SIGNED_NAMES.search(name))
+
 
 def _atom_ok(a: str, denominator: bool) -> bool:
     if not a:

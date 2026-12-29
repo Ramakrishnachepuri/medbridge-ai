@@ -31,7 +31,7 @@ from functools import lru_cache
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
 from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
-from ..reports.units import standard_unit
+from ..reports.units import SIGNED_NAMES, standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
 
@@ -150,11 +150,6 @@ KNOWN_UNITS = {
 def known_unit(unit: str) -> bool:
     """A unit the readers accept: the fixed list above or any standard clinical unit (reports.units)."""
     return bool(unit) and (norm_unit(unit) in KNOWN_UNITS or standard_unit(unit))
-
-
-# Quantities that can be negative (scores against a reference and differences); a concentration, count or
-# size cannot, so a negative value for anything else is treated as misread.
-SIGNED_NAMES = re.compile(r"\b(?:[tz][\s-]?scores?|base (?:excess|deficit)|sds|sd score|standard deviation score)\b", re.I)
 
 
 _KV_RX = re.compile(
@@ -621,7 +616,7 @@ def _checked_lab(lv, line: str, page: int) -> dict:
     why = None
     if span is None or not _token_clean(line, span):
         why = "value characters unclear on the document"
-    elif re.match(r"^\s*(?:-|to)\s*\d", line[span[1] :]) and not re.match(r"^\s+-\d+(?:\.\d+)?\s*(?:-|to)\s*-?\d", line[span[1] :]):
+    elif re.match(r"^\s*(?:-|to)\s*\d", line[span[1] :]) and not (SIGNED_NAMES.search(lv.raw_name) and re.match(r"^\s+-\d+(?:\.\d+)?\s*(?:-|to)\s*-?\d", line[span[1] :])):
         # what was read as the value is the start of a range (not when a whole range with a negative low bound,
         # "-1.0-5" or "-2.5 to -1.0", follows the value)
         why = "value characters unclear on the document"
@@ -738,7 +733,9 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
         if KV_NAMES.match(label):
             return _measurement(label, None, None, "", None, "cannot_determine", page, line, why="unit unclear on the document")
         return None
-    ref = parse_range(m.group("rest") or "") if re.match(r"^\s*[\[(]?\s*-?\d", m.group("rest") or "") else None
+    signed = bool(SIGNED_NAMES.search(label))
+    start = r"^\s*[\[(]?\s*-?\d" if signed else r"^\s*[\[(]?\s*\d"  # negative bounds only for a signed quantity
+    ref = parse_range(m.group("rest") or "", signed=signed) if re.match(start, m.group("rest") or "") else None
     v = float(m.group("value"))
     if v < 0 and not SIGNED_NAMES.search(label):
         return None
