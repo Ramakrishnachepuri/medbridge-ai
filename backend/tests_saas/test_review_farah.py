@@ -402,6 +402,9 @@ BODIES = {
         "reason": "m8 probe",
     },
     "/api/v2/admin/platform/retention/sweep": {"reason": "m8 probe"},
+    # GAPS (d): valid bodies, so the role check answers before the body is read
+    "/api/v2/admin/platform/accounts/{uid}/deletion": {"reason": "m8 probe"},
+    "/api/v2/admin/platform/deletions/{did}/cancel": {"reason": "m8 probe"},
 }
 STATE_SQL = (
     "SELECT tenant_id::text, user_id::text, role_code, scope, status FROM mb.memberships ORDER BY 1, 2, 3",
