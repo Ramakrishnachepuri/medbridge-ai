@@ -110,7 +110,21 @@ _QUAL_ABNORMAL = re.compile(r"^(?:trace|positive|present|turbid|cloudy|hazy|\+{1
 # Tests the catalogue does not hold (urine microscopy, red cell indices): name -> rule id
 EXTRA_TESTS = {"pus cells": "pus_cells", "urine rbcs": "urine_rbc", "rbcs": "urine_rbc", "urine rbc": "urine_rbc", "mcv": "mcv", "ph": "urine_ph", "specific gravity": "specific_gravity"}
 _NUM_CLEAN = re.compile(r"^[<>]?\d+(?:\.\d+)?$")
-_CONFUSABLE_NUM = re.compile(r"(?<![A-Za-z])(?=[\dOolISB,.]*\d)[\dOolISB]+[.,][\dOolISB]+(?![A-Za-z])|(?<![A-Za-z])\d+[OolISB]+\d*(?![A-Za-z])|(?<![A-Za-z])[OolISB]\d+")
+_NUMLIKE = re.compile(r"^[<>]?[\dOolISB]+(?:[.,][\dOolISB]+)?$")
+
+
+def misread_number(text: str) -> bool:
+    """True when the text holds a number with letters a reader confuses with digits (1S.5, 8O, l2) or a
+    decimal comma (15,5). Names such as B12 or T3 (one letter, then digits) are not numbers."""
+    for raw in re.split(r"[\s|]+", text):
+        tok = raw.strip("[](),:;")
+        if not tok or not _NUMLIKE.match(tok) or not re.search(r"\d", tok):
+            continue
+        if re.fullmatch(r"[A-Za-z]\d+", tok):
+            continue
+        if re.search(r"[OolISB]", tok) or re.search(r"\d,\d", tok):
+            return True
+    return False
 
 
 @lru_cache
@@ -377,7 +391,7 @@ def _checked_lab(lv, line: str, page: int) -> dict:
         why = "value characters unclear on the document"
     elif lv.unit and not _unit_ok(test, lv.unit):
         why = "unit unclear on the document"
-    elif _CONFUSABLE_NUM.search(line[: span[0]].split(lv.raw_name, 1)[-1] if lv.raw_name in line else ""):
+    elif misread_number(line[: span[0]].split(lv.raw_name, 1)[-1] if lv.raw_name in line else ""):
         why = "value characters unclear on the document"
     elif test is not None and (not lv.unit or unit_known_primary(test, lv.unit)) and not (test.plausible[0] <= lv.value <= test.plausible[1]):
         why = "value outside what this test can show; it may be misread"
@@ -427,7 +441,7 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
 
 def _garbled_row(line: str, page: int) -> dict | None:
     """A line that starts with a known test or measurement name and holds a misread number: no value."""
-    if not re.search(r"\d", line) or not _CONFUSABLE_NUM.search(line):
+    if not re.search(r"\d", line) or not misread_number(line):
         return None
     head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[\dOolISB]*\d)", line, maxsplit=1)[0].strip(" .:-|")
     if KV_NAMES.match(head):
