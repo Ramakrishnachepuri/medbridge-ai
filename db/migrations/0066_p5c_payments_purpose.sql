@@ -63,6 +63,14 @@ BEGIN
   RETURN jsonb_build_object('duplicate', false, 'outcome', 'captured', 'payment_id', pay.id, 'journal_id', j);
 END $$;
 
-REVOKE ALL ON FUNCTION cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB) TO mb_app;
+-- A refused event (bad signature, unreadable body): one audit row, nothing else stored (a forged event id must
+-- never block the real event).
+CREATE OR REPLACE FUNCTION cr_webhook_refused(p_source TEXT, p_reason TEXT) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
+BEGIN
+  IF p_source NOT IN ('razorpay', 'stripe') OR p_reason NOT IN ('bad_signature', 'bad_body', 'not_activated') THEN RAISE EXCEPTION 'refused: unknown source or reason'; END IF;
+  PERFORM adm_audit(platform_tenant(), 'payments.webhook', 'webhook_event', NULL, jsonb_build_object('source', p_source, 'reason', p_reason), NULL, 'denied');
+END $$;
+
+REVOKE ALL ON FUNCTION cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB), cr_webhook_refused(TEXT, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB), cr_webhook_refused(TEXT, TEXT) TO mb_app;
 SELECT mb_meta.apply_definer_exemptions();
