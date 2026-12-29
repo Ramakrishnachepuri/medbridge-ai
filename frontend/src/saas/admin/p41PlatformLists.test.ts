@@ -6,6 +6,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StepUpDialog } from "../clinical/DoctorClinical";
 import { ApiError } from "../types";
 import { AdminSection } from "./AdminWorkspace";
 import type { ApplicationsApi } from "./Applications";
@@ -337,5 +338,34 @@ describe("P4.1 pages: where each part sits", () => {
     await mount(createElement(AdminSection, { api, tenant: "c1", tab: "accounts", lang: "en", roles: ["tenant_admin"], overview: { ...O, platform: false, roles: ["tenant_admin"] } }));
     expect(q("p41-accounts")).toBeNull();
     expect(q("p41-registration")).toBeNull();
+  });
+});
+
+describe("P4.1 step-up popup with the pilot emailed code on (found by the P4.1 e2e)", () => {
+  it("Use my authenticator app instead stays on the authenticator, though the http API hands out a new email helper on every read", async () => {
+    let reads = 0;
+    const stepUp = vi.fn(async () => undefined);
+    const api = {
+      stepUp,
+      stepUpHint: () => null,
+      get stepUpEmail() {
+        reads += 1;
+        return { available: async () => true, send: vi.fn(async () => undefined), verify: vi.fn(async () => undefined) };
+      },
+    };
+    const onDone = vi.fn();
+    await mount(createElement(StepUpDialog, { api, onDone, onCancel: () => {} }));
+    expect(q("stepup-switch")!.textContent).toBe("Use my authenticator app instead");
+    expect(q("stepup-code")).toBeNull();
+    await click("stepup-switch");
+    await flush();
+    expect(q("stepup-switch")!.textContent).toBe("Email me a code instead");
+    expect(q("stepup-code")).not.toBeNull();
+    await typeIn("stepup-code", "123456");
+    await act(async () => (q("stepup-dialog")!.querySelector("form") as HTMLFormElement).requestSubmit());
+    await flush();
+    expect(stepUp).toHaveBeenCalledWith("123456");
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(reads).toBe(1);
   });
 });

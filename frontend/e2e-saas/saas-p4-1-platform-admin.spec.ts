@@ -75,7 +75,9 @@ test.describe("P4.1 Directory on the demo environment (adm_platform_list in PGli
     await openTab(page, "doctors");
     await expect(page.getByTestId("p41-doctors-chip-waiting")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("p41-doctors-chip-verified").click();
-    await expect(page.getByTestId("p41-doctors-row").first()).toBeVisible();
+    // the Waiting rows stay on screen (aria-busy) until the Verified page answers; then every row is Verified
+    await expect.poll(async () => { const st = await page.getByTestId("p41-doctors-status").allTextContents(); return st.length > 0 && st.every((x) => x === "Verified") ? "all verified" : st.join(","); }).toBe("all verified");
+    await expect(page.getByTestId("p41-doctors-rows")).toHaveAttribute("aria-busy", "false");
     for (const s of await page.getByTestId("p41-doctors-status").allTextContents()) expect(s).toBe("Verified");
     await expect(page.getByTestId("doctor-row").first()).toBeVisible();
 
@@ -179,7 +181,9 @@ test.describe("P4.1 Public registration and Service status (production build, st
     await card.getByTestId("p41-reg-yes").click();
     await expect(page.getByTestId("stepup-dialog")).toBeVisible();
     // the stand-in server offers the emailed code first (pilot email sign-in); this admin uses the authenticator app
-    if (await page.getByTestId("stepup-switch").count()) await page.getByTestId("stepup-switch").click();
+    await expect(page.getByTestId("stepup-switch")).toHaveText("Use my authenticator app instead");
+    await page.getByTestId("stepup-switch").click();
+    await expect(page.getByTestId("stepup-switch")).toHaveText("Email me a code instead");
     await page.getByTestId("stepup-code").fill(TOTP);
     await page.getByTestId("stepup-submit").click();
     await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
