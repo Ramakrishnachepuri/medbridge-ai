@@ -25,6 +25,10 @@ import { ft, shareWords } from "./famText";
 import { dsT } from "../ds/dsText";
 import { LEGAL, type LegalDoc, lp, lt } from "../legal/legalText";
 import { LegalArticle } from "../legal/LegalView";
+import { useLibraryServed } from "../records/served";
+import { RecordsLibrary } from "../records/Library";
+import { canOf } from "../records/logic";
+import { rt } from "../records/text";
 
 const SUB_TITLE = "fam-sub-title"; // the subpage heading (the shell's page heading is hidden while a person is open)
 const whoOf = (p: Person, lang: Lang) => p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"));
@@ -45,7 +49,7 @@ function LockedRow({ title, why, testId }: { title: string; why: string; testId:
   return <Row title={title} sub={why} icon="lock" dim testId={testId} end={null} />;
 }
 
-type Part = "rows" | "records" | "care" | "book";
+type Part = "rows" | "records" | "care" | "book" | "library";
 
 // ---------------------------------------------------------------- People (f-home) and a person (f-person)
 export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: PatientApi; lang: Lang; name: string; care?: (p: Person) => React.ReactNode; onSubpage: (open: boolean) => void }) {
@@ -138,8 +142,11 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
   const [rec] = useLoad<Records | null>(() => (has("view_reports") || has("view_medicines") ? api.records(p.patient_id) : Promise.resolve(null)), [api, p.patient_id]);
   const count = (n: number | undefined, one: "oneReport" | "oneMed", many: "nReports" | "nMeds") => (n === undefined ? ft(lang, "counting") : n === 1 ? ft(lang, one) : ft(lang, many, { n }));
   const mode = (manage: string) => (has(manage) ? ft(lang, "canAdd") : ft(lang, "viewOnly"));
+  // P5.L: the person's library when they share their reports (view_reports) and the server serves it; editing
+  // needs manage_records; sharing with a doctor and deleting for good stay with the person (canOf).
+  const library = useLibraryServed(api, p.patient_id, has("view_reports"));
   if (part !== "rows") {
-    const title = part === "records" ? ft(lang, "theirReports", { who }) : part === "book" ? ft(lang, "bookFor", { who }) : ft(lang, "carePlan");
+    const title = part === "records" ? ft(lang, "theirReports", { who }) : part === "book" ? ft(lang, "bookFor", { who }) : part === "library" ? rt(lang, "title") : ft(lang, "carePlan");
     return (
       <div className="grid gap-3" data-testid="fam-person">
         <BackHeader id={SUB_TITLE} title={title} onBack={() => onPart("rows")} lang={lang} testId="fam-sub" />
@@ -150,6 +157,7 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
               <RecordsView api={api} pid={p.patient_id} lang={lang} family canAddReport={has("manage_records")} canAddMedicine={has("manage_medicines")} />
             </>
           ) : null}
+          {part === "library" && api.library ? <RecordsLibrary api={api.library} pid={p.patient_id} lang={lang} can={canOf("family", p.scopes)} /> : null}
           {part === "care" ? care : null}
           {part === "book" ? <BookingsView api={api} pid={p.patient_id} lang={lang} family canBook showVisits={has("view_appointments")} directoryFirst /> : null}
         </div>
@@ -166,6 +174,7 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
       </p>
       <Rows label={who} testId="fam-rows">
         {has("view_reports") ? <Row icon="file" title={ft(lang, "reports")} sub={`${count(rec?.reports?.length, "oneReport", "nReports")} · ${mode("manage_records")}`} onClick={() => onPart("records")} testId="fam-view-summary" /> : <LockedRow title={ft(lang, "reports")} why={ft(lang, "notShared", { who })} testId="fam-reports-locked" />}
+        {library ? <Row icon="folderheart" title={rt(lang, "rowTitle")} sub={mode("manage_records")} onClick={() => onPart("library")} testId="fam-view-library" /> : null}
         {has("view_medicines") ? <Row icon="pill" title={ft(lang, "medicines")} sub={`${count(rec?.medicines?.length, "oneMed", "nMeds")} · ${mode("manage_medicines")}`} onClick={() => onPart("records")} testId="fam-view-medicines" /> : <LockedRow title={ft(lang, "medicines")} why={ft(lang, "notShared", { who })} testId="fam-medicines-locked" />}
         {has("view_appointments") ? (
           <Row icon="calendar" title={ft(lang, "visits")} sub={p.next_appointment ? <span data-testid="fam-next">{pt(lang, "withDoctor", { who, doctor: p.next_appointment.doctor_name })}, <FamWhen iso={p.next_appointment.starts_at} lang={lang} /></span> : ft(lang, "noVisit")} testId="fam-visits-row" />

@@ -7,7 +7,8 @@ the plain file is kept and checked on every read; a read by anyone but the owner
 
 Adapters (SAAS_BLOB_ADAPTER, default ``postgres_sealed``):
 * ``postgres_sealed``  working  sealed bytes in one Postgres table (D21). The table is created by P5.L's
-  migration (planned 0060 ``document_blobs``; the DDL below is the proposal, F0 adds no migration). Caps,
+  migration (0060 ``document_blobs``, number provisional until merge; reached through definer functions,
+  ``DefinerSealedBlobStore``; the DDL below is F0's scratch-table copy for its contract tests). Caps,
   configurable: SAAS_BLOB_MAX_FILE_MB (5), SAAS_BLOB_MAX_PERSON_MB (25), SAAS_BLOB_PLATFORM_CAP_MB (400),
   SAAS_BLOB_ALERT_MB (300).
 * ``device_only``      working  nothing leaves the phone (today's behaviour for P5 originals); put records only
@@ -290,6 +291,71 @@ class PostgresSealedBlobStore:
             return [BlobRef(f"{self.prefix}:{r['id']}", r["size_bytes"], bytes(r["sha256"]).hex(), r["content_type"]) for r in cur.fetchall()]
 
 
+class DefinerSealedBlobStore(PostgresSealedBlobStore):
+    """P5.L: the same postgres_sealed adapter on the migrated ``mb.document_blobs`` table (0060), which the API role
+    cannot touch directly (FORCE RLS, no grant). Every call goes through a SECURITY DEFINER function that checks who
+    the caller is to the owner (``rec_blob_*``), so the sealing, the caps and the checksums stay here in the adapter
+    and the access rules stay in the database. ``connect`` yields the request's own cursor (RLS context set), so an
+    upload and its library row commit or roll back together."""
+
+    def __init__(self, keys, connect: Callable[[], AbstractContextManager], caps: Caps | None = None):
+        super().__init__(keys, connect, "document_blobs", caps)
+
+    REFUSALS = ("not_found", "wrong_owner", "file_too_large", "person_cap", "platform_cap", "forbidden")
+
+    def _run(self, cur, sql: str, params: tuple):
+        """One definer call in its own savepoint; a refusal comes back as BlobRefused (code only, no content)."""
+        import psycopg
+
+        try:
+            with cur.connection.transaction():
+                cur.execute(sql, params)
+        except psycopg.errors.RaiseException as e:
+            code = str(e.diag.message_primary or "").partition(":")[0]
+            raise BlobRefused(code if code in self.REFUSALS else "refused") from e
+
+    def _caps_json(self) -> str:
+        import json
+
+        c = self.caps
+        return json.dumps({"max_file": c.max_file, "max_person": c.max_person, "platform_cap": c.platform_cap, "alert_at": c.alert_at})
+
+    def usage(self, owner: str | None = None) -> int:
+        with self.connect() as cur:
+            self._run(cur, "SELECT mb.rec_blob_usage(%s) AS n", (None if owner is None else _owner(owner),))
+            return int(cur.fetchone()["n"])
+
+    def put(self, owner: str, data: bytes, content_type: str) -> BlobRef:
+        if len(data) > self.caps.max_file:  # refuse before sealing; the database checks every cap again under its lock
+            raise BlobRefused("file_too_large")
+        s = seal(self.keys, owner, data, content_type)
+        with self.connect() as cur:
+            self._run(
+                cur,
+                "SELECT mb.rec_blob_put(%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb) AS r",
+                (s.owner, s.blob_id, s.size, s.sha256, s.content_type, s.key_ref, s.wrapped_key, s.body, self._caps_json()),
+            )
+            r = cur.fetchone()["r"]
+        return BlobRef(f"{self.prefix}:{s.blob_id}", s.size, s.sha256.hex(), s.content_type, bool(r["alert"]))
+
+    def _row(self, cur, ref: str, owner: str, body: bool) -> dict:
+        self._run(cur, "SELECT * FROM mb.rec_blob_get(%s, %s, %s)", (_owner(owner), _ref_id(self.prefix, ref), body))
+        r = cur.fetchone()
+        if r is None:
+            raise BlobRefused("not_found")
+        return r
+
+    def delete(self, ref: str, owner: str) -> bool:
+        with self.connect() as cur:
+            self._run(cur, "SELECT mb.rec_blob_delete(%s, %s) AS ok", (_owner(owner), _ref_id(self.prefix, ref)))
+            return bool(cur.fetchone()["ok"])
+
+    def list(self, owner: str) -> list[BlobRef]:
+        with self.connect() as cur:
+            self._run(cur, "SELECT * FROM mb.rec_blob_list(%s)", (_owner(owner),))
+            return [BlobRef(f"{self.prefix}:{r['id']}", r["size_bytes"], bytes(r["sha256"]).hex(), r["content_type"]) for r in cur.fetchall()]
+
+
 class DeviceOnlyBlobStore:
     """The original stays on the phone (today's P5 behaviour). The server keeps nothing: put returns a ref with the
     size and checksum for the caller's own record, every read answers ``on_device``."""
@@ -350,7 +416,9 @@ def migrate(src: BlobStore, dst: BlobStore, ref: str, owner: str) -> BlobRef:
     return new
 
 
-def make(name: str, env: str, keys=None, connect=None, table: str = "document_blobs"):
+def make(name: str, env: str, keys=None, connect=None, table: str = "document_blobs", definer: bool | None = None):
+    """``postgres_sealed`` on the migrated ``document_blobs`` table (the default) is the definer-function store P5.L
+    uses; a scratch table (F0 contract tests) keeps direct SQL."""
     from . import key_manager
 
     if name == "device_only":
@@ -360,11 +428,13 @@ def make(name: str, env: str, keys=None, connect=None, table: str = "document_bl
     if name == "memory":
         return MemoryBlobStore(keys, caps)
     if name == "postgres_sealed":
+        if definer is None:
+            definer = table == "document_blobs"
         if connect is None:
             from ..db import tx
 
             def connect():
                 return tx("mb_app")
 
-        return PostgresSealedBlobStore(keys, connect, table, caps)
+        return DefinerSealedBlobStore(keys, connect, caps) if definer else PostgresSealedBlobStore(keys, connect, table, caps)
     return ObjectStoreBlobStore(name, keys, caps)

@@ -798,6 +798,19 @@ jobs:
             grep -q "permission denied" err.txt || { echo "unexpected error for: $q"; cat err.txt; exit 1; }
           done
           echo "${#probes[@]} write/role probes refused with permission denied"
+      - name: P5.L restore drill (baseline 11.9), seed - one encrypted original and its library document on the source, through the definer functions as the patient
+        run: |
+          psql "$SRC" -v ON_ERROR_STOP=1 -qtA <<'SQL' | tee p5l-seed.txt
+          SET search_path = mb, public;
+          SET ROLE mb_app;
+          SELECT set_config('app.user_id', '10000000-0000-0000-0000-000000000001', false), set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', false);
+          SELECT 'blob=' || (mb.rec_blob_put('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-0000000000b1', 66, sha256('p5l restore drill'::bytea), 'application/pdf',
+                   'local:records:v1', '\x6b31'::bytea || sha256('synthetic wrapped key'::bytea), '\x6231'::bytea || sha256('synthetic body 1'::bytea) || sha256('synthetic body 2'::bytea),
+                   '{"max_file": 5242880, "max_person": 26214400, "platform_cap": 419430400, "alert_at": 314572800}'::jsonb) ? 'person_used');
+          SELECT 'doc=' || (mb.rec_doc_add('20000000-0000-0000-0000-000000000001', '70000000-0000-0000-0000-0000000000d1', 'pgs:70000000-0000-0000-0000-0000000000b1',
+                   '{"scan_status": "clean", "folder_key": "medical_reports", "uploads_per_hour": 60}'::jsonb, NULL, NULL, NULL)->>'id');
+          SQL
+          grep -qx "blob=true" p5l-seed.txt && grep -qx "doc=70000000-0000-0000-0000-0000000000d1" p5l-seed.txt
       - name: Export as the backup login (scripts/review-export.sh), and the guard refuses a table it cannot fully read
         run: |
           f=$(DATABASE_URL="$BK" bash scripts/review-export.sh export 2> export.err)
@@ -838,6 +851,18 @@ jobs:
           diff counts-src.txt counts-dst.txt
           diff "$EXPORT.counts" counts-dst.txt   # the counts file written at export time matches the restored copy
           echo "ROUND TRIP OK: $(wc -l < counts-src.txt) tables, identical row counts"
+      - name: P5.L restore drill (baseline 11.9), check - the encrypted original comes back byte for byte, still linked to its document, platform tenant, forced RLS
+        run: |
+          q="SET ROLE mb_definer; SELECT count(*) || ':' || md5(string_agg(b.id::text || b.tenant_id::text || b.owner_id::text || b.size_bytes || encode(b.sha256, 'hex') || b.key_ref
+                || encode(b.wrapped_key, 'hex') || encode(b.body_enc, 'hex') || d.id::text || d.storage_backend || d.scan_status, ',' ORDER BY b.id))
+                FROM mb.document_blobs b JOIN mb.documents d ON d.object_key = 'pgs:' || b.id::text"
+          src=$(psql "$SRC" -tAc "$q" | tail -1)
+          dst=$(psql "$DST" -tAc "$q" | tail -1)
+          echo "document_blobs source=$src target=$dst"
+          [ -n "$src" ] && [ "${src%%:*}" -ge 1 ] && [ "$src" = "$dst" ]
+          [ "$(psql "$DST" -tAc "SELECT count(*) FROM pg_class WHERE oid = 'mb.document_blobs'::regclass AND relrowsecurity AND relforcerowsecurity")" = "1" ]
+          [ "$(psql "$DST" -tAc "SET ROLE mb_definer; SELECT count(*) FROM mb.document_blobs WHERE tenant_id <> mb.platform_tenant()" | tail -1)" = "0" ]
+          echo "P5.L RESTORE DRILL OK: encrypted originals identical after restore"
       - name: The restored copy keeps the backup login's policies (NOLOGIN until the owner runs review-backup-role.sql)
         run: |
           [ "$(psql "$DST" -tAc "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'mb_backup'")" = "f" ]

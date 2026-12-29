@@ -41,6 +41,8 @@ export interface SignInOptions {
   turnstile?: boolean;
   /** Pilot email code sign-in (2026-12-27): every sign-in confirmed by an emailed code (P1: no authenticator wording). */
   email_code_signin?: boolean;
+  /** P5.L: the My Health Records library is served (SAAS_FLAG_RECORDS_LIBRARY); older servers send nothing. */
+  records_library?: boolean;
 }
 
 /** Open pilot: the latest Cloudflare Turnstile token from the widget on screen (TurnstileBox), sent with the steps that

@@ -1,5 +1,6 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
+import { HttpRecords } from "../records/api";
 import type { AccessHistory, Appointment, ConnectedHistory, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, RxEmailPref, Slot, ValueFix } from "./types";
 import type { WdCard, WdOptions, WdRequest } from "./whichDoctor/types";
 import type { VaFinish, VaOptions, VaState, VaSummary, VaTurn, VaTurnIn } from "./voiceAssistant/types";
@@ -10,7 +11,11 @@ type Items<T> = { items: T[] };
 
 export class HttpPatient implements PatientApi {
   readonly offline = false;
-  constructor(private h: HttpClient) {}
+  /** P5.L My Health Records library (404 on every route while the flag is off) */
+  readonly library: HttpRecords;
+  constructor(private h: HttpClient) {
+    this.library = new HttpRecords(h);
+  }
   // P5.5 connected history: shown only while the server turns it on (GET /auth/options connected_history)
   readonly history = {
     available: async () => {

@@ -143,6 +143,13 @@ review sign-in (password + authenticator, review.py) is unchanged.
     PROD_VERIFICATION_WRITES_UNTIL ISO time with a zone, in the future and at most 24 hours away. After it the
                                   running API refuses verification writes and a restart is refused.
 
+    P5.L (owner approval 2026-12-28 19:37 CST; records.py, migration 0060):
+    SAAS_FLAG_RECORDS_LIBRARY     off | on          My Health Records library (upload, folders, search, download,
+                                  sharing with a doctor, bin). Off: every library route answers 404. On production it
+                                  also needs SAAS_BLOB_ADAPTER=postgres_sealed set explicitly (the production default
+                                  stays device_only until the owner approves the deployment), else start-up fails.
+    SAAS_RECORDS_UPLOADS_PER_HOUR files one account may add in an hour (default 60, 1 to 1000)
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
@@ -255,6 +262,8 @@ class Flags:
     email_daily_budget: int = 90
     email_staff_reserve: int = 15
     email_monthly_guard: int = 2700
+    records_library: bool = False  # P5.L SAAS_FLAG_RECORDS_LIBRARY (off by default)
+    records_uploads_per_hour: int = 60
 
     @property
     def platform_admin_locked(self) -> bool:
@@ -365,6 +374,9 @@ class Flags:
             "turnstile": self.open_pilot_on and self.turnstile,
             # pilot: every sign-in needs a code emailed to the account (an authenticator or passkey also works)
             "email_code_signin": self.email_code_signin,
+            # P5.L: the web app asks GET /patient/{pid}/storage only when the library is served (a flag-off probe
+            # would answer 404, which a browser reports as a console error)
+            "records_library": self.records_library,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -736,5 +748,7 @@ def load(env: str) -> Flags:
         email_code_signin=email_codes,
         medicine_reads=_bool("SAAS_FLAG_MEDICINE_READS"),
         connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
+        records_library=_bool("SAAS_FLAG_RECORDS_LIBRARY"),
+        records_uploads_per_hour=ints("SAAS_RECORDS_UPLOADS_PER_HOUR", 60, 1, 1000),
         **_budget(ints, email_codes),
     )
