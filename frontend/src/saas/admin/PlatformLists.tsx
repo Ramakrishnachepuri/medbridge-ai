@@ -3,25 +3,43 @@
 // chips (Active, Pending or Waiting by default), counts and paging; the Public registration card (an app-level
 // switch the server setting always overrides; reason, authenticator code, audit); the Service status panel
 // (F0 registry, no secrets). Every list read is audited by the server; the search text is never stored.
+// P4.2 adds the row action panel, the reason dialog, the bulk archive bar and the Archived chip (PlatformLifecycle.tsx).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BTN, BTN_SMALL, CARD, INPUT, Segmented } from "../ds";
-import { StepUpDialog } from "../clinical/DoctorClinical";
 import { ApiError } from "../types";
+import { useReveal } from "../ui/reveal";
 import type { Lang } from "./i18n";
+import { BulkBar, ReasonDialog, RowMenuButton, RowPanel } from "./PlatformLifecycle";
 import { p41, p41Copy } from "./platformCopy";
-import { DEFAULT_STATUS, p41Stamp, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, rowLines, statusWord, tilesFor } from "./platformModel";
+import { BULK_MAX, DEFAULT_STATUS, type LifeAction, p41Stamp, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, canBulkArchive, rowLines, rowPlan, statusWord, tilesFor } from "./platformModel";
+import { type StepApi, errText, useStepUpRun } from "./stepUpRun";
 
 export type { PlatformListKind, PlatformSort, PlatformListParams, AccountRow, DoctorListRow, ClinicListRow, ApplicationListRow, PlatformRow, PlatformListResult, RegistrationView, ProviderRow, ProviderStatusView, PlatformAdminApi } from "./platformModel";
-type StepApi = Parameters<typeof StepUpDialog>[0]["api"];
 
 const bPrimary = `${BTN.primary} ${BTN_SMALL}`;
 const bSecondary = `${BTN.secondary} ${BTN_SMALL}`;
 const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
-const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+const rowId = (r: PlatformRow) => (r as { id: string }).id;
+/** The record's name as the dialogs and result lines say it. */
+function nameOf(kind: PlatformListKind, r: PlatformRow): string {
+  const x = r as { display_name?: string; name?: string | null; email?: string };
+  return (kind === "accounts" || kind === "doctors" ? x.display_name : kind === "clinics" ? x.name : (x.name ?? x.email)) || x.email || "";
+}
 
 /** One searchable, filterable, paged list (server-side), as in the owner's Pilot accounts mockup. */
-export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang }) {
+export function PlatformListView({ api, t, kind, title, testId, lang = "en", stepApi, canChange = false }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang; stepApi?: StepApi; canChange?: boolean }) {
   const P41 = p41Copy(lang);
+  const L = P41.life;
+  // P4.2: row actions only for a platform admin and only where the server has the lifecycle routes
+  const life = canChange && !!api.lifecycle;
+  const [open, setOpen] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [ask, setAsk] = useState<null | { action: LifeAction | "bulk"; ids: string[]; name: string }>(null);
+  const [askErr, setAskErr] = useState<string | null>(null);
+  const [askBusy, setAskBusy] = useState(false);
+  const [done, setDone] = useState<null | { text: string; n: number }>(null);
+  const doneRef = useReveal<HTMLParagraphElement>(done?.n ?? null);
+  const { run, dialog } = useStepUpRun(stepApi, lang);
   const [status, setStatus] = useState(DEFAULT_STATUS[kind]);
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
@@ -49,6 +67,13 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: {
         if (n !== seq.current) return;
         setRes(r);
         setRows((old) => (cursor ? [...old, ...r.items] : r.items));
+        if (!cursor) {
+          // a fresh first page keeps the open panel and the ticks only for rows still on it (a late search
+          // answer must not close the panel the person just opened)
+          const here = new Set(r.items.map(rowId));
+          setPicked((old) => new Set([...old].filter((x) => here.has(x))));
+          setOpen((o) => (o && here.has(o) ? o : null));
+        }
       } catch (e) {
         if (n !== seq.current) return;
         if (e instanceof ApiError && e.status === 404) setGone(true);
@@ -96,20 +121,78 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: {
         </select>
       </label>
       {err ? <p className="m-0 text-[#800020]" role="alert" data-testid={`p41-${kind}-error`}>{err}</p> : null}
+      {done ? (
+        <p ref={doneRef} className="m-0 font-semibold text-[#1d6b3a] scroll-mt-4 scroll-mb-[104px]" role="status" data-testid={`p42-${kind}-done`}>
+          {done.text}
+        </p>
+      ) : null}
       <ul className="m-0 grid list-none gap-2 p-0" aria-busy={busy} data-testid={`p41-${kind}-rows`}>
         {rows.map((r) => {
           const l = rowLines(kind, r, lang);
+          const id = rowId(r);
+          const plan = rowPlan(kind, r);
+          const nm = nameOf(kind, r);
+          const panelId = `p42-${kind}-panel-${id}`;
+          const on = picked.has(id);
           return (
-            <li key={(r as { id: string }).id} className={`${ROWBOX} grid gap-1 text-[15px]`} data-testid={`p41-${kind}-row`}>
-              <span className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="min-w-0 break-words font-semibold">{l.title}</span>
-                <span className={`font-semibold ${TONE[l.status] ?? ""}`} data-testid={`p41-${kind}-status`}>{statusWord(l.status, lang)}</span>
-              </span>
-              <span className="text-[#3d3d42]">
-                {l.sub}
-                {l.test ? <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[14px]">{P41.synthetic}</span> : null}
-              </span>
-              <span className="text-[14px] text-[#5f6166]">{l.dates}</span>
+            <li key={id} className={`${ROWBOX} grid gap-2 text-[15px] scroll-mt-4 scroll-mb-[104px]`} data-testid={`p41-${kind}-row`} data-row-id={id}>
+              <div className="flex items-start gap-2">
+                {life ? (
+                  plan.selectable ? (
+                    <label className="-my-1 -ml-1 inline-flex h-11 min-h-11 w-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px]" data-testid={`p42-${kind}-pick`}>
+                      <input
+                        type="checkbox"
+                        className="h-5 w-5 accent-[#800020]"
+                        checked={on}
+                        disabled={!on && picked.size >= BULK_MAX}
+                        aria-label={p41(L.select, { name: nm })}
+                        onChange={() =>
+                          setPicked((old) => {
+                            const nx = new Set(old);
+                            if (nx.has(id)) nx.delete(id);
+                            else if (nx.size < BULK_MAX) nx.add(id);
+                            return nx;
+                          })
+                        }
+                      />
+                    </label>
+                  ) : (
+                    <span className="w-11 shrink-0" aria-hidden="true" />
+                  )
+                ) : null}
+                <div className="grid min-w-0 flex-1 gap-1">
+                  <span className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="min-w-0 break-words font-semibold">{l.title}</span>
+                    <span className={`font-semibold ${TONE[l.status] ?? ""}`} data-testid={`p41-${kind}-status`}>{statusWord(l.status, lang)}</span>
+                  </span>
+                  <span className="text-[#3d3d42]">
+                    {l.sub}
+                    {l.test ? <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[14px]">{P41.synthetic}</span> : null}
+                  </span>
+                  <span className="text-[14px] text-[#5f6166]">{l.dates}</span>
+                </div>
+                {life ? <RowMenuButton open={open === id} name={nm} panelId={panelId} lang={lang} onToggle={() => setOpen((o) => (o === id ? null : id))} testId={`p42-${kind}-menu`} /> : null}
+              </div>
+              {life && open === id ? (
+                <RowPanel
+                  api={api}
+                  t={t}
+                  kind={kind}
+                  rowId={id}
+                  name={nm}
+                  plan={plan}
+                  lang={lang}
+                  panelId={panelId}
+                  onAct={(action) => {
+                    setAskErr(null);
+                    setAsk({ action, ids: [id], name: nm });
+                  }}
+                  onClose={() => {
+                    setOpen(null);
+                    document.querySelector<HTMLElement>(`[data-row-id="${id}"] [aria-controls="${panelId}"]`)?.focus();
+                  }}
+                />
+              ) : null}
             </li>
           );
         })}
@@ -122,35 +205,59 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: {
         </button>
       ) : null}
       <p className="m-0 text-[14px] text-[#5f6166]">{P41.privacy}</p>
+      {life && picked.size > 0 ? (
+        <BulkBar
+          kind={kind}
+          n={picked.size}
+          can={canBulkArchive(kind, rows.filter((r) => picked.has(rowId(r))))}
+          lang={lang}
+          onArchive={() => {
+            setAskErr(null);
+            setAsk({ action: "bulk", ids: rows.filter((r) => picked.has(rowId(r))).map(rowId), name: "" });
+          }}
+          onClear={() => setPicked(new Set())}
+        />
+      ) : null}
+      {ask ? (
+        <ReasonDialog
+          testId={`p42-${kind}-dialog`}
+          lang={lang}
+          title={ask.action === "bulk" ? p41(L.bulkTitle, { n: ask.ids.length }) : p41(L.confirmTitle[ask.action], { name: ask.name })}
+          text={ask.action === "bulk" ? L.bulkText : L.confirmText[ask.action]}
+          danger={ask.action === "suspend" || ask.action === "archive" || ask.action === "bulk"}
+          busy={askBusy}
+          err={askErr}
+          onCancel={() => setAsk(null)}
+          onConfirm={(reason) => {
+            const a = ask;
+            setAskBusy(true);
+            setAskErr(null);
+            void run(
+              async () => {
+                try {
+                  if (a.action === "bulk") {
+                    const r = await api.bulkArchive!(t, kind, a.ids, reason);
+                    setDone((d) => ({ text: p41(L.bulkDone, { n: r.changed }), n: (d?.n ?? 0) + 1 }));
+                  } else {
+                    await api.lifecycle!(t, kind, a.ids[0], a.action, reason);
+                    setDone((d) => ({ text: p41(L.done[a.action as LifeAction], { name: a.name }), n: (d?.n ?? 0) + 1 }));
+                  }
+                  setAsk(null);
+                  setOpen(null);
+                  setPicked(new Set());
+                  void load();
+                } finally {
+                  setAskBusy(false);
+                }
+              },
+              (m) => setAskErr(m),
+            );
+          }}
+        />
+      ) : null}
+      {dialog}
     </section>
   );
-}
-
-/** Runs a change; a "step_up_required" answer opens the authenticator dialog, then runs it once more. */
-function useStepUpRun(stepApi: StepApi | undefined, lang: Lang) {
-  const [retry, setRetry] = useState<null | (() => Promise<void>)>(null);
-  const run = useCallback(async (f: () => Promise<void>, onErr: (m: string) => void) => {
-    try {
-      await f();
-    } catch (e) {
-      if (e instanceof ApiError && e.code === "step_up_required" && stepApi) setRetry(() => f);
-      else onErr(errText(e));
-    }
-  }, [stepApi]);
-  const dialog =
-    retry && stepApi ? (
-      <StepUpDialog
-        api={stepApi}
-        lang={lang}
-        onCancel={() => setRetry(null)}
-        onDone={() => {
-          const f = retry;
-          setRetry(null);
-          void f();
-        }}
-      />
-    ) : null;
-  return { run, dialog };
 }
 
 /** The owner's mockup card: server setting, admin switch and what the homepage shows (effective). */

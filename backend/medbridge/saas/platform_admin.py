@@ -47,6 +47,10 @@ SWITCH_LIMIT = (10, 3600)  # changes per admin per hour (PLAN.md section 6)
 SWITCH_BUCKET = "registration_switch:"
 PROVIDER_FIELDS = ("slot", "service", "service_name", "interface", "adapter", "status", "activation", "available")
 CAP_FIELDS = ("runs_on", "region", "cost")
+# P4.2 (0058): list name in the URL -> record kind in admin_record_state and the audit action prefix
+LIFECYCLE_KINDS = {"accounts": "account", "clinics": "clinic", "doctors": "doctor", "applications": "application"}
+BULK_MAX = 25  # rows per bulk archive (PLAN.md section 5.5); the database enforces it too
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 REASON_SAFE = re.compile(r"^[A-Za-z0-9 ,.;:()'_/-]{0,160}$")
 
 
@@ -65,10 +69,26 @@ class RegistrationIn(BaseModel):
     reason: str = Field(min_length=5, max_length=200)
 
 
+class LifecycleIn(BaseModel):
+    action: str = Field(pattern=r"^(suspend|reactivate|archive|unarchive)$")
+    reason: str = Field(min_length=5, max_length=200)
+
+
+class BulkArchiveIn(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=BULK_MAX)
+    reason: str = Field(min_length=5, max_length=200)
+
+
 def _map(msg: str) -> tuple[int, str, str]:
     """A database refusal ("prefix: words") as a status, a code and a sentence."""
     head, sep, rest = msg.partition(": ")
-    known = {"forbidden": (403, "forbidden"), "not_found": (404, "not_found"), "step_up_required": (403, "step_up_required")}
+    known = {
+        "forbidden": (403, "forbidden"),
+        "not_found": (404, "not_found"),
+        "step_up_required": (403, "step_up_required"),
+        "protected": (409, "protected_account"),  # P4.2: one of the owner's protected platform admin accounts
+        "rate_limited": (429, "rate_limited"),
+    }
     st, code = known.get(head, (422, "invalid") if head == "refused" else (409, "refused")) if sep else (409, "refused")
     text = rest if sep else msg
     return st, code, (text[:1].upper() + text[1:]).rstrip(".") + "."
@@ -266,3 +286,89 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return on
 
     app.state.registration_switch_cached = options_switch
+
+    # ---------------- P4.2 record lifecycle (0058) ----------------
+    def lifecycle_kind(kind: str) -> str:
+        if kind not in LIFECYCLE_KINDS:
+            raise Problem(404, "not_found")
+        return LIFECYCLE_KINDS[kind]
+
+    def record_id(rid: str) -> str:
+        if not UUID_RE.match(rid or ""):
+            raise Problem(404, "not_found", "No such record.")
+        return rid.lower()
+
+    def change(c: Ctx, action: str, entity: str, eid: str | None, sql: str, args: tuple):
+        """One lifecycle change: platform admin, not on the review site, fresh step-up, then the database
+        function (which re-checks all of it); every refusal writes an audit row with outcome denied."""
+        platform_admin(c, action)
+
+        def denied(reason: str) -> None:
+            with tx("mb_app", c.db()) as cur:
+                h.audit(cur, c, action, entity, eid, outcome="denied", details={"reason": reason})
+
+        if S.env == "review":
+            denied("review_read_only")
+            raise Problem(409, "refused", "Changes are not made on the review site.")
+        try:
+            h.step_up(c)
+        except Problem:
+            denied("step_up_required")
+            raise
+        with tx("mb_app", replace(c.db(), step_up=True)) as cur:
+            try:
+                with cur.connection.transaction():
+                    cur.execute(sql, args)
+                    out = cur.fetchone()["r"]
+            except psycopg.errors.RaiseException as e:
+                st, code, msg = _map(str(e.diag.message_primary or "refused"))
+                if code == "invalid":  # a record in the wrong state for this change: a conflict, not a bad request
+                    st, code = 409, "refused"
+                h.audit(cur, c, action, entity, eid, outcome="denied", details={"reason": code})
+                raise Problem(st, code, msg) from e
+        return out
+
+    @app.post("/api/v2/admin/platform/lifecycle/{kind}/bulk-archive")
+    def bulk_archive(kind: str, body: BulkArchiveIn, c: Ctx = Depends(h.context)):
+        k = lifecycle_kind(kind)
+        reason = body.reason.strip()
+        if len(reason) < 5:
+            raise Problem(422, "invalid", "Please give a reason (5 to 200 characters).")
+        ids = [record_id(i) for i in body.ids]
+        return change(c, "bulk.archive", k, None, "SELECT adm_lifecycle_bulk(%s, %s::uuid[], %s) AS r", (k, ids, reason))
+
+    @app.post("/api/v2/admin/platform/lifecycle/{kind}/{rid}")
+    def lifecycle(kind: str, rid: str, body: LifecycleIn, c: Ctx = Depends(h.context)):
+        k = lifecycle_kind(kind)
+        reason = body.reason.strip()
+        if len(reason) < 5:
+            raise Problem(422, "invalid", "Please give a reason (5 to 200 characters).")
+        eid = record_id(rid)
+        return change(c, f"{k}.{body.action}", k, eid, "SELECT adm_lifecycle(%s, %s::uuid, %s, %s) AS r", (k, eid, body.action, reason))
+
+    def read(c: Ctx, action: str, uid: str, sql: str, args: tuple):
+        platform_admin(c, action)
+        with tx("mb_app", c.db()) as cur:
+            try:
+                with cur.connection.transaction():
+                    cur.execute(sql, args)
+                    return cur.fetchone()["r"]
+            except psycopg.errors.RaiseException as e:
+                st, code, msg = _map(str(e.diag.message_primary or "refused"))
+                h.audit(cur, c, action, "account", uid, outcome="denied", details={"reason": code})
+                raise Problem(st, code, msg) from e
+
+    @app.get("/api/v2/admin/platform/accounts/{uid}")
+    def account_details(uid: str, c: Ctx = Depends(h.context)):
+        u = record_id(uid)
+        return read(c, "account.details_read", u, "SELECT adm_account_details(%s::uuid) AS r", (u,))
+
+    @app.get("/api/v2/admin/platform/accounts/{uid}/activity")
+    def account_activity(uid: str, cursor: str = "", c: Ctx = Depends(h.context)):
+        u = record_id(uid)
+        if not re.fullmatch(r"\d{0,5}", cursor):
+            raise Problem(422, "invalid", "That page is not valid.")
+        out = read(c, "account.activity_read", u, "SELECT adm_account_activity(%s::uuid, %s) AS r", (u, int(cursor or 0)))
+        nxt = out.pop("next_offset", None)
+        out["next_cursor"] = str(nxt) if nxt is not None else None
+        return out
