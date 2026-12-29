@@ -34,7 +34,8 @@ eachSize((size) => {
     await expect(bar).toHaveCSS("background-color", "rgb(128, 0, 32)");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("ws-header")).not.toContainText(/RSPRS|Powered by|AI-written/);
-    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]); // M10 Phase 2b (mockups x-*)
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Directory", "Emergency access", "Settings"]); // M10 Phase 2b (mockups x-*); P4.1: Directory holds Accounts, Applications, Organisations, Doctor checks
+    await expect(page.getByTestId("ws-nav-directory").first()).toHaveAttribute("data-nav-children", "accounts applications organisations doctors");
     if (await page.getByTestId("ws-nav-more").count()) throw new Error("no More button: five items fit");
     // Settings opens its first part; the switch on the page is in view and holds the Activity log
     await pressAndSee(page.getByTestId("ws-nav-settings"), page.getByTestId("ws-subnav"));

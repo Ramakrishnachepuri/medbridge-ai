@@ -143,7 +143,8 @@ eachSize((size) => {
 
   test("platform admin: Home (x-home), Organisations with Add checked on press (x-orgs, x-org-new), Doctor checks (x-doctors, x-verify)", async ({ page }) => {
     await start(page, "padmin1");
-    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]);
+    // P4.1: Organisations and Doctor checks sit in Directory with Accounts and Applications (still five or fewer, O8)
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Directory", "Emergency access", "Settings"]);
     await expect(page.getByTestId("page-title")).toHaveText("Platform overview");
     await expectInView(page.getByTestId("kpi-tenants"));
     await expect(page.getByTestId("adm-needs")).toBeVisible();
