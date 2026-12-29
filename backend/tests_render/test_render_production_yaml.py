@@ -49,6 +49,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_OPEN_PILOT": "off",
     # pilot email code sign-in (owner, 2026-12-27): pinned off
     "SAAS_FLAG_EMAIL_CODE_SIGNIN": "off",
+    # AI model evaluation track (owner, 2026-12-29): the OpenAI model adapter, ready but disabled, pinned off
+    "SAAS_FLAG_AI_OPENAI": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

@@ -171,6 +171,11 @@ class Gateway:
             return "unknown"
         if a.activation == "code":
             return "not_activated"
+        if a.activation == "flag":
+            from . import flag_activation_problem
+
+            if flag_activation_problem(ctx.slot, name, self.env):
+                return "not_activated"
         if a.status == "mock" and self.env == "prod":
             return "mock_in_prod"
         if self.env not in a.envs:

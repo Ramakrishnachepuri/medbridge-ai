@@ -215,6 +215,11 @@ services:
       # (Resend Free: 100 a day, 3,000 a month); the three numbers are owner-set (sync: false).
       - key: SAAS_FLAG_EMAIL_CODE_SIGNIN
         value: "off"
+      # OpenAI model adapter (owner, 2026-12-29): ready but disabled, synthetic data only. Pinned off here; activation
+      # needs the owner's approval, signed data terms, SAAS_OPENAI_API_KEY in the host secret store and a budget
+      # (docs/handover/AI-OPENAI.md). A key without this flag refuses start-up in production.
+      - key: SAAS_FLAG_AI_OPENAI
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE
