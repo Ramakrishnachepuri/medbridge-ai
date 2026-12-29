@@ -84,8 +84,11 @@ def test_postgres_rate_limiter_contract_and_shared_counting(db_url):
     rate_limit_contract(lim)
     other = rate_limit.make("postgres", "test")  # a second process sees the same counts
     assert other.hit("f0_contract:bucket", 3, 60) is False
-    with psycopg.connect(db_url) as c:
-        assert c.execute("SELECT count(*) FROM mb_auth.attempts WHERE bucket = 'f0_contract:budget'").fetchone()[0] == 2
+    from medbridge.saas.db import tx
+
+    with tx("mb_auth") as cur:  # the role that writes the counters reads them back (RLS applies as in production)
+        cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = 'f0_contract:budget'")
+        assert cur.fetchone()["n"] == 2
 
 
 def test_gateway_audit_row_lands_in_the_hash_chained_log_without_content(db_url, owner):
