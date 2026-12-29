@@ -3,7 +3,7 @@
 // emergency guidance first when a warning sign is present, why, how soon, what to do next, documents to carry,
 // questions to ask and verified doctors with Book (a hand-off to Visits filtered to the specialty). Rules only, on
 // the server (medical/guidance.py); the words are not stored. Shown only when GET /auth/options says which_doctor.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button, Checkbox, Chip, InitialsAvatar, LoadingState, Note, Rows } from "../../ds";
 import { BTN } from "../../ds/tokens";
 import { input } from "../../clinical/brand";
@@ -34,7 +34,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [card, setCard] = useState<WdCard | null>(null);
-  const key = useRef<string | null>(null); // one key per form state: a retried send gets the same answer
+  const [key, setKey] = useState<string | null>(null); // one key per form state: a retried send gets the same answer
   useEffect(() => {
     let live = true;
     setOpts(null);
@@ -45,7 +45,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
     };
   }, [api, lang]);
   const change = (f: WdForm) => {
-    key.current = null;
+    setKey(null);
     setErr(null);
     setForm(f);
   };
@@ -53,11 +53,12 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
   const send = async () => {
     setTried(true);
     if (!opts || block || busy || !api.whichDoctor) return;
-    key.current ??= newBookingKey().replace(/^bk-/, "wd-");
+    const k = key ?? newBookingKey().replace(/^bk-/, "wd-");
+    setKey(k);
     setBusy(true);
     setErr(null);
     try {
-      setCard(await api.whichDoctor(pid, toRequest(form, lang), key.current));
+      setCard(await api.whichDoctor(pid, toRequest(form, lang), k));
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -69,7 +70,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
     onBack();
   };
   const again = () => {
-    key.current = null;
+    setKey(null);
     setCard(null);
     setTried(false);
     setForm(EMPTY_FORM);
