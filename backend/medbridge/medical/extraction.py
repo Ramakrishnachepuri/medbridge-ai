@@ -258,8 +258,9 @@ def _measurement(name, value, value_text, unit, ref, status, page, line, test_id
 
 def _unclear_row(line: str, page: int) -> dict | None:
     """A result row whose value cell is unreadable or misread: name, unit and printed range only, no value."""
-    cut = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[\dOolISB]*\d)", line, maxsplit=1)
-    name = cut[0].strip(" .:-|")
+    ph = _PLACEHOLDER.search(line)
+    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d)", line, maxsplit=1)
+    name = re.sub(r"\s*\[[^\]]*\].*$", "", cut[0]).strip(" .:-|")
     if not name or len(re.findall(r"[A-Za-z]", name)) < 2:
         return None
     test = match_test(name)
@@ -405,6 +406,7 @@ def _checked_lab(lv, line: str, page: int) -> dict:
     test = match_test(lv.raw_name)
     tid = _rule_test_id(lv.raw_name, lv.test_id)
     span = _value_span(line)
+    pflag = _printed_flag(line, lv, span)
     why = None
     if span is None or not _token_clean(line, span):
         why = "value characters unclear on the document"
@@ -416,7 +418,7 @@ def _checked_lab(lv, line: str, page: int) -> dict:
         why = "value outside what this test can show; it may be misread"
     elif test is None and tid in EXTRA_PLAUSIBLE and not (EXTRA_PLAUSIBLE[tid][0] <= lv.value <= EXTRA_PLAUSIBLE[tid][1]):
         why = "value outside what this test can show; it may be misread"
-    elif lv.printed_flag in ("H", "L") and lv.flag in ("low", "normal", "high") and {"H": "high", "L": "low"}[lv.printed_flag] != lv.flag:
+    elif pflag in ("H", "L") and lv.flag in ("low", "normal", "high") and {"H": "high", "L": "low"}[pflag] != lv.flag:
         why = "the printed flag does not match the printed range; it may be misread"
     elif lv.ref is not None and re.search(r"[OolISB]", _range_zone(line, span)):
         why = None  # a misread range only loses the flag (below), never the value
@@ -433,9 +435,25 @@ def _checked_lab(lv, line: str, page: int) -> dict:
         status = "unknown"
     unit, unit_note = _printed_unit(line, lv.unit)
     m = _measurement(lv.raw_name, lv.value, lv.value_text, unit, ref, status if unit_note is None else "unknown", page, line, tid, why=unit_note)
-    m["_printed_flag"] = lv.printed_flag
+    m["_printed_flag"] = pflag
     m["_lab_row"] = True
     return m
+
+
+def _printed_flag(line: str, lv, span) -> str | None:
+    """The flag printed on the row (H, L, HIGH, LOW, *), next to the value or at the end of the row."""
+    if lv.printed_flag:
+        return lv.printed_flag
+    if span is None:
+        return None
+    tail = line[span[1] :]
+    if lv.unit:
+        tail = tail.replace(lv.unit, " ", 1)
+    tail = re.sub(r"\[previous[^\]]*\]|\bprev(?:ious)?\.?\s+\d+(?:\.\d+)?", " ", tail, flags=re.I)
+    m = re.search(r"(?<![\w.])(HIGH|LOW|High|Low|H|L|\*)(?![\w.])", tail)
+    if not m:
+        return None
+    return "*" if m.group(1) == "*" else m.group(1)[0].upper()
 
 
 def _printed_unit(line: str, unit: str) -> tuple[str, str | None]:
@@ -497,7 +515,7 @@ def _garbled_row(line: str, page: int) -> dict | None:
     """A line that starts with a known test or measurement name and holds a misread number: no value."""
     if not re.search(r"\d", line) or not misread_number(line):
         return None
-    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[\dOolISB]*\d)", line, maxsplit=1)[0].strip(" .:-|")
+    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d)", line, maxsplit=1)[0].strip(" .:-|")
     if KV_NAMES.match(head):
         return _measurement(head, None, None, "", None, "cannot_determine", page, line, why="value characters unclear on the document")
     if re.match(r"^(?:\d+\)|\d+\.|rx\b|tab\b|cap\b)", line, re.I):
