@@ -9,12 +9,13 @@
 -- top-up or plan payment exists. To discard them on purpose (after an export), run it in one transaction after:
 --   SET LOCAL mb.p5c_down = 'discard';
 -- What it puts back: payments and webhook_events exactly as before 0066 (appointment_id NOT NULL, no purpose or
--- credits, the provider and source checks), family_links without monthly_credit_limit, no cr_* function, none of
--- the eight tables, the b2c_family_free plan, its entitlements and the pricing.manage permission removed, and the
+-- credits, the provider and source checks), family_links without monthly_credit_limit, no cr_* function and no tenants_p5c_base trigger, none of
+-- the eight tables (with their tenant_id columns and forced row level security), the b2c_family_free plan, its entitlements and the pricing.manage permission removed, and the
 -- three ledger rows removed so migrate.py can apply 0064 to 0066 again. Kept on purpose: every audit row and the
 -- in-app notices already sent (fixed words only).
 SET search_path = mb, public;
 
+DROP TRIGGER IF EXISTS tenants_p5c_base ON mb.tenants;
 DROP TRIGGER IF EXISTS credit_entries_zero_sum ON mb.credit_entries;
 DROP TRIGGER IF EXISTS credit_entries_append_only ON mb.credit_entries;
 DROP TRIGGER IF EXISTS credit_journal_append_only ON mb.credit_journal;
@@ -64,7 +65,7 @@ DROP FUNCTION IF EXISTS mb.cr_adm_refund(UUID, TEXT), mb.cr_adm_adjust(UUID, BIG
   mb.cr_adm_plan_set(JSONB), mb.cr_adm_plans(), mb.cr_adm_version_approve(UUID), mb.cr_adm_version_create(JSONB, TEXT), mb.cr_adm_versions(), mb.cr_adm_need(BOOLEAN),
   mb.cr_subscription_set(TEXT, JSONB), mb.cr_subscription_get(), mb.cr_promo_redeem(TEXT), mb.cr_history(INT), mb.cr_balance_json(), mb.cr_refund(UUID, TEXT),
   mb.cr_charge(TEXT, UUID, TEXT), mb.cr_member_used(UUID, UUID), mb.cr_prepare(UUID), mb.cr_account_for(UUID), mb.cr_sub_of(UUID), mb.cr_month_start(), mb.cr_month_end(), mb.cr_live(),
-  mb.cr_config_check(JSONB), mb.cr_int_ok(JSONB, BIGINT, BIGINT);
+  mb.cr_config_check(JSONB), mb.cr_int_ok(JSONB, BIGINT, BIGINT), mb.cr_pilot_config();
 DROP TABLE mb.promo_redemptions, mb.promo_codes, mb.user_subscriptions, mb.pricing_versions;
 ALTER TABLE mb.family_links DROP COLUMN monthly_credit_limit;
 DELETE FROM mb.role_permissions WHERE permission_code = 'pricing.manage';
@@ -76,6 +77,6 @@ DELETE FROM mb.plans WHERE code = 'b2c_family_free';
 DROP FUNCTION IF EXISTS mb.cr_reverse(UUID, TEXT), mb.cr_expire(UUID), mb.cr_spend(UUID, UUID, BIGINT, TEXT), mb.cr_grant(UUID, BIGINT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TEXT),
   mb.cr_balance(UUID), mb.cr_system(TEXT);
 DROP TABLE mb.credit_entries, mb.credit_lots, mb.credit_journal, mb.credit_accounts;
-DROP FUNCTION IF EXISTS mb.cr_lot_guard(), mb.cr_append_only(), mb.cr_zero_sum();
+DROP FUNCTION IF EXISTS mb.cr_lot_guard(), mb.cr_append_only(), mb.cr_zero_sum(), mb.cr_on_platform_tenant(), mb.cr_platform_base();
 
 DELETE FROM mb_meta.schema_migrations WHERE version IN ('migrations/0064_p5c_credits_ledger.sql', 'migrations/0065_p5c_plans_pricing_promos.sql', 'migrations/0066_p5c_payments_purpose.sql');

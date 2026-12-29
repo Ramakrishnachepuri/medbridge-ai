@@ -22,6 +22,7 @@ SET search_path = mb, public;
 -- ---------------------------------------------------------------------
 CREATE TABLE pricing_versions (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   version      INTEGER NOT NULL UNIQUE CHECK (version > 0),
   status       TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'live', 'retired')),
   config       JSONB NOT NULL,
@@ -38,6 +39,7 @@ CREATE UNIQUE INDEX pricing_versions_one_live ON pricing_versions ((true)) WHERE
 
 CREATE TABLE user_subscriptions (
   id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   payer_user_id       UUID NOT NULL REFERENCES users(id),
   kind                TEXT NOT NULL CHECK (kind IN ('individual', 'family')),
   plan_code           TEXT NOT NULL REFERENCES plans(code),
@@ -55,6 +57,7 @@ CREATE UNIQUE INDEX user_subscriptions_one_active ON user_subscriptions (payer_u
 
 CREATE TABLE promo_codes (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   code             TEXT NOT NULL UNIQUE CHECK (code ~ '^[A-Z0-9][A-Z0-9-]{3,31}$'),
   kind             TEXT NOT NULL DEFAULT 'promo' CHECK (kind IN ('promo', 'referral')),
   credits          INTEGER NOT NULL CHECK (credits BETWEEN 1 AND 10000),
@@ -71,6 +74,7 @@ CREATE TABLE promo_codes (
 
 CREATE TABLE promo_redemptions (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   promo_id    UUID NOT NULL REFERENCES promo_codes(id),
   user_id     UUID NOT NULL REFERENCES users(id),
   journal_id  UUID NOT NULL REFERENCES credit_journal(id),
@@ -78,6 +82,7 @@ CREATE TABLE promo_redemptions (
   UNIQUE (promo_id, user_id)
 );
 
+-- tenant_id: platform tenant rows (price lists, plans and promo codes are platform-wide), as in 0064 and 0060.
 ALTER TABLE pricing_versions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pricing_versions FORCE ROW LEVEL SECURITY;
 ALTER TABLE user_subscriptions ENABLE ROW LEVEL SECURITY;
@@ -145,7 +150,9 @@ BEGIN
   RETURN NULL;
 END $$;
 
-INSERT INTO pricing_versions (version, status, config, note, approved_at) VALUES (1, 'live', $json${
+-- The pilot price list (version 1, live). Written by cr_platform_base() (it carries tenant_id = platform_tenant(),
+-- which a fresh database does not have while migrations run; see 0064 section 3); checked here at migration time.
+CREATE OR REPLACE FUNCTION cr_pilot_config() RETURNS JSONB LANGUAGE sql IMMUTABLE AS $f$ SELECT $json${
   "currency": "INR",
   "registration_credits": 50,
   "registration_expiry_days": 365,
@@ -160,10 +167,22 @@ INSERT INTO pricing_versions (version, status, config, note, approved_at) VALUES
             "b2c_family_free": {"kind": "family", "price_paise": 0, "monthly_allowance": 60, "members": 6}},
   "topup_packs": [{"code": "pack_50", "credits": 50, "price_paise": 0}],
   "referral": {"enabled": false, "referrer_credits": 0, "referred_credits": 0}
-}$json$::jsonb, 'Pilot price list (all prices 0)', now());
+}$json$::jsonb $f$;
 
 DO $$ BEGIN
-  IF cr_config_check((SELECT config FROM pricing_versions WHERE version = 1)) IS NOT NULL THEN RAISE EXCEPTION 'the pilot price list is invalid'; END IF;
+  IF cr_config_check(cr_pilot_config()) IS NOT NULL THEN RAISE EXCEPTION 'the pilot price list is invalid'; END IF;
+END $$;
+
+-- 0064's base rows plus the pilot price list (once: version 1 is never written again after a later version exists).
+CREATE OR REPLACE FUNCTION cr_platform_base() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
+BEGIN
+  IF platform_tenant() IS NULL THEN RETURN; END IF;
+  INSERT INTO credit_accounts (kind, system_key)
+    SELECT 'system', k FROM unnest(ARRAY['registration', 'allowance', 'promo', 'referral', 'purchase', 'adjustment', 'usage', 'expiry']) AS k
+  ON CONFLICT DO NOTHING;
+  IF NOT EXISTS (SELECT 1 FROM pricing_versions) THEN
+    INSERT INTO pricing_versions (version, status, config, note, approved_at) VALUES (1, 'live', cr_pilot_config(), 'Pilot price list (all prices 0)', now());
+  END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION cr_live() RETURNS pricing_versions LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
@@ -577,4 +596,6 @@ REVOKE ALL ON FUNCTION cr_config_check(JSONB), cr_live(), cr_sub_of(UUID), cr_ac
 GRANT EXECUTE ON FUNCTION cr_charge(TEXT, UUID, TEXT), cr_refund(UUID, TEXT), cr_balance_json(), cr_history(INT), cr_promo_redeem(TEXT), cr_subscription_get(),
   cr_subscription_set(TEXT, JSONB), cr_adm_versions(), cr_adm_version_create(JSONB, TEXT), cr_adm_version_approve(UUID), cr_adm_plans(), cr_adm_plan_set(JSONB),
   cr_adm_promos(), cr_adm_promo_set(JSONB), cr_adm_adjust(UUID, BIGINT, TEXT, TEXT, INT), cr_adm_refund(UUID, TEXT) TO mb_app;
+REVOKE ALL ON FUNCTION cr_platform_base() FROM PUBLIC;  -- cr_pilot_config() stays callable: fixed pilot values, no data
 SELECT mb_meta.apply_definer_exemptions();
+SELECT cr_platform_base();

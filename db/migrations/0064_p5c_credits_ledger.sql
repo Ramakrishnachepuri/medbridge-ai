@@ -29,6 +29,7 @@ SET search_path = mb, public;
 -- ---------------------------------------------------------------------
 CREATE TABLE credit_accounts (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   kind           TEXT NOT NULL CHECK (kind IN ('user', 'family', 'system')),
   owner_user_id  UUID REFERENCES users(id),
   system_key     TEXT CHECK (system_key IN ('registration', 'allowance', 'promo', 'referral', 'purchase', 'adjustment', 'usage', 'expiry')),
@@ -42,6 +43,7 @@ CREATE UNIQUE INDEX credit_accounts_one_system ON credit_accounts (system_key) W
 
 CREATE TABLE credit_journal (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   idempotency_key  TEXT NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 8 AND 200),
   kind             TEXT NOT NULL CHECK (kind IN ('registration', 'allowance', 'usage', 'refund', 'expiry', 'promo', 'referral', 'purchase', 'adjustment', 'subscription')),
   action           TEXT CHECK (action ~ '^[a-z][a-z_]{1,39}$'),
@@ -57,6 +59,7 @@ CREATE INDEX credit_journal_by_creator ON credit_journal (created_by, created_at
 
 CREATE TABLE credit_lots (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   account_id  UUID NOT NULL REFERENCES credit_accounts(id),
   journal_id  UUID NOT NULL REFERENCES credit_journal(id),
   source      TEXT NOT NULL CHECK (source IN ('registration', 'allowance', 'promo', 'referral', 'purchase', 'adjustment')),
@@ -70,6 +73,7 @@ CREATE INDEX credit_lots_spend ON credit_lots (account_id, expires_at) WHERE rem
 
 CREATE TABLE credit_entries (
   id          BIGSERIAL PRIMARY KEY,
+  tenant_id      UUID NOT NULL DEFAULT platform_tenant() REFERENCES tenants(id),
   journal_id  UUID NOT NULL REFERENCES credit_journal(id),
   account_id  UUID NOT NULL REFERENCES credit_accounts(id),
   amount      BIGINT NOT NULL CHECK (amount <> 0 AND abs(amount) <= 1000000),
@@ -111,6 +115,9 @@ BEGIN
 END $$;
 CREATE TRIGGER credit_lots_guard BEFORE UPDATE OR DELETE ON credit_lots FOR EACH ROW EXECUTE FUNCTION cr_lot_guard();
 
+-- tenant_id: the ledger belongs to the platform tenant (a person's credits follow the person across clinics), like
+-- document_blobs in 0060; every tenant table carries tenant_id and forced RLS (test_schema_rls). No policy for the
+-- API roles: only the SECURITY DEFINER functions below read or write these tables.
 ALTER TABLE credit_accounts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE credit_accounts FORCE ROW LEVEL SECURITY;
 ALTER TABLE credit_journal ENABLE ROW LEVEL SECURITY;
@@ -122,9 +129,6 @@ ALTER TABLE credit_lots FORCE ROW LEVEL SECURITY;
 REVOKE ALL ON credit_accounts, credit_journal, credit_entries, credit_lots FROM PUBLIC;
 REVOKE ALL ON SEQUENCE credit_entries_id_seq FROM PUBLIC;
 
-INSERT INTO credit_accounts (kind, system_key) VALUES
-  ('system', 'registration'), ('system', 'allowance'), ('system', 'promo'), ('system', 'referral'),
-  ('system', 'purchase'), ('system', 'adjustment'), ('system', 'usage'), ('system', 'expiry');
 
 -- ---------------------------------------------------------------------
 -- 2. Ledger primitives (internal: no grant to the API role)
@@ -209,4 +213,28 @@ END $$;
 
 REVOKE ALL ON FUNCTION cr_zero_sum(), cr_append_only(), cr_lot_guard(), cr_system(TEXT), cr_balance(UUID),
   cr_grant(UUID, BIGINT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TEXT), cr_spend(UUID, UUID, BIGINT, TEXT), cr_expire(UUID), cr_reverse(UUID, TEXT) FROM PUBLIC;
+
+-- ---------------------------------------------------------------------
+-- 3. Base rows on the platform tenant
+-- ---------------------------------------------------------------------
+-- The eight system accounts carry tenant_id = platform_tenant() (NOT NULL). A fresh database has no platform tenant
+-- while migrations run (the synthetic seed creates it, and production creates it with scripts/prod/platform-tenant.sql
+-- after the first migrations), so the base rows are written by cr_platform_base(): now, when the platform tenant
+-- exists, and otherwise by the trigger below when the platform tenant row is inserted. Idempotent (ON CONFLICT).
+-- 0065 replaces cr_platform_base() to add the pilot price list.
+CREATE OR REPLACE FUNCTION cr_platform_base() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
+BEGIN
+  IF platform_tenant() IS NULL THEN RETURN; END IF;
+  INSERT INTO credit_accounts (kind, system_key)
+    SELECT 'system', k FROM unnest(ARRAY['registration', 'allowance', 'promo', 'referral', 'purchase', 'adjustment', 'usage', 'expiry']) AS k
+  ON CONFLICT DO NOTHING;
+END $$;
+CREATE OR REPLACE FUNCTION cr_on_platform_tenant() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  PERFORM cr_platform_base();
+  RETURN NULL;
+END $$;
+CREATE TRIGGER tenants_p5c_base AFTER INSERT ON tenants FOR EACH ROW WHEN (NEW.kind = 'platform') EXECUTE FUNCTION cr_on_platform_tenant();
+REVOKE ALL ON FUNCTION cr_platform_base(), cr_on_platform_tenant() FROM PUBLIC;
 SELECT mb_meta.apply_definer_exemptions();
+SELECT cr_platform_base();
