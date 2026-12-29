@@ -34,6 +34,8 @@ from .test_prod_local_auth import _db, prod_db, prod_template  # noqa: F401
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "db" / "migrations" / "0059_p4_3_test_data_deletion.sql"
 DOWN = ROOT / "db" / "rollback" / "0059_p4_3_test_data_deletion.down.sql"
+GAPS_UP = ROOT / "db" / "migrations" / "0070_gaps_owner_lock_deletion_jobs.sql"
+GAPS_DOWN = ROOT / "db" / "rollback" / "0070_gaps_owner_lock_deletion_jobs.down.sql"
 WHY = "removing a synthetic test account"
 ON = {"SAAS_FLAG_ADMIN_DELETION": "on"}
 PREVIEW = "/api/v2/admin/platform/test-data/preview"
@@ -463,6 +465,8 @@ def _shape(conn) -> tuple:
 
 def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db):  # noqa: F811
     with psycopg.connect(prod_db, autocommit=True) as conn:
+        # GAPS: 0070 sits on top of 0059; it is taken off first (its own down script) and put back at the end
+        conn.execute(GAPS_DOWN.read_text())
         up = _shape(conn)
         assert up[0] == 94 and len(up[1]) == 12 and up[2] == 1  # 93 tables at 0058 (backup count), plus admin_account_deletions
         assert conn.execute("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'mb.admin_account_deletions'::regclass").fetchone() == (True, True)
@@ -497,3 +501,6 @@ def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
             conn.execute(DOWN.read_text())
         conn.execute("ROLLBACK")
         assert _shape(conn) == up
+        with conn.transaction():
+            conn.execute(GAPS_UP.read_text())
+        assert conn.execute("SELECT to_regprocedure('mb.account_deletion_policy()') IS NOT NULL").fetchone()[0]

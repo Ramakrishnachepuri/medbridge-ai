@@ -471,7 +471,11 @@ def _shape(conn) -> tuple:
 
 def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db):  # noqa: F811
     with psycopg.connect(prod_db, autocommit=True) as conn:
-        # P4.3: 0059 sits on top of 0058; it is taken off first (its own down script) and put back at the end
+        # P4.3 and GAPS: 0059 and 0070 sit on top of 0058; they are taken off first, newest first (their own down
+        # scripts), and put back at the end, oldest first
+        gaps = ROOT / "db" / "rollback" / "0070_gaps_owner_lock_deletion_jobs.down.sql"
+        if conn.execute("SELECT to_regprocedure('mb.account_deletion_policy()')").fetchone()[0] is not None:
+            conn.execute(gaps.read_text())
         later = ROOT / "db" / "rollback" / "0059_p4_3_test_data_deletion.down.sql"
         if conn.execute("SELECT to_regclass('mb.admin_account_deletions')").fetchone()[0] is not None:
             conn.execute(later.read_text())
@@ -499,3 +503,5 @@ def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
         assert acl == (True, False, False)
         with conn.transaction():
             conn.execute((ROOT / "db" / "migrations" / "0059_p4_3_test_data_deletion.sql").read_text())
+        with conn.transaction():
+            conn.execute((ROOT / "db" / "migrations" / "0070_gaps_owner_lock_deletion_jobs.sql").read_text())
