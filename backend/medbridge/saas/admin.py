@@ -347,15 +347,22 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if len(body.council.strip()) < 2 or len(body.registration_number.strip()) < 2:
             raise Problem(422, "field_required", "Please give your medical council and registration number.")
         with tx("mb_app", db_ctx(c, True)) as cur:
-            inv = run(cur, c, "member.self_doctor", "adm_invite(%s, %s, %s)", (c.p.email, "doctor", "tenant"))
-            acc = run(cur, c, "member.self_doctor", "accept_invitation(%s)", (inv["id"],))
-            cur.execute("SELECT id::text AS id FROM doctors WHERE tenant_id = %s AND user_id = ctx_user()", (c.tenant_id,))
-            row = cur.fetchone()
-            if not row:
-                raise Problem(409, "refused", "That change is not allowed.")
-            prof = json.dumps({"council": body.council.strip(), "registration_number": body.registration_number.strip()})
-            run(cur, c, "member.self_doctor", "adm_doctor_profile(%s, %s::jsonb)", (row["id"], prof))
-            sub = run(cur, c, "member.self_doctor", "adm_doctor_submit(%s)", (row["id"],))
+            try:
+                # one savepoint around every step: tx() commits on a refusal (to keep the denied audit row), so a later
+                # refusal (seat limit, council, registration number in use) must undo the invitation and membership here
+                with cur.connection.transaction():
+                    inv = run(cur, c, "member.self_doctor", "adm_invite(%s, %s, %s)", (c.p.email, "doctor", "tenant"))
+                    acc = run(cur, c, "member.self_doctor", "accept_invitation(%s)", (inv["id"],))
+                    cur.execute("SELECT id::text AS id FROM doctors WHERE tenant_id = %s AND user_id = ctx_user()", (c.tenant_id,))
+                    row = cur.fetchone()
+                    if not row:
+                        raise Problem(409, "refused", "That change is not allowed.")
+                    prof = json.dumps({"council": body.council.strip(), "registration_number": body.registration_number.strip()})
+                    run(cur, c, "member.self_doctor", "adm_doctor_profile(%s, %s::jsonb)", (row["id"], prof))
+                    sub = run(cur, c, "member.self_doctor", "adm_doctor_submit(%s)", (row["id"],))
+            except Problem as e:
+                h.audit(cur, c, "member.self_doctor", "membership", None, outcome="denied", details={"reason": e.code, "status": e.status})
+                raise
             h.audit(cur, c, "member.self_doctor", "doctor", row["id"], details={"membership": str(acc["membership_id"])})
             return {"doctor_id": row["id"], "membership_id": str(acc["membership_id"]), "role": "doctor", "status": sub["status"], "tenant_id": str(acc["tenant_id"])}
 

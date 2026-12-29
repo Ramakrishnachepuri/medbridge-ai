@@ -635,9 +635,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             name = cur.fetchone()["display_name"]
             # P3 (assessment section 6, item 2): the person's own roles paused by their clinic, so the workspace list can
             # say "Paused for this role" instead of the role silently missing. Names only; it opens nothing (memberships
-            # and workspaces above stay active-only, and the server still checks every request).
+            # and workspaces above stay active-only, and the server still checks every request). The clinic's name shows only where
+            # the tenant row is still readable to this person (tenants RLS); otherwise it is empty.
             cur.execute(
-                "SELECT t.name AS tenant_name, m.role_code FROM memberships m JOIN LATERAL (SELECT name FROM tenants WHERE id = m.tenant_id) t ON true"
+                "SELECT coalesce(t.name, '') AS tenant_name, m.role_code FROM memberships m LEFT JOIN LATERAL (SELECT name FROM tenants WHERE id = m.tenant_id) t ON true"
                 " WHERE m.user_id = %s AND m.status = 'suspended' AND m.role_code IN ('patient','family_member','doctor','tenant_admin') ORDER BY 1, 2",
                 (p.user_id,),
             )
