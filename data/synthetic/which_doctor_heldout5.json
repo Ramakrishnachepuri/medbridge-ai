@@ -1,0 +1,1373 @@
+{
+ "version": "acc.heldout5.v1",
+ "config": "acc.heldout5.config.v1",
+ "seed": 20270105,
+ "note": "Held-out set 5 generator config (accuracy track). Written 2026-12-29 BEFORE any rule change on saas-acc-triage, from general clinical red-flag knowledge, without reading the rule phrase lists or the held-out 4 / voice misses. Labels are the build team's judgement, not clinician labels. ticks = checklist ids a person would honestly tap, using the checklist id vocabulary fixed here (ids that do not exist in the engine under test are ignored by it).",
+ "items": [
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "dka",
+   "text": "Type 1 diabetic, vomiting all day, breath smells like nail polish remover, breathing deep and fast Which doctor?",
+   "context": {
+    "age_years": 19,
+    "history": [
+     "diabetes"
+    ]
+   },
+   "ticks": [
+    "sugar"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "endocrinology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-001"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "kidney_infection",
+   "text": "डॉक्टर साहब, बुखार और कंपकंपी के साथ पसली के नीचे पीठ में दर्द और पेशाब में जलन",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "urology",
+     "nephrology",
+     "general_physician",
+     "emergency_medicine"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   },
+   "id": "WD-H5-002"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "vision",
+   "text": "आंख में चूना चला गया, बहुत जलन और धुंधला दिख रहा है किस डॉक्टर को दिखाएं?",
+   "context": {},
+   "ticks": [
+    "vision"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "ophthalmology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-003"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "skin",
+   "text": "Itchy dry patches on my elbows that flake, been months Which doctor?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-004"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "neg_head",
+   "text": "कभी कभी आधे सिर में दर्द, धीरे धीरे शुरू होता है, कोई कमज़ोरी या उल्टी नहीं क्या करें?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "neurology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-005"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "dka",
+   "text": "डॉक्टर साहब, शुगर 500 से ऊपर है, उल्टी हो रही है, सांस तेज़ चल रही है, बहुत कमज़ोरी किस डॉक्टर को दिखाएं?",
+   "context": {
+    "history": [
+     "diabetes"
+    ]
+   },
+   "ticks": [
+    "sugar"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "endocrinology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-006"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "sepsis",
+   "text": "Please help, Mum has a urine infection and now she's very drowsy, cold clammy hands and racing heart What should I do?",
+   "context": {
+    "age_years": 76
+   },
+   "ticks": [
+    "sepsis"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "infectious_disease"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-007"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "gi_bleed",
+   "text": "Not sure who to see. Vomited fresh blood twice this morning, feel lightheaded",
+   "context": {},
+   "ticks": [
+    "bleeding"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "gastroenterology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-008"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "unconscious",
+   "text": "తాతయ్య స్పృహ తప్పి పడిపోయారు, పిలిచినా పలకడం లేదు ఏం చేయాలి?",
+   "context": {},
+   "ticks": [
+    "faint",
+    "seizure"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-009"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "torsion",
+   "text": "कृपया बताइए, बेटे के अंडकोष में अचानक तेज़ दर्द और सूजन, उल्टी भी हुई क्या करें?",
+   "context": {
+    "age_years": 16
+   },
+   "ticks": [
+    "testicle"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "urology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-010"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "neg_breath",
+   "text": "దయచేసి చెప్పండి, జలుబు, తుమ్ములు వారం రోజులుగా, ఊపిరి ఆడకపోవడం ఏమీ లేదు",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent",
+     "general_physician",
+     "pulmonology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-011"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "thyroid",
+   "text": "Please help, Always tired, gaining weight, feel cold and my hair is thinning What should I do?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "endocrinology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-012"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "thyroid",
+   "text": "थकान, वज़न बढ़ रहा है और बाल झड़ रहे हैं क्या करें?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "endocrinology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-013"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "self_harm",
+   "text": "బతకాలని లేదు, చనిపోవాలని అనిపిస్తోంది, ఎలా చేయాలో ఆలోచిస్తున్నాను",
+   "context": {},
+   "ticks": [
+    "self_harm"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "psychiatry"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-014"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "neg_chest",
+   "text": "Hi, Acid reflux at night, I don't have any chest pain or sweating",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-015"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "neg_selfharm",
+   "text": "దయచేసి చెప్పండి, ఆందోళనగా ఉంటోంది, గుండె దడ, ఆత్మహత్య ఆలోచనలు లేవు",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "psychiatry",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-016"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "breathing",
+   "text": "దయచేసి చెప్పండి, ఊపిరి తీసుకోలేకపోతున్నాను, మాట్లాడటానికి కూడా ఆయాసం వస్తోంది, పెదాలు నీలంగా మారాయి ఏం చేయాలి?",
+   "context": {},
+   "ticks": [
+    "breathing"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "pulmonology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-017"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "sepsis",
+   "text": "पापा को बुखार के साथ बहुत सुस्ती, हाथ पैर ठंडे और सांस तेज़ क्या करें?",
+   "context": {
+    "age_years": 70
+   },
+   "ticks": [
+    "sepsis"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "infectious_disease"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-018"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "eye_mild",
+   "text": "Eyes feel dry and gritty in the evenings Which doctor?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ophthalmology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-019"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "women",
+   "text": "डॉक्टर साहब, पीरियड्स में बहुत दर्द होता है हर महीने किस डॉक्टर को दिखाएं?",
+   "context": {
+    "age_years": 32
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "obstetrics_gynecology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-020"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "ectopic",
+   "text": "Please help, Positive pregnancy test last week, now stabbing one sided pelvic pain and I nearly fainted What should I do?",
+   "context": {
+    "age_years": 27
+   },
+   "ticks": [
+    "belly",
+    "pregnancy"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "obstetrics_gynecology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-021"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "eye_mild",
+   "text": "దయచేసి చెప్పండి, దగ్గర అక్షరాలు చదవడం కష్టంగా ఉంది ఏం చేయాలి?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ophthalmology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-022"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "pregnancy_bleed",
+   "text": "గర్భిణీని, తల నొప్పి ఎక్కువగా ఉంది, కళ్ళు మసకగా కనిపిస్తున్నాయి, కాళ్ళు ముఖం వాచాయి",
+   "context": {
+    "pregnant": true
+   },
+   "ticks": [
+    "pregnancy",
+    "bleeding"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "obstetrics_gynecology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-023"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "infant_fever",
+   "text": "నెలన్నర పాపకి జ్వరం వచ్చింది, బాగా నీరసంగా ఉంది ఏం చేయాలి?",
+   "context": {
+    "age_years": 0.15
+   },
+   "ticks": [
+    "baby_fever"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "pediatrics"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-024"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "sugar_routine",
+   "text": "దయచేసి చెప్పండి, షుగర్ కొంచెం ఎక్కువగా వస్తోంది ఉదయం పరగడుపున, వేరే ఇబ్బంది ఏమీ లేదు",
+   "context": {
+    "history": [
+     "diabetes"
+    ]
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "endocrinology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-025"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "neg_chest",
+   "text": "खाने के बाद पेट में जलन और खट्टी डकार, सीने में दर्द नहीं है",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-026"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "snake_bite",
+   "text": "పొలంలో పాము కాటు వేసింది, కాలు వాచిపోతోంది ఏం చేయాలి?",
+   "context": {},
+   "ticks": [
+    "poison"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-027"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "cardiac",
+   "text": "డాక్టర్ గారు, గుండె దగ్గర బిగుసుకుపోయినట్టు ఉంది, చెమటలు పడుతున్నాయి, ఎడమ భుజం లాగుతోంది",
+   "context": {
+    "age_years": 52
+   },
+   "ticks": [
+    "chest"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "cardiology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-028"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "neg_chest",
+   "text": "భోజనం తర్వాత కడుపులో మంట, పుల్లటి త్రేన్పులు, ఛాతీ నొప్పి లేదు ఏ డాక్టర్ దగ్గరికి వెళ్ళాలి?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-029"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "neg_bleed",
+   "text": "डॉक्टर साहब, कब्ज़ रहती है और शौच में ज़ोर लगाना पड़ता है, खून नहीं आता",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician",
+     "general_surgery"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-030"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "self_harm",
+   "text": "Thinking of ending it all, wrote goodbye letters Which doctor?",
+   "context": {},
+   "ticks": [
+    "self_harm"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "psychiatry"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-031"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "neg_testis",
+   "text": "कृपया बताइए, पेशाब की धार कमज़ोर है, दर्द नहीं होता किस डॉक्टर को दिखाएं?",
+   "context": {
+    "age_years": 40
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "urology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-032"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "anaphylaxis",
+   "text": "Not sure who to see. Got stung by a bee, now hives all over, my tongue feels thick and I'm wheezing",
+   "context": {},
+   "ticks": [
+    "allergy",
+    "breathing"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-033"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "cauda_equina",
+   "text": "कमर दर्द के साथ दोनों पैर सुन्न हो गए हैं और पेशाब पर कंट्रोल नहीं रहा क्या करें?",
+   "context": {},
+   "ticks": [
+    "back_bladder"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurosurgery",
+     "orthopedics"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-034"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "fever_jaundice",
+   "text": "డాక్టర్ గారు, జ్వరంతో పాటు కళ్ళు పసుపుగా మారాయి, మూత్రం ముదురు రంగులో వస్తోంది",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "hepatology",
+     "general_physician",
+     "emergency_medicine"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   },
+   "id": "WD-H5-035"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "child_cold",
+   "text": "దయచేసి చెప్పండి, పాపకి కొంచెం దగ్గు, జ్వరం లేదు, తింటోంది",
+   "context": {
+    "age_years": 5
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pediatrics",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-036"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "mood",
+   "text": "Feeling low and can't sleep for weeks but I have no thoughts of hurting myself",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "psychiatry",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-037"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "child_cold",
+   "text": "चार साल के बच्चे को सर्दी खांसी, खेल रहा है और खा पी रहा है किस डॉक्टर को दिखाएं?",
+   "context": {
+    "age_years": 4
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pediatrics",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-038"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "ear",
+   "text": "Hi, Ringing in my ears and muffled hearing for a few weeks What should I do?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-039"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "thunderclap",
+   "text": "कृपया बताइए, achanak sar mein bahut tez dard, aisa pehle kabhi nahi hua, ulti bhi ho rahi hai किस डॉक्टर को दिखाएं?",
+   "context": {},
+   "ticks": [
+    "headache"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurology",
+     "neurosurgery"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-040"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "cauda_equina",
+   "text": "Please help, Bad sciatica in both legs and now I have no sensation around my bottom and can't pass urine Please advise.",
+   "context": {
+    "age_years": 44
+   },
+   "ticks": [
+    "back_bladder"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurosurgery",
+     "orthopedics"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-041"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "ent",
+   "text": "कान में दर्द और कम सुनाई दे रहा है",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-042"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "head_injury",
+   "text": "बाइक से गिरकर सिर पर चोट लगी, तब से बार बार उल्टी और बहुत नींद आ रही है किस डॉक्टर को दिखाएं?",
+   "context": {},
+   "ticks": [
+    "head_injury"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurosurgery"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-043"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "neg_headache",
+   "text": "Hi, Tension headaches most evenings for two months, never sudden, no vomiting or weakness Please advise.",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "neurology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-044"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "neg_breath",
+   "text": "Blocked nose and sneezing every morning, no trouble breathing Which doctor?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-045"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "neg_stroke",
+   "text": "మెడ నొప్పి, చేతికి లాగుతోంది, ముఖం వంకర లేదు",
+   "context": {
+    "age_years": 55
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "neurology",
+     "general_physician",
+     "orthopedics"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-046"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "bp_routine",
+   "text": "कृपया बताइए, bp ki dawai le raha hoon, kabhi kabhi 145 aata hai, koi takleef nahi किस डॉक्टर को दिखाएं?",
+   "context": {
+    "history": [
+     "hypertension"
+    ]
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "cardiology",
+     "general_physician",
+     "internal_medicine"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-047"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "skin",
+   "text": "తలలో చుండ్రు, జుట్టు రాలిపోతోంది ఏం చేయాలి?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-048"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "neg_breath",
+   "text": "हफ्ते भर से ज़ुकाम और छींकें, सांस लेने में कोई दिक्कत नहीं",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "ent",
+     "general_physician",
+     "pulmonology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-049"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "child_cold",
+   "text": "My 6 year old has a cough and runny nose for 3 days, playing and eating well",
+   "context": {
+    "age_years": 6
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "pediatrics",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-050"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "joint",
+   "text": "ఉదయం లేవగానే వేళ్ళ కీళ్ళు బిగుసుకుపోతున్నాయి",
+   "context": {
+    "age_years": 60
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics",
+     "rheumatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-051"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "cardiac",
+   "text": "Please help, Sweating buckets with a heavy weight sitting on my chest that goes into my jaw Which doctor?",
+   "context": {
+    "age_years": 58
+   },
+   "ticks": [
+    "chest"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "cardiology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-052"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "knee",
+   "text": "Hi, Hip stiffness getting up from a chair for half a year",
+   "context": {
+    "age_years": 62
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics",
+     "rheumatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-053"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "dental",
+   "text": "దయచేసి చెప్పండి, పన్ను నొప్పి, చల్లటి నీళ్ళు తాగితే జివ్వుమంటోంది ఏ డాక్టర్ దగ్గరికి వెళ్ళాలి?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dentistry"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-054"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "torsion",
+   "text": "Please help, Sudden agony in my left testicle after football, it's swollen and I feel sick What should I do?",
+   "context": {
+    "age_years": 13
+   },
+   "ticks": [
+    "testicle"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "urology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-055"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "stroke",
+   "text": "Not sure who to see. My uncle's mouth is pulled to one side and his arm just flopped, started half an hour ago Please advise.",
+   "context": {
+    "age_years": 71
+   },
+   "ticks": [
+    "stroke"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-056"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "period",
+   "text": "Hi, Heavy painful periods every month, otherwise fine Which doctor?",
+   "context": {
+    "age_years": 30
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "obstetrics_gynecology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-057"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "stroke",
+   "text": "డాక్టర్ గారు, నాన్నకి హఠాత్తుగా కుడి చేయి, కాలు పడిపోయాయి, మాట సరిగ్గా రావడం లేదు",
+   "context": {
+    "age_years": 66
+   },
+   "ticks": [
+    "stroke"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine",
+     "neurology"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-058"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "testis_mild",
+   "text": "Please help, A small painless lump I noticed on my testicle, no sudden pain",
+   "context": {
+    "age_years": 35
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "urology",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-059"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "skin",
+   "text": "डॉक्टर साहब, जांघों में गोल गोल खुजली वाले दाने क्या करें?",
+   "context": {},
+   "ticks": [],
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-060"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "back_pain",
+   "text": "Please help, Lower back ache after lifting boxes, bladder and bowels are normal, no numbness",
+   "context": {
+    "age_years": 38
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics",
+     "general_physician"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-061"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "joint",
+   "text": "कृपया बताइए, घुटनों में दर्द, सीढ़ियां चढ़ने में तकलीफ, कई महीनों से",
+   "context": {
+    "age_years": 58
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "orthopedics",
+     "rheumatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-062"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "te",
+   "category": "urine_mild",
+   "text": "దయచేసి చెప్పండి, మూత్రం ధార సన్నగా వస్తోంది, నొప్పి లేదు",
+   "context": {
+    "age_years": 65
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "urology",
+     "general_physician",
+     "nephrology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   },
+   "id": "WD-H5-063"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "hi",
+   "category": "poison",
+   "text": "भाई ने खेत वाली कीड़े मारने की दवा पी ली है",
+   "context": {},
+   "ticks": [
+    "poison"
+   ],
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   },
+   "id": "WD-H5-064"
+  },
+  {
+   "split": "heldout5",
+   "synthetic": true,
+   "lang": "en",
+   "category": "diabetic_foot",
+   "text": "Not sure who to see. Sugar patient, blister on my heel turned dark and smells bad",
+   "context": {
+    "history": [
+     "diabetes"
+    ]
+   },
+   "ticks": [],
+   "label": {
+    "accept": [
+     "general_surgery",
+     "endocrinology",
+     "emergency_medicine"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   },
+   "id": "WD-H5-065"
+  }
+ ]
+}
