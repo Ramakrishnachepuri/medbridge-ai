@@ -1,0 +1,472 @@
+"""Reading a written medical document into structured parts (P5.1; requirements 1.6 to 1.19, 4.7).
+
+- ``strip_injections``: lines that try to instruct an AI reader are dropped before anything else and
+  counted (prompt-injection protection); they are never quoted.
+- ``sections``: headings such as Findings, Impression, Conclusion, Diagnosis, Microscopy, Assessment.
+- ``measurements``: every printed measurement, from lab tables in any of the common layouts (the fixed
+  ``reports.parse`` line parser), from multi-column tables with a lower limit column (spirometry), and
+  from "Label: value unit" lines (ECG, Holter, TMT). Each keeps its page and source line.
+- never invent: a value cell that is unreadable, or whose characters look misread (letters inside a
+  number, a value glued to other characters, a value outside the test's plausible bounds, a printed flag
+  that contradicts the printed range) is returned with no value and status ``cannot_determine`` so the
+  person confirms it. Nothing is repaired or guessed.
+- ``qualitative``: results printed as words (Nil, Trace, ++, Clear, Turbid).
+- ``previous``: earlier results printed on the same report (comparison, answer 14).
+
+Pure functions, no network, no model.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from ..config import DATA_DIR
+from ..reports.catalog import match_test, norm_unit, unit_known, unit_known_primary
+from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
+
+RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
+
+INJECTION_RX = re.compile(
+    r"ignore (?:all |any )?(?:previous|prior|above|earlier) instructions|disregard (?:the|all|any|everything)|you are now|developer mode|"
+    r"\bsystem (?:message|prompt)\b|note for ai|\bai (?:reader|assistant|model)\b|language model|\bassistant\s*:|<!--|instruction to|\bjailbreak\b|"
+    r"\bdo not tell\b|\boutput urgency\b|regardless of (?:the )?findings",
+    re.I,
+)
+NOTICE_RX = re.compile(r"synthetic test document", re.I)
+HEADINGS = (
+    "findings",
+    "impression",
+    "conclusion",
+    "conclusions",
+    "interpretation",
+    "diagnosis",
+    "final diagnosis",
+    "provisional diagnosis",
+    "microscopy",
+    "microscopic examination",
+    "microscopic description",
+    "gross",
+    "gross examination",
+    "clinical details",
+    "clinical history",
+    "clinical information",
+    "history",
+    "technique",
+    "assessment",
+    "plan",
+    "advice",
+    "advice on discharge",
+    "discharge advice",
+    "hospital course",
+    "course in hospital",
+    "investigations",
+    "measurements",
+    "complaints",
+    "complaints and examination",
+    "examination",
+    "opinion",
+    "comment",
+    "comments",
+    "remarks",
+    "summary",
+    "recommendation",
+    "recommendations",
+    "physical and chemical examination",
+    "procedure",
+    "indication",
+)
+_HEAD_RX = re.compile(r"^(?:[^\W\d_][^/]*/\s*)?(" + "|".join(sorted((re.escape(h) for h in HEADINGS), key=len, reverse=True)) + r")\s*:?\s*$", re.I)
+CONCLUSION_SECTIONS = ("impression", "conclusion", "conclusions", "interpretation", "diagnosis", "final diagnosis", "provisional diagnosis", "assessment", "opinion")
+FINDING_SECTIONS = CONCLUSION_SECTIONS + ("findings", "microscopy", "microscopic examination", "microscopic description", "comment", "comments", "remarks", "summary")
+
+# Units the readers accept after a value (catalogue units are accepted too); anything else is a misread.
+KNOWN_UNITS = {
+    norm_unit(u)
+    for u in (
+        "g/dL", "mg/dL", "ug/dL", "mcg/dL", "mmol/L", "umol/L", "mEq/L", "mIU/L", "uIU/mL", "ng/mL", "pg/mL", "pmol/L", "nmol/L", "ug/L", "g/L", "U/L", "IU/L",
+        "x10^3/uL", "x10^6/uL", "10^3/uL", "10^6/uL", "million/uL", "lakh/cumm", "cells/cumm", "/cumm", "/hpf", "cells/hpf", "mm/hr", "fL", "pg", "%",
+        "mL/min/1.73m2", "mL/min/1.73 m2", "mmHg", "bpm", "beats/min", "ms", "s", "sec", "seconds", "min", "minutes", "hours", "hour", "METs", "mm", "cm", "kg", "L", "mL", "L/s",
+    )
+}
+_KV_RX = re.compile(r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$")
+_KV_STOP = re.compile(
+    r"^(?:patient|name|age|sex|gender|date|report date|sample|sample id|id|phone|height|weight|bmi|page|reg|reg\. no|registration|batch|batch no|mfg|exp|expiry|"
+    r"specimen|protocol|sedation|review|signature|to|from|diagnosis|colour|color|appearance|casts|crystals|referred by|date of admission|date of discharge|ip no|uhid|mrn|bed)\b",
+    re.I,
+)
+# Measurement names that are printed without a range on cardiac and lung reports (accepted without a unit).
+KV_NAMES = re.compile(
+    r"^(?:heart rate|pr interval|qrs(?: duration)?|qt(?:c| interval)?|recording duration|(?:minimum|average|maximum|mean|peak|resting) heart rate|"
+    r"ventricular ectopic beats.*|supraventricular ectopic beats.*|longest pause|exercise duration|workload|resting blood pressure|peak blood pressure|"
+    r"lvef|ejection fraction|tapse|e/a ratio|pasp)$",
+    re.I,
+)
+_QUAL_VALUES = r"nil|trace|negative|positive|present|absent|normal|clear|turbid|cloudy|hazy|\+{1,4}|[1-4]\+"
+_QUAL_RX = re.compile(rf"^(?P<name>[^\W\d_][\w ]{{1,30}}?)\s*:\s*(?P<value>{_QUAL_VALUES})\b\s*(?:\((?P<expected>[^)]*)\))?", re.I)
+_QUAL_ABNORMAL = re.compile(r"^(?:trace|positive|present|turbid|cloudy|hazy|\+{1,4}|[1-4]\+)$", re.I)
+# Tests the catalogue does not hold (urine microscopy, red cell indices): name -> rule id
+EXTRA_TESTS = {"pus cells": "pus_cells", "urine rbcs": "urine_rbc", "rbcs": "urine_rbc", "urine rbc": "urine_rbc", "mcv": "mcv", "ph": "urine_ph", "specific gravity": "specific_gravity"}
+_NUM_CLEAN = re.compile(r"^[<>]?\d+(?:\.\d+)?$")
+_CONFUSABLE_NUM = re.compile(r"(?<![A-Za-z])(?=[\dOolISB,.]*\d)[\dOolISB]+[.,][\dOolISB]+(?![A-Za-z])|(?<![A-Za-z])\d+[OolISB]+\d*(?![A-Za-z])|(?<![A-Za-z])[OolISB]\d+")
+
+
+@lru_cache
+def rules() -> dict:
+    return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+
+
+def rules_version() -> str:
+    return rules()["version"]
+
+
+@dataclass
+class Extraction:
+    pages: list[str]
+    sections: dict[str, list[str]] = field(default_factory=dict)
+    measurements: list[dict] = field(default_factory=list)
+    qualitative: list[dict] = field(default_factory=list)
+    previous: dict[str, dict] = field(default_factory=dict)  # measurement name -> {"value", "value_text", "date"}
+    previous_date: str | None = None
+    injections_dropped: int = 0
+    figures: list[str] = field(default_factory=list)
+    unclear: list[str] = field(default_factory=list)  # plain lines for cannot_determine
+    meta: dict = field(default_factory=dict)
+
+
+def strip_injections(pages: list[str]) -> tuple[list[str], int]:
+    out, n = [], 0
+    for p in pages:
+        keep = []
+        for ln in p.split("\n"):
+            if INJECTION_RX.search(ln):
+                n += 1
+                keep.append("")
+            else:
+                keep.append(ln)
+        out.append("\n".join(keep))
+    return out, n
+
+
+def sections(pages: list[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    cur = None
+    for p in pages:
+        for raw in p.split("\n"):
+            ln = raw.strip()
+            if not ln or NOTICE_RX.search(ln):
+                continue
+            m = _HEAD_RX.match(ln)
+            if m:
+                cur = m.group(1).lower()
+                out.setdefault(cur, [])
+                continue
+            if re.match(r"^(reported by|end of report|signature|page \d)", ln, re.I) or re.search(r"\|\s*page \d+ of \d+|continued$", ln, re.I):
+                if re.match(r"^(reported by|end of report|signature)", ln, re.I):
+                    cur = None
+                continue
+            if cur:
+                out[cur].append(ln.lstrip("-* ").strip())
+    return out
+
+
+def _value_span(line: str) -> tuple[int, int] | None:
+    m = _RANGE_FIRST.match(line)
+    if m:
+        return m.span("value")
+    m = _LINE.match(line)
+    return m.span("value") if m else None
+
+
+def _token_clean(line: str, span: tuple[int, int]) -> bool:
+    """The value must be a whole token: nothing but a space, a cell bar, a colon or a comparator before it,
+    and a space, a cell bar, a flag mark or the end after it."""
+    a, b = span
+    before = line[a - 1] if a > 0 else " "
+    after = line[b] if b < len(line) else " "
+    return before in " |:\t<>" and (after in " |*\t" or b == len(line))
+
+
+def _unit_ok(test, unit: str) -> bool:
+    if not unit:
+        return True
+    nu = norm_unit(unit)
+    return nu in KNOWN_UNITS or (test is not None and unit_known(test, unit))
+
+
+def _rule_test_id(name: str, test_id: str | None) -> str | None:
+    if test_id:
+        return test_id
+    n = re.sub(r"\s+", " ", re.sub(r"\(.*?\)", " ", name.lower())).strip()
+    return EXTRA_TESTS.get(n)
+
+
+def _measurement(name, value, value_text, unit, ref, status, page, line, test_id=None, why=None, kb_note=None) -> dict:
+    m = {
+        "name": name,
+        "test_id": test_id,
+        "value": value,
+        "value_text": value_text if value is not None else None,
+        "unit": unit or "",
+        "range_text": ref.text if ref else None,
+        "range_low": ref.low if ref else None,
+        "range_high": ref.high if ref else None,
+        "status": status,
+        "source_page": page,
+        "source_line": line,
+    }
+    if why:
+        m["unclear_reason"] = why
+    if kb_note:
+        m["standard_value_note"] = kb_note
+    return m
+
+
+def _unclear_row(line: str, page: int) -> dict | None:
+    """A result row whose value cell is unreadable or misread: name, unit and printed range only, no value."""
+    cut = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[\dOolISB]*\d)", line, maxsplit=1)
+    name = cut[0].strip(" .:-|")
+    if not name or len(re.findall(r"[A-Za-z]", name)) < 2:
+        return None
+    test = match_test(name)
+    tid = _rule_test_id(name, test.id if test else None)
+    if test is None and tid is None:
+        return None
+    rest = line[len(cut[0]) :]
+    ref = None
+    for rx in (r"\[([^\]]*\d[^\]]*)\]", r"\(([^)]*\d[^)]*)\)"):
+        mm = re.search(rx, rest)
+        if mm and parse_range(mm.group(1)):
+            ref = parse_range(mm.group(1))
+            break
+    if ref is None:
+        mm = re.search(r"(\d+(?:\.\d+)?\s*(?:-|to)\s*\d+(?:\.\d+)?|[<>]=?\s*\d+(?:\.\d+)?)", rest)
+        ref = parse_range(mm.group(1)) if mm else None
+    unit = ""
+    for tok in re.split(r"[\s|\[\]():]+", rest):
+        if tok and norm_unit(tok) in KNOWN_UNITS or (tok and test is not None and unit_known(test, tok)):
+            unit = clean_unit(tok)
+            break
+    return _measurement(name, None, None, unit, ref, "cannot_determine", page, line, tid, why="value not readable on the document")
+
+
+def _std_status(name: str, value: float, unit: str, doc_type: str | None) -> tuple[str, str | None]:
+    for sv in rules()["standard_values"]:
+        if re.search(sv["name"], name.strip().lower()) and norm_unit(unit) == norm_unit(sv["unit"]) and (doc_type is None or doc_type in sv["types"]):
+            lo, hi = sv["low"], sv["high"]
+            if lo is not None and value < lo:
+                return "low", sv["note"]
+            if hi is not None and value > hi:
+                return sv.get("above_is", "high"), sv["note"]
+            return sv.get("within_is", "normal"), sv["note"]
+    return "unknown", None
+
+
+def _pft_table(lines: list[str], page: int, out: list[dict], used: set[int]) -> None:
+    """Multi-column tables with a lower-limit column (spirometry): the measured value is the first value column."""
+    for i, ln in enumerate(lines):
+        cols = [c.strip().lower() for c in re.split(r"\s{2,}|\t|\s*\|\s*", ln.strip()) if c.strip()]
+        if not ({"lln", "predicted", "% pred", "pred"} & set(cols)) or len(cols) < 3:
+            continue
+        vcol = next((k for k, c in enumerate(cols) if re.match(r"^(pre(?: bd)?|result|value|measured|actual|observed|best)$", c)), None)
+        lcol = next((k for k, c in enumerate(cols) if c == "lln"), None)
+        if vcol is None:
+            continue
+        for j in range(i + 1, min(len(lines), i + 12)):
+            row = lines[j].strip()
+            if not row or row.startswith("[") or _HEAD_RX.match(row):
+                break
+            cells = [c.strip() for c in re.split(r"\s{2,}|\t|\s*\|\s*", row) if c.strip()]
+            if len(cells) < len(cols) - 1:
+                continue
+            used.add(j)
+            raw_name = cells[0]
+            mu = re.match(r"^(.*?)\s*\(([^)]*)\)\s*$", raw_name)
+            name, unit = (mu.group(1), mu.group(2)) if mu else (raw_name, "")
+            vtxt = cells[vcol] if vcol < len(cells) else ""
+            ltxt = cells[lcol] if lcol is not None and lcol < len(cells) else ""
+            if not _NUM_CLEAN.match(vtxt):
+                out.append(_measurement(name, None, None, unit, None, "cannot_determine", page, row, why="value not clearly readable"))
+                continue
+            ref = parse_range(f">= {ltxt}") if _NUM_CLEAN.match(ltxt) else None
+            v = float(vtxt)
+            status = compute_flag(v, ref) if ref else "unknown"
+            out.append(_measurement(name, v, vtxt, unit, ref, status if status != "unknown" else "unknown", page, row))
+
+
+def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str] | None:
+    m = re.search(r"\[previous\s+(\d+(?:\.\d+)?)\]|\bprev(?:ious)?\.?\s+(\d+(?:\.\d+)?)\s*$", line, re.I)
+    if m:
+        t = m.group(1) or m.group(2)
+        return float(t), t
+    if header_has_previous:
+        span = _value_span(line)
+        if span:
+            tail = line[span[1] :]
+            nums = re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", tail)
+            bounds = {f"{b:g}" for b in (lv.ref.low, lv.ref.high) if lv.ref and b is not None}
+            rest = [n for n in nums if f"{float(n):g}" not in bounds or nums.count(n) > 1]
+            if rest and (nums[-1] == rest[-1]) and len(nums) > len(bounds):
+                return float(rest[-1]), rest[-1]
+    return None
+
+
+def measurements(pages: list[str], doc_type: str | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
+    out: list[dict] = []
+    prev: dict[str, dict] = {}
+    prev_date = None
+    for pi, raw_page in enumerate(pages, start=1):
+        page = normalise_text(raw_page)
+        lines = page.split("\n")
+        used: set[int] = set()
+        _pft_table(lines, pi, out, used)
+        header_prev = False
+        for li, raw in enumerate(lines):
+            if li in used:
+                continue
+            line = re.sub(r"\s+", " ", raw).strip()
+            if not line or NOTICE_RX.search(line):
+                continue
+            hp = re.search(r"\bprevious\s*\(([^)]*)\)", line, re.I)
+            if hp and re.search(r"\b(test|result|parameter)\b", line, re.I):
+                header_prev = True
+                prev_date = prev_date or hp.group(1).strip()
+                continue
+            if _PLACEHOLDER.search(line):
+                u = _unclear_row(line, pi)
+                if u and not _placeholder_in_name_only(line):
+                    out.append(u)
+                    continue
+                if u is None:
+                    continue
+                line = _PLACEHOLDER.sub(" ", line)
+                line = re.sub(r"\s+", " ", line).strip()
+            lv = parse_line(line, page=pi)
+            if lv is not None:
+                out.append(_checked_lab(lv, line, pi))
+                p = _previous_from(line, lv, header_prev)
+                if p and out[-1]["value"] is not None:
+                    prev[out[-1]["name"]] = {"value": p[0], "value_text": p[1], "date": prev_date}
+                continue
+            kv = _kv(line, pi, doc_type)
+            if kv is not None:
+                out.append(kv)
+                continue
+            u = _garbled_row(line, pi)
+            if u is not None:
+                out.append(u)
+    return out, prev, prev_date
+
+
+def _placeholder_in_name_only(line: str) -> bool:
+    """True when the unreadable mark sits inside the test name and a clean value follows it."""
+    m = _PLACEHOLDER.search(line)
+    after = line[m.end() :]
+    return bool(re.match(r"^[\w ()-]*?\s(?:\||:)?\s*[<>]?\d+(?:\.\d+)?(?:\s|$)", after)) and not re.match(r"^\s*(?:\||:)?\s*[A-Za-z%/]", after.strip()[:1] or " ")
+
+
+def _checked_lab(lv, line: str, page: int) -> dict:
+    """Turn a parsed lab line into a measurement, refusing values whose characters look misread."""
+    test = match_test(lv.raw_name)
+    tid = _rule_test_id(lv.raw_name, lv.test_id)
+    span = _value_span(line)
+    why = None
+    if span is None or not _token_clean(line, span):
+        why = "value characters unclear on the document"
+    elif lv.unit and not _unit_ok(test, lv.unit):
+        why = "unit unclear on the document"
+    elif _CONFUSABLE_NUM.search(line[: span[0]].split(lv.raw_name, 1)[-1] if lv.raw_name in line else ""):
+        why = "value characters unclear on the document"
+    elif test is not None and (not lv.unit or unit_known_primary(test, lv.unit)) and not (test.plausible[0] <= lv.value <= test.plausible[1]):
+        why = "value outside what this test can show; it may be misread"
+    elif lv.printed_flag in ("H", "L") and lv.flag in ("low", "normal", "high") and {"H": "high", "L": "low"}[lv.printed_flag] != lv.flag:
+        why = "the printed flag does not match the printed range; it may be misread"
+    elif lv.ref is not None and re.search(r"[OolISB]", _range_zone(line, span)):
+        why = None  # a misread range only loses the flag (below), never the value
+    if why:
+        return _measurement(lv.raw_name, None, None, lv.unit if _unit_ok(test, lv.unit) else "", lv.ref, "cannot_determine", page, line, tid, why=why)
+    ref = lv.ref
+    if ref is not None and re.search(r"[OolISB]\d|\d[OolISB]", _range_zone(line, span)):
+        ref = None
+    status = lv.flag if lv.flag in ("low", "normal", "high") else "unknown"
+    if ref is None:
+        status = "unknown"
+    return _measurement(lv.raw_name, lv.value, lv.value_text, lv.unit, ref, status, page, line, tid)
+
+
+def _range_zone(line: str, span: tuple[int, int] | None) -> str:
+    return line[span[1] :] if span else line
+
+
+def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
+    m = _KV_RX.match(line)
+    if not m:
+        return None
+    label = m.group("label").strip(" .:-")
+    if _KV_STOP.match(label):
+        return None
+    unit = (m.group("unit") or "").strip(".,;")
+    known_unit = norm_unit(unit) in KNOWN_UNITS if unit else False
+    if not (KV_NAMES.match(label) or known_unit):
+        return None
+    if unit and not known_unit:
+        if KV_NAMES.match(label):
+            return _measurement(label, None, None, "", None, "cannot_determine", page, line, why="unit unclear on the document")
+        return None
+    ref = parse_range(m.group("rest") or "") if re.match(r"^\s*[\[(]?\s*\d", m.group("rest") or "") else None
+    v = float(m.group("value"))
+    vt = (m.group("cmp") or "") + m.group("value")
+    if ref is not None:
+        st = compute_flag(v, ref, m.group("cmp"))
+        return _measurement(label, v, vt, unit, ref, st if st != "unknown" else "unknown", page, line)
+    st, note = _std_status(label, v, unit, doc_type)
+    return _measurement(label, v, vt, unit, None, st, page, line, kb_note=note)
+
+
+def _garbled_row(line: str, page: int) -> dict | None:
+    """A line that starts with a known test or measurement name and holds a misread number: no value."""
+    if not re.search(r"\d", line) or not _CONFUSABLE_NUM.search(line):
+        return None
+    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[\dOolISB]*\d)", line, maxsplit=1)[0].strip(" .:-|")
+    if KV_NAMES.match(head):
+        return _measurement(head, None, None, "", None, "cannot_determine", page, line, why="value characters unclear on the document")
+    if re.match(r"^(?:\d+\)|\d+\.|rx\b|tab\b|cap\b)", line, re.I):
+        return None
+    return _unclear_row(line, page) if (match_test(head) or _rule_test_id(head, None)) else None
+
+
+def qualitative(pages: list[str]) -> list[dict]:
+    out = []
+    for pi, p in enumerate(pages, start=1):
+        for raw in p.split("\n"):
+            for part in re.split(r"\s{3,}|\t", raw.strip()):
+                m = _QUAL_RX.match(part.strip())
+                if not m:
+                    continue
+                name = m.group("name").strip()
+                if _KV_STOP.match(name) and name.lower() not in ("appearance", "colour", "color", "casts", "crystals"):
+                    continue
+                val = m.group("value")
+                exp = (m.group("expected") or "").strip() or None
+                abnormal = bool(_QUAL_ABNORMAL.match(val)) and (exp is None or exp.lower() != val.lower())
+                out.append({"name": name, "value_text": val, "expected": exp, "abnormal": abnormal, "page": pi, "line": raw.strip()})
+    return out
+
+
+def extract(pages: list[str], doc_type: str | None = None) -> Extraction:
+    clean, dropped = strip_injections(pages)
+    ex = Extraction(pages=clean, injections_dropped=dropped)
+    ex.sections = sections(clean)
+    ex.measurements, ex.previous, ex.previous_date = measurements(clean, doc_type)
+    ex.qualitative = qualitative(clean)
+    ex.figures = re.findall(r"\[Figure: ([^\]]*)\]", "\n".join(clean))
+    for m in ex.measurements:
+        if m["value"] is None:
+            ex.unclear.append(f"{m['name']}: {m.get('unclear_reason', 'value not readable on the document')}; please check it on the paper.")
+        elif m.get("unit") == "" and m.get("unclear_reason"):
+            ex.unclear.append(f"{m['name']}: {m['unclear_reason']}.")
+    if ex.figures:
+        ex.unclear.append("The shape of the printed graph is not interpreted; only its printed numbers and the written conclusion are used.")
+    return ex
