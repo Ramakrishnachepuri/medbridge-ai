@@ -39,6 +39,7 @@ COLUMNS = (
     "scribe_transcripts.segments_enc",
     "onboarding_documents.body_enc",  # M13 0055: an applicant's supporting file, bound to "<owner id>/<document id>"
     "document_analyses.result_enc",  # P5.1 0061: the 14-answer result of a document analysis, bound to the patient
+    "guidance_sessions.summary_enc",  # P5.V 0069: the consented voice consultation summary, bound to the patient
 )
 
 

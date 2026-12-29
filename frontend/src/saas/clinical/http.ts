@@ -3,7 +3,7 @@
 import type { HttpClient } from "../http";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
 import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, Soap, TimelineItem, Transcript } from "./types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, Soap, TimelineItem, Transcript, VoiceSummaryItem } from "./types";
 
 const e = encodeURIComponent;
 export class HttpClinical implements ClinicalApi {
@@ -37,6 +37,16 @@ export class HttpClinical implements ClinicalApi {
   }
   async record(t: string, pid: string) {
     return normalizeRecord(await this.h.request<PatientRecord>("GET", `/doctor/patients/${e(pid)}/record`, undefined, t));
+  }
+  // P5.V (6.9): the doctor routes exist only with SAAS_FLAG_VOICE_ASSISTANT on, which GET /auth/options reports (no 404 probe)
+  async voiceSummaries(t: string, pid: string) {
+    const o = await this.h.request<{ voice_assistant?: boolean }>("GET", "/auth/options").catch(() => null);
+    if (o?.voice_assistant !== true) return null;
+    const r = await this.h.request<{ items: VoiceSummaryItem[] }>("GET", `/doctor/patients/${e(pid)}/voice-summaries`, undefined, t);
+    return Array.isArray(r.items) ? r.items : [];
+  }
+  voiceSummary(t: string, pid: string, sid: string) {
+    return this.h.request<{ id: string; text: string; summary_consent_at: string | null; language: string }>("GET", `/doctor/patients/${e(pid)}/voice-summaries/${e(sid)}`, undefined, t);
   }
   async openEncounter(t: string, pid: string, mode: string, appt?: string | null) {
     return (await this.h.request<{ id: string }>("POST", "/encounters", { patient_id: pid, mode, appointment_id: appt ?? null }, t)).id;

@@ -1,5 +1,7 @@
-// M10 Phase 2b, p-home (owner decision O1): six tiles that each open one task, then three short rows:
-// the next visit, the newest report and today's medicines. Everything shown is read from the person's own
+// M10 Phase 2b, p-home (owner decision O1), P5.3 (8.1, 8.2): the ten modules in the owner's order (modules.ts), each
+// shown only when it is served, then three short rows: the next visit, the newest report and today's medicines. The
+// Ask MedBridge and My family tiles are gone: Ask is a menu item and Family opens from Profile, so a tile for either
+// was a second way to the same place (owner s2: no duplicate navigation). A Larger text switch sits above the modules. Everything shown is read from the person's own
 // records; a new account shows the empty lines, never sample data.
 import { useContext, useEffect, useState } from "react";
 import { InitialsAvatar, Note, Row, SectionHeader, SummaryRow, Tile, Tiles } from "../../ds";
@@ -16,13 +18,39 @@ import { errText } from "../hooks";
 import { latestReport, medicinesToday } from "./logic";
 import { Screen } from "./ui";
 import { vt } from "./text";
+import { type ModuleId, moduleLabel, visibleModules } from "./modules";
+import { LargeTextSwitch } from "../../shell/largeText";
 
-export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void }) {
+export interface HomeModuleHooks {
+  /** P5.4: Upload Prescription is served. */
+  prescription?: boolean;
+  /** P5.4: Scan Medicine is served. */
+  scanMedicine?: boolean;
+  /** MD: Message a Doctor is served (the same prop name as on saas-mad). */
+  messaging?: boolean;
+  /** P5.C: My Credits and Subscription is served (the same prop name as on saas-p5-c). */
+  credits?: boolean;
+  /** Opens a module whose screen lives on another branch (wired at integration). */
+  onOpen?: (id: ModuleId) => void;
+}
+
+export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = false, scanMedicine = false, messaging = false, credits = false, onOpen }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void } & HomeModuleHooks) {
   const restore = useContext(RestoreCtx);
   const [h, setH] = useState<PatientHome | null>(null);
   const [rec, setRec] = useState<Records | null>(null);
   const [meds, setMeds] = useState<MedicineRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // P5.2: the Which Doctor tile only when the server offers it (GET /auth/options which_doctor); never a 404 probe
+  const [wd, setWd] = useState(false);
+  const [va, setVa] = useState(false); // P5.V: the Voice Health Assistant tile, the same way (auth/options voice_assistant)
+  useEffect(() => {
+    let live = true;
+    api.whichDoctorAvailable?.().then((on) => live && setWd(on), () => undefined);
+    api.voiceAvailable?.().then((on) => live && setVa(on), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
   useEffect(() => {
     let live = true;
     setErr(null);
@@ -39,15 +67,29 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
   const n = h?.next_appointment ?? null;
   const last = latestReport(rec?.reports ?? null);
   const today = meds ? medicinesToday(meds) : null;
+  const go: Record<ModuleId, () => void> = {
+    upload_report: () => onNav("records", "upload"),
+    upload_prescription: () => onOpen?.("upload_prescription"),
+    scan_medicine: () => onOpen?.("scan_medicine"),
+    records: () => onNav("records"),
+    which_doctor: () => onNav("home", "which-doctor"),
+    voice: () => onNav("home", "voice"),
+    messages: () => onOpen?.("messages"),
+    medicines: () => onNav("records", "medicines"),
+    book: () => onNav("bookings", "book"),
+    credits: () => onOpen?.("credits"),
+  };
+  // a module on another branch shows only with its hook on and a way to open it, so a tile never does nothing
+  const shown = visibleModules({ which_doctor: wd, voice: va, upload_prescription: prescription && !!onOpen, scan_medicine: scanMedicine && !!onOpen, messages: messaging && !!onOpen, credits: credits && !!onOpen });
   const tiles = (
-    <Tiles testId="pa-tiles">
-      <Tile icon="steth" label={vt(lang, "tileBook")} onClick={() => onNav("bookings", "book")} testId="pa-quick-book" />
-      <Tile icon="upload" label={vt(lang, "tileUpload")} onClick={() => onNav("records", "upload")} testId="pa-quick-report" />
-      <Tile icon="chat" label={vt(lang, "tileAsk")} onClick={() => onNav("ask")} testId="pa-tile-ask" />
-      <Tile icon="pill" label={vt(lang, "tileMeds")} onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />
-      <Tile icon="folderheart" label={vt(lang, "tileRecords")} onClick={() => onNav("records")} testId="pa-tile-records" />
-      <Tile icon="users" label={vt(lang, "tileFamily")} onClick={() => onNav("sharing")} testId="pa-quick-share" />
-    </Tiles>
+    <>
+      <div className="mb-3">
+        <LargeTextSwitch lang={lang} testId="pa-large-text" />
+      </div>
+      <Tiles testId="pa-tiles">
+        {shown.map((m) => <Tile key={m.id} icon={m.icon} label={moduleLabel(m, lang)} onClick={go[m.id]} testId={m.testId} />)}
+      </Tiles>
+    </>
   );
   return (
     <Screen title={greeting(lang, first, now, deviceZone())} lead={vt(lang, "helloLead")} lang={lang} testId="pa-home">
