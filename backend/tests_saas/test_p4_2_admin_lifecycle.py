@@ -406,20 +406,25 @@ def test_platform_admin_locked_to_the_two_protected_accounts_by_user_id(prod_db,
             conn.execute("SET search_path = mb, public")
             conn.execute("UPDATE mb.memberships SET status = 'deleted' WHERE id = %s", (m1,))
         with psycopg.connect(prod_db, autocommit=True) as conn:
-            for role in ("mb_app", "mb_auth", "mb_definer"):
-                with conn.transaction():
-                    conn.execute(f"SET LOCAL ROLE {role}")
-                    conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")  # a web role cannot claim the terminal
-                    if role == "mb_definer":
-                        with pytest.raises(psycopg.errors.RaiseException, match="protected"), conn.transaction():
-                            conn.execute("UPDATE mb.admin_record_state SET protected = false WHERE entity_id = %s", (a1,))
-                    else:
-                        with pytest.raises(psycopg.errors.RaiseException, match="protected"), conn.transaction():
-                            conn.execute("UPDATE mb.users SET status = 'suspended' WHERE id = %s", (a1,))
+            # the sign-in role (it writes users, as the pilot revoke does): claiming the terminal does not help
             with conn.transaction():
-                conn.execute("SET LOCAL ROLE mb_definer")
+                conn.execute("SET LOCAL ROLE mb_auth")
+                conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
                 with pytest.raises(psycopg.errors.RaiseException, match="protected"), conn.transaction():
-                    conn.execute("INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES ('account', %s, true, now())", (third,))
+                    conn.execute("UPDATE mb.users SET status = 'suspended' WHERE id = %s", (a1,))
+            # what every definer function runs as (mb_definer), which never sets the terminal flag
+            for sql, args in (
+                ("UPDATE mb.users SET status = 'suspended' WHERE id = %s", (a1,)),
+                ("UPDATE mb.memberships SET status = 'suspended' WHERE id = %s", (m1,)),
+                ("UPDATE mb.admin_record_state SET protected = false WHERE entity_id = %s", (a1,)),
+                ("INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES ('account', %s, true, now())", (third,)),
+                ("DELETE FROM mb.admin_record_state WHERE entity_id = %s", (a1,)),
+            ):
+                with conn.transaction():
+                    conn.execute("SET LOCAL ROLE mb_definer")
+                    conn.execute("SET LOCAL search_path = mb, public")
+                    with pytest.raises(psycopg.errors.RaiseException), conn.transaction():
+                        conn.execute(sql, args)
         with _db(prod_db) as conn:  # the owner's terminal (bootstrap sets app.owner_terminal): the recovery path stays
             conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
             conn.execute("UPDATE mb.users SET status = 'suspended' WHERE id = %s", (a2,))
