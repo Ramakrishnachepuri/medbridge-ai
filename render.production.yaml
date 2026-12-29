@@ -215,6 +215,10 @@ services:
       # (Resend Free: 100 a day, 3,000 a month); the three numbers are owner-set (sync: false).
       - key: SAAS_FLAG_EMAIL_CODE_SIGNIN
         value: "off"
+      # P5.4 (owner F0/P5 approval 2026-12-28, OFF): reading prescriptions and medicine packs into items the person
+      # confirms. Pinned off; on only after pharmacist review of the medicine information and an owner decision.
+      - key: SAAS_FLAG_MEDICINE_READS
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE
