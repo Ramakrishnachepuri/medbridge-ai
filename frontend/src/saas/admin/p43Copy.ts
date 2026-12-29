@@ -71,7 +71,9 @@ export const P43 = Object.freeze({
   sweepDone: "Retention sweep done: {n} records erased.",
 });
 
-type P43Text = typeof P43;
+// Object.freeze keeps the English strings as literal types; the Telugu and Hindi tables need the same keys with any string.
+type Words<T> = { readonly [K in keyof T]: T[K] extends string ? string : Words<T[K]> };
+type P43Text = Words<typeof P43>;
 
 const P43_TE: P43Text = Object.freeze({
   testTag: "పరీక్ష",
