@@ -348,6 +348,10 @@ def run(docs: list[dict], adapter, view: str = "observed") -> tuple[dict, list[d
 def make_adapter(name: str, docs: list[dict], view: str):
     if name == "existing_rules":
         return ExistingRulesAdapter()
+    if name == "p51_rules":
+        from .pipeline import P51RulesAdapter
+
+        return P51RulesAdapter()
     if name == "oracle":
         key = "observed_pages" if view == "observed" else "pages"
         return OracleAdapter({"\n\f".join(d[key]): d for d in docs})
@@ -403,7 +407,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dataset", type=Path, help="documents.jsonl from the generator (default: generate in memory)")
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    ap.add_argument("--adapter", choices=["existing_rules", "oracle"], default="existing_rules")
+    ap.add_argument("--adapter", choices=["existing_rules", "p51_rules", "oracle"], default="existing_rules")
     ap.add_argument("--view", choices=["observed", "clean"], default="observed")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)
