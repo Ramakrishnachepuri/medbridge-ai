@@ -16,8 +16,9 @@ import { errText } from "../hooks";
 import { latestReport, medicinesToday } from "./logic";
 import { Screen } from "./ui";
 import { vt } from "./text";
+import { mt } from "../../messaging/text";
 
-export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void }) {
+export function HomeScreen({ api, pid, lang, onNav, onVisit, messaging = false }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void; messaging?: boolean }) {
   const restore = useContext(RestoreCtx);
   const [h, setH] = useState<PatientHome | null>(null);
   const [rec, setRec] = useState<Records | null>(null);
@@ -47,6 +48,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
       <Tile icon="pill" label={vt(lang, "tileMeds")} onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />
       <Tile icon="folderheart" label={vt(lang, "tileRecords")} onClick={() => onNav("records")} testId="pa-tile-records" />
       <Tile icon="users" label={vt(lang, "tileFamily")} onClick={() => onNav("sharing")} testId="pa-quick-share" />
+      {messaging ? <Tile icon="mail" label={mt(lang, "tile")} onClick={() => onNav("messages")} testId="pa-tile-messages" /> : null}
     </Tiles>
   );
   return (

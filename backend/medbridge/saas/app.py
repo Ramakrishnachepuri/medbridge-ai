@@ -676,6 +676,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 out["appointments"] = cur.fetchall()
                 cur.execute("SELECT count(*) AS n FROM memberships WHERE tenant_id = %s", (c.tenant_id,))
                 out["member_count"] = cur.fetchone()["n"]
+            if flags.messaging and ws in ("patient", "doctor"):
+                out["features"] = ["messaging"]  # Message a Doctor (0062): the web app shows its screens only then
             audit(cur, c, f"workspace.{ws}.open", "workspace", ws)
             return out
 

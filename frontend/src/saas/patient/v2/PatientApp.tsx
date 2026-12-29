@@ -22,6 +22,8 @@ import { SharingTab } from "./Sharing";
 import { vt } from "./text";
 import { Screen } from "./ui";
 import { VisitsTab } from "./Visits";
+import type { MessagingApi } from "../../messaging/api";
+import { PatientMessages } from "../../messaging/PatientMessages";
 
 export interface PatientAppProps {
   client: SaasClient;
@@ -42,6 +44,8 @@ export interface PatientAppProps {
   onRights: (notice: string) => void;
   onClosed: (notice: string) => void;
   onSignOut?: () => void;
+  /** Message a Doctor: present only when the server has messaging on (workspace features). */
+  messaging?: MessagingApi;
 }
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -74,7 +78,7 @@ export function PatientApp(p: PatientAppProps) {
   const body = (() => {
     switch (p.tab) {
       case "home":
-        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} />;
+        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} messaging={Boolean(p.messaging)} />;
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
       case "records":
@@ -94,6 +98,8 @@ export function PatientApp(p: PatientAppProps) {
         // "Saved" line, so it was on screen only while the list reloaded (about 40 ms once sign-in and requests got
         // faster). The tab takes pid as a prop and shows every person, so nothing in it depends on a remount.
         return p.people ? <ProfileTab key={`account:${p.navKey}`} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
+      case "messages":
+        return p.messaging ? <PatientMessages key={k} api={p.messaging} pid={p.pid} lang={p.lang} onNav={p.go} /> : null;
       case "sharing":
         return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} />;
       case "privacy":
