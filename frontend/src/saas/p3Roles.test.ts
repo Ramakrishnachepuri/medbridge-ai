@@ -1,0 +1,235 @@
+// @vitest-environment jsdom
+// P3 (consolidated assessment 2026-12-28, section 6): one account, several workspaces, on the web side.
+//   * My roles lists the workspaces, the paused roles and the doctor and clinic applications with their state
+//   * Add a role opens the application; people with two workspaces get the same rows under Switch workspace
+//   * Work with Us / Partner with Us with an existing account: the kept application kind (tab only, fixed values)
+//   * the clinic owner adds themself as a doctor (fresh identity check, the server's words on a refusal)
+// Synthetic @example.test data only.
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SelfDoctorCard } from "./admin/SelfDoctor";
+import { isStepUpRoute } from "./auth/stepUpRoutes";
+import type { Mine, MyApplication, OnboardingApi } from "./onboarding/api";
+import { dropApplyIntent, keepApplyIntent, peekApplyIntent } from "./shell/applyIntent";
+import { roleRows } from "./shell/roles";
+import { RolesButton } from "./shell/RolesSheet";
+import { ROLES_TEXT, rt3 } from "./shell/rolesText";
+import { WorkspaceSwitcher } from "./shell/WorkspaceShell";
+import { ApiError, type Me, type Membership } from "./types";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+let root: Root | null = null;
+let el: HTMLDivElement | null = null;
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", () => {});
+  vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 0));
+  dropApplyIntent();
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  el?.remove();
+  root = el = null;
+  vi.unstubAllGlobals();
+});
+
+async function draw(node: React.ReactElement) {
+  el = document.createElement("div");
+  document.body.appendChild(el);
+  root = createRoot(el);
+  await act(async () => root!.render(node));
+}
+const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
+const q = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const click = (id: string) => act(async () => q(id)!.click());
+
+const PT: Membership = { tenant_id: "t-plat", tenant_name: "MedBridge", tenant_kind: "platform", role: "patient", scope: "tenant" };
+const DR: Membership = { tenant_id: "t-solo", tenant_name: "Synthetic practice", tenant_kind: "independent_doctor", role: "doctor", scope: "tenant" };
+const ADM: Membership = { tenant_id: "t-clinic", tenant_name: "Synthetic Clinic", tenant_kind: "clinic", role: "tenant_admin", scope: "tenant" };
+const me = (ms: Membership[], extra: Partial<Me> = {}): Me => ({
+  user_id: "u1",
+  display_name: "Asha (synthetic)",
+  aal: "aal2",
+  mfa_required: false,
+  mfa_satisfied: true,
+  workspaces: [...new Set(ms.map((m) => (m.role === "patient" ? "patient" : m.role === "doctor" ? "doctor" : "admin")))] as Me["workspaces"],
+  memberships: ms,
+  ...extra,
+});
+const app = (kind: "doctor" | "clinic", status: MyApplication["status"], extra: Partial<MyApplication> = {}): MyApplication => ({
+  id: `a-${kind}`,
+  kind,
+  status,
+  submitted_at: "2027-01-04T05:30:00.000Z",
+  decided_at: null,
+  role: null,
+  doctor_status: null,
+  membership: false,
+  invitation_waiting: false,
+  ...extra,
+});
+const mine = (applications: MyApplication[] = [], drafts: Mine["drafts"] = {}): Mine => ({ email: "asha.patient@example.test", mfa_enrolled: false, drafts, applications });
+const api = (m: Mine | Error): OnboardingApi => ({
+  mine: vi.fn(() => (m instanceof Error ? Promise.reject(m) : Promise.resolve(m))),
+  save: vi.fn(async () => undefined),
+  submit: vi.fn(async () => undefined),
+});
+
+describe("P3 roleRows: what My roles lists", () => {
+  it("a patient with no application: the patient workspace open, then Apply for doctor and clinic", () => {
+    expect(roleRows(me([PT]), "patient", mine()).map((r) => [r.id, r.state])).toEqual([["patient", "open"], ["apply-doctor", "none"], ["apply-clinic", "none"]]);
+  });
+  it("without the applications answer (server offers none, or this account may not apply): no application rows", () => {
+    expect(roleRows(me([PT]), "patient").map((r) => r.id)).toEqual(["patient"]);
+  });
+  it("each application kind shows its own state; a rejected or pending one never touches the patient row", () => {
+    const rows = roleRows(me([PT]), "patient", mine([app("doctor", "pending"), app("clinic", "rejected")]));
+    expect(rows.map((r) => [r.id, r.state])).toEqual([["patient", "open"], ["apply-doctor", "review"], ["apply-clinic", "rejected"]]);
+    expect(rows[1].date).toBe("2027-01-04T05:30:00.000Z");
+    expect(roleRows(me([PT]), "patient", mine([], { clinic: { details: {}, updated_at: "2027-01-04T05:30:00.000Z" } }))[2].state).toBe("draft");
+  });
+  it("an approved doctor is a workspace, marked as being verified while two reviewers check the registration", () => {
+    const rows = roleRows(me([PT, DR]), "doctor", mine([app("doctor", "approved", { doctor_status: "under_review", membership: true, role: "doctor" })]));
+    expect(rows.map((r) => [r.id, r.state, !!r.verifying])).toEqual([["patient", "active", false], ["doctor", "open", true], ["apply-clinic", "none", false]]);
+  });
+  it("a role the clinic paused is listed as paused, and no Apply is offered for it", () => {
+    const rows = roleRows(me([PT], { suspended_roles: [{ tenant_name: "Synthetic practice", role: "doctor" }] }), "patient", mine());
+    expect(rows.map((r) => [r.id, r.state])).toEqual([["patient", "open"], ["paused-doctor", "paused"], ["apply-clinic", "none"]]);
+    expect(rows[1].clinic).toBe("Synthetic practice");
+  });
+  it("a clinic admin is offered no clinic application; roles never come from the browser (only the server's list)", () => {
+    expect(roleRows(me([ADM]), "clinic_admin", mine()).map((r) => r.id)).toEqual(["clinic_admin", "apply-doctor"]);
+    const forged = me([PT], { suspended_roles: [{ role: "platform_admin" }] });
+    expect(roleRows(forged, "patient", mine()).some((r) => r.ws === "platform_admin")).toBe(false);
+  });
+});
+
+describe("P3 apply intent (Work with Us / Partner with Us with an existing account)", () => {
+  it("keeps doctor or clinic for this tab, 30 minutes, nothing else", () => {
+    keepApplyIntent("clinic", 1_000);
+    expect(peekApplyIntent(1_000 + 60_000)).toBe("clinic");
+    expect(peekApplyIntent(1_000 + 31 * 60_000)).toBeUndefined();
+    keepApplyIntent("platform_admin" as never, 1_000);
+    expect(peekApplyIntent(2_000)).toBe("clinic"); // an unknown value is never written
+    dropApplyIntent();
+    expect(peekApplyIntent()).toBeUndefined();
+    sessionStorage.setItem("mb.apply-intent", JSON.stringify({ kind: "tenant_admin", at: Date.now() }));
+    expect(peekApplyIntent()).toBeUndefined();
+    sessionStorage.setItem("mb.apply-intent", "not json");
+    expect(peekApplyIntent()).toBeUndefined();
+  });
+  it("is never read from the page address", () => {
+    window.history.replaceState(null, "", "/patient.html?join=doctor#apply=clinic");
+    expect(peekApplyIntent()).toBeUndefined();
+    window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("P3 My roles and Switch workspace", () => {
+  it("one workspace: My roles lists it, the applications, and Apply opens the form of that kind", async () => {
+    const onApply = vi.fn();
+    const a = api(mine([app("clinic", "pending")]));
+    await draw(createElement(RolesButton, { me: me([PT]), current: "patient", api: a, lang: "en", onApply }));
+    expect(a.mine).not.toHaveBeenCalled(); // read only when the list opens
+    await click("ws-roles-button");
+    await flush();
+    expect(a.mine).toHaveBeenCalledTimes(1);
+    expect(q("ws-role-patient")!.dataset.state).toBe("open");
+    expect(q("ws-role-apply-clinic-state")!.textContent).toBe("Under review");
+    expect(q("ws-roles-family")).not.toBeNull();
+    await click("ws-role-apply-doctor-action");
+    expect(onApply).toHaveBeenCalledWith("doctor");
+    expect(q("ws-roles-menu")).toBeNull(); // the sheet closes
+  });
+  it("applications closed on the server: a plain line, no Apply buttons; Telugu and Hindi words", async () => {
+    await draw(createElement(RolesButton, { me: me([PT]), current: "patient", api: api(new ApiError(404, "not_found", "")), lang: "te", onApply: vi.fn() }));
+    expect(q("ws-roles-button")!.textContent).toContain(rt3("te", "rolesButton"));
+    await click("ws-roles-button");
+    await flush();
+    expect(q("ws-roles-closed")!.textContent).toBe(rt3("te", "closedNote"));
+    expect(document.querySelector('[data-testid$="-action"]')).toBeNull();
+  });
+  it("two workspaces: Switch workspace keeps its rows and adds the application rows under Other roles", async () => {
+    const onApply = vi.fn();
+    const onSwitch = vi.fn();
+    await draw(createElement(WorkspaceSwitcher, { me: me([PT, DR]), current: "patient", onSwitch, lang: "hi", rolesApi: api(mine([app("clinic", "rejected")])), onApply }));
+    await click("switch-workspace-button");
+    await flush();
+    expect(q("switch-to-doctor")).not.toBeNull();
+    expect(q("ws-role-apply-clinic-state")!.textContent).toBe(rt3("hi", "stRejected"));
+    expect(q("ws-role-apply-clinic-action")!.textContent).toBe(rt3("hi", "applyAgain"));
+    await click("ws-role-apply-clinic-action");
+    expect(onApply).toHaveBeenCalledWith("clinic");
+    expect(onSwitch).not.toHaveBeenCalled();
+  });
+  it("no Switch workspace and no rows for one workspace without the roles API (the in-browser demo)", async () => {
+    await draw(createElement(WorkspaceSwitcher, { me: me([PT]), current: "patient", onSwitch: vi.fn() }));
+    expect(q("switch-workspace")).toBeNull();
+  });
+});
+
+describe("P3 Add yourself as a doctor of this clinic", () => {
+  it("asks for the council and registration number, sends them for this clinic, then offers the doctor workspace", async () => {
+    const selfDoctor = vi.fn(async () => ({ status: "under_review" }));
+    const go = { assign: vi.fn() };
+    await draw(createElement(SelfDoctorCard, { api: { selfDoctor }, tenant: "t-clinic", lang: "en", go }));
+    expect(q("self-doctor")!.dataset.state).toBe("offer");
+    await click("self-doctor-open");
+    await click("self-doctor-add");
+    expect(q("self-doctor-error")!.textContent).toBe(rt3("en", "sdNeed"));
+    expect(selfDoctor).not.toHaveBeenCalled();
+    const type = (id: string, v: string) =>
+      act(async () => {
+        const i = q(id)!.querySelector("input") ?? (q(id) as HTMLInputElement);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(i, v);
+        i.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await type("self-doctor-council", "SYNTH");
+    await type("self-doctor-reg", "SYN-P3-SELF");
+    await click("self-doctor-add");
+    await flush();
+    expect(selfDoctor).toHaveBeenCalledWith("t-clinic", "SYNTH", "SYN-P3-SELF");
+    expect(q("self-doctor-done")!.textContent).toContain(rt3("en", "sdDone"));
+    await click("self-doctor-go");
+    expect(go.assign.mock.calls[0][0]).toMatch(/\/doctor\.html$/);
+  });
+  it("a refusal shows the server's words; an unconfirmed identity check shows the plain retry line", async () => {
+    let n = 0;
+    const selfDoctor = vi.fn(async () => {
+      n += 1;
+      throw n === 1 ? new ApiError(409, "refused", "This person already has that role here.") : new ApiError(403, "step_up_required", "Please enter your authenticator code again.");
+    });
+    await draw(createElement(SelfDoctorCard, { api: { selfDoctor }, tenant: "t-clinic", lang: "en" }));
+    await click("self-doctor-open");
+    const set = (id: string, v: string) =>
+      act(async () => {
+        const i = q(id)!.querySelector("input") ?? (q(id) as HTMLInputElement);
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(i, v);
+        i.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    await set("self-doctor-council", "SYNTH");
+    await set("self-doctor-reg", "SYN-1");
+    await click("self-doctor-add");
+    await flush();
+    expect(q("self-doctor-error")!.textContent).toBe("This person already has that role here.");
+    await click("self-doctor-add");
+    await flush();
+    expect(q("self-doctor-error")!.textContent).toBe(rt3("en", "sdFailed"));
+  });
+  it("needs a fresh identity check: the API client confirms it is you and repeats the call once", () => {
+    expect(isStepUpRoute("POST", "/admin/members/self-doctor")).toBe(true);
+    expect(isStepUpRoute("GET", "/admin/members/self-doctor")).toBe(false);
+  });
+});
+
+describe("P3 words", () => {
+  it("every new string has English, Telugu and Hindi, the same placeholders, and no em or en dash", () => {
+    for (const [k, v] of Object.entries(ROLES_TEXT)) {
+      expect(v.every((s) => s.trim().length > 0), k).toBe(true);
+      const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
+      expect(ph(v[1]), k).toBe(ph(v[0]));
+      expect(ph(v[2]), k).toBe(ph(v[0]));
+      expect(v.join(" "), k).not.toMatch(/[\u2013\u2014]/);
+    }
+  });
+});
