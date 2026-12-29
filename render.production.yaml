@@ -218,6 +218,9 @@ services:
       # P5.2 Which Doctor to Consult? (rules only, awaiting clinician review): pinned off on production.
       - key: SAAS_FLAG_WHICH_DOCTOR
         value: "off"
+      # P5.V Voice Health Assistant (same rules, awaiting clinician review; no audio stored): pinned off on production.
+      - key: SAAS_FLAG_VOICE_ASSISTANT
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE

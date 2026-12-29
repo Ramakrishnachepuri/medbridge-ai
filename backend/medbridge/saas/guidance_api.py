@@ -95,6 +95,25 @@ def _age(dob) -> float | None:
     return round((today - d).days / 365.25, 2)
 
 
+def directory_doctors(env: str, code: str, lang: str) -> tuple[list[dict], bool]:
+    """Verified doctors whose specialty counts as ``code`` (falls back to general physicians), the person's language
+    first. Shared by Which Doctor and the P5.V voice assistant."""
+    with tx("mb_app", DbContext()) as cur:
+        cur.execute("SELECT pt_directory(%s, NULL, NULL) AS r", (env,))
+        items = cur.fetchone()["r"] or []
+
+    def match(c: str) -> list[dict]:
+        want = {x.lower() for x in G.directory_labels(c)}
+        return [d for d in items if want & {str(x).lower() for x in d.get("specialties") or []}]
+
+    found, fallback = match(code), False
+    if not found and code != "general_physician":
+        found, fallback = match("general_physician"), True
+    found.sort(key=lambda d: (lang not in (d.get("languages") or []), d.get("next_slot") is None, str(d.get("next_slot") or ""), d.get("display_name", "")))
+    keep = ("id", "display_name", "specialties", "languages", "cities", "organisation", "next_slot", "synthetic", "label", "modes")
+    return [{k: d.get(k) for k in keep} | {"bookable": True} for d in found[:5]], fallback
+
+
 def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the Which Doctor routes
     if not h.flags.which_doctor:
         return  # flag off: the routes answer 404 and the web app hides the module
@@ -152,21 +171,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return bool(r and r["is_synthetic"])
 
     def doctors_for(code: str, lang: str) -> tuple[list[dict], bool]:
-        """Verified doctors whose specialty counts as ``code`` (falls back to general physicians), the person's language first."""
-        with tx("mb_app", DbContext()) as cur:
-            cur.execute("SELECT pt_directory(%s, NULL, NULL) AS r", (S.env,))
-            items = cur.fetchone()["r"] or []
-
-        def match(c: str) -> list[dict]:
-            want = {x.lower() for x in G.directory_labels(c)}
-            return [d for d in items if want & {str(x).lower() for x in d.get("specialties") or []}]
-
-        found, fallback = match(code), False
-        if not found and code != "general_physician":
-            found, fallback = match("general_physician"), True
-        found.sort(key=lambda d: (lang not in (d.get("languages") or []), d.get("next_slot") is None, str(d.get("next_slot") or ""), d.get("display_name", "")))
-        keep = ("id", "display_name", "specialties", "languages", "cities", "organisation", "next_slot", "synthetic", "label", "modes")
-        return [{k: d.get(k) for k in keep} | {"bookable": True} for d in found[:5]], fallback
+        return directory_doctors(S.env, code, lang)
 
     def emergency_block(cur, choice: str | None, who: dict | None, lang: str) -> dict:
         country = emergency.confirmed(choice, None) if choice else emergency.country_for((who or {}).get("in_india"))
