@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // M10 Phase 2b: the redesigned patient screens against the approved mockups and owner decisions: Home has
-// six tiles and three short rows (O1) and a new account shows empty lines, never sample data; Records has
+// the served modules of the ten in the owner's order (P5.3; four in a build with no optional module on) and
+// three short rows (O1) and a new account shows empty lines, never sample data; Records has
 // its rows as separate screens (O5); pressing a time opens the confirmation at once with fee, length, place
 // and type (O11); the sharing boxes start unticked; Book visit is filled and pressable, and says at the
 // consent box what is missing; Delete my data explains the seven retention exceptions (O3), the same words
@@ -73,20 +74,26 @@ function patientApi(over: Partial<Record<keyof PatientApi, unknown>> = {}): Pati
 }
 
 describe("p-home (O1)", () => {
-  it("six tiles, then the three rows; a new account shows the empty lines and no sample data", async () => {
+  it("the four always-served modules in the owner's order, then the three rows; a new account shows the empty lines and no sample data", async () => {
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [] }) } as unknown as RestoreApi;
     const onNav = vi.fn();
     await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api: patientApi(), pid: PID, lang: "en", onNav, onVisit: () => undefined })));
     expect(q("page-title")!.textContent).toMatch(/^Good (morning|afternoon|evening), Asha$/); // the person's own clock (M9-TZ)
-    expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(6);
-    expect([...q("pa-tiles")!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Book a doctor", "Upload report", "Ask MedBridge", "My medicines", "Health records", "My family"]);
+    // P5.3: Ask MedBridge (a menu item) and My family (in Profile) are no longer tiles: no second way to one place
+    expect(q("pa-tiles")!.querySelectorAll("button").length).toBe(4);
+    expect([...q("pa-tiles")!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Upload Medical Report", "My Health Records", "My Medicines and Reminders", "Book Appointment"]);
+    expect(q("pa-tile-ask")).toBeNull();
+    expect(q("pa-quick-share")).toBeNull();
+    expect(host.textContent).not.toMatch(/What it means/i);
     expect(q("pa-next-empty")!.textContent).toBe("No visit booked yet.");
     expect(q("pa-recent-empty")!.textContent).toContain("No reports yet");
     expect(q("pa-meds-today-empty")!.textContent).toBe("No medicines added yet.");
     expect(host.textContent).not.toMatch(/Sample|HbA1c|Dr Kiran/);
     await click(q("pa-quick-medicines"));
     await click(q("pa-quick-book"));
-    expect(onNav.mock.calls).toEqual([["records", "medicines"], ["bookings", "book"]]);
+    await click(q("pa-quick-report"));
+    await click(q("pa-tile-records"));
+    expect(onNav.mock.calls).toEqual([["records", "medicines"], ["bookings", "book"], ["records", "upload"], ["records"]]);
   });
   it("with a visit, a report and medicines: the three short rows say what is next", async () => {
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [{ id: "m", name: "Metformin", times: ["23:59"], start_on: "", end_on: "" }] }) } as unknown as RestoreApi;
@@ -134,7 +141,7 @@ describe("p-home (O1)", () => {
 });
 
 describe("p-home in Telugu and Hindi (ported from the retired PatientHome tests, M9 parity)", () => {
-  const ENGLISH = ["Upcoming appointment", "Recent reports", "Medicines today", "Book a doctor", "Upload report", "My medicines", "Health records", "My family", "India time", "Your time", "Video", "outside range", "medicine", "Next at", "View all", "Blood test"];
+  const ENGLISH = ["Upcoming appointment", "Recent reports", "Medicines today", "Book a doctor", "Upload report", "My medicines", "Health records", "My family", "Upload Medical Report", "My Health Records", "My Medicines and Reminders", "Book Appointment", "Larger text", "India time", "Your time", "Video", "outside range", "medicine", "Next at", "View all", "Blood test"];
   const full = () => {
     const restore = { medicines: async () => ({ patient_id: PID, relation: "owner", can_edit: true, can_remind: true, items: [{ id: "m", name: "Metformin", times: ["23:59"], start_on: "", end_on: "" }] }) } as unknown as RestoreApi;
     const api = patientApi({
@@ -156,7 +163,7 @@ describe("p-home in Telugu and Hindi (ported from the retired PatientHome tests,
     const onNav = vi.fn();
     const { restore, api } = full();
     await render(createElement(RestoreCtx.Provider, { value: restore }, createElement(HomeScreen, { api, pid: PID, lang: "en", onNav, onVisit: () => undefined })));
-    expect(q("pa-quick-report")!.textContent).toBe("Upload report");
+    expect(q("pa-quick-report")!.textContent).toBe("Upload Medical Report"); // P5.3: the owner's module name
     await click(q("pa-quick-report"));
     expect(onNav).toHaveBeenCalledWith("records", "upload");
   });

@@ -62,3 +62,50 @@ body {
     min-width: 0;
   }
 }
+
+/* P5.3 (8.2): elderly-friendly large-text mode, only while a patient or family workspace is open and the person
+   chose Larger text (shell/largeText.tsx sets data-text-size="large" on the page root). Plain rules outside the
+   Tailwind layers, so they win over the fixed pixel sizes of the screens. Every size grows by about a fifth and
+   every button is at least 52 px tall; the Home modules go to two columns on phones so the labels stay whole. */
+html[data-text-size="large"] body {
+  font-size: 20px;
+}
+html[data-text-size="large"] .text-\[13px\] {
+  font-size: 16px;
+}
+html[data-text-size="large"] .text-\[14px\] {
+  font-size: 17px;
+}
+html[data-text-size="large"] .text-\[15px\] {
+  font-size: 18px;
+}
+html[data-text-size="large"] .text-\[16px\] {
+  font-size: 19px;
+}
+html[data-text-size="large"] .text-\[17px\] {
+  font-size: 20px;
+}
+html[data-text-size="large"] .text-\[18px\] {
+  font-size: 21px;
+}
+html[data-text-size="large"] .text-\[19px\],
+html[data-text-size="large"] .text-\[20px\] {
+  font-size: 23px;
+}
+html[data-text-size="large"] .text-\[21px\],
+html[data-text-size="large"] .text-\[22px\] {
+  font-size: 25px;
+}
+html[data-text-size="large"] .text-\[24px\],
+html[data-text-size="large"] .text-\[26px\] {
+  font-size: 28px;
+}
+html[data-text-size="large"] button,
+html[data-text-size="large"] [role="button"],
+html[data-text-size="large"] select,
+html[data-text-size="large"] input:not([type="checkbox"]):not([type="radio"]) {
+  min-height: 52px;
+}
+html[data-text-size="large"] [data-testid="pa-tiles"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
