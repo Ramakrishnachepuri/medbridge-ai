@@ -58,6 +58,17 @@ def _apply_before_0062(url: str) -> None:
                 conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (f"migrations/{f.name}", hashlib.sha256(body.encode()).hexdigest()))
 
 
+def _apply_0062(url: str) -> list[str]:
+    """0062 alone, applied and recorded the way migrate.py does it (later migrations of other milestones, such as
+    P5.C 0064 to 0066, stay out of this schema comparison)."""
+    with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
+        body = UP_FILE.read_text(encoding="utf-8")
+        with conn.transaction():
+            conn.execute(body)
+            conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (VERSION, hashlib.sha256(body.encode()).hexdigest()))
+    return [VERSION]
+
+
 def _down(url: str, discard: bool = False) -> None:
     with psycopg.connect(url) as conn:  # one transaction, like psql -1
         if discard:
@@ -69,8 +80,8 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
     _apply_before_0062(blank_db)
     with psycopg.connect(blank_db, autocommit=True) as c:
         before, n_before = _snap(c), _tables(c)
-    applied = migrate.apply(blank_db)
-    assert applied == [VERSION]  # 0062 is the last migration on this branch (numbers are final at merge)
+    applied = _apply_0062(blank_db)
+    assert applied == [VERSION]
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _tables(c) == n_before + 2  # only the two planned tables
         mid = _snap(c)
@@ -83,7 +94,7 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
         assert c.execute("SELECT 'messaging' = ANY(enum_range(NULL::mb.consent_purpose)::text[])").fetchone()[0] is True  # kept (documented)
     for k in SNAPSHOT:
         assert after[k] == before[k], (k, sorted(after[k] ^ before[k])[:10])
-    assert migrate.apply(blank_db) == [VERSION]
+    assert _apply_0062(blank_db) == [VERSION]
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _snap(c) == mid
 
