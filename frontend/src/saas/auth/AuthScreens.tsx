@@ -13,6 +13,7 @@ import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import { joinIntentFrom, joinWithEmailFrom, startFrom } from "./join";
+import { dropApplyIntent, keepApplyIntent } from "../shell/applyIntent";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
 import { authErrorText, passkeysSupported, retryable } from "./authErrors";
 import { at, type AuthKey } from "./authText";
@@ -371,7 +372,7 @@ export function AuthFlow(p: AuthFlowProps) {
       return;
     }
     leaving.current = true; // the buttons stay disabled until the workspace opens
-    await p.onSignedIn();
+    await signedIn();
   };
   /** Ask for an emailed code. Already sent under a minute ago: no new email, and the person is told so. */
   const sendCode = async (flowId: string, sentInfo: AuthKey | null) => {
@@ -412,6 +413,7 @@ export function AuthFlow(p: AuthFlowProps) {
   // person without an account is asked to agree on the create screen first (terms_required).
   const google = (acceptTerms = false, intent?: JoinIntent) =>
     run(async () => {
+      keepApplyIntent(intent); // P3: Google returns to the fixed redirect page; it opens this application there
       if (options.google.mode === "redirect") {
         // OpenID Connect code flow: Google's own page, then back to this page with a one-time code (below)
         const { auth_url } = intent ? await api.googleStart(acceptTerms, p.invite ?? "", intent) : await api.googleStart(acceptTerms, p.invite ?? "");
@@ -424,6 +426,12 @@ export function AuthFlow(p: AuthFlowProps) {
     }, "googleFailed");
   // M16 UAT-03: the email path of the same application (an account with no role, never a patient account)
   const joinIntent = joinAllowed ? intent : undefined;
+  // P3 (assessment section 6 item 3): signed in from a doctor or clinic journey (a new applicant, or an account that
+  // already has a role): the workspace page that opens next opens that application (shell/applyIntent.ts).
+  const signedIn = async () => {
+    keepApplyIntent(joinIntent);
+    await p.onSignedIn();
+  };
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);
   useEffect(() => {
@@ -460,7 +468,7 @@ export function AuthFlow(p: AuthFlowProps) {
       try {
         p.session.adopt(await api.registerVerify(flowId, { link: token }));
         if (passkeysOn) go({ s: "addPasskey" });
-        else await p.onSignedIn();
+        else await signedIn();
       } catch (e) {
         go({ s: "signin" });
         setErr(authErrorText(lang, e, "failed"));
@@ -635,7 +643,7 @@ export function AuthFlow(p: AuthFlowProps) {
           ) : null}
           <p className="mb-3.5 mt-0 select-all break-all rounded-[10px] bg-[#faf3f5] p-3 font-mono text-[15px] font-semibold" data-testid="auth-enrol-secret">{screen.secret}</p>
           <ErrorLine text={err} />
-          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await p.onSignedIn())))}>
+          <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-enrol-code", code.length < 6 && "needCode"]]) && void run(async () => (await p.session.mfaVerify(code), await signedIn())))}>
             <CodeField label={t("appCode")} value={code} onChange={(v) => (setCode(v), clear("auth-enrol-code"))} lang={lang} error={fErr("auth-enrol-code")} testId="auth-enrol-code" />
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-enrol-verify">{t("verify")}</Button></div>
           </form>
@@ -732,7 +740,7 @@ export function AuthFlow(p: AuthFlowProps) {
             ))}
           </div>
           <div className="mt-4">
-            <Button full onClick={() => (pick === "patient" ? (setIntent(undefined), go({ s: "create" })) : (setIntent(pick), go({ s: "apply", intent: pick })))} testId="auth-start-continue">{t("continue")}</Button>
+            <Button full onClick={() => (pick === "patient" ? (setIntent(undefined), dropApplyIntent(), go({ s: "create" })) : (setIntent(pick), go({ s: "apply", intent: pick })))} testId="auth-start-continue">{t("continue")}</Button>
           </div>
           <p className="mb-0 mt-4 text-center text-[16px]">
             {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-start-signin">{t("signIn")}</LinkButton>
@@ -798,7 +806,7 @@ export function AuthFlow(p: AuthFlowProps) {
           <form noValidate onSubmit={(e) => (e.preventDefault(), fieldOk([["auth-verify-code", code.length < 6 && "needCode"]]) && void run(async () => {
             await p.session.adopt(await api.registerVerify(screen.flow.flow_id, { code }));
             if (passkeysOn) go({ s: "addPasskey" });
-            else await p.onSignedIn();
+            else await signedIn();
           }))}>
             <CodeField value={code} onChange={(v) => (setCode(v), clear("auth-verify-code"))} lang={lang} autoFocus error={fErr("auth-verify-code")} testId="auth-verify-code" />
             <div className="mt-4"><Button type="submit" full busy={busy} testId="auth-verify-submit">{t("confirm")}</Button></div>
@@ -836,8 +844,8 @@ export function AuthFlow(p: AuthFlowProps) {
           <p className="mb-2 mt-0 text-center">{t("easierBody")}</p>
           <p className="mb-3.5 mt-0 text-center text-[14px] text-[#5f6166]">{t("passkeyShared")}</p>
           <ErrorLine text={err} />
-          <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await p.onSignedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
-          <div className="mt-4"><Button kind="ghost" full onClick={() => void p.onSignedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
+          <Button full busy={busy} onClick={() => void run(async () => (p.session.adopt(await api.passkeyAdd((o) => creds.create(o), "MedBridge passkey")), await signedIn()), "passkeyFailed")} testId="auth-add-passkey">{t("addPasskey")}</Button>
+          <div className="mt-4"><Button kind="ghost" full onClick={() => void signedIn()} testId="auth-not-now">{t("notNow")}</Button></div>
         </>,
         "auth-add-passkey-screen",
       );

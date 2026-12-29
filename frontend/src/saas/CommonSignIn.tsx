@@ -13,6 +13,7 @@
 import { useEffect, useState } from "react";
 import { Notice } from "./ui/kit";
 import { joinPage, pageJoinIntent } from "./auth/join";
+import { dropApplyIntent, keepApplyIntent } from "./shell/applyIntent";
 import { HttpClient } from "./http";
 import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
@@ -134,7 +135,10 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
           // M16 UAT-03: "Apply as a doctor / clinic" (?join=) opened while another account with a role is still
           // signed in on this browser: say so and offer Sign out, instead of opening that account's workspace
           if (live && pageJoinIntent() && me.memberships.length > 0) setState({ kind: "joinSigned", me });
-          else if (live) land(me);
+          else if (live) {
+            keepApplyIntent(pageJoinIntent()); // P3: an applicant account opens the application kind of this page
+            land(me);
+          }
           return;
         }
       } catch {
@@ -180,6 +184,7 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
   };
 
   const signOut = async () => {
+    dropApplyIntent();
     try {
       await client.signOut();
     } finally {
@@ -303,7 +308,9 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
         {state.kind === "joinSigned" ? (
           <div className="grid gap-3" data-testid="signin-join-signed-in">
             <Note icon="alert">{st(lang, "joinSignedIn")}</Note>
-            <Button onClick={() => void joinSignOut()} testId="signin-join-signout">{st(lang, "joinSignOut")}</Button>
+            {/* P3 (assessment section 6 item 3): apply with the same account; the workspace opens the application */}
+            <Button onClick={() => (keepApplyIntent(pageJoinIntent()), land(state.me))} testId="signin-join-apply">{st(lang, "joinApply")}</Button>
+            <Button kind="secondary" onClick={() => void joinSignOut()} testId="signin-join-signout">{st(lang, "joinSignOut")}</Button>
             <Button kind="ghost" onClick={() => land(state.me)} testId="signin-join-stay">{st(lang, "joinStay")}</Button>
           </div>
         ) : null}
