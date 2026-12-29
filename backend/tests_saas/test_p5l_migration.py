@@ -23,7 +23,7 @@ UP_FILE = MIGRATIONS_DIR / "0060_p5l_records_library.sql"
 VERSION = "migrations/0060_p5l_records_library.sql"
 
 SNAPSHOT = {
-    "tables": "SELECT n.nspname || '.' || c.relname || ':' || c.relkind || ':' || c.relrowsecurity || c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('mb','mb_auth','mb_meta') AND c.relkind IN ('r','p','v','S')",
+    "tables": "SELECT n.nspname || '.' || c.relname || ':' || c.relkind::text || ':' || c.relrowsecurity || c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname IN ('mb','mb_auth','mb_meta') AND c.relkind IN ('r','p','v','S')",
     "columns": "SELECT table_schema || '.' || table_name || '.' || column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default, '') FROM information_schema.columns WHERE table_schema IN ('mb','mb_auth','mb_meta')",
     "constraints": "SELECT conrelid::regclass::text || ':' || conname || ':' || pg_get_constraintdef(oid) FROM pg_constraint WHERE connamespace IN (SELECT oid FROM pg_namespace WHERE nspname IN ('mb','mb_auth'))",
     "indexes": "SELECT schemaname || '.' || indexname || ':' || indexdef FROM pg_indexes WHERE schemaname IN ('mb','mb_auth','mb_meta')",

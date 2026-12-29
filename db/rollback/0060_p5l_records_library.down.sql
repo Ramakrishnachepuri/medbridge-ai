@@ -59,12 +59,13 @@ DROP FUNCTION IF EXISTS mb.rec_folder_update(UUID, BYTEA, INTEGER);
 DROP FUNCTION IF EXISTS mb.rec_folder_add(UUID, BYTEA);
 DROP FUNCTION IF EXISTS mb.rec_folders(UUID);
 DROP FUNCTION IF EXISTS mb.rec_folders_seed(UUID);
-DROP FUNCTION IF EXISTS mb.rec_folder_source(TEXT);
-DROP FUNCTION IF EXISTS mb.rec_folder_key_kind(TEXT);
 DROP FUNCTION IF EXISTS mb.rec_doc_grant(UUID);
 DROP FUNCTION IF EXISTS mb.rec_need(UUID, TEXT);
 DROP FUNCTION IF EXISTS mb.rec_can(UUID, TEXT);
 RESET ROLE;
+-- the two plain (not definer) helpers belong to the migration user
+DROP FUNCTION IF EXISTS mb.rec_folder_source(TEXT);
+DROP FUNCTION IF EXISTS mb.rec_folder_key_kind(TEXT);
 
 DROP INDEX IF EXISTS mb.grants_documents_idx;
 ALTER TABLE mb.access_grants DROP CONSTRAINT IF EXISTS access_grants_documents_shape;
