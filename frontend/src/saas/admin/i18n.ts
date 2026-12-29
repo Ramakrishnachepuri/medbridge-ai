@@ -20,6 +20,11 @@ const S = {
   breakGlass: ["Emergency access", "అత్యవసర యాక్సెస్", "आपातकालीन पहुँच"],
   flags: ["Platform settings", "ప్లాట్‌ఫారమ్ సెట్టింగ్‌లు", "प्लैटफ़ॉर्म सेटिंग"],
   organisations: ["Organisations", "సంస్థలు", "संस्थाएँ"],
+  // P4.1 Platform Admin dashboards
+  accounts: ["Accounts", "ఖాతాలు", "खाते"],
+  applications: ["Applications", "దరఖాస్తులు", "आवेदन"],
+  allDoctors: ["All doctors", "అందరు డాక్టర్లు", "सभी डॉक्टर"],
+  allOrganisations: ["All organisations", "అన్ని సంస్థలు", "सभी संस्थाएँ"],
   checkIn: ["Check in", "చెక్ ఇన్", "चेक इन"],
   noShow: ["No-show", "రాలేదు", "नहीं आए"],
   cancel: ["Cancel", "రద్దు", "रद्द करें"],

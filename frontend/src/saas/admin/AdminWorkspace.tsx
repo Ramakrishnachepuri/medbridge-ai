@@ -20,6 +20,7 @@ import { HelpTip, Steps } from "../shell/parts";
 import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
+import { PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
 import {
   type AdminApi,
   type Analytics,
@@ -272,7 +273,7 @@ export function AdminOverview({ o, lang, onNav, apps, tenant }: { o: Overview; l
   const k = (label: string, value: number | null, id: string, tab?: string, help?: string) =>
     value === null ? null : <KpiButton key={id} label={label} value={value} testId={`kpi-${id}`} onClick={to(tab)} help={help} lang={lang} />;
   const needs: React.ReactNode[] = [];
-  if (o.platform && (pendingApps ?? 0) > 0) needs.push(<AttentionRow key="apps" icon="users" testId="adm-needs-applications" title={pendingApps === 1 ? ax(lang, "1 application is waiting for you") : ax(lang, "{n} applications are waiting for you", { n: pendingApps ?? 0 })} sub={ax(lang, "Doctors and clinics who applied. Open Applications to approve or reject.")} onClick={to("members")} />);
+  if (o.platform && (pendingApps ?? 0) > 0) needs.push(<AttentionRow key="apps" icon="users" testId="adm-needs-applications" title={pendingApps === 1 ? ax(lang, "1 application is waiting for you") : ax(lang, "{n} applications are waiting for you", { n: pendingApps ?? 0 })} sub={ax(lang, "Doctors and clinics who applied. Open Applications to approve or reject.")} onClick={to("applications")} />);
   if (waiting > 0) needs.push(<AttentionRow key="d" icon="shield" testId="adm-needs-doctors" title={waiting === 1 ? ax(lang, "1 doctor is waiting for checks") : ax(lang, "{n} doctors are waiting for checks", { n: waiting })} sub={o.platform ? ax(lang, "Two different platform admins check every registration.") : ax(lang, "MedBridge checks every registration before the doctor sees patients.")} onClick={to("doctors")} />);
   if (o.platform && (o.break_glass_waiting ?? 0) > 0) needs.push(<AttentionRow key="bw" icon="alert" testId="adm-needs-bg" title={ax(lang, "Emergency access request")} sub={ax(lang, "Waiting for a second admin")} onClick={to("breakglass")} />);
   if (o.platform && (o.break_glass_to_review ?? 0) > 0) needs.push(<AttentionRow key="br" icon="alert" testId="adm-needs-bg-review" title={ax(lang, "Emergency session to review")} sub={ax(lang, "Another admin reviews it, then the patient is told")} onClick={to("breakglass")} />);
@@ -294,7 +295,7 @@ export function AdminOverview({ o, lang, onNav, apps, tenant }: { o: Overview; l
         {o.platform ? k(ax(lang, "Verified doctors"), o.doctors.verified ?? 0, "doctors-verified", "doctors") : null}
         {k(o.platform ? ax(lang, "Doctors waiting for checks") : ax(lang, "Doctors waiting for MedBridge checks"), waiting, "doctors-review", "doctors", tip(lang, "doctorChecks"))}
         {o.platform ? null : k(ax(lang, "Invitations waiting"), o.open_invites, "invites", "members")}
-        {o.platform && pendingApps !== null ? k(ax(lang, "Applications waiting"), pendingApps, "applications", "members") : null}
+        {o.platform && pendingApps !== null ? k(ax(lang, "Applications waiting"), pendingApps, "applications", "applications") : null}
         {o.platform ? k(ax(lang, "Emergency requests waiting"), o.break_glass_waiting, "bg-waiting", "breakglass", tip(lang, "emergencyAccess")) : null}
         {o.platform ? k(ax(lang, "Emergency sessions to review"), o.break_glass_to_review, "bg-review", "breakglass") : null}
       </div>
@@ -505,21 +506,11 @@ function MembersView({ api, t, lang, platform }: { api: AdminApi; t: string; lan
       live = false;
     };
   }, [api, platform]);
-  // M12: Work with Us / Partner with Us applications (platform admins, while the server has a form on)
-  const [apps, setApps] = useState(false);
-  useEffect(() => {
-    if (!platform || !api.applications) return;
-    let live = true;
-    api.applications.available().then((a) => live && setApps(a), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [api, platform]);
+  // M12 applications moved to their own Applications page in P4.1 (owner decision 6): AppDecisions below
   const keys = m ? [...m.members.map((x) => `m:${x.membership_id}`), "invites", "invite-form"] : null;
   return (
     <Section title={title} icon="users" testId="adm-members" right={<button type="button" className={bPrimary} aria-expanded={inviting} onClick={() => setInviting((v) => !v)} data-testid="invite-open"><DsIcon name="plus" size={20} /> {ax(lang, "Invite")}</button>}>
       {banner}
-      {platform && apps && api.applications ? <Applications api={api.applications} t={t} lang={lang} /> : null}
       {platform && api.applications ? <PilotAccounts api={api.applications} t={t} lang={lang} stepApi={api} /> : null}
       {platform && acct?.invites && api.accountInvites ? <AccountInvites api={api.accountInvites} t={t} lang={lang} patients={acct.patients} stepApi={api} /> : null}
       {orphan(keys)}
@@ -1745,6 +1736,8 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
 // ---------------------------------------------------------------- platform settings (was feature flags)
 const show = (v: unknown, lang: Lang = "en") => (v === null || v === undefined ? ax(lang, "Default") : typeof v === "boolean" ? (v ? ax(lang, "On") : ax(lang, "Off")) : (SERVICE_NAME[String(v)] ?? String(v)));
 
+// adapter.email is read by no code (M17 UAT-09); registration.open_pilot is changed on the Accounts card only (P4.1)
+const HIDDEN_FLAG_KEYS = new Set(["adapter.email", "registration.open_pilot"]);
 function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
   const [fl, err, reload] = useLoad<Flags>(() => api.flags(t), [t]);
   const [reqs] = useLoad<FeatureRequest[]>(() => api.featureRequests(t), [t]);
@@ -1755,7 +1748,7 @@ function FlagsView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang }) {
       {err ? <p className="m-0 text-danger" role="alert">{err}</p> : null}
       {fl && !fl.editable ? <p className="m-0 text-[15px]" data-testid="flags-readonly">{ax(lang, "These settings can only be read here. Changes are made on the main site.")}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0">
-        {fl?.items.filter((f) => f.key !== "adapter.email").map((f) => (
+        {fl?.items.filter((f) => !HIDDEN_FLAG_KEYS.has(f.key)).map((f) => (
           <FlagRow lang={lang} key={f.key} f={f} editable={Boolean(fl.editable)} onSet={(v) => run(() => api.setFlag(t, f.key, v), `${axs(lang, FEATURE_NAME[f.key]) ?? f.key} changed.`)} onClear={() => run(() => api.clearFlag(t, f.key), `${axs(lang, FEATURE_NAME[f.key]) ?? f.key} is back to its default.`)} />
         ))}
       </ul>
@@ -2079,6 +2072,20 @@ export function MyInvitations({ api, onAccepted, lang = "en", onCount }: { api: 
 }
 
 // ---------------------------------------------------------------- router
+/** P4.1: the M12 decision block (approve or reject, documents) on its own Applications page, while the server
+ * has an application form on (it was inside Platform team before, owner decision 6). */
+function AppDecisions({ api, t, lang }: { api: ApplicationsApi; t: string; lang: Lang }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.available().then((a) => live && setOn(a), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
+  return on ? <Applications api={api} t={t} lang={lang} /> : null;
+}
+
 export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api: AdminApi; tenant: string; tab: string; lang: Lang; roles: string[]; overview: Overview }) {
   const platform = overview.platform;
   switch (tab) {
@@ -2094,7 +2101,12 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
         </>
       );
     case "doctors":
-      return <DoctorsView api={api} t={tenant} lang={lang} roles={roles} platform={platform} />;
+      return (
+        <>
+          {platform && roles.includes("platform_admin") && api.platform ? <PlatformListView api={api.platform} t={tenant} kind="doctors" title={ta(lang, "allDoctors")} testId="p41-doctors" /> : null}
+          <DoctorsView api={api} t={tenant} lang={lang} roles={roles} platform={platform} />
+        </>
+      );
     case "schedules":
       return <SchedulesView api={api} t={tenant} lang={lang} />;
     case "billing":
@@ -2106,9 +2118,33 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
     case "breakglass":
       return <EmergencyAccessView api={api} t={tenant} lang={lang} />;
     case "flags":
-      return <FlagsView api={api} t={tenant} lang={lang} />;
+      return (
+        <>
+          <FlagsView api={api} t={tenant} lang={lang} />
+          {platform && api.platform ? <ProviderStatus api={api.platform} t={tenant} /> : null}
+        </>
+      );
+    case "accounts":
+      return platform && api.platform ? (
+        <>
+          <RegistrationCard api={api.platform} t={tenant} stepApi={api} />
+          <PlatformListView api={api.platform} t={tenant} kind="accounts" title={ta(lang, "accounts")} testId="p41-accounts" />
+        </>
+      ) : null;
+    case "applications":
+      return platform ? (
+        <>
+          {api.platform ? <PlatformListView api={api.platform} t={tenant} kind="applications" title={ta(lang, "applications")} testId="p41-applications" /> : null}
+          {api.applications ? <AppDecisions api={api.applications} t={tenant} lang={lang} /> : null}
+        </>
+      ) : null;
     case "organisations":
-      return <OrganisationsView api={api} t={tenant} lang={lang} />;
+      return (
+        <>
+          {api.platform ? <PlatformListView api={api.platform} t={tenant} kind="clinics" title={ta(lang, "allOrganisations")} testId="p41-clinics" /> : null}
+          <OrganisationsView api={api} t={tenant} lang={lang} />
+        </>
+      );
     default:
       return null;
   }

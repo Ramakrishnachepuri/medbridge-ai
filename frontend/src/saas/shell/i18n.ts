@@ -96,6 +96,11 @@ export const GROUP_TEXT: Readonly<Record<string, { label: T3; short?: T3; purpos
     label: ["Settings", "సెట్టింగ్‌లు", "सेटिंग"],
     purpose: ["Settings, team and the activity log.", "సెట్టింగ్‌లు, టీమ్, యాక్టివిటీ లాగ్.", "सेटिंग, टीम और गतिविधि लॉग।"],
   },
+  // P4.1: the platform admin's Accounts, Applications, Organisations and Doctor checks
+  directory: {
+    label: ["Directory", "డైరెక్టరీ", "डायरेक्टरी"],
+    purpose: ["Accounts, applications, organisations and doctors.", "ఖాతాలు, దరఖాస్తులు, సంస్థలు, డాక్టర్లు.", "खाते, आवेदन, संस्थाएँ और डॉक्टर।"],
+  },
 });
 
 /** Text of every tab, by workspace and tab id (tab ids match the page code and the test ids). */
@@ -272,6 +277,16 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
       label: ["Home", "హోమ్", "होम"],
       purpose: ["What needs a platform admin today, and numbers across clinics.", "ఈ రోజు ప్లాట్‌ఫారమ్ అడ్మిన్ చేయాల్సినవి, క్లినిక్‌లన్నింటి సంఖ్యలు.", "आज प्लैटफ़ॉर्म एडमिन को क्या करना है, और सभी क्लिनिकों की गिनती।"],
       empty: ["Nothing needs a platform admin right now.", "ఇప్పుడు ప్లాట్‌ఫారమ్ అడ్మిన్ చేయాల్సింది ఏమీ లేదు.", "अभी प्लैटफ़ॉर्म एडमिन के लिए कुछ नहीं है।"],
+    },
+    accounts: {
+      label: ["Accounts", "ఖాతాలు", "खाते"],
+      purpose: ["Everyone with a MedBridge account, and public registration.", "MedBridge ఖాతా ఉన్న అందరూ, పబ్లిక్ రిజిస్ట్రేషన్.", "MedBridge खाते वाले सभी लोग, और सार्वजनिक पंजीकरण।"],
+      empty: ["No accounts match this search.", "ఈ శోధనకు సరిపోయే ఖాతాలు లేవు.", "इस खोज से मेल खाता कोई खाता नहीं।"],
+    },
+    applications: {
+      label: ["Applications", "దరఖాస్తులు", "आवेदन"],
+      purpose: ["Doctors and clinics who applied. Approve or reject them here.", "దరఖాస్తు చేసిన డాక్టర్లు, క్లినిక్‌లు. ఇక్కడ ఆమోదించండి లేదా తిరస్కరించండి.", "आवेदन करने वाले डॉक्टर और क्लिनिक। यहाँ मंज़ूर या अस्वीकार करें।"],
+      empty: ["No applications are waiting.", "వేచి ఉన్న దరఖాస్తులు లేవు.", "कोई आवेदन इंतज़ार में नहीं।"],
     },
     doctors: {
       label: ["Doctor checks", "డాక్టర్ తనిఖీలు", "डॉक्टर की जाँच"],
