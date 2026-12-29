@@ -93,3 +93,18 @@ def test_range_dash_after_value_still_caught():
 def test_hyphen_inside_range_is_not_a_sign():
     lv = parse_line("Potassium 4.2 mmol/L 3.5-5.1")
     assert lv.value == 4.2 and (lv.ref.low, lv.ref.high) == (3.5, 5.1)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Example Nagar, Hyderabad Phone 040-0000-1001 (fictional address)",
+        "Station Road, Lucknow | Phone 0522-000-1011 | (fictional address)",
+        "Market Street, Warangal Phone 0870-000-1007",
+        "Collected on 12-03-2026 at the centre",
+    ],
+)
+def test_phone_numbers_and_dates_are_not_signed_ranges(line):
+    # a dash glued to a number is a phone number or a date, never a negative range bound
+    assert parse_line(line) is None
+    assert _m("SYNTHETIC LAB\n" + line) == {}

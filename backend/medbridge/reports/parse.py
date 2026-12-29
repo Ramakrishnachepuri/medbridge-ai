@@ -178,7 +178,9 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     ref = parse_range(rest)
     # A line is only a result if the test is known, or if it carries a reference range
     # right after the unit (so lines like "Age: 34 years" or dates are not mistaken for results).
-    if test is None and (ref is None or not re.match(r"^[(\[]?\s*(?:[<>]=?|-?\d|less|more|up|below|above|greater)", rest, re.I)):
+    # A dash glued to the value (phone 040-0000-1001, date 12-03-2026) is not the sign of a range bound.
+    glued = line[m.end("value") : m.end("value") + 1] == "-"
+    if test is None and (ref is None or glued or not re.match(r"^[(\[]?\s*(?:[<>]=?|-?\d|less|more|up|below|above|greater)", rest, re.I)):
         return None
     if test is None and len(re.findall(r"[A-Za-z]", name)) < 2:
         return None
