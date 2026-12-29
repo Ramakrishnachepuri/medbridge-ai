@@ -30,6 +30,18 @@ from .settings import SaasSettings
 
 log = logging.getLogger("medbridge.saas.clinical")
 
+# UAT QA D2: an AI or transcriber failure tells the doctor what happened in fixed plain words; the adapter's own
+# text (the provider chain tried, internal codes such as whisper_self_disabled) goes to the server log only.
+AI_DOWN_MESSAGES = {
+    "ai_unavailable": "AI unavailable: no AI service can run on this MedBridge site right now. Write the note yourself, or try again later.",
+    "transcriber_unavailable": "Transcription is not available on this MedBridge site right now. Use a scripted consultation or write the note yourself.",
+}
+
+
+def _ai_down(code: str, ex: BaseException) -> Problem:
+    log.warning("%s: %s", code, ex)
+    return Problem(503, code, AI_DOWN_MESSAGES[code])
+
 
 @dataclass
 class Helpers:
@@ -615,7 +627,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         try:
             ai.require_simulation(h.s.env)
         except ai.AIUnavailable as e:
-            raise Problem(503, "ai_unavailable", str(e)) from e
+            raise _ai_down("ai_unavailable", e) from e
         try:
             t = ai.transcribe_mock(body.script_id)
         except ai.AdapterError as e:
@@ -680,7 +692,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         try:
             res = ai.draft_note(t, h.s.env, synthetic=bool(ids["is_synthetic"]))
         except ai.AdapterError as ex:
-            raise Problem(503, "ai_unavailable", str(ex)) from ex
+            raise _ai_down("ai_unavailable", ex) from ex
         note, prov, model = res["note"], res["provider"], res["model"]
         raw = json.dumps(note, ensure_ascii=False).encode()
         with tx("mb_ai", DbContext(user_id=c.p.user_id, tenant_id=c.tenant_id)) as cur:  # the AI worker role can only insert drafts
@@ -927,7 +939,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         try:
             ai.require_simulation(h.s.env)  # the only prescription suggester today is the simulation
         except ai.AIUnavailable as ex:
-            raise Problem(503, "ai_unavailable", str(ex)) from ex
+            raise _ai_down("ai_unavailable", ex) from ex
         sugg = ai.suggest_rx_mock(t["script_id"])
         skipped: list[dict] = []
         raw = json.dumps(sugg).encode()
@@ -1416,7 +1428,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         try:
             t = ai.transcribe_whisper_self(audio, language if language in ("en", "te", "hi") else "en")
         except ai.AdapterError as ex:
-            raise Problem(503, "transcriber_unavailable", str(ex)) from ex
+            raise _ai_down("transcriber_unavailable", ex) from ex
         finally:
             del audio
         return store_transcript(c, eid, t, "whisper_self", None, int(t.get("audio_seconds", 0)))
