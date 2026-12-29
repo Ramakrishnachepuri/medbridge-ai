@@ -19,6 +19,8 @@ export interface Me {
   mfa_satisfied: boolean;
   workspaces: Ws[];
   memberships: Membership[];
+  /** P3: the person's own roles paused by a clinic (names only; they open nothing). Absent on older servers and the demo. */
+  suspended_roles?: { tenant_name?: string; role: string }[];
 }
 export interface Consent {
   id: string;

@@ -633,6 +633,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             ws = sorted(r["permission_code"].split(".")[1] for r in cur.fetchall())
             cur.execute("SELECT display_name FROM users WHERE id = %s", (p.user_id,))
             name = cur.fetchone()["display_name"]
+            # P3 (assessment section 6, item 2): the person's own roles paused by their clinic, so the workspace list can
+            # say "Paused for this role" instead of the role silently missing. Names only; it opens nothing (memberships
+            # and workspaces above stay active-only, and the server still checks every request). The clinic's name shows only where
+            # the tenant row is still readable to this person (tenants RLS); otherwise it is empty.
+            cur.execute(
+                "SELECT coalesce(t.name, '') AS tenant_name, m.role_code FROM memberships m LEFT JOIN LATERAL (SELECT name FROM tenants WHERE id = m.tenant_id) t ON true"
+                " WHERE m.user_id = %s AND m.status = 'suspended' AND m.role_code IN ('patient','family_member','doctor','tenant_admin') ORDER BY 1, 2",
+                (p.user_id,),
+            )
+            paused = cur.fetchall()
         mfa_needed = any(m["requires_mfa"] for m in ms)
         return {
             "user_id": p.user_id,
@@ -642,6 +652,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             "mfa_satisfied": (not mfa_needed) or p.aal == "aal2",
             "workspaces": ws,
             "memberships": [{"tenant_id": str(m["tenant_id"]), "tenant_name": m["tenant_name"], "tenant_kind": m["kind"], "role": m["role_code"], "scope": m["scope"]} for m in ms],
+            "suspended_roles": [{"tenant_name": r["tenant_name"], "role": r["role_code"]} for r in paused],
         }
 
     @app.get("/api/v2/workspaces/{ws}")

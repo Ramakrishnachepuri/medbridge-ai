@@ -19,6 +19,9 @@ import { HelpTip } from "./parts";
 import { roleBadgeText } from "./roleBadge";
 import { authorisedWorkspaces, type ShellWs, showSwitch } from "./workspaces";
 import { OfflineGate } from "../offline/OfflineGate";
+import type { OnboardingApi, OnboardKind } from "../onboarding/api";
+import { RolesButton, RolesSection } from "./RolesSheet";
+import { rt3 } from "./rolesText";
 import { offlineAllowed } from "../offline/rules";
 
 // M12 follow-up (2026-12-22): the workspace top bar says "MedBridge" in every build (owner standing rule: MedBridge only
@@ -48,7 +51,7 @@ export function RoleBadge({ me, ws, tenantId, lang = "en" }: { me: Pick<Me, "mem
 /** Renders nothing for single-workspace users: the switch is never offered when there is nowhere to go.
  * M10 Phase 2a (mockups a-switch-meena, a-switch-kiran): the choice opens as one sheet over the page, a row
  * per workspace with an initials avatar, its purpose and a radio mark for the one open now. */
-export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en" }: { me: Pick<Me, "memberships" | "workspaces">; current: ShellWs; onSwitch: (ws: ShellWs) => void; lang?: Lang }) {
+export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en", rolesApi, onApply }: { me: Pick<Me, "memberships" | "workspaces" | "suspended_roles">; current: ShellWs; onSwitch: (ws: ShellWs) => void; lang?: Lang; rolesApi?: OnboardingApi; onApply?: (kind: OnboardKind) => void }) {
   const [open, setOpen] = useState(false);
   if (!showSwitch(me)) return null;
   const list = authorisedWorkspaces(me);
@@ -78,6 +81,9 @@ export function WorkspaceSwitcher({ me, current, onSwitch, lang = "en" }: { me: 
               );
             })}
           </div>
+          {/* P3 (assessment section 6 item 2, mockup 08): the paused roles and the doctor and clinic applications */}
+          {onApply ? <RolesSection me={me} current={current} api={rolesApi} lang={lang} includeHeld={false} onApply={(k) => (setOpen(false), onApply(k))} /> : null}
+          {onApply ? <p className="mb-0 mt-3 text-[14px] text-[#5f6166]">{rt3(lang, "switchNote")}</p> : null}
         </Sheet>
       ) : null}
     </div>
@@ -199,6 +205,12 @@ export interface ShellProps {
   children: React.ReactNode;
   /** M9 parity #4: the line at the foot of every page (disclaimer and emergency numbers). */
   footer?: React.ReactNode;
+  /** P3: the person's own doctor and clinic applications (absent where the server or build offers none). */
+  rolesApi?: OnboardingApi;
+  /** P3: Add a role (Apply, Continue, View): the page opens that application in place of the tab. */
+  onApply?: (kind: OnboardKind) => void;
+  /** P3: drawn in place of the page heading and content while set (the Add a role page). */
+  overlay?: React.ReactNode;
 }
 
 export function WorkspaceShell(p: ShellProps) {
@@ -304,7 +316,9 @@ export function WorkspaceShell(p: ShellProps) {
         </div>
         <div className="flex flex-wrap items-center gap-2 border-b border-[#e4dfe1] bg-white px-3 py-1.5 md:px-5" data-testid="ws-context">
           <RoleBadge me={p.me} ws={p.ws} tenantId={p.tenantId} lang={p.lang} />
-          {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} /> : null}
+          {p.onSwitch ? <WorkspaceSwitcher me={p.me} current={p.ws} onSwitch={p.onSwitch} lang={p.lang} rolesApi={p.rolesApi} onApply={p.onApply} /> : null}
+          {/* P3: one workspace (no Switch workspace): My roles lists it with the paused roles and the applications */}
+          {p.onApply && !(p.onSwitch && showSwitch(p.me)) ? <RolesButton me={p.me} current={p.ws} api={p.rolesApi} lang={p.lang} onApply={p.onApply} /> : null}
           {placePicker}
           {!desktop ? <span className="ml-auto">{lang}</span> : null}
           {/* M9 DEC-7: on phones in this row (it wraps), so the top bar keeps its width */}
@@ -326,10 +340,17 @@ export function WorkspaceShell(p: ShellProps) {
           </aside>
         ) : null}
         <main className="mx-auto flex w-full min-w-0 max-w-[1240px] flex-col gap-5 px-4 py-[18px] outline-none md:px-7 md:py-[26px] xl:px-12 xl:py-[34px]" id="ws-main" tabIndex={-1} data-testid="shell-main">
-          {entry?.children && !entry.noSwitch && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
-          {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
-          {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
-          <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
+          {p.overlay ? (
+            // P3: Add a role needs the network (the application is saved on the server)
+            <OfflineGate allow={false} lang={p.lang}>{p.overlay}</OfflineGate>
+          ) : (
+            <>
+              {entry?.children && !entry.noSwitch && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
+              {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
+              {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
+              <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
+            </>
+          )}
           {/* M10 Phase 1 (CI #176): never the scroll anchor. Scrolled to the end of a short page (Appointments today
               brings the queue into view before the insights below it have loaded), Chrome anchored the page on this
               footer, so the insights arriving above it scrolled the queue off the screen. */}

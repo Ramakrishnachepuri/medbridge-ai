@@ -36,6 +36,8 @@ const ROUTES: readonly [method: string, rx: RegExp][] = [
   ["POST", /^\/doctor\/video-link$/],
   // M12: a platform admin's decision on a Work with Us or Partner with Us application (applications.py)
   ["POST", new RegExp(`^/admin/applications/${ID}/decision$`)],
+  // P3: a clinic owner adds themself as a doctor of their clinic (admin.py self_doctor)
+  ["POST", /^\/admin\/members\/self-doctor$/],
 ];
 
 /** True when a refused call with step_up_required may be confirmed and repeated once. */

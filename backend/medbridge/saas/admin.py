@@ -84,6 +84,14 @@ def email_sending_status(sender: str, email_from: str) -> dict:
     return {"sender": sender if sender in ("resend", "capture") else "none", "on": on, "domain": (m.group(1).lower() if m and sender != "none" else None)}
 
 
+class SelfDoctorIn(BaseModel):
+    """P3: a clinic owner who is also a doctor adds themself as a doctor of their own clinic. Only the registration
+    details travel; the role, the tenant and the person come from the session, never from the body."""
+
+    council: str = Field(default="", max_length=60)
+    registration_number: str = Field(default="", max_length=30)
+
+
 class InviteIn(BaseModel):
     email: str = Field(max_length=254)
     role: str = Field(max_length=40)
@@ -322,6 +330,41 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 raise Problem(503, "email_busy", "We could not send the invitation email, so the invitation was withdrawn.")
             h.audit(cur, c, "member.invite_email", "member_invitation", str(r["id"]), details={"adapter": "resend"})
             return {**r, "email_sent": True}
+
+    @app.post("/api/v2/admin/members/self-doctor", status_code=201)
+    def self_doctor(body: SelfDoctorIn, c: Ctx = ctx_dep):
+        """P3 (assessment section 6, decision 8, recommended option): "Add yourself as a doctor of this clinic".
+        The clinic admin's own invitation and its acceptance in one transaction (adm_invite, accept_invitation: the
+        same rules, seat limit and audit rows as any doctor invitation, no email to oneself), then the registration
+        details and "send for review" (adm_doctor_profile, adm_doctor_submit). The doctor row is under review: two
+        different platform admins still verify it (0013 doctor_verify_guard, 0053) before any patient is shared.
+        Needs the clinic's tenant_admin role in the tenant of the request, the authenticator level and a fresh
+        identity check. Never on the platform tenant. Any refusal rolls the whole step back."""
+        if c.tenant_id == "00000000-0000-0000-0000-000000000001" or "tenant_admin" not in c.roles:
+            with tx("mb_app", c.db()) as cur:
+                h.audit(cur, c, "member.self_doctor", "membership", None, outcome="denied", details={"reason": "not_clinic_admin"})
+            raise Problem(403, "forbidden", "Only a clinic admin can add themself as a doctor of their clinic.")
+        if len(body.council.strip()) < 2 or len(body.registration_number.strip()) < 2:
+            raise Problem(422, "field_required", "Please give your medical council and registration number.")
+        with tx("mb_app", db_ctx(c, True)) as cur:
+            try:
+                # one savepoint around every step: tx() commits on a refusal (to keep the denied audit row), so a later
+                # refusal (seat limit, council, registration number in use) must undo the invitation and membership here
+                with cur.connection.transaction():
+                    inv = run(cur, c, "member.self_doctor", "adm_invite(%s, %s, %s)", (c.p.email, "doctor", "tenant"))
+                    acc = run(cur, c, "member.self_doctor", "accept_invitation(%s)", (inv["id"],))
+                    cur.execute("SELECT id::text AS id FROM doctors WHERE tenant_id = %s AND user_id = ctx_user()", (c.tenant_id,))
+                    row = cur.fetchone()
+                    if not row:
+                        raise Problem(409, "refused", "That change is not allowed.")
+                    prof = json.dumps({"council": body.council.strip(), "registration_number": body.registration_number.strip()})
+                    run(cur, c, "member.self_doctor", "adm_doctor_profile(%s, %s::jsonb)", (row["id"], prof))
+                    sub = run(cur, c, "member.self_doctor", "adm_doctor_submit(%s)", (row["id"],))
+            except Problem as e:
+                h.audit(cur, c, "member.self_doctor", "membership", None, outcome="denied", details={"reason": e.code, "status": e.status})
+                raise
+            h.audit(cur, c, "member.self_doctor", "doctor", row["id"], details={"membership": str(acc["membership_id"])})
+            return {"doctor_id": row["id"], "membership_id": str(acc["membership_id"]), "role": "doctor", "status": sub["status"], "tenant_id": str(acc["tenant_id"])}
 
     @app.post("/api/v2/admin/invitations/{iid}/revoke")
     def invite_revoke(iid: str, c: Ctx = ctx_dep):

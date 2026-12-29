@@ -4,6 +4,7 @@
 // sign-in page that finds the role and opens its page (a chooser only for several roles, Back to home, no
 // message before anyone types), the QR code of the authenticator key drawn in the page (no QR service, no
 // network) with the typed key kept, and the platform admin's Applications. Synthetic data only.
+import { applyHash } from "./shell/applyIntent";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -108,7 +109,11 @@ describe("common sign-in (item 3)", () => {
     const many = destinationsFor({ memberships: [{ role: "doctor" }, { role: "tenant_admin" }], workspaces: ["doctor", "admin"] } as never);
     expect(many.map((d) => d.id)).toEqual(["doctor", "clinic_admin"]);
     const src = readFileSync(resolve(import.meta.dirname, "CommonSignIn.tsx"), "utf8");
-    expect(src).toContain("if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(hrefFor(dest));");
+    // P3 (assessment section 6 item 3): the allowlisted page plus, for a doctor or clinic journey, one of two fixed
+    // fragments (applyHash returns "#apply-doctor", "#apply-clinic" or ""); never anything from the address
+    expect(src).toContain('const href = hrefFor(dest) + (dest.section ? "" : applyHash(apply));');
+    expect(src).toContain("if (!__REVIEW_ENV__) return (go ?? ((u: string) => window.location.assign(u)))(href);");
+    expect([applyHash("doctor"), applyHash("clinic"), applyHash("tenant_admin"), applyHash(undefined)]).toEqual(["#apply-doctor", "#apply-clinic", "", ""]);
     expect(src).not.toMatch(/location\.(search|hash)[^\n]*assign/);
   });
 });

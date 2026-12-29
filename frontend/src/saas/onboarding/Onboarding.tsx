@@ -14,6 +14,7 @@ import { ApiError } from "../types";
 import { DOC_MAX_BYTES, DOC_MAX_COUNT, DOC_TYPES, type DocLabel, type Details, type Mine, type MyApplication, type MyDocument, type OnboardingApi, type OnboardKind } from "./api";
 import { onbT, type OnbKey } from "./onbText";
 import { OnboardingPreview } from "./OnboardingPreview";
+import { rt3 } from "../shell/rolesText";
 import { stepsFor } from "./steps";
 
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -151,11 +152,11 @@ function Documents({ api, kind, locked, lang }: { api: OnboardingApi; kind: Onbo
   );
 }
 
-export function Onboarding({ api, onAvailable, lang: langIn }: { api: OnboardingApi; onAvailable?: (on: boolean) => void; lang?: Lang }) {
+export function Onboarding({ api, onAvailable, lang: langIn, initialKind, addRole = false }: { api: OnboardingApi; onAvailable?: (on: boolean) => void; lang?: Lang; initialKind?: OnboardKind; addRole?: boolean }) {
   const [lang, setLang] = useState<Lang>(() => langIn ?? storedLang() ?? "en");
   const t = (k: OnbKey, vars?: Record<string, string>) => onbT(k, lang, vars);
   const [mine, setMine] = useState<Mine | null | false>(null);
-  const [kind, setKind] = useState<OnboardKind>("doctor");
+  const [kind, setKind] = useState<OnboardKind>(initialKind ?? "doctor");
   const [v, setV] = useState<Record<string, string>>({});
   const [quals, setQuals] = useState<Qual[]>([{ degree: "", institution: "", year: "" }]);
   const [slots, setSlots] = useState<Slot[]>([{ day: "mon", start: "09:00", end: "13:00" }]);
@@ -191,7 +192,8 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
       const m = await api.mine();
       setMine(m);
       onAvailable?.(true);
-      const pick = k ?? (m.drafts.clinic && !m.drafts.doctor ? "clinic" : m.applications[0]?.kind ?? "doctor");
+      // P3: Add a role (or Work with Us / Partner with Us with an existing account) opens the kind the person chose
+      const pick = k ?? initialKind ?? (m.drafts.clinic && !m.drafts.doctor ? "clinic" : m.applications[0]?.kind ?? "doctor");
       setKind(pick);
       fill(m, pick);
     } catch (e) {
@@ -261,7 +263,7 @@ export function Onboarding({ api, onAvailable, lang: langIn }: { api: Onboarding
           </label>
         </div>
         <p className="mb-0 mt-1 text-[15px] text-[#5f6166]" lang={lang}>
-          {t("signedInAs", { email: mine.email })} {t(emailCode ? "noAccessYetPilot" : "noAccessYet")}
+          {t("signedInAs", { email: mine.email })} {addRole ? rt3(lang, "addRoleLead") : t(emailCode ? "noAccessYetPilot" : "noAccessYet")}
         </p>
       </div>
       <div className="flex flex-wrap gap-2" role="group" aria-label={t("applyingAs")}>
