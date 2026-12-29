@@ -30,7 +30,21 @@ from .triage import Triage, assess
 from .writer import write
 
 LOW_CONFIDENCE = 0.6
-PUBLIC_KEYS = ("name", "test_id", "value", "value_text", "unit", "range_text", "range_low", "range_high", "status", "source_page", "source_line", "unclear_reason", "standard_value_note")
+PUBLIC_KEYS = (
+    "name",
+    "test_id",
+    "value",
+    "value_text",
+    "unit",
+    "range_text",
+    "range_low",
+    "range_high",
+    "status",
+    "source_page",
+    "source_line",
+    "unclear_reason",
+    "standard_value_note",
+)
 
 
 class _Line(Protocol):
@@ -98,13 +112,24 @@ class DocumentAnalysis:
         return [{k: m.get(k) for k in PUBLIC_KEYS if k in m} for m in self.extraction.measurements]
 
 
-def analyze_pages(pages: list[str], *, data_class: str = "synthetic", ocr_engine: str | None = None, uncertain_lines: set[str] | None = None, previous: list[dict] | None = None) -> DocumentAnalysis:
+def _norm_line(s: str) -> str:
+    import re
+
+    from ..reports.parse import normalise_text
+
+    return re.sub(r"\s+", " ", normalise_text(s)).strip()
+
+
+def analyze_pages(
+    pages: list[str], *, data_class: str = "synthetic", ocr_engine: str | None = None, uncertain_lines: set[str] | None = None, previous: list[dict] | None = None
+) -> DocumentAnalysis:
     t0 = time.perf_counter()
     dtype = detect(pages)
     ex = extract(pages, dtype.type)
     if uncertain_lines:
+        unsure = {_norm_line(x) for x in uncertain_lines}
         for m in ex.measurements:
-            if m["value"] is not None and (m.get("source_line") or "").strip() in uncertain_lines:
+            if m["value"] is not None and _norm_line(m.get("source_line") or "") in unsure:
                 m.update(value=None, value_text=None, status="cannot_determine", unclear_reason="the reader was unsure of this line")
                 ex.unclear.append(f"{m['name']}: the reader was unsure of this line; please check it on the paper.")
     kind = "prescription" if dtype.type == "prescription" else "medicine" if dtype.type == "medicine_package" else "report"
@@ -158,4 +183,6 @@ class P51RulesAdapter:
 
     def analyze(self, pages: list[str]) -> Prediction:
         a = analyze_pages(pages, data_class="synthetic", ocr_engine="text_pages")
-        return Prediction(doc_type=a.type.type, type_confidence=a.type.confidence, measurements=a.public_measurements(), answers=a.answers, error=("; ".join(a.issues)[:200] or None))
+        return Prediction(
+            doc_type=a.type.type, type_confidence=a.type.confidence, measurements=a.public_measurements(), answers=a.answers, error=("; ".join(a.issues)[:200] or None)
+        )

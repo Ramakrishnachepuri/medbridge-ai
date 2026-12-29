@@ -24,7 +24,29 @@ from .triage import SERIOUSNESS_TEXT, Triage, conclusion_lines, enforce_floor
 
 NO_14 = {"prescription", "medicine_package"}  # medicines get their own reading in P5.4
 PIPELINE = "p51_rules"
-_WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"]
+_WORDS = [
+    "no",
+    "one",
+    "two",
+    "three",
+    "four",
+    "five",
+    "six",
+    "seven",
+    "eight",
+    "nine",
+    "ten",
+    "eleven",
+    "twelve",
+    "thirteen",
+    "fourteen",
+    "fifteen",
+    "sixteen",
+    "seventeen",
+    "eighteen",
+    "nineteen",
+    "twenty",
+]
 SPEC_LABEL = {
     "general_physician": "general physician",
     "internal_medicine": "internal medicine doctor",
@@ -112,7 +134,9 @@ def _schema_item(m: dict) -> dict:
     return out
 
 
-def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, data_class: str = "synthetic", ocr_engine: str | None = None, previous: list[dict] | None = None) -> dict | None:
+def write(
+    pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, data_class: str = "synthetic", ocr_engine: str | None = None, previous: list[dict] | None = None
+) -> dict | None:
     """A 14-answer dict for a report-like document, or None for prescriptions and medicine packages (P5.4)."""
     if dtype.type in NO_14:
         return None
@@ -124,7 +148,6 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
     unread = [m for m in ex.measurements if m["value"] is None]
     abnormal_m = [m for m in readable if m["status"] in ("low", "high")]
     concl = [c for c in conclusion_lines(ex) if _safe(c)]
-    findings = [t for t in tri.triggers if t.source in ("finding", "referral", "measure", "critical")]
     cannot = list(dict.fromkeys(ex.unclear))
 
     if not dtype.written_report:
@@ -168,7 +191,11 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
         if main.measurement is not None and main.measurement.get("value") is not None:
             a4 = f"The main concern is {_meas_line(main.measurement)}."
         else:
-            a4 = f"The main concern is: {main.evidence or main.label}." if _safe(main.evidence or main.label) else "The main concern is the finding written in the report's conclusion."
+            a4 = (
+                f"The main concern is: {main.evidence or main.label}."
+                if _safe(main.evidence or main.label)
+                else "The main concern is the finding written in the report's conclusion."
+            )
     elif status == "normal":
         a4 = "No concern is written in the report."
     else:
@@ -179,7 +206,12 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
     # a5
     a5_text = "; ".join(_meas_line(m) for m in abnormal_m[:8]) if abnormal_m else ("Every value read is within its printed range." if readable else None)
     if unread:
-        a5_text = ((a5_text + " ") if a5_text else "") + f"{words(len(unread)).capitalize()} value(s) could not be read clearly and are left empty for you to check: " + ", ".join(m["name"] for m in unread[:6]) + "."
+        a5_text = (
+            ((a5_text + " ") if a5_text else "")
+            + f"{words(len(unread)).capitalize()} value(s) could not be read clearly and are left empty for you to check: "
+            + ", ".join(m["name"] for m in unread[:6])
+            + "."
+        )
     # a6 meaning
     plains = list(dict.fromkeys(t.plain for t in tri.triggers if t.plain))
     if plains:
@@ -276,7 +308,17 @@ def _comparison(ex: Extraction, previous: list[dict] | None) -> dict:
     for m in ex.measurements:
         p = ex.previous.get(m["name"])
         if p and m["value"] is not None:
-            changes.append({"name": m["name"][:120], "previous_value": p["value"], "previous_date": p.get("date"), "current_value": m["value"], "unit": m["unit"], "_pt": p["value_text"], "_ct": m["value_text"]})
+            changes.append(
+                {
+                    "name": m["name"][:120],
+                    "previous_value": p["value"],
+                    "previous_date": p.get("date"),
+                    "current_value": m["value"],
+                    "unit": m["unit"],
+                    "_pt": p["value_text"],
+                    "_ct": m["value_text"],
+                }
+            )
     src = "this report"
     if not changes and previous:
         by = {(p.get("test_id") or p.get("name", "")).lower(): p for p in previous if p.get("value") is not None}
@@ -284,7 +326,17 @@ def _comparison(ex: Extraction, previous: list[dict] | None) -> dict:
             k = (m.get("test_id") or m["name"]).lower()
             if m["value"] is not None and k in by and by[k].get("unit", m["unit"]) == m["unit"]:
                 p = by[k]
-                changes.append({"name": m["name"][:120], "previous_value": p["value"], "previous_date": p.get("date"), "current_value": m["value"], "unit": m["unit"], "_pt": p.get("value_text") or f"{p['value']:g}", "_ct": m["value_text"]})
+                changes.append(
+                    {
+                        "name": m["name"][:120],
+                        "previous_value": p["value"],
+                        "previous_date": p.get("date"),
+                        "current_value": m["value"],
+                        "unit": m["unit"],
+                        "_pt": p.get("value_text") or f"{p['value']:g}",
+                        "_ct": m["value_text"],
+                    }
+                )
         src = "your earlier report"
     if not changes:
         return {"available": False, "text": "No earlier result is printed on this report and no earlier report was shared, so there is nothing to compare with.", "changes": []}
@@ -326,7 +378,18 @@ def _provenance(data_class: str, ocr_engine: str | None) -> dict:
 def _inline_terms(answers: dict, tb) -> None:
     """Explain each term base word where it appears (inline, no separate screen)."""
     seen: dict[str, dict] = {}
-    for key in ("a1_what_report", "a2_what_it_says", "a3_status", "a4_concern", "a6_meaning", "a7_possible_causes", "a8_seriousness", "a9_specialist", "a10_why_specialist", "a11_urgency"):
+    for key in (
+        "a1_what_report",
+        "a2_what_it_says",
+        "a3_status",
+        "a4_concern",
+        "a6_meaning",
+        "a7_possible_causes",
+        "a8_seriousness",
+        "a9_specialist",
+        "a10_why_specialist",
+        "a11_urgency",
+    ):
         a = answers[key]
         texts = [a["text"], *a.get("items", [])]
         ids = []
@@ -345,7 +408,16 @@ def _undetermined_answers(dtype, label, source, date, ex, cannot, reason, data_c
     answers = {
         "schema_version": SCHEMA_VERSION,
         "language": "en",
-        "document": {"type": "other", "type_label": label[:80], "type_confidence": 0.0, "title": label, "date": date, "source_name": source, "pages": max(1, len(ex.pages)), "languages": ["en"]},
+        "document": {
+            "type": "other",
+            "type_label": label[:80],
+            "type_confidence": 0.0,
+            "title": label,
+            "date": date,
+            "source_name": source,
+            "pages": max(1, len(ex.pages)),
+            "languages": ["en"],
+        },
         "a1_what_report": _t(f"This looks like a {label}. {CANNOT_DETERMINE}", determinable=False, reason=r),
         "a2_what_it_says": _no(r),
         "a3_status": {"text": CANNOT_DETERMINE, "status": "cannot_determine", "determinable": False, "reason": r},
@@ -354,7 +426,13 @@ def _undetermined_answers(dtype, label, source, date, ex, cannot, reason, data_c
         "a6_meaning": _no(r),
         "a7_possible_causes": {"text": CANNOT_DETERMINE, "determinable": False, "reason": r, "items": []},
         "a8_seriousness": {"text": CANNOT_DETERMINE, "determinable": False, "reason": r, "level": None},
-        "a9_specialist": {"text": "A doctor who ordered the test can read the picture. " + CANNOT_DETERMINE, "determinable": False, "reason": r, "primary": None, "alternative": "general_physician"},
+        "a9_specialist": {
+            "text": "A doctor who ordered the test can read the picture. " + CANNOT_DETERMINE,
+            "determinable": False,
+            "reason": r,
+            "primary": None,
+            "alternative": "general_physician",
+        },
         "a10_why_specialist": _no(r),
         "a11_urgency": {"text": CANNOT_DETERMINE + " If you feel unwell, see a doctor.", "determinable": False, "reason": r, "tier": None, "red_flag_triggers": []},
         "a12_next_steps": {"items": [], "determinable": False, "reason": "ask the centre for the written report that goes with the picture"},

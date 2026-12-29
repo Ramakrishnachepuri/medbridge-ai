@@ -86,12 +86,62 @@ FINDING_SECTIONS = CONCLUSION_SECTIONS + ("findings", "microscopy", "microscopic
 KNOWN_UNITS = {
     norm_unit(u)
     for u in (
-        "g/dL", "mg/dL", "ug/dL", "mcg/dL", "mmol/L", "umol/L", "mEq/L", "mIU/L", "uIU/mL", "ng/mL", "pg/mL", "pmol/L", "nmol/L", "ug/L", "g/L", "U/L", "IU/L",
-        "x10^3/uL", "x10^6/uL", "10^3/uL", "10^6/uL", "million/uL", "lakh/cumm", "cells/cumm", "/cumm", "/hpf", "cells/hpf", "mm/hr", "fL", "pg", "%",
-        "mL/min/1.73m2", "mL/min/1.73 m2", "mmHg", "bpm", "beats/min", "ms", "s", "sec", "seconds", "min", "minutes", "hours", "hour", "METs", "mm", "cm", "kg", "L", "mL", "L/s",
+        "g/dL",
+        "mg/dL",
+        "ug/dL",
+        "mcg/dL",
+        "mmol/L",
+        "umol/L",
+        "mEq/L",
+        "mIU/L",
+        "uIU/mL",
+        "ng/mL",
+        "pg/mL",
+        "pmol/L",
+        "nmol/L",
+        "ug/L",
+        "g/L",
+        "U/L",
+        "IU/L",
+        "x10^3/uL",
+        "x10^6/uL",
+        "10^3/uL",
+        "10^6/uL",
+        "million/uL",
+        "lakh/cumm",
+        "cells/cumm",
+        "/cumm",
+        "/hpf",
+        "cells/hpf",
+        "mm/hr",
+        "fL",
+        "pg",
+        "%",
+        "mL/min/1.73m2",
+        "mL/min/1.73 m2",
+        "mmHg",
+        "bpm",
+        "beats/min",
+        "ms",
+        "s",
+        "sec",
+        "seconds",
+        "min",
+        "minutes",
+        "hours",
+        "hour",
+        "METs",
+        "mm",
+        "cm",
+        "kg",
+        "L",
+        "mL",
+        "L/s",
     )
 }
-_KV_RX = re.compile(r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$")
+_KV_RX = re.compile(
+    r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$"
+)
 _KV_STOP = re.compile(
     r"^(?:patient|name|age|sex|gender|date|report date|sample|sample id|id|phone|height|weight|bmi|page|reg|reg\. no|registration|batch|batch no|mfg|exp|expiry|"
     r"specimen|protocol|sedation|review|signature|to|from|diagnosis|colour|color|appearance|casts|crystals|referred by|date of admission|date of discharge|ip no|uhid|mrn|bed)\b",
@@ -108,7 +158,15 @@ _QUAL_VALUES = r"nil|trace|negative|positive|present|absent|normal|clear|turbid|
 _QUAL_RX = re.compile(rf"^(?P<name>[^\W\d_][\w ]{{1,30}}?)\s*:\s*(?P<value>{_QUAL_VALUES})(?![\w+])\s*(?:\((?P<expected>[^)]*)\))?", re.I)
 _QUAL_ABNORMAL = re.compile(r"^(?:trace|positive|present|turbid|cloudy|hazy|\+{1,4}|[1-4]\+)$", re.I)
 # Tests the catalogue does not hold (urine microscopy, red cell indices): name -> rule id
-EXTRA_TESTS = {"pus cells": "pus_cells", "urine rbcs": "urine_rbc", "rbcs": "urine_rbc", "urine rbc": "urine_rbc", "mcv": "mcv", "ph": "urine_ph", "specific gravity": "specific_gravity"}
+EXTRA_TESTS = {
+    "pus cells": "pus_cells",
+    "urine rbcs": "urine_rbc",
+    "rbcs": "urine_rbc",
+    "urine rbc": "urine_rbc",
+    "mcv": "mcv",
+    "ph": "urine_ph",
+    "specific gravity": "specific_gravity",
+}
 # Plausible bounds for tests the catalogue does not hold (a value outside them is more likely misread).
 EXTRA_PLAUSIBLE = {"mcv": (40.0, 150.0), "urine_ph": (4.0, 9.5), "specific_gravity": (1.0, 1.06), "pus_cells": (0.0, 1000.0), "urine_rbc": (0.0, 1000.0)}
 _NUM_CLEAN = re.compile(r"^[<>]?\d+(?:\.\d+)?$")

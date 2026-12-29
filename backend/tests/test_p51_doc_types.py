@@ -55,14 +55,26 @@ def test_the_organisation_name_is_not_read_as_the_title():
 
 def test_the_profile_list_is_open_a_new_profile_needs_no_code(tmp_path):
     raw = json.loads(doctype.PROFILES_PATH.read_text())
-    raw["types"].append({"id": "sleep_study", "label": "sleep study report", "title": ["polysomnograph", "sleep study"], "title_words": [], "body": ["apnoea|apnea", "\\bahi\\b", "oxygen saturation"]})
+    raw["types"].append(
+        {
+            "id": "sleep_study",
+            "label": "sleep study report",
+            "title": ["polysomnograph", "sleep study"],
+            "title_words": [],
+            "body": ["apnoea|apnea", "\\bahi\\b", "oxygen saturation"],
+        }
+    )
     p = tmp_path / "types.json"
     p.write_text(json.dumps(raw))
     doctype.profiles.cache_clear()
     orig = doctype.PROFILES_PATH
     try:
         doctype.PROFILES_PATH = p
-        r = doctype.detect(["Night Lab\nSleep study (polysomnography) report\nPatient Name: Test Person TP-3\nAHI 22 events per hour\nLowest oxygen saturation 84 %\nModerate obstructive sleep apnoea."])
+        r = doctype.detect(
+            [
+                "Night Lab\nSleep study (polysomnography) report\nPatient Name: Test Person TP-3\nAHI 22 events per hour\nLowest oxygen saturation 84 %\nModerate obstructive sleep apnoea."
+            ]
+        )
         assert r.type == "other" and r.label == "sleep study report" and r.profile == "sleep_study"
     finally:
         doctype.PROFILES_PATH = orig

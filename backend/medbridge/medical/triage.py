@@ -205,7 +205,23 @@ def _labs(ex: Extraction) -> list[Trigger]:
             continue
         r = next((r for r in lab_rules if r["test"] == tid and r["dir"] == m["status"]), None)
         if r:
-            out.append(Trigger("lab", f"{tid}_{m['status']}", m["name"], r["specialty"], r["urgency"], r["seriousness"], "general_physician", None, r["plain"], list(r.get("causes", [])), [], r.get("term"), measurement=m))
+            out.append(
+                Trigger(
+                    "lab",
+                    f"{tid}_{m['status']}",
+                    m["name"],
+                    r["specialty"],
+                    r["urgency"],
+                    r["seriousness"],
+                    "general_physician",
+                    None,
+                    r["plain"],
+                    list(r.get("causes", [])),
+                    [],
+                    r.get("term"),
+                    measurement=m,
+                )
+            )
     for m in ex.measurements:
         if m["value"] is None:
             continue
@@ -217,7 +233,20 @@ def _labs(ex: Extraction) -> list[Trigger]:
             continue
         r = next((r for r in rules()["qualitative"] if r["name"] == q["name"].lower()), None)
         if r:
-            out.append(Trigger("qualitative", f"urine_{r['name']}", f"{q['name']} {q['value_text']}", r["specialty"], r["urgency"], r["seriousness"], "general_physician", None, r["plain"], list(r.get("causes", []))))
+            out.append(
+                Trigger(
+                    "qualitative",
+                    f"urine_{r['name']}",
+                    f"{q['name']} {q['value_text']}",
+                    r["specialty"],
+                    r["urgency"],
+                    r["seriousness"],
+                    "general_physician",
+                    None,
+                    r["plain"],
+                    list(r.get("causes", [])),
+                )
+            )
     return out
 
 
@@ -233,7 +262,20 @@ def _referral(ex: Extraction) -> list[Trigger]:
     if not spec:
         return []
     reason = next((ln.strip() for ln in text.split("\n") if re.match(r"^\s*(kindly|please) see", ln, re.I)), "")
-    return [Trigger("referral", f"referral_{spec}", dept, spec, "within_1_2_weeks", "moderate", "general_physician", None, f"The letter asks a {dept} specialist to see the person.", evidence=reason)]
+    return [
+        Trigger(
+            "referral",
+            f"referral_{spec}",
+            dept,
+            spec,
+            "within_1_2_weeks",
+            "moderate",
+            "general_physician",
+            None,
+            f"The letter asks a {dept} specialist to see the person.",
+            evidence=reason,
+        )
+    ]
 
 
 def assess(ex: Extraction, doc_type: str) -> Triage:

@@ -165,7 +165,9 @@ def detect(pages: list[str], hints: dict | None = None) -> TypeResult:
     second_s = ranked[1][1] if len(ranked) > 1 else 0.0
     title = titles[0] if titles else None
     if best_s < MIN_SCORE:
-        return TypeResult("other", _free_label(title), round(min(0.5, best_s / 10), 2), title=title, scores=scores, alternatives=ranked[:3], reason="no profile had enough evidence")
+        return TypeResult(
+            "other", _free_label(title), round(min(0.5, best_s / 10), 2), title=title, scores=scores, alternatives=ranked[:3], reason="no profile had enough evidence"
+        )
     conf = best_s / (best_s + second_s) if best_s + second_s else 0.0
     conf = round(min(0.99, conf * min(1.0, best_s / 10.0) + (0.0 if best_s < 10 else 0.05)), 2)
     pr = _profile(best)
