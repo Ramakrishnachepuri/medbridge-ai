@@ -174,9 +174,9 @@ def sections(pages: list[str]) -> dict[str, list[str]]:
             ln = raw.strip()
             if not ln or NOTICE_RX.search(ln):
                 continue
-            m = _HEAD_RX.match(ln)
-            if m:
-                cur = m.group(1).lower()
+            h = heading_of(ln)
+            if h:
+                cur = h
                 out.setdefault(cur, [])
                 continue
             if re.match(r"^(reported by|end of report|signature|page \d)", ln, re.I) or re.search(r"\|\s*page \d+ of \d+|continued$", ln, re.I):
@@ -186,6 +186,22 @@ def sections(pages: list[str]) -> dict[str, list[str]]:
             if cur:
                 out[cur].append(ln.lstrip("-* ").strip())
     return out
+
+
+def heading_of(line: str) -> str | None:
+    """The heading a line names, tolerating a reader's lost or swapped letters (DIANOSIS, H0SPITAL C0URSE)."""
+    import difflib
+
+    from .doctype import ocr_letters
+
+    m = _HEAD_RX.match(line)
+    if m:
+        return m.group(1).lower()
+    t = ocr_letters(line.split(" / ")[-1]).strip(" :").lower()
+    if not t or len(t) > 40 or re.search(r"\d", t) or len(t.split()) > 4 or len(t) < 5:
+        return None
+    best = max(HEADINGS, key=lambda h: difflib.SequenceMatcher(None, h, t).ratio())
+    return best if difflib.SequenceMatcher(None, best, t).ratio() >= 0.82 else None
 
 
 def _value_span(line: str) -> tuple[int, int] | None:
