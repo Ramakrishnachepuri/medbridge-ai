@@ -12,7 +12,7 @@ import { AdminSection } from "./AdminWorkspace";
 import type { ApplicationsApi } from "./Applications";
 import { PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
 import { P41, P41_TABLES, p41Copy } from "./platformCopy";
-import { type AccountRow, type ApplicationListRow, type ClinicListRow, DEFAULT_STATUS, type DoctorListRow, type PlatformAdminApi, type PlatformListParams, type PlatformListResult, type ProviderStatusView, type RegistrationView, rowLines, tilesFor } from "./platformModel";
+import { type AccountRow, type ApplicationListRow, type ClinicListRow, DEFAULT_STATUS, type DoctorListRow, type PlatformAdminApi, type PlatformListParams, type PlatformListResult, type ProviderStatusView, type RegistrationView, p41Stamp, rowLines, tilesFor } from "./platformModel";
 import type { AdminApi, Overview } from "./types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -367,5 +367,23 @@ describe("P4.1 step-up popup with the pilot emailed code on (found by the P4.1 e
     expect(stepUp).toHaveBeenCalledWith("123456");
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(reads).toBe(1);
+  });
+});
+
+describe("P4.1 dates in plain words (CI #331: M7 copy check found ISO dates on Directory)", () => {
+  it("every row date and the registration end date are absolute with IST, never an ISO date, in all three languages", () => {
+    const iso = /\b\d{4}-\d{2}-\d{2}\b/;
+    expect(p41Stamp("2026-12-29T10:35:00Z", "en")).toBe("29 Dec 2026, 16:05 IST");
+    for (const lang of ["en", "te", "hi"] as const) {
+      for (const [kind, row] of [["accounts", { ...ACCOUNT, last_sign_in: ACCOUNT.created_at }], ["doctors", DOCTOR], ["clinics", CLINIC], ["applications", { ...APP, reviewed_at: APP.created_at }]] as const) {
+        const d = rowLines(kind, row as never, lang).dates;
+        expect(d, `${lang} ${kind}`).not.toMatch(iso);
+        expect(d, `${lang} ${kind}`).toContain("IST");
+        expect(d, `${lang} ${kind}`).toMatch(/2026/);
+      }
+      expect(p41Stamp("2027-01-31T18:29:00Z", lang)).not.toMatch(iso);
+    }
+    expect(p41Stamp(null)).toBe("");
+    expect(p41Stamp("not a date")).toBe("");
   });
 });

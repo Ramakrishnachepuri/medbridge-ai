@@ -1,8 +1,20 @@
 // P4.1 Platform Admin dashboards: the list and card data shapes the server returns, and the pure helpers that
 // turn a row into the lines a list shows (kept apart from the components so the views stay component-only).
-import { type EmailUsage, istStamp } from "./Applications";
+import type { EmailUsage } from "./Applications";
 import type { Lang } from "./i18n";
 import { type P41Kind, p41, p41Copy } from "./platformCopy";
+
+/** A moment in plain words in the page language with India time and its zone, such as "29 Dec 2026, 16:05 IST":
+ * absolute (never "2 days ago", PLAN.md section 3) and never an ISO date (M7 copy rule). */
+export function p41Stamp(iso: string | null | undefined, lang: Lang = "en"): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const loc = lang === "te" ? "te-IN" : lang === "hi" ? "hi-IN" : "en-IN";
+  const day = new Intl.DateTimeFormat(loc, { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(d);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+  return `${day}, ${time} IST`;
+}
 
 export type PlatformListKind = P41Kind;
 export type PlatformSort = "newest" | "oldest" | "name";
@@ -144,7 +156,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
     return {
       title: `${a.display_name} · ${a.email}`,
       sub: [parts.length ? parts.join(" + ") : P41.noRole, via, pilot].filter(Boolean).join(" · "),
-      dates: `${p41(P41.registered, { when: istStamp(a.created_at) })} · ${a.last_sign_in ? p41(P41.lastSignIn, { when: istStamp(a.last_sign_in) }) : P41.noSignIn}`,
+      dates: `${p41(P41.registered, { when: p41Stamp(a.created_at, lang) })} · ${a.last_sign_in ? p41(P41.lastSignIn, { when: p41Stamp(a.last_sign_in, lang) }) : P41.noSignIn}`,
       status: a.status,
       test: a.is_synthetic,
     };
@@ -154,7 +166,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
     return {
       title: d.display_name,
       sub: [d.tenant_name, [d.council, d.registration_number].filter(Boolean).join(" ")].filter(Boolean).join(" · "),
-      dates: p41(P41.added, { when: istStamp(d.created_at) }),
+      dates: p41(P41.added, { when: p41Stamp(d.created_at, lang) }),
       status: d.status,
       test: d.is_synthetic,
     };
@@ -164,7 +176,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
     return {
       title: k.name,
       sub: [kindWord(k.kind, lang), k.parent_name, p41(P41.members, { n: k.members }), p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
-      dates: p41(P41.added, { when: istStamp(k.created_at) }),
+      dates: p41(P41.added, { when: p41Stamp(k.created_at, lang) }),
       status: k.status,
       test: k.is_synthetic,
     };
@@ -173,7 +185,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
   return {
     title: `${a.name ?? a.email} · ${a.email}`,
     sub: [kindWord(a.kind, lang), a.clinic_name, a.first_approval && a.status === "pending" ? P41.firstApproval : null].filter(Boolean).join(" · "),
-    dates: [p41(P41.applied, { when: istStamp(a.created_at) }), a.reviewed_at ? p41(P41.decided, { when: istStamp(a.reviewed_at) }) : null].filter(Boolean).join(" · "),
+    dates: [p41(P41.applied, { when: p41Stamp(a.created_at, lang) }), a.reviewed_at ? p41(P41.decided, { when: p41Stamp(a.reviewed_at, lang) }) : null].filter(Boolean).join(" · "),
     status: a.status,
     test: false,
   };

@@ -7,10 +7,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BTN, BTN_SMALL, CARD, INPUT, Segmented } from "../ds";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { ApiError } from "../types";
-import { istStamp } from "./Applications";
 import type { Lang } from "./i18n";
 import { p41, p41Copy } from "./platformCopy";
-import { DEFAULT_STATUS, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, rowLines, statusWord, tilesFor } from "./platformModel";
+import { DEFAULT_STATUS, p41Stamp, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, rowLines, statusWord, tilesFor } from "./platformModel";
 
 export type { PlatformListKind, PlatformSort, PlatformListParams, AccountRow, DoctorListRow, ClinicListRow, ApplicationListRow, PlatformRow, PlatformListResult, RegistrationView, ProviderRow, ProviderStatusView, PlatformAdminApi } from "./platformModel";
 type StepApi = Parameters<typeof StepUpDialog>[0]["api"];
@@ -108,7 +107,7 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: {
               </span>
               <span className="text-[#3d3d42]">
                 {l.sub}
-                {l.test ? <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[13px]">{P41.synthetic}</span> : null}
+                {l.test ? <span className="ml-2 rounded-full border border-[#d6cfd2] px-2 text-[14px]">{P41.synthetic}</span> : null}
               </span>
               <span className="text-[14px] text-[#5f6166]">{l.dates}</span>
             </li>
@@ -192,7 +191,7 @@ export function RegistrationCard({ api, t, stepApi, lang = "en" }: { api: Platfo
       setOk(P41.regDone[String(nv.switch) as "true" | "false"]);
     }, setErr);
   };
-  const until = v?.server.ends_at ? istStamp(v.server.ends_at) : "";
+  const until = v?.server.ends_at ? p41Stamp(v.server.ends_at, lang) : "";
   return (
     <section className={`${CARD} grid gap-3 p-4`} data-testid="p41-registration" aria-label={P41.regTitle}>
       <h2 className="m-0 text-[20px] font-semibold">{P41.regTitle}</h2>
