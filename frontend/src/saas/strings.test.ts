@@ -95,6 +95,10 @@ describe("SaasStringsProvider and the SaaS kit", () => {
 
 describe("no IndexedDB on any SaaS page", () => {
   it("the workspace pages (patient, family, doctor, admin) before sign-in open no database", async () => {
+    // P2 (wake on workspace pages): a request that gets no answer at all is now tried again for about a minute while
+    // the page says MedBridge is waking up. This test is about the sign-in drawn before any session, so the API
+    // answers, as a server without the new sign-in does (404), and the same dev sign-in shows as before.
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "not_found", message: "x" }), { status: 404, headers: { "Content-Type": "application/json" } })));
     for (const ws of ["patient", "family", "doctor", "admin"] as const) {
       await act(async () => root.render(saas({ key: ws }, createElement(OfflineBanner), createElement(WorkspaceApp, { ws }))));
       await settle();

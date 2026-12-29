@@ -6,7 +6,9 @@
 // points, and a trust section says what protects records today (no compliance claims). EN / TE / HI. M12 (owner 2026-12-22): one Sign in to the common sign-in page (it
 // finds the person's role and opens their workspace), Work with Us for doctors and Partner with Us for clinics
 // (their forms at #work-with-us and #partner-with-us), each audience said once: the repeated audience cards and
-// the list of five workspace links are gone.
+// the list of five workspace links are gone. P2 (owner-approved assessment 2026-12-28, sections 2 and 9): Sign in only in
+// the header, one Get started in the hero (the role chooser), three journey cards (patient sign-up, doctor and clinic
+// applications), and a status line that asks the server whether new accounts are open (no fixed "invitation only").
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ShellIcon } from "../shell/icons";
 import { type Lang } from "../shell/i18n";
@@ -19,12 +21,13 @@ import { ApplyForm } from "./ApplyForm";
 import { APPLY_HASH, type ApplyKind, applyFromHash } from "./applyText";
 import { type LegalDoc, legalFromHash } from "../legal/legalText";
 import { LegalLinks, LegalPage } from "../legal/LegalView";
+import { type PublicOptions, type RegStatus, readOptionsAwake, statusOf } from "./status";
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
-    <a href="#top" className={`flex min-h-11 items-center gap-[9px] rounded-[8px] ${light ? "text-white" : "text-[#800020]"}`} data-testid="landing-brand">
+    <a href="#top" className={`flex min-h-11 items-center gap-[9px] rounded-[8px] max-[359px]:gap-1.5 ${light ? "text-white" : "text-[#800020]"}`} data-testid="landing-brand">
       <DsIcon name="logo" size={30} stroke={1.9} />
-      <span className="text-[20px] font-bold leading-tight">MedBridge</span>
+      <span className="text-[20px] font-bold leading-tight max-[359px]:text-[18px]">MedBridge</span>
     </a>
   );
 }
@@ -34,7 +37,21 @@ export default function Landing({ review = false, root = false }: { review?: boo
   const [lang, setLangState] = useState<Lang>(() => storedLang() ?? "en");
   const setLang = (l: Lang) => (rememberLang(l), setLangState(l));
   const links = landingLinks(review, root);
-  const invite = root && !review;
+  // P2 (owner-approved assessment 2026-12-28, section 2): whether new accounts are open comes from the server (GET
+  // /auth/options, public), never a fixed line; the review build has no sign-up and keeps its invitation line
+  const [status, setStatus] = useState<RegStatus>({ state: "checking" });
+  const [pub, setPub] = useState<PublicOptions | null | undefined>(undefined);
+  useEffect(() => {
+    if (review) return;
+    let live = true;
+    readOptionsAwake(() => live).then(
+      (o: PublicOptions | null) => live && (setPub(o), setStatus(statusOf(o))),
+      () => live && setStatus({ state: "unknown" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [review]);
   // M10 Phase 1 (FUNC-19): choosing a menu link closes the menu, so the section heading is not under it
   const menuRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -73,12 +90,13 @@ export default function Landing({ review = false, root = false }: { review?: boo
   // broken. Each item now goes somewhere a person can see: Home to the top, For Patients to the common sign-in
   // page (Create account is there), For Doctors to Work with Us, For Clinics to Partner with Us, About to its
   // section. Pricing is not in the menu: no prices exist yet (M13: and no Pricing section).
-  const nav: [LandingKey, string][] = landingNav(links.signIn);
+  const nav: [LandingKey, string][] = landingNav(links.signIn, review ? links.signIn : links.patient);
   const btnP = `${BTN.primary} min-h-12`;
   const btnS = `${BTN.secondary} min-h-12`;
   // M13: each audience is one plain row (no card): its icon and title, a lead and the button on the left, its
   // points on the right (on a phone: title, points, then the button); rows are divided by a thin line
-  const section = (id: string, title: LandingKey, lead: LandingKey, items: LandingKey[], icon: DsIconName, cta: React.ReactNode) => (
+  // P2: the rows say what each audience gets; the one button per journey is in the journey cards under the hero
+  const section = (id: string, title: LandingKey, lead: LandingKey, items: LandingKey[], icon: DsIconName) => (
     <section id={id} className="grid scroll-mt-24 gap-5 border-t border-[#ece6e8] py-9 first:border-t-0 max-md:gap-4 max-md:py-7 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-x-10 md:gap-y-5 md:py-12" data-testid={`landing-${id}`}>
       <div className="grid content-start gap-3 md:col-start-1 md:row-start-1">
         <span className="text-[#800020]"><DsIcon name={icon} size={30} stroke={1.6} /></span>
@@ -90,8 +108,6 @@ export default function Landing({ review = false, root = false }: { review?: boo
           <li key={k} className="text-pretty border-l-2 border-[#e9c9d2] pl-3.5 text-[16px] leading-snug text-[#1f1f22]">{t(k)}</li>
         ))}
       </ul>
-      {/* on a phone the button comes after the points; on wider screens it sits under the lead */}
-      <div className="md:col-start-1 md:row-start-2">{cta}</div>
     </section>
   );
   const story: [string, LandingKey, LandingKey][] = [
@@ -105,20 +121,30 @@ export default function Landing({ review = false, root = false }: { review?: boo
     ["lock", "trustPrivateTitle", "trustPrivate"],
     ["note", "trustLogTitle", "trustLog"],
   ];
+  // the doctor and clinic journeys open their own first step on the sign-in page once the server says it offers that
+  // onboarding (with Google, as the sign-in page needs); until then, or when it does not, they open the Work with Us /
+  // Partner with Us page, which handles every state itself (waking, its start button, its form or "not open")
+  const proOff = !(pub?.professional_onboarding === true && pub?.google?.enabled === true);
+  const journeys: [string, string, LandingKey, LandingKey, LandingKey, string][] = [
+    ["patient", "P", "forPatientsTitle", "journeyPatient", "patientsCta", links.patient],
+    ["doctor", "D", "forDoctorsTitle", "journeyDoctor", "doctorCta", proOff ? APPLY_HASH.doctor : links.doctor],
+    ["clinic", "C", "forClinicsTitle", "journeyClinic", "clinicCta", proOff ? APPLY_HASH.clinic : links.clinic],
+  ];
   if (doc) return <LegalPage doc={doc} lang={lang} onLang={setLang} />;
   if (apply) return <ApplyForm kind={apply} lang={lang} />;
   return (
     <div className="min-h-screen bg-white text-[#1f1f22]" id="top" lang={lang === "en" ? undefined : lang} data-testid="landing">
       <header className="sticky top-0 z-30">
         <div className="bg-[#800020]">
-          <div className="mx-auto flex min-h-[60px] max-w-[1240px] items-center gap-2 px-3.5 py-2 md:px-6">
+          {/* P2 (assessment section 13): no sideways scroll at 320 px; under 360 px the brand is a little smaller and the gaps tighter */}
+          <div className="mx-auto flex min-h-[60px] max-w-[1240px] items-center gap-2 px-3.5 py-2 max-[359px]:gap-1.5 max-[359px]:px-2.5 md:px-6">
             <Logo light />
             <nav aria-label="MedBridge" className="ml-auto hidden items-center gap-0.5 xl:flex" data-testid="landing-nav">
               {nav.map(([k, h]) => (
                 <a key={k} href={h} data-testid={`landing-nav-${k}`} className="inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-white hover:bg-white/15">{t(k)}</a>
               ))}
             </nav>
-            <span className="ml-auto flex items-center gap-2 xl:ml-2">
+            <span className="ml-auto flex items-center gap-2 max-[359px]:gap-1.5 xl:ml-2">
               <label className="flex items-center gap-1">
                 <select className="min-h-11 rounded-[12px] border border-white/70 bg-white px-2 text-[15px] font-semibold text-[#800020] max-sm:px-1" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("language")} data-testid="landing-lang">
                   <option value="en">English</option>
@@ -126,7 +152,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
                   <option value="hi">हिंदी</option>
                 </select>
               </label>
-              <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3" data-testid="landing-signin">{t("signIn")}</a>
+              <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3 max-[359px]:px-2.5" data-testid="landing-signin">{t("signIn")}</a>
             </span>
           </div>
         </div>
@@ -147,12 +173,20 @@ export default function Landing({ review = false, root = false }: { review?: boo
             <div className="grid gap-4">
               <h1 className="m-0 max-w-[620px] text-balance text-[32px] font-bold leading-[1.12] text-[#1f1f22] md:text-[40px] xl:text-[46px]" data-testid="landing-title">{t("heroTitle")}</h1>
               <p className="m-0 max-w-[560px] text-[17px] leading-relaxed text-[#5f6166] md:text-[18px]">{t("heroLine")}</p>
+              {/* P2 (owner section 2): one primary button. Sign in is only in the header; the review build, which has
+                  no sign-up, keeps its Sign in here with the invitation line */}
               <div className="flex flex-wrap gap-2.5">
-                <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>
-                <a href={APPLY_HASH.doctor} className={btnS} data-testid="landing-hero-work">{t("workWithUs")}</a>
-                <a href={APPLY_HASH.clinic} className={btnS} data-testid="landing-hero-partner">{t("partnerWithUs")}</a>
+                {review ? (
+                  <a href={links.signIn} className={btnP} data-testid="landing-hero-signin">{t("signIn")}</a>
+                ) : (
+                  <a href={links.start} className={`${btnP} min-w-[180px]`} data-testid="landing-hero-start">{t("getStarted")}</a>
+                )}
               </div>
-              <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t(invite ? "inviteOnlyLive" : "inviteOnly")}</p>
+              {review ? (
+                <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-invite-only">{t("inviteOnly")}</p>
+              ) : (
+                <StatusLine status={status} lang={lang} />
+              )}
               <p className="m-0 flex w-fit max-w-full items-start gap-2.5 text-[15px] text-[#1f1f22]" data-testid="landing-hero-note"><span className="text-[#800020]"><DsIcon name="shieldok" size={20} /></span>{t("heroNote")}</p>
             </div>
             <figure className="m-0 w-full max-w-[520px] xl:ml-auto" data-testid="landing-story">
@@ -174,10 +208,28 @@ export default function Landing({ review = false, root = false }: { review?: boo
           </div>
         </section>
 
+        {review ? null : (
+          <section className="border-b border-[#ece6e8] bg-[#faf7f8]" aria-labelledby="landing-journeys-title" data-testid="landing-journeys">
+            <div className="mx-auto max-w-[1180px] px-4 py-8 md:px-7 md:py-10 xl:px-12">
+              <h2 id="landing-journeys-title" className="m-0 mb-5 text-[22px] font-bold leading-tight text-[#1f1f22] md:text-[24px]">{t("journeysTitle")}</h2>
+              <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-3">
+                {journeys.map(([id, letter, title, body, cta, href]) => (
+                  <li key={id} className="flex flex-col gap-3 rounded-[14px] border border-[#e4dfe1] bg-white p-5" data-testid={`landing-journey-${id}`}>
+                    <span aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-[10px] bg-[#f8edf0] text-[17px] font-bold text-[#800020]">{letter}</span>
+                    <h3 className="m-0 text-[19px] font-bold leading-snug text-[#1f1f22]">{t(title)}</h3>
+                    <p className="m-0 flex-1 text-[16px] leading-relaxed text-[#45474c]">{t(body)}</p>
+                    <a href={href} className={`${btnS} w-full`} data-testid={`landing-journey-${id}-cta`}>{t(cta)}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        )}
+
         <div className="mx-auto max-w-[1180px] px-4 md:px-7 xl:px-12">
-          {section("patients", "forPatientsTitle", "forPatientsLead", ["forPatients1", "forPatients2", "forPatients3", "forPatients4"], "folderheart", <a href={links.signIn} className={btnP} data-testid="landing-patients-cta">{t("patientsCta")}</a>)}
-          {section("doctors", "forDoctorsTitle", "forDoctorsLead", ["forDoctors1", "forDoctors2", "forDoctors3", "forDoctors4"], "steth", <a href={APPLY_HASH.doctor} className={btnP} data-testid="landing-doctors-cta">{t("workWithUs")}</a>)}
-          {section("clinics", "forClinicsTitle", "forClinicsLead", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic", <a href={APPLY_HASH.clinic} className={btnP} data-testid="landing-clinics-cta">{t("partnerWithUs")}</a>)}
+          {section("patients", "forPatientsTitle", "forPatientsLead", ["forPatients1", "forPatients2", "forPatients3", "forPatients4"], "folderheart")}
+          {section("doctors", "forDoctorsTitle", "forDoctorsLead", ["forDoctors1", "forDoctors2", "forDoctors3", "forDoctors4"], "steth")}
+          {section("clinics", "forClinicsTitle", "forClinicsLead", ["forClinics1", "forClinics2", "forClinics3"], "mapclinic")}
         </div>
 
         <section id="safety" className="scroll-mt-24 bg-[#faf5f6]" data-testid="landing-safety">
@@ -213,6 +265,27 @@ export default function Landing({ review = false, root = false }: { review?: boo
           <LegalLinks lang={lang} testId="landing-legal" className="w-full justify-start md:w-auto" />
         </div>
       </footer>
+    </div>
+  );
+}
+
+/** P2: the registration status line under Get started (role=status, so a screen reader hears the answer). */
+function StatusLine({ status, lang }: { status: RegStatus; lang: Lang }) {
+  const t = (k: LandingKey) => tl(lang, k);
+  const words =
+    status.state === "open" ? t("statusOpen").replace("{date}", status.until || "") :
+    status.state === "public" ? t("statusPublic") :
+    status.state === "invite" ? t("statusInvite") :
+    status.state === "closed" ? t("statusClosed") :
+    status.state === "unknown" ? t("statusUnknown") : t("statusChecking");
+  const open = status.state === "open" || status.state === "public";
+  return (
+    <div className="grid gap-2">
+      <p role="status" aria-live="polite" className={`m-0 flex w-fit max-w-full items-start gap-2 rounded-[10px] px-3 py-2 text-[15px] font-semibold ${open ? "bg-[#edf6ef] text-[#1d5e34]" : "bg-[#f7f3f4] text-[#45474c]"}`} data-testid="landing-status" data-state={status.state}>
+        <span aria-hidden="true" className={`mt-[7px] inline-block h-2 w-2 shrink-0 rounded-full ${open ? "bg-[#1d6b3a]" : "bg-[#8a8589]"}`} />
+        <span>{words}</span>
+      </p>
+      {status.state === "open" ? <p className="m-0 max-w-[560px] text-[15px] text-[#5f6166]" data-testid="landing-pilot-note">{t("pilotMadeUp")}</p> : null}
     </div>
   );
 }

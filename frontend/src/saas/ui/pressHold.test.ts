@@ -6,7 +6,7 @@
 // check is the order of events (synthetic data only).
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useLoad } from "../patient/hooks";
 import { installPressHold, pressing, resetPressHoldForTests, whenNotPressing } from "./pressHold";
 
@@ -66,14 +66,26 @@ describe("pressHold", () => {
   });
 
   it("a press that gives no click (the pointer came up on no button) lets the data through a moment later", async () => {
-    const seen: string[] = [];
-    fire(window, "mousedown");
-    whenNotPressing(() => seen.push("held"));
-    fire(window, "mouseup");
-    await tick();
-    expect(seen).toEqual([]);
-    await new Promise((r) => setTimeout(r, 450));
-    expect(seen).toEqual(["held"]);
+    // P2 (2026-12-28): the page clock is a fake one, so the check is exact (held until 400 ms after the pointer came
+    // up, drawn right after) and does not depend on how busy the machine is. Before, a real 450 ms wait raced the real
+    // 400 ms + 0 ms timers and failed once when the event loop was held up for about 50 ms (local full vitest, P2).
+    vi.useFakeTimers();
+    try {
+      const seen: string[] = [];
+      fire(window, "mousedown");
+      whenNotPressing(() => seen.push("held"));
+      fire(window, "mouseup");
+      vi.advanceTimersByTime(399);
+      expect(seen).toEqual([]);
+      expect(pressing()).toBe(true);
+      vi.advanceTimersByTime(1); // the click wait ends: the press is over
+      expect(pressing()).toBe(false);
+      expect(seen).toEqual([]); // drawn on the next turn, after a click that would run in this same task
+      vi.advanceTimersByTime(1); // the next turn (a 0 ms timer runs 1 ms later, as in browsers and Node)
+      expect(seen).toEqual(["held"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("a cancelled press (scroll on a phone) or a lost window also lets the data through", async () => {

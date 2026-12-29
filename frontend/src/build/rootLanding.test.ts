@@ -39,8 +39,9 @@ describe("production root = landing page, v1.1.1 at /records/", () => {
     for (const k of ["build:review", "build:demo-env", "build:preview", "build:remote-test", "build"]) expect(scripts[k], k).not.toContain("VITE_ROOT_LANDING");
   });
   it("the production landing has one Sign in, to the common sign-in page (M12), and no link to /records/", () => {
-    expect(landingLinks(false, true)).toEqual({ signIn: "/signin.html" });
-    expect(landingLinks(true, true)).toEqual({ signIn: "/" });
+    // P2: plus the fixed Get started and journey addresses on the same sign-in page (never from the URL)
+    expect(landingLinks(false, true)).toEqual({ signIn: "/signin.html", start: "/signin.html?start", patient: "/signin.html?start=patient", doctor: "/signin.html?join=doctor", clinic: "/signin.html?join=clinic" });
+    expect(landingLinks(true, true).signIn).toBe("/");
     expect(read("vite.config.ts")).toContain('signin: "signin.html"');
     expect(read("signin.html")).toContain('src="/src/saas/signin-entry.tsx"');
     for (const k of ["workWithUs", "partnerWithUs", "patientsCta"] as const) expect(LANDING_TEXT[k].every((x) => x.trim().length > 0), k).toBe(true);

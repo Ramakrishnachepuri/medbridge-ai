@@ -37,7 +37,8 @@ export const LANDING_TEXT = Object.freeze({
   forPatients3: ["Ask general health questions and see the sources", "సాధారణ ఆరోగ్య ప్రశ్నలు అడిగి, మూలాలు చూడండి", "सामान्य स्वास्थ्य सवाल पूछें और स्रोत देखें"],
   // M12: family care said once, inside the patients section (the separate audience cards are gone)
   forPatients4: ["Family members, near or abroad, can help with care when you allow it", "మీరు అనుమతిస్తే, దగ్గర ఉన్నా విదేశాల్లో ఉన్నా కుటుంబ సభ్యులు సంరక్షణలో సహాయం చేయవచ్చు", "आपकी अनुमति से परिवार के लोग, पास हों या विदेश में, देखभाल में मदद कर सकते हैं"],
-  patientsCta: ["Sign in", "సైన్ ఇన్", "साइन इन"],
+  // P2 (2026-12-28, owner section 2): the patients' button creates an account (Sign in is only in the header now)
+  patientsCta: ["Create patient account", "రోగి ఖాతా తెరవండి", "मरीज़ खाता बनाएँ"],
   workWithUs: ["Work with Us", "మాతో పని చేయండి", "हमारे साथ काम करें"],
   partnerWithUs: ["Partner with Us", "మాతో భాగస్వామ్యం", "हमारे साथ साझेदारी करें"],
   forDoctorsTitle: ["For doctors", "డాక్టర్ల కోసం", "डॉक्टरों के लिए"],
@@ -67,10 +68,11 @@ export const LANDING_TEXT = Object.freeze({
     "सेहत के रिकॉर्ड बहुत निजी होते हैं। ये सुरक्षाएँ आज ही MedBridge में हैं, आगे का कोई वादा नहीं।",
   ],
   trustMfaTitle: ["A second check at sign in", "సైన్ ఇన్‌లో రెండో తనిఖీ", "साइन इन पर दूसरी जाँच"],
+  // P2 (owner decision 7): true in the pilot (a code from email) and after it (an authenticator app or a passkey)
   trustMfa: [
-    "Doctors, clinic staff and our own team must enter a code from an authenticator app on their phone before they can open any patient's records.",
-    "డాక్టర్లు, క్లినిక్ సిబ్బంది, మా బృందం కూడా ఏ రోగి రికార్డులు తెరవాలన్నా ముందు తమ ఫోన్‌లోని ఆథెంటికేటర్ యాప్ కోడ్ నమోదు చేయాలి.",
-    "डॉक्टर, क्लिनिक स्टाफ़ और हमारी अपनी टीम, किसी भी मरीज़ का रिकॉर्ड खोलने से पहले अपने फ़ोन के ऑथेंटिकेटर ऐप का कोड डालते हैं।",
+    "Doctors, clinic staff and our own team must enter a one-time code at sign in before they can open any patient's records.",
+    "డాక్టర్లు, క్లినిక్ సిబ్బంది, మా బృందం కూడా ఏ రోగి రికార్డులు తెరవాలన్నా ముందు సైన్ ఇన్‌లో ఒకసారి మాత్రమే పనిచేసే కోడ్ నమోదు చేయాలి.",
+    "डॉक्टर, क्लिनिक स्टाफ़ और हमारी अपनी टीम, किसी भी मरीज़ का रिकॉर्ड खोलने से पहले साइन इन पर एक बार चलने वाला कोड डालते हैं।",
   ],
   trustDoctorTitle: ["Doctors are checked first", "ముందు డాక్టర్ల తనిఖీ", "पहले डॉक्टरों की जाँच"],
   trustDoctor: ["Before a doctor can see patients here, two different people on our team check their medical registration.", "ఇక్కడ డాక్టర్ రోగులను చూసే ముందు, మా బృందంలోని ఇద్దరు వేర్వేరు వ్యక్తులు వారి మెడికల్ రిజిస్ట్రేషన్\u200cను తనిఖీ చేస్తారు.", "यहाँ कोई डॉक्टर मरीज़ों को देखे, इससे पहले हमारी टीम के दो अलग-अलग लोग उनका मेडिकल पंजीकरण जाँचते हैं।"],
@@ -87,7 +89,8 @@ export const LANDING_TEXT = Object.freeze({
     "पर्चे पर हस्ताक्षर, रिकॉर्ड कौन देखे इसमें बदलाव और ऐसे दूसरे ज़रूरी काम एक गतिविधि लॉग में दर्ज होते हैं, जिसे कोई बदल नहीं सकता।",
   ],
   aboutTitle: ["About MedBridge", "MedBridge గురించి", "MedBridge के बारे में"],
-  aboutLine: ["MedBridge is being built in India for patients, the families who look after them, and the doctors and clinics they trust. We are starting small and by invitation.", "రోగులు, వారిని చూసుకునే కుటుంబాలు, వారు నమ్మే డాక్టర్లు, క్లినిక్\u200cల కోసం MedBridge భారతదేశంలో రూపొందుతోంది. మేము చిన్నగా, ఆహ్వానం ద్వారా ప్రారంభిస్తున్నాం.", "MedBridge भारत में मरीज़ों, उनकी देखभाल करने वाले परिवारों और उन डॉक्टरों व क्लिनिकों के लिए बन रहा है जिन पर वे भरोसा करते हैं। हम छोटे स्तर पर, निमंत्रण से शुरुआत कर रहे हैं।"],
+  // P2: no "by invitation" here (whether new accounts are open is the status line, read from the server)
+  aboutLine: ["MedBridge is being built in India for patients, the families who look after them, and the doctors and clinics they trust. We are starting small, with a pilot.", "రోగులు, వారిని చూసుకునే కుటుంబాలు, వారు నమ్మే డాక్టర్లు, క్లినిక్\u200cల కోసం MedBridge భారతదేశంలో రూపొందుతోంది. మేము ఒక పైలట్‌తో చిన్నగా ప్రారంభిస్తున్నాం.", "MedBridge भारत में मरीज़ों, उनकी देखभाल करने वाले परिवारों और उन डॉक्टरों व क्लिनिकों के लिए बन रहा है जिन पर वे भरोसा करते हैं। हम एक पायलट के साथ छोटे स्तर पर शुरुआत कर रहे हैं।"],
   aiNote: ["", "ఈ తెలుగు పాఠం AI సహాయంతో రాసింది, ఇంకా సమీక్షించలేదు. ఇంగ్లీష్ ప్రామాణికం.", "यह हिंदी पाठ AI की मदद से लिखा गया है, अभी समीक्षा नहीं हुई। अंग्रेज़ी ही मानक है।"],
   language: ["Language", "భాష", "भाषा"],
   // M10 Phase 1 (FUNC-22): the review build has no sign-up (invitation only), so it offers Sign in alone
@@ -99,6 +102,22 @@ export const LANDING_TEXT = Object.freeze({
     "ప్రస్తుతం MedBridge ఆహ్వానం ద్వారా మాత్రమే. మీకు ఆహ్వానం వచ్చిన ఖాతాతో సైన్ ఇన్ చేయండి.",
     "अभी MedBridge केवल निमंत्रण से है। जिस खाते से आपको निमंत्रण मिला है, उससे साइन इन करें।",
   ],
+  // P2 (owner-approved assessment 2026-12-28, sections 2 and 9): one Sign in (header), one Get started (hero), three
+  // journeys, and a status line read from the server. TE and HI were written with AI help and await a human review.
+  getStarted: ["Get started", "ప్రారంభించండి", "शुरू करें"],
+  journeysTitle: ["Choose how you will use MedBridge", "మీరు MedBridgeను ఎలా వాడతారో ఎంచుకోండి", "चुनें कि आप MedBridge का इस्तेमाल कैसे करेंगे"],
+  journeyPatient: ["Create your account with Google or email, add family profiles and keep reports in one place.", "Google లేదా ఈమెయిల్‌తో ఖాతా తెరిచి, కుటుంబ సభ్యుల ప్రొఫైల్‌లు జోడించి, రిపోర్టులను ఒకే చోట ఉంచండి.", "Google या ईमेल से खाता बनाएँ, परिवार की प्रोफ़ाइल जोड़ें और रिपोर्ट एक ही जगह रखें।"],
+  journeyDoctor: ["Apply with Google or email. Our team checks your medical registration before you see any patient.", "Google లేదా ఈమెయిల్‌తో దరఖాస్తు చేయండి. మీరు ఏ రోగిని చూసే ముందైనా మా బృందం మీ మెడికల్ రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది.", "Google या ईमेल से आवेदन करें। आप किसी मरीज़ को देखें, इससे पहले हमारी टीम आपका मेडिकल पंजीकरण जाँचती है।"],
+  journeyClinic: ["Register your clinic as its owner or administrator. We check the clinic before it goes live.", "మీ క్లినిక్‌ను దాని యజమానిగా లేదా నిర్వాహకుడిగా నమోదు చేయండి. క్లినిక్ ప్రారంభమయ్యే ముందు మేము దాన్ని తనిఖీ చేస్తాము.", "अपने क्लिनिक को उसके मालिक या प्रबंधक के रूप में पंजीकृत करें। क्लिनिक शुरू होने से पहले हम उसकी जाँच करते हैं।"],
+  doctorCta: ["Apply as a doctor", "డాక్టర్‌గా దరఖాస్తు చేయండి", "डॉक्टर के रूप में आवेदन करें"],
+  clinicCta: ["Register your clinic", "మీ క్లినిక్‌ను నమోదు చేయండి", "अपना क्लिनिक पंजीकृत करें"],
+  statusChecking: ["Checking whether new accounts are open...", "కొత్త ఖాతాలు తెరిచి ఉన్నాయో చూస్తున్నాం...", "देख रहे हैं कि नए खाते खुले हैं या नहीं..."],
+  statusOpen: ["Pilot open: anyone can create a test account until {date}.", "పైలట్ తెరిచి ఉంది: {date} వరకు ఎవరైనా పరీక్ష ఖాతా తెరవవచ్చు.", "पायलट खुला है: {date} तक कोई भी परीक्षण खाता बना सकता है।"],
+  statusPublic: ["New accounts are open.", "కొత్త ఖాతాలు తెరిచి ఉన్నాయి.", "नए खाते खुले हैं।"],
+  statusInvite: ["By invitation: open the link in your invitation email to create an account.", "ఆహ్వానం ద్వారా: ఖాతా తెరవడానికి మీ ఆహ్వాన ఈమెయిల్‌లోని లింక్ తెరవండి.", "निमंत्रण से: खाता बनाने के लिए अपने निमंत्रण ईमेल का लिंक खोलें।"],
+  statusClosed: ["New accounts are closed right now. If you already have an account, please sign in.", "ప్రస్తుతం కొత్త ఖాతాలు మూసి ఉన్నాయి. మీకు ఇప్పటికే ఖాతా ఉంటే, దయచేసి సైన్ ఇన్ చేయండి.", "अभी नए खाते बंद हैं। अगर आपका खाता पहले से है, तो कृपया साइन इन करें।"],
+  statusUnknown: ["We could not check right now. You can still press Get started.", "ప్రస్తుతం చూడలేకపోయాము. మీరు ఇప్పటికీ ప్రారంభించండి నొక్కవచ్చు.", "अभी जाँच नहीं हो पाई। आप फिर भी शुरू करें दबा सकते हैं।"],
+  pilotMadeUp: ["Use made-up information only. Never enter real medical details during the pilot.", "కల్పిత సమాచారం మాత్రమే వాడండి. పైలట్ సమయంలో నిజమైన వైద్య వివరాలు ఎప్పుడూ నమోదు చేయవద్దు.", "केवल बनावटी जानकारी डालें। पायलट के दौरान असली मेडिकल विवरण कभी न डालें।"],
 } satisfies Record<string, T3>);
 
 export type LandingKey = keyof typeof LANDING_TEXT;
@@ -108,15 +127,18 @@ export const tl = (lang: Lang, k: LandingKey): string => pick(LANDING_TEXT[k], l
  * their workspace (a chooser only for someone with several roles). The review site's root is that page; every other
  * build has it at /signin.html. Fixed same-origin addresses only, never from the URL. Sign-up lives on that page
  * (Create account, only while the server's registration flag allows it). */
-export function landingLinks(review: boolean, root = false): { signIn: string } {
-  if (review) return { signIn: "/" };
-  return { signIn: root ? "/signin.html" : "./signin.html" };
+export function landingLinks(review: boolean, root = false): { signIn: string; start: string; patient: string; doctor: string; clinic: string } {
+  const signIn = review ? "/" : root ? "/signin.html" : "./signin.html";
+  // P2: Get started (the chooser) and the three journeys open the same sign-in page with a fixed query; the review
+  // build has no sign-up, so they are not drawn there
+  return { signIn, start: `${signIn}?start`, patient: `${signIn}?start=patient`, doctor: `${signIn}?join=doctor`, clinic: `${signIn}?join=clinic` };
 }
 
 /** The header menu (desktop bar and phone Menu), M12 nav fix 2026-12-22: every item moves the person somewhere
- * they can see. Home is the top of this page; For Patients is the common sign-in page (with Create account);
+ * they can see. Home is the top of this page; For Patients is the patient sign-up (P2: ?start=patient, with Sign in for
+ * an existing account; the review build, which has no sign-up, keeps the sign-in page);
  * For Doctors and For Clinics open the Work with Us and Partner with Us forms; About is its own section. No
  * Pricing item: there are no prices yet (M13: the Pricing section is gone too). */
-export function landingNav(signIn: string): [LandingKey, string][] {
-  return [["navHome", "#top"], ["navPatients", signIn], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]];
+export function landingNav(signIn: string, patient = signIn): [LandingKey, string][] {
+  return [["navHome", "#top"], ["navPatients", patient], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]];
 }

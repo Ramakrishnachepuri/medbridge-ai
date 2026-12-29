@@ -5,18 +5,13 @@ import { type Lang, pick, type T3 } from "../shell/i18n";
 
 export const APPLY_TEXT = Object.freeze({
   workTitle: ["Work with Us", "మాతో పని చేయండి", "हमारे साथ काम करें"],
-  // M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): apply from your own MedBridge sign-in with Google
-  googleLead: [
-    "Apply with your Google account: you can save your details, come back later and follow your application.",
-    "మీ Google ఖాతాతో దరఖాస్తు చేయండి: మీ వివరాలను సేవ్ చేసి, తర్వాత తిరిగి వచ్చి మీ దరఖాస్తును అనుసరించవచ్చు.",
-    "अपने Google खाते से आवेदन करें: आप अपना विवरण सहेज सकते हैं, बाद में लौट सकते हैं और अपना आवेदन देख सकते हैं।",
-  ],
-  googleApply: ["Apply with Google", "Google తో దరఖాస్తు చేయండి", "Google से आवेदन करें"],
-  // M16 UAT-03: the same page also takes an application with email (an address that is not a Google account)
-  // M17 UAT-08: below the two apply buttons, for someone who already has an account
-  alreadyRegistered: ["Already registered?", "ఇప్పటికే నమోదు చేసుకున్నారా?", "पहले से पंजीकृत हैं?"],
-  signInLink: ["Sign in", "సైన్ ఇన్ చేయండి", "साइन इन करें"],
-  emailApply: ["Apply with email", "ఈమెయిల్‌తో దరఖాస్తు చేయండి", "ईमेल से आवेदन करें"],
+  // P2 (2026-12-28): one button to the dedicated application screen (Google or email are chosen there). TE and HI were
+  // written with AI help and await a human review.
+  startLead: ["Apply with Google or email. You can save your details, come back later and follow your application.", "Google లేదా ఈమెయిల్‌తో దరఖాస్తు చేయండి. మీ వివరాలను సేవ్ చేసి, తర్వాత తిరిగి వచ్చి మీ దరఖాస్తును అనుసరించవచ్చు.", "Google या ईमेल से आवेदन करें। आप अपना विवरण सहेज सकते हैं, बाद में लौट सकते हैं और अपना आवेदन देख सकते हैं।"],
+  startDoctor: ["Start your doctor application", "మీ డాక్టర్ దరఖాస్తు ప్రారంభించండి", "अपना डॉक्टर आवेदन शुरू करें"],
+  startClinic: ["Start your clinic registration", "మీ క్లినిక్ నమోదు ప్రారంభించండి", "अपने क्लिनिक का पंजीकरण शुरू करें"],
+  appliedAlready: ["Applied already?", "ఇప్పటికే దరఖాస్తు చేశారా?", "पहले ही आवेदन कर चुके हैं?"],
+  signInStatus: ["Sign in to see your status", "మీ స్థితి చూడటానికి సైన్ ఇన్ చేయండి", "अपनी स्थिति देखने के लिए साइन इन करें"],
   workIntro: [
     "Doctors can apply to see patients on MedBridge. Our team checks your medical registration before your account is opened.",
     "డాక్టర్లు MedBridgeలో రోగులను చూడటానికి దరఖాస్తు చేయవచ్చు. మీ ఖాతా తెరిచే ముందు మా బృందం మీ వైద్య రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది.",

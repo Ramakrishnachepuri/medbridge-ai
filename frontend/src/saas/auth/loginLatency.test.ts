@@ -186,11 +186,24 @@ describe("Verify: progress, still working, no second press", () => {
 });
 
 describe("the code email", () => {
+  // P2 (2026-12-28): Send a new code first waits out a 60 s countdown after a code went out (the server's resend_after
+  // when it sends one). These tests check the countdown words and the disabled link, move a fake clock (Date and
+  // setInterval only) past it, then press as before; at least as strict as the P1 versions.
+  const passMinute = async () => {
+    const link = q("auth-code-resend") as HTMLButtonElement;
+    expect(link.disabled).toBe(true);
+    expect(link.textContent).toMatch(/^Send a new code in (1:00|0:5\d)$/);
+    await act(async () => void vi.advanceTimersByTime(61_000));
+    expect((q("auth-code-resend") as HTMLButtonElement).disabled).toBe(false);
+    expect(q("auth-code-resend")!.textContent).toBe(T("resend"));
+  };
   it("Sending code... on Send a new code, and the link is disabled while it runs", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     let sent!: () => void;
     const a = api();
     await flow(a);
     await toCodeScreen();
+    await passMinute();
     (a.sendEmailCode as ReturnType<typeof vi.fn>).mockImplementationOnce(() => new Promise<void>((r) => (sent = r)));
     await click("auth-code-resend");
     const link = q("auth-code-resend") as HTMLButtonElement;
@@ -201,12 +214,15 @@ describe("the code email", () => {
     expect(q("auth-code-resent")!.textContent).toBe(T("codeResent"));
   });
   it("already sent under a minute ago: no new email, and the person is told so", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     const a = api();
     await flow(a);
     await toCodeScreen();
+    await passMinute();
     (a.sendEmailCode as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ already_sent: true, resend_after: 42 });
     await click("auth-code-resend");
     expect(q("auth-code-resent")!.textContent).toBe(T("codeAlreadySent"));
+    expect(q("auth-code-resend")!.textContent).toBe("Send a new code in 0:42"); // the server's own wait
   });
   it("the first code email failed: the code screen opens with the reason, and Send a new code works at once", async () => {
     const a = api({ sendEmailCode: vi.fn().mockRejectedValueOnce(new ApiError(503, "code_send_failed", "x")).mockResolvedValue({ already_sent: false }) });

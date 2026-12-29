@@ -12,6 +12,19 @@ export const ONB_TEXT = Object.freeze({
     "MedBridge బృందం మీ దరఖాస్తును ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు ఈ ఖాతాకు రోగుల సమాచారం లేదా క్లినిక్ స్క్రీన్లు అందుబాటులో ఉండవు.",
     "जब तक MedBridge टीम आपका आवेदन स्वीकार नहीं करती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, इस खाते से मरीज़ों की जानकारी या क्लिनिक की स्क्रीन नहीं खुलतीं।",
   ],
+  // P2 (owner decision 7): during the pilot every sign-in is confirmed with a code from email (no authenticator app).
+  // TE and HI were written with AI help and await a human review.
+  noAccessYetPilot: [
+    "This account has no access to patients or clinic screens until the MedBridge team approves your application. During the pilot, you confirm each sign-in with a code from your email.",
+    "MedBridge బృందం మీ దరఖాస్తును ఆమోదించే వరకు ఈ ఖాతాకు రోగుల సమాచారం లేదా క్లినిక్ స్క్రీన్లు అందుబాటులో ఉండవు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.",
+    "जब तक MedBridge टीम आपका आवेदन स्वीकार नहीं करती, इस खाते से मरीज़ों की जानकारी या क्लिनिक की स्क्रीन नहीं खुलतीं। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।",
+  ],
+  invitationPilot: ["Your role is waiting for you below: accept it to open your workspace. During the pilot, you confirm each sign-in with a code from your email.", "మీ పాత్ర కింద సిద్ధంగా ఉంది: మీ వర్క్‌స్పేస్ తెరవడానికి దాన్ని అంగీకరించండి. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.", "आपकी भूमिका नीचे आपका इंतज़ार कर रही है: अपना वर्कस्पेस खोलने के लिए उसे स्वीकार करें। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।"],
+  pvNotePilot: [
+    "In the real workspace, patients appear only after your approval and your registration checks, and only for patients who choose you.",
+    "నిజమైన వర్క్‌స్పేస్‌లో, మీ ఆమోదం, రిజిస్ట్రేషన్ తనిఖీ తర్వాతే, మిమ్మల్ని ఎంచుకున్న రోగులు మాత్రమే కనిపిస్తారు.",
+    "असली वर्कस्पेस में मरीज़ आपकी स्वीकृति और पंजीकरण जाँच के बाद ही दिखते हैं, और केवल वही जो आपको चुनते हैं।",
+  ],
   language: ["Language", "భాష", "भाषा"],
   applyingAs: ["I am applying as", "దరఖాస్తు రకం", "आवेदन का प्रकार"],
   aDoctor: ["A doctor", "డాక్టర్‌గా", "डॉक्टर"],

@@ -10,6 +10,14 @@
 import { expect, type Browser, type Page, test } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+
+/** P2 (2026-12-28): Get started opens the role chooser when doctors and clinics can apply too; the patient journey is
+ * picked first, so Continue opens the sign-up (without onboarding the sign-up opens at once). */
+async function toCreate(page: Page) {
+  await page.getByTestId("auth-create").click();
+  await page.getByTestId("auth-start-screen").or(page.getByTestId("auth-create-screen")).first().waitFor();
+  if (await page.getByTestId("auth-start-screen").count()) await page.getByTestId("auth-start-continue").click();
+}
 import { codeAt } from "../e2e-review/creds";
 import { openTab } from "../e2e-saas/nav";
 import { DEMO_ORIGIN } from "../playwright.demo.config";
@@ -135,7 +143,7 @@ test("01-04 landing and sign-in, desktop and phone", async ({ page, browser }) =
 test("05-07 patient: Create account, email code, patient dashboard", async ({ page }) => {
   const email = "anika.demo@example.test";
   await page.goto("./signin.html");
-  await page.getByTestId("auth-create").click();
+  await toCreate(page);
   await page.getByTestId("auth-name").fill("Anika Demo");
   await page.getByTestId("auth-create-email").fill(email);
   await page.getByTestId("auth-create-password").fill(NEW_PW);
@@ -164,7 +172,7 @@ test("08-10 patient: Continue with Google (local stand-in for Google's page) to 
   const page = await ctx.newPage();
   await googleStandIn(page, "ravi.google.demo@example.test", "Ravi Google Demo");
   await page.goto(`${DEMO_ORIGIN}/signin.html`);
-  await page.getByTestId("auth-create").click();
+  await toCreate(page);
   await page.getByTestId("auth-terms").check();
   await shot(page, "08-patient-create-account-continue-with-google");
   await page.getByTestId("auth-google").click();
@@ -506,7 +514,7 @@ async function googleApply(browser: Browser, who: { email: string; name: string 
   await page.getByTestId("landing-nav").getByRole("link", { name: join === "doctor" ? "For Doctors" : "For Clinics" }).click();
   await expect(page.getByTestId("apply-google")).toBeVisible();
   if (n === 41) await shot(page, `${n}-m13-work-with-us-apply-with-google`);
-  await page.getByTestId("apply-google-link").click();
+  await page.getByTestId("apply-start-link").click(); // P2: one start button to the dedicated application screen
   await expect(page).toHaveURL(new RegExp(`signin\\.html\\?join=${join}$`));
   const panel = page.getByTestId("auth-join");
   await expect(panel).toHaveAttribute("data-join", join);
