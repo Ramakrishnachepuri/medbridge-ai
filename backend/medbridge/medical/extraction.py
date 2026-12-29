@@ -109,6 +109,8 @@ _QUAL_RX = re.compile(rf"^(?P<name>[^\W\d_][\w ]{{1,30}}?)\s*:\s*(?P<value>{_QUA
 _QUAL_ABNORMAL = re.compile(r"^(?:trace|positive|present|turbid|cloudy|hazy|\+{1,4}|[1-4]\+)$", re.I)
 # Tests the catalogue does not hold (urine microscopy, red cell indices): name -> rule id
 EXTRA_TESTS = {"pus cells": "pus_cells", "urine rbcs": "urine_rbc", "rbcs": "urine_rbc", "urine rbc": "urine_rbc", "mcv": "mcv", "ph": "urine_ph", "specific gravity": "specific_gravity"}
+# Plausible bounds for tests the catalogue does not hold (a value outside them is more likely misread).
+EXTRA_PLAUSIBLE = {"mcv": (40.0, 150.0), "urine_ph": (4.0, 9.5), "specific_gravity": (1.0, 1.06), "pus_cells": (0.0, 1000.0), "urine_rbc": (0.0, 1000.0)}
 _NUM_CLEAN = re.compile(r"^[<>]?\d+(?:\.\d+)?$")
 _NUMLIKE = re.compile(r"^[<>]?[\dOolISB]+(?:[.,][\dOolISB]+)?$")
 
@@ -371,6 +373,7 @@ def measurements(pages: list[str], doc_type: str | None = None) -> tuple[list[di
             u = _garbled_row(line, pi)
             if u is not None:
                 out.append(u)
+    _flag_consistency(out)
     return out, prev, prev_date
 
 
@@ -395,19 +398,54 @@ def _checked_lab(lv, line: str, page: int) -> dict:
         why = "value characters unclear on the document"
     elif test is not None and (not lv.unit or unit_known_primary(test, lv.unit)) and not (test.plausible[0] <= lv.value <= test.plausible[1]):
         why = "value outside what this test can show; it may be misread"
+    elif test is None and tid in EXTRA_PLAUSIBLE and not (EXTRA_PLAUSIBLE[tid][0] <= lv.value <= EXTRA_PLAUSIBLE[tid][1]):
+        why = "value outside what this test can show; it may be misread"
     elif lv.printed_flag in ("H", "L") and lv.flag in ("low", "normal", "high") and {"H": "high", "L": "low"}[lv.printed_flag] != lv.flag:
         why = "the printed flag does not match the printed range; it may be misread"
     elif lv.ref is not None and re.search(r"[OolISB]", _range_zone(line, span)):
         why = None  # a misread range only loses the flag (below), never the value
     if why:
-        return _measurement(lv.raw_name, None, None, lv.unit if _unit_ok(test, lv.unit) else "", lv.ref, "cannot_determine", page, line, tid, why=why)
+        m = _measurement(lv.raw_name, None, None, lv.unit if _unit_ok(test, lv.unit) else "", lv.ref, "cannot_determine", page, line, tid, why=why)
+        m["_candidate"] = lv.value  # internal only (possible critical value check); never shown or stored
+        return m
     ref = lv.ref
-    if ref is not None and re.search(r"[OolISB]\d|\d[OolISB]", _range_zone(line, span)):
-        ref = None
+    zone = _range_zone(line, span)
+    if ref is not None and (re.search(r"[OolISB]\d|\d[OolISB]", zone) or re.search(r"(?<![\d.])0\d", zone) or (ref.low is None and ref.high is not None and ref.high <= 0)):
+        ref = None  # a misread range loses the flag, never the value
     status = lv.flag if lv.flag in ("low", "normal", "high") else "unknown"
     if ref is None:
         status = "unknown"
-    return _measurement(lv.raw_name, lv.value, lv.value_text, lv.unit, ref, status, page, line, tid)
+    unit, unit_note = _printed_unit(line, lv.unit)
+    m = _measurement(lv.raw_name, lv.value, lv.value_text, unit, ref, status if unit_note is None else "unknown", page, line, tid, why=unit_note)
+    m["_printed_flag"] = lv.printed_flag
+    m["_lab_row"] = True
+    return m
+
+
+def _printed_unit(line: str, unit: str) -> tuple[str, str | None]:
+    """The unit as printed. The line parser tidies OCR forms of units (x103/uL to x10^3/uL); a unit that
+    needed more than spelling is not trusted: it is left empty and asked about."""
+    m = _RANGE_FIRST.match(line) or _LINE.match(line)
+    raw = ((m.group("unit") if m else "") or "").strip().rstrip(".,;")
+    if not unit or raw == unit:
+        return unit, None
+    if norm_unit(raw) in KNOWN_UNITS:
+        return raw, None
+    if norm_unit(raw) == norm_unit(unit):
+        return unit, None
+    return "", "unit unclear on the document"
+
+
+def _flag_consistency(items: list[dict]) -> None:
+    """A report that flags its abnormal results flags all of them: an unflagged value outside the printed
+    range on such a report is more likely misread (a lost digit) than unflagged, so it is asked about."""
+    lab = [m for m in items if m.get("_lab_row")]
+    if not any(m.get("_printed_flag") for m in lab):
+        return
+    for m in lab:
+        if m["value"] is not None and m["status"] in ("low", "high") and not m.get("_printed_flag"):
+            m["_candidate"] = m["value"]
+            m.update(value=None, value_text=None, status="cannot_determine", unclear_reason="outside the printed range but not flagged by the report; it may be misread")
 
 
 def _range_zone(line: str, span: tuple[int, int] | None) -> str:
