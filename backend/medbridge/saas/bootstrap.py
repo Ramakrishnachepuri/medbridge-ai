@@ -193,6 +193,9 @@ def recover_platform_admin(url: str, email: str, base_url: str, reason: str) -> 
         raise BootstrapError("please say why in --reason (at least 10 characters; only its length is recorded)")
     token = secrets.token_urlsafe(32)
     with _connect(url) as conn, conn.cursor() as cur:
+        # GAPS step 3: this is the owner's terminal, the only recovery of a protected platform admin (0070 refuses any
+        # change of its sign-in elsewhere); the flag is local to this transaction
+        cur.execute("SELECT set_config('app.owner_terminal', 'on', true)")
         cur.execute("SET LOCAL ROLE mb_definer")  # owner of the guarded sign-in rows (FORCE RLS: zz_definer_all)
         cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")
         cur.execute(

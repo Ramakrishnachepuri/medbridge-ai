@@ -322,6 +322,53 @@ def test_protected_ids_allow_list_at_the_api_and_in_bootstrap(prod_db, monkeypat
     assert bootstrap.protect_platform_admins(prod_db, (admin, a1)) == 2
 
 
+def test_protected_account_has_no_self_service_and_the_owner_terminal_recovers_it(prod_db, monkeypatch):  # noqa: F811
+    """GAPS step 3 decision: a protected platform admin cannot change its own password, authenticator or passkey
+    through the API, even fresh after step-up (the API sets the identity the database would have to trust and holds
+    the TOTP key, so a database exception for "the account itself" would let the API bypass the lock). Recovery is
+    the owner's terminal: bootstrap recover-platform-admin carries the owner's terminal flag, so it works on a
+    protected account (before this fix the 0070 sign-in guard refused it), the account stays protected, the audit
+    row is written, and the setup link lets it enrol again."""
+    c, box, g = _client(monkeypatch)
+    try:
+        h1, a1 = _admin(c, prod_db, "gaps.self1@example.test")
+        _h2, a2 = _admin(c, prod_db, "gaps.self2@example.test")
+        with _db(prod_db, autocommit=True) as conn:
+            conn.execute(
+                "INSERT INTO mb_auth.webauthn_credentials (user_id, credential_id, public_key, label, rp_id) VALUES (%s, %s, %s, 'key', 'example.test')",
+                (a1, b"gaps-self-credential-1", b"pk"),
+            )
+            kid = conn.execute("SELECT id FROM mb_auth.webauthn_credentials WHERE user_id = %s", (a1,)).fetchone()[0]
+        _protect(prod_db, a1, a2)
+        _fresh(prod_db, a1)
+        before = _one(prod_db, "SELECT hash FROM mb_auth.passwords WHERE user_id = %s", (a1,))[0]
+        r = c.post("/api/v2/auth/password/change", json={"current_password": GOOD_PW, "new_password": "Another-Synthetic-Pass-2026!"}, headers=h1)
+        assert r.status_code == 409 and r.json()["error"] == "protected_account", r.text
+        r = c.post("/api/v2/auth/mfa/remove", headers=h1)
+        assert r.status_code == 409 and r.json()["error"] == "protected_account", r.text
+        r = c.post(f"/api/v2/auth/passkeys/{kid}/remove", headers=h1)
+        assert r.status_code in (404, 409), r.text  # the passkey switch may be off here; never removed either way
+        assert _one(prod_db, "SELECT hash FROM mb_auth.passwords WHERE user_id = %s", (a1,))[0] == before
+        assert _one(prod_db, "SELECT count(*) FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (a1,))[0] == 1
+        routes = [d["route"] for o, d in _audits(prod_db, "protected.refused") if o == "denied"]
+        assert "/api/v2/auth/password/change" in routes and "/api/v2/auth/mfa/remove" in routes, routes
+    finally:
+        c.__exit__(None, None, None)
+    # the owner's terminal recovers the protected account
+    monkeypatch.setattr(bootstrap.prod_guard, "require_database_role", lambda *_a, **_k: None)
+    link = bootstrap.recover_platform_admin(prod_db, "gaps.self1@example.test", "https://medbridge.example.test", "lost the authenticator phone")
+    assert link.startswith("https://medbridge.example.test/admin.html#/setup?t=")
+    assert _one(prod_db, "SELECT count(*) FROM mb_auth.totp_factors WHERE user_id = %s", (a1,))[0] == 0
+    assert _one(prod_db, "SELECT count(*) FROM mb_auth.passwords WHERE user_id = %s", (a1,))[0] == 0
+    assert _one(prod_db, "SELECT count(*) FROM mb_auth.webauthn_credentials WHERE user_id = %s AND revoked_at IS NULL", (a1,))[0] == 0
+    assert _one(prod_db, "SELECT mfa_enrolled, status::text FROM mb.users WHERE id = %s", (a1,)) == (False, "active")
+    assert _one(prod_db, "SELECT mb.is_protected_admin(%s)", (a1,))[0] is True
+    assert _one(prod_db, "SELECT count(*) FROM mb.audit_log WHERE action = 'platform.break_glass_reset' AND entity_id = %s AND outcome = 'success'", (a1,))[0] == 1
+    # the flag was local to the recovery: afterwards the same owner connection without it is refused again
+    with _db(prod_db) as conn, pytest.raises(psycopg.errors.RaiseException, match="protected"):
+        conn.execute("UPDATE mb.users SET email = 'moved.self1@example.test' WHERE id = %s", (a1,))
+
+
 # ------------------------------------------------------------------ (c) job runner
 
 
