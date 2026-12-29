@@ -1219,7 +1219,7 @@
     "hi": "चेहरे, होंठ या गले में सूजन"
    },
    "any": [
-    "\\banaphyla|\\bthroat (?:is )?(?:swelling|closing|tight)|\\b(?:lips?|tongue|face) (?:are |is )?(?:swelling|swollen)|\\bswelling (?:of|in) (?:my |the )?(?:lips?|tongue|throat)",
+    "\\banaphyla|\\bthroat (?:is )?(?:swelling|closing|tight)|\\b(?:lips?|tongue|face|throat|mouth)(?: \\S+){0,3} (?:are |is )?(?:swelling|swollen|closing)|\\bswelling (?:of|in) (?:my |the )?(?:lips?|tongue|throat)",
     "(?:పెదవులు|గొంతు|నాలుక)\\s*వాపు|(?:होंठ|गले|जीभ)\\s*(?:में\\s*)?सूजन"
    ]
   },

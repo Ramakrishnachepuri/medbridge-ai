@@ -207,9 +207,9 @@ def test_model_hook_is_synthetic_only_sees_no_text_and_cannot_touch_urgency_or_e
     with pytest.raises(guidance.PersonalDataRefused):
         recommend("knee pain", Context(data_class="personal"), hook=_Hook("dentistry"))
     h = _Hook("general_physician")
-    c = recommend("burning urine with fever and back pain", Context(data_class="synthetic"), hook=h)
+    c = recommend("burning urine with fever and back pain QWERTY-canary-55", Context(data_class="synthetic"), hook=h)
     assert c["model"] == "synthetic_hook" and c["urgency"]["tier"] == "within_24_hours"
-    assert "burning" not in json.dumps(h.seen)  # rule ids and codes only
+    assert "canary" not in json.dumps(h.seen) and set(h.seen[1]) == {"rule_ids", "urgency"}  # rule ids and codes only
     rogue = recommend("knee pain", Context(data_class="synthetic"), hook=_Hook("not_a_specialty"))
     assert rogue["specialty"]["code"] == "orthopedics"  # only the rule candidates can be picked
     em = recommend("chest pain now", Context(data_class="synthetic"), hook=_Hook("dermatology"))

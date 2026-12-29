@@ -139,11 +139,14 @@ def _positive_in(clause: str, rx: re.Pattern) -> bool:
     return False
 
 
-def _positive(cl: list[str], patterns: list[str], whole: str) -> bool:
+def _positive(cl: list[str], patterns: list[str], whole: str, red: bool = False) -> bool:
+    """A non-negated match in a clause; a pattern that spans clauses ("fever ... stiff neck") is read on the whole
+    text. Red flags are always read on the whole text too (the safe direction: a clause split never hides one)."""
     for p in patterns:
         rx = re.compile(p, re.I)
-        # a pattern that spans clauses (for example "fever ... stiff neck") is read on the whole text
-        if any(_positive_in(c, rx) for c in cl) or (rx.search(whole) and not any(rx.search(c) for c in cl) and _positive_in(whole.lower(), rx)):
+        if any(_positive_in(c, rx) for c in cl):
+            return True
+        if rx.search(whole) and (red or not any(rx.search(c) for c in cl)) and _positive_in(whole.lower(), rx):
             return True
     return False
 
@@ -242,7 +245,7 @@ def red_flags(text: str, ctx: Context) -> list[Hit]:
     for rf in kb()["red_flags"]:
         if not _when_ok(rf.get("when"), ctx, codes, months):
             continue
-        if _positive(cl, rf["any"], t):
+        if _positive(cl, rf["any"], t, red=True):
             hits.append(Hit("symptom_red_flag", rf["id"], rf["specialty"], rf["tier"], "emergency" if rf["tier"] == "emergency" else "high", rf["id"], rf["label"]))
             seen.add(rf["id"])
     sfy = safety_check(_masked(t)) if t else None
@@ -395,7 +398,9 @@ def recommend(text: str | None, ctx: Context | None = None, lang: str = "en", re
     if emergency:
         first = engine.top([h for h in reds if h.urgency == "emergency"]) if reds else None
         follow = first.specialty if first else (report.specialty if report else primary)
-        alternative = follow if follow != "emergency_medicine" else (primary if primary != "emergency_medicine" else None)
+        if follow == "emergency_medicine":  # the follow-up doctor after emergency care
+            follow = report.alternative if report is not None and report.alternative else (primary if primary != "emergency_medicine" else None)
+        alternative = follow
         primary = "emergency_medicine"
         gp_first = False
         why.insert(0, _t(T["emergency_first"], lang))
