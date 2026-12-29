@@ -257,6 +257,10 @@ export interface ClinicalApi {
   myHours(t: string): Promise<MyHours>;
   patients(t: string, q?: string): Promise<DoctorPatient[]>;
   record(t: string, pid: string): Promise<PatientRecord>;
+  /** P5.V (6.9): consented voice summaries the person shared (dates only); null when the voice feature is off (absent in the demo). */
+  voiceSummaries?(t: string, pid: string): Promise<VoiceSummaryItem[] | null>;
+  /** P5.V (6.9): read one consented voice summary (audited on the server; absent in the demo). */
+  voiceSummary?(t: string, pid: string, sid: string): Promise<{ id: string; text: string; summary_consent_at: string | null; language: string }>;
   openEncounter(t: string, pid: string, mode: string, appointmentId?: string | null): Promise<string>;
   closeEncounter(t: string, eid: string): Promise<void>;
   recordingConsent(t: string, eid: string, language: string): Promise<void>;
@@ -313,4 +317,14 @@ export interface MyHours {
   open_times: number;
   booked_times: number;
   next_open: string | null;
+}
+
+/** P5.V (6.9): one consented voice summary in the doctor's list (no text; the text is read one at a time). */
+export interface VoiceSummaryItem {
+  id: string;
+  created_at: string;
+  summary_consent_at: string | null;
+  language: string;
+  specialty: string | null;
+  urgency: string | null;
 }
