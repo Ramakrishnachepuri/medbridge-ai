@@ -30,6 +30,7 @@ class Prediction:
     measurements: list[dict] = field(default_factory=list)  # Measurement fields (answers.Measurement)
     answers: dict | None = None  # a FourteenAnswers object as a dict, when the adapter writes one
     error: str | None = None
+    localized: dict | None = None  # P5.Q: {"te": {"answers": ..., "issues": [...]}, "hi": ...}
 
 
 class AnalysisAdapter(Protocol):

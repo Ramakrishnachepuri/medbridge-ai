@@ -31,7 +31,8 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 SCHEMA_VERSION = "p5.answers.v1"
 
 CANNOT_DETERMINE = "This cannot be reliably determined from this document."
-_CANNOT_RX = re.compile(r"cannot be reliably determined|cannot tell|can ?not be determined|cannot say", re.I)
+# English, and the Telugu and Hindi template wording (P5.Q; AI-drafted, awaiting native review)
+_CANNOT_RX = re.compile(r"cannot be reliably determined|cannot tell|can ?not be determined|cannot say|నమ్మకంగా చెప్పలేము|भरोसे से तय नहीं किया जा सकता", re.I)
 
 # Open list of document types plus "other" (owner section 3: architecture not limited to a fixed list).
 DOC_TYPES: tuple[str, ...] = (
@@ -300,6 +301,15 @@ class InlineTerm(_Strict):
     source: str = Field(min_length=1, max_length=80, description="term base id and version")
 
 
+class Translation(_Strict):
+    """P5.Q: how the answer text was rendered; Telugu and Hindi templates await native review."""
+
+    status: Literal["awaiting_clinician_review", "ai_drafted_awaiting_native_review", "native_reviewed"]
+    templates_version: str = Field(min_length=1, max_length=80)
+    segments: int = Field(ge=0)
+    untranslated_segments: int = Field(ge=0, description="rule text with no reviewed translation yet, shown in English and marked")
+
+
 class Provenance(_Strict):
     pipeline: str
     ocr_engine: str | None = None
@@ -345,6 +355,7 @@ class FourteenAnswers(_Strict):
     cannot_determine: list[str]
     inline_terms: list[InlineTerm] = Field(default_factory=list)
     provenance: Provenance
+    translation: Translation | None = None
 
     def texts(self) -> list[tuple[str, str]]:
         """(field, text) for every piece of visible answer text, for checks like grounding."""
