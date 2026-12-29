@@ -4,7 +4,8 @@ only outside production. Every route answers 404 while the flag is off.
     POST   /api/v2/patient/{pid}/documents         add one file: the request body is the file, its own type as
                                                    Content-Type; metadata as X-MB-Meta (base64url JSON, never in
                                                    the address, so no title reaches an access log); Idempotency-Key
-    GET    /api/v2/patient/{pid}/documents         the library: ?folder=&q=&from=&to=&kind=&sort=&bin=1, or
+    GET    /api/v2/patient/{pid}/documents         the library: ?folder=&from=&to=&kind=&sort=&bin=1 and the search
+                                                   words in X-MB-Query (base64url, never in the address), or
                                                    ?view=timeline (files, reports, prescriptions) or ?view=shares
     GET    /api/v2/documents/{id}                  one file's details, with the earlier files of the same kind
                                                    (``previous``: the comparison hook for P5.1 and P5.Q)
@@ -201,6 +202,16 @@ def check_startup(s: SaasSettings, flags: Flags) -> None:
     name = providers.resolve("document_storage", s.env)
     if name != "postgres_sealed" and (s.env == "prod" or name == "device_only"):
         raise RuntimeError("Provider configuration refused: SAAS_FLAG_RECORDS_LIBRARY needs SAAS_BLOB_ADAPTER=postgres_sealed (the library keeps the originals)")
+
+
+def _search_text(raw: str) -> str:
+    """Search words arrive in a header (base64url UTF-8), so they never reach an access log with the address."""
+    if not raw:
+        return ""
+    try:
+        return base64.urlsafe_b64decode(raw + "=" * (-len(raw) % 4)).decode("utf-8").strip().lower()[:80]
+    except (binascii.Error, UnicodeDecodeError, ValueError):
+        return ""
 
 
 def _uid(v: str, what: str = "file") -> str:
@@ -421,7 +432,6 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         pid: str,
         c: Ctx = pw,
         folder: str = "",
-        q: str = "",
         kind: str = "",
         sort: str = "date_desc",
         bin: bool = False,  # noqa: A002 - the bin of deleted files
@@ -430,6 +440,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         offset: int = 0,
         from_: str = Query(default="", alias="from", max_length=10),
         to: str = Query(default="", max_length=10),
+        x_mb_query: str = Header(default="", max_length=240),
     ):
         pid = _uid(pid, "person")
         with tx("mb_app", c.db()) as cur:
@@ -451,7 +462,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if v and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
                 raise Problem(422, "invalid", "Dates are YYYY-MM-DD.")
         frm = from_
-        needle = q.strip().lower()[:80]
+        needle = _search_text(x_mb_query)
         if needle:
             items = [d for d in items if needle in " ".join((d["title"], d["hospital"], d["doctor"])).lower()]
         if frm:

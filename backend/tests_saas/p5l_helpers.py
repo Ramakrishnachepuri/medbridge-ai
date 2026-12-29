@@ -37,8 +37,9 @@ def up(s, data: bytes, ctype: str = "application/pdf", pid: str = ASHA, key: str
     return s.c.post(f"/api/v2/patient/{pid}/documents", content=data, headers=s.h(**h))
 
 
-def lib(s, pid: str = ASHA, **params):
-    return s.c.get(f"/api/v2/patient/{pid}/documents", params=params, headers=s.h())
+def lib(s, pid: str = ASHA, q: str = "", **params):
+    h = s.h(**({"X-MB-Query": base64.urlsafe_b64encode(q.encode()).decode().rstrip("=")} if q else {}))
+    return s.c.get(f"/api/v2/patient/{pid}/documents", params=params, headers=h)
 
 
 def patch(s, did: str, body: dict):

@@ -229,7 +229,8 @@ def test_bin_restore_and_permanent_removal_with_step_up_hold_and_retention(login
     t = owner.execute("SELECT title_enc, wrapped_dek, purged_at IS NOT NULL FROM mb.documents WHERE id = %s", (d["id"],)).fetchone()
     assert t[0] is None and bytes(t[1]) == b"\x00" and t[2] is True
     assert lib(asha, bin="1").json()["items"] == []
-    assert len(_audit(owner, "records.document.purge", d["id"])) == 1
+    rows = _audit(owner, "records.document.purge", d["id"])
+    assert [r["outcome"] for r in rows] == ["denied", "denied", "denied", "success"]  # not in bin, hold, retention date, done
 
 
 def test_retention_job_removes_only_what_is_due(login, owner):
