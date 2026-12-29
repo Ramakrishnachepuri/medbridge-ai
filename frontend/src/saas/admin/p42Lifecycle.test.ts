@@ -197,6 +197,23 @@ describe("P4.2 row panel and reason dialog", () => {
     expect(document.activeElement).toBe(menu);
   });
 
+  it("a fresh answer for the same list keeps the open panel and the ticks of rows still on it (e2e: late search answer)", async () => {
+    const { api, calls } = fake("accounts", [acct("u1", "suspended"), acct("u2", "suspended")]);
+    await mount(createElement(PlatformListView, { api, t: "p1", kind: "accounts", title: "Accounts", testId: "p41-accounts", stepApi: STEP, canChange: true }));
+    await press(rowOf("accounts", "u1").querySelector("input[type=checkbox]") as HTMLElement);
+    await press(q("p42-accounts-menu", rowOf("accounts", "u2")));
+    const n = calls.length;
+    const sort = q("p41-accounts-sort") as HTMLSelectElement;
+    await act(async () => {
+      sort.value = "name";
+      sort.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await flush();
+    expect(calls.length).toBe(n + 1);
+    expect(rowOf("accounts", "u2").contains(q("p42-accounts-panel"))).toBe(true);
+    expect(q("p42-accounts-bulk-count")!.textContent).toBe("1 selected");
+  });
+
   it("Suspend: a reason of 5 to 200 characters, then the authenticator code, then the result line and a fresh list", async () => {
     let n = 0;
     const lifecycle = vi.fn(async () => {

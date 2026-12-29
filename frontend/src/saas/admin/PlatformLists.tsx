@@ -68,8 +68,11 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
         setRes(r);
         setRows((old) => (cursor ? [...old, ...r.items] : r.items));
         if (!cursor) {
-          setPicked(new Set());
-          setOpen(null);
+          // a fresh first page keeps the open panel and the ticks only for rows still on it (a late search
+          // answer must not close the panel the person just opened)
+          const here = new Set(r.items.map(rowId));
+          setPicked((old) => new Set([...old].filter((x) => here.has(x))));
+          setOpen((o) => (o && here.has(o) ? o : null));
         }
       } catch (e) {
         if (n !== seq.current) return;

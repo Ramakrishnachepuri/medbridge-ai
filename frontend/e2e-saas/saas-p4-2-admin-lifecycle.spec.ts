@@ -32,8 +32,19 @@ async function chip(acc: Locator, id: string) {
   await expect(acc.getByTestId(`p41-accounts-chip-${id}`)).toHaveAttribute("aria-pressed", "true");
   await expect(acc.getByTestId("p41-accounts-rows")).toHaveAttribute("aria-busy", "false");
 }
-async function search(acc: Locator, text: string) {
+/** Type a search and wait for its answer (the list asks 300 ms after typing stops): every row matches it, or,
+ * when the box is cleared, a row that did not match the last search is back. */
+async function search(acc: Locator, text: string, previous = "") {
   await acc.getByTestId("p41-accounts-search").fill(text);
+  const rows = acc.getByTestId("p41-accounts-row");
+  const want = text.toLowerCase();
+  await expect
+    .poll(async () => {
+      const all = (await rows.allTextContents()).map((t) => t.toLowerCase());
+      if (!all.length) return false;
+      return want ? all.every((t) => t.includes(want)) : all.some((t) => !t.includes(previous.toLowerCase()));
+    })
+    .toBe(true);
   await expect(acc.getByTestId("p41-accounts-rows")).toHaveAttribute("aria-busy", "false");
 }
 const row = (acc: Locator, name: RegExp) => acc.getByTestId("p41-accounts-row").filter({ hasText: name });
@@ -157,7 +168,7 @@ test.describe("P4.2 record lifecycle on the demo environment (adm_lifecycle in P
       await confirm(page, acc, first);
       first = false;
     }
-    await search(acc, "");
+    await search(acc, "", "meena");
     // an active row ticked: Archive selected stays off with the reason
     const active = acc.getByTestId("p41-accounts-row").filter({ has: page.getByTestId("p42-accounts-pick") }).first();
     await active.getByTestId("p42-accounts-pick").click();
