@@ -196,7 +196,9 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
         ]
         checked = {True: 0, False: 0}
         with psycopg.connect(prod_db, autocommit=True) as conn:
-            for role in ("mb_auth", "mb_definer", None):
+            # a web role with the flag; the definer role and the owner without it (the owner login taking mb_definer up
+            # with the flag is the owner terminal on a non-superuser owner, checked below)
+            for role, flag in (("mb_auth", True), ("mb_definer", False), (None, False)):
                 for sql in paths:
                     verb, table = sql.split()[0], sql.split()[2 if sql.startswith("DELETE") else 1]
                     # a role without the grant is refused by the grant itself (and never reaches the lock); every
@@ -212,7 +214,7 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
                         if role:
                             conn.execute(f"SET LOCAL ROLE {role}")
                         conn.execute("SET LOCAL search_path = mb, public")
-                        conn.execute("SELECT set_config('app.owner_terminal', 'on', true)" if role else "SELECT 1")
+                        conn.execute("SELECT set_config('app.owner_terminal', 'on', true)" if flag else "SELECT 1")
                         with pytest.raises(expected[0], match=expected[1]), conn.transaction():
                             conn.execute(sql, (a1,))
                         checked[granted] += 1
@@ -230,16 +232,43 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
         with psycopg.connect(prod_db, autocommit=True) as conn, conn.transaction():
             conn.execute("SET LOCAL ROLE mb_auth")
             conn.execute("INSERT INTO mb_auth.passwords (user_id, hash, set_reason) VALUES (%s, %s, 'staff_reset')", (a2, hash_password(GOOD_PW)))
-        # adm_owner_terminal: the flag counts only for the owner of schema mb or a superuser
+        # adm_owner_terminal: the flag counts for the owner of schema mb or a superuser, and for that login having taken
+        # mb_definer up itself (the bootstrap CLI on a non-superuser owner, FORCE RLS); never for a web role
         with psycopg.connect(prod_db, autocommit=True) as conn:
-            for role in ("mb_app", "mb_auth", "mb_job", "mb_definer"):
+            for role in ("mb_app", "mb_auth", "mb_job"):
                 with conn.transaction():
                     conn.execute(f"SET LOCAL ROLE {role}")
                     conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
                     assert conn.execute("SELECT mb.adm_owner_terminal()").fetchone()[0] is False, role
-            with conn.transaction():
-                conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
-                assert conn.execute("SELECT mb.adm_owner_terminal()").fetchone()[0] is True
+            for role in (None, "mb_definer"):
+                with conn.transaction():
+                    if role:
+                        conn.execute(f"SET LOCAL ROLE {role}")
+                    conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
+                    assert conn.execute("SELECT mb.adm_owner_terminal()").fetchone()[0] is True, role
+            # the hole 0070 closes: a web role that sets the flag and calls a SECURITY DEFINER function (current_user
+            # mb_definer inside) gets false, and a protected write made inside such a function is refused
+            probe = "mb.gaps_probe_" + uuid.uuid4().hex[:8]
+            conn.execute(
+                f"CREATE FUNCTION {probe}(p_sql text, p_user uuid) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public"
+                " AS $f$ BEGIN IF p_sql <> '' THEN EXECUTE p_sql USING p_user; END IF; RETURN mb.adm_owner_terminal(); END $f$"
+            )
+            try:
+                conn.execute(f"ALTER FUNCTION {probe}(text, uuid) OWNER TO mb_definer")
+                conn.execute(f"GRANT EXECUTE ON FUNCTION {probe}(text, uuid) TO mb_app")
+                with conn.transaction():
+                    conn.execute("SET LOCAL ROLE mb_app")
+                    conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
+                    assert conn.execute(f"SELECT {probe}('', %s)", (a1,)).fetchone()[0] is False
+                for sql in paths:
+                    lock = "protected|keeps its tenant, person and role" if "role_code" in sql else "protected"
+                    with conn.transaction():
+                        conn.execute("SET LOCAL ROLE mb_app")
+                        conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
+                        with pytest.raises(psycopg.errors.RaiseException, match=lock), conn.transaction():
+                            conn.execute(f"SELECT {probe}(%s, %s)", (sql.replace("%s", "$1"), a1))
+            finally:
+                conn.execute(f"DROP FUNCTION {probe}(text, uuid)")
     finally:
         c.__exit__(None, None, None)
 

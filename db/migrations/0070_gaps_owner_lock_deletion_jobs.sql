@@ -8,9 +8,10 @@
 --    unchanged).
 --
 -- 2. GAPS (b), P42-21: the owner-id lock of 0058 is widened and tightened.
---    * adm_owner_terminal() now also needs the writer to BE the database owner of schema mb or a superuser. Before,
---      any role outside the five web roles (for example mb_definer, or a definer function) counted once the flag
---      was set; now only the owner credential (the bootstrap CLI on the owner URL) does.
+--    * adm_owner_terminal() now also needs the writer to BE the database owner of schema mb or a superuser, or that
+--      owner login having taken mb_definer up itself with SET ROLE (a non-superuser owner under FORCE RLS). Before,
+--      any role outside the five web roles (for example mb_definer inside a definer function called by a web role)
+--      counted once the flag was set; now only the owner credential (the bootstrap CLI on the owner URL) does.
 --    * protected accounts (admin_record_state.protected) are refused, short of the owner's terminal:
 --      users: status away from active, email, phone, sign-in subject, delete, turning two-step sign-in off;
 --      memberships: ANY change of status, role, user or organisation of any of their memberships, or a delete
@@ -47,11 +48,22 @@ SET search_path = mb, public;
 ALTER TABLE mb_auth.google_oidc_states ADD COLUMN IF NOT EXISTS journey TEXT CHECK (journey IS NULL OR journey IN ('doctor', 'clinic'));
 
 -- ---------------------------------------------------------------- (b) owner-id lock
+-- The owner terminal on a non-superuser owner (Neon, the Render-like CI job) works as mb_definer, since FORCE RLS
+-- applies to the owner itself (0010; medbridge.saas.verification._connect): that counts only when the owner login
+-- (session_user) took mb_definer up itself with SET ROLE (the role setting says mb_definer). Inside a SECURITY
+-- DEFINER function called by a web role, current_user is mb_definer but the role setting still names the web role
+-- (a definer function cannot change it), so a web role that sets the flag and calls a definer function gets false.
 CREATE OR REPLACE FUNCTION adm_owner_terminal() RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
   SELECT coalesce(current_setting('app.owner_terminal', true), '') = 'on'
-     AND current_user::text NOT IN ('mb_app', 'mb_auth', 'mb_ai', 'mb_job', 'mb_api', 'mb_definer')
-     AND (current_user::text = (SELECT pg_get_userbyid(n.nspowner)::text FROM pg_namespace n WHERE n.nspname = 'mb')
-          OR coalesce((SELECT r.rolsuper FROM pg_roles r WHERE r.rolname = current_user), false)) $$;
+     AND (
+       (current_user::text NOT IN ('mb_app', 'mb_auth', 'mb_ai', 'mb_job', 'mb_api', 'mb_definer')
+        AND (current_user::text = (SELECT pg_get_userbyid(n.nspowner)::text FROM pg_namespace n WHERE n.nspname = 'mb')
+             OR coalesce((SELECT r.rolsuper FROM pg_roles r WHERE r.rolname = current_user), false)))
+       OR
+       (current_user::text = 'mb_definer' AND coalesce(current_setting('role', true), '') = 'mb_definer'
+        AND (session_user::text = (SELECT pg_get_userbyid(n.nspowner)::text FROM pg_namespace n WHERE n.nspname = 'mb')
+             OR coalesce((SELECT r.rolsuper FROM pg_roles r WHERE r.rolname = session_user), false)))
+     ) $$;
 GRANT EXECUTE ON FUNCTION adm_owner_terminal() TO PUBLIC;
 
 CREATE OR REPLACE FUNCTION platform_admin_lock_guard() RETURNS trigger LANGUAGE plpgsql SET search_path = mb, public AS $$
