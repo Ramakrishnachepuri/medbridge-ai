@@ -1072,6 +1072,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     guidance_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
 
+    # ---------------- P5.V: Voice Health Assistant (flag off by default; migration 0069) ----------------
+    from . import voice_api
+
+    voice_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):

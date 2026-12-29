@@ -3,7 +3,7 @@
 // emergency guidance first when a warning sign is present, why, how soon, what to do next, documents to carry,
 // questions to ask and verified doctors with Book (a hand-off to Visits filtered to the specialty). Rules only, on
 // the server (medical/guidance.py); the words are not stored. Shown only when GET /auth/options says which_doctor.
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Button, Checkbox, Chip, InitialsAvatar, LoadingState, Note, Rows } from "../../ds";
 import { BTN } from "../../ds/tokens";
 import { input } from "../../clinical/brand";
@@ -154,7 +154,9 @@ function List({ items, testId }: { items: string[]; testId: string }) {
   );
 }
 
-function Answer({ card, lang, onNav, onClose, onAgain }: { card: WdCard; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onClose: () => void; onAgain: () => void }) {
+/** The answer card. P5.V reuses it for a finished voice conversation (``extra`` = the consented summary; Book hands
+ * off with the voice session id, ``bookKind`` "vs", so Visits records "booked" through the voice route). */
+export function Answer({ card, lang, onNav, onClose, onAgain, extra, bookKind = "wd" }: { card: WdCard; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onClose: () => void; onAgain: () => void; extra?: ReactNode; bookKind?: "wd" | "vs" }) {
   const order = useMemo(() => sections(card), [card]);
   const numbers = numbersOf(card.emergency_guidance);
   const part = (s: (typeof order)[number]) => {
@@ -217,7 +219,7 @@ function Answer({ card, lang, onNav, onClose, onAgain }: { card: WdCard; lang: L
                         {d.synthetic ? <> <Badge kind="ok">{wt(lang, "testDoctor")}</Badge></> : null}
                       </>
                     }
-                    end={<Button small kind="secondary" onClick={() => onNav("bookings", bookSub(card, d.id))} testId="wd-book">{wt(lang, "book")}</Button>}
+                    end={<Button small kind="secondary" onClick={() => onNav("bookings", bookSub(card, d.id, bookKind))} testId="wd-book">{wt(lang, "book")}</Button>}
                   />
                 ))}
               </Rows>
@@ -225,7 +227,7 @@ function Answer({ card, lang, onNav, onClose, onAgain }: { card: WdCard; lang: L
               <Note testId="wd-no-doctors">{wt(lang, "noDoctors")}</Note>
             )}
             <div className="mt-3">
-              <Button kind="secondary" onClick={() => onNav("bookings", bookSub(card))} testId="wd-see-all">{wt(lang, "seeAll", { name: card.specialty.label })}</Button>
+              <Button kind="secondary" onClick={() => onNav("bookings", bookSub(card, undefined, bookKind))} testId="wd-see-all">{wt(lang, "seeAll", { name: card.specialty.label })}</Button>
             </div>
           </section>
         );
@@ -237,6 +239,7 @@ function Answer({ card, lang, onNav, onClose, onAgain }: { card: WdCard; lang: L
         <div className="grid gap-5" data-testid="wd-sections" data-order={order.join(",")}>
           {card.input_notes.includes("instructions_ignored") ? <Note testId="wd-ignored">{wt(lang, "instructionsIgnored")}</Note> : null}
           {order.map(part)}
+          {extra}
           <div className="grid gap-1">
             <Hint className="!mt-0" testId="wd-foot">{card.foot_line}</Hint>
             <Hint className="!mt-0" testId="wd-review-note">{card.review_note}</Hint>
