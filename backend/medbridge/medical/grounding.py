@@ -95,9 +95,11 @@ _UNITS = [
     "degrees",
 ]
 _UNIT_RX = "|".join(re.escape(u) for u in sorted(_UNITS, key=len, reverse=True))
-_DATE_RX = re.compile(r"\b(\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4})\b")
+_DATE_RX = re.compile(
+    r"(?<![\d.])(\d{4}-\d{2}-\d{2}|\d{1,2}([/.-])\d{1,2}\2\d{4}|\d{1,2}/\d{1,2}/\d{2}|\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{4})(?![\d.])"
+)
 # A number not glued to letters before it (FEV1, B12, T3 are names, not values) and not part of a word.
-_NUM_RX = re.compile(rf"(?<![A-Za-z0-9.^])([<>]=?)?\s?(\d+(?:\.\d+)?)(?![\d])(?!-[A-Za-z])\s?({_UNIT_RX})?(?![A-Za-z])")
+_NUM_RX = re.compile(rf"(?<![A-Za-z0-9.^])([<>]=?)?\s?(\d+(?:\.\d+)?)(?![\d])(?!-[A-Za-z])(?:\s{{0,6}}(?:(?:H|L|\*|HIGH|LOW)\s{{1,4}})?({_UNIT_RX}))?(?![A-Za-z])")
 
 _EQUIV = {
     "ml": "ml",
@@ -171,6 +173,8 @@ class SourceIndex:
     values: set[str] = field(default_factory=set)
     dates: set[str] = field(default_factory=set)
     derived: set[tuple[str, str]] = field(default_factory=set)
+    # values printed with a bare "L" or "H" after them: a low/high flag or litres/hours, cannot tell which
+    flag_or_unit: set[str] = field(default_factory=set)
 
     @classmethod
     def build(cls, source_text: str, extra_texts: list[str] | None = None, derive: bool = True) -> SourceIndex:
@@ -182,6 +186,8 @@ class SourceIndex:
             else:
                 idx.pairs.add((t.value, t.unit))
                 idx.values.add(t.value)
+                if re.search(r"\s[LH]$", t.text):
+                    idx.flag_or_unit.add(t.value)
         for extra in extra_texts or []:
             for t in extract_numbers(extra):
                 if t.kind == "date":
@@ -224,7 +230,7 @@ class SourceIndex:
                 return "source"
             if (tok.value, tok.unit) in self.derived:
                 return "derived"
-            if (tok.value, "") in self.pairs and tok.unit not in ("%",):
+            if (tok.value, "") in self.pairs or (tok.value in self.flag_or_unit and tok.unit not in ("l", "ml", "h", "min")):
                 return "source"  # printed bare in a table column whose header carries the unit
             if tok.value in self.values:
                 return "unit_mismatch"
