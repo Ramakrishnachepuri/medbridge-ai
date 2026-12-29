@@ -65,6 +65,32 @@ _META = {
 }
 
 
+# A prescription or medicine line is never a lab result (dev 720 SYN-0532: "Tab. Oda-SYN (Ondanseton) 4 mg -0-1
+# after food" was read as a value of 4 with a range -0..1). Three signals, each enough on its own: a dosage form
+# starting the line (Tab./Cap./Syp./Inj. and the like), a dosing pattern of three small counts (1-0-1, 0-0-1, 1/2-0-1),
+# or a dose (mg, mcg, mL, IU, units; never a lab unit such as mg/dL) with a frequency or duration (BD, after food,
+# x 5 days, in English, Telugu or Hindi).
+_MED_FORM = re.compile(
+    r"^\s*(?:\d{1,2}[.)]\s*|rx\s*:?\s*)?(?:tabs?|tablets?|caps?|capsules?|syp|syr|syrup|inj|injection|oint|ointment|susp|suspension|inhaler|sachet|"
+    r"టాబ్|ట్యాబ్|క్యాప్|సిరప్|ఇంజ|टैब|टेब|कैप|सिरप|इंज)\b\.?",
+    re.I,
+)
+_DOSE_COUNT = r"(?:[0-4](?:\.5|½)?|½|1/2)"
+_DOSING = re.compile(rf"(?<![\w.\-/]){_DOSE_COUNT}\s*-\s*{_DOSE_COUNT}\s*-\s*{_DOSE_COUNT}(?![\w.]|\s*-\s*\d)")
+_DOSE = re.compile(r"(?<![\w.])\d+(?:\.\d+)?\s*(?:mg|mcg|µg|ug|g|ml|iu|units?)(?![\w/])", re.I)
+_FREQ = re.compile(
+    r"\b(?:od|bd|bid|tid|tds|qid|qds|hs|sos|prn|stat|once daily|twice daily|thrice daily|once a day|twice a day|at bedtime|"
+    r"after (?:food|meals?|breakfast|lunch|dinner)|before (?:food|meals?|breakfast|lunch|dinner)|x\s*\d+\s*(?:days?|weeks?)|for\s*\d+\s*(?:days?|weeks?))\b"
+    r"|భోజనం|రోజుకు|రాత్రి|खाने के|दिन में|रात को|रोज़|रोज",
+    re.I,
+)
+
+
+def medicine_line(line: str) -> bool:
+    """True when ``line`` is a prescription or medicine line (see above), which is never read as a lab result."""
+    return bool(_MED_FORM.match(line) or _DOSING.search(line) or (_DOSE.search(line) and _FREQ.search(line)))
+
+
 def normalise_text(text: str) -> str:
     text = text.replace("–", "-").replace("—", "-").replace("−", "-").replace("\u00a0", " ")
     text = text.replace("≤", "<=").replace("≥", ">=")
@@ -167,7 +193,7 @@ def parse_meta(text: str) -> ReportMeta:
 
 def parse_line(line: str, page: int = 1) -> LabValue | None:
     line = re.sub(r"\s+", " ", line).strip()
-    if len(line) < 4 or _SKIP.match(line) or _PLACEHOLDER.search(line):
+    if len(line) < 4 or _SKIP.match(line) or _PLACEHOLDER.search(line) or medicine_line(line):
         return None
     rf = _RANGE_FIRST.match(line)
     if rf:

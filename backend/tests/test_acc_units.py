@@ -5,7 +5,7 @@ can be negative, and a negative concentration is asked about, never shown."""
 import pytest
 
 from medbridge.medical.extraction import known_unit, measurements
-from medbridge.reports.parse import parse_line, parse_range
+from medbridge.reports.parse import medicine_line, parse_line, parse_range
 from medbridge.reports.units import signed_quantity, standard_unit
 
 STANDARD = [
@@ -148,3 +148,40 @@ def test_signed_quantity_names():
 def test_lab_value_next_to_prescription_still_read():
     ms = _m("SYNTHETIC LAB\nPotassium 5.6 mmol/L 3.5-5.1\nTab. Oda-SYN (Ondanseton) 4 mg -0-1 after food")
     assert list(ms) == ["Potassium"] and ms["Potassium"]["status"] == "high"
+
+
+MEDICINE_LINES = [
+    "Tab. Oda-SYN (Ondanseton) 4 mg -0-1 after food",
+    "Cap Omez-SYN 20mg 0-0-1",
+    "Metformin-SYN 500 mg BD x 30 days",
+    "Paracetamol-SYN 650 mg after food",
+    "1. Tab Dolo-SYN 650",
+    "Inj. Insulin-SYN 10 units HS",
+    "Ondansetron-SYN 4 mg 1-0-1",
+    "Syp. Ambroxol-SYN 5 ml TDS",
+    "Iron-SYN 100 mg 1/2-0-1 for 3 weeks",
+    "టాబ్. పారాసిటమాల్-SYN 500 mg భోజనం తర్వాత",
+    "टैब. पैरासिटामोल-SYN 500 mg खाने के बाद",
+]
+LAB_LINES = [
+    "Glucose (after food) 140 mg/dL 70-140",
+    "hs-CRP 2.1 mg/L <3.0",
+    "Potassium 4.2 mmol/L 3.5-5.1",
+    "Protein 24h 150 mg/day <150",
+    "Capillary glucose 98 mg/dL 70-140",
+    "Insulin (fasting) 12 uIU/mL 2-25",
+    "Haemoglobin (హిమోగ్లోబిన్) 11.2 g/dL 12-15",
+]
+
+
+@pytest.mark.parametrize("line", MEDICINE_LINES)
+def test_medicine_lines_never_lab_results(line):
+    assert medicine_line(line)
+    assert parse_line(line) is None
+    assert _m("SYNTHETIC LAB\n" + line) == {}
+
+
+@pytest.mark.parametrize("line", LAB_LINES)
+def test_lab_lines_are_not_medicine_lines(line):
+    assert not medicine_line(line)
+    assert parse_line(line) is not None

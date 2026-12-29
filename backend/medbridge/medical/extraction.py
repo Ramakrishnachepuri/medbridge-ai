@@ -30,7 +30,7 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
-from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
+from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, medicine_line, normalise_text, parse_line, parse_range
 from ..reports.units import SIGNED_NAMES, standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -560,8 +560,8 @@ def measurements(pages: list[str], doc_type: str | None = None, unsure_out: list
             if li in used:
                 continue
             line = re.sub(r"\s+", " ", raw).strip()
-            if not line or NOTICE_RX.search(line):
-                continue
+            if not line or NOTICE_RX.search(line) or medicine_line(line):
+                continue  # a prescription or medicine line is never a lab result
             hp = re.search(r"\bprevious\s*\(([^)]*)\)", line, re.I)
             if hp and re.search(r"\b(test|result|parameter)\b", line, re.I):
                 header_prev = True
