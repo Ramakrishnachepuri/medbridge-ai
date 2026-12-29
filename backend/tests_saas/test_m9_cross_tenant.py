@@ -54,7 +54,8 @@ NO_API_ACCESS = {
     "user_subscriptions",
     "promo_codes",
     "promo_redemptions",
-}  # M13 0054/0055, M15 0056, P5.L 0060, Message a Doctor 0062, P5.C 0064/0065: reached only through definer functions
+    "audit_anchors",
+}  # M13 0054/0055, M15 0056, P5.L 0060, Message a Doctor 0062, P5.C 0064/0065, P5.S 0068: reached only through definer functions
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 
