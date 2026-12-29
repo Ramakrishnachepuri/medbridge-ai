@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import Response
 
-from . import fieldcrypt, integrations
+from . import fieldcrypt, integrations, providers
 from .adapters import AdapterConfigError, AdapterRefused
 from .app import Ctx, Problem, _uuid
 from .db import tx
@@ -60,6 +60,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         ai_cfg.validate_startup(S.env)  # fail closed at start-up: Gemini, Groq outside dev/demo, simulation outside demo/test
     except AdapterConfigError as e:
         raise RuntimeError(f"AI provider configuration refused: {e}") from e
+    try:
+        providers.validate_startup(S.env)  # F0 registry v2: unknown, stub, mock in prod, changed prod default
+    except AdapterConfigError as e:
+        raise RuntimeError(f"Provider configuration refused: {e}") from e
     _cache: dict[str, object] = {}
 
     def adapter(kind: str):
@@ -75,7 +79,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.get("/api/v2/integrations")
     def integration_status(c: Ctx = ctx_dep):
         h.require_mfa(c)
-        return {"env": S.env, "integrations": integrations.status(S.env), "ai": ai_cfg.describe(S.env)}
+        return {"env": S.env, "integrations": integrations.status(S.env), "ai": ai_cfg.describe(S.env), "providers": providers.status(S.env)}
 
     # ---------------- notifications (outbox) ----------------
     @app.get("/api/v2/me/notifications")
