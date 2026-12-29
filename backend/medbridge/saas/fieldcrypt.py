@@ -42,6 +42,7 @@ COLUMNS = (
     "documents.hospital_enc",
     "documents.doctor_enc",
     "record_folders.name_enc",  # P5.L 0060: a person's own folder name, bound to the patient
+    "messages.body_enc",  # Message a Doctor 0062: message text, bound to "<patient id>/<thread id>"
 )
 
 

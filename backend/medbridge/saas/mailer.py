@@ -223,6 +223,20 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "अगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।\nये ईमेल बंद करने के लिए: {optout}",
     ),
 }
+# Message a Doctor (D41): a new message. Fixed words only: never a name, a doctor, a clinic, a medicine, a value or
+# any message text. The link opens the app (no id in it). TE and HI need a human review before real patients.
+TEMPLATES["message_new"] = (
+    "You have a new message on MedBridge",
+    "You have a new message on MedBridge. Sign in to read it: {link}\n\nIf you did not expect this, you can ignore this email.",
+)
+TEMPLATES["message_new_te"] = (
+    "మీకు MedBridge లో కొత్త సందేశం వచ్చింది",
+    "మీకు MedBridge లో కొత్త సందేశం వచ్చింది. చదవడానికి సైన్ ఇన్ చేయండి: {link}\n\nమీరు దీన్ని ఊహించకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి.",
+)
+TEMPLATES["message_new_hi"] = (
+    "आपके लिए MedBridge पर एक नया संदेश है",
+    "आपके लिए MedBridge पर एक नया संदेश है। पढ़ने के लिए साइन इन करें: {link}\n\nअगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।",
+)
 # M14: Telugu and Hindi recovery emails (key + "_te" / "_hi"; same parameters as the English one)
 LANGS = ("en", "te", "hi")
 LOCALIZED = (
@@ -239,6 +253,7 @@ LOCALIZED = (
     "platform_admin_setup",
     "member_invite",
     "member_invite_existing",
+    "message_new",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -376,6 +391,7 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "member_invite": frozenset({"link", "days", "clinic", "role"}),
     "member_invite_existing": frozenset({"link", "days", "clinic", "role"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
+    "message_new": frozenset({"link"}),
     "rx_ready": frozenset({"link", "optout"}),
     "rx_ready_te": frozenset({"link", "optout"}),
     "rx_ready_hi": frozenset({"link", "optout"}),
@@ -397,7 +413,7 @@ CHANGES = {
 }
 ALL_CHANGE_TEXTS = frozenset(CHANGES.values()) | {v for d in CHANGES_L.values() for v in d.values()}
 APPOINTMENT_KINDS = {"booked": "booked", "changed": "changed", "cancelled": "cancelled"}
-AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values())
+AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values()) - {"message_new", "message_new_te", "message_new_hi"}
 # the only extra headers a caller may add (RFC 8058 one-click unsubscribe), each a single https URL line
 EXTRA_HEADERS = frozenset({"List-Unsubscribe", "List-Unsubscribe-Post"})
 
