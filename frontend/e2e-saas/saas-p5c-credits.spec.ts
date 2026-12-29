@@ -4,7 +4,8 @@
 // the balance, the plan at ₹0, Buy credits disabled with "payments off" (nothing is sent), credits that end soon with
 // the date in plain words, what never needs credits, and the history. A Platform Admin sees Credits and pricing under
 // Settings: Approve only on another admin's draft, a fresh authenticator code before it goes live, and a new draft from
-// the live list with the never-blocked actions kept at 0 and every price at 0. Synthetic data only.
+// the live list with the never-blocked actions kept at 0 and every price at 0. A family member finds My credits under
+// Profile only while credits are on (nothing is read until it is opened). Synthetic data only.
 import { expect, type Page, type Request, type Route, test } from "@playwright/test";
 import { CODE, mockApi, PERSONAS, TOTP } from "./mockApi";
 import { openTab } from "./nav";
@@ -137,6 +138,19 @@ async function signInPlatformAdmin(page: Page) {
   await expect(page.getByTestId("ws-chip")).toHaveText("Platform admin", { timeout: 30_000 });
 }
 
+async function signInFamily(page: Page) {
+  // Meena helps Asha (synthetic): the family workspace with one person
+  const people = [{ id: "l1", patient_id: PID, relationship: "mother", scopes: ["view_reports", "book_appointments"], status: "active", is_nri: false, invited_at: "Mon 2026-11-30 6:00 PM CST (UTC-06:00)", show_name: true, name: "Asha (synthetic)", next_appointment: null }];
+  await page.route("**/api/v2/workspaces/family", (route: Route) => json(route, 200, { workspace: "family", tenant_id: PLATFORM, roles: ["family_member", "patient"], people: people.map((p) => ({ id: p.id, patient_id: p.patient_id, relationship: p.relationship, scopes: p.scopes, status: "active", is_nri: false })) }));
+  await page.route("**/api/v2/family/**", (route: Route) => json(route, 200, { items: people }));
+  await page.goto("./family.html");
+  await page.getByTestId("signin-email").fill("meena.family@example.test");
+  await page.getByTestId("signin-send").click();
+  await page.getByTestId("signin-code").fill(CODE);
+  await page.getByTestId("signin-verify").click();
+  await expect(page.getByTestId("fam-open")).toHaveCount(1, { timeout: 30_000 });
+}
+
 test.describe("P5.C credits, against the HTTP client", () => {
   test("credits off: no My credits tile, no Credits and pricing, and no credits request", async ({ page }) => {
     const state = fresh(false);
@@ -208,5 +222,32 @@ test.describe("P5.C credits, against the HTTP client", () => {
     await expect(page.getByTestId("prc-waiting-3")).toBeVisible();
     await expect(page.getByTestId("prc-approve-3")).toHaveCount(0);
     for (const b of await page.getByTestId("prc-admin").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+  test("a family member: no My credits entry and no credits request while credits are off", async ({ page }) => {
+    const state = fresh(false);
+    await creditsApi(page, state);
+    await signInFamily(page);
+    await openTab(page, "profile");
+    await expect(page.getByTestId("fam-profile")).toBeVisible();
+    await expect(page.getByTestId("fam-profile-credits")).toHaveCount(0);
+    expect(state.asked).toEqual([]);
+  });
+
+  test("a family member opens My credits from Profile while credits are on, and goes back to Profile", async ({ page }) => {
+    const state = fresh();
+    await creditsApi(page, state);
+    await signInFamily(page);
+    await openTab(page, "profile");
+    await expect(page.getByTestId("fam-profile-credits")).toContainText("My credits");
+    expect(state.asked).toEqual([]); // nothing is read until the member opens it
+    await page.getByTestId("fam-profile-credits").click();
+    await expect(page.getByTestId("cr-screen")).toBeVisible();
+    await expect(page.getByTestId("cr-balance-value")).toHaveText("48 credits");
+    await expect(page.getByTestId("cr-buy")).toBeDisabled();
+    await expect(page.getByTestId("cr-never-item")).toHaveText(["Emergency guidance", "Safety information", "Opening your health records", "Booking a visit"]);
+    expect(state.asked.filter((a) => !a.startsWith("GET "))).toEqual([]);
+    expect(state.asked).toEqual(expect.arrayContaining(["GET /credits/balance"]));
+    await page.getByTestId("pa-back").click();
+    await expect(page.getByTestId("fam-profile")).toBeVisible();
   });
 });
