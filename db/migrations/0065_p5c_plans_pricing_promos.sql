@@ -172,6 +172,9 @@ CREATE OR REPLACE FUNCTION cr_live() RETURNS pricing_versions LANGUAGE sql STABL
 -- Month and day boundaries in India time (the pilot's service zone).
 CREATE OR REPLACE FUNCTION cr_month_start() RETURNS TIMESTAMPTZ LANGUAGE sql STABLE AS $$
   SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata' $$;
+-- The next month's start in India time (the month is added to the local date, not to a UTC instant).
+CREATE OR REPLACE FUNCTION cr_month_end() RETURNS TIMESTAMPTZ LANGUAGE sql STABLE AS $$
+  SELECT (date_trunc('month', now() AT TIME ZONE 'Asia/Kolkata') + interval '1 month') AT TIME ZONE 'Asia/Kolkata' $$;
 
 -- ---------------------------------------------------------------------
 -- 3. Accounts of a person
@@ -187,6 +190,7 @@ BEGIN
   IF p_user IS NULL THEN RAISE EXCEPTION 'not_found: no account'; END IF;
   SELECT id INTO a FROM credit_accounts WHERE kind = 'user' AND owner_user_id = p_user;
   IF a IS NULL THEN
+    PERFORM pg_advisory_xact_lock(hashtextextended('cr_account:' || p_user::text, 0));  -- two first requests at once
     INSERT INTO credit_accounts (kind, owner_user_id) VALUES ('user', p_user) ON CONFLICT DO NOTHING;
     SELECT id INTO a FROM credit_accounts WHERE kind = 'user' AND owner_user_id = p_user;
     PERFORM cr_grant(a, (cfg->>'registration_credits')::bigint, 'registration', 'registration', 'registration:' || p_user,
@@ -204,7 +208,7 @@ END $$;
 
 -- Lock the account, expire what is due and post this period's allowance (once per account and month or day).
 CREATE OR REPLACE FUNCTION cr_prepare(p_account UUID) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
-DECLARE acc credit_accounts; cfg JSONB := (cr_live()).config; s user_subscriptions; monthly BIGINT; daily BIGINT; m0 TIMESTAMPTZ := cr_month_start(); d0 TIMESTAMPTZ;
+DECLARE acc credit_accounts; cfg JSONB := (cr_live()).config; s user_subscriptions; monthly BIGINT; daily BIGINT; d0 TIMESTAMPTZ;
 BEGIN
   SELECT * INTO acc FROM credit_accounts WHERE id = p_account FOR UPDATE;
   IF acc.kind = 'system' OR acc.closed_at IS NOT NULL THEN RAISE EXCEPTION 'refused: this account cannot be used'; END IF;
@@ -213,7 +217,7 @@ BEGIN
   monthly := coalesce((cfg->'plans'->coalesce(s.plan_code, 'b2c_free')->>'monthly_allowance')::bigint, (cfg->>'monthly_allowance')::bigint);
   IF acc.kind = 'family' AND coalesce(s.kind, '') <> 'family' THEN monthly := 0; END IF;  -- an ended family plan gets no new allowance
   PERFORM cr_grant(p_account, monthly, 'allowance', 'allowance', 'allowance:m:' || p_account || ':' || to_char(now() AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM'),
-                   m0 + interval '1 month', 'monthly');
+                   cr_month_end(), 'monthly');
   daily := (cfg->>'daily_allowance')::bigint;
   IF daily > 0 THEN
     d0 := date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata';
@@ -260,6 +264,12 @@ BEGIN
   END IF;
   acct := cr_account_for(payer);
   PERFORM cr_prepare(acct);
+  -- the same key sent twice at once: the second waited for the account lock and now sees the first charge
+  SELECT * INTO j FROM credit_journal WHERE idempotency_key = k;
+  IF j.id IS NOT NULL THEN
+    RETURN jsonb_build_object('charged', (SELECT coalesce(sum(amount), 0) FROM credit_entries WHERE journal_id = j.id AND account_id = cr_system('usage')),
+                              'journal_id', j.id, 'replayed', true, 'refunded', EXISTS (SELECT 1 FROM credit_journal r WHERE r.reverses = j.id));
+  END IF;
   IF member IS NOT NULL THEN
     SELECT f.monthly_credit_limit INTO lim FROM family_links f WHERE f.member_user_id = member AND f.patient_id = p_patient AND f.status = 'active';
     IF lim IS NOT NULL AND cr_member_used(member, acct) + cost > lim THEN
@@ -559,7 +569,8 @@ END $$;
 -- ---------------------------------------------------------------------
 -- 8. Privileges
 -- ---------------------------------------------------------------------
-REVOKE ALL ON FUNCTION cr_int_ok(JSONB, BIGINT, BIGINT), cr_config_check(JSONB), cr_live(), cr_month_start(), cr_sub_of(UUID), cr_account_for(UUID), cr_prepare(UUID),
+-- cr_int_ok, cr_month_start and cr_month_end are pure helpers (no data): left executable, as every definer function calls them.
+REVOKE ALL ON FUNCTION cr_config_check(JSONB), cr_live(), cr_sub_of(UUID), cr_account_for(UUID), cr_prepare(UUID),
   cr_member_used(UUID, UUID), cr_charge(TEXT, UUID, TEXT), cr_refund(UUID, TEXT), cr_balance_json(), cr_history(INT), cr_promo_redeem(TEXT), cr_subscription_get(),
   cr_subscription_set(TEXT, JSONB), cr_adm_need(BOOLEAN), cr_adm_versions(), cr_adm_version_create(JSONB, TEXT), cr_adm_version_approve(UUID), cr_adm_plans(),
   cr_adm_plan_set(JSONB), cr_adm_promos(), cr_adm_promo_set(JSONB), cr_adm_adjust(UUID, BIGINT, TEXT, TEXT, INT), cr_adm_refund(UUID, TEXT) FROM PUBLIC;
