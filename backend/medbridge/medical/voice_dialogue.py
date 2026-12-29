@@ -34,8 +34,10 @@ DURATIONS = ("today", "days_1_3", "days_4_7", "weeks_1_2", "weeks_2_4", "months_
 
 
 def _rx(words: list[str]) -> re.Pattern:
-    # Latin words need word edges; Telugu and Devanagari words match as written (their marks are not \w edges).
-    parts = [rf"\b{re.escape(w)}\b" if re.match(r"^[a-z0-9 '\-]+$", w) else re.escape(w) for w in words]
+    # Latin words need word edges; Telugu and Devanagari words need space or punctuation edges (their vowel marks
+    # are not \w edges), so "లేదు" does not match inside "తగ్గలేదు".
+    edge_l, edge_r = r"(?:^|(?<=[\s,.;:!?।\"']))", r"(?=$|[\s,.;:!?।\"'])"
+    parts = [rf"\b{re.escape(w)}\b" if re.match(r"^[a-z0-9 '\-]+$", w) else edge_l + re.escape(w) + edge_r for w in words]
     return re.compile("|".join(parts), re.I)
 
 
@@ -65,7 +67,7 @@ YES = _rx(
         "అవునండి",
     ]
 )
-NO = _rx(["no", "nope", "wrong", "not right", "incorrect", "nahi", "nahin", "नहीं", "नही", "ना", "गलत", "కాదు", "కాదండి", "తప్పు", "వద్దు"])
+NO = _rx(["no", "nope", "wrong", "not right", "incorrect", "nahi", "nahin", "नहीं", "नही", "ना", "गलत", "కాదు", "కాదండి", "తప్పు", "వద్దు", "లేదు", "లేదండి"])
 NONE = _rx(["none", "nothing", "none of these", "no warning", "कुछ नहीं", "कोई नहीं", "इनमें से कुछ नहीं", "ఏదీ లేదు", "ఏమీ లేదు", "ఏవీ లేవు", "లేవు"])
 SEVERITY_WORDS = {
     "severe": _rx(["severe", "very bad", "unbearable", "terrible", "worst", "extreme", "बहुत तेज़", "बहुत ज़्यादा", "असहनीय", "तेज़", "తీవ్రం", "తీవ్రంగా", "భరించలేని", "చాలా ఎక్కువ"]),
@@ -380,7 +382,19 @@ def turn(
     st.turns += 1
     raw, notes = G.clean_text(utterance or "")
     raw = raw[:MAX_UTTERANCE]
-    first_say, new_words = apply_answer(st, raw, choice) if st.turns <= MAX_TURNS else ("again", False)
+    # 0. red flags first, before the turn is read as an answer: a short "सांस नहीं आ रही" must never be taken as a
+    #    "no" and dropped. Everything said so far, this turn's words and any sign ticked now are screened together.
+    ticked = [v for v in ((choice or {}).get("values") or []) if (choice or {}).get("id") == "warning_signs"]
+    pre_ctx = G.Context(**{**context_of(st, base).__dict__, "warning_signs": tuple(dict.fromkeys(st.warning_signs + [str(v) for v in ticked]))})
+    pre_text = " . ".join([*st.utterances, raw] if raw else st.utterances)[: G.MAX_TEXT]
+    if (raw or ticked) and G.recommend(pre_text, pre_ctx, lang)["status"] == "emergency":
+        if raw:
+            st.utterances.append(raw)
+        ids = {c["id"] for c in G.kb()["checklist"]}
+        st.warning_signs = list(dict.fromkeys(st.warning_signs + [str(v) for v in ticked if v in ids]))
+        first_say, new_words = None, False
+    else:
+        first_say, new_words = apply_answer(st, raw, choice) if st.turns <= MAX_TURNS else ("again", False)
     if st.topic is None and st.utterances:
         st.topic = topic_of(st.text())
 
@@ -425,7 +439,18 @@ def turn(
         return out | {"status": "listening", "step": "listen", "say": _t(SAY["hello"], lang), "question": None, "state": st.public()}
 
     # 4. report, medicine and follow-up questions: navigation and a safety line (never counselling or prescribing)
-    if st.topic in ("report", "medicine", "follow_up") and not (st.duration or st.severity or st.warning_signs or st.no_warning_signs):
+    #    The warning-signs question comes first here too (one tap): "I swallowed many sleeping pills" is a medicine
+    #    question whose red flag the words may not show, and the checklist is what catches it.
+    if st.topic in ("report", "medicine", "follow_up") and not (st.duration or st.severity):
+        if not (st.warning_signs or st.no_warning_signs):
+            st.pending = "warning_signs"
+            return out | {
+                "status": "listening",
+                "step": "warning_signs",
+                "say": _t(SAY["warning_signs"], lang),
+                "question": _question("warning_signs", lang, {"pregnant_possible": base.sex != "male"}),
+                "state": st.public(),
+            }
         st.pending = None
         nav = {"report": "records:reports", "medicine": "records:medicines", "follow_up": "bookings"}[st.topic]
         return out | {"status": "navigate", "step": st.topic, "say": _t(SAY[st.topic], lang), "question": None, "navigate": nav, "state": st.public()}
