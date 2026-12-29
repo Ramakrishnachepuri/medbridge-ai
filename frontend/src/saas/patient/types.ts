@@ -409,6 +409,9 @@ export interface PatientApi {
   /** P5.V Voice Health Assistant (optional). Available only when GET /auth/options says voice_assistant. */
   voiceAvailable?(): Promise<boolean>;
   voiceOptions?(lang: Lang): Promise<import("./voiceAssistant/types").VaOptions>;
+  /** P5.4 Upload Prescription and Scan Medicine (optional: the demo client does not serve them). True only when GET
+   * /auth/options says medicine_reads and records_library, so a build with the flag off shows neither Home tile. */
+  medicineReadsAvailable?(): Promise<boolean>;
   voiceTurn?(pid: string, body: import("./voiceAssistant/types").VaTurnIn): Promise<import("./voiceAssistant/types").VaTurn>;
   voiceFinish?(pid: string, body: { state: import("./voiceAssistant/types").VaState; language: string }, key: string): Promise<import("./voiceAssistant/types").VaFinish>;
   voiceOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;

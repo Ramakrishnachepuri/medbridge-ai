@@ -27,15 +27,18 @@ const REPORT = { id: "80000000-0000-0000-0000-000000000001", report_date: "2026-
 ] };
 const FOUR = ["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"];
 const SIX = ["pa-quick-report", "pa-tile-records", "pa-tile-which-doctor", "pa-tile-voice", "pa-quick-medicines", "pa-quick-book"];
+// P5.4 Home hooks (saas-int): with medicine reads served, Upload Prescription and Scan Medicine are owner places 2 and 3
+const READS = ["pa-quick-report", "pa-tile-prescription", "pa-tile-scan", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"];
+const FOLDERS = ["medical_reports", "handwritten_prescriptions", "printed_prescriptions", "medicine_photos", "discharge_summaries", "consultation_notes", "referral_letters", "other"];
 const LATER = ["pa-tile-prescription", "pa-tile-scan", "pa-tile-messages", "pa-tile-credits", "pa-tile-ask", "pa-quick-share"];
 
 // the CSP meta tag of the build would refuse the injected axe script; the page's own behaviour is unchanged
 test.use({ bypassCSP: true });
 
-type S = { calls: string[]; missing: string[]; n404: string[]; card: string };
+type S = { calls: string[]; missing: string[]; n404: string[]; card: string; lists: string[] };
 
-async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi"; reports?: unknown[] }) {
-  const S: S = { calls: [], missing: [], n404: [], card: "rash_en" };
+async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi"; reports?: unknown[]; reads?: boolean; library?: boolean }) {
+  const S: S = { calls: [], missing: [], n404: [], card: "rash_en", lists: [] };
   await fakeSpeaker(page);
   if (opt.lang) await page.addInitScript((l) => localStorage.setItem("mb.lang", l), opt.lang);
   const me = { user_id: "u-asha", display_name: "Asha Synthetic", aal: "aal2", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "MedBridge", tenant_kind: "platform", role: "patient", scope: "tenant" }] };
@@ -51,7 +54,7 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
     S.calls.push(`${m} ${path}`);
     const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(data) });
     if (path === "/health") return json(200, { ok: true });
-    if (path === "/auth/options") return json(200, { google: { enabled: false }, registration: "invite", password_sign_in: true, invite_pilot: true, open_pilot: true, email_code_signin: true, passkeys: { enabled: false }, ...(opt.voice ? { voice_assistant: true } : {}), ...(opt.wd ? { which_doctor: true } : {}) });
+    if (path === "/auth/options") return json(200, { google: { enabled: false }, registration: "invite", password_sign_in: true, invite_pilot: true, open_pilot: true, email_code_signin: true, passkeys: { enabled: false }, ...(opt.voice ? { voice_assistant: true } : {}), ...(opt.wd ? { which_doctor: true } : {}), ...(opt.reads ? { medicine_reads: true } : {}), ...(opt.library ? { records_library: true } : {}) });
     if (path === "/auth/resume") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done", me });
     if (path === "/auth/session") return json(200, { csrf_token: "c0" });
     if (path === "/auth/refresh") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done" });
@@ -75,6 +78,13 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
     const out = path.match(/^\/patient\/[^/]+\/which-doctor\/([^/]+)\/outcome$/);
     if (out) return json(200, { id: out[1], outcome: (req.postDataJSON() as { outcome: string }).outcome });
     if (path === "/patient/voice/options") return json(200, VA.options[url.searchParams.get("language") ?? "en"]);
+    // P5.4 Home hooks (saas-int): the records library, empty, only when the test serves it
+    if (opt.library && path === `/patient/${PID}/storage`) return json(200, { used: 0, limit: 26214400, file_limit: 5242880, percent: 0, files: 0, in_bin: 0, held: 0 });
+    if (opt.library && path === `/patient/${PID}/folders`) return json(200, { items: FOLDERS.map((k, i) => ({ id: `f-${k}`, kind: "system", system_key: k, name: "", sort: (i + 1) * 10, count: 0 })) });
+    if (opt.library && path === `/patient/${PID}/documents` && m === "GET") {
+      S.lists.push(url.searchParams.get("folder") ?? "");
+      return json(200, { items: [], total: 0, offset: 0, limit: 100 });
+    }
     S.missing.push(`${m} ${path}`);
     return json(404, { error: "not_found", message: "not found" });
   });
@@ -132,6 +142,35 @@ test.describe("P5.3 patient dashboard", () => {
     expect(S.n404).toEqual([]);
   });
 
+  test("P5.4 hooks: with medicine reads and the records library served, Upload Prescription and Scan Medicine take places 2 and 3 and open the library on their folder", async ({ page }) => {
+    const S = await patient(page, { wd: false, voice: false, reads: true, library: true });
+    await expect.poll(() => tileIds(page)).toEqual(READS);
+    await expect(page.getByTestId("pa-tile-prescription")).toHaveText("Upload Prescription");
+    await expect(page.getByTestId("pa-tile-scan")).toHaveText("Scan Medicine");
+    await sizesAtLeast44(page);
+    await page.getByTestId("pa-tile-prescription").click();
+    await expect(page.getByTestId("pa-rec-library")).toBeVisible();
+    await expect(page.getByTestId("rec-folder-printed_prescriptions")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("rec-folder-all")).toHaveAttribute("aria-pressed", "false");
+    await expect.poll(() => S.lists[0]).toBe("printed_prescriptions");
+    expect(S.missing).toEqual([]);
+    expect(S.n404).toEqual([]);
+  });
+  test("P5.4 hooks: Scan Medicine opens the library on the medicine photos folder; with the library off neither tile shows", async ({ page }) => {
+    const S = await patient(page, { wd: false, voice: false, reads: true, library: true });
+    await expect.poll(() => tileIds(page)).toEqual(READS);
+    await page.getByTestId("pa-tile-scan").click();
+    await expect(page.getByTestId("pa-rec-library")).toBeVisible();
+    await expect(page.getByTestId("rec-folder-medicine_photos")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByTestId("rec-take-photo")).toBeVisible();
+    await expect.poll(() => S.lists[0]).toBe("medicine_photos");
+    expect(S.missing).toEqual([]);
+    const T = await patient(page, { wd: false, voice: false, reads: true, library: false });
+    await page.waitForLoadState("networkidle");
+    await expect.poll(() => tileIds(page)).toEqual(FOUR);
+    for (const id of ["pa-tile-prescription", "pa-tile-scan"]) await expect(page.getByTestId(id)).toHaveCount(0);
+    expect(T.missing).toEqual([]);
+  });
   test("Larger text: a real switch kept on this device; survives a reload, applies on other screens, removed when off; axe clean", async ({ page }) => {
     await patient(page, { wd: true, voice: true });
     const label = page.getByTestId("pa-quick-book");

@@ -406,6 +406,9 @@ class Flags:
             "which_doctor": self.which_doctor,
             # P5.V: the Voice Health Assistant is served (Home tile and the Which Doctor voice hook only then)
             "voice_assistant": self.voice_assistant,
+            # P5.4: medicine reads are served (the web app shows Upload Prescription and Scan Medicine on Home only then,
+            # and only with records_library on, where the files are kept)
+            "medicine_reads": self.medicine_reads,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
