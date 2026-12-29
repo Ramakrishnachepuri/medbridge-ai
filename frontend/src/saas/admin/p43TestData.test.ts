@@ -136,6 +136,7 @@ describe("P4.3 on the Accounts list", () => {
   it("shows the Test tag at 14 px from the verified rule, not the old synthetic tag", async () => {
     await mount(view(fake([acct("u1", "active"), acct("u2", "active", { test: null })])));
     expect(q("p43-test-tag", rowOf("u1"))!.textContent).toBe(P43.testTag);
+    expect(q("p43-test-tag", rowOf("u1"))!.title).toBe(P43.basis.example_test);
     expect(q("p43-test-tag", rowOf("u1"))!.className).toContain("text-[14px]");
     expect(q("p43-test-tag", rowOf("u2"))).toBeNull();
     expect(rowOf("u2").textContent).not.toContain("Test data");

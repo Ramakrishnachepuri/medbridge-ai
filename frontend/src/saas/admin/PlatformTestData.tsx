@@ -29,12 +29,12 @@ export function dayWords(day: string | null | undefined, lang: Lang = "en"): str
   return new Intl.DateTimeFormat(loc, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
-/** The Test tag: 14 px, text and border (never colour alone), with the basis as its accessible description. */
+/** The Test tag: 14 px, text and border (never colour alone); the basis shows on pointer hover; the preview names it. */
 export function TestTag({ basis, lang }: { basis: string; lang: Lang }) {
   const T = p43Copy(lang);
   const why = (T.basis as Record<string, string>)[basis] ?? T.testTagHint;
   return (
-    <span className="ml-2 inline-block rounded-full border border-[#800020] px-2 text-[14px] font-semibold text-[#800020]" title={why} aria-label={`${T.testTag}: ${why}`} data-testid="p43-test-tag">
+    <span className="ml-2 inline-block rounded-full border border-[#800020] px-2 text-[14px] font-semibold text-[#800020]" title={why} data-testid="p43-test-tag">
       {T.testTag}
     </span>
   );
