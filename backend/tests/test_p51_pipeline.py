@@ -141,3 +141,9 @@ def test_harness_with_the_p51_adapter_on_the_first_100(docs):
     assert m["answers_14"]["coverage"] == 100.0 and m["errors"] == 0
     assert m["urgency"]["red_flag_under_triage"] == 0
     assert evaluate.make_adapter("p51_rules", [], "observed").name == "p51_rules"
+
+
+def test_a_finding_is_found_when_its_heading_was_lost():
+    page = "Brightwell Heart and Lung Institute\n24 hour Holter monitoring report\nPatient Name: Test Person TP-5\nRecording duration: 24 hours\nLongest ause: 3.7 s\n\nSinus auses longer than 3 seonds ecorded during sleep."
+    a = analyze_pages([page])
+    assert a.type.type == "holter" and a.answers["a11_urgency"]["tier"] == "within_24_hours" and "pause_over_3s" in a.answers["a11_urgency"]["red_flag_triggers"]

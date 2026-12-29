@@ -90,7 +90,7 @@ def test_a_misread_value_is_left_empty_not_repaired():
 
 
 def test_a_value_outside_plausible_bounds_is_asked_about():
-    (m,) = _one("Laboratory Report\nHemoglobin | 147 | g/dL | 13.0 - 17.0 | H")
+    (m,) = _one("Laboratory Report\nHemoglobin | 147.0 | g/dL | 13.0 - 17.0 | H")
     assert m["value"] is None and "misread" in m["unclear_reason"]
 
 
@@ -145,3 +145,17 @@ def test_a_previous_column_on_a_row_whose_range_is_unreadable_does_not_fail():
     x = extract(["Laboratory Report\nTest   Result   Unit   Reference Range   Flag   Previous (14/05/2025)\nHemoglobin | 14.1 | g/dL | 13.O - l7.0 |  | 13.2"], "blood_test")
     (m,) = x.measurements
     assert m["value"] == 14.1 and m["status"] == "unknown"
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        "Haemoglobin (Hb) 13.0 - 17.0] g/dL: 15.3",  # lost "[": the range start must not become the value
+        "Platelet Count 10 x10^3/uL (150-410",  # unmatched bracket: the row is damaged
+        "Thyroid Stimulating Hormone (TSH) | 1.1 | mIU/L | 0.0 - 4.00 |",  # fewer decimals than the range
+        "Cholesterol, Total [< 5.17] mmol/L: 4.7 prev 4.06",
+    ],
+)
+def test_rows_damaged_by_a_reader_are_asked_about_not_shown(row):
+    (m,) = _one("Laboratory Report\n" + row)
+    assert m["value"] is None and m["status"] == "cannot_determine"
