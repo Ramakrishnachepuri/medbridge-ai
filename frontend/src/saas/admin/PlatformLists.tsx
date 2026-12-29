@@ -13,7 +13,7 @@ import { BulkBar, ReasonDialog, RowMenuButton, RowPanel } from "./PlatformLifecy
 import { p41, p41Copy } from "./platformCopy";
 import { p43Copy } from "./p43Copy";
 import { type PlatformAdminApiP43, TEST_DELETE_MAX, type TestListResult, canBulkDelete, testDeletePlan, testTag } from "./p43Model";
-import { DeleteTestDialog, TestTag } from "./PlatformTestData";
+import { DeleteTestDialog, RetentionCard, TestTag } from "./PlatformTestData";
 import { BULK_MAX, DEFAULT_STATUS, type LifeAction, p41Stamp, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, canBulkArchive, rowLines, rowPlan, statusWord, tilesFor } from "./platformModel";
 import { type StepApi, errText, useStepUpRun } from "./stepUpRun";
 
@@ -30,7 +30,7 @@ function nameOf(kind: PlatformListKind, r: PlatformRow): string {
 }
 
 /** One searchable, filterable, paged list (server-side), as in the owner's Pilot accounts mockup. */
-export function PlatformListView({ api, t, kind, title, testId, lang = "en", stepApi, canChange = false }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang; stepApi?: StepApi; canChange?: boolean }) {
+export function PlatformListView({ api, t, kind, title, testId, lang = "en", stepApi, canChange = false, onTestDeletion }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang; stepApi?: StepApi; canChange?: boolean; onTestDeletion?: (on: boolean) => void }) {
   const P41 = p41Copy(lang);
   const L = P41.life;
   // P4.2: row actions only for a platform admin and only where the server has the lifecycle routes
@@ -73,6 +73,7 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
         const r = await api.list(t, kind, { status, q, sort, cursor });
         if (n !== seq.current) return;
         setRes(r);
+        if (kind === "accounts") onTestDeletion?.(!!(r as TestListResult).test_deletion);
         setRows((old) => (cursor ? [...old, ...r.items] : r.items));
         if (!cursor) {
           // a fresh first page keeps the open panel and the ticks only for rows still on it (a late search
@@ -89,7 +90,7 @@ export function PlatformListView({ api, t, kind, title, testId, lang = "en", ste
         if (n === seq.current) setBusy(false);
       }
     },
-    [api, t, kind, status, q, sort],
+    [api, t, kind, status, q, sort, onTestDeletion],
   );
   useEffect(() => {
     void load();
@@ -457,5 +458,18 @@ export function ProviderStatus({ api, t, lang = "en" }: { api: PlatformAdminApi;
         </>
       ) : null}
     </section>
+  );
+}
+
+/** P4.3: the Accounts list and, for a platform admin, the retention card under it. The card is drawn only once the
+ * accounts list says the server has Delete test data and the retention sweep on (`test_deletion`), so a server
+ * with them off (the review site, the flag off) is never asked for a route it answers 404. */
+export function AccountsDirectory({ retention, ...props }: Omit<Parameters<typeof PlatformListView>[0], "kind" | "onTestDeletion"> & { retention: boolean }) {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      <PlatformListView {...props} kind="accounts" onTestDeletion={setOn} />
+      {retention && on ? <RetentionCard api={props.api as PlatformAdminApiP43} t={props.t} stepApi={props.stepApi} lang={props.lang} /> : null}
+    </>
   );
 }

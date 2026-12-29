@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../types";
 import { P43, P43_TABLES } from "./p43Copy";
 import { type PlatformAdminApiP43, TEST_CHECKS, TEST_COUNTS, TEST_DELETE_MAX, type TestAccountRow, type TestPreview, canBulkDelete, testDeletePlan, testTag } from "./p43Model";
-import { PlatformListView } from "./PlatformLists";
+import { AccountsDirectory, PlatformListView } from "./PlatformLists";
 import { RetentionCard, dayWords } from "./PlatformTestData";
 import type { PlatformListKind, PlatformListParams, PlatformListResult } from "./platformModel";
 
@@ -243,6 +243,20 @@ describe("P4.3 retention card", () => {
     await flush();
     expect(api.retentionSweep).toHaveBeenCalledWith("plat", "monthly retention sweep");
     expect(q("p43-retention-done")!.textContent).toBe("Retention sweep done: 2 records erased.");
+  });
+  it("under the Accounts list: drawn only when the list says the server has it on, and never asked for otherwise", async () => {
+    const off = fake([acct("a", "suspended")], false, { retention: vi.fn(async () => ({ due: 0, kept: 0, next_end: null, last_run: null })) });
+    await mount(createElement(AccountsDirectory, { api: off, t: "plat", title: "Accounts", testId: "p41-accounts", lang: "en", stepApi: STEP as never, canChange: true, retention: true }));
+    expect(q("p41-accounts")).not.toBeNull();
+    expect(q("p43-retention")).toBeNull();
+    expect(off.retention).not.toHaveBeenCalled();
+    act(() => root?.unmount());
+    el?.remove();
+    root = el = null;
+    const on = fake([acct("a", "suspended")], true, { retention: vi.fn(async () => ({ due: 1, kept: 3, next_end: null, last_run: null })) });
+    await mount(createElement(AccountsDirectory, { api: on, t: "plat", title: "Accounts", testId: "p41-accounts", lang: "en", stepApi: STEP as never, canChange: true, retention: true }));
+    expect(q("p43-retention-due")!.textContent).toBe("1");
+    expect(on.retention).toHaveBeenCalledTimes(1);
   });
   it("is not drawn where the server has it off", async () => {
     const api = fake([], false, { retention: vi.fn(async () => Promise.reject(new ApiError(404, "not_found", "x"))) });
