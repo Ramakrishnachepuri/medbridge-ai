@@ -38,6 +38,9 @@ export interface AccountRow {
   applying: string[];
   pilot: { kind: string; notice_version: string | null; revoked_at: string | null; notice_current?: boolean } | null;
   joined: string;
+  /** P4.2 (0058): one of the owner's protected platform admin accounts, or the signed-in admin's own account */
+  protected?: boolean;
+  self?: boolean;
 }
 export interface DoctorListRow {
   id: string;
@@ -51,6 +54,8 @@ export interface DoctorListRow {
   paused_at: string | null;
   is_synthetic: boolean;
   created_at: string;
+  /** P4.2: the status of the doctor's practice (a closed practice lets the doctor be archived) */
+  tenant_status?: string;
 }
 export interface ClinicListRow {
   id: string;
@@ -75,7 +80,8 @@ export interface ApplicationListRow {
   reviewed_at: string | null;
   first_approval: boolean;
 }
-export type PlatformRow = AccountRow | DoctorListRow | ClinicListRow | ApplicationListRow;
+/** P4.2 (0058): every list row says whether it is archived (hidden from the usual chips). */
+export type PlatformRow = (AccountRow | DoctorListRow | ClinicListRow | ApplicationListRow) & { archived?: boolean; archived_at?: string | null };
 export interface PlatformListResult {
   kind: PlatformListKind;
   status: string;
@@ -118,6 +124,87 @@ export interface PlatformAdminApi {
   registration?(t: string): Promise<RegistrationView>;
   setRegistration?(t: string, on: boolean, reason: string): Promise<RegistrationView>;
   providers?(t: string): Promise<ProviderStatusView>;
+  /** P4.2 (0058): Suspend, Reactivate, Archive, Unarchive one record; bulk archive (at most 25); account details and activity */
+  lifecycle?(t: string, kind: PlatformListKind, id: string, action: LifeAction, reason: string): Promise<LifecycleResult>;
+  bulkArchive?(t: string, kind: PlatformListKind, ids: string[], reason: string): Promise<{ ok: boolean; rows: number; changed: number }>;
+  details?(t: string, id: string): Promise<AccountDetails>;
+  activity?(t: string, id: string, cursor?: string): Promise<AccountActivity>;
+}
+export type LifeAction = "suspend" | "reactivate" | "archive" | "unarchive";
+export interface LifecycleResult {
+  ok: boolean;
+  status: string;
+  archived: boolean;
+  changed: boolean;
+}
+export interface AccountDetails {
+  id: string;
+  email: string;
+  display_name: string;
+  status: string;
+  is_synthetic: boolean;
+  language: string | null;
+  created_at: string;
+  mfa_enrolled: boolean;
+  last_sign_in: string | null;
+  archived_at: string | null;
+  archive_reason: string | null;
+  protected: boolean;
+  self: boolean;
+  roles: Role[];
+  pilot: { kind: string; notice_version: string | null; accepted_at: string | null; revoked_at: string | null } | null;
+  linked: { patient_profiles: number; doctor_records: number; applications: number };
+}
+export interface ActivityRow {
+  action: string;
+  outcome: string;
+  occurred_at: string;
+  actor: string | null;
+  by_self: boolean;
+}
+export interface AccountActivity {
+  items: ActivityRow[];
+  next_cursor: string | null;
+}
+/** Rows per bulk archive (PLAN.md section 5.5); the server and the database refuse more. */
+export const BULK_MAX = 25;
+export type ArchiveBlock = "needSuspend" | "needDecision" | "needDoctor";
+export interface RowPlan {
+  /** protected or own account: no lifecycle action and no checkbox, one line says why */
+  locked: null | "protected" | "self";
+  actions: { id: LifeAction; blocked?: ArchiveBlock }[];
+  /** can be ticked for the bulk archive bar */
+  selectable: boolean;
+  /** View details and View activity (accounts) */
+  views: boolean;
+}
+
+/** What the row action panel offers for one row (PLAN.md section 5.2): hidden where it can never apply (protected,
+ * own account), shown with a one-line reason where a step is missing ("Suspend first, then archive"). The server
+ * and the database check all of it again. */
+export function rowPlan(kind: PlatformListKind, r: PlatformRow): RowPlan {
+  const views = kind === "accounts";
+  const a = r as AccountRow;
+  if (kind === "accounts" && (a.protected || a.self)) return { locked: a.protected ? "protected" : "self", actions: [], selectable: false, views };
+  if (r.archived) return { locked: null, actions: [{ id: "unarchive" }], selectable: false, views };
+  const st = (r as { status: string }).status;
+  if (kind === "accounts" || kind === "clinics") {
+    if (st === "active") return { locked: null, actions: [{ id: "suspend" }, { id: "archive", blocked: "needSuspend" }], selectable: true, views };
+    if (st === "suspended") return { locked: null, actions: [{ id: "reactivate" }, { id: "archive" }], selectable: true, views };
+    return { locked: null, actions: [], selectable: false, views };
+  }
+  if (kind === "doctors") {
+    const d = r as DoctorListRow;
+    const ok = st === "rejected" || st === "suspended" || (!!d.tenant_status && d.tenant_status !== "active");
+    return { locked: null, actions: [ok ? { id: "archive" } : { id: "archive", blocked: "needDoctor" }], selectable: true, views };
+  }
+  const ok = st === "approved" || st === "rejected";
+  return { locked: null, actions: [ok ? { id: "archive" } : { id: "archive", blocked: "needDecision" }], selectable: true, views };
+}
+
+/** The bulk bar's Archive is enabled only when every selected row can be archived now. */
+export function canBulkArchive(kind: PlatformListKind, rows: PlatformRow[]): boolean {
+  return rows.length > 0 && rows.length <= BULK_MAX && rows.every((r) => rowPlan(kind, r).actions.some((x) => x.id === "archive" && !x.blocked));
 }
 export const DEFAULT_STATUS: Record<PlatformListKind, string> = { accounts: "active", doctors: "waiting", clinics: "active", applications: "pending" };
 export const statusWord = (s: string, lang: Lang = "en") => (p41Copy(lang).status as Record<string, string>)[s] ?? s;
@@ -132,6 +219,7 @@ export const TONE: Record<string, string> = {
   pending: "text-[#5f6166]",
   applied: "text-[#5f6166]",
   under_review: "text-[#5f6166]",
+  archived: "text-[#5f6166]",
 };
 
 /** Count tiles for one list: what the chips count, from the server's totals for the current search. */
@@ -140,7 +228,7 @@ export function tilesFor(kind: PlatformListKind, c: Record<string, number>, lang
   const n = (k: string) => c[k] ?? 0;
   if (kind === "doctors") return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "waiting", label: P41.tiles.waiting, value: n("waiting") }, { id: "verified", label: P41.tiles.verified, value: n("verified") }];
   if (kind === "applications") return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "pending", label: P41.tiles.pending, value: n("pending") }, { id: "decided", label: P41.tiles.decided, value: n("approved") + n("rejected") }];
-  return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "active", label: P41.tiles.active, value: n("active") }, { id: "inactive", label: P41.tiles.inactive, value: n("suspended") }];
+  return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "active", label: P41.tiles.active, value: n("active") }, { id: "inactive", label: P41.tiles.inactive, value: n("suspended") + n("archived") }];
 }
 
 /** One row's lines: title, the line under it, and the dates (absolute, with the zone). */
@@ -157,7 +245,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
       title: `${a.display_name} · ${a.email}`,
       sub: [parts.length ? parts.join(" + ") : P41.noRole, via, pilot].filter(Boolean).join(" · "),
       dates: `${p41(P41.registered, { when: p41Stamp(a.created_at, lang) })} · ${a.last_sign_in ? p41(P41.lastSignIn, { when: p41Stamp(a.last_sign_in, lang) }) : P41.noSignIn}`,
-      status: a.status,
+      status: r.archived ? "archived" : a.status,
       test: a.is_synthetic,
     };
   }
@@ -167,7 +255,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
       title: d.display_name,
       sub: [d.tenant_name, [d.council, d.registration_number].filter(Boolean).join(" ")].filter(Boolean).join(" · "),
       dates: p41(P41.added, { when: p41Stamp(d.created_at, lang) }),
-      status: d.status,
+      status: r.archived ? "archived" : d.status,
       test: d.is_synthetic,
     };
   }
@@ -177,7 +265,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
       title: k.name,
       sub: [kindWord(k.kind, lang), k.parent_name, p41(P41.members, { n: k.members }), p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
       dates: p41(P41.added, { when: p41Stamp(k.created_at, lang) }),
-      status: k.status,
+      status: r.archived ? "archived" : k.status,
       test: k.is_synthetic,
     };
   }
@@ -186,7 +274,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "e
     title: `${a.name ?? a.email} · ${a.email}`,
     sub: [kindWord(a.kind, lang), a.clinic_name, a.first_approval && a.status === "pending" ? P41.firstApproval : null].filter(Boolean).join(" · "),
     dates: [p41(P41.applied, { when: p41Stamp(a.created_at, lang) }), a.reviewed_at ? p41(P41.decided, { when: p41Stamp(a.reviewed_at, lang) }) : null].filter(Boolean).join(" · "),
-    status: a.status,
+    status: r.archived ? "archived" : a.status,
     test: false,
   };
 }

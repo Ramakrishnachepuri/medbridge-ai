@@ -30,7 +30,13 @@ from .audit_verify import verify as verify_audit_chain
 from .db import DbContext, tx
 from .settings import SaasSettings
 
-PREFIX = {"forbidden": (403, "forbidden"), "not_found": (404, "not_found"), "step_up_required": (403, "step_up_required"), "entitlement_missing": (403, "entitlement_missing")}
+PREFIX = {
+    "forbidden": (403, "forbidden"),
+    "not_found": (404, "not_found"),
+    "step_up_required": (403, "step_up_required"),
+    "entitlement_missing": (403, "entitlement_missing"),
+    "protected": (409, "protected_account"),  # P4.2 (0058): the owner's protected platform admin accounts and the lock
+}
 ROLE_LABEL = {
     "doctor": "doctor",
     "doctor_assistant": "doctor's assistant",
@@ -280,8 +286,17 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return call(c, "member.list", "adm_members()")
 
     def platform_admin_locked() -> bool:
+        """Pilot modes (flags), or P4.2: the owner armed the database lock (platform admin stays with the
+        protected accounts by user id, migration 0058); the database refuses a third admin either way."""
         f = getattr(app.state, "flags", None)
-        return bool(f and f.platform_admin_locked)
+        if f and f.platform_admin_locked:
+            return True
+        try:
+            with tx("mb_app") as cur:
+                cur.execute("SELECT platform_admin_lock_armed() AS on")
+                return bool(cur.fetchone()["on"])
+        except psycopg.Error:
+            return True  # fail closed: no platform admin invitation when the lock cannot be read
 
     @app.post("/api/v2/admin/members/invite", status_code=201)
     def invite(body: InviteIn, c: Ctx = ctx_dep):

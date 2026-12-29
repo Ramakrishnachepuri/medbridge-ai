@@ -47,6 +47,17 @@ that address through the Resend sender when the owner's terminal has it set up (
 the key), and prints it ONCE either way. The new admin must add an authenticator before any platform screen
 opens (a platform admin always needs the second step). Audited as `platform.add_admin` (domain only, whether
 the email went out; never the link or the address). Then two different platform admins can verify a doctor.
+
+`protect-platform-admins` (P4.2, migration 0058, --confirm "protect the platform admin accounts"): locks Platform
+Admin to the owner's two accounts BY USER ID. Refuses unless exactly two active platform admins (active accounts,
+not synthetic) exist on the platform tenant. Records their user ids as protected in mb.admin_record_state (no
+address is read from the command line or stored) and removes protection from any other id. From then on the
+database refuses a third platform admin (invitation, reactivation, role change, insert), and no web role can
+suspend, archive, re-address or delete a protected account or end its platform admin role; only this terminal
+(the production owner URL, mb_owner) can. Audited as `platform.protect_admins` (the count only).
+`unprotect-platform-admins` (--confirm "remove platform admin protection"): the owner's way back (for example
+before replacing an account): clears the protection, which also disarms the lock. Audited as
+`platform.unprotect_admins`.
 """
 
 from __future__ import annotations
@@ -66,6 +77,8 @@ from .verification import PLATFORM_TENANT, _connect
 CONFIRM = "create the first platform admin"
 CONFIRM_RECOVER = "recover a platform admin"
 CONFIRM_ADD = "add a second platform admin"
+CONFIRM_PROTECT = "protect the platform admin accounts"
+CONFIRM_UNPROTECT = "remove platform admin protection"
 SETUP_HOURS = 24
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -78,8 +91,10 @@ def status(url: str) -> dict:
     with _connect(url) as conn:
         t = conn.execute("SELECT 1 AS x FROM mb.tenants WHERE id = %s", (PLATFORM_TENANT,)).fetchone()
         n = conn.execute("SELECT count(*) AS n FROM mb.memberships WHERE tenant_id = %s AND role_code = 'platform_admin'", (PLATFORM_TENANT,)).fetchone()["n"]
+        p = conn.execute("SELECT to_regclass('mb.admin_record_state') IS NOT NULL AS x").fetchone()["x"]
+        protected = conn.execute("SELECT count(*) AS n FROM mb.admin_record_state WHERE protected").fetchone()["n"] if p else 0
         conn.rollback()
-    return {"platform_tenant": bool(t), "platform_admins": n}
+    return {"platform_tenant": bool(t), "platform_admins": n, "protected_admins": protected}
 
 
 def create_owner(url: str, email: str, name: str, base_url: str) -> str:
@@ -299,9 +314,61 @@ def add_platform_admin(url: str, email: str, name: str, base_url: str, lang: str
     return link, outcome
 
 
+def protect_platform_admins(url: str) -> int:
+    """P4.2: protect the two active platform admins by user id (see the module docstring). Returns 2."""
+    with _connect(url) as conn, conn.cursor() as cur:
+        cur.execute("SET LOCAL search_path = mb, public")
+        cur.execute("SELECT set_config('app.owner_terminal', 'on', true)")  # 0058: only this terminal may (un)protect
+        cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")  # nobody becomes an admin meanwhile
+        # every active platform admin role (whatever the account's status), so no third one can come back later
+        cur.execute(
+            "SELECT DISTINCT m.user_id, u.status::text AS status, u.is_synthetic FROM mb.memberships m JOIN mb.users u ON u.id = m.user_id"
+            " WHERE m.role_code = 'platform_admin' AND m.status = 'active'"
+        )
+        rows = cur.fetchall()
+        ids = sorted(str(r["user_id"]) for r in rows)
+        real = [r for r in rows if r["status"] == "active" and not r["is_synthetic"]]
+        if len(ids) != 2 or len(real) != 2:
+            raise BootstrapError(
+                f"this needs exactly two active platform admin roles, both on active real accounts (found {len(ids)} roles, {len(real)} real); nothing was changed"
+            )
+        cur.execute("UPDATE mb.admin_record_state SET protected = false, protected_at = NULL, updated_at = now() WHERE protected AND NOT (entity_id = ANY(%s::uuid[]))", (ids,))
+        for uid in ids:
+            cur.execute(
+                "INSERT INTO mb.admin_record_state (tenant_id, entity_kind, entity_id, protected, protected_at) VALUES (%s, 'account', %s, true, now())"
+                " ON CONFLICT (entity_kind, entity_id) DO UPDATE SET protected = true, protected_at = coalesce(mb.admin_record_state.protected_at, now()),"
+                " archived_at = NULL, archived_by = NULL, archive_reason = NULL, updated_at = now()",
+                (PLATFORM_TENANT, uid),
+            )
+        cur.execute(
+            "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+            " VALUES (%s, NULL, 'platform.protect_admins', 'admin_record_state', NULL, 'success', %s::jsonb)",
+            (PLATFORM_TENANT, json.dumps({"protected": len(ids), "by": "owner terminal"})),
+        )
+        conn.commit()
+    return len(ids)
+
+
+def unprotect_platform_admins(url: str) -> int:
+    """P4.2: remove the protection (disarms the platform admin lock). Returns how many accounts it cleared."""
+    with _connect(url) as conn, conn.cursor() as cur:
+        cur.execute("SELECT set_config('app.owner_terminal', 'on', true)")
+        cur.execute("UPDATE mb.admin_record_state SET protected = false, protected_at = NULL, updated_at = now() WHERE protected")
+        n = cur.rowcount
+        cur.execute(
+            "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details)"
+            " VALUES (%s, NULL, 'platform.unprotect_admins', 'admin_record_state', NULL, 'success', %s::jsonb)",
+            (PLATFORM_TENANT, json.dumps({"cleared": n, "by": "owner terminal"})),
+        )
+        conn.commit()
+    return n
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m medbridge.saas.bootstrap")
-    ap.add_argument("action", choices=("create-owner", "new-setup-link", "recover-platform-admin", "add-platform-admin", "status"))
+    ap.add_argument(
+        "action", choices=("create-owner", "new-setup-link", "recover-platform-admin", "add-platform-admin", "protect-platform-admins", "unprotect-platform-admins", "status")
+    )
     ap.add_argument("--email", default="")
     ap.add_argument("--name", default="")
     ap.add_argument("--base-url", default="")
@@ -321,6 +388,20 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if a.action == "status":
             print(json.dumps(status(s.database_url)))
+            return 0
+        if a.action == "protect-platform-admins":
+            if a.confirm != CONFIRM_PROTECT:
+                print(f'refusing: add --confirm "{CONFIRM_PROTECT}"', file=sys.stderr)
+                return 2
+            n = protect_platform_admins(s.database_url)
+            print(f"Platform admin is now locked to the {n} protected accounts (by user id). A third platform admin is refused by the database.")
+            return 0
+        if a.action == "unprotect-platform-admins":
+            if a.confirm != CONFIRM_UNPROTECT:
+                print(f'refusing: add --confirm "{CONFIRM_UNPROTECT}"', file=sys.stderr)
+                return 2
+            n = unprotect_platform_admins(s.database_url)
+            print(f"Protection removed from {n} accounts; the platform admin lock is off until protect-platform-admins runs again.")
             return 0
         if a.action == "recover-platform-admin":
             if a.confirm != CONFIRM_RECOVER:

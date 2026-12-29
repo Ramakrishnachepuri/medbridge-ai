@@ -4,7 +4,7 @@ import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
 import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRow } from "./Applications";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
-import type { PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
+import type { AccountActivity, AccountDetails, LifecycleResult, PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -66,6 +66,11 @@ export class HttpAdmin implements AdminApi {
     registration: (t) => this.h.request<RegistrationView>("GET", "/admin/platform/registration", undefined, t),
     setRegistration: (t, on, reason) => this.h.request<RegistrationView>("PUT", "/admin/platform/registration", { on, reason }, t),
     providers: (t) => this.h.request<ProviderStatusView>("GET", "/admin/platform/providers", undefined, t),
+    // P4.2 (0058): record lifecycle, bulk archive, account details and activity
+    lifecycle: (t, kind, id, action, reason) => this.h.request<LifecycleResult>("POST", `/admin/platform/lifecycle/${e(kind)}/${e(id)}`, { action, reason }, t),
+    bulkArchive: (t, kind, ids, reason) => this.h.request<{ ok: boolean; rows: number; changed: number }>("POST", `/admin/platform/lifecycle/${e(kind)}/bulk-archive`, { ids, reason }, t),
+    details: (t, id) => this.h.request<AccountDetails>("GET", `/admin/platform/accounts/${e(id)}`, undefined, t),
+    activity: (t, id, cursor) => this.h.request<AccountActivity>("GET", `/admin/platform/accounts/${e(id)}/activity${cursor ? `?cursor=${e(cursor)}` : ""}`, undefined, t),
   };
   stepUpHint() {
     return null;
