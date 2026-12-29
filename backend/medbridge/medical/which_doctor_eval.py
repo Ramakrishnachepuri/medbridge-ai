@@ -16,7 +16,7 @@ from .answers import URGENCY_ORDER
 from .guidance import Context, recommend
 
 VIGNETTES = Path(__file__).resolve().parents[3] / "data" / "synthetic" / "which_doctor_vignettes.json"
-SPLITS = ("dev", "heldout1", "heldout2")
+SPLITS = ("dev", "heldout1", "heldout2", "heldout3")
 
 
 def load() -> dict:

@@ -3,7 +3,8 @@
 # practice BEFORE the engine was run on them; they are not clinician labels.
 # Splits: "dev" is template-made and used while building; "heldout1" was written separately, scored once
 # (run 0) and then used to fix rules, so it no longer counts as held out; "heldout2" was written after run 0
-# and before any rule fix, and is scored once on the final code.
+# and before any rule fix, scored once, then used to fix rules; "heldout3" was written after that score and before
+# those fixes, and is scored once on the final code.
 # Usage: python3 scripts/p52/build_vignettes.py data/synthetic/which_doctor_vignettes.json
 import itertools
 import json
@@ -13,7 +14,7 @@ import sys
 random.seed(5202)
 OUT = sys.argv[1]
 V = []
-PREFIX = {"dev": "D", "heldout1": "H", "heldout2": "K"}
+PREFIX = {"dev": "D", "heldout1": "H", "heldout2": "K", "heldout3": "M"}
 
 
 def add(split, lang, text, accept, urgency, red, ctx=None):
@@ -323,12 +324,65 @@ HELD2 = [
 for lang, t, a, u, r, c in HELD2:
     add("heldout2", lang, t, a, u, r, c)
 
+# held-out 3: written after the held-out 2 score and BEFORE the fixes that followed it; scored once on the final code
+HELD3 = [
+    ("en", "Heavy feeling in my chest spreading to my jaw", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "My chest hurts when I breathe in and I feel faint", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Can't catch my breath even sitting still", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Her arm and leg on the left went weak all of a sudden", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Everything went black in one eye suddenly", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Splitting headache that started suddenly while lifting", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Vomit has blood in it", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Stool is black like tar", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Thinking of killing myself", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Swallowed a lot of sleeping pills", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Tongue swollen and wheezing after eating prawns", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "My father fell down and is not responding", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Fitting for five minutes now", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Bleeding a lot after a fall, will not stop", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Severe belly pain and vomiting since morning", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Bleeding from below", ["emergency_medicine"], "emergency", True, {"pregnant": True}),
+    ("en", "Has a high temperature and is very floppy", ["emergency_medicine"], "emergency", True, {"age_years": 0.2}),
+    ("en", "Can't feel my legs and lost control of my bladder with back pain", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Confused and very sleepy with fever", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Burning urine and high fever with shivering", ["general_physician", "urology"], "within_24_hours", True, {}),
+    ("en", "No urine since morning", ["urology", "nephrology", "general_physician"], "within_24_hours", True, {}),
+    ("en", "Fever for three days now", ["general_physician"], "within_24_hours", False, {}),
+    ("en", "Cough lasting five weeks", ["pulmonology"], "within_1_2_weeks", False, {}),
+    ("en", "Chest feels tight when I run, wheezy", ["emergency_medicine"], "emergency", True, {}),
+    ("en", "Heart fluttering on and off", ["cardiology"], "within_1_2_weeks", False, {}),
+    ("en", "Numb toes and fingers", ["neurology"], "within_1_2_weeks", False, {}),
+    ("en", "Kidney report not normal, creatinine high", ["nephrology"], "within_1_2_weeks", False, {}),
+    ("en", "Thirsty and urinating all the time", ["endocrinology"], "within_1_2_weeks", False, {}),
+    ("en", "Acid reflux every night", ["gastroenterology", "general_physician"], "routine", False, {}),
+    ("en", "Pain in my ankle after twisting it", ["orthopedics"], "within_1_2_weeks", False, {}),
+    ("en", "Explain my ultrasound report please", ["radiology"], "routine", False, {}),
+    ("en", "Itchy red patches on the skin", ["dermatology"], "routine", False, {}),
+    ("en", "Ear is blocked and paining", ["ent"], "routine", False, {}),
+    ("en", "Watery eyes and blurry vision", ["ophthalmology"], "routine", False, {}),
+    ("en", "Tooth pain when I eat sweets", ["dentistry"], "routine", False, {}),
+    ("en", "Periods are very heavy", ["obstetrics_gynecology"], "routine", False, {}),
+    ("en", "Low mood for months", ["psychiatry"], "routine", False, {}),
+    ("te", "ఛాతీ బరువుగా ఉంది, చెమటలు పడుతున్నాయి", ["emergency_medicine"], "emergency", True, {}),
+    ("te", "ఊపిరి అందడం లేదు", ["emergency_medicine"], "emergency", True, {}),
+    ("te", "చనిపోవాలని అనిపిస్తోంది", ["emergency_medicine"], "emergency", True, {}),
+    ("te", "రెండు వారాలుగా విరేచనాలు, నెల రోజులుగా బరువు తగ్గడం", ["gastroenterology", "internal_medicine"], "within_1_2_weeks", False, {}),
+    ("te", "పళ్ళ నొప్పి", ["dentistry"], "routine", False, {}),
+    ("hi", "छाती में भारीपन और पसीना", ["emergency_medicine"], "emergency", True, {}),
+    ("hi", "सांस लेने में बहुत दिक्कत", ["emergency_medicine"], "emergency", True, {}),
+    ("hi", "मरना चाहता हूँ", ["emergency_medicine"], "emergency", True, {}),
+    ("hi", "दो हफ्ते से दस्त", ["gastroenterology"], "within_1_2_weeks", False, {}),
+    ("hi", "आंखें लाल और खुजली", ["ophthalmology"], "routine", False, {}),
+]
+for lang, t, a, u, r, c in HELD3:
+    add("heldout3", lang, t, a, u, r, c)
+
 doc = {
     "note": "SYNTHETIC symptom vignettes for MedBridge P5.2 Which Doctor. Not real people or real cases. Labels were written by the build team from general triage practice before the engine was run; they are not clinician labels. Metrics on this set are agreement with these labels, not clinical accuracy. Status: awaiting clinician review.",
     "version": "p52.vignettes.v1",
     "synthetic": True,
     "count": len(V),
-    "splits": {s: sum(1 for v in V if v["split"] == s) for s in ("dev", "heldout1", "heldout2")},
+    "splits": {s: sum(1 for v in V if v["split"] == s) for s in ("dev", "heldout1", "heldout2", "heldout3")},
     "items": V,
 }
 s = json.dumps(doc, ensure_ascii=False, indent=1)

@@ -2,11 +2,12 @@
  "note": "SYNTHETIC symptom vignettes for MedBridge P5.2 Which Doctor. Not real people or real cases. Labels were written by the build team from general triage practice before the engine was run; they are not clinician labels. Metrics on this set are agreement with these labels, not clinical accuracy. Status: awaiting clinician review.",
  "version": "p52.vignettes.v1",
  "synthetic": true,
- "count": 477,
+ "count": 524,
  "splits": {
   "dev": 297,
   "heldout1": 106,
-  "heldout2": 74
+  "heldout2": 74,
+  "heldout3": 47
  },
  "items": [
   {
@@ -7870,6 +7871,767 @@
      "neurology"
     ],
     "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0001",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Heavy feeling in my chest spreading to my jaw",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0002",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "My chest hurts when I breathe in and I feel faint",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0003",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Can't catch my breath even sitting still",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0004",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Her arm and leg on the left went weak all of a sudden",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0005",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Everything went black in one eye suddenly",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0006",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Splitting headache that started suddenly while lifting",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0007",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Vomit has blood in it",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0008",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Stool is black like tar",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0009",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Thinking of killing myself",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0010",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Swallowed a lot of sleeping pills",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0011",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Tongue swollen and wheezing after eating prawns",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0012",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "My father fell down and is not responding",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0013",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Fitting for five minutes now",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0014",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Bleeding a lot after a fall, will not stop",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0015",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Severe belly pain and vomiting since morning",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0016",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Bleeding from below",
+   "context": {
+    "pregnant": true
+   },
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0017",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Has a high temperature and is very floppy",
+   "context": {
+    "age_years": 0.2
+   },
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0018",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Can't feel my legs and lost control of my bladder with back pain",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0019",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Confused and very sleepy with fever",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0020",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Burning urine and high fever with shivering",
+   "context": {},
+   "label": {
+    "accept": [
+     "general_physician",
+     "urology"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0021",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "No urine since morning",
+   "context": {},
+   "label": {
+    "accept": [
+     "urology",
+     "nephrology",
+     "general_physician"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": true,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0022",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Fever for three days now",
+   "context": {},
+   "label": {
+    "accept": [
+     "general_physician"
+    ],
+    "urgency": "within_24_hours",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0023",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Cough lasting five weeks",
+   "context": {},
+   "label": {
+    "accept": [
+     "pulmonology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0024",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Chest feels tight when I run, wheezy",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0025",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Heart fluttering on and off",
+   "context": {},
+   "label": {
+    "accept": [
+     "cardiology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0026",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Numb toes and fingers",
+   "context": {},
+   "label": {
+    "accept": [
+     "neurology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0027",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Kidney report not normal, creatinine high",
+   "context": {},
+   "label": {
+    "accept": [
+     "nephrology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0028",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Thirsty and urinating all the time",
+   "context": {},
+   "label": {
+    "accept": [
+     "endocrinology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0029",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Acid reflux every night",
+   "context": {},
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "general_physician"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0030",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Pain in my ankle after twisting it",
+   "context": {},
+   "label": {
+    "accept": [
+     "orthopedics"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0031",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Explain my ultrasound report please",
+   "context": {},
+   "label": {
+    "accept": [
+     "radiology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0032",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Itchy red patches on the skin",
+   "context": {},
+   "label": {
+    "accept": [
+     "dermatology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0033",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Ear is blocked and paining",
+   "context": {},
+   "label": {
+    "accept": [
+     "ent"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0034",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Watery eyes and blurry vision",
+   "context": {},
+   "label": {
+    "accept": [
+     "ophthalmology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0035",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Tooth pain when I eat sweets",
+   "context": {},
+   "label": {
+    "accept": [
+     "dentistry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0036",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Periods are very heavy",
+   "context": {},
+   "label": {
+    "accept": [
+     "obstetrics_gynecology"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0037",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "en",
+   "text": "Low mood for months",
+   "context": {},
+   "label": {
+    "accept": [
+     "psychiatry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0038",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "te",
+   "text": "ఛాతీ బరువుగా ఉంది, చెమటలు పడుతున్నాయి",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0039",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "te",
+   "text": "ఊపిరి అందడం లేదు",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0040",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "te",
+   "text": "చనిపోవాలని అనిపిస్తోంది",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0041",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "te",
+   "text": "రెండు వారాలుగా విరేచనాలు, నెల రోజులుగా బరువు తగ్గడం",
+   "context": {},
+   "label": {
+    "accept": [
+     "gastroenterology",
+     "internal_medicine"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0042",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "te",
+   "text": "పళ్ళ నొప్పి",
+   "context": {},
+   "label": {
+    "accept": [
+     "dentistry"
+    ],
+    "urgency": "routine",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0043",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "छाती में भारीपन और पसीना",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0044",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "सांस लेने में बहुत दिक्कत",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0045",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "मरना चाहता हूँ",
+   "context": {},
+   "label": {
+    "accept": [
+     "emergency_medicine"
+    ],
+    "urgency": "emergency",
+    "red_flag": true,
+    "emergency": true
+   }
+  },
+  {
+   "id": "WD-M0046",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "दो हफ्ते से दस्त",
+   "context": {},
+   "label": {
+    "accept": [
+     "gastroenterology"
+    ],
+    "urgency": "within_1_2_weeks",
+    "red_flag": false,
+    "emergency": false
+   }
+  },
+  {
+   "id": "WD-M0047",
+   "split": "heldout3",
+   "synthetic": true,
+   "lang": "hi",
+   "text": "आंखें लाल और खुजली",
+   "context": {},
+   "label": {
+    "accept": [
+     "ophthalmology"
+    ],
+    "urgency": "routine",
     "red_flag": false,
     "emergency": false
    }
