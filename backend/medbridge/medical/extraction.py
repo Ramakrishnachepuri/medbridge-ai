@@ -510,7 +510,7 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
         # fifth of it, on a damaged page, is more likely a lost digit (2 read for 24) than a true value
         hi = m.get("range_high")
         if m.get("range_low") is None and hi is not None and whole and float(hi) >= 10 and float(hi) == int(hi):
-            prev = re.findall(r"(?<![\w.])(\d+)(?![\w.])", (m.get("source_line") or "")[-12:])
+            prev = [p for p in re.findall(r"(?<![\w.])(\d+)(?![\w.])", (m.get("source_line") or "")[-12:]) if int(p) != int(hi)]
             prev_bigger = bool(prev) and int(prev[-1]) >= 5 * max(v, 1) and len(prev[-1]) > len(str(int(v)))
             if len(str(int(v))) < len(str(int(hi))) and v < float(hi) / 5 and (prev_bigger or is_damaged(pg)):
                 ask(m, "a digit may be lost on a poorly read page; it may be misread")

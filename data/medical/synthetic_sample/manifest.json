@@ -1,6 +1,6 @@
 {
- "generator": "p5.synth.v1",
- "sha256": "99a7aada442fa4ece3b8ccf9cd1f1d7e6260065172a8838bcff58e8e2cb38974",
+ "generator": "p5.synth.v1.1",
+ "sha256": "2c8cdd914b5b81d18560456c2fad2c2a5d47cb722a1c0c45c2e0cd0bfccd979c",
  "summary": {
   "documents": 12,
   "categories": {
@@ -56,7 +56,7 @@
   "with_figures": 2,
   "with_abbreviations": 6,
   "red_flag_docs": 2,
-  "measurements": 39,
+  "measurements": 40,
   "unreadable_values": 1,
   "reference_answers_reviewed": 0
  },

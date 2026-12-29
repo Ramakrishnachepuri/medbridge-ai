@@ -57,7 +57,8 @@ def test_every_unreadable_gold_value_stays_empty_and_every_clean_value_is_read(d
             else:
                 read += 1
                 assert p is not None and _same(g["value"], p["value"]) and p["unit"] == g["unit"], (d["id"], g["line"], p)
-    assert unread == 16 and read == 658
+    # 676 = 658 v1 labels + 18 values printed but first missing from gold (label scope acc1, LABEL-CHANGELOG.md)
+    assert unread == 16 and read == 676
 
 
 def test_observed_view_invents_nothing(docs):
