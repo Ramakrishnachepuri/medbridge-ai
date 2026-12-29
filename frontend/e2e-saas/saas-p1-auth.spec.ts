@@ -6,6 +6,10 @@
 // stand-in that sends the browser straight back. Nothing reaches Cloudflare, Google or Resend.
 // Synthetic @example.test people only. Each test fails on 4a35085 where it reproduces a defect (logs in
 // /workspace/work/mbsaas/p1-auth/logs, before and after).
+// P2 (2026-12-28) updates, each at least as strict (listed in /workspace/work/mbsaas/p2-ui/REPORT.md): Get started opens
+// the role chooser first while doctors and clinics can apply (patientSignUp checks it and picks the patient journey);
+// Send a new code waits out a 60 s countdown (checked: disabled, its words, nothing sent), and the page's clock moves on
+// with the fake server's (later); Work with Us has one "Start your doctor application" link to the dedicated screen.
 import { expect, type Page, type Route, test } from "@playwright/test";
 
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -276,6 +280,24 @@ async function acceptNotice(page: Page) {
   await page.getByTestId("pilot-accept").click();
   await expect(page.getByTestId("pilot-notice")).toHaveCount(0);
 }
+/** P2: Get started opens the role chooser (doctor and clinic onboarding on); the patient journey is picked first. */
+async function patientSignUp(page: Page) {
+  await page.getByTestId("auth-create").click();
+  await expect(page.getByTestId("auth-start-screen")).toBeVisible();
+  await expect(page.getByTestId("auth-start-patient")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("auth-start-continue").click();
+  await expect(page.getByTestId("auth-create-screen")).toBeVisible();
+}
+/** P2: the fake server's clock and the page's clock (page.clock.install() before the page opens) move on together. */
+async function later(page: Page, S: Api, ms: number) {
+  S.advance(ms);
+  await page.clock.fastForward(ms);
+}
+/** P2: Send a new code is on its 60 s countdown: disabled, with its words. */
+async function countingDown(page: Page, testId = "auth-resend") {
+  await expect(page.getByTestId(testId)).toBeDisabled();
+  await expect(page.getByTestId(testId)).toHaveText(/^Send a new code in (1:00|0:[0-5]\d)$/);
+}
 async function fillCreate(page: Page, email: string, name = "Asha Synthetic") {
   if (await page.getByTestId("auth-name").count()) await page.getByTestId("auth-name").fill(name);
   await page.getByTestId("auth-create-email").fill(email);
@@ -300,25 +322,25 @@ async function googleCode(page: Page, S: Api, email: string) {
 test.describe("P1 patient sign-up with Turnstile on", () => {
   test("email sign-up: the full typed address, Send a new code with no second check (60 s pace), the newest code works", async ({ page }) => {
     const S = await api(page);
+    await page.clock.install();
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     await fillCreate(page, "asha.p1@example.test");
     await press(page, "auth-create-submit", "/auth/register/start");
-    await page.getByTestId("auth-resend").click();
-    await expect(page.getByTestId("auth-resent")).toContainText("We sent you a code less than a minute ago.");
+    // P2: inside the minute Send a new code waits (countdown); nothing is asked of the server
+    await countingDown(page);
+    expect(S.calls.filter((c) => c.path === "/auth/register/resend")).toEqual([]);
     await expect(page.getByTestId("auth-error")).toHaveCount(0);
     await expect(page.getByTestId("auth-sent-to")).toHaveText("If asha.p1@example.test can be used for a new MedBridge account, a 6-digit code is on its way to it.");
     await expect(page.getByTestId("auth-reg-tips")).toContainText("Not there? Check Spam and Promotions.");
-    S.advance(61_000);
+    await later(page, S, 61_000);
     await press(page, "auth-resend", "/auth/register/resend");
     await expect(page.getByTestId("auth-resent")).toHaveText("If this address can be used, a new code is on its way. It works for 10 minutes.");
+    await countingDown(page); // the next minute starts again
     expect(S.codesTo("asha.p1@example.test")).toBe(2);
     const resend = S.calls.filter((c) => c.path === "/auth/register/resend");
-    expect(resend.map((c) => c.body)).toEqual([
-      { flow_id: expect.any(String), email: "asha.p1@example.test" },
-      { flow_id: expect.any(String), email: "asha.p1@example.test" },
-    ]);
+    expect(resend.map((c) => c.body)).toEqual([{ flow_id: expect.any(String), email: "asha.p1@example.test" }]);
     expect(S.siteverify).toEqual([{ token: expect.stringMatching(/^fresh-/), ok: true }]); // one check, at the start only
     await emailCode(page, S, "asha.p1@example.test");
     await expect(page).toHaveURL(PAGE.patient);
@@ -329,7 +351,7 @@ test.describe("P1 patient sign-up with Turnstile on", () => {
   test("Wrong address? Change it: back to the form with the fields kept; the corrected address gets the code", async ({ page }) => {
     const S = await api(page);
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     await fillCreate(page, "asha.tpyo@example.test");
     await press(page, "auth-create-submit", "/auth/register/start");
@@ -348,8 +370,9 @@ test.describe("P1 patient sign-up with Turnstile on", () => {
 
   test("a code email that did not go out: honest words on the form and on the code screen, then it works", async ({ page }) => {
     const S = await api(page);
+    await page.clock.install();
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     S.startFails = true;
     await fillCreate(page, "nomail.p1@example.test");
@@ -360,7 +383,8 @@ test.describe("P1 patient sign-up with Turnstile on", () => {
     await ready(page);
     await press(page, "auth-create-submit", "/auth/register/start");
     await expect(page.getByTestId("auth-verify-screen")).toBeVisible();
-    S.advance(61_000);
+    await countingDown(page);
+    await later(page, S, 61_000);
     S.resendFails = true;
     await press(page, "auth-resend", "/auth/register/resend");
     await err(page, "We could not send the code. Please press Send a new code to try again.");
@@ -375,7 +399,7 @@ test.describe("P1 patient sign-up with Turnstile on", () => {
   test("Google sign-up (redirect): a fresh check, Google, then the code step names the Google inbox", async ({ page }) => {
     const S = await api(page, { googleEmail: "ravi.google@example.test" });
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     await page.getByTestId("auth-terms").check();
     await page.getByTestId("auth-google").click();
@@ -393,7 +417,7 @@ test.describe("P1 Work with Us and Partner with Us with Turnstile on", () => {
     test(`${kind}: Apply with Google from ${hash}: the check, Google, the code, the application`, async ({ page }) => {
       const S = await api(page, { googleEmail: `${kind}.g@example.test` });
       await page.goto(`./${hash}`);
-      await page.getByTestId("apply-google-link").click();
+      await page.getByTestId("apply-start-link").click();
       await expect(page).toHaveURL(new RegExp(`signin\\.html\\?join=${kind}`));
       const join = page.getByTestId("auth-join");
       await expect(join).toBeVisible();
@@ -410,13 +434,17 @@ test.describe("P1 Work with Us and Partner with Us with Turnstile on", () => {
 
     test(`${kind}: Apply with email from ${hash}: the check, the code, Send a new code, the application`, async ({ page }) => {
       const S = await api(page);
+      await page.clock.install();
       const email = `${kind}.e@example.test`;
       await page.goto(`./${hash}`);
-      await page.getByTestId("apply-email-link").click();
+      await page.getByTestId("apply-start-link").click();
+      await expect(page.getByTestId("auth-join")).toHaveAttribute("data-join", kind);
+      await page.getByTestId("auth-join-email").click();
       await ready(page);
       await fillCreate(page, email);
       await press(page, "auth-create-submit", "/auth/register/start");
-      S.advance(61_000);
+      await countingDown(page);
+      await later(page, S, 61_000);
       await press(page, "auth-resend", "/auth/register/resend");
       await expect(page.getByTestId("auth-resent")).toContainText("a new code is on its way");
       await expect(page.getByTestId("auth-error")).toHaveCount(0);
@@ -447,7 +475,7 @@ test.describe("P1 the check itself: second press, waiting, expiry, errors", () =
   test("second press: a refused check offers Try again, which uses a new token; a cancelled Google can be pressed again", async ({ page }) => {
     const S = await api(page);
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     await page.getByTestId("auth-terms").check();
     S.refuseNext = 1; // Cloudflare says no to this token (as a managed challenge may)
@@ -461,7 +489,7 @@ test.describe("P1 the check itself: second press, waiting, expiry, errors", () =
     expect(tokens).toHaveLength(2);
     expect(tokens[1]).not.toBe(tokens[0]);
     S.googleCancel = false;
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await ready(page);
     await page.getByTestId("auth-terms").check();
     await page.getByTestId("auth-google").click();
@@ -473,7 +501,7 @@ test.describe("P1 the check itself: second press, waiting, expiry, errors", () =
     await page.addInitScript(() => ((window as { __tsDefer?: boolean }).__tsDefer = true));
     const S = await api(page);
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await expect(page.getByTestId("auth-turnstile")).toBeVisible();
     await expect(page.getByTestId("auth-create-submit")).toBeDisabled();
     await expect(page.getByTestId("auth-google")).toBeDisabled();
@@ -515,13 +543,13 @@ test.describe("P1 cold start", () => {
     expect(await sawWaking).toBe(true);
   });
 
-  test("Work with Us while the API wakes: the waking line, then Apply with Google and with email (never 'closed')", async ({ page }) => {
+  test("Work with Us while the API wakes: the waking line, then the start button (never 'closed')", async ({ page }) => {
     await api(page, { optionsDown: 1 });
     const sawWaking = page.getByTestId("apply-waking").waitFor({ timeout: 20_000 }).then(() => true, () => false);
     await page.goto("./#work-with-us");
-    await expect(page.getByTestId("apply-google-link")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("apply-start-link")).toBeVisible({ timeout: 20_000 });
     expect(await sawWaking).toBe(true);
-    await expect(page.getByTestId("apply-email-link")).toBeVisible();
+    await expect(page.getByTestId("apply-start-link")).toHaveAttribute("href", "/signin.html?join=doctor");
     await expect(page.getByTestId("apply-closed")).toHaveCount(0);
   });
 });

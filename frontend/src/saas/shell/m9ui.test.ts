@@ -43,7 +43,7 @@ describe("M9 words", () => {
     expect(greeting("hi", "Dr Farah (synthetic)", Date.UTC(2026, 11, 15, 3))).toBe("सुप्रभात, Dr Farah");
   });
   it("Sign in goes to the review sign-in page on the review site and to the common sign-in page elsewhere (M12)", () => {
-    expect(landingLinks(true)).toEqual({ signIn: "/" }); // M10 Phase 1 FUNC-22: invitation only, no Get started
+    expect(landingLinks(true).signIn).toBe("/"); // M10 Phase 1 FUNC-22: invitation only; P2: the review landing draws no Get started (p2Ui.test.ts)
     expect(landingLinks(false).signIn).toBe("./signin.html");
   });
 });

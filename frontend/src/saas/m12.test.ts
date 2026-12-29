@@ -114,16 +114,21 @@ describe("common sign-in (item 3)", () => {
 });
 
 describe("landing page (items 1 and 2)", () => {
-  it("one Sign in, Work with Us and Partner with Us in the hero and their sections, no repeated cards or workspace list", async () => {
+  // P2 (owner 2026-12-28 section 2, approved mockup 01): Sign in ONLY in the header; the hero has one Get started (the
+  // role chooser); each journey has one button in the journey cards; the audience rows and the hero have no Sign in,
+  // Work with Us or Partner with Us buttons any more. Stricter than M12: exactly one "Sign in" link on the page.
+  it("one Sign in (header only), one Get started, one button per journey, no repeated cards or workspace list", async () => {
     await mount(createElement(Landing, { root: true }));
     expect(q("landing-signin")!.getAttribute("href")).toBe("/signin.html");
-    expect(q("landing-hero-signin")!.getAttribute("href")).toBe("/signin.html");
-    expect(q("landing-patients-cta")!.getAttribute("href")).toBe("/signin.html");
-    expect(q("landing-hero-work")!.getAttribute("href")).toBe(APPLY_HASH.doctor);
-    expect(q("landing-doctors-cta")!.getAttribute("href")).toBe(APPLY_HASH.doctor);
-    expect(q("landing-hero-partner")!.getAttribute("href")).toBe(APPLY_HASH.clinic);
-    expect(q("landing-clinics-cta")!.getAttribute("href")).toBe(APPLY_HASH.clinic);
-    for (const gone of ["landing-audiences", "landing-signin-list", "landing-get-started", "landing-hero-start"]) expect(q(gone), gone).toBeNull();
+    expect(q("landing-hero-start")!.getAttribute("href")).toBe("/signin.html?start");
+    expect(q("landing-journey-patient-cta")!.getAttribute("href")).toBe("/signin.html?start=patient");
+    // before the server says it offers doctor and clinic onboarding: Work with Us / Partner with Us (they handle every
+    // state); after it says so: the dedicated first step (p2Ui.test.ts)
+    expect(q("landing-journey-doctor-cta")!.getAttribute("href")).toBe(APPLY_HASH.doctor);
+    expect(q("landing-journey-clinic-cta")!.getAttribute("href")).toBe(APPLY_HASH.clinic);
+    const signIns = [...el!.querySelectorAll("a, button")].filter((x) => x.textContent?.trim() === "Sign in");
+    expect(signIns.length).toBe(1);
+    for (const gone of ["landing-audiences", "landing-signin-list", "landing-get-started", "landing-hero-signin", "landing-patients-cta", "landing-hero-work", "landing-hero-partner", "landing-doctors-cta", "landing-clinics-cta", "landing-invite-only"]) expect(q(gone), gone).toBeNull();
     // every in-page link has a target on the page
     for (const a of el!.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')) {
       const h = a.getAttribute("href")!;
@@ -136,13 +141,15 @@ describe("landing page (items 1 and 2)", () => {
   it("nav fix: the header menu and the phone Menu go somewhere a person can see, with no Pricing item", async () => {
     // live site 2026-12-22: For Patients, For Doctors, For Clinics, Pricing and About all scrolled to the same
     // bottom position on a desktop window, so the menu looked broken
+    // P2: For Patients opens the patient sign-up (?start=patient; it has Sign in for an existing account)
     for (const [root, signIn] of [[true, "/signin.html"], [false, "./signin.html"]] as const) {
-      expect(landingNav(landingLinks(false, root).signIn)).toEqual([["navHome", "#top"], ["navPatients", signIn], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]]);
+      const l = landingLinks(false, root);
+      expect(landingNav(l.signIn, l.patient)).toEqual([["navHome", "#top"], ["navPatients", `${signIn}?start=patient`], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]]);
     }
     await mount(createElement(Landing, { root: true }));
     for (const where of ["nav", "menu"]) {
       const items = [...el!.querySelectorAll<HTMLAnchorElement>(`[data-testid^="landing-${where}-nav"]`)].map((a) => [a.textContent, a.getAttribute("href")]);
-      expect(items, where).toEqual([["Home", "#top"], ["For Patients", "/signin.html"], ["For Doctors", "#work-with-us"], ["For Clinics", "#partner-with-us"], ["About", "#about"]]);
+      expect(items, where).toEqual([["Home", "#top"], ["For Patients", "/signin.html?start=patient"], ["For Doctors", "#work-with-us"], ["For Clinics", "#partner-with-us"], ["About", "#about"]]);
     }
     expect(el!.querySelector("header")!.textContent).not.toContain("Pricing");
     expect(q("landing-pricing")).toBeNull(); // M13 (owner 2026-12-23): the Pricing "Coming soon" card is gone

@@ -124,9 +124,12 @@ for (const size of Object.keys(SIZES) as SizeName[]) {
 
     test("a-create, a-create-verify, a-create-passkey, a-forgot, a-forgot-sent, a-forgot-reset", async ({ page }) => {
       const seen = await flagsOn(page);
+      await page.clock.install(); // P2: the page clock moves past the 60 s countdown on Send a new code below
       await page.goto("/");
       await page.getByTestId("auth-create").click();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(T("createTitle"));
+      // P2 (mockup 04): a patient's own sign-up says so; doctors and clinics are not offered here, so no role chooser
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(T("patientCreateTitle"));
+      await expect(page.getByTestId("auth-create-steps")).toHaveAttribute("data-step", "1");
       await expectInView(page.getByTestId("auth-google"));
       await shot(page, "a-create", size);
       await page.getByTestId("auth-name").fill("Asha");
@@ -141,6 +144,12 @@ for (const size of Object.keys(SIZES) as SizeName[]) {
       await expectInView(page.getByTestId("auth-change-address"));
       await expectInView(page.getByTestId("auth-verify-code"));
       await shot(page, "a-create-verify", size);
+      // P2: Send a new code first counts down from a minute (disabled, with its words), then works
+      await expect(page.getByTestId("auth-resend")).toBeDisabled();
+      await expect(page.getByTestId("auth-resend")).toHaveText(/^Send a new code in (1:00|0:[0-5]\d)$/);
+      expect(seen).not.toContain("/auth/register/resend");
+      await page.clock.fastForward(61_000);
+      await expect(page.getByTestId("auth-resend")).toBeEnabled();
       await page.getByTestId("auth-resend").click();
       await expectInView(page.getByTestId("auth-resent"));
       await expect(page.getByTestId("auth-resent")).toHaveText(T("regResent"));

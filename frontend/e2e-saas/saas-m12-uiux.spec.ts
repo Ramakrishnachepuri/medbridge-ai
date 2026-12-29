@@ -88,9 +88,13 @@ test.describe("M12 landing: every link and button works, each audience said once
       await expect(page.getByTestId("landing-title")).toBeInViewport();
       await expect.poll(y).toBe(0);
     }
-    // For Patients: the common sign-in page (Create account is there)
+    // For Patients: P2 (owner 2026-12-28, section 2) the patient journey (signin.html?start=patient). This server has
+    // sign-up off, so that screen says accounts are by invitation and offers Sign in (no dead end), which opens the
+    // common sign-in page
     await (await openMenu(page)).getByRole("link", { name: "For Patients", exact: true }).click();
-    await expect(page).toHaveURL(/\/signin\.html$/);
+    await expect(page).toHaveURL(/\/signin\.html\?start=patient$/);
+    await expect(page.getByTestId("auth-invite-only")).toBeVisible();
+    await page.getByTestId("auth-to-signin").click();
     await expect(page.getByTestId("auth-signin")).toBeVisible();
   });
 
@@ -99,31 +103,41 @@ test.describe("M12 landing: every link and button works, each audience said once
     await page.goto("./");
     await expect(page.getByTestId("landing-audiences")).toHaveCount(0); // the repeated audience cards are gone
     await expect(page.getByTestId("landing-signin-list")).toHaveCount(0); // so is the list of five workspace links
-    await expect(page.getByTestId("landing-patients-cta")).toHaveAttribute("href", "/signin.html");
-    await page.getByTestId("landing-doctors-cta").click();
+    // P2 (owner 2026-12-28, mockup 01): each audience's one button is its journey card under the hero (no Sign in in the
+    // sections any more); this server offers no doctor and clinic onboarding and has sign-up off, so the doctor and
+    // clinic cards open their forms and the patient card says accounts are by invitation, with Sign in (no dead end)
+    for (const gone of ["landing-patients-cta", "landing-doctors-cta", "landing-clinics-cta"]) await expect(page.getByTestId(gone)).toHaveCount(0);
+    await expect(page.getByTestId("landing-journey-patient-cta")).toHaveAttribute("href", "/signin.html?start=patient");
+    await expect(page.getByTestId("landing-status")).not.toHaveAttribute("data-state", "checking");
+    await page.getByTestId("landing-journey-doctor-cta").click();
     await expect(page.getByTestId("apply-doctor")).toBeVisible();
     await page.getByTestId("apply-back-home").click();
     await expect(page.getByTestId("landing")).toBeVisible();
-    await page.getByTestId("landing-clinics-cta").click();
+    await page.getByTestId("landing-journey-clinic-cta").click();
     await expect(page.getByTestId("apply-clinic")).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId("landing")).toBeVisible();
-    await page.getByTestId("landing-patients-cta").click();
-    await expect(page).toHaveURL(/\/signin\.html$/);
+    await page.getByTestId("landing-journey-patient-cta").click();
+    await expect(page).toHaveURL(/\/signin\.html\?start=patient$/);
+    await expect(page.getByTestId("auth-invite-only")).toBeVisible();
+    await page.getByTestId("auth-to-signin").click();
     await expect(page.getByTestId("auth-signin")).toBeVisible();
   });
 
-  test("hero: Sign in, Work with Us, Partner with Us; burgundy and white, MedBridge alone, no sideways scroll", async ({ page }) => {
+  test("hero: Get started, one Sign in (header), the doctor and clinic journeys; burgundy and white, MedBridge alone, no sideways scroll", async ({ page }) => {
     await api(page);
     await page.goto("./");
     expect(await page.locator("header > div").first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|MedBridge AI|[\u2013\u2014]/);
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
-    await page.getByTestId("landing-hero-work").click();
+    await expect(page.getByTestId("landing-hero-start")).toHaveAttribute("href", "/signin.html?start");
+    await expect(page.getByTestId("landing-status")).not.toHaveAttribute("data-state", "checking");
+    await page.getByTestId("landing-journey-doctor-cta").click();
     await expect(page).toHaveURL(/#work-with-us$/);
     await expect(page.getByTestId("apply-title")).toHaveText("Work with Us");
     await page.goto("./");
-    await page.getByTestId("landing-hero-partner").click();
+    await expect(page.getByTestId("landing-status")).not.toHaveAttribute("data-state", "checking");
+    await page.getByTestId("landing-journey-clinic-cta").click();
     await expect(page.getByTestId("apply-title")).toHaveText("Partner with Us");
     await page.goto("./");
     await page.getByTestId("landing-signin").click();

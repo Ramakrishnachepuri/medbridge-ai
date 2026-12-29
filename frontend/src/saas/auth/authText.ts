@@ -10,11 +10,6 @@ export const AUTH_TEXT = Object.freeze({
   // M13 (SAAS_FLAG_PROFESSIONAL_ONBOARDING): signin.html?join=doctor or ?join=clinic
   joinDoctor: ["Apply to join MedBridge as a doctor", "డాక్టర్‌గా MedBridgeలో చేరడానికి దరఖాస్తు చేయండి", "डॉक्टर के रूप में MedBridge से जुड़ने के लिए आवेदन करें"],
   joinClinic: ["Apply to bring your clinic to MedBridge", "మీ క్లినిక్‌ను MedBridgeకు తీసుకురావడానికి దరఖాస్తు చేయండి", "अपने क्लिनिक को MedBridge पर लाने के लिए आवेदन करें"],
-  joinLead: [
-    "Continue with Google to open your application. Your account has no access to patients until our team approves you and you set up an authenticator app.",
-    "మీ దరఖాస్తును తెరవడానికి Google తో కొనసాగండి. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు మీ ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు.",
-    "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, आपके खाते से मरीज़ों की जानकारी नहीं दिखती।",
-  ],
   // M14: an Apply with Google that the server refuses (applications_closed); never says why, so no allow-list is revealed
   // Open pilot (2026-12-27): limits, end and the optional Turnstile check. TE and HI wait for a human review.
   // Pilot email code sign-in (2026-12-27). TE and HI wait for a human review.
@@ -41,25 +36,55 @@ export const AUTH_TEXT = Object.freeze({
   openPilotNote: ["MedBridge is in a small pilot for testing until {date}. Anyone can create an account. Use made-up information only, never real medical details.", "MedBridge {date} వరకు పరీక్ష కోసం చిన్న పైలట్‌లో ఉంది. ఎవరైనా ఖాతా తెరవవచ్చు. కల్పిత సమాచారం మాత్రమే వాడండి, నిజమైన వైద్య వివరాలు ఎప్పుడూ వద్దు.", "MedBridge {date} तक परीक्षण के लिए एक छोटे पायलट में है। कोई भी खाता बना सकता है। केवल बनावटी जानकारी डालें, असली मेडिकल विवरण कभी नहीं।"],
   turnstileLabel: ["Quick check that you are a person", "మీరు మనిషేనని చిన్న తనిఖీ", "आप इंसान हैं, इसकी छोटी जाँच"],
   applicationsClosed: ["Online applications are not open for this account right now.", "ఈ ఖాతాకు ప్రస్తుతం ఆన్‌లైన్ దరఖాస్తులు తెరవలేదు.", "इस खाते के लिए अभी ऑनलाइन आवेदन खुले नहीं हैं।"],
-  // M16 UAT-03: an applicant whose email is not a Google account (for example a Gmail plus address) applies with email
-  joinEmail: ["No Google account for this email? Apply with email", "ఈ ఈమెయిల్‌కు Google ఖాతా లేదా? ఈమెయిల్‌తో దరఖాస్తు చేయండి", "इस ईमेल का Google खाता नहीं है? ईमेल से आवेदन करें"],
   joinEmailLead: [
     "Your application account is made with this email and a password. It has no access to patients until our team approves you and you set up an authenticator app.",
     "మీ దరఖాస్తు ఖాతా ఈ ఈమెయిల్, పాస్‌వర్డ్‌తో తయారవుతుంది. మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు దానికి రోగుల సమాచారం అందుబాటులో ఉండదు.",
     "आपका आवेदन खाता इस ईमेल और पासवर्ड से बनता है। जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, इससे मरीज़ों की जानकारी नहीं दिखती।",
   ],
   // P1 (2026-12-28, owner decision 7): while every sign-in uses the emailed code (pilot), no authenticator app is set up
-  joinLeadPilot: [
-    "Continue with Google to open your application. Your account has no access to patients until our team approves you. During the pilot, you confirm each sign-in with a code from your email.",
-    "మీ దరఖాస్తును తెరవడానికి Google తో కొనసాగండి. మా బృందం మిమ్మల్ని ఆమోదించే వరకు మీ ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.",
-    "अपना आवेदन खोलने के लिए Google से जारी रखें। जब तक हमारी टीम आपको स्वीकृति नहीं देती, आपके खाते से मरीज़ों की जानकारी नहीं दिखती। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।",
-  ],
   joinEmailLeadPilot: [
     "Your application account is made with this email and a password. It has no access to patients until our team approves you. During the pilot, you confirm each sign-in with a code from your email.",
     "మీ దరఖాస్తు ఖాతా ఈ ఈమెయిల్, పాస్‌వర్డ్‌తో తయారవుతుంది. మా బృందం మిమ్మల్ని ఆమోదించే వరకు దానికి రోగుల సమాచారం అందుబాటులో ఉండదు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.",
     "आपका आवेदन खाता इस ईमेल और पासवर्ड से बनता है। जब तक हमारी टीम आपको स्वीकृति नहीं देती, इससे मरीज़ों की जानकारी नहीं दिखती। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।",
   ],
   joinTerms: ["I agree to the Terms and Privacy notice", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ"],
+  // P2 (owner-approved assessment 2026-12-28, sections 4, 5, 9; decisions 4 and 7): the role chooser, the dedicated
+  // doctor and clinic first step (Google or email side by side), the patient step bar, the unified sign-in and the code
+  // countdown. TE and HI were written with AI help and await a human review (not announced on screen).
+  signInTitle: ["Sign in", "సైన్ ఇన్", "साइन इन"],
+  getStarted: ["Get started", "ప్రారంభించండి", "शुरू करें"],
+  signInNext: ["Next we email you a 6-digit code. Then you choose a workspace if you have more than one.", "తర్వాత మేము మీకు 6 అంకెల కోడ్ ఈమెయిల్ చేస్తాము. మీకు ఒకటి కంటే ఎక్కువ వర్క్‌స్పేస్‌లు ఉంటే, ఆ తర్వాత ఒకదాన్ని ఎంచుకుంటారు.", "इसके बाद हम आपको 6 अंकों का कोड ईमेल करेंगे। अगर आपके एक से ज़्यादा वर्कस्पेस हैं, तो फिर आप एक चुनेंगे।"],
+  startTitle: ["How will you use MedBridge?", "మీరు MedBridgeను ఎలా వాడతారు?", "आप MedBridge का इस्तेमाल कैसे करेंगे?"],
+  startLead: ["Choose what you want to do first.", "మీరు ముందుగా ఏం చేయాలనుకుంటున్నారో ఎంచుకోండి.", "चुनें कि आप पहले क्या करना चाहते हैं।"],
+  startPatient: ["I am a patient or I look after my family", "నేను రోగిని లేదా నా కుటుంబాన్ని చూసుకుంటాను", "मैं मरीज़ हूँ या अपने परिवार की देखभाल करता/करती हूँ"],
+  startPatientSub: ["Records, reports and medicines for you and your family", "మీకు, మీ కుటుంబానికి రికార్డులు, రిపోర్టులు, మందులు", "आपके और आपके परिवार के रिकॉर्ड, रिपोर्ट और दवाइयाँ"],
+  startDoctor: ["I am a doctor", "నేను డాక్టర్‌ను", "मैं डॉक्टर हूँ"],
+  startDoctorSub: ["Apply to join. Our team checks your registration first", "చేరడానికి దరఖాస్తు చేయండి. మా బృందం ముందుగా మీ రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది", "जुड़ने के लिए आवेदन करें। हमारी टीम पहले आपका पंजीकरण जाँचती है"],
+  startClinic: ["I own or run a clinic", "నేను క్లినిక్ యజమానిని లేదా నిర్వాహకుడిని", "मैं क्लिनिक का मालिक या प्रबंधक हूँ"],
+  startClinicSub: ["Register your clinic. We check it before it goes live", "మీ క్లినిక్‌ను నమోదు చేయండి. ప్రారంభమయ్యే ముందు మేము దాన్ని తనిఖీ చేస్తాము", "अपना क्लिनिक पंजीकृत करें। शुरू होने से पहले हम उसकी जाँच करते हैं"],
+  startFamilyNote: ["Family members invited by a patient open the link in their invitation email.", "రోగి ఆహ్వానించిన కుటుంబ సభ్యులు తమ ఆహ్వాన ఈమెయిల్‌లోని లింక్ తెరవాలి.", "मरीज़ के आमंत्रित परिवारजन अपने निमंत्रण ईमेल का लिंक खोलें।"],
+  changeRole: ["Change role", "పాత్ర మార్చండి", "भूमिका बदलें"],
+  back: ["Back", "వెనక్కి", "वापस"],
+  patientCreateTitle: ["Create your patient account", "మీ రోగి ఖాతా తెరవండి", "अपना मरीज़ खाता बनाएँ"],
+  patientSteps3: ["Step 1 of 3: your account. Then confirm your email, then the pilot notice.", "3లో 1వ దశ: మీ ఖాతా. తర్వాత మీ ఈమెయిల్ నిర్ధారణ, ఆ తర్వాత పైలట్ నోటీసు.", "3 में से चरण 1: आपका खाता। फिर अपने ईमेल की पुष्टि, फिर पायलट सूचना।"],
+  patientSteps2: ["Step 1 of 2: your account. Then confirm your email.", "2లో 1వ దశ: మీ ఖాతా. తర్వాత మీ ఈమెయిల్ నిర్ధారణ.", "2 में से चरण 1: आपका खाता। फिर अपने ईमेल की पुष्टि।"],
+  applyEmailSteps: ["Step 1 of 4: your account with email. Then confirm your email, add your details and send.", "4లో 1వ దశ: ఈమెయిల్‌తో మీ ఖాతా. తర్వాత మీ ఈమెయిల్ నిర్ధారించి, వివరాలు జోడించి, పంపండి.", "4 में से चरण 1: ईमेल से आपका खाता। फिर अपने ईमेल की पुष्टि करें, विवरण जोड़ें और भेजें।"],
+  applyStepAccount: ["Your account (Google or email)", "మీ ఖాతా (Google లేదా ఈమెయిల్)", "आपका खाता (Google या ईमेल)"],
+  applyStepConfirm: ["Confirm your email with a 6-digit code", "6 అంకెల కోడ్‌తో మీ ఈమెయిల్ నిర్ధారించండి", "6 अंकों के कोड से अपने ईमेल की पुष्टि करें"],
+  applyStepDoctor: ["Professional details: registration number, council and qualification (you can save and come back)", "వృత్తి వివరాలు: రిజిస్ట్రేషన్ నంబర్, కౌన్సిల్, అర్హత (సేవ్ చేసి తర్వాత తిరిగి రావచ్చు)", "पेशेवर विवरण: पंजीकरण संख्या, काउंसिल और योग्यता (आप सहेजकर बाद में लौट सकते हैं)"],
+  applyStepClinic: ["Clinic details: name, address and registration (you can save and come back)", "క్లినిక్ వివరాలు: పేరు, చిరునామా, రిజిస్ట్రేషన్ (సేవ్ చేసి తర్వాత తిరిగి రావచ్చు)", "क्लिनिक का विवरण: नाम, पता और पंजीकरण (आप सहेजकर बाद में लौट सकते हैं)"],
+  applyStepSendDoctor: ["Send it. Our team checks your registration before approving", "పంపండి. ఆమోదించే ముందు మా బృందం మీ రిజిస్ట్రేషన్‌ను తనిఖీ చేస్తుంది", "भेजें। स्वीकृति से पहले हमारी टीम आपका पंजीकरण जाँचती है"],
+  applyStepSendClinic: ["Send it. Our team checks the clinic before approving", "పంపండి. ఆమోదించే ముందు మా బృందం క్లినిక్‌ను తనిఖీ చేస్తుంది", "भेजें। स्वीकृति से पहले हमारी टीम क्लिनिक की जाँच करती है"],
+  joinLeadAny: ["Your application account has no access to patients until our team approves you and you set up an authenticator app.", "మా బృందం మిమ్మల్ని ఆమోదించి, మీరు ఆథెంటికేటర్ యాప్‌ను సెటప్ చేసే వరకు మీ దరఖాస్తు ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు.", "जब तक हमारी टीम आपको स्वीकृति नहीं देती और आप ऑथेंटिकेटर ऐप सेट नहीं करते, आपके आवेदन खाते से मरीज़ों की जानकारी नहीं दिखती।"],
+  joinLeadAnyPilot: ["Your application account has no access to patients until our team approves you. During the pilot, you confirm each sign-in with a code from your email.", "మా బృందం మిమ్మల్ని ఆమోదించే వరకు మీ దరఖాస్తు ఖాతాకు రోగుల సమాచారం అందుబాటులో ఉండదు. పైలట్ సమయంలో ప్రతి సైన్ ఇన్‌ను మీ ఈమెయిల్‌లోని కోడ్‌తో నిర్ధారిస్తారు.", "जब तक हमारी टीम आपको स्वीकृति नहीं देती, आपके आवेदन खाते से मरीज़ों की जानकारी नहीं दिखती। पायलट के दौरान आप हर साइन इन की पुष्टि अपने ईमेल वाले कोड से करते हैं।"],
+  joinTermsClinic: ["I agree to the Terms and Privacy notice, and I am authorised to register this clinic", "నేను నిబంధనలు మరియు గోప్యతా నోటీసుకు అంగీకరిస్తున్నాను, ఈ క్లినిక్‌ను నమోదు చేసే అధికారం నాకు ఉంది", "मैं नियमों और गोपनीयता सूचना से सहमत हूँ, और मुझे इस क्लिनिक का पंजीकरण करने का अधिकार है"],
+  joinEmailInstead: ["Apply with email instead", "బదులుగా ఈమెయిల్‌తో దరఖాస్తు చేయండి", "इसके बजाय ईमेल से आवेदन करें"],
+  or: ["or", "లేదా", "या"],
+  appliedAlready: ["Applied already?", "ఇప్పటికే దరఖాస్తు చేశారా?", "पहले ही आवेदन कर चुके हैं?"],
+  signInStatus: ["Sign in to see your status", "మీ స్థితి చూడటానికి సైన్ ఇన్ చేయండి", "अपनी स्थिति देखने के लिए साइन इन करें"],
+  notPatient: ["Are you a doctor or a clinic?", "మీరు డాక్టర్ లేదా క్లినిక్ వారా?", "क्या आप डॉक्टर या क्लिनिक हैं?"],
+  resendIn: ["Send a new code in {time}", "{time}లో కొత్త కోడ్ పంపండి", "{time} में नया कोड भेजें"],
+  codeLimit: ["You can ask for 3 codes in 15 minutes.", "15 నిమిషాల్లో 3 కోడ్‌లు అడగవచ్చు.", "आप 15 मिनट में 3 कोड माँग सकते हैं।"],
   orEmail: ["or continue with email", "లేదా ఈమెయిల్‌తో కొనసాగండి", "या ईमेल से जारी रखें"],
   orWithEmail: ["or with email", "లేదా ఈమెయిల్‌తో", "या ईमेल से"],
   email: ["Email address", "ఈమెయిల్ చిరునామా", "ईमेल पता"],

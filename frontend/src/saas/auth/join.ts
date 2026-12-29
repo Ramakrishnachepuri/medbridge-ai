@@ -22,3 +22,14 @@ export function joinPage(j: JoinIntent | undefined): string {
 export function joinWithEmailFrom(search: string): boolean {
   return !!joinIntentFrom(search) && new URLSearchParams(search || "").get("with") === "email";
 }
+
+/** P2 (2026-12-28, assessment section 9): Get started on the home page opens signin.html?start (the role chooser);
+ * ?start=patient, ?start=doctor and ?start=clinic open that journey's first screen. No start: undefined. Any other
+ * value is the chooser. Fixed values only; nothing from the address is ever used as a destination. */
+export type StartChoice = "chooser" | "patient" | JoinIntent;
+export function startFrom(search: string): StartChoice | undefined {
+  const q = new URLSearchParams(search || "");
+  if (!q.has("start")) return undefined;
+  const v = q.get("start");
+  return v === "patient" || v === "doctor" || v === "clinic" ? v : "chooser";
+}

@@ -141,7 +141,9 @@ for (const [kind, hash, who, dest] of [
   test(`UAT-08 ${kind}: Already registered? Sign in opens the sign-in and the ${who} opens their workspace`, async ({ page }) => {
     await api(page, who);
     await page.goto(`./${hash}`);
-    await expect(page.getByTestId("apply-signin")).toContainText("Already registered?");
+    // P2 (assessment sections 4 and 5, mockups 05 and 06): the line under the one start button now reads "Applied
+    // already? Sign in to see your status" (same link, same sign-in, same workspace routing)
+    await expect(page.getByTestId("apply-signin")).toHaveText("Applied already? Sign in to see your status");
     await page.getByTestId("apply-signin-link").click();
     await expect(page).toHaveURL(/\/signin\.html/);
     await signIn(page, `${who.replace(/ /g, ".")}@example.test`);
