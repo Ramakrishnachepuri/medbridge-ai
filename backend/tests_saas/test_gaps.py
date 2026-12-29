@@ -44,13 +44,14 @@ ON = {"SAAS_FLAG_ACCOUNT_DELETION": "on"}
 
 def _admin(c, url: str, email: str, real: bool = False) -> tuple[dict, str]:
     uid = _staff(url, email, "platform_admin", name="Platform admin GAPS")
-    if real:
-        with _db(url, autocommit=True) as conn:
-            conn.execute("UPDATE mb.users SET is_synthetic = false WHERE id = %s", (uid,))
+    # never left as the synthetic seed: a production-shaped app started again in the same test refuses a database that
+    # holds seed users (prod_guard C8); `real` is kept for readability at the call sites
+    with _db(url, autocommit=True) as conn:
+        conn.execute("UPDATE mb.users SET is_synthetic = false WHERE id = %s", (uid,))
     return {"Authorization": sign_in_and_enrol(c, email)["Authorization"]}, uid
 
 
-def _person(url: str, email: str, lang: str = "en", status: str = "active", synthetic: bool = True) -> str:
+def _person(url: str, email: str, lang: str = "en", status: str = "active", synthetic: bool = False) -> str:
     uid = str(uuid.uuid4())
     with _db(url, autocommit=True) as conn:
         conn.execute(
@@ -193,18 +194,29 @@ def test_owner_lock_refuses_every_path_and_audits_what_the_api_sees(prod_db, mon
             "UPDATE mb.memberships SET status = 'suspended' WHERE user_id = %s",
             "DELETE FROM mb.memberships WHERE user_id = %s",
         ]
+        checked = {True: 0, False: 0}
         with psycopg.connect(prod_db, autocommit=True) as conn:
             for role in ("mb_auth", "mb_definer", None):
                 for sql in paths:
-                    if role == "mb_auth" and ("memberships" in sql and "DELETE" in sql or "UPDATE mb.memberships" in sql):
-                        continue  # mb_auth has no UPDATE or DELETE grant on memberships (refused anyway)
+                    verb, table = sql.split()[0], sql.split()[2 if sql.startswith("DELETE") else 1]
+                    # a role without the grant is refused by the grant itself (and never reaches the lock); every
+                    # role that holds the grant must be stopped by the lock
+                    granted = (
+                        role is None
+                        or conn.execute("SELECT has_table_privilege(%s, %s, %s) AND has_table_privilege(%s, %s, 'SELECT')", (role, table, verb, role, table)).fetchone()[0]
+                    )
+                    # a role change of any membership is refused earlier by membership_shape_guard, whoever asks
+                    lock = "protected|keeps its tenant, person and role" if "role_code" in sql else "protected"
+                    expected = (psycopg.errors.RaiseException, lock) if granted else (psycopg.errors.InsufficientPrivilege, "permission denied")
                     with conn.transaction():
                         if role:
                             conn.execute(f"SET LOCAL ROLE {role}")
                         conn.execute("SET LOCAL search_path = mb, public")
                         conn.execute("SELECT set_config('app.owner_terminal', 'on', true)" if role else "SELECT 1")
-                        with pytest.raises(psycopg.errors.RaiseException, match="protected"), conn.transaction():
+                        with pytest.raises(expected[0], match=expected[1]), conn.transaction():
                             conn.execute(sql, (a1,))
+                        checked[granted] += 1
+        assert checked[True] >= len(paths)  # at least the owner without the flag: every path reaches the lock
         # the owner credential with the owner's terminal flag (the bootstrap CLI) still can: the recovery path stays
         with _db(prod_db) as conn:
             conn.execute("SELECT set_config('app.owner_terminal', 'on', true)")
