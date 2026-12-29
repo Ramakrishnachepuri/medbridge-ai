@@ -24,7 +24,7 @@ NUM = r"\d+(?:\.\d+)?"
 SNUM = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 
 _LINE = re.compile(
-    rf"""^(?P<name>[A-Za-z0-9(][^:]*?)\s*:?\s+
+    rf"""^(?P<name>[A-Za-z0-9(](?:[^:]|:(?=[A-Za-z]))*?)\s*:?\s+
         (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*

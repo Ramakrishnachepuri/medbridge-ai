@@ -185,3 +185,28 @@ def test_medicine_lines_never_lab_results(line):
 def test_lab_lines_are_not_medicine_lines(line):
     assert not medicine_line(line)
     assert parse_line(line) is not None
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "MCV  68  fL  8O-100",  # letter O inside the printed range
+        "CRP  28  mg/L  O-5",  # range starting with the letter O
+        "TIBC  4B0  ug/dL  250-450",  # test outside the catalog, letter B for 8, standard unit and range printed
+        "TSH  l4.8  m",  # letter l for 1, unit cut on the scan
+    ],
+)
+def test_garbled_rows_are_asked_not_dropped(line):
+    # 40-doc reading: these rows were dropped silently; now they are asked about, never shown with a value
+    ms = list(_m("SYNTHETIC LAB\n" + line).values())
+    assert len(ms) == 1 and ms[0]["value"] is None and ms[0]["status"] == "cannot_determine"
+
+
+def test_colon_inside_test_name():
+    (m,) = _m("SYNTHETIC LAB\nMyeloid:Erythroid ratio  6.5    2-4").values()
+    assert m["value_text"] == "6.5" and m["status"] == "high"
+
+
+@pytest.mark.parametrize("line", ["Comment: values 1O times normal", "Ref No 4B12 ward 3", "Tab. Dolo-SYN 65O mg 1-0-1"])
+def test_garbled_text_that_is_not_a_row(line):
+    assert _m("SYNTHETIC LAB\n" + line) == {}

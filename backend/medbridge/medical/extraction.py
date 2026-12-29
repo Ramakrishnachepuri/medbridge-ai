@@ -189,7 +189,9 @@ _NUMLIKE = re.compile(r"^[<>]?[\dOolISB]+(?:[.,][\dOolISB]+)?$")
 def misread_number(text: str) -> bool:
     """True when the text holds a number with letters a reader confuses with digits (1S.5, 8O, l2) or a
     decimal comma (15,5). Names such as B12 or T3 (one letter, then digits) are not numbers."""
-    for raw in re.split(r"[\s|]+", text):
+    if re.search(r"(?<![A-Za-z])[Oo]\s*-\s*\d", text):
+        return True  # a range whose first bound is the letter O ("O-5")
+    for raw in re.split(r"[\s|]+|(?<=[\dOolISB])-(?=[\dOolISB])", text):  # range bounds are numbers too ("8O-100")
         tok = raw.strip("[](),:;")
         if not tok or not _NUMLIKE.match(tok) or not re.search(r"\d", tok):
             continue
@@ -347,15 +349,18 @@ def _measurement(name, value, value_text, unit, ref, status, page, line, test_id
 def _unclear_row(line: str, page: int) -> dict | None:
     """A result row whose value cell is unreadable or misread: name, unit and printed range only, no value."""
     ph = _PLACEHOLDER.search(line)
-    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d)", line, maxsplit=1)
+    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
     name = re.sub(r"\s*\[[^\]]*\].*$", "", cut[0]).strip(" .:-|")
     if not name or len(re.findall(r"[A-Za-z]", name)) < 2:
         return None
     test = match_test(name)
     tid = _rule_test_id(name, test.id if test else None)
-    if test is None and tid is None:
-        return None
     rest = line[len(cut[0]) :]
+    if test is None and tid is None:
+        # a test outside the catalog is still asked about when its row carries a standard unit and a printed range
+        toks = [t for t in re.split(r"[\s|\[\]():]+", rest) if t]
+        if not (any(known_unit(t) for t in toks) and re.search(r"[\dOolI]+(?:\.[\dOolI]+)?\s*(?:-|to)\s*[\dOolI]+", rest)):
+            return None
     ref = None
     for rx in (r"\[([^\]]*\d[^\]]*)\]", r"\(([^)]*\d[^)]*)\)"):
         mm = re.search(rx, rest)
@@ -753,15 +758,22 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
 
 
 def _garbled_row(line: str, page: int) -> dict | None:
-    """A line that starts with a known test or measurement name and holds a misread number: no value."""
+    """A line that starts with a known test or measurement name and holds a misread number, or a known test
+    whose row is cut after a bare number (unit and range lost on the scan): no value, asked about."""
+    bare = re.match(r"^(?P<name>[A-Za-z][A-Za-z0-9 ()/-]{1,40}?)\s+[<>]?\d+(?:\.\d+)?$", line)
+    if bare and not medicine_line(line):
+        head = bare.group("name").strip()
+        test = match_test(head)
+        if test is not None or _rule_test_id(head, None):
+            return _measurement(head, None, None, "", None, "cannot_determine", page, line, test.id if test else None, why="unit and range not readable on the document")
     if not re.search(r"\d", line) or not misread_number(line):
         return None
-    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d)", line, maxsplit=1)[0].strip(" .:-|")
+    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)[0].strip(" .:-|")
     if KV_NAMES.match(head):
         return _measurement(head, None, None, "", None, "cannot_determine", page, line, why="value characters unclear on the document")
     if re.match(r"^(?:\d+\)|\d+\.|rx\b|tab\b|cap\b)", line, re.I):
         return None
-    return _unclear_row(line, page) if (match_test(head) or _rule_test_id(head, None)) else None
+    return _unclear_row(line, page)  # known test, or a row with a standard unit and a printed range (see _unclear_row)
 
 
 def qualitative(pages: list[str]) -> list[dict]:
