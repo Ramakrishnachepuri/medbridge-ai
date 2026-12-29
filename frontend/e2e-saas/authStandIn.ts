@@ -23,6 +23,9 @@ interface Acct {
   workspaces: string[];
   memberships: M[];
   notice: boolean;
+  /** P3 (opt roles): the account's own doctor and clinic drafts and applications (GET /onboarding). */
+  drafts?: Record<string, { details: unknown; updated_at: string }>;
+  apps?: { id: string; kind: string; status: string; submitted_at: string; decided_at: null; role: null; doctor_status: null; membership: boolean; invitation_waiting: boolean }[];
 }
 const ROLE: Record<Exclude<Kind, "applicant">, { workspaces: string[]; memberships: M[]; staff: boolean }> = {
   patient: { workspaces: ["patient"], memberships: [plat("patient")], staff: false },
@@ -55,7 +58,7 @@ const FAKE_WIDGET = `(() => {
   };
 })();`;
 
-export async function api(page: Page, opt: { googleEmail?: string; optionsDown?: number; options?: Record<string, unknown> } = {}) {
+export async function api(page: Page, opt: { googleEmail?: string; optionsDown?: number; options?: Record<string, unknown>; roles?: boolean } = {}) {
   const S = {
     now: Date.UTC(2026, 11, 28, 20, 0),
     accounts: new Map<string, Acct>(),
@@ -245,6 +248,13 @@ export async function api(page: Page, opt: { googleEmail?: string; optionsDown?:
     if (path === "/me/invitations") return json(200, { items: [] });
     if (path === "/onboarding" && a.kind === "applicant") return json(200, { email: a.email, mfa_enrolled: false, drafts: {}, applications: [] });
     if (/^\/onboarding\/(doctor|clinic)\/documents$/.test(path) && a.kind === "applicant") return json(200, { items: [] });
+    // P3 (opt roles): an account that already has a role keeps its own doctor and clinic applications (onboarding.py)
+    if (opt.roles && a.kind !== "applicant") {
+      if (path === "/onboarding" && req.method() === "GET") return json(200, { email: a.email, mfa_enrolled: false, drafts: a.drafts ?? {}, applications: a.apps ?? [] });
+      const kind = /^\/onboarding\/(doctor|clinic)$/.exec(path)?.[1];
+      if (kind && req.method() === "PUT") return ((a.drafts ??= {})[kind] = { details: body?.details ?? {}, updated_at: new Date(S.now).toISOString() }), json(200, { ok: true, kind });
+      if (/^\/onboarding\/(doctor|clinic)\/documents$/.test(path)) return json(200, { items: [] });
+    }
     if (path === "/workspaces/admin" && a.kind === "platform admin") return json(200, { workspace: "admin", tenant_id: PLATFORM, roles: ["platform_admin"], appointments: [], member_count: 1 });
     if (path === "/admin/overview" && a.kind === "platform admin")
       return json(200, { tenant: { id: PLATFORM, name: "MedBridge", kind: "platform", status: "active", is_synthetic: false, parent_name: null }, roles: ["platform_admin"], platform: true, members: 1, open_invites: 0, clinics: 0, doctors: {}, appointments_today: 0, checked_in_today: 0, no_show_today: null, open_today: null, break_glass_waiting: 0, break_glass_to_review: 0, tenants: 1 });
