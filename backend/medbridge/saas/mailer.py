@@ -14,6 +14,10 @@ slip a health detail in. Sender name: "MedBridge".
 * none: nothing is sent; a feature that needs email is off (flags.py refuses registration without one).
 
 Outside prod only synthetic addresses (@example.test) are accepted, like every other adapter.
+
+F0 (2026-12-28): the provider-specific delivery (the Resend HTTP call and its error mapping, the capture store) is
+behind the MessageSender interface in providers/email_sender.py, with identical behaviour; templates, budgets,
+refunds, audit rows and the shared client stay here.
 """
 
 from __future__ import annotations
@@ -22,14 +26,13 @@ import logging
 import os
 import re
 import threading
-import time
-import uuid
 from dataclasses import dataclass, field
 
 import httpx
 
 from .db import tx
 from .flags import Flags
+from .providers.email_sender import CaptureSender, EmailUnavailable, ResendSender
 
 log = logging.getLogger("medbridge.saas.mailer")
 RESEND_URL = "https://api.resend.com/emails"
@@ -399,13 +402,6 @@ AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATE
 EXTRA_HEADERS = frozenset({"List-Unsubscribe", "List-Unsubscribe-Post"})
 
 
-class EmailUnavailable(RuntimeError):
-    def __init__(self, code: str, detail: str = ""):
-        super().__init__(code)
-        self.code = code
-        self.detail = detail or code  # e.g. "timeout" for an email_failed that timed out (audit only)
-
-
 def render(template: str, params: dict) -> tuple[str, str]:
     if template not in TEMPLATES:
         raise EmailUnavailable("unknown_template")
@@ -588,11 +584,7 @@ class Mailer:
             raise EmailUnavailable("bad_headers")
         day = self._take_quota(priority)
         if self.flags.email_sender == "capture":
-            mid = "cap_" + uuid.uuid4().hex[:16]
-            with self._lock:
-                self.captured.append({"id": mid, "to": to, "template": template, "subject": subject, "text": text, "params": dict(params), "headers": headers, "at": time.time()})
-                del self.captured[:-300]
-            return mid
+            return CaptureSender(self.captured, self._lock).capture(to, template, subject, text, params, headers)
         try:
             return self._resend(to, subject, text, headers)
         except EmailUnavailable as e:
@@ -616,31 +608,12 @@ class Mailer:
             return c
 
     def _resend(self, to: str, subject: str, text: str, headers: dict | None = None) -> str:
+        """The Resend sender (providers/email_sender.py) over this process's shared client; the key is read at send
+        time and never logged."""
         key = os.environ.get("RESEND_API_KEY", "").strip()
         if not key:
             raise EmailUnavailable("email_off")
-        try:
-            r = self._client().post(
-                self.flags.resend_url or RESEND_URL,
-                headers={"Authorization": f"Bearer {key}", "Idempotency-Key": uuid.uuid4().hex, "User-Agent": "MedBridge"},
-                json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text, **({"headers": headers} if headers else {})},
-            )
-        except httpx.TimeoutException as e:
-            log.warning("resend send timed out: %s", e.__class__.__name__)  # never the key, never the address
-            raise EmailUnavailable("email_failed", "timeout") from None
-        except httpx.HTTPError as e:
-            log.warning("resend send failed: %s", e.__class__.__name__)  # never the key, never the address
-            raise EmailUnavailable("email_failed") from None
-        if r.status_code == 429:
-            log.warning("resend send refused: rate or daily limit")
-            raise EmailUnavailable("email_busy", "resend_429")
-        if r.status_code >= 300:
-            log.warning("resend send refused: status %s", r.status_code)
-            raise EmailUnavailable("email_failed", f"status_{r.status_code}")
-        try:
-            return str(r.json().get("id") or "")[:100] or "resend"
-        except ValueError:
-            return "resend"
+        return ResendSender().deliver(self._client(), self.flags.resend_url or RESEND_URL, self.flags.email_from, to, subject, text, headers, key)
 
     def latest(self, to: str) -> dict | None:
         with self._lock:

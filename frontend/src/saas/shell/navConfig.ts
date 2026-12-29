@@ -68,6 +68,9 @@ export const NAV_DEFS: Readonly<Record<ShellWs, readonly NavDef[]>> = Object.fre
   ],
   platform_admin: [
     { id: "home", icon: "dashboard" },
+    // P4.1 (owner decision 6, recommended option): Accounts and Applications are their own items
+    { id: "accounts", icon: "idCard", roles: [PADMIN] },
+    { id: "applications", icon: "note", roles: [PADMIN] },
     { id: "doctors", icon: "shield" },
     { id: "organisations", icon: "building", roles: [PADMIN] },
     { id: "breakglass", icon: "alert", roles: [PADMIN] },
@@ -144,7 +147,9 @@ export const NAV_LEVEL1: Readonly<Record<ShellWs, readonly Level1Def[]>> = Objec
   family: ["people", "visits", "updates", "profile"],
   doctor: ["today", { id: "schedule", icon: "calendar", children: ["appointments", "consultations", "scribe"] }, { id: "charts", icon: "users", children: ["patients", "followups", "documents"] }, "notes", "prescriptions"],
   clinic_admin: ["home", "appointments", { id: "team", icon: "users", children: ["doctors", "members"] }, "schedules", { id: "settings", icon: "settings", children: ["clinics", "billing", "analytics", "audit"] }],
-  platform_admin: ["home", "organisations", "doctors", "breakglass", { id: "settings", icon: "settings", children: ["flags", "members", "audit"] }],
+  // P4.1: Directory holds Accounts, Applications, Organisations and Doctor checks (each its own page and test id),
+  // so the platform admin still has five or fewer level-1 items (O8)
+  platform_admin: ["home", { id: "directory", icon: "users", children: ["accounts", "applications", "organisations", "doctors"] }, "breakglass", { id: "settings", icon: "settings", children: ["flags", "members", "audit"] }],
 });
 
 /** A level-1 menu item: one tab, or a group of tabs shown with a level-2 switch on the page. */

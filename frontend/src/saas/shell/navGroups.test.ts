@@ -32,9 +32,15 @@ describe("two-level navigation", () => {
   });
   it("O8: the platform admin has five items and the Activity log sits in Settings with flags and the team", () => {
     const e = groupNav("platform_admin", navFor("platform_admin", ["platform_admin"]));
-    expect(e.map((x) => x.id)).toEqual(["home", "organisations", "doctors", "breakglass", "settings"]);
-    expect(e[4].label).toBe("Settings");
-    expect(e[4].children!.map((c) => c.id)).toEqual(["flags", "members", "audit"]);
+    // P4.1: Directory holds Accounts, Applications, Organisations and Doctor checks, still five items (O8)
+    expect(e.map((x) => x.id)).toEqual(["home", "directory", "breakglass", "settings"]);
+    expect(e[1].label).toBe("Directory");
+    expect(e[1].children!.map((c) => c.id)).toEqual(["accounts", "applications", "organisations", "doctors"]);
+    expect(entryOf(e, "applications")!.id).toBe("directory");
+    expect(entryOf(e, "doctors")!.id).toBe("directory");
+    expect(e.length).toBeLessThanOrEqual(5);
+    expect(e[3].label).toBe("Settings");
+    expect(e[3].children!.map((c) => c.id)).toEqual(["flags", "members", "audit"]);
     expect(entryOf(e, "audit")!.id).toBe("settings");
   });
   it("an auditor of the platform sees the Activity log directly (one tab in Settings needs no switch)", () => {

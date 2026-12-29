@@ -1062,6 +1062,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     pilot.register(app, pilot.Helpers(s=s, flags=flags, provider=provider, principal=principal, context=context, require_mfa=require_mfa, step_up=step_up))
 
+    # ---------------- P4.1: Platform Admin dashboards (lists, registration switch, provider status) ----------------
+    from . import platform_admin
+
+    platform_admin.register(app, platform_admin.Helpers(s=s, flags=flags, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):

@@ -4,6 +4,7 @@ import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
 import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRow } from "./Applications";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
+import type { PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -55,6 +56,16 @@ export class HttpAdmin implements AdminApi {
       return { items: r.items, open_pilot: r.open_pilot, email: r.email ?? null };
     },
     pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
+  };
+  // P4.1: Platform Admin lists (server-side search, status, sort, paging), registration switch, provider status
+  readonly platform: PlatformAdminApi = {
+    list: (t, kind, p) => {
+      const q = new URLSearchParams({ status: p.status, q: p.q, sort: p.sort, limit: String(p.limit ?? 25), ...(p.cursor ? { cursor: p.cursor } : {}) });
+      return this.h.request<PlatformListResult>("GET", `/admin/platform/lists/${e(kind)}?${q.toString()}`, undefined, t);
+    },
+    registration: (t) => this.h.request<RegistrationView>("GET", "/admin/platform/registration", undefined, t),
+    setRegistration: (t, on, reason) => this.h.request<RegistrationView>("PUT", "/admin/platform/registration", { on, reason }, t),
+    providers: (t) => this.h.request<ProviderStatusView>("GET", "/admin/platform/providers", undefined, t),
   };
   stepUpHint() {
     return null;

@@ -9,6 +9,11 @@ Code: `backend/medbridge/saas/integrations/` (one module per kind), `backend/med
 `db/migrations/0015_integration_outbox.sql`. Contract tests: `backend/tests_saas/test_integrations.py`
 (no network, no database) and `backend/tests_saas/test_integrations_api.py` (PostgreSQL 16).
 
+F0 (2026-12-28): the twelve platform services (AI models, OCR, speech, database, document storage, email and OTP,
+authentication, hosting, rate limiting, monitoring, backup, payments) plus malware scanning and drug knowledge now
+sit in the provider registry v2 with a gateway, contract suites, and activation and rollback sheets:
+[PROVIDERS-F0.md](PROVIDERS-F0.md). The kinds below are unchanged.
+
 ## 1. Rules that hold for every adapter
 
 | Rule | What happens |
