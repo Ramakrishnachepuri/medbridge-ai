@@ -29,6 +29,8 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
   const [rows, setRows] = useState<PlatformRow[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // a server without the P4.1 routes answers 404: the list is not drawn (the page below it stays)
+  const [gone, setGone] = useState(false);
   const seq = useRef(0);
   // the search goes to the server 300 ms after typing stops, and only with 2 or more characters
   useEffect(() => {
@@ -47,7 +49,9 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
         setRes(r);
         setRows((old) => (cursor ? [...old, ...r.items] : r.items));
       } catch (e) {
-        if (n === seq.current) setErr(errText(e));
+        if (n !== seq.current) return;
+        if (e instanceof ApiError && e.status === 404) setGone(true);
+        else setErr(errText(e));
       } finally {
         if (n === seq.current) setBusy(false);
       }
@@ -57,6 +61,7 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
   useEffect(() => {
     void load();
   }, [load]);
+  if (gone) return null;
   const chips = Object.entries(P41.chips[kind]).map(([id, label]) => ({ id, label: `${label}${res && id !== "all" ? ` ${res.counts[id] ?? 0}` : ""}`, testId: `p41-${kind}-chip-${id}` }));
   return (
     <section className={`${CARD} grid gap-3 p-4`} data-testid={testId} aria-label={title}>

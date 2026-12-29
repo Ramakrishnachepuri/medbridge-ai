@@ -167,6 +167,12 @@ describe("P4.1 PlatformListView", () => {
     expect(q("p41-doctors-error")!.textContent).toBe("Only platform admins can see this.");
     expect(all("p41-doctors-row")).toHaveLength(0);
   });
+  it("a server without the P4.1 routes (404) draws no list and no error", async () => {
+    const api: PlatformAdminApi = { list: async () => Promise.reject(new ApiError(404, "not_found", "not found")) };
+    await mount(createElement(PlatformListView, { api, t: "p1", kind: "clinics", title: "All organisations", testId: "p41-clinics" }));
+    expect(q("p41-clinics")).toBeNull();
+    expect(el!.querySelector("[role=alert]")).toBeNull();
+  });
 });
 
 const REG: RegistrationView = {
