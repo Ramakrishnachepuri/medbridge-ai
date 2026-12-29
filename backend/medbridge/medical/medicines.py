@@ -344,7 +344,7 @@ def _kind(lines: list[str]) -> tuple[str, bool]:
     return "unknown", hand
 
 
-def _rx_item(line: str, page: int, sources: list) -> Item:
+def _rx_item(line: str, page: int, sources: list, source_line: str | None = None) -> Item:
     m = NUMBERED.match(line)
     no = int(m.group(1)) if m and m.group(1) else None
     body = line[m.end() :] if m else line
@@ -377,7 +377,7 @@ def _rx_item(line: str, page: int, sources: list) -> Item:
         for k in ("strength", "frequency", "food", "duration"):
             if f[k].status == "missing":
                 f[k] = Field(None, "uncertain", "~~~", "part of this line could not be read")
-    return Item(no, line, page, f)
+    return Item(no, source_line or line, page, f)
 
 
 def _read_prescription(pages: list[str], sources: list) -> tuple[list[Item], list[str], int]:
@@ -394,9 +394,18 @@ def _read_prescription(pages: list[str], sources: list) -> tuple[list[Item], lis
                 items.append(_rx_item(s, pno, sources))
             elif re.match(r"^\s*(tab|cap|inh|syp|inj)[.,]?\s", s, re.I):
                 items.append(_rx_item(s, pno, sources))
+            elif m := re.match(r"^\s*(\S{1,3})\s+(?=(?:tab|cap|inh|syp|inj)[.,]?\s)", s, re.I):
+                # a damaged line number or Rx mark before the form: the line is still a medicine line,
+                # its number is unknown (so the line-number check warns)
+                items.append(_rx_item(s[m.end() :], pno, sources, source_line=s))
+                items[-1].line_no = -1
+    numbered = any(it.line_no not in (None, -1) for it in items)
     nos = [it.line_no for it in items if it.line_no is not None]
-    if nos and (nos[0] != 1 or any(b - a != 1 for a, b in zip(nos, nos[1:], strict=False))):
-        warns.append("line_numbers_skip")  # a numbered line may be missing
+    if numbered and (nos[0] != 1 or any(b - a != 1 for a, b in zip(nos, nos[1:], strict=False))):
+        warns.append("line_numbers_skip")  # a numbered line may be missing, or its number could not be read
+    for it in items:
+        if it.line_no == -1:
+            it.line_no = None
     return items, warns, ignored
 
 
