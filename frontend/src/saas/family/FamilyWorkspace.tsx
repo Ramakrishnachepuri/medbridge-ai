@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BackHeader, Button, Chip, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, SectionHeader, Sheet, Tag } from "../ds";
 import { DsIcon } from "../ds";
+import { LargeTextSwitch } from "../shell/largeText";
 import { BookingsView, RecordsView } from "../patient/PatientWorkspace";
 import { useAction, useLoad } from "../patient/hooks";
 import { istText, localText } from "../patient/logic";
@@ -270,6 +271,7 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
           {langs.map(([id, label]) => <Chip key={id} lang={id} on={lang === id} onClick={() => onLang(id)} testId={`fam-lang-${id}`}>{label}</Chip>)}
         </div>
       </section>
+      <LargeTextSwitch lang={lang} testId="fam-large-text" />
       <section aria-labelledby="fam-dev-h" className="grid gap-2">
         <SectionHeader id="fam-dev-h" title={ft(lang, "devices")} />
         <p className="m-0 text-[14px] text-[#5f6166]">{ft(lang, "devicesLine")}</p>
