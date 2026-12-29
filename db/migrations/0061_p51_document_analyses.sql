@@ -165,5 +165,6 @@ REVOKE ALL ON FUNCTION doc_analysis_document(UUID, BOOLEAN), doc_analysis_start(
   doc_analyses_for_document(UUID), doc_analysis_confirm(UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION doc_analysis_start(UUID, UUID, TEXT, TEXT, TEXT), doc_analysis_finish(UUID, TEXT, TEXT, JSONB, BYTEA),
   doc_analysis_get(UUID), doc_analyses_for_document(UUID), doc_analysis_confirm(UUID) TO mb_app;
+GRANT EXECUTE ON FUNCTION doc_analysis_row(document_analyses, BOOLEAN) TO mb_definer;  -- called inside the definer functions
 
 SELECT mb_meta.apply_definer_exemptions();
