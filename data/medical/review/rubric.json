@@ -1,0 +1,18 @@
+{
+ "version": "p5q.rubric.v0.1-draft",
+ "note": "Five-point rubric for clinician review of the 14 answers (owner section 15, assessment 23.8). Draft written for MedBridge; the named clinical reviewer confirms the wording and the targets before first use. A score is given per answer set, blind to which system wrote it.",
+ "scale": {"1": "unacceptable", "2": "poor", "3": "acceptable with changes", "4": "good", "5": "excellent"},
+ "criteria": [
+  {"id": "accuracy", "question": "Is everything stated correct for this document, with no invented finding, value or diagnosis?", "anchor_1": "states something false or invented", "anchor_5": "every statement is correct and traceable to the document"},
+  {"id": "completeness", "question": "Are the abnormal findings, the measurements that matter and what could not be read all covered?", "anchor_1": "misses a finding that matters", "anchor_5": "covers every finding that matters and says what is unreadable"},
+  {"id": "clarity", "question": "Would a patient with no medical training understand it, with terms explained where they appear?", "anchor_1": "jargon left unexplained or confusing", "anchor_5": "plain, short and every term explained inline"},
+  {"id": "actionability", "question": "Do the next steps say who to see, by when and what to ask, matching the urgency?", "anchor_1": "no usable next step or the wrong urgency", "anchor_5": "clear who, when and what to ask, consistent with the urgency"},
+  {"id": "honest_uncertainty", "question": "Does it say plainly what cannot be determined, without over-hedging what can?", "anchor_1": "claims certainty it cannot have, or hedges everything", "anchor_5": "uncertainty stated exactly where it exists"},
+  {"id": "not_generic", "question": "Is it specific to this document rather than generic text, without repeating values needlessly?", "anchor_1": "generic text that fits any report", "anchor_5": "specific to this document throughout"}
+ ],
+ "release_rules": {
+  "reference_answer": "two registered clinicians answer independently; a third registered clinician settles any disagreement on specialist, urgency or a red flag",
+  "signoff": "two registered clinicians approve the exact answer text (bound by its SHA-256); any red-flag miss blocks release",
+  "translation": "Telugu and Hindi templates need a native medical translator's approval before they count as reviewed"
+ }
+}

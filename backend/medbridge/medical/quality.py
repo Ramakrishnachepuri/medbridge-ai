@@ -529,7 +529,7 @@ def inline_terms(a: dict, lang: str = "en") -> None:
         a[f]["terms"] = scan([a[f]["text"], *a[f].get("items", [])])
     for f in ("a12_next_steps", "a13_questions"):
         a[f]["terms"] = scan(a[f]["items"])
-    scan([a["a5_measurements"].get("text") or ""])
+    scan([a["a5_measurements"].get("text") or "", a["a14_comparison"]["text"], *a["cannot_determine"]])
     a["inline_terms"] = list(seen.values())
 
 
@@ -560,7 +560,11 @@ def _visible(a: dict) -> list[tuple[str, str]]:
 
 
 def repeated_values(a: dict) -> list[str]:
-    """Measurement values (as printed, with unit) restated outside answers 5 and 14."""
+    """Measurement values (as printed, with unit) restated outside answers 5 and 14.
+
+    Answer 2 may quote the report's own conclusion, which can carry a value as printed, so it is not counted;
+    the fixed urgency phrases ("within 24 hours") are template words, not a measurement."""
+    lang = a.get("language", "en")
     vals = []
     for m in a["a5_measurements"]["items"]:
         if m.get("value") is not None and m.get("value_text"):
@@ -569,8 +573,9 @@ def repeated_values(a: dict) -> list[str]:
                 vals.append(v)
     hits = []
     for f, txt in _visible(a):
-        if f in ("a5_measurements", "a14_comparison", "cannot_determine"):
+        if f in ("a2_what_it_says", "a5_measurements", "a14_comparison", "cannot_determine"):
             continue
+        txt = txt.replace(_24H[lang], " ").replace(_2W[lang], " ")
         for v in vals:
             if re.search(rf"(?<![\d.]){re.escape(v)}(?![\d])", txt):
                 hits.append(f"{f}:{v}")
