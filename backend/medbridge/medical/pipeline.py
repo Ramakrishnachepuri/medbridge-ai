@@ -147,7 +147,8 @@ def _norm_line(s: str) -> str:
 
     from ..reports.parse import normalise_text
 
-    return re.sub(r"\s+", " ", normalise_text(s)).strip()
+    # table cell separators are layout, not content: an empty last cell ("... | 150 - 410 |") must still match (P5.T D-P5T-1)
+    return re.sub(r"\s+", " ", normalise_text(s).replace("|", " ")).strip()
 
 
 def _check(answers: dict, tri, source_text: str, comp: Composition | None) -> list[str]:
