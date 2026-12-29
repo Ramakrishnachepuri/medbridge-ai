@@ -184,6 +184,12 @@ export class HttpClient implements SaasClient {
     return this.call<T>(method, path, body, tenantId ? { "X-MB-Tenant": tenantId } : {});
   }
 
+  /** P5.L records library: a JSON call with extra headers (X-MB-Query, Idempotency-Key) and no tenant; the same
+   *  silent refresh and "Confirm it is you" step as every other call. */
+  requestWith<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+    return this.call<T>(method, path, body, headers);
+  }
+
   /** M4 admin adapter: extra headers (Idempotency-Key). */
   send<T>(method: string, path: string, body: unknown, tenantId: string, headers: Record<string, string>): Promise<T> {
     return this.call<T>(method, path, body, { "X-MB-Tenant": tenantId, ...headers });
@@ -204,13 +210,14 @@ export class HttpClient implements SaasClient {
    *  CI #259 (2026-12-23, iPhone 13 / WebKit): a Blob body is streamed from the file by WebKit and reached the
    *  request with no bytes in view; the file is now read into memory first (at most 2 MB, checked on the page) and
    *  those exact bytes are sent, the same on every browser and again on the one retry after a refresh. A file that
-   *  can no longer be read (moved, or an iOS picker copy gone) fails here, before any request. */
-  async upload<T>(path: string, file: Blob, contentType: string, retried = false, bytes?: ArrayBuffer): Promise<T> {
+   *  can no longer be read (moved, or an iOS picker copy gone) fails here, before any request.
+   *  P5.L: ``extra`` headers (X-MB-Meta, Idempotency-Key) go with the file and again on the one retry. */
+  async upload<T>(path: string, file: Blob, contentType: string, retried = false, bytes?: ArrayBuffer, extra: Record<string, string> = {}): Promise<T> {
     const body = bytes ?? (await file.arrayBuffer());
-    const h: Record<string, string> = { "Content-Type": contentType };
+    const h: Record<string, string> = { ...extra, "Content-Type": contentType };
     if (this.tokens) h.Authorization = `Bearer ${this.tokens.access_token}`;
     const r = await safeFetch(`${this.base}/api/v2${path}`, { method: "POST", headers: h, body, credentials: "omit" });
-    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.upload<T>(path, file, contentType, true, body);
+    if (r.status === 401 && !retried && this.tokens && (await this.refresh())) return this.upload<T>(path, file, contentType, true, body, extra);
     const json = await readJson(r);
     const bad = answerError(r, json);
     if (bad) throw bad;

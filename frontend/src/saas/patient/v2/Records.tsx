@@ -4,6 +4,8 @@
 // (p-notes). Upload report (p-upload, p-upload-review, p-upload-duplicate) opens from Reports and from Home;
 // on a computer it offers the camera where the browser has one and the file picker always (O4). The parts
 // are the restored features (M9) unchanged: reading on the device, checking every value, the database rules.
+// P5.L: a seventh row, My Health Records library, only on the HTTP client (api.library) and only when the server
+// serves it (GET /patient/{pid}/storage answers; 404 while SAAS_FLAG_RECORDS_LIBRARY is off). The demo keeps six.
 import { useContext, useState } from "react";
 import { Button, EmptyState, Row, Rows } from "../../ds";
 import { PatientCare } from "../../clinical/PatientCare";
@@ -17,21 +19,27 @@ import { ReportsPanel } from "../reports/ReportsPanel";
 import { RestoreCtx } from "../restoreParts";
 import type { PatientApi, PatientTab, Records } from "../types";
 import { VisitPrepSection } from "../VisitPrepSection";
+import { RecordsLibrary } from "../../records/Library";
+import { useLibraryServed } from "../../records/served";
+import { canOf } from "../../records/logic";
+import { rt } from "../../records/text";
 import { vt } from "./text";
 import { H2, Screen } from "./ui";
 import { useStack } from "./useStack";
 
 /** Screen ids keep the Phase 1 sub-tab ids (rec-tab-<id>), so Home and every link open the same place. */
-export type RecScreen = "list" | "reports" | "upload" | "trend" | "medicines" | "passport" | "visit" | "care";
-const SUBS: readonly RecScreen[] = ["reports", "upload", "trend", "medicines", "passport", "visit", "care"];
+export type RecScreen = "list" | "reports" | "upload" | "trend" | "medicines" | "passport" | "visit" | "care" | "library";
+const SUBS: readonly RecScreen[] = ["reports", "upload", "trend", "medicines", "passport", "visit", "care", "library"];
+
 
 export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, onNav, focusRx }: { api: PatientApi; clinical?: ClinicalApi; tenant: string; pid: string; name: string; lang: Lang; initial?: string; onNav: (t: PatientTab, sub?: string) => void; focusRx?: string }) {
-  const want = SUBS.includes(initial as RecScreen) && (clinical || initial !== "passport") ? (initial as RecScreen) : null;
+  const want = SUBS.includes(initial as RecScreen) && (clinical || initial !== "passport") && (api.library || initial !== "library") ? (initial as RecScreen) : null;
   // Upload from Home opens over Reports, so Back goes to the list of reports
   const nav = useStack<RecScreen>(want === "upload" ? ["list", "reports", "upload"] : want ? ["list", want] : ["list"]);
   const [flash, setFlash] = useState<{ msg: string; n: number } | null>(null);
   const [rec, err, reload] = useLoad<Records>(() => api.records(pid), [api, pid]);
   const restore = useContext(RestoreCtx);
+  const served = useLibraryServed(api, pid);
   const s = nav.top;
   const back = nav.back;
   const sub = (id: RecScreen, title: string, body: React.ReactNode, action?: React.ReactNode) => (
@@ -49,6 +57,7 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
       ["visit", "clip", vt(lang, "rPrep"), vt(lang, "rPrepSub")],
       // always offered: the signed prescriptions are listed here even where the care plan part is not served
       ["care", "note", vt(lang, "rNotes"), vt(lang, "rNotesSub")],
+      ...(served ? [["library", "folderheart", rt(lang, "rowTitle"), rt(lang, "rowSub")] as [RecScreen, "folderheart", string, string]] : []),
     ];
     return (
       <Screen title={vt(lang, "recordsTitle")} lang={lang} testId="pa-records-hub" tab="records">
@@ -85,6 +94,18 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
           <ReportsPanel api={api} pid={pid} lang={lang} reports={rec!.reports ?? []} canEdit onChanged={reload} part="upload" onSaved={(msg) => (setFlash((f) => ({ msg, n: (f?.n ?? 0) + 1 })), nav.reset(["list", "reports"]))} />
         </div>
       ),
+    );
+  if (s === "library" && api.library)
+    return sub(
+      "library",
+      rt(lang, "title"),
+      <RecordsLibrary
+        api={api.library}
+        pid={pid}
+        lang={lang}
+        can={canOf(rec?.relation === "family" ? "family" : "owner", rec?.my_scopes ?? [])}
+        directory={async () => (await api.directory()).items}
+      />,
     );
   if (s === "trend") return sub("trend", vt(lang, "rTrend"), loading ?? <ReportsPanel api={api} pid={pid} lang={lang} reports={rec!.reports ?? []} canEdit={false} onChanged={reload} part="trend" />);
   if (s === "medicines") return sub("medicines", vt(lang, "rMeds"), <div className="max-w-[760px]"><MedicinesSlot pid={pid} lang={lang} /></div>);

@@ -80,7 +80,29 @@ export const REC = Object.freeze({
   previous: ["Earlier files of this kind", "ఈ రకమైన పాత ఫైళ్లు", "इसी तरह की पुरानी फ़ाइलें"],
   loading: ["Loading", "లోడ్ అవుతోంది", "लोड हो रहा है"],
   library: ["Library", "లైబ్రరీ", "लाइब्रेरी"],
-});
+  pagesTitle: ["Several pages as one PDF", "చాలా పేజీలను ఒకే PDFగా", "कई पन्ने एक PDF में"],
+  pagesHint: ["Take or pick a JPG photo of each page, in order. They are joined into one PDF on this device.", "ప్రతి పేజీ JPG ఫోటోను వరుసగా తీయండి లేదా ఎంచుకోండి. ఈ పరికరంలోనే అవి ఒకే PDFగా కలుస్తాయి.", "हर पन्ने की JPG फ़ोटो क्रम से लें या चुनें। इसी डिवाइस पर ये एक PDF में जुड़ जाती हैं।"],
+  addPage: ["Add a page", "పేజీ జోడించండి", "पन्ना जोड़ें"],
+  pageN: ["Page {n}", "పేజీ {n}", "पन्ना {n}"],
+  removePage: ["Remove page {n}", "పేజీ {n} తీసివేయండి", "पन्ना {n} हटाएँ"],
+  makePdf: ["Save {n} pages as one PDF", "{n} పేజీలను ఒకే PDFగా సేవ్ చేయండి", "{n} पन्ने एक PDF में सेव करें"],
+  pagesJpegOnly: ["Each page must be a JPG photo.", "ప్రతి పేజీ JPG ఫోటో అయి ఉండాలి.", "हर पन्ना JPG फ़ोटो होना चाहिए।"],
+  pagesMax: ["Up to {n} pages in one PDF.", "ఒక PDFలో {n} పేజీల వరకు.", "एक PDF में {n} पन्ने तक।"],
+  full: ["The storage for this person is full. Please remove a file you no longer need first.", "ఈ వ్యక్తి నిల్వ నిండిపోయింది. ముందుగా అవసరం లేని ఫైల్‌ను తీసివేయండి.", "इस व्यक्ति की जगह भर गई है। पहले कोई ऐसी फ़ाइल हटाएँ जिसकी ज़रूरत नहीं।"],
+  paused: ["New uploads are paused for a while. Your saved records can still be opened.", "కొత్తగా జోడించడం కొంతసేపు ఆపాం. సేవ్ చేసిన రికార్డులు తెరవవచ్చు.", "नई फ़ाइलें जोड़ना कुछ देर के लिए रुका है। सेव रिकॉर्ड खुल सकते हैं।"],
+  busy: ["You have added many files in the last hour. Please try again a little later.", "గత గంటలో చాలా ఫైళ్లు జోడించారు. కొంచెం తర్వాత మళ్లీ ప్రయత్నించండి.", "पिछले एक घंटे में आपने बहुत फ़ाइलें जोड़ीं। थोड़ी देर बाद फिर कोशिश करें।"],
+  badType: ["Please add a PDF, JPG or PNG file.", "PDF, JPG లేదా PNG ఫైల్ జోడించండి.", "PDF, JPG या PNG फ़ाइल जोड़ें।"],
+  select: ["Choose files", "ఫైళ్లు ఎంచుకోండి", "फ़ाइलें चुनें"],
+  chosen: ["{n} chosen", "{n} ఎంచుకున్నారు", "{n} चुनी गईं"],
+  cancel: ["Cancel", "రద్దు చేయండి", "रद्द करें"],
+  close: ["Close", "మూసివేయండి", "बंद करें"],
+  noDoctors: ["No verified doctor to share with yet.", "పంచుకోవడానికి ధృవీకరించిన డాక్టర్ ఇంకా లేరు.", "साझा करने के लिए अभी कोई सत्यापित डॉक्टर नहीं है।"],
+  binEmpty: ["The bin is empty.", "బిన్ ఖాళీగా ఉంది.", "बिन ख़ाली है।"],
+  tlEmpty: ["Nothing to show yet.", "ఇంకా చూపడానికి ఏమీ లేదు.", "अभी दिखाने के लिए कुछ नहीं है।"],
+  renameFolder: ["Rename folder", "ఫోల్డర్ పేరు మార్చండి", "फ़ोल्डर का नाम बदलें"],
+  editDetails: ["Edit details", "వివరాలు మార్చండి", "विवरण बदलें"],
+  inBinUntil: ["In the bin until {when}", "{when} వరకు బిన్‌లో", "{when} तक बिन में"],
+} satisfies Record<string, T3>);
 
 export const FOLDER_NAMES: Readonly<Record<string, T3>> = Object.freeze({
   medical_reports: ["Medical reports", "వైద్య రిపోర్టులు", "मेडिकल रिपोर्ट"],
@@ -96,7 +118,7 @@ export const FOLDER_NAMES: Readonly<Record<string, T3>> = Object.freeze({
 export type RecKey = keyof typeof REC;
 
 export function rt(lang: Lang, k: RecKey, vars: Record<string, string | number> = {}): string {
-  return pick(REC[k] as T3, lang).replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? String(vars[n]) : m));
+  return pick(REC[k], lang).replace(/\{(\w+)\}/g, (m, n: string) => (n in vars ? String(vars[n]) : m));
 }
 
 export function folderName(lang: Lang, f: { kind: string; system_key: string | null; name: string }): string {

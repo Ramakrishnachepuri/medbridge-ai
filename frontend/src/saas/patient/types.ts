@@ -1,6 +1,7 @@
 // M5 Patient and Family workspace: one interface, two adapters. HttpPatient talks to the FastAPI routes
 // (backend/medbridge/saas/patient.py); PglitePatient (demo only) calls the same pt_* / fam_* database
 // functions inside PGlite. The database functions decide who may see or do what.
+import type { RecordsApi } from "../records/api";
 
 export type Lang = "en" | "te" | "hi";
 
@@ -310,6 +311,9 @@ export interface RxEmailPref {
 }
 export interface PatientApi {
   readonly offline: boolean;
+  /** P5.L My Health Records library (records.py, flag SAAS_FLAG_RECORDS_LIBRARY): set only by the HTTP client; the
+   *  demo keeps its six Records rows. The screens show the library only when GET /patient/{pid}/storage answers. */
+  readonly library?: RecordsApi;
   /** M10 track RX (optional: the demo client does not serve it) */
   rxEmail?(pid: string): Promise<RxEmailPref>;
   setRxEmail?(pid: string, on: boolean, language: string): Promise<RxEmailPref>;
