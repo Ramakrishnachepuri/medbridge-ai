@@ -314,6 +314,19 @@ describe("P4.1 pages: where each part sits", () => {
     expect(q("applications")).not.toBeNull();
     expect(platform.list).toHaveBeenCalledWith("p1", "applications", expect.objectContaining({ status: "pending" }));
   });
+  it("moving from Applications to Organisations starts the Organisations list on Active (a fresh list, not the last page's state)", async () => {
+    const platform = lists();
+    // the existing Organisations page below the list reads its own organisations (none here)
+    const api = { platform, tenants: async () => [] } as unknown as AdminApi;
+    const props = { api, tenant: "p1", lang: "en" as const, roles: ["platform_admin"], overview: O };
+    await mount(createElement(AdminSection, { ...props, tab: "applications" }));
+    await act(async () => q("p41-applications-chip-all")!.click());
+    await act(async () => root!.render(createElement(AdminSection, { ...props, tab: "organisations" })));
+    await flush();
+    expect(platform.list).toHaveBeenLastCalledWith("p1", "clinics", expect.objectContaining({ status: "active" }));
+    expect(vi.mocked(platform.list).mock.calls.filter((c) => c[1] === "clinics").every((c) => c[2].status === "active")).toBe(true);
+    expect(q("p41-clinics-chip-active")!.getAttribute("aria-pressed")).toBe("true");
+  });
   it("Accounts page: the registration card and the accounts list, platform only", async () => {
     const platform: PlatformAdminApi = { ...lists(), registration: async () => REG, setRegistration: vi.fn() };
     const api = { platform, stepUp: vi.fn(), stepUpHint: () => null } as unknown as AdminApi;

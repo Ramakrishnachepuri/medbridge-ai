@@ -13,14 +13,14 @@ import { navLabels, openTab } from "./nav";
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
-async function startDemo(page: Page, persona: "padmin1" | "clinicadmin" | "auditor") {
+async function startDemo(page: Page, persona: "padmin1" | "clinicadmin") {
   await page.goto(DEMO);
   await page.getByTestId("start-demo").click();
   await page.goto(`${DEMO}#/w/admin`);
   await expect(page.getByTestId("ws-admin")).toBeVisible({ timeout: 45_000 });
-  if (persona !== "clinicadmin") {
+  if (persona === "padmin1") {
     await page.getByTestId("demo-persona").selectOption(persona);
-    await expect(page.getByTestId("ws-user")).toContainText(persona === "padmin1" ? /Platform admin 1/i : /Auditor/i, { timeout: 45_000 });
+    await expect(page.getByTestId("ws-user")).toContainText(/Platform admin 1/i, { timeout: 45_000 });
   }
   await expect(page.getByTestId("page-title")).toBeVisible({ timeout: 45_000 });
 }
@@ -90,7 +90,9 @@ test.describe("P4.1 Directory on the demo environment (adm_platform_list in PGli
     await startDemo(page, "clinicadmin");
     await expect(page.getByTestId("ws-nav").locator('[data-nav-children~="accounts"]')).toHaveCount(0);
     await expect(page.getByTestId("ws-nav-accounts")).toHaveCount(0);
-    await startDemo(page, "auditor");
+    // the same demo, another person: the auditor of the platform
+    await page.getByTestId("demo-persona").selectOption("auditor");
+    await expect(page.getByTestId("ws-user")).toContainText(/Auditor/i, { timeout: 45_000 });
     await expect.poll(() => navLabels(page)).toEqual(["Home", "Doctor checks", "Activity log"]);
     await expect(page.getByTestId("ws-nav-accounts")).toHaveCount(0);
     await expect(page.getByTestId("ws-nav-applications")).toHaveCount(0);
