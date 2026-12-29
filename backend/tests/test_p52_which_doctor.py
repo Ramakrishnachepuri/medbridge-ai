@@ -300,3 +300,24 @@ def test_vignette_agreement_with_build_team_labels_and_zero_red_flag_under_triag
     assert res["splits"]["dev"]["specialty_agreement_pct"] >= 95.0
     assert res["splits"]["dev"]["urgency_agreement_pct"] >= 95.0
     assert res["all"]["emergency_false_alarms"] <= 2
+
+
+# ---------------------------------------------------------------- warning-signs checklist (wording-independent red flags)
+def test_every_checklist_item_is_a_red_flag_and_routes_to_emergency_with_no_text():
+    kb = guidance.kb()
+    ids = {r["id"] for r in kb["red_flags"]}
+    assert len(kb["checklist"]) >= 12
+    for item in kb["checklist"]:
+        assert item["red_flag"] in ids and all(item["text"].get(lang) for lang in ("en", "te", "hi"))
+        c = recommend("", Context(warning_signs=(item["id"],), pregnant=True), "en")
+        assert c["status"] == "emergency" and item["red_flag"] in c["red_flags"], item["id"]
+    assert recommend("knee pain", Context(warning_signs=("bleeding",)))["status"] == "emergency"
+    assert recommend("knee pain", Context(warning_signs=("not_an_item",)))["status"] == "recommendation"
+
+
+def test_checklist_is_offered_in_three_languages_with_the_pregnancy_item_only_when_relevant():
+    for lang in ("en", "te", "hi"):
+        c = guidance.checklist(lang)
+        assert c["title"] and c["none"] and all(i["text"] for i in c["items"])
+        assert "pregnancy" not in {i["id"] for i in c["items"]} and "pregnancy" in {i["id"] for i in guidance.checklist(lang, pregnant=True)["items"]}
+        assert not any(DASHES.search(s) for s in _strings(c))

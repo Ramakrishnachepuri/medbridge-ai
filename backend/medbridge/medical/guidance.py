@@ -91,6 +91,14 @@ def label(code: str, lang: str = "en") -> str:
     return _t(s["label"], lang) if s else code.replace("_", " ")
 
 
+def checklist(lang: str = "en", pregnant: bool = False) -> dict:
+    """The warning-signs checklist, as taps, in ``lang`` (the pregnancy item only when pregnant may apply)."""
+    lang = lang if lang in LANGS else "en"
+    items = [{"id": c["id"], "text": _t(c["text"], lang)} for c in kb()["checklist"] if pregnant or c["id"] != "pregnancy"]
+    ct = kb()["checklist_text"]
+    return {"title": _t(ct["title"], lang), "none": _t(ct["none"], lang), "items": items}
+
+
 def directory_labels(code: str) -> list[str]:
     """Directory specialty names that count as this specialty (doctors' own specialty field)."""
     s = kb()["specialties"].get(code)
@@ -108,6 +116,7 @@ class Context:
     duration: str | None = None  # one of kb duration choices
     severity: str | None = None  # mild | moderate | severe
     data_class: str = "personal"
+    warning_signs: tuple[str, ...] = ()  # checklist ids the person ticked (kb "checklist")
 
 
 def clean_text(text: str | None) -> tuple[str, list[str]]:
@@ -248,6 +257,13 @@ def red_flags(text: str, ctx: Context) -> list[Hit]:
         if _positive(cl, rf["any"], t, red=True):
             hits.append(Hit("symptom_red_flag", rf["id"], rf["specialty"], rf["tier"], "emergency" if rf["tier"] == "emergency" else "high", rf["id"], rf["label"]))
             seen.add(rf["id"])
+    ticked = {c["id"]: c["red_flag"] for c in kb()["checklist"]}
+    for cid in ctx.warning_signs:
+        rid = ticked.get(cid)
+        if rid and rid not in seen:
+            rf = next(x for x in kb()["red_flags"] if x["id"] == rid)
+            hits.append(Hit("symptom_red_flag", rid, rf["specialty"], rf["tier"], "emergency" if rf["tier"] == "emergency" else "high", rid, rf["label"]))
+            seen.add(rid)
     sfy = safety_check(_masked(t)) if t else None
     if sfy and sfy.emergency:
         rid = SAFETY_TO_RF.get(sfy.emergency_reason or "", "rf_unconscious")
@@ -328,7 +344,7 @@ def recommend(text: str | None, ctx: Context | None = None, lang: str = "en", re
     ctx = ctx or Context()
     raw, notes = clean_text(text)
     ctx = _detect_context(raw, ctx)
-    reds = red_flags(raw, ctx) if raw else []
+    reds = red_flags(raw, ctx) if (raw or ctx.warning_signs) else []
     hits, days = symptom_hits(raw, ctx) if raw else ([], None)
     T = kb()["text"]
     why: list[str] = []

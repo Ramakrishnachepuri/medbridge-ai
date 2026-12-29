@@ -1051,8 +1051,8 @@
     "hi": "सीने में दर्द या दबाव"
    },
    "any": [
-    "\\bchest (?:pain|tightness|pressure|heaviness|discomfort)|\\b(?:pain|pressure|tightness|heaviness|crushing|squeezing|burning pain)\\b(?: \\S+){0,5} (?:in|on|of|behind|across) (?:the |my |his |her )?(?:middle of (?:my |the )?|centre of (?:my |the )?|center of (?:my |the )?)?(?:chest|breastbone|breast bone|sternum)|\\bcrushing (?:\\S+ ){0,3}chest|\\bchest (?:is )?(?:tight|painful)|\\bpain in (?:my |the |his |her )?chest|\\bheart attack|\\bchest (?:is )?(?:hurting|aching|tight)",
-    "ఛాతీ\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|ఛాతి\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|గుండె\\s*నొప్పి|सीने\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|छाती\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|seene me(?:in)? dard|chhati me(?:in)? dard"
+    "\\bchest (?:pain|tightness|pressure|heaviness|discomfort)|\\b(?:pain|pressure|tightness|tight|heaviness|heavy|discomfort|ache|crushing|squeezing|burning pain)\\b(?: \\S+){0,5} (?:in|on|of|behind|across) (?:the |my |his |her )?(?:middle of (?:my |the )?|centre of (?:my |the )?|center of (?:my |the )?)?(?:chest|breastbone|breast bone|sternum)|\\bcrushing (?:\\S+ ){0,3}chest|\\bchest (?:feels |is |gets )?(?:tight|painful|heavy)|\\bchest\\b.{0,40}(?:spreading|going|radiating) to (?:my |the )?(?:jaw|left arm|arm|back)|\\bpain in (?:my |the |his |her )?chest|\\bheart attack|\\bchest (?:is )?(?:hurting|aching|tight)",
+    "ఛాతీ\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|ఛాతి\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|గుండె\\s*నొప్పి|ఛాతీ\\s*బరువు|ఛాతి\\s*బరువు|छाती\\s*में\\s*(?:भारीपन|दबाव|जकड़न)|सीने\\s*में\\s*(?:भारीपन|दबाव|जकड़न)|सीने\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|छाती\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|seene me(?:in)? dard|chhati me(?:in)? dard"
    ]
   },
   {
@@ -1065,8 +1065,8 @@
     "hi": "आराम करते समय भी सांस लेने में दिक्कत"
    },
    "any": [
-    "\\b(?:can'?t|cannot|can not|unable to|not able to|struggling to) breathe|\\bnot getting (?:enough )?(?:air|breath)|\\b(?:struggling|fighting|gasping) for (?:breath|air)|\\bcan only say a few words|\\bcan'?t (?:finish|complete) (?:a |my )?sentences?|\\b(?:difficulty|trouble) breathing|\\bhard to breathe|\\bbreathless(?:ness)? (?:at rest|while resting|even at rest|lying down)|\\bshort of breath (?:at rest|even at rest|while resting)|\\bgasping|\\blips? (?:are |is )?(?:turning )?blue|\\bnot breathing",
-    "ఊపిరి\\s*(?:ఆడటం\\s*లేదు|ఆడట్లేదు|అందడం\\s*లేదు)|శ్వాస\\s*(?:తీసుకోవడం\\s*కష్టం|ఆడటం\\s*లేదు)|(?:सांस|साँस)\\s*(?:नहीं\\s*आ|लेने\\s*में\\s*(?:तकलीफ|दिक्कत|परेशानी))|saans nahi"
+    "\\b(?:can'?t|cannot|can not|unable to|not able to|struggling to) breathe|\\bnot getting (?:enough )?(?:air|breath)|\\b(?:struggling|fighting|gasping) for (?:breath|air)|\\bcan'?t catch (?:my |his |her )?breath|\\bcan only say a few words|\\bcan'?t (?:finish|complete) (?:a |my )?sentences?|\\b(?:difficulty|trouble) breathing|\\bhard to breathe|\\bbreathless(?:ness)? (?:at rest|while resting|even at rest|lying down)|\\bshort of breath (?:at rest|even at rest|while resting)|\\bgasping|\\blips? (?:are |is )?(?:turning )?blue|\\bnot breathing",
+    "ఊపిరి\\s*(?:ఆడటం\\s*లేదు|ఆడట్లేదు|అందడం\\s*లేదు)|శ్వాస\\s*(?:తీసుకోవడం\\s*కష్టం|ఆడటం\\s*లేదు)|(?:सांस|साँस)\\s*(?:नहीं\\s*आ|लेने\\s*में\\s*(?:बहुत\\s*)?(?:तकलीफ|दिक्कत|परेशानी))|saans nahi"
    ]
   },
   {
@@ -1079,7 +1079,7 @@
     "hi": "स्ट्रोक के लक्षण (चेहरा, हाथ या बोली)"
    },
    "any": [
-    "\\bface (?:is )?droop|\\bdrooping face|\\bslurred speech|\\bslurring|\\bsudden(?:ly)? (?:weak|numb|confus)|\\b(?:one side|left side|right side) of (?:my |the |his |her )?(?:body|face)\\b.{0,30}(?:weak|numb|drop)|\\b(?:can'?t|cannot) (?:lift|move) (?:my |his |her )?(?:right |left )?(?:arm|leg)|\\bsudden(?:ly)? (?:can'?t|cannot) speak|\\b(?:mouth|face) (?:is )?(?:twisted|drooping|crooked)|\\bwords (?:come|coming) out wrong|\\bstroke\\b",
+    "\\bface (?:is )?droop|\\bdrooping face|\\bslurred speech|\\bslurring|\\bsudden(?:ly)? (?:weak|numb|confus)|\\b(?:one side|left side|right side) of (?:my |the |his |her )?(?:body|face)\\b.{0,30}(?:weak|numb|drop)|\\b(?:can'?t|cannot) (?:lift|move) (?:my |his |her )?(?:right |left )?(?:arm|leg)|\\bsudden(?:ly)? (?:can'?t|cannot) speak|\\b(?:mouth|face) (?:is )?(?:twisted|drooping|crooked)|\\bwords (?:come|coming) out wrong|\\b(?:arm|leg|face)(?: and (?:arm|leg|face))?(?: \\S+){0,4} (?:went|gone|go|going|became|is|are|turned) (?:weak|numb|limp|dead)|\\bstroke\\b",
     "ముఖం\\s*వంకర|మాట\\s*తడబడ|ఒక\\s*వైపు\\s*(?:బలహీన|తిమ్మిరి)|लकवा|चेहरा\\s*टेढ़ा|एक\\s*तरफ\\s*(?:कमजोरी|सुन्न)|lakwa"
    ]
   },
@@ -1093,7 +1093,7 @@
     "hi": "अचानक नज़र चली जाना"
    },
    "any": [
-    "\\bsudden(?:ly)? (?:loss of (?:vision|sight)|vision loss|blind|lost (?:my )?(?:vision|sight))|\\bsuddenly (?:can'?t|cannot) see|\\bcurtain (?:came down |coming down |falling |fell )?(?:over|across) (?:my |the )?(?:eye|vision)|\\b(?:vision|sight) (?:in|of) (?:my |the )?(?:right |left |one )?eye (?:is )?(?:gone|lost)|\\blost (?:the )?(?:vision|sight) (?:in|of) (?:one|my|the) eye",
+    "\\bsudden(?:ly)? (?:loss of (?:vision|sight)|vision loss|blind|lost (?:my )?(?:vision|sight))|\\bsuddenly (?:can'?t|cannot) see|\\bcurtain (?:came down |coming down |falling |fell )?(?:over|across) (?:my |the )?(?:eye|vision)|\\b(?:vision|sight) (?:in|of) (?:my |the )?(?:right |left |one )?eye (?:is )?(?:gone|lost)|\\b(?:went|gone|going|turned) (?:black|dark|blank) in (?:one|my|the) (?:right |left )?eye|\\blost (?:the )?(?:vision|sight) (?:in|of) (?:one|my|the) eye",
     "అకస్మాత్తుగా\\s*(?:చూపు|కళ్ళు)\\s*(?:పోయ|కనిపించ)|अचानक\\s*(?:दिखना\\s*बंद|नज़र\\s*चली|अंधेरा)"
    ]
   },
@@ -1107,7 +1107,7 @@
     "hi": "अचानक बहुत तेज़ सिरदर्द"
    },
    "any": [
-    "\\bworst headache|\\bsudden(?:,)? (?:very )?severe headache|\\bthunderclap",
+    "\\bworst headache|\\bsudden(?:,)? (?:very )?severe headache|\\bthunderclap|\\b(?:splitting|explosive|severe|sudden) headache.{0,40}sudden|\\bheadache (?:that )?(?:started|came on|began|starting) (?:all of a )?sudden",
     "అకస్మాత్తుగా\\s*(?:\\S+\\s+){0,2}తీవ్రమైన\\s*తలనొప్పి|अचानक\\s*(?:\\S+\\s+){0,2}तेज़?\\s*सिरदर्द"
    ]
   },
@@ -1121,7 +1121,7 @@
     "hi": "बुखार के साथ गर्दन अकड़ना, भ्रम या फैलते चकत्ते"
    },
    "any": [
-    "(?:fever|temperature).{0,60}(?:stiff neck|neck (?:is )?stiff|neck stiffness|confus|drows|very sleepy|rash that (?:does not|doesn'?t) fade)|(?:stiff neck|neck stiffness|neck (?:is )?stiff).{0,60}(?:fever|temperature)",
+    "(?:fever|temperature).{0,60}(?:stiff neck|neck (?:is )?stiff|neck stiffness|confus|drows|very sleepy|rash that (?:does not|doesn'?t) fade)|(?:stiff neck|neck stiffness|neck (?:is )?stiff|confus\\w*|drows\\w*|very sleepy|floppy).{0,60}(?:fever|temperature)",
     "జ్వరం.{0,40}మెడ\\s*బిగుసు|మెడ\\s*బిగుసు.{0,40}జ్వరం|बुखार.{0,40}गर्दन\\s*(?:अकड़|जकड़)|गर्दन\\s*(?:अकड़|जकड़).{0,40}बुखार"
    ]
   },
@@ -1135,7 +1135,7 @@
     "hi": "बेहोश होना या जाग न पाना"
    },
    "any": [
-    "\\bunconscious|\\bunresponsive|\\bpassed out|\\bcollapsed|\\bfainted|\\bfainting|\\bblacked out|\\bwon'?t wake up|\\bnot waking up",
+    "\\bunconscious|\\bunresponsive|\\bpassed out|\\bcollapsed|\\bfainted|\\bfainting|\\bblacked out|\\bwon'?t wake up|\\bnot waking up|\\b(?:not|isn'?t) responding|\\bno response|\\bnot reacting",
     "స్పృహ\\s*(?:తప్పి|కోల్పోయ|లేదు)|बेहोश|behosh"
    ]
   },
@@ -1149,7 +1149,7 @@
     "hi": "अभी या पहली बार आया दौरा"
    },
    "any": [
-    "\\b(?:having|had) a (?:seizure|fit) (?:now|today|just now|an hour ago)|\\bseizing|\\bconvuls|\\bfirst (?:ever )?(?:seizure|fit)|\\bfits right now",
+    "\\b(?:having|had) a (?:seizure|fit) (?:now|today|just now|an hour ago)|\\bseizing|\\bconvuls|\\bfitting\\b|\\bfirst (?:ever )?(?:seizure|fit)|\\bfits right now",
     "ఇప్పుడు\\s*ఫిట్స్|मूर्छा\\s*आ\\s*रही|दौरा\\s*पड़\\s*रहा"
    ]
   },
@@ -1163,7 +1163,7 @@
     "hi": "तेज़ खून बहना, खून की उल्टी या काला मल"
    },
    "any": [
-    "\\bvomit(?:ing|ed)? (?:up )?blood|\\bblood in (?:my |the )?vomit|\\bthrowing up blood|\\bcough(?:ing|ed)? (?:up |out )?blood|\\bblood[- ]stained (?:sputum|phlegm|spit)|\\bblood in (?:my |the )?(?:sputum|phlegm|spit)|\\bthrowing up blood|\\bblack (?:tarry |sticky )?(?:stools?|motions?|poo)|\\btarry (?:stools?|motions?)|\\bbleeding (?:heavily|a lot|badly|won'?t stop|will not stop|that won'?t stop)|\\b(?:heavy|severe) bleeding",
+    "\\bvomit(?:ing|ed)? (?:up )?blood|\\bblood in (?:my |the )?vomit|\\bvomit (?:has|had|with|contains) blood|\\b(?:stools?|motions?|poo) (?:is |are |looks? |was )?(?:black|like tar|tarry)|\\bthrowing up blood|\\bcough(?:ing|ed)? (?:up |out )?blood|\\bblood[- ]stained (?:sputum|phlegm|spit)|\\bblood in (?:my |the )?(?:sputum|phlegm|spit)|\\bthrowing up blood|\\bblack (?:tarry |sticky )?(?:stools?|motions?|poo)|\\btarry (?:stools?|motions?)|\\bbleeding (?:heavily|a lot|badly|won'?t stop|will not stop|that won'?t stop)|\\b(?:heavy|severe) bleeding",
     "రక్తం\\s*వాంతి|రక్తపు\\s*వాంతి|నల్లని\\s*మలం|రక్తస్రావం\\s*(?:ఆగడం\\s*లేదు|ఎక్కువ)|खून\\s*की\\s*उल्टी|काला\\s*मल|काली\\s*टट्टी|खून\\s*(?:नहीं\\s*रुक|बहुत\\s*बह)"
    ]
   },
@@ -1191,7 +1191,7 @@
     "hi": "खुद को नुकसान पहुँचाने के विचार"
    },
    "any": [
-    "\\bsuicid|\\b(?:don'?t|do not) want to (?:live|be alive)|\\bno reason to live|\\bbetter off dead|\\bwish (?:i|he|she) (?:was|were) dead|\\bkill (?:my|him|her)sel(?:f|ves)|\\bend (?:my|his|her) life|\\bwant(?:s)? to die|\\bself[- ]?harm|\\bhurt(?:ing)? myself|\\bcut(?:ting)? myself",
+    "\\bsuicid|\\b(?:don'?t|do not) want to (?:live|be alive)|\\bno reason to live|\\bbetter off dead|\\bwish (?:i|he|she) (?:was|were) dead|\\bkill(?:ing)? (?:my|him|her)sel(?:f|ves)|\\bend (?:my|his|her) life|\\bwant(?:s)? to die|\\bself[- ]?harm|\\bhurt(?:ing)? myself|\\bcut(?:ting)? myself",
     "ఆత్మహత్య|చనిపోవాలని|आत्महत्या|खुदकुशी|मरना\\s*चाहत|khudkushi"
    ]
   },
@@ -1205,7 +1205,7 @@
     "hi": "ज़्यादा दवा खा लेना या ज़हर"
    },
    "any": [
-    "\\boverdos|\\btook too many\\b.{0,40}(?:pills|tablets|medicines?)|\\b(?:swallowed|drank|drunk|ate) (?:some )?(?:poison|bleach|pesticide|acid|kerosene|rat poison)|\\bpoison",
+    "\\boverdos|\\btook too many\\b.{0,40}(?:pills|tablets|medicines?)|\\b(?:swallowed|took|taken|ate) (?:a lot of|lots of|many|too many|a whole (?:strip|bottle) of|all (?:of )?(?:my|the|his|her))(?: \\S+){0,2} (?:pills|tablets|medicines?)|\\b(?:swallowed|drank|drunk|ate) (?:some )?(?:poison|bleach|pesticide|acid|kerosene|rat poison)|\\bpoison",
     "విషం|ఎక్కువ\\s*మాత్రలు\\s*(?:మింగ|వేసుకు)|ज़हर|जहर|ज़्यादा\\s*गोलियाँ"
    ]
   },
@@ -1233,7 +1233,7 @@
     "hi": "पेशाब या शौच पर नियंत्रण खोने के साथ कमर दर्द"
    },
    "any": [
-    "(?:back|spine) pain.{0,80}(?:can'?t control (?:my )?(?:urine|bladder|bowels?)|loss of (?:bladder|bowel) control|numb(?:ness)? (?:between|around) (?:my |the )?(?:legs|buttocks))|(?:can'?t control (?:my )?(?:urine|bladder)|loss of bladder control).{0,80}back pain"
+    "(?:back pain|can'?t feel (?:my )?legs|numb(?:ness)? (?:in|of) (?:my )?legs).{0,80}(?:lost|losing|loss of) (?:control of )?(?:my )?(?:bladder|bowels?)|(?:lost|losing|loss of) (?:control of )?(?:my )?(?:bladder|bowels?).{0,80}(?:back pain|legs)|(?:back|spine) pain.{0,80}(?:can'?t control (?:my )?(?:urine|bladder|bowels?)|loss of (?:bladder|bowel) control|numb(?:ness)? (?:between|around) (?:my |the )?(?:legs|buttocks))|(?:can'?t control (?:my )?(?:urine|bladder)|loss of bladder control).{0,80}back pain"
    ]
   },
   {
@@ -1443,6 +1443,137 @@
    ]
   }
  ],
+ "checklist": [
+  {
+   "id": "chest",
+   "red_flag": "rf_chest_pain",
+   "text": {
+    "en": "Chest pain, pressure or heaviness",
+    "te": "ఛాతీ నొప్పి, ఒత్తిడి లేదా బరువు",
+    "hi": "सीने में दर्द, दबाव या भारीपन"
+   }
+  },
+  {
+   "id": "breathing",
+   "red_flag": "rf_breathing",
+   "text": {
+    "en": "Trouble breathing, or cannot speak in full sentences",
+    "te": "ఊపిరి ఆడకపోవడం, లేదా పూర్తి వాక్యాలు మాట్లాడలేకపోవడం",
+    "hi": "सांस लेने में दिक्कत, या पूरा वाक्य न बोल पाना"
+   }
+  },
+  {
+   "id": "stroke",
+   "red_flag": "rf_stroke",
+   "text": {
+    "en": "Face drooping, arm or leg weakness, or trouble speaking",
+    "te": "ముఖం వంకరపోవడం, చేయి లేదా కాలు బలహీనత, లేదా మాట తడబడటం",
+    "hi": "चेहरा टेढ़ा होना, हाथ या पैर में कमज़ोरी, या बोलने में दिक्कत"
+   }
+  },
+  {
+   "id": "vision",
+   "red_flag": "rf_vision_loss",
+   "text": {
+    "en": "Sudden loss of sight",
+    "te": "అకస్మాత్తుగా చూపు పోవడం",
+    "hi": "अचानक नज़र चली जाना"
+   }
+  },
+  {
+   "id": "headache",
+   "red_flag": "rf_thunderclap",
+   "text": {
+    "en": "A sudden, very severe headache",
+    "te": "అకస్మాత్తుగా వచ్చిన చాలా తీవ్రమైన తలనొప్పి",
+    "hi": "अचानक बहुत तेज़ सिरदर्द"
+   }
+  },
+  {
+   "id": "faint",
+   "red_flag": "rf_unconscious",
+   "text": {
+    "en": "Fainting, a seizure, or not waking up properly",
+    "te": "స్పృహ తప్పడం, ఫిట్స్, లేదా సరిగా మేల్కొనకపోవడం",
+    "hi": "बेहोशी, दौरा, या ठीक से न जाग पाना"
+   }
+  },
+  {
+   "id": "bleeding",
+   "red_flag": "rf_bleeding",
+   "text": {
+    "en": "Heavy bleeding, vomiting blood or black stools",
+    "te": "ఎక్కువ రక్తస్రావం, రక్తం వాంతి లేదా నల్లని మలం",
+    "hi": "तेज़ खून बहना, खून की उल्टी या काला मल"
+   }
+  },
+  {
+   "id": "belly",
+   "red_flag": "rf_abdomen_severe",
+   "text": {
+    "en": "Sudden or severe pain in the belly",
+    "te": "కడుపులో అకస్మాత్తుగా లేదా తీవ్రమైన నొప్పి",
+    "hi": "पेट में अचानक या बहुत तेज़ दर्द"
+   }
+  },
+  {
+   "id": "allergy",
+   "red_flag": "rf_anaphylaxis",
+   "text": {
+    "en": "Swelling of the face, lips or throat",
+    "te": "ముఖం, పెదవులు లేదా గొంతు వాపు",
+    "hi": "चेहरे, होंठ या गले में सूजन"
+   }
+  },
+  {
+   "id": "fever_neck",
+   "red_flag": "rf_meningitis",
+   "text": {
+    "en": "Fever with a stiff neck, confusion or a rash that does not fade",
+    "te": "జ్వరంతో మెడ బిగుసుకుపోవడం, అయోమయం లేదా తగ్గని దద్దుర్లు",
+    "hi": "बुखार के साथ गर्दन अकड़ना, भ्रम या न मिटने वाले चकत्ते"
+   }
+  },
+  {
+   "id": "self_harm",
+   "red_flag": "rf_self_harm",
+   "text": {
+    "en": "Thoughts of harming yourself",
+    "te": "మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు",
+    "hi": "खुद को नुकसान पहुँचाने के विचार"
+   }
+  },
+  {
+   "id": "poison",
+   "red_flag": "rf_poison",
+   "text": {
+    "en": "An overdose or poisoning",
+    "te": "ఎక్కువ మందులు మింగడం లేదా విషం",
+    "hi": "ज़्यादा दवा खा लेना या ज़हर"
+   }
+  },
+  {
+   "id": "pregnancy",
+   "red_flag": "rf_pregnancy",
+   "text": {
+    "en": "In pregnancy: bleeding, fluid leaking, severe pain or the baby moving less",
+    "te": "గర్భంలో: రక్తస్రావం, నీరు కారడం, తీవ్రమైన నొప్పి లేదా బిడ్డ కదలిక తగ్గడం",
+    "hi": "गर्भावस्था में: खून आना, पानी जाना, तेज़ दर्द या बच्चे की हलचल कम होना"
+   }
+  }
+ ],
+ "checklist_text": {
+  "title": {
+   "en": "Do you have any of these right now?",
+   "te": "మీకు ఇప్పుడు వీటిలో ఏదైనా ఉందా?",
+   "hi": "क्या आपको अभी इनमें से कुछ है?"
+  },
+  "none": {
+   "en": "None of these",
+   "te": "వీటిలో ఏదీ లేదు",
+   "hi": "इनमें से कुछ नहीं"
+  }
+ },
  "rules": [
   {
    "id": "fever",
@@ -1946,7 +2077,7 @@
     "hi": "बहुत प्यास और बार बार पेशाब"
    },
    "any": [
-    "\\b(?:very |always |excessive(?:ly)? |extreme(?:ly)? )thirst|\\bthirsty all the time|\\bdrinking a lot of water|దాహం\\s*ఎక్కువ|ఎక్కువ\\s*దాహం|बहुत\\s*प्यास|ज़्यादा\\s*प्यास"
+    "\\b(?:very |always |excessive(?:ly)? |extreme(?:ly)? )?thirst(?:y)?\\b|\\bthirsty all the time|\\bdrinking a lot of water|దాహం\\s*ఎక్కువ|ఎక్కువ\\s*దాహం|बहुत\\s*प्यास|ज़्यादा\\s*प्यास"
    ],
    "specialties": {
     "endocrinology": 3,
@@ -2169,7 +2300,7 @@
     "hi": "चोट, गिरना या मोच"
    },
    "any": [
-    "\\binjur|\\bfell\\b|(?<!hair )\\bfall\\b|\\btwisted|\\bsprain|\\bfracture|\\bbroke(?:n)? (?:my )?(?:arm|leg|wrist|ankle|bone)|దెబ్బ|బెణుకు|పడిపోయ|चोट|मोच|गिर\\s*(?:गया|गई)"
+    "\\binjur|\\bfell\\b|(?<!hair )\\bfall\\b|\\btwist(?:ed|ing)|\\bsprain|\\bfracture|\\bbroke(?:n)? (?:my )?(?:arm|leg|wrist|ankle|bone)|దెబ్బ|బెణుకు|పడిపోయ|चोट|मोच|गिर\\s*(?:गया|गई)"
    ],
    "specialties": {
     "orthopedics": 3
@@ -2257,7 +2388,7 @@
     "hi": "कान, नाक या गले की समस्या"
    },
    "any": [
-    "\\bear ?(?:ache|pain)|\\bpain in (?:my )?ear|\\bear discharge|\\bhearing (?:loss|problem)|\\bcan'?t hear|\\bringing in (?:my |the )?ears?|\\btinnitus|\\bblocked nose|\\bsinus|\\bnose ?bleeds?|\\btonsil|\\bhoarse|చెవి\\s*నొప్పి|వినికిడి|ముక్కు\\s*దిబ్బడ|సైనస్|कान\\s*(?:में\\s*)?दर्द|सुनाई\\s*कम|नाक\\s*बंद|साइनस"
+    "\\bear ?(?:ache|pain)|\\bears? (?:is |are |feels? )?(?:blocked|paining|painful|hurting)|\\bpain in (?:my )?ear|\\bear discharge|\\bhearing (?:loss|problem)|\\bcan'?t hear|\\bringing in (?:my |the )?ears?|\\btinnitus|\\bblocked nose|\\bsinus|\\bnose ?bleeds?|\\btonsil|\\bhoarse|చెవి\\s*నొప్పి|వినికిడి|ముక్కు\\s*దిబ్బడ|సైనస్|कान\\s*(?:में\\s*)?दर्द|सुनाई\\s*कम|नाक\\s*बंद|साइनस"
    ],
    "specialties": {
     "ent": 3
@@ -2288,7 +2419,7 @@
     "hi": "आंख की समस्या या धुंधला दिखना"
    },
    "any": [
-    "\\b(?:red|itchy|watery|painful|sore) eyes?|\\beyes? (?:are |is |look |feel )?(?:red|itchy|watery|painful|sore)|\\beye (?:pain|problem|infection|redness)|\\bblurr?(?:ed|y) vision|\\bvision (?:is )?(?:blurr|weak|poor)|\\bcan'?t see (?:clearly|well)|\\bdifficulty (?:reading|seeing)|కంటి\\s*(?:నొప్పి|సమస్య)|కళ్ళు\\s*ఎర్ర|చూపు\\s*మసక|आंख(?:ों)?\\s*(?:में\\s*)?(?:दर्द|लाल)|धुंधला\\s*दिख"
+    "\\b(?:red|itchy|watery|painful|sore) eyes?|\\beyes? (?:are |is |look |feel )?(?:red|itchy|watery|painful|sore)|\\beye (?:pain|problem|infection|redness)|\\bblurr?(?:ed|y) vision|\\bvision (?:is )?(?:blurr|weak|poor)|\\bcan'?t see (?:clearly|well)|\\bdifficulty (?:reading|seeing)|కంటి\\s*(?:నొప్పి|సమస్య)|కళ్ళు\\s*ఎర్ర|చూపు\\s*మసక|आंख(?:ें|ों)?\\s*(?:में\\s*)?(?:दर्द|लाल)|धुंधला\\s*दिख"
    ],
    "specialties": {
     "ophthalmology": 4
@@ -2307,7 +2438,7 @@
     "hi": "दांत दर्द या मसूड़ों की समस्या"
    },
    "any": [
-    "\\btooth ?ache|\\btooth (?:pain|decay|broken)|\\bteeth (?:pain|sensitive|sensitivity)|\\bgums? (?:pain|bleed|swell)|\\bbleeding gums|\\bcavity|పంటి\\s*నొప్పి|చిగుళ్ళ|दांत\\s*(?:में\\s*)?दर्द|मसूड़"
+    "\\btooth ?ache|\\btooth (?:pain|decay|broken)|\\bteeth (?:pain|sensitive|sensitivity)|\\bgums? (?:pain|bleed|swell)|\\bbleeding gums|\\bcavity|పంటి\\s*నొప్పి|పళ్ళ\\s*నొప్పి|పన్ను\\s*నొప్పి|చిగుళ్ళ|दांत\\s*(?:में\\s*)?दर्द|मसूड़"
    ],
    "specialties": {
     "dentistry": 4
@@ -2408,7 +2539,7 @@
     "hi": "माहवारी या योनि स्राव की समस्या"
    },
    "any": [
-    "\\b(?:missed|late|irregular|heavy|painful|no) periods?|\\bperiods? (?:are |is )?(?:irregular|heavy|painful|late|missed|stopped)|\\bwhite discharge|\\bvaginal (?:discharge|itching|bleeding)|\\bmenopaus|\\bpcos|\\bpcod|నెలసరి|పీరియడ్స్|తెల్లబట్ట|माहवारी|पीरियड|मासिक\\s*धर्म|सफेद\\s*पानी"
+    "\\b(?:missed|late|irregular|heavy|painful|no) periods?|\\bperiods? (?:are |is )?(?:very |too )?(?:irregular|heavy|painful|late|missed|stopped)|\\bwhite discharge|\\bvaginal (?:discharge|itching|bleeding)|\\bmenopaus|\\bpcos|\\bpcod|నెలసరి|పీరియడ్స్|తెల్లబట్ట|माहवारी|पीरियड|मासिक\\s*धर्म|सफेद\\s*पानी"
    ],
    "specialties": {
     "obstetrics_gynecology": 4
