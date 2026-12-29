@@ -40,6 +40,7 @@ export const SCOPE_T3: Record<string, T3> = {
   join_consult: ["Join visits", "సందర్శనల్లో చేరడం", "मुलाक़ात में जुड़ना"],
   receive_notifications: ["Get reminders", "రిమైండర్లు పొందడం", "रिमाइंडर पाना"],
   ask_ai_on_behalf: ["Ask for them", "వారి తరఫున అడగడం", "उनकी ओर से पूछना"],
+  message_doctors: ["Message doctors", "డాక్టర్లకు సందేశం", "डॉक्टरों को संदेश"],
   demographics: ["Profile", "ప్రొఫైల్", "प्रोफ़ाइल"],
   reports: ["Reports", "రిపోర్టులు", "रिपोर्ट"],
   medicines: ["Medicines", "మందులు", "दवाइयाँ"],

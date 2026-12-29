@@ -101,7 +101,7 @@ export function PatientApp(p: PatientAppProps) {
       case "messages":
         return p.messaging ? <PatientMessages key={k} api={p.messaging} pid={p.pid} lang={p.lang} onNav={p.go} /> : null;
       case "sharing":
-        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} />;
+        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} messaging={Boolean(p.messaging)} />;
       case "privacy":
         return <PrivacyTab key={k} client={p.client} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onBack={() => p.go("account", "from:privacy")} onChanged={p.onRights} onClosed={p.onClosed} />;
       default:
