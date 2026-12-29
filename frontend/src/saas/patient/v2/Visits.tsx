@@ -74,6 +74,7 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
   }, [dir === null]);
   const booked = () => {
     if (handOff?.wd) api.whichDoctorOutcome?.(pid, handOff.wd, "booked").catch(() => undefined);
+    if (handOff?.vs) api.voiceOutcome?.(pid, handOff.vs, "booked").catch(() => undefined); // P5.V voice session
   };
   const s = nav.top;
   const openTimes = (g: DoctorGroup<DirectoryDoctor>, rebookOf?: Appointment) =>

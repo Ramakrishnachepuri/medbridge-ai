@@ -62,10 +62,10 @@ export function sections(c: WdCard): Section[] {
 }
 
 /** The Visits address that opens booking filtered to the suggested specialty (and one doctor, when picked). */
-export function bookSub(c: WdCard, doctorId?: string): string {
+export function bookSub(c: WdCard, doctorId?: string, kind: "wd" | "vs" = "wd"): string {
   const q = new URLSearchParams();
   q.set("spec", c.directory_specialties.join("|"));
-  q.set("wd", c.session_id);
+  q.set(kind, c.session_id); // wd: a Which Doctor result; vs: a P5.V voice session
   if (doctorId) q.set("doc", doctorId);
   return `book:${q.toString()}`;
 }
@@ -73,6 +73,7 @@ export function bookSub(c: WdCard, doctorId?: string): string {
 export interface BookHandOff {
   spec: string[];
   wd?: string;
+  vs?: string;
   doc?: string;
 }
 
@@ -80,7 +81,7 @@ export function parseBookSub(sub: string | undefined): BookHandOff | null {
   if (!sub || !sub.startsWith("book:")) return null;
   const q = new URLSearchParams(sub.slice(5));
   const spec = (q.get("spec") ?? "").split("|").map((s) => s.trim()).filter(Boolean);
-  return { spec, wd: q.get("wd") || undefined, doc: q.get("doc") || undefined };
+  return { spec, wd: q.get("wd") || undefined, vs: q.get("vs") || undefined, doc: q.get("doc") || undefined };
 }
 
 /** The directory chip to start on: the first of the suggested specialty's names that a listed doctor uses. */
