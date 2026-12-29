@@ -155,7 +155,14 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("country-select").selectOption("GB");
     await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "GB");
     await expect(page.getByTestId("pa-ask-emergency-line")).toContainText("999");
+    // UX review: the Ask page draws its own line and picker only (no page footer under it); the footer on
+    // every other page follows the same confirmed country
+    await expect(page.getByTestId("ws-footer-emergency")).toHaveCount(0);
+    await openTab(page, "home");
+    await expect(page.getByTestId("ws-footer-safety")).toHaveAttribute("data-country", "GB");
     await expect(page.getByTestId("ws-footer-emergency")).toContainText("999");
+    await openTab(page, "ask");
+    await expect(page.getByTestId("pa-ask-emergency-line")).toHaveAttribute("data-country", "GB");
     await ask(page, "I have severe chest pain right now");
     await expect(page.getByTestId("pa-ask-answer")).toHaveAttribute("data-kind", "emergency");
     await expect(page.getByTestId("pa-ask-text")).toContainText("999");
