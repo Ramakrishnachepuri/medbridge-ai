@@ -47,7 +47,9 @@ async function library(page: Page, state: State, family = false) {
   const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
   const pathOf = (req: Request) => new URL(req.url()).pathname.replace(/^.*\/api\/v2/, "");
   const notServed = (route: Route) => json(route, 404, { error: "not_found", message: "not found" });
-  // registered after mockApi, so these answer first
+  // registered after mockApi, so these answer first. The web app asks /storage only when GET /auth/options says the
+  // library is served (password_sign_in false keeps the same sign-in screens as mockApi's 404 for /auth/options).
+  await page.route("**/api/v2/auth/options", (route: Route) => json(route, 200, { password_sign_in: false, records_library: state.served }));
   await page.route("**/api/v2/patient/**", async (route: Route) => {
     const req = route.request();
     const path = pathOf(req);
@@ -142,15 +144,18 @@ async function openLibrary(page: Page, state: State) {
 const fresh = (served = true): State => ({ served, docs: [], uploads: [], lists: [], shares: [], contents: [], n: 0 });
 
 test.describe("P5.L My Health Records library, against the HTTP client", () => {
-  test("flag off: the server answers 404 and Records keeps its rows without the library", async ({ page }) => {
+  test("flag off: /auth/options says not served, /storage is never asked, and Records keeps its rows without the library", async ({ page }) => {
     const state = fresh(false);
     await library(page, state);
+    const asked: string[] = [];
+    page.on("request", (r) => /\/api\/v2\/patient\/[^/]+\/(storage|folders|documents)/.test(r.url()) && asked.push(r.url()));
     await signIn(page);
     await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
     await openTab(page, "records");
     await expect(page.getByTestId("rec-tab-reports")).toBeVisible();
     await expect(page.getByTestId("rec-tab-care")).toBeVisible();
     await expect(page.getByTestId("rec-tab-library")).toHaveCount(0);
+    expect(asked).toEqual([]);
   });
 
   test("add several files, keep a duplicate, search in a header, open, bin and restore", async ({ page }) => {

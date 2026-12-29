@@ -65,6 +65,7 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "open_pilot_until": None,
         "turnstile": False,  # optional Cloudflare Turnstile on open sign-up
         "email_code_signin": False,  # pilot: a code emailed at every sign-in (production only, 2026-12-27)
+        "records_library": False,  # P5.L My Health Records library (SAAS_FLAG_RECORDS_LIBRARY)
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

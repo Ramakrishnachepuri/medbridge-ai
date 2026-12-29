@@ -347,6 +347,9 @@ class Flags:
             "turnstile": self.open_pilot_on and self.turnstile,
             # pilot: every sign-in needs a code emailed to the account (an authenticator or passkey also works)
             "email_code_signin": self.email_code_signin,
+            # P5.L: the web app asks GET /patient/{pid}/storage only when the library is served (a flag-off probe
+            # would answer 404, which a browser reports as a console error)
+            "records_library": self.records_library,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,

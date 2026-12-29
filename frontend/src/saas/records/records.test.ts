@@ -166,6 +166,28 @@ const hdr = (c: Call) => c.init.headers as Record<string, string>;
 afterEach(() => vi.unstubAllGlobals());
 
 describe("HttpRecords against HttpClient", () => {
+  it("storage asks GET /auth/options first: with records_library off (or an older server) /storage is never asked", async () => {
+    const calls = fakeFetch([{ status: 200, body: { registration: "off", records_library: false } }]);
+    const r = new HttpRecords(new HttpClient("https://api.test"));
+    const err = await r.storage("p1").catch((x) => x);
+    expect(err.status).toBe(404);
+    await r.storage("p1").catch(() => undefined);
+    expect(calls.map((x) => x.url)).toEqual(["https://api.test/api/v2/auth/options"]);
+    const old = fakeFetch([{ status: 200, body: { registration: "off" } }]);
+    expect(await new HttpRecords(new HttpClient("https://api.test")).storage("p1").catch((x) => x.status)).toBe(404);
+    expect(old.map((x) => x.url)).toEqual(["https://api.test/api/v2/auth/options"]);
+  });
+  it("storage with records_library on: one options call, then /storage for each person", async () => {
+    const calls = fakeFetch([
+      { status: 200, body: { records_library: true } },
+      { status: 200, body: { used: 0, limit: 26214400, file_limit: 5242880, percent: 0, files: 0, in_bin: 0, held: 0 } },
+      { status: 200, body: { used: 0, limit: 26214400, file_limit: 5242880, percent: 0, files: 0, in_bin: 0, held: 0 } },
+    ]);
+    const r = new HttpRecords(new HttpClient("https://api.test"));
+    expect((await r.storage("p1")).limit).toBe(26214400);
+    await r.storage("p2");
+    expect(calls.map((x) => x.url.replace("https://api.test/api/v2", ""))).toEqual(["/auth/options", "/patient/p1/storage", "/patient/p2/storage"]);
+  });
   it("upload: the file is the body, details in X-MB-Meta, the same headers again on the one retry after a refresh", async () => {
     const calls = fakeFetch([
       { status: 200, body: { access_token: "a1", csrf_token: "c1", aal: "aal1", mfa: "not_required" } },

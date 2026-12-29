@@ -137,8 +137,19 @@ export interface RecordsApi {
 const e = encodeURIComponent;
 
 export class HttpRecords implements RecordsApi {
+  private on?: Promise<boolean>;
   constructor(private h: HttpClient) {}
-  storage(pid: string) {
+  /** GET /auth/options says whether the library is served at all (records_library), asked once per client, so a
+   *  server with the flag off is never asked for /storage: its 404 would show as a console error in the browser. */
+  private served(): Promise<boolean> {
+    this.on ??= this.h.request<{ records_library?: boolean }>("GET", "/auth/options").then(
+      (o) => o?.records_library === true,
+      () => false,
+    );
+    return this.on;
+  }
+  async storage(pid: string) {
+    if (!(await this.served())) throw Object.assign(new Error("not served"), { status: 404, code: "not_found" });
     return this.h.requestWith<RecStorage>("GET", `/patient/${e(pid)}/storage`);
   }
   async folders(pid: string) {
