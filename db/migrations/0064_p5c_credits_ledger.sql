@@ -229,7 +229,9 @@ BEGIN
     SELECT 'system', k FROM unnest(ARRAY['registration', 'allowance', 'promo', 'referral', 'purchase', 'adjustment', 'usage', 'expiry']) AS k
   ON CONFLICT DO NOTHING;
 END $$;
-CREATE OR REPLACE FUNCTION cr_on_platform_tenant() RETURNS trigger LANGUAGE plpgsql AS $$
+-- SECURITY DEFINER (owned by mb_definer after the exemptions below), so the trigger works whoever inserts the platform
+-- tenant: the synthetic seed (mb_definer) or scripts/prod/platform-tenant.sql run by the non-superuser owner.
+CREATE OR REPLACE FUNCTION cr_on_platform_tenant() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 BEGIN
   PERFORM cr_platform_base();
   RETURN NULL;
@@ -237,4 +239,8 @@ END $$;
 CREATE TRIGGER tenants_p5c_base AFTER INSERT ON tenants FOR EACH ROW WHEN (NEW.kind = 'platform') EXECUTE FUNCTION cr_on_platform_tenant();
 REVOKE ALL ON FUNCTION cr_platform_base(), cr_on_platform_tenant() FROM PUBLIC;
 SELECT mb_meta.apply_definer_exemptions();
+-- The exemptions hand every SECURITY DEFINER function to mb_definer; a non-superuser owner (Render) has no EXECUTE on
+-- it and FORCE RLS hides the new tables from it, so the base rows are written as mb_definer (0010, as the seed does).
+SET LOCAL ROLE mb_definer;
 SELECT cr_platform_base();
+RESET ROLE;

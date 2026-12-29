@@ -133,6 +133,7 @@ def test_adjustments_and_refunds_are_bounded_idempotent_and_audited(credits_on, 
     assert balance(asha)["balance"] == start + 2
     assert asha.post("/api/v2/admin/refunds", {"journal_id": jid, "reason": "complaint"}).status_code == 403
     rows = audit_rows(owner, "credits.adjust")
-    assert [r["outcome"] for r in rows] == ["success", "denied", "denied", "success"] and all("goodwill" in r["details"] or "correction" in r["details"] or r["outcome"] == "denied" for r in rows)
+    assert [r["outcome"] for r in rows] == ["success", "denied", "denied", "success"] and all(
+        "goodwill" in r["details"] or "correction" in r["details"] or r["outcome"] == "denied" for r in rows
+    )
     assert ledger_sums(owner) == (0, 0)
-

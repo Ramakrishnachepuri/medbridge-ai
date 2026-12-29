@@ -100,7 +100,9 @@ def test_down_refuses_while_the_ledger_holds_data_unless_told_to_discard(credits
     assert owner.execute("SELECT count(*) FROM mb.credit_journal").fetchone()[0] == 2  # nothing changed
     _down(db_url, discard=True)
     assert owner.execute("SELECT to_regclass('mb.credit_journal') IS NULL").fetchone()[0] is True
-    nullable = owner.execute("SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'mb' AND table_name = 'payments' AND column_name = 'appointment_id'").fetchone()[0]
+    nullable = owner.execute(
+        "SELECT is_nullable FROM information_schema.columns WHERE table_schema = 'mb' AND table_name = 'payments' AND column_name = 'appointment_id'"
+    ).fetchone()[0]
     assert nullable == "NO"
     assert migrate.apply(db_url) == VERSIONS
     assert owner.execute("SELECT count(*) FROM mb.credit_journal").fetchone()[0] == 0

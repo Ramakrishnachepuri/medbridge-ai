@@ -28,7 +28,9 @@ def _event(order_id: str, amount: int = 5000, currency: str = "INR", kind: str =
 
 def _post(client, body: bytes, sig: str | None = None, event_id: str | None = None, path: str = "/api/v2/webhooks/razorpay"):
     sig = sig if sig is not None else hmac.new(gw.MOCK_WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
-    return client.post(path, content=body, headers={"X-Razorpay-Signature": sig, "X-Razorpay-Event-Id": event_id or "evt_" + uuid.uuid4().hex[:16], "Content-Type": "application/json"})
+    return client.post(
+        path, content=body, headers={"X-Razorpay-Signature": sig, "X-Razorpay-Event-Id": event_id or "evt_" + uuid.uuid4().hex[:16], "Content-Type": "application/json"}
+    )
 
 
 def _topup(owner, order_id: str, amount: int = 5000, credits: int = 50) -> str:

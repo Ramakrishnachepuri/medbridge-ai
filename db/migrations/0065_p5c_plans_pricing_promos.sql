@@ -174,6 +174,8 @@ DO $$ BEGIN
 END $$;
 
 -- 0064's base rows plus the pilot price list (once: version 1 is never written again after a later version exists).
+-- cr_platform_base() belongs to mb_definer since 0064 (0010 exemptions), so only mb_definer may replace it.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION cr_platform_base() RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
 BEGIN
   IF platform_tenant() IS NULL THEN RETURN; END IF;
@@ -184,6 +186,8 @@ BEGIN
     INSERT INTO pricing_versions (version, status, config, note, approved_at) VALUES (1, 'live', cr_pilot_config(), 'Pilot price list (all prices 0)', now());
   END IF;
 END $$;
+REVOKE ALL ON FUNCTION cr_platform_base() FROM PUBLIC;
+RESET ROLE;
 
 CREATE OR REPLACE FUNCTION cr_live() RETURNS pricing_versions LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   SELECT * FROM pricing_versions WHERE status = 'live' $$;
@@ -596,6 +600,8 @@ REVOKE ALL ON FUNCTION cr_config_check(JSONB), cr_live(), cr_sub_of(UUID), cr_ac
 GRANT EXECUTE ON FUNCTION cr_charge(TEXT, UUID, TEXT), cr_refund(UUID, TEXT), cr_balance_json(), cr_history(INT), cr_promo_redeem(TEXT), cr_subscription_get(),
   cr_subscription_set(TEXT, JSONB), cr_adm_versions(), cr_adm_version_create(JSONB, TEXT), cr_adm_version_approve(UUID), cr_adm_plans(), cr_adm_plan_set(JSONB),
   cr_adm_promos(), cr_adm_promo_set(JSONB), cr_adm_adjust(UUID, BIGINT, TEXT, TEXT, INT), cr_adm_refund(UUID, TEXT) TO mb_app;
-REVOKE ALL ON FUNCTION cr_platform_base() FROM PUBLIC;  -- cr_pilot_config() stays callable: fixed pilot values, no data
+-- cr_pilot_config() stays callable: fixed pilot values, no data. cr_platform_base() is revoked from PUBLIC above.
 SELECT mb_meta.apply_definer_exemptions();
+SET LOCAL ROLE mb_definer;  -- as in 0064: the owner of cr_platform_base(), seeing the new tables through zz_definer_all
 SELECT cr_platform_base();
+RESET ROLE;
