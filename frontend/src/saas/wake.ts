@@ -26,6 +26,13 @@ export interface WakeOptions {
 
 const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 
+/** P2 (2026-12-28, CI #308 run 52420308771): a device that says it is offline is not meeting a sleeping API, so its
+ * failed call is not tried again: the page shows its offline state at once (the app shell's offline banner and the
+ * paused sign-in, M9 WP-O) instead of "MedBridge is waking up" for a minute. */
+export function deviceOffline(): boolean {
+  return typeof navigator !== "undefined" && navigator.onLine === false;
+}
+
 /** Runs fn; while it fails in a waking way, waits and tries again (WAKE_DELAYS_MS). Throws the last error. */
 export async function withWake<T>(fn: () => Promise<T>, o: WakeOptions = {}): Promise<T> {
   const delays = o.delays ?? WAKE_DELAYS_MS;
@@ -35,7 +42,7 @@ export async function withWake<T>(fn: () => Promise<T>, o: WakeOptions = {}): Pr
     try {
       return await fn();
     } catch (e) {
-      if (!wakeable(e) || i >= delays.length || (o.live && !o.live())) throw e;
+      if (!wakeable(e) || deviceOffline() || i >= delays.length || (o.live && !o.live())) throw e;
       if (!told) {
         told = true;
         o.onWaking?.();

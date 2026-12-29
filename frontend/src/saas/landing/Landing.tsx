@@ -25,7 +25,7 @@ import { type PublicOptions, type RegStatus, readOptionsAwake, statusOf } from "
 
 function Logo({ light = false }: { light?: boolean }) {
   return (
-    <a href="#top" className={`flex min-h-11 items-center gap-[9px] rounded-[8px] ${light ? "text-white" : "text-[#800020]"}`} data-testid="landing-brand">
+    <a href="#top" className={`flex min-h-11 items-center gap-[9px] rounded-[8px] max-[359px]:gap-1.5 ${light ? "text-white" : "text-[#800020]"}`} data-testid="landing-brand">
       <DsIcon name="logo" size={30} stroke={1.9} />
       <span className="text-[20px] font-bold leading-tight max-[359px]:text-[18px]">MedBridge</span>
     </a>
@@ -152,7 +152,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
                   <option value="hi">हिंदी</option>
                 </select>
               </label>
-              <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3" data-testid="landing-signin">{t("signIn")}</a>
+              <a href={links.signIn} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-[12px] border border-white bg-white px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f8edf0] max-sm:px-3 max-[359px]:px-2.5" data-testid="landing-signin">{t("signIn")}</a>
             </span>
           </div>
         </div>

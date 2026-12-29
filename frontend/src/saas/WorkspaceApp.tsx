@@ -26,7 +26,7 @@ import { emailLinkFromHash } from "./auth/emailLink";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
 import type { Lang } from "./shell/i18n";
-import { wakeable, withWake } from "./wake";
+import { deviceOffline, wakeable, withWake } from "./wake";
 import { st } from "./signinText";
 
 type Step = "email" | "code" | "mfa" | "ready";
@@ -85,7 +85,8 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { c
     const ask = __REVIEW_ENV__ ? accounts.options() : withWake(() => accounts.options(), { live: () => live, onWaking: () => live && setWake("waking") });
     ask.then(
       (o) => live && (setWake("no"), setOpts(o && o.password_sign_in === true ? o : null)),
-      (e: unknown) => live && (!__REVIEW_ENV__ && wakeable(e) ? setWake("failed") : (setWake("no"), setOpts(null))),
+      // offline (M9 WP-O): no wake and no Try again; the page draws its offline sign-in as before P2
+      (e: unknown) => live && (!__REVIEW_ENV__ && wakeable(e) && !deviceOffline() ? setWake("failed") : (setWake("no"), setOpts(null))),
     );
     return () => {
       live = false;

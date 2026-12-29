@@ -24,6 +24,7 @@ import { APPLY_TEXT } from "./landing/applyText";
 import { ApiError } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
 import { SaasStringsProvider } from "./strings";
+import { withWake } from "./wake";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | null = null;
@@ -86,7 +87,7 @@ const OPEN: SignInOptions = {
   google_calendar: false,
   invite_pilot: true,
   open_pilot: true,
-  open_pilot_until: "Tue 2027-01-26 12:00 PM CST (UTC-06:00)",
+  open_pilot_until: new Date(Date.UTC(2027, 0, 26, 18, 0)).toISOString(),
   turnstile: true,
   email_code_signin: true,
   professional_onboarding: true,
@@ -436,7 +437,7 @@ function fakeOnboarding(emailCode?: boolean, state: Partial<Mine> = {}) {
 
 describe("P2 applicant workspace words during the pilot (decision 7)", () => {
   it("email code sign-in on: 'a code from your email', no authenticator app anywhere, no authenticator step in the timeline", async () => {
-    const approved = { applications: [{ id: "a1", kind: "doctor" as const, status: "approved" as const, submitted_at: "Mon 2026-12-28 2:00 PM CST (UTC-06:00)", decided_at: "Mon 2026-12-28 3:00 PM CST (UTC-06:00)", role: "doctor", doctor_status: "verified", membership: false, invitation_waiting: true }] };
+    const approved = { applications: [{ id: "a1", kind: "doctor" as const, status: "approved" as const, submitted_at: new Date(Date.UTC(2026, 11, 28, 20, 0)).toISOString(), decided_at: new Date(Date.UTC(2026, 11, 28, 21, 0)).toISOString(), role: "doctor", doctor_status: "verified", membership: false, invitation_waiting: true }] };
     await mount(createElement(Onboarding, { api: fakeOnboarding(true, approved), lang: "en" }));
     expect(text()).toContain(ONB_TEXT.noAccessYetPilot[0]);
     expect(q("onb-invitation")!.textContent).toBe(ONB_TEXT.invitationPilot[0]);
@@ -481,6 +482,40 @@ describe("P2 workspace pages while the API wakes (section 12)", () => {
     expect(optionsCalls(f)).toBe(3);
     expect(q("auth-signin")).not.toBeNull();
     expect(q("ws-waking")).toBeNull();
+  });
+  it("withWake: a waking failure on a device that says it is offline is thrown at once (no pause, no waking call)", async () => {
+    const on = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      const sleep = vi.fn(async () => {});
+      const onWaking = vi.fn();
+      let n = 0;
+      await expect(withWake(async () => { n++; throw new TypeError("Failed to fetch"); }, { sleep, onWaking })).rejects.toBeInstanceOf(TypeError);
+      expect([n, sleep.mock.calls.length, onWaking.mock.calls.length]).toEqual([1, 0, 0]);
+    } finally {
+      on.mockRestore();
+    }
+    let m = 0; // online: the same failure is tried again (P1 rule unchanged)
+    await expect(withWake(async () => { if (++m < 3) throw new TypeError("Failed to fetch"); return "ok"; }, { sleep: async () => {} })).resolves.toBe("ok");
+    expect(m).toBe(3);
+  });
+  it("a device that is offline: one try, no waking line and no Try again; the page's own sign-in at once (M9 WP-O, CI #308)", async () => {
+    vi.useFakeTimers();
+    const on = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      const f = vi.fn(async () => {
+        throw new TypeError("Failed to fetch");
+      });
+      await ws(f);
+      expect(optionsCalls(f)).toBe(1);
+      expect(q("ws-waking")).toBeNull();
+      expect(q("ws-wake-failed")).toBeNull();
+      expect(q("session-check")).toBeNull();
+      expect(q("signin")).not.toBeNull(); // the workspace page's own sign-in, which the offline gate pauses
+      for (const ms of [2_000, 4_000, 8_000]) await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+      expect(optionsCalls(f)).toBe(1);
+    } finally {
+      on.mockRestore();
+    }
   });
   it("still no answer after about a minute: Try again, which works", async () => {
     vi.useFakeTimers();

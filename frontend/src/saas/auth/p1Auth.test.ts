@@ -88,7 +88,7 @@ const OPEN: SignInOptions = {
   google_calendar: false,
   invite_pilot: true,
   open_pilot: true,
-  open_pilot_until: "Tue 2027-01-26 12:00 PM CST (UTC-06:00)",
+  open_pilot_until: new Date(Date.UTC(2027, 0, 26, 18, 0)).toISOString(),
   turnstile: true,
   email_code_signin: true,
   professional_onboarding: true,

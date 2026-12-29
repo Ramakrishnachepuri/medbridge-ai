@@ -15,7 +15,7 @@ import { expect, type Page, type Route, test } from "@playwright/test";
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 const CLINIC = "00000000-0000-0000-0000-0000000000c1";
 const PASSWORD = "synthetic-pass-123";
-const END = "Tue 2027-01-26 12:29 PM CST (UTC-06:00)";
+const END = new Date(Date.UTC(2027, 0, 26, 18, 29)).toISOString(); // 2027-01-26 23:59 IST, as the API sends it (ISO)
 const MIN = 60_000;
 const TURNSTILE_JS = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 type M = { tenant_id: string; tenant_name: string; tenant_kind: string; role: string; scope: string };
@@ -65,7 +65,7 @@ const FAKE_WIDGET = `(() => {
 
 async function api(page: Page, opt: { googleEmail?: string; optionsDown?: number } = {}) {
   const S = {
-    now: Date.parse("Mon 2026-12-28 2:00 PM CST (UTC-06:00)"),
+    now: Date.UTC(2026, 11, 28, 20, 0),
     accounts: new Map<string, Acct>(),
     mailbox: [] as { to: string; code: string | null; at: number; subject: string }[],
     flows: new Map<string, Flow>(),
