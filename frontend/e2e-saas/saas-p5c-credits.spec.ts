@@ -96,7 +96,7 @@ async function creditsApi(page: Page, state: State) {
   await page.route("**/api/v2/admin/**", (route: Route) => {
     const req = route.request();
     const path = pathOf(req);
-    if (path === "/admin/overview") return json(route, 200, { tenant: { id: PLATFORM, name: "MedBridge platform", kind: "platform", status: "active", is_synthetic: true, parent_name: null }, roles: ["platform_admin"], platform: true, tenants: 5, break_glass_waiting: 0, break_glass_to_review: 0 });
+    if (path === "/admin/overview") return json(route, 200, { tenant: { id: PLATFORM, name: "MedBridge platform", kind: "platform", status: "active", is_synthetic: true, parent_name: null }, roles: ["platform_admin"], platform: true, members: 2, open_invites: 0, clinics: 0, doctors: { verified: 1 }, appointments_today: 0, checked_in_today: 0, tenants: 5, break_glass_waiting: 0, break_glass_to_review: 0 });
     if (path === "/admin/flags") return json(route, 200, { environment: "test", editable: true, items: [] });
     if (path === "/admin/feature-requests") return json(route, 200, { items: [] });
     if (path === "/admin/pricing/versions" && req.method() === "GET") return json(route, 200, { items: state.versions });
