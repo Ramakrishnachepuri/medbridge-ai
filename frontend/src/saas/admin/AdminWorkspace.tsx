@@ -1741,7 +1741,7 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
           </li>
         ))}
       </ul>
-      <p className="m-0 flex items-center text-[14px] text-[#5f6166]" data-testid="bg-intro">{ax(lang, "Urgent access to one patient's records, for at most 60 minutes, only after a second platform admin approves. Every record opened is recorded, and the patient is told after another admin reviews the session.")}<HelpTip text={tip(lang, "emergencyAccess")} lang={lang} /></p>
+      <p className="m-0 flex items-center text-[14px] text-[#5f6166]" data-testid="bg-intro">{/* UX review: the page lead and the help tip already say urgent, at most 60 minutes, second admin, patient told */}{ax(lang, "Every record opened is recorded, and the patient is told after another admin reviews the session.")}<HelpTip text={tip(lang, "emergencyAccess")} lang={lang} /></p>
       {dialog}
     </Section>
   );
