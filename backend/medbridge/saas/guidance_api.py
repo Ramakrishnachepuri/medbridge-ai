@@ -20,8 +20,9 @@ import json
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import Depends, FastAPI, Header
@@ -90,7 +91,8 @@ def _age(dob) -> float | None:
     if not dob:
         return None
     d = dob if isinstance(dob, date) else date.fromisoformat(str(dob)[:10])
-    return round((date.today() - d).days / 365.25, 2)
+    today = datetime.now(ZoneInfo("Asia/Kolkata")).date()  # aware: the patient's day in India, not the server's zone
+    return round((today - d).days / 365.25, 2)
 
 
 def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for the Which Doctor routes

@@ -217,9 +217,11 @@ def test_outcome_booked_or_dismissed_is_a_code_set_only_by_a_writer_and_booked_i
     assert [json.loads(a[0])["outcome"] for a in acts] == ["dismissed", "booked"]
 
 
-def test_down_script_removes_0063_and_it_applies_again(db_url, owner):
+def test_down_script_removes_0063_and_it_applies_again(db_url, dba):
+    """DDL needs the table owner: `dba` is the owner in both CI jobs (`owner` is mb_definer for a non-superuser owner)."""
     from medbridge.saas import migrate
 
+    owner = dba
     owner.execute((ROOT / "db/down/0063_p52_guidance_sessions.down.sql").read_text())
     assert owner.execute("SELECT to_regclass('mb.guidance_sessions')").fetchone()[0] is None
     assert owner.execute("SELECT count(*) FROM pg_proc WHERE proname IN ('guidance_record', 'guidance_recent', 'guidance_outcome')").fetchone()[0] == 0
