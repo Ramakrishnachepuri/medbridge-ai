@@ -9,6 +9,9 @@ export const V2 = Object.freeze({
   hello: ["Hello, {name}", "నమస్కారం, {name}", "नमस्ते, {name}"],
   helloNoName: ["Hello", "నమస్కారం", "नमस्ते"],
   helloLead: ["How can we help you today?", "ఈ రోజు మీకు ఎలా సహాయం చేయగలం?", "आज हम आपकी क्या मदद करें?"],
+  // UAT QA D1: Home could not be read; the rows say so (never a stuck "Loading.") and offer to try again
+  homeUnavailable: ["Not available right now.", "ప్రస్తుతం అందుబాటులో లేదు.", "अभी उपलब्ध नहीं है।"],
+  homeRetry: ["Try again", "మళ్లీ ప్రయత్నించండి", "फिर से कोशिश करें"],
   tileBook: ["Book a doctor", "డాక్టర్‌ను బుక్ చేయండి", "डॉक्टर बुक करें"],
   tileUpload: ["Upload report", "రిపోర్ట్ అప్‌లోడ్", "रिपोर्ट अपलोड करें"],
   tileAsk: ["Ask MedBridge", "MedBridge‌ను అడగండి", "MedBridge से पूछें"],

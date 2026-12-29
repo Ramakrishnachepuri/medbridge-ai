@@ -40,6 +40,8 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
   const [rec, setRec] = useState<Records | null>(null);
   const [meds, setMeds] = useState<MedicineRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [recErr, setRecErr] = useState(false);
+  const [tries, setTries] = useState(0); // UAT QA D1: Try again re-reads Home
   // P5.2: the Which Doctor tile only when the server offers it (GET /auth/options which_doctor); never a 404 probe
   const [wd, setWd] = useState(false);
   const [va, setVa] = useState(false); // P5.V: the Voice Health Assistant tile, the same way (auth/options voice_assistant)
@@ -54,13 +56,15 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
   useEffect(() => {
     let live = true;
     setErr(null);
+    setH(null);
+    setRecErr(false);
     api.home(pid).then((x) => live && setH(x), (e: unknown) => live && setErr(errText(e)));
-    api.records(pid).then((x) => live && setRec(x), () => live && setRec(null));
+    api.records(pid).then((x) => live && setRec(x), () => live && (setRec(null), setRecErr(true)));
     if (restore) restore.medicines(pid).then((x) => live && setMeds(x.items), () => live && setMeds([]));
     return () => {
       live = false;
     };
-  }, [api, pid, restore]);
+  }, [api, pid, restore, tries]);
   // M9-TZ kept: the greeting follows the person's own clock ("Good morning, Asha"; the mockup's "Hello")
   const [now] = useState(() => Date.now());
   const first = (h?.name ?? "").replace(/\s*\(.*?\)/g, "").trim().split(/\s+/)[0] ?? "";
@@ -97,12 +101,19 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] xl:gap-8">
         <div>{tiles}</div>
         <div className="grid content-start gap-0" data-testid="pa-summary">
-          {err ? <p className="m-0 rounded-[12px] bg-[#fbeaea] p-3 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : null}
+          {err || recErr ? (
+            <div className="mb-3 rounded-[12px] bg-[#fbeaea] p-3" data-testid="pa-error-box">
+              <p className="m-0 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err ?? vt(lang, "homeUnavailable")}</p>
+              <button type="button" onClick={() => setTries((n) => n + 1)} className="mt-2 inline-flex min-h-11 items-center rounded-full border border-[#800020] bg-white px-4 text-[15px] font-semibold text-[#800020]" data-testid="pa-retry">
+                {vt(lang, "homeRetry")}
+              </button>
+            </div>
+          ) : null}
           <SummaryRow
             heading={vt(lang, "upcoming")}
             testId="pa-next"
             loading={!h && !err}
-            empty={h && !n ? vt(lang, "noUpcoming") : undefined}
+            empty={h && !n ? vt(lang, "noUpcoming") : !h && err ? vt(lang, "homeUnavailable") : undefined}
             title={n ? n.doctor_name : h ? "" : td(lang, "loading")}
             sub={
               n ? (
@@ -120,8 +131,8 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
             action={last ? vt(lang, "viewAll") : undefined}
             onAction={() => onNav("records", "reports")}
             testId="pa-recent"
-            loading={!rec && !err}
-            empty={rec && !last ? vt(lang, "noReports") : undefined}
+            loading={!rec && !err && !recErr}
+            empty={rec && !last ? vt(lang, "noReports") : !rec && (err || recErr) ? vt(lang, "homeUnavailable") : undefined}
             title={last ? (last.report.lab_name ? vt(lang, "bloodTest", { lab: last.report.lab_name }) : vt(lang, "report")) : td(lang, "loading")}
             sub={last ? `${fmtDate(last.report.report_date, lang)} · ${last.outside === 0 ? vt(lang, "allIn") : last.outside === 1 ? vt(lang, "outsideOne") : vt(lang, "outside", { n: last.outside })}` : undefined}
             icon="file"
