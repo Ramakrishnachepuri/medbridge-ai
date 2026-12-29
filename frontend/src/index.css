@@ -109,3 +109,17 @@ html[data-text-size="large"] input:not([type="checkbox"]):not([type="radio"]) {
 html[data-text-size="large"] [data-testid="pa-tiles"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* the responsive sizes grow too (found by the P5.3 e2e on desktop Chromium: Home tile labels are xl:text-[17px]) */
+@media (min-width: 48rem) {
+  html[data-text-size="large"] .md\:text-\[16px\] {
+    font-size: 19px;
+  }
+  html[data-text-size="large"] .md\:text-\[18px\] {
+    font-size: 21px;
+  }
+}
+@media (min-width: 80rem) {
+  html[data-text-size="large"] .xl\:text-\[17px\] {
+    font-size: 20px;
+  }
+}
