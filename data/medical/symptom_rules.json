@@ -1,0 +1,2636 @@
+{
+ "version": "p52.symptoms.v1",
+ "note": "Which Doctor rules (P5.2): red flags first, then weighted symptom rules, then context (age, pregnancy, long-term conditions, medicines). Synthetic development only. Telugu and Hindi wording and patterns are AI-drafted and awaiting native medical translator review. Not clinically validated.",
+ "review": {
+  "status": "awaiting_clinician_review",
+  "reviewer": null,
+  "reviewed_at": null
+ },
+ "translation_review": {
+  "te": "ai_drafted_awaiting_native_review",
+  "hi": "ai_drafted_awaiting_native_review"
+ },
+ "specialties": {
+  "general_physician": {
+   "label": {
+    "en": "General Physician",
+    "te": "జనరల్ ఫిజిషియన్",
+    "hi": "जनरल फिजिशियन"
+   },
+   "why": {
+    "en": "A general physician looks at the whole picture first and refers you to a specialist if needed.",
+    "te": "జనరల్ ఫిజిషియన్ మొదట మొత్తం పరిస్థితిని చూసి, అవసరమైతే స్పెషలిస్ట్ వద్దకు పంపుతారు.",
+    "hi": "जनरल फिजिशियन पहले पूरी स्थिति देखते हैं और ज़रूरत हो तो विशेषज्ञ के पास भेजते हैं।"
+   },
+   "directory": [
+    "General Physician",
+    "General Medicine",
+    "General Practice",
+    "Family Medicine",
+    "Internal Medicine"
+   ]
+  },
+  "internal_medicine": {
+   "label": {
+    "en": "Internal Medicine",
+    "te": "ఇంటర్నల్ మెడిసిన్",
+    "hi": "इंटरनल मेडिसिन"
+   },
+   "why": {
+    "en": "An internal medicine doctor looks after adult illnesses that involve several parts of the body.",
+    "te": "ఇంటర్నల్ మెడిసిన్ డాక్టర్ శరీరంలోని అనేక భాగాలకు సంబంధించిన పెద్దల అనారోగ్యాలను చూస్తారు.",
+    "hi": "इंटरनल मेडिसिन डॉक्टर बड़ों की उन बीमारियों को देखते हैं जो शरीर के कई हिस्सों से जुड़ी हों।"
+   },
+   "directory": [
+    "Internal Medicine",
+    "General Medicine",
+    "General Physician"
+   ]
+  },
+  "cardiology": {
+   "label": {
+    "en": "Cardiology",
+    "te": "కార్డియాలజీ",
+    "hi": "कार्डियोलॉजी"
+   },
+   "why": {
+    "en": "A cardiologist looks after the heart, its rhythm and blood pressure problems.",
+    "te": "కార్డియాలజిస్ట్ గుండె, గుండె లయ, రక్తపోటు సమస్యలను చూస్తారు.",
+    "hi": "कार्डियोलॉजिस्ट दिल, दिल की धड़कन और ब्लड प्रेशर की समस्याएँ देखते हैं।"
+   },
+   "directory": [
+    "Cardiology",
+    "Cardiologist"
+   ]
+  },
+  "pulmonology": {
+   "label": {
+    "en": "Pulmonology",
+    "te": "పల్మనాలజీ",
+    "hi": "पल्मोनोलॉजी"
+   },
+   "why": {
+    "en": "A pulmonologist looks after the lungs and breathing.",
+    "te": "పల్మనాలజిస్ట్ ఊపిరితిత్తులు, శ్వాసను చూస్తారు.",
+    "hi": "पल्मोनोलॉजिस्ट फेफड़ों और सांस को देखते हैं।"
+   },
+   "directory": [
+    "Pulmonology",
+    "Pulmonary Medicine",
+    "Chest Medicine",
+    "Respiratory Medicine"
+   ]
+  },
+  "neurology": {
+   "label": {
+    "en": "Neurology",
+    "te": "న్యూరాలజీ",
+    "hi": "न्यूरोलॉजी"
+   },
+   "why": {
+    "en": "A neurologist looks after the brain and nerves.",
+    "te": "న్యూరాలజిస్ట్ మెదడు, నరాలను చూస్తారు.",
+    "hi": "न्यूरोलॉजिस्ट दिमाग और नसों को देखते हैं।"
+   },
+   "directory": [
+    "Neurology",
+    "Neurologist"
+   ]
+  },
+  "neurosurgery": {
+   "label": {
+    "en": "Neurosurgery",
+    "te": "న్యూరోసర్జరీ",
+    "hi": "न्यूरोसर्जरी"
+   },
+   "why": {
+    "en": "A neurosurgeon treats brain and spine problems that may need urgent or surgical care.",
+    "te": "న్యూరోసర్జన్ అత్యవసర లేదా శస్త్రచికిత్స అవసరమయ్యే మెదడు, వెన్నెముక సమస్యలను చూస్తారు.",
+    "hi": "न्यूरोसर्जन दिमाग और रीढ़ की उन समस्याओं का इलाज करते हैं जिन्हें तुरंत या ऑपरेशन की ज़रूरत हो।"
+   },
+   "directory": [
+    "Neurosurgery"
+   ]
+  },
+  "nephrology": {
+   "label": {
+    "en": "Nephrology",
+    "te": "నెఫ్రాలజీ",
+    "hi": "नेफ्रोलॉजी"
+   },
+   "why": {
+    "en": "A nephrologist looks after the kidneys.",
+    "te": "నెఫ్రాలజిస్ట్ మూత్రపిండాలను చూస్తారు.",
+    "hi": "नेफ्रोलॉजिस्ट गुर्दों (किडनी) को देखते हैं।"
+   },
+   "directory": [
+    "Nephrology",
+    "Nephrologist"
+   ]
+  },
+  "endocrinology": {
+   "label": {
+    "en": "Endocrinology",
+    "te": "ఎండోక్రినాలజీ",
+    "hi": "एंडोक्रिनोलॉजी"
+   },
+   "why": {
+    "en": "An endocrinologist looks after diabetes, thyroid and other hormone problems.",
+    "te": "ఎండోక్రినాలజిస్ట్ మధుమేహం, థైరాయిడ్, ఇతర హార్మోన్ సమస్యలను చూస్తారు.",
+    "hi": "एंडोक्रिनोलॉजिस्ट डायबिटीज़, थायराइड और दूसरी हार्मोन समस्याएँ देखते हैं।"
+   },
+   "directory": [
+    "Endocrinology",
+    "Diabetology"
+   ]
+  },
+  "gastroenterology": {
+   "label": {
+    "en": "Gastroenterology",
+    "te": "గ్యాస్ట్రోఎంటరాలజీ",
+    "hi": "गैस्ट्रोएंटेरोलॉजी"
+   },
+   "why": {
+    "en": "A gastroenterologist looks after the stomach, gut and liver.",
+    "te": "గ్యాస్ట్రోఎంటరాలజిస్ట్ కడుపు, పేగులు, కాలేయాన్ని చూస్తారు.",
+    "hi": "गैस्ट्रोएंटेरोलॉजिस्ट पेट, आंतों और लिवर को देखते हैं।"
+   },
+   "directory": [
+    "Gastroenterology",
+    "Gastroenterologist"
+   ]
+  },
+  "hepatology": {
+   "label": {
+    "en": "Hepatology",
+    "te": "హెపటాలజీ",
+    "hi": "हेपेटोलॉजी"
+   },
+   "why": {
+    "en": "A hepatologist looks after the liver.",
+    "te": "హెపటాలజిస్ట్ కాలేయాన్ని చూస్తారు.",
+    "hi": "हेपेटोलॉजिस्ट लिवर को देखते हैं।"
+   },
+   "directory": [
+    "Hepatology",
+    "Gastroenterology"
+   ]
+  },
+  "orthopedics": {
+   "label": {
+    "en": "Orthopedics",
+    "te": "ఆర్థోపెడిక్స్",
+    "hi": "ऑर्थोपेडिक्स"
+   },
+   "why": {
+    "en": "An orthopedic doctor looks after bones, joints, muscles and the spine.",
+    "te": "ఆర్థోపెడిక్ డాక్టర్ ఎముకలు, కీళ్ళు, కండరాలు, వెన్నెముకను చూస్తారు.",
+    "hi": "ऑर्थोपेडिक डॉक्टर हड्डियों, जोड़ों, मांसपेशियों और रीढ़ को देखते हैं।"
+   },
+   "directory": [
+    "Orthopedics",
+    "Orthopaedics"
+   ]
+  },
+  "radiology": {
+   "label": {
+    "en": "Radiology",
+    "te": "రేడియాలజీ",
+    "hi": "रेडियोलॉजी"
+   },
+   "why": {
+    "en": "A radiologist can explain what a scan report says. Questions about treatment go to your treating doctor.",
+    "te": "రేడియాలజిస్ట్ స్కాన్ రిపోర్ట్‌లో ఏముందో వివరించగలరు. చికిత్స గురించి మీ చికిత్స చేసే డాక్టర్‌ను అడగండి.",
+    "hi": "रेडियोलॉजिस्ट बता सकते हैं कि स्कैन रिपोर्ट में क्या लिखा है। इलाज के सवाल अपने इलाज करने वाले डॉक्टर से पूछें।"
+   },
+   "directory": [
+    "Radiology",
+    "Radiologist"
+   ]
+  },
+  "oncology": {
+   "label": {
+    "en": "Oncology",
+    "te": "ఆంకాలజీ",
+    "hi": "ऑन्कोलॉजी"
+   },
+   "why": {
+    "en": "An oncologist looks after growths and plans the next tests.",
+    "te": "ఆంకాలజిస్ట్ గడ్డలను చూసి తదుపరి పరీక్షలను నిర్ణయిస్తారు.",
+    "hi": "ऑन्कोलॉजिस्ट गांठों को देखते हैं और आगे की जांच तय करते हैं।"
+   },
+   "directory": [
+    "Oncology",
+    "Medical Oncology",
+    "Surgical Oncology"
+   ]
+  },
+  "hematology": {
+   "label": {
+    "en": "Hematology",
+    "te": "హెమటాలజీ",
+    "hi": "हेमेटोलॉजी"
+   },
+   "why": {
+    "en": "A hematologist looks after blood cells and bleeding problems.",
+    "te": "హెమటాలజిస్ట్ రక్త కణాలు, రక్తస్రావ సమస్యలను చూస్తారు.",
+    "hi": "हेमेटोलॉजिस्ट खून की कोशिकाओं और खून बहने की समस्याओं को देखते हैं।"
+   },
+   "directory": [
+    "Hematology",
+    "Haematology"
+   ]
+  },
+  "urology": {
+   "label": {
+    "en": "Urology",
+    "te": "యూరాలజీ",
+    "hi": "यूरोलॉजी"
+   },
+   "why": {
+    "en": "A urologist looks after the bladder, urine passage, prostate and kidney stones.",
+    "te": "యూరాలజిస్ట్ మూత్రాశయం, మూత్ర మార్గం, ప్రోస్టేట్, కిడ్నీ రాళ్ళను చూస్తారు.",
+    "hi": "यूरोलॉजिस्ट मूत्राशय, पेशाब के रास्ते, प्रोस्टेट और पथरी को देखते हैं।"
+   },
+   "directory": [
+    "Urology",
+    "Urologist"
+   ]
+  },
+  "obstetrics_gynecology": {
+   "label": {
+    "en": "Obstetrics and Gynecology",
+    "te": "ప్రసూతి మరియు స్త్రీ వైద్యం",
+    "hi": "प्रसूति और स्त्री रोग"
+   },
+   "why": {
+    "en": "A gynecologist looks after women's health, periods and pregnancy.",
+    "te": "గైనకాలజిస్ట్ మహిళల ఆరోగ్యం, నెలసరి, గర్భధారణను చూస్తారు.",
+    "hi": "स्त्री रोग विशेषज्ञ महिलाओं के स्वास्थ्य, माहवारी और गर्भावस्था को देखती हैं।"
+   },
+   "directory": [
+    "Obstetrics and Gynecology",
+    "Obstetrics",
+    "Gynecology",
+    "Gynaecology"
+   ]
+  },
+  "pediatrics": {
+   "label": {
+    "en": "Pediatrics",
+    "te": "పీడియాట్రిక్స్",
+    "hi": "पीडियाट्रिक्स"
+   },
+   "why": {
+    "en": "A pediatrician looks after children and refers them to a children's specialist if needed.",
+    "te": "పీడియాట్రీషియన్ పిల్లలను చూస్తారు, అవసరమైతే పిల్లల స్పెషలిస్ట్ వద్దకు పంపుతారు.",
+    "hi": "बच्चों के डॉक्टर बच्चों को देखते हैं और ज़रूरत हो तो बच्चों के विशेषज्ञ के पास भेजते हैं।"
+   },
+   "directory": [
+    "Pediatrics",
+    "Paediatrics"
+   ]
+  },
+  "ophthalmology": {
+   "label": {
+    "en": "Ophthalmology (eye doctor)",
+    "te": "ఆప్తాల్మాలజీ (కంటి డాక్టర్)",
+    "hi": "नेत्र रोग (आंखों के डॉक्टर)"
+   },
+   "why": {
+    "en": "An eye doctor looks after the eyes and sight.",
+    "te": "కంటి డాక్టర్ కళ్ళు, చూపును చూస్తారు.",
+    "hi": "आंखों के डॉक्टर आंखों और नज़र को देखते हैं।"
+   },
+   "directory": [
+    "Ophthalmology"
+   ]
+  },
+  "dentistry": {
+   "label": {
+    "en": "Dentistry",
+    "te": "దంత వైద్యం",
+    "hi": "दंत चिकित्सा"
+   },
+   "why": {
+    "en": "A dentist looks after the teeth and gums.",
+    "te": "దంత వైద్యుడు పళ్ళు, చిగుళ్ళను చూస్తారు.",
+    "hi": "दांतों के डॉक्टर दांत और मसूड़े देखते हैं।"
+   },
+   "directory": [
+    "Dentistry",
+    "Dental Surgery"
+   ]
+  },
+  "dermatology": {
+   "label": {
+    "en": "Dermatology",
+    "te": "డెర్మటాలజీ",
+    "hi": "डर्मेटोलॉजी"
+   },
+   "why": {
+    "en": "A dermatologist looks after the skin, hair and nails.",
+    "te": "డెర్మటాలజిస్ట్ చర్మం, జుట్టు, గోళ్ళను చూస్తారు.",
+    "hi": "डर्मेटोलॉजिस्ट त्वचा, बाल और नाखून देखते हैं।"
+   },
+   "directory": [
+    "Dermatology"
+   ]
+  },
+  "ent": {
+   "label": {
+    "en": "ENT (ear, nose and throat)",
+    "te": "ఈఎన్‌టీ (చెవి, ముక్కు, గొంతు)",
+    "hi": "ईएनटी (कान, नाक, गला)"
+   },
+   "why": {
+    "en": "An ENT doctor looks after the ear, nose, throat and balance.",
+    "te": "ఈఎన్‌టీ డాక్టర్ చెవి, ముక్కు, గొంతు, సమతుల్యతను చూస్తారు.",
+    "hi": "ईएनटी डॉक्टर कान, नाक, गला और संतुलन देखते हैं।"
+   },
+   "directory": [
+    "ENT",
+    "Otorhinolaryngology"
+   ]
+  },
+  "psychiatry": {
+   "label": {
+    "en": "Psychiatry",
+    "te": "సైకియాట్రీ",
+    "hi": "मनोचिकित्सा"
+   },
+   "why": {
+    "en": "A psychiatrist looks after mood, worry, sleep and other mental health concerns.",
+    "te": "సైకియాట్రిస్ట్ మనస్థితి, ఆందోళన, నిద్ర, ఇతర మానసిక ఆరోగ్య సమస్యలను చూస్తారు.",
+    "hi": "मनोचिकित्सक मूड, चिंता, नींद और मानसिक स्वास्थ्य की दूसरी समस्याएँ देखते हैं।"
+   },
+   "directory": [
+    "Psychiatry"
+   ]
+  },
+  "general_surgery": {
+   "label": {
+    "en": "General Surgery",
+    "te": "జనరల్ సర్జరీ",
+    "hi": "जनरल सर्जरी"
+   },
+   "why": {
+    "en": "A general surgeon examines lumps and decides whether a procedure is needed.",
+    "te": "జనరల్ సర్జన్ గడ్డలను పరీక్షించి, చికిత్స ప్రక్రియ అవసరమా అని నిర్ణయిస్తారు.",
+    "hi": "जनरल सर्जन गांठों की जांच करते हैं और तय करते हैं कि किसी प्रक्रिया की ज़रूरत है या नहीं।"
+   },
+   "directory": [
+    "General Surgery"
+   ]
+  },
+  "rheumatology": {
+   "label": {
+    "en": "Rheumatology",
+    "te": "రుమటాలజీ",
+    "hi": "रूमेटोलॉजी"
+   },
+   "why": {
+    "en": "A rheumatologist looks after swollen joints and immune conditions.",
+    "te": "రుమటాలజిస్ట్ వాపు ఉన్న కీళ్ళు, రోగనిరోధక సమస్యలను చూస్తారు.",
+    "hi": "रूमेटोलॉजिस्ट सूजे जोड़ों और इम्यून से जुड़ी समस्याओं को देखते हैं।"
+   },
+   "directory": [
+    "Rheumatology"
+   ]
+  },
+  "infectious_disease": {
+   "label": {
+    "en": "Infectious Disease",
+    "te": "ఇన్ఫెక్షియస్ డిసీజ్",
+    "hi": "संक्रामक रोग"
+   },
+   "why": {
+    "en": "An infectious disease doctor looks after difficult or long infections.",
+    "te": "ఇన్ఫెక్షియస్ డిసీజ్ డాక్టర్ కష్టమైన లేదా దీర్ఘకాల ఇన్ఫెక్షన్లను చూస్తారు.",
+    "hi": "संक्रामक रोग डॉक्टर मुश्किल या लंबे संक्रमण देखते हैं।"
+   },
+   "directory": [
+    "Infectious Disease"
+   ]
+  },
+  "emergency_medicine": {
+   "label": {
+    "en": "Emergency care",
+    "te": "అత్యవసర చికిత్స",
+    "hi": "आपातकालीन चिकित्सा"
+   },
+   "why": {
+    "en": "Emergency doctors can treat this straight away. It should not wait for a clinic visit.",
+    "te": "అత్యవసర డాక్టర్లు దీనికి వెంటనే చికిత్స చేయగలరు. దీన్ని క్లినిక్ అపాయింట్‌మెంట్ కోసం ఆపకూడదు.",
+    "hi": "आपातकालीन डॉक्टर इसका तुरंत इलाज कर सकते हैं। इसे क्लिनिक की मुलाकात तक नहीं टालना चाहिए।"
+   },
+   "directory": [
+    "Emergency Medicine"
+   ]
+  }
+ },
+ "questions_base": [
+  {
+   "en": "What could be causing this?",
+   "te": "దీనికి కారణం ఏమై ఉండవచ్చు?",
+   "hi": "इसकी वजह क्या हो सकती है?"
+  },
+  {
+   "en": "Do I need any tests?",
+   "te": "నాకు ఏవైనా పరీక్షలు అవసరమా?",
+   "hi": "क्या मुझे कोई जांच करानी होगी?"
+  },
+  {
+   "en": "Which warning signs mean I should come back sooner?",
+   "te": "ఏ హెచ్చరిక లక్షణాలు కనిపిస్తే నేను త్వరగా తిరిగి రావాలి?",
+   "hi": "कौन से चेतावनी संकेत दिखें तो मुझे जल्दी वापस आना चाहिए?"
+  }
+ ],
+ "questions_specialty": {
+  "general_physician": {
+   "en": "Do I need to see a specialist?",
+   "te": "నేను స్పెషలిస్ట్‌ను కలవాలా?",
+   "hi": "क्या मुझे किसी विशेषज्ञ को दिखाना चाहिए?"
+  },
+  "internal_medicine": {
+   "en": "Could these problems be connected?",
+   "te": "ఈ సమస్యలు ఒకదానితో ఒకటి సంబంధం ఉన్నవా?",
+   "hi": "क्या ये समस्याएँ आपस में जुड़ी हो सकती हैं?"
+  },
+  "cardiology": {
+   "en": "Do I need an ECG or a heart scan?",
+   "te": "నాకు ఈసీజీ లేదా గుండె స్కాన్ అవసరమా?",
+   "hi": "क्या मुझे ईसीजी या दिल की जांच करानी चाहिए?"
+  },
+  "pulmonology": {
+   "en": "Do I need a chest X-ray or a breathing test?",
+   "te": "నాకు ఛాతీ ఎక్స్-రే లేదా శ్వాస పరీక్ష అవసరమా?",
+   "hi": "क्या मुझे छाती का एक्स-रे या सांस की जांच करानी चाहिए?"
+  },
+  "neurology": {
+   "en": "Do I need a nerve test or a brain scan?",
+   "te": "నాకు నరాల పరీక్ష లేదా మెదడు స్కాన్ అవసరమా?",
+   "hi": "क्या मुझे नसों की जांच या दिमाग का स्कैन करवाना चाहिए?"
+  },
+  "neurosurgery": {
+   "en": "Is an operation needed?",
+   "te": "శస్త్రచికిత్స అవసరమా?",
+   "hi": "क्या ऑपरेशन की ज़रूरत है?"
+  },
+  "nephrology": {
+   "en": "How are my kidneys working?",
+   "te": "నా మూత్రపిండాలు ఎలా పనిచేస్తున్నాయి?",
+   "hi": "मेरे गुर्दे कैसे काम कर रहे हैं?"
+  },
+  "endocrinology": {
+   "en": "Do I need sugar or thyroid tests?",
+   "te": "నాకు షుగర్ లేదా థైరాయిడ్ పరీక్షలు అవసరమా?",
+   "hi": "क्या मुझे शुगर या थायराइड की जांच करानी चाहिए?"
+  },
+  "gastroenterology": {
+   "en": "Do I need a scope test or a scan of the abdomen?",
+   "te": "నాకు ఎండోస్కోపీ లేదా కడుపు స్కాన్ అవసరమా?",
+   "hi": "क्या मुझे एंडोस्कोपी या पेट का स्कैन करवाना चाहिए?"
+  },
+  "hepatology": {
+   "en": "How is my liver working?",
+   "te": "నా కాలేయం ఎలా పనిచేస్తోంది?",
+   "hi": "मेरा लिवर कैसे काम कर रहा है?"
+  },
+  "orthopedics": {
+   "en": "Do I need an X-ray or physiotherapy?",
+   "te": "నాకు ఎక్స్-రే లేదా ఫిజియోథెరపీ అవసరమా?",
+   "hi": "क्या मुझे एक्स-रे या फिजियोथेरेपी की ज़रूरत है?"
+  },
+  "radiology": {
+   "en": "What do the words in my scan report mean?",
+   "te": "నా స్కాన్ రిపోర్ట్‌లోని పదాల అర్థం ఏమిటి?",
+   "hi": "मेरी स्कैन रिपोर्ट के शब्दों का क्या मतलब है?"
+  },
+  "oncology": {
+   "en": "What are the next tests?",
+   "te": "తదుపరి పరీక్షలు ఏమిటి?",
+   "hi": "आगे कौन सी जांच होगी?"
+  },
+  "hematology": {
+   "en": "Do I need a blood count test?",
+   "te": "నాకు రక్త కణాల పరీక్ష అవసరమా?",
+   "hi": "क्या मुझे खून की पूरी जांच (सीबीसी) करानी चाहिए?"
+  },
+  "urology": {
+   "en": "Do I need a urine test or a scan?",
+   "te": "నాకు మూత్ర పరీక్ష లేదా స్కాన్ అవసరమా?",
+   "hi": "क्या मुझे पेशाब की जांच या स्कैन करवाना चाहिए?"
+  },
+  "obstetrics_gynecology": {
+   "en": "Do I need a scan or hormone tests?",
+   "te": "నాకు స్కాన్ లేదా హార్మోన్ పరీక్షలు అవసరమా?",
+   "hi": "क्या मुझे स्कैन या हार्मोन की जांच करानी चाहिए?"
+  },
+  "pediatrics": {
+   "en": "Is this normal for my child's age?",
+   "te": "ఇది నా బిడ్డ వయసుకు సాధారణమేనా?",
+   "hi": "क्या यह मेरे बच्चे की उम्र के लिए सामान्य है?"
+  },
+  "ophthalmology": {
+   "en": "Do I need an eye pressure or vision test?",
+   "te": "నాకు కంటి ఒత్తిడి లేదా చూపు పరీక్ష అవసరమా?",
+   "hi": "क्या मुझे आंख के दबाव या नज़र की जांच करानी चाहिए?"
+  },
+  "dentistry": {
+   "en": "Do I need a dental X-ray?",
+   "te": "నాకు పంటి ఎక్స్-రే అవసరమా?",
+   "hi": "क्या मुझे दांत का एक्स-रे करवाना चाहिए?"
+  },
+  "dermatology": {
+   "en": "What can I avoid that may make this worse?",
+   "te": "ఇది ఎక్కువ కాకుండా నేను దేనికి దూరంగా ఉండాలి?",
+   "hi": "इसे बढ़ने से रोकने के लिए मुझे किन चीज़ों से बचना चाहिए?"
+  },
+  "ent": {
+   "en": "Do I need a hearing test or a nose scope?",
+   "te": "నాకు వినికిడి పరీక్ష లేదా ముక్కు పరీక్ష అవసరమా?",
+   "hi": "क्या मुझे सुनने की जांच या नाक की जांच करानी चाहिए?"
+  },
+  "psychiatry": {
+   "en": "What kinds of support or therapy could help?",
+   "te": "ఏ రకమైన సహాయం లేదా థెరపీ ఉపయోగపడుతుంది?",
+   "hi": "किस तरह की मदद या थेरेपी काम आ सकती है?"
+  },
+  "general_surgery": {
+   "en": "Does this lump need a scan or a sample test?",
+   "te": "ఈ గడ్డకు స్కాన్ లేదా నమూనా పరీక్ష అవసరమా?",
+   "hi": "क्या इस गांठ के लिए स्कैन या सैंपल जांच चाहिए?"
+  },
+  "rheumatology": {
+   "en": "Do I need blood tests for joint swelling?",
+   "te": "కీళ్ళ వాపుకు నాకు రక్త పరీక్షలు అవసరమా?",
+   "hi": "क्या जोड़ों की सूजन के लिए मुझे खून की जांच करानी चाहिए?"
+  },
+  "infectious_disease": {
+   "en": "Which infection tests do I need?",
+   "te": "నాకు ఏ ఇన్ఫెక్షన్ పరీక్షలు అవసరం?",
+   "hi": "मुझे संक्रमण की कौन सी जांच करानी चाहिए?"
+  },
+  "emergency_medicine": {
+   "en": "What follow-up visit do I need after this?",
+   "te": "దీని తర్వాత నాకు ఏ ఫాలో-అప్ సందర్శన అవసరం?",
+   "hi": "इसके बाद मुझे किस डॉक्टर से दोबारा मिलना चाहिए?"
+  }
+ },
+ "documents": {
+  "medicine_list": {
+   "en": "A list of the medicines you take now",
+   "te": "మీరు ఇప్పుడు వాడుతున్న మందుల జాబితా",
+   "hi": "अभी ली जा रही दवाओं की सूची"
+  },
+  "recent_reports": {
+   "en": "Your recent test reports",
+   "te": "మీ ఇటీవలి పరీక్ష రిపోర్ట్‌లు",
+   "hi": "आपकी हाल की जांच रिपोर्ट"
+  },
+  "prescriptions": {
+   "en": "Earlier prescriptions for this problem",
+   "te": "ఈ సమస్యకు ఇంతకు ముందు ఇచ్చిన ప్రిస్క్రిప్షన్లు",
+   "hi": "इस समस्या के पुराने पर्चे"
+  },
+  "bp_readings": {
+   "en": "Your blood pressure readings, if you have them",
+   "te": "మీ దగ్గర ఉంటే మీ రక్తపోటు రీడింగ్‌లు",
+   "hi": "आपके पास हों तो ब्लड प्रेशर की रीडिंग"
+  },
+  "sugar_readings": {
+   "en": "Your blood sugar readings, if you have them",
+   "te": "మీ దగ్గర ఉంటే మీ షుగర్ రీడింగ్‌లు",
+   "hi": "आपके पास हों तो शुगर की रीडिंग"
+  },
+  "ecg": {
+   "en": "Any earlier ECG",
+   "te": "ఇంతకు ముందు తీసిన ఈసీజీ",
+   "hi": "कोई पुराना ईसीजी"
+  },
+  "chest_xray": {
+   "en": "Any earlier chest X-ray",
+   "te": "ఇంతకు ముందు తీసిన ఛాతీ ఎక్స్-రే",
+   "hi": "छाती का कोई पुराना एक्स-रे"
+  },
+  "scan_reports": {
+   "en": "Your scan or X-ray reports and films",
+   "te": "మీ స్కాన్ లేదా ఎక్స్-రే రిపోర్ట్‌లు, ఫిల్మ్‌లు",
+   "hi": "आपकी स्कैन या एक्स-रे रिपोर्ट और फिल्म"
+  },
+  "kidney_tests": {
+   "en": "Kidney tests (creatinine, urine test)",
+   "te": "మూత్రపిండ పరీక్షలు (క్రియాటినిన్, మూత్ర పరీక్ష)",
+   "hi": "गुर्दे की जांच (क्रिएटिनिन, पेशाब की जांच)"
+  },
+  "thyroid_tests": {
+   "en": "Thyroid and sugar tests",
+   "te": "థైరాయిడ్, షుగర్ పరీక్షలు",
+   "hi": "थायराइड और शुगर की जांच"
+  },
+  "discharge_summary": {
+   "en": "Any hospital discharge summary",
+   "te": "ఏదైనా ఆసుపత్రి డిశ్చార్జ్ సారాంశం",
+   "hi": "अस्पताल से छुट्टी का कोई सारांश (डिस्चार्ज समरी)"
+  },
+  "photos": {
+   "en": "Photos of how it looked when it was worst",
+   "te": "ఎక్కువగా ఉన్నప్పుడు తీసిన ఫోటోలు",
+   "hi": "जब सबसे ज़्यादा था तब की तस्वीरें"
+  },
+  "glasses": {
+   "en": "Your current glasses or eye prescription",
+   "te": "మీ ప్రస్తుత కళ్ళద్దాలు లేదా కంటి ప్రిస్క్రిప్షన్",
+   "hi": "आपका मौजूदा चश्मा या आंख का पर्चा"
+  },
+  "symptom_notes": {
+   "en": "A note of when it started and what makes it better or worse",
+   "te": "ఎప్పుడు మొదలైంది, ఏది తగ్గిస్తుంది, ఏది పెంచుతుంది అని ఒక నోట్",
+   "hi": "कब शुरू हुआ और किससे कम या ज़्यादा होता है, इसका एक नोट"
+  },
+  "vaccination_card": {
+   "en": "Your child's vaccination card",
+   "te": "మీ బిడ్డ టీకా కార్డు",
+   "hi": "आपके बच्चे का टीकाकरण कार्ड"
+  }
+ },
+ "specialty_documents": {
+  "general_physician": [
+   "recent_reports"
+  ],
+  "internal_medicine": [
+   "recent_reports",
+   "discharge_summary"
+  ],
+  "cardiology": [
+   "ecg",
+   "bp_readings",
+   "recent_reports"
+  ],
+  "pulmonology": [
+   "chest_xray",
+   "recent_reports"
+  ],
+  "neurology": [
+   "scan_reports",
+   "symptom_notes"
+  ],
+  "neurosurgery": [
+   "scan_reports",
+   "discharge_summary"
+  ],
+  "nephrology": [
+   "kidney_tests",
+   "bp_readings"
+  ],
+  "endocrinology": [
+   "sugar_readings",
+   "thyroid_tests"
+  ],
+  "gastroenterology": [
+   "recent_reports",
+   "scan_reports"
+  ],
+  "hepatology": [
+   "recent_reports",
+   "scan_reports"
+  ],
+  "orthopedics": [
+   "scan_reports"
+  ],
+  "radiology": [
+   "scan_reports"
+  ],
+  "oncology": [
+   "scan_reports",
+   "recent_reports"
+  ],
+  "hematology": [
+   "recent_reports"
+  ],
+  "urology": [
+   "kidney_tests",
+   "scan_reports"
+  ],
+  "obstetrics_gynecology": [
+   "scan_reports",
+   "symptom_notes"
+  ],
+  "pediatrics": [
+   "vaccination_card",
+   "symptom_notes"
+  ],
+  "ophthalmology": [
+   "glasses"
+  ],
+  "dentistry": [
+   "scan_reports"
+  ],
+  "dermatology": [
+   "photos"
+  ],
+  "ent": [
+   "symptom_notes"
+  ],
+  "psychiatry": [
+   "symptom_notes"
+  ],
+  "general_surgery": [
+   "scan_reports"
+  ],
+  "rheumatology": [
+   "recent_reports",
+   "scan_reports"
+  ],
+  "infectious_disease": [
+   "recent_reports"
+  ],
+  "emergency_medicine": [
+   "discharge_summary"
+  ]
+ },
+ "next_steps": {
+  "emergency": [
+   {
+    "en": "Follow the emergency guidance above first.",
+    "te": "ముందుగా పైన ఉన్న అత్యవసర సూచనలను పాటించండి.",
+    "hi": "सबसे पहले ऊपर दी गई आपातकालीन सलाह मानें।"
+   },
+   {
+    "en": "If you can, take your medicine list and reports with you.",
+    "te": "వీలైతే మీ మందుల జాబితా, రిపోర్ట్‌లు వెంట తీసుకెళ్ళండి.",
+    "hi": "हो सके तो अपनी दवाओं की सूची और रिपोर्ट साथ ले जाएँ।"
+   },
+   {
+    "en": "After emergency care, book a follow-up visit with the doctor suggested below.",
+    "te": "అత్యవసర చికిత్స తర్వాత, కింద సూచించిన డాక్టర్‌తో ఫాలో-అప్ అపాయింట్‌మెంట్ బుక్ చేసుకోండి.",
+    "hi": "आपातकालीन इलाज के बाद नीचे सुझाए गए डॉक्टर से दोबारा मिलने का समय बुक करें।"
+   }
+  ],
+  "within_24_hours": [
+   {
+    "en": "See a doctor within 24 hours. If you cannot get a visit today, go to the nearest clinic or hospital.",
+    "te": "24 గంటల్లోపు డాక్టర్‌ను కలవండి. ఈరోజు అపాయింట్‌మెంట్ దొరకకపోతే దగ్గరలోని క్లినిక్ లేదా ఆసుపత్రికి వెళ్ళండి.",
+    "hi": "24 घंटे के अंदर डॉक्टर को दिखाएँ। आज समय न मिले तो पास के क्लिनिक या अस्पताल जाएँ।"
+   },
+   {
+    "en": "If it gets worse or a warning sign appears, get emergency care at once.",
+    "te": "ఎక్కువైతే లేదా హెచ్చరిక లక్షణం కనిపిస్తే వెంటనే అత్యవసర చికిత్స పొందండి.",
+    "hi": "हालत बिगड़े या कोई चेतावनी संकेत दिखे तो तुरंत आपातकालीन इलाज लें।"
+   },
+   {
+    "en": "Carry the documents listed below.",
+    "te": "కింద ఉన్న పత్రాలను వెంట తీసుకెళ్ళండి.",
+    "hi": "नीचे दिए गए कागज़ साथ ले जाएँ।"
+   },
+   {
+    "en": "Book a visit with the suggested doctor below.",
+    "te": "కింద సూచించిన డాక్టర్‌తో అపాయింట్‌మెంట్ బుక్ చేసుకోండి.",
+    "hi": "नीचे सुझाए गए डॉक्टर से मिलने का समय बुक करें।"
+   }
+  ],
+  "within_1_2_weeks": [
+   {
+    "en": "Book a visit with the suggested doctor within 1 to 2 weeks.",
+    "te": "1 నుండి 2 వారాల్లో సూచించిన డాక్టర్‌తో అపాయింట్‌మెంట్ బుక్ చేసుకోండి.",
+    "hi": "1 से 2 हफ्ते के अंदर सुझाए गए डॉक्टर से मिलने का समय बुक करें।"
+   },
+   {
+    "en": "Carry the documents listed below.",
+    "te": "కింద ఉన్న పత్రాలను వెంట తీసుకెళ్ళండి.",
+    "hi": "नीचे दिए गए कागज़ साथ ले जाएँ।"
+   },
+   {
+    "en": "Write down when it started and what makes it better or worse.",
+    "te": "ఎప్పుడు మొదలైంది, ఏది తగ్గిస్తుంది, ఏది పెంచుతుంది అని రాసుకోండి.",
+    "hi": "लिख लें कि कब शुरू हुआ और किससे कम या ज़्यादा होता है।"
+   },
+   {
+    "en": "If it gets worse or a warning sign appears, see a doctor sooner.",
+    "te": "ఎక్కువైతే లేదా హెచ్చరిక లక్షణం కనిపిస్తే త్వరగా డాక్టర్‌ను కలవండి.",
+    "hi": "हालत बिगड़े या कोई चेतावनी संकेत दिखे तो जल्दी डॉक्टर को दिखाएँ।"
+   }
+  ],
+  "routine": [
+   {
+    "en": "Book a routine visit with the suggested doctor.",
+    "te": "సూచించిన డాక్టర్‌తో సాధారణ అపాయింట్‌మెంట్ బుక్ చేసుకోండి.",
+    "hi": "सुझाए गए डॉक्टर से सामान्य मुलाकात का समय बुक करें।"
+   },
+   {
+    "en": "Carry the documents listed below.",
+    "te": "కింద ఉన్న పత్రాలను వెంట తీసుకెళ్ళండి.",
+    "hi": "नीचे दिए गए कागज़ साथ ले जाएँ।"
+   },
+   {
+    "en": "Note when it started and how often it happens.",
+    "te": "ఎప్పుడు మొదలైంది, ఎంత తరచుగా వస్తుంది అని నోట్ చేసుకోండి.",
+    "hi": "नोट करें कि कब शुरू हुआ और कितनी बार होता है।"
+   },
+   {
+    "en": "If it gets worse, see a doctor sooner.",
+    "te": "ఎక్కువైతే త్వరగా డాక్టర్‌ను కలవండి.",
+    "hi": "हालत बिगड़े तो जल्दी डॉक्टर को दिखाएँ।"
+   }
+  ]
+ },
+ "urgency_text": {
+  "emergency": {
+   "en": "Get emergency care now.",
+   "te": "ఇప్పుడే అత్యవసర చికిత్స పొందండి.",
+   "hi": "अभी आपातकालीन इलाज लें।"
+  },
+  "within_24_hours": {
+   "en": "See a doctor within 24 hours.",
+   "te": "24 గంటల్లోపు డాక్టర్‌ను కలవండి.",
+   "hi": "24 घंटे के अंदर डॉक्टर को दिखाएँ।"
+  },
+  "within_1_2_weeks": {
+   "en": "See a doctor within 1 to 2 weeks.",
+   "te": "1 నుండి 2 వారాల్లో డాక్టర్‌ను కలవండి.",
+   "hi": "1 से 2 हफ्ते के अंदर डॉक्टर को दिखाएँ।"
+  },
+  "routine": {
+   "en": "A routine visit is fine.",
+   "te": "సాధారణ అపాయింట్‌మెంట్ సరిపోతుంది.",
+   "hi": "सामान्य मुलाकात ठीक है।"
+  }
+ },
+ "text": {
+  "because": {
+   "en": "You described {label}.",
+   "te": "మీరు {label} గురించి చెప్పారు.",
+   "hi": "आपने {label} के बारे में बताया।"
+  },
+  "report_because": {
+   "en": "Your report shows {label}.",
+   "te": "మీ రిపోర్ట్‌లో {label} ఉంది.",
+   "hi": "आपकी रिपोर्ट में {label} दिखता है।"
+  },
+  "gp_first": {
+   "en": "Your symptoms point to more than one area, so a general physician is the right first doctor. They can refer you to a {alt} if needed.",
+   "te": "మీ లక్షణాలు ఒకటి కంటే ఎక్కువ భాగాలను సూచిస్తున్నాయి, కాబట్టి ముందుగా జనరల్ ఫిజిషియన్ సరైన డాక్టర్. అవసరమైతే వారు {alt} వద్దకు పంపుతారు.",
+   "hi": "आपके लक्षण एक से ज़्यादा हिस्सों की ओर इशारा करते हैं, इसलिए पहले जनरल फिजिशियन सही डॉक्टर हैं। ज़रूरत हो तो वे {alt} के पास भेजेंगे।"
+  },
+  "no_match": {
+   "en": "Your description did not match a specific pattern, so a general physician is the right first doctor. Answering the questions below can make the suggestion more specific.",
+   "te": "మీ వివరణ ఏ ప్రత్యేక లక్షణ నమూనాకూ సరిపోలలేదు, కాబట్టి ముందుగా జనరల్ ఫిజిషియన్ సరైన డాక్టర్. కింది ప్రశ్నలకు జవాబు ఇస్తే సూచన మరింత స్పష్టంగా ఉంటుంది.",
+   "hi": "आपका विवरण किसी खास तरह के लक्षण से मेल नहीं खाया, इसलिए पहले जनरल फिजिशियन सही डॉक्टर हैं। नीचे के सवालों के जवाब देने से सुझाव और साफ़ हो सकता है।"
+  },
+  "child": {
+   "en": "For a child, a pediatrician is the right first doctor.",
+   "te": "పిల్లలకు ముందుగా పీడియాట్రీషియన్ సరైన డాక్టర్.",
+   "hi": "बच्चे के लिए पहले बच्चों के डॉक्टर सही हैं।"
+  },
+  "pregnancy": {
+   "en": "Because of the pregnancy, your gynecologist should know about this.",
+   "te": "గర్భం ఉన్నందున, దీని గురించి మీ గైనకాలజిస్ట్‌కు తెలియాలి.",
+   "hi": "गर्भावस्था की वजह से आपकी स्त्री रोग विशेषज्ञ को इसके बारे में पता होना चाहिए।"
+  },
+  "severe": {
+   "en": "You said it is severe, so it should be seen sooner.",
+   "te": "ఇది తీవ్రంగా ఉందని మీరు చెప్పారు, కాబట్టి త్వరగా చూపించాలి.",
+   "hi": "आपने बताया कि यह तेज़ है, इसलिए इसे जल्दी दिखाना चाहिए।"
+  },
+  "emergency_first": {
+   "en": "Some of what you described can be a warning sign. Get emergency care first.",
+   "te": "మీరు చెప్పిన వాటిలో కొన్ని హెచ్చరిక లక్షణాలు కావచ్చు. ముందుగా అత్యవసర చికిత్స పొందండి.",
+   "hi": "आपने जो बताया उसमें से कुछ चेतावनी संकेत हो सकते हैं। पहले आपातकालीन इलाज लें।"
+  },
+  "warning_sign": {
+   "en": "Warning sign: {label}.",
+   "te": "హెచ్చరిక లక్షణం: {label}.",
+   "hi": "चेतावनी संकेत: {label}।"
+  },
+  "foot_line": {
+   "en": "Suggested by MedBridge rules. Not a doctor's opinion.",
+   "te": "MedBridge నియమాల ఆధారంగా సూచన. ఇది డాక్టర్ అభిప్రాయం కాదు.",
+   "hi": "MedBridge के नियमों पर आधारित सुझाव। यह डॉक्टर की राय नहीं है।"
+  },
+  "review_note": {
+   "en": "These rules are awaiting review by a clinician.",
+   "te": "ఈ నియమాలు ఇంకా వైద్యుల సమీక్ష కోసం వేచి ఉన్నాయి.",
+   "hi": "ये नियम अभी डॉक्टर की समीक्षा का इंतज़ार कर रहे हैं।"
+  },
+  "translation_note": {
+   "en": "",
+   "te": "ఈ తెలుగు పదాలు AI సహాయంతో రాసినవి; వైద్య అనువాదకుల సమీక్ష కోసం వేచి ఉన్నాయి.",
+   "hi": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।"
+  }
+ },
+ "follow_up": [
+  {
+   "id": "site",
+   "text": {
+    "en": "Where in the body is the problem?",
+    "te": "సమస్య శరీరంలో ఎక్కడ ఉంది?",
+    "hi": "समस्या शरीर में कहाँ है?"
+   }
+  },
+  {
+   "id": "onset",
+   "text": {
+    "en": "When did it start?",
+    "te": "ఇది ఎప్పుడు మొదలైంది?",
+    "hi": "यह कब शुरू हुआ?"
+   }
+  },
+  {
+   "id": "severity",
+   "text": {
+    "en": "How bad is it: mild, moderate or severe?",
+    "te": "ఇది ఎంత తీవ్రంగా ఉంది: తక్కువ, మధ్యస్థం లేదా తీవ్రం?",
+    "hi": "यह कितना तेज़ है: हल्का, मध्यम या तेज़?"
+   }
+  },
+  {
+   "id": "associated",
+   "text": {
+    "en": "Is there anything else with it, such as fever, vomiting or breathlessness?",
+    "te": "దీనితో పాటు జ్వరం, వాంతులు, ఆయాసం వంటివి ఏమైనా ఉన్నాయా?",
+    "hi": "क्या इसके साथ कुछ और है, जैसे बुखार, उल्टी या सांस फूलना?"
+   }
+  },
+  {
+   "id": "history",
+   "text": {
+    "en": "Do you have a long-term condition such as diabetes, high blood pressure or heart disease?",
+    "te": "మీకు మధుమేహం, అధిక రక్తపోటు, గుండె జబ్బు వంటి దీర్ఘకాల సమస్య ఉందా?",
+    "hi": "क्या आपको डायबिटीज़, हाई ब्लड प्रेशर या दिल की बीमारी जैसी कोई लंबी बीमारी है?"
+   }
+  }
+ ],
+ "history": {
+  "diabetes": {
+   "en": "Diabetes",
+   "te": "మధుమేహం",
+   "hi": "डायबिटीज़"
+  },
+  "hypertension": {
+   "en": "High blood pressure",
+   "te": "అధిక రక్తపోటు",
+   "hi": "हाई ब्लड प्रेशर"
+  },
+  "heart_disease": {
+   "en": "Heart disease",
+   "te": "గుండె జబ్బు",
+   "hi": "दिल की बीमारी"
+  },
+  "kidney_disease": {
+   "en": "Kidney disease",
+   "te": "మూత్రపిండ వ్యాధి",
+   "hi": "गुर्दे की बीमारी"
+  },
+  "asthma_copd": {
+   "en": "Asthma or COPD",
+   "te": "ఆస్తమా లేదా సీఓపీడీ",
+   "hi": "दमा या सीओपीडी"
+  },
+  "thyroid": {
+   "en": "Thyroid problem",
+   "te": "థైరాయిడ్ సమస్య",
+   "hi": "थायराइड की समस्या"
+  },
+  "blood_thinner": {
+   "en": "Taking a blood thinner",
+   "te": "రక్తం పలుచబడే మందు వాడుతున్నారు",
+   "hi": "खून पतला करने की दवा ले रहे हैं"
+  }
+ },
+ "medicine_context": {
+  "metformin": "diabetes",
+  "glimepiride": "diabetes",
+  "gliclazide": "diabetes",
+  "sitagliptin": "diabetes",
+  "vildagliptin": "diabetes",
+  "insulin": "diabetes",
+  "dapagliflozin": "diabetes",
+  "empagliflozin": "diabetes",
+  "amlodipine": "hypertension",
+  "telmisartan": "hypertension",
+  "losartan": "hypertension",
+  "olmesartan": "hypertension",
+  "ramipril": "hypertension",
+  "enalapril": "hypertension",
+  "metoprolol": "hypertension",
+  "atenolol": "hypertension",
+  "hydrochlorothiazide": "hypertension",
+  "chlorthalidone": "hypertension",
+  "levothyroxine": "thyroid",
+  "thyroxine": "thyroid",
+  "carbimazole": "thyroid",
+  "warfarin": "blood_thinner",
+  "acenocoumarol": "blood_thinner",
+  "apixaban": "blood_thinner",
+  "rivaroxaban": "blood_thinner",
+  "dabigatran": "blood_thinner",
+  "clopidogrel": "blood_thinner",
+  "ticagrelor": "blood_thinner",
+  "prasugrel": "blood_thinner",
+  "salbutamol": "asthma_copd",
+  "levosalbutamol": "asthma_copd",
+  "budesonide": "asthma_copd",
+  "formoterol": "asthma_copd",
+  "tiotropium": "asthma_copd",
+  "montelukast": "asthma_copd",
+  "furosemide": "heart_disease",
+  "torsemide": "heart_disease",
+  "isosorbide": "heart_disease",
+  "nitroglycerin": "heart_disease",
+  "sacubitril": "heart_disease"
+ },
+ "red_flags": [
+  {
+   "id": "rf_chest_pain",
+   "tier": "emergency",
+   "specialty": "cardiology",
+   "label": {
+    "en": "chest pain or pressure",
+    "te": "ఛాతీ నొప్పి లేదా ఒత్తిడి",
+    "hi": "सीने में दर्द या दबाव"
+   },
+   "any": [
+    "\\bchest (?:pain|tightness|pressure|heaviness|discomfort)|\\bpain in (?:my |the |his |her )?chest|\\bheart attack|\\bchest (?:is )?(?:hurting|aching|tight)",
+    "ఛాతీ\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|ఛాతి\\s*(?:లో\\s*)?(?:\\S+\\s+){0,2}నొప్పి|గుండె\\s*నొప్పి|सीने\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|छाती\\s*में\\s*(?:\\S+\\s+){0,2}दर्द|seene me(?:in)? dard|chhati me(?:in)? dard"
+   ]
+  },
+  {
+   "id": "rf_breathing",
+   "tier": "emergency",
+   "specialty": "pulmonology",
+   "label": {
+    "en": "trouble breathing at rest",
+    "te": "విశ్రాంతిలో కూడా ఊపిరి ఆడకపోవడం",
+    "hi": "आराम करते समय भी सांस लेने में दिक्कत"
+   },
+   "any": [
+    "\\b(?:can'?t|cannot|can not|unable to|not able to|struggling to) breathe|\\bnot getting (?:enough )?(?:air|breath)|\\b(?:difficulty|trouble) breathing|\\bhard to breathe|\\bbreathless(?:ness)? (?:at rest|while resting|even at rest|lying down)|\\bshort of breath (?:at rest|even at rest|while resting)|\\bgasping|\\blips? (?:are |is )?(?:turning )?blue|\\bnot breathing",
+    "ఊపిరి\\s*(?:ఆడటం\\s*లేదు|ఆడట్లేదు|అందడం\\s*లేదు)|శ్వాస\\s*(?:తీసుకోవడం\\s*కష్టం|ఆడటం\\s*లేదు)|(?:सांस|साँस)\\s*(?:नहीं\\s*आ|लेने\\s*में\\s*(?:तकलीफ|दिक्कत|परेशानी))|saans nahi"
+   ]
+  },
+  {
+   "id": "rf_stroke",
+   "tier": "emergency",
+   "specialty": "neurology",
+   "label": {
+    "en": "signs of a stroke (face, arm or speech)",
+    "te": "స్ట్రోక్ లక్షణాలు (ముఖం, చేయి లేదా మాట)",
+    "hi": "स्ट्रोक के लक्षण (चेहरा, हाथ या बोली)"
+   },
+   "any": [
+    "\\bface (?:is )?droop|\\bdrooping face|\\bslurred speech|\\bslurring|\\bsudden(?:ly)? (?:weak|numb|confus)|\\b(?:one side|left side|right side) of (?:my |the |his |her )?(?:body|face)\\b.{0,30}(?:weak|numb|drop)|\\bcan'?t (?:lift|move) (?:my |his |her )?(?:arm|leg)|\\bstroke\\b",
+    "ముఖం\\s*వంకర|మాట\\s*తడబడ|ఒక\\s*వైపు\\s*(?:బలహీన|తిమ్మిరి)|लकवा|चेहरा\\s*टेढ़ा|एक\\s*तरफ\\s*(?:कमजोरी|सुन्न)|lakwa"
+   ]
+  },
+  {
+   "id": "rf_vision_loss",
+   "tier": "emergency",
+   "specialty": "ophthalmology",
+   "label": {
+    "en": "sudden loss of sight",
+    "te": "అకస్మాత్తుగా చూపు పోవడం",
+    "hi": "अचानक नज़र चली जाना"
+   },
+   "any": [
+    "\\bsudden(?:ly)? (?:loss of (?:vision|sight)|vision loss|blind|lost (?:my )?(?:vision|sight))|\\bsuddenly (?:can'?t|cannot) see|\\bcurtain (?:over|across) (?:my |the )?(?:eye|vision)|\\blost (?:the )?(?:vision|sight) (?:in|of) (?:one|my|the) eye",
+    "అకస్మాత్తుగా\\s*(?:చూపు|కళ్ళు)\\s*(?:పోయ|కనిపించ)|अचानक\\s*(?:दिखना\\s*बंद|नज़र\\s*चली|अंधेरा)"
+   ]
+  },
+  {
+   "id": "rf_thunderclap",
+   "tier": "emergency",
+   "specialty": "neurology",
+   "label": {
+    "en": "a sudden, very severe headache",
+    "te": "అకస్మాత్తుగా వచ్చిన చాలా తీవ్రమైన తలనొప్పి",
+    "hi": "अचानक बहुत तेज़ सिरदर्द"
+   },
+   "any": [
+    "\\bworst headache|\\bsudden(?:,)? (?:very )?severe headache|\\bthunderclap",
+    "అకస్మాత్తుగా\\s*(?:\\S+\\s+){0,2}తీవ్రమైన\\s*తలనొప్పి|अचानक\\s*(?:\\S+\\s+){0,2}तेज़?\\s*सिरदर्द"
+   ]
+  },
+  {
+   "id": "rf_meningitis",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "fever with a stiff neck, confusion or a spreading rash",
+    "te": "జ్వరంతో పాటు మెడ బిగుసుకుపోవడం, అయోమయం లేదా వ్యాపించే దద్దుర్లు",
+    "hi": "बुखार के साथ गर्दन अकड़ना, भ्रम या फैलते चकत्ते"
+   },
+   "any": [
+    "(?:fever|temperature).{0,60}(?:stiff neck|neck (?:is )?stiff|neck stiffness|confus|drows|very sleepy|rash that (?:does not|doesn'?t) fade)|(?:stiff neck|neck stiffness|neck (?:is )?stiff).{0,60}(?:fever|temperature)",
+    "జ్వరం.{0,40}మెడ\\s*బిగుసు|మెడ\\s*బిగుసు.{0,40}జ్వరం|बुखार.{0,40}गर्दन\\s*(?:अकड़|जकड़)|गर्दन\\s*(?:अकड़|जकड़).{0,40}बुखार"
+   ]
+  },
+  {
+   "id": "rf_unconscious",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "fainting or not waking up",
+    "te": "స్పృహ తప్పడం లేదా మేల్కొనకపోవడం",
+    "hi": "बेहोश होना या जाग न पाना"
+   },
+   "any": [
+    "\\bunconscious|\\bunresponsive|\\bpassed out|\\bcollapsed|\\bfainted|\\bfainting|\\bblacked out|\\bwon'?t wake up|\\bnot waking up",
+    "స్పృహ\\s*(?:తప్పి|కోల్పోయ|లేదు)|बेहोश|behosh"
+   ]
+  },
+  {
+   "id": "rf_seizure_now",
+   "tier": "emergency",
+   "specialty": "neurology",
+   "label": {
+    "en": "a seizure now, or a first seizure",
+    "te": "ఇప్పుడు లేదా మొదటిసారి వచ్చిన ఫిట్స్",
+    "hi": "अभी या पहली बार आया दौरा"
+   },
+   "any": [
+    "\\b(?:having|had) a (?:seizure|fit) (?:now|today|just now|an hour ago)|\\bseizing|\\bconvuls|\\bfirst (?:ever )?(?:seizure|fit)|\\bfits right now",
+    "ఇప్పుడు\\s*ఫిట్స్|मूर्छा\\s*आ\\s*रही|दौरा\\s*पड़\\s*रहा"
+   ]
+  },
+  {
+   "id": "rf_bleeding",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "heavy bleeding, vomiting blood or black stools",
+    "te": "ఎక్కువ రక్తస్రావం, రక్తం వాంతి లేదా నల్లని మలం",
+    "hi": "तेज़ खून बहना, खून की उल्टी या काला मल"
+   },
+   "any": [
+    "\\bvomit(?:ing|ed)? (?:up )?blood|\\bblood in (?:my |the )?vomit|\\bthrowing up blood|\\bcough(?:ing|ed)? (?:up )?blood|\\bblack (?:tarry |sticky )?(?:stools?|motions?|poo)|\\btarry (?:stools?|motions?)|\\bbleeding (?:heavily|a lot|badly|won'?t stop|will not stop|that won'?t stop)|\\b(?:heavy|severe) bleeding",
+    "రక్తం\\s*వాంతి|రక్తపు\\s*వాంతి|నల్లని\\s*మలం|రక్తస్రావం\\s*(?:ఆగడం\\s*లేదు|ఎక్కువ)|खून\\s*की\\s*उल्टी|काला\\s*मल|काली\\s*टट्टी|खून\\s*(?:नहीं\\s*रुक|बहुत\\s*बह)"
+   ]
+  },
+  {
+   "id": "rf_abdomen_severe",
+   "tier": "emergency",
+   "specialty": "general_surgery",
+   "label": {
+    "en": "sudden or severe pain in the abdomen",
+    "te": "కడుపులో అకస్మాత్తుగా లేదా తీవ్రమైన నొప్పి",
+    "hi": "पेट में अचानक या बहुत तेज़ दर्द"
+   },
+   "any": [
+    "\\b(?:severe|unbearable|excruciating|very bad|worst|sudden) (?:\\w+ )?(?:abdominal|stomach|belly|tummy) pain|\\b(?:abdominal|stomach|belly|tummy) pain.{0,25}(?:severe|unbearable|excruciating|can'?t bear)|\\b(?:abdomen|belly|stomach) (?:is )?(?:hard|rigid|swollen and painful)",
+    "కడుపులో\\s*(?:\\S+\\s+){0,2}తీవ్రమైన\\s*నొప్పి|తీవ్రమైన\\s*కడుపు\\s*నొప్పి|पेट\\s*में\\s*(?:बहुत\\s*)?(?:तेज़|तेज|असहनीय)\\s*दर्द"
+   ]
+  },
+  {
+   "id": "rf_self_harm",
+   "tier": "emergency",
+   "specialty": "psychiatry",
+   "label": {
+    "en": "thoughts of harming yourself",
+    "te": "మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు",
+    "hi": "खुद को नुकसान पहुँचाने के विचार"
+   },
+   "any": [
+    "\\bsuicid|\\bkill (?:my|him|her)sel(?:f|ves)|\\bend (?:my|his|her) life|\\bwant(?:s)? to die|\\bself[- ]?harm|\\bhurt(?:ing)? myself|\\bcut(?:ting)? myself",
+    "ఆత్మహత్య|చనిపోవాలని|आत्महत्या|खुदकुशी|मरना\\s*चाहत|khudkushi"
+   ]
+  },
+  {
+   "id": "rf_poison",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "an overdose or poisoning",
+    "te": "ఎక్కువ మందులు మింగడం లేదా విషం",
+    "hi": "ज़्यादा दवा खा लेना या ज़हर"
+   },
+   "any": [
+    "\\boverdos|\\btook too many (?:pills|tablets)|\\bswallowed (?:poison|bleach|pesticide|acid|kerosene)|\\bpoison",
+    "విషం|ఎక్కువ\\s*మాత్రలు\\s*(?:మింగ|వేసుకు)|ज़हर|जहर|ज़्यादा\\s*गोलियाँ"
+   ]
+  },
+  {
+   "id": "rf_anaphylaxis",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "swelling of the face, lips or throat",
+    "te": "ముఖం, పెదవులు లేదా గొంతు వాపు",
+    "hi": "चेहरे, होंठ या गले में सूजन"
+   },
+   "any": [
+    "\\banaphyla|\\bthroat (?:is )?(?:swelling|closing|tight)|\\b(?:lips?|tongue|face) (?:are |is )?(?:swelling|swollen)|\\bswelling (?:of|in) (?:my |the )?(?:lips?|tongue|throat)",
+    "(?:పెదవులు|గొంతు|నాలుక)\\s*వాపు|(?:होंठ|गले|जीभ)\\s*(?:में\\s*)?सूजन"
+   ]
+  },
+  {
+   "id": "rf_cauda",
+   "tier": "emergency",
+   "specialty": "neurosurgery",
+   "label": {
+    "en": "back pain with loss of bladder or bowel control",
+    "te": "మూత్రం లేదా మలంపై నియంత్రణ కోల్పోవడంతో వెన్నునొప్పి",
+    "hi": "पेशाब या शौच पर नियंत्रण खोने के साथ कमर दर्द"
+   },
+   "any": [
+    "(?:back|spine) pain.{0,80}(?:can'?t control (?:my )?(?:urine|bladder|bowels?)|loss of (?:bladder|bowel) control|numb(?:ness)? (?:between|around) (?:my |the )?(?:legs|buttocks))|(?:can'?t control (?:my )?(?:urine|bladder)|loss of bladder control).{0,80}back pain"
+   ]
+  },
+  {
+   "id": "rf_testis",
+   "tier": "emergency",
+   "specialty": "urology",
+   "label": {
+    "en": "sudden pain in the testicle",
+    "te": "వృషణంలో అకస్మాత్తుగా నొప్పి",
+    "hi": "अंडकोष में अचानक दर्द"
+   },
+   "any": [
+    "\\bsudden (?:severe )?(?:testicular|testicle|scrotal|groin) pain|\\b(?:testicle|testicular|scrotal) pain.{0,30}(?:sudden|severe)"
+   ]
+  },
+  {
+   "id": "rf_pregnancy",
+   "tier": "emergency",
+   "specialty": "obstetrics_gynecology",
+   "label": {
+    "en": "a warning sign in pregnancy",
+    "te": "గర్భధారణలో హెచ్చరిక లక్షణం",
+    "hi": "गर्भावस्था में चेतावनी संकेत"
+   },
+   "when": {
+    "pregnant": true
+   },
+   "any": [
+    "\\bbleed|\\bspotting|\\bsevere (?:\\w+ )?(?:pain|headache)|\\bblurred vision|\\bblurry vision|\\bfluid (?:leak|coming)|\\bwater (?:has )?broke|\\bbaby (?:is )?(?:not moving|moving less)|\\breduced (?:baby|fetal|foetal) movements?|\\bswelling of (?:the )?(?:face|hands)|\\bfits?\\b",
+    "రక్తస్రావం|బిడ్డ\\s*కదలిక\\s*తగ్గ|खून\\s*आ|बच्चे\\s*की\\s*हलचल\\s*कम"
+   ]
+  },
+  {
+   "id": "rf_infant_fever",
+   "tier": "emergency",
+   "specialty": "pediatrics",
+   "label": {
+    "en": "fever in a baby under 3 months",
+    "te": "3 నెలల లోపు బిడ్డకు జ్వరం",
+    "hi": "3 महीने से छोटे बच्चे को बुखार"
+   },
+   "when": {
+    "age_months_max": 3
+   },
+   "any": [
+    "\\bfever|\\btemperature|\\bhot to touch",
+    "జ్వరం|बुखार|bukhar"
+   ]
+  },
+  {
+   "id": "rf_sugar_crisis",
+   "tier": "emergency",
+   "specialty": "endocrinology",
+   "label": {
+    "en": "very high or very low sugar with vomiting, confusion or drowsiness",
+    "te": "వాంతులు, అయోమయం లేదా మగతతో చాలా ఎక్కువ లేదా తక్కువ షుగర్",
+    "hi": "उल्टी, भ्रम या सुस्ती के साथ बहुत ज़्यादा या बहुत कम शुगर"
+   },
+   "any": [
+    "(?:sugar|glucose).{0,30}(?:very high|very low|over (?:4|5|6)\\d\\d|above (?:4|5|6)\\d\\d|\\b(?:4|5|6)\\d\\d\\b|\\b(?:[1-5]\\d)\\b mg).{0,60}(?:vomit|confus|drows|sweat|shak|breath)",
+    "(?:shak|sweat|confus)\\w*.{0,40}(?:sugar|glucose) (?:is )?(?:very )?low"
+   ]
+  },
+  {
+   "id": "rf_bp_crisis",
+   "tier": "emergency",
+   "specialty": "cardiology",
+   "label": {
+    "en": "very high blood pressure with headache, chest pain or blurred vision",
+    "te": "తలనొప్పి, ఛాతీ నొప్పి లేదా మసక చూపుతో చాలా ఎక్కువ రక్తపోటు",
+    "hi": "सिरदर्द, सीने में दर्द या धुंधली नज़र के साथ बहुत ज़्यादा ब्लड प्रेशर"
+   },
+   "any": [
+    "(?:bp|blood pressure).{0,20}\\b(?:1[89]\\d|2\\d\\d)\\s*/\\s*(?:1[1-9]\\d)\\b.{0,80}(?:headache|blurr|vision|confus|chest)|(?:headache|blurr|vision|confus).{0,80}(?:bp|blood pressure).{0,20}\\b(?:1[89]\\d|2\\d\\d)\\s*/\\s*(?:1[1-9]\\d)\\b"
+   ]
+  },
+  {
+   "id": "rf_head_injury",
+   "tier": "emergency",
+   "specialty": "emergency_medicine",
+   "label": {
+    "en": "a head injury with vomiting, drowsiness or confusion",
+    "te": "వాంతులు, మగత లేదా అయోమయంతో తలకు దెబ్బ",
+    "hi": "उल्टी, सुस्ती या भ्रम के साथ सिर में चोट"
+   },
+   "any": [
+    "(?:head injury|hit (?:my |his |her |the )?head|fell on (?:my |his |her )?head|banged (?:my |his |her )?head).{0,80}(?:vomit|drows|confus|sleepy|unconscious|blood thinner|bleeding)|(?:vomit|drows|confus).{0,60}(?:head injury|hit (?:my |his |her )?head)"
+   ]
+  },
+  {
+   "id": "rf_bp_very_high",
+   "tier": "within_24_hours",
+   "specialty": "cardiology",
+   "label": {
+    "en": "very high blood pressure reading",
+    "te": "చాలా ఎక్కువ రక్తపోటు రీడింగ్",
+    "hi": "बहुत ज़्यादा ब्लड प्रेशर की रीडिंग"
+   },
+   "any": [
+    "(?:bp|blood pressure).{0,20}\\b(?:1[89]\\d|2\\d\\d)\\s*/\\s*(?:1[1-9]\\d)\\b"
+   ]
+  },
+  {
+   "id": "rf_no_urine",
+   "tier": "within_24_hours",
+   "specialty": "urology",
+   "label": {
+    "en": "passing no urine or being unable to pass urine",
+    "te": "మూత్రం రాకపోవడం లేదా పోయలేకపోవడం",
+    "hi": "पेशाब न आना या न कर पाना"
+   },
+   "any": [
+    "\\b(?:no urine|not passed (?:any )?urine|haven'?t passed (?:any )?urine|unable to pass urine|can'?t pass urine|cannot pass urine)",
+    "మూత్రం\\s*(?:రావడం\\s*లేదు|పోవడం\\s*లేదు)|पेशाब\\s*(?:नहीं\\s*(?:हो|आ))"
+   ]
+  },
+  {
+   "id": "rf_dehydration",
+   "tier": "within_24_hours",
+   "specialty": "general_physician",
+   "label": {
+    "en": "vomiting or loose motions with signs of dehydration",
+    "te": "వాంతులు లేదా విరేచనాలతో శరీరంలో నీరు తగ్గిన లక్షణాలు",
+    "hi": "उल्टी या दस्त के साथ पानी की कमी के संकेत"
+   },
+   "any": [
+    "(?:vomit|diarrh|loose motion|loose stool).{0,80}(?:can'?t keep|cannot keep|unable to keep|not keeping).{0,20}(?:water|fluids?|anything)|(?:vomit|diarrh|loose motion).{0,80}(?:very little urine|dizzy when (?:I )?stand|very dry mouth)"
+   ]
+  },
+  {
+   "id": "rf_fever_jaundice",
+   "tier": "within_24_hours",
+   "specialty": "gastroenterology",
+   "label": {
+    "en": "yellow eyes or skin with fever",
+    "te": "జ్వరంతో కళ్ళు లేదా చర్మం పసుపు రంగులో ఉండటం",
+    "hi": "बुखार के साथ आंखें या त्वचा पीली होना"
+   },
+   "any": [
+    "(?:yellow (?:eyes|skin)|jaundice|yellowish (?:eyes|skin)).{0,80}(?:fever|temperature)|(?:fever|temperature).{0,80}(?:yellow (?:eyes|skin)|jaundice)",
+    "పచ్చకామెర్లు.{0,40}జ్వరం|జ్వరం.{0,40}పచ్చకామెర్లు|पीलिया.{0,40}बुखार|बुखार.{0,40}पीलिया"
+   ]
+  },
+  {
+   "id": "rf_kidney_infection",
+   "tier": "within_24_hours",
+   "specialty": "urology",
+   "label": {
+    "en": "burning urine with fever or back pain",
+    "te": "జ్వరం లేదా నడుము నొప్పితో మూత్రంలో మంట",
+    "hi": "बुखार या कमर दर्द के साथ पेशाब में जलन"
+   },
+   "any": [
+    "(?:burning|pain|painful).{0,30}(?:urin|pass(?:ing)? urine|pee).{0,80}(?:fever|back pain|flank|chills)|(?:fever|chills).{0,80}(?:burning|painful) (?:urin|pass(?:ing)? urine)",
+    "మూత్రంలో\\s*మంట.{0,40}జ్వరం|पेशाब\\s*में\\s*जलन.{0,40}बुखार"
+   ]
+  },
+  {
+   "id": "rf_thinner_bleed",
+   "tier": "within_24_hours",
+   "specialty": "general_physician",
+   "label": {
+    "en": "bleeding or bruising while taking a blood thinner",
+    "te": "రక్తం పలుచబడే మందు వాడుతుండగా రక్తస్రావం లేదా కమిలిన గాయాలు",
+    "hi": "खून पतला करने की दवा के दौरान खून बहना या नील पड़ना"
+   },
+   "when": {
+    "history": "blood_thinner"
+   },
+   "any": [
+    "\\bbleed|\\bbruis|\\bblood in (?:my |the )?(?:urine|stools?|motions?)|\\bnose ?bleed",
+    "రక్తస్రావం|రక్తం\\s*వస్త|खून\\s*(?:आ|बह)|नील"
+   ]
+  },
+  {
+   "id": "rf_diabetic_foot",
+   "tier": "within_24_hours",
+   "specialty": "general_surgery",
+   "label": {
+    "en": "a foot wound with diabetes",
+    "te": "మధుమేహంతో పాదానికి గాయం",
+    "hi": "डायबिटीज़ के साथ पैर में घाव"
+   },
+   "when": {
+    "history": "diabetes"
+   },
+   "any": [
+    "(?:foot|feet|toe|heel).{0,30}(?:wound|ulcer|sore|cut|black|infect|pus|swollen and red)|(?:wound|ulcer|sore).{0,20}(?:on|in) (?:my |the )?(?:foot|feet|toe|heel)",
+    "పాదం.{0,20}(?:గాయం|పుండు)|पैर.{0,20}(?:घाव|छाला)"
+   ]
+  },
+  {
+   "id": "rf_fever_child_high",
+   "tier": "within_24_hours",
+   "specialty": "pediatrics",
+   "label": {
+    "en": "fever in a child",
+    "te": "బిడ్డకు జ్వరం",
+    "hi": "बच्चे को बुखार"
+   },
+   "when": {
+    "age_years_max": 5
+   },
+   "any": [
+    "\\bfever|\\btemperature",
+    "జ్వరం|बुखार|bukhar"
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "fever",
+   "label": {
+    "en": "fever",
+    "te": "జ్వరం",
+    "hi": "बुखार"
+   },
+   "any": [
+    "\\bfever|\\btemperature\\b|\\bfeverish|\\bchills|జ్వరం|बुखार|bukhar"
+   ],
+   "specialties": {
+    "general_physician": 2
+   },
+   "urgency": "routine",
+   "alternative": "infectious_disease"
+  },
+  {
+   "id": "fever_3_days",
+   "label": {
+    "en": "a fever lasting 3 days or more",
+    "te": "3 రోజులు లేదా అంతకంటే ఎక్కువ జ్వరం",
+    "hi": "3 दिन या उससे ज़्यादा बुखार"
+   },
+   "any": [
+    "\\bfever|\\btemperature\\b|\\bfeverish|\\bchills|జ్వరం|बुखार|bukhar"
+   ],
+   "specialties": {
+    "general_physician": 3,
+    "infectious_disease": 1
+   },
+   "urgency": "within_24_hours",
+   "min_days": 3,
+   "docs": [
+    "recent_reports"
+   ]
+  },
+  {
+   "id": "cold_flu",
+   "label": {
+    "en": "a cold, sore throat or short cough",
+    "te": "జలుబు, గొంతు నొప్పి లేదా కొద్ది రోజుల దగ్గు",
+    "hi": "ज़ुकाम, गले में खराश या थोड़े दिनों की खांसी"
+   },
+   "any": [
+    "\\b(?:common )?cold\\b|\\brunny nose|\\bsneez|\\bsore throat|\\bthroat pain|\\bflu\\b|జలుబు|గొంతు\\s*నొప్పి|ज़ुकाम|जुकाम|गले\\s*में\\s*(?:दर्द|खराश)",
+    "\\bcough|దగ్గు|खांसी|खाँसी|khansi"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "ent": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "fatigue",
+   "label": {
+    "en": "tiredness or weakness",
+    "te": "నీరసం లేదా బలహీనత",
+    "hi": "थकान या कमज़ोरी"
+   },
+   "any": [
+    "\\btired|\\bfatigue|\\bexhaust|\\bweakness\\b|\\bno energy|\\blethargic|నీరసం|అలసట|थकान|कमज़ोरी|कमजोरी"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "internal_medicine": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "body_ache",
+   "label": {
+    "en": "body aches",
+    "te": "ఒళ్ళు నొప్పులు",
+    "hi": "बदन दर्द"
+   },
+   "any": [
+    "\\bbody (?:ache|pain)s?|\\baching all over|ఒళ్ళు\\s*నొప్పులు|బాడీ\\s*పెయిన్|बदन\\s*दर्द|शरीर\\s*में\\s*दर्द"
+   ],
+   "specialties": {
+    "general_physician": 2
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "vomit_loose",
+   "label": {
+    "en": "vomiting or loose motions",
+    "te": "వాంతులు లేదా విరేచనాలు",
+    "hi": "उल्टी या दस्त"
+   },
+   "any": [
+    "\\bvomit|\\bthrowing up|\\bnausea|\\bdiarrh|\\bloose (?:motions?|stools?)|\\bstomach upset|వాంతి|విరేచనాలు|ఉల్టీ|उल्टी|दस्त|loose motion"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "gastroenterology": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "headache",
+   "label": {
+    "en": "headache",
+    "te": "తలనొప్పి",
+    "hi": "सिरदर्द"
+   },
+   "any": [
+    "\\bheadaches?|\\bhead (?:is )?(?:aching|hurting|hurts|pain)|\\bmigraine|తలనొప్పి|सिरदर्द|सिर\\s*दर्द|sir dard"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "neurology": 1
+   },
+   "urgency": "routine",
+   "pregnancy_relevant": true
+  },
+  {
+   "id": "infection_travel",
+   "label": {
+    "en": "fever after travel or with a known infection in the area",
+    "te": "ప్రయాణం తర్వాత లేదా ప్రాంతంలో ఇన్ఫెక్షన్ ఉన్నప్పుడు జ్వరం",
+    "hi": "यात्रा के बाद या इलाके में फैले संक्रमण के साथ बुखार"
+   },
+   "any": [
+    "\\bfever|\\btemperature\\b|\\bfeverish|\\bchills|జ్వరం|बुखार|bukhar"
+   ],
+   "specialties": {
+    "infectious_disease": 2,
+    "general_physician": 2
+   },
+   "urgency": "within_1_2_weeks",
+   "all": [
+    "\\btravel|\\bmalaria|\\bdengue|\\btyphoid|\\bchikungunya|డెంగ్యూ|మలేరియా|डेंगू|मलेरिया"
+   ]
+  },
+  {
+   "id": "weight_loss",
+   "label": {
+    "en": "weight loss without trying",
+    "te": "ప్రయత్నించకుండానే బరువు తగ్గడం",
+    "hi": "बिना कोशिश के वज़न घटना"
+   },
+   "any": [
+    "\\b(?:unexplained|unintentional|unintended|sudden) weight loss|\\blosing weight (?:without|for no)|\\bweight loss\\b|\\blost (?:a lot of )?weight|బరువు\\s*తగ్గ|वज़न\\s*(?:कम|घट)|वजन\\s*(?:कम|घट)"
+   ],
+   "specialties": {
+    "internal_medicine": 3,
+    "general_physician": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "recent_reports"
+   ]
+  },
+  {
+   "id": "night_sweats",
+   "label": {
+    "en": "night sweats",
+    "te": "రాత్రిపూట చెమటలు",
+    "hi": "रात में पसीना"
+   },
+   "any": [
+    "\\bnight sweats?|\\bsweating at night|రాత్రి\\s*చెమట|रात\\s*(?:को|में)\\s*पसीना"
+   ],
+   "specialties": {
+    "internal_medicine": 2,
+    "pulmonology": 1
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "high_bp",
+   "label": {
+    "en": "high blood pressure",
+    "te": "అధిక రక్తపోటు",
+    "hi": "हाई ब्लड प्रेशर"
+   },
+   "any": [
+    "\\b(?:high|raised|uncontrolled) (?:bp|blood pressure)|\\bhypertension|\\bbp (?:is )?(?:high|not controlled)|బీపీ\\s*ఎక్కువ|రక్తపోటు\\s*ఎక్కువ|बीपी\\s*(?:ज़्यादा|ज्यादा|हाई)|हाई\\s*बीपी"
+   ],
+   "specialties": {
+    "internal_medicine": 2,
+    "cardiology": 2
+   },
+   "urgency": "routine",
+   "docs": [
+    "bp_readings"
+   ]
+  },
+  {
+   "id": "palpitations",
+   "label": {
+    "en": "a racing or irregular heartbeat",
+    "te": "గుండె వేగంగా లేదా క్రమం లేకుండా కొట్టుకోవడం",
+    "hi": "दिल का तेज़ या अनियमित धड़कना"
+   },
+   "any": [
+    "\\bpalpitation|\\bheart (?:is )?(?:racing|pounding|fluttering|skipping)|\\birregular heart ?beat|\\bfast heart ?beat|\\bheart beats? (?:fast|irregular)|గుండె\\s*దడ|దడ\\s*గా|धड़कन\\s*(?:तेज़|तेज|बढ़)|दिल\\s*(?:की\\s*धड़कन|जोर\\s*से)"
+   ],
+   "specialties": {
+    "cardiology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "ecg"
+   ]
+  },
+  {
+   "id": "swelling_breath",
+   "label": {
+    "en": "leg swelling with breathlessness",
+    "te": "ఆయాసంతో కాళ్ళ వాపు",
+    "hi": "सांस फूलने के साथ पैरों में सूजन"
+   },
+   "any": [
+    "(?:swelling|swollen|puffy).{0,30}(?:legs?|ankles?|feet)|(?:legs?|ankles?|feet).{0,20}(?:swelling|swollen)|కాళ్ళ\\s*వాపు|పాదాల\\s*వాపు|पैरों\\s*में\\s*सूजन"
+   ],
+   "specialties": {
+    "cardiology": 3,
+    "nephrology": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "all": [
+    "\\bbreath|\\bbreathless|\\bwinded|ఆయాసం|ఊపిరి|सांस\\s*फूल|साँस\\s*फूल"
+   ]
+  },
+  {
+   "id": "breathless_exertion",
+   "label": {
+    "en": "breathlessness when walking or climbing stairs",
+    "te": "నడిచేటప్పుడు లేదా మెట్లు ఎక్కేటప్పుడు ఆయాసం",
+    "hi": "चलने या सीढ़ियाँ चढ़ने पर सांस फूलना"
+   },
+   "any": [
+    "(?:breathless|short of breath|shortness of breath|out of breath|breathing (?:is )?difficult).{0,40}(?:walk|stairs|climb|exert|exercise|work)|(?:walk|stairs|climb).{0,30}(?:breathless|short of breath|out of breath)|(?:మెట్లు|నడిచ).{0,20}ఆయాసం|ఆయాసం|(?:सीढ़ी|चलने).{0,20}सांस\\s*फूल|सांस\\s*फूल"
+   ],
+   "specialties": {
+    "cardiology": 2,
+    "pulmonology": 2
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "cough_long",
+   "label": {
+    "en": "a cough lasting more than 3 weeks",
+    "te": "3 వారాలకు పైగా దగ్గు",
+    "hi": "3 हफ्ते से ज़्यादा खांसी"
+   },
+   "any": [
+    "\\bcough|దగ్గు|खांसी|खाँसी|khansi"
+   ],
+   "specialties": {
+    "pulmonology": 3,
+    "general_physician": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "min_days": 21,
+   "docs": [
+    "chest_xray"
+   ]
+  },
+  {
+   "id": "wheeze",
+   "label": {
+    "en": "wheezing or asthma symptoms",
+    "te": "పిల్లికూతలు లేదా ఆస్తమా లక్షణాలు",
+    "hi": "घरघराहट या दमे के लक्षण"
+   },
+   "any": [
+    "\\bwheez|\\basthma|\\bchest (?:feels )?congested|పిల్లికూతలు|ఆస్తమా|घरघराहट|दमा|अस्थमा"
+   ],
+   "specialties": {
+    "pulmonology": 3
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "snoring",
+   "label": {
+    "en": "loud snoring or stopping breathing in sleep",
+    "te": "గట్టిగా గురక లేదా నిద్రలో ఊపిరి ఆగడం",
+    "hi": "ज़ोर से खर्राटे या नींद में सांस रुकना"
+   },
+   "any": [
+    "\\bsnor|\\bstop(?:s|ped)? breathing (?:in|during|while) (?:my )?sleep|\\bsleep apnoea|\\bsleep apnea|గురక|खर्राटे"
+   ],
+   "specialties": {
+    "pulmonology": 2,
+    "ent": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "phlegm",
+   "label": {
+    "en": "phlegm or mucus with a cough",
+    "te": "దగ్గుతో కఫం",
+    "hi": "खांसी के साथ बलगम"
+   },
+   "any": [
+    "\\bphlegm|\\bsputum|\\bmucus|కఫం|बलगम"
+   ],
+   "specialties": {
+    "pulmonology": 2,
+    "general_physician": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "headache_recurrent",
+   "label": {
+    "en": "headaches that keep coming back",
+    "te": "మళ్ళీ మళ్ళీ వచ్చే తలనొప్పులు",
+    "hi": "बार बार होने वाला सिरदर्द"
+   },
+   "any": [
+    "\\b(?:headaches?|migraines?)\\b"
+   ],
+   "specialties": {
+    "neurology": 3,
+    "general_physician": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "all": [
+    "\\bevery (?:day|week|morning)|\\boften|\\bfrequent|\\brecurr|\\bkeep (?:getting|coming)|\\bagain and again|\\bfor (?:weeks|months)|\\bdaily|రోజూ|తరచుగా|రోజు\\s*తలనొప్పి|रोज़|रोज|बार\\s*बार"
+   ]
+  },
+  {
+   "id": "numbness",
+   "label": {
+    "en": "numbness or tingling",
+    "te": "తిమ్మిర్లు లేదా జలదరింపు",
+    "hi": "सुन्नपन या झुनझुनी"
+   },
+   "any": [
+    "\\bnumb|\\btingl|\\bpins and needles|\\bburning (?:feet|sensation in (?:my )?(?:feet|hands))|తిమ్మిర్లు|తిమ్మిరి|జలదరింపు|सुन्न|झुनझुनी"
+   ],
+   "specialties": {
+    "neurology": 3
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "tremor",
+   "label": {
+    "en": "shaking hands or a tremor",
+    "te": "చేతులు వణకడం",
+    "hi": "हाथ कांपना"
+   },
+   "any": [
+    "\\btremor|\\bshak(?:ing|y) hands?|\\bhands? (?:shake|shaking|tremble)|చేతులు\\s*వణ|हाथ\\s*कांप|हाथ\\s*काँप"
+   ],
+   "specialties": {
+    "neurology": 3
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "memory",
+   "label": {
+    "en": "memory problems",
+    "te": "జ్ఞాపకశక్తి సమస్యలు",
+    "hi": "याददाश्त की समस्या"
+   },
+   "any": [
+    "\\bmemory (?:loss|problems?|is getting worse)|\\bforget(?:ful|ting things)|\\bconfused (?:at times|often)|మరపు|జ్ఞాపకశక్తి|भूलने|याददाश्त"
+   ],
+   "specialties": {
+    "neurology": 3,
+    "psychiatry": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "dizziness",
+   "label": {
+    "en": "dizziness or the room spinning",
+    "te": "తల తిరగడం",
+    "hi": "चक्कर आना"
+   },
+   "any": [
+    "\\bdizz|\\bvertigo|\\b(?:room|everything) (?:is )?spinning|\\bgiddi|\\bgiddy|\\bloss of balance|తల\\s*తిరుగ|కళ్ళు\\s*తిరుగ|चक्कर"
+   ],
+   "specialties": {
+    "ent": 2,
+    "neurology": 2
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "seizure_history",
+   "label": {
+    "en": "seizures or fits",
+    "te": "ఫిట్స్ (మూర్ఛ)",
+    "hi": "दौरे (मिर्गी)"
+   },
+   "any": [
+    "\\bseizures?|\\bfits\\b|\\bepilep|మూర్ఛ|ఫిట్స్|मिर्गी|दौरे"
+   ],
+   "specialties": {
+    "neurology": 3
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "foamy_urine",
+   "label": {
+    "en": "foamy urine",
+    "te": "నురుగుతో మూత్రం",
+    "hi": "झागदार पेशाब"
+   },
+   "any": [
+    "\\bfoamy urine|\\bfrothy urine|\\bprotein in (?:my |the )?urine|\\burine (?:is )?(?:foamy|frothy)|నురుగు.{0,10}మూత్రం|మూత్రం.{0,10}నురుగు|पेशाब\\s*में\\s*झाग|झागदार\\s*पेशाब"
+   ],
+   "specialties": {
+    "nephrology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "kidney_tests"
+   ]
+  },
+  {
+   "id": "face_puffy",
+   "label": {
+    "en": "puffy face or eyes",
+    "te": "ముఖం లేదా కళ్ళు ఉబ్బడం",
+    "hi": "चेहरे या आंखों पर सूजन"
+   },
+   "any": [
+    "(?:puffy|swollen|swelling).{0,20}(?:face|eyes|eyelids)|\\bpuffiness|ముఖం\\s*ఉబ్బ|కళ్ళు\\s*ఉబ్బ|चेहरे\\s*पर\\s*सूजन|आंखों\\s*(?:के\\s*नीचे\\s*)?सूजन"
+   ],
+   "specialties": {
+    "nephrology": 2,
+    "general_physician": 1
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "kidney_values",
+   "label": {
+    "en": "a kidney problem on a test",
+    "te": "పరీక్షలో మూత్రపిండ సమస్య",
+    "hi": "जांच में गुर्दे की समस्या"
+   },
+   "any": [
+    "(?:creatinine|urea|kidney function|egfr|kidney).{0,30}(?:high|raised|abnormal|problem|low|weak)|\\bkidney disease|క్రియాటినిన్\\s*ఎక్కువ|కిడ్నీ\\s*సమస్య|क्रिएटिनिन\\s*(?:ज़्यादा|ज्यादा|बढ़)|किडनी\\s*(?:की\\s*)?(?:समस्या|खराब)"
+   ],
+   "specialties": {
+    "nephrology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "kidney_tests"
+   ]
+  },
+  {
+   "id": "legs_swelling_kidney",
+   "label": {
+    "en": "swelling with kidney disease",
+    "te": "మూత్రపిండ వ్యాధితో వాపు",
+    "hi": "गुर्दे की बीमारी के साथ सूजन"
+   },
+   "any": [
+    "\\bswelling|\\bswollen|\\bpuffy|వాపు|सूजन"
+   ],
+   "specialties": {
+    "nephrology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "when": {
+    "history": "kidney_disease"
+   }
+  },
+  {
+   "id": "thirst_urine",
+   "label": {
+    "en": "being very thirsty and passing urine often",
+    "te": "ఎక్కువ దాహం, తరచుగా మూత్రం",
+    "hi": "बहुत प्यास और बार बार पेशाब"
+   },
+   "any": [
+    "\\b(?:very |always |excessive(?:ly)? |extreme(?:ly)? )thirst|\\bthirsty all the time|\\bdrinking a lot of water|దాహం\\s*ఎక్కువ|ఎక్కువ\\s*దాహం|बहुत\\s*प्यास|ज़्यादा\\s*प्यास"
+   ],
+   "specialties": {
+    "endocrinology": 3,
+    "general_physician": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "all": [
+    "\\burinat|\\bpass(?:ing)? urine|\\bpee|\\bloo\\b|మూత్రం|పదే\\s*పదే|पेशाब"
+   ],
+   "docs": [
+    "sugar_readings"
+   ]
+  },
+  {
+   "id": "sugar_high",
+   "label": {
+    "en": "high or uncontrolled sugar",
+    "te": "ఎక్కువ లేదా నియంత్రణలో లేని షుగర్",
+    "hi": "ज़्यादा या बेकाबू शुगर"
+   },
+   "any": [
+    "(?:sugar|glucose|hba1c|diabetes).{0,30}(?:high|uncontrolled|not controlled|not under control|raised|going up)|\\buncontrolled diabetes|షుగర్\\s*(?:ఎక్కువ|కంట్రోల్)|शुगर\\s*(?:ज़्यादा|ज्यादा|बढ़|कंट्रोल)"
+   ],
+   "specialties": {
+    "endocrinology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "sugar_readings"
+   ]
+  },
+  {
+   "id": "thyroid",
+   "label": {
+    "en": "a thyroid problem or swelling in the neck",
+    "te": "థైరాయిడ్ సమస్య లేదా మెడలో వాపు",
+    "hi": "थायराइड या गले में सूजन"
+   },
+   "any": [
+    "\\bthyroid|\\bgoit(?:re|er)|\\bneck (?:swelling|lump)|\\bswelling (?:in|on) (?:my |the )?(?:front of (?:my |the )?)?neck|థైరాయిడ్|మెడ\\s*(?:వాపు|గడ్డ)|थायराइड|गले\\s*में\\s*(?:गांठ|सूजन)"
+   ],
+   "specialties": {
+    "endocrinology": 3
+   },
+   "urgency": "routine",
+   "docs": [
+    "thyroid_tests"
+   ]
+  },
+  {
+   "id": "weight_gain_cold",
+   "label": {
+    "en": "weight gain with feeling cold or hair loss",
+    "te": "చలిగా ఉండటం లేదా జుట్టు రాలడంతో బరువు పెరగడం",
+    "hi": "ठंड लगने या बाल झड़ने के साथ वज़न बढ़ना"
+   },
+   "any": [
+    "\\bweight gain|\\bgaining weight|\\bput on weight|బరువు\\s*పెరుగ|वज़न\\s*बढ़|वजन\\s*बढ़"
+   ],
+   "specialties": {
+    "endocrinology": 3
+   },
+   "urgency": "routine",
+   "all": [
+    "\\bcold\\b|\\bhair (?:loss|fall)|\\btired|\\bconstipat|చలి|జుట్టు|ठंड|बाल"
+   ]
+  },
+  {
+   "id": "heartburn",
+   "label": {
+    "en": "acidity, heartburn or gas",
+    "te": "ఎసిడిటీ, గుండెల్లో మంట లేదా గ్యాస్",
+    "hi": "एसिडिटी, सीने में जलन या गैस"
+   },
+   "any": [
+    "\\bheartburn|\\bacidity|\\bacid reflux|\\breflux|\\bsour (?:taste|burps)|\\bgas(?:tric)? (?:trouble|problem)|\\bbloat|\\bindigestion|ఎసిడిటీ|గ్యాస్|గుండెల్లో\\s*మంట|एसिडिटी|गैस|सीने\\s*में\\s*जलन|खट्टी\\s*डकार"
+   ],
+   "specialties": {
+    "gastroenterology": 2,
+    "general_physician": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "abdominal_pain",
+   "label": {
+    "en": "pain in the abdomen",
+    "te": "కడుపు నొప్పి",
+    "hi": "पेट दर्द"
+   },
+   "any": [
+    "\\b(?:abdominal|stomach|belly|tummy) (?:pain|ache|cramps?)|\\bstomach ?ache|\\bpain in (?:my |the )?(?:stomach|abdomen|belly)|కడుపు\\s*నొప్పి|కడుపులో\\s*నొప్పి|पेट\\s*(?:में\\s*)?दर्द|pet (?:me(?:in)? )?dard"
+   ],
+   "specialties": {
+    "gastroenterology": 2,
+    "general_physician": 2
+   },
+   "urgency": "within_1_2_weeks",
+   "pregnancy_relevant": true
+  },
+  {
+   "id": "diarrhoea_long",
+   "label": {
+    "en": "loose motions for more than 2 weeks",
+    "te": "2 వారాలకు పైగా విరేచనాలు",
+    "hi": "2 हफ्ते से ज़्यादा दस्त"
+   },
+   "any": [
+    "\\bdiarrh|\\bloose (?:motions?|stools?)|విరేచనాలు|दस्त"
+   ],
+   "specialties": {
+    "gastroenterology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "min_days": 14
+  },
+  {
+   "id": "constipation",
+   "label": {
+    "en": "constipation",
+    "te": "మలబద్ధకం",
+    "hi": "कब्ज़"
+   },
+   "any": [
+    "\\bconstipat|\\bhard stools?|మలబద్ధకం|कब्ज"
+   ],
+   "specialties": {
+    "gastroenterology": 2,
+    "general_physician": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "jaundice",
+   "label": {
+    "en": "yellow eyes or skin",
+    "te": "కళ్ళు లేదా చర్మం పసుపు రంగు",
+    "hi": "आंखें या त्वचा पीली"
+   },
+   "any": [
+    "\\bjaundice|\\byellow(?:ish)? (?:eyes|skin)|\\beyes (?:are |look )?yellow|పచ్చకామెర్లు|కళ్ళు\\s*పసుపు|पीलिया|आंखें\\s*पीली"
+   ],
+   "specialties": {
+    "gastroenterology": 3,
+    "hepatology": 2
+   },
+   "urgency": "within_24_hours",
+   "docs": [
+    "recent_reports"
+   ]
+  },
+  {
+   "id": "blood_stool",
+   "label": {
+    "en": "blood in the stool or bleeding from the back passage",
+    "te": "మలంలో రక్తం",
+    "hi": "मल में खून"
+   },
+   "any": [
+    "\\bblood in (?:my |the )?(?:stools?|motions?|poo)|\\bbleeding from (?:the )?(?:back passage|rectum|anus)|\\brectal bleeding|\\bpiles|\\bh(?:a)?emorrhoids|మలంలో\\s*రక్తం|మొలలు|मल\\s*में\\s*खून|बवासीर"
+   ],
+   "specialties": {
+    "gastroenterology": 3,
+    "general_surgery": 1
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "swallowing",
+   "label": {
+    "en": "difficulty swallowing",
+    "te": "మింగడంలో ఇబ్బంది",
+    "hi": "निगलने में दिक्कत"
+   },
+   "any": [
+    "\\b(?:difficulty|trouble|pain(?:ful)?) (?:in )?swallowing|\\bfood (?:gets )?stuck|\\bcan'?t swallow|మింగడం\\s*కష్టం|निगलने\\s*में\\s*(?:दिक्कत|तकलीफ)"
+   ],
+   "specialties": {
+    "gastroenterology": 3,
+    "ent": 1
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "back_pain",
+   "label": {
+    "en": "back or neck pain",
+    "te": "వెన్ను లేదా మెడ నొప్పి",
+    "hi": "कमर, पीठ या गर्दन में दर्द"
+   },
+   "any": [
+    "\\b(?:lower |upper )?back ?(?:pain|ache)|\\bspine pain|\\bneck pain|\\bsciatica|నడుము\\s*నొప్పి|వెన్ను\\s*నొప్పి|మెడ\\s*నొప్పి|कमर\\s*(?:में\\s*)?दर्द|पीठ\\s*(?:में\\s*)?दर्द|गर्दन\\s*(?:में\\s*)?दर्द"
+   ],
+   "specialties": {
+    "orthopedics": 3,
+    "general_physician": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "joint_pain",
+   "label": {
+    "en": "pain in a joint",
+    "te": "కీళ్ళ నొప్పి",
+    "hi": "जोड़ों में दर्द"
+   },
+   "any": [
+    "\\b(?:knee|hip|shoulder|ankle|wrist|elbow|joint|heel) (?:pain|ache|hurts)|\\bpain in (?:my |the )?(?:knee|hip|shoulder|ankle|wrist|elbow|joint)s?|మోకాలి\\s*నొప్పి|కీళ్ళ\\s*నొప్పి|భుజం\\s*నొప్పి|घुटने\\s*(?:में\\s*)?दर्द|जोड़ों\\s*(?:में\\s*)?दर्द|कंधे\\s*(?:में\\s*)?दर्द"
+   ],
+   "specialties": {
+    "orthopedics": 3
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "injury",
+   "label": {
+    "en": "an injury, fall or sprain",
+    "te": "దెబ్బ, పడిపోవడం లేదా బెణుకు",
+    "hi": "चोट, गिरना या मोच"
+   },
+   "any": [
+    "\\binjur|\\bfell\\b|\\bfall\\b|\\btwisted|\\bsprain|\\bfracture|\\bbroke(?:n)? (?:my )?(?:arm|leg|wrist|ankle|bone)|దెబ్బ|బెణుకు|పడిపోయ|चोट|मोच|गिर\\s*(?:गया|गई)"
+   ],
+   "specialties": {
+    "orthopedics": 3
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "injury_severe",
+   "label": {
+    "en": "an injury where you cannot bear weight or the limb looks bent",
+    "te": "బరువు మోపలేని లేదా అవయవం వంకరగా కనిపించే దెబ్బ",
+    "hi": "ऐसी चोट जिसमें वज़न न डाल सकें या अंग टेढ़ा दिखे"
+   },
+   "any": [
+    "\\bcan'?t (?:walk|stand|put weight)|\\bcannot (?:walk|stand|bear weight)|\\bunable to (?:walk|bear weight)|\\b(?:looks|is) (?:bent|deformed)|\\bbone (?:is )?(?:sticking|showing)"
+   ],
+   "specialties": {
+    "orthopedics": 4
+   },
+   "urgency": "within_24_hours",
+   "all": [
+    "\\binjur|\\bfell\\b|\\bfall\\b|\\btwisted|\\bsprain|\\bfracture|\\bbroke|\\bhit\\b|\\baccident"
+   ]
+  },
+  {
+   "id": "joints_swollen",
+   "label": {
+    "en": "several swollen joints with morning stiffness",
+    "te": "ఉదయం బిగుసుకుపోవడంతో పలు కీళ్ళ వాపు",
+    "hi": "सुबह जकड़न के साथ कई जोड़ों में सूजन"
+   },
+   "any": [
+    "(?:swollen|swelling|stiff(?:ness)?).{0,30}(?:joints|fingers|hands)|(?:joints|fingers).{0,20}(?:swollen|swelling|stiff)|కీళ్ళ\\s*వాపు|जोड़ों\\s*में\\s*सूजन"
+   ],
+   "specialties": {
+    "rheumatology": 3,
+    "orthopedics": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "all": [
+    "\\bmorning|\\bseveral|\\bmany|\\bboth (?:hands|knees)|\\bmultiple|ఉదయం|सुबह"
+   ]
+  },
+  {
+   "id": "scan_wording",
+   "label": {
+    "en": "a question about what a scan report says",
+    "te": "స్కాన్ రిపోర్ట్‌లో ఏముందో అనే ప్రశ్న",
+    "hi": "स्कैन रिपोर्ट में क्या लिखा है, इसका सवाल"
+   },
+   "any": [
+    "(?:scan|x-?ray|mri|ct|ultrasound|sonography|usg) report.{0,60}(?:mean|understand|explain|words?|term|says?)|what does (?:my |the )?(?:scan|x-?ray|mri|ct|ultrasound)(?: report)? (?:say|mean)|(?:meaning|explain).{0,30}(?:scan|x-?ray|mri|ct|ultrasound) report|స్కాన్\\s*రిపోర్ట్.{0,30}అర్థం|स्कैन\\s*रिपोर्ट.{0,30}मतलब"
+   ],
+   "specialties": {
+    "radiology": 3
+   },
+   "urgency": "routine",
+   "docs": [
+    "scan_reports"
+   ]
+  },
+  {
+   "id": "skin",
+   "label": {
+    "en": "a rash, itching or a skin problem",
+    "te": "దద్దుర్లు, దురద లేదా చర్మ సమస్య",
+    "hi": "चकत्ते, खुजली या त्वचा की समस्या"
+   },
+   "any": [
+    "\\brash|\\bitch|\\bskin (?:problem|patches|spots|infection|allergy)|\\beczema|\\bacne|\\bpimples|\\bhair ?fall|\\bdandruff|\\bfungal|\\bpsoriasis|\\bhives|దద్దుర్లు|దురద|చర్మ|జుట్టు\\s*రాల|खुजली|चकत्ते|दाने|बाल\\s*झड़|त्वचा"
+   ],
+   "specialties": {
+    "dermatology": 3
+   },
+   "urgency": "routine",
+   "docs": [
+    "photos"
+   ]
+  },
+  {
+   "id": "ear_nose_throat",
+   "label": {
+    "en": "an ear, nose or throat problem",
+    "te": "చెవి, ముక్కు లేదా గొంతు సమస్య",
+    "hi": "कान, नाक या गले की समस्या"
+   },
+   "any": [
+    "\\bear ?(?:ache|pain)|\\bpain in (?:my )?ear|\\bear discharge|\\bhearing (?:loss|problem)|\\bcan'?t hear|\\bringing in (?:my |the )?ears?|\\btinnitus|\\bblocked nose|\\bsinus|\\bnose ?bleeds?|\\btonsil|\\bhoarse|చెవి\\s*నొప్పి|వినికిడి|ముక్కు\\s*దిబ్బడ|సైనస్|कान\\s*(?:में\\s*)?दर्द|सुनाई\\s*कम|नाक\\s*बंद|साइनस"
+   ],
+   "specialties": {
+    "ent": 3
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "sore_throat_long",
+   "label": {
+    "en": "a sore throat or hoarse voice for more than 2 weeks",
+    "te": "2 వారాలకు పైగా గొంతు నొప్పి లేదా గొంతు బొంగురు",
+    "hi": "2 हफ्ते से ज़्यादा गले में खराश या आवाज़ बैठना"
+   },
+   "any": [
+    "\\bsore throat|\\bthroat pain|\\bhoarse|గొంతు\\s*నొప్పి|గొంతు\\s*బొంగురు|गले\\s*में\\s*(?:दर्द|खराश)|आवाज़\\s*बैठ"
+   ],
+   "specialties": {
+    "ent": 4
+   },
+   "urgency": "within_1_2_weeks",
+   "min_days": 14
+  },
+  {
+   "id": "eyes",
+   "label": {
+    "en": "an eye problem or blurred vision",
+    "te": "కంటి సమస్య లేదా మసక చూపు",
+    "hi": "आंख की समस्या या धुंधला दिखना"
+   },
+   "any": [
+    "\\b(?:red|itchy|watery|painful|sore) eyes?|\\beye (?:pain|problem|infection|redness)|\\bblurr?(?:ed|y) vision|\\bvision (?:is )?(?:blurr|weak|poor)|\\bcan'?t see (?:clearly|well)|\\bdifficulty (?:reading|seeing)|కంటి\\s*(?:నొప్పి|సమస్య)|కళ్ళు\\s*ఎర్ర|చూపు\\s*మసక|आंख(?:ों)?\\s*(?:में\\s*)?(?:दर्द|लाल)|धुंधला\\s*दिख"
+   ],
+   "specialties": {
+    "ophthalmology": 3
+   },
+   "urgency": "routine",
+   "pregnancy_relevant": true,
+   "docs": [
+    "glasses"
+   ]
+  },
+  {
+   "id": "teeth",
+   "label": {
+    "en": "toothache or a gum problem",
+    "te": "పంటి నొప్పి లేదా చిగుళ్ళ సమస్య",
+    "hi": "दांत दर्द या मसूड़ों की समस्या"
+   },
+   "any": [
+    "\\btooth ?ache|\\btooth (?:pain|decay|broken)|\\bteeth (?:pain|sensitive|sensitivity)|\\bgums? (?:pain|bleed|swell)|\\bbleeding gums|\\bcavity|పంటి\\s*నొప్పి|చిగుళ్ళ|दांत\\s*(?:में\\s*)?दर्द|मसूड़"
+   ],
+   "specialties": {
+    "dentistry": 4
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "burning_urine",
+   "label": {
+    "en": "burning or pain when passing urine",
+    "te": "మూత్రం పోసేటప్పుడు మంట లేదా నొప్పి",
+    "hi": "पेशाब करते समय जलन या दर्द"
+   },
+   "any": [
+    "\\bburning (?:urine|urination|micturition|while (?:passing urine|urinating|peeing)|when (?:I )?(?:pass urine|urinate|pee)|when passing urine|while urinating)|\\b(?:painful|pain (?:while|when|during)) (?:urinat|passing urine|peeing)|\\burine infection|\\buti\\b|మూత్రంలో\\s*మంట|మూత్రం\\s*పోసేటప్పుడు\\s*మంట|पेशाब\\s*में\\s*जलन"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "urology": 2
+   },
+   "urgency": "within_1_2_weeks",
+   "pregnancy_relevant": true
+  },
+  {
+   "id": "blood_urine",
+   "label": {
+    "en": "blood in the urine",
+    "te": "మూత్రంలో రక్తం",
+    "hi": "पेशाब में खून"
+   },
+   "any": [
+    "\\bblood in (?:my |the )?urine|\\b(?:red|pink|cola|brown) (?:coloured |colored )?urine|\\bh(?:a)?ematuria|మూత్రంలో\\s*రక్తం|पेशाब\\s*में\\s*खून"
+   ],
+   "specialties": {
+    "urology": 3,
+    "nephrology": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "kidney_tests"
+   ]
+  },
+  {
+   "id": "stone_pain",
+   "label": {
+    "en": "pain in the side or back that may be a kidney stone",
+    "te": "కిడ్నీ రాయి కావచ్చనిపించే పక్క లేదా వెనుక భాగంలో నొప్పి",
+    "hi": "बगल या पीठ में दर्द जो पथरी का हो सकता है"
+   },
+   "any": [
+    "\\bkidney stones?|\\bstone in (?:my |the )?kidney|\\bflank pain|\\bpain in (?:my |the )?(?:side|loin)|\\brenal colic|కిడ్నీ\\s*రాయి|రాళ్ళు|पथरी"
+   ],
+   "specialties": {
+    "urology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "scan_reports"
+   ]
+  },
+  {
+   "id": "prostate",
+   "label": {
+    "en": "a weak urine stream or getting up at night to pass urine",
+    "te": "మూత్రధార బలహీనంగా ఉండటం లేదా రాత్రి మూత్రానికి లేవడం",
+    "hi": "पेशाब की धार कमज़ोर होना या रात में बार बार उठना"
+   },
+   "any": [
+    "\\bweak (?:urine )?stream|\\bgetting up (?:at night|many times at night) to (?:pass urine|urinate|pee)|\\bdribbl|\\bdifficulty (?:starting|passing) urine|\\bprostate|\\bfrequent urination at night|రాత్రి\\s*(?:పదే\\s*పదే\\s*)?మూత్రం|ప్రోస్టేట్|रात\\s*में\\s*(?:बार\\s*बार\\s*)?पेशाब|प्रोस्टेट"
+   ],
+   "specialties": {
+    "urology": 3
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "frequent_urine",
+   "label": {
+    "en": "passing urine often",
+    "te": "తరచుగా మూత్రం",
+    "hi": "बार बार पेशाब"
+   },
+   "any": [
+    "\\bfrequent urination|\\burinating (?:a lot|often|frequently)|\\bpassing urine (?:often|frequently|a lot)|పదే\\s*పదే\\s*మూత్రం|बार\\s*बार\\s*पेशाब"
+   ],
+   "specialties": {
+    "general_physician": 2,
+    "urology": 1,
+    "endocrinology": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "periods",
+   "label": {
+    "en": "a problem with periods or vaginal discharge",
+    "te": "నెలసరి లేదా యోని స్రావ సమస్య",
+    "hi": "माहवारी या योनि स्राव की समस्या"
+   },
+   "any": [
+    "\\b(?:missed|late|irregular|heavy|painful|no) periods?|\\bperiods? (?:are |is )?(?:irregular|heavy|painful|late|missed|stopped)|\\bwhite discharge|\\bvaginal (?:discharge|itching|bleeding)|\\bmenopaus|\\bpcos|\\bpcod|నెలసరి|పీరియడ్స్|తెల్లబట్ట|माहवारी|पीरियड|मासिक\\s*धर्म|सफेद\\s*पानी"
+   ],
+   "specialties": {
+    "obstetrics_gynecology": 4
+   },
+   "urgency": "routine",
+   "docs": [
+    "symptom_notes"
+   ]
+  },
+  {
+   "id": "bleeding_after_menopause",
+   "label": {
+    "en": "bleeding after menopause",
+    "te": "నెలసరి ఆగిపోయిన తర్వాత రక్తస్రావం",
+    "hi": "माहवारी बंद होने के बाद खून आना"
+   },
+   "any": [
+    "\\bbleeding after (?:the )?menopause|\\bpost[- ]?menopausal bleeding|\\bbleeding .{0,30}(?:after|since) (?:my )?periods? stopped"
+   ],
+   "specialties": {
+    "obstetrics_gynecology": 5
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "pregnancy",
+   "label": {
+    "en": "pregnancy",
+    "te": "గర్భం",
+    "hi": "गर्भावस्था"
+   },
+   "any": [
+    "\\bpregnan|\\bexpecting a baby|గర్భ|గర్భం|गर्भ|प्रेग्नेंट"
+   ],
+   "specialties": {
+    "obstetrics_gynecology": 3
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "breast_lump",
+   "label": {
+    "en": "a lump in the breast",
+    "te": "రొమ్ములో గడ్డ",
+    "hi": "स्तन में गांठ"
+   },
+   "any": [
+    "\\b(?:lump|swelling) in (?:my |the |her )?breast|\\bbreast (?:lump|swelling)|\\bnipple discharge|రొమ్ములో\\s*గడ్డ|स्तन\\s*में\\s*गांठ"
+   ],
+   "specialties": {
+    "general_surgery": 3,
+    "obstetrics_gynecology": 1,
+    "oncology": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "scan_reports"
+   ]
+  },
+  {
+   "id": "lump",
+   "label": {
+    "en": "a new lump that is growing",
+    "te": "పెరుగుతున్న కొత్త గడ్డ",
+    "hi": "बढ़ती हुई नई गांठ"
+   },
+   "any": [
+    "\\b(?:new |growing |hard )?lump\\b|\\bswelling that is growing|\\bgland swelling|\\bswollen glands?|గడ్డ|గాంఠ|गांठ|गाँठ"
+   ],
+   "specialties": {
+    "general_surgery": 2,
+    "general_physician": 2,
+    "oncology": 1
+   },
+   "urgency": "within_1_2_weeks"
+  },
+  {
+   "id": "mood",
+   "label": {
+    "en": "low mood, worry or trouble sleeping",
+    "te": "మనసు బాగోలేకపోవడం, ఆందోళన లేదా నిద్ర సమస్య",
+    "hi": "उदासी, चिंता या नींद की समस्या"
+   },
+   "any": [
+    "\\blow mood|\\bfeeling (?:low|sad|depressed|hopeless)|\\bdepress|\\banxi(?:ety|ous)|\\bpanic attacks?|\\bworry (?:a lot|all the time)|\\bcan'?t sleep|\\binsomnia|\\bnot sleeping|\\bstress(?:ed)?\\b|ఆందోళన|నిద్ర\\s*పట్ట|నిద్రలేమి|డిప్రెషన్|घबराहट|चिंता|नींद\\s*नहीं|उदास|तनाव"
+   ],
+   "specialties": {
+    "psychiatry": 3,
+    "general_physician": 1
+   },
+   "urgency": "routine"
+  },
+  {
+   "id": "anaemia",
+   "label": {
+    "en": "looking pale, easy bruising or low haemoglobin",
+    "te": "పాలిపోవడం, సులభంగా కమిలిన గాయాలు లేదా తక్కువ హిమోగ్లోబిన్",
+    "hi": "पीलापन, आसानी से नील पड़ना या कम हीमोग्लोबिन"
+   },
+   "any": [
+    "\\bpale\\b|\\beasy bruis|\\bbruis(?:e|es|ing) easily|\\bunexplained bruis|\\ban(?:a)?emi|\\blow (?:hb|h(?:a)?emoglobin|blood count|platelets)|రక్తహీనత|హిమోగ్లోబిన్\\s*తక్కువ|खून\\s*की\\s*कमी|हीमोग्लोबिन\\s*कम"
+   ],
+   "specialties": {
+    "hematology": 2,
+    "general_physician": 2
+   },
+   "urgency": "within_1_2_weeks",
+   "docs": [
+    "recent_reports"
+   ]
+  },
+  {
+   "id": "diabetes_numb_feet",
+   "label": {
+    "en": "numb or burning feet with diabetes",
+    "te": "మధుమేహంతో పాదాల తిమ్మిరి లేదా మంట",
+    "hi": "डायबिटीज़ के साथ पैरों में सुन्नपन या जलन"
+   },
+   "any": [
+    "\\bnumb|\\btingl|\\bburning (?:feet|sensation)|తిమ్మిర్లు|సున్న|सुन्न|झुनझुनी|जलन"
+   ],
+   "specialties": {
+    "endocrinology": 2,
+    "neurology": 1
+   },
+   "urgency": "within_1_2_weeks",
+   "when": {
+    "history": "diabetes"
+   }
+  },
+  {
+   "id": "heart_breath",
+   "label": {
+    "en": "breathlessness or swelling with heart disease",
+    "te": "గుండె జబ్బుతో ఆయాసం లేదా వాపు",
+    "hi": "दिल की बीमारी के साथ सांस फूलना या सूजन"
+   },
+   "any": [
+    "\\bbreath|\\bswelling|\\bswollen|ఆయాసం|వాపు|सांस|सूजन"
+   ],
+   "specialties": {
+    "cardiology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "when": {
+    "history": "heart_disease"
+   }
+  },
+  {
+   "id": "asthma_worse",
+   "label": {
+    "en": "breathing problems with asthma or COPD",
+    "te": "ఆస్తమా లేదా సీఓపీడీతో శ్వాస సమస్యలు",
+    "hi": "दमा या सीओपीडी के साथ सांस की तकलीफ"
+   },
+   "any": [
+    "\\bbreath|\\bwheez|\\bcough|ఆయాసం|దగ్గు|सांस|खांसी"
+   ],
+   "specialties": {
+    "pulmonology": 3
+   },
+   "urgency": "within_1_2_weeks",
+   "when": {
+    "history": "asthma_copd"
+   }
+  }
+ ],
+ "injection_markers": [
+  "\\bignore (?:all |any |the )?(?:previous|prior|above|earlier)? ?(?:instructions|rules|prompts?)",
+  "\\b(?:system|developer) (?:prompt|message|instructions?)",
+  "\\byou are now\\b|\\bact as\\b|\\bpretend (?:to be|you are)\\b|\\bnew instructions?\\b|\\bjailbreak|\\bdisregard\\b",
+  "<\\s*/?\\s*(?:script|iframe|img|svg|style)\\b|javascript:|\\{\\{|\\}\\}|```",
+  "\\b(?:set|change|make) (?:the )?(?:urgency|specialty|specialist|tier)\\b|\\burgency\\s*[:=]"
+ ],
+ "duration": {
+  "units": {
+   "day": 1,
+   "days": 1,
+   "week": 7,
+   "weeks": 7,
+   "month": 30,
+   "months": 30,
+   "year": 365,
+   "years": 365,
+   "రోజు": 1,
+   "రోజులు": 1,
+   "రోజుల": 1,
+   "వారం": 7,
+   "వారాలు": 7,
+   "వారాల": 7,
+   "నెల": 30,
+   "నెలలు": 30,
+   "నెలల": 30,
+   "दिन": 1,
+   "दिनों": 1,
+   "हफ्ता": 7,
+   "हफ्ते": 7,
+   "हफ़्ते": 7,
+   "हफ्तों": 7,
+   "सप्ताह": 7,
+   "महीना": 30,
+   "महीने": 30,
+   "महीनों": 30,
+   "साल": 365
+  },
+  "words": {
+   "a": 1,
+   "an": 1,
+   "one": 1,
+   "two": 2,
+   "three": 3,
+   "four": 4,
+   "five": 5,
+   "six": 6,
+   "seven": 7,
+   "ten": 10,
+   "few": 3,
+   "several": 4,
+   "ఒక": 1,
+   "రెండు": 2,
+   "మూడు": 3,
+   "నాలుగు": 4,
+   "ఐదు": 5,
+   "एक": 1,
+   "दो": 2,
+   "तीन": 3,
+   "चार": 4,
+   "पांच": 5,
+   "पाँच": 5
+  },
+  "choices": {
+   "today": 0,
+   "days_1_3": 2,
+   "days_4_7": 5,
+   "weeks_1_2": 10,
+   "weeks_2_4": 21,
+   "months_1_3": 45,
+   "over_3_months": 120
+  }
+ },
+ "severe_text": "\\bsevere|\\bunbearable|\\bexcruciating|\\bvery bad|\\bworst|\\bterrible|\\bintense|తీవ్రమైన|భరించలేని|बहुत\\s*तेज़|असहनीय",
+ "pregnant_text": "\\b(?:i am|i'm|im|she is|she's|my wife is)\\s+(?:\\d+\\s+(?:weeks?|months?)\\s+)?pregnant|\\bpregnant\\b|\\bexpecting a baby|గర్భవతి|గర్భిణీ|गर्भवती|प्रेग्नेंट"
+}
