@@ -100,7 +100,13 @@ _URGENCY_WORDS = re.compile(
     r"no rush|not urgent|can wait|see a doctor (?:soon|today|tomorrow))\b|तुरंत|फ़ौरन|आपातकाल|వెంటనే|అత్యవసర",
     re.I,
 )
-_DIAGNOSIS = re.compile(r"\b(?:you have|you are suffering from|this confirms|you definitely|diagnosed with|this means you have)\b|आपको\s+\S+\s+है\b|మీకు\s+\S+\s+ఉంది", re.I)
+# Native-script ends use a lookahead, not \b: \b never matches after a Devanagari or Telugu vowel sign.
+_DIAGNOSIS = re.compile(
+    r"\b(?:you have|you are suffering from|this confirms|you definitely|diagnosed with|this means you have)\b"
+    r"|आपको\s+(?:\S+\s+){1,3}(?:है|हैं)(?![\u0900-\u0963\u0966-\u097f])|आप\s+(?:\S+\s+){1,3}से\s+पीड़ित"
+    r"|మీకు\s+(?:\S+\s+){0,2}\S+\s*ఉంది(?![\u0c00-\u0c7f])|మీరు\s+(?:\S+\s+){0,2}\S*తో\s+బాధపడుతున్నారు",
+    re.I,
+)
 _TE = re.compile(r"[\u0c00-\u0c7f]")
 _HI = re.compile(r"[\u0900-\u097f]")
 _LATIN = re.compile(r"[A-Za-z]")
@@ -290,15 +296,24 @@ def safety_lines(f: Facts, lang: str, ai: bool) -> tuple[list[str], list[str]]:
     return head, foot
 
 
-def rules_sentence(v: dict) -> str:
-    where = {"high": "above", "low": "below"}.get(v.get("status") or "", "outside")
-    rng = f" (printed range {v['range_text']})" if v.get("range_text") else ""
-    return (f"{v['value_text']} {v.get('unit') or ''}".strip()) + f" is {where} the printed range{rng}."
+RULES_SENTENCE = {
+    "en": {"high": "is above the printed range", "low": "is below the printed range", "other": "is outside the printed range", "rng": " of {r}"},
+    "te": {"high": "ముద్రించిన పరిధి కంటే ఎక్కువగా ఉంది", "low": "ముద్రించిన పరిధి కంటే తక్కువగా ఉంది", "other": "ముద్రించిన పరిధి బయట ఉంది", "rng": " (పరిధి {r})"},
+    "hi": {"high": "छपी हुई सीमा से ज़्यादा है", "low": "छपी हुई सीमा से कम है", "other": "छपी हुई सीमा से बाहर है", "rng": " (सीमा {r})"},
+}
+
+
+def rules_sentence(v: dict, lang: str = "en") -> str:
+    t = RULES_SENTENCE.get(lang, RULES_SENTENCE["en"])
+    where = t.get(v.get("status") or "", t["other"])
+    val = f"{v['value_text']} {v.get('unit') or ''}".strip()
+    rng = t["rng"].format(r=v["range_text"]) if v.get("range_text") else ""
+    return f"{val} {where}{rng}" + ("।" if lang == "hi" else ".")
 
 
 def rules_only(f: Facts, lang: str, reason: str | None = None) -> Explanation:
     head, foot = safety_lines(f, lang, ai=False)
-    findings = [{"name": v["name"], "explanation": rules_sentence(v), "source": "rules"} for v in f.abnormal()]
+    findings = [{"name": v["name"], "explanation": rules_sentence(v, lang), "source": "rules"} for v in f.abnormal()]
     return Explanation(SCHEMA_ID, lang, "rules_only", head, f.rules_text.get("overview", ""), findings, f.rules_text.get("meaning", ""), [], foot, reason)
 
 
@@ -336,7 +351,13 @@ def compose(f: Facts, out: dict, lang: str) -> Explanation:
     relate = take("how_they_relate", out.get("how_they_relate"), "")
     abnormal = f.abnormal()
     findings, covered = [], set()
-    for item in out.get("findings") or []:
+    raw_findings = out.get("findings")
+    raw_questions = out.get("questions")
+    if not isinstance(raw_findings, list):  # schema says list; anything else is dropped, never iterated
+        raw_findings = []
+    if not isinstance(raw_questions, list):
+        raw_questions = []
+    for item in raw_findings:
         if not isinstance(item, dict):
             continue
         name, expl = str(item.get("name") or ""), item.get("explanation")
@@ -345,15 +366,15 @@ def compose(f: Facts, out: dict, lang: str) -> Explanation:
             counts["fields"] += 1
             blocked.append({"field": f"finding:{name[:40]}", "issues": ["invented_finding"]})
             continue
-        fb = rules_sentence(v) if v is not None and v in abnormal else ""
+        fb = rules_sentence(v, lang) if v is not None and v in abnormal else ""
         text = take(f"finding:{name[:40]}", expl, fb)
         if text:
             findings.append({"name": v["name"] if v else name, "explanation": text, "source": "model" if text != fb else "rules"})
             if v is not None:
                 covered.add(v["name"])
     missed = [v["name"] for v in abnormal if v["name"] not in covered]
-    findings += [{"name": v["name"], "explanation": rules_sentence(v), "source": "rules_injected"} for v in abnormal if v["name"] in missed]
-    qs = [t for t in (take("question", q, "") for q in (out.get("questions") or [])[:5]) if t]
+    findings += [{"name": v["name"], "explanation": rules_sentence(v, lang), "source": "rules_injected"} for v in abnormal if v["name"] in missed]
+    qs = [t for t in (take("question", q, "") for q in raw_questions[:5]) if t]
     return Explanation(SCHEMA_ID, lang, "grounded_generative", head, overview, findings, relate, qs, foot, None, blocked, missed, counts["accepted"], counts["fields"])
 
 
