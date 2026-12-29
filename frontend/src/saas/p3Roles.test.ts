@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SelfDoctorCard } from "./admin/SelfDoctor";
 import { isStepUpRoute } from "./auth/stepUpRoutes";
 import type { Mine, MyApplication, OnboardingApi } from "./onboarding/api";
-import { dropApplyIntent, keepApplyIntent, peekApplyIntent } from "./shell/applyIntent";
+import { applyHash, applyKindFrom, dropApplyIntent, peekApplyIntent } from "./shell/applyIntent";
 import { roleRows } from "./shell/roles";
 import { RolesButton } from "./shell/RolesSheet";
 import { ROLES_TEXT, rt3 } from "./shell/rolesText";
@@ -24,7 +24,6 @@ let el: HTMLDivElement | null = null;
 beforeEach(() => {
   vi.stubGlobal("scrollTo", () => {});
   vi.stubGlobal("requestAnimationFrame", (f: () => void) => (f(), 0));
-  dropApplyIntent();
 });
 afterEach(() => {
   act(() => root?.unmount());
@@ -105,23 +104,26 @@ describe("P3 roleRows: what My roles lists", () => {
 });
 
 describe("P3 apply intent (Work with Us / Partner with Us with an existing account)", () => {
-  it("keeps doctor or clinic for this tab, 30 minutes, nothing else", () => {
-    keepApplyIntent("clinic", 1_000);
-    expect(peekApplyIntent(1_000 + 60_000)).toBe("clinic");
-    expect(peekApplyIntent(1_000 + 31 * 60_000)).toBeUndefined();
-    keepApplyIntent("platform_admin" as never, 1_000);
-    expect(peekApplyIntent(2_000)).toBe("clinic"); // an unknown value is never written
-    dropApplyIntent();
-    expect(peekApplyIntent()).toBeUndefined();
-    sessionStorage.setItem("mb.apply-intent", JSON.stringify({ kind: "tenant_admin", at: Date.now() }));
-    expect(peekApplyIntent()).toBeUndefined();
-    sessionStorage.setItem("mb.apply-intent", "not json");
-    expect(peekApplyIntent()).toBeUndefined();
+  it("two fixed fragments only, nothing in browser storage", () => {
+    expect(applyHash("doctor")).toBe("#apply-doctor");
+    expect(applyHash("clinic")).toBe("#apply-clinic");
+    expect(applyHash("platform_admin")).toBe("");
+    expect(applyHash(undefined)).toBe("");
+    expect(applyKindFrom("#apply-clinic")).toBe("clinic");
+    for (const h of ["#apply-tenant_admin", "#apply-doctor&x=1", "#/create?t=x", "", "#clinic"]) expect(applyKindFrom(h), h).toBeUndefined();
   });
-  it("is never read from the page address", () => {
-    window.history.replaceState(null, "", "/patient.html?join=doctor#apply=clinic");
+  it("the workspace page reads it once and takes it out of the address", () => {
+    window.history.replaceState(null, "", "/patient.html?x=1#apply-doctor");
+    expect(peekApplyIntent()).toBe("doctor");
+    dropApplyIntent();
+    expect(window.location.hash).toBe("");
+    expect(window.location.search).toBe("?x=1");
     expect(peekApplyIntent()).toBeUndefined();
+    window.history.replaceState(null, "", "/patient.html#/create?t=abc");
+    dropApplyIntent(); // another page's fragment is left alone
+    expect(window.location.hash).toBe("#/create?t=abc");
     window.history.replaceState(null, "", "/");
+    expect(sessionStorage.length + localStorage.length).toBe(0);
   });
 });
 

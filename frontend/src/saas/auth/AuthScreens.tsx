@@ -13,7 +13,6 @@ import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
 import { joinIntentFrom, joinWithEmailFrom, startFrom } from "./join";
-import { dropApplyIntent, keepApplyIntent } from "../shell/applyIntent";
 import type { AccountsApi, FlowStarted, JoinIntent, RecoveryPending, SecondStep, SessionTokens, SignInOptions, SignInResult } from "./accountsApi";
 import { authErrorText, passkeysSupported, retryable } from "./authErrors";
 import { at, type AuthKey } from "./authText";
@@ -115,7 +114,8 @@ export interface AuthFlowProps {
   lang: Lang;
   onLang: (l: Lang) => void;
   /** Called once a full session is in memory: the page reads /me and opens the workspace. */
-  onSignedIn: () => Promise<void> | void;
+  /** P3: `apply` is the doctor or clinic journey the person signed in from, if any (the page may open that application). */
+  onSignedIn: (apply?: JoinIntent) => Promise<void> | void;
   /** An invitation token from the page address (?invite= or #/create?t=), used only for creating an account. */
   invite?: string;
   /** M10 final: the token of an account email link (#/create/verify, #/forgot/reset, #/recovery/cancel) that the
@@ -413,7 +413,6 @@ export function AuthFlow(p: AuthFlowProps) {
   // person without an account is asked to agree on the create screen first (terms_required).
   const google = (acceptTerms = false, intent?: JoinIntent) =>
     run(async () => {
-      keepApplyIntent(intent); // P3: Google returns to the fixed redirect page; it opens this application there
       if (options.google.mode === "redirect") {
         // OpenID Connect code flow: Google's own page, then back to this page with a one-time code (below)
         const { auth_url } = intent ? await api.googleStart(acceptTerms, p.invite ?? "", intent) : await api.googleStart(acceptTerms, p.invite ?? "");
@@ -429,8 +428,7 @@ export function AuthFlow(p: AuthFlowProps) {
   // P3 (assessment section 6 item 3): signed in from a doctor or clinic journey (a new applicant, or an account that
   // already has a role): the workspace page that opens next opens that application (shell/applyIntent.ts).
   const signedIn = async () => {
-    keepApplyIntent(joinIntent);
-    await p.onSignedIn();
+    await p.onSignedIn(joinIntent);
   };
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);
@@ -740,7 +738,7 @@ export function AuthFlow(p: AuthFlowProps) {
             ))}
           </div>
           <div className="mt-4">
-            <Button full onClick={() => (pick === "patient" ? (setIntent(undefined), dropApplyIntent(), go({ s: "create" })) : (setIntent(pick), go({ s: "apply", intent: pick })))} testId="auth-start-continue">{t("continue")}</Button>
+            <Button full onClick={() => (pick === "patient" ? (setIntent(undefined), go({ s: "create" })) : (setIntent(pick), go({ s: "apply", intent: pick })))} testId="auth-start-continue">{t("continue")}</Button>
           </div>
           <p className="mb-0 mt-4 text-center text-[16px]">
             {t("haveAccount")} <LinkButton onClick={() => go({ s: "signin" })} testId="auth-start-signin">{t("signIn")}</LinkButton>
