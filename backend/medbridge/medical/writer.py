@@ -133,7 +133,8 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
         return _undetermined_answers(dtype, label, source, date, ex, cannot, reason, data_class, ocr_engine)
 
     # a1, a2
-    a1 = f"This is a {label}" + (f" from {source}" if source else "") + (f", dated {date}" if date else "") + "."
+    art = "an" if label[:1].lower() in "aeiou" or label.startswith(("X-ray", "MRI", "ECG")) else "a"
+    a1 = f"This is {art} {label}" + (f" from {source}" if source else "") + (f", dated {date}" if date else "") + "."
     if dtype.type == "other":
         a1 += " The type was not recognised with confidence, so only what is printed is described."
         cannot.append("The type of this document could not be recognised with confidence.")
@@ -152,7 +153,7 @@ def write(pages: list[str], dtype: TypeResult, ex: Extraction, tri: Triage, *, d
     status = tri.status
     st_text = {
         "normal": "Overall the report looks normal: no abnormal finding is written and no value read is outside its printed range.",
-        "abnormal": "Overall the report shows something outside the normal range or an abnormal finding.",
+        "abnormal": "Overall the report shows a value outside its printed range or an abnormal finding.",
         "borderline": "Overall the results are borderline.",
         "cannot_determine": "Overall this cannot be reliably determined: some results could not be read or no clear conclusion is printed.",
     }[status]
