@@ -57,6 +57,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_CONNECTED_HISTORY": "off",
     # P5.2 (owner approval 2026-12-28 s6): Which Doctor to Consult?, rules awaiting clinician review, pinned off
     "SAAS_FLAG_WHICH_DOCTOR": "off",
+    # P5.V (owner approval 2026-12-28 s7): Voice Health Assistant, same rules awaiting clinician review, pinned off
+    "SAAS_FLAG_VOICE_ASSISTANT": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

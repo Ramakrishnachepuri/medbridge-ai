@@ -402,6 +402,14 @@ export interface PatientApi {
   whichDoctorOptions?(lang: Lang): Promise<import("./whichDoctor/types").WdOptions>;
   whichDoctor?(pid: string, body: import("./whichDoctor/types").WdRequest, key: string): Promise<import("./whichDoctor/types").WdCard>;
   whichDoctorOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;
+  /** P5.V Voice Health Assistant (optional). Available only when GET /auth/options says voice_assistant. */
+  voiceAvailable?(): Promise<boolean>;
+  voiceOptions?(lang: Lang): Promise<import("./voiceAssistant/types").VaOptions>;
+  voiceTurn?(pid: string, body: import("./voiceAssistant/types").VaTurnIn): Promise<import("./voiceAssistant/types").VaTurn>;
+  voiceFinish?(pid: string, body: { state: import("./voiceAssistant/types").VaState; language: string }, key: string): Promise<import("./voiceAssistant/types").VaFinish>;
+  voiceOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;
+  voiceSummarySave?(pid: string, sessionId: string, body: { consent: true; state: import("./voiceAssistant/types").VaState; language: string }): Promise<import("./voiceAssistant/types").VaSummary>;
+  voiceSummaryDelete?(pid: string, sessionId: string): Promise<import("./voiceAssistant/types").VaSummary>;
 }
 
 /** Family scopes a patient can share (the same list as family_links.scopes in 0001). */

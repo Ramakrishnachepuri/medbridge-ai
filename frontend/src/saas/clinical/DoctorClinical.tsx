@@ -24,6 +24,7 @@ import { rt, type RxKey, WITHDRAW_REASONS, type WithdrawReason } from "./rxText"
 import { fetchVerify, type PublicVerify, verifyCodeOfText } from "./verifyApi";
 import { PendButton, type PendKey, pt, Spinner, usePending } from "./pending";
 import { ApiError } from "../types";
+import { VoiceSummaries } from "./VoiceSummaries";
 import type { AskResult, Check, ClinicalApi, DoctorPatient, Med, PatientRecord, Rx, Soap } from "./types";
 
 
@@ -252,6 +253,7 @@ export function PatientsView({ api, tenant, pid, setPid, onConsult, lang = "en" 
               <section className={card} data-testid="chart-medicines"><h3 className="mb-1 font-semibold">{dx(lang, "Medicines and allergies")}</h3>{rec.areas.medicines ? <ul className="text-[15px]">{rec.medicines?.map((m) => <li key={m.id}>{m.name_as_written}</li>)}{rec.allergies?.map((a) => <li key={a.id} className="font-semibold text-danger">{dx(lang, "Allergy: {x}", { x: a.substance })}</li>)}</ul> : <p className="text-[15px] text-muted" data-testid="chart-no-medicines">{dx(lang, "Not shared with you.")}</p>}</section>
               <section className={card} data-testid="chart-reports"><h3 className="mb-1 font-semibold">{dx(lang, "Reports")}</h3>{rec.areas.reports ? <ul className="text-[15px]">{rec.reports?.map((r) => <li key={r.id}>{fmtDay(r.report_date)}, {r.lab_name ?? dx(lang, "Report")}</li>)}</ul> : <p className="text-[15px] text-muted">{dx(lang, "Not shared with you.")}</p>}</section>
             </div>
+            {rec.areas.reports ? <VoiceSummaries api={api} tenant={tenant} pid={pid} lang={lang} /> : null}
             <section className={card} data-testid="chart-history">
               <h3 className="mb-2 font-semibold">{dx(lang, "Consultation history")}</h3>
               <ul className="grid gap-2 text-[15px]">

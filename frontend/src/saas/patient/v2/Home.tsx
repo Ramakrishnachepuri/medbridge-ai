@@ -17,6 +17,7 @@ import { latestReport, medicinesToday } from "./logic";
 import { Screen } from "./ui";
 import { vt } from "./text";
 import { wt } from "../whichDoctor/text";
+import { vat } from "../voiceAssistant/text";
 
 export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void }) {
   const restore = useContext(RestoreCtx);
@@ -26,9 +27,11 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
   const [err, setErr] = useState<string | null>(null);
   // P5.2: the Which Doctor tile only when the server offers it (GET /auth/options which_doctor); never a 404 probe
   const [wd, setWd] = useState(false);
+  const [va, setVa] = useState(false); // P5.V: the Voice Health Assistant tile, the same way (auth/options voice_assistant)
   useEffect(() => {
     let live = true;
     api.whichDoctorAvailable?.().then((on) => live && setWd(on), () => undefined);
+    api.voiceAvailable?.().then((on) => live && setVa(on), () => undefined);
     return () => {
       live = false;
     };
@@ -53,6 +56,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
     <Tiles testId="pa-tiles">
       <Tile icon="steth" label={vt(lang, "tileBook")} onClick={() => onNav("bookings", "book")} testId="pa-quick-book" />
       {wd ? <Tile icon="search" label={wt(lang, "tile")} onClick={() => onNav("home", "which-doctor")} testId="pa-tile-which-doctor" /> : null}
+      {va ? <Tile icon="mic" label={vat(lang, "tile")} onClick={() => onNav("home", "voice")} testId="pa-tile-voice" /> : null}
       <Tile icon="upload" label={vt(lang, "tileUpload")} onClick={() => onNav("records", "upload")} testId="pa-quick-report" />
       <Tile icon="chat" label={vt(lang, "tileAsk")} onClick={() => onNav("ask")} testId="pa-tile-ask" />
       <Tile icon="pill" label={vt(lang, "tileMeds")} onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />

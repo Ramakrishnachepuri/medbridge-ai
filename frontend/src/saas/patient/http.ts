@@ -2,6 +2,7 @@
 import type { HttpClient } from "../http";
 import type { AccessHistory, Appointment, ConnectedHistory, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, RxEmailPref, Slot, ValueFix } from "./types";
 import type { WdCard, WdOptions, WdRequest } from "./whichDoctor/types";
+import type { VaFinish, VaOptions, VaState, VaSummary, VaTurn, VaTurnIn } from "./voiceAssistant/types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -128,5 +129,28 @@ export class HttpPatient implements PatientApi {
   }
   whichDoctorOutcome(pid: string, sessionId: string, outcome: "booked" | "dismissed") {
     return this.h.request<{ id: string; outcome: string }>("POST", `/patient/${e(pid)}/which-doctor/${e(sessionId)}/outcome`, { outcome }, PLATFORM);
+  }
+  // P5.V Voice Health Assistant: the routes exist only with SAAS_FLAG_VOICE_ASSISTANT on, which GET /auth/options reports
+  async voiceAvailable() {
+    const o = await this.h.request<{ voice_assistant?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.voice_assistant === true;
+  }
+  voiceOptions(language: Lang) {
+    return this.h.request<VaOptions>("GET", `/patient/voice/options?language=${e(language)}`, undefined, PLATFORM);
+  }
+  voiceTurn(pid: string, body: VaTurnIn) {
+    return this.h.request<VaTurn>("POST", `/patient/${e(pid)}/voice/turn`, body, PLATFORM);
+  }
+  voiceFinish(pid: string, body: { state: VaState; language: string }, key: string) {
+    return this.h.send<VaFinish>("POST", `/patient/${e(pid)}/voice/finish`, body, PLATFORM, { "Idempotency-Key": key });
+  }
+  voiceOutcome(pid: string, sessionId: string, outcome: "booked" | "dismissed") {
+    return this.h.request<{ id: string; outcome: string }>("POST", `/patient/${e(pid)}/voice/${e(sessionId)}/outcome`, { outcome }, PLATFORM);
+  }
+  voiceSummarySave(pid: string, sessionId: string, body: { consent: true; state: VaState; language: string }) {
+    return this.h.request<VaSummary>("POST", `/patient/${e(pid)}/voice/${e(sessionId)}/summary`, body, PLATFORM);
+  }
+  voiceSummaryDelete(pid: string, sessionId: string) {
+    return this.h.request<VaSummary>("DELETE", `/patient/${e(pid)}/voice/${e(sessionId)}/summary`, undefined, PLATFORM);
   }
 }
