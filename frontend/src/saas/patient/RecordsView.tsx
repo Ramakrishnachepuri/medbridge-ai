@@ -1,7 +1,8 @@
 // My health records (patient, and a family member's scoped view): reports with upload, on-device reading,
 // review, corrections, trends and explanations (M9 reports, patient/reports/*), typed-in reports,
 // medicines (the slot renders MedicinesSection.tsx) and signed prescriptions. Moved out of
-// PatientWorkspace.tsx in M9 so each restored feature lives in its own file.
+// PatientWorkspace.tsx in M9 so each restored feature lives in its own file. P5.5: the connected history
+// (HistorySection.tsx) at the end, only while the server turns it on.
 import { useState } from "react";
 import { bPrimary, bQuiet, input } from "../clinical/brand";
 import { tp } from "./i18n";
@@ -12,6 +13,7 @@ import { Loading, NotShared, Section } from "./parts";
 import { todayIndia } from "./reports/logic";
 import { ReportsPanel } from "./reports/ReportsPanel";
 import { MedicinesSlot } from "./MedicinesSection";
+import { HistorySection } from "./HistorySection";
 import type { Lang, PatientApi, Records, ReportValueIn } from "./types";
 
 const blankValue = (): ReportValueIn => ({ name: "", value_text: "", unit: "", ref_low: null, ref_high: null, unreadable: false });
@@ -89,6 +91,8 @@ export function RecordsView({ api, pid, lang, family = false, canAddReport = tru
         )}
         {family ? null : <p className="m-0 text-[14px] text-muted">{pt(lang, "rxPdfWhere")}</p>}
       </Section>
+      {/* P5.5 connected history: renders nothing unless GET /auth/options says connected_history (SAAS_FLAG_CONNECTED_HISTORY) */}
+      <HistorySection api={api} pid={pid} lang={lang} family={family} version={r} />
     </div>
   );
 }

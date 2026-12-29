@@ -110,6 +110,15 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_EMAIL_STAFF_RESERVE      of those, kept for staff and platform admin sign-in and step-up codes (default 15)
     SAAS_EMAIL_MONTHLY_GUARD      every other email stops at this many in a calendar month (default 2700); the staff
                                   reserve stops at SAAS_EMAIL_MONTHLY_CAP (default 3000)
+    SAAS_FLAG_MEDICINE_READS      off | on          P5.4, off, pinned off in render.production.yaml: reading prescriptions,
+                                  strips, boxes and pharmacy labels into items the person confirms (medbridge.saas.
+                                  medicine_reads). Off: every read is refused. Handwriting also needs a handwriting
+                                  reader (SAAS_HANDWRITING_ADAPTER, default none; paid providers are off).
+    SAAS_FLAG_CONNECTED_HISTORY   off | on          P5.5, off, pinned off in render.production.yaml: one timeline of the person's
+                                  reports, prescriptions, medicines (with their source) and visits, and value trends
+                                  (medbridge.medical.timeline), GET /api/v2/patient/{pid}/history. Read only, through
+                                  pt_records and pt_appointments (relation, consent, family scope and audit unchanged).
+                                  Off: the route does not exist (404) and auth/options says connected_history false.
     PROD_VERIFICATION_ACCOUNTS    off | on          D5 (owner decision, OFF): production only. The six
                                   MedBridge Verification Clinic accounts (verification.py) may sign in,
                                   read-only, for the authenticated post-production checks.
@@ -225,6 +234,8 @@ class Flags:
     open_pilot_daily_max: int = OPEN_PILOT_DAILY_MAX
     turnstile: bool = False  # SAAS_TURNSTILE_SECRET is set (the secret itself is read where it is used)
     email_code_signin: bool = False  # SAAS_FLAG_EMAIL_CODE_SIGNIN (production only, off; needs the invite pilot)
+    medicine_reads: bool = False  # P5.4 SAAS_FLAG_MEDICINE_READS (off by default, pinned off in production)
+    connected_history: bool = False  # P5.5 SAAS_FLAG_CONNECTED_HISTORY (off by default, pinned off in production)
     email_daily_budget: int = 90
     email_staff_reserve: int = 15
     email_monthly_guard: int = 2700
@@ -344,6 +355,8 @@ class Flags:
             "video_fallback": self.video_fallback,
             "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
             "professional_onboarding": self.onboarding_open,
+            # P5.5: the connected medical history (timeline and trends) on My health records
+            "connected_history": self.connected_history,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
@@ -698,5 +711,7 @@ def load(env: str) -> Flags:
         open_pilot_daily_max=ints("SAAS_OPEN_PILOT_DAILY_MAX", OPEN_PILOT_DAILY_MAX, 1, 100),
         turnstile=turnstile_on,
         email_code_signin=email_codes,
+        medicine_reads=_bool("SAAS_FLAG_MEDICINE_READS"),
+        connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
         **_budget(ints, email_codes),
     )

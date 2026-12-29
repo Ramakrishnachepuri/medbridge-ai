@@ -1001,7 +1001,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import patient
 
     patient_helpers = patient.Helpers(
-        s=s, context=context, audit=audit, fresh=fresh_identity, booking_env=lambda email: verification.booking_env(s.env, flags, email) if verify_on else s.env, who=principal
+        s=s,
+        context=context,
+        audit=audit,
+        fresh=fresh_identity,
+        booking_env=lambda email: verification.booking_env(s.env, flags, email) if verify_on else s.env,
+        who=principal,
+        connected_history=flags.connected_history,
     )
     patient.register(app, patient_helpers)
 

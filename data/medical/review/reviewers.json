@@ -1,0 +1,5 @@
+{
+ "version": "p5q.reviewers.v0",
+ "note": "Registry of named reviewers. Empty until the owner names the clinical reviewer, pharmacist and translators (decisions D6, D36). Until then every review status stays 'awaiting clinician review'. Entries are added only by the owner; no personal data beyond name, role, qualification and registration is kept here.",
+ "reviewers": []
+}

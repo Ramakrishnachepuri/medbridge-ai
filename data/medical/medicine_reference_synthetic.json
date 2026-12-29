@@ -1,0 +1,359 @@
+{
+ "version": "p54.synref.v1",
+ "synthetic": true,
+ "note": "Small synthetic reference set used only by tests and the synthetic evaluation (data class synthetic). Brand names are invented (-SYN), matching medbridge/medical/synthetic/medicines.py. Every text field says it is not medical information. It stands in for a licensed India brand and medicine database (paid/licensed activation), which is not connected. Never scraped.",
+ "medicines": [
+  {
+   "generic": "Paracetamol",
+   "brand": "Fevrol-SYN",
+   "ingredient": "Paracetamol",
+   "strengths": [
+    [
+     500,
+     "mg"
+    ],
+    [
+     650,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for fever and pain in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Paracetamol.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Paracetamol."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Paracetamol; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-PARACETAMOL",
+    "url": null
+   }
+  },
+  {
+   "generic": "Amlodipine",
+   "brand": "Amlo-SYN",
+   "ingredient": "Amlodipine",
+   "strengths": [
+    [
+     5,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for blood pressure in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Amlodipine.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Amlodipine."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Amlodipine; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-AMLODIPINE",
+    "url": null
+   }
+  },
+  {
+   "generic": "Metformin",
+   "brand": "Glyco-SYN",
+   "ingredient": "Metformin",
+   "strengths": [
+    [
+     500,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for blood sugar in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Metformin.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Metformin."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Metformin; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-METFORMIN",
+    "url": null
+   }
+  },
+  {
+   "generic": "Atorvastatin",
+   "brand": "Atorva-SYN",
+   "ingredient": "Atorvastatin",
+   "strengths": [
+    [
+     10,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for cholesterol in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Atorvastatin.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Atorvastatin."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Atorvastatin; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-ATORVASTATIN",
+    "url": null
+   }
+  },
+  {
+   "generic": "Pantoprazole",
+   "brand": "Panto-SYN",
+   "ingredient": "Pantoprazole",
+   "strengths": [
+    [
+     40,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for stomach acid in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Pantoprazole.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Pantoprazole."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Pantoprazole; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-PANTOPRAZOLE",
+    "url": null
+   }
+  },
+  {
+   "generic": "Amoxicillin",
+   "brand": "Moxi-SYN",
+   "ingredient": "Amoxicillin",
+   "strengths": [
+    [
+     500,
+     "mg"
+    ]
+   ],
+   "form": "capsule",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for bacterial infection in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Amoxicillin.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Amoxicillin."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Amoxicillin; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-AMOXICILLIN",
+    "url": null
+   }
+  },
+  {
+   "generic": "Cetirizine",
+   "brand": "Cetri-SYN",
+   "ingredient": "Cetirizine",
+   "strengths": [
+    [
+     10,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for allergy in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Cetirizine.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Cetirizine."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Cetirizine; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-CETIRIZINE",
+    "url": null
+   }
+  },
+  {
+   "generic": "Levothyroxine",
+   "brand": "Thyro-SYN",
+   "ingredient": "Levothyroxine",
+   "strengths": [
+    [
+     50,
+     "mcg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for thyroid in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Levothyroxine.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Levothyroxine."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Levothyroxine; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-LEVOTHYROXINE",
+    "url": null
+   }
+  },
+  {
+   "generic": "Telmisartan",
+   "brand": "Telmi-SYN",
+   "ingredient": "Telmisartan",
+   "strengths": [
+    [
+     40,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for blood pressure in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Telmisartan.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Telmisartan."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Telmisartan; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-TELMISARTAN",
+    "url": null
+   }
+  },
+  {
+   "generic": "Azithromycin",
+   "brand": "Azi-SYN",
+   "ingredient": "Azithromycin",
+   "strengths": [
+    [
+     500,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for bacterial infection in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Azithromycin.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Azithromycin."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Azithromycin; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-AZITHROMYCIN",
+    "url": null
+   }
+  },
+  {
+   "generic": "Vitamin D3",
+   "brand": "Sunvit-SYN",
+   "ingredient": "Vitamin D3",
+   "strengths": [
+    [
+     60000,
+     "IU"
+    ]
+   ],
+   "form": "capsule",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for vitamin D in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Vitamin D3.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Vitamin D3."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Vitamin D3; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-VITAMIND3",
+    "url": null
+   }
+  },
+  {
+   "generic": "Salbutamol",
+   "brand": "Breathe-SYN",
+   "ingredient": "Salbutamol",
+   "strengths": [
+    [
+     100,
+     "mcg"
+    ]
+   ],
+   "form": "inhaler",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for breathing in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Salbutamol.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Salbutamol."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Salbutamol; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-SALBUTAMOL",
+    "url": null
+   }
+  },
+  {
+   "generic": "Ondansetron",
+   "brand": "Onda-SYN",
+   "ingredient": "Ondansetron",
+   "strengths": [
+    [
+     4,
+     "mg"
+    ]
+   ],
+   "form": "tablet",
+   "purpose": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): listed for nausea in this synthetic set.",
+   "side_effects": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect A of Ondansetron.",
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): common side effect B of Ondansetron."
+   ],
+   "precautions": [
+    "SYNTHETIC REFERENCE TEXT (tests only, not medical information): precaution for Ondansetron; ask your doctor or pharmacist."
+   ],
+   "citation": {
+    "source": "synthetic_reference",
+    "id": "SYN-REF-ONDANSETRON",
+    "url": null
+   }
+  }
+ ],
+ "interaction_rules": [
+  {
+   "id": "SYN-IR-001",
+   "a": "Amlodipine",
+   "b": "Atorvastatin",
+   "severity": "check",
+   "text": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): pair listed so the interaction check has a rule to find."
+  },
+  {
+   "id": "SYN-IR-002",
+   "a": "Azithromycin",
+   "b": "Ondansetron",
+   "severity": "check",
+   "text": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): pair listed so the interaction check has a rule to find."
+  },
+  {
+   "id": "SYN-IR-003",
+   "a": "Levothyroxine",
+   "b": "Pantoprazole",
+   "severity": "check",
+   "text": "SYNTHETIC REFERENCE TEXT (tests only, not medical information): pair listed so the interaction check has a rule to find."
+  }
+ ]
+}

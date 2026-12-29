@@ -1,0 +1,894 @@
+{
+ "version": "p5q.templates.v0.1-draft",
+ "note": "Fixed sentences of the 14 answers (P5.Q). English written for MedBridge from the P5.1 wording; Telugu and Hindi are AI-drafted and await native medical translator review. Nothing here is clinically validated. Placeholders in braces are filled with words printed on the document, a measurement name, a direction or a specialist label; numbers never come from a template except the fixed urgency phrases.",
+ "review": {
+  "en": "awaiting_clinician_review",
+  "te": "ai_drafted_awaiting_native_review",
+  "hi": "ai_drafted_awaiting_native_review"
+ },
+ "raw_prefix": {
+  "en": "",
+  "te": "(ఆంగ్లంలో) ",
+  "hi": "(अंग्रेज़ी में) "
+ },
+ "list_sep": {
+  "en": ", ",
+  "te": ", ",
+  "hi": ", "
+ },
+ "dir": {
+  "low": {
+   "en": "low",
+   "te": "తక్కువగా ఉంది",
+   "hi": "कम है"
+  },
+  "high": {
+   "en": "high",
+   "te": "ఎక్కువగా ఉంది",
+   "hi": "ज़्यादा है"
+  },
+  "abnormal": {
+   "en": "abnormal",
+   "te": "అసాధారణంగా ఉంది",
+   "hi": "असामान्य है"
+  }
+ },
+ "dir_short": {
+  "low": {
+   "en": "low",
+   "te": "తక్కువ",
+   "hi": "कम"
+  },
+  "high": {
+   "en": "high",
+   "te": "ఎక్కువ",
+   "hi": "ज़्यादा"
+  },
+  "abnormal": {
+   "en": "abnormal",
+   "te": "అసాధారణం",
+   "hi": "असामान्य"
+  }
+ },
+ "range_word": {
+  "low": {
+   "en": "below the range",
+   "te": "పరిధి కంటే తక్కువ",
+   "hi": "सीमा से कम"
+  },
+  "high": {
+   "en": "above the range",
+   "te": "పరిధి కంటే ఎక్కువ",
+   "hi": "सीमा से ज़्यादा"
+  },
+  "normal": {
+   "en": "within the range",
+   "te": "పరిధిలోనే",
+   "hi": "सीमा के अंदर"
+  }
+ },
+ "trend": {
+  "up": {
+   "en": "higher than before",
+   "te": "ముందు కంటే ఎక్కువ",
+   "hi": "पहले से ज़्यादा"
+  },
+  "down": {
+   "en": "lower than before",
+   "te": "ముందు కంటే తక్కువ",
+   "hi": "पहले से कम"
+  },
+  "same": {
+   "en": "unchanged",
+   "te": "మారలేదు",
+   "hi": "कोई बदलाव नहीं"
+  }
+ },
+ "doc_label": {
+  "blood_test": {
+   "en": "a blood test report",
+   "te": "రక్త పరీక్ష రిపోర్ట్",
+   "hi": "खून की जाँच की रिपोर्ट"
+  },
+  "urine_test": {
+   "en": "a urine test report",
+   "te": "మూత్ర పరీక్ష రిపోర్ట్",
+   "hi": "पेशाब की जाँच की रिपोर्ट"
+  },
+  "xray": {
+   "en": "an X-ray report",
+   "te": "ఎక్స్-రే రిపోర్ట్",
+   "hi": "एक्स-रे रिपोर्ट"
+  },
+  "ct": {
+   "en": "a CT scan report",
+   "te": "CT స్కాన్ రిపోర్ట్",
+   "hi": "CT स्कैन रिपोर्ट"
+  },
+  "mri": {
+   "en": "an MRI report",
+   "te": "MRI రిపోర్ట్",
+   "hi": "MRI रिपोर्ट"
+  },
+  "ultrasound": {
+   "en": "an ultrasound report",
+   "te": "అల్ట్రాసౌండ్ రిపోర్ట్",
+   "hi": "अल्ट्रासाउंड रिपोर्ट"
+  },
+  "ecg": {
+   "en": "an ECG report",
+   "te": "ECG రిపోర్ట్",
+   "hi": "ECG रिपोर्ट"
+  },
+  "echo": {
+   "en": "an echocardiogram (ECHO) report",
+   "te": "ఎకో (ECHO) రిపోర్ట్",
+   "hi": "इको (ECHO) रिपोर्ट"
+  },
+  "tmt": {
+   "en": "a treadmill test (TMT) report",
+   "te": "ట్రెడ్‌మిల్ పరీక్ష (TMT) రిపోర్ట్",
+   "hi": "ट्रेडमिल टेस्ट (TMT) रिपोर्ट"
+  },
+  "holter": {
+   "en": "a Holter monitor report",
+   "te": "హోల్టర్ మానిటర్ రిపోర్ట్",
+   "hi": "होल्टर मॉनिटर रिपोर्ट"
+  },
+  "pft": {
+   "en": "a lung function test (PFT) report",
+   "te": "ఊపిరితిత్తుల పనితీరు పరీక్ష (PFT) రిపోర్ట్",
+   "hi": "फेफड़ों की जाँच (PFT) रिपोर्ट"
+  },
+  "pathology": {
+   "en": "a pathology or biopsy report",
+   "te": "పాథాలజీ లేదా బయాప్సీ రిపోర్ట్",
+   "hi": "पैथोलॉजी या बायोप्सी रिपोर्ट"
+  },
+  "endoscopy": {
+   "en": "an endoscopy report",
+   "te": "ఎండోస్కోపీ రిపోర్ట్",
+   "hi": "एंडोस्कोपी रिपोर्ट"
+  },
+  "colonoscopy": {
+   "en": "a colonoscopy report",
+   "te": "కొలనోస్కోపీ రిపోర్ట్",
+   "hi": "कोलोनोस्कोपी रिपोर्ट"
+  },
+  "eye": {
+   "en": "an eye examination report",
+   "te": "కంటి పరీక్ష రిపోర్ట్",
+   "hi": "आँखों की जाँच की रिपोर्ट"
+  },
+  "dental": {
+   "en": "a dental report",
+   "te": "దంత పరీక్ష రిపోర్ట్",
+   "hi": "दाँतों की रिपोर्ट"
+  },
+  "discharge_summary": {
+   "en": "a hospital discharge summary",
+   "te": "ఆసుపత్రి డిశ్చార్జ్ సారాంశం",
+   "hi": "अस्पताल से छुट्टी का सारांश"
+  },
+  "referral_letter": {
+   "en": "a referral letter",
+   "te": "రిఫరల్ లేఖ",
+   "hi": "रेफ़रल पत्र"
+  },
+  "consultation_note": {
+   "en": "a consultation note",
+   "te": "డాక్టర్ సంప్రదింపు నోట్",
+   "hi": "डॉक्टर की परामर्श पर्ची"
+  }
+ },
+ "spec": {
+  "general_physician": {
+   "en": "general physician",
+   "te": "జనరల్ ఫిజీషియన్",
+   "hi": "जनरल फ़िज़िशियन"
+  },
+  "internal_medicine": {
+   "en": "internal medicine doctor",
+   "te": "ఇంటర్నల్ మెడిసిన్ డాక్టర్",
+   "hi": "इंटरनल मेडिसिन डॉक्टर"
+  },
+  "cardiology": {
+   "en": "cardiologist",
+   "te": "కార్డియాలజిస్ట్ (గుండె డాక్టర్)",
+   "hi": "कार्डियोलॉजिस्ट (दिल के डॉक्टर)"
+  },
+  "pulmonology": {
+   "en": "pulmonologist",
+   "te": "పల్మనాలజిస్ట్ (ఊపిరితిత్తుల డాక్టర్)",
+   "hi": "पल्मोनोलॉजिस्ट (फेफड़ों के डॉक्टर)"
+  },
+  "neurology": {
+   "en": "neurologist",
+   "te": "న్యూరాలజిస్ట్ (నరాల డాక్టర్)",
+   "hi": "न्यूरोलॉजिस्ट (नसों के डॉक्टर)"
+  },
+  "neurosurgery": {
+   "en": "neurosurgeon",
+   "te": "న్యూరోసర్జన్",
+   "hi": "न्यूरोसर्जन"
+  },
+  "nephrology": {
+   "en": "nephrologist",
+   "te": "నెఫ్రాలజిస్ట్ (కిడ్నీ డాక్టర్)",
+   "hi": "नेफ्रोलॉजिस्ट (किडनी के डॉक्टर)"
+  },
+  "endocrinology": {
+   "en": "endocrinologist",
+   "te": "ఎండోక్రినాలజిస్ట్ (హార్మోన్ డాక్టర్)",
+   "hi": "एंडोक्राइनोलॉजिस्ट (हार्मोन के डॉक्टर)"
+  },
+  "gastroenterology": {
+   "en": "gastroenterologist",
+   "te": "గ్యాస్ట్రోఎంటరాలజిస్ట్ (కడుపు డాక్టర్)",
+   "hi": "गैस्ट्रोएंटेरोलॉजिस्ट (पेट के डॉक्टर)"
+  },
+  "hepatology": {
+   "en": "hepatologist",
+   "te": "హెపటాలజిస్ట్ (లివర్ డాక్టర్)",
+   "hi": "हेपेटोलॉजिस्ट (लिवर के डॉक्टर)"
+  },
+  "orthopedics": {
+   "en": "orthopaedic doctor",
+   "te": "ఆర్థోపెడిక్ డాక్టర్ (ఎముకల డాక్టర్)",
+   "hi": "ऑर्थोपेडिक डॉक्टर (हड्डियों के डॉक्टर)"
+  },
+  "radiology": {
+   "en": "radiologist",
+   "te": "రేడియాలజిస్ట్",
+   "hi": "रेडियोलॉजिस्ट"
+  },
+  "oncology": {
+   "en": "oncologist",
+   "te": "ఆంకాలజిస్ట్",
+   "hi": "ऑन्कोलॉजिस्ट"
+  },
+  "hematology": {
+   "en": "haematologist",
+   "te": "హెమటాలజిస్ట్ (రక్త డాక్టర్)",
+   "hi": "हेमेटोलॉजिस्ट (खून के डॉक्टर)"
+  },
+  "urology": {
+   "en": "urologist",
+   "te": "యూరాలజిస్ట్",
+   "hi": "यूरोलॉजिस्ट"
+  },
+  "obstetrics_gynecology": {
+   "en": "gynaecologist",
+   "te": "గైనకాలజిస్ట్",
+   "hi": "स्त्री रोग विशेषज्ञ"
+  },
+  "pediatrics": {
+   "en": "paediatrician",
+   "te": "పిల్లల డాక్టర్",
+   "hi": "बच्चों के डॉक्टर"
+  },
+  "ophthalmology": {
+   "en": "eye doctor (ophthalmologist)",
+   "te": "కంటి డాక్టర్",
+   "hi": "आँखों के डॉक्टर"
+  },
+  "dentistry": {
+   "en": "dentist",
+   "te": "దంత వైద్యుడు",
+   "hi": "दाँतों के डॉक्टर"
+  },
+  "dermatology": {
+   "en": "dermatologist",
+   "te": "చర్మ వైద్యుడు",
+   "hi": "त्वचा के डॉक्टर"
+  },
+  "ent": {
+   "en": "ENT doctor",
+   "te": "ENT డాక్టర్",
+   "hi": "ENT डॉक्टर"
+  },
+  "psychiatry": {
+   "en": "psychiatrist",
+   "te": "సైకియాట్రిస్ట్",
+   "hi": "मनोचिकित्सक"
+  },
+  "general_surgery": {
+   "en": "general surgeon",
+   "te": "జనరల్ సర్జన్",
+   "hi": "जनरल सर्जन"
+  },
+  "rheumatology": {
+   "en": "rheumatologist",
+   "te": "రుమటాలజిస్ట్",
+   "hi": "रुमेटोलॉजिस्ट"
+  },
+  "infectious_disease": {
+   "en": "infectious disease doctor",
+   "te": "అంటువ్యాధుల డాక్టర్",
+   "hi": "संक्रामक रोग विशेषज्ञ"
+  },
+  "emergency_medicine": {
+   "en": "emergency department",
+   "te": "ఎమర్జెన్సీ విభాగం",
+   "hi": "इमरजेंसी विभाग"
+  }
+ },
+ "why": {
+  "general_physician": {
+   "en": "A general physician can look at the whole picture, explain these results and decide whether a specialist is needed.",
+   "te": "జనరల్ ఫిజీషియన్ మొత్తం పరిస్థితిని చూసి, ఈ ఫలితాలను వివరించి, స్పెషలిస్ట్ అవసరమా అని నిర్ణయిస్తారు.",
+   "hi": "जनरल फ़िज़िशियन पूरी स्थिति देखकर इन नतीजों को समझा सकते हैं और तय कर सकते हैं कि विशेषज्ञ की ज़रूरत है या नहीं।"
+  },
+  "internal_medicine": {
+   "en": "An internal medicine doctor looks after adult illnesses that involve several body systems.",
+   "te": "ఇంటర్నల్ మెడిసిన్ డాక్టర్ శరీరంలోని పలు భాగాలను ప్రభావితం చేసే పెద్దల వ్యాధులను చూస్తారు.",
+   "hi": "इंटरनल मेडिसिन डॉक्टर बड़ों की उन बीमारियों को देखते हैं जो शरीर के कई हिस्सों से जुड़ी होती हैं।"
+  },
+  "cardiology": {
+   "en": "A cardiologist looks after the heart and its rhythm.",
+   "te": "కార్డియాలజిస్ట్ గుండె మరియు గుండె లయను చూస్తారు.",
+   "hi": "कार्डियोलॉजिस्ट दिल और उसकी धड़कन की देखभाल करते हैं।"
+  },
+  "pulmonology": {
+   "en": "A pulmonologist looks after the lungs and breathing.",
+   "te": "పల్మనాలజిస్ట్ ఊపిరితిత్తులు మరియు శ్వాసను చూస్తారు.",
+   "hi": "पल्मोनोलॉजिस्ट फेफड़ों और साँस की देखभाल करते हैं।"
+  },
+  "neurology": {
+   "en": "A neurologist looks after the brain and nerves.",
+   "te": "న్యూరాలజిస్ట్ మెదడు మరియు నరాలను చూస్తారు.",
+   "hi": "न्यूरोलॉजिस्ट दिमाग और नसों की देखभाल करते हैं।"
+  },
+  "neurosurgery": {
+   "en": "A neurosurgeon treats problems of the brain and spine that may need urgent or surgical care.",
+   "te": "న్యూరోసర్జన్ అత్యవసర లేదా శస్త్రచికిత్స అవసరమయ్యే మెదడు, వెన్నెముక సమస్యలకు చికిత్స చేస్తారు.",
+   "hi": "न्यूरोसर्जन दिमाग और रीढ़ की उन समस्याओं का इलाज करते हैं जिनमें तुरंत या ऑपरेशन वाली देखभाल चाहिए हो सकती है।"
+  },
+  "nephrology": {
+   "en": "A nephrologist looks after the kidneys.",
+   "te": "నెఫ్రాలజిస్ట్ కిడ్నీలను చూస్తారు.",
+   "hi": "नेफ्रोलॉजिस्ट किडनी की देखभाल करते हैं।"
+  },
+  "endocrinology": {
+   "en": "An endocrinologist looks after diabetes, thyroid and other hormone problems.",
+   "te": "ఎండోక్రినాలజిస్ట్ షుగర్, థైరాయిడ్ మరియు ఇతర హార్మోన్ సమస్యలను చూస్తారు.",
+   "hi": "एंडोक्राइनोलॉजिस्ट डायबिटीज़, थायराइड और दूसरी हार्मोन समस्याओं को देखते हैं।"
+  },
+  "gastroenterology": {
+   "en": "A gastroenterologist looks after the stomach, gut and liver.",
+   "te": "గ్యాస్ట్రోఎంటరాలజిస్ట్ కడుపు, పేగులు మరియు లివర్‌ను చూస్తారు.",
+   "hi": "गैस्ट्रोएंटेरोलॉजिस्ट पेट, आँतों और लिवर की देखभाल करते हैं।"
+  },
+  "hepatology": {
+   "en": "A hepatologist looks after the liver.",
+   "te": "హెపటాలజిస్ట్ లివర్‌ను చూస్తారు.",
+   "hi": "हेपेटोलॉजिस्ट लिवर की देखभाल करते हैं।"
+  },
+  "orthopedics": {
+   "en": "An orthopaedic doctor looks after bones, joints and the spine.",
+   "te": "ఆర్థోపెడిక్ డాక్టర్ ఎముకలు, కీళ్ళు మరియు వెన్నెముకను చూస్తారు.",
+   "hi": "ऑर्थोपेडिक डॉक्टर हड्डियों, जोड़ों और रीढ़ की देखभाल करते हैं।"
+  },
+  "radiology": {
+   "en": "A radiologist reads scans and X-rays.",
+   "te": "రేడియాలజిస్ట్ స్కాన్‌లు మరియు ఎక్స్-రేలను చదువుతారు.",
+   "hi": "रेडियोलॉजिस्ट स्कैन और एक्स-रे पढ़ते हैं।"
+  },
+  "oncology": {
+   "en": "An oncologist looks after growths and cancer and plans the next tests.",
+   "te": "ఆంకాలజిస్ట్ గడ్డలు మరియు క్యాన్సర్‌ను చూసి, తదుపరి పరీక్షలను ప్లాన్ చేస్తారు.",
+   "hi": "ऑन्कोलॉजिस्ट गाँठ और कैंसर की देखभाल करते हैं और आगे की जाँच तय करते हैं।"
+  },
+  "hematology": {
+   "en": "A haematologist looks after blood cells and bleeding problems.",
+   "te": "హెమటాలజిస్ట్ రక్త కణాలు మరియు రక్తస్రావ సమస్యలను చూస్తారు.",
+   "hi": "हेमेटोलॉजिस्ट खून की कोशिकाओं और खून बहने की समस्याओं को देखते हैं।"
+  },
+  "urology": {
+   "en": "A urologist looks after the kidneys, bladder and urinary tract, including stones.",
+   "te": "యూరాలజిస్ట్ కిడ్నీలు, మూత్రాశయం, మూత్ర మార్గం మరియు రాళ్ళను చూస్తారు.",
+   "hi": "यूरोलॉजिस्ट किडनी, मूत्राशय, पेशाब की नली और पथरी की देखभाल करते हैं।"
+  },
+  "obstetrics_gynecology": {
+   "en": "A gynaecologist looks after women's health and pregnancy.",
+   "te": "గైనకాలజిస్ట్ మహిళల ఆరోగ్యం మరియు గర్భధారణను చూస్తారు.",
+   "hi": "स्त्री रोग विशेषज्ञ महिलाओं के स्वास्थ्य और गर्भावस्था की देखभाल करती हैं।"
+  },
+  "pediatrics": {
+   "en": "A paediatrician looks after children.",
+   "te": "పిల్లల డాక్టర్ పిల్లల ఆరోగ్యాన్ని చూస్తారు.",
+   "hi": "बच्चों के डॉक्टर बच्चों की देखभाल करते हैं।"
+  },
+  "ophthalmology": {
+   "en": "An ophthalmologist looks after the eyes and sight.",
+   "te": "కంటి డాక్టర్ కళ్ళు మరియు చూపును చూస్తారు.",
+   "hi": "आँखों के डॉक्टर आँखों और नज़र की देखभाल करते हैं।"
+  },
+  "dentistry": {
+   "en": "A dentist looks after the teeth and gums.",
+   "te": "దంత వైద్యుడు పళ్ళు మరియు చిగుళ్ళను చూస్తారు.",
+   "hi": "दाँतों के डॉक्टर दाँतों और मसूड़ों की देखभाल करते हैं।"
+  },
+  "dermatology": {
+   "en": "A dermatologist looks after the skin.",
+   "te": "చర్మ వైద్యుడు చర్మాన్ని చూస్తారు.",
+   "hi": "त्वचा के डॉक्टर त्वचा की देखभाल करते हैं।"
+  },
+  "ent": {
+   "en": "An ENT doctor looks after the ear, nose and throat.",
+   "te": "ENT డాక్టర్ చెవి, ముక్కు మరియు గొంతును చూస్తారు.",
+   "hi": "ENT डॉक्टर कान, नाक और गले की देखभाल करते हैं।"
+  },
+  "psychiatry": {
+   "en": "A psychiatrist looks after mental health.",
+   "te": "సైకియాట్రిస్ట్ మానసిక ఆరోగ్యాన్ని చూస్తారు.",
+   "hi": "मनोचिकित्सक मानसिक स्वास्थ्य की देखभाल करते हैं।"
+  },
+  "general_surgery": {
+   "en": "A general surgeon decides whether an operation is needed, for example for gallstones.",
+   "te": "జనరల్ సర్జన్ ఆపరేషన్ అవసరమా అని నిర్ణయిస్తారు, ఉదాహరణకు పిత్తాశయ రాళ్ళకు.",
+   "hi": "जनरल सर्जन तय करते हैं कि ऑपरेशन की ज़रूरत है या नहीं, जैसे पित्त की पथरी में।"
+  },
+  "rheumatology": {
+   "en": "A rheumatologist looks after joint and immune conditions.",
+   "te": "రుమటాలజిస్ట్ కీళ్ళు మరియు రోగనిరోధక వ్యవస్థ సమస్యలను చూస్తారు.",
+   "hi": "रुमेटोलॉजिस्ट जोड़ों और रोग प्रतिरोधक तंत्र की समस्याओं को देखते हैं।"
+  },
+  "infectious_disease": {
+   "en": "An infectious disease doctor looks after difficult infections.",
+   "te": "అంటువ్యాధుల డాక్టర్ కష్టమైన ఇన్ఫెక్షన్లను చూస్తారు.",
+   "hi": "संक्रामक रोग विशेषज्ञ मुश्किल संक्रमणों की देखभाल करते हैं।"
+  },
+  "emergency_medicine": {
+   "en": "Emergency doctors can treat this straight away; it should not wait for a clinic appointment.",
+   "te": "ఎమర్జెన్సీ డాక్టర్లు వెంటనే చికిత్స చేయగలరు; క్లినిక్ అపాయింట్‌మెంట్ కోసం ఆగకూడదు.",
+   "hi": "इमरजेंसी डॉक्टर इसका इलाज तुरंत कर सकते हैं; इसे क्लिनिक के अपॉइंटमेंट तक नहीं टालना चाहिए।"
+  }
+ },
+ "t": {
+  "cannot": {
+   "en": "This cannot be reliably determined from this document.",
+   "te": "ఈ డాక్యుమెంట్ నుండి దీన్ని నమ్మకంగా చెప్పలేము.",
+   "hi": "इस दस्तावेज़ से यह भरोसे से तय नहीं किया जा सकता।"
+  },
+  "a1.is": {
+   "en": "This is {label}.",
+   "te": "ఇది {label}.",
+   "hi": "यह {label} है।"
+  },
+  "a1.from": {
+   "en": "It is from {source}.",
+   "te": "ఇది {source} నుండి వచ్చింది.",
+   "hi": "यह {source} से है।"
+  },
+  "a1.dated": {
+   "en": "It is dated {date}.",
+   "te": "తేదీ: {date}.",
+   "hi": "तारीख: {date}।"
+  },
+  "a1.other_type": {
+   "en": "The type was not recognised with confidence, so only what is printed is described.",
+   "te": "ఇది ఏ రకమైన డాక్యుమెంటో నమ్మకంగా గుర్తించలేకపోయాం, అందుకే ముద్రించినది మాత్రమే వివరించాం.",
+   "hi": "दस्तावेज़ का प्रकार भरोसे से पहचाना नहीं जा सका, इसलिए सिर्फ़ जो छपा है वही बताया गया है।"
+  },
+  "a1.picture": {
+   "en": "This looks like a {label}.",
+   "te": "ఇది {label} లాగా ఉంది.",
+   "hi": "यह {label} जैसा लगता है।"
+  },
+  "a2.conclusion": {
+   "en": "The report concludes: {quote}",
+   "te": "రిపోర్ట్ ముగింపు (రిపోర్ట్‌లో ఉన్నట్లే, ఆంగ్లంలో): {quote}",
+   "hi": "रिपोर्ट का निष्कर्ष (जैसा छपा है, अंग्रेज़ी में): {quote}"
+  },
+  "a2.letter": {
+   "en": "The letter says: {quote}",
+   "te": "లేఖలో ఉన్నది (ఆంగ్లంలో): {quote}",
+   "hi": "पत्र में लिखा है (अंग्रेज़ी में): {quote}"
+  },
+  "a2.outside": {
+   "en": "Results outside the printed range: {items}.",
+   "te": "ముద్రించిన పరిధి బయట ఉన్న ఫలితాలు: {items}.",
+   "hi": "छपी हुई सीमा से बाहर के नतीजे: {items}।"
+  },
+  "a2.rest_within": {
+   "en": "The other results read are within their printed range or have no printed range.",
+   "te": "మిగతా ఫలితాలు ముద్రించిన పరిధిలోనే ఉన్నాయి లేదా వాటికి పరిధి ముద్రించలేదు.",
+   "hi": "बाकी नतीजे छपी हुई सीमा के अंदर हैं या उनकी सीमा छपी नहीं है।"
+  },
+  "a2.all_within": {
+   "en": "Every result read is within its printed range.",
+   "te": "చదివిన ప్రతి ఫలితం ముద్రించిన పరిధిలోనే ఉంది.",
+   "hi": "पढ़ा गया हर नतीजा अपनी छपी हुई सीमा के अंदर है।"
+  },
+  "a2.unread": {
+   "en": "These could not be read clearly: {names}.",
+   "te": "ఇవి స్పష్టంగా చదవలేకపోయాం: {names}.",
+   "hi": "ये साफ़ पढ़े नहीं जा सके: {names}।"
+  },
+  "a2.none": {
+   "en": "No conclusion section or results could be found on this document.",
+   "te": "ఈ డాక్యుమెంట్‌లో ముగింపు భాగం గానీ ఫలితాలు గానీ కనిపించలేదు.",
+   "hi": "इस दस्तावेज़ में कोई निष्कर्ष या नतीजे नहीं मिले।"
+  },
+  "a3.normal": {
+   "en": "Normal: no abnormal finding is written and every value read is within its printed range.",
+   "te": "సాధారణం: ఏ అసాధారణ విషయమూ రాయలేదు, చదివిన ప్రతి విలువ ముద్రించిన పరిధిలోనే ఉంది.",
+   "hi": "सामान्य: कोई असामान्य बात नहीं लिखी है और पढ़ा गया हर मान छपी हुई सीमा के अंदर है।"
+  },
+  "a3.abnormal_values": {
+   "en": "Abnormal: outside the printed range: {names}.",
+   "te": "అసాధారణం: ముద్రించిన పరిధి బయట: {names}.",
+   "hi": "असामान्य: छपी हुई सीमा से बाहर: {names}।"
+  },
+  "a3.abnormal_finding": {
+   "en": "Abnormal: the report describes {finding}.",
+   "te": "అసాధారణం: రిపోర్ట్‌లో ఇది రాసి ఉంది: {finding}.",
+   "hi": "असामान्य: रिपोर्ट में यह लिखा है: {finding}।"
+  },
+  "a3.abnormal": {
+   "en": "Abnormal: the report shows an abnormal finding.",
+   "te": "అసాధారణం: రిపోర్ట్‌లో అసాధారణ విషయం ఉంది.",
+   "hi": "असामान्य: रिपोर्ट में एक असामान्य बात है।"
+  },
+  "a3.borderline": {
+   "en": "Borderline: the results sit close to the edge of what is expected.",
+   "te": "సరిహద్దులో: ఫలితాలు ఆశించిన పరిధి అంచుకు దగ్గరగా ఉన్నాయి.",
+   "hi": "सीमा पर: नतीजे अपेक्षित सीमा के किनारे के पास हैं।"
+  },
+  "a3.cannot": {
+   "en": "Overall this cannot be reliably determined: some results could not be read or no clear conclusion is printed.",
+   "te": "మొత్తంగా దీన్ని నమ్మకంగా చెప్పలేము: కొన్ని ఫలితాలు చదవలేకపోయాం లేదా స్పష్టమైన ముగింపు ముద్రించలేదు.",
+   "hi": "कुल मिलाकर यह भरोसे से तय नहीं किया जा सकता: कुछ नतीजे पढ़े नहीं जा सके या साफ़ निष्कर्ष छपा नहीं है।"
+  },
+  "a4.measure": {
+   "en": "Main concern: {name} is {dir}, outside its printed range.",
+   "te": "ముఖ్యమైన విషయం: {name} {dir}, ముద్రించిన పరిధి బయట ఉంది.",
+   "hi": "मुख्य चिंता: {name} {dir}, छपी हुई सीमा से बाहर।"
+  },
+  "a4.finding": {
+   "en": "Main concern: {finding}.",
+   "te": "ముఖ్యమైన విషయం: {finding}.",
+   "hi": "मुख्य चिंता: {finding}।"
+  },
+  "a4.conclusion": {
+   "en": "Main concern: the finding written in the report's conclusion.",
+   "te": "ముఖ్యమైన విషయం: రిపోర్ట్ ముగింపులో రాసిన విషయం.",
+   "hi": "मुख्य चिंता: रिपोर्ट के निष्कर्ष में लिखी बात।"
+  },
+  "a4.none": {
+   "en": "No concern is written in the report.",
+   "te": "రిపోర్ట్‌లో ఏ సమస్యా రాయలేదు.",
+   "hi": "रिपोर्ट में कोई चिंता की बात नहीं लिखी है।"
+  },
+  "a5.item": {
+   "en": "{name} {value} ({range_word}{range})",
+   "te": "{name} {value} ({range_word}{range})",
+   "hi": "{name} {value} ({range_word}{range})"
+  },
+  "a5.range": {
+   "en": ", printed range {range}",
+   "te": ", ముద్రించిన పరిధి {range}",
+   "hi": ", छपी हुई सीमा {range}"
+  },
+  "a5.all_within": {
+   "en": "Every value read is within its printed range.",
+   "te": "చదివిన ప్రతి విలువ ముద్రించిన పరిధిలోనే ఉంది.",
+   "hi": "पढ़ा गया हर मान छपी हुई सीमा के अंदर है।"
+  },
+  "a5.unread": {
+   "en": "Not read clearly and left empty for you to check on the paper: {names}.",
+   "te": "స్పష్టంగా చదవలేక ఖాళీగా ఉంచినవి, కాగితంపై మీరు చూసుకోండి: {names}.",
+   "hi": "साफ़ नहीं पढ़े गए और खाली छोड़े गए, कागज़ पर जाँच लें: {names}।"
+  },
+  "a6.item": {
+   "en": "{name}: {plain}",
+   "te": "{name}: {plain}",
+   "hi": "{name}: {plain}"
+  },
+  "a6.nothing": {
+   "en": "Nothing abnormal is described, so there is no abnormal finding to explain.",
+   "te": "అసాధారణమైనది ఏదీ రాయలేదు, కాబట్టి వివరించడానికి ఏమీ లేదు.",
+   "hi": "कोई असामान्य बात नहीं लिखी है, इसलिए समझाने को कुछ नहीं है।"
+  },
+  "a7.lead": {
+   "en": "Common reasons for findings like these are listed below. The cause cannot be reliably determined from this document alone; your doctor can work it out.",
+   "te": "ఇలాంటి ఫలితాలకు సాధారణ కారణాలు కింద ఉన్నాయి. ఈ డాక్యుమెంట్ నుండి మాత్రమే కారణాన్ని నమ్మకంగా చెప్పలేము; మీ డాక్టర్ తెలుసుకోగలరు.",
+   "hi": "ऐसे नतीजों के आम कारण नीचे दिए हैं। सिर्फ़ इस दस्तावेज़ से कारण भरोसे से तय नहीं किया जा सकता; आपके डॉक्टर इसका पता लगा सकते हैं।"
+  },
+  "a7.none": {
+   "en": "No abnormal finding needs a cause explained. The cause of any symptoms cannot be reliably determined from this document alone.",
+   "te": "కారణం వివరించాల్సిన అసాధారణ విషయం ఏదీ లేదు. ఏవైనా లక్షణాల కారణాన్ని ఈ డాక్యుమెంట్ నుండి మాత్రమే నమ్మకంగా చెప్పలేము.",
+   "hi": "कोई असामान्य बात नहीं है जिसका कारण बताना हो। किसी भी लक्षण का कारण सिर्फ़ इस दस्तावेज़ से भरोसे से तय नहीं किया जा सकता।"
+  },
+  "a8.low": {
+   "en": "This looks minor from what is written; show it at your next routine visit.",
+   "te": "రాసిన దాని ప్రకారం ఇది చిన్న విషయంలా ఉంది; తదుపరి సాధారణ చెకప్‌లో చూపించండి.",
+   "hi": "जो लिखा है उसके हिसाब से यह छोटी बात लगती है; अगली नियमित जाँच में दिखाएँ।"
+  },
+  "a8.moderate": {
+   "en": "This needs attention from a doctor, but it is not an emergency from what is written.",
+   "te": "దీనికి డాక్టర్ శ్రద్ధ అవసరం, కానీ రాసిన దాని ప్రకారం ఇది అత్యవసరం కాదు.",
+   "hi": "इस पर डॉक्टर का ध्यान ज़रूरी है, लेकिन जो लिखा है उसके हिसाब से यह इमरजेंसी नहीं है।"
+  },
+  "a8.high": {
+   "en": "This is a serious finding that needs prompt medical care.",
+   "te": "ఇది తీవ్రమైన విషయం, త్వరగా వైద్య సహాయం అవసరం.",
+   "hi": "यह गंभीर बात है, इसके लिए जल्दी इलाज ज़रूरी है।"
+  },
+  "a8.emergency": {
+   "en": "This is a possible emergency.",
+   "te": "ఇది అత్యవసర పరిస్థితి కావచ్చు.",
+   "hi": "यह इमरजेंसी हो सकती है।"
+  },
+  "a9.spec": {
+   "en": "Suggested doctor: {spec}.",
+   "te": "సూచించిన డాక్టర్: {spec}.",
+   "hi": "सुझाए गए डॉक्टर: {spec}।"
+  },
+  "a9.alt": {
+   "en": "If you cannot see one soon, a {alt} can start the review.",
+   "te": "త్వరగా కలవలేకపోతే, {alt} మొదట చూడగలరు.",
+   "hi": "अगर जल्दी न मिल सकें, तो {alt} पहले देख सकते हैं।"
+  },
+  "a10.because": {
+   "en": "A {spec} is suggested because of {reason}.",
+   "te": "{reason} కారణంగా {spec}ను సూచిస్తున్నాం.",
+   "hi": "{reason} की वजह से {spec} का सुझाव है।"
+  },
+  "a10.default": {
+   "en": "This doctor looks after this kind of finding.",
+   "te": "ఈ డాక్టర్ ఇలాంటి సమస్యలను చూస్తారు.",
+   "hi": "ये डॉक्टर इस तरह की बातों को देखते हैं।"
+  },
+  "reason.measure": {
+   "en": "{name} being {dir_short}",
+   "te": "{name} {dir_short}గా ఉండటం",
+   "hi": "{name} का {dir_short} होना"
+  },
+  "a11.emergency": {
+   "en": "Go to emergency care now.",
+   "te": "ఇప్పుడే ఎమర్జెన్సీకి వెళ్ళండి.",
+   "hi": "अभी इमरजेंसी में जाएँ।"
+  },
+  "a11.within_24_hours": {
+   "en": "See a doctor within 24 hours.",
+   "te": "24 గంటల్లోపు డాక్టర్‌ను కలవండి.",
+   "hi": "24 घंटे के अंदर डॉक्टर से मिलें।"
+  },
+  "a11.within_1_2_weeks": {
+   "en": "See a doctor within 1 to 2 weeks.",
+   "te": "1 నుండి 2 వారాల్లోపు డాక్టర్‌ను కలవండి.",
+   "hi": "1 से 2 हफ़्ते के अंदर डॉक्टर से मिलें।"
+  },
+  "a11.routine": {
+   "en": "A routine visit is fine.",
+   "te": "సాధారణ చెకప్ సరిపోతుంది.",
+   "hi": "नियमित जाँच काफ़ी है।"
+  },
+  "a11.unknown": {
+   "en": "This cannot be reliably determined from this document. If you feel unwell, see a doctor.",
+   "te": "ఈ డాక్యుమెంట్ నుండి దీన్ని నమ్మకంగా చెప్పలేము. ఆరోగ్యం బాగోలేకపోతే డాక్టర్‌ను కలవండి.",
+   "hi": "इस दस्तावेज़ से यह भरोसे से तय नहीं किया जा सकता। तबीयत ठीक न लगे तो डॉक्टर से मिलें।"
+  },
+  "s.er_now": {
+   "en": "Go to the nearest emergency department now, or call your local emergency number.",
+   "te": "ఇప్పుడే దగ్గరలోని ఎమర్జెన్సీ విభాగానికి వెళ్ళండి, లేదా అత్యవసర నంబర్‌కు కాల్ చేయండి.",
+   "hi": "अभी पास के इमरजेंसी विभाग में जाएँ, या इमरजेंसी नंबर पर कॉल करें।"
+  },
+  "s.take_report": {
+   "en": "Take this report with you.",
+   "te": "ఈ రిపోర్ట్‌ను మీతో తీసుకెళ్ళండి.",
+   "hi": "यह रिपोर्ट साथ ले जाएँ।"
+  },
+  "s.no_drive": {
+   "en": "Do not drive yourself if you feel unwell.",
+   "te": "ఆరోగ్యం బాగోలేకపోతే మీరే వాహనం నడపకండి.",
+   "hi": "तबीयत ठीक न हो तो खुद गाड़ी न चलाएँ।"
+  },
+  "s.see_24h": {
+   "en": "See a {spec} or your own doctor within 24 hours.",
+   "te": "24 గంటల్లోపు {spec}ను లేదా మీ డాక్టర్‌ను కలవండి.",
+   "hi": "24 घंटे के अंदर {spec} या अपने डॉक्टर से मिलें।"
+  },
+  "s.take_all": {
+   "en": "Take this report and any earlier reports with you.",
+   "te": "ఈ రిపోర్ట్‌ను, పాత రిపోర్ట్‌లను కూడా తీసుకెళ్ళండి.",
+   "hi": "यह रिपोर्ट और पुरानी रिपोर्टें भी साथ ले जाएँ।"
+  },
+  "s.worse_er": {
+   "en": "Go to emergency care at once if you feel much worse.",
+   "te": "ఆరోగ్యం బాగా దిగజారితే వెంటనే ఎమర్జెన్సీకి వెళ్ళండి.",
+   "hi": "तबीयत ज़्यादा बिगड़े तो तुरंत इमरजेंसी में जाएँ।"
+  },
+  "s.book_2w": {
+   "en": "Book a visit with a {spec} within 1 to 2 weeks.",
+   "te": "1 నుండి 2 వారాల్లోపు {spec} వద్ద అపాయింట్‌మెంట్ తీసుకోండి.",
+   "hi": "1 से 2 हफ़्ते के अंदर {spec} से मिलने का समय लें।"
+  },
+  "s.symptoms": {
+   "en": "Write down any symptoms and when they happen.",
+   "te": "మీకు ఉన్న లక్షణాలు, అవి ఎప్పుడు వస్తాయో రాసుకోండి.",
+   "hi": "अपने लक्षण और वे कब होते हैं, लिख लें।"
+  },
+  "s.routine_show": {
+   "en": "Show this report to your doctor at your next routine visit.",
+   "te": "తదుపరి సాధారణ చెకప్‌లో ఈ రిపోర్ట్‌ను మీ డాక్టర్‌కు చూపించండి.",
+   "hi": "अगली नियमित जाँच में यह रिपोर्ट अपने डॉक्टर को दिखाएँ।"
+  },
+  "s.keep": {
+   "en": "Keep this report with your health records.",
+   "te": "ఈ రిపోర్ట్‌ను మీ ఆరోగ్య రికార్డులతో దాచుకోండి.",
+   "hi": "यह रिपोर्ट अपने स्वास्थ्य रिकॉर्ड के साथ रखें।"
+  },
+  "s.ask_repeat": {
+   "en": "Ask whether and when this test should be repeated.",
+   "te": "ఈ పరీక్షను మళ్ళీ చేయించాలా, ఎప్పుడు అని అడగండి.",
+   "hi": "पूछें कि यह जाँच दोबारा करानी है या नहीं, और कब।"
+  },
+  "s.ask_about": {
+   "en": "Ask the {spec} about {concern}.",
+   "te": "{concern} గురించి {spec}ను అడగండి.",
+   "hi": "{spec} से {concern} के बारे में पूछें।"
+  },
+  "s.compare": {
+   "en": "Bring your earlier report too, so the change in {names} can be checked.",
+   "te": "{names}లో మార్పును చూడటానికి పాత రిపోర్ట్‌ను కూడా తీసుకెళ్ళండి.",
+   "hi": "पुरानी रिपोर्ट भी ले जाएँ ताकि {names} में बदलाव देखा जा सके।"
+  },
+  "s.unread": {
+   "en": "Check the values marked as not readable on the paper report and confirm them.",
+   "te": "చదవలేనివిగా గుర్తించిన విలువలను కాగితపు రిపోర్ట్‌లో చూసి నిర్ధారించుకోండి.",
+   "hi": "जो मान पढ़े नहीं जा सके, उन्हें कागज़ की रिपोर्ट में देखकर पक्का करें।"
+  },
+  "s.written_report": {
+   "en": "Ask the centre for the written report that goes with the picture.",
+   "te": "చిత్రంతో పాటు ఉండే రాతపూర్వక రిపోర్ట్‌ను సెంటర్ నుండి అడగండి.",
+   "hi": "सेंटर से तस्वीर के साथ वाली लिखित रिपोर्ट माँगें।"
+  },
+  "q.why_dir": {
+   "en": "What is the most likely reason my {name} is {dir_short}?",
+   "te": "నా {name} {dir_short}గా ఉండటానికి ఎక్కువగా కారణం ఏమిటి?",
+   "hi": "मेरा {name} {dir_short} होने का सबसे संभावित कारण क्या है?"
+  },
+  "q.recheck": {
+   "en": "When should {name} be checked again?",
+   "te": "{name}ను మళ్ళీ ఎప్పుడు చెక్ చేయించాలి?",
+   "hi": "{name} दोबारा कब जाँच करवाना चाहिए?"
+  },
+  "q.finding": {
+   "en": "What does \"{finding}\" mean for me?",
+   "te": "\"{finding}\" అంటే నాకు ఏమిటి?",
+   "hi": "\"{finding}\" का मेरे लिए क्या मतलब है?"
+  },
+  "q.mean": {
+   "en": "What does this result mean for me?",
+   "te": "ఈ ఫలితం నాకు ఏమి సూచిస్తుంది?",
+   "hi": "इस नतीजे का मेरे लिए क्या मतलब है?"
+  },
+  "q.more_tests": {
+   "en": "Do I need any more tests?",
+   "te": "నాకు ఇంకా ఏమైనా పరీక్షలు అవసరమా?",
+   "hi": "क्या मुझे और जाँच की ज़रूरत है?"
+  },
+  "q.repeat": {
+   "en": "When should this test be repeated?",
+   "te": "ఈ పరీక్షను మళ్ళీ ఎప్పుడు చేయించాలి?",
+   "hi": "यह जाँच दोबारा कब करानी चाहिए?"
+  },
+  "q.change": {
+   "en": "Is there anything I should change now?",
+   "te": "నేను ఇప్పుడు ఏమైనా మార్చుకోవాలా?",
+   "hi": "क्या मुझे अभी कुछ बदलना चाहिए?"
+  },
+  "q.unread": {
+   "en": "Can you read the values that were not clear on my copy?",
+   "te": "నా కాపీలో స్పష్టంగా లేని విలువలను మీరు చదవగలరా?",
+   "hi": "क्या आप मेरी कॉपी में जो मान साफ़ नहीं हैं, उन्हें पढ़ सकते हैं?"
+  },
+  "a14.change": {
+   "en": "{name} was {prev} and is now {cur}: {trend}",
+   "te": "{name} ముందు {prev}, ఇప్పుడు {cur}: {trend}",
+   "hi": "{name} पहले {prev} था, अब {cur} है: {trend}"
+  },
+  "a14.lead_doc": {
+   "en": "Compared with the earlier result printed on this report{when}:",
+   "te": "ఈ రిపోర్ట్‌లో ముద్రించిన పాత ఫలితంతో పోలిస్తే{when}:",
+   "hi": "इसी रिपोर्ट में छपे पुराने नतीजे से तुलना{when}:"
+  },
+  "a14.lead_hist": {
+   "en": "Compared with your earlier report in your records{when}:",
+   "te": "మీ రికార్డులలోని పాత రిపోర్ట్‌తో పోలిస్తే{when}:",
+   "hi": "आपके रिकॉर्ड की पुरानी रिपोर्ट से तुलना{when}:"
+  },
+  "a14.when": {
+   "en": " ({date})",
+   "te": " ({date})",
+   "hi": " ({date})"
+  },
+  "a14.now_out": {
+   "en": "now outside the range",
+   "te": "ఇప్పుడు పరిధి బయట",
+   "hi": "अब सीमा से बाहर"
+  },
+  "a14.now_in": {
+   "en": "now within the range",
+   "te": "ఇప్పుడు పరిధిలో",
+   "hi": "अब सीमा के अंदर"
+  },
+  "a14.none": {
+   "en": "No earlier result is printed on this report and no earlier report was shared, so there is nothing to compare with.",
+   "te": "ఈ రిపోర్ట్‌లో పాత ఫలితం లేదు, పాత రిపోర్ట్ కూడా షేర్ చేయలేదు, కాబట్టి పోల్చడానికి ఏమీ లేదు.",
+   "hi": "इस रिपोर्ट में कोई पुराना नतीजा नहीं छपा है और कोई पुरानी रिपोर्ट साझा नहीं की गई, इसलिए तुलना के लिए कुछ नहीं है।"
+  },
+  "a14.none_hist": {
+   "en": "Your records hold no earlier result for these tests in the same unit, so there is nothing to compare with.",
+   "te": "మీ రికార్డులలో ఇదే యూనిట్‌లో ఈ పరీక్షల పాత ఫలితం లేదు, కాబట్టి పోల్చడానికి ఏమీ లేదు.",
+   "hi": "आपके रिकॉर्ड में इन जाँचों का उसी इकाई में कोई पुराना नतीजा नहीं है, इसलिए तुलना के लिए कुछ नहीं है।"
+  },
+  "a14.unsure": {
+   "en": "Earlier results are shown, but the changes cannot be reliably determined from this document; see what cannot be determined.",
+   "te": "పాత ఫలితాలు ఉన్నాయి, కానీ ఈ పత్రం నుండి మార్పులను నమ్మకంగా నిర్ణయించలేము; నిర్ణయించలేని విషయాలు చూడండి.",
+   "hi": "पुराने नतीजे दिखे हैं, लेकिन इस दस्तावेज़ से बदलाव भरोसे के साथ तय नहीं किए जा सकते; जो तय नहीं हो सकता वह देखें।"
+  },
+  "a14.picture": {
+   "en": "Nothing to compare: there is no written report.",
+   "te": "పోల్చడానికి ఏమీ లేదు: రాతపూర్వక రిపోర్ట్ లేదు.",
+   "hi": "तुलना के लिए कुछ नहीं: कोई लिखित रिपोर्ट नहीं है।"
+  },
+  "cd.type": {
+   "en": "The type of this document could not be recognised with confidence.",
+   "te": "ఈ డాక్యుమెంట్ రకాన్ని నమ్మకంగా గుర్తించలేకపోయాం.",
+   "hi": "इस दस्तावेज़ का प्रकार भरोसे से पहचाना नहीं जा सका।"
+  },
+  "cd.no_conclusion": {
+   "en": "No clear conclusion is printed on this document.",
+   "te": "ఈ డాక్యుమెంట్‌లో స్పష్టమైన ముగింపు ముద్రించలేదు.",
+   "hi": "इस दस्तावेज़ में कोई साफ़ निष्कर्ष नहीं छपा है।"
+  },
+  "cd.picture": {
+   "en": "There is almost no written text on this page. MedBridge reads written reports only; the medical picture itself (an X-ray film, a scan image or an ECG strip without a written report) is not interpreted.",
+   "te": "ఈ పేజీలో దాదాపు రాత లేదు. MedBridge రాతపూర్వక రిపోర్ట్‌లను మాత్రమే చదువుతుంది; వైద్య చిత్రాన్ని (ఎక్స్-రే ఫిల్మ్, స్కాన్ చిత్రం లేదా రిపోర్ట్ లేని ECG స్ట్రిప్) విశ్లేషించదు.",
+   "hi": "इस पेज पर लगभग कोई लिखा हुआ पाठ नहीं है। MedBridge सिर्फ़ लिखित रिपोर्ट पढ़ता है; मेडिकल तस्वीर (एक्स-रे फ़िल्म, स्कैन की तस्वीर या बिना रिपोर्ट वाली ECG पट्टी) की व्याख्या नहीं करता।"
+  },
+  "a9.picture": {
+   "en": "A doctor who ordered the test can read the picture.",
+   "te": "పరీక్ష రాసిన డాక్టర్ ఆ చిత్రాన్ని చదవగలరు.",
+   "hi": "जिस डॉक्टर ने जाँच लिखी, वे तस्वीर पढ़ सकते हैं।"
+  },
+  "concern.measure": {
+   "en": "{name} being {dir_short}",
+   "te": "{name} {dir_short}గా ఉండటం",
+   "hi": "{name} के {dir_short} होने"
+  }
+ },
+ "generic": {
+  "en": [
+   "consult your doctor for more information",
+   "consult a healthcare professional",
+   "healthcare provider for advice",
+   "it is important to",
+   "various factors",
+   "results may vary",
+   "please note that",
+   "as always",
+   "this is not medical advice",
+   "in general,",
+   "it is always a good idea",
+   "maintain a healthy lifestyle",
+   "everyone is different",
+   "for more details",
+   "seek medical advice"
+  ],
+  "te": [
+   "మరింత సమాచారం కోసం మీ డాక్టర్‌ను సంప్రదించండి",
+   "వివిధ కారణాలు",
+   "ఆరోగ్యకరమైన జీవనశైలి పాటించండి"
+  ],
+  "hi": [
+   "अधिक जानकारी के लिए अपने डॉक्टर से सलाह लें",
+   "विभिन्न कारण",
+   "स्वस्थ जीवनशैली अपनाएँ"
+  ]
+ }
+}
