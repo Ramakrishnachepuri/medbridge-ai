@@ -53,6 +53,7 @@ def test_kb_is_versioned_awaiting_review_and_complete_in_three_languages():
         assert all(r["label"].get(lang) for lang in ("en", "te", "hi")), r["id"]
         for p in r["any"] + r.get("all", []):
             re.compile(p, re.I)
+            assert not re.search(r"[\x00-\x1f]", p), (r["id"], "control character in a pattern")
         for s in r.get("specialties", {r.get("specialty"): 1}):
             assert s in kb["specialties"], (r["id"], s)
     assert len(kb["rules"]) >= 60 and len(kb["red_flags"]) >= 25
