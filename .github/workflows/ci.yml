@@ -974,13 +974,18 @@ jobs:
             RETURN 'ALLOWED: ' || q;
           END $f$;
           SET ROLE mb_definer;
-          -- a platform admin with a password and a confirmed authenticator (a review account enrolled above)
+          -- the platform admin with a confirmed authenticator: the review account enrolled above (review accounts keep
+          -- their password in mb_auth.review_accounts, not mb_auth.passwords, so the password is not a selection rule)
           SELECT set_config('gaps.pa', coalesce((SELECT m.user_id::text FROM mb.memberships m WHERE m.role_code = 'platform_admin' AND m.status = 'active'
-                   AND EXISTS (SELECT 1 FROM mb_auth.passwords w WHERE w.user_id = m.user_id)
                    AND EXISTS (SELECT 1 FROM mb_auth.totp_factors f WHERE f.user_id = m.user_id AND f.confirmed_at IS NOT NULL)
                  ORDER BY m.created_at, m.id LIMIT 1), ''), true) <> '' AS have_admin;
           SELECT 'protect without terminal: ' || pg_temp.refused(format('INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES (%L, %L, true, now())', 'account', current_setting('gaps.pa')));
           RESET ROLE;
+          -- give that admin a production-style password row (owner login, rolled back with the rest) so the password probe
+          -- below has a row the lock must refuse to delete, as it would for a protected admin on production
+          INSERT INTO mb_auth.passwords (user_id, hash, set_reason) VALUES (current_setting('gaps.pa')::uuid, convert_to(repeat('x', 50), 'UTF8'), 'register')
+            ON CONFLICT (user_id) DO NOTHING;
+          SELECT 'password rows: ' || count(*) FROM mb_auth.passwords WHERE user_id = current_setting('gaps.pa')::uuid;
           SET LOCAL app.owner_terminal = 'on';
           SET ROLE mb_definer;
           INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES ('account', current_setting('gaps.pa')::uuid, true, now())
@@ -999,6 +1004,7 @@ jobs:
           grep -qx "t" gaps-lock.txt
           grep -qx "protect without terminal: refused" gaps-lock.txt
           grep -qx "protected from the terminal: true" gaps-lock.txt
+          grep -qx "password rows: 1" gaps-lock.txt
           for k in email role password authenticator unprotect; do grep -qx "$k: refused" gaps-lock.txt; done
           ! grep -q "ALLOWED" gaps-lock.txt
           [ "$(psql "$DST" -tAc "SET ROLE mb_definer; SELECT count(*) FROM mb.admin_record_state WHERE protected" | tail -1)" = "0" ]   # rolled back
