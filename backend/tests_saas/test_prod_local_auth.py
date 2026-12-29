@@ -47,11 +47,14 @@ def pre_g10_template():
 
 
 @pytest.fixture(scope="module")
-def prod_template(pre_g10_template):
-    """Migrations only (production never seeds), then the real platform tenant (scripts/prod/platform-tenant.sql)."""
+def prod_template():
+    """Migrations only (production never seeds), then the real platform tenant (scripts/prod/platform-tenant.sql).
+    It needs no other fixture: test modules import it (with prod_db) by name."""
     name = f"mb_prod_tmpl_{os.getpid()}_{uuid.uuid4().hex[:6]}"
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
-        c.execute(f"CREATE DATABASE {name} TEMPLATE {pre_g10_template}")
+        c.execute(f"CREATE DATABASE {name}")
+    applied = migrate.apply(_url(name), seed=False, settings=settings.SaasSettings(database_url=_url(name), env="test", jwt_secret="t" * 40, auth_provider="local"))
+    assert applied and not [v for v in applied if v.startswith("seed/")]
     with psycopg.connect(_url(name), autocommit=True) as c:
         for _ in range(2):  # idempotent
             c.execute(platform_tenant_sql(_url(name)))  # as the owner itself, as on production
