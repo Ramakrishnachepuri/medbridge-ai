@@ -397,7 +397,7 @@ def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str
         if span:
             tail = line[span[1] :]
             nums = re.findall(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])", tail)
-            bounds = {f"{b:g}" for b in (lv.ref.low, lv.ref.high) if lv.ref and b is not None}
+            bounds = {f"{b:g}" for b in ((lv.ref.low, lv.ref.high) if lv.ref else ()) if b is not None}
             rest = [n for n in nums if f"{float(n):g}" not in bounds or nums.count(n) > 1]
             if rest and (nums[-1] == rest[-1]) and len(nums) > len(bounds):
                 return float(rest[-1]), rest[-1]

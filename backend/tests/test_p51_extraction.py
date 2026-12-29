@@ -139,3 +139,9 @@ def test_urine_words_and_previous_values_are_read():
         ["Laboratory Report\nTest   Result   Unit   Reference Range   Flag   Previous (14/05/2025)\n25-OH Vitamin D | 15.5 | ng/mL | 30.0 - 100.0 | L | 73.0"], "blood_test"
     )
     assert y.previous["25-OH Vitamin D"] == {"value": 73.0, "value_text": "73.0", "date": "14/05/2025"}
+
+
+def test_a_previous_column_on_a_row_whose_range_is_unreadable_does_not_fail():
+    x = extract(["Laboratory Report\nTest   Result   Unit   Reference Range   Flag   Previous (14/05/2025)\nHemoglobin | 14.1 | g/dL | 13.O - l7.0 |  | 13.2"], "blood_test")
+    (m,) = x.measurements
+    assert m["value"] == 14.1 and m["status"] == "unknown"
