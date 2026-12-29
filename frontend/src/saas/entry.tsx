@@ -12,6 +12,7 @@ import { SaasStringsProvider } from "./strings";
 import { type Ws, WORKSPACES, WS_LABEL } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
 import { OfflineBanner } from "./offline/OfflineBanner";
+import { TopStack } from "./offline/TopStack";
 import { registerShellWorker } from "./offline/register";
 import { guardWorkspacePage } from "./shell/historyGuard";
 
@@ -26,8 +27,10 @@ if (__REVIEW_ENV__ && WORKSPACES.includes(ws)) document.title = `MedBridge revie
 createRoot(el).render(
   <StrictMode>
     <SaasStringsProvider>
-      {__REVIEW_ENV__ ? <ReviewBanner /> : null}
-      <OfflineBanner />
+      <TopStack>
+        {__REVIEW_ENV__ ? <ReviewBanner /> : null}
+        <OfflineBanner />
+      </TopStack>
       {WORKSPACES.includes(ws) ? <WorkspaceApp ws={ws} /> : <p>Unknown workspace.</p>}
     </SaasStringsProvider>
   </StrictMode>,

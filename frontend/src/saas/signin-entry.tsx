@@ -14,6 +14,7 @@ import { verifyCodeOfPage } from "./clinical/verifyCode";
 import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { OfflineBanner } from "./offline/OfflineBanner";
+import { TopStack } from "./offline/TopStack";
 import { registerShellWorker } from "./offline/register";
 import { HttpClient } from "./http";
 import { guardPublicPage } from "./shell/historyGuard";
@@ -30,8 +31,10 @@ const draw = () =>
   createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SaasStringsProvider>
-      {__REVIEW_ENV__ ? <ReviewBanner /> : null}
-      <OfflineBanner />
+      <TopStack>
+        {__REVIEW_ENV__ ? <ReviewBanner /> : null}
+        <OfflineBanner />
+      </TopStack>
       {/* M9 WP-O: signing in needs the internet; offline, a general question from the built-in library. UAT M1
           to M3 (2026-12-18): CommonSignIn puts that gate around its sign-in screens only, so the workspace it
           opens after sign-in behaves offline exactly as on /patient.html (each tab's own gate). */}
