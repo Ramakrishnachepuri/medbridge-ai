@@ -74,7 +74,9 @@ class Helpers:
 # M17 UAT-09: adapter.email (migration 0001) is read by no code since M10 Phase 3 (mail goes through
 # SAAS_EMAIL_SENDER, mailer.py); it is left out of Platform settings and cannot be changed, so the list never
 # shows "Test mode" for a sender that is really on. The row stays in the database (no migration).
-HIDDEN_FLAGS = frozenset({"adapter.email"})
+# P4.1 (0057): the public registration switch is changed only on its own card (platform_admin.py: reason,
+# rate limit, registration.open / registration.close audit), never from the generic list.
+HIDDEN_FLAGS = frozenset({"adapter.email", "registration.open_pilot"})
 
 
 def email_sending_status(sender: str, email_from: str) -> dict:

@@ -5,6 +5,7 @@ import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
+import type { PlatformAdminApi, PlatformListResult } from "../saas/admin/platformModel";
 import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
 
 type Row = Record<string, unknown>;
@@ -244,6 +245,17 @@ export class PgliteAdmin implements AdminApi {
   tenants(t: string) {
     return this.call<TenantRow[]>(t, "tenant.list", "adm_tenants()");
   }
+  // P4.1: the same adm_platform_list the API calls (migration 0057); registration and provider status are
+  // server settings, so the demo has none (the cards are not drawn)
+  readonly platform: PlatformAdminApi = {
+    list: async (t, kind, p) => {
+      const r = await this.call<PlatformListResult & { next_offset: number | null }>(t, "platform.list_read", "adm_platform_list($1, $2::jsonb)", [
+        kind,
+        JSON.stringify({ status: p.status, q: p.q, sort: p.sort, limit: p.limit ?? 25, offset: Number(p.cursor ?? 0) }),
+      ]);
+      return { ...r, next_cursor: r.next_offset === null || r.next_offset === undefined ? null : String(r.next_offset) };
+    },
+  };
   async createTenant(t: string, x: TenantIn) {
     this.needFresh();
     return (await this.call<{ id: string }>(t, "tenant.create", "adm_tenant_create($1::jsonb, true)", [JSON.stringify(x)])).id;

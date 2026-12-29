@@ -389,6 +389,7 @@ BODIES = {
     "/api/v2/admin/feature-requests": {"key": "ai_scribe", "wanted": "off", "note": "m8 probe"},
     "/api/v2/admin/tenants": {"kind": "clinic", "name": "M8 probe org", "slug": "m8-probe"},
     "/api/v2/admin/tenants/{tid}/status": {"status": "suspended", "reason": "m8 probe"},
+    "/api/v2/admin/platform/registration": {"on": False, "reason": "m8 probe"},  # P4.1: a valid body, so the role check answers
 }
 STATE_SQL = (
     "SELECT tenant_id::text, user_id::text, role_code, scope, status FROM mb.memberships ORDER BY 1, 2, 3",
