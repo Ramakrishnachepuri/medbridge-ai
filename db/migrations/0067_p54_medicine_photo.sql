@@ -18,6 +18,8 @@ ALTER TABLE patient_medications ADD CONSTRAINT patient_medications_source_check 
 ALTER TABLE patient_medications ADD CONSTRAINT patient_medications_photo_document CHECK (source <> 'photo' OR document_id IS NOT NULL);
 CREATE INDEX patient_medications_by_document ON patient_medications (document_id) WHERE document_id IS NOT NULL;
 
+-- pt_med_json (0019) belongs to mb_definer (0010): replaced as mb_definer, like 0051 and 0053.
+SET LOCAL ROLE mb_definer;
 CREATE OR REPLACE FUNCTION pt_med_json(m patient_medications, p_edit BOOLEAN) RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = mb, public AS $$
   SELECT jsonb_build_object('id', m.id, 'name', m.name_as_written, 'strength', coalesce(m.strength, ''), 'instructions', m.schedule_text,
     'times', coalesce((SELECT jsonb_agg(to_char(x, 'HH24:MI') ORDER BY x) FROM unnest(m.times_local) x), '[]'::jsonb),
@@ -26,6 +28,9 @@ CREATE OR REPLACE FUNCTION pt_med_json(m patient_medications, p_edit BOOLEAN) RE
     'reminder_on', EXISTS (SELECT 1 FROM reminders r WHERE r.medication_id = m.id AND r.recipient_user_id = ctx_user() AND r.active),
     'document_id', m.document_id,
     'created_at', m.created_at) $$;
+REVOKE ALL ON FUNCTION pt_med_json(patient_medications, BOOLEAN) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION pt_med_json(patient_medications, BOOLEAN) TO mb_app, mb_definer;
+RESET ROLE;
 
 -- One confirmed item from a medicine read. p: the same body as pt_medicine_save (name, strength, instructions,
 -- times, start_on, end_on, notes); origin is always prescription_photo here.
@@ -48,7 +53,5 @@ END $$;
 
 REVOKE ALL ON FUNCTION pt_medicine_from_read(UUID, JSONB) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION pt_medicine_from_read(UUID, JSONB) TO mb_app, mb_definer;
-REVOKE ALL ON FUNCTION pt_med_json(patient_medications, BOOLEAN) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION pt_med_json(patient_medications, BOOLEAN) TO mb_app, mb_definer;
 
 SELECT mb_meta.apply_definer_exemptions();
