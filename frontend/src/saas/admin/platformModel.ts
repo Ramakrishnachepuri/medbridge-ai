@@ -1,7 +1,8 @@
 // P4.1 Platform Admin dashboards: the list and card data shapes the server returns, and the pure helpers that
 // turn a row into the lines a list shows (kept apart from the components so the views stay component-only).
 import { type EmailUsage, istStamp } from "./Applications";
-import { P41, type P41Kind, p41 } from "./platformCopy";
+import type { Lang } from "./i18n";
+import { type P41Kind, p41, p41Copy } from "./platformCopy";
 
 export type PlatformListKind = P41Kind;
 export type PlatformSort = "newest" | "oldest" | "name";
@@ -107,9 +108,9 @@ export interface PlatformAdminApi {
   providers?(t: string): Promise<ProviderStatusView>;
 }
 export const DEFAULT_STATUS: Record<PlatformListKind, string> = { accounts: "active", doctors: "waiting", clinics: "active", applications: "pending" };
-export const statusWord = (s: string) => (P41.status as Record<string, string>)[s] ?? s;
-const roleWord = (r: string) => (P41.role as Record<string, string>)[r] ?? r;
-const kindWord = (k: string) => (P41.kind as Record<string, string>)[k] ?? k;
+export const statusWord = (s: string, lang: Lang = "en") => (p41Copy(lang).status as Record<string, string>)[s] ?? s;
+const roleWord = (r: string, lang: Lang) => (p41Copy(lang).role as Record<string, string>)[r] ?? r;
+const kindWord = (k: string, lang: Lang) => (p41Copy(lang).kind as Record<string, string>)[k] ?? k;
 export const TONE: Record<string, string> = {
   active: "text-[#1d6b3a]",
   verified: "text-[#1d6b3a]",
@@ -122,7 +123,8 @@ export const TONE: Record<string, string> = {
 };
 
 /** Count tiles for one list: what the chips count, from the server's totals for the current search. */
-export function tilesFor(kind: PlatformListKind, c: Record<string, number>): { id: string; label: string; value: number }[] {
+export function tilesFor(kind: PlatformListKind, c: Record<string, number>, lang: Lang = "en"): { id: string; label: string; value: number }[] {
+  const P41 = p41Copy(lang);
   const n = (k: string) => c[k] ?? 0;
   if (kind === "doctors") return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "waiting", label: P41.tiles.waiting, value: n("waiting") }, { id: "verified", label: P41.tiles.verified, value: n("verified") }];
   if (kind === "applications") return [{ id: "total", label: P41.tiles.total, value: n("total") }, { id: "pending", label: P41.tiles.pending, value: n("pending") }, { id: "decided", label: P41.tiles.decided, value: n("approved") + n("rejected") }];
@@ -130,10 +132,11 @@ export function tilesFor(kind: PlatformListKind, c: Record<string, number>): { i
 }
 
 /** One row's lines: title, the line under it, and the dates (absolute, with the zone). */
-export function rowLines(kind: PlatformListKind, r: PlatformRow): { title: string; sub: string; dates: string; status: string; test: boolean } {
+export function rowLines(kind: PlatformListKind, r: PlatformRow, lang: Lang = "en"): { title: string; sub: string; dates: string; status: string; test: boolean } {
+  const P41 = p41Copy(lang);
   if (kind === "accounts") {
     const a = r as AccountRow;
-    const roles = a.roles.map((x) => (x.tenant_kind === "platform" ? roleWord(x.role) : `${roleWord(x.role)}, ${x.tenant_name}`) + (x.status !== "active" ? ` (${statusWord(x.status)})` : ""));
+    const roles = a.roles.map((x) => (x.tenant_kind === "platform" ? roleWord(x.role, lang) : `${roleWord(x.role, lang)}, ${x.tenant_name}`) + (x.status !== "active" ? ` (${statusWord(x.status, lang)})` : ""));
     const applying = a.applying.map((k) => (P41.applying as Record<string, string>)[k] ?? k);
     const parts = [...roles, ...applying];
     const via = (P41.joined as Record<string, string>)[a.joined] ?? a.joined;
@@ -160,7 +163,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow): { title: strin
     const k = r as ClinicListRow;
     return {
       title: k.name,
-      sub: [kindWord(k.kind), k.parent_name, p41(P41.members, { n: k.members }), p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
+      sub: [kindWord(k.kind, lang), k.parent_name, p41(P41.members, { n: k.members }), p41(P41.doctorsCount, { n: k.doctors })].filter(Boolean).join(" · "),
       dates: p41(P41.added, { when: istStamp(k.created_at) }),
       status: k.status,
       test: k.is_synthetic,
@@ -169,7 +172,7 @@ export function rowLines(kind: PlatformListKind, r: PlatformRow): { title: strin
   const a = r as ApplicationListRow;
   return {
     title: `${a.name ?? a.email} · ${a.email}`,
-    sub: [kindWord(a.kind), a.clinic_name, a.first_approval && a.status === "pending" ? P41.firstApproval : null].filter(Boolean).join(" · "),
+    sub: [kindWord(a.kind, lang), a.clinic_name, a.first_approval && a.status === "pending" ? P41.firstApproval : null].filter(Boolean).join(" · "),
     dates: [p41(P41.applied, { when: istStamp(a.created_at) }), a.reviewed_at ? p41(P41.decided, { when: istStamp(a.reviewed_at) }) : null].filter(Boolean).join(" · "),
     status: a.status,
     test: false,

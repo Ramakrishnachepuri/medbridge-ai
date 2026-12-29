@@ -10,7 +10,7 @@ import { ApiError } from "../types";
 import { AdminSection } from "./AdminWorkspace";
 import type { ApplicationsApi } from "./Applications";
 import { PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
-import { P41 } from "./platformCopy";
+import { P41, P41_TABLES, p41Copy } from "./platformCopy";
 import { type AccountRow, type ApplicationListRow, type ClinicListRow, DEFAULT_STATUS, type DoctorListRow, type PlatformAdminApi, type PlatformListParams, type PlatformListResult, type ProviderStatusView, type RegistrationView, rowLines, tilesFor } from "./platformModel";
 import type { AdminApi, Overview } from "./types";
 
@@ -73,6 +73,38 @@ const DOCTOR: DoctorListRow = { id: "d1", display_name: "Dr Meera (synthetic)", 
 const CLINIC: ClinicListRow = { id: "c1", kind: "clinic", name: "City Clinic", slug: "city", status: "active", is_synthetic: true, created_at: "2026-12-19T05:00:00Z", parent_name: null, members: 3, doctors: 2 };
 const APP: ApplicationListRow = { id: "a1", kind: "doctor", email: "ravi@example.test", name: "Ravi", clinic_name: null, status: "pending", created_at: "2026-12-22T05:00:00Z", reviewed_at: null, first_approval: true };
 
+/** Every leaf of a nested words table, by its dotted path. */
+function leaves(o: unknown, path = ""): [string, string][] {
+  if (typeof o === "string") return [[path, o]];
+  return Object.entries(o as Record<string, unknown>).flatMap(([k, v]) => leaves(v, path ? `${path}.${k}` : k));
+}
+const holes = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe("P4.1 words in English, Telugu and Hindi (PLAN.md section 13)", () => {
+  it("the three tables have the same keys, none empty, the same placeholders, and no dashes", () => {
+    const en = leaves(P41_TABLES.en);
+    for (const lang of ["te", "hi"] as const) {
+      const other = new Map(leaves(P41_TABLES[lang]));
+      expect([...other.keys()].sort()).toEqual(en.map(([k]) => k).sort());
+      for (const [k, v] of en) {
+        const t = other.get(k)!;
+        expect(t.trim().length, `${lang} ${k}`).toBeGreaterThan(0);
+        expect(holes(t), `${lang} ${k}`).toEqual(holes(v));
+        expect(t, `${lang} ${k}`).not.toMatch(DASH);
+      }
+    }
+  });
+  it("Telugu and Hindi are written in their own script (only names such as Google and UTC stay in Latin letters)", () => {
+    const keepLatin = new Set(["joined.google"]);
+    for (const [lang, script] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/]] as const)
+      for (const [k, v] of leaves(P41_TABLES[lang])) if (!keepLatin.has(k)) expect(v, `${lang} ${k}`).toMatch(script);
+  });
+  it("an unknown language falls back to English", () => {
+    expect(p41Copy("xx" as never)).toBe(P41);
+    expect(p41Copy()).toBe(P41);
+  });
+});
+
 describe("P4.1 list helpers", () => {
   it("each list opens on the status that needs attention", () => {
     expect(DEFAULT_STATUS).toEqual({ accounts: "active", doctors: "waiting", clinics: "active", applications: "pending" });
@@ -91,6 +123,11 @@ describe("P4.1 list helpers", () => {
     expect(l.dates).toContain("No sign-in yet");
     expect(l.test).toBe(true);
     expect(rowLines("accounts", { ...ACCOUNT, roles: [], applying: [], pilot: { ...ACCOUNT.pilot!, revoked_at: "2026-12-23T00:00:00Z" } }).sub).toBe("No role yet · Open sign-up with Google · Pilot access revoked");
+  });
+  it("rows and tiles in Telugu and Hindi", () => {
+    expect(rowLines("accounts", ACCOUNT, "te").sub).toContain("రోగి");
+    expect(rowLines("clinics", CLINIC, "hi").sub).toBe("क्लिनिक · 3 सक्रिय सदस्य · 2 डॉक्टर");
+    expect(tilesFor("doctors", { total: 1 }, "hi").map((x) => x.label)).toEqual(["कुल", "इंतज़ार में", "सत्यापित"]);
   });
   it("doctor, organisation and application rows", () => {
     expect(rowLines("doctors", DOCTOR).sub).toBe("City Clinic · TSMC 12345");
@@ -228,6 +265,12 @@ describe("P4.1 RegistrationCard", () => {
     expect(q("p41-reg-reason")!.textContent).toBe("Closed by the server setting. The admin switch cannot open it.");
     expect(q("p41-reg-toggle")).toBeNull();
     expect(q("p41-reg-readonly")).not.toBeNull();
+  });
+  it("draws in Telugu when the workspace is in Telugu", async () => {
+    await mount(createElement(RegistrationCard, { api: { list: vi.fn(), registration: async () => REG, setRegistration: vi.fn() }, t: "p1", stepApi: STEP, lang: "te" }));
+    expect(q("p41-registration")!.textContent).toContain("పబ్లిక్ రిజిస్ట్రేషన్");
+    expect(q("p41-reg-effective")!.textContent).toBe("తెరిచి ఉంది");
+    expect(q("p41-reg-toggle")!.textContent).toBe("కొత్త సైన్ అప్‌లను మూసివేయండి");
   });
   it("is not drawn where the server has no such route (404) or the API has none (demo)", async () => {
     await mount(createElement(RegistrationCard, { api: { list: vi.fn(), registration: async () => Promise.reject(new ApiError(404, "not_found", "Not found")) }, t: "p1" }));

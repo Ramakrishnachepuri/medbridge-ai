@@ -8,7 +8,8 @@ import { BTN, BTN_SMALL, CARD, INPUT, Segmented } from "../ds";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { ApiError } from "../types";
 import { istStamp } from "./Applications";
-import { P41, p41 } from "./platformCopy";
+import type { Lang } from "./i18n";
+import { p41, p41Copy } from "./platformCopy";
 import { DEFAULT_STATUS, type PlatformAdminApi, type PlatformListKind, type PlatformListResult, type PlatformRow, type PlatformSort, type ProviderStatusView, type RegistrationView, TONE, rowLines, statusWord, tilesFor } from "./platformModel";
 
 export type { PlatformListKind, PlatformSort, PlatformListParams, AccountRow, DoctorListRow, ClinicListRow, ApplicationListRow, PlatformRow, PlatformListResult, RegistrationView, ProviderRow, ProviderStatusView, PlatformAdminApi } from "./platformModel";
@@ -20,7 +21,8 @@ const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
 const errText = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
 
 /** One searchable, filterable, paged list (server-side), as in the owner's Pilot accounts mockup. */
-export function PlatformListView({ api, t, kind, title, testId }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string }) {
+export function PlatformListView({ api, t, kind, title, testId, lang = "en" }: { api: PlatformAdminApi; t: string; kind: PlatformListKind; title: string; testId: string; lang?: Lang }) {
+  const P41 = p41Copy(lang);
   const [status, setStatus] = useState(DEFAULT_STATUS[kind]);
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
@@ -68,7 +70,7 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
       <h2 className="m-0 text-[20px] font-semibold">{title}</h2>
       {res ? (
         <ul className="m-0 grid list-none grid-cols-3 gap-2 p-0" data-testid={`p41-${kind}-tiles`}>
-          {tilesFor(kind, res.counts).map((x) => (
+          {tilesFor(kind, res.counts, lang).map((x) => (
             <li key={x.id} className="rounded-[12px] border border-[#e4dfe1] px-3 py-2 text-center" data-testid={`p41-${kind}-tile-${x.id}`}>
               <b className="block text-[22px] leading-tight text-[#800020]">{x.value}</b>
               <span className="block text-[14px] text-[#5f6166]">{x.label}</span>
@@ -97,12 +99,12 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
       {err ? <p className="m-0 text-[#800020]" role="alert" data-testid={`p41-${kind}-error`}>{err}</p> : null}
       <ul className="m-0 grid list-none gap-2 p-0" aria-busy={busy} data-testid={`p41-${kind}-rows`}>
         {rows.map((r) => {
-          const l = rowLines(kind, r);
+          const l = rowLines(kind, r, lang);
           return (
             <li key={(r as { id: string }).id} className={`${ROWBOX} grid gap-1 text-[15px]`} data-testid={`p41-${kind}-row`}>
               <span className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="min-w-0 break-words font-semibold">{l.title}</span>
-                <span className={`font-semibold ${TONE[l.status] ?? ""}`} data-testid={`p41-${kind}-status`}>{statusWord(l.status)}</span>
+                <span className={`font-semibold ${TONE[l.status] ?? ""}`} data-testid={`p41-${kind}-status`}>{statusWord(l.status, lang)}</span>
               </span>
               <span className="text-[#3d3d42]">
                 {l.sub}
@@ -126,7 +128,7 @@ export function PlatformListView({ api, t, kind, title, testId }: { api: Platfor
 }
 
 /** Runs a change; a "step_up_required" answer opens the authenticator dialog, then runs it once more. */
-function useStepUpRun(stepApi: StepApi | undefined) {
+function useStepUpRun(stepApi: StepApi | undefined, lang: Lang) {
   const [retry, setRetry] = useState<null | (() => Promise<void>)>(null);
   const run = useCallback(async (f: () => Promise<void>, onErr: (m: string) => void) => {
     try {
@@ -140,6 +142,7 @@ function useStepUpRun(stepApi: StepApi | undefined) {
     retry && stepApi ? (
       <StepUpDialog
         api={stepApi}
+        lang={lang}
         onCancel={() => setRetry(null)}
         onDone={() => {
           const f = retry;
@@ -152,7 +155,8 @@ function useStepUpRun(stepApi: StepApi | undefined) {
 }
 
 /** The owner's mockup card: server setting, admin switch and what the homepage shows (effective). */
-export function RegistrationCard({ api, t, stepApi }: { api: PlatformAdminApi; t: string; stepApi?: StepApi }) {
+export function RegistrationCard({ api, t, stepApi, lang = "en" }: { api: PlatformAdminApi; t: string; stepApi?: StepApi; lang?: Lang }) {
+  const P41 = p41Copy(lang);
   const [v, setV] = useState<RegistrationView | null>(null);
   const [gone, setGone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -160,7 +164,7 @@ export function RegistrationCard({ api, t, stepApi }: { api: PlatformAdminApi; t
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState("");
   const [bad, setBad] = useState(false);
-  const { run, dialog } = useStepUpRun(stepApi);
+  const { run, dialog } = useStepUpRun(stepApi, lang);
   useEffect(() => {
     if (!api.registration) return;
     let live = true;
@@ -239,7 +243,8 @@ export function RegistrationCard({ api, t, stepApi }: { api: PlatformAdminApi; t
 }
 
 /** F0 registry: which service runs each part of MedBridge here, and whether it is available. No secrets. */
-export function ProviderStatus({ api, t }: { api: PlatformAdminApi; t: string }) {
+export function ProviderStatus({ api, t, lang = "en" }: { api: PlatformAdminApi; t: string; lang?: Lang }) {
+  const P41 = p41Copy(lang);
   const [v, setV] = useState<ProviderStatusView | null>(null);
   const [gone, setGone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
