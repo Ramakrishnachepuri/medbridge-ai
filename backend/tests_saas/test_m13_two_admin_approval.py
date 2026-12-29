@@ -138,7 +138,7 @@ def test_0053_applies_on_a_copy_that_holds_0052_rows_and_changes_none(monkeypatc
             apps = c.execute("SELECT id::text, status, granted_role FROM mb.onboarding_applications ORDER BY id").fetchall()
         monkeypatch.setattr(migrate, "MIGRATIONS_DIR", real)
         later = migrate.apply(url, seed=True)
-        assert later[0] == "migrations/0053_m13_two_admin_doctor_approval.sql" and all(p.startswith("migrations/005") for p in later)
+        assert later[0] == "migrations/0053_m13_two_admin_doctor_approval.sql" and all(p.startswith("migrations/") and p.removeprefix("migrations/") >= "0053" for p in later)
         with psycopg.connect(url, autocommit=True, **opts) as c:
             assert c.execute("SELECT id::text, status::text, verified_at, council, registration_number FROM mb.doctors ORDER BY id").fetchall() == before
             assert c.execute("SELECT id::text, status, granted_role FROM mb.onboarding_applications ORDER BY id").fetchall() == apps
