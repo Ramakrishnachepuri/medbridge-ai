@@ -1,10 +1,10 @@
 {
- "note": "Real engine output (medical/guidance.py, kb p52.symptoms.v1+acc.redflag_lexicon.v1) on synthetic text; doctors are synthetic. Regenerate with scripts/p52/make_e2e_fixtures.py.",
+ "note": "Real engine output (medical/guidance.py, kb p52.symptoms.v1+acc.redflag_lexicon.v2) on synthetic text; doctors are synthetic. Regenerate with scripts/p52/make_e2e_fixtures.py.",
  "options": {
   "en": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "en",
    "checklist": {
@@ -147,7 +147,7 @@
   "te": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "te",
    "checklist": {
@@ -290,7 +290,7 @@
   "hi": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "hi",
    "checklist": {
@@ -485,7 +485,7 @@
    "skin"
   ],
   "red_flags": [],
-  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "en",
   "translation_note": null,
@@ -585,7 +585,7 @@
   "red_flags": [
    "rf_chest_pain"
   ],
-  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "en",
   "translation_note": null,
@@ -664,7 +664,7 @@
    "skin"
   ],
   "red_flags": [],
-  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "te",
   "translation_note": "ఈ తెలుగు పదాలు AI సహాయంతో రాసినవి; వైద్య అనువాదకుల సమీక్ష కోసం వేచి ఉన్నాయి.",
@@ -764,7 +764,7 @@
   "red_flags": [
    "rf_chest_pain"
   ],
-  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "hi",
   "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।",

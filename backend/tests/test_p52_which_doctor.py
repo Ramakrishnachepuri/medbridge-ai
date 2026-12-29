@@ -40,7 +40,7 @@ def _strings(obj):
 # ---------------------------------------------------------------- knowledge base
 def test_kb_is_versioned_awaiting_review_and_complete_in_three_languages():
     kb = guidance.kb()
-    assert kb["version"] == "p52.symptoms.v1+acc.redflag_lexicon.v1"  # reviewed KB plus the accuracy-track lexicon
+    assert kb["version"] == "p52.symptoms.v1+acc.redflag_lexicon.v2"  # reviewed KB plus the accuracy-track lexicon
     assert kb["review"]["status"] == "awaiting_clinician_review" and kb["review"]["reviewer"] is None
     assert kb["translation_review"] == {"te": "ai_drafted_awaiting_native_review", "hi": "ai_drafted_awaiting_native_review"}
     assert set(kb["specialties"]) <= set(SPECIALTIES) and set(OWNER_LIST) <= set(kb["specialties"])
@@ -148,7 +148,7 @@ def test_specialty_from_symptoms_with_reason_urgency_and_next_steps(text, want):
     assert c["status"] == "recommendation" and c["specialty"]["code"] == want, (text, c["specialty"], c["rule_ids"])
     assert c["why"] and c["next_steps"] and 3 <= len(c["questions"]) <= 6 and c["documents"]
     assert c["urgency"]["text"] and c["directory_specialties"] and c["book_specialty"] == want
-    assert c["kb_version"] == "p52.symptoms.v1+acc.redflag_lexicon.v1" and c["review_status"] == "awaiting clinician review"
+    assert c["kb_version"] == "p52.symptoms.v1+acc.redflag_lexicon.v2" and c["review_status"] == "awaiting clinician review"
 
 
 def test_general_physician_first_when_evidence_is_weak_or_split():

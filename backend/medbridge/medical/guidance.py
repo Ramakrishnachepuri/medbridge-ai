@@ -75,11 +75,22 @@ def _native_negated(before: str, after: str, matched: str = "") -> bool:
         return bool(_NEG_NATIVE_AFTER_V1.match(after))
     after_rx, inverting, before_rx = rx
     m = _NEG_NATIVE_AFTER_V1.match(after) or after_rx.match(after)
+    if not m:
+        # ai4: a match that ends inside a word ("ఊపిరి ఆడక" inside "ఆడకపోవడం ఏమీ లేదు") leaves the rest of that word
+        # in front of the negation; the window is counted from the end of the whole word (held-out 5, WD-H5-011)
+        w = re.match(r"\S*", after)
+        if w and w.end() and not inverting.search(matched + w.group(0)):
+            rest = after[w.end() :]
+            m2 = _NEG_NATIVE_AFTER_V1.match(rest) or after_rx.match(rest)
+            if m2 and not inverting.search(" ".join(matched.split()[-1:]) + w.group(0) + " " + rest[: m2.end()]):
+                return True
     # the stop/reduce/control word can sit at the end of the matched phrase itself ("शुगर कंट्रोल" + "नहीं")
     tail = " ".join(matched.split()[-1:])
     if m and not inverting.search(tail + " " + after[: m.end()]):
         return True
     return bool(before_rx.search(before))
+
+
 _CLAUSE = re.compile(r"[.;:!?\n]+|,|\bbut\b|\band\b|\bwith\b|\bhowever\b|\balso\b|\bplus\b|\bor\b|\bలేదా\b|\bమరియు\b|\bऔर\b|\bलेकिन\b|\bपर\b", re.I)
 _INVISIBLE = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]")
 _AGE_TEXT = re.compile(r"\b(\d{1,3})[- ](year|month|week)s?[- ]old\b", re.I)
@@ -189,13 +200,50 @@ def clauses(text: str) -> list[str]:
     return [c.strip() for c in _CLAUSE.split(text.lower()) if c and c.strip()]
 
 
+_NEG_WORD = re.compile(
+    r"\b(?:no|without|denies|denied|never had|don'?t have|do not have|doesn'?t have|does not have|did not have|haven'?t had|not had|free of|negative for|nil)\b",
+    re.I,
+)
+_NEG_NATIVE_WORD = re.compile(r"(?:^|\s)(?:లేదు|లేవు|లేదండి|नहीं|नही|ledu|ledhu|levu|nahi|nahin|nahee|nhi)(?=$|\s|[,.;!?।])", re.I)
+
+
+def _span_negated(text: str, m: re.Match, rx: re.Pattern) -> bool:
+    """ai4: negation INSIDE a matched span. Proximity patterns ("testicle .{0,40} sudden", "back .{0,80} numb") can
+    run across a clause and swallow its own negation: "lump on my testicle, no sudden pain" (WD-H5-059), "back ache,
+    bowels normal, no numbness" (WD-H5-061). The match is negated when (a) a negation word sits in its last clause at
+    most three words before the end and is not part of the pattern itself (replacing it keeps the match), or (b) the
+    span crosses a clause and its first clause carries a TE/HI negation word ("జ్వరం లేదు, ...", "बुखार नहीं, ...").
+    A span that is not negated this way is kept (the safe direction)."""
+    span = m.group(0)
+    bounds = [b.end() for b in _CLAUSE.finditer(span)]
+    tail_at = bounds[-1] if bounds else 0
+    tail = span[tail_at:]
+    cues = list(_NEG_WORD.finditer(tail))
+    if cues:
+        c = cues[-1]
+        if len(tail[c.end() :].split()) <= 3:
+            a, b = tail_at + c.start(), tail_at + c.end()
+            if rx.search(span[:a] + "x" * (b - a) + span[b:]):
+                return True
+    if bounds:
+        head = span[: bounds[0]]
+        rx_inv = _neg_rx()[1] if _neg_rx() else None
+        if _NEG_NATIVE_WORD.search(head) and not (rx_inv and rx_inv.search(head)):
+            return True
+    return False
+
+
 def _positive_in(clause: str, rx: re.Pattern) -> bool:
-    for m in rx.finditer(clause):
-        if _NEG_CUE.search(clause[: m.start()]):
-            continue
-        if _native_negated(clause[: m.start()], clause[m.end() :], m.group(0)):
-            continue
-        return True
+    ends = [b.start() for b in _CLAUSE.finditer(clause)] + [len(clause)]
+    for endpos in sorted(set(ends), reverse=True):  # a negated long span must not hide a shorter positive one
+        for m in rx.finditer(clause, 0, endpos):
+            if _NEG_CUE.search(clause[: m.start()]):
+                continue
+            if _native_negated(clause[: m.start()], clause[m.end() :], m.group(0)):
+                continue
+            if _span_negated(clause, m, rx):
+                continue
+            return True
     return False
 
 
@@ -322,6 +370,16 @@ class ReportEvidence:
     doc_type: str | None = None
 
 
+def _cooccur(cl: list[str], whole: str, rid: str) -> bool:
+    """ai4: an order-free combination red flag (lexicon "red_flag_cooccur"): every group has a non-negated match
+    somewhere in the description, in any order and at any distance (fever + flank pain + urinary burning or rigors =
+    possible kidney infection; fever + confusion = possible sepsis). Only adds: it can raise, never lower."""
+    groups = lexicon().get("red_flag_cooccur", {}).get(rid)
+    if not groups:
+        return False
+    return all(_positive(cl, g, whole) for g in groups)
+
+
 def red_flags(text: str, ctx: Context) -> list[Hit]:
     t, _ = clean_text(text)
     cl = clauses(t)
@@ -332,7 +390,7 @@ def red_flags(text: str, ctx: Context) -> list[Hit]:
     for rf in kb()["red_flags"]:
         if not _when_ok(rf.get("when"), ctx, codes, months):
             continue
-        if _positive(cl, rf["any"], t, red=True):
+        if _positive(cl, rf["any"], t, red=True) or _cooccur(cl, t, rf["id"]):
             hits.append(Hit("symptom_red_flag", rf["id"], rf["specialty"], rf["tier"], "emergency" if rf["tier"] == "emergency" else "high", rf["id"], rf["label"]))
             seen.add(rf["id"])
     ticked = {c["id"]: c["red_flag"] for c in kb()["checklist"]}
