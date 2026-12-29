@@ -84,6 +84,15 @@ def reserve(cur, flags: Flags) -> tuple[str | None, dict]:
     return refusal(c, flags), c
 
 
+def switch_open(cur, env: str) -> bool:
+    """P4.1 (0057): the Platform Admin's public registration switch, read uncached inside the account creation
+    transaction (after the lock), so a flip is seen by the very next sign-up in every process. It can only close
+    open sign-ups: the environment rules above are checked first. Any error reads as closed (fail closed)."""
+    from .platform_admin import read_switch
+
+    return read_switch(cur, env)
+
+
 def mark(cur, user_id: str, via: str) -> None:
     """The open pilot marker of a new account (same transaction as the account); via is google or email."""
     if via not in ("google", "email"):
