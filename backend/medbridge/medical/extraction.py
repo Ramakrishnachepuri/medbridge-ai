@@ -30,6 +30,7 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
+from ..reports.units import standard_unit
 from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -144,8 +145,18 @@ KNOWN_UNITS = {
         "L/s",
     )
 }
+def known_unit(unit: str) -> bool:
+    """A unit the readers accept: the fixed list above or any standard clinical unit (reports.units)."""
+    return bool(unit) and (norm_unit(unit) in KNOWN_UNITS or standard_unit(unit))
+
+
+# Quantities that can be negative (scores against a reference and differences); a concentration, count or
+# size cannot, so a negative value for anything else is treated as misread.
+SIGNED_NAMES = re.compile(r"\b(?:[tz][\s-]?scores?|base (?:excess|deficit)|sds|sd score|standard deviation score)\b", re.I)
+
+
 _KV_RX = re.compile(
-    r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$"
+    r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>-?\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$"
 )
 _KV_STOP = re.compile(
     r"^(?:patient|name|age|sex|gender|date|report date|sample|sample id|id|phone|height|weight|hei?g\w{0,3}t?|wei?g\w{0,3}t?|bmi|page|reg|reg\. no|registration|batch|batch no|mfg|exp|expiry|"
@@ -306,7 +317,7 @@ def _unit_ok(test, unit: str) -> bool:
     if not unit:
         return True
     nu = norm_unit(unit)
-    return nu in KNOWN_UNITS or (test is not None and unit_known(test, unit))
+    return known_unit(unit) or (test is not None and unit_known(test, unit))
 
 
 def _rule_test_id(name: str, test_id: str | None) -> str | None:
@@ -360,7 +371,7 @@ def _unclear_row(line: str, page: int) -> dict | None:
         ref = parse_range(mm.group(1)) if mm else None
     unit = ""
     for tok in re.split(r"[\s|\[\]():]+", rest):
-        if tok and norm_unit(tok) in KNOWN_UNITS or (tok and test is not None and unit_known(test, tok)):
+        if tok and known_unit(tok) or (tok and test is not None and unit_known(test, tok)):
             unit = clean_unit(tok)
             break
     return _measurement(name, None, None, unit, ref, "cannot_determine", page, line, tid, why="value not readable on the document")
@@ -609,14 +620,18 @@ def _checked_lab(lv, line: str, page: int) -> dict:
     why = None
     if span is None or not _token_clean(line, span):
         why = "value characters unclear on the document"
-    elif re.match(r"^\s*(?:-|to)\s*\d", line[span[1] :]):
-        why = "value characters unclear on the document"  # what was read as the value is the start of a range
+    elif re.match(r"^\s*(?:-|to)\s*\d", line[span[1] :]) and not re.match(r"^\s+-\d+(?:\.\d+)?\s*(?:-|to)\s*-?\d", line[span[1] :]):
+        # what was read as the value is the start of a range (not when a whole range with a negative low bound,
+        # "-1.0-5" or "-2.5 to -1.0", follows the value)
+        why = "value characters unclear on the document"
     elif line.count("(") != line.count(")") or line.count("[") != line.count("]"):
         why = "the row looks damaged on the document (an unmatched bracket); it may be misread"
     elif _fewer_decimals(lv.value_text, lv.ref, line, span):
         why = "the value has fewer decimals than its range; a digit may be lost"
     elif lv.unit and not _unit_ok(test, lv.unit):
         why = "unit unclear on the document"
+    elif lv.value < 0 and not SIGNED_NAMES.search(lv.raw_name):
+        why = "a negative value is not possible for this test; it may be misread"
     elif misread_number(line[: span[0]].split(lv.raw_name, 1)[-1] if lv.raw_name in line else ""):
         why = "value characters unclear on the document"
     elif test is not None and (not lv.unit or unit_known_primary(test, lv.unit)) and not (test.plausible[0] <= lv.value <= test.plausible[1]):
@@ -682,9 +697,9 @@ def _printed_unit(line: str, unit: str) -> tuple[str, str | None]:
     needed more than spelling is not trusted: it is left empty and asked about."""
     m = _RANGE_FIRST.match(line) or _LINE.match(line)
     raw = ((m.group("unit") if m else "") or "").strip().rstrip(".,;")
-    if not unit or raw == unit:
+    if not unit or raw == unit or unit.startswith(raw + " "):  # a two-word unit (dB HL) keeps both words
         return unit, None
-    if norm_unit(raw) in KNOWN_UNITS:
+    if known_unit(raw):
         return raw, None
     if norm_unit(raw) == norm_unit(unit):
         return unit, None
@@ -715,15 +730,17 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
     if _KV_STOP.match(label):
         return None
     unit = (m.group("unit") or "").strip(".,;")
-    known_unit = norm_unit(unit) in KNOWN_UNITS if unit else False
-    if not (KV_NAMES.match(label) or known_unit):
+    unit_is_known = known_unit(unit) if unit else False
+    if not (KV_NAMES.match(label) or unit_is_known or SIGNED_NAMES.search(label)):
         return None
-    if unit and not known_unit:
+    if unit and not unit_is_known:
         if KV_NAMES.match(label):
             return _measurement(label, None, None, "", None, "cannot_determine", page, line, why="unit unclear on the document")
         return None
-    ref = parse_range(m.group("rest") or "") if re.match(r"^\s*[\[(]?\s*\d", m.group("rest") or "") else None
+    ref = parse_range(m.group("rest") or "") if re.match(r"^\s*[\[(]?\s*-?\d", m.group("rest") or "") else None
     v = float(m.group("value"))
+    if v < 0 and not SIGNED_NAMES.search(label):
+        return None
     vt = (m.group("cmp") or "") + m.group("value")
     if ref is None and _kv_implausible(label, v, unit):
         # outside what is possible (123 read as 12 on a poor photo): asked about, never shown as clear

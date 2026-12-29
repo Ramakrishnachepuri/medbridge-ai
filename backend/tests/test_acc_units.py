@@ -1,0 +1,95 @@
+"""acc-units: standard clinical units recognised by composition, and signed values (T-scores, Z-scores, base
+excess). Synthetic text only. A misread unit is still refused; a negative value is read only for quantities that
+can be negative, and a negative concentration is asked about, never shown."""
+
+import pytest
+
+from medbridge.medical.extraction import known_unit, measurements
+from medbridge.reports.parse import parse_line, parse_range
+from medbridge.reports.units import standard_unit
+
+STANDARD = [
+    "mg/L", "ng/dL", "mOsm/kg", "mg/g", "kU/L", "kUA/L", "events/hr", "million/mL", "cells/uL", "mEq/L", "mIU/mL",
+    "uIU/mL", "mmol/L", "umol/L", "U/L", "IU/L", "x10^3/uL", "10^6/uL", "/hpf", "/cumm", "lakh/cumm", "copies/mL",
+    "CFU/mL", "mg/24h", "mg/mmol", "ug/dL", "mcg/dL", "nmol/L", "pg/mL", "fL", "%", "mm/hr", "m/s", "dB HL", "kPa",
+    "mL/min/1.73m2", "g/cm2", "grade", "µmol/L",
+]  # fmt: skip
+MISREAD = ["mg/dI", "rng/dL", "9/dL", "mg/dL5", "O/L", "mmoI/L", "g/d1", "H", "to", "years", "mg//dL", "x10^4/uL", "U/L/x/y"]
+
+
+@pytest.mark.parametrize("u", STANDARD)
+def test_standard_units_accepted(u):
+    assert standard_unit(u) and known_unit(u)
+
+
+@pytest.mark.parametrize("u", MISREAD)
+def test_misread_units_refused(u):
+    assert not standard_unit(u)
+
+
+def _m(text):
+    out, _, _ = measurements([text])
+    return {m["name"]: m for m in out}
+
+
+ROWS = [
+    ("Osmolality 310 mOsm/kg 275-295", "310", "mOsm/kg", "high"),
+    ("CRP 48 mg/L 0-5", "48", "mg/L", "high"),
+    ("Testosterone 180 ng/dL 300-1000", "180", "ng/dL", "low"),
+    ("Apnea-Hypopnea Index 34 events/hr 0-5", "34", "events/hr", "high"),
+    ("Sperm Concentration 9 million/mL 16-200", "9", "million/mL", "low"),
+    ("CD4 Count 180 cells/uL 500-1500", "180", "cells/uL", "low"),
+    ("Urine Albumin Creatinine Ratio 420 mg/g 0-30", "420", "mg/g", "high"),
+    ("Right ear average threshold 48 dB HL 0-25", "48", "dB HL", "high"),
+]
+
+
+@pytest.mark.parametrize("row,value,unit,status", ROWS)
+def test_rows_with_standard_units_read(row, value, unit, status):
+    (m,) = _m("SYNTHETIC LAB\n" + row).values()
+    assert (m["value_text"], m["unit"], m["status"]) == (value, unit, status)
+    assert not m.get("unclear_reason")
+
+
+def test_misread_unit_row_still_asked():
+    (m,) = _m("SYNTHETIC LAB\nCreatinine 1.4 mg/dI 0.6-1.2").values()
+    assert m["value"] is None and m["status"] == "cannot_determine"
+
+
+@pytest.mark.parametrize(
+    "s,lo,hi",
+    [("-1.0-5", -1.0, 5.0), ("-2.5 to -1.0", -2.5, -1.0), ("-2 - 2", -2.0, 2.0), (">= -1.0", -1.0, None), ("3.5-5.1", 3.5, 5.1), ("12.0 - 15.5", 12.0, 15.5)],
+)
+def test_signed_ranges(s, lo, hi):
+    r = parse_range(s)
+    assert (r.low, r.high) == (lo, hi)
+
+
+def test_dexa_t_scores_read():
+    ms = _m("DEXA BONE DENSITY SCAN\nTest Result Unit Reference range\nLumbar spine T-score  -2.9    -1.0-5\nFemoral neck T-score  -0.4    -1.0-5")
+    assert ms["Lumbar spine T-score"]["value_text"] == "-2.9" and ms["Lumbar spine T-score"]["status"] == "low"
+    assert ms["Femoral neck T-score"]["value_text"] == "-0.4" and ms["Femoral neck T-score"]["status"] == "normal"
+
+
+def test_signed_quantities_read():
+    lv = parse_line("Z-score -0.7 -2.0 to 2.0")
+    assert lv.value == -0.7 and lv.flag == "normal"
+    lv = parse_line("Base excess -6 mmol/L -2 to 2")
+    assert lv.value == -6.0 and lv.flag == "low"
+
+
+@pytest.mark.parametrize("row", ["Glucose -110 mg/dL 70-100", "Haemoglobin -12.5 g/dL 12.0-15.5", "Osmolality -310 mOsm/kg 275-295"])
+def test_negative_concentration_never_shown(row):
+    for m in _m("SYNTHETIC LAB\n" + row).values():
+        assert m["value"] is None or m["value"] >= 0
+
+
+def test_range_dash_after_value_still_caught():
+    # "12.0 -15.5" is a range, not a value of 12.0 followed by a range
+    for m in _m("SYNTHETIC LAB\nHaemoglobin 12.0 -15.5 g/dL").values():
+        assert m["value"] is None
+
+
+def test_hyphen_inside_range_is_not_a_sign():
+    lv = parse_line("Potassium 4.2 mmol/L 3.5-5.1")
+    assert lv.value == 4.2 and (lv.ref.low, lv.ref.high) == (3.5, 5.1)

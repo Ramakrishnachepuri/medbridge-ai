@@ -17,12 +17,15 @@ from pydantic import ValidationError
 
 from ..models import Flag, LabValue, RefRange, ReportMeta
 from .catalog import match_test
+from .units import standard_unit
 
 NUM = r"\d+(?:\.\d+)?"
+# A signed number: the minus must start the token (never the dash of a range such as 3.5-5.1).
+SNUM = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 
 _LINE = re.compile(
     rf"""^(?P<name>[A-Za-z0-9(][^:]*?)\s*:?\s+
-        (?P<cmp>[<>])?\s?(?P<value>{NUM})(?![\d/])\s*
+        (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*
         (?P<pflag2>\b(?:H|L)\b)?\s*
@@ -30,9 +33,9 @@ _LINE = re.compile(
     re.VERBOSE,
 )
 
-_TWO_SIDED = re.compile(rf"({NUM})\s*(?:-|to)\s*({NUM})", re.I)
-_UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({NUM})", re.I)
-_LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({NUM})", re.I)
+_TWO_SIDED = re.compile(rf"({SNUM})\s*(?:-|to)\s*({SNUM})", re.I)
+_UPPER = re.compile(rf"(<=|≤|<|less than|up to|upto|below)\s*({SNUM})", re.I)
+_LOWER = re.compile(rf"(>=|≥|>|more than|greater than|above)\s*({SNUM})", re.I)
 
 # P5.1: a value cell that holds no number (an unreadable mark) must never be filled from the range
 # printed beside it (requirement 4.7, never invent). Such rows are refused here and stay empty.
@@ -44,7 +47,7 @@ _UNIT_IN_NAME = re.compile(r"(?:x?10\^\d+/\S+|\b(?:m?g|[uµμ]g|pg|ng|mmol|[uµ�
 _RANGE_FIRST = re.compile(
     rf"""^(?P<name>[A-Za-z0-9(][^\[:]*?)\s*\[(?P<range>[^\]]*\d[^\]]*)\]\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s:]*))?\s*:\s*
-        (?P<cmp>[<>])?\s?(?P<value>{NUM})(?![\d/.,A-Za-z])\s*
+        (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/.,A-Za-z])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?P<rest>.*)$""",
     re.VERBOSE,
 )
@@ -168,14 +171,18 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
         return None
     test = match_test(name)
     rest = (m.group("rest") or "").strip()
+    unit_raw = m.group("unit") or ""
+    two = re.match(r"^([A-Za-z]{1,6})\b\s*(.*)$", rest)
+    if unit_raw and two and standard_unit(unit_raw + " " + two.group(1)) and not standard_unit(two.group(1)):
+        unit_raw, rest = unit_raw + " " + two.group(1), two.group(2)  # a unit printed in two words (dB HL)
     ref = parse_range(rest)
     # A line is only a result if the test is known, or if it carries a reference range
     # right after the unit (so lines like "Age: 34 years" or dates are not mistaken for results).
-    if test is None and (ref is None or not re.match(r"^[(\[]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)", rest, re.I)):
+    if test is None and (ref is None or not re.match(r"^[(\[]?\s*(?:[<>]=?|-?\d|less|more|up|below|above|greater)", rest, re.I)):
         return None
     if test is None and len(re.findall(r"[A-Za-z]", name)) < 2:
         return None
-    unit = clean_unit(m.group("unit") or "")
+    unit = clean_unit(unit_raw)
     if unit.lower() in ("to", "-"):
         unit = ""
     value_text = (m.group("cmp") or "") + m.group("value")
