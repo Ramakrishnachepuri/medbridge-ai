@@ -30,6 +30,7 @@ from .answers import AnswerValidationError, check_policy, validate_answers
 from .doctype import TypeResult, detect
 from .extraction import Extraction, extract
 from .grounding import check_answers
+from .history import mark_history_unsure
 from .quality import Composition, Context, apply, compose, quality_issues
 from .terms import term_base
 from .triage import Triage, assess
@@ -173,6 +174,7 @@ def analyze_pages(
             if m["value"] is not None and _norm_line(m.get("source_line") or "") in unsure:
                 m.update(value=None, value_text=None, status="cannot_determine", unclear_reason="the reader was unsure of this line")
                 ex.unclear.append(f"{m['name']}: the reader was unsure of this line; please check it on the paper.")
+    mark_history_unsure(ex, previous)
     kind = "prescription" if dtype.type == "prescription" else "medicine" if dtype.type == "medicine_package" else "report"
     tri = assess(ex, dtype.type) if kind == "report" else None
     answers = write(pages, dtype, ex, tri, data_class=data_class, ocr_engine=ocr_engine, previous=previous) if tri is not None else None
