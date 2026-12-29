@@ -339,7 +339,7 @@ def build_tmt(rng, tpl, person, date, opts):
     d.kv_measure("Resting blood pressure", "bp_sys", rng.randint(118, 136), 0, "mmHg", " systolic", status="unknown")
     d.heading("Conclusion")
     if pos:
-        d.line("Test is positive for inducible ischaemia: 1.5 mm horizontal ST depression in V4 to V6 at peak exercise.")
+        d.label_printed("ST depression", "st_depression_mm", 1.5, 1, "mm", d.line("Test is positive for inducible ischaemia: 1.5 mm horizontal ST depression in V4 to V6 at peak exercise."), "high")
         g = _gold("abnormal", "cardiology", "within_24_hours", "high", [], ["st_depression"], "positive")
     else:
         d.line("Test is negative for inducible ischaemia at the workload achieved.")

@@ -277,6 +277,27 @@ class Doc:
         self.measurements.append(m)
         return m
 
+    def label_printed(self, name: str, canonical: str, value: float, dec: int, unit: str, line: str, status: str = "unknown") -> dict:
+        """Gold label for a value that is already printed on a line (no new text, no random draw). Label scope fix
+        acc1 (p5.synth.v1.1): such values were printed but missing from gold, so a correct reading was counted as
+        spurious. Marked label_added so the v1 label view can drop it for before/after comparison."""
+        m = {
+            "name": name,
+            "canonical": canonical,
+            "value": float(value),
+            "value_text": fmt_num(value, dec),
+            "unit": unit,
+            "range_text": None,
+            "range_low": None,
+            "range_high": None,
+            "flag": status,
+            "page": self.page_no,
+            "line": line,
+            "label_added": "acc1",
+        }
+        self.measurements.append(m)
+        return m
+
     def table(self, header: list[str], rows: list[list[str]], caption: str) -> None:
         self.tables.append({"page": self.page_no, "caption": caption, "header": header, "rows": rows})
 
