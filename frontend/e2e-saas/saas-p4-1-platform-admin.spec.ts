@@ -39,6 +39,8 @@ test.describe("P4.1 Directory on the demo environment (adm_platform_list in PGli
     await expect(acc.getByTestId("p41-accounts-row").first()).toBeVisible();
     await expect(acc.getByTestId("p41-accounts-chip-active")).toHaveAttribute("aria-pressed", "true");
     await expect(acc.getByTestId("p41-accounts-chip-active")).toHaveText(/^Active \d+$/);
+    // 44 px touch targets (PLAN.md section 3): chips, search and order
+    for (const id of ["p41-accounts-chip-active", "p41-accounts-chip-all", "p41-accounts-search", "p41-accounts-sort"]) expect((await acc.getByTestId(id).boundingBox())!.height, id).toBeGreaterThanOrEqual(44);
     // the demo has no server setting to show: no registration card
     await expect(page.getByTestId("p41-registration")).toHaveCount(0);
     // search: one character asks for more; two or more go to the database, names and emails only
