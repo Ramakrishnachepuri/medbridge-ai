@@ -27,6 +27,8 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                                     with resend also RESEND_API_KEY); only with the patient's consent
     SAAS_FLAG_RX_PUBLIC_VERIFY    off | on          public prescription check from the QR code (no sign-in)
     SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
+    SAAS_FLAG_ADMIN_DELETION      off | on          P4.3: Platform Admin "Delete test data" (verified test accounts only) and
+                                                    "Run retention sweep" (off by default; every check stays in the database)
     SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
     SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
     SAAS_FLAG_REAL_PATIENT_ONBOARDING off | on      production only (OFF until the clinical, legal, privacy and
@@ -213,6 +215,7 @@ class Flags:
     email_notifications: bool = False
     rx_public_verify: bool = False
     resend_webhooks: bool = False
+    admin_deletion: bool = False  # P4.3 SAAS_FLAG_ADMIN_DELETION (off by default)
     rx_email_daily_cap: int = 30
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
@@ -690,6 +693,7 @@ def load(env: str) -> Flags:
         email_notifications=email_notifications,
         rx_public_verify=rx_verify,
         resend_webhooks=webhooks,
+        admin_deletion=_bool("SAAS_FLAG_ADMIN_DELETION"),
         rx_email_daily_cap=ints("SAAS_RX_EMAIL_DAILY_CAP", 30, 0, 1000),
         resend_url=resend_url,
         registration_approval=approval,

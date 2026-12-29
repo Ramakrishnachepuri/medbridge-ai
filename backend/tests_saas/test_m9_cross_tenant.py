@@ -43,7 +43,8 @@ NO_API_ACCESS = {
     "onboarding_documents",
     "onboarding_application_approvals",
     "admin_record_state",
-}  # M13 0054/0055, M15 0056, P4.2 0058: reached only through definer functions
+    "admin_account_deletions",
+}  # M13 0054/0055, M15 0056, P4.2 0058, P4.3 0059: reached only through definer functions
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 

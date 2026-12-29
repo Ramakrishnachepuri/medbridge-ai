@@ -20,7 +20,7 @@ import { HelpTip, Steps } from "../shell/parts";
 import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
-import { PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
+import { AccountsDirectory, PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
 import {
   type AdminApi,
   type Analytics,
@@ -2142,7 +2142,7 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
       return platform && api.platform ? (
         <>
           <RegistrationCard api={api.platform} t={tenant} stepApi={api} lang={lang} />
-          <PlatformListView key="p41-accounts" api={api.platform} t={tenant} kind="accounts" title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} />
+          <AccountsDirectory key="p41-accounts" api={api.platform} t={tenant} title={ta(lang, "accounts")} testId="p41-accounts" lang={lang} stepApi={api} canChange={platform && roles.includes("platform_admin")} retention={roles.includes("platform_admin")} />
         </>
       ) : null;
     case "applications":
