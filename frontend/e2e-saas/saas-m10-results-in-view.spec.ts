@@ -77,15 +77,13 @@ eachSize(() => {
     }
   });
 
-  test("patient Home (O1): every tile and row opens what it names, at the top of its screen", async ({ page }) => {
+  test("patient Home (O1, P5.3): every module tile and row opens what it names, at the top of its screen; Ask and Family open from the menu", async ({ page }) => {
     await start(page, "patient");
     const tiles: [string, string][] = [
       ["pa-quick-book", "pa-directory"],
       ["pa-quick-report", "rep-upload"],
-      ["pa-tile-ask", "pa-ask-input"],
       ["pa-quick-medicines", "pa-medicines"], // FUNC-04
       ["pa-tile-records", "rec-tab-reports"],
-      ["pa-quick-share", "pa-family"],
       ["pa-next-row", "pa-visit-kv"], // FUNC-05 (H8): the next visit opens its own page
       ["pa-recent-row", "pa-report"],
       ["pa-recent-head-action", "pa-report"],
@@ -98,6 +96,18 @@ eachSize(() => {
       await pressAndSee(page.getByTestId(tile), page.getByTestId(target).first());
       await expectInView(page.getByTestId("page-title"));
     }
+    // P5.3: the Ask MedBridge and My family tiles are gone; the menu opens both at the top of their screens
+    await openTab(page, "home");
+    await expect(page.getByTestId("pa-tile-ask")).toHaveCount(0);
+    await expect(page.getByTestId("pa-quick-share")).toHaveCount(0);
+    await toBottom(page);
+    await openTab(page, "ask");
+    await expect(page.getByTestId("pa-ask-input")).toBeVisible();
+    await expectInView(page.getByTestId("page-title"));
+    await toBottom(page);
+    await openTab(page, "sharing");
+    await expect(page.getByTestId("pa-family").first()).toBeVisible();
+    await expectInView(page.getByTestId("page-title"));
     // FUNC-05 S1-S3: a tab opened from the bottom of another opens at its top
     await tabFromBottom(page, "records");
     await tabFromBottom(page, "sharing");
