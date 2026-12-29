@@ -29,7 +29,7 @@ export function CountryPicker({ lang, choice, profileCountry, detected = null, i
       ) : (
         <label className="flex flex-wrap items-center gap-2">
           <span>{tr("country_label", lang)}</span>
-          <select className={`${input} w-auto min-w-[200px]`} value={choice ?? (profileCountry ?? "")} onChange={(e) => rememberCountry(e.target.value || null)} data-testid={`${id}country-select`}>
+          <select className={`${input} w-auto min-w-[200px] sm:max-w-[360px]`} value={choice ?? (profileCountry ?? "")} onChange={(e) => rememberCountry(e.target.value || null)} data-testid={`${id}country-select`}>
             <option value="">{tr("country_none", lang)}</option>
             {COUNTRIES.map((c) => <option key={c} value={c}>{countryName(c, lang)}</option>)}
             <option value="other">{tr("country_other", lang)}</option>

@@ -181,7 +181,7 @@ export const TAB_TEXT: Readonly<Record<ShellWs, Readonly<Record<string, TabText>
     ask: {
       label: ["Ask MedBridge", "MedBridge ని అడగండి", "MedBridge से पूछें"],
       short: ["Ask", "అడగండి", "पूछें"],
-      purpose: ["General health questions with trusted sources. Not medical advice.", "నమ్మదగిన మూలాలతో సాధారణ ఆరోగ్య ప్రశ్నలు. ఇది వైద్య సలహా కాదు.", "भरोसेमंद स्रोतों के साथ सामान्य स्वास्थ्य सवाल। यह डॉक्टरी सलाह नहीं है।"],
+      purpose: ["General health questions with trusted sources.", "నమ్మదగిన మూలాలతో సాధారణ ఆరోగ్య ప్రశ్నలు.", "भरोसेमंद स्रोतों के साथ सामान्य स्वास्थ्य सवाल।"],
       empty: ["Ask a general health question. Answers come with their sources.", "సాధారణ ఆరోగ్య ప్రశ్న అడగండి. సమాధానాలు మూలాలతో వస్తాయి.", "कोई सामान्य स्वास्थ्य सवाल पूछें। जवाब स्रोतों के साथ आते हैं।"],
     },
     sharing: {

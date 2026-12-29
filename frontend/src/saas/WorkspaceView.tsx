@@ -398,7 +398,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       onSwitch={onSwitch}
       onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
       topActions={topActions}
-      footer={<SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
+      // UX review: the Ask page carries its own disclaimer, emergency line and country picker next to the question
+      // box, so the page footer (the same three) is not drawn under it a second time
+      footer={shellWs === "patient" && tab === "ask" ? undefined : <SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
       extraHeader={extraHeader}
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
@@ -593,7 +595,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {/* M10 Phase 2b (O9): the clinic opens on Appointments (its queue first); Home keeps the day's numbers,
           what needs attention and the week's visits. The privacy line stays on Home. */}
       {home && probed && ws === "admin" && tab === "home" ? (
-        <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{shellWs === "platform_admin" ? "Platform admins see counts and settings. Patient records open only through emergency access." : ta(lang, "noPatientData")}</p>
+        <p className="m-0 text-[14px] text-muted" data-testid="adm-privacy-line">{ta(lang, shellWs === "platform_admin" ? "noPatientDataPlatform" : "noPatientData")}</p>
       ) : null}
       {home && probed && adminOn && overview && shellWs === "clinic_admin" && show("home") ? (
         <>

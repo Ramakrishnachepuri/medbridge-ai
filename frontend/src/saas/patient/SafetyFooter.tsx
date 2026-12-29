@@ -36,10 +36,13 @@ export function useServiceCountry(load?: () => Promise<string | null>): { countr
   return st;
 }
 
-function Line({ lang, country, source }: { lang: Lang; country: string | null; source: string }) {
+/** UX review (owner section 13): the short "educational only" disclaimer is for the people who read health
+ * information (patient and family). Doctor, clinic admin and platform admin see the emergency line alone: the
+ * full wording is in the pilot notice and the Terms, and each AI draft for a doctor keeps its own line. */
+function Line({ lang, country, source, disclaimer = true }: { lang: Lang; country: string | null; source: string; disclaimer?: boolean }) {
   return (
     <p className="m-0 text-[14px] leading-[1.5] text-muted" role="note" data-testid="ws-footer-safety" data-country={country ?? "unknown"} data-source={source}>
-      <span data-testid="ws-footer-disclaimer">{EDUCATIONAL[lang]}</span> <span className="font-semibold text-brand-600" data-testid="ws-footer-emergency">{emergencyEdu(country, lang)}</span>
+      {disclaimer ? <><span data-testid="ws-footer-disclaimer">{EDUCATIONAL[lang]}</span> </> : null}<span className="font-semibold text-brand-600" data-testid="ws-footer-emergency">{emergencyEdu(country, lang)}</span>
     </p>
   );
 }
@@ -83,7 +86,7 @@ function StaffFooter({ lang, detect }: { lang: Lang; detect?: () => Promise<stri
   const country = confirmedCountry(choice, null);
   return (
     <div className="grid gap-1.5">
-      <Line lang={lang} country={country} source={country ? "person" : "unknown"} />
+      <Line lang={lang} country={country} source={country ? "person" : "unknown"} disclaimer={false} />
       <CountryPicker lang={lang} choice={choice} profileCountry={null} detected={detected} id="ws-footer-" />
     </div>
   );
