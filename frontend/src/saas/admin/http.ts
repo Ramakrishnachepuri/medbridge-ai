@@ -4,7 +4,7 @@ import type { HttpClient } from "../http";
 import { HttpOnboarding } from "../onboarding/api";
 import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRow } from "./Applications";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
-import type { PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./PlatformLists";
+import type { PlatformAdminApi, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;

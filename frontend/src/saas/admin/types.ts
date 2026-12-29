@@ -1,4 +1,4 @@
-import type { PlatformAdminApi } from "./PlatformLists";
+import type { PlatformAdminApi } from "./platformModel";
 import type { StepUpEmailApi } from "../clinical/types";
 import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";

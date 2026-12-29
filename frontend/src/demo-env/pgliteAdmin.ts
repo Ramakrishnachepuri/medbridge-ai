@@ -5,7 +5,7 @@ import type { DemoDb } from "./db";
 import { ApiError } from "../saas/types";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "../saas/admin/types";
 import { auditCsvText } from "../saas/admin/types";
-import type { PlatformAdminApi, PlatformListResult } from "../saas/admin/PlatformLists";
+import type { PlatformAdminApi, PlatformListResult } from "../saas/admin/platformModel";
 import { DEMO_STEP_UP_CODE } from "./pgliteClinical";
 
 type Row = Record<string, unknown>;
