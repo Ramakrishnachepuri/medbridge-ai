@@ -35,6 +35,9 @@ FLAGS_OFF = {
     "SAAS_FLAG_RESEND_WEBHOOKS": "off",
     # P4.3: Platform Admin test-data deletion and retention sweep, pinned off
     "SAAS_FLAG_ADMIN_DELETION": "off",
+    # GAPS: real-user account deletion with a grace period, and the retention job runner, pinned off
+    "SAAS_FLAG_ACCOUNT_DELETION": "off",
+    "SAAS_FLAG_JOB_SCHEDULER": "off",
     "PROD_VERIFICATION_ACCOUNTS": "off",
     # UAT fix track C (D5 extension, owner approved 2026-12-19): the verification write window, pinned off
     "PROD_VERIFICATION_WRITES": "off",
