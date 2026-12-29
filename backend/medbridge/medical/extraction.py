@@ -11,7 +11,12 @@
   that contradicts the printed range) is returned with no value and status ``cannot_determine`` so the
   person confirms it. Nothing is repaired or guessed.
 - ``qualitative``: results printed as words (Nil, Trace, ++, Clear, Turbid).
-- ``previous``: earlier results printed on the same report (comparison, answer 14).
+- ``previous``: earlier results printed on the same report (comparison, answer 14). P5.5: an earlier result
+  is used only when the test name reads cleanly (every word known to the lab catalogue) and the earlier
+  number is clearly printed; otherwise the change is listed as "cannot be reliably determined", never guessed.
+- weak grounding (P5.5): on a page that shows read damage (misread characters, rows already refused), a value
+  with fewer whole-number digits than the low end of its printed range is more likely a lost digit than a
+  true value, so it is returned with no value (the possible critical value check still sees it).
 
 Pure functions, no network, no model.
 """
@@ -24,7 +29,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from ..config import DATA_DIR
-from ..reports.catalog import match_test, norm_unit, unit_known, unit_known_primary
+from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
 from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -204,6 +209,7 @@ class Extraction:
     qualitative: list[dict] = field(default_factory=list)
     previous: dict[str, dict] = field(default_factory=dict)  # measurement name -> {"value", "value_text", "date"}
     previous_date: str | None = None
+    previous_unsure: list[str] = field(default_factory=list)  # P5.5: earlier result printed but not reliably readable
     injections_dropped: int = 0
     figures: list[str] = field(default_factory=list)
     unclear: list[str] = field(default_factory=list)  # plain lines for cannot_determine
@@ -387,7 +393,18 @@ def _pft_table(lines: list[str], page: int, out: list[dict], used: set[int]) -> 
             out.append(_measurement(name, v, vtxt, unit, ref, status if status != "unknown" else "unknown", page, row))
 
 
-def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str] | None:
+_UNSURE = "unsure"
+
+
+def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str] | str | None:
+    """The earlier result printed on a lab row, ``_UNSURE`` when one is printed but not clearly readable."""
+    span0 = _value_span(line)
+    tail0 = line[span0[1] :] if span0 else ""
+    if re.search(r"\bp\w{0,3}vious\b|\bprev\b", tail0, re.I) or header_has_previous:
+        toks = [t.strip("[](),:;") for t in re.split(r"[\s|]+", tail0)]
+        last = next((t for t in reversed(toks) if t and _NUMLIKE.match(t) and re.search(r"\d", t)), None)
+        if last is not None and misread_number(last):
+            return _UNSURE
     m = re.search(r"\[previous\s+(\d+(?:\.\d+)?)\]|\bprev(?:ious)?\.?\s+(\d+(?:\.\d+)?)\s*$", line, re.I)
     if m:
         t = m.group(1) or m.group(2)
@@ -404,9 +421,73 @@ def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str
     return None
 
 
-def measurements(pages: list[str], doc_type: str | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
+@lru_cache
+def _name_words() -> frozenset[str]:
+    """Every word of the lab catalogue's names and aliases and of the tests the rules know (P5.5)."""
+    words: set[str] = set()
+    for t in catalog().values():
+        for a in (*t.aliases, norm_name(t.name)):
+            words.update(re.findall(r"[a-z0-9+\-]+", a))
+    for k in EXTRA_TESTS:
+        words.update(k.split())
+    return frozenset(words)
+
+
+def name_reads_cleanly(name: str) -> bool:
+    """True when a printed test name is one the knowledge base knows, read without damage: it (or its bracketed
+    short form) is a catalogue name, and every word in it is a catalogue word. "Tota1 RBC", "Serum Creatnine" or
+    "Glycate Hemoglobin (HbA1c)" are not, so no comparison is drawn on them (P5.5; never invent a change)."""
+    n = norm_name(name or "")
+    if not n:
+        return False
+    idx = _alias_index()
+    cands = [n, re.sub(r"\s*\(.*?\)\s*", " ", n).strip(), n.replace("serum ", "").strip()] + [m.strip() for m in re.findall(r"\(([^)]*)\)", n)]
+    if not any(c in idx or c in EXTRA_TESTS for c in cands):
+        return False
+    vocab = _name_words()
+    return all(w in vocab for w in re.findall(r"[a-z0-9+\-]+", n))
+
+
+_DAMAGED_WORD = re.compile(r"\b[A-Za-z]{2,}[01][A-Za-z]{2,}\b|\b[A-Za-z]{5,}[01]\b")  # short codes (FEV1, IDs) are not damage
+
+
+def _page_damaged(page_text: str, items: list[dict], page: int) -> bool:
+    """Read damage on a page: a word with a digit where a letter belongs (H1GH, fictiona1), or a row on it that
+    was already refused as misread."""
+    vocab = _name_words()
+    for w in _DAMAGED_WORD.findall(page_text):
+        if w.lower() not in vocab:
+            return True
+    return any(m.get("source_page") == page and m["value"] is None and "misread" in (m.get("unclear_reason") or "") for m in items)
+
+
+def _weak_grounding(items: list[dict], pages: list[str]) -> None:
+    """A clear whole-number value with fewer digits than the whole-number low end of its printed range, on a
+    damaged page, is more likely a lost digit (15 read for 165) than a true value: asked about, never shown as
+    clear. Its number stays internal (``_candidate``) so the possible critical value check still sees it."""
+    damaged: dict[int, bool] = {}
+    for m in items:
+        if m["value"] is None or not m.get("_lab_row") or m.get("range_low") is None:
+            continue
+        lo, v = float(m["range_low"]), float(m["value"])
+        if lo < 10 or v >= lo or lo != int(lo) or "." in (m.get("value_text") or "."):
+            continue  # whole numbers only: a decimal value (haemoglobin 6.5 against 12.0) is not a dropped digit
+        if len(str(int(v))) >= len(str(int(lo))):
+            continue
+        pg = m.get("source_page") or 1
+        if pg not in damaged:
+            damaged[pg] = _page_damaged(normalise_text(pages[pg - 1]) if 0 < pg <= len(pages) else "", items, pg)
+        if damaged[pg]:
+            m["_candidate"] = m["value"]
+            m.update(value=None, value_text=None, status="cannot_determine", unclear_reason="a digit may be lost on a poorly read page; it may be misread")
+
+
+def measurements(pages: list[str], doc_type: str | None = None, unsure_out: list[str] | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
+    """Measurements, earlier results printed on the report and their date. ``unsure_out`` (P5.5) receives the
+    names whose earlier result is printed but not reliably readable."""
     out: list[dict] = []
     prev: dict[str, dict] = {}
+    unsure: list[str] = []
     prev_date = None
     for pi, raw_page in enumerate(pages, start=1):
         page = normalise_text(raw_page)
@@ -439,7 +520,10 @@ def measurements(pages: list[str], doc_type: str | None = None) -> tuple[list[di
                 out.append(_checked_lab(lv, line, pi))
                 p = _previous_from(line, lv, header_prev)
                 if p and out[-1]["value"] is not None:
-                    prev[out[-1]["name"]] = {"value": p[0], "value_text": p[1], "date": prev_date}
+                    if p == _UNSURE or not name_reads_cleanly(out[-1]["name"]):
+                        unsure.append(out[-1]["name"])
+                    else:
+                        prev[out[-1]["name"]] = {"value": p[0], "value_text": p[1], "date": prev_date}
                 continue
             kv = _kv(line, pi, doc_type)
             if kv is not None:
@@ -449,6 +533,9 @@ def measurements(pages: list[str], doc_type: str | None = None) -> tuple[list[di
             if u is not None:
                 out.append(u)
     _flag_consistency(out)
+    _weak_grounding(out, pages)
+    if unsure_out is not None:
+        unsure_out.extend(dict.fromkeys(unsure))
     return out, prev, prev_date
 
 
@@ -622,7 +709,7 @@ def extract(pages: list[str], doc_type: str | None = None) -> Extraction:
     clean, dropped = strip_injections(pages)
     ex = Extraction(pages=clean, injections_dropped=dropped)
     ex.sections = sections(clean)
-    ex.measurements, ex.previous, ex.previous_date = measurements(clean, doc_type)
+    ex.measurements, ex.previous, ex.previous_date = measurements(clean, doc_type, ex.previous_unsure)
     ex.qualitative = qualitative(clean)
     ex.figures = re.findall(r"\[Figure: ([^\]]*)\]", "\n".join(clean))
     for m in ex.measurements:
@@ -630,6 +717,8 @@ def extract(pages: list[str], doc_type: str | None = None) -> Extraction:
             ex.unclear.append(f"{m['name']}: {m.get('unclear_reason', 'value not readable on the document')}; please check it on the paper.")
         elif m.get("unit") == "" and m.get("unclear_reason"):
             ex.unclear.append(f"{m['name']}: {m['unclear_reason']}.")
+    for n in ex.previous_unsure:
+        ex.unclear.append(f"{n}: the change since the earlier result cannot be reliably determined from this document; please compare it on the paper.")
     if ex.figures:
         ex.unclear.append("The shape of the printed graph is not interpreted; only its printed numbers and the written conclusion are used.")
     return ex

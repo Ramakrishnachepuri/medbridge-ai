@@ -18,7 +18,7 @@ import re
 
 from .answers import CANNOT_DETERMINE, SCHEMA_VERSION, URGENCY_TEXT, banned_hits
 from .doctype import TypeResult
-from .extraction import Extraction, rules
+from .extraction import Extraction, name_reads_cleanly, rules
 from .terms import term_base
 from .triage import SERIOUSNESS_TEXT, Triage, conclusion_lines, enforce_floor
 
@@ -324,7 +324,7 @@ def _comparison(ex: Extraction, previous: list[dict] | None) -> dict:
         by = {(p.get("test_id") or p.get("name", "")).lower(): p for p in previous if p.get("value") is not None}
         for m in ex.measurements:
             k = (m.get("test_id") or m["name"]).lower()
-            if m["value"] is not None and k in by and by[k].get("unit", m["unit"]) == m["unit"]:
+            if m["value"] is not None and k in by and by[k].get("unit", m["unit"]) == m["unit"] and name_reads_cleanly(m["name"]):
                 p = by[k]
                 changes.append(
                     {
@@ -338,6 +338,12 @@ def _comparison(ex: Extraction, previous: list[dict] | None) -> dict:
                     }
                 )
         src = "your earlier report"
+    if not changes and ex.previous_unsure:
+        return {
+            "available": False,
+            "text": "Earlier results are shown, but the changes cannot be reliably determined from this document; see what cannot be determined.",
+            "changes": [],
+        }
     if not changes:
         return {"available": False, "text": "No earlier result is printed on this report and no earlier report was shared, so there is nothing to compare with.", "changes": []}
     when = f" ({changes[0]['previous_date']})" if changes[0].get("previous_date") else ""

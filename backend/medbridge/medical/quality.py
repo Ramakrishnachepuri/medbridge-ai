@@ -34,6 +34,7 @@ from functools import lru_cache
 from ..config import DATA_DIR
 from ..reports.catalog import norm_name, norm_unit
 from .answers import SERIOUSNESS_ORDER, URGENCY_ORDER, banned_hits
+from .extraction import name_reads_cleanly
 from .terms import term_base
 
 TEMPLATES_PATH = DATA_DIR / "medical" / "answer_templates.json"
@@ -414,14 +415,14 @@ def _compose_comparison(ex, previous: list[dict] | None) -> dict:
             if m["value"] is None:
                 continue
             p = (by_id.get(m.get("test_id")) if m.get("test_id") else None) or by_name.get(norm_name(m["name"]))
-            if p is None or _canon_unit(p.get("unit") or "") != _canon_unit(m["unit"]):
+            if p is None or _canon_unit(p.get("unit") or "") != _canon_unit(m["unit"]) or not name_reads_cleanly(m["name"]):
                 continue
             ptxt = p.get("value_text") or f"{p['value']:g}"
             changes.append({"m": m, "prev_value": p["value"], "prev_text": ptxt, "date": p.get("date")})
             hist_texts.append(f"{p.get('name') or m['name']} {ptxt} {p.get('unit') or ''} {p.get('date') or ''}")
         history = bool(changes)
     if not changes:
-        key = "a14.none_hist" if tried_history else "a14.none"
+        key = "a14.unsure" if ex.previous_unsure else "a14.none_hist" if tried_history else "a14.none"
         return {"available": False, "segs": [T(key)], "changes": [], "history": False, "history_texts": []}
     parts = []
     for ch in changes[:5]:

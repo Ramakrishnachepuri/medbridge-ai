@@ -308,8 +308,58 @@ export interface RxEmailPref {
   suppressed: boolean;
   available: boolean;
 }
+/** P5.5 connected history (GET /patient/{pid}/history, SAAS_FLAG_CONNECTED_HISTORY). An area the reader may not see is null. */
+export interface HistoryPoint {
+  date: string;
+  value: number;
+  value_text: string;
+  flag: "low" | "normal" | "high" | "unknown";
+  report_id: string | null;
+  corrected: boolean;
+}
+export interface HistoryTrend {
+  test_id: string | null;
+  name: string;
+  unit: string;
+  points: HistoryPoint[];
+  direction: "higher" | "lower" | "same";
+  latest: HistoryPoint;
+}
+export interface HistoryEvent {
+  kind: "report" | "prescription" | "medicine" | "visit";
+  id: string | null;
+  date: string;
+  title: string;
+  source: string;
+  values?: number;
+  outside_range?: number;
+  unclear?: number;
+  items?: number;
+  mode?: string;
+  status?: string;
+  upcoming?: boolean;
+}
+export interface HistoryMedicine {
+  id: string | null;
+  name: string;
+  schedule: string;
+  source: "doctor_confirmed" | "self" | "photo" | "imported";
+  start_on: string | null;
+  end_on: string | null;
+}
+export interface ConnectedHistory {
+  patient_id: string;
+  relation: "owner" | "family";
+  shared: { reports: boolean; prescriptions: boolean; medicines: boolean; visits: boolean };
+  events: HistoryEvent[];
+  trends: HistoryTrend[] | null;
+  medicines: HistoryMedicine[] | null;
+  undated_medicines: number | null;
+}
 export interface PatientApi {
   readonly offline: boolean;
+  /** P5.5 connected history (optional: the demo client does not serve it). available() reads GET /auth/options. */
+  history?: { available(): Promise<boolean>; get(pid: string): Promise<ConnectedHistory> };
   /** M10 track RX (optional: the demo client does not serve it) */
   rxEmail?(pid: string): Promise<RxEmailPref>;
   setRxEmail?(pid: string, on: boolean, language: string): Promise<RxEmailPref>;

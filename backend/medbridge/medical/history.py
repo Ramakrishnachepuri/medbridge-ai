@@ -60,3 +60,37 @@ def previous_from_records(records: dict | None, *, before: str | None = None, ex
                 }
             )
     return out
+
+
+def _unit(u: str) -> str:
+    from ..reports.catalog import norm_unit
+
+    return norm_unit(u or "").lower()
+
+
+def history_match(m: dict, previous: list[dict]) -> dict | None:
+    """The earlier result for measurement ``m`` (same catalogue test or same name, same unit), or None."""
+    from ..reports.catalog import norm_name
+
+    if m.get("value") is None:
+        return None
+    for p in previous or []:
+        if p.get("value") is None:
+            continue
+        same = (m.get("test_id") and p.get("test_id") == m.get("test_id")) or norm_name(p.get("name") or "") == norm_name(m.get("name") or "")
+        if same and _unit(p.get("unit") or "") == _unit(m.get("unit") or ""):
+            return p
+    return None
+
+
+def mark_history_unsure(ex, previous: list[dict] | None) -> None:
+    """P5.5: a current value whose test name does not read cleanly is never compared with history; the change is
+    listed as "cannot be reliably determined" instead (only when the report prints no earlier results itself)."""
+    from .extraction import name_reads_cleanly
+
+    if not previous or ex.previous:
+        return
+    for m in ex.measurements:
+        if history_match(m, previous) is not None and not name_reads_cleanly(m["name"]) and m["name"] not in ex.previous_unsure:
+            ex.previous_unsure.append(m["name"])
+            ex.unclear.append(f"{m['name']}: the change since the earlier result cannot be reliably determined from this document; please compare it on the paper.")

@@ -75,6 +75,7 @@ class Helpers:
     booking_env: Callable | None = None  # D5 writes: verification.booking_env (None: the environment itself)
     who: Callable | None = None  # app.principal, for the optional sign-in on the public slots list (D5 only)
     fresh: Callable = _no_fresh_check  # M10 step-up (app.fresh_identity): consent changes need a fresh identity check (default refuses: fail closed)
+    connected_history: bool = False  # P5.5 SAAS_FLAG_CONNECTED_HISTORY: GET /api/v2/patient/{pid}/history exists only while on
 
 
 class ReportValueIn(BaseModel):
@@ -287,6 +288,25 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     @app.get("/api/v2/patient/{pid}/records")
     def records(pid: str, c: Ctx = ctx_dep):
         return call(c, "patient.records", "pt_records(%s)", (pid_of(pid),))
+
+    if h.connected_history:
+        from ..medical import timeline
+
+        @app.get("/api/v2/patient/{pid}/history")
+        def connected_history(pid: str, c: Ctx = ctx_dep):
+            """P5.5 connected history, read only. pt_records checks the relation (a stranger gets not_found), the
+            live consent and family scope of each area and writes records.read (or family.records.read);
+            visits come from pt_appointments only when the reader may see appointments (owner, or the
+            view_appointments scope), so a family member without it gets visits as not shared, never an error.
+            One history.read audit row says which areas were shared. No new table, grant or migration."""
+            pid = pid_of(pid)
+            with tx("mb_app", c.db()) as cur:
+                rec = run(cur, c, "patient.history", "pt_records(%s)", (pid,))
+                scopes = rec.get("my_scopes")
+                appts = run(cur, c, "patient.history", "pt_appointments(%s)", (pid,)) if scopes is None or "view_appointments" in scopes else None
+                out = timeline.build(rec, appts, timeline.today_india())
+                h.audit(cur, c, "history.read", "patient", pid, pid, details={"by": rec.get("relation"), "shared": out["shared"]})
+            return out
 
     @app.post("/api/v2/patient/{pid}/reports", status_code=201)
     def add_report(pid: str, body: ReportIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):

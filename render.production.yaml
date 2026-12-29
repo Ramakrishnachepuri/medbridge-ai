@@ -219,6 +219,10 @@ services:
       # confirms. Pinned off; on only after pharmacist review of the medicine information and an owner decision.
       - key: SAAS_FLAG_MEDICINE_READS
         value: "off"
+      # P5.5 (owner F0/P5 approval 2026-12-28, OFF): the connected medical history (one timeline of reports,
+      # prescriptions, medicines and visits, and value trends), read only. Pinned off; on only by an owner decision.
+      - key: SAAS_FLAG_CONNECTED_HISTORY
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE
