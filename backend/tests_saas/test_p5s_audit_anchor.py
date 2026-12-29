@@ -101,6 +101,11 @@ def test_the_anchor_job_refuses_without_the_owner_key(db_url, owner, monkeypatch
     assert owner.execute("SELECT count(*) FROM mb.audit_anchors").fetchone()[0] == 0  # nothing touched
     assert not (tmp_path / "x.jsonl").exists()
     monkeypatch.setenv("SAAS_AUDIT_ANCHOR_KEY", KEY.decode())
+    with pytest.raises(psycopg.errors.RaiseException, match="the audit log is empty"):  # nothing to anchor yet
+        security_jobs.main(["anchor", "--file", str(tmp_path / "x.jsonl")])
+    assert owner.execute("SELECT count(*) FROM mb.audit_anchors").fetchone()[0] == 0
+    assert not (tmp_path / "x.jsonl").exists()
+    _events(owner)
     assert security_jobs.main(["anchor", "--file", str(tmp_path / "x.jsonl")]) == 0
     assert len(audit_anchor.load(tmp_path / "x.jsonl", KEY)[0]) == 1
 
