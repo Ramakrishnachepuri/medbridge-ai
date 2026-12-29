@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 
 from ..reports.catalog import norm_unit
 from .answers import SERIOUSNESS_ORDER, URGENCY_ORDER
+from .doctype import ocr_letters
 from .extraction import CONCLUSION_SECTIONS, FINDING_SECTIONS, Extraction, rules
 
 _NEG = re.compile(r"\b(?:no|not|without|negative for|absence of|free of|rules? out|ruled out|nil|non)\b[^.;]*$", re.I)
@@ -102,6 +103,29 @@ def _positive(sentence: str, rx: re.Pattern) -> str | None:
     return None
 
 
+_LITERAL = re.compile(r"^(?:\\b)?[a-z][a-z ]+[a-z](?:\\b)?$")
+
+
+def _fuzzy_positive(sentence: str, pattern: str) -> str | None:
+    """OCR tolerance for plain phrases ("mitral regurgitation" read as "mitrol regurgitaton"): same number of
+    words, each pair similar. Only for literal phrases of two or more words or one long word."""
+    import difflib
+
+    phrase = pattern.replace("\\b", "")
+    if not _LITERAL.match(pattern) or (" " not in phrase and len(phrase) < 8):
+        return None
+    pw = phrase.split()
+    toks = list(re.finditer(r"[^\W\d_]+|\d+", ocr_letters(sentence)))
+    for i in range(0, max(0, len(toks) - len(pw) + 1)):
+        win = toks[i : i + len(pw)]
+        if all(difflib.SequenceMatcher(None, a, b.group(0).lower()).ratio() >= (0.8 if len(a) >= 5 else 1.0) for a, b in zip(pw, win)):
+            start = win[0].start()
+            prefix = _CLAUSE_BREAK.split(sentence[:start])[-1]
+            if not _NEG.search(prefix):
+                return sentence[start : win[-1].end()]
+    return None
+
+
 def _findings(lines: list[str], doc_type: str) -> list[Trigger]:
     out: list[Trigger] = []
     text = " ".join(lines)
@@ -111,7 +135,7 @@ def _findings(lines: list[str], doc_type: str) -> list[Trigger]:
             continue
         for p in f["patterns"]:
             rx = re.compile(p, re.I)
-            hit = next((h for s in sentences if (h := _positive(s, rx))), None)
+            hit = next((h for s in sentences if (h := _positive(s, rx))), None) or next((h for s in sentences if (h := _fuzzy_positive(s, p))), None)
             if hit:
                 out.append(
                     Trigger(
@@ -199,7 +223,9 @@ def _labs(ex: Extraction) -> list[Trigger]:
 
 def _referral(ex: Extraction) -> list[Trigger]:
     text = "\n".join(ex.pages)
-    m = re.search(r"(?:department of|dept\.? of|to:?\s*(?:the\s*)?(?:consultant|doctor),?)\s*([A-Za-z ]{3,40}?)(?:\s*\(|\s*$|,|\n)", text, re.I | re.M)
+    m = re.search(r"(?:department of|dept\.? of)\s*([A-Za-z ]{3,40}?)(?:\s*\(|\s*$|,|\.|\n)", text, re.I | re.M) or re.search(
+        r"refer(?:red|ring)? to (?:a |the )?([A-Za-z ]{3,30}?)(?:\s+(?:clinic|department|specialist|opd))?(?:\s*\(|\s*$|,|\.|\n)", text, re.I | re.M
+    )
     if not m:
         return []
     dept = m.group(1).strip().lower()

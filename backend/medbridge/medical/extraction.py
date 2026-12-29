@@ -105,7 +105,7 @@ KV_NAMES = re.compile(
     re.I,
 )
 _QUAL_VALUES = r"nil|trace|negative|positive|present|absent|normal|clear|turbid|cloudy|hazy|\+{1,4}|[1-4]\+"
-_QUAL_RX = re.compile(rf"^(?P<name>[^\W\d_][\w ]{{1,30}}?)\s*:\s*(?P<value>{_QUAL_VALUES})\b\s*(?:\((?P<expected>[^)]*)\))?", re.I)
+_QUAL_RX = re.compile(rf"^(?P<name>[^\W\d_][\w ]{{1,30}}?)\s*:\s*(?P<value>{_QUAL_VALUES})(?![\w+])\s*(?:\((?P<expected>[^)]*)\))?", re.I)
 _QUAL_ABNORMAL = re.compile(r"^(?:trace|positive|present|turbid|cloudy|hazy|\+{1,4}|[1-4]\+)$", re.I)
 # Tests the catalogue does not hold (urine microscopy, red cell indices): name -> rule id
 EXTRA_TESTS = {"pus cells": "pus_cells", "urine rbcs": "urine_rbc", "rbcs": "urine_rbc", "urine rbc": "urine_rbc", "mcv": "mcv", "ph": "urine_ph", "specific gravity": "specific_gravity"}
