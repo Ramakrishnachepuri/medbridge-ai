@@ -69,6 +69,7 @@ def test_only_people_in_the_platform_workspace_reach_credits(credits_on, login):
 
 def test_each_person_sees_only_their_own_history(credits_on, fake_ask, login):  # noqa: F811
     asha, ravi = login("asha"), login("ravi")
+    balance(ravi)  # Ravi's first visit: his registration credits and allowance
     assert ask(asha, headers=key()).status_code == 200
     mine = {i["id"] for i in asha.get("/api/v2/credits/transactions").json()["items"]}
     theirs = ravi.get("/api/v2/credits/transactions").json()["items"]
