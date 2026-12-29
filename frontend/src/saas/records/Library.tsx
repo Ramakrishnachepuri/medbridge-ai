@@ -27,13 +27,14 @@ const errStatus = (e: unknown) => (e as { status?: number })?.status;
 const dateOf = (d: RecDoc) => d.doc_date ?? d.uploaded_at.slice(0, 10);
 const baseName = (n: string) => n.replace(/\.[a-z0-9]{1,5}$/i, "").slice(0, 120);
 
-export function RecordsLibrary({ api, pid, lang, can, directory }: { api: RecordsApi; pid: string; lang: Lang; can: RecCan; directory?: () => Promise<DirectoryDoctor[]> }) {
+/** startFolder (P5.4 Home hooks, integration): open on that standard folder, so a file added goes there. */
+export function RecordsLibrary({ api, pid, lang, can, directory, startFolder }: { api: RecordsApi; pid: string; lang: Lang; can: RecCan; directory?: () => Promise<DirectoryDoctor[]>; startFolder?: FolderKey }) {
   const [view, setView] = useState<View>("library");
   const [storage, setStorage] = useState<RecStorage | null>(null);
   const [folders, setFolders] = useState<RecFolder[] | null>(null);
   const [docs, setDocs] = useState<RecDoc[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [folder, setFolder] = useState<string>("");
+  const [folder, setFolder] = useState<string>(startFolder ?? ""); // a folder id, or a standard folder key (the server takes both)
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("date_desc");
   const [n, setN] = useState(0);
@@ -186,7 +187,7 @@ export function RecordsLibrary({ api, pid, lang, can, directory }: { api: Record
           <div className="flex flex-wrap gap-2" role="group" aria-label={rt(lang, "folders")} data-testid="rec-folders">
             <Chip on={!folder} onClick={() => setFolder("")} testId="rec-folder-all">{rt(lang, "all")}</Chip>
             {folders.map((f) => (
-              <Chip key={f.id} on={folder === f.id} onClick={() => setFolder(f.id)} testId={`rec-folder-${f.system_key ?? "custom"}`}>
+              <Chip key={f.id} on={folder === f.id || (!!f.system_key && folder === f.system_key)} onClick={() => setFolder(f.id)} testId={`rec-folder-${f.system_key ?? "custom"}`}>
                 {folderName(lang, f)}
                 {f.count ? ` (${f.count})` : ""}
               </Chip>

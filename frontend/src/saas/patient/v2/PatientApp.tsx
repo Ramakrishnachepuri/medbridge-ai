@@ -15,6 +15,7 @@ import { tp } from "../i18n";
 import { type PersonRow, PersonSwitcher } from "../ProfileSection";
 import type { PatientTab } from "../types";
 import { HomeScreen } from "./Home";
+import { moduleRoute, useMedicineReads } from "./moduleRoutes";
 import { PrivacyTab } from "./Privacy";
 import { ProfileTab } from "./Profile";
 import { RecordsTab } from "./Records";
@@ -64,6 +65,7 @@ export function PatientApp(p: PatientAppProps) {
   // M10 track RX: opened from the email link (#rx=...): after sign-in, open that prescription in Records
   const [rxFocus, setRxFocus] = useState<string | undefined>();
   const [linkErr, setLinkErr] = useState(false);
+  const reads = useMedicineReads(api); // P5.4 (integration): Upload Prescription and Scan Medicine, only when served
   useEffect(() => {
     const tok = takeRxLinkToken();
     const c = p.client.clinical;
@@ -84,7 +86,7 @@ export function PatientApp(p: PatientAppProps) {
       case "home":
         if (p.sub === "which-doctor") return <WhichDoctorScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onBack={() => p.go("home")} voice={(v) => <WhichDoctorVoice api={api} lang={v.lang} onText={v.onText} />} />;
         if (p.sub === "voice") return <VoiceAssistantScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onBack={() => p.go("home")} />;
-        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} messaging={Boolean(p.messaging)} onOpen={(id) => (id === "messages" ? p.go("messages") : undefined)} />;
+        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} prescription={reads} scanMedicine={reads} messaging={Boolean(p.messaging)} onOpen={(id) => { const r = moduleRoute(id); if (r) p.go(...r); }} />;
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
       case "records":
