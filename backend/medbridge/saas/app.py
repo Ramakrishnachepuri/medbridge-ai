@@ -15,6 +15,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import psycopg
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
@@ -251,6 +252,24 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     @app.exception_handler(Problem)
     async def _problem(_: Request, e: Problem):
         return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+
+    def _protected_refused(request: Request) -> None:
+        route = getattr(request.scope.get("route"), "path", "") or ""
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details) VALUES (%s, NULL, 'protected.refused', 'route', NULL, 'denied', %s::jsonb)",
+                (PLATFORM_TENANT, json.dumps({"route": route[:120], "method": request.method})),
+            )
+
+    @app.exception_handler(psycopg.errors.RaiseException)
+    async def _db_refused(request: Request, e: psycopg.errors.RaiseException):
+        """GAPS (b): a write the owner-id lock refused in the database (0058, 0070: "protected: ...") on a path that did
+        not check first is answered 409 protected_account and audited (outcome denied, the route only, never values).
+        Any other database refusal is not handled here and fails as before."""
+        if not str(e.diag.message_primary or "").startswith("protected:"):
+            raise e
+        await run_in_threadpool(_protected_refused, request)
+        return JSONResponse({"error": "protected_account", "message": "This account is protected. It can only be changed from the owner's terminal."}, status_code=409)
 
     @app.exception_handler(AuthError)
     async def _auth(_: Request, e: AuthError):

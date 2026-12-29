@@ -343,7 +343,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(404, "not_found", "No such record.")
         return rid.lower()
 
-    def change(c: Ctx, action: str, entity: str, eid: str | None, sql: str, args: tuple):
+    def change(c: Ctx, action: str, entity: str, eid: str | None, sql: str, args: tuple, ids: list[str] | None = None):
         """One lifecycle change: platform admin, not on the review site, fresh step-up, then the database
         function (which re-checks all of it); every refusal writes an audit row with outcome denied."""
         platform_admin(c, action)
@@ -351,6 +351,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         def denied(reason: str) -> None:
             with tx("mb_app", c.db()) as cur:
                 h.audit(cur, c, action, entity, eid, outcome="denied", details={"reason": reason})
+
+        # GAPS (b): the owner's protected accounts named in SAAS_PROTECTED_ADMIN_IDS are refused here too, before the
+        # database (whose lock refuses them once the owner armed it), so the API holds even before the lock is armed
+        if entity == "account" and set(F.protected_admin_ids) & ({eid} | set(ids or [])):
+            denied("protected_account")
+            raise Problem(409, "protected_account", "This account is protected. It can only be changed from the owner's terminal.")
 
         if S.env == "review":
             denied("review_read_only")
@@ -380,7 +386,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if len(reason) < 5:
             raise Problem(422, "invalid", "Please give a reason (5 to 200 characters).")
         ids = [record_id(i) for i in body.ids]
-        return change(c, "bulk.archive", k, None, "SELECT adm_lifecycle_bulk(%s, %s::uuid[], %s) AS r", (k, ids, reason))
+        return change(c, "bulk.archive", k, None, "SELECT adm_lifecycle_bulk(%s, %s::uuid[], %s) AS r", (k, ids, reason), ids)
 
     @app.post("/api/v2/admin/platform/lifecycle/{kind}/{rid}")
     def lifecycle(kind: str, rid: str, body: LifecycleIn, c: Ctx = Depends(h.context)):
@@ -455,7 +461,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             with tx("mb_app", c.db()) as cur:
                 h.audit(cur, c, "test_data.delete", "account", None, outcome="denied", details={"reason": "preview_expired"})
             raise Problem(409, "preview_expired", "The preview has expired or does not match. Please look at the preview again.")
-        return change(c, "test_data.delete", "account", None, "SELECT adm_test_delete(%s::uuid[], %s, %s, %s) AS r", (ids, digest, body.phrase.strip(), reason))
+        return change(c, "test_data.delete", "account", None, "SELECT adm_test_delete(%s::uuid[], %s, %s, %s) AS r", (ids, digest, body.phrase.strip(), reason), ids)
 
     @app.get("/api/v2/admin/platform/retention")
     def retention_view(c: Ctx = Depends(h.context)):
