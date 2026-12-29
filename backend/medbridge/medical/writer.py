@@ -339,7 +339,11 @@ def _comparison(ex: Extraction, previous: list[dict] | None) -> dict:
                 )
         src = "your earlier report"
     if not changes and ex.previous_unsure:
-        return {"available": False, "text": "Earlier results are shown, but the changes cannot be reliably determined from this document; see what cannot be determined.", "changes": []}
+        return {
+            "available": False,
+            "text": "Earlier results are shown, but the changes cannot be reliably determined from this document; see what cannot be determined.",
+            "changes": [],
+        }
     if not changes:
         return {"available": False, "text": "No earlier result is printed on this report and no earlier report was shared, so there is nothing to compare with.", "changes": []}
     when = f" ({changes[0]['previous_date']})" if changes[0].get("previous_date") else ""

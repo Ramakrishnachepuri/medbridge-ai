@@ -33,8 +33,8 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import norm_name, norm_unit
-from .extraction import name_reads_cleanly
 from .answers import SERIOUSNESS_ORDER, URGENCY_ORDER, banned_hits
+from .extraction import name_reads_cleanly
 from .terms import term_base
 
 TEMPLATES_PATH = DATA_DIR / "medical" / "answer_templates.json"
