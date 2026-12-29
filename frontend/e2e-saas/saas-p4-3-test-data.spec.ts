@@ -29,8 +29,23 @@ const tall = async (l: Locator, what: string) => {
   expect(b.height, `${what} height`).toBeGreaterThanOrEqual(44);
   expect(b.width, `${what} width`).toBeGreaterThanOrEqual(44);
 };
-async function search(acc: Locator, text: string) {
+/** Type a search and wait for its answer (the list asks 300 ms after typing stops): every row matches it. With
+ * `none`, the caller expects no row to match and asserts that itself (the assertion waits for the answer). */
+async function search(acc: Locator, text: string, none = false) {
   await acc.getByTestId("p41-accounts-search").fill(text);
+  if (none) {
+    await expect(acc.getByTestId("p41-accounts-row").filter({ hasText: new RegExp(text, "i") })).toHaveCount(0);
+    await expect(acc.getByTestId("p41-accounts-rows")).toHaveAttribute("aria-busy", "false");
+    return;
+  }
+  const rows = acc.getByTestId("p41-accounts-row");
+  const want = text.toLowerCase();
+  await expect
+    .poll(async () => {
+      const all = (await rows.allTextContents()).map((t) => t.toLowerCase());
+      return all.length > 0 && all.every((t) => t.includes(want));
+    })
+    .toBe(true);
   await expect(acc.getByTestId("p41-accounts-rows")).toHaveAttribute("aria-busy", "false");
 }
 async function chip(acc: Locator, id: string) {
@@ -59,6 +74,7 @@ test.describe("P4.3 Delete test data on the demo environment (adm_test_delete in
     expect(await tag.evaluate((n) => getComputedStyle(n).fontSize)).toBe("14px");
     // active: Delete test data is shown disabled with its reason
     await ravi.getByTestId("p42-accounts-menu").click();
+    await expect(ravi.getByTestId("p42-accounts-menu")).toHaveAttribute("aria-expanded", "true");
     await expect(ravi.getByTestId("p43-act-delete")).toBeDisabled();
     await expect(ravi.getByTestId("p43-delete-blocked")).toBeVisible();
     // Suspend (P4.2) with a reason and the authenticator code
@@ -71,6 +87,7 @@ test.describe("P4.3 Delete test data on the demo environment (adm_test_delete in
     await search(acc, "Ravi");
     await expect(row(acc, /Ravi/)).toHaveCount(1);
     await row(acc, /Ravi/).getByTestId("p42-accounts-menu").click();
+    await expect(row(acc, /Ravi/).getByTestId("p42-accounts-menu")).toHaveAttribute("aria-expanded", "true");
     const del = row(acc, /Ravi/).getByTestId("p43-act-delete");
     await expect(del).toBeEnabled();
     await tall(del, "Delete test data");
@@ -96,7 +113,7 @@ test.describe("P4.3 Delete test data on the demo environment (adm_test_delete in
     await expectInView(acc.getByTestId("p42-accounts-done"));
     await expect(acc.getByTestId("p42-accounts-done")).toHaveText("Deleted the test data of 1 account. The activity log keeps a record.");
     await chip(acc, "all");
-    await search(acc, "Ravi");
+    await search(acc, "Ravi", true);
     await expect(row(acc, /Ravi/)).toHaveCount(0);
   });
 
@@ -106,6 +123,7 @@ test.describe("P4.3 Delete test data on the demo environment (adm_test_delete in
     // suspend Asha first (English), then open the dialog in Hindi and in Telugu and cancel
     await search(acc, "Asha");
     await row(acc, /Asha/).getByTestId("p42-accounts-menu").click();
+    await expect(row(acc, /Asha/).getByTestId("p42-accounts-menu")).toHaveAttribute("aria-expanded", "true");
     await row(acc, /Asha/).getByTestId("p42-accounts-act-suspend").click();
     await page.getByTestId("p42-accounts-dialog-reason").fill(REASON);
     await page.getByTestId("p42-accounts-dialog-yes").click();
@@ -118,12 +136,17 @@ test.describe("P4.3 Delete test data on the demo environment (adm_test_delete in
       await page.getByTestId("adm-lang").selectOption(lang);
       await chip(acc, "suspended");
       await search(acc, "Asha");
-      await row(acc, /Asha/).getByTestId("p42-accounts-menu").click();
+      const menu = row(acc, /Asha/).getByTestId("p42-accounts-menu");
+      await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "true");
       await row(acc, /Asha/).getByTestId("p43-act-delete").click();
       await expect(page.getByTestId("p43-delete-dialog")).toContainText(words);
       await expect(page.getByTestId("p43-preview-verdict")).not.toBeEmpty();
       await page.getByTestId("p43-delete-no").click();
       await expect(page.getByTestId("p43-delete-dialog")).toHaveCount(0);
+      // the row panel stays open after Cancel (and across a list reload since P4.2); close it before the next language
+      await menu.click();
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
     }
     await page.getByTestId("adm-lang").selectOption("en");
     // the retention card on the Accounts page
