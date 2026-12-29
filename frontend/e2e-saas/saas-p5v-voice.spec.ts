@@ -15,7 +15,7 @@ const WD = JSON.parse(readFileSync(new URL("./fixtures/p52-which-doctor.json", i
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 const PID = "20000000-0000-0000-0000-000000000001";
 const DOC = FX.calm_en_finish.doctors[0];
-const SLOT = { id: "60000000-0000-0000-0000-000000000001", starts_at: "Sun 2027-01-03 10:30 PM CST (UTC-06:00)", ends_at: "Sun 2027-01-03 10:50 PM CST (UTC-06:00)", mode: "video", clinic: "Synthetic Skin Clinic", city: "Hyderabad", fee_paise: 50000 };
+const SLOT = { id: "60000000-0000-0000-0000-000000000001", starts_at: "2027-01-04T04:30:00Z", ends_at: "2027-01-04T04:50:00Z", mode: "video", clinic: "Synthetic Skin Clinic", city: "Hyderabad", fee_paise: 50000 };
 
 type Call = { method: string; path: string; body: unknown; key?: string };
 type S = { calls: Call[]; missing: string[]; n404: string[]; turns: unknown[] };
@@ -118,7 +118,7 @@ async function patient(page: Page, opt: { voice: boolean; wd?: boolean; lang?: "
     if (path === `/patient/${PID}/voice/turn` && m === "POST") return json(200, S.turns.shift());
     if (path === `/patient/${PID}/voice/finish` && m === "POST") return json(200, FX.calm_en_finish);
     const sm = path.match(/^\/patient\/[^/]+\/voice\/([^/]+)\/summary$/);
-    if (sm && m === "POST") return json(200, { id: sm[1], summary: true, summary_consent_at: "Tue 2026-12-29 7:00 AM CST (UTC-06:00)", text: "Voice Health Assistant summary (patient-reported; information, not a diagnosis; rules awaiting clinician review)." });
+    if (sm && m === "POST") return json(200, { id: sm[1], summary: true, summary_consent_at: "2026-12-29T13:00:00Z", text: "Voice Health Assistant summary (patient-reported; information, not a diagnosis; rules awaiting clinician review)." });
     const om = path.match(/^\/patient\/[^/]+\/voice\/([^/]+)\/outcome$/);
     if (om) return json(200, { id: om[1], outcome: (req.postDataJSON() as { outcome: string }).outcome });
     if (path === "/patient/which-doctor/options") return json(200, WD.options[url.searchParams.get("language") ?? "en"]);

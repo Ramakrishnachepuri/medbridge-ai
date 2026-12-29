@@ -12,7 +12,7 @@ from medbridge.medical import voice_dialogue as V  # noqa: E402
 from medbridge.saas import emergency, voice_providers  # noqa: E402
 
 DOCTORS = {
-    "dermatology": [{"id": "40000000-0000-0000-0000-0000000000d1", "display_name": "Dr Lakshmi (synthetic)", "specialties": ["Dermatology"], "languages": ["en", "te"], "cities": ["Hyderabad"], "organisation": "Synthetic Skin Clinic", "next_slot": "Sun 2027-01-03 10:30 PM CST (UTC-06:00)", "synthetic": True, "label": None, "modes": ["video", "in_person"], "bookable": True}],
+    "dermatology": [{"id": "40000000-0000-0000-0000-0000000000d1", "display_name": "Dr Lakshmi (synthetic)", "specialties": ["Dermatology"], "languages": ["en", "te"], "cities": ["Hyderabad"], "organisation": "Synthetic Skin Clinic", "next_slot": "2027-01-04T04:30:00Z", "synthetic": True, "label": None, "modes": ["video", "in_person"], "bookable": True}],
 }
 BASE = G.Context(age_years=40, sex="female", data_class="synthetic")
 
