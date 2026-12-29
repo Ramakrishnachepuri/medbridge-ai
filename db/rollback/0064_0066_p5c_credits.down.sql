@@ -9,13 +9,14 @@
 -- top-up or plan payment exists. To discard them on purpose (after an export), run it in one transaction after:
 --   SET LOCAL mb.p5c_down = 'discard';
 -- What it puts back: payments and webhook_events exactly as before 0066 (appointment_id NOT NULL, no purpose or
--- credits, the provider and source checks), family_links without monthly_credit_limit, no cr_* function and no tenants_p5c_base trigger, none of
+-- credits, the provider and source checks), family_links without monthly_credit_limit, no cr_* function and no tenants_p5c_base or users_p5c_close trigger, none of
 -- the eight tables (with their tenant_id columns and forced row level security), the b2c_family_free plan, its entitlements and the pricing.manage permission removed, and the
 -- three ledger rows removed so migrate.py can apply 0064 to 0066 again. Kept on purpose: every audit row and the
 -- in-app notices already sent (fixed words only).
 SET search_path = mb, public;
 
 DROP TRIGGER IF EXISTS tenants_p5c_base ON mb.tenants;
+DROP TRIGGER IF EXISTS users_p5c_close ON mb.users;
 DROP TRIGGER IF EXISTS credit_entries_zero_sum ON mb.credit_entries;
 DROP TRIGGER IF EXISTS credit_entries_append_only ON mb.credit_entries;
 DROP TRIGGER IF EXISTS credit_journal_append_only ON mb.credit_journal;
@@ -51,6 +52,7 @@ RESET ROLE;
 -- 0066
 DROP FUNCTION IF EXISTS mb.cr_webhook_payment(TEXT, TEXT, BYTEA, JSONB);
 DROP FUNCTION IF EXISTS mb.cr_webhook_refused(TEXT, TEXT);
+DROP FUNCTION IF EXISTS mb.cr_on_user_closed();
 ALTER TABLE mb.webhook_events DROP CONSTRAINT webhook_events_source_check;
 ALTER TABLE mb.webhook_events ADD CONSTRAINT webhook_events_source_check CHECK (source IN ('razorpay','whatsapp','email','esign'));
 ALTER TABLE mb.payments DROP CONSTRAINT payments_provider_check;
