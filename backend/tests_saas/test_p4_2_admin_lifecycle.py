@@ -454,7 +454,8 @@ def test_bootstrap_cli_protect_needs_its_confirmation(prod_db, monkeypatch, caps
 
 def _shape(conn) -> tuple:
     tables = conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth')").fetchone()[0]
-    mb = conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname = 'mb'").fetchone()[0]
+    # the backup's table count (scripts/review-table-counts.sh: schemas mb, mb_auth and mb_meta)
+    mb = conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0]
     fns = sorted(
         r[0]
         for r in conn.execute(
@@ -472,7 +473,7 @@ def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
     with psycopg.connect(prod_db, autocommit=True) as conn:
         up = _shape(conn)
         assert len(up[2]) == 11 and len(up[3]) == 3 and up[4] == 1
-        assert up[1] == 93  # 92 tables in mb at 0057, plus admin_record_state
+        assert up[1] == 93  # 92 tables at 0057 (backup count), plus admin_record_state
         forced = conn.execute("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'mb.admin_record_state'::regclass").fetchone()
         assert forced == (True, True)
         conn.execute(DOWN.read_text())
