@@ -219,7 +219,7 @@ class State:
             utterances=[G.clean_text(str(u))[0][:MAX_UTTERANCE] for u in (d.get("utterances") or [])[:MAX_TURNS] if str(u).strip()],
             confirmed=max(0, int(d.get("confirmed") or 0)),
             topic=d.get("topic") if d.get("topic") in TOPICS else None,
-            warning_signs=[w for w in (d.get("warning_signs") or [])[:20] if w in ids],
+            warning_signs=[w for w in (d.get("warning_signs") or [])[:32] if w in ids],
             no_warning_signs=bool(d.get("no_warning_signs")),
             duration=d.get("duration") if d.get("duration") in DURATIONS else None,
             severity=d.get("severity") if d.get("severity") in G.SEVERITY else None,

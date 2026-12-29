@@ -64,7 +64,7 @@ class Helpers:
 class SymptomsIn(BaseModel):
     text: str = Field(default="", max_length=1000)
     language: str = Field(default="en", max_length=8)
-    warning_signs: list[str] = Field(default_factory=list, max_length=20)
+    warning_signs: list[str] = Field(default_factory=list, max_length=32)
     pregnant: bool | None = None
     country: str | None = Field(default=None, max_length=8)
 
@@ -204,7 +204,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             who = person(cur, pid)
             if who is None:
                 raise Problem(404, "not_found", "No such person.")
-            ctx = G.Context(age_years=who["age"], sex=who["sex"], pregnant=body.pregnant, warning_signs=tuple(body.warning_signs[:20]))
+            ctx = G.Context(age_years=who["age"], sex=who["sex"], pregnant=body.pregnant, warning_signs=tuple(body.warning_signs[:32]))
             card = G.recommend(body.text, ctx, lang)
             em = card["status"] == "emergency"
             h.audit(
@@ -260,7 +260,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 duration=body.duration,
                 severity=body.severity,
                 data_class="synthetic" if synth else "personal",
-                warning_signs=tuple(body.warning_signs[:20]),
+                warning_signs=tuple(body.warning_signs[:32]),
             )
             card = G.recommend(body.text, ctx, lang, report=report)
             em = card["status"] == "emergency"

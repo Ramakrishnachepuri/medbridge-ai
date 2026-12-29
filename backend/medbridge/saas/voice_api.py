@@ -54,7 +54,7 @@ class StateIn(BaseModel):
     utterances: list[str] = Field(default_factory=list, max_length=V.MAX_TURNS)
     confirmed: int = Field(default=0, ge=0, le=V.MAX_TURNS)
     topic: str | None = Field(default=None, max_length=20)
-    warning_signs: list[str] = Field(default_factory=list, max_length=20)
+    warning_signs: list[str] = Field(default_factory=list, max_length=32)
     no_warning_signs: bool = False
     duration: str | None = Field(default=None, max_length=20)
     severity: str | None = Field(default=None, max_length=20)
@@ -66,7 +66,7 @@ class StateIn(BaseModel):
 
 class ChoiceIn(BaseModel):
     id: str = Field(max_length=20)
-    values: list[str] = Field(default_factory=list, max_length=20)
+    values: list[str] = Field(default_factory=list, max_length=32)
 
 
 class TurnIn(BaseModel):
