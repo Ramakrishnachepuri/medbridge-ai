@@ -287,7 +287,7 @@ SLOTS: dict[str, Slot] = {
             "SAAS_RATE_LIMIT_ADAPTER",
             "postgres",
             "postgres",
-            {"postgres": Adapter(W, SERVER), "memory": Adapter(M, MOCK), "redis": _paid(Caps(runs_on="external", region="in", cost="paid"))},
+            {"postgres": Adapter(W, SERVER), "memory": Adapter(M, MOCK), "redis": _paid(Caps(runs_on="external", region="in", cost="paid", budget=(0, 0)))},
             "per-feature limits and provider budgets",
         ),
         Slot(
@@ -301,7 +301,7 @@ SLOTS: dict[str, Slot] = {
             {
                 "noop": Adapter(W, SERVER),
                 "log": Adapter(W, Caps(runs_on="server", region="sg", limits="host logs kept 7 days")),
-                "sentry": _paid(Caps(runs_on="external", region="us", cost="paid")),
+                "sentry": _paid(Caps(runs_on="external", region="us", cost="paid", budget=(0, 0))),
             },
             "error reports (scrubbed); the audit hash chain stays in Postgres",
         ),
