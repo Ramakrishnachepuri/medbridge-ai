@@ -215,6 +215,9 @@ services:
       # (Resend Free: 100 a day, 3,000 a month); the three numbers are owner-set (sync: false).
       - key: SAAS_FLAG_EMAIL_CODE_SIGNIN
         value: "off"
+      # P5.2 Which Doctor to Consult? (rules only, awaiting clinician review): pinned off on production.
+      - key: SAAS_FLAG_WHICH_DOCTOR
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE
