@@ -67,7 +67,7 @@ async function confirm(page: Page, acc: Locator, stepUp: boolean) {
 }
 
 test.describe("P4.2 record lifecycle on the demo environment (adm_lifecycle in PGlite)", () => {
-  test("one account: Suspend, Archive, details and activity, Unarchive, Reactivate; own row has no action", async ({ page }) => {
+  test("own row has no action and no checkbox; the kebab panel opens under its row and Esc closes it", async ({ page }) => {
     await startAsPlatformAdmin(page);
     const acc = page.getByTestId("p41-accounts");
     for (const id of ["active", "suspended", "archived", "all"]) await tall(acc.getByTestId(`p41-accounts-chip-${id}`), `chip ${id}`);
@@ -101,8 +101,16 @@ test.describe("P4.2 record lifecycle on the demo environment (adm_lifecycle in P
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     await expect(menu).toBeFocused();
+    expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
+  });
 
+  test("one account: Suspend, Archive, details and activity, Unarchive, Reactivate", async ({ page }) => {
+    await startAsPlatformAdmin(page);
+    const acc = page.getByTestId("p41-accounts");
     // Suspend: reason, then the authenticator code; Ravi leaves the Active list
+    await search(acc, "ravi");
+    const ravi = row(acc, /Ravi/).first();
+    const menu = ravi.getByTestId("p42-accounts-menu");
     await menu.click();
     await expect(menu).toHaveAttribute("aria-expanded", "true");
     await ravi.getByTestId("p42-accounts-act-suspend").click();
