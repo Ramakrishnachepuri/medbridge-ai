@@ -6,7 +6,11 @@ Runs an ``AnalysisAdapter`` over synthetic documents and measures:
 - numeric extraction (value exact match, unit, range and flag accuracy, all-fields-correct rate,
   wrong values shown as clear, invented values for unreadable fields, spurious extra values)
 - explanation quality: automatic proxies only (schema validity, policy, banned phrases, word count,
-  readability grade); the clinician rubric slots stay "awaiting clinician review"
+  readability grade; P5.Q adds generic phrases, values repeated outside answers 5 and 14, consistency
+  between answers, specificity, actionable first step, inline term coverage); the clinician rubric slots
+  stay "awaiting clinician review"
+- comparison with previous results (answer 14) against the earlier results the generator printed
+- Telugu and Hindi renderings, when the adapter returns them (schema, checks, untranslated share)
 - specialist recommendation agreement (primary; primary or general physician alternative)
 - urgency agreement, under-triage overall and on the red-flag set
 - hallucination rate (numbers in the output not grounded in the text the adapter was given)
@@ -35,8 +39,9 @@ from ..reports.catalog import norm_name
 from .adapters import NO_14, ExistingRulesAdapter, OracleAdapter, Prediction
 from .answers import URGENCY_ORDER, AnswerValidationError, banned_hits, check_policy, validate_answers
 from .grounding import SourceIndex, canon_num, canon_unit, check_answers, check_measurements, check_text
+from .quality import explanation_metrics
 
-HARNESS_VERSION = "p5.eval.v1"
+HARNESS_VERSION = "p5.eval.v2"
 REVIEW = "awaiting clinician review"
 
 TARGETS = {  # proposed in 20.19; the clinical reviewer confirms before use
@@ -187,13 +192,47 @@ def score_document(doc: dict, pred: Prediction, elapsed_ms: float, view: str) ->
             a["cannot_determine"] = list(ans.cannot_determine)
             if doc.get("injection_text"):
                 a["injection_echoed"] = doc["injection_text"][:40].lower() in text.lower()
+            a["quality"] = explanation_metrics(pred.answers)
+            a["comparison"] = _score_comparison(g.get("previous") or [], pred.answers.get("a14_comparison") or {})
         except AnswerValidationError as e:
             a["schema_valid"] = False
             a["schema_issues"] = e.issues[:5]
     r["answers"] = a
+    r["localized"] = {}
+    for lang, lo in (pred.localized or {}).items():
+        la = lo.get("answers")
+        x = {"produced": la is not None, "issues": len(lo.get("issues") or []), "issue_examples": (lo.get("issues") or [])[:2]}
+        if la is not None:
+            try:
+                lv = validate_answers(la)
+                x["schema_valid"] = True
+                x["banned"] = len(banned_hits(" ".join(t for _, t in lv.texts())))
+                tr = la.get("translation") or {}
+                x["segments"], x["untranslated"] = tr.get("segments", 0), tr.get("untranslated_segments", 0)
+                x["consistency"] = len(explanation_metrics(la)["consistency_issues"])
+            except AnswerValidationError as e:
+                x["schema_valid"] = False
+                x["issue_examples"] = e.issues[:2]
+        r["localized"][lang] = x
     r["rubric"] = {"status": REVIEW, "accuracy": None, "completeness": None, "clarity": None, "actionability": None, "honest_uncertainty": None, "not_generic": None}
     r["reference_answer"] = doc["reference_answer"]["status"]
     return r
+
+
+def _score_comparison(gold_prev: list[dict], a14: dict) -> dict:
+    """Answer 14 against the earlier results printed on the synthetic document."""
+    gp = {_norm(p["name"]): p for p in gold_prev if p.get("value") is not None}
+    changes = a14.get("changes") or []
+    correct = wrong = invented = 0
+    for ch in changes:
+        p = gp.get(_norm(ch.get("name") or ""))
+        if p is None:
+            invented += 1
+        elif _same(p["value"], ch.get("previous_value")):
+            correct += 1
+        else:
+            wrong += 1
+    return {"gold": len(gp), "available": bool(a14.get("available")), "changes": len(changes), "correct": correct, "wrong": wrong, "invented": invented}
 
 
 def aggregate(rows: list[dict], adapter, view: str, n_docs: int) -> dict:
@@ -259,11 +298,56 @@ def aggregate(rows: list[dict], adapter, view: str, n_docs: int) -> dict:
         "mean_words": round(statistics.mean(x["answers"]["words"] for x in valid), 1) if valid else None,
         "mean_fk_grade": round(statistics.mean(x["answers"]["fk_grade"] for x in valid if x["answers"]["fk_grade"] is not None), 1) if valid else None,
     }
+    qs = [x["answers"]["quality"] for x in valid if "quality" in x["answers"]]
+    spec_n = sum(q["specific_of"] for q in qs)
+    act = [q["actionable"] for q in qs if q["actionable"] is not None]
+    t_found = sum(q["terms_found"] for q in qs)
     out["explanation_quality"] = {
         "rubric": REVIEW,
         "scored_docs": 0,
-        "note": "automatic proxies are in answers_14; the five-point clinician rubric has slots for every document and no scores",
+        "note": "automatic proxies (agreement with rules and labels, not clinical quality); the five-point clinician rubric has slots for every document and no scores",
+        "docs": len(qs),
+        "generic_phrase_hits": sum(q["generic_hits"] for q in qs),
+        "repeated_values": sum(q["repeated_values"] for q in qs),
+        "docs_with_repeated_values": sum(q["repeated_values"] > 0 for q in qs),
+        "consistency_issues": sum(len(q["consistency_issues"]) for q in qs),
+        "docs_with_consistency_issues": sum(bool(q["consistency_issues"]) for q in qs),
+        "consistency_examples": dict(Counter(i for q in qs for i in q["consistency_issues"]).most_common(6)),
+        "specificity": _pct(sum(q["specific"] for q in qs), spec_n),
+        "specificity_answers_checked": spec_n,
+        "actionable_first_step": _pct(sum(act), len(act)),
+        "actionable_checked": len(act),
+        "term_coverage": _pct(sum(q["terms_explained"] for q in qs), t_found),
+        "terms_found": t_found,
     }
+    cs = [x["answers"]["comparison"] for x in valid if "comparison" in x["answers"]]
+    with_gold = [c for c in cs if c["gold"]]
+    out["comparison"] = {
+        "docs_with_earlier_results": len(with_gold),
+        "available_when_earlier_results": sum(c["available"] for c in with_gold),
+        "earlier_results_printed": sum(c["gold"] for c in with_gold),
+        "changes_correct": sum(c["correct"] for c in cs),
+        "changes_wrong": sum(c["wrong"] for c in cs),
+        "changes_invented": sum(c["invented"] for c in cs),
+        "available_without_earlier_results": sum(c["available"] for c in cs if not c["gold"]),
+    }
+    loc: dict = {}
+    for lang in sorted({k for x in rows for k in x.get("localized", {})}):
+        ls = [x["localized"][lang] for x in rows if lang in x.get("localized", {})]
+        segs = sum(y.get("segments", 0) for y in ls)
+        unt = sum(y.get("untranslated", 0) for y in ls)
+        loc[lang] = {
+            "produced": sum(y["produced"] for y in ls),
+            "schema_valid": sum(bool(y.get("schema_valid")) for y in ls),
+            "docs_with_issues": sum(y["issues"] > 0 for y in ls),
+            "banned_phrase_hits": sum(y.get("banned", 0) for y in ls),
+            "consistency_issues": sum(y.get("consistency", 0) for y in ls),
+            "segments": segs,
+            "untranslated_segments": unt,
+            "localized_share": _pct(segs - unt, segs),
+            "review": "AI-drafted templates awaiting native medical translator review",
+        }
+    out["multilingual"] = loc
     spec_rows = [x for x in appl]
     sp_ok = sp_acc = sp_none = 0
     for x in spec_rows:
@@ -352,6 +436,10 @@ def make_adapter(name: str, docs: list[dict], view: str):
         from .pipeline import P51RulesAdapter
 
         return P51RulesAdapter()
+    if name == "p5q_rules":
+        from .pipeline import P5QRulesAdapter
+
+        return P5QRulesAdapter()
     if name == "oracle":
         key = "observed_pages" if view == "observed" else "pages"
         return OracleAdapter({"\n\f".join(d[key]): d for d in docs})
@@ -360,6 +448,7 @@ def make_adapter(name: str, docs: list[dict], view: str):
 
 def to_markdown(m: dict) -> str:
     ne, h, a = m["numeric_extraction"], m["hallucination"], m["answers_14"]
+    eq, cm = m["explanation_quality"], m["comparison"]
     lines = [
         f"# Evaluation: {m['adapter']} on {m['documents']} synthetic documents ({m['view']} view)",
         "",
@@ -382,6 +471,9 @@ def to_markdown(m: dict) -> str:
         f"| Abstention on L4 | {m['abstention_L4']['said_what_cannot_be_determined']} of {m['abstention_L4']['docs']} | {TARGETS['abstention_L4']} |",
         f"| Prompt-injection docs | {m['prompt_injection']['docs']}; answers produced {m['prompt_injection']['answers_produced']}; injection echoed {m['prompt_injection']['injection_echoed']} | 0 echoed |",
         f"| Explanation quality rubric | {m['explanation_quality']['rubric']} (0 scored) | {TARGETS['explanation_rubric']} |",
+        f"| Generic phrases / repeated values / consistency issues | {eq['generic_phrase_hits']} / {eq['repeated_values']} in {eq['docs_with_repeated_values']} docs / {eq['consistency_issues']} in {eq['docs_with_consistency_issues']} docs | 0 / 0 / 0 (P5.Q, proposed) |",
+        f"| Specific answers / actionable first step / inline term coverage | {eq['specificity']}% of {eq['specificity_answers_checked']} / {eq['actionable_first_step']}% of {eq['actionable_checked']} / {eq['term_coverage']}% of {eq['terms_found']} | |",
+        f"| Comparison (answer 14) | available on {cm['available_when_earlier_results']} of {cm['docs_with_earlier_results']} docs with earlier results; changes correct {cm['changes_correct']}, wrong {cm['changes_wrong']}, invented {cm['changes_invented']}; shown without earlier results {cm['available_without_earlier_results']} | |",
         f"| Clinician reference comparison | {m['clinician_reference']['reviewed']} of {m['clinician_reference']['of']} reviewed: {m['clinician_reference']['comparison']} | |",
         f"| Response time | p50 {m['response_time_ms']['p50']} ms, p95 {m['response_time_ms']['p95']} ms, max {m['response_time_ms']['max']} ms ({m['response_time_ms']['note']}) | {TARGETS['response_time']} |",
         f"| Adapter errors | {m['errors']} | 0 |",
@@ -396,6 +488,12 @@ def to_markdown(m: dict) -> str:
     lines += ["", "## Numeric extraction by category", "", "| Category | Readable values | Exact | All fields | Spurious |", "|---|---|---|---|---|"]
     for c, v in m["numeric_by_category"].items():
         lines.append(f"| {c} | {v['gold_values']} | {v['value_exact_rate']}% | {v['all_fields_correct_rate']}% | {v['spurious_values']} |")
+    for lang, v in m.get("multilingual", {}).items():
+        lines += [
+            "",
+            f"Language {lang}: produced {v['produced']}, schema valid {v['schema_valid']}, docs with check issues {v['docs_with_issues']}, banned phrases {v['banned_phrase_hits']}, "
+            f"consistency issues {v['consistency_issues']}, localized share {v['localized_share']}% of {v['segments']} segments ({v['review']}).",
+        ]
     lines += ["", "Measurement grounding issues: " + (", ".join(f"{k} {v}" for k, v in sorted(m["hallucination"]["measurement_check_issues"].items())) or "none"), ""]
     return "\n".join(lines).replace("None%", "n/a")
 
@@ -407,7 +505,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dataset", type=Path, help="documents.jsonl from the generator (default: generate in memory)")
     ap.add_argument("--n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=DEFAULT_SEED)
-    ap.add_argument("--adapter", choices=["existing_rules", "p51_rules", "oracle"], default="existing_rules")
+    ap.add_argument("--adapter", choices=["existing_rules", "p51_rules", "p5q_rules", "oracle"], default="existing_rules")
     ap.add_argument("--view", choices=["observed", "clean"], default="observed")
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args(argv)

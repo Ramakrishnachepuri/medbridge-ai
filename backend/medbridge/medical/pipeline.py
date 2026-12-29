@@ -11,6 +11,11 @@ accepted only for data class ``synthetic``; ``guard_model_use`` refuses personal
 (standing rule: no personal data to any LLM). Any model answer must pass the same schema, policy,
 rule floor and number checks as the rules answer.
 
+P5.Q: ``analyze_report`` (``analyze_pages`` with ``quality=True``) renders the answers through the quality
+layer (``medbridge.medical.quality``) in English, Telugu or Hindi and adds its hard checks (generic phrases,
+values repeated outside answers 5 and 14, consistency between answers). ``analyze_pages`` keeps the P5.1
+wording by default so the P5.1 contract and its tests stay as they were.
+
 Every answer is a draft awaiting clinician review; nothing here is clinically validated.
 """
 
@@ -25,6 +30,7 @@ from .answers import AnswerValidationError, check_policy, validate_answers
 from .doctype import TypeResult, detect
 from .extraction import Extraction, extract
 from .grounding import check_answers
+from .quality import Composition, Context, apply, compose, quality_issues
 from .terms import term_base
 from .triage import Triage, assess
 from .writer import write
@@ -101,6 +107,19 @@ class DocumentAnalysis:
     injections_ignored: int = 0
     elapsed_ms: float = 0.0
     kind: str = "report"  # report | prescription | medicine (document_analyses.kind)
+    composition: Composition | None = None  # P5.Q: the answer text as segments, renderable in en, te, hi
+    base_answers: dict | None = None  # P5.Q: the P5.1 writer's answers the composition was built from
+    source_text: str = ""
+
+    def localized(self, lang: str) -> dict | None:
+        """The same analysis rendered in another language (P5.Q path only)."""
+        if self.composition is None or self.base_answers is None:
+            return None
+        return apply(self.base_answers, self.composition, lang)
+
+    def check(self, answers: dict) -> list[str]:
+        """Schema, policy, number grounding and quality checks for a rendered answer of this analysis."""
+        return _check(answers, self.triage, self.source_text, self.composition)
 
     @property
     def status(self) -> str:
@@ -120,8 +139,30 @@ def _norm_line(s: str) -> str:
     return re.sub(r"\s+", " ", normalise_text(s)).strip()
 
 
+def _check(answers: dict, tri, source_text: str, comp: Composition | None) -> list[str]:
+    try:
+        ans = validate_answers(answers)
+    except AnswerValidationError as e:
+        return [f"schema: {i}" for i in e.issues[:5]]
+    issues = check_policy(ans, urgency_floor=tri.urgency_floor, seriousness_floor=tri.seriousness_floor, term_ids=term_base().ids())
+    gr = check_answers(ans, source_text, kb_texts=(comp.history_texts if comp else None))
+    bad = gr.ungrounded + gr.unit_mismatches + gr.missing_dates
+    if bad:
+        issues.append("ungrounded numbers: " + ", ".join(bad[:5]))
+    if comp is not None:
+        issues += quality_issues(answers)
+    return issues
+
+
 def analyze_pages(
-    pages: list[str], *, data_class: str = "synthetic", ocr_engine: str | None = None, uncertain_lines: set[str] | None = None, previous: list[dict] | None = None
+    pages: list[str],
+    *,
+    data_class: str = "synthetic",
+    ocr_engine: str | None = None,
+    uncertain_lines: set[str] | None = None,
+    previous: list[dict] | None = None,
+    quality: bool = False,
+    language: str = "en",
 ) -> DocumentAnalysis:
     t0 = time.perf_counter()
     dtype = detect(pages)
@@ -135,30 +176,40 @@ def analyze_pages(
     kind = "prescription" if dtype.type == "prescription" else "medicine" if dtype.type == "medicine_package" else "report"
     tri = assess(ex, dtype.type) if kind == "report" else None
     answers = write(pages, dtype, ex, tri, data_class=data_class, ocr_engine=ocr_engine, previous=previous) if tri is not None else None
-    res = DocumentAnalysis(dtype, ex, tri, answers, kind=kind, injections_ignored=ex.injections_dropped)
+    comp = None
+    base = answers
+    if answers is not None and quality:
+        comp = compose(Context(dtype, ex, tri, answers, previous))
+        answers = apply(answers, comp, language)
+    res = DocumentAnalysis(dtype, ex, tri, answers, kind=kind, injections_ignored=ex.injections_dropped, composition=comp, base_answers=base if quality else None)
+    res.source_text = "\n".join(pages)
     res.unclear_count = sum(1 for m in ex.measurements if m["value"] is None)
     if answers is not None:
+        res.issues += _check(answers, tri, res.source_text, comp)
         try:
-            ans = validate_answers(answers)
-            res.issues += check_policy(ans, urgency_floor=tri.urgency_floor, seriousness_floor=tri.seriousness_floor, term_ids=term_base().ids())
-            gr = check_answers(ans, "\n".join(pages))
+            gr = check_answers(validate_answers(answers), res.source_text, kb_texts=(comp.history_texts if comp else None))
             res.numbers_checked = gr.checked
             res.numbers_ungrounded = len(gr.ungrounded) + len(gr.unit_mismatches) + len(gr.missing_dates)
-            if res.numbers_ungrounded:
-                res.issues.append("ungrounded numbers: " + ", ".join((gr.ungrounded + gr.unit_mismatches + gr.missing_dates)[:5]))
-        except AnswerValidationError as e:
-            res.issues += [f"schema: {i}" for i in e.issues[:5]]
+        except AnswerValidationError:
+            pass
     res.elapsed_ms = (time.perf_counter() - t0) * 1000
     return res
 
 
-def analyze_files(files: list[bytes], reader: TextReader, *, langs=("en",), data_class: str = "synthetic", previous: list[dict] | None = None) -> DocumentAnalysis:
+def analyze_report(pages: list[str], *, language: str = "en", previous: list[dict] | None = None, **kw) -> DocumentAnalysis:
+    """P5.Q entry point: the P5.1 analysis with the quality layer, in ``language`` (en, te or hi)."""
+    return analyze_pages(pages, previous=previous, quality=True, language=language, **kw)
+
+
+def analyze_files(
+    files: list[bytes], reader: TextReader, *, langs=("en",), data_class: str = "synthetic", previous: list[dict] | None = None, quality: bool = False, language: str = "en"
+) -> DocumentAnalysis:
     """Read files through any TextReader (F0 OcrEngine at integration), then analyse the text."""
     r = reader.read(files, langs=langs, want="text")
     pages = [p.text for p in r.pages]
     unsure = {ln.text.strip() for p in r.pages for ln in (getattr(p, "lines", ()) or ()) if getattr(ln, "confidence", 1.0) < LOW_CONFIDENCE}
     unsure |= {u.strip() for u in (getattr(r, "uncertain", ()) or ()) if len(u.strip()) > 8}
-    return analyze_pages(pages, data_class=data_class, ocr_engine=r.engine, uncertain_lines=unsure, previous=previous)
+    return analyze_pages(pages, data_class=data_class, ocr_engine=r.engine, uncertain_lines=unsure, previous=previous, quality=quality, language=language)
 
 
 class TextPagesReader:
@@ -185,4 +236,27 @@ class P51RulesAdapter:
         a = analyze_pages(pages, data_class="synthetic", ocr_engine="text_pages")
         return Prediction(
             doc_type=a.type.type, type_confidence=a.type.confidence, measurements=a.public_measurements(), answers=a.answers, error=("; ".join(a.issues)[:200] or None)
+        )
+
+
+class P5QRulesAdapter:
+    """Harness adapter: the P5.1 rules pipeline with the P5.Q quality layer, no model. Also renders te and hi."""
+
+    name = "p5q_rules"
+    description = "P5.Q: P5.1 rules facts, answers rendered from reviewed templates (EN; TE and HI AI-drafted awaiting native review) with quality checks; no model"
+
+    def analyze(self, pages: list[str]) -> Prediction:
+        a = analyze_report(pages, data_class="synthetic", ocr_engine="text_pages")
+        loc = {}
+        if a.composition is not None:
+            for lang in ("te", "hi"):
+                la = a.localized(lang)
+                loc[lang] = {"answers": la, "issues": a.check(la)}
+        return Prediction(
+            doc_type=a.type.type,
+            type_confidence=a.type.confidence,
+            measurements=a.public_measurements(),
+            answers=a.answers,
+            error=("; ".join(a.issues)[:200] or None),
+            localized=loc or None,
         )
