@@ -42,7 +42,9 @@ NO_API_ACCESS = {
     "onboarding_drafts",
     "onboarding_documents",
     "onboarding_application_approvals",
-}  # M13 0054/0055, M15 0056: reached only through definer functions
+    "record_folders",
+    "document_blobs",
+}  # M13 0054/0055, M15 0056, P5.L 0060: reached only through definer functions
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 
