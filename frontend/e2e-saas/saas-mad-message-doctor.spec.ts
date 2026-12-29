@@ -4,7 +4,9 @@
 // tile, writes to a verified doctor who takes messages (an Idempotency-Key on every send), sees the doctor's answer
 // labelled "Doctor reply" and drawn as plain text, and a red-flag message shows the emergency words with "Send to the
 // doctor anyway". The doctor sees the inbox on Today with unread counts and the basic profile, replies, and sets
-// whether they take messages and their reply time. Synthetic data only.
+// whether they take messages and their reply time. A family member sees a locked Messages row (and nothing is asked)
+// for a person who has not given message_doctors, writes for a person who has, gets no share button (files stay
+// with the person), and Book opens the family booking page for that person. Synthetic data only.
 import { expect, type Page, type Request, type Route, test } from "@playwright/test";
 import { CODE, mockApi, TOTP } from "./mockApi";
 
@@ -14,6 +16,13 @@ const CLINIC = "00000000-0000-0000-0000-0000000000c1";
 const DOCTOR = "40000000-0000-0000-0000-0000000000d1";
 const TID = "70000000-0000-0000-0000-000000000001";
 const EMERGENCY = "This may be an emergency. Call 112 or 108 now, or go to the nearest hospital.";
+
+const RAVI = "20000000-0000-0000-0000-000000000002";
+// Meena helps two people: Asha allows Message doctors and booking, Ravi allows only seeing reports
+const FAMILY = [
+  { id: "l1", patient_id: PID, relationship: "mother", scopes: ["view_reports", "book_appointments", "message_doctors"], status: "active", is_nri: false, invited_at: "Mon 2026-11-30 6:00 PM CST (UTC-06:00)", show_name: true, name: "Asha (synthetic)", next_appointment: null },
+  { id: "l2", patient_id: RAVI, relationship: "father", scopes: ["view_reports"], status: "active", is_nri: false, invited_at: "Mon 2026-11-30 6:00 PM CST (UTC-06:00)", show_name: true, name: "Ravi (synthetic)", next_appointment: null },
+];
 
 type Msg = { id: string; sender_role: "patient" | "doctor"; label: "patient" | "doctor_reply"; text: string; created_at: string; read_at: string | null };
 interface State {
@@ -60,6 +69,7 @@ async function messagingApi(page: Page, state: State) {
     const ws = pathOf(route.request()).split("/").pop();
     if (ws === "patient") return json(route, 200, { workspace: ws, tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: "Asha (synthetic)", dob: "1958-03-14" }], active_consents: 2, ...features });
     if (ws === "doctor") return json(route, 200, { workspace: ws, tenant_id: CLINIC, roles: ["doctor"], patients: [], ...features });
+    if (ws === "family") return json(route, 200, { workspace: ws, tenant_id: PLATFORM, roles: ["family_member", "patient"], people: FAMILY.map((p) => ({ id: p.id, patient_id: p.patient_id, relationship: p.relationship, scopes: p.scopes, status: "active", is_nri: false })), ...features });
     return route.fallback();
   });
   await page.route("**/api/v2/patient/**", (route: Route) => {
@@ -84,6 +94,11 @@ async function messagingApi(page: Page, state: State) {
       return json(route, 200, { doctor_id: DOCTOR, accepts_messages: state.accepts, reply_days: state.replyDays, verified: true });
     }
     return json(route, 404, { error: "not_found", message: "not found" });
+  });
+  await page.route("**/api/v2/family/**", (route: Route) => json(route, 200, { items: FAMILY }));
+  await page.route("**/api/v2/directory/**", (route: Route) => {
+    state.asked.push(`directory ${pathOf(route.request())}`);
+    return json(route, 200, { items: [{ id: DOCTOR, display_name: "Dr Kiran (synthetic)", specialties: ["Internal Medicine"], languages: ["en"], council: "TSMC", registration_number: "SYN-1", organisation: "Synthetic Solo Practice", cities: ["Hyderabad"], synthetic: true, label: "synthetic_verified", next_slot: null, modes: ["video"] }], drafts: [], environment: "test", synthetic_only: true });
   });
   await page.route("**/api/v2/messaging/doctors*", (route: Route) =>
     json(route, 200, { items: [{ id: DOCTOR, display_name: "Dr Kiran (synthetic)", specialties: ["Internal Medicine"], languages: ["en", "te"], organisation: "Synthetic Solo Practice", reply_days: state.replyDays, label: "synthetic_verified", cities: ["Hyderabad"] }], free: true, price_cents: 0 }),
@@ -234,5 +249,44 @@ test.describe("Message a Doctor, against the HTTP client", () => {
     await page.getByTestId("msg-settings-save").click();
     await expect(page.getByTestId("msg-settings-status")).toBeVisible();
     expect(state.settings.at(-1)).toMatchObject({ accepts_messages: false });
+  });
+  test("a family member: locked without message_doctors (nothing asked), writes for a person who allows it, no share, Book opens the family booking page", async ({ page }) => {
+    const state = fresh();
+    await messagingApi(page, state);
+    const urls: string[] = [];
+    page.on("request", (r) => urls.push(r.url()));
+    await page.goto("./family.html");
+    await page.getByTestId("signin-email").fill("meena.family@example.test");
+    await page.getByTestId("signin-send").click();
+    await page.getByTestId("signin-code").fill(CODE);
+    await page.getByTestId("signin-verify").click();
+    await expect(page.getByTestId("fam-open")).toHaveCount(2, { timeout: 30_000 });
+    // Ravi has not given message_doctors: a locked row that says why, and no messaging request at all
+    await page.getByTestId("fam-open").nth(1).click();
+    await expect(page.getByTestId("fam-messages-locked")).toContainText("Ravi (synthetic) has not allowed this");
+    await expect(page.getByTestId("fam-view-messages")).toHaveCount(0);
+    expect(state.asked).toEqual([]);
+    await page.getByTestId("fam-sub-back").click();
+    // Asha allows it: her conversations and doctors, writing with her patient id
+    await page.getByTestId("fam-open").first().click();
+    await expect(page.getByTestId("fam-messages-locked")).toHaveCount(0);
+    await page.getByTestId("fam-view-messages").click();
+    await expect(page.getByTestId("msg-patient")).toBeVisible();
+    await expect(page.getByTestId("msg-not-emergency")).toHaveCount(1);
+    await expect.poll(() => urls.some((u) => u.endsWith(`/api/v2/threads?patient_id=${PID}`))).toBe(true);
+    expect(urls.filter((u) => /\/api\/v2\/(threads|messaging)/.test(u) && u.includes(RAVI))).toEqual([]);
+    await page.getByTestId("msg-write").click();
+    await expect(page.getByTestId("msg-thread")).toBeVisible();
+    expect(state.opened).toEqual([{ patient_id: PID, doctor_id: DOCTOR }]);
+    await expect(page.getByTestId("msg-share")).toHaveCount(0); // files stay with the person (can_share false)
+    await page.getByTestId("msg-input").fill("Writing for my mother: a mild fever since yesterday (synthetic).");
+    await page.getByTestId("msg-send").click();
+    await expect(page.getByTestId("msg-text")).toHaveText(["Writing for my mother: a mild fever since yesterday (synthetic)."]);
+    expect(state.sends.map((s) => [s.side, s.body.text])).toEqual([["patient", "Writing for my mother: a mild fever since yesterday (synthetic)."]]);
+    expect(state.sends[0].key).toMatch(/.{8,}/);
+    // Book a visit from the conversation opens the family booking page for Asha
+    await page.getByTestId("msg-book").click();
+    await expect(page.getByTestId("fam-view")).toHaveAttribute("data-view", "book");
+    await expect(page.locator("#fam-sub-title")).toHaveText("Book a visit for Asha (synthetic)");
   });
 });
