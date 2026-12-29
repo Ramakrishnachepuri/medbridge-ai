@@ -1,6 +1,7 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
 import type { AccessHistory, Appointment, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, RxEmailPref, Slot, ValueFix } from "./types";
+import type { WdCard, WdOptions, WdRequest } from "./whichDoctor/types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -105,5 +106,19 @@ export class HttpPatient implements PatientApi {
   }
   emergency() {
     return this.h.request<EmergencyNumbers>("GET", "/patient/emergency");
+  }
+  // P5.2 Which Doctor: the routes exist only with SAAS_FLAG_WHICH_DOCTOR on, which GET /auth/options reports
+  async whichDoctorAvailable() {
+    const o = await this.h.request<{ which_doctor?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.which_doctor === true;
+  }
+  whichDoctorOptions(language: Lang) {
+    return this.h.request<WdOptions>("GET", `/patient/which-doctor/options?language=${e(language)}`, undefined, PLATFORM);
+  }
+  whichDoctor(pid: string, body: WdRequest, key: string) {
+    return this.h.send<WdCard>("POST", `/patient/${e(pid)}/which-doctor`, body, PLATFORM, { "Idempotency-Key": key });
+  }
+  whichDoctorOutcome(pid: string, sessionId: string, outcome: "booked" | "dismissed") {
+    return this.h.request<{ id: string; outcome: string }>("POST", `/patient/${e(pid)}/which-doctor/${e(sessionId)}/outcome`, { outcome }, PLATFORM);
   }
 }

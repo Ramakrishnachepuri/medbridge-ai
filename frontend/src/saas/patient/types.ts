@@ -346,6 +346,12 @@ export interface PatientApi {
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
   ask(question: string, lang: Lang, opts?: AskOpts): Promise<AskAnswer>;
   emergency(): Promise<EmergencyNumbers>;
+  /** P5.2 Which Doctor (optional: the demo client does not serve it). Available only when GET /auth/options says
+   * which_doctor, so a build with the flag off never asks a route that answers 404. */
+  whichDoctorAvailable?(): Promise<boolean>;
+  whichDoctorOptions?(lang: Lang): Promise<import("./whichDoctor/types").WdOptions>;
+  whichDoctor?(pid: string, body: import("./whichDoctor/types").WdRequest, key: string): Promise<import("./whichDoctor/types").WdCard>;
+  whichDoctorOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;
 }
 
 /** Family scopes a patient can share (the same list as family_links.scopes in 0001). */

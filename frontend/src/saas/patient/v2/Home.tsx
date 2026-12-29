@@ -1,4 +1,4 @@
-// M10 Phase 2b, p-home (owner decision O1): six tiles that each open one task, then three short rows:
+// M10 Phase 2b, p-home (owner decision O1): six tiles (a seventh, Which Doctor, when P5.2 is on) that each open one task, then three short rows:
 // the next visit, the newest report and today's medicines. Everything shown is read from the person's own
 // records; a new account shows the empty lines, never sample data.
 import { useContext, useEffect, useState } from "react";
@@ -16,6 +16,7 @@ import { errText } from "../hooks";
 import { latestReport, medicinesToday } from "./logic";
 import { Screen } from "./ui";
 import { vt } from "./text";
+import { wt } from "../whichDoctor/text";
 
 export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onVisit: (id: string) => void }) {
   const restore = useContext(RestoreCtx);
@@ -23,6 +24,15 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
   const [rec, setRec] = useState<Records | null>(null);
   const [meds, setMeds] = useState<MedicineRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // P5.2: the Which Doctor tile only when the server offers it (GET /auth/options which_doctor); never a 404 probe
+  const [wd, setWd] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.whichDoctorAvailable?.().then((on) => live && setWd(on), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
   useEffect(() => {
     let live = true;
     setErr(null);
@@ -42,6 +52,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit }: { api: PatientApi
   const tiles = (
     <Tiles testId="pa-tiles">
       <Tile icon="steth" label={vt(lang, "tileBook")} onClick={() => onNav("bookings", "book")} testId="pa-quick-book" />
+      {wd ? <Tile icon="search" label={wt(lang, "tile")} onClick={() => onNav("home", "which-doctor")} testId="pa-tile-which-doctor" /> : null}
       <Tile icon="upload" label={vt(lang, "tileUpload")} onClick={() => onNav("records", "upload")} testId="pa-quick-report" />
       <Tile icon="chat" label={vt(lang, "tileAsk")} onClick={() => onNav("ask")} testId="pa-tile-ask" />
       <Tile icon="pill" label={vt(lang, "tileMeds")} onClick={() => onNav("records", "medicines")} testId="pa-quick-medicines" />
