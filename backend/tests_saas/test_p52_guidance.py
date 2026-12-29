@@ -6,7 +6,7 @@ first (never blocked, also for a real account), only codes are stored (the perso
 a retried request returns the same result, the person's own medicines add context locally, verified doctors are
 filtered by specialty (general physicians when none), a report analysis reuses the same engine, family members
 without manage_records, strangers and staff get nothing, real accounts get only the emergency check until clinician
-review, the hourly limit holds, every record is audited, and the down script removes 0063 cleanly.
+review, the hourly limit holds, the booked or dismissed outcome is a code only the writer may set, every record is audited, and the down script removes 0063 cleanly.
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def test_table_is_forced_rls_the_api_role_only_reads_and_writes_go_through_defin
     assert rls and forced
     for priv, want in (("SELECT", True), ("INSERT", False), ("UPDATE", False), ("DELETE", False)):
         assert owner.execute("SELECT has_table_privilege('mb_app', 'mb.guidance_sessions', %s)", (priv,)).fetchone()[0] is want, priv
-    for fn in ("guidance_record", "guidance_recent"):
+    for fn in ("guidance_record", "guidance_recent", "guidance_outcome"):
         definer = owner.execute("SELECT bool_and(prosecdef) FROM pg_proc WHERE proname = %s AND pronamespace = 'mb'::regnamespace", (fn,)).fetchone()[0]
         assert definer, fn
     cols = {r[0] for r in owner.execute("SELECT column_name FROM information_schema.columns WHERE table_schema = 'mb' AND table_name = 'guidance_sessions'").fetchall()}
@@ -200,12 +200,29 @@ def test_report_analysis_reuses_the_same_engine(wd, owner):
     assert ask(ravi, P["ravi"], {"text": "", "analysis_id": started["id"], **NONE}, "wd-key-0007").status_code == 404
 
 
+def test_outcome_booked_or_dismissed_is_a_code_set_only_by_a_writer_and_booked_is_final(wd, owner):
+    asha = Session(wd, "asha")
+    sid = ask(asha, P["asha"], {"text": "itchy rash", **NONE}).json()["session_id"]
+    url = f"/api/v2/patient/{P['asha']}/which-doctor/{sid}/outcome"
+    assert asha.post(url, {"outcome": "maybe"}).status_code == 422
+    assert Session(wd, "meena").post(url, {"outcome": "dismissed"}).status_code == 404  # view scopes only
+    assert Session(wd, "stranger").post(url, {"outcome": "dismissed"}).status_code == 404
+    assert asha.post(f"/api/v2/patient/{P['meena']}/which-doctor/{sid}/outcome", {"outcome": "booked"}).status_code == 404  # another person
+    r = asha.post(url, {"outcome": "dismissed"})
+    assert r.status_code == 200 and r.json() == {"id": sid, "outcome": "dismissed"}
+    assert asha.post(url, {"outcome": "booked"}).json()["outcome"] == "booked"
+    assert asha.post(url, {"outcome": "dismissed"}).json()["outcome"] == "booked"  # booked is final
+    assert rows(owner, P["asha"])[0]["outcome"] == "booked"
+    acts = owner.execute("SELECT details::text FROM mb.audit_log WHERE action = 'guidance.outcome' AND entity_id = %s ORDER BY id", (sid,)).fetchall()
+    assert [json.loads(a[0])["outcome"] for a in acts] == ["dismissed", "booked"]
+
+
 def test_down_script_removes_0063_and_it_applies_again(db_url, owner):
     from medbridge.saas import migrate
 
     owner.execute((ROOT / "db/down/0063_p52_guidance_sessions.down.sql").read_text())
     assert owner.execute("SELECT to_regclass('mb.guidance_sessions')").fetchone()[0] is None
-    assert owner.execute("SELECT count(*) FROM pg_proc WHERE proname IN ('guidance_record', 'guidance_recent')").fetchone()[0] == 0
+    assert owner.execute("SELECT count(*) FROM pg_proc WHERE proname IN ('guidance_record', 'guidance_recent', 'guidance_outcome')").fetchone()[0] == 0
     again = migrate.apply(db_url)
     assert again == ["migrations/0063_p52_guidance_sessions.sql"]
     assert owner.execute("SELECT to_regclass('mb.guidance_sessions') IS NOT NULL").fetchone()[0]

@@ -5,6 +5,7 @@
 
 SET search_path = mb, public;
 
+DROP FUNCTION IF EXISTS guidance_outcome(UUID, UUID, TEXT);
 DROP FUNCTION IF EXISTS guidance_recent(UUID, INTEGER);
 DROP FUNCTION IF EXISTS guidance_record(UUID, UUID, TEXT, TEXT, TEXT, JSONB, TEXT, TEXT, UUID);
 DROP TABLE IF EXISTS guidance_sessions;

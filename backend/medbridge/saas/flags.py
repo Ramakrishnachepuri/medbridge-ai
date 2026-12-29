@@ -350,6 +350,8 @@ class Flags:
             "video_fallback": self.video_fallback,
             "applications": {"doctor": self.doctor_applications, "clinic": self.clinic_applications},
             "professional_onboarding": self.onboarding_open,
+            # P5.2: Which Doctor to Consult? is served (the web app shows its Home tile only then; no probe of a 404 route)
+            "which_doctor": self.which_doctor,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }

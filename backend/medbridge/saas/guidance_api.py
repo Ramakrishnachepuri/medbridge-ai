@@ -5,6 +5,7 @@
     POST /api/v2/patient/{pid}/which-doctor      the recommendation card, verified doctors for the specialty, the
                                                  emergency guidance first when a red flag is present; records codes
                                                  only in guidance_sessions (Idempotency-Key required)
+    POST /api/v2/patient/{pid}/which-doctor/{sid}/outcome   booked or dismissed (a code; booked is final)
 
 Walls: signed in, the platform tenant, a patient or family member (the patient workspace wall); the database checks
 who the caller is to the person (``guidance_record``: can_write on records). Rules only (``medical.guidance``): no
@@ -65,6 +66,10 @@ class SymptomsIn(BaseModel):
     warning_signs: list[str] = Field(default_factory=list, max_length=20)
     pregnant: bool | None = None
     country: str | None = Field(default=None, max_length=8)
+
+
+class OutcomeIn(BaseModel):
+    outcome: Literal["booked", "dismissed"]
 
 
 class WhichDoctorIn(SymptomsIn):
@@ -216,6 +221,12 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(400, "idempotency_key_required", "This request needs an Idempotency-Key header.")
         k = replay.key_of(c.p.user_id, f"which_doctor:{pid}", body.model_dump(mode="json"), idempotency_key)
         return replay.once(k, lambda: _which_doctor(pid, body, c, idempotency_key.strip()))
+
+    @app.post("/api/v2/patient/{pid}/which-doctor/{sid}/outcome")
+    def outcome(pid: str, sid: str, body: OutcomeIn, c: Ctx = ctx_dep):
+        pid, sid = _uuid(pid), _uuid(sid)
+        with tx("mb_app", c.db()) as cur:
+            return run(cur, c, "guidance.outcome", "guidance_outcome(%s, %s, %s)", (sid, pid, body.outcome))
 
     def _which_doctor(pid: str, body: WhichDoctorIn, c: Ctx, idem: str) -> dict:
         lang = _lang(body.language)

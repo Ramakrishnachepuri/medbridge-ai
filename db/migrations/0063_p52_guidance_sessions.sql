@@ -103,7 +103,23 @@ BEGIN
     FROM (SELECT * FROM guidance_sessions y WHERE y.patient_id = p_patient ORDER BY y.created_at DESC LIMIT greatest(1, least(coalesce(p_limit, 20), 100))) x), '[]'::jsonb);
 END $$;
 
-REVOKE ALL ON FUNCTION guidance_record(UUID, UUID, TEXT, TEXT, TEXT, JSONB, TEXT, TEXT, UUID), guidance_recent(UUID, INTEGER) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION guidance_record(UUID, UUID, TEXT, TEXT, TEXT, JSONB, TEXT, TEXT, UUID), guidance_recent(UUID, INTEGER) TO mb_app;
+-- The person's answer to a result: booked (a visit was booked from it) or dismissed (closed without booking). Codes
+-- only; booked is final. Whoever may write the person's records (the same wall as guidance_record).
+CREATE OR REPLACE FUNCTION guidance_outcome(p_id UUID, p_patient UUID, p_outcome TEXT) RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = mb, public AS $$
+DECLARE g guidance_sessions;
+BEGIN
+  IF ctx_user() IS NULL THEN RAISE EXCEPTION 'forbidden: please sign in'; END IF;
+  IF p_outcome IS NULL OR p_outcome NOT IN ('booked', 'dismissed') THEN RAISE EXCEPTION 'refused: unknown outcome'; END IF;
+  SELECT * INTO g FROM guidance_sessions x WHERE x.id = p_id AND x.patient_id = p_patient;
+  IF g.id IS NULL OR NOT can_write(g.patient_id, 'reports') THEN RAISE EXCEPTION 'not_found: no such result'; END IF;
+  IF g.outcome <> 'booked' AND g.outcome <> p_outcome THEN
+    UPDATE guidance_sessions SET outcome = p_outcome WHERE id = g.id RETURNING * INTO g;
+    PERFORM adm_audit(g.tenant_id, 'guidance.outcome', 'guidance_session', g.id::text, jsonb_build_object('outcome', g.outcome), g.patient_id);
+  END IF;
+  RETURN jsonb_build_object('id', g.id, 'outcome', g.outcome);
+END $$;
+
+REVOKE ALL ON FUNCTION guidance_record(UUID, UUID, TEXT, TEXT, TEXT, JSONB, TEXT, TEXT, UUID), guidance_recent(UUID, INTEGER), guidance_outcome(UUID, UUID, TEXT) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION guidance_record(UUID, UUID, TEXT, TEXT, TEXT, JSONB, TEXT, TEXT, UUID), guidance_recent(UUID, INTEGER), guidance_outcome(UUID, UUID, TEXT) TO mb_app;
 
 SELECT mb_meta.apply_definer_exemptions();
