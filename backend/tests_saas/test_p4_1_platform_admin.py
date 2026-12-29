@@ -135,7 +135,7 @@ def test_four_lists_status_search_sort_paging_and_counts(prod_db, monkeypatch): 
         k = _list(c, h, "clinics").json()
         names = [x["name"] for x in k["items"]]
         assert "Sunrise Synthetic Clinic" in names and "Paused Synthetic Clinic" not in names and "MedBridge platform" not in names
-        assert k["counts"] == {"total": 3, "active": 2, "suspended": 1}
+        assert k["counts"] == {"total": 3, "active": 2, "suspended": 1, "archived": 0}  # P4.2 (0058) adds the Archived count
         assert [x["name"] for x in _list(c, h, "clinics", status="suspended").json()["items"]] == ["Paused Synthetic Clinic"]
         assert [x["name"] for x in _list(c, h, "clinics", status="all", sort="name").json()["items"]] == [
             "Dr Meera Practice",
