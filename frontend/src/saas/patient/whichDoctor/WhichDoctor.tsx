@@ -14,6 +14,8 @@ import { ActionRow, Badge, H2, Hint, Narrow, Screen } from "../v2/ui";
 import { blocker, bookSub, EMPTY_FORM, numbersOf, sections, toggleNone, toggleTick, toRequest, type WdForm } from "./logic";
 import { type WdKey, wt } from "./text";
 import type { WdCard, WdOptions, WdVoiceHook } from "./types";
+import { ReadResult } from "../v2/results";
+import { answerSpeech } from "./speech";
 
 const DURATION_KEY: Record<string, WdKey> = {
   today: "d_today",
@@ -240,6 +242,8 @@ export function Answer({ card, lang, onNav, onClose, onAgain, extra, bookKind = 
           {card.input_notes.includes("instructions_ignored") ? <Note testId="wd-ignored">{wt(lang, "instructionsIgnored")}</Note> : null}
           {order.map(part)}
           {extra}
+          {/* P5.3 (8.5): the answer read aloud on the device, the emergency guidance first when there is one */}
+          <div><ReadResult lang={lang} text={answerSpeech(card, lang)} testId="wd-speak" /></div>
           <div className="grid gap-1">
             <Hint className="!mt-0" testId="wd-foot">{card.foot_line}</Hint>
             <Hint className="!mt-0" testId="wd-review-note">{card.review_note}</Hint>

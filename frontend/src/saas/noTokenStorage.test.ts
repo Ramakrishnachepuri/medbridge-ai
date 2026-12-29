@@ -75,7 +75,7 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(src).not.toMatch(/token|csrf|refresh|bearer|password|access/i);
   });
 
-  it("shell/prefs.ts: localStorage only, for the keys mb.lang and mb.country only, with checked values", () => {
+  it("shell/prefs.ts: localStorage only, for the keys mb.lang, mb.country and mb.textsize only, with checked values", () => {
     const src = code(readFileSync(PREFS, "utf8"));
     expect(src).not.toMatch(/\b(sessionStorage|indexedDB|IDBFactory|document\.cookie|caches)\b/);
     expect(src.match(/localStorage\.\w+\([^)]*\)/g)).toEqual([
@@ -86,8 +86,12 @@ describe("no auth token in browser storage (DEC-7)", () => {
     ]);
     expect(src).toMatch(/export const LANG_KEY = "mb\.lang";/);
     expect(src).toMatch(/export const COUNTRY_KEY = "mb\.country";/);
-    // read() and write() are only ever called with those two keys, and a value is stored only after its check
-    expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY)$/.test(c))).toEqual([]);
+    expect(src).toMatch(/export const TEXT_KEY = "mb\.textsize";/); // P5.3: the large-text choice
+    // read() and write() are only ever called with those three keys, and a value is stored only after its check
+    expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY|TEXT_KEY)$/.test(c))).toEqual([]);
+    // P5.3: the large-text key holds only the fixed word "large" (or nothing), never a value from outside
+    expect(src).toMatch(/write\(TEXT_KEY, on \? "large" : null\);/);
+    expect(src).toMatch(/read\(TEXT_KEY, \(v\) => v === "large"\)/);
     expect(src).toMatch(/if \(isLang\(l\)\) write\(LANG_KEY, l\);/);
     expect(src).toMatch(/write\(COUNTRY_KEY, c !== null && isCountryChoice\(c\) \? c : null\);/);
     expect(src).not.toMatch(/token|csrf|refresh|bearer|session/i);

@@ -64,7 +64,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     expect((await keys()).filter((k) => !before.includes(k))).toEqual(["mb.lang"]);
     expect(await page.evaluate(() => localStorage.getItem("mb.lang"))).toBe("te");
     await expect(page.getByTestId("pa-lang-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
-    await expect(page.getByTestId("pa-quick-book")).toHaveText("డాక్టర్‌ను బుక్ చేయండి"); // M10 O1 Home tile
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("అపాయింట్‌మెంట్ బుక్ చేయండి"); // M10 O1 Home tile, P5.3 module label
     await openTab(page, "records");
     await expect(page.getByTestId("pa-lang")).toHaveValue("te");
     await page.getByTestId("demo-ws-family").click();
@@ -74,7 +74,7 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await page.getByTestId("demo-ws-patient").click();
     await expect(page.getByTestId("ws-patient")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("pa-lang")).toHaveValue("hi");
-    await expect(page.getByTestId("pa-quick-book")).toHaveText("डॉक्टर बुक करें");
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("अपॉइंटमेंट बुक करें"); // P5.3 module label
   });
 
   test("the disclaimer and the emergency line are in the footer of every patient and family page", async ({ page }) => {
@@ -218,10 +218,10 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     }
   });
 
-  // M10 O1: Home is six tiles and three short rows; the trends moved to Records > Results over time
+  // M10 O1, P5.3: Home is the served modules and three short rows; the trends moved to Records > Results over time
   test("Results over time after a second report; the Upload tile opens the upload screen; Recent reports on Home", async ({ page }) => {
     await patient(page);
-    await expect(page.getByTestId("pa-quick-report")).toHaveText("Upload report");
+    await expect(page.getByTestId("pa-quick-report")).toHaveText("Upload Medical Report"); // P5.3 module label
     await page.getByTestId("pa-quick-report").click();
     await expect(page.getByTestId("ws-nav-records")).toHaveAttribute("aria-current", "page");
     await expect(page.getByTestId("rep-upload")).toBeVisible();

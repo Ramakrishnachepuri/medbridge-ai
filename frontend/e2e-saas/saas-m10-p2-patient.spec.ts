@@ -1,6 +1,6 @@
 // M10 Phase 2b: the redesigned patient workspace against the approved mockups and owner decisions, at
 // 390x844, 820x1180 and 1440x900 (desktop Chromium) and on every other project's own screen: five menu
-// items (O8), Home with six tiles and three short rows (O1), Records with six rows that are each their
+// items (O8), Home with the P5.3 modules (four in the demo, owner's order) and three short rows (O1), Records with six rows that are each their
 // own screen (O5), Profile with its rows and Family and sharing and Privacy as pages, Ask with the
 // language chips and the medical safety lines kept (O10), Telugu and Hindi on Home and booking, no
 // photos (initials only, O6), no AI-written notice in navigation, and every result on screen.
@@ -22,12 +22,16 @@ async function start(page: Page) {
 }
 
 eachSize(() => {
-  test("O8 and O1: five menu items; Home is six tiles and three short rows, all on the first screen", async ({ page }) => {
+  test("O8, O1 and P5.3: five menu items; Home is the four always modules in the owner's order and three short rows, all on the first screen", async ({ page }) => {
     await start(page);
     await expect.poll(() => navLabels(page)).toEqual(["Home", "Visits", "Ask MedBridge", "My health records", "Profile"]);
     await expect(page.getByTestId("page-title")).toHaveText(/^Good (morning|afternoon|evening), Asha$/);
-    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(6);
-    for (const id of ["pa-quick-book", "pa-quick-report", "pa-tile-ask", "pa-quick-medicines", "pa-tile-records", "pa-quick-share"]) await expectInView(page.getByTestId(id));
+    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(4);
+    await expect.poll(() => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("data-testid")))).toEqual(["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]); // P5.3 (8.1): the four always modules in the owner's order; no Ask or My family tile
+    for (const id of ["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]) await expectInView(page.getByTestId(id));
+    await expect(page.getByTestId("pa-tile-ask")).toHaveCount(0);
+    await expect(page.getByTestId("pa-quick-share")).toHaveCount(0);
+    await expectInView(page.getByTestId("pa-large-text"));
     await expect(page.getByTestId("pa-next-row")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-recent-head")).toContainText("Recent reports");
     await expect(page.getByTestId("pa-meds-today-head")).toContainText("Medicines today");
@@ -75,9 +79,9 @@ eachSize(() => {
     await page.getByTestId("pa-ask-lang-te").click();
     await expect(page.getByTestId("page-title")).toHaveText("MedBridge ని అడగండి");
     await openTab(page, "home");
-    await expect(page.getByTestId("pa-quick-book")).toHaveText("డాక్టర్‌ను బుక్ చేయండి");
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("అపాయింట్‌మెంట్ బుక్ చేయండి"); // P5.3 module label
     await page.getByTestId("pa-lang").selectOption("hi");
-    await expect(page.getByTestId("pa-quick-book")).toHaveText("डॉक्टर बुक करें");
+    await expect(page.getByTestId("pa-quick-book")).toHaveText("अपॉइंटमेंट बुक करें"); // P5.3 module label
     await page.getByTestId("pa-quick-book").click();
     await page.getByTestId("pa-doctor-times").last().click();
     await page.getByTestId("pa-slot").first().click();

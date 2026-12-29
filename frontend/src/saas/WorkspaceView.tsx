@@ -15,6 +15,7 @@ import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/Do
 import { PatientCare } from "./clinical/PatientCare";
 import { RecordsView } from "./patient/PatientWorkspace";
 import { FamilyPeople, FamilyProfile, FamilyUpdates, FamilyVisits } from "./family/FamilyWorkspace";
+import { LargeTextRoot } from "./shell/largeText";
 import { ft } from "./family/famText";
 import { PatientApp } from "./patient/v2/PatientApp";
 import { RestoreCtx } from "./patient/restoreParts";
@@ -547,6 +548,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && shellWs === "family" && ptOn && client.patient ? (
         <>
           {/* M10 Phase 2b: the redesigned family screens (family/FamilyWorkspace.tsx, mockups f-*) */}
+          <LargeTextRoot />
           {show("people") ? (
             <FamilyPeople
               key={navKey}
