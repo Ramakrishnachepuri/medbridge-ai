@@ -22,6 +22,7 @@ import { SharingTab } from "./Sharing";
 import { vt } from "./text";
 import { Screen } from "./ui";
 import { VisitsTab } from "./Visits";
+import { WhichDoctorScreen } from "../whichDoctor/WhichDoctor";
 
 export interface PatientAppProps {
   client: SaasClient;
@@ -74,6 +75,7 @@ export function PatientApp(p: PatientAppProps) {
   const body = (() => {
     switch (p.tab) {
       case "home":
+        if (p.sub === "which-doctor") return <WhichDoctorScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onBack={() => p.go("home")} />;
         return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} />;
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
