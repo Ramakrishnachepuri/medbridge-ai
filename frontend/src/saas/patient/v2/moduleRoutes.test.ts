@@ -79,7 +79,10 @@ describe("P5.4 Home hooks", () => {
     expect(q("rec-folder-all")!.getAttribute("aria-pressed")).toBe("false");
     expect(q("rec-folder-printed_prescriptions")!.getAttribute("aria-pressed")).toBe("false");
     const input = q("rec-camera-input") as HTMLInputElement; // the camera photo, as Scan Medicine is used
-    const file = new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])], "tablet strip.jpg", { type: "image/jpeg" });
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const file = new File([jpeg], "tablet strip.jpg", { type: "image/jpeg" });
+    // jsdom 25 File has no arrayBuffer(); a browser File does, and the library reads the photo through it
+    if (typeof file.arrayBuffer !== "function") Object.defineProperty(file, "arrayBuffer", { value: async () => jpeg.slice().buffer });
     await act(async () => {
       Object.defineProperty(input, "files", { value: [file], configurable: true });
       input.dispatchEvent(new Event("change", { bubbles: true }));
