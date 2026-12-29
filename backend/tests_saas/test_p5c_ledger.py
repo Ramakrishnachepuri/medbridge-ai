@@ -81,7 +81,7 @@ def test_out_of_credits_the_answer_says_so_and_names_what_never_needs_credits(cr
     assert owner.execute("SELECT count(*) FROM mb.credit_journal WHERE kind = 'usage'").fetchone()[0] == 0
 
 
-def test_spending_takes_the_lot_that_expires_first_and_expired_lots_move_to_expiry(credits_on, fake_ask, login, owner):  # noqa: F811
+def test_spending_takes_the_lot_that_expires_first_and_expired_lots_move_to_expiry(credits_on, fake_ask, login, owner, dba):  # noqa: F811
     asha = login("asha")
     balance(asha)
     owner.execute("RESET ROLE")
@@ -91,10 +91,12 @@ def test_spending_takes_the_lot_that_expires_first_and_expired_lots_move_to_expi
         owner.execute("SELECT source, remaining FROM mb.credit_lots l JOIN mb.credit_accounts a ON a.id = l.account_id WHERE a.owner_user_id = %s", (U["asha"],)).fetchall()
     )
     assert left == {"allowance": 29, "registration": 50}
-    # the allowance lot's time passes (set-up as the owner, triggers off for this one change)
-    owner.execute("ALTER TABLE mb.credit_lots DISABLE TRIGGER credit_lots_guard")
-    owner.execute("UPDATE mb.credit_lots SET expires_at = now() - interval '1 minute' WHERE source = 'allowance'")
-    owner.execute("ALTER TABLE mb.credit_lots ENABLE TRIGGER credit_lots_guard")
+    # the allowance lot's time passes (set-up: the table owner turns the guard off for this one change)
+    dba.execute("ALTER TABLE mb.credit_lots DISABLE TRIGGER credit_lots_guard")
+    try:
+        owner.execute("UPDATE mb.credit_lots SET expires_at = now() - interval '1 minute' WHERE source = 'allowance'")
+    finally:
+        dba.execute("ALTER TABLE mb.credit_lots ENABLE TRIGGER credit_lots_guard")
     b = balance(asha)
     assert b["balance"] == 50  # 29 expired; this month's allowance is not posted twice
     exp = owner.execute("SELECT count(*) FROM mb.credit_journal WHERE kind = 'expiry'").fetchone()[0]
