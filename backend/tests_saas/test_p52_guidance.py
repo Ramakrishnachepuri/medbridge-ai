@@ -20,7 +20,7 @@ from medbridge.medical.pipeline import analyze_pages
 from medbridge.saas import doc_analyses
 from medbridge.saas.db import DbContext
 
-from .conftest import P, T, U, Session
+from .conftest import P, Session, T, U
 
 ROOT = Path(__file__).resolve().parents[2]
 CANARY = "PLUM-canary-4471"
