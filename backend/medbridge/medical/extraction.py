@@ -30,8 +30,8 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
-from ..reports.units import standard_unit
 from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, normalise_text, parse_line, parse_range
+from ..reports.units import standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
 
@@ -145,6 +145,8 @@ KNOWN_UNITS = {
         "L/s",
     )
 }
+
+
 def known_unit(unit: str) -> bool:
     """A unit the readers accept: the fixed list above or any standard clinical unit (reports.units)."""
     return bool(unit) and (norm_unit(unit) in KNOWN_UNITS or standard_unit(unit))
@@ -316,7 +318,6 @@ def _token_clean(line: str, span: tuple[int, int]) -> bool:
 def _unit_ok(test, unit: str) -> bool:
     if not unit:
         return True
-    nu = norm_unit(unit)
     return known_unit(unit) or (test is not None and unit_known(test, unit))
 
 
