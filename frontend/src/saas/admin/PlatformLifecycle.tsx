@@ -242,7 +242,12 @@ export function ReasonDialog({ title, text, danger, busy, err, lang, onConfirm, 
           e.preventDefault();
           if (busy) return;
           const r = reason.trim();
-          if (r.length < 5 || r.length > 200) return setBad(true);
+          if (r.length < 5 || r.length > 200) {
+            // the field to fix gets the focus back, with its message read out (role alert)
+            setBad(true);
+            field.current?.focus();
+            return;
+          }
           setBad(false);
           onConfirm(r);
         }}

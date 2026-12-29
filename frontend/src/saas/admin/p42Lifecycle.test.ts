@@ -216,6 +216,7 @@ describe("P4.2 row panel and reason dialog", () => {
     await typeIn("p42-accounts-dialog-reason", "abc");
     await submit("p42-accounts-dialog");
     expect(q("p42-accounts-dialog-short")).not.toBeNull();
+    expect(document.activeElement).toBe(q("p42-accounts-dialog-reason"));
     expect(lifecycle).not.toHaveBeenCalled();
     await typeIn("p42-accounts-dialog-reason", "  synthetic test account  ");
     await submit("p42-accounts-dialog");
