@@ -24,6 +24,8 @@ import { Screen } from "./ui";
 import { VisitsTab } from "./Visits";
 import type { MessagingApi } from "../../messaging/api";
 import { PatientMessages } from "../../messaging/PatientMessages";
+import type { CreditsApi } from "../../credits/api";
+import { MyCredits } from "../../credits/MyCredits";
 
 export interface PatientAppProps {
   client: SaasClient;
@@ -46,6 +48,8 @@ export interface PatientAppProps {
   onSignOut?: () => void;
   /** Message a Doctor: present only when the server has messaging on (workspace features). */
   messaging?: MessagingApi;
+  /** P5.C: My credits and plan, present only when the server has credits on (GET /auth/options). */
+  credits?: CreditsApi;
 }
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -78,7 +82,7 @@ export function PatientApp(p: PatientAppProps) {
   const body = (() => {
     switch (p.tab) {
       case "home":
-        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} messaging={Boolean(p.messaging)} />;
+        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} messaging={Boolean(p.messaging)} credits={Boolean(p.credits)} />;
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
       case "records":
@@ -98,6 +102,8 @@ export function PatientApp(p: PatientAppProps) {
         // "Saved" line, so it was on screen only while the list reloaded (about 40 ms once sign-in and requests got
         // faster). The tab takes pid as a prop and shows every person, so nothing in it depends on a remount.
         return p.people ? <ProfileTab key={`account:${p.navKey}`} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
+      case "credits":
+        return p.credits ? <MyCredits key={k} api={p.credits} lang={p.lang} onBack={() => p.go("home")} /> : null;
       case "messages":
         return p.messaging ? <PatientMessages key={k} api={p.messaging} pid={p.pid} lang={p.lang} onNav={p.go} /> : null;
       case "sharing":

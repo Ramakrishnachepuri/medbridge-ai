@@ -20,6 +20,7 @@ import { HelpTip, Steps } from "../shell/parts";
 import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
+import { PricingAdmin } from "../credits/PricingAdmin";
 import {
   type AdminApi,
   type Analytics,
@@ -2106,7 +2107,13 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
     case "breakglass":
       return <EmergencyAccessView api={api} t={tenant} lang={lang} />;
     case "flags":
-      return <FlagsView api={api} t={tenant} lang={lang} />;
+      return (
+        <>
+          <FlagsView api={api} t={tenant} lang={lang} />
+          {/* P5.C: credits and pricing (platform admins on the HTTP API, only while the server has credits on) */}
+          {platform && !api.offline && api.pricing ? <PricingAdmin api={api.pricing} t={tenant} lang={lang} stepApi={api} /> : null}
+        </>
+      );
     case "organisations":
       return <OrganisationsView api={api} t={tenant} lang={lang} />;
     default:

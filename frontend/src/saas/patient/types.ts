@@ -357,5 +357,5 @@ export const SHARE_SCOPES = ["view_summary", "view_reports", "view_medicines", "
 
 /** M7: six patient tabs. Consents and access history live on Privacy; Health Passport and My Care
  * Journey live inside My health records (nothing was removed, see m7/FEATURE-INVENTORY.md). */
-export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy" | "account" | "messages";
+export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy" | "account" | "messages" | "credits";
 export const PATIENT_TABS: PatientTab[] = ["home", "bookings", "records", "ask", "sharing", "privacy"];

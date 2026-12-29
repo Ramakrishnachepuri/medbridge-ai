@@ -1,3 +1,4 @@
+import type { PricingApi } from "../credits/api";
 import type { StepUpEmailApi } from "../clinical/types";
 import type { ApplicationsApi } from "./Applications";
 import type { AccountInvitesApi } from "./AccountInvites";
@@ -348,6 +349,8 @@ export interface AdminApi {
   /** M10 final, access track: the platform admin's account invitations (POST /admin/registration-invites). */
   accountInvites?: AccountInvitesApi;
   applications?: ApplicationsApi;
+  /** P5.C: the Platform Admin pricing routes; `available()` asks GET /auth/options (credits on). */
+  pricing?: PricingApi;
   stepUpHint(): string | null;
   stepUp(code: string): Promise<void>;
   /** Pilot email code sign-in: confirm a step-up with a code emailed to the account. */
