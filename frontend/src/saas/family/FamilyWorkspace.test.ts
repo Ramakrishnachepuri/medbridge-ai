@@ -6,6 +6,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PatientApi, Person } from "../patient/types";
+import type { MessagingApi } from "../messaging/api";
 import { FamilyPeople, FamilyProfile, FamilyVisits } from "./FamilyWorkspace";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,6 +74,60 @@ describe("family People and a person", () => {
     expect(byId("fam-medicines-locked")!.tagName).not.toBe("BUTTON"); // a locked row is not a dead button
     expect(host.textContent).not.toMatch(/Delete/i);
     expect(api.records).toHaveBeenCalledTimes(1);
+  });
+
+  it("Message a Doctor: no messages row while messaging is off; locked without message_doctors; with it, the person's conversations and doctors", async () => {
+    const msg = {
+      threads: vi.fn(async () => ({ items: [], unread: 0 })),
+      doctors: vi.fn(async () => ({ items: [{ id: "d1", display_name: "Dr Kiran (synthetic)", specialties: [], languages: ["en"], organisation: "Synthetic Solo Practice", reply_days: 2, label: "synthetic_verified", cities: [] }], free: true })),
+      open: vi.fn(async () => ({ id: "t1" })),
+    };
+    const messaging = msg as unknown as MessagingApi;
+    // messaging off (no client): no row, nothing asked
+    act(() => root.render(createElement(FamilyPeople, { api: fakeApi([asha]), lang: "en", name: "Meena", onSubpage: () => undefined })));
+    await flush();
+    await act(async () => byId("fam-open")!.click());
+    await flush();
+    expect(byId("fam-view-messages")).toBeNull();
+    expect(byId("fam-messages-locked")).toBeNull();
+    act(() => root.unmount());
+    // messaging on, scope not given: a locked row that says why, nothing asked
+    root = createRoot(host);
+    act(() => root.render(createElement(FamilyPeople, { api: fakeApi([asha]), lang: "en", name: "Meena", onSubpage: () => undefined, messaging })));
+    await flush();
+    await act(async () => byId("fam-open")!.click());
+    await flush();
+    expect(byId("fam-messages-locked")!.textContent).toContain("Asha has not allowed this");
+    expect(byId("fam-view-messages")).toBeNull();
+    expect(msg.threads).not.toHaveBeenCalled();
+    act(() => root.unmount());
+    // messaging on with message_doctors: the row opens the person's Messages, back returns to the rows
+    root = createRoot(host);
+    const asha2: Person = { ...asha, scopes: [...asha.scopes, "message_doctors"] };
+    act(() => root.render(createElement(FamilyPeople, { api: fakeApi([asha2]), lang: "en", name: "Meena", onSubpage: () => undefined, messaging })));
+    await flush();
+    await act(async () => byId("fam-open")!.click());
+    await flush();
+    expect(byId("fam-view-messages")!.textContent).toContain("Message doctors for Asha");
+    await act(async () => byId("fam-view-messages")!.click());
+    await flush();
+    expect(byId("msg-patient")).not.toBeNull();
+    expect(msg.threads).toHaveBeenCalledWith("p-asha");
+    expect(byId("msg-not-emergency")).not.toBeNull();
+    await act(async () => byId("msg-write")!.click());
+    await flush();
+    expect(msg.open).toHaveBeenCalledWith("p-asha", "d1");
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(FamilyPeople, { api: fakeApi([asha2]), lang: "en", name: "Meena", onSubpage: () => undefined, messaging })));
+    await flush();
+    await act(async () => byId("fam-open")!.click());
+    await flush();
+    await act(async () => byId("fam-view-messages")!.click());
+    await flush();
+    await act(async () => byId("pa-back")!.click());
+    await flush();
+    expect(byId("fam-rows")).not.toBeNull();
   });
 
   it("Stop helping asks in a sheet; Keep helping keeps the link; Yes stops it", async () => {

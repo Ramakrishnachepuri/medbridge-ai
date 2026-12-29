@@ -29,6 +29,8 @@ import { useLibraryServed } from "../records/served";
 import { RecordsLibrary } from "../records/Library";
 import { canOf } from "../records/logic";
 import { rt } from "../records/text";
+import type { MessagingApi } from "../messaging/api";
+import { PatientMessages } from "../messaging/PatientMessages";
 
 const SUB_TITLE = "fam-sub-title"; // the subpage heading (the shell's page heading is hidden while a person is open)
 const whoOf = (p: Person, lang: Lang) => p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"));
@@ -49,10 +51,10 @@ function LockedRow({ title, why, testId }: { title: string; why: string; testId:
   return <Row title={title} sub={why} icon="lock" dim testId={testId} end={null} />;
 }
 
-type Part = "rows" | "records" | "care" | "book" | "library";
+type Part = "rows" | "records" | "care" | "book" | "library" | "messages";
 
 // ---------------------------------------------------------------- People (f-home) and a person (f-person)
-export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: PatientApi; lang: Lang; name: string; care?: (p: Person) => React.ReactNode; onSubpage: (open: boolean) => void }) {
+export function FamilyPeople({ api, lang, name, care, onSubpage, messaging }: { api: PatientApi; lang: Lang; name: string; care?: (p: Person) => React.ReactNode; onSubpage: (open: boolean) => void; messaging?: MessagingApi }) {
   const [people, err, reload] = useLoad<Person[]>(() => api.people(), [api]);
   const { run, banner } = useAction(reload);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: Patien
         onPerson={(id) => go(id)}
         onBack={() => go(null)}
         care={care?.(person)}
+        messaging={messaging}
         onLeave={() => (go(null), void run(() => api.revokeLink(person.id), pt(lang, "stoppedHelping")))}
       />
     );
@@ -133,7 +136,7 @@ export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: Patien
   );
 }
 
-function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care, onLeave }: { api: PatientApi; p: Person; lang: Lang; part: Part; people: Person[]; onPart: (x: Part) => void; onPerson: (id: string) => void; onBack: () => void; care?: React.ReactNode; onLeave: () => void }) {
+function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care, onLeave, messaging }: { api: PatientApi; p: Person; lang: Lang; part: Part; people: Person[]; onPart: (x: Part) => void; onPerson: (id: string) => void; onBack: () => void; care?: React.ReactNode; onLeave: () => void; messaging?: MessagingApi }) {
   const has = (s: string) => p.scopes.includes(s);
   const who = whoOf(p, lang);
   const [switching, setSwitching] = useState(false);
@@ -145,6 +148,18 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
   // P5.L: the person's library when they share their reports (view_reports) and the server serves it; editing
   // needs manage_records; sharing with a doctor and deleting for good stay with the person (canOf).
   const library = useLibraryServed(api, p.patient_id, has("view_reports"));
+  // Message a Doctor (0062): with messaging on (the server says so) a family member writes to the person's doctors
+  // only when the person allows it (scope message_doctors; the server checks it too). Sharing files stays with
+  // the person (the server answers can_share false for a family member). Its own heading and back to the rows.
+  if (part === "messages" && messaging && has("message_doctors")) {
+    return (
+      <div className="grid gap-3" data-testid="fam-person">
+        <div className={`grid gap-3 ${REVEAL_MARGIN}`} data-testid="fam-view" data-view="messages">
+          <PatientMessages api={messaging} pid={p.patient_id} lang={lang} onBack={() => onPart("rows")} onNav={(t) => onPart(t === "bookings" && has("book_appointments") ? "book" : "rows")} />
+        </div>
+      </div>
+    );
+  }
   if (part !== "rows") {
     const title = part === "records" ? ft(lang, "theirReports", { who }) : part === "book" ? ft(lang, "bookFor", { who }) : part === "library" ? rt(lang, "title") : ft(lang, "carePlan");
     return (
@@ -181,6 +196,7 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
         ) : <LockedRow title={ft(lang, "visits")} why={ft(lang, "notShared", { who })} testId="fam-visits-not-shared" />}
         {has("manage_records") ? <Row icon="upload" title={ft(lang, "addReportFor", { who })} onClick={() => onPart("records")} testId="fam-add-report" /> : <LockedRow title={ft(lang, "addReportFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-add-locked" />}
         {has("book_appointments") ? <Row icon="calendar" title={ft(lang, "bookFor", { who })} onClick={() => onPart("book")} testId="fam-view-book" /> : <LockedRow title={ft(lang, "bookFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-book-locked" />}
+        {messaging ? (has("message_doctors") ? <Row icon="mail" title={ft(lang, "messageFor", { who })} onClick={() => onPart("messages")} testId="fam-view-messages" /> : <LockedRow title={ft(lang, "messageFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-messages-locked" />) : null}
         {care ? <Row icon="note" title={ft(lang, "carePlan")} sub={ft(lang, "carePlanSub", { who })} onClick={() => onPart("care")} testId="fam-view-care" /> : null}
       </Rows>
       <section className="mt-3 grid gap-2" data-testid="fam-your-access">

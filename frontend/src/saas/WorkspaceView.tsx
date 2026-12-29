@@ -18,6 +18,8 @@ import { FamilyPeople, FamilyProfile, FamilyUpdates, FamilyVisits } from "./fami
 import { LargeTextRoot } from "./shell/largeText";
 import { ft } from "./family/famText";
 import { PatientApp } from "./patient/v2/PatientApp";
+import { messagingFor } from "./messaging/api";
+import { DoctorMessages } from "./messaging/DoctorMessages";
 import { RestoreCtx } from "./patient/restoreParts";
 import { rt, v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
@@ -280,6 +282,9 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   // The tabs depend on which parts this server offers (probed below); nothing is drawn until then, so
   // the navigation never flashes a shorter list first.
   const [probed, setProbed] = useState(false);
+  // Message a Doctor (0062): a client only when this server says messaging is on (no request otherwise)
+  const msgOn = Boolean(home?.features?.includes("messaging"));
+  const msgApi = useMemo(() => (msgOn && tenant ? messagingFor(client, tenant) : undefined), [msgOn, client, tenant]);
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -426,7 +431,10 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
 
       {/* ---------------- doctor ---------------- */}
       {home && probed && shellWs === "doctor" && clinOn && client.clinical ? (
+        <>
+        {msgApi && tab === "today" ? <DoctorMessages api={msgApi} lang={lang} /> : null}
         <DoctorWorkspace key={tenant} api={client.clinical} tenant={tenant} lang={lang} tab={tab as DoctorTab} setTab={(t) => go(t)} doctorName={me.display_name} emptyFor={empty} onChart={setDrChart} />
+        </>
       ) : null}
       {home && probed && shellWs === "doctor" && clinOn === false ? (
         <>
@@ -491,6 +499,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
             onRights={(msg) => (setRightsNotice(msg), setPidSel(null), void load())}
             onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())}
             onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
+            messaging={msgApi}
           />
         </>
       ) : null}
@@ -556,6 +565,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               lang={lang}
               name={me.display_name}
               onSubpage={setFamSub}
+              messaging={msgApi}
               care={client.clinical ? (p) => <PatientCare api={client.clinical!} tenant={tenant} pid={p.patient_id} name={p.name ?? p.relationship} view="care" lang={lang} family /> : undefined}
             />
           ) : null}

@@ -19,7 +19,7 @@ type S = { id: "main"; flash?: string } | { id: "person"; link: FamilyLink } | {
 const known = (s: string) => Object.prototype.hasOwnProperty.call(SCOPE_T3, s);
 const scopesText = (lang: Lang, sc: string[]) => sc.map((s) => (known(s) ? scopeText(lang, s) : pt(lang, "somethingShared"))).join(", ");
 
-export function SharingTab({ api, pid, lang, onBack, focus }: { api: PatientApi; pid: string; lang: Lang; onBack: () => void; focus?: string }) {
+export function SharingTab({ api, pid, lang, onBack, focus, messaging = false }: { api: PatientApi; pid: string; lang: Lang; onBack: () => void; focus?: string; messaging?: boolean }) {
   const nav = useStack<S>([{ id: "main" }]);
   const [links, lErr, reloadL] = useLoad<FamilyLink[]>(() => api.familyLinks(pid), [api, pid]);
   const [grants, gErr, reloadG] = useLoad<Grant[]>(() => api.grants(pid), [api, pid]);
@@ -29,7 +29,7 @@ export function SharingTab({ api, pid, lang, onBack, focus }: { api: PatientApi;
     const l = links?.find((x) => x.id === s.link.id) ?? s.link;
     return <Person api={api} lang={lang} l={l} onBack={nav.back} onSaved={reload} onRemoved={(name) => (reload(), nav.reset([{ id: "main", flash: pt(lang, "removed") + (name ? "" : "") }]))} />;
   }
-  if (s.id === "invite") return <Invite api={api} pid={pid} lang={lang} onBack={nav.back} onSent={(msg) => (reload(), nav.reset([{ id: "main", flash: msg }]))} />;
+  if (s.id === "invite") return <Invite api={api} pid={pid} lang={lang} onBack={nav.back} onSent={(msg) => (reload(), nav.reset([{ id: "main", flash: msg }]))} messaging={messaging} />;
   const shown = links?.filter((l) => l.status !== "revoked") ?? null;
   return (
     <Screen title={vt(lang, "famTitle")} onBack={onBack} lang={lang} testId="pa-sharing" tab="sharing">
@@ -178,7 +178,9 @@ function Person({ api, lang, l, onBack, onSaved, onRemoved }: { api: PatientApi;
   );
 }
 
-function Invite({ api, pid, lang, onBack, onSent }: { api: PatientApi; pid: string; lang: Lang; onBack: () => void; onSent: (msg: string) => void }) {
+function Invite({ api, pid, lang, onBack, onSent, messaging = false }: { api: PatientApi; pid: string; lang: Lang; onBack: () => void; onSent: (msg: string) => void; messaging?: boolean }) {
+  // Message a Doctor (0062): "Message doctors" is offered only when this server has messaging on
+  const scopes: readonly string[] = messaging ? [...SHARE_SCOPES, "message_doctors"] : SHARE_SCOPES;
   const [email, setEmail] = useState("");
   const [rel, setRel] = useState("");
   const [sc, setSc] = useState<string[]>([]); // M10 acceptance: optional sharing starts unchosen
@@ -213,7 +215,7 @@ function Invite({ api, pid, lang, onBack, onSent }: { api: PatientApi; pid: stri
         <Checkbox checked={nri} onChange={setNri} sub={vt(lang, "livesAbroadSub")} testId="inv-nri">{vt(lang, "livesAbroad")}</Checkbox>
         <H2>{vt(lang, "whatTheyCanSee")}</H2>
         <div className="flex flex-wrap gap-2" role="group" aria-label={vt(lang, "whatTheyCanSee")} data-testid="inv-scopes" data-invalid={tried && errs.scopes ? "true" : undefined}>
-          {SHARE_SCOPES.map((s) => <Chip key={s} on={sc.includes(s)} onClick={() => setSc(sc.includes(s) ? sc.filter((x) => x !== s) : [...sc, s])} testId={`scope-${s}`}>{scopeText(lang, s)}</Chip>)}
+          {scopes.map((s) => <Chip key={s} on={sc.includes(s)} onClick={() => setSc(sc.includes(s) ? sc.filter((x) => x !== s) : [...sc, s])} testId={`scope-${s}`}>{scopeText(lang, s)}</Chip>)}
         </div>
         {tried && errs.scopes ? <p className="mb-0 mt-1.5 text-[14px] font-semibold text-[#800020]" role="alert" data-testid="inv-scopes-error">{vt(lang, "errScopes")}</p> : null}
         <div className={`mt-4 rounded-[12px] px-2 ${tried && errs.agree ? "bg-[#fbeaea] ring-1 ring-[#800020]" : "bg-[#faf3f5]"}`} data-invalid={tried && errs.agree ? "true" : undefined}>

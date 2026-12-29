@@ -242,6 +242,11 @@ services:
       # P5.L My Health Records library: pinned off here (dashboard, Save only, never a Blueprint sync).
       - key: SAAS_FLAG_RECORDS_LIBRARY
         value: "off"
+      # Message a Doctor: pinned off here (dashboard, Save only, never a Blueprint sync).
+      - key: SAAS_FLAG_MESSAGING
+        value: "off"
+      - key: SAAS_FLAG_MESSAGING_EMAIL
+        value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

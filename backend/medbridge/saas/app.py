@@ -40,6 +40,7 @@ FAMILY_SCOPES = {
     "join_consult",
     "receive_notifications",
     "ask_ai_on_behalf",
+    "message_doctors",  # Message a Doctor 0062: a family member writes to the person's doctors only with this
 }
 CONSENT_PURPOSES = {"health_record_storage", "family_sharing", "telemedicine_consult"}
 NOTICE_VERSION = "2026-12-m1"  # English notices (unchanged); other languages: see notice_version()
@@ -686,6 +687,8 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 out["appointments"] = cur.fetchall()
                 cur.execute("SELECT count(*) AS n FROM memberships WHERE tenant_id = %s", (c.tenant_id,))
                 out["member_count"] = cur.fetchone()["n"]
+            if flags.messaging and ws in ("patient", "doctor"):
+                out["features"] = ["messaging"]  # Message a Doctor (0062): the web app shows its screens only then
             audit(cur, c, f"workspace.{ws}.open", "workspace", ws)
             return out
 
@@ -1082,6 +1085,14 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import records
 
     records.register(app, records.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity))
+
+    # ---------------- Message a Doctor (flag, off by default; migration 0062) ----------------
+    from . import messaging
+
+    messaging.register(
+        app,
+        messaging.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity, mailer=mailer, env_for=patient_helpers.booking_env),
+    )
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

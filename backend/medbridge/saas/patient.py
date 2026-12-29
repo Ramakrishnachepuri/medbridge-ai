@@ -457,6 +457,30 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.sched.rebooked(c, aid, r)
         return r
 
+    @app.post("/api/v2/patient/appointments/{aid}/reschedule")
+    def reschedule(aid: str, body: BookIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        """Message a Doctor milestone (0062): move a confirmed future visit to another open time of the same doctor.
+        pt_reschedule checks the rules and calls pt_rebook (cancel and book in one transaction; the key replays)."""
+        aid = _uuid(aid)
+        p = {
+            "slot_id": body.slot_id,
+            "idempotency_key": key_of(idempotency_key),
+            "consent": body.consent,
+            "language": _lang(body.language),
+            "share_reports": body.share_reports,
+            "share_medicines": body.share_medicines,
+        }
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT patient_id::text FROM appointments WHERE id = %s", (aid,))
+            row = cur.fetchone()
+            blob = reason_blob(row["patient_id"], body.reason) if row else None
+            if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
+                raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
+            r = run(cur, c, "appointment.reschedule", "pt_reschedule(%s, %s, %s::jsonb, %s)", (env_for(c.p.email), aid, json.dumps(p), blob))
+        if h.sched and not r.get("replayed"):
+            h.sched.rebooked(c, aid, r)
+        return r
+
     # ---------------- Ask MedBridge (privacy guard first) ----------------
     def ask_country(cur, choice: str | None = None) -> str | None:
         """The asker's confirmed country for emergency numbers: the one they confirmed on the Ask screen

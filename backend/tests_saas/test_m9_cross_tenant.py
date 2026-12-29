@@ -46,7 +46,9 @@ NO_API_ACCESS = {
     "admin_account_deletions",
     "record_folders",
     "document_blobs",
-}  # M13 0054/0055, M15 0056, P4.2 0058, P4.3 0059, P5.L 0060: reached only through definer functions
+    "message_threads",
+    "messages",
+}  # M13 0054/0055, M15 0056, P4.2 0058, P4.3 0059, P5.L 0060, Message a Doctor 0062: reached only through definer functions
 OTHER_CLINICS = [T["solo"], T["org"], T["orgclinic"]]
 
 

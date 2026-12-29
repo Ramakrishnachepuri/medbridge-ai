@@ -150,6 +150,17 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   stays device_only until the owner approves the deployment), else start-up fails.
     SAAS_RECORDS_UPLOADS_PER_HOUR files one account may add in an hour (default 60, 1 to 1000)
 
+    Message a Doctor (owner approval 2026-12-28 19:37 CST, D41; messaging.py, migration 0062):
+    SAAS_FLAG_MESSAGING           off | on          patients message verified doctors who take messages; doctors
+                                  reply from an inbox. Off: every messaging route answers 404.
+    SAAS_FLAG_MESSAGING_EMAIL     off | on          one email copy with fixed neutral words for a new message (never
+                                  content or medical information), at most one per conversation and side an hour
+    SAAS_MESSAGING_PER_DAY        messages one person may send in a day (default 20, 1 to 500)
+    SAAS_MESSAGING_DOCTOR_PER_DAY messages one doctor may send in a day (default 200, 1 to 2000)
+    SAAS_MESSAGING_THREADS_PER_DAY new conversations one person may start in a day (default 5, 1 to 100)
+    SAAS_MESSAGING_PRICE_CENTS    the paid-messaging hook; 0 in the pilot (D41). Any other value needs paid
+                                  activation and start-up refuses it while the messaging flag is on.
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
@@ -264,6 +275,12 @@ class Flags:
     email_monthly_guard: int = 2700
     records_library: bool = False  # P5.L SAAS_FLAG_RECORDS_LIBRARY (off by default)
     records_uploads_per_hour: int = 60
+    messaging: bool = False  # Message a Doctor SAAS_FLAG_MESSAGING (off by default)
+    messaging_email: bool = False
+    messaging_per_day: int = 20
+    messaging_doctor_per_day: int = 200
+    messaging_threads_per_day: int = 5
+    messaging_price_cents: int = 0
 
     @property
     def platform_admin_locked(self) -> bool:
@@ -750,5 +767,11 @@ def load(env: str) -> Flags:
         connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
         records_library=_bool("SAAS_FLAG_RECORDS_LIBRARY"),
         records_uploads_per_hour=ints("SAAS_RECORDS_UPLOADS_PER_HOUR", 60, 1, 1000),
+        messaging=_bool("SAAS_FLAG_MESSAGING"),
+        messaging_email=_bool("SAAS_FLAG_MESSAGING_EMAIL"),
+        messaging_per_day=ints("SAAS_MESSAGING_PER_DAY", 20, 1, 500),
+        messaging_doctor_per_day=ints("SAAS_MESSAGING_DOCTOR_PER_DAY", 200, 1, 2000),
+        messaging_threads_per_day=ints("SAAS_MESSAGING_THREADS_PER_DAY", 5, 1, 100),
+        messaging_price_cents=ints("SAAS_MESSAGING_PRICE_CENTS", 0, 0, 10_000_000),
         **_budget(ints, email_codes),
     )
