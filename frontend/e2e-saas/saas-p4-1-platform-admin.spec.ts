@@ -178,6 +178,8 @@ test.describe("P4.1 Public registration and Service status (production build, st
     await card.getByTestId("p41-reg-reason-input").fill("Pause during the review week");
     await card.getByTestId("p41-reg-yes").click();
     await expect(page.getByTestId("stepup-dialog")).toBeVisible();
+    // the stand-in server offers the emailed code first (pilot email sign-in); this admin uses the authenticator app
+    if (await page.getByTestId("stepup-switch").count()) await page.getByTestId("stepup-switch").click();
     await page.getByTestId("stepup-code").fill(TOTP);
     await page.getByTestId("stepup-submit").click();
     await expect(page.getByTestId("stepup-dialog")).toHaveCount(0);
