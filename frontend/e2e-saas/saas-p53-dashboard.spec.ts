@@ -1,0 +1,236 @@
+// P5.3 patient dashboard (requirements 8.1, 8.2, 8.4, 8.5, 8.6, 4.5, 11.14). Production build (dist-demo) against a
+// mocked /api/v2 with synthetic data; Which Doctor answers are REAL rules engine output (fixtures/p52-which-doctor.json).
+// Proves: with Which Doctor and Voice off the Home shows exactly the four always modules in the owner's order and no
+// Ask or My family tile, with no 404 and no request for a module that is not built; with both on they take their
+// places 3 and 4 among the shown modules (owner order 5 and 6); every tile and the Larger text switch are at least
+// 44 px; Larger text is kept on this device, survives a reload, applies on other screens and is removed when turned
+// off; nothing overflows at 320 px wide even with Larger text; Telugu and Hindi module labels carry no English;
+// axe finds nothing serious or critical on Home (normal and large text); the booking confirmation and the Which
+// Doctor answer end with next steps and are read aloud with a device voice, the emergency guidance first.
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { expect, type Page, type Route, test } from "@playwright/test";
+import { fakeSpeaker, type Spoken } from "./fakes";
+import { pageOverflow } from "./inView";
+
+const WD = JSON.parse(readFileSync(new URL("./fixtures/p52-which-doctor.json", import.meta.url), "utf8"));
+const VA = JSON.parse(readFileSync(new URL("./fixtures/p5v-voice.json", import.meta.url), "utf8"));
+const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
+const PLATFORM = "00000000-0000-0000-0000-000000000001";
+const PID = "20000000-0000-0000-0000-000000000001";
+const DOC = WD.rash_en.doctors[0];
+const SLOT = { id: "60000000-0000-0000-0000-000000000001", starts_at: "2027-01-04T04:30:00Z", ends_at: "2027-01-04T04:50:00Z", mode: "video", clinic: "Synthetic Skin Clinic", city: "Hyderabad", fee_paise: 50000 };
+const FOUR = ["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"];
+const SIX = ["pa-quick-report", "pa-tile-records", "pa-tile-which-doctor", "pa-tile-voice", "pa-quick-medicines", "pa-quick-book"];
+const LATER = ["pa-tile-prescription", "pa-tile-scan", "pa-tile-messages", "pa-tile-credits", "pa-tile-ask", "pa-quick-share"];
+
+// the CSP meta tag of the build would refuse the injected axe script; the page's own behaviour is unchanged
+test.use({ bypassCSP: true });
+
+type S = { calls: string[]; missing: string[]; n404: string[]; card: string };
+
+async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi" }) {
+  const S: S = { calls: [], missing: [], n404: [], card: "rash_en" };
+  await fakeSpeaker(page);
+  if (opt.lang) await page.addInitScript((l) => localStorage.setItem("mb.lang", l), opt.lang);
+  const me = { user_id: "u-asha", display_name: "Asha Synthetic", aal: "aal2", mfa_required: false, mfa_satisfied: true, workspaces: ["patient"], memberships: [{ tenant_id: PLATFORM, tenant_name: "MedBridge", tenant_kind: "platform", role: "patient", scope: "tenant" }] };
+  const profile = { id: PID, name: "Asha (synthetic)", dob: "1986-03-14", age: 40, kind: "self", relationship: "self" };
+  page.on("response", (r) => {
+    if (r.status() === 404 && r.url().includes("/api/")) S.n404.push(new URL(r.url()).pathname);
+  });
+  await page.route("**/api/v2/**", async (route: Route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^.*\/api\/v2/, "");
+    const m = req.method();
+    S.calls.push(`${m} ${path}`);
+    const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(data) });
+    if (path === "/health") return json(200, { ok: true });
+    if (path === "/auth/options") return json(200, { google: { enabled: false }, registration: "invite", password_sign_in: true, invite_pilot: true, open_pilot: true, email_code_signin: true, passkeys: { enabled: false }, ...(opt.voice ? { voice_assistant: true } : {}), ...(opt.wd ? { which_doctor: true } : {}) });
+    if (path === "/auth/resume") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done", me });
+    if (path === "/auth/session") return json(200, { csrf_token: "c0" });
+    if (path === "/auth/refresh") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done" });
+    if (path === "/me") return json(200, me);
+    if (path === "/emergency/detect") return json(200, { country: "IN" });
+    if (path === "/patient/emergency") return json(200, { country: "IN", numbers: ["112"] });
+    if (path === "/me/pilot") return json(200, { pilot: true, notice_required: false, version: "pilot-2026-12-27" });
+    if (path === "/me/invitations") return json(200, { items: [] });
+    if (path === "/consents" || path === `/patients/${PID}/access-history`) return json(200, { items: [] });
+    if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: profile.name, dob: profile.dob }], active_consents: 1 });
+    if (path === "/patient/profiles") return json(200, { items: [profile] });
+    if (path === `/patient/${PID}/home`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, show_name: true, name: profile.name, in_india: true, reports: 0, medicines: 0, prescriptions: 0, next_appointment: null, active_consents: 1, family_links: 0, doctors_with_access: 0, emergency_notices: 0 });
+    if (path === `/patient/${PID}/records`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, reports: [], medicines: [], prescriptions: [] });
+    if (path.startsWith("/directory/doctors") && !path.includes("/slots")) return json(200, { items: [{ ...DOC, council: "Synthetic Council", registration_number: "SYN-1", label: "synthetic_verified" }], drafts: [], environment: "test", synthetic_only: true });
+    if (path.startsWith(`/directory/doctors/${DOC.id}/slots`)) return json(200, { items: [SLOT] });
+    if (path === `/patient/${PID}/appointments` && m === "GET") return json(200, { items: [] });
+    if (path === `/patient/${PID}/appointments` && m === "POST") return json(201, { id: "70000000-0000-0000-0000-000000000001", patient_id: PID, doctor_id: DOC.id, doctor_name: DOC.display_name, organisation: DOC.organisation, mode: "video", status: "confirmed", kind: "first", starts_at: SLOT.starts_at, ends_at: SLOT.ends_at, clinic: SLOT.clinic, city: SLOT.city });
+    if (/^\/patient\/[^/]+\/(consents|access-history|grants|family|medicines)$/.test(path)) return json(200, { items: [] });
+    if (path === "/patient/which-doctor/options") return json(200, WD.options[url.searchParams.get("language") ?? "en"]);
+    if (path === `/patient/${PID}/which-doctor` && m === "POST") return json(200, WD[S.card]);
+    const out = path.match(/^\/patient\/[^/]+\/which-doctor\/([^/]+)\/outcome$/);
+    if (out) return json(200, { id: out[1], outcome: (req.postDataJSON() as { outcome: string }).outcome });
+    if (path === "/patient/voice/options") return json(200, VA.options[url.searchParams.get("language") ?? "en"]);
+    S.missing.push(`${m} ${path}`);
+    return json(404, { error: "not_found", message: "not found" });
+  });
+  await page.goto("./patient.html");
+  await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
+  return S;
+}
+
+const tileIds = (page: Page) => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("data-testid")));
+const spoken = (page: Page) => page.evaluate(() => (window as unknown as { __speech: Spoken }).__speech.spoken);
+
+async function axeSerious(page: Page): Promise<string[]> {
+  if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
+  return page.evaluate(async () => {
+    const axe = (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe;
+    const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+    return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => JSON.stringify(n.target)).join(" ")}`);
+  });
+}
+
+async function sizesAtLeast44(page: Page) {
+  for (const id of [...(await tileIds(page)), "pa-large-text"]) {
+    const box = (await page.getByTestId(id!).boundingBox())!;
+    expect(box.height, id!).toBeGreaterThanOrEqual(44);
+    expect(box.width, id!).toBeGreaterThanOrEqual(44);
+  }
+}
+
+test.describe("P5.3 patient dashboard", () => {
+  test("flags off: the four always modules in the owner's order, no Ask or My family tile, 44 px, no 404, axe clean", async ({ page }) => {
+    const S = await patient(page, { wd: false, voice: false });
+    await page.waitForLoadState("networkidle");
+    await expect.poll(() => tileIds(page)).toEqual(FOUR);
+    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveText(["Upload Medical Report", "My Health Records", "My Medicines and Reminders", "Book Appointment"]);
+    for (const id of [...LATER, "pa-tile-which-doctor", "pa-tile-voice"]) await expect(page.getByTestId(id)).toHaveCount(0);
+    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("role", "switch");
+    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "false");
+    await sizesAtLeast44(page);
+    expect(await axeSerious(page)).toEqual([]);
+    expect(S.calls.filter((c) => /which-doctor|voice|prescription|scan|messag|credit/.test(c))).toEqual([]);
+    expect(S.missing).toEqual([]);
+    expect(S.n404).toEqual([]);
+  });
+
+  test("flags on: Which Doctor and Voice take their places in the owner's order; modules of later branches stay hidden; each opens its screen", async ({ page }) => {
+    const S = await patient(page, { wd: true, voice: true });
+    await expect.poll(() => tileIds(page)).toEqual(SIX);
+    await expect(page.getByTestId("pa-tile-which-doctor")).toHaveText("Which Doctor to Consult?");
+    await expect(page.getByTestId("pa-tile-voice")).toHaveText("Voice Health Assistant");
+    for (const id of LATER) await expect(page.getByTestId(id)).toHaveCount(0);
+    await sizesAtLeast44(page);
+    await page.getByTestId("pa-tile-which-doctor").click();
+    await expect(page.getByTestId("wd-screen")).toBeVisible();
+    expect(S.missing).toEqual([]);
+    expect(S.n404).toEqual([]);
+  });
+
+  test("Larger text: a real switch kept on this device; survives a reload, applies on other screens, removed when off; axe clean", async ({ page }) => {
+    await patient(page, { wd: true, voice: true });
+    const label = page.getByTestId("pa-quick-book");
+    const before = await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    await page.getByTestId("pa-large-text").click();
+    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+    expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBe("large");
+    expect(await label.evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThan(before);
+    await sizesAtLeast44(page);
+    expect(await axeSerious(page)).toEqual([]);
+    await page.reload();
+    await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "true");
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+    await page.getByTestId("pa-quick-book").click();
+    await expect(page.getByTestId("pa-directory")).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+    await page.getByTestId("ws-nav-home").click();
+    await page.getByTestId("pa-large-text").click();
+    await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", "false");
+    await expect(page.locator("html")).not.toHaveAttribute("data-text-size", /.+/);
+    expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBeNull();
+  });
+
+  test("320 px wide: nothing overflows and no tile label is cut, with normal and with larger text", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await patient(page, { wd: true, voice: true });
+    await expect.poll(() => tileIds(page)).toEqual(SIX);
+    for (const large of [false, true]) {
+      if (large) await page.getByTestId("pa-large-text").click();
+      await expect(page.getByTestId("pa-large-text")).toHaveAttribute("aria-checked", String(large));
+      expect(await pageOverflow(page), `large=${large}`).toBeLessThanOrEqual(0);
+      const cut = await page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.getAttribute("data-testid")));
+      expect(cut, `large=${large}`).toEqual([]);
+    }
+  });
+
+  for (const [lang, script, other] of [["te", /[\u0c00-\u0c7f]/, /[\u0900-\u097f]/], ["hi", /[\u0900-\u097f]/, /[\u0c00-\u0c7f]/]] as const) {
+    test(`${lang}: every module label and the Larger text switch in ${lang === "te" ? "Telugu" : "Hindi"}, no English`, async ({ page }) => {
+      const S = await patient(page, { wd: true, voice: true, lang });
+      await expect.poll(() => tileIds(page)).toEqual(SIX);
+      const texts = await page.getByTestId("pa-tiles").getByRole("button").allTextContents();
+      expect(texts).toHaveLength(6);
+      for (const t of [...texts, await page.getByTestId("pa-large-text").textContent()]) {
+        expect(t).toMatch(script);
+        expect(t).not.toMatch(other);
+        expect(t!.replace(/^A/, "")).not.toMatch(/[A-Za-z]{2,}/);
+      }
+      expect(await axeSerious(page)).toEqual([]);
+      expect(S.n404).toEqual([]);
+    });
+  }
+
+  test("results: the booking confirmation ends with next steps and is read aloud with a device voice", async ({ page }) => {
+    await patient(page, { wd: false, voice: false });
+    await page.getByTestId("pa-quick-book").click();
+    await page.getByTestId("pa-doctor-times").click();
+    await page.getByTestId("pa-slot").first().click();
+    await page.getByTestId("pa-book-consent").check();
+    await page.getByTestId("pa-book-submit").click();
+    await expect(page.getByTestId("pa-booked")).toBeVisible();
+    await expect(page.getByTestId("pa-booked-next").locator("h2")).toHaveText("Next steps");
+    await expect(page.getByTestId("pa-booked-next").locator("li")).toHaveCount(3);
+    await page.getByTestId("pa-booked-speak").click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    const [s] = await spoken(page);
+    expect(s.lang).toBe("en-IN");
+    expect(s.text).toContain(DOC.display_name);
+    expect(s.text).toContain("Next steps:");
+    expect(s.text.indexOf(DOC.display_name)).toBeLessThan(s.text.indexOf("Next steps:"));
+  });
+
+  test("results: the Which Doctor answer is read aloud with the emergency guidance first and the foot line last", async ({ page }) => {
+    const S = await patient(page, { wd: true, voice: false });
+    S.card = "chest_tick_en";
+    await page.getByTestId("pa-tile-which-doctor").click();
+    await page.getByTestId("wd-sign-chest").check();
+    await page.getByTestId("wd-submit").click();
+    await expect(page.getByTestId("wd-emergency")).toBeVisible();
+    await page.getByTestId("wd-speak").click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    const [s] = await spoken(page);
+    expect(s.lang).toBe("en-IN");
+    expect(s.text.indexOf(WD.chest_tick_en.emergency_guidance.text)).toBeGreaterThanOrEqual(0);
+    expect(s.text.indexOf(WD.chest_tick_en.emergency_guidance.text)).toBeLessThan(s.text.indexOf(WD.chest_tick_en.specialty.label));
+    expect(s.text.endsWith(WD.chest_tick_en.foot_line.trim())).toBe(true);
+    expect(S.n404).toEqual([]);
+  });
+
+  test("results: in Hindi the Which Doctor answer is read aloud in hi-IN, the emergency guidance first", async ({ page }) => {
+    const S = await patient(page, { wd: true, voice: false, lang: "hi" });
+    S.card = "chest_tick_hi";
+    await page.getByTestId("pa-tile-which-doctor").click();
+    await page.getByTestId("wd-sign-chest").check();
+    await page.getByTestId("wd-submit").click();
+    await expect(page.getByTestId("wd-emergency")).toBeVisible();
+    await page.getByTestId("wd-speak").click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    const [s] = await spoken(page);
+    expect(s.lang).toBe("hi-IN");
+    expect(s.text.indexOf(WD.chest_tick_hi.emergency_guidance.text)).toBeGreaterThanOrEqual(0);
+    expect(s.text.indexOf(WD.chest_tick_hi.emergency_guidance.text)).toBeLessThan(s.text.indexOf(WD.chest_tick_hi.specialty.label));
+    expect(s.text).toMatch(/[\u0900-\u097f]/);
+    expect(S.n404).toEqual([]);
+  });
+});
