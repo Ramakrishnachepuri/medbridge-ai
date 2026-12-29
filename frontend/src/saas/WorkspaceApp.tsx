@@ -9,7 +9,7 @@ import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
 import { LegalLinks } from "./legal/LegalView";
-import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle } from "./signinRoutes";
+import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle, pageForApply } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
@@ -69,8 +69,18 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { c
   });
   // read before AuthFlow clears the query: this page was opened by Google's return
   const [fromGoogle] = useState(() => googleReturn(window.location.search) !== null);
-  const signedIn = async () => {
+  const signedIn = async (apply?: JoinIntent) => {
     const me = client.takeMe?.() ?? (await client.me()); // login latency: the sign-in answer already said who this is
+    // GAPS (a), P3-5: back from Google with a doctor or clinic journey (answered back by the server): the application
+    // opens by itself on this page or on the person's own page without an admin section (signinRoutes.pageForApply)
+    if (fromGoogle && (apply === "doctor" || apply === "clinic")) {
+      const page = pageForApply(me, ws);
+      if (window.location.pathname.endsWith(page)) {
+        window.history.replaceState(null, "", window.location.pathname + applyHash(apply)); // read once by the workspace
+        return onDone(me);
+      }
+      return (go ?? ((u: string) => window.location.assign(u)))((__REVIEW_ENV__ ? page : `.${page}`) + applyHash(apply));
+    }
     const href = fromGoogle ? pageAfterGoogle(me, ws) : undefined;
     if (href) return (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? href : `.${href}`); // the session continues there (refresh cookie)
     onDone(me);
