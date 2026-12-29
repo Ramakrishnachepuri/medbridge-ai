@@ -6,7 +6,7 @@
 // its recommendation and its emergency answer, and on the voice screen; the page language (html lang) follows the
 // chosen language, so screen readers speak Telugu and Hindi with the right voice; the title and the main buttons are in
 // the chosen script; the main actions are at least 44 px; and the whole Which Doctor question can be answered with the
-// keyboard alone (Tab to the text box, type, Tab to "None of these", Space, Tab to the button, Enter).
+// keyboard alone (the platform's next-control key to the text box, type, to "None of these", Space, to the button, Enter).
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, type Page, type Route, test } from "@playwright/test";
@@ -89,9 +89,12 @@ async function atLeast44(page: Page, ids: string[]) {
 const htmlLang = (page: Page) => page.evaluate(() => document.documentElement.lang);
 const activeId = (page: Page) => page.evaluate(() => document.activeElement?.getAttribute("data-testid") ?? document.activeElement?.tagName ?? "");
 
-async function tabTo(page: Page, id: string, max = 80): Promise<boolean> {
+// The platform's own key for "next control": WebKit (desktop Safari, iPhone and iPad with a hardware keyboard) follows the
+// Apple convention where Tab moves between text fields only and Option (Alt) + Tab moves through every control, links and
+// buttons included; Chromium (desktop and Pixel 7) and Firefox move through every control with Tab.
+async function tabTo(page: Page, id: string, nextKey: string, max = 80): Promise<boolean> {
   for (let i = 0; i < max; i++) {
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(nextKey);
     if ((await activeId(page)) === id) return true;
   }
   return false;
@@ -131,18 +134,19 @@ test.describe("P5.T accessibility and languages: Which Doctor and Voice", () => 
     });
   }
 
-  test("the Which Doctor question can be answered with the keyboard alone", async ({ page, isMobile, browserName }) => {
-    test.skip(!!isMobile, "phones and tablets have no hardware keyboard; their touch path is covered by the specs above and saas-p52-which-doctor");
-    test.skip(browserName === "webkit", "WebKit moves Tab only between text fields unless the system keyboard-navigation setting is on; desktop Chromium and Firefox run it");
+  // Runs on every project, phones and tablets included (a hardware keyboard on an iPad, iPhone or Android phone drives the
+  // same focus order), with the platform's next-control key.
+  test("the Which Doctor question can be answered with the keyboard alone", async ({ page, browserName }) => {
+    const next = browserName === "webkit" ? "Alt+Tab" : "Tab";
     await patient(page, "en");
     await page.getByTestId("pa-tile-which-doctor").click();
     await expect(page.getByTestId("wd-screen")).toBeVisible();
-    expect(await tabTo(page, "wd-text")).toBe(true);
+    expect(await tabTo(page, "wd-text", next)).toBe(true);
     await page.keyboard.type("Itchy red rash on my arms for two weeks");
-    expect(await tabTo(page, "wd-none")).toBe(true);
+    expect(await tabTo(page, "wd-none", next)).toBe(true);
     await page.keyboard.press("Space");
     await expect(page.getByTestId("wd-none")).toBeChecked();
-    expect(await tabTo(page, "wd-submit")).toBe(true);
+    expect(await tabTo(page, "wd-submit", next)).toBe(true);
     await page.keyboard.press("Enter");
     await expect(page.getByTestId("wd-answer")).toBeVisible();
     await expect(page.getByTestId("wd-specialty")).toHaveText(WD.rash_en.specialty.label);
