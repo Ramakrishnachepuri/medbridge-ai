@@ -78,7 +78,7 @@ test.describe("P5.2 Which Doctor", () => {
     const S = await patient(page, { on: true });
     await page.getByTestId("pa-tile-which-doctor").click();
     await expect(page.getByTestId("wd-screen")).toBeVisible();
-    await expect(page.getByTestId("wd-checklist").locator('input[type="checkbox"]')).toHaveCount(13); // 12 signs (pregnancy only when pregnant) + None of these
+    await expect(page.getByTestId("wd-checklist").locator('input[type="checkbox"]')).toHaveCount(21); // 20 signs (pregnancy only when pregnant) + None of these
     await page.getByTestId("wd-text").fill("Itchy red rash on my arms for two weeks");
     await page.getByTestId("wd-submit").click();
     await expect(page.getByTestId("wd-block")).toContainText("warning signs question first");
