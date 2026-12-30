@@ -246,20 +246,66 @@ RULE_EXTRA = {
     "cold_flu": [r"\b(?:cough|cold|flu)\b", r"దగ్గు|జలుబు|daggu", r"खांसी|खाँसी|सर्दी|ज़ुकाम|khansi|sardi"],
 }
 
+# ai4 (2026-12-29): order-free combination red flags. Each id lists groups; the red flag is raised when every group
+# has a non-negated match anywhere in the description (any order, any distance). Written from the clinical pattern
+# of each category (not from evaluation text): febrile urinary infection with loin pain or rigors (possible kidney
+# infection), fever with altered alertness (possible sepsis), fever with neck stiffness or a non-fading rash
+# (possible meningitis), fever with jaundice. The single-pattern rules above are order and distance bound, so a long
+# description between the parts hid them. Only adds evidence.
+_FEVER = [
+    r"\b(?:fever\w*|febrile|temp(?:erature)?|high temp|chills|shiver\w*|shak(?:es|ing)|rigou?rs)\b",
+    r"జ్వర|చలి|వణుకు|వణుకుత|jvar|jwar|vanuku|vanukut|chali",
+    r"बुखार|बुख़ार|ज्वर|कंपकंपी|कंपकपी|कँपकँपी|कांप|ठंड\s*लग|सर्दी\s*लग|bukhar|bukhaar|kapkapi|kampkampi|kaanp|thand\s*lag",
+]
+_RIGORS = [r"\b(?:chills|shiver\w*|shak(?:es|ing)|rigou?rs)\b", r"వణుకు|వణుకుత|చలి\s*జ్వర|vanuku", r"कंपकंपी|कंपकपी|कांप|ठंड\s*लग|kapkapi|kaanp|thand\s*lag"]
+_URINE = [
+    r"\b(?:burn\w*|sting\w*|pain\w*|hurts?)\b.{0,25}\b(?:pee\w*|urin\w*|wee)\b|\b(?:pee\w*|urin\w*)\b.{0,25}\b(?:burn\w*|sting\w*|hurts?|pain\w*|cloudy)|\bdysuria\b|\buti\b",
+    r"మూత్ర\S*\s*(?:\S+\s+){0,3}(?:మంట|నొప్పి)|(?:urine|mootram|mutram)\s*(?:\S+\s+){0,3}(?:manta|burning|noppi|మంట)|(?:మంట|manta|burning)\s*(?:\S+\s+){0,2}(?:మూత్ర|urine|mootram)",
+    r"पेशाब\s*(?:\S+\s+){0,3}(?:जलन|दर्द)|(?:peshab|pishab|urine)\s*(?:\S+\s+){0,3}(?:jalan|dard|burning|जलन)|(?:जलन|jalan|burning)\s*(?:\S+\s+){0,2}(?:पेशाब|peshab|pishab|urine)",
+]
+_FLANK = [
+    r"\b(?:flank|loin|kidney|back|side|ribs?)\b",
+    r"నడుము|వెన్ను|వెనక|పక్కటెముక|కిడ్నీ|పక్క|nadumu|venn|venaka|kidney|side|back",
+    r"कमर|पीठ|पसली|गुर्दे|गुर्दा|किडनी|बगल|kamar|peeth|pasli|kidney|side|baaju|bagal",
+]
+_ALTERED = [
+    r"\b(?:confus\w*|muddled|disoriented|drowsy|very sleepy|not making sense|hard to wake|mottled|blotchy|clammy)\b",
+    r"అయోమయ|మత్తుగా|తెలివి\s*తప్ప|సరిగా\s*మాట్లాడ|ayomay|spruha\s*tapp",
+    r"उलझन|बहकी|बेसुध|बेहोशी|सुस्ती|बहुत\s*सुस्त|uljhan|behki|besudh",
+]
+_NECK = [
+    r"\bstiff\w*\b.{0,15}\bneck\b|\bneck\b.{0,15}\bstiff\w*|\bcan'?t (?:bend|move) (?:my |his |her )?neck|\brash\b.{0,30}\b(?:doesn'?t|does not|won'?t|dont|don'?t) fade|non.?blanching|purple (?:spots|rash)",
+    r"మెడ\s*(?:\S+\s+){0,2}(?:బిగ|పట్టేసి|వంచలే)|medha\s*(?:bigu|pattesi)",
+    r"गर्दन\s*(?:\S+\s+){0,2}(?:अकड़|जकड़|मोड़\s*नहीं)|gardan\s*(?:akad|jakad)",
+]
+_YELLOW = [r"\bjaundice\w*|\b(?:eyes?|skin)\b.{0,20}\byellow\b|\byellow\w*\b.{0,10}\b(?:eyes?|skin)\b", r"కళ్ళు\s*పచ్చ|కామెర్ల|పచ్చ\s*కామెర్లు|kamerlu|kallu\s*pacha", r"पीलिया|आंखें\s*पीली|आँखें\s*पीली|आंखों\s*में\s*पीला|peeliya|piliya|aankhen\s*peeli"]
+COOCCUR = {
+    "rf_kidney_infection": [_FEVER, _URINE, _FLANK + _RIGORS],
+    "rf_sepsis": [_FEVER, _ALTERED],
+    "rf_meningitis": [_FEVER, _NECK],
+    "rf_fever_jaundice": [_FEVER, _YELLOW],
+}
+# ai4: lexicon gaps found on the ai4 dev set (possessive before urine, "really short of breath", "can't finish a sentence")
+EXTRA_AI4 = {
+    "rf_cauda": [r"\b(?:back|sciatica|disc|spine)\b.{0,80}\bcan'?t (?:pass|hold|control) (?:my |the )?(?:urine|pee|wee|bladder|bowels?|stools?)"],
+    "rf_breathing": [r"\b(?:really|very|so|badly|severely|extremely) short of breath\b|\bcan'?t (?:speak|talk|finish|get) (?:in )?(?:a |full )?(?:sentences?|words? out)\b"],
+}
+
 NEGATION = {
-    "native_after": r"^\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda)\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\s|[,.;!?।])",
+    "native_after": r"^\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah)\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\s|[,.;!?।])",
     "native_inverting_middle": r"(?:ఆగడం|ఆగట్|తగ్గడం|తగ్గట్|ఆపుకో|ఆపలే|ఆగ|కంట్రోల్|అదుపు|रुक|थम|बंद|कम\s*नहीं|उतर|कंट्रोल|काबू|ठीक|aagat|aagadam|taggat|ruk|band|utar|control|kaabu|theek)",
     "native_before": r"(?:^|\s)(?:न|ना|बिना|na|bina)\s+(?:\S+\s+){0,3}$",
-    "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match.",
+    "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. ai4: hedge words between the phrase and the negation (లాంటిది, जैसा: anything like that) are transparent, and the window counts from the end of a partly matched word. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match.",
 }
 
 
 def build() -> dict:
     return {
-        "version": "acc.redflag_lexicon.v1",
+        "version": "acc.redflag_lexicon.v2",
         "review": "awaiting clinician review; Telugu and Hindi forms await native medical review",
         "note": "Adds coverage only (red flags, checklist items, symptom synonyms). Written from general clinical red-flag knowledge, not from evaluation misses.",
-        "red_flag_extra": EXTRA,
+        "red_flag_extra": {k: list(v) + EXTRA_AI4.get(k, []) for k, v in EXTRA.items()} | {k: v for k, v in EXTRA_AI4.items() if k not in EXTRA},
+        "red_flag_cooccur": COOCCUR,
         "red_flags_new": NEW_RED,
         "checklist_new": NEW_CHECK,
         "rule_extra": RULE_EXTRA,
@@ -271,7 +317,8 @@ if __name__ == "__main__":
     import re
 
     data = build()
-    for k, pats in list(EXTRA.items()) + [(r["id"], r["any"]) for r in NEW_RED] + list(RULE_EXTRA.items()):
+    cooc = [(k, [p for g in groups for p in g]) for k, groups in COOCCUR.items()]
+    for _k, pats in list(EXTRA.items()) + list(EXTRA_AI4.items()) + cooc + [(r["id"], r["any"]) for r in NEW_RED] + list(RULE_EXTRA.items()):
         for p in pats:
             re.compile(p, re.I)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

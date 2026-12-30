@@ -1,5 +1,5 @@
 {
- "version": "acc.redflag_lexicon.v1",
+ "version": "acc.redflag_lexicon.v2",
  "review": "awaiting clinician review; Telugu and Hindi forms await native medical review",
  "note": "Adds coverage only (red flags, checklist items, symptom synonyms). Written from general clinical red-flag knowledge, not from evaluation misses.",
  "red_flag_extra": {
@@ -16,7 +16,8 @@
    "\\bvoice (?:has )?(?:gone|went|is|turned) (?:hoarse|croaky)\\b",
    "\\bwheez\\w*\\b.{0,30}\\b(?:can'?t|cannot|struggl\\w*|hard|tongue|throat|swell\\w*)",
    "ఊపిరి\\s*(?:తీసుకోలేక|అందక|ఆడక|ఆడట్లేదు|ఆడడం\\s*లేదు)|శ్వాస\\s*(?:అందక|తీసుకోలేక)|ఆయాసం\\s*(?:ఎక్కువ|బాగా|చాలా)|పెదాలు\\s*నీలం|oopiri\\s*(?:adatledu|aadatledu|adatam\\s*ledu|andatledu)|ayasam\\s*(?:ekkuva|baaga|chala)",
-   "(?:सांस|साँस)\\s*(?:फूल\\s*रही|घुट|रुक|अटक|उखड़)|दम\\s*घुट|saans\\s*(?:nahi\\s*aa|ghut|ruk|phool\\s*rahi|ukhad)|dam\\s*ghut"
+   "(?:सांस|साँस)\\s*(?:फूल\\s*रही|घुट|रुक|अटक|उखड़)|दम\\s*घुट|saans\\s*(?:nahi\\s*aa|ghut|ruk|phool\\s*rahi|ukhad)|dam\\s*ghut",
+   "\\b(?:really|very|so|badly|severely|extremely) short of breath\\b|\\bcan'?t (?:speak|talk|finish|get) (?:in )?(?:a |full )?(?:sentences?|words? out)\\b"
   ],
   "rf_stroke": [
    "\\b(?:words?|speech|talking)\\b.{0,25}\\b(?:jumbled|garbled|slurr\\w*|wrong|not making sense)",
@@ -89,7 +90,8 @@
    "\\b(?:saddle|groin|bottom|between (?:my |the )?legs)\\b.{0,15}\\b(?:numb\\w*|no feeling|no sensation)|\\b(?:numb\\w*|(?:no|lost|losing|lose) (?:all )?(?:feeling|sensation))\\b.{0,25}\\b(?:saddle|bottom|groin|between (?:my |the )?legs)",
    "\\bboth legs?\\b.{0,30}\\b(?:numb|weak)\\w*\\b.{0,40}\\b(?:bladder|bowel|urine|pee)",
    "నడుము\\s*(?:\\S+\\s+){0,4}(?:మూత్రం\\s*(?:ఆపుకోలేక|తెలియకుండా|రావడం\\s*లేదు)|కాళ్ళు\\s*(?:\\S+\\s+){0,1}తిమ్మిర్లు)|మూత్రం\\s*(?:\\S+\\s+){0,2}(?:కంట్రోల్\\s*లేదు|ఆపుకోలేక|తెలియకుండా)",
-   "(?:कमर|पीठ)\\s*(?:\\S+\\s+){0,6}(?:पेशाब|पैखाना|शौच)\\s*(?:\\S+\\s+){0,2}(?:कंट्रोल\\s*नहीं|नहीं\\s*(?:उतर|हो))|(?:जांघ|जाँघ)\\S*\\s*(?:\\S+\\s+){0,3}सुन्न|दोनों\\s*पैर\\s*(?:\\S+\\s+){0,1}सुन्न|kamar\\s*(?:\\S+\\s+){0,5}peshab\\s*(?:nahi|control\\s*nahi)|jaangh\\s*(?:\\S+\\s+){0,3}sunn"
+   "(?:कमर|पीठ)\\s*(?:\\S+\\s+){0,6}(?:पेशाब|पैखाना|शौच)\\s*(?:\\S+\\s+){0,2}(?:कंट्रोल\\s*नहीं|नहीं\\s*(?:उतर|हो))|(?:जांघ|जाँघ)\\S*\\s*(?:\\S+\\s+){0,3}सुन्न|दोनों\\s*पैर\\s*(?:\\S+\\s+){0,1}सुन्न|kamar\\s*(?:\\S+\\s+){0,5}peshab\\s*(?:nahi|control\\s*nahi)|jaangh\\s*(?:\\S+\\s+){0,3}sunn",
+   "\\b(?:back|sciatica|disc|spine)\\b.{0,80}\\bcan'?t (?:pass|hold|control) (?:my |the )?(?:urine|pee|wee|bladder|bowels?|stools?)"
   ],
   "rf_testis": [
    "\\b(?:testicles?|testes|testis|balls|scrotum)\\b.{0,40}\\b(?:sudden\\w*|severe|agony|terrible|swollen|swelling|high up|vomit\\w*|throwing up)",
@@ -130,6 +132,64 @@
   ],
   "rf_diabetic_foot": [
    "\\b(?:foot|toe|heel|sole)\\b.{0,40}\\b(?:black|blackened|dark|smell\\w*|pus|red,? hot|hot,? red|ulcer|wound|blister)"
+  ]
+ },
+ "red_flag_cooccur": {
+  "rf_kidney_infection": [
+   [
+    "\\b(?:fever\\w*|febrile|temp(?:erature)?|high temp|chills|shiver\\w*|shak(?:es|ing)|rigou?rs)\\b",
+    "జ్వర|చలి|వణుకు|వణుకుత|jvar|jwar|vanuku|vanukut|chali",
+    "बुखार|बुख़ार|ज्वर|कंपकंपी|कंपकपी|कँपकँपी|कांप|ठंड\\s*लग|सर्दी\\s*लग|bukhar|bukhaar|kapkapi|kampkampi|kaanp|thand\\s*lag"
+   ],
+   [
+    "\\b(?:burn\\w*|sting\\w*|pain\\w*|hurts?)\\b.{0,25}\\b(?:pee\\w*|urin\\w*|wee)\\b|\\b(?:pee\\w*|urin\\w*)\\b.{0,25}\\b(?:burn\\w*|sting\\w*|hurts?|pain\\w*|cloudy)|\\bdysuria\\b|\\buti\\b",
+    "మూత్ర\\S*\\s*(?:\\S+\\s+){0,3}(?:మంట|నొప్పి)|(?:urine|mootram|mutram)\\s*(?:\\S+\\s+){0,3}(?:manta|burning|noppi|మంట)|(?:మంట|manta|burning)\\s*(?:\\S+\\s+){0,2}(?:మూత్ర|urine|mootram)",
+    "पेशाब\\s*(?:\\S+\\s+){0,3}(?:जलन|दर्द)|(?:peshab|pishab|urine)\\s*(?:\\S+\\s+){0,3}(?:jalan|dard|burning|जलन)|(?:जलन|jalan|burning)\\s*(?:\\S+\\s+){0,2}(?:पेशाब|peshab|pishab|urine)"
+   ],
+   [
+    "\\b(?:flank|loin|kidney|back|side|ribs?)\\b",
+    "నడుము|వెన్ను|వెనక|పక్కటెముక|కిడ్నీ|పక్క|nadumu|venn|venaka|kidney|side|back",
+    "कमर|पीठ|पसली|गुर्दे|गुर्दा|किडनी|बगल|kamar|peeth|pasli|kidney|side|baaju|bagal",
+    "\\b(?:chills|shiver\\w*|shak(?:es|ing)|rigou?rs)\\b",
+    "వణుకు|వణుకుత|చలి\\s*జ్వర|vanuku",
+    "कंपकंपी|कंपकपी|कांप|ठंड\\s*लग|kapkapi|kaanp|thand\\s*lag"
+   ]
+  ],
+  "rf_sepsis": [
+   [
+    "\\b(?:fever\\w*|febrile|temp(?:erature)?|high temp|chills|shiver\\w*|shak(?:es|ing)|rigou?rs)\\b",
+    "జ్వర|చలి|వణుకు|వణుకుత|jvar|jwar|vanuku|vanukut|chali",
+    "बुखार|बुख़ार|ज्वर|कंपकंपी|कंपकपी|कँपकँपी|कांप|ठंड\\s*लग|सर्दी\\s*लग|bukhar|bukhaar|kapkapi|kampkampi|kaanp|thand\\s*lag"
+   ],
+   [
+    "\\b(?:confus\\w*|muddled|disoriented|drowsy|very sleepy|not making sense|hard to wake|mottled|blotchy|clammy)\\b",
+    "అయోమయ|మత్తుగా|తెలివి\\s*తప్ప|సరిగా\\s*మాట్లాడ|ayomay|spruha\\s*tapp",
+    "उलझन|बहकी|बेसुध|बेहोशी|सुस्ती|बहुत\\s*सुस्त|uljhan|behki|besudh"
+   ]
+  ],
+  "rf_meningitis": [
+   [
+    "\\b(?:fever\\w*|febrile|temp(?:erature)?|high temp|chills|shiver\\w*|shak(?:es|ing)|rigou?rs)\\b",
+    "జ్వర|చలి|వణుకు|వణుకుత|jvar|jwar|vanuku|vanukut|chali",
+    "बुखार|बुख़ार|ज्वर|कंपकंपी|कंपकपी|कँपकँपी|कांप|ठंड\\s*लग|सर्दी\\s*लग|bukhar|bukhaar|kapkapi|kampkampi|kaanp|thand\\s*lag"
+   ],
+   [
+    "\\bstiff\\w*\\b.{0,15}\\bneck\\b|\\bneck\\b.{0,15}\\bstiff\\w*|\\bcan'?t (?:bend|move) (?:my |his |her )?neck|\\brash\\b.{0,30}\\b(?:doesn'?t|does not|won'?t|dont|don'?t) fade|non.?blanching|purple (?:spots|rash)",
+    "మెడ\\s*(?:\\S+\\s+){0,2}(?:బిగ|పట్టేసి|వంచలే)|medha\\s*(?:bigu|pattesi)",
+    "गर्दन\\s*(?:\\S+\\s+){0,2}(?:अकड़|जकड़|मोड़\\s*नहीं)|gardan\\s*(?:akad|jakad)"
+   ]
+  ],
+  "rf_fever_jaundice": [
+   [
+    "\\b(?:fever\\w*|febrile|temp(?:erature)?|high temp|chills|shiver\\w*|shak(?:es|ing)|rigou?rs)\\b",
+    "జ్వర|చలి|వణుకు|వణుకుత|jvar|jwar|vanuku|vanukut|chali",
+    "बुखार|बुख़ार|ज्वर|कंपकंपी|कंपकपी|कँपकँपी|कांप|ठंड\\s*लग|सर्दी\\s*लग|bukhar|bukhaar|kapkapi|kampkampi|kaanp|thand\\s*lag"
+   ],
+   [
+    "\\bjaundice\\w*|\\b(?:eyes?|skin)\\b.{0,20}\\byellow\\b|\\byellow\\w*\\b.{0,10}\\b(?:eyes?|skin)\\b",
+    "కళ్ళు\\s*పచ్చ|కామెర్ల|పచ్చ\\s*కామెర్లు|kamerlu|kallu\\s*pacha",
+    "पीलिया|आंखें\\s*पीली|आँखें\\s*पीली|आंखों\\s*में\\s*पीला|peeliya|piliya|aankhen\\s*peeli"
+   ]
   ]
  },
  "red_flags_new": [
@@ -330,9 +390,9 @@
   ]
  },
  "negation": {
-  "native_after": "^\\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda)\\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\\s|[,.;!?।])",
+  "native_after": "^\\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah)\\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\\s|[,.;!?।])",
   "native_inverting_middle": "(?:ఆగడం|ఆగట్|తగ్గడం|తగ్గట్|ఆపుకో|ఆపలే|ఆగ|కంట్రోల్|అదుపు|रुक|थम|बंद|कम\\s*नहीं|उतर|कंट्रोल|काबू|ठीक|aagat|aagadam|taggat|ruk|band|utar|control|kaabu|theek)",
   "native_before": "(?:^|\\s)(?:न|ना|बिना|na|bina)\\s+(?:\\S+\\s+){0,3}$",
-  "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match."
+  "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. ai4: hedge words between the phrase and the negation (లాంటిది, जैसा: anything like that) are transparent, and the window counts from the end of a partly matched word. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match."
  }
 }
