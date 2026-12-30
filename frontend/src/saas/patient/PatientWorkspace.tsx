@@ -4,7 +4,7 @@
 // what each patient shares. The database functions (0014) make the final decision; these screens only
 // show what they return. Synthetic data only.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Avatar } from "../admin/AdminWorkspace";
+import { Avatar } from "../admin/Avatar";
 import { DsIcon, InitialsAvatar } from "../ds";
 import { BTN, BTN_SMALL } from "../ds/tokens";
 import { bDanger, bPrimary, bQuiet, bSecondary, input } from "../clinical/brand";

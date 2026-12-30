@@ -8,7 +8,7 @@ import { validateProfile } from "../../app/data/validate";
 import { computedAge } from "../../app/lib/age";
 import type { Key } from "../../app/i18n/strings";
 import { bDanger, bPrimary, bQuiet, input } from "../clinical/brand";
-import { Avatar } from "../admin/AdminWorkspace";
+import { Avatar } from "../admin/Avatar";
 import { DeleteFlow } from "./DeleteFlow";
 import { Box, errText, Msg, RestoreCtx } from "./restoreParts";
 import { rt, v1 } from "./restoreText";

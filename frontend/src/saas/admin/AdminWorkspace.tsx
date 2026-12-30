@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REVEAL_MARGIN, ResultLine, reveal, useReveal, useRevealOnMount } from "../ui/reveal";
 import { ax, axs, type AXKey } from "./adText";
-import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet } from "../ds";
+import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, Segmented, Sheet } from "../ds";
+import { Avatar } from "./Avatar";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
@@ -40,7 +41,6 @@ import {
   type Flag,
   type Flags,
   flagOptions,
-  initials,
   INVITE_ROLES,
   type Members,
   newKey,
@@ -84,10 +84,8 @@ function showFirstError(root: Element | null) {
 /** One list row of the mockups (.row): white, light border, 12 px corners. */
 const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
 
-/** O6: people and organisations are shown as initials only, never a photo. */
-export function Avatar({ name, size = 42, light = false }: { name: string; size?: number; light?: boolean }) {
-  return <InitialsAvatar name={name} initials={initials(name)} size={size} light={light} testId="avatar" />;
-}
+/** O6: people and organisations are shown as initials only (admin/Avatar.tsx, re-exported for existing callers). */
+export { Avatar };
 
 /** A status tag (.tag in the mockups): green done, amber waiting or stopped, burgundy in progress. */
 function Chip({ children, tone = "brand", testId }: { children: React.ReactNode; tone?: "brand" | "ok" | "warn" | "muted"; testId?: string }) {
