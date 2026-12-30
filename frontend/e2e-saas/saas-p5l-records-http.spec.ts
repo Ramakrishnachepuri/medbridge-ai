@@ -256,6 +256,7 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     const fine = await page.evaluate(() => matchMedia("(pointer: fine)").matches);
     if (fine) {
       await expect(rows.nth(0)).toHaveAttribute("draggable", "true");
+      // the drop point, the middle of the last row, can fall on its disabled Move down button; the drop still lands (next test)
       await rows.nth(0).dragTo(rows.nth(2));
       await expect.poll(order).toEqual(["1", "2", "3"]);
       await page.getByTestId("rec-page-up").nth(2).click();
@@ -271,6 +272,38 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     await expect(page.getByTestId("rec-outcome")).toHaveAttribute("data-kind", "added");
     const pdf = state.uploads.at(-1)!.body.toString("latin1");
     expect([...pdf.matchAll(/\/Width (\d+)/g)].map((m) => m[1])).toEqual(["1003", "1001", "1002"]);
+  });
+
+  test("wire-ux 1.5: a mouse drop over a row's disabled Move button still moves the page (Firefox sends no drag events to a disabled button)", async ({ page }) => {
+    const state = fresh();
+    await openLibrary(page, state);
+    await page.getByTestId("rec-pages").click();
+    await page.getByTestId("rec-page-input").setInputFiles([1001, 1002, 1003].map((w, i) => ({ name: `page${i + 1}.jpg`, mimeType: "image/jpeg", buffer: jpeg(w, 1500) })));
+    const rows = page.getByTestId("rec-page");
+    await expect(rows).toHaveCount(3);
+    // dragging is offered with a fine pointer only; on a touch screen the rows are not draggable (the buttons are tested above)
+    if (!(await page.evaluate(() => matchMedia("(pointer: fine)").matches))) {
+      await expect(rows.nth(0)).not.toHaveAttribute("draggable", "true");
+      return;
+    }
+    await expect(rows.nth(0)).toHaveAttribute("draggable", "true");
+    const order = () => rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-page-id")));
+    // the drop point is the middle of the disabled button itself, given as a point on its row
+    const overButton = async (row: number, button: "rec-page-up" | "rec-page-down") => {
+      const target = page.getByTestId(button).nth(row);
+      await expect(target).toBeDisabled();
+      const r = (await rows.nth(row).boundingBox())!;
+      const b = (await target.boundingBox())!;
+      return { x: b.x + b.width / 2 - r.x, y: b.y + b.height / 2 - r.y };
+    };
+    // page 1 onto the last row, over its disabled Move down
+    await rows.nth(0).dragTo(rows.nth(2), { targetPosition: await overButton(2, "rec-page-down") });
+    await expect.poll(order).toEqual(["2", "3", "1"]);
+    await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 3 of 3.");
+    // and back: the last page onto the first row, over its disabled Move up
+    await rows.nth(2).dragTo(rows.nth(0), { targetPosition: await overButton(0, "rec-page-up") });
+    await expect.poll(order).toEqual(["1", "2", "3"]);
+    await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 1 of 3.");
   });
 
   test("timeline by month, and sharing a file with a verified doctor", async ({ page }) => {

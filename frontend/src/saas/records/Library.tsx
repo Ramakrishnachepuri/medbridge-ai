@@ -688,6 +688,9 @@ function PagesSheet({ lang, maxBytes, onClose, onSave }: { lang: Lang; maxBytes:
   // wire-ux (1.5): reorder. Each page keeps its own id, so its row and buttons follow it when it moves; after a move
   // with a button the focus stays on that page's button (or its other one at the end of the list) and a polite live
   // region says where the page is now. Dragging is offered with a fine pointer only (canDrag).
+  // A drop may land anywhere on a row. A disabled Move button (page 1's Move up, the last page's Move down) takes no
+  // pointer events, so a drop over it reaches the row: Firefox dispatches no drag events to a disabled button and does
+  // not pass them on to its row, so without this a mouse drop over that button was lost and the page did not move.
   const nextId = useRef(1);
   const [moved, setMoved] = useState("");
   const [dragFrom, setDragFrom] = useState<number | null>(null);
@@ -762,8 +765,8 @@ function PagesSheet({ lang, maxBytes, onClose, onSave }: { lang: Lang; maxBytes:
                 >
                   <span className="min-w-0 break-words">{rt(lang, "pageN", { n: i + 1 })}</span>
                   <span className="flex flex-wrap gap-1.5">
-                    <Button small kind="ghost" icon="chevu" disabled={i === 0} onClick={() => move(i, i - 1, "up")} aria-label={rt(lang, "movePageUp", { n: i + 1 })} data-move="up" testId="rec-page-up" />
-                    <Button small kind="ghost" icon="chevd" disabled={i === list.length - 1} onClick={() => move(i, i + 1, "down")} aria-label={rt(lang, "movePageDown", { n: i + 1 })} data-move="down" testId="rec-page-down" />
+                    <Button small kind="ghost" icon="chevu" disabled={i === 0} onClick={() => move(i, i - 1, "up")} aria-label={rt(lang, "movePageUp", { n: i + 1 })} data-move="up" className="disabled:pointer-events-none" testId="rec-page-up" />
+                    <Button small kind="ghost" icon="chevd" disabled={i === list.length - 1} onClick={() => move(i, i + 1, "down")} aria-label={rt(lang, "movePageDown", { n: i + 1 })} data-move="down" className="disabled:pointer-events-none" testId="rec-page-down" />
                     <Button small kind="ghost" icon="x" onClick={() => setList(list.filter((x) => x.id !== p.id))} testId="rec-page-remove">{rt(lang, "removePage", { n: i + 1 })}</Button>
                   </span>
                 </li>
