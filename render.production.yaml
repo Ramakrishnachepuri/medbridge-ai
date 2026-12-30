@@ -237,6 +237,12 @@ services:
       # P5.2 Which Doctor to Consult? (rules only, awaiting clinician review): pinned off on production.
       - key: SAAS_FLAG_WHICH_DOCTOR
         value: "off"
+      # SEC-03 rollback safety (2026-12-30): argon2id password writes and the scrypt -> argon2id rehash at sign-in.
+      # Pinned off: every password stays scrypt, which the previous production build 4a35085 can verify, so a code
+      # rollback never locks anyone out (argon2id hashes are verified either way). The owner turns it on only after
+      # the release is stable; once on, turn it off BEFORE any rollback to a build without argon2id.
+      - key: SAAS_FLAG_ARGON2_REHASH
+        value: "off"
       # P5.V Voice Health Assistant (same rules, awaiting clinician review; no audio stored): pinned off on production.
       - key: SAAS_FLAG_VOICE_ASSISTANT
         value: "off"

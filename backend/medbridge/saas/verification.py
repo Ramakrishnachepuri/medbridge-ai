@@ -590,7 +590,7 @@ def router(provider, s: SaasSettings) -> APIRouter:
             cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s AND last_used_step < %s", (step, uid, step))
             if cur.rowcount != 1:
                 return deny
-            if needs_rehash(row["password_hash"]):  # SEC-03: legacy scrypt -> argon2id with the password just proven
+            if needs_rehash(row["password_hash"]):  # SEC-03: only with SAAS_FLAG_ARGON2_REHASH on: legacy scrypt -> argon2id
                 cur.execute(
                     "UPDATE mb_auth.review_accounts SET password_hash = %s WHERE user_id = %s AND password_hash = %s",
                     (hash_password(body.password), uid, row["password_hash"]),

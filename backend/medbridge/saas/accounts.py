@@ -798,7 +798,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", ("pw_fail:" + hashlib.sha256(str(row["id"]).encode()).hexdigest()[:24],))
                     P._audit(cur, "login.password", str(row["id"]), "denied")
             return JSONResponse(NEUTRAL_LOGIN, 400)
-        if needs_rehash(row["hash"]):  # SEC-03: a legacy scrypt hash becomes argon2id with the password just proven
+        if needs_rehash(row["hash"]):  # SEC-03: only with SAAS_FLAG_ARGON2_REHASH on, a legacy scrypt hash becomes argon2id
             fresh = hash_password(body.password)
             with tx("mb_auth") as cur:
                 cur.execute("UPDATE mb_auth.passwords SET hash = %s WHERE user_id = %s AND hash = %s", (fresh, row["id"], row["hash"]))
