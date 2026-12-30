@@ -218,6 +218,10 @@ describe("a role-less account on the no-access page", () => {
   });
   it("with onboarding off (404) the notice is back; an account with a role never gets the workspace", async () => {
     await render(createElement(NoAccess, { ws: "patient", client: client(fakeOnboarding({}, { mine: async () => Promise.reject(new ApiError(404, "not_found", "")) })), me: { memberships: [] } }));
+    // UAT P1: the invitation list (admin screens' chunk, lazyPart.tsx) answers before the notice can show;
+    // on patient.html that chunk loads on first use, so the page shows Loading until it has answered
+    for (let i = 0; i < 100 && q("ws-no-access")?.dataset.waiting === "loading"; i++) await act(async () => new Promise((r) => setTimeout(r, 10)));
+    expect(q("ws-no-access")?.dataset.waiting).toBe("0");
     expect(q("onb-workspace")).toBeNull();
     expect(q("ws-no-access")!.textContent).toContain("You have no access");
     act(() => root?.unmount());
