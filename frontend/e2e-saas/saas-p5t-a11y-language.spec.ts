@@ -8,13 +8,12 @@
 // the chosen script; the main actions are at least 44 px; and the whole Which Doctor question can be answered with the
 // keyboard alone (the platform's next-control key to the text box, type, to "None of these", Space, to the button, Enter).
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { expect, type Page, type Route, test } from "@playwright/test";
+import { axeSerious } from "./axe";
 import { fakeSpeaker } from "./fakes";
 
 const WD = JSON.parse(readFileSync(new URL("./fixtures/p52-which-doctor.json", import.meta.url), "utf8"));
 const VA = JSON.parse(readFileSync(new URL("./fixtures/p5v-voice.json", import.meta.url), "utf8"));
-const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 const PID = "20000000-0000-0000-0000-000000000001";
 const DOC = WD.rash_en.doctors[0];
@@ -67,15 +66,6 @@ async function patient(page: Page, lang: Lang) {
   await page.goto("./patient.html");
   await expect(page.getByTestId("pa-home")).toBeVisible({ timeout: 30_000 });
   return S;
-}
-
-async function axeSerious(page: Page): Promise<string[]> {
-  if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
-  return page.evaluate(async () => {
-    const axe = (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe;
-    const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
-    return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => JSON.stringify(n.target)).join(" ")}`);
-  });
 }
 
 async function atLeast44(page: Page, ids: string[]) {

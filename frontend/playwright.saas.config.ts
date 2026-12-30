@@ -20,9 +20,12 @@ const TZ_SPEC = /saas-m9-tz\.spec\.ts/;
 const UI2_SPEC = /saas-m9-ui2-layout\.spec\.ts/;
 /** M9 WP-O offline (service worker + context.setOffline): Chromium desktop and Pixel 7 only, as the owner asked. */
 const OFFLINE_SPEC = /saas-m9-offline\.spec\.ts/;
+/** wire-ux 11.14: axe on every menu and group page of the five workspaces in EN/TE/HI, on desktop Chromium and Pixel 7
+ * as the owner asked (the other projects keep the M10 Phase 4 and P5.T accessibility checks). */
+const WIREUX_AXE_SPEC = /saas-wire-ux-axe\.spec\.ts/;
 /** M9 final: the one ignore list. Firefox, WebKit, iPhone and iPad run none of the formfill, layout, tz and
  * offline specs; Pixel 7 runs the offline spec; desktop Chromium runs the layout and offline specs. */
-const NOT_HERE = [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC, OFFLINE_SPEC];
+const NOT_HERE = [FORMFILL_SPEC, UI2_SPEC, TZ_SPEC, OFFLINE_SPEC, WIREUX_AXE_SPEC];
 /** Specs that also run on the two Chromium tablet projects (M9, QA-M9-04). */
 const TABLET_SPECS = /saas-m2-clinical\.spec\.ts|saas-m9-tablet-layout\.spec\.ts/;
 /** M10 Phase 1 (results in view, e2e-saas/inView.ts): desktop Chromium runs the flows at 390x844, 820x1180 and
