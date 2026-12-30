@@ -229,6 +229,8 @@ def router(provider, s: SaasSettings) -> APIRouter:
         step = totp.match(secret, body.code.strip(), row["last_used_step"])
         if step is None or not pw_ok:
             with tx("mb_auth") as cur:
+                if step is None:
+                    provider._totp_failed(cur, uid)  # SEC-01: counts toward the 24-hour wrong-code cap
                 provider._audit(cur, "review.login", uid, "denied")
             return deny
         tokens = provider._new_session(uid, body.device_label, ip)  # aal1 session row + device + audit

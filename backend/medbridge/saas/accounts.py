@@ -856,6 +856,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if step is not None:
                     cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))
                     ok = True
+                else:
+                    P._totp_failed(cur, uid)  # SEC-01: counts toward the 24-hour wrong-code cap
             else:
                 cur.execute(
                     "SELECT * FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
@@ -1242,6 +1244,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     row = cur.fetchone()
                     step = totp.match(secretbox.open_(S, row["secret_enc"], uid) if row["secret_enc"] else row["secret_b32"], body.totp_code.strip(), row["last_used_step"])
                     if step is None:
+                        P._totp_failed(cur, uid)  # SEC-01
                         P._audit(cur, "password.reset", uid, "denied", {"reason": "totp"})
                         raise fail("code_invalid", 400, "That code is not right.")
                     cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))

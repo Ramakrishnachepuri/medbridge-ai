@@ -35,6 +35,14 @@ LIMITS = {
     "totp_user": (5, 300),
     "review_enrol_ip": (10, 900),  # review_farah.py: the single-use Dr Farah enrolment
 }
+# Security assessment SEC-01 (2026-12-30): "totp_user" above bounds authenticator tries to 5 per 5 minutes,
+# which still allows 1,440 guesses a day against one account (about 0.4% a day, and likely within a year, of
+# hitting one of the 3 codes the +-1 step window accepts). This second, long-window cap counts WRONG codes
+# only (a person who signs in often is never locked out by their own correct codes): 20 wrong codes in 24
+# hours refuse further authenticator tries for that account until the oldest falls out of the window
+# (NIST SP 800-63B 5.2.2: at most 100 consecutive failed attempts; OWASP ASVS 4.0.3 2.2.1). Checked by every
+# "totp_user" limit, recorded by every path that verifies an authenticator code.
+TOTP_FAIL_CAP = (20, 86400)
 # M10 Phase 3 (accounts.py), kept apart so the M1-M9 limits above stay exactly as they were. Every one of
 # these is checked before the account is looked up (no enumeration through a different refusal).
 M10_LIMITS = {
@@ -163,8 +171,28 @@ class LocalDevAuthProvider:
             cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
             if cur.fetchone()["n"] >= m:
                 raise AuthError("rate_limited", 429, "Too many tries. Please wait a few minutes and try again.")
+        if kind == "totp_user":
+            self._totp_fail_cap(cur, key)
         for bucket, _m in buckets:
             cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
+
+    @staticmethod
+    def _totp_fail_bucket(user_id: str) -> str:
+        return "totp_fail:" + hashlib.sha256(str(user_id).encode()).hexdigest()[:24]
+
+    def _totp_fail_cap(self, cur, user_id: str) -> None:
+        """SEC-01: refuse an authenticator try once the account has TOTP_FAIL_CAP wrong codes in the window."""
+        mx, window = TOTP_FAIL_CAP
+        cur.execute(
+            "SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)",
+            (self._totp_fail_bucket(user_id), window),
+        )
+        if cur.fetchone()["n"] >= mx:
+            raise AuthError("rate_limited", 429, "Too many wrong codes. Please try again tomorrow, or use your passkey.")
+
+    def _totp_failed(self, cur, user_id: str) -> None:
+        """SEC-01: one wrong authenticator code for this account (kept: callers commit refusals)."""
+        cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (self._totp_fail_bucket(user_id),))
 
     def _audit(self, cur, action: str, user_id: str | None, outcome: str = "success", details: dict | None = None) -> None:
         import json
@@ -380,6 +408,7 @@ class LocalDevAuthProvider:
             secret = (secretbox.open_(self.s, f["secret_enc"], p.user_id) if f["secret_enc"] else f["secret_b32"]) if f else None
             step = totp.match(secret, code.strip(), f["last_used_step"]) if f else None
             if step is None:
+                self._totp_failed(cur, p.user_id)
                 self._audit(cur, "mfa.verify", p.user_id, "denied")
             else:
                 cur.execute(
@@ -428,6 +457,8 @@ class LocalDevAuthProvider:
                 if step is not None:
                     cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, p.user_id))
                     cur.execute("UPDATE mb_auth.sessions SET reauth_at = now(), mfa_at = now() WHERE id = %s", (p.session_id,))
+                else:
+                    self._totp_failed(cur, p.user_id)
                 self._audit(cur, "session.reauth", p.user_id, "success" if step is not None else "denied", {"method": "authenticator"})
             if step is None:
                 raise AuthError("code_invalid", 400, "That code is not right.")

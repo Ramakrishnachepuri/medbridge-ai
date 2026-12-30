@@ -581,6 +581,8 @@ def router(provider, s: SaasSettings) -> APIRouter:
         step = totp.match(secretbox.open_(s, row["secret_enc"], uid), body.code.strip(), row["last_used_step"])
         if step is None or not pw_ok:
             with tx("mb_auth") as cur:
+                if step is None:
+                    provider._totp_failed(cur, uid)  # SEC-01: counts toward the 24-hour wrong-code cap
                 provider._audit(cur, "verification.login", uid, "denied")
             return deny
         tokens = provider._new_session(uid, body.device_label, ip, method="password+totp")
