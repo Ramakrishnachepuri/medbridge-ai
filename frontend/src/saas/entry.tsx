@@ -11,6 +11,7 @@ import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { type Ws, WORKSPACES, WS_LABEL } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
+import { preloadWorkspace } from "./WorkspaceView";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { TopStack } from "./offline/TopStack";
 import { registerShellWorker } from "./offline/register";
@@ -20,6 +21,7 @@ const el = document.getElementById("root")!;
 const ws = (el.dataset.workspace ?? "patient") as Ws;
 applySaasBrand();
 if (SAAS_BRANDED) document.title = saasTitle(WORKSPACES.includes(ws) ? `${WS_LABEL[ws]} workspace` : undefined); // BRAND-01: no "Powered by" in the title
+if (WORKSPACES.includes(ws)) void preloadWorkspace(ws); // UAT P1: this page's own screens (lazyPart.tsx), fetched alongside sign-in
 registerShellWorker(); // M9 WP-O: the app shell opens offline (static files only, never /api/)
 guardWorkspacePage(); // M17 UAT-07: Back to a public page signs out; a page restored from the back/forward cache loads again
 if (__REVIEW_ENV__ && WORKSPACES.includes(ws)) document.title = `MedBridge review: ${WS_LABEL[ws]} workspace`;

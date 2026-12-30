@@ -7,23 +7,15 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { btnQuiet, btnSecondary, Notice, Spinner } from "./ui/kit";
 import { DsIcon, type DsIconName } from "./ds";
-import { AdminOverview, AdminSection, MyInvitations } from "./admin/AdminWorkspace";
-import { ClinicInsights } from "./admin/ClinicInsights";
 import { adminToday, ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
-import { type DoctorTab, DoctorWorkspace, MedicalReference } from "./clinical/DoctorWorkspace";
-import { PatientCare } from "./clinical/PatientCare";
-import { RecordsView } from "./patient/PatientWorkspace";
-import { FamilyPeople, FamilyProfile, FamilyUpdates, FamilyVisits } from "./family/FamilyWorkspace";
+import type { DoctorTab } from "./clinical/DoctorWorkspace";
 import { LargeTextRoot } from "./shell/largeText";
 import { ft } from "./family/famText";
-import { PatientApp } from "./patient/v2/PatientApp";
 import { messagingFor } from "./messaging/api";
-import { DoctorMessages } from "./messaging/DoctorMessages";
 import { creditsFor, creditsOn } from "./credits/api";
 import { RestoreCtx } from "./patient/restoreParts";
 import { rt, v1 } from "./patient/restoreText";
-import { VisitPrepSection } from "./patient/VisitPrepSection";
 import { FirstProfile, type PersonRow } from "./patient/ProfileSection";
 import { fmtDay, fmtWhen, MODE_WORD } from "./shell/format";
 import { type Lang, ts } from "./shell/i18n";
@@ -38,6 +30,8 @@ import { pt } from "./patient/ptText";
 import { tp } from "./patient/i18n";
 import { SafetyFooter } from "./patient/SafetyFooter";
 import { destOf, shellWsFor } from "./shell/route";
+import { type Group, group, part } from "./lazyPart";
+
 import { placesFor, type ShellWs } from "./shell/workspaces";
 import { type AdminSection as SignInSection, type Dest, pageAfterAccept, tenantForSection } from "./signinRoutes";
 import { type AccessEvent, type Area, type AreaResult, type Consent, type InAppNotice, type Me, PURPOSE_LABEL, SCOPE_LABEL, type SaasClient, type WorkspaceHome, type Ws, WS_LABEL } from "./types";
@@ -51,6 +45,42 @@ import { rt3 } from "./shell/rolesText";
 import { PageHeader } from "./shell/WorkspaceShell";
 import { SelfDoctorCard } from "./admin/SelfDoctor";
 import { Button } from "./ds/components";
+
+// UAT P1: each workspace's screens are their own chunk (lazyPart.tsx); a page starts loading its own at once.
+const adminG = group(() => import("./admin/AdminWorkspace"));
+const insightsG = group(() => import("./admin/ClinicInsights"));
+const doctorG = group(() => import("./clinical/DoctorWorkspace"));
+const careG = group(() => import("./clinical/PatientCare"));
+const recordsG = group(() => import("./patient/PatientWorkspace"));
+const visitG = group(() => import("./patient/VisitPrepSection"));
+const familyG = group(() => import("./family/FamilyWorkspace"));
+const patientG = group(() => import("./patient/v2/PatientApp"));
+const messagesG = group(() => import("./messaging/DoctorMessages"));
+const AdminOverview = part(adminG, "AdminOverview");
+const AdminSection = part(adminG, "AdminSection");
+const MyInvitations = part(adminG, "MyInvitations");
+const ClinicInsights = part(insightsG, "ClinicInsights");
+const DoctorWorkspace = part(doctorG, "DoctorWorkspace");
+const MedicalReference = part(doctorG, "MedicalReference");
+const PatientCare = part(careG, "PatientCare");
+const RecordsView = part(recordsG, "RecordsView");
+const VisitPrepSection = part(visitG, "VisitPrepSection");
+const FamilyPeople = part(familyG, "FamilyPeople");
+const FamilyProfile = part(familyG, "FamilyProfile");
+const FamilyUpdates = part(familyG, "FamilyUpdates");
+const FamilyVisits = part(familyG, "FamilyVisits");
+const PatientApp = part(patientG, "PatientApp");
+const DoctorMessages = part(messagesG, "DoctorMessages");
+const PAGE_GROUPS: Record<Ws, Group<unknown>[]> = {
+  patient: [patientG, recordsG, visitG, careG],
+  family: [familyG, careG],
+  doctor: [doctorG, messagesG, careG],
+  admin: [adminG, insightsG],
+};
+/** Starts loading the screens of the page's own workspace (entry.tsx, before the first paint). */
+export function preloadWorkspace(ws: Ws): Promise<unknown> {
+  return Promise.all((PAGE_GROUPS[ws] ?? []).map((g) => g.load())).catch(() => undefined);
+}
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
