@@ -1766,5 +1766,211 @@
     "https://www.nhs.uk/symptoms/fever-in-adults/"
    ]
   ]
- }
+ },
+ "sex_ranges": [
+  [
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    46.4,
+    "%",
+    "36.0 - 46.0",
+    "high"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    50.0,
+    "%",
+    "36.0 - 46.0",
+    "high"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    38.4,
+    "%",
+    "36.0 - 46.0",
+    "normal"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    16.8,
+    "g/dL",
+    "12.0 - 15.0",
+    "high"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    12.5,
+    "g/dL",
+    "12.0 - 15.0",
+    "normal"
+   ],
+   [
+    "Uric Acid",
+    "Uric acid",
+    2.9,
+    "mg/dL",
+    "2.4 - 5.7",
+    "normal"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    12.5,
+    "g/dL",
+    "13.0 - 17.0",
+    "low"
+   ]
+  ],
+  [
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    46.4,
+    "%",
+    "40.0 - 50.0",
+    "normal"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    12.5,
+    "g/dL",
+    "13.0 - 17.0",
+    "low"
+   ],
+   [
+    "Uric Acid",
+    "Uric acid",
+    2.9,
+    "mg/dL",
+    "3.4 - 7.0",
+    "low"
+   ],
+   [
+    "Uric Acid",
+    "Uric acid",
+    6.5,
+    "mg/dL",
+    "3.4 - 7.0",
+    "normal"
+   ]
+  ],
+  [
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    46.4,
+    "%",
+    null,
+    "unknown"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    38.4,
+    "%",
+    null,
+    "unknown"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    30.2,
+    "%",
+    "36.0 - 46.0",
+    "low"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    52.0,
+    "%",
+    "40.0 - 50.0",
+    "high"
+   ],
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    42.0,
+    "%",
+    "40.0 - 50.0",
+    "normal"
+   ],
+   [
+    "Uric Acid",
+    "Uric acid",
+    2.9,
+    "mg/dL",
+    null,
+    "unknown"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    9.1,
+    "g/dL",
+    "12.0 - 15.0",
+    "low"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    17.6,
+    "g/dL",
+    "13.0 - 17.0",
+    "high"
+   ]
+  ],
+  [
+   [
+    "Haematocrit (PCV)",
+    "Hematocrit",
+    46.4,
+    "%",
+    null,
+    "unknown"
+   ]
+  ],
+  [
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    12.5,
+    "g/dL",
+    "12.0 - 15.0",
+    "normal"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    16.0,
+    "g/dL",
+    "12.0 - 15.0",
+    "high"
+   ]
+  ],
+  [
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    12.5,
+    "g/dL",
+    "13.0 - 17.0",
+    "low"
+   ],
+   [
+    "Hemoglobin",
+    "Hemoglobin",
+    16.0,
+    "g/dL",
+    "13.0 - 17.0",
+    "normal"
+   ]
+  ]
+ ]
 }

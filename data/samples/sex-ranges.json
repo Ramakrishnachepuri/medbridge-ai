@@ -1,0 +1,11 @@
+{
+  "_about": "Synthetic report pages with reference ranges printed per sex (round 6). scripts/parity_reference.py reads each page with the Python reader and frontend/scripts/parity.ts checks the browser reader gives the same rows. Made-up text only.",
+  "pages": [
+    "NovaPath Diagnostics (synthetic)\nPatient Name : SYNTHETIC PATIENT A1   Age/Sex : 44 Y / Female\nHaematocrit (PCV)   46.4   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   50.0   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   38.4   %   M: 40.0-50.0 / F: 36.0-46.0\nHemoglobin : 16.8 g/dL (Male: 13.0-17.0, Female: 12.0-15.0)\nHemoglobin 12.5 g/dL Male: 13.0-17.0, Female: 12.0-15.0\nUric Acid  2.9  mg/dL  F: 2.4-5.7 / M: 3.4-7.0\nHemoglobin 12.5 g/dL 13.0 - 17.0",
+    "NovaPath Diagnostics (synthetic)\nPatient Name : SYNTHETIC PATIENT A2   Age/Sex : 44 Y / Male\nHaematocrit (PCV)   46.4   %   M: 40.0-50.0 / F: 36.0-46.0\nHemoglobin 12.5 g/dL Male: 13.0-17.0, Female: 12.0-15.0\nUric Acid  2.9  mg/dL  F: 2.4-5.7 / M: 3.4-7.0\nUric Acid  6.5  mg/dL  F: 2.4-5.7 / M: 3.4-7.0",
+    "NovaPath Diagnostics (synthetic)\nPatient Name : SYNTHETIC PATIENT A3   Age : 44 Y\nHaematocrit (PCV)   46.4   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   38.4   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   30.2   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   52.0   %   M: 40.0-50.0 / F: 36.0-46.0\nHaematocrit (PCV)   42.0   %   M: 40.0-50.0 / F: 36.0-46.0\nUric Acid  2.9  mg/dL  F: 2.4-5.7 / M: 3.4-7.0\nHemoglobin 9.1 g/dL M: 13.0-17.0 / F: 12.0-15.0\nHemoglobin 17.6 g/dL M: 13.0-17.0 / F: 12.0-15.0",
+    "Sex : Male\nGender: Female\nHaematocrit (PCV)   46.4   %   M: 40.0-50.0 / F: 36.0-46.0",
+    "ఆరోగ్య ల్యాబ్ (సింథటిక్)\nరోగి: సింథటిక్ రోగి B1   వయస్సు/లింగం: 39 / స్త్రీ\nHemoglobin 12.5 g/dL పు: 13.0-17.0 / స్త్రీ: 12.0-15.0\nHemoglobin 16.0 g/dL పురుషులు: 13.0-17.0 / స్త్రీలు: 12.0-15.0",
+    "जीवन लैब (कृत्रिम)\nमरीज़: कृत्रिम मरीज़ C1   आयु/लिंग: 51 / पुरुष\nHemoglobin 12.5 g/dL पु: 13.0-17.0 / म: 12.0-15.0\nHemoglobin 16.0 g/dL पुरुष: 13.0-17.0 / महिला: 12.0-15.0"
+  ]
+}

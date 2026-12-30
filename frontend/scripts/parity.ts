@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { labelMentions, view } from "../src/demo/medicines";
-import { analyzeText } from "../src/demo/parse";
+import { analyzeText, parseText } from "../src/demo/parse";
 import { itemsToLines } from "../src/demo/pdf";
 import { check } from "../src/demo/safety";
 import type { Country } from "../src/app/lib/country";
@@ -43,6 +43,14 @@ for (const [name, exp] of Object.entries(ref.reports) as [string, { values: unkn
   same(`${name} issues`, a.issues.map((i) => `${i.code}:${i.test}`).sort(), exp.issues);
   same(`${name} hindi explanations`, analyzeText(text, "hi", "pdf-text", pages).explanations.map((e) => e.text), exp.explanations_hi);
 }
+
+// Round 6: ranges printed per sex (data/samples/sex-ranges.json), each synthetic page read as one page.
+const sexPages = JSON.parse(readFileSync(path.join(root, "data/samples/sex-ranges.json"), "utf8")).pages as string[];
+same("sex-range pages count", sexPages.length, (ref.sex_ranges as unknown[]).length);
+sexPages.forEach((p, i) => {
+  const rows = parseText(p).values.map((v) => [v.raw_name, v.name, v.value, v.unit, v.ref?.text ?? null, v.flag]);
+  same(`sex-range page ${i + 1}`, rows, ref.sex_ranges[i]);
+});
 
 for (const [q, exp] of Object.entries(ref.safety)) same(`safety: ${q}`, check(q), exp);
 
