@@ -641,6 +641,11 @@ def _checked_lab(lv, line: str, page: int) -> dict:
         why = "value outside what this test can show; it may be misread"
     elif pflag in ("H", "L") and lv.flag in ("low", "normal", "high") and {"H": "high", "L": "low"}[pflag] != lv.flag:
         why = "the printed flag does not match the printed range; it may be misread"
+    elif lv.ref is None and re.search(r"(?<![\w.])[Oo]\s*-\s*\d", _range_zone(line, span)):
+        # round 5: the range's first bound is a bare letter O ("O-5"), so no range could be read and the same damage
+        # may have hit the value: asked about, as the garbled-row reader does for tests outside the catalog (a range
+        # whose bounds keep their digits, "13.O - l7.0", only loses the flag)
+        why = "the printed range looks misread; the value may be misread too"
     elif lv.ref is not None and re.search(r"[OolISB]", _range_zone(line, span)):
         why = None  # a misread range only loses the flag (below), never the value
     if why:
