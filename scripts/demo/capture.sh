@@ -16,9 +16,11 @@ FE="$ROOT/frontend"
 OUT="${DEMO_OUT:?set DEMO_OUT to the screenshot folder}"
 LOGS="${DEMO_LOGS:-$OUT/logs}"
 PG_PORT="${DEMO_PG_PORT:-55432}"
-PG_BIN="${DEMO_PG_BIN:-/workspace/.tools/pg/bin}"
-PG_DATA="${DEMO_PG_DATA:-/workspace/.tools/pgdata}"
-PY="${PYTHON:-$( [ -x /workspace/.tools/venv/bin/python ] && echo /workspace/.tools/venv/bin/python || echo python )}"
+MB_TOOLS_DIR="${MB_TOOLS_DIR:-/workspace/.tools}"   # local toolchain folder (PostgreSQL, venv, Playwright browsers)
+MB_LOCK_FILE="${MB_LOCK_FILE:-/workspace/work/mbsaas/pw.lock}"   # shared lock so heavy local jobs run one at a time
+PG_BIN="${DEMO_PG_BIN:-$MB_TOOLS_DIR/pg/bin}"
+PG_DATA="${DEMO_PG_DATA:-$MB_TOOLS_DIR/pgdata}"
+PY="${PYTHON:-$( [ -x "$MB_TOOLS_DIR/venv/bin/python" ] && echo "$MB_TOOLS_DIR/venv/bin/python" || echo python )}"
 export PYTHON="$PY" # local-demo-api.sh uses the same interpreter (needs the backend packages)
 mkdir -p "$OUT" "$LOGS"
 up() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
@@ -58,9 +60,9 @@ if ! up 4790; then
 fi
 
 cd "$FE"
-export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-/workspace/.tools/pw}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-/workspace/.tools/libs/usr/lib/aarch64-linux-gnu}" DEMO_OUT="$OUT"
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$MB_TOOLS_DIR/pw}" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-$MB_TOOLS_DIR/libs/usr/lib/aarch64-linux-gnu}" DEMO_OUT="$OUT"
 set +e
-flock /workspace/work/mbsaas/pw.lock npx playwright test -c playwright.demo.config.ts --workers 1 ${PWGREP:+-g "$PWGREP"} > "$LOGS/demo.log" 2>&1
+flock "$MB_LOCK_FILE" npx playwright test -c playwright.demo.config.ts --workers 1 ${PWGREP:+-g "$PWGREP"} > "$LOGS/demo.log" 2>&1
 rc=$?
 set -e
 echo "demo spec exit $rc (log $LOGS/demo.log)"

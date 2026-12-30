@@ -163,6 +163,7 @@ test.describe("P2 doctor and clinic journeys (sections 4, 5; mockups 05, 06)", (
     await expect(page.getByText("I agree to the Terms and Privacy notice, and I am authorised to register this clinic")).toBeVisible();
     await page.getByTestId("auth-join-terms").check();
     await tall(page, "auth-join-email");
+    await ready(page); // the check on the join box has its token, so nothing above the button moves while it is pressed
     await page.getByTestId("auth-join-email").click();
     await expect(page.getByTestId("auth-create-steps")).toHaveText("Step 1 of 4: your account with email. Then confirm your email, add your details and send.");
     await expect(page.getByTestId("auth-google")).toHaveCount(0); // Google was on the step before
@@ -188,6 +189,7 @@ test.describe("P2 doctor and clinic journeys (sections 4, 5; mockups 05, 06)", (
     await page.getByTestId("auth-start-doctor").click();
     await page.getByTestId("auth-start-continue").click();
     await expect(page.getByTestId("auth-join-email")).toHaveText("బదులుగా ఈమెయిల్‌తో దరఖాస్తు చేయండి");
+    await ready(page); // the check on the join box has its token, so nothing above the button moves while it is pressed
     await page.getByTestId("auth-join-email").click();
     await page.getByTestId("auth-back-apply").click();
     await expect(page.getByTestId("auth-join")).toHaveAttribute("data-join", "doctor");

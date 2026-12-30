@@ -439,6 +439,7 @@ test.describe("P1 Work with Us and Partner with Us with Turnstile on", () => {
       await page.goto(`./${hash}`);
       await page.getByTestId("apply-start-link").click();
       await expect(page.getByTestId("auth-join")).toHaveAttribute("data-join", kind);
+      await ready(page); // the check on the join box has its token, so nothing above the button moves while it is pressed
       await page.getByTestId("auth-join-email").click();
       await ready(page);
       await fillCreate(page, email);
@@ -464,6 +465,7 @@ test("P1 pilot words on Work with Us and Partner with Us: a code from your email
     await page.goto(`./signin.html?join=${kind}`);
     await expect(page.getByTestId("auth-join-lead")).toContainText("During the pilot, you confirm each sign-in with a code from your email.");
     await expect(page.getByTestId("auth-join")).not.toContainText("authenticator app");
+    await ready(page); // the check on the join box has its token, so nothing above the button moves while it is pressed
     await page.getByTestId("auth-join-email").click();
     await expect(page.getByTestId("auth-join-email-lead")).toContainText("During the pilot, you confirm each sign-in with a code from your email.");
     await expect(page.getByTestId("auth-create-screen")).not.toContainText("authenticator app");

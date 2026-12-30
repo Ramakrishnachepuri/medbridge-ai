@@ -50,6 +50,19 @@ If you are new, read in this order:
 | What release M14 changes, how to deploy it and how to roll it back | [M14-RELEASE.md](M14-RELEASE.md) |
 | What release M15 (invite-only pilot, Resend staff invitations, two-admin clinic approval, migration 0056) changes, how to deploy and roll back | [M15-RELEASE.md](M15-RELEASE.md) |
 
+### Product guides and references (release candidate, 2026-12-29)
+
+| If you want to... | Read |
+|---|---|
+| A short architecture map with diagrams (services, data flow, sign-in, providers, tenancy) | [../architecture.md](../architecture.md) |
+| Every route, flags off and on, plus the OpenAPI files | [../api.md](../api.md), [../openapi.json](../openapi.json), [../openapi-flags-on.json](../openapi-flags-on.json) |
+| Tables by schema and module, roles and grants, migration chain, rollback | [../database.md](../database.md) |
+| How patients and families use MedBridge | [../user-guide.md](../user-guide.md) |
+| How doctors use MedBridge | [../doctor-guide.md](../doctor-guide.md) |
+| How clinic admins and staff use MedBridge | [../clinic-admin-guide.md](../clinic-admin-guide.md) |
+| Platform admin: protected admins, flags, deletion grace period, backups | [../admin-guide.md](../admin-guide.md) |
+| Common problems and fixes | [../troubleshooting.md](../troubleshooting.md) |
+
 ### Run and change
 
 | If you want to... | Read |

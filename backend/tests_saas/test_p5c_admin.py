@@ -110,6 +110,26 @@ def test_promo_codes_add_credits_once_per_person_and_referral_codes_stay_off(cre
     assert ledger_sums(owner) == (0, 0)
 
 
+def test_wrong_promo_codes_are_limited_per_person(credits_on, login, owner):  # noqa: F811
+    """SEC-08 (security assessment live test, 2026-12-30): wrong promo codes could be guessed without limit. Now 10
+    wrong codes per person per hour, then 429 for that person (even for a good code); other people are not affected.
+    The limiter keeps only a hashed user id."""
+    p1 = login("padmin1", mfa=True)
+    assert p1.post("/api/v2/admin/promos", {"code": "GOOD10", "credits": 10, "expiry_days": 30}).status_code == 200
+    ravi, asha = login("ravi"), login("asha")
+    for i in range(10):
+        assert ravi.post("/api/v2/promo/redeem", {"code": f"WRONG{i:03d}"}).status_code == 404
+    r = ravi.post("/api/v2/promo/redeem", {"code": "WRONG999"})
+    assert r.status_code == 429 and r.json()["error"] == "rate_limited"
+    assert ravi.post("/api/v2/promo/redeem", {"code": "GOOD10"}).status_code == 429
+    assert asha.post("/api/v2/promo/redeem", {"code": "WRONG000"}).status_code == 404  # per person
+    assert asha.post("/api/v2/promo/redeem", {"code": "GOOD10"}).status_code == 200
+    owner.execute("RESET ROLE")
+    buckets = [b for (b,) in owner.execute("SELECT bucket FROM mb_auth.attempts WHERE bucket LIKE 'promo_fail:%'").fetchall()]
+    assert len(buckets) == 11 and not any(U["ravi"] in b or U["asha"] in b for b in buckets)
+    assert ledger_sums(owner) == (0, 0)
+
+
 def test_adjustments_and_refunds_are_bounded_idempotent_and_audited(credits_on, fake_ask, login, owner):  # noqa: F811
     p1 = login("padmin1", mfa=True)
     asha = login("asha")

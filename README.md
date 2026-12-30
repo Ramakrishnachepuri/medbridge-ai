@@ -10,6 +10,22 @@
 
 ![Home screen with the six main actions](docs/screenshots/desktop-home.png)
 
+## MedBridge SaaS documentation
+
+The repository also holds the multi-tenant MedBridge SaaS (patients and families, doctors, clinics, platform team) in `backend/medbridge/saas`, `db/` and `frontend/src/saas`. It is built and tested with synthetic data; nothing in it is a claim of HIPAA, DPDP or clinical compliance, and features that depend on clinician review or that cost money stay switched off.
+
+| Read | For |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Services, data flow, sign-in, the 12 provider services (18 slots), tenancy and row level security |
+| [docs/api.md](docs/api.md), [docs/openapi.json](docs/openapi.json), [docs/openapi-flags-on.json](docs/openapi-flags-on.json) | Every `/api/v2` route with every flag off and with the flags on |
+| [docs/database.md](docs/database.md) | Tables by schema and module, roles and grants, the migration chain (56 files) and rollback |
+| [docs/user-guide.md](docs/user-guide.md) | Patients and families |
+| [docs/doctor-guide.md](docs/doctor-guide.md) | Doctors |
+| [docs/clinic-admin-guide.md](docs/clinic-admin-guide.md) | Clinic admins and staff |
+| [docs/admin-guide.md](docs/admin-guide.md) | Platform admins: protected admins, flags, deletion grace period, backups |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Common problems |
+| [docs/handover/](docs/handover/README.md) | The full technical handover: setup in VS Code, every environment variable (`SAAS-ENV.md`), maintenance, backups, recovery |
+
 ## The problem and who it is for
 
 In many Indian families one person, often a son or daughter, reads every lab report and medicine strip for the parents. The reports are in English, full of abbreviations, and the ranges change from lab to lab. Parents who are more comfortable in Telugu or Hindi wait for someone to explain, or search the internet and get scared.

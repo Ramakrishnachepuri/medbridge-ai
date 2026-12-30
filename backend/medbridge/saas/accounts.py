@@ -50,7 +50,7 @@ from .db import DbContext, tx
 from .flags import Flags
 from .links import WORKSPACE_PAGES, page_for_roles
 from .mailer import CHANGES, CHANGES_L, EmailUnavailable, Mailer, localized
-from .review import hash_password, password_ok
+from .review import hash_password, needs_rehash, password_ok
 from .settings import SaasSettings
 
 log = logging.getLogger("medbridge.saas.accounts")
@@ -798,6 +798,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", ("pw_fail:" + hashlib.sha256(str(row["id"]).encode()).hexdigest()[:24],))
                     P._audit(cur, "login.password", str(row["id"]), "denied")
             return JSONResponse(NEUTRAL_LOGIN, 400)
+        if needs_rehash(row["hash"]):  # SEC-03: only with SAAS_FLAG_ARGON2_REHASH on, a legacy scrypt hash becomes argon2id
+            fresh = hash_password(body.password)
+            with tx("mb_auth") as cur:
+                cur.execute("UPDATE mb_auth.passwords SET hash = %s WHERE user_id = %s AND hash = %s", (fresh, row["id"], row["hash"]))
         return after_first_factor(str(row["id"]), "password", body.device_label, ip, request)
 
     @when(F.sign_in or F.google_signin, app.post("/api/v2/auth/login/email-code"))
@@ -856,6 +860,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if step is not None:
                     cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))
                     ok = True
+                else:
+                    P._totp_failed(cur, uid)  # SEC-01: counts toward the 24-hour wrong-code cap
             else:
                 cur.execute(
                     "SELECT * FROM mb_auth.email_tokens WHERE purpose = 'login' AND flow_id = %s AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE",
@@ -1242,6 +1248,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     row = cur.fetchone()
                     step = totp.match(secretbox.open_(S, row["secret_enc"], uid) if row["secret_enc"] else row["secret_b32"], body.totp_code.strip(), row["last_used_step"])
                     if step is None:
+                        P._totp_failed(cur, uid)  # SEC-01
                         P._audit(cur, "password.reset", uid, "denied", {"reason": "totp"})
                         raise fail("code_invalid", 400, "That code is not right.")
                     cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s", (step, uid))
@@ -1916,9 +1923,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
             kid = str(cur.fetchone()["id"])
             # a passkey with user verification is a strong factor: this session now counts as two-step
-            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (p.session_id,))
             P._audit(cur, "passkey.add", p.user_id, details={"passkey": kid})
-            out = P._issue(cur, p.session_id, p.user_id, "aal2")
+            out = P._elevate(cur, p.session_id, p.user_id)  # aal2; the session's aal1 refresh tokens are retired
         notify(p.user_id, "passkey_added")
         return cookies.token_response(S, {**out, "passkey_id": kid}, 201)
 

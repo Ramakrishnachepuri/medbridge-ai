@@ -1,6 +1,6 @@
 # ruff: noqa: SIM115, BLE001, S110
 """Fair-share local benchmark driver (synthetic only). Usage: bench.py MODEL_TAG GGUF TASK[,TASK] [CHUNK_SECONDS]
-Takes /workspace/work/mbsaas/pw.lock for each chunk, starts llama-server (CPU, 2 threads), runs items until the chunk
+Takes the lock file MB_LOCK_FILE (default /workspace/work/mbsaas/pw.lock) for each chunk, starts llama-server (CPU, 2 threads), runs items until the chunk
 time is used, stops the server by PID, releases the lock, pauses so other jobs can take the lock, repeats. Resumable:
 items already in runs/<tag>/<task>.jsonl are skipped. One attempt per item (no retries, no tuning)."""
 
@@ -23,6 +23,7 @@ B = ME / "bin/llama-b13802"
 P = json.load(open(ME / "prompts/prompts.v1.json", encoding="utf-8"))
 SETS = {"triage": "triage.jsonl", "report": "reports.jsonl", "terms": "terms.jsonl"}
 PORT = 8093
+LOCK_FILE = os.environ.get("MB_LOCK_FILE", "/workspace/work/mbsaas/pw.lock")
 urllib.request.install_opener(
     urllib.request.build_opener(urllib.request.ProxyHandler({}))
 )  # local server: never through a proxy
@@ -125,7 +126,7 @@ def main():
         ]
     log("todo", len(todo))
     while todo:
-        lk = open("/workspace/work/mbsaas/pw.lock", "a")
+        lk = open(LOCK_FILE, "a")
         t0 = time.time()
         fcntl.flock(lk, fcntl.LOCK_EX)
         waited = time.time() - t0
