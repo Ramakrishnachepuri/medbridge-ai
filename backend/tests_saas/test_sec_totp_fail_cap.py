@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from medbridge.saas.auth import TOTP_FAIL_CAP, LocalDevAuthProvider
 
-from .conftest import U
+from .conftest import T, U
 
 BUCKET = LocalDevAuthProvider._totp_fail_bucket
 
@@ -36,7 +36,7 @@ def test_the_cap_is_20_wrong_codes_in_24_hours():
 
 
 def test_a_wrong_reauth_code_is_recorded_and_a_right_one_is_not(login, owner):
-    s = login("kiran", mfa=True)
+    s = login("kiran", T["solo"], mfa=True)
     assert _fails(owner, "kiran") == 0
     s.reauth()  # right code
     assert _fails(owner, "kiran") == 0
@@ -61,7 +61,7 @@ def test_a_wrong_enrolment_code_is_recorded(login, owner):
 
 
 def test_after_20_wrong_codes_in_a_day_even_the_right_code_is_refused(login, owner):
-    s = login("kiran", mfa=True)
+    s = login("kiran", T["solo"], mfa=True)
     _earlier_wrong_codes(owner, "kiran", 19, hours_ago=6)  # 19 wrong codes earlier today
     assert s.post("/api/v2/auth/reauth/start").status_code == 200
     v = s.post("/api/v2/auth/reauth/verify", {"code": _wrong(s.totp_code())})  # the 20th
@@ -82,12 +82,12 @@ def test_after_20_wrong_codes_in_a_day_even_the_right_code_is_refused(login, own
 
 def test_the_cap_is_per_account(login, owner):
     _earlier_wrong_codes(owner, "kiran", 20, hours_ago=2)
-    s = login("farah", mfa=True)  # another account: enrolment and its codes still work
+    s = login("farah", T["clinic"], mfa=True)  # another account: enrolment and its codes still work
     s.reauth()
     assert _fails(owner, "farah") == 0
 
 
 def test_wrong_codes_older_than_24_hours_no_longer_count(login, owner):
-    s = login("kiran", mfa=True)
+    s = login("kiran", T["solo"], mfa=True)
     _earlier_wrong_codes(owner, "kiran", 40, hours_ago=25)
     s.reauth()  # right code accepted: none of the 40 is inside the window
