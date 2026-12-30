@@ -77,3 +77,32 @@ def test_no_workflow_uses_pull_request_target():
 def test_dependabot_keeps_the_action_pins_current():
     doc = yaml.safe_load((GH / "dependabot.yml").read_text())
     assert {u["package-ecosystem"] for u in doc["updates"]} >= {"github-actions", "pip", "npm"}
+
+
+# ---------------------------------------------------------------- SEC-05: hash-pinned Python runtime lock
+REQ = re.compile(r"^([A-Za-z0-9_.-]+)(?:\[[^\]]*\])?==([^\s;\\]+)", re.M)
+
+
+def _pins(text: str) -> dict[str, str]:
+    return {m.group(1).lower().replace("_", "-"): m.group(2) for m in REQ.finditer(text)}
+
+
+def test_runtime_lock_pins_every_direct_requirement_at_the_same_version():
+    direct = _pins((ROOT / "requirements-saas.txt").read_text())
+    locked = _pins((ROOT / "requirements-saas.lock").read_text())
+    assert len(direct) >= 20 and len(locked) > len(direct)
+    assert {k: v for k, v in direct.items() if locked.get(k) != v} == {}
+
+
+def test_every_locked_package_carries_sha256_hashes():
+    text = (ROOT / "requirements-saas.lock").read_text()
+    blocks = re.split(r"\n(?=[A-Za-z0-9_.-]+(?:\[[^\]]*\])?==)", text.split("\n", 6)[-1])
+    reqs = [b for b in blocks if REQ.match(b)]
+    assert len(reqs) == len(_pins(text))
+    for b in reqs:
+        assert re.search(r"--hash=sha256:[0-9a-f]{64}", b), b.splitlines()[0]
+
+
+def test_ci_installs_the_runtime_lock_with_require_hashes():
+    text = (GH / "workflows" / "ci.yml").read_text()
+    assert "pip install --require-hashes -r requirements-saas.lock" in text
