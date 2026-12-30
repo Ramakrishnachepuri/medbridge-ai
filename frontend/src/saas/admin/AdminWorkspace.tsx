@@ -1492,7 +1492,7 @@ function AnalyticsView({ api, t, lang, showTitle = false }: { api: AdminApi; t: 
         <select className={`${input} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
           {[7, 30, 90, 365].map((d) => (
             <option key={d} value={d}>
-              Last {d} days
+              {ax(lang, "Last {d} days", { d })}
             </option>
           ))}
         </select>

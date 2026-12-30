@@ -137,6 +137,8 @@ const S = {
   "Day off for": ["ఎవరికి సెలవు", "किसके लिए छुट्टी"],
   "Reason for the day off": ["సెలవుకు కారణం", "छुट्टी का कारण"],
   "Period": ["కాలం", "अवधि"],
+  // UAT QA D7: the Reports period choices were plain English JSX in every language
+  "Last {d} days": ["గత {d} రోజులు", "पिछले {d} दिन"],
   "Done.": ["పూర్తయింది.", "हो गया।"],
   "Appointments today": ["ఈ రోజు అపాయింట్‌మెంట్లు", "आज के अपॉइंटमेंट"],
   "Checked in today": ["ఈ రోజు చెక్ ఇన్ అయినవారు", "आज चेक इन हुए"],
