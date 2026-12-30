@@ -30,7 +30,21 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
-from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, medicine_line, name_letters, normalise_text, parse_line, parse_range
+from ..reports.parse import (
+    _LINE,
+    _PLACEHOLDER,
+    _RANGE_FIRST,
+    clean_unit,
+    compute_flag,
+    medicine_line,
+    name_letters,
+    normalise_text,
+    page_sex,
+    parse_line,
+    parse_range,
+    reset_page_sex,
+    set_page_sex,
+)
 from ..reports.units import SIGNED_NAMES, standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -349,7 +363,7 @@ def _measurement(name, value, value_text, unit, ref, status, page, line, test_id
 def _unclear_row(line: str, page: int) -> dict | None:
     """A result row whose value cell is unreadable or misread: name, unit and printed range only, no value."""
     ph = _PLACEHOLDER.search(line)
-    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
+    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[#?]+[.,]?\d|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
     name = re.sub(r"\s*\[[^\]]*\].*$", "", cut[0]).strip(" .:-|")
     if not name or name_letters(name) < 2:
         return None
@@ -550,13 +564,23 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
 
 def measurements(pages: list[str], doc_type: str | None = None, unsure_out: list[str] | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
     """Measurements, earlier results printed on the report and their date. ``unsure_out`` (P5.5) receives the
-    names whose earlier result is printed but not reliably readable."""
+    names whose earlier result is printed but not reliably readable. Round 6: each page is read with the patient
+    sex its header states, for ranges printed per sex (reports.parse.page_sex)."""
+    tok = set_page_sex(None)
+    try:
+        return _measurements(pages, doc_type, unsure_out)
+    finally:
+        reset_page_sex(tok)
+
+
+def _measurements(pages: list[str], doc_type: str | None = None, unsure_out: list[str] | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
     out: list[dict] = []
     prev: dict[str, dict] = {}
     unsure: list[str] = []
     prev_date = None
     for pi, raw_page in enumerate(pages, start=1):
         page = normalise_text(raw_page)
+        set_page_sex(page_sex(page))
         lines = page.split("\n")
         used: set[int] = set()
         _pft_table(lines, pi, out, used)
@@ -745,8 +769,8 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
         return None
     signed = bool(SIGNED_NAMES.search(label))
     start = r"^\s*[\[(]?\s*-?\d" if signed else r"^\s*[\[(]?\s*\d"  # negative bounds only for a signed quantity
-    ref = parse_range(m.group("rest") or "", signed=signed) if re.match(start, m.group("rest") or "") else None
     v = float(m.group("value"))
+    ref = parse_range(m.group("rest") or "", signed=signed, value=v) if re.match(start, m.group("rest") or "") else None
     if v < 0 and not SIGNED_NAMES.search(label):
         return None
     vt = (m.group("cmp") or "") + m.group("value")
@@ -762,6 +786,16 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
     return _measurement(label, v, vt, unit, None, st, page, line, kb_note=note)
 
 
+_SMUDGED_NUM = re.compile(r"^(?:[#?]+[.,]?\d+(?:\.\d+)?|\d+[#?]+[.,]?\d*|\d*[.,][#?]+\d*|\d+[.,]\d*[#?]+)$")
+
+
+def _smudged_value(line: str) -> bool:
+    """Round 7: a number with a smudge mark in it ("#.9", "#.58", "1#4"), as printed in a value cell. Before, such a
+    row was dropped, or the range bound after it was read as the value (held-out 9 H9R-158, "HbA1c #.9 % Up to 5.7"
+    shown as 5.7); now it is asked about. Fixed on new dev10b."""
+    return any(_SMUDGED_NUM.match(t.strip("[](),:;")) for t in re.split(r"[\s|]+", line))
+
+
 def _garbled_row(line: str, page: int) -> dict | None:
     """A line that starts with a known test or measurement name and holds a misread number, or a known test
     whose row is cut after a bare number (unit and range lost on the scan): no value, asked about."""
@@ -771,9 +805,9 @@ def _garbled_row(line: str, page: int) -> dict | None:
         test = match_test(head)
         if test is not None or _rule_test_id(head, None):
             return _measurement(head, None, None, "", None, "cannot_determine", page, line, test.id if test else None, why="unit and range not readable on the document")
-    if not re.search(r"\d", line) or not misread_number(line):
+    if not re.search(r"\d", line) or not (misread_number(line) or _smudged_value(line)):
         return None
-    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)[0].strip(" .:-|")
+    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[#?]+[.,]?\d|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)[0].strip(" .:-|")
     if KV_NAMES.match(head):
         return _measurement(head, None, None, "", None, "cannot_determine", page, line, why="value characters unclear on the document")
     if re.match(r"^(?:\d+\)|\d+\.|rx\b|tab\b|cap\b)", line, re.I):
