@@ -60,7 +60,7 @@ def _apply_before_0062(url: str) -> None:
 
 def _apply_0062(url: str) -> list[str]:
     """0062 alone, applied and recorded the way migrate.py does it (later migrations of other milestones, such as
-    0063, 0067 and 0069 on saas-int, stay out of this schema comparison)."""
+    0063, 0064 to 0066 (P5.C), 0067 and 0069 on saas-int, stay out of this schema comparison)."""
     with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
         body = UP_FILE.read_text(encoding="utf-8")
         with conn.transaction():

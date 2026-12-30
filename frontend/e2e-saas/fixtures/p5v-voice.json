@@ -1,5 +1,5 @@
 {
- "note": "Real dialogue output (medical/voice_dialogue.py, kb p52.symptoms.v1) on synthetic words; doctors are synthetic. Regenerate with scripts/p5v/make_e2e_fixtures.py.",
+ "note": "Real dialogue output (medical/voice_dialogue.py, kb p52.symptoms.v1+acc.redflag_lexicon.v2) on synthetic words; doctors are synthetic. Regenerate with scripts/p5v/make_e2e_fixtures.py.",
  "options": {
   "en": {
    "enabled": true,
@@ -101,7 +101,7 @@
    "slow_rate": 0.75,
    "hello": "Hello. Tell me in your own words what is troubling you, or ask about a report, a medicine or a follow-up visit.",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   },
   "te": {
@@ -204,7 +204,7 @@
    "slow_rate": 0.75,
    "hello": "నమస్కారం. మిమ్మల్ని ఏమి ఇబ్బంది పెడుతోందో మీ మాటల్లో చెప్పండి, లేదా రిపోర్ట్, మందు లేదా తదుపరి సందర్శన గురించి అడగండి.",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   },
   "hi": {
@@ -307,7 +307,7 @@
    "slow_rate": 0.75,
    "hello": "नमस्ते। अपने शब्दों में बताइए कि आपको क्या परेशानी है, या किसी रिपोर्ट, दवा या अगली मुलाकात के बारे में पूछिए।",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   }
  },
@@ -412,7 +412,7 @@
    "slow_rate": 0.75,
    "hello": "Hello. Tell me in your own words what is troubling you, or ask about a report, a medicine or a follow-up visit.",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   },
   "te": {
@@ -515,7 +515,7 @@
    "slow_rate": 0.75,
    "hello": "నమస్కారం. మిమ్మల్ని ఏమి ఇబ్బంది పెడుతోందో మీ మాటల్లో చెప్పండి, లేదా రిపోర్ట్, మందు లేదా తదుపరి సందర్శన గురించి అడగండి.",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   },
   "hi": {
@@ -618,7 +618,7 @@
    "slow_rate": 0.75,
    "hello": "नमस्ते। अपने शब्दों में बताइए कि आपको क्या परेशानी है, या किसी रिपोर्ट, दवा या अगली मुलाकात के बारे में पूछिए।",
    "max_utterance": 400,
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review"
   }
  },
@@ -728,6 +728,38 @@
      {
       "id": "poison",
       "text": "An overdose or poisoning"
+     },
+     {
+      "id": "back_bladder",
+      "text": "Back pain with numbness between the legs, or new trouble controlling urine or stools"
+     },
+     {
+      "id": "testicle",
+      "text": "Sudden or severe pain or swelling in a testicle"
+     },
+     {
+      "id": "sugar",
+      "text": "Diabetes with vomiting, drowsiness, confusion, or a very high or very low sugar"
+     },
+     {
+      "id": "sepsis",
+      "text": "Fever or shivering with confusion, very fast breathing, or cold, blotchy skin"
+     },
+     {
+      "id": "head_injury",
+      "text": "A head injury with vomiting, drowsiness, confusion or blacking out"
+     },
+     {
+      "id": "baby_fever",
+      "text": "A baby under 3 months with a fever or feeling hot"
+     },
+     {
+      "id": "seizure",
+      "text": "A seizure (fit) now, or a first seizure"
+     },
+     {
+      "id": "ectopic",
+      "text": "A late period or positive pregnancy test with one-sided belly pain, bleeding or fainting"
      },
      {
       "id": "pregnancy",
@@ -994,7 +1026,7 @@
      "skin"
     ],
     "red_flags": [],
-    "kb_version": "p52.symptoms.v1",
+    "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
     "review_status": "awaiting clinician review",
     "language": "en",
     "translation_note": null,
@@ -1081,7 +1113,7 @@
    "skin"
   ],
   "red_flags": [],
-  "kb_version": "p52.symptoms.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "en",
   "translation_note": null,
@@ -1191,7 +1223,7 @@
     "red_flags": [
      "rf_chest_pain"
     ],
-    "kb_version": "p52.symptoms.v1",
+    "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
     "review_status": "awaiting clinician review",
     "language": "hi",
     "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।",

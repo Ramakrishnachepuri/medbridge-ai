@@ -1,0 +1,42 @@
+# GAPS (c), row 10.16: the free scheduler for the retention jobs, against the REVIEW stack only (synthetic data).
+# NOT USED BY DEFAULT, three ways:
+#   1. the job runs only when the repository variable REVIEW_JOB_SCHEDULER is exactly "on" (unset today);
+#   2. GitHub runs schedule and workflow_dispatch only from the default branch (main), so this file does nothing on a
+#      feature branch;
+#   3. the runner itself (backend/medbridge/saas/jobs.py) refuses SAAS_ENV=prod and a closed SAAS_FLAG_JOB_SCHEDULER.
+# It never runs against production: it is given SAAS_ENV=review and only the review job URL.
+# If you ever turn it on (your decision), it needs (Settings > Secrets and variables > Actions):
+#   variable REVIEW_JOB_SCHEDULER     on
+#   secret   REVIEW_JOB_DATABASE_URL  a review login that may SET ROLE mb_job (never the owner URL, never production);
+#                                     render.review.yaml closes the database to the internet (ipAllowList: []), so it
+#                                     also needs external access, which the review does not open today
+# $0: GitHub-hosted runner minutes (about 2 minutes a run).
+name: review-jobs
+on:
+  schedule:
+    - cron: "15 22 * * *" # every day 22:15 UTC (03:45 IST, 16:15 CST)
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: review-db, cancel-in-progress: false }
+jobs:
+  run-due:
+    if: ${{ vars.REVIEW_JOB_SCHEDULER == 'on' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: API dependencies
+        run: pip install -q -r requirements-saas.txt
+      - name: Secret is set
+        env: { URL: "${{ secrets.REVIEW_JOB_DATABASE_URL }}" }
+        run: '[ -n "$URL" ] || { echo "::error::Secret REVIEW_JOB_DATABASE_URL is not set"; exit 1; }'
+      - name: Run the due jobs (review only)
+        working-directory: backend
+        env:
+          SAAS_ENV: review
+          SAAS_FLAG_JOB_SCHEDULER: "on"
+          SAAS_DATABASE_URL: ${{ secrets.REVIEW_JOB_DATABASE_URL }}
+        run: python -m medbridge.saas.jobs run-due | tee -a "$GITHUB_STEP_SUMMARY"

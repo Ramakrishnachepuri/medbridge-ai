@@ -148,3 +148,37 @@ database and compare:
    again (the replay ends every session).
 7. Data lost between the backup and the damage is gone: write down the window and tell Hark; the owner decides
    whether anyone must be told.
+
+## 8. How much data can be lost, and how long a restore takes (free tier, honest numbers)
+
+There is no service level here: no paid plan, no scheduled backup, nobody on call. These are the numbers the
+current setup can actually give, so nobody promises more.
+
+| | Recovery point (data that can be lost) | Recovery time (until people can sign in again) |
+|---|---|---|
+| Damage noticed within 6 hours, change history under 1 GB | Close to none: Neon instant restore goes back to a moment before the damage (section 7 step 1) | About 30 to 60 minutes of owner work once the owner starts (Neon restore, then section 7 step 6) |
+| Damage noticed later, a deploy happened since the last weekly backup | Everything written since the Neon manual snapshot taken right before that deploy | About 1 to 2 hours of owner work (snapshot restore or section 7 steps 2 to 6) |
+| Damage noticed later, otherwise | Everything written since the newest owner-held backup: **up to 7 days** with the weekly rhythm, more if a weekly backup was missed | About 1 to 2 hours of owner work: section 7 steps 2 to 6 (the monthly drill measures the restore part at about 30 minutes), plus the Render deploy and the free API's cold start |
+| Neon project or account lost | As the row above (owner-held backups are the only copy outside Neon) | As the row above, plus creating the new Neon project (PRODUCTION-CUTOVER.md N3) |
+
+What these numbers do not include: the time until someone notices, and the time until the owner is available.
+Both are unbounded today. The restore itself is proven: CI job `backup-roundtrip` restores with the same
+`scripts/review-restore.sh` that `scripts/prod/restore.sh` runs.
+
+What a restore brings back and what it cannot:
+
+- Deletions and revocations made after the restored backup, up to the NEWEST ledger, are applied again (section 7
+  step 4); nothing newer than the newest ledger can be replayed. A real-user account deletion that was carried out
+  writes a deletion tombstone, so it stays deleted after a restore. A deletion that was inside its grace period at
+  backup time comes back as waiting, with its original end date; one requested after the backup must be asked again.
+- The owner-id lock (migrations 0058 and 0070), the deletion ledger (0059 and 0070) and the account deletion
+  functions come back exactly as on the source; CI compares every function, trigger, policy and index of the
+  three migrations and checks that the lock still refuses on the restored copy. The protected flags travel with
+  the backup. On the new database the "owner's terminal" is that database's own owner login (`mb_owner` of the
+  new project), not the old one.
+- Everything written after the newest backup (new accounts, bookings, uploads, messages) is gone. Section 7
+  step 7 applies.
+
+The review database (`medbridge-review-db`, Render free, synthetic data only) has no backups from Render at
+all; its recovery point is the newest owner-run export (REVIEW-BACKUPS.md), and it expires 30 days after
+creation whatever happens.

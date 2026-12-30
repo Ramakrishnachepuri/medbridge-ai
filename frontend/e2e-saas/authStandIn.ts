@@ -58,7 +58,9 @@ const FAKE_WIDGET = `(() => {
   };
 })();`;
 
-export async function api(page: Page, opt: { googleEmail?: string; optionsDown?: number; options?: Record<string, unknown>; roles?: boolean } = {}) {
+/** GAPS (a): `googleBack` is the page Google returns to (default /signin.html; production returns to /patient.html,
+ * SAAS_GOOGLE_SIGNIN_REDIRECT_URI). */
+export async function api(page: Page, opt: { googleEmail?: string; optionsDown?: number; options?: Record<string, unknown>; roles?: boolean; googleBack?: "/signin.html" | "/patient.html" } = {}) {
   const S = {
     now: Date.UTC(2026, 11, 28, 20, 0),
     accounts: new Map<string, Acct>(),
@@ -238,7 +240,9 @@ export async function api(page: Page, opt: { googleEmail?: string; optionsDown?:
         a = S.add(st.intent ? "applicant" : "patient", S.googleEmail, "Google Synthetic");
         a.notice = false;
       }
-      return json(200, verifyStep(a, true));
+      // GAPS (a), P3-5: as the API (accounts.with_apply), the journey from the one-time state is answered back as apply
+      const apply = st.intent === "doctor" || st.intent === "clinic" ? { apply: st.intent } : {};
+      return json(200, { ...verifyStep(a, true), ...apply });
     }
     const a = me();
     if (!a) return json(401, { error: "unauthenticated", message: "Please sign in." });
@@ -265,7 +269,8 @@ export async function api(page: Page, opt: { googleEmail?: string; optionsDown?:
     const u = new URL(r.request().url());
     const origin = new URL(page.url()).origin;
     const st = u.searchParams.get("state");
-    const back = S.googleCancel ? `${origin}/signin.html?error=access_denied&state=${st}` : `${origin}/signin.html?code=g-${st}&state=${st}`;
+    const to = `${origin}${opt.googleBack ?? "/signin.html"}`;
+    const back = S.googleCancel ? `${to}?error=access_denied&state=${st}` : `${to}?code=g-${st}&state=${st}`;
     await r.fulfill({ status: 200, contentType: "text/html", body: `<!doctype html><title>Google stand-in</title><script>location.replace(${JSON.stringify(back)})</script>` });
   });
   return S;

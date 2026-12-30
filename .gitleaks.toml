@@ -1,0 +1,24 @@
+# P5.S secret scan (gitleaks, MIT, $0). Default rules plus a reviewed allow-list: every path or value below holds only
+# synthetic test values (fixed test keys, test passwords typed into form fields, the forged probe token of
+# post-production-checks.sh). A real secret never belongs in the repository at all (MAINTENANCE.md section 12).
+# Reviewed 2026-12-29 (P5.S GAPS G8/G12); widen it only with a reason in the commit message.
+title = "MedBridge gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "synthetic test values only"
+paths = [
+  '''^backend/tests_saas/''',
+  '''^backend/tests_hosted/''',
+  '''^backend/tests_render/''',
+  '''^backend/tests/''',
+  '''^frontend/e2e[^/]*/''',
+  '''^frontend/src/.*\.test\.tsx?$''',
+  '''(^|/)__pycache__/''',
+  '''(^|/)node_modules/''',
+]
+regexes = [
+  '''eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiJwcm9iZSJ9\.A{20,}''',
+]

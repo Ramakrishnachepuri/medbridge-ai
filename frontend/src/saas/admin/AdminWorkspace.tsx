@@ -21,6 +21,7 @@ import { has } from "./nav";
 import { AccountInvites } from "./AccountInvites";
 import { Applications, type ApplicationsApi, PilotAccounts } from "./Applications";
 import { AccountsDirectory, PlatformListView, ProviderStatus, RegistrationCard } from "./PlatformLists";
+import { PricingAdmin } from "../credits/PricingAdmin";
 import {
   type AdminApi,
   type Analytics,
@@ -2136,6 +2137,8 @@ export function AdminSection({ api, tenant, tab, lang, roles, overview }: { api:
         <>
           <FlagsView api={api} t={tenant} lang={lang} />
           {platform && api.platform ? <ProviderStatus api={api.platform} t={tenant} lang={lang} /> : null}
+          {/* P5.C: credits and pricing (platform admins on the HTTP API, only while the server has credits on) */}
+          {platform && !api.offline && api.pricing ? <PricingAdmin api={api.pricing} t={tenant} lang={lang} stepApi={api} /> : null}
         </>
       );
     case "accounts":

@@ -129,6 +129,7 @@ def build_prescription(rng: random.Random, tpl: Template, person: Person, date, 
                     "flag": "unknown",
                     "page": d.page_no,
                     "line": line,
+                    "scope": "medicine",
                 }
             )
     d.line(f"Review after {rng.choice([7, 14, 30])} days.")
@@ -182,6 +183,7 @@ def build_medicine_package(rng: random.Random, tpl: Template, person: Person, da
             "flag": "unknown",
             "page": 1,
             "line": next(ln for ln in d.pages[0] if ln.startswith(brand)),
+            "scope": "medicine",
         }
     )
     gold = {

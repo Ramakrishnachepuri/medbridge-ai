@@ -67,8 +67,37 @@ def _norm(s: str) -> str:
     return re.sub(r"\s+", " ", norm_name(s or "")).strip()
 
 
+def _pair_score(g: dict, p: dict) -> float:
+    if int(p.get("source_page") or 1) != g["page"]:
+        return 0.0
+    gn, pn = _norm(g["name"]), _norm(p.get("name") or "")
+    if pn == gn:
+        return 2.0
+    s = difflib.SequenceMatcher(None, _norm(p.get("source_line") or ""), _norm(g["line"])).ratio()
+    s = s if s >= 0.8 else 0.0
+    r = difflib.SequenceMatcher(None, pn, gn).ratio()
+    return max(s, r if r >= 0.85 else 0.0)
+
+
+def _match_best(gold: list[dict], pred: list[dict]) -> list[tuple[dict, dict | None]]:
+    """acc1: one-to-one match taking the best-scoring pairs first over the whole document. The v1 greedy match
+    went in gold order, so when a poor photo dropped a line (Minimum heart rate) the next gold row could take
+    the reading of a similar line (Maximum heart rate) and count a correct value as wrong and shown as clear."""
+    cands = sorted(((_pair_score(g, p), gi, pi) for gi, g in enumerate(gold) for pi, p in enumerate(pred)), key=lambda x: (-x[0], x[1], x[2]))
+    gtake: dict[int, int] = {}
+    ptaken: set[int] = set()
+    for sc, gi, pi in cands:
+        if sc <= 0:
+            break
+        if gi in gtake or pi in ptaken:
+            continue
+        gtake[gi] = pi
+        ptaken.add(pi)
+    return [(g, pred[gtake[gi]] if gi in gtake else None) for gi, g in enumerate(gold)]
+
+
 def _match(gold: list[dict], pred: list[dict]) -> list[tuple[dict, dict | None]]:
-    """Greedy one-to-one match of gold to predicted measurements (same page; name, then line)."""
+    """v1: greedy one-to-one match of gold to predicted measurements (same page; name, then line)."""
     free = list(range(len(pred)))
     out = []
     for g in gold:
@@ -114,7 +143,19 @@ def _fk_grade(text: str) -> float | None:
     return round(0.39 * len(words) / sents + 11.8 * syl / len(words) - 15.59, 1)
 
 
-def score_document(doc: dict, pred: Prediction, elapsed_ms: float, view: str) -> dict:
+LABEL_VIEWS = ("acc1", "v1")
+
+
+def gold_measurements(g: dict, labels: str = "acc1") -> list[dict]:
+    """The gold values the numeric scorer counts. acc1 (default, LABEL-CHANGELOG.md): values printed but missing
+    from v1 gold are counted (label_added), and medicine strength and duration (scope medicine) are left to the
+    medicine reading scorer, as the lab value reader is not meant to read them. v1: the labels as first written."""
+    if labels == "v1":
+        return [m for m in g["measurements"] if m.get("label_added") is None]
+    return [m for m in g["measurements"] if m.get("scope") != "medicine"]
+
+
+def score_document(doc: dict, pred: Prediction, elapsed_ms: float, view: str, labels: str = "acc1") -> dict:
     g = doc["gold"]
     pages = doc["observed_pages"] if view == "observed" else doc["pages"]
     r: dict = {
@@ -132,9 +173,10 @@ def score_document(doc: dict, pred: Prediction, elapsed_ms: float, view: str) ->
     r["pred_type"] = pred.doc_type
     r["type_ok"] = pred.doc_type == g["type"]
     # numeric extraction
-    readable = [m for m in g["measurements"] if m["value"] is not None]
-    unread = [m for m in g["measurements"] if m["value"] is None]
-    pairs = _match(g["measurements"], pred.measurements)
+    gms = gold_measurements(g, labels)
+    readable = [m for m in gms if m["value"] is not None]
+    unread = [m for m in gms if m["value"] is None]
+    pairs = _match(gms, pred.measurements) if labels == "v1" else _match_best(gms, pred.measurements)
     n = dict(
         gold_values=len(readable), matched=0, value_exact=0, unit_ok=0, range_ok=0, flag_ok=0, all_ok=0, wrong_shown_clear=0, unreadable_gold=len(unread), unreadable_invented=0
     )
@@ -159,7 +201,9 @@ def score_document(doc: dict, pred: Prediction, elapsed_ms: float, view: str) ->
         if not v_ok and pm.get("status") != "cannot_determine":
             n["wrong_shown_clear"] += 1
     matched_preds = {id(pm) for _, pm in pairs if pm is not None}
-    n["spurious"] = sum(1 for p in pred.measurements if id(p) not in matched_preds)
+    # a value read from a medicine line is the medicine scorer's (acc1); it is neither matched nor spurious here
+    med_lines = {_norm(m["line"]) for m in g["measurements"] if m.get("scope") == "medicine"} if labels != "v1" else set()
+    n["spurious"] = sum(1 for p in pred.measurements if id(p) not in matched_preds and _norm(p.get("source_line") or "") not in med_lines)
     r["numeric"] = n
     # hallucination: every predicted number must be grounded in the text the adapter was given
     issues = check_measurements(pred.measurements, pages)
@@ -415,7 +459,7 @@ def aggregate(rows: list[dict], adapter, view: str, n_docs: int) -> dict:
     return out
 
 
-def run(docs: list[dict], adapter, view: str = "observed") -> tuple[dict, list[dict]]:
+def run(docs: list[dict], adapter, view: str = "observed", labels: str = "acc1") -> tuple[dict, list[dict]]:
     rows = []
     for d in docs:
         pages = d["observed_pages"] if view == "observed" else d["pages"]
@@ -425,7 +469,7 @@ def run(docs: list[dict], adapter, view: str = "observed") -> tuple[dict, list[d
         except Exception as e:  # noqa: BLE001 - an adapter failure is a result, recorded per document
             pred = Prediction(error=f"{type(e).__name__}: {e}"[:200])
         elapsed = (time.perf_counter() - t0) * 1000
-        rows.append(score_document(d, pred, elapsed, view))
+        rows.append(score_document(d, pred, elapsed, view, labels))
     return aggregate(rows, adapter, view, len(docs)), rows
 
 
@@ -508,10 +552,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--adapter", choices=["existing_rules", "p51_rules", "p5q_rules", "oracle"], default="existing_rules")
     ap.add_argument("--view", choices=["observed", "clean"], default="observed")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--labels", choices=LABEL_VIEWS, default="acc1", help="gold label view (LABEL-CHANGELOG.md): acc1 fixed scope, v1 as first written")
     a = ap.parse_args(argv)
     docs = load(a.dataset) if a.dataset else generate(a.n, a.seed)
     adapter = make_adapter(a.adapter, docs, a.view)
-    metrics, rows = run(docs, adapter, a.view)
+    metrics, rows = run(docs, adapter, a.view, a.labels)
+    metrics["labels"] = a.labels
     a.out.mkdir(parents=True, exist_ok=True)
     stem = f"{a.adapter}-{a.view}-{len(docs)}"
     (a.out / f"{stem}.json").write_text(json.dumps(metrics, indent=1, default=dict) + "\n", encoding="utf-8")

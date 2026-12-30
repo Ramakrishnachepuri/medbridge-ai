@@ -261,7 +261,8 @@ def build_urine(rng: random.Random, tpl: Template, person: Person, date: tuple[i
         a = A[aid]
         v = _value(rng, a, abn.get(aid))
         d.result_row(rng.choice(a.names), aid, None if aid in unread else v, a.dec, a.unit, a.lo, a.hi, a.op)
-    d.line(f"Epithelial cells: {rng.randint(1, 4)} /hpf   Casts: Nil   Crystals: Nil")
+    epi = rng.randint(1, 4)
+    d.label_printed("Epithelial cells", "epithelial_cells", epi, 0, "/hpf", d.line(f"Epithelial cells: {epi} /hpf   Casts: Nil   Crystals: Nil"))
     d.footer("Dr. Synthetic Joshi, MD Pathology (synthetic)")
     abnormal = any(m["flag"] in ("low", "high") for m in d.measurements) or any(q["value_text"] != "Nil" for q in d.qualitative)
     gold = {

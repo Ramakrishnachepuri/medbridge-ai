@@ -19,7 +19,7 @@ def load(name: str) -> dict:
     return data
 
 
-@pytest.mark.parametrize("name", ["review-export.yml", "review-restore.yml", "review-health.yml"])
+@pytest.mark.parametrize("name", ["review-export.yml", "review-restore.yml", "review-health.yml", "review-jobs.yml"])
 def test_never_on_push_or_pull_request(name):
     on = load(name)["on"]
     assert isinstance(on, dict)
@@ -60,3 +60,17 @@ def test_ci_pushes_saas_review_and_runs_the_review_jobs():
     assert "saas-review" in ci["on"]["push"]["branches"]
     for job in ("render-yaml", "backup-roundtrip", "docker", "e2e-review"):
         assert job in ci["jobs"], job
+
+
+def test_review_jobs_scheduler_is_pinned_off_and_review_only():
+    """GAPS (c): the retention job runner runs only with the repository variable REVIEW_JOB_SCHEDULER set to on, only
+    with SAAS_ENV=review and the review job URL, never with a production secret or the owner URL."""
+    wf = load("review-jobs.yml")
+    job = wf["jobs"]["run-due"]
+    assert job["if"] == "${{ vars.REVIEW_JOB_SCHEDULER == 'on' }}"
+    run = [s for s in job["steps"] if s.get("name", "").startswith("Run the due jobs")][0]
+    assert run["env"]["SAAS_ENV"] == "review" and run["env"]["SAAS_DATABASE_URL"] == "${{ secrets.REVIEW_JOB_DATABASE_URL }}"
+    assert "python -m medbridge.saas.jobs run-due" in run["run"]
+    text = (WF / "review-jobs.yml").read_text(encoding="utf-8")
+    assert "PROD" not in text.replace("production", "") and "OWNER_DATABASE_URL" not in text
+    assert wf["permissions"] == {"contents": "read"}

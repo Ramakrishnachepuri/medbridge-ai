@@ -27,7 +27,7 @@ def test_all_twelve_services_have_a_slot_and_every_adapter_a_known_status():
         assert slot.env.startswith("SAAS_") and slot.adapters and slot.interface and slot.purpose, key
         for name, a in slot.adapters.items():
             assert a.status in STATUSES, (key, name)
-            assert (a.status == "needs_paid_activation") == (a.activation in ("config", "code")), (key, name)
+            assert (a.status == "needs_paid_activation") == (a.activation in ("config", "code", "flag")), (key, name)
             if a.caps.cost == "paid" and a.caps.runs_on == "external":
                 assert a.caps.budget == (0, 0), (key, name)  # a paid external adapter can never spend until the owner sets a budget
         working = [n for n, a in slot.adapters.items() if a.status == "working"]

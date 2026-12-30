@@ -1,10 +1,10 @@
 {
- "note": "Real engine output (medical/guidance.py, kb p52.symptoms.v1) on synthetic text; doctors are synthetic. Regenerate with scripts/p52/make_e2e_fixtures.py.",
+ "note": "Real engine output (medical/guidance.py, kb p52.symptoms.v1+acc.redflag_lexicon.v2) on synthetic text; doctors are synthetic. Regenerate with scripts/p52/make_e2e_fixtures.py.",
  "options": {
   "en": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "en",
    "checklist": {
@@ -58,6 +58,38 @@
      {
       "id": "poison",
       "text": "An overdose or poisoning"
+     },
+     {
+      "id": "back_bladder",
+      "text": "Back pain with numbness between the legs, or new trouble controlling urine or stools"
+     },
+     {
+      "id": "testicle",
+      "text": "Sudden or severe pain or swelling in a testicle"
+     },
+     {
+      "id": "sugar",
+      "text": "Diabetes with vomiting, drowsiness, confusion, or a very high or very low sugar"
+     },
+     {
+      "id": "sepsis",
+      "text": "Fever or shivering with confusion, very fast breathing, or cold, blotchy skin"
+     },
+     {
+      "id": "head_injury",
+      "text": "A head injury with vomiting, drowsiness, confusion or blacking out"
+     },
+     {
+      "id": "baby_fever",
+      "text": "A baby under 3 months with a fever or feeling hot"
+     },
+     {
+      "id": "seizure",
+      "text": "A seizure (fit) now, or a first seizure"
+     },
+     {
+      "id": "ectopic",
+      "text": "A late period or positive pregnancy test with one-sided belly pain, bleeding or fainting"
      },
      {
       "id": "pregnancy",
@@ -115,7 +147,7 @@
   "te": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "te",
    "checklist": {
@@ -169,6 +201,38 @@
      {
       "id": "poison",
       "text": "ఎక్కువ మందులు మింగడం లేదా విషం"
+     },
+     {
+      "id": "back_bladder",
+      "text": "నడుము నొప్పితో కాళ్ళ మధ్య తిమ్మిరి, లేదా మూత్రం లేదా మలం ఆపుకోలేకపోవడం"
+     },
+     {
+      "id": "testicle",
+      "text": "వృషణంలో అకస్మాత్తుగా లేదా తీవ్రమైన నొప్పి లేదా వాపు"
+     },
+     {
+      "id": "sugar",
+      "text": "షుగర్ ఉండి వాంతులు, మగత, అయోమయం, లేదా షుగర్ చాలా ఎక్కువ లేదా చాలా తక్కువ"
+     },
+     {
+      "id": "sepsis",
+      "text": "జ్వరం లేదా వణుకుతో అయోమయం, చాలా వేగంగా ఊపిరి, లేదా చల్లని మచ్చల చర్మం"
+     },
+     {
+      "id": "head_injury",
+      "text": "తలకు దెబ్బ తగిలి వాంతులు, మగత, అయోమయం లేదా స్పృహ తప్పడం"
+     },
+     {
+      "id": "baby_fever",
+      "text": "3 నెలల లోపు బిడ్డకు జ్వరం లేదా ఒళ్ళు వేడిగా ఉండటం"
+     },
+     {
+      "id": "seizure",
+      "text": "ఇప్పుడు ఫిట్స్ (మూర్ఛ) రావడం, లేదా మొదటిసారి ఫిట్స్"
+     },
+     {
+      "id": "ectopic",
+      "text": "నెలసరి ఆలస్యం లేదా పాజిటివ్ టెస్ట్ ఉండి ఒక వైపు కడుపు నొప్పి, రక్తస్రావం లేదా కళ్ళు తిరగడం"
      },
      {
       "id": "pregnancy",
@@ -226,7 +290,7 @@
   "hi": {
    "enabled": true,
    "schema": "p52.which_doctor.v1",
-   "kb_version": "p52.symptoms.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
    "review_status": "awaiting clinician review",
    "language": "hi",
    "checklist": {
@@ -280,6 +344,38 @@
      {
       "id": "poison",
       "text": "ज़्यादा दवा खा लेना या ज़हर"
+     },
+     {
+      "id": "back_bladder",
+      "text": "कमर दर्द के साथ जांघों के बीच सुन्नपन, या पेशाब या मल पर काबू न रहना"
+     },
+     {
+      "id": "testicle",
+      "text": "अंडकोष में अचानक या तेज़ दर्द या सूजन"
+     },
+     {
+      "id": "sugar",
+      "text": "शुगर के साथ उल्टी, सुस्ती, उलझन, या शुगर बहुत ज़्यादा या बहुत कम"
+     },
+     {
+      "id": "sepsis",
+      "text": "बुखार या कंपकंपी के साथ उलझन, बहुत तेज़ सांस, या ठंडी धब्बेदार त्वचा"
+     },
+     {
+      "id": "head_injury",
+      "text": "सिर की चोट के बाद उल्टी, सुस्ती, उलझन या बेहोशी"
+     },
+     {
+      "id": "baby_fever",
+      "text": "3 महीने से छोटे बच्चे को बुखार या शरीर गर्म"
+     },
+     {
+      "id": "seizure",
+      "text": "अभी दौरा (मिर्गी) पड़ना, या पहली बार दौरा"
+     },
+     {
+      "id": "ectopic",
+      "text": "माहवारी देर से या टेस्ट पॉज़िटिव और एक तरफ पेट दर्द, खून आना या चक्कर"
      },
      {
       "id": "pregnancy",
@@ -389,7 +485,7 @@
    "skin"
   ],
   "red_flags": [],
-  "kb_version": "p52.symptoms.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "en",
   "translation_note": null,
@@ -489,7 +585,7 @@
   "red_flags": [
    "rf_chest_pain"
   ],
-  "kb_version": "p52.symptoms.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "en",
   "translation_note": null,
@@ -568,7 +664,7 @@
    "skin"
   ],
   "red_flags": [],
-  "kb_version": "p52.symptoms.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "te",
   "translation_note": "ఈ తెలుగు పదాలు AI సహాయంతో రాసినవి; వైద్య అనువాదకుల సమీక్ష కోసం వేచి ఉన్నాయి.",
@@ -668,7 +764,7 @@
   "red_flags": [
    "rf_chest_pain"
   ],
-  "kb_version": "p52.symptoms.v1",
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
   "review_status": "awaiting clinician review",
   "language": "hi",
   "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।",

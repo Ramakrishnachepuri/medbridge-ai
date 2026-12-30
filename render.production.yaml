@@ -172,6 +172,13 @@ services:
       # only by a written owner decision after migration 0059 and the backup role re-run.
       - key: SAAS_FLAG_ADMIN_DELETION
         value: "off"
+      # GAPS (OFF): Platform Admin deletion of a real user's account with a grace period and a notice email. On only
+      # by a written owner decision (export before delete, P43-21, is still open) after migration 0070.
+      - key: SAAS_FLAG_ACCOUNT_DELETION
+        value: "off"
+      # GAPS (OFF): the retention job runner. The code refuses production whatever this says (review stack only).
+      - key: SAAS_FLAG_JOB_SCHEDULER
+        value: "off"
       # M12 (owner rule, OFF): the landing page's Work with Us and Partner with Us forms. On only after the
       # checks in docs/handover/SELF-SERVICE-READINESS.md; a platform admin approves every application.
       - key: SAAS_FLAG_DOCTOR_APPLICATIONS
@@ -233,6 +240,11 @@ services:
       # P5.V Voice Health Assistant (same rules, awaiting clinician review; no audio stored): pinned off on production.
       - key: SAAS_FLAG_VOICE_ASSISTANT
         value: "off"
+      # OpenAI model adapter (owner, 2026-12-29): ready but disabled, synthetic data only. Pinned off here; activation
+      # needs the owner's approval, signed data terms, SAAS_OPENAI_API_KEY in the host secret store and a budget
+      # (docs/handover/AI-OPENAI.md). A key without this flag refuses start-up in production.
+      - key: SAAS_FLAG_AI_OPENAI
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE
@@ -246,6 +258,13 @@ services:
       - key: SAAS_FLAG_MESSAGING
         value: "off"
       - key: SAAS_FLAG_MESSAGING_EMAIL
+        value: "off"
+      # P5.C credits, real payments and referral rewards: pinned off here (dashboard, Save only, never a Blueprint sync).
+      - key: SAAS_FLAG_CREDITS
+        value: "off"
+      - key: SAAS_FLAG_REAL_PAYMENTS
+        value: "off"
+      - key: SAAS_FLAG_REFERRALS
         value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless

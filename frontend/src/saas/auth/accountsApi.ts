@@ -117,7 +117,9 @@ export interface LinkRequired {
   message: string;
 }
 
-export type SignInResult = { kind: "session"; tokens: SessionTokens } | { kind: "second_step"; step: SecondStep } | { kind: "link_required"; link: LinkRequired };
+/** GAPS (a): `apply` is the doctor or clinic application this sign-in started from, answered back by the server after
+ * Google's redirect (it kept it with the one-time state); only those two values are ever read. */
+export type SignInResult = ({ kind: "session"; tokens: SessionTokens } | { kind: "second_step"; step: SecondStep } | { kind: "link_required"; link: LinkRequired }) & { apply?: JoinIntent };
 
 export interface FlowStarted {
   flow_id: string;
@@ -156,10 +158,11 @@ function flowOnly(r: FlowStarted): FlowStarted {
 }
 
 function asSignIn(r: Record<string, unknown>): SignInResult {
-  if (r.step === "verify") return { kind: "second_step", step: r as unknown as SecondStep };
-  if (r.step === "link_required") return { kind: "link_required", link: r as unknown as LinkRequired };
+  const apply = r.apply === "doctor" || r.apply === "clinic" ? { apply: r.apply as JoinIntent } : {};
+  if (r.step === "verify") return { kind: "second_step", step: r as unknown as SecondStep, ...apply };
+  if (r.step === "link_required") return { kind: "link_required", link: r as unknown as LinkRequired, ...apply };
   const { access_token, csrf_token, aal, mfa, me } = r as unknown as SessionTokens;
-  return { kind: "session", tokens: { access_token, csrf_token, aal, mfa, ...(me ? { me } : {}) } };
+  return { kind: "session", tokens: { access_token, csrf_token, aal, mfa, ...(me ? { me } : {}) }, ...apply };
 }
 
 // ---------------------------------------------------------------- WebAuthn JSON <-> ArrayBuffer
