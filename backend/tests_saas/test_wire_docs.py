@@ -26,9 +26,9 @@ from medbridge.saas import analysis_history
 from medbridge.saas.app import create_app
 from medbridge.saas.db import DbContext
 
-from .conftest import P, T, U, Session
+from .conftest import P, Session, T, U
 from .p5c_helpers import balance, drain, ledger_sums
-from .p5l_helpers import ASHA, content, pdf, up
+from .p5l_helpers import content, pdf, up
 
 PREFIX = "Synthetic Diagnostics Centre\nSYNTHETIC TEST DOCUMENT - NOT A REAL PERSON OR REAL RESULT\n"
 REPORT = (
@@ -38,8 +38,7 @@ REPORT = (
 )
 UNSURE = "Platelet Count 2.5 lakh/cumm 1.5 - 4.5"
 EMERGENCY = (
-    PREFIX + "BIOCHEMISTRY REPORT\nPatient Name: Test Person TP-0102    Age: 50 years    Sex: Male\nReport Date: 11/12/2026\n"
-    "Serum Potassium 7.2 mmol/L 3.5 - 5.1\nEnd of report"
+    PREFIX + "BIOCHEMISTRY REPORT\nPatient Name: Test Person TP-0102    Age: 50 years    Sex: Male\nReport Date: 11/12/2026\nSerum Potassium 7.2 mmol/L 3.5 - 5.1\nEnd of report"
 )
 AUDIOGRAM = (
     "Synthetic ENT Clinic\nSYNTHETIC TEST DOCUMENT - NOT A REAL PERSON OR REAL RESULT\nPURE TONE AUDIOMETRY\nRight ear hearing threshold 25 dB at 1000 Hz. "
@@ -207,7 +206,18 @@ def test_prescription_routed_to_medicine_read_never_guessed_confirmed_into_medic
     assert owner.execute("SELECT count(*) FROM mb.patient_medications WHERE document_id = %s", (did,)).fetchone()[0] == 0
     ok = s.post(
         f"/api/v2/medicine-reads/{m['id']}/confirm",
-        {"answers": [{"index": 0, "ticked": True, "name": "Atorva-SYN", "strength": "10mg", "times": ["21:00"], "confirmed_fields": ["name", "strength", "frequency", "duration", "food"]}]},
+        {
+            "answers": [
+                {
+                    "index": 0,
+                    "ticked": True,
+                    "name": "Atorva-SYN",
+                    "strength": "10mg",
+                    "times": ["21:00"],
+                    "confirmed_fields": ["name", "strength", "frequency", "duration", "food"],
+                }
+            ]
+        },
     )
     assert ok.status_code == 200 and ok.json()["count"] == 1, ok.text
     row = owner.execute("SELECT source, document_id FROM mb.patient_medications WHERE document_id = %s", (did,)).fetchone()
