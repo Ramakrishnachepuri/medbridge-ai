@@ -139,6 +139,8 @@ const S = {
   "Period": ["కాలం", "अवधि"],
   // UAT QA D7: the Reports period choices were plain English JSX in every language
   "Last {d} days": ["గత {d} రోజులు", "पिछले {d} दिन"],
+  // UAT QA D8: the Length of each visit choices (Schedules) were plain English JSX in every language
+  "{n} minutes": ["{n} నిమిషాలు", "{n} मिनट"],
   "Done.": ["పూర్తయింది.", "हो गया।"],
   "Appointments today": ["ఈ రోజు అపాయింట్‌మెంట్లు", "आज के अपॉइंटमेंट"],
   "Checked in today": ["ఈ రోజు చెక్ ఇన్ అయినవారు", "आज चेक इन हुए"],

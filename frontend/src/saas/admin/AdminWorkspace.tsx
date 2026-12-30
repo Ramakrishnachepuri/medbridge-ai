@@ -1300,7 +1300,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
           <select className={HOURS_BOX} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => (
               <option key={m} value={m}>
-                {m} minutes
+                {ax(lang, "{n} minutes", { n: m })}
               </option>
             ))}
           </select>
