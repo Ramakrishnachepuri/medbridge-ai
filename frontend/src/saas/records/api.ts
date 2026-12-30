@@ -1,6 +1,7 @@
 // P5.L My Health Records library: the client of records.py (flag SAAS_FLAG_RECORDS_LIBRARY; every route answers 404
 // while it is off, so the screens show the library only when GET /patient/{pid}/storage answers). Titles, hospital
 // and doctor names and search words travel in headers or bodies, never in the address, so no access log holds them.
+import { type DocIntelApi, HttpDocIntel } from "../docintel/api";
 import type { HttpClient } from "../http";
 import { b64url } from "./logic";
 
@@ -132,13 +133,18 @@ export interface RecordsApi {
   restore(docId: string): Promise<RecDoc>;
   share(pid: string, documentIds: string[], doctorId: string, days: number, language: string, key: string): Promise<{ grant_id: string; valid_until: string; files: number }>;
   revokeShare(grantId: string): Promise<void>;
+  /** wire-docs: reading a stored record (served only with SAAS_FLAG_DOCUMENT_ANALYSIS or SAAS_FLAG_MEDICINE_READS) */
+  intel?: DocIntelApi;
 }
 
 const e = encodeURIComponent;
 
 export class HttpRecords implements RecordsApi {
   private on?: Promise<boolean>;
-  constructor(private h: HttpClient) {}
+  readonly intel: DocIntelApi;
+  constructor(private h: HttpClient) {
+    this.intel = new HttpDocIntel(h);
+  }
   /** GET /auth/options says whether the library is served at all (records_library), asked once per client, so a
    *  server with the flag off is never asked for /storage: its 404 would show as a console error in the browser. */
   private served(): Promise<boolean> {
