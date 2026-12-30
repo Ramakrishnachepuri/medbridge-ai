@@ -25,6 +25,7 @@ import pytest
 from medbridge.saas.platform_admin import check_token, preview_token
 from medbridge.saas.review import hash_password
 
+from . import later_migrations
 from .access_support import PLATFORM, sign_in_and_enrol
 from .m10_support import GOOD_PW
 from .test_p4_1_platform_admin import _list, _staff, _tenant
@@ -463,6 +464,10 @@ def _shape(conn) -> tuple:
 
 def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db):  # noqa: F811
     with psycopg.connect(prod_db, autocommit=True) as conn:
+        # saas-int: migrations of other milestones after 0059 (0060 and later) come off first, newest first, with their
+        # own down scripts, and go back at the end (later_migrations.py); every assertion below is unchanged
+        head = conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0]
+        rest = later_migrations.take_off(conn, "0059")
         up = _shape(conn)
         assert up[0] == 94 and len(up[1]) == 12 and up[2] == 1  # 93 tables at 0058 (backup count), plus admin_account_deletions
         assert conn.execute("SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = 'mb.admin_account_deletions'::regclass").fetchone() == (True, True)
@@ -497,3 +502,5 @@ def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
             conn.execute(DOWN.read_text())
         conn.execute("ROLLBACK")
         assert _shape(conn) == up
+        later_migrations.put_back(conn, rest)
+        assert conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0] == head

@@ -81,7 +81,12 @@ def test_a_disabled_paid_speech_adapter_refuses_start_up(db_url, monkeypatch):
     from medbridge.saas import voice_providers
     from medbridge.saas.app import create_app
 
-    with pytest.raises(voice_providers.SpeechConfigRefused):
+    # the P5.V speech check refuses a disabled paid adapter
+    with pytest.raises(voice_providers.SpeechConfigRefused, match="sarvam"):
+        voice_providers.load("test")
+    # saas-int: create_app() runs the F0 provider registry (integrations_api) before voice_api, and the registry
+    # refuses the same disabled adapter first, so start-up still fails closed, now with the registry's message
+    with pytest.raises(RuntimeError, match="SAAS_STT_ADAPTER: sarvam is a disabled stub"):
         create_app()
 
 
