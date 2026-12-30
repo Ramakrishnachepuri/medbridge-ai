@@ -363,7 +363,7 @@ def _measurement(name, value, value_text, unit, ref, status, page, line, test_id
 def _unclear_row(line: str, page: int) -> dict | None:
     """A result row whose value cell is unreadable or misread: name, unit and printed range only, no value."""
     ph = _PLACEHOLDER.search(line)
-    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
+    cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[#?]+[.,]?\d|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
     name = re.sub(r"\s*\[[^\]]*\].*$", "", cut[0]).strip(" .:-|")
     if not name or name_letters(name) < 2:
         return None
@@ -786,6 +786,16 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
     return _measurement(label, v, vt, unit, None, st, page, line, kb_note=note)
 
 
+_SMUDGED_NUM = re.compile(r"^(?:[#?]+[.,]?\d+(?:\.\d+)?|\d+[#?]+[.,]?\d*|\d*[.,][#?]+\d*|\d+[.,]\d*[#?]+)$")
+
+
+def _smudged_value(line: str) -> bool:
+    """Round 7: a number with a smudge mark in it ("#.9", "#.58", "1#4"), as printed in a value cell. Before, such a
+    row was dropped, or the range bound after it was read as the value (held-out 9 H9R-158, "HbA1c #.9 % Up to 5.7"
+    shown as 5.7); now it is asked about. Fixed on new dev10b."""
+    return any(_SMUDGED_NUM.match(t.strip("[](),:;")) for t in re.split(r"[\s|]+", line))
+
+
 def _garbled_row(line: str, page: int) -> dict | None:
     """A line that starts with a known test or measurement name and holds a misread number, or a known test
     whose row is cut after a bare number (unit and range lost on the scan): no value, asked about."""
@@ -795,9 +805,9 @@ def _garbled_row(line: str, page: int) -> dict | None:
         test = match_test(head)
         if test is not None or _rule_test_id(head, None):
             return _measurement(head, None, None, "", None, "cannot_determine", page, line, test.id if test else None, why="unit and range not readable on the document")
-    if not re.search(r"\d", line) or not misread_number(line):
+    if not re.search(r"\d", line) or not (misread_number(line) or _smudged_value(line)):
         return None
-    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)[0].strip(" .:-|")
+    head = re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[#?]+[.,]?\d|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)[0].strip(" .:-|")
     if KV_NAMES.match(head):
         return _measurement(head, None, None, "", None, "cannot_determine", page, line, why="value characters unclear on the document")
     if re.match(r"^(?:\d+\)|\d+\.|rx\b|tab\b|cap\b)", line, re.I):

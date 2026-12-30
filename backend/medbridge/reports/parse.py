@@ -406,6 +406,10 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     name = m.group("name").strip(" .:-")
     if _UNIT_IN_NAME.search(name) or re.search(r"\[[^\]]*\d[^\]]*\]", name):
         return None
+    if any(_DAMAGED_TOKEN.search(t) for t in name.split()):
+        # round 7: a damaged value ("#.9", "1?.4") left in the name means the number read next is a range bound
+        # ("HbA1c #.9 % Up to 5.7" was read as 5.7); never a value (found at held-out 9 H9R-158; fixed on dev10b)
+        return None
     if _PROSE_AFTER_VALUE.match(line[m.end("value") :]):
         return None  # "మీ హిమోగ్లోబిన్ 10.2 గా ఉంది", "విటమిన్ డి 3 చుక్కలు": a Telugu or Hindi word after the number is prose
     test = match_test(name)

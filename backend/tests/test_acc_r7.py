@@ -69,3 +69,24 @@ def test_mg_percent_does_not_change_a_normal_page():
     a = analyze_report([HEAD + "Blood Glucose (Fasting)     88        mg%     70 - 100\nS. Creatinine : 0.9 mg% (0.6 - 1.2)"])
     assert {m["status"] for m in a.extraction.measurements} == {"normal"}
     assert a.triage.urgency == "routine"
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "HbA1c (Glycated Haemoglobin)  #.9         %             Up to 5.7",
+        "HbA1c                         #.9         %             4.0 - 5.7",
+        "Thrombocyte Count             #.58        lakhs/cumm    1.50 - 4.10",
+        "Glucose (Random)              4#2         mg/dL         < 140",
+        "Haemoglobin                   ?.4         g/dL          12.0 - 15.0",
+    ],
+)
+def test_a_smudged_value_is_asked_never_read_from_the_range(line):
+    """Before, "HbA1c #.9 % Up to 5.7" was read as 5.7 (the range bound) and other smudged rows were dropped."""
+    m = _one(line)
+    assert m["value"] is None and m["status"] == "cannot_determine"
+
+
+def test_a_hash_in_the_header_is_not_a_smudged_row():
+    rows = measurements([HEAD + "Bill No : #4521   Sample # 12\nHbA1c (Glycated Haemoglobin)  6.9   %   Up to 5.7"])[0]
+    assert [(r["value"], r["status"]) for r in rows] == [(6.9, "high")]
