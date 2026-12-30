@@ -4,7 +4,7 @@
 // that already exists. Runs on every e2e-saas project (desktop Chromium, Firefox, WebKit, Pixel 7, iPhone 13, iPad).
 // EN, TE and HI. Synthetic @example.test people only.
 import { expect, type Page, test } from "@playwright/test";
-import { type Api, api, googleCode, PAGE, PASSWORD } from "./authStandIn";
+import { type Api, api, googleCode, PAGE, PASSWORD, ready } from "./authStandIn";
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
@@ -100,6 +100,7 @@ test.describe("P3 Work with Us and Partner with Us with an existing account (sec
     await page.goto("./signin.html?join=clinic");
     await page.getByTestId("signin-lang-te").click();
     await expect(page.getByTestId("auth-join")).toHaveAttribute("data-join", "clinic");
+    await ready(page); // the check on the join box has its token, so nothing above the link moves while it is pressed (CI #479 WebKit)
     await page.getByTestId("auth-apply-signin-link").click();
     await signIn(page, S, "pat.partner@example.test", "");
     await expect(page).toHaveURL(PAGE.patient);
