@@ -35,8 +35,21 @@ def _db(url: str, **kw) -> psycopg.Connection:
 
 
 @pytest.fixture(scope="module")
+def pre_g10_template():
+    """Migrations only (production never seeds): the database as it is before scripts/prod/platform-tenant.sql (PROD-G10)."""
+    name = f"mb_prod_pre_{os.getpid()}_{uuid.uuid4().hex[:6]}"
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"CREATE DATABASE {name}")
+    applied = migrate.apply(_url(name), seed=False, settings=settings.SaasSettings(database_url=_url(name), env="test", jwt_secret="t" * 40, auth_provider="local"))
+    assert applied and not [v for v in applied if v.startswith("seed/")]
+    yield name
+    _drop_database(name)
+
+
+@pytest.fixture(scope="module")
 def prod_template():
-    """Migrations only (production never seeds), then the real platform tenant (scripts/prod/platform-tenant.sql)."""
+    """Migrations only (production never seeds), then the real platform tenant (scripts/prod/platform-tenant.sql).
+    It needs no other fixture: test modules import it (with prod_db) by name."""
     name = f"mb_prod_tmpl_{os.getpid()}_{uuid.uuid4().hex[:6]}"
     with psycopg.connect(ADMIN_URL, autocommit=True) as c:
         c.execute(f"CREATE DATABASE {name}")
@@ -296,14 +309,20 @@ def test_verification_cli_is_owner_only_and_writes_the_secrets_once(prod_db, tmp
     assert verification.main(["remove", "--confirm", verification.NAME]) == 0
 
 
-def test_verification_create_refuses_outside_prod_and_without_the_platform_tenant(prod_db):
+def test_verification_create_refuses_outside_prod_and_without_the_platform_tenant(prod_db, pre_g10_template):
     s = settings.get_saas_settings()
     import dataclasses
 
     with pytest.raises(verification.VerificationError, match="production only"):
         verification.create(prod_db, dataclasses.replace(s, env="review"))
-    with _db(prod_db, autocommit=True) as conn:
-        conn.execute("DELETE FROM mb.tenants WHERE id = %s", (verification.PLATFORM_TENANT,))
-    with pytest.raises(verification.VerificationError, match="PROD-G10"):
-        verification.create(prod_db, s)
-    assert verification.status(prod_db)["accounts"] == 0
+    # without the platform tenant: a copy of the database before platform-tenant.sql ran (the platform tenant
+    # cannot be deleted once it exists, since the P5.C credit base rows reference it)
+    name = "mb_prod_pre_t_" + uuid.uuid4().hex[:12]
+    with psycopg.connect(ADMIN_URL, autocommit=True) as c:
+        c.execute(f"CREATE DATABASE {name} TEMPLATE {pre_g10_template}")
+    try:
+        with pytest.raises(verification.VerificationError, match="PROD-G10"):
+            verification.create(_url(name), s)
+        assert verification.status(_url(name))["accounts"] == 0
+    finally:
+        _drop_database(name)

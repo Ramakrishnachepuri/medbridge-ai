@@ -20,6 +20,7 @@ import { ft } from "./family/famText";
 import { PatientApp } from "./patient/v2/PatientApp";
 import { messagingFor } from "./messaging/api";
 import { DoctorMessages } from "./messaging/DoctorMessages";
+import { creditsFor, creditsOn } from "./credits/api";
 import { RestoreCtx } from "./patient/restoreParts";
 import { rt, v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
@@ -285,6 +286,17 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   // Message a Doctor (0062): a client only when this server says messaging is on (no request otherwise)
   const msgOn = Boolean(home?.features?.includes("messaging"));
   const msgApi = useMemo(() => (msgOn && tenant ? messagingFor(client, tenant) : undefined), [msgOn, client, tenant]);
+  // P5.C credits: read from GET /auth/options (no credits request at all while they are off), patient and family workspaces
+  const [crOn, setCrOn] = useState(false);
+  useEffect(() => {
+    if (shellWs !== "patient" && shellWs !== "family") return;
+    let live = true;
+    creditsOn(client).then((x) => live && setCrOn(x), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [client, shellWs]);
+  const crApi = useMemo(() => (crOn && tenant ? creditsFor(client, tenant) : undefined), [crOn, client, tenant]);
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -500,6 +512,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
             onClosed={(msg) => (setRightsNotice(msg), onSignOut ? onSignOut() : void load())}
             onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined}
             messaging={msgApi}
+            credits={crApi}
           />
         </>
       ) : null}
@@ -571,7 +584,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
           ) : null}
           {show("visits") ? <FamilyVisits api={client.patient} emptyText={empty("visits")} lang={lang} /> : null}
           {show("updates") ? <FamilyUpdates src={client} lang={lang} emptyText={ts(lang, "noUpdates")} /> : null}
-          {show("profile") ? <FamilyProfile name={me.display_name} lang={lang} onLang={setLang} tenantId={tenant} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} /> : null}
+          {show("profile") ? <FamilyProfile name={me.display_name} lang={lang} onLang={setLang} tenantId={tenant} onSignOut={onSignOut ? () => (conversations.reset(), onSignOut()) : undefined} credits={crApi} /> : null}
         </>
       ) : null}
       {home && probed && shellWs === "family" && !ptOn ? (

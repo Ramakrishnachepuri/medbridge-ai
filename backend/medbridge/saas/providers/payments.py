@@ -92,6 +92,24 @@ def razorpay_payment_signature(key_secret: str, order_id: str, payment_id: str) 
     return hmac_hex(key_secret, f"{order_id}|{payment_id}".encode())
 
 
+def stripe_signature_ok(secret: str, header: str, raw_body: bytes, now: float, tolerance_s: int = 300) -> bool:
+    """Stripe webhook signature (Stripe-Signature: t=<unix>,v1=<hex>[,v1=...]): HMAC-SHA256 of "<t>.<raw body>" with
+    the endpoint secret, constant-time compare, refused outside the tolerance (replay window). Pure: no network."""
+    if not secret or not header or len(header) > 1000:
+        return False
+    t, sigs = None, []
+    for part in header.split(","):
+        k, _, v = part.strip().partition("=")
+        if k == "t" and v.isdigit():
+            t = int(v)
+        elif k == "v1" and v:
+            sigs.append(v)
+    if t is None or not sigs or abs(now - t) > tolerance_s:
+        return False
+    want = hmac_hex(secret, f"{t}.".encode() + raw_body)
+    return any(hmac.compare_digest(want, s) for s in sigs)
+
+
 def reconcile(order: Order, payment: Payment) -> None:
     if payment.order_id != order.id:
         raise ProviderError("order_mismatch")

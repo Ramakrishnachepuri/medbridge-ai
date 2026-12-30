@@ -67,6 +67,10 @@ FLAGS_OFF = {
     # Message a Doctor (owner rule): messaging and its email copy, pinned off
     "SAAS_FLAG_MESSAGING": "off",
     "SAAS_FLAG_MESSAGING_EMAIL": "off",
+    # P5.C (owner rule): credits, real payments and referral rewards, pinned off
+    "SAAS_FLAG_CREDITS": "off",
+    "SAAS_FLAG_REAL_PAYMENTS": "off",
+    "SAAS_FLAG_REFERRALS": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

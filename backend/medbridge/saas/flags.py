@@ -169,6 +169,17 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_MESSAGING_PRICE_CENTS    the paid-messaging hook; 0 in the pilot (D41). Any other value needs paid
                                   activation and start-up refuses it while the messaging flag is on.
 
+    P5.C credits, plans and payments (owner approval 2026-12-28 19:37 CST, section 10; credits.py, migrations
+    0064 to 0066, numbers provisional until merge):
+    SAAS_FLAG_CREDITS             off | on          AI usage credits: balance, history, free plans (individual and
+                                  family), promo codes, deductions with automatic refunds, expiry, Platform Admin
+                                  pricing with approval. Off: every credits, admin pricing and payment webhook route
+                                  answers 404 and nothing is charged anywhere. Every price is 0 in the pilot.
+    SAAS_FLAG_REAL_PAYMENTS       off               real payments and paid plans. Needs paid activation (a payment
+                                  account, keys, terms, the owner's pricing approval): start-up refuses on.
+    SAAS_FLAG_REFERRALS           off               referral rewards (the framework exists, disabled). Start-up
+                                  refuses on until the owner approves a referral campaign.
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
@@ -293,6 +304,7 @@ class Flags:
     messaging_doctor_per_day: int = 200
     messaging_threads_per_day: int = 5
     messaging_price_cents: int = 0
+    credits: bool = False  # P5.C SAAS_FLAG_CREDITS (off by default)
 
     @property
     def platform_admin_locked(self) -> bool:
@@ -406,6 +418,8 @@ class Flags:
             # P5.L: the web app asks GET /patient/{pid}/storage only when the library is served (a flag-off probe
             # would answer 404, which a browser reports as a console error)
             "records_library": self.records_library,
+            # P5.C: the web app asks the credits routes only when credits are on (no flag-off 404 in the console)
+            "credits": self.credits,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -571,6 +585,15 @@ def protected_ids(raw: str) -> tuple[str, ...]:
     if len(ids) > 2:
         raise FlagError("SAAS_PROTECTED_ADMIN_IDS takes at most the two platform admin accounts")
     return ids
+
+
+def _credits_flag() -> bool:
+    """P5.C: credits may be on; real payments and referral rewards need the owner's paid activation (fail closed)."""
+    if _bool("SAAS_FLAG_REAL_PAYMENTS"):
+        raise FlagError("SAAS_FLAG_REAL_PAYMENTS needs paid activation (payment account, keys, terms and the owner's pricing approval); it stays off in the pilot")
+    if _bool("SAAS_FLAG_REFERRALS"):
+        raise FlagError("SAAS_FLAG_REFERRALS needs the owner's approval of a referral campaign; it stays off in the pilot")
+    return _bool("SAAS_FLAG_CREDITS")
 
 
 def load(env: str) -> Flags:
@@ -805,5 +828,6 @@ def load(env: str) -> Flags:
         messaging_doctor_per_day=ints("SAAS_MESSAGING_DOCTOR_PER_DAY", 200, 1, 2000),
         messaging_threads_per_day=ints("SAAS_MESSAGING_THREADS_PER_DAY", 5, 1, 100),
         messaging_price_cents=ints("SAAS_MESSAGING_PRICE_CENTS", 0, 0, 10_000_000),
+        credits=_credits_flag(),
         **_budget(ints, email_codes),
     )

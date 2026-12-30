@@ -706,8 +706,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 out["appointments"] = cur.fetchall()
                 cur.execute("SELECT count(*) AS n FROM memberships WHERE tenant_id = %s", (c.tenant_id,))
                 out["member_count"] = cur.fetchone()["n"]
+            feats = []
             if flags.messaging and ws in ("patient", "doctor"):
-                out["features"] = ["messaging"]  # Message a Doctor (0062): the web app shows its screens only then
+                feats.append("messaging")  # Message a Doctor (0062): the web app shows its screens only then
+            if flags.credits and ws in ("patient", "family"):
+                feats.append("credits")  # P5.C (0064 to 0066): My Credits and Subscription only then
+            if feats:
+                out["features"] = feats
             audit(cur, c, f"workspace.{ws}.open", "workspace", ws)
             return out
 
@@ -1116,6 +1121,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import account_deletion
 
     account_deletion.register(app, account_deletion.Helpers(s=s, flags=flags, mailer=mailer, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
+    # ---------------- P5.C credits, plans and payments (flag, off by default; migrations 0064 to 0066) ----------------
+    from . import credits as credits_mod
+
+    credits_mod.register(app, credits_mod.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, step_up=step_up))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

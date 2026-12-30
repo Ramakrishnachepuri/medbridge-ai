@@ -31,11 +31,11 @@ const q = (id: string) => host.querySelector(`[data-testid="${id}"]`) as HTMLEle
 const flush = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 describe("P5.4 Home hooks", () => {
-  it("open Upload Prescription and Scan Medicine on their own library folders, and Message a Doctor on its tab", () => {
+  it("open Upload Prescription and Scan Medicine on their own library folders, and Message a Doctor and My Credits on their tabs", () => {
     expect(moduleRoute("upload_prescription")).toEqual(["records", "library:printed_prescriptions"]);
     expect(moduleRoute("scan_medicine")).toEqual(["records", "library:medicine_photos"]);
     expect(moduleRoute("messages")).toEqual(["messages"]);
-    expect(moduleRoute("credits")).toBeNull();
+    expect(moduleRoute("credits")).toEqual(["credits"]);
   });
   it("are served only when GET /auth/options says medicine_reads and records_library", async () => {
     const ask = async (o: unknown) => {
