@@ -278,3 +278,24 @@ def test_critical_potassium_in_telugu_raises_urgency_like_english():
 def test_prescription_page_gives_no_lab_rows():
     rx = "Dr. A. (synthetic)\nRx\n1) T. Pantop 40mg 1-0-0 x 7d\n2. Syr. Ascoril-SYN 10 ml 1 - 0 - 0 10 days\n3) Tob Telma-SYN 40 HS b/f x 2 wks\nBP 125/83 mmHg  PR 89/min  Wt 63 kg\nటాబ్. పారా-FIC 650 భోజనం తర్వాత"
     assert _rows(rx) == []
+
+
+# --- urgency never lowered when a value is asked about ----------------------------------------------------------
+
+
+def test_an_asked_value_outside_its_range_keeps_the_urgency_its_number_gives():
+    # one row carries a printed flag, so the unflagged high is asked about (it may be misread); its urgency stays
+    flagged = "City Lab (synthetic)\nPlatelet Count | 98 | x10^3/uL | 150 - 410\nD-Dimer | 1576 H | ng/mL FEU | 0 - 500"
+    alone = "City Lab (synthetic)\nPlatelet Count | 98 | x10^3/uL | 150 - 410"
+    a = analyze_report([flagged])
+    plt = next(m for m in a.extraction.measurements if m["test_id"] == "platelets")
+    assert plt["value"] is None and plt["status"] == "cannot_determine"
+    order = {"routine": 0, "within_1_2_weeks": 1, "within_24_hours": 2, "emergency": 3}
+    assert order[a.triage.urgency] >= order[analyze_report([alone]).triage.urgency]
+    poss = [t for t in a.triage.triggers if t.id == "possible_platelets_low"]
+    assert poss and "could not be read clearly" in poss[0].plain and not any(ch.isdigit() for ch in poss[0].plain)
+
+
+def test_an_asked_value_inside_its_range_adds_no_trigger():
+    a = analyze_report(["City Lab (synthetic)\nHemoglobin | 14.0 | g/dL | 13.0 - 17.0\nSodium | 1?8 | mmol/L | 135 - 145"])
+    assert not [t for t in a.triage.triggers if t.id.startswith("possible_") and "sodium" in t.id]
