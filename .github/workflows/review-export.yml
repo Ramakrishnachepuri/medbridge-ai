@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Free-tier expiry check (the free DB expires 30 days after creation)
         env: { CREATED: "${{ vars.REVIEW_DB_CREATED }}" }
         run: |
@@ -66,7 +66,7 @@ jobs:
           f=$(bash scripts/review-export.sh export)
           echo "Encrypted dump: $(basename "$f"), sha256 $(cat "$f.sha256")" >> "$GITHUB_STEP_SUMMARY"
           bash scripts/review-table-counts.sh "$DATABASE_URL" | awk -F= '{s+=$2} END {print "Rows in all MedBridge tables: " s}' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: review-db-export
           path: export/*.enc*

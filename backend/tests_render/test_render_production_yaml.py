@@ -60,6 +60,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_DOCUMENT_ANALYSIS": "off",
     # P5.5: connected medical history (timeline and trends), pinned off
     "SAAS_FLAG_CONNECTED_HISTORY": "off",
+    # SEC-03 rollback safety: argon2id password writes and rehash on sign-in, pinned off until the release is stable
+    "SAAS_FLAG_ARGON2_REHASH": "off",
     # P5.2 (owner approval 2026-12-28 s6): Which Doctor to Consult?, rules awaiting clinician review, pinned off
     "SAAS_FLAG_WHICH_DOCTOR": "off",
     # P5.V (owner approval 2026-12-28 s7): Voice Health Assistant, same rules awaiting clinician review, pinned off
@@ -75,6 +77,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_REFERRALS": "off",
     # AI model evaluation track (owner, 2026-12-29): the OpenAI model adapter, ready but disabled, pinned off
     "SAAS_FLAG_AI_OPENAI": "off",
+    # ai4 (RC, 2026-12-29): hybrid emergency detection, inert in code (ACTIVATION_ALLOWED is False), pinned off
+    "SAAS_FLAG_AI_HYBRID_TRIAGE": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

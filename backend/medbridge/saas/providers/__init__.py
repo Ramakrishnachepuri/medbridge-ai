@@ -546,11 +546,6 @@ def make(key: str, env: str, name: str | None = None, **kw):
     return _factories()[key](name, env, **kw)
 
 
-def make_unchecked(key: str, name: str, env: str = "test", **kw):
-    """Contract tests only: build any adapter, stubs included (a stub refuses every call)."""
-    return _factories()[key](name, env, **kw)
-
-
 _HEALTH: dict[tuple[str, str, str], tuple[float, bool, str]] = {}
 HEALTH_TTL_S = 60.0
 

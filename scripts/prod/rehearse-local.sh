@@ -31,7 +31,10 @@
 # Ports: PostgreSQL 56050 (A), 56051 (B); API 8751; HTTPS web 8752, HTTPS API 8753. Data: /tmp/prod-pg.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
-PG=/workspace/.tools/pg/bin; PY=/workspace/.tools/venv/bin/python; W=/tmp/prod-pg
+# Local toolchain: MB_TOOLS_DIR (default /workspace/.tools) holds pg/bin, venv, pw and libs; MB_LOCK_FILE (default
+# /workspace/work/mbsaas/pw.lock) serialises the browser smoke with other heavy local jobs.
+MB_TOOLS_DIR="${MB_TOOLS_DIR:-/workspace/.tools}"; MB_LOCK_FILE="${MB_LOCK_FILE:-/workspace/work/mbsaas/pw.lock}"
+PG="$MB_TOOLS_DIR/pg/bin"; PY="$MB_TOOLS_DIR/venv/bin/python"; W=/tmp/prod-pg
 export PATH="$PG:$PATH" NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 stop() {
   for f in "$W"/*.pid; do [ -f "$f" ] && { kill "$(cat "$f")" 2> /dev/null || true; rm -f "$f"; }; done
@@ -229,8 +232,8 @@ checks() {  # $1 = output file; more env assignments as arguments
 start_site
 if checks "$OUT/post-production-checks.txt"; then ok "post-production checks pass against the PROD-mode API: $(tail -1 "$OUT/post-production-checks.txt")"; else grep '^FAIL' "$OUT/post-production-checks.txt"; exit 1; fi
 if [ "${SKIP_BROWSERS:-}" != 1 ]; then  # real browsers (shared Playwright lock, one worker)
-  (cd "$repo/frontend" && SMOKE_BROWSERS="${SMOKE_BROWSERS:-chromium,firefox,mobile}" NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH=/workspace/.tools/pw LD_LIBRARY_PATH=/workspace/.tools/libs/usr/lib/aarch64-linux-gnu \
-    flock /workspace/work/mbsaas/pw.lock node "$here/headers-smoke.mjs" https://127.0.0.1:8752 "$OUT/headers-smoke.json") > "$OUT/headers-smoke.txt" 2>&1 \
+  (cd "$repo/frontend" && SMOKE_BROWSERS="${SMOKE_BROWSERS:-chromium,firefox,mobile}" NO_PROXY=127.0.0.1,localhost PLAYWRIGHT_BROWSERS_PATH="$MB_TOOLS_DIR/pw" LD_LIBRARY_PATH="$MB_TOOLS_DIR/libs/usr/lib/aarch64-linux-gnu" \
+    flock "$MB_LOCK_FILE" node "$here/headers-smoke.mjs" https://127.0.0.1:8752 "$OUT/headers-smoke.json") > "$OUT/headers-smoke.txt" 2>&1 \
     && ok "browsers draw every workspace page with the Blueprint headers: $(tail -1 "$OUT/headers-smoke.txt")" || { cat "$OUT/headers-smoke.txt"; exit 1; }
 fi
 kill "$(cat "$W/site.pid")"; rm -f "$W/site.pid"; sleep 1

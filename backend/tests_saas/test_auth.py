@@ -134,6 +134,26 @@ def test_aal2_survives_refresh(login, client):
     assert r["aal"] == "aal2"
 
 
+def test_mfa_retires_the_pre_mfa_refresh_token(login, client):
+    """Security assessment live test (2026-12-30): the refresh token issued at the email code (aal1) stayed valid
+    after the authenticator step and, refreshed, minted an aal2 session (the session row carries the aal). The
+    second factor now retires every earlier refresh token of the session: presenting one counts as reuse."""
+    s = login("kiran")
+    pre, pre_csrf = s.refresh_cookie, s.csrf
+    s.mfa()
+    assert s.refresh_cookie != pre
+    r = refresh_call(client, pre, pre_csrf)
+    assert r.status_code == 401 and r.json()["error"] == "refresh_reused"
+    # reuse of a retired token ends the session, as for any rotated token
+    assert s.refresh().status_code == 401
+
+
+def test_mfa_then_refresh_keeps_working_with_the_new_token(login, client):
+    s = login("farah").mfa()
+    r = s.refresh()
+    assert r.status_code == 200 and r.json()["aal"] == "aal2"
+
+
 def test_s7_refresh_token_only_in_an_httponly_secure_samesite_cookie(login, client):
     s = login("asha")
     cid, code = _start(client, EMAIL["ravi"])

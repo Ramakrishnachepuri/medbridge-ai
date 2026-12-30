@@ -190,6 +190,16 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_FLAG_REFERRALS           off               referral rewards (the framework exists, disabled). Start-up
                                   refuses on until the owner approves a referral campaign.
 
+    Security assessment SEC-03 rollback safety (2026-12-30; review.py):
+    SAAS_FLAG_ARGON2_REHASH       off | on          off (default, pinned off in render.production.yaml): every password
+                                  written (new account, change, reset, sign-in) stays the legacy scrypt form that
+                                  production 4a35085 can verify, so a code rollback never locks anyone out. Argon2id
+                                  hashes are always verified whatever this says. on: new passwords are argon2id and a
+                                  legacy scrypt hash is replaced with argon2id at the next password sign-in. The owner
+                                  turns it on only after the release is stable; once on, rolling the code back to a
+                                  build without argon2id (4a35085) locks out every account rehashed since (they would
+                                  need a password reset), so the safe order is: turn the flag off, then roll back.
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
@@ -311,6 +321,7 @@ class Flags:
     email_staff_reserve: int = 15
     email_monthly_guard: int = 2700
     records_library: bool = False  # P5.L SAAS_FLAG_RECORDS_LIBRARY (off by default)
+    argon2_rehash: bool = False  # SEC-03 SAAS_FLAG_ARGON2_REHASH (off by default; pinned off in production)
     records_uploads_per_hour: int = 60
     messaging: bool = False  # Message a Doctor SAAS_FLAG_MESSAGING (off by default)
     messaging_email: bool = False
@@ -841,6 +852,7 @@ def load(env: str) -> Flags:
         voice_turns_per_hour=ints("SAAS_VOICE_TURNS_PER_HOUR", 240, 10, 5000),
         connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
         records_library=_bool("SAAS_FLAG_RECORDS_LIBRARY"),
+        argon2_rehash=_bool("SAAS_FLAG_ARGON2_REHASH"),
         records_uploads_per_hour=ints("SAAS_RECORDS_UPLOADS_PER_HOUR", 60, 1, 1000),
         messaging=_bool("SAAS_FLAG_MESSAGING"),
         messaging_email=_bool("SAAS_FLAG_MESSAGING_EMAIL"),
