@@ -89,7 +89,10 @@ def test_each_header_alone_on_booking(rclient, header):  # noqa: F811
 def test_unknown_headers_methods_and_origins_stay_refused(rclient):  # noqa: F811
     base = {"Origin": SITE, "Access-Control-Request-Method": "POST"}
     assert rclient.options("/api/v2/patient/p1/appointments", headers={**base, "Access-Control-Request-Headers": "x-evil"}).status_code == 400
-    assert rclient.options("/api/v2/patient/p1/appointments", headers={"Origin": SITE, "Access-Control-Request-Method": "PATCH"}).status_code == 400
+    # UAT QA D6: PATCH is sent by the web app (messaging settings, folders, documents), so it is allowed now; a method
+    # the web app never sends stays refused
+    for method in ("TRACE", "CONNECT"):
+        assert rclient.options("/api/v2/patient/p1/appointments", headers={"Origin": SITE, "Access-Control-Request-Method": method}).status_code == 400, method
     bad = rclient.options("/api/v2/patient/p1/appointments", headers={**base, "Origin": "https://evil.example", "Access-Control-Request-Headers": "idempotency-key"})
     assert "access-control-allow-origin" not in bad.headers
 
