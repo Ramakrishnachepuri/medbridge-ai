@@ -390,11 +390,24 @@ def test_jobs_registered_by_name_run_or_report_unavailable_and_audit_each_run(pr
     assert set(out) == {"retention_sweep", "account_deletion_due", "rec_purge_due", "audit_anchor"}
     assert out["retention_sweep"]["result"] == "ran" and out["retention_sweep"]["counts"] == {"erased": 0}
     assert out["account_deletion_due"]["result"] == "ran" and out["account_deletion_due"]["counts"] == {"executed": 0, "cancelled": 0}
-    # P5.L and P5.S are not on this base: reported unavailable by name (not skipped, not failed)
-    assert out["rec_purge_due"]["result"] == "unavailable" and "rec_purge_due" in out["rec_purge_due"]["reason"]
-    assert out["audit_anchor"]["result"] == "unavailable"
+    # P5.L and P5.S jobs: on a base without them they are reported unavailable by name (not skipped, not failed); on
+    # saas-int, where P5.L (mb.rec_purge_due) and P5.S (mb.audit_anchor_take, security_jobs) are merged, the P5.L purge
+    # runs and the anchor runs only with its key and file set (otherwise it is reported unavailable, saying why)
+    has_rec = _one(prod_db, "SELECT to_regprocedure('mb.rec_purge_due(integer)') IS NOT NULL")[0]
+    has_anchor = _one(prod_db, "SELECT to_regprocedure('mb.audit_anchor_take(text)') IS NOT NULL")[0]
+    if has_rec:
+        assert out["rec_purge_due"]["result"] == "ran"
+    else:
+        assert out["rec_purge_due"]["result"] == "unavailable" and "rec_purge_due" in out["rec_purge_due"]["reason"]
+    anchor_runs = has_anchor and jobs._anchor_extra() is None
+    assert out["audit_anchor"]["result"] == ("ran" if anchor_runs else "unavailable")
     rows = {r[0]: r[1] for r in _audits_job(prod_db)}
-    assert rows == {"retention_sweep": "success", "account_deletion_due": "success", "rec_purge_due": "denied", "audit_anchor": "denied"}
+    assert rows == {
+        "retention_sweep": "success",
+        "account_deletion_due": "success",
+        "rec_purge_due": "success" if has_rec else "denied",
+        "audit_anchor": "success" if anchor_runs else "denied",
+    }
     # the deletion job needs its own flag, and is never run on the review site
     out = {x["job"]: x for x in jobs.run_due(prod_db, m10_flags.Flags(job_scheduler=True, account_deletion=True), "review", only="account_deletion_due")}
     assert out["account_deletion_due"]["result"] == "unavailable" and "review" in out["account_deletion_due"]["reason"]
@@ -599,13 +612,16 @@ def test_0070_adds_no_table_and_its_down_script_and_re_apply_round_trip(prod_db)
 
     with psycopg.connect(prod_db, autocommit=True) as conn:
         up = shape(conn)
-        assert up == (94, 12, 4, 1, True)
+        # saas-int: the table count is the whole head (94 on the GAPS base; P5.L, MaD, P5.1, P5.2, P5.C and P5.S tables
+        # here); "0070 adds no table" is still asserted below, where the down script leaves the same count
+        head = up[0]
+        assert up == (head, 12, 4, 1, True)
         owners = {
             r[0] for r in conn.execute("SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE proname IN ('adm_account_delete_request', 'job_account_deletion_due', 'job_record')")
         }
         assert owners == {"mb_definer"}
         conn.execute(DOWN.read_text())
-        assert shape(conn) == (94, 0, 0, 0, False)
+        assert shape(conn) == (head, 0, 0, 0, False)
         assert conn.execute("SELECT count(*) FROM mb_meta.schema_migrations WHERE version = 'migrations/0070_gaps_owner_lock_deletion_jobs.sql'").fetchone()[0] == 0
         with conn.transaction():
             conn.execute(MIGRATION.read_text())

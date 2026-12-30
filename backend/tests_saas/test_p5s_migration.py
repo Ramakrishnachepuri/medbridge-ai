@@ -56,6 +56,17 @@ def _apply_before_0068(url: str) -> None:
                 conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (f"migrations/{f.name}", hashlib.sha256(body.encode()).hexdigest()))
 
 
+def _apply_0068(url: str) -> list[str]:
+    """0068 alone, applied and recorded the way migrate.py does it (saas-int: later migrations of other milestones, P5.V
+    0069 and GAPS 0070, stay out of this schema comparison, as P5.S's own 0068 stays out of test_p5c_migration)."""
+    with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
+        body = (MIGRATIONS_DIR / FILE).read_text(encoding="utf-8")
+        with conn.transaction():
+            conn.execute(body)
+            conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (VERSION, hashlib.sha256(body.encode()).hexdigest()))
+    return [VERSION]
+
+
 def _down(url: str, discard: bool = False) -> None:
     with psycopg.connect(url) as conn:  # one transaction, like psql -1
         if discard:
@@ -67,7 +78,7 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
     _apply_before_0068(blank_db)
     with psycopg.connect(blank_db, autocommit=True) as c:
         before, n_before = _snap(c), _tables(c)
-    assert migrate.apply(blank_db) == [VERSION]  # 0068 is the last migration on this branch (numbers are final at merge)
+    assert _apply_0068(blank_db) == [VERSION]
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _tables(c) == n_before + 1  # only audit_anchors
         mid = _snap(c)
@@ -79,7 +90,7 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
         after = _snap(c)
     for k in before:
         assert after[k] == before[k], (k, sorted(after[k] ^ before[k])[:10])
-    assert migrate.apply(blank_db) == [VERSION]
+    assert _apply_0068(blank_db) == [VERSION]
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _snap(c) == mid
 
