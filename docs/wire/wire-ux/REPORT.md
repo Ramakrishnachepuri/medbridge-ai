@@ -34,6 +34,8 @@ Spec `frontend/e2e-saas/saas-wire-ux-axe.spec.ts`, helper `frontend/e2e-saas/axe
 3. **Telugu and Hindi need native review.** Every new string (page reorder, doctor's shared files, Which Doctor card, 38 next-step lines) is machine-quality TE and HI. The next-step line stays flag-off in production until that review; the others are behind their existing feature flags.
 4. axe checks what a machine can check. Screen reader listening, reading order by ear and native-speaker comprehension are not covered by 11.14.
 
+5. **Product bug found and fixed: in Firefox a drag onto a disabled Move button was lost (1.5, page reorder).** Firefox sends no drag events (dragover, drop) to a disabled button and does not pass them on to its row, so dropping a page with the pointer over page 1's Move up or the last page's Move down did nothing: the page stayed where it was. Real Firefox users could fail to reorder by drag (the Move buttons always worked). Found in CI #483 (desktop Firefox: order unchanged after the drag; the drop point was on row 3's disabled "Move page 3 down"). Fix in `frontend/src/saas/records/Library.tsx`: the Move buttons are not hit-tested while disabled (`disabled:pointer-events-none`), so the drop reaches the row. Regression test in `saas-p5l-records-http.spec.ts` drops onto the disabled-button area of the last and the first row; it fails on Firefox without the fix and passes on Chromium and Firefox with it. Chromium and keyboard behaviour unchanged.
+
 ## 4. Local evidence (focused only)
 
 | What | Result |
@@ -43,6 +45,10 @@ Spec `frontend/e2e-saas/saas-wire-ux-axe.spec.ts`, helper `frontend/e2e-saas/axe
 | Same, chromium, JSON reporter for the pages-checked list, plus negative control | 16 passed |
 | Final spec (group first page counted, every group page required) + `saas-p5t-a11y-language.spec.ts` (shared helper), chromium + mobile | 38 passed (10.0 min), committed as `4c725ae` |
 | `tsc -b --noEmit` and eslint on the changed files | both clean |
+| Firefox drop fix: regression test with the fix reverted (dist-demo built from `36628ee`'s Library.tsx), chromium + firefox | chromium passed, firefox failed (order unchanged) |
+| Firefox drop fix `df2024b`: `saas-p5l-records-http.spec.ts`, firefox, default dragTo (no extra steps) | 5/5 runs, 7 passed each |
+| Same spec on `df2024b`, chromium + firefox, 5 separate runs | 5/5, 14 passed each (30-38 s) |
+| `tsc -b` and eslint (Library.tsx, the spec) on `df2024b` | both clean |
 
 ## 5. CI
 
