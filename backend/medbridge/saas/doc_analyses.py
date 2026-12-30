@@ -63,6 +63,15 @@ def finish(ctx: DbContext, started: dict, analysis) -> dict:
     return _call(ctx, "mb.doc_analysis_finish(%s, %s, %s, %s::jsonb, %s)", (started["id"], status, failure, json.dumps(meta_of(analysis)), body))
 
 
+def finish_result(ctx: DbContext, started: dict, status: str, meta: dict, result: dict | None, failure: str | None = None) -> dict:
+    """Store a finished analysis with a result the caller built (wire-docs routes: answers in three languages, values
+    with their source, comparison); the result is sealed for the patient, a failed one keeps only its code."""
+    body = None
+    if status != "failed" and result is not None:
+        body = fieldcrypt.seal(get_saas_settings(), COLUMN, started["patient_id"], json.dumps(result, ensure_ascii=False, default=str))
+    return _call(ctx, "mb.doc_analysis_finish(%s, %s, %s, %s::jsonb, %s)", (started["id"], status, failure if status == "failed" else None, json.dumps(meta), body))
+
+
 def get(ctx: DbContext, analysis_id: str) -> dict:
     row = dict(_call(ctx, "mb.doc_analysis_get(%s)", (analysis_id,)))
     blob = row.pop("result", None)

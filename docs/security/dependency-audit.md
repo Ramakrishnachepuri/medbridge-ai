@@ -45,3 +45,19 @@ outside this pass and would change the frozen v1.1.0 behaviour. Owner decision r
 `pip 25.0.1` inside the local dev venv has 7 advisories (fixed in 25.3 to 26.2). pip is the
 installer, not a dependency of the app; CI uses the pip that `actions/setup-python` provides.
 Upgrade the local venv with `python -m pip install -U pip` when convenient.
+
+## ws advisories (30 December 2026, integration F7)
+
+Two high advisories for `ws` were published on 30 Dec 2026 (21:10 and 21:17 UTC) and failed the CI
+Security scan (npm audit gate) on every branch from that time (first seen: saas-wire-ux run #507):
+
+| Advisory | Title | Affected | Fixed in |
+|---|---|---|---|
+| GHSA-rx28-c24h-x234 | Memory exhaustion DoS via retained backing buffers | ws >= 8.0.0, < 8.23.2 | 8.23.2 |
+| GHSA-w7p6-25gg-jppr | DoS via uncaught TypeError when parsing WebSocket frames | ws >= 8.0.0, < 8.23.2 | 8.23.2 |
+
+In MedBridge, `ws` is only a transitive dev dependency of `jsdom` (vitest test DOM); it is not in the
+`--omit=dev` tree and never ships. A fixed release exists, so it is upgraded rather than waived:
+`frontend/package-lock.json` resolves `ws` 8.23.1 -> 8.23.4 (current latest, inside jsdom's `^8.18.0`
+range; `npm update ws --package-lock-only`, no other package changed). After the bump the npm gate
+reports only the reviewed parse5 dev-only advisory and low/moderate minimatch items. No exception added.

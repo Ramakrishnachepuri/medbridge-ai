@@ -135,6 +135,16 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   strips, boxes and pharmacy labels into items the person confirms (medbridge.saas.
                                   medicine_reads). Off: every read is refused. Handwriting also needs a handwriting
                                   reader (SAAS_HANDWRITING_ADAPTER, default none; paid providers are off).
+    SAAS_FLAG_DOCUMENT_ANALYSIS   off | on          wire-docs, off, pinned off in render.production.yaml: reading a stored
+                                  record (P5.L library) into its type, values with their source line and page, unclear
+                                  parts and the 14 answers, compared with earlier stored results (medbridge.saas.
+                                  doc_intel). Needs SAAS_FLAG_RECORDS_LIBRARY. Off: the routes do not exist (404) and
+                                  auth/options says document_analysis false. Rules only, no model; the answers are drafts
+                                  awaiting clinician review. Per-feature limits (per person, per hour):
+    SAAS_ANALYSIS_PER_HOUR        report analyses (default 20, 1 to 500)
+    SAAS_MEDICINE_READS_PER_HOUR  prescription and medicine photo reads (default 20, 1 to 500)
+    SAAS_VOICE_TURNS_PER_HOUR     voice assistant turns and finishes (default 240, 10 to 5000); an emergency is always
+                                  answered, also past the limit
     SAAS_FLAG_CONNECTED_HISTORY   off | on          P5.5, off, pinned off in render.production.yaml: one timeline of the person's
                                   reports, prescriptions, medicines (with their source) and visits, and value trends
                                   (medbridge.medical.timeline), GET /api/v2/patient/{pid}/history. Read only, through
@@ -302,6 +312,10 @@ class Flags:
     turnstile: bool = False  # SAAS_TURNSTILE_SECRET is set (the secret itself is read where it is used)
     email_code_signin: bool = False  # SAAS_FLAG_EMAIL_CODE_SIGNIN (production only, off; needs the invite pilot)
     medicine_reads: bool = False  # P5.4 SAAS_FLAG_MEDICINE_READS (off by default, pinned off in production)
+    document_analysis: bool = False  # wire-docs SAAS_FLAG_DOCUMENT_ANALYSIS (off by default, pinned off in production)
+    analysis_per_hour: int = 20  # wire-docs 10.8 SAAS_ANALYSIS_PER_HOUR
+    medicine_reads_per_hour: int = 20  # wire-docs 10.8 SAAS_MEDICINE_READS_PER_HOUR
+    voice_turns_per_hour: int = 240  # wire-docs 10.8 SAAS_VOICE_TURNS_PER_HOUR
     connected_history: bool = False  # P5.5 SAAS_FLAG_CONNECTED_HISTORY (off by default, pinned off in production)
     email_daily_budget: int = 90
     email_staff_reserve: int = 15
@@ -446,6 +460,8 @@ class Flags:
             # P5.4: medicine reads are served (the web app shows Upload Prescription and Scan Medicine on Home only then,
             # and only with records_library on, where the files are kept)
             "medicine_reads": self.medicine_reads,
+            # wire-docs: reading a stored record into values with their source (needs the records library)
+            "document_analysis": self.document_analysis and self.records_library,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
@@ -830,6 +846,10 @@ def load(env: str) -> Flags:
         turnstile=turnstile_on,
         email_code_signin=email_codes,
         medicine_reads=_bool("SAAS_FLAG_MEDICINE_READS"),
+        document_analysis=_bool("SAAS_FLAG_DOCUMENT_ANALYSIS"),
+        analysis_per_hour=ints("SAAS_ANALYSIS_PER_HOUR", 20, 1, 500),
+        medicine_reads_per_hour=ints("SAAS_MEDICINE_READS_PER_HOUR", 20, 1, 500),
+        voice_turns_per_hour=ints("SAAS_VOICE_TURNS_PER_HOUR", 240, 10, 5000),
         connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
         records_library=_bool("SAAS_FLAG_RECORDS_LIBRARY"),
         argon2_rehash=_bool("SAAS_FLAG_ARGON2_REHASH"),
