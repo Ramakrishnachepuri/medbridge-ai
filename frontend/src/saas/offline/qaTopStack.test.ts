@@ -6,7 +6,8 @@ import { resolve } from "node:path";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
-import { publishTop, TOP_VAR, TopStack } from "./TopStack";
+import { TopStack } from "./TopStack";
+import { publishTop, TOP_VAR } from "./topVar";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const src = (p: string) => readFileSync(resolve(__dirname, "..", p), "utf8");

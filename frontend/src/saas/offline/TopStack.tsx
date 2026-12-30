@@ -3,12 +3,7 @@
 // (its first items hidden and not pressable while offline). They now stick together as one stack, and the
 // stack's height is published as --mb-top so the sticky menu starts below it.
 import { type ReactNode, useLayoutEffect, useRef } from "react";
-
-export const TOP_VAR = "--mb-top";
-
-export function publishTop(h: number) {
-  document.documentElement.style.setProperty(TOP_VAR, `${Math.max(0, Math.round(h))}px`);
-}
+import { publishTop } from "./topVar";
 
 export function TopStack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
