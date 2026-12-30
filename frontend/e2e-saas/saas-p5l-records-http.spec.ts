@@ -244,11 +244,11 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     // keyboard only: page 3 up, twice; the focus stays on that page (its other button once it is first)
     await page.getByTestId("rec-page-up").nth(2).focus();
     await page.keyboard.press("Enter");
-    expect(await order()).toEqual(["1", "3", "2"]);
+    await expect.poll(order).toEqual(["1", "3", "2"]);
     await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 2 of 3.");
     await expect(page.getByTestId("rec-page-up").nth(1)).toBeFocused();
     await page.keyboard.press("Space");
-    expect(await order()).toEqual(["3", "1", "2"]);
+    await expect.poll(order).toEqual(["3", "1", "2"]);
     await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 1 of 3.");
     await expect(page.getByTestId("rec-page-down").nth(0)).toBeFocused();
     await expect(page.getByTestId("rec-pages-moved")).toHaveAttribute("aria-live", "polite");
@@ -257,16 +257,16 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     if (fine) {
       await expect(rows.nth(0)).toHaveAttribute("draggable", "true");
       await rows.nth(0).dragTo(rows.nth(2));
-      expect(await order()).toEqual(["1", "2", "3"]);
+      await expect.poll(order).toEqual(["1", "2", "3"]);
       await page.getByTestId("rec-page-up").nth(2).click();
       await page.getByTestId("rec-page-up").nth(1).click();
     } else {
       await expect(rows.nth(0)).not.toHaveAttribute("draggable", "true");
       await page.getByTestId("rec-page-down").nth(0).click();
-      expect(await order()).toEqual(["1", "3", "2"]);
+      await expect.poll(order).toEqual(["1", "3", "2"]);
       await page.getByTestId("rec-page-up").nth(1).click();
     }
-    expect(await order()).toEqual(["3", "1", "2"]);
+    await expect.poll(order).toEqual(["3", "1", "2"]);
     await page.getByTestId("rec-pages-save").click();
     await expect(page.getByTestId("rec-outcome")).toHaveAttribute("data-kind", "added");
     const pdf = state.uploads.at(-1)!.body.toString("latin1");
