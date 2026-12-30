@@ -86,6 +86,9 @@ _FREQ = re.compile(
 )
 
 
+_PROSE_AFTER_VALUE = re.compile(rf"^\s*(?:[HL*]\s+)?[{NATIVE_LETTERS}]")
+
+
 def name_letters(name: str) -> int:
     """Letters in a test name: Latin, Telugu or Devanagari (round 5; a regional-language name is a name)."""
     return len(re.findall(f"[A-Za-z{NATIVE_LETTERS}]", name or ""))
@@ -229,6 +232,8 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     name = m.group("name").strip(" .:-")
     if _UNIT_IN_NAME.search(name) or re.search(r"\[[^\]]*\d[^\]]*\]", name):
         return None
+    if _PROSE_AFTER_VALUE.match(line[m.end("value") :]):
+        return None  # "మీ హిమోగ్లోబిన్ 10.2 గా ఉంది", "విటమిన్ డి 3 చుక్కలు": a Telugu or Hindi word after the number is prose
     test = match_test(name)
     rest = (m.group("rest") or "").strip()
     unit_raw = m.group("unit") or ""
