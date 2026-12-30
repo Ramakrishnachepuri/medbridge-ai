@@ -548,7 +548,7 @@ class VerificationLogin(BaseModel):
 
 
 def router(provider, s: SaasSettings) -> APIRouter:
-    from .review import password_ok
+    from .review import hash_password, needs_rehash, password_ok
 
     r = APIRouter()
 
@@ -590,6 +590,11 @@ def router(provider, s: SaasSettings) -> APIRouter:
             cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s AND last_used_step < %s", (step, uid, step))
             if cur.rowcount != 1:
                 return deny
+            if needs_rehash(row["password_hash"]):  # SEC-03: legacy scrypt -> argon2id with the password just proven
+                cur.execute(
+                    "UPDATE mb_auth.review_accounts SET password_hash = %s WHERE user_id = %s AND password_hash = %s",
+                    (hash_password(body.password), uid, row["password_hash"]),
+                )
             sid = provider.authenticate(tokens["access_token"]).session_id
             cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
             provider._audit(cur, "verification.login", uid, details={"factors": ["password", "totp"], "read_only": True})

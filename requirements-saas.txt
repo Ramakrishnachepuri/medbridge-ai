@@ -25,3 +25,9 @@ cbor2==6.3.0
 pyasn1==0.6.5
 pyasn1-modules==0.4.2
 pyOpenSSL==26.5.1
+# SEC-03 (2026-12-30): argon2id password hashing (argon2-cffi MIT, low-level hash_secret_raw only; argon2-cffi-bindings MIT, cffi MIT-0,
+# pycparser BSD-3-Clause). All free.
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.2.0
+cffi==2.1.1
+pycparser==3.12

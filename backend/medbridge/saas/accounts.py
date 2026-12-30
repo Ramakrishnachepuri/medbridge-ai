@@ -50,7 +50,7 @@ from .db import DbContext, tx
 from .flags import Flags
 from .links import WORKSPACE_PAGES, page_for_roles
 from .mailer import CHANGES, CHANGES_L, EmailUnavailable, Mailer, localized
-from .review import hash_password, password_ok
+from .review import hash_password, needs_rehash, password_ok
 from .settings import SaasSettings
 
 log = logging.getLogger("medbridge.saas.accounts")
@@ -798,6 +798,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", ("pw_fail:" + hashlib.sha256(str(row["id"]).encode()).hexdigest()[:24],))
                     P._audit(cur, "login.password", str(row["id"]), "denied")
             return JSONResponse(NEUTRAL_LOGIN, 400)
+        if needs_rehash(row["hash"]):  # SEC-03: a legacy scrypt hash becomes argon2id with the password just proven
+            fresh = hash_password(body.password)
+            with tx("mb_auth") as cur:
+                cur.execute("UPDATE mb_auth.passwords SET hash = %s WHERE user_id = %s AND hash = %s", (fresh, row["id"], row["hash"]))
         return after_first_factor(str(row["id"]), "password", body.device_label, ip, request)
 
     @when(F.sign_in or F.google_signin, app.post("/api/v2/auth/login/email-code"))

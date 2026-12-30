@@ -8,7 +8,7 @@ Why: Render free web services cannot send SMTP (ports 25/465/587 blocked) and th
 so there is no email code. Each invited account gets a random password and an authenticator secret.
 Secrets are never printed to logs. The account owner (the project owner) gets them once, privately,
 from a one-time enrolment page protected by REVIEW_BOOTSTRAP_TOKEN (a Render env var only they set).
-Only the scrypt hash of the password and the AES-GCM sealed TOTP secret are stored.
+Only the password hash (argon2id since SEC-03; older scrypt hashes upgrade on sign-in) and the AES-GCM sealed TOTP secret are stored.
 
 CLI:  python -m medbridge.saas.review bootstrap     (idempotent; run at start, prints counts only)
 """
@@ -21,7 +21,10 @@ import html
 import os
 import secrets
 import sys
+import threading
 
+from argon2 import Type
+from argon2.low_level import hash_secret_raw
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
@@ -39,21 +42,51 @@ REVIEW_ACCOUNTS = [
     ("platform.admin1@example.test", "Platform admin (synthetic)"),
 ]
 MIN_TOKEN_LEN = 40
-PW_VERSION = b"s1"
+PW_VERSION = b"s1"  # legacy: b"s1" + salt + scrypt (n=2**14, r=8, p=1), verified and replaced on the next sign-in
+PW_ARGON2 = b"a2"  # current: b"a2" + 16-byte salt + 32-byte argon2id (m=19 MiB, t=2, p=1), also 50 bytes
+# Security assessment SEC-03 (2026-12-30): scrypt n=2**14 r=8 p=1 is below the OWASP Password Storage
+# minimum (n=2**17 for p=1). Argon2id at the OWASP minimum m=19 MiB, t=2, p=1 (RFC 9106; OWASP Password
+# Storage Cheat Sheet; ASVS 4.0.3 2.4.1) costs about 19 MiB and 25 ms per hash on the assessment sandbox,
+# where scrypt n=2**17 costs 128 MiB and 320 ms, which a 512 MB instance could not run in parallel.
+# The stored form keeps the 50-byte layout the CHECK constraints on mb_auth.passwords.hash (0029) and
+# mb_auth.review_accounts.password_hash (0011) require, so no migration is needed. The 2-byte tag names the
+# algorithm and its parameters: raising them later means a new tag, and needs_rehash() upgrades on sign-in.
+ARGON2_PARAMS = {"time_cost": 2, "memory_cost": 19456, "parallelism": 1, "hash_len": 32}
+# At most 4 password hashes run at once (about 76 MiB): a burst of sign-ins cannot exhaust the memory of a
+# small instance (the hash releases the GIL, so the 40 request threads could otherwise all hash together).
+_HASH_SLOTS = threading.BoundedSemaphore(4)
 
 
-def hash_password(pw: str, salt: bytes | None = None) -> bytes:
-    """scrypt (n=2**14, r=8, p=1), 16-byte salt: b"s1" + salt + 32-byte hash (50 bytes)."""
-    salt = salt or secrets.token_bytes(16)
+def _scrypt_s1(pw: str, salt: bytes) -> bytes:
     return PW_VERSION + salt + hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
 
 
+def _argon2_a2(pw: str, salt: bytes) -> bytes:
+    with _HASH_SLOTS:
+        return PW_ARGON2 + salt + hash_secret_raw(pw.encode(), salt, type=Type.ID, **ARGON2_PARAMS)
+
+
+def hash_password(pw: str) -> bytes:
+    """argon2id (m=19 MiB, t=2, p=1), random 16-byte salt: b"a2" + salt + 32-byte hash (50 bytes)."""
+    return _argon2_a2(pw, secrets.token_bytes(16))
+
+
 def password_ok(pw: str, stored: bytes | None) -> bool:
-    if not stored or bytes(stored)[:2] != PW_VERSION:
-        hash_password(pw, b"\0" * 16)  # same work for an unknown account (no timing probe)
-        return False
-    b = bytes(stored)
-    return hmac.compare_digest(hash_password(pw, b[2:18]), b)
+    """True when pw matches the stored hash (argon2id "a2", or a legacy scrypt "s1" hash)."""
+    b = bytes(stored) if stored else b""
+    if len(b) == 50 and b[:2] == PW_ARGON2:
+        return hmac.compare_digest(_argon2_a2(pw, b[2:18]), b)
+    if len(b) == 50 and b[:2] == PW_VERSION:
+        with _HASH_SLOTS:
+            return hmac.compare_digest(_scrypt_s1(pw, b[2:18]), b)
+    _argon2_a2(pw, b"\0" * 16)  # same work for an unknown account (no timing probe)
+    return False
+
+
+def needs_rehash(stored: bytes | None) -> bool:
+    """True for a stored hash in an older form than the current one (a legacy scrypt "s1" hash; SEC-03)."""
+    b = bytes(stored) if stored else b""
+    return bool(b) and b[:2] != PW_ARGON2
 
 
 def new_password() -> str:
@@ -237,7 +270,12 @@ def router(provider, s: SaasSettings) -> APIRouter:
         with tx("mb_auth") as cur:
             cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s AND last_used_step < %s", (step, uid, step))
             if cur.rowcount != 1:
-                return deny  # replayed code raced another request
+                return deny
+            if needs_rehash(row["password_hash"]):  # SEC-03: legacy scrypt -> argon2id with the password just proven
+                cur.execute(
+                    "UPDATE mb_auth.review_accounts SET password_hash = %s WHERE user_id = %s AND password_hash = %s",
+                    (hash_password(body.password), uid, row["password_hash"]),
+                )  # replayed code raced another request
             sid = provider.authenticate(tokens["access_token"]).session_id
             cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
             provider._audit(cur, "review.login", uid, details={"factors": ["password", "totp"]})
