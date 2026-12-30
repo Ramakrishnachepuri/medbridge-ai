@@ -50,11 +50,16 @@ def read_and_store(
     data_class: str = "personal",
     handwritten: bool | None = None,
     sources: list | None = None,
+    uncertain_lines: set[str] | None = None,
 ) -> dict:
-    """Read the medicines on a document's text and store the sealed result. Refused while the flag is off."""
+    """Read the medicines on a document's text and store the sealed result. Refused while the flag is off.
+
+    ``uncertain_lines``: lines the text reader (device OCR) was unsure of. Every field read from such a line is
+    marked uncertain (never guessed), so the person must check it before it can be added (wire-docs, 3.4)."""
     if not enabled:
         raise MedicineReadsOff("medicine reads are off")
     read = meds.read_medicines(pages, data_class=data_class, handwritten=handwritten, sources=sources)
+    mark_unsure(read, uncertain_lines)
     kind = KINDS.get(read.kind, "medicine")
     started = _call(ctx, "mb.doc_analysis_start(%s, %s, %s, %s, %s)", (str(uuid.uuid4()), document_id, kind, idempotency_key, data_class))
     if started.get("status") not in ("queued", "running"):
@@ -79,6 +84,26 @@ def read_and_store(
     failure = read.refused if status == "failed" else None
     done = _call(ctx, "mb.doc_analysis_finish(%s, %s, %s, %s::jsonb, %s)", (started["id"], status, failure, json.dumps(meta), body))
     return {**done, "id": started["id"], "patient_id": started["patient_id"]}
+
+
+def _norm(s: str) -> str:
+    return " ".join((s or "").split()).lower()
+
+
+def mark_unsure(read, uncertain_lines: set[str] | None) -> int:
+    """Fields read from a line the reader was unsure of become uncertain (value kept only as read, never confirmed)."""
+    unsure = {_norm(x) for x in (uncertain_lines or ()) if _norm(x)}
+    n = 0
+    if not unsure:
+        return 0
+    for it in read.items:
+        if _norm(it.source_line) not in unsure:
+            continue
+        for f in it.fields.values():
+            if f.status == "read":
+                f.status, f.reason = "uncertain", "the reader was unsure of this line; please check it on the paper"
+                n += 1
+    return n
 
 
 def get(ctx: DbContext, analysis_id: str) -> dict:

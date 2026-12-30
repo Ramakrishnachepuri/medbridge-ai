@@ -11,6 +11,7 @@ import type { DirectoryDoctor } from "../patient/types";
 import type { FolderKey, ListQuery, RecDoc, RecFolder, RecordsApi, RecShare, RecStorage, RecTimelineItem, UploadMeta } from "./api";
 import { byMonth, fileKind, jpegsToPdf, MAX_PAGES, monthText, newKey, type RecCan, sizeText, uploadOutcome } from "./logic";
 import { folderName, rt } from "./text";
+import { DocReadsPart } from "../docintel/parts";
 
 type View = "library" | "timeline" | "bin" | "shares";
 type Sort = NonNullable<ListQuery["sort"]>;
@@ -499,6 +500,9 @@ function DocSheet({ api, doc, lang, can, folders, onClose, onShare, onChanged, o
             {can.owner && !held ? <Button small kind="secondary" icon="send" onClick={onShare} testId="rec-share-one">{rt(lang, "share")}</Button> : null}
             {can.manage ? <Button small kind="danger" icon="trash" onClick={() => void run(() => api.toBin(doc.id), rt(lang, "toBinDone"), true)} testId="rec-to-bin">{rt(lang, "toBin")}</Button> : null}
           </div>
+        ) : null}
+        {!editing && !held && api.intel ? (
+          <DocReadsPart intel={api.intel} doc={doc} lang={lang} manage={can.manage} content={() => api.content(doc.id)} onOpenOriginal={() => void openIt()} />
         ) : null}
         {full?.previous?.length ? (
           <section className="grid gap-1.5" data-testid="rec-previous">
