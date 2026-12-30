@@ -120,8 +120,10 @@ function makeRange(low: number | null, high: number | null, lowInc: boolean, hig
 export type Sex = "M" | "F";
 const SEX_LAB = String.raw`(?:females?|women|f(?=\s*:)|స్త్రీలు|స్త్రీ|महिलाएं|महिला|स्त्री|म(?=\s*:)|males?|men|m(?=\s*:)|పురుషులు|పురుషుడు|పు(?=\s*:)|पुरुष|पु(?=\s*:))`;
 const SEX_PAIRS = String.raw`(?<a>${SEX_LAB})\s*:?\s*(?<r1>${NUM}\s*(?:-|to)\s*${NUM})\s*[/,;|]?\s*(?<b>${SEX_LAB})\s*:?\s*(?<r2>${NUM}\s*(?:-|to)\s*${NUM})`;
-// Python's \w is Unicode-aware: \p{L}\p{N}_ plus the Devanagari and Telugu blocks (vowel signs) match the same here.
-const NOT_AFTER_LETTER = String.raw`(?<![\p{L}\p{N}_\u0900-\u097f\u0c00-\u0c7f])`;
+// Python's [\w\u0900-\u097f\u0c00-\u0c7f] (Unicode \w plus the whole Devanagari and Telugu blocks): letters, marks
+// (vowel signs, virama), digits and _, plus the blocks' other signs (danda ।, ॥, ॰, Telugu ౷, ౿). Written with \p{M}
+// rather than the block ranges, whose first code points are combining marks (no-misleading-character-class).
+const NOT_AFTER_LETTER = "(?<![\\p{L}\\p{M}\\p{N}_\\u0964\\u0965\\u0970\\u0c77\\u0c7f])";
 const SEX_RANGE = new RegExp(NOT_AFTER_LETTER + SEX_PAIRS, "iu");
 const SEX_RANGE_AT_START = new RegExp("^" + NOT_AFTER_LETTER + SEX_PAIRS, "iu");
 const SEX_EN = /\b(?:sex|gender)\b[^\n]{0,25}?\b(male|female|m|f)\b/gi;
