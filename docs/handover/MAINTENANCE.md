@@ -87,7 +87,7 @@ Watch out for:
 - **`faiss-cpu`, `numpy`**: check a 64-bit Windows wheel exists for Python 3.12 before bumping, or you will be compiling.
 - **`google-genai`**: the error parsing in `quota.py` and `providers.py` reads specific error details; run `test_quota_handling.py`.
 - **`ruff`**: a new version can change formatting; run `ruff format medbridge/hosted tests_hosted scripts` once and commit the result separately.
-- `uvicorn` is pinned to 0.41.0 for the hosted API and 0.55.0 in the legacy `requirements.txt`. They are separate environments; that is fine.
+- `uvicorn` is pinned to 0.41.0 in every requirements file (`requirements-saas.txt`, `backend/requirements-hosted.txt` and, since the RC cleanup of 2026-12-29, the legacy `requirements.txt`), the version both deployed Render services install. Bump all three together.
 - Delete `.venv-new` (or rename it to `.venv`) afterwards. Only `.venv/` and `venv/` are ignored by Git.
 
 After pushing, Render rebuilds with the new pins automatically. Watch the deploy log and then health.

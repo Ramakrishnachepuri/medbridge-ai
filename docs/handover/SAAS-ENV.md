@@ -193,3 +193,104 @@ Deploy guide: [REVIEW-DEPLOY.md](REVIEW-DEPLOY.md). The Blueprint generates the 
 ## 12. Databases built before a seed change
 
 The seed files write `mb_seal(...)` calls that `migrate.py` encrypts, and an applied file that changed is refused (checksum drift). Rebuild a local database (dev and test only): `python -m medbridge.saas.migrate --reset --seed`.
+
+## 13. Variables added after 2026-12-19 (release candidate check, 2026-12-29)
+
+Checked against the code on branch `saas-rc-cleanup` on 2026-12-29. These names are read by the code but were not in the tables above. The column **Prod** is the class of value in `render.production.yaml` (never a secret value). The complete, regenerated list of every variable is kept with the release candidate notes.
+
+The 14 names the release candidate audit found in no document were: `SAAS_ALERT_DENIED_PER_DAY` (200), `SAAS_ALERT_QUARANTINE_PER_DAY` (5), `SAAS_ALERT_SIGNIN_LIMITER_PER_DAY` (500), `SAAS_ALERT_ANCHOR_MAX_AGE_HOURS` (26), `SAAS_AUDIT_ANCHOR_FILE`, `SAAS_BACKUP_DIR`, `SAAS_OPENAI_BASE_URL`, `SAAS_OPENAI_PRICE_OUT_PER_M`, `SAAS_FLAG_AI_HYBRID_TRIAGE` (API), and the script-only `AUDIT_LANGS`, `AUDIT_URL`, `SHOT_URL`, `SKIP_STATIC`, `SMOKE_STATE` (section 13.2).
+
+### 13.1 SaaS API
+
+| Variable | Group | Purpose | Required | Default | Flag / switch | Prod |
+|---|---|---|---|---|---|---|
+| `SAAS_OPENAI_API_KEY` | AI (OpenAI adapter) | OpenAI API key, host secret store only. In production a key without SAAS_FLAG_AI_OPENAI=on refuses start-up. | optional (needed when SAAS_FLAG_AI_OPENAI=on) | unset | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_BASE_URL` | AI (OpenAI adapter) | Base URL of the OpenAI API for the OpenAI model adapter. Only the OpenAI API URL is accepted (anything else stops start-up). | optional | https://api.openai.com/v1 (the adapter's BASE_URL) | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_MAX_INPUT_CHARS` | AI (OpenAI adapter) | Largest input sent to the model, in characters (500 to 60000). | optional | 12000 | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_MAX_OUTPUT_TOKENS` | AI (OpenAI adapter) | Largest model answer, in tokens (16 to 2000). | optional | 700 | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_MODEL` | AI (OpenAI adapter) | Model name; must be on the adapter's evaluated list (PRICES). | optional | the adapter's DEFAULT_MODEL | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_PRICE_IN_PER_M` | AI (OpenAI adapter) | Override of the input price per million tokens used for budget accounting (re-read prices before activation). | optional | the adapter's price table | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_PRICE_OUT_PER_M` | AI (OpenAI adapter) | Override of the output price per million tokens used for budget accounting. | optional | the adapter's price table | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `SAAS_OPENAI_TIMEOUT_S` | AI (OpenAI adapter) | Request timeout in seconds (1 to 60). | optional | 20 | SAAS_FLAG_AI_OPENAI | not set (code default) |
+| `GROQ_API_KEY` | AI (evaluation harness) | Key for the Groq adapter of the ai4 hybrid triage evaluation harness (synthetic data, evaluation path only). Not read by the API request path. | optional | unset | none | not set (code default) |
+| `OPENROUTER_API_KEY` | AI (evaluation harness) | Key for the OpenRouter adapter of the ai4 evaluation harness (synthetic data only). | optional | unset | none | not set (code default) |
+| `WHISPER_MODEL` | AI (transcription) | Model size for the self-hosted Whisper transcriber (SAAS_TRANSCRIBER=whisper_self). | optional | small | SAAS_TRANSCRIBER=whisper_self | not set (code default) |
+| `SAAS_PROTECTED_ADMIN_IDS` | Admin protection | The owner's protected platform admin user ids (UUIDs, comma separated, at most 2). The API refuses every change to them, as the database lock does; bootstrap protect protects exactly these. | optional | empty | none | not set (code default) |
+| `SAAS_AUDIT_ANCHOR_FILE` | Audit | Path of the owner-held file the audit anchor job appends signed anchors to (python -m medbridge.saas.jobs). The anchor job is skipped unless this and SAAS_AUDIT_ANCHOR_KEY are both set. | optional (needed for audit anchoring) | unset (anchor job skipped) | none | not set (code default) |
+| `SAAS_AUDIT_ANCHOR_KEY` | Audit | HMAC-SHA256 key that signs audit anchors; held by the owner, never by the database or the API service. Also used by audit_verify to check anchors. | optional (needed for audit anchoring) | unset | none | not set (code default) |
+| `SAAS_BACKUP_DIR` | Backup | Folder the owner_local backup target lists and checks encrypted dumps in (providers/ops.py BackupTarget). | optional | ~/medbridge-backups | none | not set (code default) |
+| `SAAS_FLAG_ACCOUNT_DELETION` | Flag | Platform Admin deletion of a real user's account with a grace period, cancel during it, and a notice email (GAPS d). | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_ADMIN_DELETION` | Flag | Platform Admin Delete test data (verified test accounts only) and Run retention sweep (P4.3). | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_AI_OPENAI` | Flag | OpenAI model adapter: ready but disabled, synthetic data only; needs owner approval, signed data terms, a key and a budget. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_CONNECTED_HISTORY` | Flag | Connected medical history: one read-only timeline of reports, prescriptions, medicines and visits, with value trends (P5.5). | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_CREDITS` | Flag | AI usage credits: balance, history, free plans, promo codes (P5.C). No real money. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_EMAIL_CODE_SIGNIN` | Flag | Pilot email code sign-in: every sign-in needs a code emailed to the account (authenticator or passkey optional), with the email budget settings. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_JOB_SCHEDULER` | Flag | Retention job runner (python -m medbridge.saas.jobs run-due). Refused on production whatever it says. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_MEDICINE_READS` | Flag | Reading prescriptions and medicine packs into items the person confirms (P5.4). On only after pharmacist review of the medicine information. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_MESSAGING_EMAIL` | Flag | One email copy with fixed neutral words for a new message. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_MESSAGING` | Flag | Message a Doctor: patients message verified doctors who take messages. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_OPEN_PILOT` | Flag | Open pilot (production only, needs the invite pilot): anyone may create a patient account and doctors and clinics may apply, within the open pilot limits. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_REAL_PAYMENTS` | Flag | Real payments and paid plans. Start-up refuses it until paid activation. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_RECORDS_LIBRARY` | Flag | My Health Records library: upload, folders, search, download (P5.L). | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_REFERRALS` | Flag | Referral rewards (framework only). Start-up refuses it. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_VOICE_ASSISTANT` | Flag | Voice Health Assistant: the Which Doctor rules one spoken turn at a time (P5.V). Rules await clinician review. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_WHICH_DOCTOR` | Flag | Which Doctor to Consult?: rules only, red flags first (P5.2). While its rules await clinician review it answers only synthetic accounts; a real account gets the emergency check and nothing else. | optional | off | is a switch | pinned `off` |
+| `SAAS_FLAG_AI_HYBRID_TRIAGE` | Flag (AI) | Reserved name for the ai4 hybrid emergency detection. Read by no code path today: ACTIVATION_ALLOWED is False in medical/ai_hybrid.py, so real requests always get the rules card. Pinned off in render.production.yaml (RC, 2026-12-29). | optional | off (no effect) | none | pinned `off` |
+| `PROD_VERIFICATION_WRITES` | Flag (production verification) | D5 extension: lets verification sessions write, only in the Verification Clinic, only on the allow-list, and only until PROD_VERIFICATION_WRITES_UNTIL (at most 24 hours away). | optional | off | PROD_VERIFICATION_ACCOUNTS | pinned `off` |
+| `SAAS_ACCOUNT_DELETION_GRACE_DAYS` | Flag setting (deletion) | Grace period in days before a platform admin deletion of a real user's account executes (7 to 90). | optional | 30 | SAAS_FLAG_ACCOUNT_DELETION | not set (code default) |
+| `SAAS_EMAIL_DAILY_BUDGET` | Flag setting (email code sign-in) | Emails a day in total while email code sign-in is on (1 to 100). | optional | 90 | SAAS_FLAG_EMAIL_CODE_SIGNIN | owner-set in dashboard |
+| `SAAS_EMAIL_MONTHLY_GUARD` | Flag setting (email code sign-in) | Every other email stops at this many in a calendar month (1 to 3000; at most SAAS_EMAIL_MONTHLY_CAP). | optional | 2700 | SAAS_FLAG_EMAIL_CODE_SIGNIN | owner-set in dashboard |
+| `SAAS_EMAIL_STAFF_RESERVE` | Flag setting (email code sign-in) | Of the daily budget, sends kept for staff and platform admin sign-in and step-up codes (0 to 50; must be below the daily budget). | optional | 15 | SAAS_FLAG_EMAIL_CODE_SIGNIN | owner-set in dashboard |
+| `SAAS_MESSAGING_DOCTOR_PER_DAY` | Flag setting (messaging) | Messages one doctor may send in a day (1 to 2000). | optional | 200 | SAAS_FLAG_MESSAGING | not set (code default) |
+| `SAAS_MESSAGING_PER_DAY` | Flag setting (messaging) | Messages one person may send in a day (1 to 500). | optional | 20 | SAAS_FLAG_MESSAGING | not set (code default) |
+| `SAAS_MESSAGING_PRICE_CENTS` | Flag setting (messaging) | Paid-messaging hook; 0 in the pilot. Any other value needs paid activation and is refused at start-up. | optional | 0 | SAAS_FLAG_MESSAGING | not set (code default) |
+| `SAAS_MESSAGING_THREADS_PER_DAY` | Flag setting (messaging) | New conversations one person may start in a day (1 to 100). | optional | 5 | SAAS_FLAG_MESSAGING | not set (code default) |
+| `SAAS_OPEN_PILOT_DAILY_MAX` | Flag setting (open pilot) | New open sign-ups per calendar day in India (Asia/Kolkata), patients and applicants together (1 to 100). | optional | 20 | SAAS_FLAG_OPEN_PILOT | owner-set in dashboard |
+| `SAAS_OPEN_PILOT_MAX_ACCOUNTS` | Flag setting (open pilot) | Open sign-ups in total, patients and applicants together (1 to 1000). | optional | 100 | SAAS_FLAG_OPEN_PILOT | owner-set in dashboard |
+| `SAAS_TURNSTILE_SECRET` | Flag setting (open pilot) | Cloudflare Turnstile secret for the step that can start an open sign-up. Unset: no Turnstile check. Pairs with the web build's VITE_TURNSTILE_SITE_KEY. | optional | unset | SAAS_FLAG_OPEN_PILOT | owner-set in dashboard (secret) |
+| `PROD_VERIFICATION_WRITES_UNTIL` | Flag setting (production verification) | End of the verification write window (ISO time with a zone, at most 24 hours away). A restart with writes on after it is refused. | required when PROD_VERIFICATION_WRITES=on | unset | PROD_VERIFICATION_WRITES | not set (code default) |
+| `SAAS_RECORDS_UPLOADS_PER_HOUR` | Flag setting (records library) | Files one account may add in an hour (1 to 1000). | optional | 60 | SAAS_FLAG_RECORDS_LIBRARY | not set (code default) |
+| `SAAS_ALERT_ANCHOR_MAX_AGE_HOURS` | Monitoring | Daily security check: alert when the newest audit anchor is older than this many hours, or there is none. | optional | 26 | none | not set (code default) |
+| `SAAS_ALERT_DENIED_PER_DAY` | Monitoring | Daily security check: alert when refused actions in the audit log in the window exceed this (probing, IDOR attempts). Scaled to the window length. | optional | 200 | none | not set (code default) |
+| `SAAS_ALERT_QUARANTINE_PER_DAY` | Monitoring | Daily security check: alert when uploads held for a safety check in the window exceed this. | optional | 5 | none | not set (code default) |
+| `SAAS_ALERT_SIGNIN_LIMITER_PER_DAY` | Monitoring | Daily security check: alert when rows written by the sign-in limiter in the window exceed this (brute force signal). | optional | 500 | none | not set (code default) |
+| `RENDER_GIT_COMMIT` | Platform | Set by Render. The hosted v1.1.1 API reports its first 12 characters as the deployed commit; anything else gives unknown. | optional | unset (commit unknown) | none | not set (code default) |
+| `SAAS_PROVIDER_PHI_REGISTER` | Provider guard | Comma-separated register of slot:adapter pairs approved to receive personal health data, after the five conditions (terms read, retention, region, evaluation, written approval). Unknown entries stop start-up. | optional | empty (no external provider receives personal data) | none | not set (code default) |
+| `SAAS_BACKUP_TARGET` | Provider slot | Backup and disaster recovery slot (service 11). owner_local is the owner's encrypted dumps; object-lock targets need paid activation. | optional | owner_local | none | not set (code default) |
+| `SAAS_BLOB_ADAPTER` | Provider slot | Medical document storage slot (service 5). postgres_sealed keeps encrypted blobs in PostgreSQL; device_only keeps files on the device. | optional | postgres_sealed (device_only in prod) | SAAS_FLAG_RECORDS_LIBRARY needs postgres_sealed set explicitly in prod | not set (code default) |
+| `SAAS_DATABASE_PROFILE` | Provider slot | Database slot (service 4): neon_free or local_postgres; paid profiles need paid activation. | optional | local_postgres (neon_free in prod) | none | not set (code default) |
+| `SAAS_DRUG_KNOWLEDGE_ADAPTER` | Provider slot | Medicines information slot: openfda_rxnorm or india_curated (free); licensed sources need activation. | optional | openfda_rxnorm | none | not set (code default) |
+| `SAAS_HOSTING_PROFILE` | Provider slot | Cloud hosting slot (service 8): render_free or local_docker; paid profiles need paid activation. | optional | local_docker (render_free in prod) | none | not set (code default) |
+| `SAAS_HUMAN_CHECK_ADAPTER` | Provider slot | Human check slot (service 7): turnstile (Cloudflare Turnstile, free) or mock. | optional | turnstile | none | not set (code default) |
+| `SAAS_IDP_ADAPTER` | Provider slot | Identity provider slot (service 7): google (the OIDC redirect with PKCE); Microsoft, Apple and SAML need paid activation. | optional | google | none | not set (code default) |
+| `SAAS_KEY_MANAGER` | Provider slot | Key manager slot (service 7): env_key (keys from the host environment); cloud KMS needs paid activation. | optional | env_key | none | not set (code default) |
+| `SAAS_MONITORING_ADAPTER` | Provider slot | Security monitoring slot (service 10): noop sends nothing, log writes one log line per alert; Sentry needs paid activation. | optional | noop | none | not set (code default) |
+| `SAAS_OCR_ADAPTER` | Provider slot | OCR and handwriting slot (service 2): tesseract_device (in the browser) or pdf_text; cloud OCR needs paid activation. | optional | tesseract_device | none | not set (code default) |
+| `SAAS_RATE_LIMIT_ADAPTER` | Provider slot | Caching and rate limiting slot (service 9): postgres (default) or memory (tests); Redis needs paid activation. | optional | postgres | none | not set (code default) |
+| `SAAS_SCAN_ADAPTER` | Provider slot | Upload safety scan slot: static (first-byte allow-list, images re-encoded); ClamAV and scan APIs need activation. | optional | static | none | not set (code default) |
+| `SAAS_STT_ADAPTER` | Provider slot | Speech to text slot (service 3): browser (on-device speech in the browser) or mock. | optional | browser | SAAS_FLAG_VOICE_ASSISTANT | not set (code default) |
+| `SAAS_TTS_ADAPTER` | Provider slot | Text to speech slot (service 3): browser or mock. | optional | browser | SAAS_FLAG_VOICE_ASSISTANT | not set (code default) |
+| `SAAS_SMTP_FROM` | Staff email (SMTP adapter) | From address for the SMTP adapter. | required with SAAS_EMAIL_ADAPTER=smtp | unset | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_HOST` | Staff email (SMTP adapter) | SMTP server for the staff email adapter (Render free web services block SMTP ports). | required with SAAS_EMAIL_ADAPTER=smtp | unset | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_PASSWORD` | Staff email (SMTP adapter) | SMTP password (secret, owner-set). | optional | unset | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_PORT` | Staff email (SMTP adapter) | SMTP port. | optional | 587 | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_STARTTLS` | Staff email (SMTP adapter) | Use STARTTLS. | optional | true | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_TIMEOUT_S` | Staff email (SMTP adapter) | SMTP timeout in seconds. | optional | 10 | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_SMTP_USERNAME` | Staff email (SMTP adapter) | SMTP user name. | optional | unset | SAAS_EMAIL_ADAPTER=smtp | not set (code default) |
+| `SAAS_BLOB_ALERT_MB` | Storage limits | Platform storage level in MB that raises the daily security check alert. | optional | 300 | SAAS_FLAG_RECORDS_LIBRARY | not set (code default) |
+| `SAAS_BLOB_MAX_FILE_MB` | Storage limits | Largest single upload in MB (also read by the static malware scanner). | optional | 5 | SAAS_FLAG_RECORDS_LIBRARY | not set (code default) |
+| `SAAS_BLOB_MAX_PERSON_MB` | Storage limits | Storage per person in MB. | optional | 25 | SAAS_FLAG_RECORDS_LIBRARY | not set (code default) |
+| `SAAS_BLOB_PLATFORM_CAP_MB` | Storage limits | Platform storage cap in MB (Neon Free headroom). | optional | 400 | SAAS_FLAG_RECORDS_LIBRARY | not set (code default) |
+
+### 13.2 Script-only (never set on Render)
+
+| Variable | Read by | Purpose | Default |
+|---|---|---|---|
+| `AUDIT_LANGS` | `frontend/scripts/ux-audit.mjs` | Languages the UX audit visits. | `en,te,hi` |
+| `AUDIT_URL` | `frontend/scripts/ux-audit.mjs` | Site the UX audit opens. | `http://127.0.0.1:4175/` |
+| `SHOT_URL` | `frontend/scripts/screenshots.mjs` | Site the screenshot script opens. | `http://127.0.0.1:4180/` |
+| `SKIP_STATIC` | `scripts/review-smoke.py` | Set to skip the static page checks. | unset |
+| `SMOKE_STATE` | `scripts/review-smoke.py` | File the smoke saves issued synthetic credentials to (mode 600, CI only). | unset |
+| `MB_TOOLS_DIR`, `MB_LOCK_FILE` | `scripts/demo/capture.sh`, `scripts/prod/rehearse-local.sh`, `scripts/rollback/rehearse-local.sh`, `scripts/model_eval/bench.py` | Local toolchain folder and shared lock file (added 2026-12-29). | `/workspace/.tools`, `/workspace/work/mbsaas/pw.lock` |
+| `MB_EVAL_HELDOUT4`, `MB_EVAL_VOICE`, `MB_EVAL_P50_DOCS`, `MB_EVAL_TERMS` | `scripts/model_eval/build_sets.py` | Synthetic benchmark input files (added 2026-12-29). | the original sandbox paths |
+
