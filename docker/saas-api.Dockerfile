@@ -12,6 +12,9 @@ COPY backend/ backend/
 COPY db/ db/
 COPY data/synthetic/ data/synthetic/
 COPY data/corpus/ data/corpus/
+# wire-docs: create_app imports doc_intel, whose medical modules read data/medical/*.json at import
+# (medicine_lexicon, doc_types, report_rules, terms_en); without them the API exits before /api/v2/health.
+COPY data/medical/ data/medical/
 RUN useradd --uid 10001 --no-create-home app && chown -R app /app
 USER app
 WORKDIR /app/backend

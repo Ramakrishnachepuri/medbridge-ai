@@ -58,29 +58,57 @@ async function locked<T>(fn: () => T): Promise<T> {
 }
 
 /**
- * A fresh code for a successful sign-in: waits for a TOTP step newer than any step already used for
- * this account, records it, and returns its code. At least 8 seconds of the step remain.
+ * A fresh code for a successful sign-in, without waiting for the clock.
+ *
+ * What the API accepts (backend/medbridge/saas/totp.py match): the code of any step in its window
+ * current-1 .. current+1, and only a step newer than the account's last used step (stored in the database,
+ * mb_auth.totp_factors.last_used_step). So this takes the OLDEST step of that window that is newer than
+ * every step already claimed for this account in this test's database copy, and that the API keeps
+ * accepting for at least 8 more seconds (a step s is accepted until the end of step s+1). One person can
+ * therefore sign in up to three times in a row (another device, this device, the confirm step) with no
+ * wait; only a fourth success within the same 30 seconds waits for the next step.
+ *
+ * CI #468 (session.spec.ts:309, 90 s timeout): this used to wait for a step newer than any step used so far
+ * in the whole run (also by earlier tests, whose database is gone, see forgetClaims) and to take only the
+ * current step, so every sign-in waited up to 30 s; three sign-ins took 28 + 30 + 29 s of the 90 s.
+ * The API is unchanged and still refuses every replayed code; no code is ever entered twice.
  */
 export async function claimCode(a: Account): Promise<string> {
   for (;;) {
     const step = await locked(() => {
-      const used = (() => {
-        try {
-          return JSON.parse(readFileSync(STEPS_FILE, "utf8")) as Record<string, number>;
-        } catch {
-          return {} as Record<string, number>;
-        }
-      })();
-      const now = stepNow();
-      const left = 30 - ((Date.now() / 1000) % 30);
-      if (now <= (used[a.email] ?? -1) || left < 8) return null;
-      used[a.email] = now;
-      writeFileSync(STEPS_FILE, JSON.stringify(used));
-      return now;
+      const used = readClaims();
+      const t = Date.now() / 1000;
+      const cur = Math.floor(t / 30);
+      for (const s of [cur - 1, cur, cur + 1]) {
+        if (s <= (used[a.email] ?? -1)) continue;
+        if ((s + 2) * 30 - t < 8) continue; // accepted for less than 8 more seconds
+        if (t - (s - 1) * 30 < 1) continue; // accepted only since a moment ago (s = cur + 1 at a step change)
+        used[a.email] = s;
+        writeFileSync(STEPS_FILE, JSON.stringify(used));
+        return s;
+      }
+      return null;
     });
     if (step !== null) return codeAt(a.secret, step);
     await sleep(1000);
   }
+}
+
+function readClaims(): Record<string, number> {
+  try {
+    return JSON.parse(readFileSync(STEPS_FILE, "utf8")) as Record<string, number>;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * The review database was just restored from the snapshot global-setup.ts took right after enrolment
+ * (fixtures.ts, before every test). In that snapshot no authenticator step has been used yet (enrolment sets
+ * last_used_step = 0, backend review.py), so every step claimed by earlier tests is unused again.
+ */
+export async function forgetClaims(): Promise<void> {
+  await locked(() => rmSync(STEPS_FILE, { force: true }));
 }
 
 /** A 6-digit code that is valid for none of the steps the server accepts (window +-1). */

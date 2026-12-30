@@ -193,6 +193,9 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     expect(state.contents).toEqual([state.docs[1].id]);
     await page.getByTestId("rec-to-bin").click();
     await expect(page.getByTestId("rec-flash")).toContainText("Moved to the bin");
+    // the binned picture leaves the "tablet" results before the search is cleared: by then the closed sheet has handed
+    // focus back to its opener (Sheet cleanup runs after the flash is painted), so the clearing keys reach the search box
+    await expect(page.getByTestId("rec-doc")).toHaveCount(0);
     await page.getByTestId("rec-search").fill("");
     await expect(page.getByTestId("rec-doc")).toHaveCount(2);
     await page.getByTestId("rec-view-bin").click();

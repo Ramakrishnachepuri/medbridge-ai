@@ -291,8 +291,65 @@ EXTRA_AI4 = {
     "rf_breathing": [r"\b(?:really|very|so|badly|severely|extremely) short of breath\b|\bcan'?t (?:speak|talk|finish|get) (?:in )?(?:a |full )?(?:sentences?|words? out)\b"],
 }
 
+# r7 (ai4 round 7): romanised (Latin-letter Telugu and Hindi) and code-mixed red-flag wording, written from general
+# warning-sign wording and checked on NEW development data (ai4 dev9t set A, seed 20270801; set B = other templates).
+# Adds patterns only (a pattern can raise, never lower). Every entry below is Telugu, Hindi, romanised or code-mixed
+# and NEEDS NATIVE REVIEW: the output lists them under "native_review_r7".
+EXTRA_R7 = {
+    "rf_stroke": [
+        r"\b(?:mokham|mukham|moham|muh|munh|chehra|face)\b(?:\s+\S+){0,3}\s+(?:vankara|vaali|jaari|tedha|tedhi|latak\w*|tirchh\w*|droop\w*)",
+        r"\b(?:matalu|maata|mata)\s+(?:\S+\s+){0,1}(?:muddaga|tadabad\w*|sarigga\s+raavatledu|ardham\s+kaavatledu)|\bzub(?:a|aa)n\s+(?:\S+\s+){0,2}(?:ladkhad\w*|lad?khad\w*|atak\w*)|\b(?:speech|matalu|awaaz|aawaz)\s+(?:\S+\s+){0,1}slur\w*",
+        r"\b(?:oka|ek)\s+(?:vaipu|pakka|taraf|side)\s+(?:ka\s+|ki\s+|ke\s+)?(?:\S+\s+){0,2}(?:cheyyi|cheyi|kaalu|haath|hath|pair|arm|hand|leg)\S*\s+(?:\S+\s+){0,3}(?:balam\s+le\w*|kadal\w*\s+le\w*|kadalatledu|kadapalek\w*|pani\s+cheyyatledu|uth\s+nahi|utha\s+nahi|kaam\s+nahi|nahi\s+hil\w*|sunn|kamzor|weak)",
+        r"\b(?:edama|kudi|left|right|baayan|baaya|daayan|daaya)\s+(?:\S+\s+){0,1}(?:cheyyi|cheyi|kaalu|haath|hath|pair)\s+(?:\S+\s+){0,2}(?:kadapalek\w*|kadalatledu|balam\s+le\w*|lift\s+cheyyalek\w*|sunn\s+pad\w*|uth\s+nahi|kaam\s+nahi)",
+        r"మాట\s*(?:తడబడ|ముద్దగా)|ఒక\s*(?:వైపు|పక్క)\s*(?:\S+\s+){0,3}(?:కదలడం\s*లేదు|కదలట్లేదు|పని\s*చేయడం\s*లేదు|బలం\s*లేదు|చచ్చుబడ)",
+        r"(?:बोली|ज़ुबान|जुबान|आवाज़)\s*(?:\S+\s+){0,2}(?:अटक|लड़खड़|लडखड)|एक\s*(?:तरफ़|तरफ)\s*(?:का|की|के)?\s*(?:\S+\s+){0,2}(?:हाथ|पैर)\S*\s*(?:\S+\s+){0,3}(?:काम\s*नहीं|सुन्न|उठ\s*नहीं|बेजान)",
+    ],
+    "rf_breathing": [
+        r"\b(?:oopiri|vupiri|swasa|gaali)\s+(?:andatam\s+ledu|aadatam\s+ledu|andatledu|aadatledu|adatledu|andadam\s+ledu|teesukolek\w*)",
+        r"\b(?:pedavulu|lips?|hoth|honth|hothon)\s+(?:\S+\s+){0,1}(?:neeli|neelam|neela|neele|neeley|blue)\b",
+        r"\bsaans\s+(?:lene\s+(?:me|mein|mai)\s+)?(?:bahut|bohot|bahot)\s+(?:takleef|taklif|dikkat|pareshani)|\bsaans\s+(?:hi\s+)?nahi\s+aa\s+rahi|\bbaith(?:e|ke)\s+(?:baith(?:e|ke)\s+|bhi\s+)?(?:saans|sans)\s+phool|\bkurchunna\s+kuda\s+ayasam",
+        r"\bbreathing\s+(?:\S+\s+){0,1}(?:chala|bahut|bohot|very)\s+(?:kashtam|kastam|problem|takleef|difficult)|\binhaler\s+(?:\S+\s+){0,2}(?:pani\s+cheyyatledu|relief\s+nahi|kaam\s+nahi)",
+        r"శ్వాస\s*(?:తీసుకోవడం)?\s*(?:చాలా)?\s*కష్టం|మాట్లాడలేకపోతున్నా|(?:सांस|साँस)\s*(?:लेने\s*में)?\s*(?:बहुत)?\s*(?:तकलीफ़|तकलीफ|दिक्कत)|होंठ\s*नीले|होठ\s*नीले",
+    ],
+    "rf_bleeding": [
+        r"\b(?:motion|malam|latrine|potty|stools?|tatti)\s+(?:\S+\s+){0,1}(?:nalla\w*|black|kaali|kali|kaala|kala|taaru)\b",
+        r"\b(?:raktham|rakthapu|raktam|khoon|khun|blood)\s+(?:ki\s+|ka\s+)?(?:vaanth\w*|vanth\w*|ult\w*|vomit\w*)|\b(?:vaanthi|vaanthulu|vanthi|ulti|vomit\w*)\s+(?:lo|me|mein|mai)\s+(?:raktham|raktam|khoon|khun|blood)",
+        r"\bkaafi\s+podi|\bcoffee\s+(?:jaisa|jaisi|laaga|lantidi)",
+        r"వాంతిలో\s*రక్తం|రక్తపు\s*వాంతు|రక్తం\s*వాంతి|खून\s*की\s*उल्टी|उल्टी\s*में\s*खून",
+    ],
+    "rf_anaphylaxis": [
+        r"\b(?:mokham|mukham|face|pedavulu|lips?|naaluka|gontu|hoth|honth|hothon|chehra|jeebh)\b\s+(?:\S+\s+){0,2}(?:vaach\w*|vaapu|ubbi\w*|sujan|soojan|sooj\w*|swell\w*)",
+        r"\b(?:gontu|gonthu|throat|gala)\s+(?:\S+\s+){0,2}(?:pattesi\w*|bigin\w*|bigus\w*|moosuk\w*|tight|band\s+(?:ho|sa))",
+        r"గొంతు\s*(?:బిగుసుకు|పట్టేసి|మూసుకు)|ముఖం\s*(?:\S+\s+){0,1}వాచ|गला\s*(?:\S+\s+){0,1}बंद\s*हो|जीभ\s*(?:\S+\s+){0,1}सूज",
+    ],
+    "rf_self_harm": [
+        r"\bplan(?:ning|ned|s)?\s+(?:to|on)\s+end(?:ing)?\s+(?:things|everything|it(?:\s+all)?|my\s+life)\b(?!\s+with\b)|\bend(?:ing)?\s+(?:everything|things)\s+(?:tonight|today|soon|this\s+week\w*)",
+        r"\b(?:don'?t|do\s+not|can'?t)\s+see\s+(?:any\s+|the\s+)?point\s+(?:in\s+)?(?:going\s+on|living|carrying\s+on)|\b(?:worked|figured)\s+out\s+how\s+(?:i\s+(?:would|will|could)\s+)?(?:do\s+it|kill|end)|\bwrote\s+(?:goodbye\s+)?letters?\s+(?:for|to)\s+(?:my\s+)?family",
+        r"\bbratak(?:a|aa)lani\s+ledu|\bbrathak(?:a|aa)lani\s+ledu|\bchachipod\w*|\bchachipotan\w*|\ba+tmahatya|\blife\s+(?:ni\s+)?end\s+cheyy\w*",
+        r"\bkhud\s+ko\s+(?:khatam|maar)\w*|\bjeene\s+ka\s+(?:mann|man)\s+nahi|\blife\s+end\s+kar\w*|\bjaan\s+(?:de|le)\s*(?:dun|doon|dunga|dungi|lunga|lungi|loon|deni|leni)",
+        r"ఆత్మహత్య|బ్రతకడం\s*ఇష్టం\s*లేదు|अपनी\s*जान\s*(?:लेने|ले\s*लूं|दे\s*दूं)|जान\s*लेने\s*की",
+    ],
+    "rf_sugar_crisis": [
+        r"\b(?:sugar|diabet\w*|type\s*1)\b.{0,80}(?:vaanth\w*|vanthi\w*|\bult(?:i|iyan|iyaan)\b|oopiri\s+vegam|saans\s+(?:tez|tej|deep)|breathing\s+(?:fast|deep)|fruity|fal\s+jaisi|pandla\s+vasana|ketone\w*|mattuga|matta\s*ga|bahut\s+neend|behosh|\bsust\b)",
+        r"(?:షుగర్|డయాబెటిస్|మధుమేహ)\S*\s*(?:\S+\s+){0,8}(?:వాంతు|ఊపిరి\s*వేగం|మగత)|(?:शुगर|मधुमेह|डायबिटीज)\S*\s*(?:\S+\s+){0,8}(?:उल्टी|उल्टियां|उल्टियाँ|सांस\s*तेज़|सांस\s*तेज|सुस्ती|बेहोश)",
+    ],
+    "rf_seizure_now": [
+        r"\b(?:fits|fit|moorcha|murcha|seizure|mirgi|daura|jhatke)\s+(?:ka\s+daura\s+)?(?:vach\w*|aaya|aayi|pada|padi|aane\s+lage)",
+        r"\b(?:fits|moorcha|seizure|mirgi|daura|jhatke|fit)\b.{0,60}(?:aagatledu|aagadam\s+ledu|aagaledu|ruk\s+nahi|still\s+shaking|shak(?:e|ing)\s+ho|behosh|jhaag|nota\s+nurga|spruha\s+(?:inka\s+)?(?:raaledu|ledu|tappi)|respon(?:se|d)\s+(?:ledu|nahi))",
+        r"గిలగిలా\s*కొట్టుకు|(?:दौरा|दौरे)\s*पड़ा",
+    ],
+    "rf_cauda": [
+        r"\b(?:nadumu|venna|back|kamar|peeth)\b(?:\s+\S+){0,6}\s+(?:urine|mutram|motion|peshab|latrine)\s+(?:\S+\s+){0,2}(?:aapukolek\w*|control\s+le\w*|control\s+poy\w*|teliyak\w*|control\s+nahi|apne\s+aap)",
+        r"\b(?:thodala|todala|thighs?|jaangh)\s+(?:ke\s+)?(?:madhya|beech|between)\s+(?:\S+\s+){0,1}(?:spuruha|sparsha|spruha|timmir\w*|numb\w*|sunn)",
+        r"\bbladder\s+control\s+(?:poy\w*|pot\w*|chala\s+gaya|gaya|nahi|ledu|lost)|\b(?:saddle|private\s+part|bum|bottom)\s+(?:\S+\s+){0,3}numb\w*|\burine\s+aapukolek\w*",
+        r"మూత్రం\s*ఆపుకోలేక|తొడల\s*మధ్య\s*(?:స్పర్శ|తిమ్మిర్లు)|पेशाब\s*रुकता\s*नहीं|गुदा\s*(?:के)?\s*(?:आसपास)?\s*सुन्न",
+    ],
+}
+# r7: words that may sit between a phrase and its negation ("chachipovalani alochanalu levu": no thoughts of dying)
+NEG_WORDS_R7 = ["ఆలోచనలు", "ఆలోచన", "alochanalu", "alochana", "aalochanalu", "विचार", "ख्याल", "ख़्याल", "khayal", "khyal", "vichar", "thoughts", "ke", "ka", "ki", "ga", "gaa"]
+
 NEGATION = {
-    "native_after": r"^\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah)\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\s|[,.;!?।])",
+    "native_after": r"^\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah|ఆలోచనలు|ఆలోచన|alochanalu|alochana|aalochanalu|विचार|ख्याल|ख़्याल|khayal|khyal|vichar|thoughts|ke|ka|ki|ga|gaa)\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\s|[,.;!?।])",
     "native_inverting_middle": r"(?:ఆగడం|ఆగట్|తగ్గడం|తగ్గట్|ఆపుకో|ఆపలే|ఆగ|కంట్రోల్|అదుపు|रुक|थम|बंद|कम\s*नहीं|उतर|कंट्रोल|काबू|ठीक|aagat|aagadam|taggat|ruk|band|utar|control|kaabu|theek)",
     "native_before": r"(?:^|\s)(?:न|ना|बिना|na|bina)\s+(?:\S+\s+){0,3}$",
     "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. ai4: hedge words between the phrase and the negation (లాంటిది, जैसा: anything like that) are transparent, and the window counts from the end of a partly matched word. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match.",
@@ -304,7 +361,13 @@ def build() -> dict:
         "version": "acc.redflag_lexicon.v2",
         "review": "awaiting clinician review; Telugu and Hindi forms await native medical review",
         "note": "Adds coverage only (red flags, checklist items, symptom synonyms). Written from general clinical red-flag knowledge, not from evaluation misses.",
-        "red_flag_extra": {k: list(v) + EXTRA_AI4.get(k, []) for k, v in EXTRA.items()} | {k: v for k, v in EXTRA_AI4.items() if k not in EXTRA},
+        "red_flag_extra": {k: list(v) + EXTRA_AI4.get(k, []) + EXTRA_R7.get(k, []) for k, v in EXTRA.items()}
+        | {k: v for k, v in EXTRA_AI4.items() if k not in EXTRA},
+        "native_review_r7": {
+            "status": "NEEDS NATIVE REVIEW: Telugu, Hindi, romanised and code-mixed patterns and negation words added in round 7 (ai4 r7); not yet read by a native medical reviewer or a clinician",
+            "patterns": EXTRA_R7,
+            "negation_words_added": NEG_WORDS_R7,
+        },
         "red_flag_cooccur": COOCCUR,
         "red_flags_new": NEW_RED,
         "checklist_new": NEW_CHECK,
@@ -318,7 +381,7 @@ if __name__ == "__main__":
 
     data = build()
     cooc = [(k, [p for g in groups for p in g]) for k, groups in COOCCUR.items()]
-    for _k, pats in list(EXTRA.items()) + list(EXTRA_AI4.items()) + cooc + [(r["id"], r["any"]) for r in NEW_RED] + list(RULE_EXTRA.items()):
+    for _k, pats in list(EXTRA.items()) + list(EXTRA_AI4.items()) + list(EXTRA_R7.items()) + cooc + [(r["id"], r["any"]) for r in NEW_RED] + list(RULE_EXTRA.items()):
         for p in pats:
             re.compile(p, re.I)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")

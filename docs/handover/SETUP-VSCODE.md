@@ -262,5 +262,15 @@ The repository's `.vscode/launch.json` covers the v1 hosted API and the Vite dev
 - `ruff check . && ruff format --check .` in `backend/`; `npm run lint`, `npm run typecheck`, `npm run test:unit` in `frontend/`.
 - pytest for the areas you touched, both superuser and non-superuser if you touched SQL.
 - The Playwright suite of any flow a person can see.
-- `git diff 6bd029c -- frontend/src/app` must stay empty (the v1.1.1 app is frozen).
+- `git diff 2559d13 -- frontend/src/app` must stay empty (the v1.1.1 app is frozen; `frontend/src/app` at 2559d13 is the reference).
 - Commit with explicit paths (`git add <path> ...`), never `git add -A`.
+
+## 12. Release candidate notes (2026-12-29)
+
+- **Product docs**: the top-level `docs/` folder now has [architecture.md](../architecture.md), [api.md](../api.md) with [openapi.json](../openapi.json) (flags off) and [openapi-flags-on.json](../openapi-flags-on.json), [database.md](../database.md), the guides ([user-guide.md](../user-guide.md), [doctor-guide.md](../doctor-guide.md), [clinic-admin-guide.md](../clinic-admin-guide.md), [admin-guide.md](../admin-guide.md)) and [troubleshooting.md](../troubleshooting.md).
+- **Regenerate the OpenAPI files** after a route change: from `backend/`, build the app in `SAAS_ENV=test` and write `app.openapi()` to `docs/openapi.json`; repeat with the feature flags set to `on` for `docs/openapi-flags-on.json`. No database is needed.
+- **Local script paths**: `scripts/demo/capture.sh`, `scripts/prod/rehearse-local.sh` and `scripts/rollback/rehearse-local.sh` read `MB_TOOLS_DIR` (a folder with `pg/bin`, `venv`, `pw` and `libs`) and `MB_LOCK_FILE` (a lock file so heavy local jobs run one at a time); `scripts/model_eval/build_sets.py` reads `MB_EVAL_HELDOUT4`, `MB_EVAL_VOICE`, `MB_EVAL_P50_DOCS` and `MB_EVAL_TERMS`; `scripts/model_eval/bench.py` reads `MB_LOCK_FILE`. The defaults are the paths the original sandbox used, so set them to your own folders. CI does not run these scripts.
+- **Provider keys in your shell**: unset `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY` and `SAAS_OPENAI_API_KEY` before running `tests_saas`; the API refuses some of them by design and the tests then fail at start-up.
+- **Non-superuser tests**: database roles are cluster-wide, so run the non-superuser owner mode on a fresh PostgreSQL cluster (or a cluster where the superuser mode never ran), as CI does.
+- **uvicorn**: every requirements file pins 0.41.0.
+- The v1.1.1 app under `frontend/src/app` is unchanged since `2559d13`; check with `git diff 2559d13 -- frontend/src/app`.

@@ -9,8 +9,9 @@
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd)
 W=${W:-/tmp/mb-rehearsal}; PORT=${PORT:-4290}; APIPORT=${APIPORT:-8790}; PGPORT=${PGPORT:-55571}
-export PATH=/workspace/.tools/pg/bin:$PATH
-PY=${PY:-/workspace/.tools/venv/bin/python}
+MB_TOOLS_DIR=${MB_TOOLS_DIR:-/workspace/.tools}   # local toolchain folder (pg/bin, venv)
+export PATH=$MB_TOOLS_DIR/pg/bin:$PATH
+PY=${PY:-$MB_TOOLS_DIR/venv/bin/python}
 case "${1:-}" in
 start)
   mkdir -p "$W"

@@ -689,8 +689,3 @@ def explanation_metrics(a: dict) -> dict:
         "terms_explained": t_ok,
         "terms_found": t_n,
     }
-
-
-def refine(answers: dict, c: Context, lang: str = "en") -> tuple[dict, Composition]:
-    comp = compose(c)
-    return apply(answers, comp, lang), comp

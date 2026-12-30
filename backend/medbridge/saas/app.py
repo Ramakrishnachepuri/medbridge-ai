@@ -138,7 +138,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     logging.getLogger("medbridge").addFilter(RedactingFilter())
     _install_log_redaction()  # P5.S row 10.22: every record, any logger or handler, redacted at creation
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
-    local_docs = s.env in ("dev", "test", "local")
+    local_docs = s.env in ("dev", "test")  # "local" removed in RC: SaasSettings (frozen) refuses any env outside ENVIRONMENTS
     # M9 revoke (0024): a database restored from a backup is sealed until scripts/review-replay.sh has
     # replayed every deletion and revocation since that backup. Open is final for this process (a new
     # database means a new deploy); sealed or unknown is checked again on the next request.
@@ -1096,6 +1096,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import records
 
     records.register(app, records.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity))
+
+    # ---------------- wire-docs: document intelligence on stored records (flags off by default, pinned off) ----------------
+    from . import doc_intel
+
+    doc_intel.register(app, doc_intel.Helpers(s=s, flags=flags, context=context, audit=audit))
 
     # ---------------- Message a Doctor (flag, off by default; migration 0062) ----------------
     from . import messaging

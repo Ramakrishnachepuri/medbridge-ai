@@ -162,6 +162,18 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             r["emergency"] = None
         return r, synth, who
 
+    def over_limit(c: Ctx) -> bool:
+        """10.8 (wire-docs): turns and finishes per person and hour; a refused hit is not counted."""
+        from . import providers
+
+        return not providers.make("cache_rate_limit", S.env).hit(f"voice:{c.p.user_id}", h.flags.voice_turns_per_hour, 3600)
+
+    def limit_problem(cur, c: Ctx, pid: str) -> Problem:
+        h.audit(cur, c, "guidance.voice_limit", "patient", None, patient_id=pid, outcome="denied", details={"reason": "rate_limited"})
+        p = Problem(429, "rate_limited", "You have used the voice assistant a lot in the last hour. Please try again later. Emergency guidance never waits.")
+        p.extra = {"per_hour": h.flags.voice_turns_per_hour}  # type: ignore[attr-defined]
+        return p
+
     @app.get("/api/v2/patient/voice/options")
     def options(language: str = "en", c: Ctx = ctx_dep):
         lang = _lang(language)
@@ -186,8 +198,11 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
     def voice_turn(pid: str, body: TurnIn, c: Ctx = ctx_dep):
         pid = _uuid(pid)
         lang = _lang(body.language)
+        limited = over_limit(c)
         with tx("mb_app", c.db()) as cur:
             r, _synth, _who = do_turn(cur, c, pid, body.state, body.utterance, body.choice, lang, body.country, body.pregnant)
+            if limited and r["status"] != "emergency":
+                raise limit_problem(cur, c, pid)  # an emergency is always answered, also past the limit
             h.audit(
                 cur,
                 c,
@@ -205,7 +220,30 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         if not idempotency_key or not 8 <= len(idempotency_key.strip()) <= 80:
             raise Problem(400, "idempotency_key_required", "This request needs an Idempotency-Key header.")
         k = replay.key_of(c.p.user_id, f"voice_finish:{pid}", body.model_dump(mode="json"), idempotency_key)
-        return replay.once(k, lambda: _finish(pid, body, c, idempotency_key.strip()))
+        return replay.once(k, lambda: _paid_finish(pid, body, c, idempotency_key.strip()))
+
+    def _paid_finish(pid: str, body: FinishIn, c: Ctx, idem: str) -> dict:
+        """7.3 (wire-docs): a finished voice session is the advanced voice action of the price list (SAAS_FLAG_CREDITS).
+        Charged once per Idempotency-Key, refunded automatically when the finish fails; an emergency is never charged and
+        never refused (decided before any charge), and turns stay free."""
+        from .credits import ESSENTIAL, NEVER_BLOCKED_NOTE, CreditsProblem
+
+        lang = _lang(body.language)
+        with tx("mb_app", c.db()) as cur:
+            r, _synth, _who = do_turn(cur, c, pid, body.state, "", None, lang, body.country, body.pregnant)
+            limited = over_limit(c)
+            if limited and r["status"] != "emergency":
+                raise limit_problem(cur, c, pid)
+        pa = getattr(app.state, "paid_actions", None)
+        if pa is None or pa.credits is None or not pa.credits.on or r["status"] != "recommendation":
+            return _finish(pid, body, c, idem)
+        try:
+            out = pa.voice_answer(c.db(), pid, f"vf-{idem}"[:100], lambda: _finish(pid, body, c, idem))
+        except CreditsProblem as e:
+            p = Problem(e.status, e.code, e.message)
+            p.extra = {"never_blocked": list(ESSENTIAL), "note": NEVER_BLOCKED_NOTE["en"]}  # type: ignore[attr-defined]
+            raise p from e
+        return out.result | {"credits": {"charged": out.charged, "refunded": out.refunded}}
 
     def _finish(pid: str, body: FinishIn, c: Ctx, idem: str) -> dict:
         lang = _lang(body.language)

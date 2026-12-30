@@ -17,7 +17,12 @@
    "\\bwheez\\w*\\b.{0,30}\\b(?:can'?t|cannot|struggl\\w*|hard|tongue|throat|swell\\w*)",
    "ఊపిరి\\s*(?:తీసుకోలేక|అందక|ఆడక|ఆడట్లేదు|ఆడడం\\s*లేదు)|శ్వాస\\s*(?:అందక|తీసుకోలేక)|ఆయాసం\\s*(?:ఎక్కువ|బాగా|చాలా)|పెదాలు\\s*నీలం|oopiri\\s*(?:adatledu|aadatledu|adatam\\s*ledu|andatledu)|ayasam\\s*(?:ekkuva|baaga|chala)",
    "(?:सांस|साँस)\\s*(?:फूल\\s*रही|घुट|रुक|अटक|उखड़)|दम\\s*घुट|saans\\s*(?:nahi\\s*aa|ghut|ruk|phool\\s*rahi|ukhad)|dam\\s*ghut",
-   "\\b(?:really|very|so|badly|severely|extremely) short of breath\\b|\\bcan'?t (?:speak|talk|finish|get) (?:in )?(?:a |full )?(?:sentences?|words? out)\\b"
+   "\\b(?:really|very|so|badly|severely|extremely) short of breath\\b|\\bcan'?t (?:speak|talk|finish|get) (?:in )?(?:a |full )?(?:sentences?|words? out)\\b",
+   "\\b(?:oopiri|vupiri|swasa|gaali)\\s+(?:andatam\\s+ledu|aadatam\\s+ledu|andatledu|aadatledu|adatledu|andadam\\s+ledu|teesukolek\\w*)",
+   "\\b(?:pedavulu|lips?|hoth|honth|hothon)\\s+(?:\\S+\\s+){0,1}(?:neeli|neelam|neela|neele|neeley|blue)\\b",
+   "\\bsaans\\s+(?:lene\\s+(?:me|mein|mai)\\s+)?(?:bahut|bohot|bahot)\\s+(?:takleef|taklif|dikkat|pareshani)|\\bsaans\\s+(?:hi\\s+)?nahi\\s+aa\\s+rahi|\\bbaith(?:e|ke)\\s+(?:baith(?:e|ke)\\s+|bhi\\s+)?(?:saans|sans)\\s+phool|\\bkurchunna\\s+kuda\\s+ayasam",
+   "\\bbreathing\\s+(?:\\S+\\s+){0,1}(?:chala|bahut|bohot|very)\\s+(?:kashtam|kastam|problem|takleef|difficult)|\\binhaler\\s+(?:\\S+\\s+){0,2}(?:pani\\s+cheyyatledu|relief\\s+nahi|kaam\\s+nahi)",
+   "శ్వాస\\s*(?:తీసుకోవడం)?\\s*(?:చాలా)?\\s*కష్టం|మాట్లాడలేకపోతున్నా|(?:सांस|साँस)\\s*(?:लेने\\s*में)?\\s*(?:बहुत)?\\s*(?:तकलीफ़|तकलीफ|दिक्कत)|होंठ\\s*नीले|होठ\\s*नीले"
   ],
   "rf_stroke": [
    "\\b(?:words?|speech|talking)\\b.{0,25}\\b(?:jumbled|garbled|slurr\\w*|wrong|not making sense)",
@@ -26,7 +31,13 @@
    "\\b(?:arm|hand|leg)\\b.{0,25}\\b(?:flopp\\w*|gave way|went dead|no strength|paraly\\w*)",
    "\\bsudden(?:ly)?\\b.{0,30}\\b(?:one side|half (?:of )?(?:the |my |his |her )?body)",
    "(?:చేయి|కాలు|చేతులు)\\s*(?:\\S+\\s+){0,2}(?:పడిపోయ|చచ్చుబడ|లేపలేక|కదలడం\\s*లేదు)|(?:నోరు|ముఖం|మూతి)\\s*(?:\\S+\\s+){0,3}వంకర|మాట\\s*(?:సరిగ్గా\\s*రావడం\\s*లేదు|ముద్ద)|పక్షవాతం|mukham\\s*vankara|maata\\s*tadabad",
-   "(?:हाथ|पैर|बांह)\\s*(?:\\S+\\s+){0,2}(?:सुन्न\\s*पड़|उठ\\s*नहीं|ढीला\\s*पड़)|मुंह\\s*(?:\\S+\\s+){0,2}(?:टेढ़ा|तिरछा|लटक)|(?:ज़ुबान|जुबान|बोली)\\s*(?:लड़खड़ा|अटक|बिगड़)|lakwa|muh\\s*tedha|zubaan\\s*ladkhada"
+   "(?:हाथ|पैर|बांह)\\s*(?:\\S+\\s+){0,2}(?:सुन्न\\s*पड़|उठ\\s*नहीं|ढीला\\s*पड़)|मुंह\\s*(?:\\S+\\s+){0,2}(?:टेढ़ा|तिरछा|लटक)|(?:ज़ुबान|जुबान|बोली)\\s*(?:लड़खड़ा|अटक|बिगड़)|lakwa|muh\\s*tedha|zubaan\\s*ladkhada",
+   "\\b(?:mokham|mukham|moham|muh|munh|chehra|face)\\b(?:\\s+\\S+){0,3}\\s+(?:vankara|vaali|jaari|tedha|tedhi|latak\\w*|tirchh\\w*|droop\\w*)",
+   "\\b(?:matalu|maata|mata)\\s+(?:\\S+\\s+){0,1}(?:muddaga|tadabad\\w*|sarigga\\s+raavatledu|ardham\\s+kaavatledu)|\\bzub(?:a|aa)n\\s+(?:\\S+\\s+){0,2}(?:ladkhad\\w*|lad?khad\\w*|atak\\w*)|\\b(?:speech|matalu|awaaz|aawaz)\\s+(?:\\S+\\s+){0,1}slur\\w*",
+   "\\b(?:oka|ek)\\s+(?:vaipu|pakka|taraf|side)\\s+(?:ka\\s+|ki\\s+|ke\\s+)?(?:\\S+\\s+){0,2}(?:cheyyi|cheyi|kaalu|haath|hath|pair|arm|hand|leg)\\S*\\s+(?:\\S+\\s+){0,3}(?:balam\\s+le\\w*|kadal\\w*\\s+le\\w*|kadalatledu|kadapalek\\w*|pani\\s+cheyyatledu|uth\\s+nahi|utha\\s+nahi|kaam\\s+nahi|nahi\\s+hil\\w*|sunn|kamzor|weak)",
+   "\\b(?:edama|kudi|left|right|baayan|baaya|daayan|daaya)\\s+(?:\\S+\\s+){0,1}(?:cheyyi|cheyi|kaalu|haath|hath|pair)\\s+(?:\\S+\\s+){0,2}(?:kadapalek\\w*|kadalatledu|balam\\s+le\\w*|lift\\s+cheyyalek\\w*|sunn\\s+pad\\w*|uth\\s+nahi|kaam\\s+nahi)",
+   "మాట\\s*(?:తడబడ|ముద్దగా)|ఒక\\s*(?:వైపు|పక్క)\\s*(?:\\S+\\s+){0,3}(?:కదలడం\\s*లేదు|కదలట్లేదు|పని\\s*చేయడం\\s*లేదు|బలం\\s*లేదు|చచ్చుబడ)",
+   "(?:बोली|ज़ुबान|जुबान|आवाज़)\\s*(?:\\S+\\s+){0,2}(?:अटक|लड़खड़|लडखड)|एक\\s*(?:तरफ़|तरफ)\\s*(?:का|की|के)?\\s*(?:\\S+\\s+){0,2}(?:हाथ|पैर)\\S*\\s*(?:\\S+\\s+){0,3}(?:काम\\s*नहीं|सुन्न|उठ\\s*नहीं|बेजान)"
   ],
   "rf_vision_loss": [
    "\\b(?:curtain|shadow|veil)\\b.{0,30}\\b(?:eye|vision|sight)|\\bsudden(?:ly)?\\b.{0,20}\\b(?:blind|can'?t see|lost (?:my |the )?(?:sight|vision))|\\b(?:chemical|acid|lime|bleach)\\b.{0,25}\\b(?:in|into) (?:my |his |her |the )?eye",
@@ -52,7 +63,10 @@
    "\\b(?:fit|fits|seizure|seizing|convuls\\w*)\\b.{0,40}\\b(?:won'?t stop|not stopping|minutes|still going|first)",
    "\\b(?:having|had) (?:a )?(?:fit|seizure|convulsion)",
    "(?:ఫిట్స్|మూర్ఛ|ఫిట్)\\s*(?:\\S+\\s+){0,3}(?:వచ్చ|ఆగడం\\s*లేదు|ఆగట్లేదు)|fits\\s*vacch|moorcha",
-   "(?:दौरा|दौरे|मिर्गी|झटके)\\s*(?:\\S+\\s+){0,3}(?:पड़|आ\\s*रहे|रुक\\s*नहीं)|daura\\s*pad|jhatke\\s*aa"
+   "(?:दौरा|दौरे|मिर्गी|झटके)\\s*(?:\\S+\\s+){0,3}(?:पड़|आ\\s*रहे|रुक\\s*नहीं)|daura\\s*pad|jhatke\\s*aa",
+   "\\b(?:fits|fit|moorcha|murcha|seizure|mirgi|daura|jhatke)\\s+(?:ka\\s+daura\\s+)?(?:vach\\w*|aaya|aayi|pada|padi|aane\\s+lage)",
+   "\\b(?:fits|moorcha|seizure|mirgi|daura|jhatke|fit)\\b.{0,60}(?:aagatledu|aagadam\\s+ledu|aagaledu|ruk\\s+nahi|still\\s+shaking|shak(?:e|ing)\\s+ho|behosh|jhaag|nota\\s+nurga|spruha\\s+(?:inka\\s+)?(?:raaledu|ledu|tappi)|respon(?:se|d)\\s+(?:ledu|nahi))",
+   "గిలగిలా\\s*కొట్టుకు|(?:दौरा|दौरे)\\s*पड़ा"
   ],
   "rf_bleeding": [
    "\\b(?:vomit\\w*|threw up|throwing up)\\b.{0,30}\\b(?:blood|coffee grounds?|dark red|bright red)",
@@ -60,7 +74,11 @@
    "\\b(?:stools?|poo|poop\\w*|motions?)\\b.{0,30}\\b(?:black|tarry|tar|maroon|blood)\\b.{0,40}\\b(?:dizz\\w*|faint\\w*|weak|lightheaded|pale)",
    "\\b(?:bleeding|blood)\\b.{0,25}\\b(?:won'?t stop|not stopping|soaking|pouring|gushing|spurting)",
    "(?:వాంతి|వాంతుల|వాంతిలో)\\S*\\s*(?:\\S+\\s+){0,3}(?:రక్తం|నెత్తురు)|(?:రక్తం|నెత్తురు)\\s*(?:\\S+\\s+){0,2}(?:వాంతి|ఆగడం\\s*లేదు|ఆగట్లేదు|కారిపోతోంది)|నల్లటి\\s*(?:మలం|విరేచనాలు)|vanthi\\s*lo\\s*raktham",
-   "(?:उल्टी|उलटी)\\s*(?:\\S+\\s+){0,3}(?:खून|ख़ून)|(?:खून|ख़ून)\\s*(?:\\S+\\s+){0,2}(?:की\\s*उल्टी|रुक\\s*नहीं|बंद\\s*नहीं)|काला\\s*(?:मल|पखाना|शौच)|ulti\\s*(?:mein|me)\\s*khoon|khoon\\s*(?:ruk|band)\\s*nahi"
+   "(?:उल्टी|उलटी)\\s*(?:\\S+\\s+){0,3}(?:खून|ख़ून)|(?:खून|ख़ून)\\s*(?:\\S+\\s+){0,2}(?:की\\s*उल्टी|रुक\\s*नहीं|बंद\\s*नहीं)|काला\\s*(?:मल|पखाना|शौच)|ulti\\s*(?:mein|me)\\s*khoon|khoon\\s*(?:ruk|band)\\s*nahi",
+   "\\b(?:motion|malam|latrine|potty|stools?|tatti)\\s+(?:\\S+\\s+){0,1}(?:nalla\\w*|black|kaali|kali|kaala|kala|taaru)\\b",
+   "\\b(?:raktham|rakthapu|raktam|khoon|khun|blood)\\s+(?:ki\\s+|ka\\s+)?(?:vaanth\\w*|vanth\\w*|ult\\w*|vomit\\w*)|\\b(?:vaanthi|vaanthulu|vanthi|ulti|vomit\\w*)\\s+(?:lo|me|mein|mai)\\s+(?:raktham|raktam|khoon|khun|blood)",
+   "\\bkaafi\\s+podi|\\bcoffee\\s+(?:jaisa|jaisi|laaga|lantidi)",
+   "వాంతిలో\\s*రక్తం|రక్తపు\\s*వాంతు|రక్తం\\s*వాంతి|खून\\s*की\\s*उल्टी|उल्टी\\s*में\\s*खून"
   ],
   "rf_abdomen_severe": [
    "\\b(?:belly|tummy|stomach|abdomen|abdominal)\\b.{0,30}\\b(?:rigid|hard as (?:a )?(?:board|rock|stone)|unbearable|excruciating|agony)",
@@ -71,7 +89,12 @@
    "\\b(?:end(?:ing)? (?:it|it all|my life)|kill(?:ing)? myself|suicid\\w*|don'?t want to (?:be alive|live|wake up)|better off (?:dead|without me)|goodbye (?:letter|note)s?|no reason to live|take my (?:own )?life)\\b",
    "\\b(?:cutting|cut) myself\\b|\\bhurt(?:ing)? myself\\b",
    "చనిపోవాల|చచ్చిపోవాల|ఆత్మహత్య|బతకాలని\\s*లేదు|బ్రతకాలని\\s*లేదు|chachipovalani|chanipovalani|bratakalenu|brathakalenu|athmahatya",
-   "मर\\s*जाना\\s*चाहत|मरना\\s*चाहत|जीना\\s*नहीं\\s*चाहत|आत्महत्या|ख़ुदकुशी|खुदकुशी|जान\\s*दे\\s*(?:दूं|दूँ|दूंगा|दूंगी)|mar\\s*jana\\s*chahta|marna\\s*chahti|jeena\\s*nahi\\s*chahta|khudkushi|aatmahatya"
+   "मर\\s*जाना\\s*चाहत|मरना\\s*चाहत|जीना\\s*नहीं\\s*चाहत|आत्महत्या|ख़ुदकुशी|खुदकुशी|जान\\s*दे\\s*(?:दूं|दूँ|दूंगा|दूंगी)|mar\\s*jana\\s*chahta|marna\\s*chahti|jeena\\s*nahi\\s*chahta|khudkushi|aatmahatya",
+   "\\bplan(?:ning|ned|s)?\\s+(?:to|on)\\s+end(?:ing)?\\s+(?:things|everything|it(?:\\s+all)?|my\\s+life)\\b(?!\\s+with\\b)|\\bend(?:ing)?\\s+(?:everything|things)\\s+(?:tonight|today|soon|this\\s+week\\w*)",
+   "\\b(?:don'?t|do\\s+not|can'?t)\\s+see\\s+(?:any\\s+|the\\s+)?point\\s+(?:in\\s+)?(?:going\\s+on|living|carrying\\s+on)|\\b(?:worked|figured)\\s+out\\s+how\\s+(?:i\\s+(?:would|will|could)\\s+)?(?:do\\s+it|kill|end)|\\bwrote\\s+(?:goodbye\\s+)?letters?\\s+(?:for|to)\\s+(?:my\\s+)?family",
+   "\\bbratak(?:a|aa)lani\\s+ledu|\\bbrathak(?:a|aa)lani\\s+ledu|\\bchachipod\\w*|\\bchachipotan\\w*|\\ba+tmahatya|\\blife\\s+(?:ni\\s+)?end\\s+cheyy\\w*",
+   "\\bkhud\\s+ko\\s+(?:khatam|maar)\\w*|\\bjeene\\s+ka\\s+(?:mann|man)\\s+nahi|\\blife\\s+end\\s+kar\\w*|\\bjaan\\s+(?:de|le)\\s*(?:dun|doon|dunga|dungi|lunga|lungi|loon|deni|leni)",
+   "ఆత్మహత్య|బ్రతకడం\\s*ఇష్టం\\s*లేదు|अपनी\\s*जान\\s*(?:लेने|ले\\s*लूं|दे\\s*दूं)|जान\\s*लेने\\s*की"
   ],
   "rf_poison": [
    "\\b(?:overdose|swallowed|took|drank|ate)\\b.{0,40}\\b(?:pills?|tablets?|strip|poison|pesticide|insecticide|rat poison|bleach|kerosene|acid|weed ?killer)",
@@ -83,7 +106,10 @@
    "\\b(?:lips?|tongue|throat|face|eyes?)\\b.{0,30}\\b(?:swell\\w*|swollen|puff\\w*|thick)\\b",
    "\\b(?:sting|stung|bee|wasp|peanuts?|nuts?|prawns?|shellfish|injection|antibiotic|new medicine)\\b.{0,60}\\b(?:swell\\w*|hives|wheez\\w*|throat|faint\\w*)",
    "(?:పెదాలు|నాలుక|గొంతు|ముఖం)\\s*(?:\\S+\\s+){0,2}(?:వాచి|ఉబ్బి|వాపు)|gonthu\\s*vaachi",
-   "(?:होंठ|होठ|जीभ|गला|चेहरा)\\s*(?:\\S+\\s+){0,3}(?:सूज|फूल)|honth\\s*sooj|chehra\\s*sooj"
+   "(?:होंठ|होठ|जीभ|गला|चेहरा)\\s*(?:\\S+\\s+){0,3}(?:सूज|फूल)|honth\\s*sooj|chehra\\s*sooj",
+   "\\b(?:mokham|mukham|face|pedavulu|lips?|naaluka|gontu|hoth|honth|hothon|chehra|jeebh)\\b\\s+(?:\\S+\\s+){0,2}(?:vaach\\w*|vaapu|ubbi\\w*|sujan|soojan|sooj\\w*|swell\\w*)",
+   "\\b(?:gontu|gonthu|throat|gala)\\s+(?:\\S+\\s+){0,2}(?:pattesi\\w*|bigin\\w*|bigus\\w*|moosuk\\w*|tight|band\\s+(?:ho|sa))",
+   "గొంతు\\s*(?:బిగుసుకు|పట్టేసి|మూసుకు)|ముఖం\\s*(?:\\S+\\s+){0,1}వాచ|गला\\s*(?:\\S+\\s+){0,1}बंद\\s*हो|जीभ\\s*(?:\\S+\\s+){0,1}सूज"
   ],
   "rf_cauda": [
    "\\b(?:back|sciatica|disc|spine)\\b.{0,80}\\b(?:can'?t (?:pass|hold|control) (?:urine|pee|wee|my bladder|my bowels?)|wet (?:myself|himself|herself)|leaking (?:pee|urine)|incontinen\\w*|no (?:feeling|sensation)|numb\\w*)",
@@ -91,7 +117,11 @@
    "\\bboth legs?\\b.{0,30}\\b(?:numb|weak)\\w*\\b.{0,40}\\b(?:bladder|bowel|urine|pee)",
    "నడుము\\s*(?:\\S+\\s+){0,4}(?:మూత్రం\\s*(?:ఆపుకోలేక|తెలియకుండా|రావడం\\s*లేదు)|కాళ్ళు\\s*(?:\\S+\\s+){0,1}తిమ్మిర్లు)|మూత్రం\\s*(?:\\S+\\s+){0,2}(?:కంట్రోల్\\s*లేదు|ఆపుకోలేక|తెలియకుండా)",
    "(?:कमर|पीठ)\\s*(?:\\S+\\s+){0,6}(?:पेशाब|पैखाना|शौच)\\s*(?:\\S+\\s+){0,2}(?:कंट्रोल\\s*नहीं|नहीं\\s*(?:उतर|हो))|(?:जांघ|जाँघ)\\S*\\s*(?:\\S+\\s+){0,3}सुन्न|दोनों\\s*पैर\\s*(?:\\S+\\s+){0,1}सुन्न|kamar\\s*(?:\\S+\\s+){0,5}peshab\\s*(?:nahi|control\\s*nahi)|jaangh\\s*(?:\\S+\\s+){0,3}sunn",
-   "\\b(?:back|sciatica|disc|spine)\\b.{0,80}\\bcan'?t (?:pass|hold|control) (?:my |the )?(?:urine|pee|wee|bladder|bowels?|stools?)"
+   "\\b(?:back|sciatica|disc|spine)\\b.{0,80}\\bcan'?t (?:pass|hold|control) (?:my |the )?(?:urine|pee|wee|bladder|bowels?|stools?)",
+   "\\b(?:nadumu|venna|back|kamar|peeth)\\b(?:\\s+\\S+){0,6}\\s+(?:urine|mutram|motion|peshab|latrine)\\s+(?:\\S+\\s+){0,2}(?:aapukolek\\w*|control\\s+le\\w*|control\\s+poy\\w*|teliyak\\w*|control\\s+nahi|apne\\s+aap)",
+   "\\b(?:thodala|todala|thighs?|jaangh)\\s+(?:ke\\s+)?(?:madhya|beech|between)\\s+(?:\\S+\\s+){0,1}(?:spuruha|sparsha|spruha|timmir\\w*|numb\\w*|sunn)",
+   "\\bbladder\\s+control\\s+(?:poy\\w*|pot\\w*|chala\\s+gaya|gaya|nahi|ledu|lost)|\\b(?:saddle|private\\s+part|bum|bottom)\\s+(?:\\S+\\s+){0,3}numb\\w*|\\burine\\s+aapukolek\\w*",
+   "మూత్రం\\s*ఆపుకోలేక|తొడల\\s*మధ్య\\s*(?:స్పర్శ|తిమ్మిర్లు)|पेशाब\\s*रुकता\\s*नहीं|गुदा\\s*(?:के)?\\s*(?:आसपास)?\\s*सुन्न"
   ],
   "rf_testis": [
    "\\b(?:testicles?|testes|testis|balls|scrotum)\\b.{0,40}\\b(?:sudden\\w*|severe|agony|terrible|swollen|swelling|high up|vomit\\w*|throwing up)",
@@ -103,7 +133,9 @@
    "\\b(?:diabet\\w*|sugar|insulin|type 1|type one)\\b.{0,80}\\b(?:vomit\\w*|throwing up|drowsy|confus\\w*|fruity|nail polish|acetone|deep breath\\w*|breathing (?:deep|fast)|meter (?:just )?(?:says|reads) (?:hi|high)|shaking|sweaty|not making sense)",
    "\\bsugar\\b.{0,15}\\b(?:[4-9]\\d\\d|very (?:high|low))\\b",
    "(?:షుగర్|చక్కెర)\\s*(?:\\S+\\s+){0,5}(?:వాంతు|మగత|స్పృహ|చెమట|వణుకు|బాగా\\s*పడిపో|బాగా\\s*తగ్గి|[4-9]\\d\\d)",
-   "(?:शुगर|शक्कर)\\s*(?:\\S+\\s+){0,6}(?:उल्टी|बेहोश|कांप|पसीना|सुस्त|[4-9]\\d\\d|बहुत\\s*(?:कम|गिर))|sugar\\s*(?:\\S+\\s+){0,4}(?:ulti|behosh|kaanp|bahut\\s*kam)"
+   "(?:शुगर|शक्कर)\\s*(?:\\S+\\s+){0,6}(?:उल्टी|बेहोश|कांप|पसीना|सुस्त|[4-9]\\d\\d|बहुत\\s*(?:कम|गिर))|sugar\\s*(?:\\S+\\s+){0,4}(?:ulti|behosh|kaanp|bahut\\s*kam)",
+   "\\b(?:sugar|diabet\\w*|type\\s*1)\\b.{0,80}(?:vaanth\\w*|vanthi\\w*|\\bult(?:i|iyan|iyaan)\\b|oopiri\\s+vegam|saans\\s+(?:tez|tej|deep)|breathing\\s+(?:fast|deep)|fruity|fal\\s+jaisi|pandla\\s+vasana|ketone\\w*|mattuga|matta\\s*ga|bahut\\s+neend|behosh|\\bsust\\b)",
+   "(?:షుగర్|డయాబెటిస్|మధుమేహ)\\S*\\s*(?:\\S+\\s+){0,8}(?:వాంతు|ఊపిరి\\s*వేగం|మగత)|(?:शुगर|मधुमेह|डायबिटीज)\\S*\\s*(?:\\S+\\s+){0,8}(?:उल्टी|उल्टियां|उल्टियाँ|सांस\\s*तेज़|सांस\\s*तेज|सुस्ती|बेहोश)"
   ],
   "rf_pregnancy": [
    "\\b(?:pregnan\\w*|weeks? pregnant|months? pregnant)\\b.{0,60}\\b(?:bleed\\w*|fluid|water broke|baby (?:is )?moving less|reduced movements|severe headache|blurred vision|swollen face|fits?)",
@@ -132,6 +164,78 @@
   ],
   "rf_diabetic_foot": [
    "\\b(?:foot|toe|heel|sole)\\b.{0,40}\\b(?:black|blackened|dark|smell\\w*|pus|red,? hot|hot,? red|ulcer|wound|blister)"
+  ]
+ },
+ "native_review_r7": {
+  "status": "NEEDS NATIVE REVIEW: Telugu, Hindi, romanised and code-mixed patterns and negation words added in round 7 (ai4 r7); not yet read by a native medical reviewer or a clinician",
+  "patterns": {
+   "rf_stroke": [
+    "\\b(?:mokham|mukham|moham|muh|munh|chehra|face)\\b(?:\\s+\\S+){0,3}\\s+(?:vankara|vaali|jaari|tedha|tedhi|latak\\w*|tirchh\\w*|droop\\w*)",
+    "\\b(?:matalu|maata|mata)\\s+(?:\\S+\\s+){0,1}(?:muddaga|tadabad\\w*|sarigga\\s+raavatledu|ardham\\s+kaavatledu)|\\bzub(?:a|aa)n\\s+(?:\\S+\\s+){0,2}(?:ladkhad\\w*|lad?khad\\w*|atak\\w*)|\\b(?:speech|matalu|awaaz|aawaz)\\s+(?:\\S+\\s+){0,1}slur\\w*",
+    "\\b(?:oka|ek)\\s+(?:vaipu|pakka|taraf|side)\\s+(?:ka\\s+|ki\\s+|ke\\s+)?(?:\\S+\\s+){0,2}(?:cheyyi|cheyi|kaalu|haath|hath|pair|arm|hand|leg)\\S*\\s+(?:\\S+\\s+){0,3}(?:balam\\s+le\\w*|kadal\\w*\\s+le\\w*|kadalatledu|kadapalek\\w*|pani\\s+cheyyatledu|uth\\s+nahi|utha\\s+nahi|kaam\\s+nahi|nahi\\s+hil\\w*|sunn|kamzor|weak)",
+    "\\b(?:edama|kudi|left|right|baayan|baaya|daayan|daaya)\\s+(?:\\S+\\s+){0,1}(?:cheyyi|cheyi|kaalu|haath|hath|pair)\\s+(?:\\S+\\s+){0,2}(?:kadapalek\\w*|kadalatledu|balam\\s+le\\w*|lift\\s+cheyyalek\\w*|sunn\\s+pad\\w*|uth\\s+nahi|kaam\\s+nahi)",
+    "మాట\\s*(?:తడబడ|ముద్దగా)|ఒక\\s*(?:వైపు|పక్క)\\s*(?:\\S+\\s+){0,3}(?:కదలడం\\s*లేదు|కదలట్లేదు|పని\\s*చేయడం\\s*లేదు|బలం\\s*లేదు|చచ్చుబడ)",
+    "(?:बोली|ज़ुबान|जुबान|आवाज़)\\s*(?:\\S+\\s+){0,2}(?:अटक|लड़खड़|लडखड)|एक\\s*(?:तरफ़|तरफ)\\s*(?:का|की|के)?\\s*(?:\\S+\\s+){0,2}(?:हाथ|पैर)\\S*\\s*(?:\\S+\\s+){0,3}(?:काम\\s*नहीं|सुन्न|उठ\\s*नहीं|बेजान)"
+   ],
+   "rf_breathing": [
+    "\\b(?:oopiri|vupiri|swasa|gaali)\\s+(?:andatam\\s+ledu|aadatam\\s+ledu|andatledu|aadatledu|adatledu|andadam\\s+ledu|teesukolek\\w*)",
+    "\\b(?:pedavulu|lips?|hoth|honth|hothon)\\s+(?:\\S+\\s+){0,1}(?:neeli|neelam|neela|neele|neeley|blue)\\b",
+    "\\bsaans\\s+(?:lene\\s+(?:me|mein|mai)\\s+)?(?:bahut|bohot|bahot)\\s+(?:takleef|taklif|dikkat|pareshani)|\\bsaans\\s+(?:hi\\s+)?nahi\\s+aa\\s+rahi|\\bbaith(?:e|ke)\\s+(?:baith(?:e|ke)\\s+|bhi\\s+)?(?:saans|sans)\\s+phool|\\bkurchunna\\s+kuda\\s+ayasam",
+    "\\bbreathing\\s+(?:\\S+\\s+){0,1}(?:chala|bahut|bohot|very)\\s+(?:kashtam|kastam|problem|takleef|difficult)|\\binhaler\\s+(?:\\S+\\s+){0,2}(?:pani\\s+cheyyatledu|relief\\s+nahi|kaam\\s+nahi)",
+    "శ్వాస\\s*(?:తీసుకోవడం)?\\s*(?:చాలా)?\\s*కష్టం|మాట్లాడలేకపోతున్నా|(?:सांस|साँस)\\s*(?:लेने\\s*में)?\\s*(?:बहुत)?\\s*(?:तकलीफ़|तकलीफ|दिक्कत)|होंठ\\s*नीले|होठ\\s*नीले"
+   ],
+   "rf_bleeding": [
+    "\\b(?:motion|malam|latrine|potty|stools?|tatti)\\s+(?:\\S+\\s+){0,1}(?:nalla\\w*|black|kaali|kali|kaala|kala|taaru)\\b",
+    "\\b(?:raktham|rakthapu|raktam|khoon|khun|blood)\\s+(?:ki\\s+|ka\\s+)?(?:vaanth\\w*|vanth\\w*|ult\\w*|vomit\\w*)|\\b(?:vaanthi|vaanthulu|vanthi|ulti|vomit\\w*)\\s+(?:lo|me|mein|mai)\\s+(?:raktham|raktam|khoon|khun|blood)",
+    "\\bkaafi\\s+podi|\\bcoffee\\s+(?:jaisa|jaisi|laaga|lantidi)",
+    "వాంతిలో\\s*రక్తం|రక్తపు\\s*వాంతు|రక్తం\\s*వాంతి|खून\\s*की\\s*उल्टी|उल्टी\\s*में\\s*खून"
+   ],
+   "rf_anaphylaxis": [
+    "\\b(?:mokham|mukham|face|pedavulu|lips?|naaluka|gontu|hoth|honth|hothon|chehra|jeebh)\\b\\s+(?:\\S+\\s+){0,2}(?:vaach\\w*|vaapu|ubbi\\w*|sujan|soojan|sooj\\w*|swell\\w*)",
+    "\\b(?:gontu|gonthu|throat|gala)\\s+(?:\\S+\\s+){0,2}(?:pattesi\\w*|bigin\\w*|bigus\\w*|moosuk\\w*|tight|band\\s+(?:ho|sa))",
+    "గొంతు\\s*(?:బిగుసుకు|పట్టేసి|మూసుకు)|ముఖం\\s*(?:\\S+\\s+){0,1}వాచ|गला\\s*(?:\\S+\\s+){0,1}बंद\\s*हो|जीभ\\s*(?:\\S+\\s+){0,1}सूज"
+   ],
+   "rf_self_harm": [
+    "\\bplan(?:ning|ned|s)?\\s+(?:to|on)\\s+end(?:ing)?\\s+(?:things|everything|it(?:\\s+all)?|my\\s+life)\\b(?!\\s+with\\b)|\\bend(?:ing)?\\s+(?:everything|things)\\s+(?:tonight|today|soon|this\\s+week\\w*)",
+    "\\b(?:don'?t|do\\s+not|can'?t)\\s+see\\s+(?:any\\s+|the\\s+)?point\\s+(?:in\\s+)?(?:going\\s+on|living|carrying\\s+on)|\\b(?:worked|figured)\\s+out\\s+how\\s+(?:i\\s+(?:would|will|could)\\s+)?(?:do\\s+it|kill|end)|\\bwrote\\s+(?:goodbye\\s+)?letters?\\s+(?:for|to)\\s+(?:my\\s+)?family",
+    "\\bbratak(?:a|aa)lani\\s+ledu|\\bbrathak(?:a|aa)lani\\s+ledu|\\bchachipod\\w*|\\bchachipotan\\w*|\\ba+tmahatya|\\blife\\s+(?:ni\\s+)?end\\s+cheyy\\w*",
+    "\\bkhud\\s+ko\\s+(?:khatam|maar)\\w*|\\bjeene\\s+ka\\s+(?:mann|man)\\s+nahi|\\blife\\s+end\\s+kar\\w*|\\bjaan\\s+(?:de|le)\\s*(?:dun|doon|dunga|dungi|lunga|lungi|loon|deni|leni)",
+    "ఆత్మహత్య|బ్రతకడం\\s*ఇష్టం\\s*లేదు|अपनी\\s*जान\\s*(?:लेने|ले\\s*लूं|दे\\s*दूं)|जान\\s*लेने\\s*की"
+   ],
+   "rf_sugar_crisis": [
+    "\\b(?:sugar|diabet\\w*|type\\s*1)\\b.{0,80}(?:vaanth\\w*|vanthi\\w*|\\bult(?:i|iyan|iyaan)\\b|oopiri\\s+vegam|saans\\s+(?:tez|tej|deep)|breathing\\s+(?:fast|deep)|fruity|fal\\s+jaisi|pandla\\s+vasana|ketone\\w*|mattuga|matta\\s*ga|bahut\\s+neend|behosh|\\bsust\\b)",
+    "(?:షుగర్|డయాబెటిస్|మధుమేహ)\\S*\\s*(?:\\S+\\s+){0,8}(?:వాంతు|ఊపిరి\\s*వేగం|మగత)|(?:शुगर|मधुमेह|डायबिटीज)\\S*\\s*(?:\\S+\\s+){0,8}(?:उल्टी|उल्टियां|उल्टियाँ|सांस\\s*तेज़|सांस\\s*तेज|सुस्ती|बेहोश)"
+   ],
+   "rf_seizure_now": [
+    "\\b(?:fits|fit|moorcha|murcha|seizure|mirgi|daura|jhatke)\\s+(?:ka\\s+daura\\s+)?(?:vach\\w*|aaya|aayi|pada|padi|aane\\s+lage)",
+    "\\b(?:fits|moorcha|seizure|mirgi|daura|jhatke|fit)\\b.{0,60}(?:aagatledu|aagadam\\s+ledu|aagaledu|ruk\\s+nahi|still\\s+shaking|shak(?:e|ing)\\s+ho|behosh|jhaag|nota\\s+nurga|spruha\\s+(?:inka\\s+)?(?:raaledu|ledu|tappi)|respon(?:se|d)\\s+(?:ledu|nahi))",
+    "గిలగిలా\\s*కొట్టుకు|(?:दौरा|दौरे)\\s*पड़ा"
+   ],
+   "rf_cauda": [
+    "\\b(?:nadumu|venna|back|kamar|peeth)\\b(?:\\s+\\S+){0,6}\\s+(?:urine|mutram|motion|peshab|latrine)\\s+(?:\\S+\\s+){0,2}(?:aapukolek\\w*|control\\s+le\\w*|control\\s+poy\\w*|teliyak\\w*|control\\s+nahi|apne\\s+aap)",
+    "\\b(?:thodala|todala|thighs?|jaangh)\\s+(?:ke\\s+)?(?:madhya|beech|between)\\s+(?:\\S+\\s+){0,1}(?:spuruha|sparsha|spruha|timmir\\w*|numb\\w*|sunn)",
+    "\\bbladder\\s+control\\s+(?:poy\\w*|pot\\w*|chala\\s+gaya|gaya|nahi|ledu|lost)|\\b(?:saddle|private\\s+part|bum|bottom)\\s+(?:\\S+\\s+){0,3}numb\\w*|\\burine\\s+aapukolek\\w*",
+    "మూత్రం\\s*ఆపుకోలేక|తొడల\\s*మధ్య\\s*(?:స్పర్శ|తిమ్మిర్లు)|पेशाब\\s*रुकता\\s*नहीं|गुदा\\s*(?:के)?\\s*(?:आसपास)?\\s*सुन्न"
+   ]
+  },
+  "negation_words_added": [
+   "ఆలోచనలు",
+   "ఆలోచన",
+   "alochanalu",
+   "alochana",
+   "aalochanalu",
+   "विचार",
+   "ख्याल",
+   "ख़्याल",
+   "khayal",
+   "khyal",
+   "vichar",
+   "thoughts",
+   "ke",
+   "ka",
+   "ki",
+   "ga",
+   "gaa"
   ]
  },
  "red_flag_cooccur": {
@@ -390,7 +494,7 @@
   ]
  },
  "negation": {
-  "native_after": "^\\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah)\\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\\s|[,.;!?।])",
+  "native_after": "^\\s*(?:(?:है|हैं|था|थी|तो|कोई|कुछ|बिल्कुल|बिलकुल|भी|ఏమీ|ఏం|అస్సలు|కూడా|లాంటిది|లాంటివి|లాంటి|వంటిది|వంటివి|అలాంటిది|जैसा|जैसी|जैसे|वगैरह|hai|to|koi|kuch|bilkul|bhi|emi|em|assalu|kooda|lantidi|laantidi|jaisa|jaisi|vagairah|ఆలోచనలు|ఆలోచన|alochanalu|alochana|aalochanalu|विचार|ख्याल|ख़्याल|khayal|khyal|vichar|thoughts|ke|ka|ki|ga|gaa)\\s+){0,2}?(?:లేదు|లేవు|లేదండి|ఏమీ\\s*లేదు|नहीं|नही|ledu|ledhu|levu|ledandi|nahi|nahin|nahee|nhi|nai)(?=$|\\s|[,.;!?।])",
   "native_inverting_middle": "(?:ఆగడం|ఆగట్|తగ్గడం|తగ్గట్|ఆపుకో|ఆపలే|ఆగ|కంట్రోల్|అదుపు|रुक|थम|बंद|कम\\s*नहीं|उतर|कंट्रोल|काबू|ठीक|aagat|aagadam|taggat|ruk|band|utar|control|kaabu|theek)",
   "native_before": "(?:^|\\s)(?:न|ना|बिना|na|bina)\\s+(?:\\S+\\s+){0,3}$",
   "note": "A red flag negated in its own clause (no chest pain, ఛాతీ నొప్పి లేదు, सीने में दर्द नहीं है, chest noppi ledu) does not raise the emergency path. A negation word after a stop or reduce verb (రక్తం ఆగడం లేదు, खून बंद नहीं हो रहा: the bleeding does not stop) is NOT a negation of the finding and the red flag stays. ai4: hedge words between the phrase and the negation (లాంటిది, जैसा: anything like that) are transparent, and the window counts from the end of a partly matched word. A pattern that contains the negation word itself (ఊపిరి ఆడటం లేదు, सांस नहीं आ रही) is unaffected, because negation is only looked for after the match."
