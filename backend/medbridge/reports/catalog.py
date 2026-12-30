@@ -22,10 +22,31 @@ class LabTest:
     about: dict[str, str]
 
 
+# Telugu and Devanagari letters are part of a test name (round 5: regional-language reports). Joiners are dropped
+# and chandrabindu is read as anusvara, so the common spelling variants of one name compare equal.
+NATIVE_LETTERS = "\u0900-\u0963\u0970-\u097f\u0c00-\u0c65\u0c70-\u0c7f"  # letters and signs, not digits or danda
+_NATIVE_RUN = re.compile(f"[{NATIVE_LETTERS}]")
+
+
 def norm_name(s: str) -> str:
-    s = s.lower().replace("haem", "hem").replace("µ", "u")
-    s = re.sub(r"[^a-z0-9()+\- ]+", " ", s)
+    s = s.lower().replace("haem", "hem").replace("µ", "u").replace("\u200c", "").replace("\u200d", "").replace("\u0901", "\u0902")
+    s = re.sub(f"[^a-z0-9()+\\- {NATIVE_LETTERS}]+", " ", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def _script_parts(n: str) -> list[str]:
+    """A bilingual name ("హిమోగ్లోబిన్ (Hemoglobin)", "Total Bilirubin बिलीरुबिन", "ఎస్‌జీపీటీ / एसजीपीटी"): its Latin
+    part, its Telugu part and its Devanagari part, each tried on its own."""
+    if not _NATIVE_RUN.search(n):
+        return []
+    out = []
+    for keep in (r"[a-z0-9()+\- ]", r"[\u0c00-\u0c7f\- ]", r"[\u0900-\u097f\- ]"):
+        part = "".join(ch if re.match(keep, ch) else " " for ch in n)
+        part = re.sub(r"\(\s*\)", " ", part)
+        part = re.sub(r"\s+", " ", part).strip(" ()-")
+        if part:
+            out += [part, re.sub(r"^(?:serum|సీరం|सीरम) ", "", part)]
+    return out
 
 
 def norm_unit(u: str) -> str:
@@ -56,7 +77,8 @@ def _alias_index() -> dict[str, str]:
     idx: dict[str, str] = {}
     for t in catalog().values():
         for a in t.aliases:
-            idx.setdefault(a, t.id)
+            if a:
+                idx.setdefault(a, t.id)
     return idx
 
 
@@ -67,8 +89,9 @@ def match_test(raw_name: str) -> LabTest | None:
     candidates = [n, re.sub(r"\s*\(.*?\)\s*", " ", n).strip(), n.replace("serum ", "").strip()]
     # "LDL Cholesterol (Direct)" -> also try the text inside brackets, e.g. "ALT (SGPT)"
     candidates += [m.strip() for m in re.findall(r"\(([^)]*)\)", n)]
+    candidates += _script_parts(n)
     for c in candidates:
-        if c in idx:
+        if c and c in idx:
             return catalog()[idx[c]]
     close = difflib.get_close_matches(candidates[1] or n, list(idx), n=1, cutoff=0.88)
     return catalog()[idx[close[0]]] if close else None
