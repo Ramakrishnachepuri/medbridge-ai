@@ -22,6 +22,7 @@ import pytest
 from medbridge.saas import bootstrap
 from medbridge.saas.review import hash_password
 
+from . import later_migrations
 from .access_support import PLATFORM, sign_in_and_enrol
 from .m10_support import GOOD_PW
 from .test_p4_1_platform_admin import _list, _staff, _tenant
@@ -471,6 +472,10 @@ def _shape(conn) -> tuple:
 
 def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db):  # noqa: F811
     with psycopg.connect(prod_db, autocommit=True) as conn:
+        # saas-int: migrations of other milestones after 0059 (0060 and later) come off first, newest first, with their
+        # own down scripts, and go back at the end (later_migrations.py); every assertion below is unchanged
+        head = conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0]
+        rest = later_migrations.take_off(conn, "0059")
         # P4.3: 0059 sits on top of 0058; it is taken off first (its own down script) and put back at the end
         later = ROOT / "db" / "rollback" / "0059_p4_3_test_data_deletion.down.sql"
         if conn.execute("SELECT to_regclass('mb.admin_account_deletions')").fetchone()[0] is not None:
@@ -499,3 +504,5 @@ def test_0058_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
         assert acl == (True, False, False)
         with conn.transaction():
             conn.execute((ROOT / "db" / "migrations" / "0059_p4_3_test_data_deletion.sql").read_text())
+        later_migrations.put_back(conn, rest)
+        assert conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0] == head
