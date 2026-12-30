@@ -8,7 +8,7 @@ Why: Render free web services cannot send SMTP (ports 25/465/587 blocked) and th
 so there is no email code. Each invited account gets a random password and an authenticator secret.
 Secrets are never printed to logs. The account owner (the project owner) gets them once, privately,
 from a one-time enrolment page protected by REVIEW_BOOTSTRAP_TOKEN (a Render env var only they set).
-Only the scrypt hash of the password and the AES-GCM sealed TOTP secret are stored.
+Only the password hash (scrypt, or argon2id once SAAS_FLAG_ARGON2_REHASH is on: SEC-03) and the AES-GCM sealed TOTP secret are stored.
 
 CLI:  python -m medbridge.saas.review bootstrap     (idempotent; run at start, prints counts only)
 """
@@ -21,12 +21,15 @@ import html
 import os
 import secrets
 import sys
+import threading
 
+from argon2 import Type
+from argon2.low_level import hash_secret_raw
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from . import client_ip, cookies, secretbox, totp
+from . import client_ip, cookies, flags, secretbox, totp
 from .db import tx
 from .settings import SaasSettings, get_saas_settings
 
@@ -39,21 +42,66 @@ REVIEW_ACCOUNTS = [
     ("platform.admin1@example.test", "Platform admin (synthetic)"),
 ]
 MIN_TOKEN_LEN = 40
-PW_VERSION = b"s1"
+PW_VERSION = b"s1"  # b"s1" + salt + scrypt (n=2**14, r=8, p=1): written while SAAS_FLAG_ARGON2_REHASH is off
+PW_ARGON2 = b"a2"  # b"a2" + 16-byte salt + 32-byte argon2id (m=19 MiB, t=2, p=1), also 50 bytes; always verified
+# Security assessment SEC-03 (2026-12-30): scrypt n=2**14 r=8 p=1 is below the OWASP Password Storage
+# minimum (n=2**17 for p=1). Argon2id at the OWASP minimum m=19 MiB, t=2, p=1 (RFC 9106; OWASP Password
+# Storage Cheat Sheet; ASVS 4.0.3 2.4.1) costs about 19 MiB and 25 ms per hash on the assessment sandbox,
+# where scrypt n=2**17 costs 128 MiB and 320 ms, which a 512 MB instance could not run in parallel.
+# The stored form keeps the 50-byte layout the CHECK constraints on mb_auth.passwords.hash (0029) and
+# mb_auth.review_accounts.password_hash (0011) require, so no migration is needed. The 2-byte tag names the
+# algorithm and its parameters: raising them later means a new tag, and needs_rehash() upgrades on sign-in.
+# Rollback safety (2026-12-30): production 4a35085 verifies only "s1". Argon2id is therefore WRITTEN only while
+# SAAS_FLAG_ARGON2_REHASH is on (off by default, pinned off in render.production.yaml); with it off every new,
+# changed or reset password is "s1" with the scrypt parameters unchanged, and no hash is rewritten at sign-in,
+# so rolling the code back cannot lock anyone out. "a2" is VERIFIED in both modes: turning the flag off after it
+# was on never locks out an account already rehashed. Enabling it and then rolling the code back to 4a35085 is
+# the one remaining lock-out path (those accounts would need a password reset); turn the flag off first.
+ARGON2_PARAMS = {"time_cost": 2, "memory_cost": 19456, "parallelism": 1, "hash_len": 32}
+# At most 4 password hashes run at once (about 76 MiB): a burst of sign-ins cannot exhaust the memory of a
+# small instance (the hash releases the GIL, so the 40 request threads could otherwise all hash together).
+_HASH_SLOTS = threading.BoundedSemaphore(4)
 
 
-def hash_password(pw: str, salt: bytes | None = None) -> bytes:
-    """scrypt (n=2**14, r=8, p=1), 16-byte salt: b"s1" + salt + 32-byte hash (50 bytes)."""
-    salt = salt or secrets.token_bytes(16)
-    return PW_VERSION + salt + hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+def argon2_writes() -> bool:
+    """SAAS_FLAG_ARGON2_REHASH: True only when the owner turned argon2id writing on (flags.load checked the value at
+    start-up; read here so every write path, with or without a Flags object, follows the same switch)."""
+    return flags._bool("SAAS_FLAG_ARGON2_REHASH")
+
+
+def _scrypt_s1(pw: str, salt: bytes) -> bytes:
+    with _HASH_SLOTS:
+        return PW_VERSION + salt + hashlib.scrypt(pw.encode(), salt=salt, n=2**14, r=8, p=1, dklen=32)
+
+
+def _argon2_a2(pw: str, salt: bytes) -> bytes:
+    with _HASH_SLOTS:
+        return PW_ARGON2 + salt + hash_secret_raw(pw.encode(), salt, type=Type.ID, **ARGON2_PARAMS)
+
+
+def hash_password(pw: str) -> bytes:
+    """A random 16-byte salt and a 50-byte stored form: argon2id ("a2", m=19 MiB, t=2, p=1) when
+    SAAS_FLAG_ARGON2_REHASH is on, else the scrypt form ("s1", n=2**14, r=8, p=1) every build can verify."""
+    salt = secrets.token_bytes(16)
+    return _argon2_a2(pw, salt) if argon2_writes() else _scrypt_s1(pw, salt)
 
 
 def password_ok(pw: str, stored: bytes | None) -> bool:
-    if not stored or bytes(stored)[:2] != PW_VERSION:
-        hash_password(pw, b"\0" * 16)  # same work for an unknown account (no timing probe)
-        return False
-    b = bytes(stored)
-    return hmac.compare_digest(hash_password(pw, b[2:18]), b)
+    """True when pw matches the stored hash (argon2id "a2" or scrypt "s1"; both verify whatever the flag says)."""
+    b = bytes(stored) if stored else b""
+    if len(b) == 50 and b[:2] == PW_ARGON2:
+        return hmac.compare_digest(_argon2_a2(pw, b[2:18]), b)
+    if len(b) == 50 and b[:2] == PW_VERSION:
+        return hmac.compare_digest(_scrypt_s1(pw, b[2:18]), b)
+    hash_password(pw)  # same work as the form being written for an unknown account (no timing probe)
+    return False
+
+
+def needs_rehash(stored: bytes | None) -> bool:
+    """True only while SAAS_FLAG_ARGON2_REHASH is on, for a stored hash older than argon2id (a scrypt "s1" hash).
+    With the flag off nothing is rewritten at sign-in (and an "a2" hash is never turned back into "s1")."""
+    b = bytes(stored) if stored else b""
+    return argon2_writes() and bool(b) and b[:2] != PW_ARGON2
 
 
 def new_password() -> str:
@@ -229,17 +277,23 @@ def router(provider, s: SaasSettings) -> APIRouter:
         step = totp.match(secret, body.code.strip(), row["last_used_step"])
         if step is None or not pw_ok:
             with tx("mb_auth") as cur:
+                if step is None:
+                    provider._totp_failed(cur, uid)  # SEC-01: counts toward the 24-hour wrong-code cap
                 provider._audit(cur, "review.login", uid, "denied")
             return deny
         tokens = provider._new_session(uid, body.device_label, ip)  # aal1 session row + device + audit
         with tx("mb_auth") as cur:
             cur.execute("UPDATE mb_auth.totp_factors SET last_used_step = %s WHERE user_id = %s AND last_used_step < %s", (step, uid, step))
             if cur.rowcount != 1:
-                return deny  # replayed code raced another request
+                return deny
+            if needs_rehash(row["password_hash"]):  # SEC-03: only with SAAS_FLAG_ARGON2_REHASH on: legacy scrypt -> argon2id
+                cur.execute(
+                    "UPDATE mb_auth.review_accounts SET password_hash = %s WHERE user_id = %s AND password_hash = %s",
+                    (hash_password(body.password), uid, row["password_hash"]),
+                )  # replayed code raced another request
             sid = provider.authenticate(tokens["access_token"]).session_id
-            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
             provider._audit(cur, "review.login", uid, details={"factors": ["password", "totp"]})
-            out = provider._issue(cur, sid, uid, "aal2")
+            out = provider._elevate(cur, sid, uid)
         # The aal1 refresh token _new_session created is never handed out (its raw value is dropped).
         return cookies.token_response(s, out)  # S7: refresh token only in the httpOnly cookie
 

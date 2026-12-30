@@ -1,0 +1,38 @@
+name: Playwright browsers from the pinned Playwright container image (no download, no apt)
+description: >
+  For jobs that run inside mcr.microsoft.com/playwright:v1.65.2-noble (pinned by digest in ci.yml).
+  The image already holds the browsers under /ms-playwright (PLAYWRIGHT_BROWSERS_PATH) and every
+  system library they need, so nothing is fetched from an apt mirror or the Playwright CDN at job
+  time. This step only checks that the project's @playwright/test version is the image's version
+  and that each requested browser directory is present, and prints how long that took.
+  Replaces ./.github/actions/playwright-browsers in the WebKit jobs: `playwright install --with-deps
+  webkit` there pulled ~187 apt packages from azure.archive.ubuntu.com and stalled for 24 minutes
+  in CI #398, #420 and #449 (int/CI-WEBKIT-STALL.md).
+inputs:
+  browsers:
+    description: Space-separated Playwright browsers the job uses (for example "chromium webkit").
+    required: true
+  image-version:
+    description: Playwright version of the container image.
+    default: "1.65.2"
+  working-directory:
+    description: Directory with node_modules/@playwright/test.
+    default: frontend
+runs:
+  using: composite
+  steps:
+    - name: Check the image browsers (${{ inputs.browsers }}) match @playwright/test
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        SECONDS=0
+        pw="$(node -p "require('@playwright/test/package.json').version")"
+        echo "@playwright/test ${pw}; image ${{ inputs.image-version }}; PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-unset}"
+        if [ "$pw" != "${{ inputs.image-version }}" ]; then echo "::error::@playwright/test ${pw} differs from the container image ${{ inputs.image-version }}; update the image tag and digest in ci.yml"; exit 1; fi
+        if [ "${PLAYWRIGHT_BROWSERS_PATH:-}" != "/ms-playwright" ]; then echo "::error::not running inside the Playwright image (PLAYWRIGHT_BROWSERS_PATH is not /ms-playwright)"; exit 1; fi
+        for b in ${{ inputs.browsers }}; do
+          d="$(ls -d /ms-playwright/${b}-* 2>/dev/null | head -1)"
+          if [ -z "$d" ]; then echo "::error::browser ${b} is not in the image (/ms-playwright)"; ls /ms-playwright; exit 1; fi
+          echo "browser ${b}: ${d}"
+        done
+        echo "playwright browsers ready from the image in ${SECONDS}s (no download, no apt)"
