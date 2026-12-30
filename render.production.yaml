@@ -230,6 +230,11 @@ services:
       # confirms. Pinned off; on only after pharmacist review of the medicine information and an owner decision.
       - key: SAAS_FLAG_MEDICINE_READS
         value: "off"
+      # wire-docs (owner: all 162 requirements, D40 wiring at integration, OFF): reading a stored record into values
+      # with their source, unclear parts and the 14 answers (drafts awaiting clinician review). Pinned off; on only
+      # after clinician review of the answers and an owner decision.
+      - key: SAAS_FLAG_DOCUMENT_ANALYSIS
+        value: "off"
       # P5.5 (owner F0/P5 approval 2026-12-28, OFF): the connected medical history (one timeline of reports,
       # prescriptions, medicines and visits, and value trends), read only. Pinned off; on only by an owner decision.
       - key: SAAS_FLAG_CONNECTED_HISTORY
