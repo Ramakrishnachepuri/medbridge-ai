@@ -230,10 +230,13 @@ def _labs(ex: Extraction) -> list[Trigger]:
                 )
             )
     for m in ex.measurements:
-        if m["value"] is None:
+        # a value held back as possibly misread (acc: kv outside what is possible) still counts here, so asking
+        # about it never lowers urgency below what the printed number would have given
+        mv = m["value"] if m["value"] is not None else m.get("_candidate")
+        if mv is None:
             continue
         for mr in rules()["measure_rules"]:
-            if re.search(mr["name"], m["name"].strip().lower()) and norm_unit(m["unit"]) == norm_unit(mr["unit"]) and _cmp(mr["op"], m["value"], mr["value"]):
+            if re.search(mr["name"], m["name"].strip().lower()) and norm_unit(m["unit"]) == norm_unit(mr["unit"]) and _cmp(mr["op"], mv, mr["value"]):
                 out.append(Trigger("measure", mr["red_flag"], m["name"], mr["specialty"], mr["urgency"], mr["seriousness"], "general_physician", mr["red_flag"], measurement=m))
     for q in ex.qualitative:
         if not q["abnormal"]:

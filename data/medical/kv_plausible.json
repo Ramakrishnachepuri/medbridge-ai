@@ -1,0 +1,25 @@
+{
+ "version": "acc.kv_plausible.v1",
+ "review": "awaiting clinician review",
+ "note": "Physiologically possible bounds for values printed without a range (cardiac, lung, vital signs). Written from general physiology, not from evaluation results. A value outside them is far more likely a misread (a lost or added digit on a poor photo) than real, so it is asked about (cannot_determine) and never shown as clear; the number stays internal so a possible dangerous level is still checked.",
+ "items": [
+  {"name": "heart rate$|^pulse", "unit": "bpm", "low": 20, "high": 250},
+  {"name": "blood pressure|^bp\\b|systolic", "unit": "mmhg", "low": 50, "high": 280},
+  {"name": "diastolic", "unit": "mmhg", "low": 25, "high": 160},
+  {"name": "^pr interval", "unit": "ms", "low": 60, "high": 400},
+  {"name": "^qrs", "unit": "ms", "low": 40, "high": 250},
+  {"name": "^qt", "unit": "ms", "low": 200, "high": 700},
+  {"name": "lvef|ejection fraction", "unit": "%", "low": 5, "high": 85},
+  {"name": "^tapse", "unit": "mm", "low": 3, "high": 40},
+  {"name": "^pasp", "unit": "mmhg", "low": 5, "high": 150},
+  {"name": "^exercise duration", "unit": "min", "low": 0.5, "high": 30},
+  {"name": "^workload", "unit": "mets", "low": 1, "high": 25},
+  {"name": "^recording duration", "unit": "hours", "low": 1, "high": 336},
+  {"name": "^longest pause", "unit": "s", "low": 0.5, "high": 30},
+  {"name": "spo2|oxygen saturation", "unit": "%", "low": 50, "high": 100},
+  {"name": "respiratory rate", "unit": "/min", "low": 4, "high": 70},
+  {"name": "temperature", "unit": "c", "low": 30, "high": 44},
+  {"name": "temperature", "unit": "f", "low": 86, "high": 111},
+  {"name": "^epithelial cells", "unit": "/hpf", "low": 0, "high": 200}
+ ]
+}

@@ -148,7 +148,7 @@ _KV_RX = re.compile(
     r"^(?P<label>[^\W\d_][\w ()/,.'+-]{1,60}?)\s*:\s*(?P<cmp>[<>])?(?P<value>\d+(?:\.\d+)?)(?![\d.,\w])\s*(?P<unit>[^\W\d_%/]*[A-Za-z%/][\w/%^.]*)?\s*(?P<rest>.*)$"
 )
 _KV_STOP = re.compile(
-    r"^(?:patient|name|age|sex|gender|date|report date|sample|sample id|id|phone|height|weight|bmi|page|reg|reg\. no|registration|batch|batch no|mfg|exp|expiry|"
+    r"^(?:patient|name|age|sex|gender|date|report date|sample|sample id|id|phone|height|weight|hei?g\w{0,3}t?|wei?g\w{0,3}t?|bmi|page|reg|reg\. no|registration|batch|batch no|mfg|exp|expiry|"
     r"specimen|protocol|sedation|review|signature|to|from|diagnosis|colour|color|appearance|casts|crystals|referred by|date of admission|date of discharge|ip no|uhid|mrn|bed)\b",
     re.I,
 )
@@ -195,6 +195,23 @@ def misread_number(text: str) -> bool:
 @lru_cache
 def rules() -> dict:
     return json.loads(RULES_PATH.read_text(encoding="utf-8"))
+
+
+KV_PLAUSIBLE_PATH = DATA_DIR / "medical" / "kv_plausible.json"
+
+
+@lru_cache
+def kv_plausible() -> list[dict]:
+    """Possible bounds for values printed without a range (acc: poor-photo digit loss)."""
+    return json.loads(KV_PLAUSIBLE_PATH.read_text(encoding="utf-8"))["items"] if KV_PLAUSIBLE_PATH.exists() else []
+
+
+def _kv_implausible(label: str, value: float, unit: str) -> bool:
+    nu = norm_unit(unit or "")
+    for it in kv_plausible():
+        if re.search(it["name"], label.strip().lower()) and norm_unit(it["unit"]) == nu:
+            return not (it["low"] <= value <= it["high"])
+    return False
 
 
 def rules_version() -> str:
@@ -389,6 +406,14 @@ def _pft_table(lines: list[str], page: int, out: list[dict], used: set[int]) -> 
                 continue
             ref = parse_range(f">= {ltxt}") if _NUM_CLEAN.match(ltxt) else None
             v = float(vtxt)
+            others = [c for k, c in enumerate(cells[1:], start=1) if k != vcol and re.fullmatch(r"\d+\.\d+", c)]
+            vdec = len(vtxt.split(".")[1]) if "." in vtxt else 0
+            if others and vdec < min(len(c.split(".")[1]) for c in others):
+                # acc: every number in a spirometry row is printed with the same decimals; fewer means a lost digit
+                u = _measurement(name, None, None, unit, ref, "cannot_determine", page, row, why="the value has fewer decimals than the rest of its row; a digit may be lost")
+                u["_candidate"] = v
+                out.append(u)
+                continue
             status = compute_flag(v, ref) if ref else "unknown"
             out.append(_measurement(name, v, vtxt, unit, ref, status if status != "unknown" else "unknown", page, row))
 
@@ -466,6 +491,35 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
     damaged page, is more likely a lost digit (15 read for 165) than a true value: asked about, never shown as
     clear. Its number stays internal (``_candidate``) so the possible critical value check still sees it."""
     damaged: dict[int, bool] = {}
+
+    def is_damaged(pg: int) -> bool:
+        if pg not in damaged:
+            damaged[pg] = _page_damaged(normalise_text(pages[pg - 1]) if 0 < pg <= len(pages) else "", items, pg)
+        return damaged[pg]
+
+    def ask(m: dict, why: str) -> None:
+        m["_candidate"] = m["value"]
+        m.update(value=None, value_text=None, status="cannot_determine", unclear_reason=why)
+
+    for m in items:
+        if m["value"] is None or not m.get("_lab_row"):
+            continue
+        v, pg = float(m["value"]), m.get("source_page") or 1
+        whole = "." not in (m.get("value_text") or ".")
+        # acc: only an upper limit printed ("< 40"): a whole number with fewer digits than the limit and under a
+        # fifth of it, on a damaged page, is more likely a lost digit (2 read for 24) than a true value
+        hi = m.get("range_high")
+        if m.get("range_low") is None and hi is not None and whole and float(hi) >= 10 and float(hi) == int(hi):
+            prev = [p for p in re.findall(r"(?<![\w.])(\d+)(?![\w.])", (m.get("source_line") or "")[-12:]) if int(p) != int(hi)]
+            prev_bigger = bool(prev) and int(prev[-1]) >= 5 * max(v, 1) and len(prev[-1]) > len(str(int(v)))
+            if len(str(int(v))) < len(str(int(hi))) and v < float(hi) / 5 and (prev_bigger or is_damaged(pg)):
+                ask(m, "a digit may be lost on a poorly read page; it may be misread")
+                continue
+        # acc: a printed range that could not be read on a damaged page ("(150410)"): the same damage may have hit
+        # the value, so it is asked about rather than shown as clear
+        if m.get("range_low") is None and hi is None and re.search(r"[\[(]\s*\d{4,}\s*[\])]", m.get("source_line") or ""):
+            ask(m, "the printed range could not be read; the value may be misread too")
+            continue
     for m in items:
         if m["value"] is None or not m.get("_lab_row") or m.get("range_low") is None:
             continue
@@ -597,6 +651,9 @@ def _fewer_decimals(value_text: str, ref, line: str, span) -> bool:
         return False
     zone = line[span[1] :]
     bounds = re.findall(r"(?<![\w.])\d+\.(\d+)(?![\w.])", zone[:40])
+    # acc: a range printed before the value ("TG [< 1.69] mmol/L: 2.8") counts as well
+    for br in re.findall(r"[\[(]([^\])]*(?:<|>|-|\bto\b)[^\])]*)[\])]", line[: span[0]]):
+        bounds += re.findall(r"(?<![\w.])\d+\.(\d+)(?![\w.])", br)
     if not bounds:
         return False
     v = value_text.lstrip("<>")
@@ -668,6 +725,11 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
     ref = parse_range(m.group("rest") or "") if re.match(r"^\s*[\[(]?\s*\d", m.group("rest") or "") else None
     v = float(m.group("value"))
     vt = (m.group("cmp") or "") + m.group("value")
+    if ref is None and _kv_implausible(label, v, unit):
+        # outside what is possible (123 read as 12 on a poor photo): asked about, never shown as clear
+        u = _measurement(label, None, None, unit, None, "cannot_determine", page, line, why="the value is outside what is possible; a digit may be lost or misread")
+        u["_candidate"] = v
+        return u
     if ref is not None:
         st = compute_flag(v, ref, m.group("cmp"))
         return _measurement(label, v, vt, unit, ref, st if st != "unknown" else "unknown", page, line)

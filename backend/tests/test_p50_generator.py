@@ -11,9 +11,9 @@ from medbridge.medical.synthetic.core import NOTICE, TEMPLATES
 from medbridge.medical.synthetic.generate import CATEGORIES, FULL_SIZE, OVERLAYS, digest, generate, load, plan, summary
 from medbridge.reports.parse import compute_flag, parse_range
 
-# sha256 of the first 300 documents with the default seed (generator p5.synth.v1). A change to the
+# sha256 of the first 300 documents with the default seed (generator p5.synth.v1.1, label scope acc1; document text identical to v1). A change to the
 # generator changes this on purpose: bump GENERATOR_VERSION and record the new digest.
-DIGEST_300 = "f87412be8af59fce57174dfe10d3db8fc42fd3b865c98aef9fec241895103869"
+DIGEST_300 = "d117a9aa8b31b0b60b2e5a8b972156ec1226564e6c8978ed57335b8ae05a5339"
 SAMPLE = DATA_DIR / "medical" / "synthetic_sample"
 
 

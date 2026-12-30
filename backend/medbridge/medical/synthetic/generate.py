@@ -25,7 +25,7 @@ from pathlib import Path
 from . import labs, medicines, reports
 from .core import NOTICE, TEMPLATES, Person, person_code, reader_noise
 
-GENERATOR_VERSION = "p5.synth.v1"
+GENERATOR_VERSION = "p5.synth.v1.1"  # v1.1 = label scope fix acc1 (LABEL-CHANGELOG.md); document text identical to v1
 DEFAULT_SEED = 20261228
 FULL_SIZE = 720
 
@@ -162,7 +162,15 @@ def _build(item: dict, seed: int) -> dict:
     else:
         quality = rng.choice(["clean_pdf", "clean_pdf", "scan", "good_photo"])
         observed = reader_noise(pages, rng, rate=0.004) if quality == "good_photo" else list(pages)
-    complexity = "L4" if (d.unreadable or quality == "handwritten") else "L3" if len(pages) > 1 or d.previous else "L2" if len(d.measurements) > 6 or d.tables else "L1"
+    complexity = (
+        "L4"
+        if (d.unreadable or quality == "handwritten")
+        else "L3"
+        if len(pages) > 1 or d.previous
+        else "L2"
+        if len([m for m in d.measurements if "label_added" not in m]) > 6 or d.tables
+        else "L1"
+    )
     doc_id = f"SYN-{item['index'] + 1:04d}"
     cannot = [f"{n}: value not readable on the document" for n in d.unreadable]
     if any(f["kind"] in ("flow_volume_loop", "ecg_strip") for f in d.figures):
