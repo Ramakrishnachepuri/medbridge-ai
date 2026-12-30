@@ -1748,7 +1748,7 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
 }
 
 // ---------------------------------------------------------------- platform settings (was feature flags)
-const show = (v: unknown, lang: Lang = "en") => (v === null || v === undefined ? ax(lang, "Default") : typeof v === "boolean" ? (v ? ax(lang, "On") : ax(lang, "Off")) : (SERVICE_NAME[String(v)] ?? String(v)));
+const show = (v: unknown, lang: Lang = "en") => (v === null || v === undefined ? ax(lang, "Default") : typeof v === "boolean" ? (v ? ax(lang, "On") : ax(lang, "Off")) : (axs(lang, SERVICE_NAME[String(v)]) ?? String(v)));
 
 // adapter.email is read by no code (M17 UAT-09); registration.open_pilot is changed on the Accounts card only (P4.1)
 const HIDDEN_FLAG_KEYS = new Set(["adapter.email", "registration.open_pilot"]);
@@ -1812,10 +1812,10 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
         {editable ? (
           opts ? (
             <>
-              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
+              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={ax(lang, "{name}: choose", { name: axs(lang, FEATURE_NAME[f.key]) ?? f.key })} data-testid="flag-select">
                 {opts.map((o) => (
                   <option key={o} value={o}>
-                    {SERVICE_NAME[o] ?? o}
+                    {axs(lang, SERVICE_NAME[o]) ?? o}
                   </option>
                 ))}
               </select>
