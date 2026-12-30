@@ -29,6 +29,8 @@ export interface WdRequest {
   history: string[];
   pregnant?: boolean;
   source: "text" | "voice";
+  /** wire-ux 5.7: the saved report's document analysis, when it has one (the server checks it is this person's). */
+  analysis_id?: string;
 }
 
 export interface WdDoctor {

@@ -34,7 +34,7 @@ export function blocker(f: WdForm, maxText: number): "checklist" | "text" | "too
   return null;
 }
 
-export function toRequest(f: WdForm, lang: string): WdRequest {
+export function toRequest(f: WdForm, lang: string, analysisId?: string): WdRequest {
   return {
     text: f.text.trim(),
     language: lang,
@@ -45,6 +45,7 @@ export function toRequest(f: WdForm, lang: string): WdRequest {
     history: f.history,
     ...(f.pregnant ? { pregnant: true } : {}),
     source: f.voice ? "voice" : "text",
+    ...(analysisId ? { analysis_id: analysisId } : {}),
   };
 }
 

@@ -6,7 +6,7 @@
 // are the restored features (M9) unchanged: reading on the device, checking every value, the database rules.
 // P5.L: a seventh row, My Health Records library, only on the HTTP client (api.library) and only when the server
 // serves it (GET /patient/{pid}/storage answers; 404 while SAAS_FLAG_RECORDS_LIBRARY is off). The demo keeps six.
-import { useContext, useState } from "react";
+import { useCallback, useContext, useState } from "react";
 import { Button, EmptyState, Row, Rows } from "../../ds";
 import { PatientCare } from "../../clinical/PatientCare";
 import type { ClinicalApi } from "../../clinical/types";
@@ -17,8 +17,9 @@ import { MedicinesSlot } from "../MedicinesSection";
 import { HistorySection } from "../HistorySection";
 import { pt } from "../ptText";
 import { ReportsPanel } from "../reports/ReportsPanel";
+import { reportPrefill, setWdPrefill } from "../whichDoctor/fromReport";
 import { RestoreCtx } from "../restoreParts";
-import type { PatientApi, PatientTab, Records } from "../types";
+import type { PatientApi, PatientTab, Records, Report } from "../types";
 import { VisitPrepSection } from "../VisitPrepSection";
 import { RecordsLibrary } from "../../records/Library";
 import type { FolderKey } from "../../records/api";
@@ -41,6 +42,11 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
   const startFolder = want === "library" && initFolder && initFolder in FOLDER_NAMES ? (initFolder as FolderKey) : undefined;
   // Upload from Home opens over Reports, so Back goes to the list of reports
   const nav = useStack<RecScreen>(want === "upload" ? ["list", "reports", "upload"] : want ? ["list", want] : ["list"]);
+  // wire-ux 5.7: a saved report's "Which doctor to consult?" opens Which Doctor with its out-of-range values filled in
+  const toWhichDoctor = useCallback((rep: Report) => {
+    setWdPrefill(reportPrefill(lang, pid, rep));
+    onNav("home", "which-doctor");
+  }, [lang, pid, onNav]);
   const [flash, setFlash] = useState<{ msg: string; n: number } | null>(null);
   const [rec, err, reload] = useLoad<Records>(() => api.records(pid), [api, pid]);
   const restore = useContext(RestoreCtx);
@@ -85,7 +91,7 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
         ) : (
           <>
             {rec!.reports.length === 0 ? <EmptyState icon="file" text={pt(lang, "noReportsOwn")} action={vt(lang, "uploadTitle")} onAction={() => nav.push("upload")} testId="pa-reports-empty" /> : null}
-            <ReportsPanel key={flash?.n ?? 0} api={api} pid={pid} lang={lang} reports={rec!.reports} canEdit onChanged={reload} part="list" flash={flash?.msg} />
+            <ReportsPanel key={flash?.n ?? 0} api={api} pid={pid} lang={lang} reports={rec!.reports} canEdit onChanged={reload} part="list" flash={flash?.msg} onWhichDoctor={toWhichDoctor} />
           </>
         )),
       rec?.reports ? <Button small icon="upload" onClick={() => nav.push("upload")} testId="pa-reports-upload">{vt(lang, "upload")}</Button> : undefined,
