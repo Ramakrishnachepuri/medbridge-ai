@@ -248,6 +248,10 @@ services:
       # (docs/handover/AI-OPENAI.md). A key without this flag refuses start-up in production.
       - key: SAAS_FLAG_AI_OPENAI
         value: "off"
+      # ai4 hybrid emergency detection (RC, 2026-12-29): read by no code path today (ACTIVATION_ALLOWED is False in
+      # backend/medbridge/medical/ai_hybrid.py). Pinned off so a later activation never relies on a default.
+      - key: SAAS_FLAG_AI_HYBRID_TRIAGE
+        value: "off"
       - key: SAAS_EMAIL_DAILY_BUDGET
         sync: false
       - key: SAAS_EMAIL_STAFF_RESERVE

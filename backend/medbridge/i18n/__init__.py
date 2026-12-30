@@ -21,7 +21,3 @@ def t(key: str, lang: str = "en", **kw: object) -> str:
     entry = _data()["strings"][key]
     text = entry.get(lang) or entry["en"]
     return text.format(**kw) if kw else text
-
-
-def is_machine_translated(lang: str) -> bool:
-    return lang != "en"
