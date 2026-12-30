@@ -11,7 +11,7 @@ import { ReviewBanner } from "./ReviewBanner";
 import { SaasStringsProvider } from "./strings";
 import { type Ws, WORKSPACES, WS_LABEL } from "./types";
 import WorkspaceApp from "./WorkspaceApp";
-import { preloadWorkspace } from "./WorkspaceView";
+import { preloadWorkspace } from "./workspaceParts";
 import { OfflineBanner } from "./offline/OfflineBanner";
 import { TopStack } from "./offline/TopStack";
 import { registerShellWorker } from "./offline/register";
