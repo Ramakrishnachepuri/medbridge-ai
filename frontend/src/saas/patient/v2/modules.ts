@@ -5,10 +5,10 @@
 //
 // A module appears only when it is served. Four are part of every build (Upload Medical Report, My Health Records,
 // My Medicines and Reminders, Book Appointment). Which Doctor and the Voice Health Assistant appear when GET
-// /auth/options says which_doctor or voice_assistant. The rest belong to branches merged later (Upload Prescription
+// /auth/options says which_doctor or voice_assistant. The other four are built on saas-int too (Upload Prescription
 // and Scan Medicine from P5.4, Message a Doctor from MD, My Credits and Subscription from P5.C); each shows only
-// when its own hook says it is on (HomeScreen props prescription, scanMedicine, messaging, credits), so a module
-// that is not built never shows a tile and never probes a route that would answer 404.
+// when its own switch says it is on (HomeScreen props prescription, scanMedicine, messaging, credits), so a module
+// that is switched off never shows a tile and never probes a route that would answer 404 (e2e: saas-p53-dashboard).
 // Telugu and Hindi are drafts a human reviewer checks before real patient use. No em or en dashes.
 import type { DsIconName } from "../../ds";
 import { type Lang, pick, type T3 } from "../../shell/i18n";

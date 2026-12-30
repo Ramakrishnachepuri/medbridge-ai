@@ -2,7 +2,9 @@
 // mocked /api/v2 with synthetic data; Which Doctor answers are REAL rules engine output (fixtures/p52-which-doctor.json).
 // Proves: with Which Doctor and Voice off the Home shows exactly the four always modules in the owner's order and no
 // Ask or My family tile, with no 404 and no request for a module that is not built; with both on they take their
-// places 3 and 4 among the shown modules (owner order 5 and 6); every tile and the Larger text switch are at least
+// places 3 and 4 among the shown modules (owner order 5 and 6); with every switch on (which_doctor, voice_assistant,
+// medicine_reads with records_library, messaging in the workspace features, credits) all ten modules show in the
+// owner's order, in English, Telugu and Hindi, with no What It Means module (wire-ux 8.1); every tile and the Larger text switch are at least
 // 44 px; Larger text is kept on this device, survives a reload, applies on other screens and is removed when turned
 // off; nothing overflows at 320 px wide even with Larger text; Telugu and Hindi module labels carry no English;
 // axe finds nothing serious or critical on Home (normal and large text); the booking confirmation, a saved report and the Which
@@ -30,14 +32,22 @@ const SIX = ["pa-quick-report", "pa-tile-records", "pa-tile-which-doctor", "pa-t
 // P5.4 Home hooks (saas-int): with medicine reads served, Upload Prescription and Scan Medicine are owner places 2 and 3
 const READS = ["pa-quick-report", "pa-tile-prescription", "pa-tile-scan", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"];
 const FOLDERS = ["medical_reports", "handwritten_prescriptions", "printed_prescriptions", "medicine_photos", "discharge_summaries", "consultation_notes", "referral_letters", "other"];
+// modules whose switch is off in a test (all of them are built on saas-int now), and tiles that are never on Home
 const LATER = ["pa-tile-prescription", "pa-tile-scan", "pa-tile-messages", "pa-tile-credits", "pa-tile-ask", "pa-quick-share"];
+// wire-ux 8.1: every switch on, the owner's order (OWNER-F0-P5-APPROVAL s2), labels as modules.ts
+const TEN = ["pa-quick-report", "pa-tile-prescription", "pa-tile-scan", "pa-tile-records", "pa-tile-which-doctor", "pa-tile-voice", "pa-tile-messages", "pa-quick-medicines", "pa-quick-book", "pa-tile-credits"];
+const TEN_TEXT = {
+  en: ["Upload Medical Report", "Upload Prescription", "Scan Medicine", "My Health Records", "Which Doctor to Consult?", "Voice Health Assistant", "Message a Doctor", "My Medicines and Reminders", "Book Appointment", "My Credits and Subscription"],
+  te: ["వైద్య రిపోర్ట్ అప్‌లోడ్", "ప్రిస్క్రిప్షన్ అప్‌లోడ్", "మందును స్కాన్ చేయండి", "నా ఆరోగ్య రికార్డులు", "ఏ డాక్టర్‌ను సంప్రదించాలి?", "వాయిస్ హెల్త్ అసిస్టెంట్", "డాక్టర్‌కు సందేశం", "నా మందులు, రిమైండర్లు", "అపాయింట్‌మెంట్ బుక్ చేయండి", "నా క్రెడిట్లు, సబ్‌స్క్రిప్షన్"],
+  hi: ["मेडिकल रिपोर्ट अपलोड करें", "पर्चा अपलोड करें", "दवा स्कैन करें", "मेरे स्वास्थ्य रिकॉर्ड", "किस डॉक्टर को दिखाएँ?", "वॉइस हेल्थ असिस्टेंट", "डॉक्टर को संदेश", "मेरी दवाइयाँ और रिमाइंडर", "अपॉइंटमेंट बुक करें", "मेरे क्रेडिट और सदस्यता"],
+} as const;
 
 // the CSP meta tag of the build would refuse the injected axe script; the page's own behaviour is unchanged
 test.use({ bypassCSP: true });
 
 type S = { calls: string[]; missing: string[]; n404: string[]; card: string; lists: string[] };
 
-async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi"; reports?: unknown[]; reads?: boolean; library?: boolean }) {
+async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "te" | "hi"; reports?: unknown[]; reads?: boolean; library?: boolean; messaging?: boolean; credits?: boolean }) {
   const S: S = { calls: [], missing: [], n404: [], card: "rash_en", lists: [] };
   await fakeSpeaker(page);
   if (opt.lang) await page.addInitScript((l) => localStorage.setItem("mb.lang", l), opt.lang);
@@ -54,7 +64,7 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
     S.calls.push(`${m} ${path}`);
     const json = (status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", headers: { "Cache-Control": "no-store" }, body: JSON.stringify(data) });
     if (path === "/health") return json(200, { ok: true });
-    if (path === "/auth/options") return json(200, { google: { enabled: false }, registration: "invite", password_sign_in: true, invite_pilot: true, open_pilot: true, email_code_signin: true, passkeys: { enabled: false }, ...(opt.voice ? { voice_assistant: true } : {}), ...(opt.wd ? { which_doctor: true } : {}), ...(opt.reads ? { medicine_reads: true } : {}), ...(opt.library ? { records_library: true } : {}) });
+    if (path === "/auth/options") return json(200, { google: { enabled: false }, registration: "invite", password_sign_in: true, invite_pilot: true, open_pilot: true, email_code_signin: true, passkeys: { enabled: false }, ...(opt.voice ? { voice_assistant: true } : {}), ...(opt.wd ? { which_doctor: true } : {}), ...(opt.reads ? { medicine_reads: true } : {}), ...(opt.library ? { records_library: true } : {}), ...(opt.credits ? { credits: true } : {}) });
     if (path === "/auth/resume") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done", me });
     if (path === "/auth/session") return json(200, { csrf_token: "c0" });
     if (path === "/auth/refresh") return json(200, { access_token: "a0", csrf_token: "c0", aal: "aal2", mfa: "done" });
@@ -64,7 +74,7 @@ async function patient(page: Page, opt: { wd: boolean; voice: boolean; lang?: "t
     if (path === "/me/pilot") return json(200, { pilot: true, notice_required: false, version: "pilot-2026-12-27" });
     if (path === "/me/invitations") return json(200, { items: [] });
     if (path === "/consents" || path === `/patients/${PID}/access-history`) return json(200, { items: [] });
-    if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: profile.name, dob: profile.dob }], active_consents: 1 });
+    if (path === "/workspaces/patient") return json(200, { workspace: "patient", tenant_id: PLATFORM, roles: ["patient"], profiles: [{ id: PID, name: profile.name, dob: profile.dob }], active_consents: 1, ...(opt.messaging ? { features: ["messaging"] } : {}) });
     if (path === "/patient/profiles") return json(200, { items: [profile] });
     if (path === `/patient/${PID}/home`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, show_name: true, name: profile.name, in_india: true, reports: 0, medicines: 0, prescriptions: 0, next_appointment: null, active_consents: 1, family_links: 0, doctors_with_access: 0, emergency_notices: 0 });
     if (path === `/patient/${PID}/records`) return json(200, { patient_id: PID, relation: "owner", my_scopes: null, reports: opt.reports ?? [], medicines: [], prescriptions: [] });
@@ -129,7 +139,7 @@ test.describe("P5.3 patient dashboard", () => {
     expect(S.n404).toEqual([]);
   });
 
-  test("flags on: Which Doctor and Voice take their places in the owner's order; modules of later branches stay hidden; each opens its screen", async ({ page }) => {
+  test("flags on: Which Doctor and Voice take their places in the owner's order; modules whose switch is off stay hidden; each opens its screen", async ({ page }) => {
     const S = await patient(page, { wd: true, voice: true });
     await expect.poll(() => tileIds(page)).toEqual(SIX);
     await expect(page.getByTestId("pa-tile-which-doctor")).toHaveText("Which Doctor to Consult?");
@@ -141,6 +151,20 @@ test.describe("P5.3 patient dashboard", () => {
     expect(S.missing).toEqual([]);
     expect(S.n404).toEqual([]);
   });
+
+  for (const lang of ["en", "te", "hi"] as const) {
+    test(`8.1 every switch on: all ten modules in the owner's order in ${lang}, no What It Means, 44 px, no 404`, async ({ page }) => {
+      const S = await patient(page, { wd: true, voice: true, reads: true, library: true, messaging: true, credits: true, ...(lang === "en" ? {} : { lang }) });
+      await expect.poll(() => tileIds(page)).toEqual(TEN);
+      await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveText([...TEN_TEXT[lang]]);
+      await expect(page.getByTestId("pa-tiles")).not.toContainText("What It Means");
+      for (const id of ["pa-tile-ask", "pa-quick-share"]) await expect(page.getByTestId(id)).toHaveCount(0);
+      await sizesAtLeast44(page);
+      await page.waitForLoadState("networkidle");
+      expect(S.missing).toEqual([]);
+      expect(S.n404).toEqual([]);
+    });
+  }
 
   test("P5.4 hooks: with medicine reads and the records library served, Upload Prescription and Scan Medicine take places 2 and 3 and open the library on their folder", async ({ page }) => {
     const S = await patient(page, { wd: false, voice: false, reads: true, library: true });
