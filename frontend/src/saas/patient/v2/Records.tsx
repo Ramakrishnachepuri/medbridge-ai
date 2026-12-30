@@ -21,9 +21,10 @@ import { RestoreCtx } from "../restoreParts";
 import type { PatientApi, PatientTab, Records } from "../types";
 import { VisitPrepSection } from "../VisitPrepSection";
 import { RecordsLibrary } from "../../records/Library";
+import type { FolderKey } from "../../records/api";
 import { useLibraryServed } from "../../records/served";
 import { canOf } from "../../records/logic";
-import { rt } from "../../records/text";
+import { FOLDER_NAMES, rt } from "../../records/text";
 import { vt } from "./text";
 import { H2, Screen } from "./ui";
 import { useStack } from "./useStack";
@@ -34,7 +35,10 @@ const SUBS: readonly RecScreen[] = ["reports", "upload", "trend", "medicines", "
 
 
 export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, onNav, focusRx }: { api: PatientApi; clinical?: ClinicalApi; tenant: string; pid: string; name: string; lang: Lang; initial?: string; onNav: (t: PatientTab, sub?: string) => void; focusRx?: string }) {
-  const want = SUBS.includes(initial as RecScreen) && (clinical || initial !== "passport") && (api.library || initial !== "library") ? (initial as RecScreen) : null;
+  // P5.4 (integration): "library:<folder>" opens the library on that standard folder (Upload Prescription, Scan Medicine)
+  const [initSub, initFolder] = (initial ?? "").split(":", 2);
+  const want = SUBS.includes(initSub as RecScreen) && (clinical || initSub !== "passport") && (api.library || initSub !== "library") ? (initSub as RecScreen) : null;
+  const startFolder = want === "library" && initFolder && initFolder in FOLDER_NAMES ? (initFolder as FolderKey) : undefined;
   // Upload from Home opens over Reports, so Back goes to the list of reports
   const nav = useStack<RecScreen>(want === "upload" ? ["list", "reports", "upload"] : want ? ["list", want] : ["list"]);
   const [flash, setFlash] = useState<{ msg: string; n: number } | null>(null);
@@ -103,6 +107,7 @@ export function RecordsTab({ api, clinical, tenant, pid, name, lang, initial, on
       <RecordsLibrary
         api={api.library}
         pid={pid}
+        startFolder={startFolder}
         lang={lang}
         can={canOf(rec?.relation === "family" ? "family" : "owner", rec?.my_scopes ?? [])}
         directory={async () => (await api.directory()).items}

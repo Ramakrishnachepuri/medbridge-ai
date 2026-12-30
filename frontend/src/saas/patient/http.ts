@@ -140,6 +140,12 @@ export class HttpPatient implements PatientApi {
     const o = await this.h.request<{ voice_assistant?: boolean }>("GET", "/auth/options").catch(() => null);
     return o?.voice_assistant === true;
   }
+  // P5.4 Upload Prescription and Scan Medicine: served only with SAAS_FLAG_MEDICINE_READS on and the records library on
+  // (the files are kept there), both of which GET /auth/options reports
+  async medicineReadsAvailable() {
+    const o = await this.h.request<{ medicine_reads?: boolean; records_library?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.medicine_reads === true && o?.records_library === true;
+  }
   voiceOptions(language: Lang) {
     return this.h.request<VaOptions>("GET", `/patient/voice/options?language=${e(language)}`, undefined, PLATFORM);
   }
