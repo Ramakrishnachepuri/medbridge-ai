@@ -66,5 +66,7 @@ def test_transcriber_internal_code_is_not_shown(farah, monkeypatch):
         raise ai.AdapterError("whisper_self_disabled")
 
     monkeypatch.setattr(ai, "transcribe_whisper_self", disabled)
-    r = farah.c.post(f"/api/v2/encounters/{eid}/transcript-audio?language=en", content=b"RIFF0000WAVEfmt synthetic", headers={**farah.h(), "Content-Type": "application/octet-stream"})
+    r = farah.c.post(
+        f"/api/v2/encounters/{eid}/transcript-audio?language=en", content=b"RIFF0000WAVEfmt synthetic", headers={**farah.h(), "Content-Type": "application/octet-stream"}
+    )
     _clean(r, "transcriber_unavailable")
