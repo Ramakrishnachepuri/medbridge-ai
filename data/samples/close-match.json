@@ -1,0 +1,7 @@
+{
+  "_about": "Synthetic report pages for the close spelling match fix (saas-reader-fix): a close match never swaps a letter inside a short word (WBC/RBC, HDL/LDL), while long words and dropped letters keep their tolerance. scripts/parity_reference.py reads each page with the Python reader and frontend/scripts/parity.ts checks the browser reader gives the same rows. Made-up text only.",
+  "pages": [
+    "Sunrise Lab (synthetic)\nPatient Name : SYNTHETIC CM1   Age/Sex : 48 Y / Male\nCOMPLETE BLOOD COUNT\nTotal WBC Count            2100      cells/cumm    4000 - 11000\nTotal WBC                  8400      cells/cumm    4000 - 11000\nTotal RBC                  3.1       million/uL    4.5 - 5.5\nTotal RBC Count            4.9       million/uL    4.5 - 5.5\nWBC Count                  12600     cells/cumm    4000 - 11000\nHaemoglobn                 11.0      g/dL          13.0 - 17.0\nPlatelet Cont              90        10^3/uL       150 - 450",
+    "Sunrise Lab (synthetic)\nPatient Name : SYNTHETIC CM2   Age/Sex : 52 Y / Female\nLIPID PROFILE\nHDL Cholesterol Calculated     32     mg/dL     40 - 60\nHDL Cholestrol                 35     mg/dL     40 - 60\nLDL Cholestrol                 182    mg/dL     0 - 100\nSerum Creatinne                1.9    mg/dL     0.6 - 1.1"
+  ]
+}

@@ -1972,5 +1972,99 @@
     "normal"
    ]
   ]
+ ],
+ "close_match": [
+  [
+   [
+    "Total WBC Count",
+    "White blood cell count",
+    2100.0,
+    "cells/cumm",
+    "4000 - 11000",
+    "low"
+   ],
+   [
+    "Total WBC",
+    "White blood cell count",
+    8400.0,
+    "cells/cumm",
+    "4000 - 11000",
+    "normal"
+   ],
+   [
+    "Total RBC",
+    "Total RBC",
+    3.1,
+    "million/uL",
+    "4.5 - 5.5",
+    "low"
+   ],
+   [
+    "Total RBC Count",
+    "Red blood cell count",
+    4.9,
+    "million/uL",
+    "4.5 - 5.5",
+    "normal"
+   ],
+   [
+    "WBC Count",
+    "White blood cell count",
+    12600.0,
+    "cells/cumm",
+    "4000 - 11000",
+    "high"
+   ],
+   [
+    "Haemoglobn",
+    "Hemoglobin",
+    11.0,
+    "g/dL",
+    "13.0 - 17.0",
+    "low"
+   ],
+   [
+    "Platelet Cont",
+    "Platelet count",
+    90.0,
+    "x10^3/uL",
+    "150 - 450",
+    "low"
+   ]
+  ],
+  [
+   [
+    "HDL Cholesterol Calculated",
+    "HDL Cholesterol Calculated",
+    32.0,
+    "mg/dL",
+    "40 - 60",
+    "low"
+   ],
+   [
+    "HDL Cholestrol",
+    "HDL cholesterol",
+    35.0,
+    "mg/dL",
+    "40 - 60",
+    "low"
+   ],
+   [
+    "LDL Cholestrol",
+    "LDL cholesterol",
+    182.0,
+    "mg/dL",
+    "0 - 100",
+    "high"
+   ],
+   [
+    "Serum Creatinne",
+    "Creatinine",
+    1.9,
+    "mg/dL",
+    "0.6 - 1.1",
+    "high"
+   ]
+  ]
  ]
 }

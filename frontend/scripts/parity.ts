@@ -52,6 +52,15 @@ sexPages.forEach((p, i) => {
   same(`sex-range page ${i + 1}`, rows, ref.sex_ranges[i]);
 });
 
+// saas-reader-fix: close spelling matches (data/samples/close-match.json); a short word with one letter changed is a
+// different test (WBC/RBC, HDL/LDL) and is never matched to it.
+const closePages = JSON.parse(readFileSync(path.join(root, "data/samples/close-match.json"), "utf8")).pages as string[];
+same("close-match pages count", closePages.length, (ref.close_match as unknown[]).length);
+closePages.forEach((p, i) => {
+  const rows = parseText(p).values.map((v) => [v.raw_name, v.name, v.value, v.unit, v.ref?.text ?? null, v.flag]);
+  same(`close-match page ${i + 1}`, rows, ref.close_match[i]);
+});
+
 for (const [q, exp] of Object.entries(ref.safety)) same(`safety: ${q}`, check(q), exp);
 
 const raw = (n: string) => JSON.parse(readFileSync(path.join(root, "data/cache/medicines", `${n}.json`), "utf8"));

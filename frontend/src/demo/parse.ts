@@ -62,7 +62,19 @@ export function matchTest(raw: string): LabTest | null {
     const r = ratio(target, a);
     if (r >= bestR && (best === null || r > bestR)) [best, bestR] = [a, r];
   }
+  if (best && shortTokenChanged(target, best)) return null;
   return best ? CATALOG[ALIAS.get(best)!] : null;
+}
+
+/** A close spelling match is refused when it swaps a letter in a short word (4 characters or fewer, same length),
+ * as in backend reports/catalog.py _short_token_changed (saas-reader-fix): short words on a report are
+ * abbreviations where one letter is a different test (WBC/RBC, HDL/LDL, ALT/AST, T3/T4), so "Total RBC" must not
+ * be read as "total wbc" and "HDL Cholesterol Calculated" must not be read as the LDL. A dropped or added letter
+ * and long words keep their spelling tolerance. An unmatched name is asked about, never guessed. */
+export function shortTokenChanged(name: string, alias: string): boolean {
+  const a = name.split(" "),
+    b = alias.split(" ");
+  return a.length === b.length && a.some((x, i) => x !== b[i] && x.length === b[i].length && x.length <= 4);
 }
 
 export function unitKnown(test: LabTest, unit: string): boolean {
