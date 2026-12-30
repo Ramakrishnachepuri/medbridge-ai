@@ -86,6 +86,19 @@ SLOTS: dict[str, Slot] = {
                     envs=("dev", "demo"),
                 ),
                 "mock": Adapter(M, MOCK, envs=("demo", "test", "dev", "review", "prod"), note="labelled simulation, demo and test only (ai.py)"),
+                "openai": _paid(
+                    Caps(
+                        runs_on="external",
+                        region="us",
+                        cost="paid",
+                        langs=("en", "te", "hi"),
+                        phi_approvable=False,  # no signed data terms yet; the register refuses it
+                        budget=(0, 0),
+                        limits="OpenAI API, pay as you go (no free tier); synthetic data only; off until flag, key and budget are set",
+                    ),
+                    activation="flag",
+                    note="code complete, mock-transport tested; SAAS_FLAG_AI_OPENAI=on plus SAAS_OPENAI_API_KEY plus a budget activate it",
+                ),
                 "groq_paid": _paid(EXT_US),
                 "azure_openai": _paid(EXT_IN),
                 "bedrock": _paid(EXT_IN),
@@ -418,6 +431,15 @@ def resolve(key: str, env: str) -> str:
     return "" if name in ("", "none") and key in ("email_otp",) else name
 
 
+def flag_activation_problem(key: str, name: str, env: str) -> str | None:
+    """For an adapter with activation "flag": None when its flag, key and settings allow it here, else why not."""
+    if (key, name) == ("ai_models", "openai"):
+        from . import openai_model
+
+        return openai_model.activation_problem(env)
+    return f"{name}: no activation rule"
+
+
 def check(key: str, name: str, env: str, *, startup: bool = False) -> Adapter | None:
     """Fail-closed rules. Returns the adapter spec, or None for "none" (the feature is off)."""
     slot = SLOTS[key]
@@ -430,6 +452,10 @@ def check(key: str, name: str, env: str, *, startup: bool = False) -> Adapter | 
         raise AdapterConfigError(f"{slot.env}: unknown adapter {name!r}")
     if a.activation == "code":
         raise AdapterConfigError(f"{slot.env}: {name} is a disabled stub (needs paid activation and owner approval)")
+    if a.activation == "flag":
+        problem = flag_activation_problem(key, name, env)
+        if problem:
+            raise AdapterConfigError(f"{slot.env}: {problem}")
     if slot.legacy and startup:
         return a
     if a.status == M and env == "prod":
@@ -476,6 +502,9 @@ def validate_startup(env: str) -> dict[str, str]:
             raise AdapterConfigError(f"{slot.env}: the default here resolved to {name!r}, not today's {PROD_BASELINE[key]!r}; set it explicitly")
         out[key] = name
     phi_register(env)
+    from . import openai_model
+
+    openai_model.validate_startup(env)  # a half-done OpenAI activation refuses start-up (flag without key; key without flag in prod)
     return out
 
 

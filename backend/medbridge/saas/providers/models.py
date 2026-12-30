@@ -13,6 +13,8 @@ Adapters:
 * ``groq``   working for synthetic data in dev and demo only (Groq free plan: 10 requests a minute and 100 a day
   per model; external; never personal data, never prod)
 * ``mock``   mock: the labelled simulation (demo and test)
+* ``openai``   needs paid activation (flag): code complete and tested with a mock transport, off until the owner sets
+  SAAS_FLAG_AI_OPENAI=on, SAAS_OPENAI_API_KEY and a budget; synthetic data only (openai_model.py)
 * ``groq_paid``, ``azure_openai``, ``bedrock``, ``sarvam``: needs paid activation (code), disabled stubs
 """
 
@@ -102,7 +104,11 @@ class StubModel:
         raise NotActivated(self.name)
 
 
-def make(name: str, env: str):
+def make(name: str, env: str, **kw):
+    if name == "openai":  # ready but disabled: flag + key + budget (openai_model.py)
+        from .openai_model import make as make_openai
+
+        return make_openai(name, env, **kw)
     if name in ("local", "groq"):
         return ChatModel(name)
     if name == "mock":

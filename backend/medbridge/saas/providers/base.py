@@ -8,6 +8,8 @@ Statuses an adapter can have (owner section 11: working, mock and needs-paid-act
   same as a working adapter and only a plan change or a setting is needed (for example a Neon or Render plan);
   ``activation="code"`` means the adapter is a disabled stub: selecting it refuses start-up in every
   environment until a code change passes its contract tests (and, for medical services, the P5 evaluation).
+  ``activation="flag"`` means the adapter code is complete and contract-tested with a mock transport but stays off
+  until the owner sets its feature flag, its key in the host secret store and a budget (``ai_models:openai``).
 
 ``runs_on`` says where data goes: ``device`` (the person's phone, nothing reaches MedBridge's servers),
 ``server`` (MedBridge's own server or database, self-hosted) or ``external`` (a third party). Only
