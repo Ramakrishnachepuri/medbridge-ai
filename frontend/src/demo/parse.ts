@@ -111,9 +111,68 @@ function makeRange(low: number | null, high: number | null, lowInc: boolean, hig
   return { low, high, low_inclusive: lowInc, high_inclusive: highInc, text };
 }
 
-export function parseRange(s: string): RefRange | null {
+// Sex-specific ranges, ported from backend reports/parse.py (round 6, saas-acc-r6 24f4e67). A range printed per sex
+// ("M: 13.0-17.0 / F: 12.0-15.0", Telugu "పు: ... / స్త్రీ: ...", Hindi "पु: ... / म: ...") is read with the pair for
+// the patient's sex printed on the same page. With no sex (none printed, both printed, or a caller that reads a line
+// without its page), a pair is used only when the value has the same status against both pairs; otherwise the row
+// has no range, so its status is unknown (asked), never "normal". Before, the first pair was taken whatever the
+// patient's sex, so a woman's haematocrit of 46.4 against "M: 40.0-50.0 / F: 36.0-46.0" was shown as normal.
+export type Sex = "M" | "F";
+const SEX_LAB = String.raw`(?:females?|women|f(?=\s*:)|స్త్రీలు|స్త్రీ|महिलाएं|महिला|स्त्री|म(?=\s*:)|males?|men|m(?=\s*:)|పురుషులు|పురుషుడు|పు(?=\s*:)|पुरुष|पु(?=\s*:))`;
+const SEX_PAIRS = String.raw`(?<a>${SEX_LAB})\s*:?\s*(?<r1>${NUM}\s*(?:-|to)\s*${NUM})\s*[/,;|]?\s*(?<b>${SEX_LAB})\s*:?\s*(?<r2>${NUM}\s*(?:-|to)\s*${NUM})`;
+// Python's \w is Unicode-aware: \p{L}\p{N}_ plus the Devanagari and Telugu blocks (vowel signs) match the same here.
+const NOT_AFTER_LETTER = String.raw`(?<![\p{L}\p{N}_\u0900-\u097f\u0c00-\u0c7f])`;
+const SEX_RANGE = new RegExp(NOT_AFTER_LETTER + SEX_PAIRS, "iu");
+const SEX_RANGE_AT_START = new RegExp("^" + NOT_AFTER_LETTER + SEX_PAIRS, "iu");
+const SEX_EN = /\b(?:sex|gender)\b[^\n]{0,25}?\b(male|female|m|f)\b/gi;
+const SEX_TE = /లింగం[^\n]{0,30}?(పురుషుడు|స్త్రీ)/gu;
+const SEX_HI = /लिंग[^\n]{0,30}?(पुरुष|महिला|स्त्री)/gu;
+
+function sexWord(w: string): Sex {
+  w = w.toLowerCase();
+  return ["f", "w", "స్త్రీ", "म", "स्त्री"].some((p) => w.startsWith(p)) ? "F" : "M";
+}
+
+/** "M" or "F" when the page states the patient's sex (English, Telugu or Hindi), else null (none, or both). */
+export function pageSex(text: string): Sex | null {
+  const found = new Set<Sex>();
+  for (const rx of [SEX_EN, SEX_TE, SEX_HI]) for (const m of (text ?? "").matchAll(rx)) found.add(sexWord(m[1]));
+  return found.size === 1 ? [...found][0] : null;
+}
+
+function pair(r: string): [number, number] {
+  const [lo, hi] = r.trim().split(/\s*(?:-|to)\s*/);
+  return [parseFloat(lo), parseFloat(hi)];
+}
+
+/** For a range printed per sex: the pair for the patient's sex. With no sex, a pair only when the value has the same
+ * status against both (below both, above both or inside both), else "" (no range, status unknown). null when s is
+ * not a range printed per sex. */
+function sexPick(s: string, value: number | null, sex: Sex | null): string | null {
+  const g = SEX_RANGE.exec(s)?.groups;
+  if (!g) return null;
+  const a = sexWord(g.a);
+  const b = sexWord(g.b);
+  if (a !== b && sex !== null) return sex === a ? g.r1 : g.r2;
+  if (value === null) return "";
+  const [l1, h1] = pair(g.r1);
+  const [l2, h2] = pair(g.r2);
+  if (value < l1 && value < l2) return l1 <= l2 ? g.r1 : g.r2; // the lower bound: below it is low for either sex
+  if (value > h1 && value > h2) return h1 >= h2 ? g.r1 : g.r2;
+  if (Math.max(l1, l2) <= value && value <= Math.min(h1, h2)) return g.r1; // inside both: normal for either sex
+  return "";
+}
+
+/** The reference range printed in s. A range printed per sex is read with the patient's sex (sexPick); pass the
+ * row's value so that a page with no sex still gets a range when both sexes agree. */
+export function parseRange(s: string, value: number | null = null, sex: Sex | null = null): RefRange | null {
   s = s.trim().replace(/^[()[\]\s]+|[()[\]\s]+$/g, "").trim();
   if (!s) return null;
+  const picked = sexPick(s, value, sex);
+  if (picked !== null) {
+    if (!picked) return null; // a range printed per sex and no usable sex: no range rather than the first pair
+    s = picked;
+  }
   let m = TWO_SIDED.exec(s);
   if (m) return makeRange(parseFloat(m[1]), parseFloat(m[2]), true, true, `${m[1]} - ${m[2]}`);
   m = UPPER.exec(s);
@@ -148,7 +207,9 @@ export function computeFlag(value: number, ref: RefRange | null, comparator: str
 const META_PATIENT = /(?:patient(?: name)?|name)\s*[:-]\s*(?<v>[A-Za-z .]+?)(?:\s{2,}|\s+(?:age|sex|gender|date|id)\b|$)/i;
 const META_DATE = /(?:report(?:ed)? date|collected(?: on)?|collection date|date)\s*[:-]\s*(?<v>\d{4}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{1,2} [A-Za-z]{3,9} \d{4})/i;
 
-export function parseLine(line: string, page = 1): LabValue | null {
+/** One report line. sex: the patient's sex printed on the line's page (pageSex), for ranges printed per sex; null
+ * when not known, and then such a row gets a status only when both sexes agree. */
+export function parseLine(line: string, page = 1, sex: Sex | null = null): LabValue | null {
   line = line.replace(/\s+/g, " ").trim();
   if (line.length < 4 || SKIP.test(line)) return null;
   const m = LINE.exec(line);
@@ -157,8 +218,9 @@ export function parseLine(line: string, page = 1): LabValue | null {
   const name = g.name.trim().replace(/^[ .:-]+|[ .:-]+$/g, "");
   const test = matchTest(name);
   const rest = (g.rest ?? "").trim();
-  const ref = parseRange(rest);
-  if (!test && (!ref || !/^[([]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)/i.test(rest))) return null;
+  const ref = parseRange(rest, parseFloat(g.value), sex);
+  const sexr = SEX_RANGE_AT_START.test(rest.replace(/^[([\s]+/, "")); // a range printed per sex ("M: 4.5-5.5 / F: 3.8-4.8")
+  if (!test && (!ref || !(sexr || /^[([]?\s*(?:[<>]=?|\d|less|more|up|below|above|greater)/i.test(rest)))) return null;
   if (!test && (name.match(/[A-Za-z]/g) ?? []).length < 2) return null;
   if (!/[A-Za-z]/.test(name)) return null;
   let unit = cleanUnit(g.unit ?? "");
@@ -187,8 +249,9 @@ export function parseText(text: string, pages?: string[]): { meta: ReportAnalysi
   const pageTexts = pages ? pages.map(normaliseText) : [norm];
   const values: LabValue[] = [];
   pageTexts.forEach((p, i) => {
+    const sex = pageSex(p); // each page's own printed sex, as backend parse_text
     for (const ln of p.split("\n")) {
-      const v = parseLine(ln, i + 1);
+      const v = parseLine(ln, i + 1, sex);
       if (v) values.push(v);
     }
   });
