@@ -86,6 +86,22 @@ _FREQ = re.compile(
 )
 
 
+_HIGH_WORDS = "ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा|↑"
+_LOW_WORDS = "తక్కువ|కనిష్ఠం|कम|निम्न|↓"
+_FLAG_AFTER_UNIT = re.compile(rf"^(HIGH|LOW|High|Low|H|L|\*|{_HIGH_WORDS}|{_LOW_WORDS})(?=\s|$)\s*(.*)$")
+
+
+def _flag_letter(word: str | None) -> str | None:
+    """H, L or * for a flag word printed after the unit (English, Telugu, Hindi or an arrow)."""
+    if not word:
+        return None
+    if word == "*":
+        return "*"
+    if word[0] in "HL":
+        return word[0]
+    return "H" if re.fullmatch(_HIGH_WORDS, word) else "L"
+
+
 _PROSE_AFTER_VALUE = re.compile(rf"^\s*(?:[HL*]\s+)?[{NATIVE_LETTERS}]")
 
 
@@ -104,7 +120,7 @@ def medicine_line(line: str) -> bool:
 # printed after the value in Telugu or Hindi (ఎక్కువ / అధికం, तक्कువ; अधिक / उच्च, कम / निम्न) is the H or L flag.
 _NATIVE_DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९", "0123456789" * 2)
 _LEADER = re.compile(r"(?<=\S)[ \t]*(?:\.[ \t]?){3,}:?[ \t]*(?=[<>]?[ \t]?-?\d)")
-_HIGH_WORD = re.compile(r"(?<=\d)([ \t]+)(?:ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा|↑)(?=[ \t|]|$)", re.M)
+_HIGH_WORD = re.compile(r"(?<=\d)([ \t]+)(?:ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा|↑)(?=[ \t|]|$)", re.M)  # same words as _HIGH_WORDS
 _LOW_WORD = re.compile(r"(?<=\d)([ \t]+)(?:తక్కువ|కనిష్ఠం|कम|निम्न|↓)(?=[ \t|]|$)", re.M)
 
 
@@ -240,6 +256,12 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     two = re.match(r"^([A-Za-z]{1,6})\b\s*(.*)$", rest)
     if unit_raw and two and standard_unit(unit_raw + " " + two.group(1)) and not standard_unit(two.group(1)):
         unit_raw, rest = unit_raw + " " + two.group(1), two.group(2)  # a unit printed in two words (dB HL)
+    # round 5: a flag printed after the unit ("455 U/L High 44 - 147", "68.0 fL * 80-100", "72 x10^3/uL తక్కువ")
+    after = None
+    if not (m.group("pflag") or m.group("pflag2")):
+        fa = _FLAG_AFTER_UNIT.match(rest)
+        if fa:
+            after, rest = fa.group(1), fa.group(2)
     signed = signed_quantity(name)
     ref = parse_range(rest, signed=signed)
     # A line is only a result if the test is known, or if it carries a reference range
@@ -254,7 +276,7 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     if unit.lower() in ("to", "-"):
         unit = ""
     value_text = (m.group("cmp") or "") + m.group("value")
-    pflag = m.group("pflag") or m.group("pflag2")
+    pflag = m.group("pflag") or m.group("pflag2") or _flag_letter(after)
     try:
         lv = LabValue(
             raw_name=name,

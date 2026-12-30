@@ -299,3 +299,27 @@ def test_an_asked_value_outside_its_range_keeps_the_urgency_its_number_gives():
 def test_an_asked_value_inside_its_range_adds_no_trigger():
     a = analyze_report(["City Lab (synthetic)\nHemoglobin | 14.0 | g/dL | 13.0 - 17.0\nSodium | 1?8 | mmol/L | 135 - 145"])
     assert not [t for t in a.triage.triggers if t.id.startswith("possible_") and "sodium" in t.id]
+
+
+# --- a flag printed after the unit -----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "line,status",
+    [
+        ("Alkaline Phosphatase ................. 455 U/L High 44 - 147", "high"),  # a test outside the catalog
+        ("MCV ...... 68.0 fL * 80.0-100.0", "low"),
+        ("ESR ................... 25 mm/hr * 0-20", "high"),
+        ("Platelets ప్లేట్‌లెట్‌లు: 72 x10^3/uL తక్కువ (Ref: 150-410)", "low"),
+        ("सोडियम | 128 | mmol/L कम | 135 - 145", "low"),
+        ("Haemoglobin 18.2 g/dL H 12.0 - 16.0", "high"),
+    ],
+)
+def test_flag_after_the_unit_is_the_printed_flag(line, status):
+    m = _one(line)
+    assert m["status"] == status and m.get("_printed_flag") in ("H", "L", "*")
+
+
+def test_flag_after_the_unit_that_contradicts_the_range_is_asked():
+    m = _one("Alkaline Phosphatase ........ 90 U/L High 44 - 147")
+    assert m["value"] is None and m["status"] == "cannot_determine"
