@@ -49,10 +49,15 @@ def _script_parts(n: str) -> list[str]:
     return out
 
 
+# Round 6: legacy Indian report spellings of the same unit (gm/dl and gm% are g/dL, i.e. g per 100 mL; lakhs/cumm;
+# ESR "mm/1st hr" is mm/hr). Compared equal, so a value in these units is read and the printed spelling is kept.
+_UNIT_SAME = {"gm/dl": "g/dl", "gms/dl": "g/dl", "gm%": "g/dl", "gms%": "g/dl", "lakhs/cumm": "lakh/cumm", "mm/1st": "mm/hr", "mm/1sthr": "mm/hr"}
+
+
 def norm_unit(u: str) -> str:
     u = u.strip().replace("µ", "u").replace("μ", "u").replace("³", "^3").replace("⁶", "^6")
-    u = u.replace("×", "x").replace(" ", "")
-    return u.lower()
+    u = u.replace("×", "x").replace(" ", "").lower()
+    return _UNIT_SAME.get(u, u)
 
 
 @lru_cache

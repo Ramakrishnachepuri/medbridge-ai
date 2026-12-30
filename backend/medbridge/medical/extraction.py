@@ -30,7 +30,21 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
-from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, medicine_line, name_letters, normalise_text, parse_line, parse_range
+from ..reports.parse import (
+    _LINE,
+    _PLACEHOLDER,
+    _RANGE_FIRST,
+    clean_unit,
+    compute_flag,
+    medicine_line,
+    name_letters,
+    normalise_text,
+    page_sex,
+    parse_line,
+    parse_range,
+    reset_page_sex,
+    set_page_sex,
+)
 from ..reports.units import SIGNED_NAMES, standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -550,13 +564,23 @@ def _weak_grounding(items: list[dict], pages: list[str]) -> None:
 
 def measurements(pages: list[str], doc_type: str | None = None, unsure_out: list[str] | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
     """Measurements, earlier results printed on the report and their date. ``unsure_out`` (P5.5) receives the
-    names whose earlier result is printed but not reliably readable."""
+    names whose earlier result is printed but not reliably readable. Round 6: each page is read with the patient
+    sex its header states, for ranges printed per sex (reports.parse.page_sex)."""
+    tok = set_page_sex(None)
+    try:
+        return _measurements(pages, doc_type, unsure_out)
+    finally:
+        reset_page_sex(tok)
+
+
+def _measurements(pages: list[str], doc_type: str | None = None, unsure_out: list[str] | None = None) -> tuple[list[dict], dict[str, dict], str | None]:
     out: list[dict] = []
     prev: dict[str, dict] = {}
     unsure: list[str] = []
     prev_date = None
     for pi, raw_page in enumerate(pages, start=1):
         page = normalise_text(raw_page)
+        set_page_sex(page_sex(page))
         lines = page.split("\n")
         used: set[int] = set()
         _pft_table(lines, pi, out, used)
@@ -745,8 +769,8 @@ def _kv(line: str, page: int, doc_type: str | None) -> dict | None:
         return None
     signed = bool(SIGNED_NAMES.search(label))
     start = r"^\s*[\[(]?\s*-?\d" if signed else r"^\s*[\[(]?\s*\d"  # negative bounds only for a signed quantity
-    ref = parse_range(m.group("rest") or "", signed=signed) if re.match(start, m.group("rest") or "") else None
     v = float(m.group("value"))
+    ref = parse_range(m.group("rest") or "", signed=signed, value=v) if re.match(start, m.group("rest") or "") else None
     if v < 0 and not SIGNED_NAMES.search(label):
         return None
     vt = (m.group("cmp") or "") + m.group("value")
