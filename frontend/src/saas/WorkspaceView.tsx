@@ -21,6 +21,7 @@ import { PatientApp } from "./patient/v2/PatientApp";
 import { messagingFor } from "./messaging/api";
 import { DoctorMessages } from "./messaging/DoctorMessages";
 import { creditsFor, creditsOn } from "./credits/api";
+import { nextStepsOn } from "./shell/nextSteps";
 import { RestoreCtx } from "./patient/restoreParts";
 import { rt, v1 } from "./patient/restoreText";
 import { VisitPrepSection } from "./patient/VisitPrepSection";
@@ -297,6 +298,15 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
     };
   }, [client, shellWs]);
   const crApi = useMemo(() => (crOn && tenant ? creditsFor(client, tenant) : undefined), [crOn, client, tenant]);
+  // wire-ux 8.6: the next-step line under each tab, only when GET /auth/options says next_steps (off by default)
+  const [nsOn, setNsOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    nextStepsOn(client).then((x) => live && setNsOn(x), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [client]);
 
   const load = useCallback(async () => {
     if (!tenant) return;
@@ -410,6 +420,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       places={places}
       onTenant={(id) => (setProbed(false), setTenant(id), go(DEFAULT_TAB[shellWs]), setOverview(null), setHome(null), setClinOn(null))}
       items={items}
+      nextSteps={nsOn}
       tab={tab}
       onTab={(t) => (setApplying(null), firstProfileGate ? setGateSeq((n) => n + 1) : go(t))}
       navKey={navKey}
