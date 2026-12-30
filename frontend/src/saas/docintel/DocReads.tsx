@@ -166,7 +166,9 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
           <dl className="m-0 grid gap-1 text-[14.5px]">
             {(r.abbreviations ?? []).map((a) => (
               <div key={a.surface}>
-                <dt className="inline font-semibold">{a.surface}</dt>: <dd className="inline">{a.meaning[lang] ?? a.meaning.en}</dd>
+                {/* a dt/dd group holds only dt and dd (axe definition-list): the colon sits inside the dt, no loose text */}
+                <dt className="inline font-semibold">{a.surface}:</dt>
+                <dd className="ml-1 inline">{a.meaning[lang] ?? a.meaning.en}</dd>
               </div>
             ))}
           </dl>
