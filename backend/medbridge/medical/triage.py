@@ -179,6 +179,7 @@ def _cmp(op: str, v: float, t: float) -> bool:
 
 def _labs(ex: Extraction) -> list[Trigger]:
     out: list[Trigger] = []
+    later: list[Trigger] = []
     lab_rules = rules()["lab"]
     for m in ex.measurements:
         tid = m.get("test_id")
@@ -208,7 +209,15 @@ def _labs(ex: Extraction) -> list[Trigger]:
                         measurement=m,
                     )
                 )
-        if m["value"] is None or m["status"] not in ("low", "high"):
+        if m["value"] is None:
+            # round 5: a value held back as possibly misread (asked about) whose printed number is outside the
+            # printed range keeps the urgency that number would have given, so asking never lowers urgency
+            # (held-out 7: reading more rows of a page with one printed flag made unflagged highs "asked")
+            pt = _possible_lab(m, tid, lab_rules)
+            if pt is not None:
+                later.append(pt)
+            continue
+        if m["status"] not in ("low", "high"):
             continue
         r = next((r for r in lab_rules if r["test"] == tid and r["dir"] == m["status"]), None)
         if r:
@@ -238,6 +247,7 @@ def _labs(ex: Extraction) -> list[Trigger]:
         for mr in rules()["measure_rules"]:
             if re.search(mr["name"], m["name"].strip().lower()) and norm_unit(m["unit"]) == norm_unit(mr["unit"]) and _cmp(mr["op"], mv, mr["value"]):
                 out.append(Trigger("measure", mr["red_flag"], m["name"], mr["specialty"], mr["urgency"], mr["seriousness"], "general_physician", mr["red_flag"], measurement=m))
+    out += later
     for q in ex.qualitative:
         if not q["abnormal"]:
             continue
@@ -258,6 +268,21 @@ def _labs(ex: Extraction) -> list[Trigger]:
                 )
             )
     return out
+
+
+def _possible_lab(m: dict, tid: str, lab_rules: list[dict]) -> Trigger | None:
+    """A trigger for a value asked about only because the report flags other rows but not this one (the number is
+    printed cleanly, ``_candidate``) and that number is outside its printed range:
+    the lab rule's urgency and seriousness, worded as a request to check the paper (never as a finding)."""
+    c, lo, hi = m.get("_candidate"), m.get("range_low"), m.get("range_high")
+    if c is None or "not flagged by the report" not in (m.get("unclear_reason") or ""):
+        return None  # only a cleanly printed number held back for a missing flag; a misread number is not trusted
+    d = "low" if lo is not None and c < lo else "high" if hi is not None and c > hi else None
+    r = next((r for r in lab_rules if r["test"] == tid and r["dir"] == d), None) if d else None
+    if r is None:
+        return None
+    plain = f"{m['name']} could not be read clearly and may be outside its printed range. Check it on the paper report."
+    return Trigger("possible_critical", f"possible_{tid}_{d}", m["name"], r["specialty"], r["urgency"], r["seriousness"], "general_physician", None, plain, measurement=m)
 
 
 def _referral(ex: Extraction) -> list[Trigger]:

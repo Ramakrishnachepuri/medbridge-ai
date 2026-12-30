@@ -53,6 +53,11 @@ async function signIn(page: Page, path: string, email: string) {
 
 async function expectScreen(page: Page, w: Watch, where: string) {
   await expect(page.locator(".animate-spin"), `${where}: still busy`).toHaveCount(0, { timeout: 30_000 });
+  // a summary still on its way is a section marked aria-busy holding a "Loading" row button (ds SummaryRow,
+  // pa-next-loading); the screen is settled only once none is left, so the crawl never lists that placeholder
+  // as a button to press (saas-acc-units CI #423: the patient Home label list took "Loading." while the next
+  // visit row was reading; FLAKE-crawl-81.md)
+  await expect(page.getByTestId("shell-main").locator('section[aria-busy="true"]'), `${where}: still loading`).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByTestId("ws-header"), `${where}: header`).toBeVisible();
   const main = page.getByTestId("shell-main");
   await expect(main, `${where}: main area`).toBeVisible();
@@ -111,7 +116,14 @@ for (const W of WORKSPACES) {
         pressed.add(label);
         await openTab(page, id);
         const b = clickables(page).filter({ hasText: label }).first();
-        if (!(await b.isVisible().catch(() => false)) || (await b.isDisabled().catch(() => true))) continue;
+        // one look at the screen as it is now: a button that went away since the labels were read is skipped.
+        // locator.isDisabled waits for its element with no limit, so a button gone between isVisible and
+        // isDisabled held the test until the test timeout (CI #423). clickables() keeps visible elements only;
+        // disabled reads as Playwright's isDisabled does (native :disabled or inside aria-disabled="true").
+        const usable = await clickables(page)
+          .filter({ hasText: label })
+          .evaluateAll((els) => els.length > 0 && !els[0].matches(":disabled") && !els[0].closest('[aria-disabled="true"]'));
+        if (!usable) continue;
         await b.click({ timeout: 10_000 });
         await page.waitForTimeout(250);
         await expectScreen(page, w, `${W.ws} ${id} "${label}"`);

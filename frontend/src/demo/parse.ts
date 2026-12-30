@@ -6,9 +6,16 @@ import { t } from "./i18n";
 
 type LabTest = { id: string; name: string; aliases: string[]; units: string[]; plausible: [number, number]; source: string; about: Record<string, string> };
 
+// Telugu and Devanagari letters stay part of a name, as in backend reports/catalog.py (round 5); joiners are
+// dropped and chandrabindu is read as anusvara.
+const nameChar = (ch: string): boolean => {
+  const c = ch.codePointAt(0) ?? 0;
+  return /[a-z0-9()+\- ]/.test(ch) || (c >= 0x900 && c <= 0x963) || (c >= 0x970 && c <= 0x97f) || (c >= 0xc00 && c <= 0xc65) || (c >= 0xc70 && c <= 0xc7f);
+};
+
 export function normName(s: string): string {
-  s = s.toLowerCase().replaceAll("haem", "hem").replaceAll("µ", "u");
-  s = s.replace(/[^a-z0-9()+\- ]+/g, " ");
+  s = s.toLowerCase().replaceAll("haem", "hem").replaceAll("µ", "u").replaceAll("\u200c", "").replaceAll("\u200d", "").replaceAll("\u0901", "\u0902");
+  s = [...s].map((ch) => (nameChar(ch) ? ch : " ")).join("");
   return s.replace(/\s+/g, " ").trim();
 }
 
@@ -18,7 +25,7 @@ export function normUnit(u: string): string {
 
 const CATALOG: Record<string, LabTest> = Object.fromEntries(catalogData.tests.map((x) => [x.id, { ...x, aliases: x.aliases.map(normName) }]));
 const ALIAS: Map<string, string> = new Map();
-for (const test of Object.values(CATALOG)) for (const a of test.aliases) if (!ALIAS.has(a)) ALIAS.set(a, test.id);
+for (const test of Object.values(CATALOG)) for (const a of test.aliases) if (a && !ALIAS.has(a)) ALIAS.set(a, test.id);
 
 export const catalog = () => CATALOG;
 /** Names offered in the test-name list: each test's own name, then other common names and spellings
