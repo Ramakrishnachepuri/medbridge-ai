@@ -11,6 +11,11 @@ import { CODE, mockApi, PERSONAS, TOTP } from "./mockApi";
 import { openTab } from "./nav";
 
 const PID = "20000000-0000-0000-0000-000000000001";
+// A box height as layout sees it: Firefox lays out in 1/60 px units but getBoundingClientRect returns float coordinates,
+// so a 44 px button lower on the page can read 43.99997 (CI #492). Snapping to the 1/60 px grid removes only that float
+// noise (under 1/120 px); a box one layout unit short of 44 px (Firefox 1/60, Chromium/WebKit 1/64) still fails.
+const layoutPx = (h: number) => Math.round(h * 60) / 60;
+
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 PERSONAS["platform.admin@example.test"] = {
   name: "Platform admin (synthetic)",
@@ -55,10 +60,6 @@ const fresh = (on = true): State => ({
   mfa: 0,
 });
 
-/** A measured height on the layout grid. Firefox hands boundingBox a value with single-precision error (CI #476:
- * a 44 px button measured 43.999969482421875, that is 44 - 2^-15); rounding to 1/60 px (Firefox's layout unit) removes
- * only that error, so a box one layout unit short of 44 px in any engine (1/60 or 1/64 px) still fails. */
-const layoutPx = (n: number) => Math.round(n * 60) / 60;
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
 const pathOf = (req: Request) => new URL(req.url()).pathname.replace(/^.*\/api\/v2/, "");
 
