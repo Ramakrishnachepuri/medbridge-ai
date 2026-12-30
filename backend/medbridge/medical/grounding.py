@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from itertools import combinations
 
 from ..reports.catalog import match_test, norm_unit, unit_known, unit_known_primary
-from ..reports.parse import compute_flag, parse_range
+from ..reports.parse import compute_flag, fold_text, normalise_text, parse_range
 
 # Units the checker recognises after a number, longest first so "mL/min/1.73m2" wins over "mL".
 _UNITS = [
@@ -149,7 +149,7 @@ class NumberToken:
 
 def extract_numbers(text: str) -> list[NumberToken]:
     """Numbers and dates in a text, with the unit written right after a number (if any)."""
-    text = text.replace("\u00a0", " ")
+    text = fold_text(text.replace("\u00a0", " "))  # round 5: native digits, dot leaders
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
     out: list[NumberToken] = []
     taken: list[tuple[int, int]] = []
@@ -355,7 +355,7 @@ def check_measurement(m: dict, pages: list[str]) -> list[MeasurementIssue]:
     line = m.get("source_line")
     value_text = m.get("value_text") or f"{value:g}"
     if line:
-        if _ws(line) not in _ws(page):
+        if _ws(line) not in _ws(page) and _ws(line) not in _ws(normalise_text(page)):
             issues.append(MeasurementIssue(name, "line_not_found", f"source line not on page {page_no}"))
             line = None
     if line is None:
