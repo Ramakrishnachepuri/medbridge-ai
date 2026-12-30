@@ -75,7 +75,7 @@ def test_table_is_forced_rls_the_api_role_only_reads_and_writes_go_through_defin
 def test_owner_gets_a_card_with_codes_only_stored_audited_and_idempotent(wd, owner):
     asha = Session(wd, "asha")
     opt = asha.get("/api/v2/patient/which-doctor/options", params={"language": "te"}).json()
-    assert opt["enabled"] and len(opt["checklist"]["items"]) == 13 and opt["review_status"] == "awaiting clinician review" and opt["translation_note"]
+    assert opt["enabled"] and len(opt["checklist"]["items"]) == 21 and opt["review_status"] == "awaiting clinician review" and opt["translation_note"]
     body = {"text": f"Lower back pain for 2 months {CANARY}", "language": "en", **NONE}
     r = ask(asha, P["asha"], body)
     assert r.status_code == 200, r.text

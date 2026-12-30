@@ -84,7 +84,7 @@ def test_a_ticked_sign_alone_is_an_emergency_and_the_floor_holds():
 
 def test_the_warning_signs_question_comes_before_any_suggestion_or_navigation():
     calm = play(["I have an itchy red rash on my arm", "yes"])
-    assert calm[1]["step"] == "warning_signs" and calm[1]["question"]["multi"] and len(calm[1]["question"]["choices"]) == 14
+    assert calm[1]["step"] == "warning_signs" and calm[1]["question"]["multi"] and len(calm[1]["question"]["choices"]) == 22  # 21 checklist items (acc lexicon) + none
     med = play(["should I take my tablet twice a day", "yes"])
     assert med[1]["step"] == "warning_signs" and med[1]["navigate"] is None
     te = play(["నేను చాలా నిద్ర మాత్రలు మింగాను", "అవును", tap("warning_signs", "poison")], "te")

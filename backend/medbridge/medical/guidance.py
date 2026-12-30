@@ -54,7 +54,34 @@ _NEG_CUE = re.compile(
     r"(?:\s+\S+){0,3}\s*$",
     re.I,
 )
-_NEG_NATIVE_AFTER = re.compile(r"^\s*(?:\S+\s+){0,1}(?:లేదు|లేవు|లేదండి|नहीं|नही|nahi|nahin)\b", re.I)
+_NEG_NATIVE_AFTER_V1 = re.compile(r"^\s*(?:\S+\s+){0,1}(?:లేదు|లేవు|లేదండి|नहीं|नही|nahi|nahin)\b", re.I)
+
+
+@lru_cache
+def _neg_rx() -> tuple[re.Pattern, re.Pattern, re.Pattern] | None:
+    n = lexicon().get("negation")
+    if not n:
+        return None
+    return re.compile(n["native_after"], re.I), re.compile(n["native_inverting_middle"], re.I), re.compile(n["native_before"], re.I)
+
+
+def _native_negated(before: str, after: str, matched: str = "") -> bool:
+    """TE/HI/romanised negation of a phrase in its own clause. The v1 check used \\b after Telugu and Devanagari
+    words, which never matches after a vowel sign, so "ఛాతీ నొప్పి లేదు" and "सीने में दर्द नहीं है" stayed red flags
+    (over-triage). A stop or reduce verb before the negation word ("రక్తం ఆగడం లేదు", "खून बंद नहीं हो रहा")
+    keeps the finding positive."""
+    rx = _neg_rx()
+    if rx is None:
+        return bool(_NEG_NATIVE_AFTER_V1.match(after))
+    after_rx, inverting, before_rx = rx
+    m = _NEG_NATIVE_AFTER_V1.match(after) or after_rx.match(after)
+    # the stop/reduce/control word can sit at the end of the matched phrase itself ("शुगर कंट्रोल" + "नहीं")
+    tail = " ".join(matched.split()[-1:])
+    if m and not inverting.search(tail + " " + after[: m.end()]):
+        return True
+    return bool(before_rx.search(before))
+
+
 _CLAUSE = re.compile(r"[.;:!?\n]+|,|\bbut\b|\band\b|\bwith\b|\bhowever\b|\balso\b|\bplus\b|\bor\b|\bలేదా\b|\bమరియు\b|\bऔर\b|\bलेकिन\b|\bपर\b", re.I)
 _INVISIBLE = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff]")
 _AGE_TEXT = re.compile(r"\b(\d{1,3})[- ](year|month|week)s?[- ]old\b", re.I)
@@ -73,9 +100,35 @@ SAFETY_TO_RF = {
 }
 
 
+LEXICON_PATH = KB_PATH.parent / "redflag_lexicon.json"
+
+
+@lru_cache
+def lexicon() -> dict:
+    """Accuracy-track coverage (red-flag and symptom synonyms EN/TE/HI, new red flags, checklist items, negation)."""
+    return json.loads(LEXICON_PATH.read_text(encoding="utf-8")) if LEXICON_PATH.exists() else {}
+
+
 @lru_cache
 def kb() -> dict:
-    return json.loads(KB_PATH.read_text(encoding="utf-8"))
+    """The reviewed KB with the lexicon merged in. The lexicon only ADDS patterns, red flags and checklist items;
+    nothing in the KB is removed or changed, so no rule can match less than before (urgency never lower)."""
+    base = json.loads(KB_PATH.read_text(encoding="utf-8"))
+    lx = lexicon()
+    if not lx:
+        return base
+    for rf in base["red_flags"]:
+        rf["any"] = list(rf["any"]) + list(lx.get("red_flag_extra", {}).get(rf["id"], []))
+    have = {rf["id"] for rf in base["red_flags"]}
+    base["red_flags"] += [dict(rf) for rf in lx.get("red_flags_new", []) if rf["id"] not in have]
+    for r in base["rules"]:
+        r["any"] = list(r["any"]) + list(lx.get("rule_extra", {}).get(r["id"], []))
+    ids = {c["id"] for c in base["checklist"]}
+    extra = [c for c in lx.get("checklist_new", []) if c["id"] not in ids]
+    preg = [c for c in base["checklist"] if c["id"] == "pregnancy"]
+    base["checklist"] = [c for c in base["checklist"] if c["id"] != "pregnancy"] + extra + preg
+    base["version"] = f"{base['version']}+{lx['version']}"
+    return base
 
 
 def kb_version() -> str:
@@ -142,7 +195,7 @@ def _positive_in(clause: str, rx: re.Pattern) -> bool:
     for m in rx.finditer(clause):
         if _NEG_CUE.search(clause[: m.start()]):
             continue
-        if _NEG_NATIVE_AFTER.match(clause[m.end() :]):
+        if _native_negated(clause[: m.start()], clause[m.end() :], m.group(0)):
             continue
         return True
     return False
@@ -168,8 +221,35 @@ def _masked(text: str) -> str:
         if m:
             rest = c[m.end() :].split()
             c = (c[: m.start()] + " " + " ".join(rest[4:])).strip()
+        c = _mask_native(c)
         out.append(c)
     return ". ".join(out)
+
+
+def _mask_native(clause: str) -> str:
+    """Remove red-flag phrases that are negated in TE/HI/romanised form ("ఛాతీ నొప్పి లేదు", "सीने में दर्द नहीं है")
+    together with their negation word, so the shared safety.check (no negation of its own) does not re-raise them.
+    A phrase that is not negated, or that follows a stop or reduce verb, is kept (the safe direction)."""
+    if _neg_rx() is None:
+        return clause
+    after_rx = _neg_rx()[0]
+    spans: list[tuple[int, int]] = []
+    for rf in kb()["red_flags"]:
+        for p in rf["any"]:
+            for m in re.finditer(p, clause, re.I):
+                after = clause[m.end() :]
+                if _native_negated(clause[: m.start()], after, m.group(0)):
+                    n = after_rx.match(after) or _NEG_NATIVE_AFTER_V1.match(after)
+                    spans.append((m.start(), m.end() + (n.end() if n else 0)))
+    if not spans:
+        return clause
+    keep, last = [], 0
+    for a, b in sorted(spans):
+        if a >= last:
+            keep.append(clause[last:a])
+        last = max(last, b)
+    keep.append(clause[last:])
+    return " ".join(" ".join(keep).split())
 
 
 def duration_days(text: str, choice: str | None) -> int | None:
