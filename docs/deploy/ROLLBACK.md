@@ -1,18 +1,18 @@
 # MedBridge rollback plan for the coordinated deployment (RC on top of 4a35085)
 
-Prepared 2026-12-29 CST. Every timing marked "rehearsed" comes from the local rehearsal in BACKWARD-COMPAT.md section 5 (PostgreSQL 16, synthetic pilot-sized data, production-shaped non-superuser owner). Production timings add Render build and start time and Neon network latency; those come from the deploys of 2026-12-24 to 2026-12-28.
+Prepared 2026-12-29 CST, updated 2026-12-30 01:45 CST with the rehearsal on RC 7e61937. Every timing marked "rehearsed" comes from the local rehearsal (REHEARSAL-RESULTS.md; PostgreSQL 16, synthetic pilot-sized data, production-shaped non-superuser owner). Production timings (expected / maximum minutes) add Render build and start time, Neon network latency and owner steps; those come from the deploys of 2026-12-24 to 2026-12-28. The Neon snapshot restore and the full dump restore cannot be measured locally; their ranges are estimates.
 
 ## 1. Rollback options at a glance
 
-| Option | What it undoes | Data written since the deploy | Who | Time (estimate) | Use when |
+| Option | What it undoes | Data written since the deploy | Who | Time (expected / maximum) | Use when |
 |---|---|---|---|---|---|
-| R1 code rollback | API and web code back to 4a35085; the schema stays at 0070 | kept | owner (Render), agent verifies | 10 to 20 min | first answer to any functional or security problem after C1 |
-| R2 web-only rollback | web back to 4a35085, API stays on the RC | kept | owner | 6 to 10 min | the problem is only in the new web build (the old web works with the new API: the API change is additive) |
-| R3 schema rollback by down scripts | migrations 0070 to 0057 removed, schema back to 0056 | kept in every pre-existing table; anything stored ONLY in the 17 new tables or the 6 new columns is dropped | owner (psql as mb_owner), written approval | 5 to 15 min after R1 (local run of all 12 down scripts: about 1 second) | only if the 0070 schema itself harms 4a35085 (not seen in the rehearsal) |
-| R4 Neon snapshot restore | database back to the A5 snapshot | LOST since the snapshot | owner (Neon console) | 20 to 40 min | data damage found soon after the deploy |
-| R5 restore from encrypted dump | database rebuilt from the A4 backup in a new database | LOST since the backup (the ledger replays deletions and revocations) | owner (restore.sh) | 1 to 2 h | Neon itself unusable or the snapshot also damaged |
+| R1 code rollback | API and web code back to 4a35085; the schema stays at 0070 | kept | owner (Render), agent verifies | 24 / 38 min (rehearsed locally: 4a35085 starts on 0070 in 1.1 s, smoke 55/55) | first answer to any functional or security problem after C1 |
+| R2 web-only rollback | web back to 4a35085, API stays on the RC | kept | owner | 19 / 31 min | the problem is only in the new web build (the old web works with the new API: the API change is additive) |
+| R3 schema rollback by down scripts | migrations 0070 to 0057 removed, schema back to 0056 | kept in every pre-existing table; anything stored ONLY in the 17 new tables or the 6 new columns is dropped | owner (psql as mb_owner), written approval | 46 / 73 min in total including R1 (R3 itself 22 / 35 after R1; local run of all 12 down scripts: 0.40 s) | only if the 0070 schema itself harms 4a35085 (not seen in the rehearsal) |
+| R4 Neon snapshot restore | database back to the A5 snapshot | LOST since the snapshot | owner (Neon console) | 20 to 40 min (estimate, not measurable locally) | data damage found soon after the deploy |
+| R5 restore from encrypted dump | database rebuilt from the A4 backup in a new database | LOST since the backup (the ledger replays deletions and revocations) | owner (restore.sh) | 1 to 2 h (estimate; the decrypt and restore step itself took 0.59 s locally) | Neon itself unusable or the snapshot also damaged |
 
-Tie to recovery objectives (docs/handover/PRODUCTION-BACKUPS.md section 8, free tier, no service level): R1 and R2 lose nothing (recovery point zero) and restore service in about 10 to 20 minutes of owner work. R4 has a recovery point of "since the A5 snapshot" (the deploy window, minutes) and 30 to 60 minutes of recovery time. R5 has a recovery point of "since the A4 backup" and 1 to 2 hours of recovery time. Detection time and owner availability are not included and are unbounded today.
+Tie to recovery objectives (docs/handover/PRODUCTION-BACKUPS.md section 8, free tier, no service level): R1 and R2 lose nothing (recovery point zero) and restore service in 24 / 38 and 19 / 31 minutes. R3 keeps every pre-existing row and takes 46 / 73 minutes including R1. R4 has a recovery point of "since the A5 snapshot" (the deploy window, minutes) and 20 to 40 minutes of recovery time. R5 has a recovery point of "since the A4 backup" and 1 to 2 hours of recovery time. Detection time and owner availability are not included and are unbounded today.
 
 ## 2. Decision tree
 
@@ -34,7 +34,7 @@ Tie to recovery objectives (docs/handover/PRODUCTION-BACKUPS.md section 8, free 
 ## 3. R1 code rollback (Render)
 
 1. Owner: Render, medbridge-saas-api, Manual Deploy, "Deploy a specific commit", 4a3508594e51a2f557f3a827866e4b510c3e9bca (or Rollback on the 4a35085 entry in the service's Deploys list). Do not change the environment.
-   - Expected: Live in 3 to 8 minutes. The start command runs `python -m medbridge.saas.migrate` from 4a35085: it finds every 0001 to 0056 migration applied with matching checksums and simply ignores the newer ledger rows 0057 to 0070 (4a35085 migrate.py only refuses a CHANGED file, never an unknown applied one). Rehearsed: starts, health ok.
+   - Expected: Live in 8 minutes, at most 12. The start command runs `python -m medbridge.saas.migrate` from 4a35085: it finds every 0001 to 0056 migration applied with matching checksums and simply ignores the newer ledger rows 0057 to 0070 (4a35085 migrate.py only refuses a CHANGED file, never an unknown applied one). Rehearsed: starts, health ok.
 2. Owner: Render, medbridge-web, Manual Deploy, specific commit 4a35085, Clear build cache.
 3. Agent: `bash scripts/prod/post-production-checks.sh` from the 4a35085 checkout with the A2 EXPECT values: 140 passed, 0 failed expected.
 4. Owner: sign in once with the platform admin account.
@@ -70,11 +70,11 @@ What each down script refuses on purpose (they protect data rather than drop it 
 - 0064 to 0066: refuses while the credits ledger holds data, unless `SET LOCAL mb.p5c_down = 'discard'`.
 - With every new flag off, these tables are expected to be empty, so no refusal is expected.
 
-Data-loss implications: pre-existing tables keep every row; the down scripts drop the 17 new tables and the 6 new columns (documents.storage_backend and the library columns, access_grants.document_ids, doctors.accepts_messages, family_links.monthly_credit_limit, payments.purpose and payments.credits, patient_medications.document_id, google_oidc_states.journey) and restore the old check constraints. Rows that only the RC could create (an admin archive state, a test-data deletion record, a records-library document, a message, a credit entry) are lost. Two enum values stay in mb.consent_purpose ('records_sharing', 'messaging') because PostgreSQL cannot drop an enum value; 4a35085 never uses them; documented in 0060's down script. Rehearsal: schema after the 12 down scripts is identical to the 0056 snapshot except those two enum values (pg_dump --schema-only diff, BACKWARD-COMPAT.md section 5).
+Data-loss implications: pre-existing tables keep every row; the down scripts drop the 17 new tables and the 6 new columns (documents.storage_backend and the library columns, access_grants.document_ids, doctors.accepts_messages, family_links.monthly_credit_limit, payments.purpose and payments.credits, patient_medications.document_id, google_oidc_states.journey) and restore the old check constraints. Rows that only the RC could create (an admin archive state, a test-data deletion record, a records-library document, a message, a credit entry) are lost. Two enum values stay in mb.consent_purpose ('records_sharing', 'messaging') because PostgreSQL cannot drop an enum value; 4a35085 never uses them; documented in 0060's down script. Rehearsal: schema after the 12 down scripts is identical to the 0056 snapshot except those two enum values and the mb_backup grants made by step D1 (pg_dump --schema-only diff, docs/deploy/evidence/schema-diff.txt).
 
-Time: rehearsed locally at about 1 second for all 12 scripts; on Neon allow 5 minutes including connection and checks, plus the backup before it (10 minutes).
+Time after R1 (expected / maximum): fresh backup 10 / 15, the 12 down scripts on Neon including connection 5 / 8, verification SQL 4 / 6, public checks and owner sign-in 3 / 6; R3 itself 22 / 35, with R1 46 / 73 minutes. Rehearsed locally: 12 scripts in 0.40 s (0.02 to 0.04 s each), schema back to the 0056 snapshot except the two enum values, 4a35085 smoke 55/55 after them, and the RC re-migrates the rolled-back database (14 applied, 0.57 s).
 
-After R3: `psql "$BACKUP_URL" -f deploy/sql/verify-post-migration.sql` (expects 42 migrations at 0056 and 91 tables now) and post-production-checks.
+After R3: `psql "$BACKUP_URL" -f scripts/deploy/verify-post-migration.sql` (expects 42 migrations at 0056 and 91 tables now) and post-production-checks.
 
 ## 6. R4 Neon snapshot restore
 
@@ -101,4 +101,12 @@ No environment variable changes in the deploy, so nothing to undo by default. If
 
 ## 9. Time budget inside the window
 
-R1 fits inside the 30 minutes of slack in the 14:00 to 16:00 CST window. R3, R4 and R5 are outside-the-window work and end the deploy for the day.
+R1 (maximum 38 minutes) fits when it starts by the 15:20 CST decision point. R2 (maximum 31 minutes) fits likewise. R3, R4 and R5 are outside-the-window work and end the deploy for the day.
+
+| Rollback | Expected | Maximum | Basis |
+|---|---|---|---|
+| R1 code (API 8 / 12, web 8 / 14, public checks 6 / 8, owner sign-in 2 / 4) | 24 min | 38 min | Render deploys of 2026-12-24 to 2026-12-28; local 4a35085 start on 0070 1.1 s |
+| R2 web only (web 8 / 14, public checks 6 / 10, owner page check 5 / 7) | 19 min | 31 min | same |
+| R3 down scripts after R1 | 46 min | 73 min | R1 plus 22 / 35; local scripts 0.40 s |
+| R4 Neon snapshot restore | 20 min | 40 min | estimate, not measurable locally |
+| R5 full dump restore | 1 h | 2 h | estimate from the monthly drill design; local decrypt and restore 0.59 s |

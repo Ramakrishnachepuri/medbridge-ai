@@ -1,0 +1,30 @@
+pg-start 1.5 s PG16 up on 56730, mb_owner + medbridge created
+old-migrate 1.0 s 4a35085 migrations 0001-0056 + synthetic seed as mb_owner: 48 migrations/0001_core_schema.sql seed/0006_platform_brand_name.sql EXIT 0 
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+snapshot 0.1 s template copy medbridge_snap (EXIT 0)
+backup 0.3 s pg_dump+encrypt 855808 bytes (EXIT 0)
+rc-migrate 0.4 s RC migrate on medbridge EXIT 0, applied 0
+api-rc 3.3 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+api-old 1.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+down 0.4 s down chain done
+api-old 1.0 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+rc-migrate 0.6 s RC migrate on medbridge EXIT 0, applied 14
+restore 0.6 s decrypt + pg_restore EXIT 0
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+rc-migrate 0.6 s RC migrate on medbridge_restored EXIT 0, applied 14
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+rc-migrate 0.5 s RC migrate on medbridge_fail EXIT 0, applied 7
+api-rc 2.1 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+api-rc 2.1 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+api-stop 2.0 s stopped
+api-rc 5.2 s /workspace/work/mb-int start, health: {"status":"ok","env":"test","database":"ok"}
+api-stop 2.0 s stopped
+pg-stop 0.2 s PG stopped, /tmp/dep-rh removed (keys, dumps)

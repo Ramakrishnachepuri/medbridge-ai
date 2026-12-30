@@ -29,7 +29,8 @@ T $PY miglocks.py medbridge 2>&1 | tail -16; st post
 echo "== 3b. idempotency: the Render start command (RC migrate) on the upgraded database must apply nothing"
 T $S rc-migrate
 echo "== 3c. backup role re-run (deploy step D1) and read-only verification SQL as mb_backup (step D2)"
-T $PG/psql -X -q "postgresql://mb_owner:$(cat "$REH_WORK/ownpw")@127.0.0.1:$REH_PORT/medbridge" -v ON_ERROR_STOP=1 -f $RC_DIR/scripts/review-backup-role.sql > "$O/logs/backup-role.log" 2>&1
+# the owner password goes through PGPASSWORD so the timed command line (logged) carries no secret
+PGPASSWORD="$(cat "$REH_WORK/ownpw")" T $PG/psql -X -q "postgresql://mb_owner@127.0.0.1:$REH_PORT/medbridge" -v ON_ERROR_STOP=1 -f $RC_DIR/scripts/review-backup-role.sql > "$O/logs/backup-role.log" 2>&1
 $PG/psql -X -q $SU/medbridge -c "SET ROLE mb_backup" -f ../verify-post-migration.sql > "$O/logs/verify-post-migration.log" 2>&1; echo "verify-post-migration.sql as mb_backup EXIT $?"
 echo "== 4. backward compatibility + existing functionality on the RC (upgraded copy), reusing 4a35085 sessions"
 $S api-rc; sm http://127.0.0.1:8782 2-rc-on-0070 --reuse
@@ -62,5 +63,6 @@ echo "== 8b. refresh 403 root cause: RC API started WITHOUT SAAS_ALLOWED_ORIGINS
 NO_ALLOWED_ORIGINS=1 DB=medbridge_fail $S api-rc; $PY refprobe.py http://127.0.0.1:8782 --tokens 2>&1 | tail -8; $S api-stop
 echo "== 9. verdicts"
 $PY compare.py
+$PY integrity_csv.py
 $S api-stop > /dev/null
 echo "DONE $(date -u)"

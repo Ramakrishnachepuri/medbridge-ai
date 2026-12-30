@@ -1,6 +1,6 @@
 # MedBridge backward compatibility: RC on top of production 4a35085
 
-Prepared 2026-12-29 and 2026-12-30 CST. Sources: repository at 4a35085 (worktree /workspace/work/mb-assess), saas-int 431a522 (static scan) and RC 7e61937 (rehearsal); statement scan deploy/data/migscan.py (output data/migscan.json); local rehearsal deploy/rehearsal/ (results in section 5 and REHEARSAL-RESULTS.md).
+Prepared 2026-12-29 and 2026-12-30 CST. Sources: repository at 4a35085, saas-int 431a522 (static scan; 7e61937 has identical migrations and down scripts) and RC 7e61937 (rehearsal); statement scan scripts/deploy/migscan.py; local rehearsal scripts/deploy/rehearsal/ (results in section 5, REHEARSAL-RESULTS.md and docs/deploy/evidence/).
 
 ## 1. Verdict
 
@@ -34,7 +34,7 @@ New roles: none (grants go to the existing mb_app, mb_auth, mb_ai, mb_job, mb_de
 - No route of 4a35085 was removed or changed in its request or response shape for existing fields (the RC adds fields and routes; the old web bundle keeps working against the new API until E1 replaces it, and the new web works against the old API only in the R2 direction, which is not needed).
 - New routes are either flag-gated (404 while off) or require platform admin rights (401/403 otherwise).
 - auth/options gains fields (open pilot window, Turnstile, feature booleans); existing fields unchanged.
-- CORS methods unchanged in 431a522 (GET, POST, PUT, DELETE). The PATCH routes the RC adds are behind off flags. D6 (PATCH in CORS) is an open item for the final RC (POST-DEPLOY.md section 2).
+- CORS methods unchanged in 431a522 and 7e61937 (GET, POST, PUT, DELETE). The PATCH routes the RC adds are behind off flags. D6 (PATCH in CORS, saas-qa) is an open item for the final RC (POST-DEPLOY.md section 3, row X3).
 - No dependency change (requirements-saas.txt, package.json, package-lock.json identical), so no runtime library behaviour change.
 
 ## 4. Sessions, cookies and accounts

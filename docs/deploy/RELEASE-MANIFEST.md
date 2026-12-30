@@ -1,20 +1,24 @@
 # MedBridge release manifest: coordinated deployment of the integrated release candidate
 
-Prepared 2026-12-30 CST. Status: DRAFT. The final RC SHA is a placeholder until integration closes; every value marked PLACEHOLDER is filled, and this file re-checked, before the owner is asked for written approval.
+Prepared 2026-12-30 01:45 CST. Status: DRAFT. The RC SHA below is a PLACEHOLDER until integration publishes int/RC-CANDIDATE.md (not present at 2026-12-30 01:45 CST). When it appears, its SHA replaces the candidate here, sections 1 to 3 are re-checked against it, and only then is the owner asked for written approval AP-1.
 
 ## 1. Commits
 
 | Item | Value |
 |---|---|
-| Final RC commit | PLACEHOLDER. Current candidate: saas-int head 431a5229c30b3ec2a878e3d83057faa4556ea96d (committed 2026-12-29 21:10 CST, "saas-int integration fix after round 5 merges"; origin saas-int = 431a522 at 2026-12-29 23:30 CST) |
-| CI on the final RC | PLACEHOLDER: 3 green runs, 28/28 jobs each. For 431a522: #426 52672458075 cancelled (runner lost, not counted), #429 52678948802 dispatched 22:26 CST (run 1 of 3), per int/INTEGRATION-LOG.md |
-| Not yet in the RC (integration still open) | saas-qa 09ee6f0 (QA defects D1 to D9 incl. D6 CORS PATCH), saas-acc-units 09f8921, saas-acc-r5 87ed94e, saas-acc-r6 (per-sex range and random glucose safety fixes, uncommitted at 22:21 CST). Each merge changes the RC SHA; any merge that adds a migration requires re-running deploy/rehearsal/run-all.sh |
+| Final RC commit | PLACEHOLDER. Current candidate: saas-int head 7e6193735814712d5cd5a67e17579b87297a95bf ("saas-int merge M9: saas-acc-r5 final 87ed94e"; origin saas-int = 7e61937 at 2026-12-30 01:15 CST) |
+| CI on the candidate (integration's runs on saas-int) | #437 run 52690742818 success 28/28 (11,416 passed, 0 failed, flaky or skipped); #439 run 52696871178 success 28/28; #443 run 52700858690 queued at 01:11 CST (run 3 of 3). Source: int/INTEGRATION-LOG.md and the GitHub Actions API |
+| What 7e61937 adds on 431a522 (the earlier rehearsal target) | F3 46550fe (test-only crawl.spec.ts fix) and M9 merge of saas-acc-r5 87ed94e (report reading: units, garbled rows, Telugu and Hindi rows, triage and grounding). No migration, no flag, no environment change |
+| Not in the candidate | saas-qa (QA defects D1 to D9, including D6 CORS PATCH; QA not closed), saas-acc-r6 (per-sex ranges, random glucose safety), saas-triage-r7, saas-rc-cleanup (docs and env reference), saas-sec. Each merge changes the RC SHA; a merge that adds or changes a migration or a down script requires re-running scripts/deploy/rehearsal/run-all.sh |
+| Deployment package branch | saas-rc-deploy (this documentation and scripts/deploy on top of 7e61937; documentation and scripts only, no product code). Its own CI runs are listed in its closing note; the deploy itself uses the RC SHA, not this branch, unless integration merges it into the RC |
 | Production now | saas-production 4a3508594e51a2f557f3a827866e4b510c3e9bca |
-| Ancestry | 4a35085 is an ancestor of 431a522 (264 commits): fast-forward possible |
-| Rollback target | 4a35085 (code; runs on the 0070 schema); earlier b7e06a5 |
+| Ancestry | 4a35085 is an ancestor of 7e61937 (279 commits): fast-forward possible |
+| Rollback target | 4a35085 (code; runs on the 0070 schema, rehearsed); earlier b7e06a5 |
 | Untouched branches | main b4cb2da, saas-review 1a35c3e |
 
 ## 2. Migrations 0057 to 0070 (sha256 of the file text, as recorded by medbridge.saas.migrate)
+
+Identical in 431a522 and 7e61937 (re-computed on 7e61937 at 2026-12-30 01:20 CST; docs/deploy/evidence/migrations-sha256.txt).
 
 | # | File | Bytes | sha256 |
 |---|---|---|---|
@@ -33,52 +37,76 @@ Prepared 2026-12-30 CST. Status: DRAFT. The final RC SHA is a placeholder until 
 | 0069 | 0069_p5v_voice_summary.sql | 5049 | c4f63abf6d05835bd69cff22ed83002199a8786bb57db3618a4653aa932ad7f3 |
 | 0070 | 0070_gaps_owner_lock_deletion_jobs.sql | 22396 | 3ff467fa71f56e693ba824f09d43aaf0a96814a2c9f6b371036a7ee0c0ba9d70 |
 
-Down scripts and their sha256: data/down-sha256.txt (12 files in db/rollback and db/down; 0064 to 0066 share one). Migrations 0001 to 0056 unchanged against 4a35085 (git diff --name-status shows only additions under db/).
+Down scripts and their sha256: docs/deploy/evidence/down-sha256.txt (12 files in db/rollback and db/down; 0064 to 0066 share one), identical in 431a522 and 7e61937. Migrations 0001 to 0056 unchanged against 4a35085 (`git diff --name-status 4a35085 7e61937 -- db` shows only additions).
 
-After the RC SHA is final: `cd <RC checkout> && sha256sum db/migrations/00{57..70}_*.sql` must match this table, or the table is regenerated and the rehearsal rerun.
+Check on the final RC: `cd <RC checkout> && sha256sum db/migrations/00{57..70}_*.sql` must match this table, or the table is regenerated and the rehearsal rerun.
 
-## 3. Files changed against 4a35085 (431a522)
+## 3. Files changed against 4a35085 (7e61937)
 
-449 files, 79,655 insertions, 569 deletions (data/diff-stat-4a35085-431a522.txt has the full list).
+456 files, 80,534 insertions, 619 deletions (docs/deploy/evidence/diff-stat-4a35085-7e61937.txt has the full list).
 
 | Area | Files | Insertions | Deletions |
 |---|---|---|---|
-| backend/medbridge (product code) | 84 | 18,441 | 107 |
-| frontend/src (product code) | 152 | 14,245 | 357 |
+| backend/medbridge (product code) | 86 | 18,720 | 123 |
+| frontend/src (product code; frontend/src/app identical to 2559d13) | 153 | 14,255 | 360 |
 | db (14 migrations, 12 down scripts) | 26 | 4,697 | 0 |
 | scripts | 28 | 2,727 | 0 |
 | docs | 11 | 825 | 0 |
-| data (reference data: medicines, units, lexicons) | 19 | 19,376 | 0 |
-| backend/tests_saas, backend/tests | 83 | 12,771 | 30 |
-| frontend/e2e-saas | 35 | 6,184 | 64 |
-| .github (CI: security-scan job, 28 jobs; review-jobs.yml for the review stack) | 5 | 252 | 5 |
+| data (reference data: medicines, units, lexicons, catalog) | 20 | 19,416 | 30 |
+| backend/tests_saas, backend/tests | 87 | 13,347 | 31 |
+| frontend/e2e-saas, frontend/e2e-review | 38 | 6,226 | 70 |
+| .github (CI: security-scan job, 28 jobs; review-jobs.yml for the review stack; dependabot.yml; reviewed audit lists) | 5 | 252 | 5 |
+| root (.gitleaks.toml, render.production.yaml) | 2 | 69 | 0 |
 
 ## 4. Dependency changes
 
-None. requirements-saas.txt, backend/requirements-hosted*.txt, frontend/package.json and frontend/package-lock.json are identical between 4a35085 and 431a522. The Render build commands are unchanged (`pip install -r requirements-saas.txt && python -m medbridge.hosted.build_index --fetch-model`; `npm ci && npm run build:demo`).
+None. requirements-saas.txt, backend/requirements-hosted*.txt, frontend/package.json and frontend/package-lock.json are identical between 4a35085 and 7e61937. The Render build commands are unchanged (`pip install -r requirements-saas.txt && python -m medbridge.hosted.build_index --fetch-model`; `npm ci && npm run build:demo`).
 
-## 5. Configuration
+## 5. Configuration and feature visibility
 
 No required environment change (DEPLOY-PLAN.md section 2). render.production.yaml adds 14 pinned-off flag entries; they matter only for a Blueprint Sync, which stays forbidden.
 
-## 6. Owner approvals required (written, in chat)
+Visible after the deploy without any flag (tell pilot users if wanted, DEPLOY-PLAN.md section 5):
 
-| # | Approval | When |
-|---|---|---|
-| AP-1 | The final RC SHA and the window (date, 14:00 to 16:00 CST recommended) | before Phase A |
-| AP-2 | Fast-forward of saas-production to the RC (part of AP-1) | before B1 |
-| AP-3 | Git tags (D-4) | before B2, optional |
-| AP-4 | Close sign-ups during the window (D-1) | before A3, only if wanted |
-| AP-5 | Arm the protected platform admin lock (D-2) | before F4 |
-| AP-6 | SAAS_PROTECTED_ADMIN_IDS on the API (D-3) | later, optional |
-| AP-7 | Any rollback beyond code (R3, R4, R5) and any force push of saas-production | only if needed |
-| AP-8 | Restore drill with the RC migrations on a copy of the real backup (D-6) | before AP-1, recommended |
+- Platform Admin lists, search, account views and the in-app registration switch (0057).
+- Platform Admin lifecycle: suspend, reactivate, archive and activity (0058).
+- The new ten-module patient Home and large text (P5.3).
+- Report reading improvements (M9), UX copy changes, log redaction and the prompt-injection guard (P5.S), the Google application journey (GAPS).
 
-## 7. External approvals and limitations
+Behind flags that stay off (routes answer 404): records library, Message a Doctor and its email, credits, real payments, referrals, Which Doctor, voice assistant, medicine reads, connected history, admin and account deletion, job scheduler, OpenAI adapter, hybrid triage.
+
+Condition before any messaging or records flag is turned on: the saas-qa D6 fix (CORS allows PATCH, which those screens use) must be in the deployed code. 7e61937 does not contain it; prod-readonly-smoke.sh checks this (EXPECT_PATCH=no now, yes after D6).
+
+## 6. Owner approvals and decisions (written, in chat)
+
+| # | Approval or decision | Recommendation | When |
+|---|---|---|---|
+| AP-1 | The final RC SHA and the window: a weekday, 14:00 to 16:00 CST (first realistic date Monday 2027-01-04, before the pilot end 2027-01-26 12:00 CST) | approve once G1 to G4 hold on the final SHA | before Phase A |
+| AP-2 | Fast-forward of saas-production to the RC (part of AP-1) | yes | before B1 |
+| D-1 | Close sign-ups during the window | no (migrations are additive and take seconds) | before A3 |
+| D-2 | Arm the protected platform admin lock (F4) | yes, on another day after the sign-off, to keep the window's slack; afterwards admin password and authenticator changes only by recover-platform-admin | after sign-off |
+| D-3 | SAAS_PROTECTED_ADMIN_IDS on the API (user ids only) | optional, later, separate restart after F4 | after F4 |
+| D-4 | Git tags saas-prod-<YYYYMMDD>-<rc7> and saas-prod-prev-4a35085 | yes | before B2 |
+| D-6 | Restore drill of a real backup plus the RC migrations on a throwaway copy (owner steps below) | recommended, before AP-1 | before the window |
+| AP-7 | Any rollback beyond code (R3, R4, R5) and any force push of saas-production | only if needed | on demand |
+
+D-6 owner steps (BACKUP-RECOVERY.md section 4; about 45 minutes; $0; nothing touches production):
+
+1. Create a throwaway target: PostgreSQL 16 on the owner's computer, or a new free Neon project medbridge-drill, prepared with scripts/prod/neon-owner.sql.
+2. From a checkout of 4a35085: `bash scripts/prod/restore.sh <newest .dump.enc> <newest .ledger.enc>` with the DRILL mb_owner URL (read -rs). Expected `restore OK: ... row counts identical to the backup ..., restore gate open`.
+3. `psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -f scripts/prod/rls-check.sql`, expected `rls-check: all PASS`.
+4. From a checkout of the RC: `SAAS_ENV=prod python -m medbridge.saas.migrate` with the drill owner URL and SSL_CERT_FILE exported. Expected 14 `applied` lines, 0057 to 0070.
+5. `psql "$DRILL_OWNER_URL" -v ON_ERROR_STOP=1 -f scripts/review-backup-role.sql`, then `psql "$DRILL_BACKUP_URL" -X -f scripts/deploy/verify-post-migration.sql`: 56 migrations, 108 tables, existing counts equal the backup's .counts.
+6. Paste only the counts and the result lines in chat (no data, no URL). Delete the drill project or database.
+
+## 7. External approvals, owner DNS items and limitations
 
 - No new external account, key, paid plan or provider is used; $0 additional spend.
 - Google OAuth app stays in Testing mode with the owner's test users; unchanged.
+- Owner DNS items raised by the security workstream (separate from this deploy, Namecheap, $0; the security branch saas-sec had not published its final report when this was written, so confirm the exact values against it):
+  - DMARC: a TXT record for the Resend sending domain (`_dmarc.mail.rsprsai.com`), starting with `v=DMARC1; p=none; rua=mailto:<an address the owner reads>`, tightened to quarantine after a few weeks of clean reports (docs/handover/EMAIL-RESEND-SETUP.md describes the same step).
+  - CAA: rsprsai.com had no CAA record on 2026-12-21. If one is added, it must allow the certificate authorities Render uses (letsencrypt.org and pki.goog), otherwise certificate renewal for medbridge.rsprsai.com fails.
 - Clinical and regulatory sign-offs (33 requirements), pharmacist review (medicine reads), clinician review (Which Doctor, Voice), counsel opinion (India DPDP, Telemedicine Guidelines) remain activation gates for the features that stay off; this release activates none of them.
 - OpenAI adapter shipped disabled; Gemini removed (a GEMINI_API_KEY on the API refuses start-up).
 - Render Free: no cron, no pre-deploy command, cold starts; Neon Free: 100 CU-hours a month, 6-hour instant restore window, limited snapshots.
-- The local rehearsal used synthetic data in SAAS_ENV=test; real-data evidence needs AP-8.
+- The local rehearsal used synthetic data in SAAS_ENV=test; real-data evidence needs D-6.
