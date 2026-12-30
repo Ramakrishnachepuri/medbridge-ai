@@ -16,7 +16,7 @@ import re
 from pydantic import ValidationError
 
 from ..models import Flag, LabValue, RefRange, ReportMeta
-from .catalog import match_test
+from .catalog import NATIVE_LETTERS, match_test
 from .units import signed_quantity, standard_unit
 
 NUM = r"\d+(?:\.\d+)?"
@@ -24,7 +24,7 @@ NUM = r"\d+(?:\.\d+)?"
 SNUM = r"(?:(?<![\w.])-)?\d+(?:\.\d+)?"
 
 _LINE = re.compile(
-    rf"""^(?P<name>[A-Za-z0-9(](?:[^:]|:(?=[A-Za-z]))*?)\s*:?\s+
+    rf"""^(?P<name>[A-Za-z0-9({NATIVE_LETTERS}](?:[^:]|:(?=[A-Za-z]))*?)\s*:?\s+
         (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s]*))?\s*
@@ -49,7 +49,7 @@ _UNIT_IN_NAME = re.compile(r"(?:x?10\^\d+/\S+|\b(?:m?g|[uµμ]g|pg|ng|mmol|[uµ�
 # P5.1: range-first layout, e.g. "Haemoglobin (Hb) [13.0 - 17.0] g/dL: 14.7 H". The bracketed range comes
 # before the unit and the value; without this rule the range's upper bound was read as the result.
 _RANGE_FIRST = re.compile(
-    rf"""^(?P<name>[A-Za-z0-9(][^\[:]*?)\s*\[(?P<range>[^\]]*\d[^\]]*)\]\s*
+    rf"""^(?P<name>[A-Za-z0-9({NATIVE_LETTERS}][^\[:]*?)\s*\[(?P<range>[^\]]*\d[^\]]*)\]\s*
         (?P<unit>(?:x?10\^\d+/\S+)|(?:[A-Za-z%µμ/][^\s:]*))?\s*:\s*
         (?P<cmp>[<>])?\s?(?P<value>-?{NUM})(?![\d/.,A-Za-z])\s*
         (?P<pflag>\b(?:H|L|HIGH|LOW|High|Low)\b|\*)?\s*(?P<rest>.*)$""",
@@ -86,12 +86,33 @@ _FREQ = re.compile(
 )
 
 
+def name_letters(name: str) -> int:
+    """Letters in a test name: Latin, Telugu or Devanagari (round 5; a regional-language name is a name)."""
+    return len(re.findall(f"[A-Za-z{NATIVE_LETTERS}]", name or ""))
+
+
 def medicine_line(line: str) -> bool:
     """True when ``line`` is a prescription or medicine line (see above), which is never read as a lab result."""
     return bool(_MED_FORM.match(line) or _DOSING.search(line) or (_DOSE.search(line) and _FREQ.search(line)))
 
 
+# Round 5. Telugu and Devanagari digits are the same digits (౧౨.౫ = 12.5); a dot leader between a test name and its
+# value ("Blood Urea ........ 48", "Hemoglobin...10.2", "MCV . . . . 98") is layout, not part of the value; a flag word
+# printed after the value in Telugu or Hindi (ఎక్కువ / అధికం, तक्कువ; अधिक / उच्च, कम / निम्न) is the H or L flag.
+_NATIVE_DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९", "0123456789" * 2)
+_LEADER = re.compile(r"(?<=\S)[ \t]*(?:\.[ \t]?){3,}:?[ \t]*(?=[<>]?[ \t]?-?\d)")
+_HIGH_WORD = re.compile(r"(?<=\d)([ \t]+)(?:ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा)(?=[ \t|]|$)", re.M)
+_LOW_WORD = re.compile(r"(?<=\d)([ \t]+)(?:తక్కువ|కనిష్ఠం|कम|निम्न)(?=[ \t|]|$)", re.M)
+
+
+def fold_text(text: str) -> str:
+    """Native digits to ASCII and dot leaders to a space (also used by grounding, so source and answers agree)."""
+    return _LEADER.sub(" ", text.translate(_NATIVE_DIGITS))
+
+
 def normalise_text(text: str) -> str:
+    text = fold_text(text)
+    text = _LOW_WORD.sub(r"\1L", _HIGH_WORD.sub(r"\1H", text))
     text = text.replace("–", "-").replace("—", "-").replace("−", "-").replace("\u00a0", " ")
     text = text.replace("≤", "<=").replace("≥", ">=")
     # thousands separators like 7,800 -> 7800 (never touch decimals)
@@ -218,7 +239,7 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     glued = line[m.end("value") : m.end("value") + 1] == "-"
     if test is None and (ref is None or glued or not re.match(rf"^[(\[]?\s*(?:[<>]=?|{'-?' if signed else ''}\d|less|more|up|below|above|greater)", rest, re.I)):
         return None
-    if test is None and len(re.findall(r"[A-Za-z]", name)) < 2:
+    if test is None and name_letters(name) < 2:
         return None
     unit = clean_unit(unit_raw)
     if unit.lower() in ("to", "-"):
@@ -249,7 +270,7 @@ def _range_first(m: re.Match, line: str, page: int) -> LabValue | None:
     name = m.group("name").strip(" .:-")
     test = match_test(name)
     ref = parse_range(m.group("range"), signed=signed_quantity(name))
-    if ref is None or (test is None and len(re.findall(r"[A-Za-z]", name)) < 2):
+    if ref is None or (test is None and name_letters(name) < 2):
         return None
     unit = clean_unit(m.group("unit") or "")
     pflag = m.group("pflag")

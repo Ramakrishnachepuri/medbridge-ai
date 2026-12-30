@@ -35,7 +35,11 @@ _POW10 = re.compile(r"^x?10\^(?:3|6|9|12)$")
 # Quantities that can be negative (scores against a reference and differences). A concentration, count, size or
 # medicine dose cannot, so only these names may carry a negative value or a negative range bound; a dash before a
 # number anywhere else is a separator (a dosing pattern 1-0-1, a phone number, a date), never a sign.
-SIGNED_NAMES = re.compile(r"\b(?:[tz][\s-]?scores?|base (?:excess|deficit)|sds|sd score|standard deviation score)\b", re.I)
+SIGNED_NAMES = re.compile(
+    r"\b(?:[tz][\s-]?scores?|base (?:excess|deficit)|sds|sd score|standard deviation score)\b"
+    r"|^\s*(?:a|s|c)?be\s*(?:\(\s*(?:b|ecf|vt)\s*\)|ecf|b)?\s*$",  # blood gas base excess printed as BE, BE(B), BE(ecf), ABE, SBE
+    re.I,
+)
 
 
 def signed_quantity(name: str | None) -> bool:
@@ -56,9 +60,17 @@ def _atom_ok(a: str, denominator: bool) -> bool:
     return False
 
 
+# A D-dimer unit names the reference material after the unit: FEU (fibrinogen equivalent units) or DDU (D-dimer
+# units), printed as a second word ("ug/mL FEU", "ng/mL DDU"). The two are not interchangeable, so the word is kept.
+_QUALIFIER = re.compile(r"^(?P<u>.+?)(?:feu|ddu)$")
+
+
 def standard_unit(unit: str) -> bool:
     """True when ``unit`` is a standard clinical unit (see module doc). Spaces and case are ignored."""
     u = norm_unit(unit or "").replace("μ", "u")
+    q = _QUALIFIER.match(u)
+    if q and "/" in q.group("u"):
+        u = q.group("u")
     if not u or len(u) > 24:
         return False
     if u in _WHOLE:

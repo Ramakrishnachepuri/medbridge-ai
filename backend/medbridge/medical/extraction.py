@@ -30,7 +30,7 @@ from functools import lru_cache
 
 from ..config import DATA_DIR
 from ..reports.catalog import _alias_index, catalog, match_test, norm_name, norm_unit, unit_known, unit_known_primary
-from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, medicine_line, normalise_text, parse_line, parse_range
+from ..reports.parse import _LINE, _PLACEHOLDER, _RANGE_FIRST, clean_unit, compute_flag, medicine_line, name_letters, normalise_text, parse_line, parse_range
 from ..reports.units import SIGNED_NAMES, standard_unit
 
 RULES_PATH = DATA_DIR / "medical" / "report_rules.json"
@@ -351,7 +351,7 @@ def _unclear_row(line: str, page: int) -> dict | None:
     ph = _PLACEHOLDER.search(line)
     cut = [line[: ph.start()]] if ph else re.split(r"\s*[|:\t]\s*|\s{2,}|\s(?=[\[~]|[<>]?\d|[OolISB]\d*[.,]\d)", line, maxsplit=1)
     name = re.sub(r"\s*\[[^\]]*\].*$", "", cut[0]).strip(" .:-|")
-    if not name or len(re.findall(r"[A-Za-z]", name)) < 2:
+    if not name or name_letters(name) < 2:
         return None
     test = match_test(name)
     tid = _rule_test_id(name, test.id if test else None)
