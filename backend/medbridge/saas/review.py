@@ -292,9 +292,8 @@ def router(provider, s: SaasSettings) -> APIRouter:
                     (hash_password(body.password), uid, row["password_hash"]),
                 )  # replayed code raced another request
             sid = provider.authenticate(tokens["access_token"]).session_id
-            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
             provider._audit(cur, "review.login", uid, details={"factors": ["password", "totp"]})
-            out = provider._issue(cur, sid, uid, "aal2")
+            out = provider._elevate(cur, sid, uid)
         # The aal1 refresh token _new_session created is never handed out (its raw value is dropped).
         return cookies.token_response(s, out)  # S7: refresh token only in the httpOnly cookie
 

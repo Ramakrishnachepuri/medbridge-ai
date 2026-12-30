@@ -596,9 +596,8 @@ def router(provider, s: SaasSettings) -> APIRouter:
                     (hash_password(body.password), uid, row["password_hash"]),
                 )
             sid = provider.authenticate(tokens["access_token"]).session_id
-            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (sid,))
             provider._audit(cur, "verification.login", uid, details={"factors": ["password", "totp"], "read_only": True})
-            out = provider._issue(cur, sid, uid, "aal2")
+            out = provider._elevate(cur, sid, uid)
         return cookies.token_response(s, out)
 
     return r

@@ -1923,9 +1923,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             )
             kid = str(cur.fetchone()["id"])
             # a passkey with user verification is a strong factor: this session now counts as two-step
-            cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (p.session_id,))
             P._audit(cur, "passkey.add", p.user_id, details={"passkey": kid})
-            out = P._issue(cur, p.session_id, p.user_id, "aal2")
+            out = P._elevate(cur, p.session_id, p.user_id)  # aal2; the session's aal1 refresh tokens are retired
         notify(p.user_id, "passkey_added")
         return cookies.token_response(S, {**out, "passkey_id": kid}, 201)
 

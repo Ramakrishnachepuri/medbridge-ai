@@ -301,6 +301,16 @@ class LocalDevAuthProvider:
             "mfa": self._mfa_state(cur, user_id) if aal == "aal1" else "done",
         }
 
+    def _elevate(self, cur, session_id: str, user_id: str) -> dict:
+        """The session has just proven a second factor: it becomes aal2 and gets a new refresh token. Every refresh
+        token issued before (at aal1) is retired first (marked used, as a rotation would), so a refresh cookie
+        captured before the second factor can never mint an aal2 session; presenting it afterwards counts as reuse
+        and ends the session (OWASP ASVS 4.0.3 3.2.1 / 3.3.x: a new session token on any change of privilege).
+        Security assessment live test, 2026-12-30."""
+        cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (session_id,))
+        cur.execute("UPDATE mb_auth.refresh_tokens SET used_at = now() WHERE session_id = %s AND used_at IS NULL", (session_id,))
+        return self._issue(cur, session_id, user_id, "aal2")
+
     def _new_session(self, user_id: str, device_label: str, ip: str, method: str | None = None) -> dict:
         with tx("mb_auth") as cur:
             cur.execute(
@@ -416,9 +426,8 @@ class LocalDevAuthProvider:
                     (step, secretbox.seal(self.s, secret, p.user_id), p.user_id),
                 )
                 cur.execute("UPDATE mb.users SET mfa_enrolled = true WHERE id = %s", (p.user_id,))
-                cur.execute("UPDATE mb_auth.sessions SET aal = 'aal2', mfa_at = now() WHERE id = %s", (p.session_id,))
                 self._audit(cur, "mfa.verify", p.user_id)
-                return self._issue(cur, p.session_id, p.user_id, "aal2")
+                return self._elevate(cur, p.session_id, p.user_id)
         raise AuthError("mfa_invalid", 400, "That code is not right.")
 
     # -- confirm it is you again, before an irreversible action (M9 WP-D) --
