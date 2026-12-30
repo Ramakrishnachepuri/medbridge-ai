@@ -252,6 +252,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -298,6 +300,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -542,6 +546,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -594,6 +600,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -643,6 +651,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -1214,6 +1224,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
@@ -1305,6 +1317,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
@@ -1542,6 +1556,8 @@ jobs:
     defaults:
       run:
         working-directory: frontend
+        # same shell as the jobs on the runner (a container job defaults to sh, which has no pipefail)
+        shell: bash -e {0}
     steps:
       - uses: actions/checkout@v4
       - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
