@@ -156,7 +156,8 @@ test.describe("P5.C credits, against the HTTP client", () => {
     const state = fresh(false);
     await creditsApi(page, state);
     await signInPatient(page);
-    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(6);
+    // saas-int: the P5.3 module registry (P5.C was written against the six-tile Home): the four always modules in the owner's order
+    await expect.poll(() => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((x) => x.getAttribute("data-testid")))).toEqual(["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]);
     await expect(page.getByTestId("pa-tile-credits")).toHaveCount(0);
     await signInPlatformAdmin(page);
     await openTab(page, "flags");
@@ -169,7 +170,8 @@ test.describe("P5.C credits, against the HTTP client", () => {
     const state = fresh();
     await creditsApi(page, state);
     await signInPatient(page);
-    await expect(page.getByTestId("pa-tiles").getByRole("button")).toHaveCount(7);
+    // saas-int: the P5.3 module registry: the four always modules, then My Credits and Subscription in its owner place (last)
+    await expect.poll(() => page.getByTestId("pa-tiles").getByRole("button").evaluateAll((bs) => bs.map((x) => x.getAttribute("data-testid")))).toEqual(["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book", "pa-tile-credits"]);
     await page.getByTestId("pa-tile-credits").click();
     await expect(page.getByTestId("cr-screen")).toBeVisible();
     await expect(page.getByTestId("cr-balance-value")).toHaveText("48 credits");
