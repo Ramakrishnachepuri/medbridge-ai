@@ -138,7 +138,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     logging.getLogger("medbridge").addFilter(RedactingFilter())
     _install_log_redaction()  # P5.S row 10.22: every record, any logger or handler, redacted at creation
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
-    local_docs = s.env in ("dev", "test", "local")
+    local_docs = s.env in ("dev", "test")  # "local" removed in RC: SaasSettings (frozen) refuses any env outside ENVIRONMENTS
     # M9 revoke (0024): a database restored from a backup is sealed until scripts/review-replay.sh has
     # replayed every deletion and revocation since that backup. Open is final for this process (a new
     # database means a new deploy); sealed or unknown is checked again on the next request.
