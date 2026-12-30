@@ -240,6 +240,9 @@ services:
       # P5.V Voice Health Assistant (same rules, awaiting clinician review; no audio stored): pinned off on production.
       - key: SAAS_FLAG_VOICE_ASSISTANT
         value: "off"
+      # wire-ux 8.6 next-step line under each workspace tab (words only; Telugu and Hindi await native review): pinned off.
+      - key: SAAS_FLAG_NEXT_STEPS
+        value: "off"
       # OpenAI model adapter (owner, 2026-12-29): ready but disabled, synthetic data only. Pinned off here; activation
       # needs the owner's approval, signed data terms, SAAS_OPENAI_API_KEY in the host secret store and a budget
       # (docs/handover/AI-OPENAI.md). A key without this flag refuses start-up in production.

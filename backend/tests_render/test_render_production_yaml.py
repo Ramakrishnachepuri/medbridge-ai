@@ -62,6 +62,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_WHICH_DOCTOR": "off",
     # P5.V (owner approval 2026-12-28 s7): Voice Health Assistant, same rules awaiting clinician review, pinned off
     "SAAS_FLAG_VOICE_ASSISTANT": "off",
+    # wire-ux 8.6: next-step line under each workspace tab (TE/HI await native review), pinned off
+    "SAAS_FLAG_NEXT_STEPS": "off",
     # P5.L (owner rule): My Health Records library, pinned off
     "SAAS_FLAG_RECORDS_LIBRARY": "off",
     # Message a Doctor (owner rule): messaging and its email copy, pinned off
