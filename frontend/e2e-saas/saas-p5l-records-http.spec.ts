@@ -225,6 +225,51 @@ test.describe("P5.L My Health Records library, against the HTTP client", () => {
     expect(up.meta.title).toBe("Discharge summary (synthetic)");
   });
 
+  test("wire-ux 1.5: pages reorder with Move up and Move down from the keyboard, focus and a spoken status follow the page, dragging on a mouse, and the PDF keeps the new order", async ({ page }) => {
+    const state = fresh();
+    await openLibrary(page, state);
+    await page.getByTestId("rec-pages").click();
+    await page.getByTestId("rec-page-input").setInputFiles([1001, 1002, 1003].map((w, i) => ({ name: `page${i + 1}.jpg`, mimeType: "image/jpeg", buffer: jpeg(w, 1500) })));
+    const rows = page.getByTestId("rec-page");
+    await expect(rows).toHaveCount(3);
+    const order = () => rows.evaluateAll((els) => els.map((e) => e.getAttribute("data-page-id")));
+    await expect(page.getByTestId("rec-pages-reorder-hint")).toBeVisible();
+    await expect(page.getByTestId("rec-page-up").nth(0)).toBeDisabled();
+    await expect(page.getByTestId("rec-page-down").nth(2)).toBeDisabled();
+    await expect(page.getByTestId("rec-page-up").nth(2)).toHaveAccessibleName("Move page 3 up");
+    await expect(page.getByTestId("rec-page-down").nth(0)).toHaveAccessibleName("Move page 1 down");
+    // keyboard only: page 3 up, twice; the focus stays on that page (its other button once it is first)
+    await page.getByTestId("rec-page-up").nth(2).focus();
+    await page.keyboard.press("Enter");
+    expect(await order()).toEqual(["1", "3", "2"]);
+    await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 2 of 3.");
+    await expect(page.getByTestId("rec-page-up").nth(1)).toBeFocused();
+    await page.keyboard.press("Space");
+    expect(await order()).toEqual(["3", "1", "2"]);
+    await expect(page.getByTestId("rec-pages-moved")).toHaveText("Page moved. It is now page 1 of 3.");
+    await expect(page.getByTestId("rec-page-down").nth(0)).toBeFocused();
+    await expect(page.getByTestId("rec-pages-moved")).toHaveAttribute("aria-live", "polite");
+    // dragging is offered only with a fine pointer (a mouse); touch screens keep the buttons
+    const fine = await page.evaluate(() => matchMedia("(pointer: fine)").matches);
+    if (fine) {
+      await expect(rows.nth(0)).toHaveAttribute("draggable", "true");
+      await rows.nth(0).dragTo(rows.nth(2));
+      expect(await order()).toEqual(["1", "2", "3"]);
+      await page.getByTestId("rec-page-up").nth(2).click();
+      await page.getByTestId("rec-page-up").nth(1).click();
+    } else {
+      await expect(rows.nth(0)).not.toHaveAttribute("draggable", "true");
+      await page.getByTestId("rec-page-down").nth(0).click();
+      expect(await order()).toEqual(["1", "3", "2"]);
+      await page.getByTestId("rec-page-up").nth(1).click();
+    }
+    expect(await order()).toEqual(["3", "1", "2"]);
+    await page.getByTestId("rec-pages-save").click();
+    await expect(page.getByTestId("rec-outcome")).toHaveAttribute("data-kind", "added");
+    const pdf = state.uploads.at(-1)!.body.toString("latin1");
+    expect([...pdf.matchAll(/\/Width (\d+)/g)].map((m) => m[1])).toEqual(["1003", "1001", "1002"]);
+  });
+
   test("timeline by month, and sharing a file with a verified doctor", async ({ page }) => {
     const state = fresh();
     state.docs.push({ id: "60000000-0000-0000-0000-000000000009", title: "CBC (synthetic)", mime: "application/pdf", body: PDF, doc_date: "2026-12-02", uploaded_at: "2026-12-20T10:00:00Z", deleted_at: null, folder_key: "medical_reports" });

@@ -4,13 +4,14 @@
 // delete for good by the owner), the timeline by month, and sharing chosen files with a verified doctor (owner only,
 // consent, at most 30 days, "Confirm it is you"). Every rule is the server's (records.py, 0060); this screen offers
 // only what the viewer may do (RecCan) and says why the rest is not offered.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button, Checkbox, Chip, EmptyState, LoadingState, Note, Row, Rows, SectionHeader, Segmented, Sheet, Tag, TextField } from "../ds";
 import type { Lang } from "../shell/i18n";
 import type { DirectoryDoctor } from "../patient/types";
 import type { FolderKey, ListQuery, RecDoc, RecFolder, RecordsApi, RecShare, RecStorage, RecTimelineItem, UploadMeta } from "./api";
 import { byMonth, fileKind, jpegsToPdf, MAX_PAGES, monthText, newKey, type RecCan, sizeText, uploadOutcome } from "./logic";
 import { folderName, rt } from "./text";
+import { canDrag, movePage } from "./pageOrder";
 
 type View = "library" | "timeline" | "bin" | "shares";
 type Sort = NonNullable<ListQuery["sort"]>;
@@ -680,10 +681,34 @@ function ShareSheet({ api, pid, ids, lang, directory, onClose, onDone }: { api: 
 }
 
 function PagesSheet({ lang, maxBytes, onClose, onSave }: { lang: Lang; maxBytes: number; onClose: () => void; onSave: (pdf: Uint8Array, title: string) => void }) {
-  const [list, setList] = useState<{ name: string; bytes: Uint8Array }[]>([]);
+  const [list, setList] = useState<{ id: number; name: string; bytes: Uint8Array }[]>([]);
   const [title, setTitle] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  // wire-ux (1.5): reorder. Each page keeps its own id, so its row and buttons follow it when it moves; after a move
+  // with a button the focus stays on that page's button (or its other one at the end of the list) and a polite live
+  // region says where the page is now. Dragging is offered with a fine pointer only (canDrag).
+  const nextId = useRef(1);
+  const [moved, setMoved] = useState("");
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [refocus, setRefocus] = useState<{ id: number; dir: "up" | "down" } | null>(null);
+  const drag = useMemo(() => canDrag(), []);
+  const rows = useRef(new Map<number, HTMLLIElement>());
+  useEffect(() => {
+    if (!refocus) return;
+    const li = rows.current.get(refocus.id);
+    const want = li?.querySelector<HTMLButtonElement>(`[data-move="${refocus.dir}"]:not([disabled])`) ?? li?.querySelector<HTMLButtonElement>("[data-move]:not([disabled])");
+    want?.focus();
+    setRefocus(null);
+  }, [refocus, list]);
+  const move = (from: number, to: number, dir?: "up" | "down") => {
+    const next = movePage(list, from, to);
+    const at = next.findIndex((p) => p.id === list[from]?.id);
+    if (at === from || at < 0) return;
+    setList(next);
+    setMoved(rt(lang, "pageMoved", { n: at + 1, total: next.length }));
+    if (dir) setRefocus({ id: list[from].id, dir });
+  };
   const add = async (files: FileList | null) => {
     setErr(null);
     const next = [...list];
@@ -697,7 +722,7 @@ function PagesSheet({ lang, maxBytes, onClose, onSave }: { lang: Lang; maxBytes:
         setErr(rt(lang, "pagesJpegOnly"));
         continue;
       }
-      next.push({ name: f.name, bytes: b });
+      next.push({ id: nextId.current++, name: f.name, bytes: b });
     }
     setList(next);
   };
@@ -719,15 +744,34 @@ function PagesSheet({ lang, maxBytes, onClose, onSave }: { lang: Lang; maxBytes:
         <p className="m-0 text-[15px]">{rt(lang, "pagesHint")}</p>
         <TextField label={rt(lang, "fTitle")} value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} lang={lang} optional testId="rec-pages-title" />
         {list.length ? (
-          <ol className="m-0 grid list-none gap-1.5 p-0" data-testid="rec-pages-list">
-            {list.map((_, i) => (
-              <li key={i} className="flex items-center justify-between gap-2" data-testid="rec-page">
-                <span>{rt(lang, "pageN", { n: i + 1 })}</span>
-                <Button small kind="ghost" icon="x" onClick={() => setList(list.filter((_, j) => j !== i))} testId="rec-page-remove">{rt(lang, "removePage", { n: i + 1 })}</Button>
-              </li>
-            ))}
-          </ol>
+          <>
+            {list.length > 1 ? <p className="m-0 text-[14px] text-[#5f6166]" id="rec-pages-reorder-hint" data-testid="rec-pages-reorder-hint">{rt(lang, "reorderHint")}</p> : null}
+            <ol className="m-0 grid list-none gap-1.5 p-0" aria-describedby={list.length > 1 ? "rec-pages-reorder-hint" : undefined} data-testid="rec-pages-list">
+              {list.map((p, i) => (
+                <li
+                  key={p.id}
+                  ref={(el) => void (el ? rows.current.set(p.id, el) : rows.current.delete(p.id))}
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-[10px] px-2 py-1 ${dragFrom === i ? "bg-[#f8edf0]" : ""}`}
+                  data-testid="rec-page"
+                  data-page-id={p.id}
+                  draggable={drag && list.length > 1 ? true : undefined}
+                  onDragStart={drag ? (e) => (setDragFrom(i), e.dataTransfer.setData("text/plain", String(i)), (e.dataTransfer.effectAllowed = "move")) : undefined}
+                  onDragOver={drag ? (e) => (e.preventDefault(), (e.dataTransfer.dropEffect = "move")) : undefined}
+                  onDrop={drag ? (e) => (e.preventDefault(), dragFrom !== null && move(dragFrom, i), setDragFrom(null)) : undefined}
+                  onDragEnd={drag ? () => setDragFrom(null) : undefined}
+                >
+                  <span className="min-w-0 break-words">{rt(lang, "pageN", { n: i + 1 })}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    <Button small kind="ghost" icon="chevu" disabled={i === 0} onClick={() => move(i, i - 1, "up")} aria-label={rt(lang, "movePageUp", { n: i + 1 })} data-move="up" testId="rec-page-up" />
+                    <Button small kind="ghost" icon="chevd" disabled={i === list.length - 1} onClick={() => move(i, i + 1, "down")} aria-label={rt(lang, "movePageDown", { n: i + 1 })} data-move="down" testId="rec-page-down" />
+                    <Button small kind="ghost" icon="x" onClick={() => setList(list.filter((x) => x.id !== p.id))} testId="rec-page-remove">{rt(lang, "removePage", { n: i + 1 })}</Button>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </>
         ) : null}
+        <p className="sr-only" role="status" aria-live="polite" data-testid="rec-pages-moved">{moved}</p>
         {err ? <Note alert icon="alert" testId="rec-pages-error">{err}</Note> : null}
         <input ref={input} type="file" accept="image/jpeg" capture="environment" multiple className="hidden" onChange={(e) => (void add(e.currentTarget.files), (e.currentTarget.value = ""))} data-testid="rec-page-input" />
         <div className="flex flex-wrap gap-2.5">

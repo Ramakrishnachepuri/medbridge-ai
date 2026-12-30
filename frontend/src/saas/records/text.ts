@@ -87,6 +87,11 @@ export const REC = Object.freeze({
   removePage: ["Remove page {n}", "పేజీ {n} తీసివేయండి", "पन्ना {n} हटाएँ"],
   makePdf: ["Save {n} pages as one PDF", "{n} పేజీలను ఒకే PDFగా సేవ్ చేయండి", "{n} पन्ने एक PDF में सेव करें"],
   pagesJpegOnly: ["Each page must be a JPG photo.", "ప్రతి పేజీ JPG ఫోటో అయి ఉండాలి.", "हर पन्ना JPG फ़ोटो होना चाहिए।"],
+  // wire-ux (1.5): reorder pages with Move up and Move down (keyboard and screen readers) or by dragging (pointer)
+  movePageUp: ["Move page {n} up", "పేజీ {n}ని పైకి జరపండి", "पन्ना {n} ऊपर ले जाएँ"],
+  movePageDown: ["Move page {n} down", "పేజీ {n}ని కిందికి జరపండి", "पन्ना {n} नीचे ले जाएँ"],
+  pageMoved: ["Page moved. It is now page {n} of {total}.", "పేజీ జరిగింది. ఇప్పుడు ఇది {total}లో {n}వ పేజీ.", "पन्ना खिसक गया। अब यह {total} में से पन्ना {n} है।"],
+  reorderHint: ["To change the order, use Move up and Move down. With a mouse you can also drag a page.", "క్రమం మార్చడానికి పైకి, కిందికి బటన్‌లను వాడండి. మౌస్‌తో పేజీని లాగి కూడా మార్చవచ్చు.", "क्रम बदलने के लिए ऊपर और नीचे वाले बटन इस्तेमाल करें। माउस से पन्ने को खींचकर भी बदल सकते हैं।"],
   pagesMax: ["Up to {n} pages in one PDF.", "ఒక PDFలో {n} పేజీల వరకు.", "एक PDF में {n} पन्ने तक।"],
   full: ["The storage for this person is full. Please remove a file you no longer need first.", "ఈ వ్యక్తి నిల్వ నిండిపోయింది. ముందుగా అవసరం లేని ఫైల్‌ను తీసివేయండి.", "इस व्यक्ति की जगह भर गई है। पहले कोई ऐसी फ़ाइल हटाएँ जिसकी ज़रूरत नहीं।"],
   paused: ["New uploads are paused for a while. Your saved records can still be opened.", "కొత్తగా జోడించడం కొంతసేపు ఆపాం. సేవ్ చేసిన రికార్డులు తెరవవచ్చు.", "नई फ़ाइलें जोड़ना कुछ देर के लिए रुका है। सेव रिकॉर्ड खुल सकते हैं।"],

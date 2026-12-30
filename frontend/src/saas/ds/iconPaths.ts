@@ -16,6 +16,7 @@ export const DS_ICONS = {
   chevr: [["path", {"d": "m9 6 6 6-6 6"}]],
   chevl: [["path", {"d": "m15 6-6 6 6 6"}]],
   chevd: [["path", {"d": "m6 9 6 6 6-6"}]],
+  chevu: [["path", {"d": "m6 15 6-6 6 6"}]],
   plus: [["path", {"d": "M12 5v14M5 12h14"}]],
   camera: [["path", {"d": "M4 8h3l2-3h6l2 3h3v11H4z"}], ["circle", {"cx": "12", "cy": "13", "r": "3.5"}]],
   file: [["path", {"d": "M6 3h8l4 4v14H6z"}], ["path", {"d": "M14 3v4h4M9 12h6M9 16h6"}]],
