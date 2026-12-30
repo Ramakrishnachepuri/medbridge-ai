@@ -1095,6 +1095,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     records.register(app, records.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity))
 
+    # ---------------- wire-docs: document intelligence on stored records (flags off by default, pinned off) ----------------
+    from . import doc_intel
+
+    doc_intel.register(app, doc_intel.Helpers(s=s, flags=flags, context=context, audit=audit))
+
     # ---------------- Message a Doctor (flag, off by default; migration 0062) ----------------
     from . import messaging
 
