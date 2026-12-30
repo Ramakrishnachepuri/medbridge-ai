@@ -101,8 +101,8 @@ def medicine_line(line: str) -> bool:
 # printed after the value in Telugu or Hindi (ఎక్కువ / అధికం, तक्कువ; अधिक / उच्च, कम / निम्न) is the H or L flag.
 _NATIVE_DIGITS = str.maketrans("౦౧౨౩౪౫౬౭౮౯०१२३४५६७८९", "0123456789" * 2)
 _LEADER = re.compile(r"(?<=\S)[ \t]*(?:\.[ \t]?){3,}:?[ \t]*(?=[<>]?[ \t]?-?\d)")
-_HIGH_WORD = re.compile(r"(?<=\d)([ \t]+)(?:ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा)(?=[ \t|]|$)", re.M)
-_LOW_WORD = re.compile(r"(?<=\d)([ \t]+)(?:తక్కువ|కనిష్ఠం|कम|निम्न)(?=[ \t|]|$)", re.M)
+_HIGH_WORD = re.compile(r"(?<=\d)([ \t]+)(?:ఎక్కువ|అధికం|అధిక|उच्च|अधिक|ज़्यादा|ज्यादा|↑)(?=[ \t|]|$)", re.M)
+_LOW_WORD = re.compile(r"(?<=\d)([ \t]+)(?:తక్కువ|కనిష్ఠం|कम|निम्न|↓)(?=[ \t|]|$)", re.M)
 
 
 def fold_text(text: str) -> str:
@@ -110,8 +110,12 @@ def fold_text(text: str) -> str:
     return _LEADER.sub(" ", text.translate(_NATIVE_DIGITS))
 
 
+# "Vitamin B 12 191 pg/mL" (also Telugu బి 12, Hindi बी 12): the 12 is part of the name, never the value.
+_B_12 = re.compile(r"(?<![\w\u0900-\u097f\u0c00-\u0c7f])(B|బి|बी)[ -]12(?![\d.])")
+
+
 def normalise_text(text: str) -> str:
-    text = fold_text(text)
+    text = _B_12.sub(r"\g<1>12", fold_text(text))
     text = _LOW_WORD.sub(r"\1L", _HIGH_WORD.sub(r"\1H", text))
     text = text.replace("–", "-").replace("—", "-").replace("−", "-").replace("\u00a0", " ")
     text = text.replace("≤", "<=").replace("≥", ">=")
