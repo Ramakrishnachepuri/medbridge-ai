@@ -22,6 +22,9 @@ from .test_review_env import SITE, rclient  # noqa: F401  (fixture: review-mode 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "frontend" / "src" / "saas"
 CLIENTS = sorted(p for p in SRC.rglob("*.ts") if not p.name.endswith(".test.ts") and ("fetch(" in p.read_text() or p.name == "http.ts"))
+# UAT QA D6: the (method, path) calls are read from every client module, not only the ones that call fetch()
+# themselves; messaging/api.ts and records/api.ts send PATCH through a shared transport and were never scanned.
+CALLERS = sorted(p for p in SRC.rglob("*.ts") if not p.name.endswith(".test.ts"))
 HEADER_RES = [
     re.compile(r'"([A-Z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+)"\s*:'),  # { "X-MB-Tenant": t }
     re.compile(r"\bh\.([A-Z][A-Za-z0-9]+)\s*="),  # h.Authorization = ...
@@ -43,6 +46,8 @@ def _scan() -> tuple[set[str], set[tuple[str, str]]]:
         s = p.read_text()
         for rx in HEADER_RES:
             headers.update(rx.findall(s))
+    for p in CALLERS:
+        s = p.read_text()
         for m, path in CALL_RE.findall(s):
             calls.add((m, _clean(path)))
         for path in TEXT_RE.findall(s):
@@ -57,6 +62,8 @@ def test_scan_finds_the_clients_and_known_headers():
     assert {"Authorization", "Content-Type", "X-MB-Tenant", "X-MB-CSRF", "Idempotency-Key"} <= headers, headers
     assert ("POST", "/patient/x/appointments") in calls and ("POST", "/patient/appointments/x/rebook") in calls
     assert ("POST", "/patient/appointments/x/cancel") in calls
+    # UAT QA D6: the PATCH calls sent through shared transports are seen too
+    assert ("PATCH", "/doctor/messaging-settings") in calls and ("PATCH", "/documents/x") in calls, sorted(c for c in calls if c[0] == "PATCH")
     families = {c[1].split("/")[1] for c in calls}
     assert {"auth", "me", "patient", "patients", "admin", "directory", "workspaces", "consents"} <= families, families
 

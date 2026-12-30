@@ -314,7 +314,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             CORSMiddleware,
             allow_origins=list(s.allowed_origins),
             allow_credentials=True,
-            allow_methods=["GET", "POST", "PUT", "DELETE"],
+            # UAT QA D6: PATCH was missing, so a cross-origin browser refused every PATCH at the preflight
+            # (doctor messaging settings, record folder rename, document edit: "We couldn't reach MedBridge").
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
             # Every header the web app sends. M9: Idempotency-Key (book, rebook, refund) was missing, so a
             # cross-origin browser refused those POSTs at the preflight ("Failed to fetch"). The list is
             # checked against the frontend sources by tests_saas/test_m9_cors_frontend.py.
