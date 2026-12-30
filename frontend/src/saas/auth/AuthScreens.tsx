@@ -282,6 +282,9 @@ export function AuthFlow(p: AuthFlowProps) {
   const t = (k: AuthKey, v?: Record<string, string>) => at(lang, k, v);
   const inFlight = useRef(false);
   const leaving = useRef(false);
+  // GAPS (a), P3-5: after Google's redirect the page has no ?join= any more; the server answers back the application
+  // the sign-in started from (one of two fixed values), so the workspace opens it as after the email sign-in
+  const applyBack = useRef<JoinIntent | undefined>(undefined);
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const run = async (f: () => Promise<void>, fallback: AuthKey = "failed") => {
     if (inFlight.current || leaving.current) return;
@@ -383,6 +386,7 @@ export function AuthFlow(p: AuthFlowProps) {
     else if (sentInfo) setInfo(t(sentInfo));
   };
   const result = async (r: SignInResult) => {
+    if (r.apply) applyBack.current = r.apply; // GAPS (a): kept for the rest of this sign-in (second step, link)
     if (r.kind === "session") return session(r.tokens);
     if (r.kind === "second_step") {
       const m = r.step.methods.includes("totp") ? "totp" : r.step.methods.includes("email_code") ? "email_code" : "totp";
@@ -428,7 +432,7 @@ export function AuthFlow(p: AuthFlowProps) {
   // P3 (assessment section 6 item 3): signed in from a doctor or clinic journey (a new applicant, or an account that
   // already has a role): the workspace page that opens next opens that application (shell/applyIntent.ts).
   const signedIn = async () => {
-    await p.onSignedIn(joinIntent);
+    await p.onSignedIn(joinIntent ?? applyBack.current);
   };
   // Back from Google's page (redirect flow): take the code out of the address at once, then finish on the server.
   const returned = useRef(false);

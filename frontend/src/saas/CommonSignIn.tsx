@@ -15,7 +15,7 @@ import { Notice } from "./ui/kit";
 import { joinPage, pageJoinIntent } from "./auth/join";
 import { applyHash } from "./shell/applyIntent";
 import { HttpClient } from "./http";
-import { DEST_TITLE, type Dest, destinationsFor, hrefFor } from "./signinRoutes";
+import { DEST_TITLE, type Dest, destinationsFor, hrefFor, pageForApply } from "./signinRoutes";
 import { rememberLang, storedLang } from "./shell/prefs";
 import { destLabel, SIGNIN_LANGS, type SignInKey, type SignInLang, signInErrorText, signInProblems, st } from "./signinText";
 import type { Me } from "./types";
@@ -98,6 +98,10 @@ export default function CommonSignIn({ go }: { go?: (href: string) => void } = {
       if (!__REVIEW_ENV__) (go ?? ((u: string) => window.location.assign(u)))(`/patient.html${applyHash(apply)}`);
       else setState({ kind: "none", me });
     }
+    // GAPS (a), P3-5: a doctor or clinic journey by a person with two or more workspaces opens the application on
+    // their first page without an admin section (no role chooser first); with admin pages only, the patient page
+    else if ((apply === "doctor" || apply === "clinic") && !__REVIEW_ENV__) (go ?? ((u: string) => window.location.assign(u)))(`${pageForApply(me)}${applyHash(apply)}`);
+    else if ((apply === "doctor" || apply === "clinic") && dests.some((d) => !d.section)) open(me, dests.find((d) => !d.section)!, apply);
     else setState({ kind: "choose", me, dests });
   };
 

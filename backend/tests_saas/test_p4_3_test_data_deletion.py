@@ -504,3 +504,5 @@ def test_0059_adds_one_table_and_its_down_script_and_re_apply_round_trip(prod_db
         assert _shape(conn) == up
         later_migrations.put_back(conn, rest)
         assert conn.execute("SELECT count(*) FROM pg_tables WHERE schemaname IN ('mb', 'mb_auth', 'mb_meta')").fetchone()[0] == head
+        # GAPS: 0070 is back (put back above with the other later migrations)
+        assert conn.execute("SELECT to_regprocedure('mb.account_deletion_policy()') IS NOT NULL").fetchone()[0]

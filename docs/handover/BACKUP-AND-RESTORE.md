@@ -27,6 +27,7 @@ This page is the overview. Each environment has a detailed, tested procedure; fo
 - **Safe restore**: refuses any target that already holds MedBridge data (exit 2), restores in one transaction, compares row counts (the audit log may grow by the replay's own entries; every other table must match).
 - **Plain text refused**: weaker `sslmode` values are refused before connecting (exit 5).
 - **Proven in CI**: job `backup-roundtrip` in `.github/workflows/ci.yml` runs the real review scripts between two TLS-only PostgreSQL 16 servers with Render-like owners. The production scripts were rehearsed end to end with `scripts/prod/rehearse-local.sh`.
+- **GAPS (0058, 0059, 0070)**: the same job checks that the owner-id lock, the deletion ledger and account deletion come back identical on the restored copy and that the lock still refuses there. Honest recovery point and recovery time on the free tier: PRODUCTION-BACKUPS.md section 8 (up to 7 days of data with weekly backups unless the damage is caught within Neon's 6-hour instant restore; about 1 to 2 hours of owner work, no on-call).
 
 ## 3. Schedule
 

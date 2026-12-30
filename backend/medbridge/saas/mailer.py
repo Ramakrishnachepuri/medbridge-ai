@@ -254,6 +254,7 @@ LOCALIZED = (
     "member_invite",
     "member_invite_existing",
     "message_new",
+    "account_deletion_notice",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -363,6 +364,31 @@ TEMPLATES["account_changed_hi"] = (
 )
 
 
+# GAPS (d), P43-20 and P42-28: the notice that a platform admin asked to delete the account (grace period, how to keep
+# it). Only the number of days: no name, no clinic, no health information, no link.
+TEMPLATES["account_deletion_notice"] = (
+    "Your MedBridge account will be deleted",
+    "A MedBridge platform admin has asked to delete your MedBridge account. Your account is paused from now on, and you cannot sign in.\n"
+    "It will be deleted after {days} days. After that, it cannot be brought back.\n"
+    "If you want to keep your account, contact MedBridge support before then and the deletion will be cancelled.\n"
+    "This email does not contain any health information.",
+)
+TEMPLATES["account_deletion_notice_te"] = (
+    "మీ MedBridge ఖాతా తొలగించబడుతుంది",
+    "MedBridge ప్లాట్‌ఫారమ్ అడ్మిన్ మీ MedBridge ఖాతాను తొలగించమని అభ్యర్థించారు. ఇప్పటి నుండి మీ ఖాతా నిలిపివేయబడింది, మీరు సైన్ ఇన్ చేయలేరు.\n"
+    "{days} రోజుల తర్వాత ఇది తొలగించబడుతుంది. ఆ తర్వాత దాన్ని తిరిగి పొందలేరు.\n"
+    "మీ ఖాతాను ఉంచుకోవాలనుకుంటే, అంతకు ముందే MedBridge సపోర్ట్‌ను సంప్రదించండి, తొలగింపు రద్దు చేయబడుతుంది.\n"
+    "ఈ ఇమెయిల్‌లో ఎలాంటి ఆరోగ్య సమాచారం లేదు.",
+)
+TEMPLATES["account_deletion_notice_hi"] = (
+    "आपका MedBridge खाता हटाया जाएगा",
+    "MedBridge प्लेटफ़ॉर्म एडमिन ने आपका MedBridge खाता हटाने का अनुरोध किया है। अब से आपका खाता रोक दिया गया है और आप साइन इन नहीं कर सकते।\n"
+    "{days} दिन बाद इसे हटा दिया जाएगा। उसके बाद इसे वापस नहीं लाया जा सकता।\n"
+    "अगर आप अपना खाता रखना चाहते हैं, तो उससे पहले MedBridge सहायता से संपर्क करें, हटाना रद्द कर दिया जाएगा।\n"
+    "इस ईमेल में कोई स्वास्थ्य जानकारी नहीं है।",
+)
+
+
 def localized(template: str, lang: str | None) -> str:
     """The template in the person's language (en, te, hi); English when there is no version in that language."""
     key = f"{template}_{lang}"
@@ -390,6 +416,7 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "platform_admin_setup": frozenset({"link", "hours"}),
     "member_invite": frozenset({"link", "days", "clinic", "role"}),
     "member_invite_existing": frozenset({"link", "days", "clinic", "role"}),
+    "account_deletion_notice": frozenset({"days"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
     "message_new": frozenset({"link"}),
     "rx_ready": frozenset({"link", "optout"}),

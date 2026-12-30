@@ -15,6 +15,7 @@ import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import psycopg
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
@@ -253,6 +254,24 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     async def _problem(_: Request, e: Problem):
         # P5.L: a refusal may name a safe id (the file already in the library), never content
         return JSONResponse({"error": e.code, "message": e.message, **(getattr(e, "extra", None) or {})}, status_code=e.status)
+
+    def _protected_refused(request: Request) -> None:
+        route = getattr(request.scope.get("route"), "path", "") or ""
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details) VALUES (%s, NULL, 'protected.refused', 'route', NULL, 'denied', %s::jsonb)",
+                (PLATFORM_TENANT, json.dumps({"route": route[:120], "method": request.method})),
+            )
+
+    @app.exception_handler(psycopg.errors.RaiseException)
+    async def _db_refused(request: Request, e: psycopg.errors.RaiseException):
+        """GAPS (b): a write the owner-id lock refused in the database (0058, 0070: "protected: ...") on a path that did
+        not check first is answered 409 protected_account and audited (outcome denied, the route only, never values).
+        Any other database refusal is not handled here and fails as before."""
+        if not str(e.diag.message_primary or "").startswith("protected:"):
+            raise e
+        await run_in_threadpool(_protected_refused, request)
+        return JSONResponse({"error": "protected_account", "message": "This account is protected. It can only be changed from the owner's terminal."}, status_code=409)
 
     @app.exception_handler(AuthError)
     async def _auth(_: Request, e: AuthError):
@@ -1093,6 +1112,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         app,
         messaging.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity, mailer=mailer, env_for=patient_helpers.booking_env),
     )
+    # ---------------- GAPS (d): real-user account deletion with a grace period (SAAS_FLAG_ACCOUNT_DELETION, off) ----------------
+    from . import account_deletion
+
+    account_deletion.register(app, account_deletion.Helpers(s=s, flags=flags, mailer=mailer, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

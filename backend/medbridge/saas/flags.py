@@ -29,6 +29,14 @@ review sign-in (password + authenticator, review.py) is unchanged.
     SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
     SAAS_FLAG_ADMIN_DELETION      off | on          P4.3: Platform Admin "Delete test data" (verified test accounts only) and
                                                     "Run retention sweep" (off by default; every check stays in the database)
+    SAAS_FLAG_ACCOUNT_DELETION    off | on          GAPS (d): Platform Admin deletion of a real user's account with a grace
+                                                    period, cancel during it, notice email (off by default; not on review)
+    SAAS_ACCOUNT_DELETION_GRACE_DAYS  grace period of that deletion in days (default 30, 7 to 90)
+    SAAS_FLAG_JOB_SCHEDULER       off | on          GAPS (c): the retention job runner (python -m medbridge.saas.jobs run-due);
+                                                    refused on production whatever this says (review stack only)
+    SAAS_PROTECTED_ADMIN_IDS      GAPS (b): the owner's protected platform admin user ids (UUIDs, comma separated, at
+                                                    most 2; no address). The API refuses every change to them as the
+                                                    database lock does; the bootstrap protect command protects exactly these
     SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
     SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
     SAAS_FLAG_REAL_PATIENT_ONBOARDING off | on      production only (OFF until the clinical, legal, privacy and
@@ -245,6 +253,10 @@ class Flags:
     rx_public_verify: bool = False
     resend_webhooks: bool = False
     admin_deletion: bool = False  # P4.3 SAAS_FLAG_ADMIN_DELETION (off by default)
+    account_deletion: bool = False  # GAPS (d) SAAS_FLAG_ACCOUNT_DELETION (off by default)
+    account_deletion_grace_days: int = 30  # GAPS (d) SAAS_ACCOUNT_DELETION_GRACE_DAYS
+    job_scheduler: bool = False  # GAPS (c) SAAS_FLAG_JOB_SCHEDULER (off by default; never production)
+    protected_admin_ids: tuple[str, ...] = ()  # GAPS (b) SAAS_PROTECTED_ADMIN_IDS
     rx_email_daily_cap: int = 30
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
@@ -548,6 +560,19 @@ def _budget(ints, on: bool) -> dict:
     return {"email_daily_budget": daily, "email_staff_reserve": reserve, "email_monthly_guard": guard}
 
 
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def protected_ids(raw: str) -> tuple[str, ...]:
+    """GAPS (b): SAAS_PROTECTED_ADMIN_IDS, the owner's protected platform admin user ids (never an address)."""
+    ids = tuple(sorted({x.strip().lower() for x in raw.split(",") if x.strip()}))
+    if any(not _UUID.match(x) for x in ids):
+        raise FlagError("SAAS_PROTECTED_ADMIN_IDS must be user ids (UUIDs), comma separated")
+    if len(ids) > 2:
+        raise FlagError("SAAS_PROTECTED_ADMIN_IDS takes at most the two platform admin accounts")
+    return ids
+
+
 def load(env: str) -> Flags:
     """Read and check the flags for this environment (called by create_app; not cached)."""
     g = os.environ.get
@@ -743,6 +768,10 @@ def load(env: str) -> Flags:
         rx_public_verify=rx_verify,
         resend_webhooks=webhooks,
         admin_deletion=_bool("SAAS_FLAG_ADMIN_DELETION"),
+        account_deletion=_bool("SAAS_FLAG_ACCOUNT_DELETION"),
+        account_deletion_grace_days=ints("SAAS_ACCOUNT_DELETION_GRACE_DAYS", 30, 7, 90),
+        job_scheduler=_bool("SAAS_FLAG_JOB_SCHEDULER"),
+        protected_admin_ids=protected_ids(g("SAAS_PROTECTED_ADMIN_IDS", "")),
         rx_email_daily_cap=ints("SAAS_RX_EMAIL_DAILY_CAP", 30, 0, 1000),
         resend_url=resend_url,
         registration_approval=approval,

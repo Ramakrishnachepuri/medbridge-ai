@@ -64,6 +64,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import secrets
 import sys
@@ -192,6 +193,9 @@ def recover_platform_admin(url: str, email: str, base_url: str, reason: str) -> 
         raise BootstrapError("please say why in --reason (at least 10 characters; only its length is recorded)")
     token = secrets.token_urlsafe(32)
     with _connect(url) as conn, conn.cursor() as cur:
+        # GAPS step 3: this is the owner's terminal, the only recovery of a protected platform admin (0070 refuses any
+        # change of its sign-in elsewhere); the flag is local to this transaction
+        cur.execute("SELECT set_config('app.owner_terminal', 'on', true)")
         cur.execute("SET LOCAL ROLE mb_definer")  # owner of the guarded sign-in rows (FORCE RLS: zz_definer_all)
         cur.execute("LOCK TABLE mb.memberships IN SHARE ROW EXCLUSIVE MODE")
         cur.execute(
@@ -314,8 +318,10 @@ def add_platform_admin(url: str, email: str, name: str, base_url: str, lang: str
     return link, outcome
 
 
-def protect_platform_admins(url: str) -> int:
-    """P4.2: protect the two active platform admins by user id (see the module docstring). Returns 2."""
+def protect_platform_admins(url: str, listed: tuple[str, ...] | None = None) -> int:
+    """P4.2: protect the two active platform admins by user id (see the module docstring). Returns 2.
+    GAPS (b): with SAAS_PROTECTED_ADMIN_IDS set (`listed`), those ids must be exactly the two active platform admins,
+    or nothing is changed (the API refuses changes to the listed ids as well, so both layers name the same accounts)."""
     with _connect(url) as conn, conn.cursor() as cur:
         cur.execute("SET LOCAL search_path = mb, public")
         cur.execute("SELECT set_config('app.owner_terminal', 'on', true)")  # 0058: only this terminal may (un)protect
@@ -332,6 +338,8 @@ def protect_platform_admins(url: str) -> int:
             raise BootstrapError(
                 f"this needs exactly two active platform admin roles, both on active real accounts (found {len(ids)} roles, {len(real)} real); nothing was changed"
             )
+        if listed and sorted(listed) != ids:
+            raise BootstrapError("SAAS_PROTECTED_ADMIN_IDS does not name exactly the two active platform admins; nothing was changed")
         cur.execute("UPDATE mb.admin_record_state SET protected = false, protected_at = NULL, updated_at = now() WHERE protected AND NOT (entity_id = ANY(%s::uuid[]))", (ids,))
         for uid in ids:
             cur.execute(
@@ -393,7 +401,14 @@ def main(argv: list[str] | None = None) -> int:
             if a.confirm != CONFIRM_PROTECT:
                 print(f'refusing: add --confirm "{CONFIRM_PROTECT}"', file=sys.stderr)
                 return 2
-            n = protect_platform_admins(s.database_url)
+            from .flags import FlagError, protected_ids
+
+            try:
+                listed = protected_ids(os.environ.get("SAAS_PROTECTED_ADMIN_IDS", ""))
+            except FlagError as e:
+                print(f"refusing: {e}", file=sys.stderr)
+                return 2
+            n = protect_platform_admins(s.database_url, listed or None)
             print(f"Platform admin is now locked to the {n} protected accounts (by user id). A third platform admin is refused by the database.")
             return 0
         if a.action == "unprotect-platform-admins":

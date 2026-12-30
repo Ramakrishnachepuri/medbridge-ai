@@ -844,8 +844,8 @@ jobs:
           bash scripts/review-table-counts.sh "$DST" > counts-dst.txt
           echo "tables: $(wc -l < counts-src.txt), rows: $(awk -F= '{s+=$2} END {print s}' counts-src.txt)"
           [ "$(wc -l < counts-src.txt)" -ge 50 ]
-          for t in member_invitations clinic_settings schedule_exceptions appointment_checkins payment_refunds notification_outbox; do
-            grep -q "^mb\.$t=" counts-src.txt || { echo "M4/M6 table mb.$t missing from the counts"; exit 1; }
+          for t in member_invitations clinic_settings schedule_exceptions appointment_checkins payment_refunds notification_outbox admin_record_state admin_account_deletions; do
+            grep -q "^mb\.$t=" counts-src.txt || { echo "M4/M6/0058/0059 table mb.$t missing from the counts"; exit 1; }
           done
           diff counts-src.txt counts-bk.txt
           diff counts-src.txt counts-dst.txt
@@ -949,6 +949,91 @@ jobs:
           for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8772/api/v2/health > /dev/null 2>&1 && break; sleep 2; done
           BASE=http://127.0.0.1:8772 SKIP_STATIC=1 SMOKE_STATE="$RUNNER_TEMP/smoke-state.json" python3 scripts/review-smoke.py --signin
           kill "$(cat api-dst.pid)"
+      - name: "GAPS (e): the restored copy carries 0058, 0059 and 0070 as on the source, and the owner-id lock still holds there"
+        run: |
+          # the same functions (body, definer, owner), triggers (enabled), tables (forced RLS), policies and indexes on both
+          cat > gaps-objects.sql <<'SQL'
+          SELECT x FROM (
+            SELECT 'fn ' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') definer=' || p.prosecdef
+                   || ' owner_ok=' || (NOT p.prosecdef OR p.proowner = 'mb_definer'::regrole) || ' body=' || md5(p.prosrc) AS x
+              FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+             WHERE n.nspname = 'mb' AND p.proname = ANY ('{adm_account_activity,adm_account_details,adm_archived,adm_lifecycle,adm_lifecycle_bulk,adm_owner_terminal,adm_platform_list,admin_record_state_guard,is_protected_admin,platform_admin_lock_armed,platform_admin_lock_guard,protected_user_guard,adm_retention_sweep,adm_retention_view,adm_test_delete,adm_test_delete_preview,admin_account_deletions_guard,admin_doctor_is_test,admin_patient_is_test,admin_test_basis,admin_test_basis_of,admin_test_check,admin_test_phrases,admin_test_preview_core,account_deletion_blocker,account_deletion_execute_core,account_deletion_policy,adm_account_delete_cancel,adm_account_delete_finish,adm_account_delete_notice,adm_account_delete_request,adm_account_deletion_view,job_account_deletion_due,job_record,job_retention_sweep,protected_signin_guard}'::text[])
+            UNION ALL
+            SELECT 'trg ' || c.relname || '.' || t.tgname || ' enabled=' || t.tgenabled::text || ' fn=' || t.tgfoid::regproc::text
+              FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+             WHERE NOT t.tgisinternal AND t.tgname IN ('admin_record_state_guard_trg', 'platform_admin_lock_trg', 'protected_user_trg', 'admin_account_deletions_guard_trg',
+                                                         'protected_totp_trg', 'protected_password_trg', 'protected_passkey_trg', 'protected_google_trg')
+            UNION ALL
+            SELECT 'tbl mb.' || c.relname || ' rls=' || c.relrowsecurity || ' force=' || c.relforcerowsecurity
+              FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+             WHERE n.nspname = 'mb' AND c.relname IN ('admin_record_state', 'admin_account_deletions')
+            UNION ALL
+            SELECT 'pol ' || tablename || '.' || policyname || ' ' || cmd || ' ' || array_to_string(roles, ',') || ' ' || md5(coalesce(qual, '') || '|' || coalesce(with_check, ''))
+              FROM pg_policies WHERE schemaname = 'mb' AND tablename IN ('admin_record_state', 'admin_account_deletions')
+            UNION ALL
+            SELECT 'idx ' || indexname || ' ' || md5(indexdef) FROM pg_indexes
+             WHERE schemaname = 'mb' AND indexname IN ('audit_entity_idx', 'admin_record_state_archived_idx', 'admin_record_state_protected_idx',
+                                                       'admin_account_deletions_by_admin', 'admin_account_deletions_one_executed', 'admin_account_deletions_one_open')
+          ) o ORDER BY 1;
+          SQL
+          psql "$SRC" -v ON_ERROR_STOP=1 -qtAf gaps-objects.sql > gaps-src.txt
+          psql "$DST" -v ON_ERROR_STOP=1 -qtAf gaps-objects.sql > gaps-dst.txt
+          diff gaps-src.txt gaps-dst.txt
+          [ "$(grep '^fn ' gaps-dst.txt | sed 's/(.*//' | sort -u | wc -l)" = "36" ]
+          [ "$(grep -c '^trg .* enabled=O ' gaps-dst.txt)" = "8" ]
+          [ "$(grep -c '^tbl .* rls=true force=true$' gaps-dst.txt)" = "2" ]
+          [ "$(grep -c '^idx ' gaps-dst.txt)" = "6" ]
+          ! grep -q 'owner_ok=false' gaps-dst.txt
+          # behaviour on the restored copy (a different owner login, dst_owner): without the owner's terminal the lock refuses,
+          # from the owner's terminal (app.owner_terminal on, SET ROLE mb_definer) it protects; all rolled back at the end
+          psql "$DST" -v ON_ERROR_STOP=1 -qtA <<'SQL' | tee gaps-lock.txt
+          BEGIN;
+          CREATE FUNCTION pg_temp.refused(q text) RETURNS text LANGUAGE plpgsql AS $f$
+          BEGIN
+            BEGIN
+              EXECUTE q;
+            EXCEPTION WHEN raise_exception THEN
+              IF SQLERRM LIKE 'protected:%' THEN RETURN 'refused'; END IF;
+              RAISE;
+            END;
+            RETURN 'ALLOWED: ' || q;
+          END $f$;
+          SET ROLE mb_definer;
+          -- the platform admin with a confirmed authenticator: the review account enrolled above (review accounts keep
+          -- their password in mb_auth.review_accounts, not mb_auth.passwords, so the password is not a selection rule)
+          SELECT set_config('gaps.pa', coalesce((SELECT m.user_id::text FROM mb.memberships m WHERE m.role_code = 'platform_admin' AND m.status = 'active'
+                   AND EXISTS (SELECT 1 FROM mb_auth.totp_factors f WHERE f.user_id = m.user_id AND f.confirmed_at IS NOT NULL)
+                 ORDER BY m.created_at, m.id LIMIT 1), ''), true) <> '' AS have_admin;
+          SELECT 'protect without terminal: ' || pg_temp.refused(format('INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES (%L, %L, true, now())', 'account', current_setting('gaps.pa')));
+          RESET ROLE;
+          -- give that admin a production-style password row (owner login, rolled back with the rest) so the password probe
+          -- below has a row the lock must refuse to delete, as it would for a protected admin on production
+          INSERT INTO mb_auth.passwords (user_id, hash, set_reason) VALUES (current_setting('gaps.pa')::uuid, convert_to(repeat('x', 50), 'UTF8'), 'register')
+            ON CONFLICT (user_id) DO NOTHING;
+          SELECT 'password rows: ' || count(*) FROM mb_auth.passwords WHERE user_id = current_setting('gaps.pa')::uuid;
+          SET LOCAL app.owner_terminal = 'on';
+          SET ROLE mb_definer;
+          INSERT INTO mb.admin_record_state (entity_kind, entity_id, protected, protected_at) VALUES ('account', current_setting('gaps.pa')::uuid, true, now())
+            ON CONFLICT (entity_kind, entity_id) DO UPDATE SET protected = true, protected_at = now();
+          SELECT 'protected from the terminal: ' || mb.is_protected_admin(current_setting('gaps.pa')::uuid);
+          RESET ROLE;
+          SET LOCAL app.owner_terminal = 'off';
+          SET ROLE mb_definer;
+          SELECT 'email: ' || pg_temp.refused(format('UPDATE mb.users SET email = %L WHERE id = %L', 'moved@example.test', current_setting('gaps.pa')));
+          SELECT 'role: ' || pg_temp.refused(format('UPDATE mb.memberships SET status = %L WHERE user_id = %L AND role_code = %L', 'suspended', current_setting('gaps.pa'), 'platform_admin'));
+          SELECT 'password: ' || pg_temp.refused(format('DELETE FROM mb_auth.passwords WHERE user_id = %L', current_setting('gaps.pa')));
+          SELECT 'authenticator: ' || pg_temp.refused(format('DELETE FROM mb_auth.totp_factors WHERE user_id = %L', current_setting('gaps.pa')));
+          SELECT 'unprotect: ' || pg_temp.refused(format('UPDATE mb.admin_record_state SET protected = false WHERE entity_kind = %L AND entity_id = %L', 'account', current_setting('gaps.pa')));
+          ROLLBACK;
+          SQL
+          grep -qx "t" gaps-lock.txt
+          grep -qx "protect without terminal: refused" gaps-lock.txt
+          grep -qx "protected from the terminal: true" gaps-lock.txt
+          grep -qx "password rows: 1" gaps-lock.txt
+          for k in email role password authenticator unprotect; do grep -qx "$k: refused" gaps-lock.txt; done
+          ! grep -q "ALLOWED" gaps-lock.txt
+          [ "$(psql "$DST" -tAc "SET ROLE mb_definer; SELECT count(*) FROM mb.admin_record_state WHERE protected" | tail -1)" = "0" ]   # rolled back
+          echo "GAPS ROUND TRIP OK: $(wc -l < gaps-dst.txt) 0058/0059/0070 objects identical; the owner-id lock refuses on the restored copy"
       - name: Logs never contain a TOTP secret, password or token
         if: always()
         run: |
