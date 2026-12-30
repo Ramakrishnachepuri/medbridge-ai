@@ -9,6 +9,7 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { test as base } from "@playwright/test";
+import { forgetClaims } from "./creds";
 
 const SCRIPT = join(import.meta.dirname, "..", "..", "scripts", "review-e2e-db.py");
 
@@ -30,6 +31,7 @@ export const test = base.extend<{ freshReviewDb: void }>({
     // eslint-disable-next-line no-empty-pattern
     async ({}, run) => {
       reviewDb("restore");
+      await forgetClaims(); // the restored database has used none of the authenticator steps earlier tests used
       await run();
     },
     { auto: true },

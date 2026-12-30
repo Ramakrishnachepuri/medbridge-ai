@@ -72,6 +72,7 @@ test.describe("GAPS (a) common sign-in page, a two-workspace account with an app
     const S = await api(page, { roles: true });
     twoWorkspaces(S, "two.email@example.test");
     await page.goto("./signin.html?join=doctor");
+    await ready(page); // the check on the join box has its token, so nothing above the link moves while it is pressed (CI #479 WebKit)
     await page.getByTestId("auth-apply-signin-link").click();
     await page.getByTestId("auth-email").fill("two.email@example.test");
     await page.getByTestId("auth-password").fill(PASSWORD);

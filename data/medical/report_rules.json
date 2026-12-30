@@ -141,7 +141,7 @@
     {"test": "glucose_random", "op": ">=", "value": 400, "units": {"mg/dl": 1.0, "mmol/l": 18.0}, "red_flag": "critical_glucose", "specialty": "emergency_medicine", "urgency": "emergency", "seriousness": "emergency"},
     {"test": "glucose_fasting", "op": "<=", "value": 50, "units": {"mg/dl": 1.0, "mmol/l": 18.0}, "red_flag": "critical_low_glucose", "specialty": "emergency_medicine", "urgency": "emergency", "seriousness": "emergency"},
     {"test": "hemoglobin", "op": "<", "value": 7.0, "units": {"g/dl": 1.0, "g/l": 0.1}, "red_flag": "critical_hemoglobin", "specialty": "hematology", "urgency": "within_24_hours", "seriousness": "high"},
-    {"test": "platelets", "op": "<", "value": 20, "units": {"x10^3/ul": 1.0, "10^3/ul": 1.0, "lakh/cumm": 100.0}, "red_flag": "critical_platelets", "specialty": "hematology", "urgency": "within_24_hours", "seriousness": "high"}
+    {"test": "platelets", "op": "<", "value": 20, "units": {"x10^3/ul": 1.0, "10^3/ul": 1.0, "lakh/cumm": 100.0, "lakhs/cumm": 100.0, "/cumm": 0.001, "cells/cumm": 0.001}, "red_flag": "critical_platelets", "specialty": "hematology", "urgency": "within_24_hours", "seriousness": "high"}
   ],
   "measure_rules": [
     {"name": "^(?:lvef|ejection fraction|ef)$", "op": "<", "value": 30, "unit": "%", "red_flag": "severe_lv_dysfunction", "specialty": "cardiology", "urgency": "within_24_hours", "seriousness": "high"},

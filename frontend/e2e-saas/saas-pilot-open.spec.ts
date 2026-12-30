@@ -323,7 +323,11 @@ async function enterCode(page: Page, code: string) {
   await page.getByTestId("auth-verify").click();
   await answered;
 }
-/** Press a button that asks the server for a code and wait for its answer (the screen changes only after it). */
+/** Press a button that asks the server for a code and wait for its answer (the screen changes only after it).
+ * The answer reaching the browser is not the page having acted on it: the app still reads the body and then sets
+ * its state (the resend countdown, a message). So a test waits for that screen change (countingDown, a message)
+ * before it moves the clock on: moved first, the countdown starts after the jump and waits a real minute
+ * (saas-triage-r7 CI #434, Firefox: FLAKE-resend.md). */
 async function askCode(page: Page, testId: string, path: string) {
   const answered = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith(path));
   await page.getByTestId(testId).click();
@@ -601,6 +605,8 @@ test.describe("Pilot email code sign-in", () => {
     await countingDown(page, "auth-code-resend");
     await later(page, S, 61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
+    // the new countdown is on screen (the page has acted on the answer) before the clock moves on
+    await countingDown(page, "auth-code-resend");
     expect(S.mailbox).toHaveLength(3);
     await later(page, S, 61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");

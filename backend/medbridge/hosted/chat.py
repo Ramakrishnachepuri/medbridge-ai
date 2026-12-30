@@ -43,7 +43,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import time
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -930,7 +929,3 @@ def _parse_json(text: str) -> dict | None:
 
 def version() -> str:
     return __version__
-
-
-def now_ms(t0: float) -> int:
-    return int((time.perf_counter() - t0) * 1000)

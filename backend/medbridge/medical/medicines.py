@@ -431,8 +431,7 @@ def _read_package(pages: list[str], sources: list, kind: str) -> tuple[list[Item
             st2 = _read_strength(rest2, ing.value if ing.is_read() else gen, sources)
             if st2.is_read() and f["strength"].is_read() and st2.value != f["strength"].value:
                 f["strength"] = Field(None, "uncertain", f"{f['strength'].as_read} / {st2.as_read}", "the strengths on the pack do not agree")
-            elif st2.is_read() and f["strength"].status != "read" and False:
-                pass  # never fill the strength from another line
+            # a strength is never filled in from another line
             continue
         m = re.match(r"([A-Za-z][A-Za-z ]+?)\s+(tablets?|capsules?|inhalers?)\b", ln, re.I)
         if m and not ln.lower().startswith(("store", "batch", "take", "manufactured")):
