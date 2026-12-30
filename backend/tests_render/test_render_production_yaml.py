@@ -56,6 +56,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_EMAIL_CODE_SIGNIN": "off",
     # P5.4: medicine reads (prescriptions and medicine packs), pinned off
     "SAAS_FLAG_MEDICINE_READS": "off",
+    # wire-docs: document analysis (values with their source, unclear parts, 14 answers), pinned off
+    "SAAS_FLAG_DOCUMENT_ANALYSIS": "off",
     # P5.5: connected medical history (timeline and trends), pinned off
     "SAAS_FLAG_CONNECTED_HISTORY": "off",
     # SEC-03 rollback safety: argon2id password writes and rehash on sign-in, pinned off until the release is stable
