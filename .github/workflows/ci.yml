@@ -1224,8 +1224,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements-saas.txt
+          # no pip cache in this container job: its cache key needs lsb_release, which the Playwright image lacks
       - run: pip install -r ../requirements-saas.txt
       - name: Render-like owner and an empty database
         run: |
@@ -1316,8 +1315,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements-saas.txt
+          # no pip cache in this container job: its cache key needs lsb_release, which the Playwright image lacks
       - run: pip install -r ../requirements-saas.txt
       - name: Render-like owner and an empty database
         run: |
@@ -1554,8 +1552,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements-saas.txt
+          # no pip cache in this container job: its cache key needs lsb_release, which the Playwright image lacks
       - run: pip install -r ../requirements-saas.txt
       - name: Render-like owner and an empty database
         run: |
