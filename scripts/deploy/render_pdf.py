@@ -28,6 +28,7 @@ FD = os.environ.get("NOTO_DIR", "/usr/share/fonts/truetype/noto").rstrip("/") + 
 for n, f in (("Noto", "Regular"), ("Noto-B", "Bold"), ("Noto-I", "Italic"), ("Noto-BI", "BoldItalic")):
     pdfmetrics.registerFont(TTFont(n, FD + f"NotoSans-{f}.ttf"))
 pdfmetrics.registerFont(TTFont("NotoMono", FD + "NotoSansMono-Regular.ttf"))
+pdfmetrics.registerFont(TTFont("NotoSym2", FD + "NotoSansSymbols2-Regular.ttf"))  # U+2610 ballot box (not in Noto Sans)
 addMapping("Noto", 0, 0, "Noto"); addMapping("Noto", 1, 0, "Noto-B"); addMapping("Noto", 0, 1, "Noto-I"); addMapping("Noto", 1, 1, "Noto-BI")
 
 SRC, OUT, TITLE = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
@@ -119,8 +120,9 @@ def flow():
             out.append(Paragraph(inline(ln[4:]), H3))
         elif re.match(r"^\s*- ", ln):
             ind = len(ln) - len(ln.lstrip())
-            st = ParagraphStyle("li2", parent=LI, leftIndent=14 + ind * 4, bulletIndent=3 + ind * 4)
             box = ln.lstrip().startswith("- [ ]")
+            st = ParagraphStyle("li2", parent=LI, leftIndent=14 + ind * 4, bulletIndent=3 + ind * 4,
+                                bulletFontName="NotoSym2" if box else LI.fontName, bulletFontSize=11 if box else LI.fontSize)
             txt = re.sub(r"^\s*- (\[ \] )?", "", ln)
             out.append(Paragraph(inline(txt), st, bulletText="\u2610" if box else "\u2022"))
         elif re.match(r"^\d+\. ", ln):
