@@ -213,7 +213,21 @@ async function openRecord(page: Page, s: State, title: string) {
   await expect(page.getByTestId("rec-doc-sheet")).toBeVisible();
 }
 
+/** ARIA element reflection properties that axe-core 4.14 reads before it falls back to the aria-* attribute. */
+const ARIA_REFLECTED = ["ariaLabelledByElements", "ariaDescribedByElements", "ariaOwnsElements", "ariaControlsElements", "ariaFlowToElements", "ariaDetailsElements", "ariaErrorMessageElements", "ariaActiveDescendantElement"];
+
 async function axeSerious(page: Page): Promise<string[]> {
+  // Firefox before 163 (Playwright 1.65 ships Firefox 159, build 1572) crashes the content process (SIGSEGV) when one
+  // element's reflected ARIA element property, such as ariaLabelledByElements, is read from two JS worlds: Mozilla bug
+  // 2090055, microsoft/playwright#43967. Playwright reads it in its utility world while it resolves roles and names
+  // (here the record sheet and the reading section, both aria-labelledby), and axe then reads it in the page's world,
+  // so CI #476 failed with "page.evaluate: Page crashed" at this scan. The page sets aria-* attributes only and never
+  // these properties, so on Firefox they are taken off the page world's Element.prototype before the scan: axe reads
+  // the same references from the attributes (getIdrefsValue falls back to them) and checks exactly the same rules.
+  if (page.context().browser()?.browserType().name() === "firefox")
+    await page.evaluate((props) => {
+      for (const p of props) delete (Element.prototype as unknown as Record<string, unknown>)[p];
+    }, ARIA_REFLECTED);
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ path: AXE });
   return page.evaluate(async () => {
     const axe = (window as unknown as { axe: { run: (c: Document, o: object) => Promise<{ violations: { id: string; impact: string | null; nodes: { target: unknown[] }[] }[] }> } }).axe;

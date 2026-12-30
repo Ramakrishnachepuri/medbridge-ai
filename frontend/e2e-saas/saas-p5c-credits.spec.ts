@@ -55,6 +55,10 @@ const fresh = (on = true): State => ({
   mfa: 0,
 });
 
+/** A measured height on the layout grid. Firefox hands boundingBox a value with single-precision error (CI #476:
+ * a 44 px button measured 43.999969482421875, that is 44 - 2^-15); rounding to 1/60 px (Firefox's layout unit) removes
+ * only that error, so a box one layout unit short of 44 px in any engine (1/60 or 1/64 px) still fails. */
+const layoutPx = (n: number) => Math.round(n * 60) / 60;
 const json = (route: Route, status: number, data: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(data) });
 const pathOf = (req: Request) => new URL(req.url()).pathname.replace(/^.*\/api\/v2/, "");
 
@@ -180,7 +184,7 @@ test.describe("P5.C credits, against the HTTP client", () => {
     const buy = page.getByTestId("cr-buy");
     await expect(buy).toBeDisabled();
     await expect(page.getByTestId("cr-payments-off")).toContainText("Payments are off during the pilot.");
-    expect((await buy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(layoutPx((await buy.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await expect(page.getByTestId("cr-expiring")).toHaveText(["20 credits end on 1 February 2027"]);
     await expect(page.getByTestId("cr-never-item")).toHaveText(["Emergency guidance", "Safety information", "Opening your health records", "Booking a visit"]);
     await expect(page.getByTestId("cr-move-amount")).toHaveText(["-2", "+50"]);
@@ -223,7 +227,7 @@ test.describe("P5.C credits, against the HTTP client", () => {
     expect(Object.values(state.creates[0].config.plans).every((p) => p.price_paise === 0)).toBe(true);
     await expect(page.getByTestId("prc-waiting-3")).toBeVisible();
     await expect(page.getByTestId("prc-approve-3")).toHaveCount(0);
-    for (const b of await page.getByTestId("prc-admin").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const b of await page.getByTestId("prc-admin").getByRole("button").all()) expect(layoutPx((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   });
   test("a family member: no My credits entry and no credits request while credits are off", async ({ page }) => {
     const state = fresh(false);
