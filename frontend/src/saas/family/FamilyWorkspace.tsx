@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BackHeader, Button, Chip, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, SectionHeader, Sheet, Tag } from "../ds";
 import { DsIcon } from "../ds";
+import { LargeTextSwitch } from "../shell/largeText";
 import { BookingsView, RecordsView } from "../patient/PatientWorkspace";
 import { useAction, useLoad } from "../patient/hooks";
 import { istText, localText } from "../patient/logic";
@@ -24,6 +25,15 @@ import { ft, shareWords } from "./famText";
 import { dsT } from "../ds/dsText";
 import { LEGAL, type LegalDoc, lp, lt } from "../legal/legalText";
 import { LegalArticle } from "../legal/LegalView";
+import { useLibraryServed } from "../records/served";
+import { RecordsLibrary } from "../records/Library";
+import { canOf } from "../records/logic";
+import { rt } from "../records/text";
+import type { CreditsApi } from "../credits/api";
+import { MyCredits } from "../credits/MyCredits";
+import { ct } from "../credits/text";
+import type { MessagingApi } from "../messaging/api";
+import { PatientMessages } from "../messaging/PatientMessages";
 
 const SUB_TITLE = "fam-sub-title"; // the subpage heading (the shell's page heading is hidden while a person is open)
 const whoOf = (p: Person, lang: Lang) => p.name ?? (p.status === "invited" ? pt(lang, "someoneInvited") : pt(lang, "nameNotShared"));
@@ -44,10 +54,10 @@ function LockedRow({ title, why, testId }: { title: string; why: string; testId:
   return <Row title={title} sub={why} icon="lock" dim testId={testId} end={null} />;
 }
 
-type Part = "rows" | "records" | "care" | "book";
+type Part = "rows" | "records" | "care" | "book" | "library" | "messages";
 
 // ---------------------------------------------------------------- People (f-home) and a person (f-person)
-export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: PatientApi; lang: Lang; name: string; care?: (p: Person) => React.ReactNode; onSubpage: (open: boolean) => void }) {
+export function FamilyPeople({ api, lang, name, care, onSubpage, messaging }: { api: PatientApi; lang: Lang; name: string; care?: (p: Person) => React.ReactNode; onSubpage: (open: boolean) => void; messaging?: MessagingApi }) {
   const [people, err, reload] = useLoad<Person[]>(() => api.people(), [api]);
   const { run, banner } = useAction(reload);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -73,6 +83,7 @@ export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: Patien
         onPerson={(id) => go(id)}
         onBack={() => go(null)}
         care={care?.(person)}
+        messaging={messaging}
         onLeave={() => (go(null), void run(() => api.revokeLink(person.id), pt(lang, "stoppedHelping")))}
       />
     );
@@ -128,7 +139,7 @@ export function FamilyPeople({ api, lang, name, care, onSubpage }: { api: Patien
   );
 }
 
-function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care, onLeave }: { api: PatientApi; p: Person; lang: Lang; part: Part; people: Person[]; onPart: (x: Part) => void; onPerson: (id: string) => void; onBack: () => void; care?: React.ReactNode; onLeave: () => void }) {
+function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care, onLeave, messaging }: { api: PatientApi; p: Person; lang: Lang; part: Part; people: Person[]; onPart: (x: Part) => void; onPerson: (id: string) => void; onBack: () => void; care?: React.ReactNode; onLeave: () => void; messaging?: MessagingApi }) {
   const has = (s: string) => p.scopes.includes(s);
   const who = whoOf(p, lang);
   const [switching, setSwitching] = useState(false);
@@ -137,8 +148,23 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
   const [rec] = useLoad<Records | null>(() => (has("view_reports") || has("view_medicines") ? api.records(p.patient_id) : Promise.resolve(null)), [api, p.patient_id]);
   const count = (n: number | undefined, one: "oneReport" | "oneMed", many: "nReports" | "nMeds") => (n === undefined ? ft(lang, "counting") : n === 1 ? ft(lang, one) : ft(lang, many, { n }));
   const mode = (manage: string) => (has(manage) ? ft(lang, "canAdd") : ft(lang, "viewOnly"));
+  // P5.L: the person's library when they share their reports (view_reports) and the server serves it; editing
+  // needs manage_records; sharing with a doctor and deleting for good stay with the person (canOf).
+  const library = useLibraryServed(api, p.patient_id, has("view_reports"));
+  // Message a Doctor (0062): with messaging on (the server says so) a family member writes to the person's doctors
+  // only when the person allows it (scope message_doctors; the server checks it too). Sharing files stays with
+  // the person (the server answers can_share false for a family member). Its own heading and back to the rows.
+  if (part === "messages" && messaging && has("message_doctors")) {
+    return (
+      <div className="grid gap-3" data-testid="fam-person">
+        <div className={`grid gap-3 ${REVEAL_MARGIN}`} data-testid="fam-view" data-view="messages">
+          <PatientMessages api={messaging} pid={p.patient_id} lang={lang} onBack={() => onPart("rows")} onNav={(t) => onPart(t === "bookings" && has("book_appointments") ? "book" : "rows")} />
+        </div>
+      </div>
+    );
+  }
   if (part !== "rows") {
-    const title = part === "records" ? ft(lang, "theirReports", { who }) : part === "book" ? ft(lang, "bookFor", { who }) : ft(lang, "carePlan");
+    const title = part === "records" ? ft(lang, "theirReports", { who }) : part === "book" ? ft(lang, "bookFor", { who }) : part === "library" ? rt(lang, "title") : ft(lang, "carePlan");
     return (
       <div className="grid gap-3" data-testid="fam-person">
         <BackHeader id={SUB_TITLE} title={title} onBack={() => onPart("rows")} lang={lang} testId="fam-sub" />
@@ -149,6 +175,7 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
               <RecordsView api={api} pid={p.patient_id} lang={lang} family canAddReport={has("manage_records")} canAddMedicine={has("manage_medicines")} />
             </>
           ) : null}
+          {part === "library" && api.library ? <RecordsLibrary api={api.library} pid={p.patient_id} lang={lang} can={canOf("family", p.scopes)} /> : null}
           {part === "care" ? care : null}
           {part === "book" ? <BookingsView api={api} pid={p.patient_id} lang={lang} family canBook showVisits={has("view_appointments")} directoryFirst /> : null}
         </div>
@@ -165,12 +192,14 @@ function PersonPage({ api, p, lang, part, people, onPart, onPerson, onBack, care
       </p>
       <Rows label={who} testId="fam-rows">
         {has("view_reports") ? <Row icon="file" title={ft(lang, "reports")} sub={`${count(rec?.reports?.length, "oneReport", "nReports")} · ${mode("manage_records")}`} onClick={() => onPart("records")} testId="fam-view-summary" /> : <LockedRow title={ft(lang, "reports")} why={ft(lang, "notShared", { who })} testId="fam-reports-locked" />}
+        {library ? <Row icon="folderheart" title={rt(lang, "rowTitle")} sub={mode("manage_records")} onClick={() => onPart("library")} testId="fam-view-library" /> : null}
         {has("view_medicines") ? <Row icon="pill" title={ft(lang, "medicines")} sub={`${count(rec?.medicines?.length, "oneMed", "nMeds")} · ${mode("manage_medicines")}`} onClick={() => onPart("records")} testId="fam-view-medicines" /> : <LockedRow title={ft(lang, "medicines")} why={ft(lang, "notShared", { who })} testId="fam-medicines-locked" />}
         {has("view_appointments") ? (
           <Row icon="calendar" title={ft(lang, "visits")} sub={p.next_appointment ? <span data-testid="fam-next">{pt(lang, "withDoctor", { who, doctor: p.next_appointment.doctor_name })}, <FamWhen iso={p.next_appointment.starts_at} lang={lang} /></span> : ft(lang, "noVisit")} testId="fam-visits-row" />
         ) : <LockedRow title={ft(lang, "visits")} why={ft(lang, "notShared", { who })} testId="fam-visits-not-shared" />}
         {has("manage_records") ? <Row icon="upload" title={ft(lang, "addReportFor", { who })} onClick={() => onPart("records")} testId="fam-add-report" /> : <LockedRow title={ft(lang, "addReportFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-add-locked" />}
         {has("book_appointments") ? <Row icon="calendar" title={ft(lang, "bookFor", { who })} onClick={() => onPart("book")} testId="fam-view-book" /> : <LockedRow title={ft(lang, "bookFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-book-locked" />}
+        {messaging ? (has("message_doctors") ? <Row icon="mail" title={ft(lang, "messageFor", { who })} onClick={() => onPart("messages")} testId="fam-view-messages" /> : <LockedRow title={ft(lang, "messageFor", { who })} why={ft(lang, "notAllowed", { who })} testId="fam-messages-locked" />) : null}
         {care ? <Row icon="note" title={ft(lang, "carePlan")} sub={ft(lang, "carePlanSub", { who })} onClick={() => onPart("care")} testId="fam-view-care" /> : null}
       </Rows>
       <section className="mt-3 grid gap-2" data-testid="fam-your-access">
@@ -240,7 +269,7 @@ export function FamilyUpdates({ src, lang, emptyText }: { src: { notifications?(
 }
 
 // ---------------------------------------------------------------- Profile (as patient Profile: language, devices, sign out)
-export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { name: string; lang: Lang; onLang: (l: Lang) => void; tenantId?: string; onSignOut?: () => void }) {
+export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut, credits }: { name: string; lang: Lang; onLang: (l: Lang) => void; tenantId?: string; onSignOut?: () => void; credits?: CreditsApi }) {
   const langs = useMemo(() => [["en", "English"], ["te", "తెలుగు"], ["hi", "हिंदी"]] as const, []);
   // M10 final: the Terms of Use and the Privacy Notice open here, with a back arrow to Profile
   const [doc, setDoc] = useState<LegalDoc | null>(null);
@@ -249,6 +278,9 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
   useLayoutEffect(() => {
     if (docMoves) revealPageTop(document.getElementById("fam-legal-title") ? "fam-legal-title" : "ws-page-title");
   }, [docMoves]);
+  // P5.C: My credits and plan for the family member (only while the server has credits on), with a back arrow to Profile
+  const [crOpen, setCrOpen] = useState(false);
+  if (crOpen && credits) return <MyCredits api={credits} lang={lang} onBack={() => setCrOpen(false)} />;
   if (doc)
     return (
       <div className="grid max-w-[760px] gap-3" data-testid={`fam-legal-${doc}`}>
@@ -270,6 +302,12 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut }: { nam
           {langs.map(([id, label]) => <Chip key={id} lang={id} on={lang === id} onClick={() => onLang(id)} testId={`fam-lang-${id}`}>{label}</Chip>)}
         </div>
       </section>
+      <LargeTextSwitch lang={lang} testId="fam-large-text" />
+      {credits ? (
+        <Rows>
+          <Row icon="star" title={ct(lang, "tile")} sub={ct(lang, "lead")} onClick={() => setCrOpen(true)} testId="fam-profile-credits" />
+        </Rows>
+      ) : null}
       <section aria-labelledby="fam-dev-h" className="grid gap-2">
         <SectionHeader id="fam-dev-h" title={ft(lang, "devices")} />
         <p className="m-0 text-[14px] text-[#5f6166]">{ft(lang, "devicesLine")}</p>

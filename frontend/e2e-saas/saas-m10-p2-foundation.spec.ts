@@ -34,7 +34,8 @@ eachSize((size) => {
     await expect(bar).toHaveCSS("background-color", "rgb(128, 0, 32)");
     await expect(page.getByTestId("ws-brand")).toHaveText("MedBridge");
     await expect(page.getByTestId("ws-header")).not.toContainText(/RSPRS|Powered by|AI-written/);
-    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]); // M10 Phase 2b (mockups x-*)
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Directory", "Emergency access", "Settings"]); // M10 Phase 2b (mockups x-*); P4.1: Directory holds Accounts, Applications, Organisations, Doctor checks
+    await expect(page.getByTestId("ws-nav-directory").first()).toHaveAttribute("data-nav-children", "accounts applications organisations doctors");
     if (await page.getByTestId("ws-nav-more").count()) throw new Error("no More button: five items fit");
     // Settings opens its first part; the switch on the page is in view and holds the Activity log
     await pressAndSee(page.getByTestId("ws-nav-settings"), page.getByTestId("ws-subnav"));
@@ -119,11 +120,13 @@ eachSize((size) => {
     await expect(page.getByTestId("landing-brand").first()).toContainText("MedBridge");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|AI-written/);
     await expect(page.locator("img")).toHaveCount(0);
-    // owner decision D1 (2026-12-20): the production build has no sign-up; M12 (2026-12-22): one Sign in, to the
-    // common sign-in page, and Work with Us and Partner with Us
-    await expect(page.getByTestId("landing-get-started").or(page.getByTestId("landing-hero-start"))).toHaveCount(0);
+    // P2 (owner 2026-12-28, mockup 01): one Sign in (header) to the common sign-in page, one Get started in the hero
+    // (the role chooser; the old M10 "landing-get-started" stays gone), the three journey cards
+    await expect(page.getByTestId("landing-get-started")).toHaveCount(0);
+    await expect(page.getByTestId("landing-hero-start")).toHaveAttribute("href", /signin\.html\?start$/);
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /signin\.html$/);
-    await expectInView(page.getByTestId("landing-hero-work"));
+    await expectInView(page.getByTestId("landing-hero-start"));
+    for (const j of ["patient", "doctor", "clinic"]) await expect(page.getByTestId(`landing-journey-${j}-cta`)).toBeAttached();
     await shot(page, "landing", size);
     // a menu choice brings its section into view (FUNC-19), on every size. M12 nav fix (2026-12-22): For Clinics
     // now opens Partner with Us (saas-m12-uiux.spec.ts), so the section item checked here is About

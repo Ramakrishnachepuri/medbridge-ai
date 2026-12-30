@@ -15,6 +15,7 @@ import { tp } from "../i18n";
 import { type PersonRow, PersonSwitcher } from "../ProfileSection";
 import type { PatientTab } from "../types";
 import { HomeScreen } from "./Home";
+import { moduleRoute, useMedicineReads } from "./moduleRoutes";
 import { PrivacyTab } from "./Privacy";
 import { ProfileTab } from "./Profile";
 import { RecordsTab } from "./Records";
@@ -22,6 +23,13 @@ import { SharingTab } from "./Sharing";
 import { vt } from "./text";
 import { Screen } from "./ui";
 import { VisitsTab } from "./Visits";
+import { WhichDoctorScreen } from "../whichDoctor/WhichDoctor";
+import { VoiceAssistantScreen, WhichDoctorVoice } from "../voiceAssistant/VoiceAssistant";
+import { useLargeTextRoot } from "../../shell/largeText";
+import type { MessagingApi } from "../../messaging/api";
+import { PatientMessages } from "../../messaging/PatientMessages";
+import type { CreditsApi } from "../../credits/api";
+import { MyCredits } from "../../credits/MyCredits";
 
 export interface PatientAppProps {
   client: SaasClient;
@@ -42,6 +50,10 @@ export interface PatientAppProps {
   onRights: (notice: string) => void;
   onClosed: (notice: string) => void;
   onSignOut?: () => void;
+  /** Message a Doctor: present only when the server has messaging on (workspace features). */
+  messaging?: MessagingApi;
+  /** P5.C: My credits and plan, present only when the server has credits on (GET /auth/options). */
+  credits?: CreditsApi;
 }
 
 const LANGS: { id: Lang; label: string }[] = [
@@ -53,9 +65,11 @@ const LANGS: { id: Lang; label: string }[] = [
 export function PatientApp(p: PatientAppProps) {
   const api = p.client.patient!;
   const k = `${p.pid}:${p.navKey}`;
+  useLargeTextRoot(); // P5.3 (8.2): the Larger text switch on Home applies to every screen of the workspace
   // M10 track RX: opened from the email link (#rx=...): after sign-in, open that prescription in Records
   const [rxFocus, setRxFocus] = useState<string | undefined>();
   const [linkErr, setLinkErr] = useState(false);
+  const reads = useMedicineReads(api); // P5.4 (integration): Upload Prescription and Scan Medicine, only when served
   useEffect(() => {
     const tok = takeRxLinkToken();
     const c = p.client.clinical;
@@ -74,7 +88,9 @@ export function PatientApp(p: PatientAppProps) {
   const body = (() => {
     switch (p.tab) {
       case "home":
-        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} />;
+        if (p.sub === "which-doctor") return <WhichDoctorScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onBack={() => p.go("home")} voice={(v) => <WhichDoctorVoice api={api} lang={v.lang} onText={v.onText} />} />;
+        if (p.sub === "voice") return <VoiceAssistantScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onBack={() => p.go("home")} />;
+        return <HomeScreen key={k} api={api} pid={p.pid} lang={p.lang} onNav={p.go} onVisit={(id) => p.go("bookings", `visit:${id}`)} prescription={reads} scanMedicine={reads} messaging={Boolean(p.messaging)} credits={Boolean(p.credits)} onOpen={(id) => { const r = moduleRoute(id); if (r) p.go(...r); }} />;
       case "bookings":
         return <VisitsTab key={k} api={api} pid={p.pid} lang={p.lang} initial={p.sub} onNav={p.go} />;
       case "records":
@@ -94,8 +110,12 @@ export function PatientApp(p: PatientAppProps) {
         // "Saved" line, so it was on screen only while the list reloaded (about 40 ms once sign-in and requests got
         // faster). The tab takes pid as a prop and shows every person, so nothing in it depends on a remount.
         return p.people ? <ProfileTab key={`account:${p.navKey}`} api={api} people={p.people} pid={p.pid} lang={p.lang} setLang={p.setLang} tenantId={p.tenant} onPick={p.onPick} onChanged={p.onChanged} onNav={p.go} onSignOut={p.onSignOut} from={p.sub} /> : null;
+      case "credits":
+        return p.credits ? <MyCredits key={k} api={p.credits} lang={p.lang} onBack={() => p.go("home")} /> : null;
+      case "messages":
+        return p.messaging ? <PatientMessages key={k} api={p.messaging} pid={p.pid} lang={p.lang} onNav={p.go} /> : null;
       case "sharing":
-        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} />;
+        return <SharingTab key={k} api={api} pid={p.pid} lang={p.lang} focus={p.sub} onBack={() => p.go("account", "from:sharing")} messaging={Boolean(p.messaging)} />;
       case "privacy":
         return <PrivacyTab key={k} client={p.client} pid={p.pid} name={p.name} lang={p.lang} initial={p.sub} onBack={() => p.go("account", "from:privacy")} onChanged={p.onRights} onClosed={p.onClosed} />;
       default:

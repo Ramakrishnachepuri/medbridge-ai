@@ -70,6 +70,17 @@ Order of preference:
 Never reset a platform admin by hand-written SQL, never turn off the authenticator requirement, and never share the
 setup link by email to an address you have not confirmed.
 
+**Protected platform admin accounts (GAPS, migrations 0058 and 0070).** Once `protect-platform-admins` has run, a
+protected account has **no self-service** for its sign-in: it cannot change its own password, remove its
+authenticator or remove a passkey in the web app, even right after signing in again with its authenticator (the
+API answers `protected_account` and writes `protected.refused`). Another platform admin cannot either. This is on
+purpose: the API sets the identity the database checks and holds the authenticator sealing key, so any "the account
+itself may" exception would also let a compromised API, or anyone with the API's database credential, replace the
+owner's sign-in. The only way is this section: `recover-platform-admin` from the owner's terminal. It runs with the
+owner's terminal flag, so it works on a protected account (it keeps the protection), and the setup link then lets
+the owner set a new password and add a new authenticator and passkey (adding is allowed; removing and replacing
+are not). To change a password routinely, use the same command; there is no other path.
+
 ## 4. Telugu and Hindi
 
 The Telugu and Hindi versions of these emails (`mailer.py`: `reset_code_te/_hi`, `reset_code_google_te/_hi`,

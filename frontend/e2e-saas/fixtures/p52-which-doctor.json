@@ -1,0 +1,789 @@
+{
+ "note": "Real engine output (medical/guidance.py, kb p52.symptoms.v1+acc.redflag_lexicon.v2) on synthetic text; doctors are synthetic. Regenerate with scripts/p52/make_e2e_fixtures.py.",
+ "options": {
+  "en": {
+   "enabled": true,
+   "schema": "p52.which_doctor.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review",
+   "language": "en",
+   "checklist": {
+    "title": "Do you have any of these right now?",
+    "none": "None of these",
+    "items": [
+     {
+      "id": "chest",
+      "text": "Chest pain, pressure or heaviness"
+     },
+     {
+      "id": "breathing",
+      "text": "Trouble breathing, or cannot speak in full sentences"
+     },
+     {
+      "id": "stroke",
+      "text": "Face drooping, arm or leg weakness, or trouble speaking"
+     },
+     {
+      "id": "vision",
+      "text": "Sudden loss of sight"
+     },
+     {
+      "id": "headache",
+      "text": "A sudden, very severe headache"
+     },
+     {
+      "id": "faint",
+      "text": "Fainting, a seizure, or not waking up properly"
+     },
+     {
+      "id": "bleeding",
+      "text": "Heavy bleeding, vomiting blood or black stools"
+     },
+     {
+      "id": "belly",
+      "text": "Sudden or severe pain in the belly"
+     },
+     {
+      "id": "allergy",
+      "text": "Swelling of the face, lips or throat"
+     },
+     {
+      "id": "fever_neck",
+      "text": "Fever with a stiff neck, confusion or a rash that does not fade"
+     },
+     {
+      "id": "self_harm",
+      "text": "Thoughts of harming yourself"
+     },
+     {
+      "id": "poison",
+      "text": "An overdose or poisoning"
+     },
+     {
+      "id": "back_bladder",
+      "text": "Back pain with numbness between the legs, or new trouble controlling urine or stools"
+     },
+     {
+      "id": "testicle",
+      "text": "Sudden or severe pain or swelling in a testicle"
+     },
+     {
+      "id": "sugar",
+      "text": "Diabetes with vomiting, drowsiness, confusion, or a very high or very low sugar"
+     },
+     {
+      "id": "sepsis",
+      "text": "Fever or shivering with confusion, very fast breathing, or cold, blotchy skin"
+     },
+     {
+      "id": "head_injury",
+      "text": "A head injury with vomiting, drowsiness, confusion or blacking out"
+     },
+     {
+      "id": "baby_fever",
+      "text": "A baby under 3 months with a fever or feeling hot"
+     },
+     {
+      "id": "seizure",
+      "text": "A seizure (fit) now, or a first seizure"
+     },
+     {
+      "id": "ectopic",
+      "text": "A late period or positive pregnancy test with one-sided belly pain, bleeding or fainting"
+     },
+     {
+      "id": "pregnancy",
+      "text": "In pregnancy: bleeding, fluid leaking, severe pain or the baby moving less"
+     }
+    ]
+   },
+   "history": [
+    {
+     "id": "diabetes",
+     "text": "Diabetes"
+    },
+    {
+     "id": "hypertension",
+     "text": "High blood pressure"
+    },
+    {
+     "id": "heart_disease",
+     "text": "Heart disease"
+    },
+    {
+     "id": "kidney_disease",
+     "text": "Kidney disease"
+    },
+    {
+     "id": "asthma_copd",
+     "text": "Asthma or COPD"
+    },
+    {
+     "id": "thyroid",
+     "text": "Thyroid problem"
+    },
+    {
+     "id": "blood_thinner",
+     "text": "Taking a blood thinner"
+    }
+   ],
+   "durations": [
+    "today",
+    "days_1_3",
+    "days_4_7",
+    "weeks_1_2",
+    "weeks_2_4",
+    "months_1_3",
+    "over_3_months"
+   ],
+   "severities": [
+    "mild",
+    "moderate",
+    "severe"
+   ],
+   "max_text": 1000,
+   "translation_note": null
+  },
+  "te": {
+   "enabled": true,
+   "schema": "p52.which_doctor.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review",
+   "language": "te",
+   "checklist": {
+    "title": "మీకు ఇప్పుడు వీటిలో ఏదైనా ఉందా?",
+    "none": "వీటిలో ఏదీ లేదు",
+    "items": [
+     {
+      "id": "chest",
+      "text": "ఛాతీ నొప్పి, ఒత్తిడి లేదా బరువు"
+     },
+     {
+      "id": "breathing",
+      "text": "ఊపిరి ఆడకపోవడం, లేదా పూర్తి వాక్యాలు మాట్లాడలేకపోవడం"
+     },
+     {
+      "id": "stroke",
+      "text": "ముఖం వంకరపోవడం, చేయి లేదా కాలు బలహీనత, లేదా మాట తడబడటం"
+     },
+     {
+      "id": "vision",
+      "text": "అకస్మాత్తుగా చూపు పోవడం"
+     },
+     {
+      "id": "headache",
+      "text": "అకస్మాత్తుగా వచ్చిన చాలా తీవ్రమైన తలనొప్పి"
+     },
+     {
+      "id": "faint",
+      "text": "స్పృహ తప్పడం, ఫిట్స్, లేదా సరిగా మేల్కొనకపోవడం"
+     },
+     {
+      "id": "bleeding",
+      "text": "ఎక్కువ రక్తస్రావం, రక్తం వాంతి లేదా నల్లని మలం"
+     },
+     {
+      "id": "belly",
+      "text": "కడుపులో అకస్మాత్తుగా లేదా తీవ్రమైన నొప్పి"
+     },
+     {
+      "id": "allergy",
+      "text": "ముఖం, పెదవులు లేదా గొంతు వాపు"
+     },
+     {
+      "id": "fever_neck",
+      "text": "జ్వరంతో మెడ బిగుసుకుపోవడం, అయోమయం లేదా తగ్గని దద్దుర్లు"
+     },
+     {
+      "id": "self_harm",
+      "text": "మిమ్మల్ని మీరు గాయపరచుకోవాలనే ఆలోచనలు"
+     },
+     {
+      "id": "poison",
+      "text": "ఎక్కువ మందులు మింగడం లేదా విషం"
+     },
+     {
+      "id": "back_bladder",
+      "text": "నడుము నొప్పితో కాళ్ళ మధ్య తిమ్మిరి, లేదా మూత్రం లేదా మలం ఆపుకోలేకపోవడం"
+     },
+     {
+      "id": "testicle",
+      "text": "వృషణంలో అకస్మాత్తుగా లేదా తీవ్రమైన నొప్పి లేదా వాపు"
+     },
+     {
+      "id": "sugar",
+      "text": "షుగర్ ఉండి వాంతులు, మగత, అయోమయం, లేదా షుగర్ చాలా ఎక్కువ లేదా చాలా తక్కువ"
+     },
+     {
+      "id": "sepsis",
+      "text": "జ్వరం లేదా వణుకుతో అయోమయం, చాలా వేగంగా ఊపిరి, లేదా చల్లని మచ్చల చర్మం"
+     },
+     {
+      "id": "head_injury",
+      "text": "తలకు దెబ్బ తగిలి వాంతులు, మగత, అయోమయం లేదా స్పృహ తప్పడం"
+     },
+     {
+      "id": "baby_fever",
+      "text": "3 నెలల లోపు బిడ్డకు జ్వరం లేదా ఒళ్ళు వేడిగా ఉండటం"
+     },
+     {
+      "id": "seizure",
+      "text": "ఇప్పుడు ఫిట్స్ (మూర్ఛ) రావడం, లేదా మొదటిసారి ఫిట్స్"
+     },
+     {
+      "id": "ectopic",
+      "text": "నెలసరి ఆలస్యం లేదా పాజిటివ్ టెస్ట్ ఉండి ఒక వైపు కడుపు నొప్పి, రక్తస్రావం లేదా కళ్ళు తిరగడం"
+     },
+     {
+      "id": "pregnancy",
+      "text": "గర్భంలో: రక్తస్రావం, నీరు కారడం, తీవ్రమైన నొప్పి లేదా బిడ్డ కదలిక తగ్గడం"
+     }
+    ]
+   },
+   "history": [
+    {
+     "id": "diabetes",
+     "text": "మధుమేహం"
+    },
+    {
+     "id": "hypertension",
+     "text": "అధిక రక్తపోటు"
+    },
+    {
+     "id": "heart_disease",
+     "text": "గుండె జబ్బు"
+    },
+    {
+     "id": "kidney_disease",
+     "text": "మూత్రపిండ వ్యాధి"
+    },
+    {
+     "id": "asthma_copd",
+     "text": "ఆస్తమా లేదా సీఓపీడీ"
+    },
+    {
+     "id": "thyroid",
+     "text": "థైరాయిడ్ సమస్య"
+    },
+    {
+     "id": "blood_thinner",
+     "text": "రక్తం పలుచబడే మందు వాడుతున్నారు"
+    }
+   ],
+   "durations": [
+    "today",
+    "days_1_3",
+    "days_4_7",
+    "weeks_1_2",
+    "weeks_2_4",
+    "months_1_3",
+    "over_3_months"
+   ],
+   "severities": [
+    "mild",
+    "moderate",
+    "severe"
+   ],
+   "max_text": 1000,
+   "translation_note": "ఈ తెలుగు పదాలు AI సహాయంతో రాసినవి; వైద్య అనువాదకుల సమీక్ష కోసం వేచి ఉన్నాయి."
+  },
+  "hi": {
+   "enabled": true,
+   "schema": "p52.which_doctor.v1",
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review",
+   "language": "hi",
+   "checklist": {
+    "title": "क्या आपको अभी इनमें से कुछ है?",
+    "none": "इनमें से कुछ नहीं",
+    "items": [
+     {
+      "id": "chest",
+      "text": "सीने में दर्द, दबाव या भारीपन"
+     },
+     {
+      "id": "breathing",
+      "text": "सांस लेने में दिक्कत, या पूरा वाक्य न बोल पाना"
+     },
+     {
+      "id": "stroke",
+      "text": "चेहरा टेढ़ा होना, हाथ या पैर में कमज़ोरी, या बोलने में दिक्कत"
+     },
+     {
+      "id": "vision",
+      "text": "अचानक नज़र चली जाना"
+     },
+     {
+      "id": "headache",
+      "text": "अचानक बहुत तेज़ सिरदर्द"
+     },
+     {
+      "id": "faint",
+      "text": "बेहोशी, दौरा, या ठीक से न जाग पाना"
+     },
+     {
+      "id": "bleeding",
+      "text": "तेज़ खून बहना, खून की उल्टी या काला मल"
+     },
+     {
+      "id": "belly",
+      "text": "पेट में अचानक या बहुत तेज़ दर्द"
+     },
+     {
+      "id": "allergy",
+      "text": "चेहरे, होंठ या गले में सूजन"
+     },
+     {
+      "id": "fever_neck",
+      "text": "बुखार के साथ गर्दन अकड़ना, भ्रम या न मिटने वाले चकत्ते"
+     },
+     {
+      "id": "self_harm",
+      "text": "खुद को नुकसान पहुँचाने के विचार"
+     },
+     {
+      "id": "poison",
+      "text": "ज़्यादा दवा खा लेना या ज़हर"
+     },
+     {
+      "id": "back_bladder",
+      "text": "कमर दर्द के साथ जांघों के बीच सुन्नपन, या पेशाब या मल पर काबू न रहना"
+     },
+     {
+      "id": "testicle",
+      "text": "अंडकोष में अचानक या तेज़ दर्द या सूजन"
+     },
+     {
+      "id": "sugar",
+      "text": "शुगर के साथ उल्टी, सुस्ती, उलझन, या शुगर बहुत ज़्यादा या बहुत कम"
+     },
+     {
+      "id": "sepsis",
+      "text": "बुखार या कंपकंपी के साथ उलझन, बहुत तेज़ सांस, या ठंडी धब्बेदार त्वचा"
+     },
+     {
+      "id": "head_injury",
+      "text": "सिर की चोट के बाद उल्टी, सुस्ती, उलझन या बेहोशी"
+     },
+     {
+      "id": "baby_fever",
+      "text": "3 महीने से छोटे बच्चे को बुखार या शरीर गर्म"
+     },
+     {
+      "id": "seizure",
+      "text": "अभी दौरा (मिर्गी) पड़ना, या पहली बार दौरा"
+     },
+     {
+      "id": "ectopic",
+      "text": "माहवारी देर से या टेस्ट पॉज़िटिव और एक तरफ पेट दर्द, खून आना या चक्कर"
+     },
+     {
+      "id": "pregnancy",
+      "text": "गर्भावस्था में: खून आना, पानी जाना, तेज़ दर्द या बच्चे की हलचल कम होना"
+     }
+    ]
+   },
+   "history": [
+    {
+     "id": "diabetes",
+     "text": "डायबिटीज़"
+    },
+    {
+     "id": "hypertension",
+     "text": "हाई ब्लड प्रेशर"
+    },
+    {
+     "id": "heart_disease",
+     "text": "दिल की बीमारी"
+    },
+    {
+     "id": "kidney_disease",
+     "text": "गुर्दे की बीमारी"
+    },
+    {
+     "id": "asthma_copd",
+     "text": "दमा या सीओपीडी"
+    },
+    {
+     "id": "thyroid",
+     "text": "थायराइड की समस्या"
+    },
+    {
+     "id": "blood_thinner",
+     "text": "खून पतला करने की दवा ले रहे हैं"
+    }
+   ],
+   "durations": [
+    "today",
+    "days_1_3",
+    "days_4_7",
+    "weeks_1_2",
+    "weeks_2_4",
+    "months_1_3",
+    "over_3_months"
+   ],
+   "severities": [
+    "mild",
+    "moderate",
+    "severe"
+   ],
+   "max_text": 1000,
+   "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।"
+  }
+ },
+ "rash_en": {
+  "schema": "p52.which_doctor.v1",
+  "status": "recommendation",
+  "emergency": null,
+  "specialty": {
+   "code": "dermatology",
+   "label": "Dermatology"
+  },
+  "alternative": {
+   "code": "general_physician",
+   "label": "General Physician"
+  },
+  "gp_first": false,
+  "urgency": {
+   "tier": "routine",
+   "text": "A routine visit is fine."
+  },
+  "urgency_floor": null,
+  "why": [
+   "You described a rash, itching or a skin problem.",
+   "A dermatologist looks after the skin, hair and nails."
+  ],
+  "matched": [
+   {
+    "rule_id": "skin",
+    "label": "a rash, itching or a skin problem"
+   }
+  ],
+  "next_steps": [
+   "Book a routine visit with the suggested doctor.",
+   "Carry the documents listed below.",
+   "Note when it started and how often it happens.",
+   "If it gets worse, see a doctor sooner."
+  ],
+  "questions": [
+   "What could be causing this?",
+   "Do I need any tests?",
+   "Which warning signs mean I should come back sooner?",
+   "What can I avoid that may make this worse?",
+   "Do I need to see a specialist?"
+  ],
+  "documents": [
+   "Photos of how it looked when it was worst",
+   "A list of the medicines you take now"
+  ],
+  "follow_up": [],
+  "directory_specialties": [
+   "Dermatology"
+  ],
+  "book_specialty": "dermatology",
+  "rule_ids": [
+   "skin"
+  ],
+  "red_flags": [],
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+  "review_status": "awaiting clinician review",
+  "language": "en",
+  "translation_note": null,
+  "foot_line": "Suggested by MedBridge rules. Not a doctor's opinion.",
+  "review_note": "These rules are awaiting review by a clinician.",
+  "input_notes": [],
+  "model": null,
+  "session_id": "50000000-0000-0000-0000-000000000001",
+  "emergency_guidance": null,
+  "doctors": [
+   {
+    "id": "40000000-0000-0000-0000-0000000000d1",
+    "display_name": "Dr Lakshmi (synthetic)",
+    "specialties": [
+     "Dermatology"
+    ],
+    "languages": [
+     "en",
+     "te"
+    ],
+    "cities": [
+     "Hyderabad"
+    ],
+    "organisation": "Synthetic Skin Clinic",
+    "next_slot": "2027-01-04T04:30:00Z",
+    "synthetic": true,
+    "label": null,
+    "modes": [
+     "video",
+     "in_person"
+    ],
+    "bookable": true
+   }
+  ],
+  "doctors_fallback": false,
+  "synthetic_only": true
+ },
+ "chest_tick_en": {
+  "schema": "p52.which_doctor.v1",
+  "status": "emergency",
+  "emergency": {
+   "show_first": true,
+   "warning_signs": [
+    "chest pain or pressure"
+   ]
+  },
+  "specialty": {
+   "code": "emergency_medicine",
+   "label": "Emergency care"
+  },
+  "alternative": {
+   "code": "cardiology",
+   "label": "Cardiology"
+  },
+  "gp_first": false,
+  "urgency": {
+   "tier": "emergency",
+   "text": "Get emergency care now."
+  },
+  "urgency_floor": "emergency",
+  "why": [
+   "Some of what you described can be a warning sign. Get emergency care first.",
+   "Warning sign: chest pain or pressure.",
+   "Emergency doctors can treat this straight away. It should not wait for a clinic visit."
+  ],
+  "matched": [
+   {
+    "rule_id": "rf_chest_pain",
+    "label": "chest pain or pressure"
+   }
+  ],
+  "next_steps": [
+   "Follow the emergency guidance above first.",
+   "If you can, take your medicine list and reports with you.",
+   "After emergency care, book a follow-up visit with the doctor suggested below."
+  ],
+  "questions": [
+   "What could be causing this?",
+   "Do I need any tests?",
+   "Which warning signs mean I should come back sooner?",
+   "What follow-up visit do I need after this?",
+   "Do I need an ECG or a heart scan?"
+  ],
+  "documents": [
+   "Any hospital discharge summary",
+   "A list of the medicines you take now"
+  ],
+  "follow_up": [],
+  "directory_specialties": [
+   "Cardiology",
+   "Cardiologist"
+  ],
+  "book_specialty": "cardiology",
+  "rule_ids": [
+   "rf_chest_pain"
+  ],
+  "red_flags": [
+   "rf_chest_pain"
+  ],
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+  "review_status": "awaiting clinician review",
+  "language": "en",
+  "translation_note": null,
+  "foot_line": "Suggested by MedBridge rules. Not a doctor's opinion.",
+  "review_note": "These rules are awaiting review by a clinician.",
+  "input_notes": [],
+  "model": null,
+  "session_id": "50000000-0000-0000-0000-000000000002",
+  "emergency_guidance": {
+   "text": "This may be an emergency. Get help now. Call 112 (national emergency number) or 108 (ambulance) now. Do not wait for an app or a chat reply. If you are thinking about suicide or hurting yourself, call Tele-MANAS on 14416. If you can, ask someone near you to stay with you.",
+   "numbers": [
+    "112",
+    "108",
+    "14416"
+   ],
+   "country": "IN"
+  },
+  "doctors": [],
+  "doctors_fallback": false,
+  "synthetic_only": true
+ },
+ "rash_te": {
+  "schema": "p52.which_doctor.v1",
+  "status": "recommendation",
+  "emergency": null,
+  "specialty": {
+   "code": "dermatology",
+   "label": "డెర్మటాలజీ"
+  },
+  "alternative": {
+   "code": "general_physician",
+   "label": "జనరల్ ఫిజిషియన్"
+  },
+  "gp_first": false,
+  "urgency": {
+   "tier": "routine",
+   "text": "సాధారణ అపాయింట్‌మెంట్ సరిపోతుంది."
+  },
+  "urgency_floor": null,
+  "why": [
+   "మీరు దద్దుర్లు, దురద లేదా చర్మ సమస్య గురించి చెప్పారు.",
+   "డెర్మటాలజిస్ట్ చర్మం, జుట్టు, గోళ్ళను చూస్తారు."
+  ],
+  "matched": [
+   {
+    "rule_id": "skin",
+    "label": "దద్దుర్లు, దురద లేదా చర్మ సమస్య"
+   }
+  ],
+  "next_steps": [
+   "సూచించిన డాక్టర్‌తో సాధారణ అపాయింట్‌మెంట్ బుక్ చేసుకోండి.",
+   "కింద ఉన్న పత్రాలను వెంట తీసుకెళ్ళండి.",
+   "ఎప్పుడు మొదలైంది, ఎంత తరచుగా వస్తుంది అని నోట్ చేసుకోండి.",
+   "ఎక్కువైతే త్వరగా డాక్టర్‌ను కలవండి."
+  ],
+  "questions": [
+   "దీనికి కారణం ఏమై ఉండవచ్చు?",
+   "నాకు ఏవైనా పరీక్షలు అవసరమా?",
+   "ఏ హెచ్చరిక లక్షణాలు కనిపిస్తే నేను త్వరగా తిరిగి రావాలి?",
+   "ఇది ఎక్కువ కాకుండా నేను దేనికి దూరంగా ఉండాలి?",
+   "నేను స్పెషలిస్ట్‌ను కలవాలా?"
+  ],
+  "documents": [
+   "ఎక్కువగా ఉన్నప్పుడు తీసిన ఫోటోలు",
+   "మీరు ఇప్పుడు వాడుతున్న మందుల జాబితా"
+  ],
+  "follow_up": [
+   "ఇది ఎప్పుడు మొదలైంది?",
+   "ఇది ఎంత తీవ్రంగా ఉంది: తక్కువ, మధ్యస్థం లేదా తీవ్రం?"
+  ],
+  "directory_specialties": [
+   "Dermatology"
+  ],
+  "book_specialty": "dermatology",
+  "rule_ids": [
+   "skin"
+  ],
+  "red_flags": [],
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+  "review_status": "awaiting clinician review",
+  "language": "te",
+  "translation_note": "ఈ తెలుగు పదాలు AI సహాయంతో రాసినవి; వైద్య అనువాదకుల సమీక్ష కోసం వేచి ఉన్నాయి.",
+  "foot_line": "MedBridge నియమాల ఆధారంగా సూచన. ఇది డాక్టర్ అభిప్రాయం కాదు.",
+  "review_note": "ఈ నియమాలు ఇంకా వైద్యుల సమీక్ష కోసం వేచి ఉన్నాయి.",
+  "input_notes": [],
+  "model": null,
+  "session_id": "50000000-0000-0000-0000-000000000003",
+  "emergency_guidance": null,
+  "doctors": [
+   {
+    "id": "40000000-0000-0000-0000-0000000000d1",
+    "display_name": "Dr Lakshmi (synthetic)",
+    "specialties": [
+     "Dermatology"
+    ],
+    "languages": [
+     "en",
+     "te"
+    ],
+    "cities": [
+     "Hyderabad"
+    ],
+    "organisation": "Synthetic Skin Clinic",
+    "next_slot": "2027-01-04T04:30:00Z",
+    "synthetic": true,
+    "label": null,
+    "modes": [
+     "video",
+     "in_person"
+    ],
+    "bookable": true
+   }
+  ],
+  "doctors_fallback": false,
+  "synthetic_only": true
+ },
+ "chest_tick_hi": {
+  "schema": "p52.which_doctor.v1",
+  "status": "emergency",
+  "emergency": {
+   "show_first": true,
+   "warning_signs": [
+    "सीने में दर्द या दबाव"
+   ]
+  },
+  "specialty": {
+   "code": "emergency_medicine",
+   "label": "आपातकालीन चिकित्सा"
+  },
+  "alternative": {
+   "code": "cardiology",
+   "label": "कार्डियोलॉजी"
+  },
+  "gp_first": false,
+  "urgency": {
+   "tier": "emergency",
+   "text": "अभी आपातकालीन इलाज लें।"
+  },
+  "urgency_floor": "emergency",
+  "why": [
+   "आपने जो बताया उसमें से कुछ चेतावनी संकेत हो सकते हैं। पहले आपातकालीन इलाज लें।",
+   "चेतावनी संकेत: सीने में दर्द या दबाव।",
+   "आपातकालीन डॉक्टर इसका तुरंत इलाज कर सकते हैं। इसे क्लिनिक की मुलाकात तक नहीं टालना चाहिए।"
+  ],
+  "matched": [
+   {
+    "rule_id": "rf_chest_pain",
+    "label": "सीने में दर्द या दबाव"
+   }
+  ],
+  "next_steps": [
+   "सबसे पहले ऊपर दी गई आपातकालीन सलाह मानें।",
+   "हो सके तो अपनी दवाओं की सूची और रिपोर्ट साथ ले जाएँ।",
+   "आपातकालीन इलाज के बाद नीचे सुझाए गए डॉक्टर से दोबारा मिलने का समय बुक करें।"
+  ],
+  "questions": [
+   "इसकी वजह क्या हो सकती है?",
+   "क्या मुझे कोई जांच करानी होगी?",
+   "कौन से चेतावनी संकेत दिखें तो मुझे जल्दी वापस आना चाहिए?",
+   "इसके बाद मुझे किस डॉक्टर से दोबारा मिलना चाहिए?",
+   "क्या मुझे ईसीजी या दिल की जांच करानी चाहिए?"
+  ],
+  "documents": [
+   "अस्पताल से छुट्टी का कोई सारांश (डिस्चार्ज समरी)",
+   "अभी ली जा रही दवाओं की सूची"
+  ],
+  "follow_up": [],
+  "directory_specialties": [
+   "Cardiology",
+   "Cardiologist"
+  ],
+  "book_specialty": "cardiology",
+  "rule_ids": [
+   "rf_chest_pain"
+  ],
+  "red_flags": [
+   "rf_chest_pain"
+  ],
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+  "review_status": "awaiting clinician review",
+  "language": "hi",
+  "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।",
+  "foot_line": "MedBridge के नियमों पर आधारित सुझाव। यह डॉक्टर की राय नहीं है।",
+  "review_note": "ये नियम अभी डॉक्टर की समीक्षा का इंतज़ार कर रहे हैं।",
+  "input_notes": [],
+  "model": null,
+  "session_id": "50000000-0000-0000-0000-000000000004",
+  "emergency_guidance": {
+   "text": "यह आपातकाल हो सकता है। अभी मदद लें। अभी 112 (राष्ट्रीय आपातकालीन नंबर) या 108 (एम्बुलेंस) पर कॉल करें। किसी ऐप या चैट के जवाब का इंतज़ार न करें। अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो टेली-मानस 14416 पर कॉल करें। हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।",
+   "numbers": [
+    "112",
+    "108",
+    "14416"
+   ],
+   "country": "IN"
+  },
+  "doctors": [],
+  "doctors_fallback": false,
+  "synthetic_only": true
+ }
+}

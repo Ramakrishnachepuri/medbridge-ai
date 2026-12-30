@@ -79,6 +79,21 @@ export function pageAfterGoogle(me: Pick<Me, "memberships" | "workspaces">, curr
   return hrefFor(dests[0]);
 }
 
+/**
+ * GAPS (a), P3-5: the workspace page an application journey (Work with Us or Partner with Us, "doctor" or "clinic")
+ * opens on after sign-in, so the application opens by itself as after the email sign-in, also for a person with two
+ * or more workspaces (no role chooser first) and after Google's redirect. `current` (the page Google returned to) when
+ * it is one of the person's pages without an admin section, or they have no page yet (its no-access screen opens the
+ * application); else their first page without an admin section; else the patient page. Always an allowlisted
+ * same-origin path; the caller adds the fixed fragment (shell/applyIntent.ts). Nothing comes from the URL.
+ */
+export function pageForApply(me: Pick<Me, "memberships" | "workspaces">, current?: Ws): "/patient.html" | "/family.html" | "/doctor.html" | "/admin.html" {
+  const plain = destinationsFor(me).filter((d) => !d.section);
+  const here = DESTINATIONS.find((d) => d.ws === current && !d.section);
+  if (here && (destinationsFor(me).length === 0 || plain.some((d) => d.ws === current))) return here.path;
+  return plain[0]?.path ?? "/patient.html";
+}
+
 /** The admin section a page hash asks for, only when it is one of the two fixed values. */
 export function adminSectionFrom(hash: string): AdminSection | undefined {
   return hash === "#clinic" ? "clinic" : hash === "#platform" ? "platform" : undefined;

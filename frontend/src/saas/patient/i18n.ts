@@ -99,6 +99,7 @@ export const SCOPE_TEXT: Record<string, string> = {
   join_consult: "Join visits",
   receive_notifications: "Get reminders",
   ask_ai_on_behalf: "Ask for them",
+  message_doctors: "Message doctors",
   demographics: "Profile",
   reports: "Reports",
   medicines: "Medicines",

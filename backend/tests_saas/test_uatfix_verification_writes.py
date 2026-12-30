@@ -397,7 +397,7 @@ def test_every_verification_command_works_without_temporary_on_the_database(prod
         assert c.execute("SELECT has_database_privilege(current_database(), 'TEMPORARY')").fetchone()[0] is False
     from medbridge.saas import bootstrap  # the first platform admin (R6b) runs under the same grants
 
-    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 0}
+    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 0, "protected_admins": 0}  # P4.2 (0058): status also counts protected admins
     assert "#" in bootstrap.create_owner(prod_db, "owner.notemp@medbridge-test.invalid", "Owner Notemp", ORIGIN)
     assert "#" in bootstrap.new_setup_link(prod_db, "owner.notemp@medbridge-test.invalid", ORIGIN)
     assert bootstrap.status(prod_db)["platform_admins"] == 1

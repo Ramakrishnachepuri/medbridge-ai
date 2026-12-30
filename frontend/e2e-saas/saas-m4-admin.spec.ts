@@ -149,7 +149,7 @@ test.describe("M4 Clinic and Admin workspace (demo env)", () => {
 
   test("two platform admins verify a doctor; the checker cannot be the second reviewer (K1, K2)", async ({ page }) => {
     await openAdmin(page, "padmin1");
-    await expect.poll(() => navLabels(page)).toEqual(["Home", "Organisations", "Doctor checks", "Emergency access", "Settings"]); // M10 Phase 2a (O8): Settings holds platform settings, the team and the Activity log; 2b: names of mockups x-*
+    await expect.poll(() => navLabels(page)).toEqual(["Home", "Directory", "Emergency access", "Settings"]); // P4.1: Directory holds Accounts, Applications, Organisations and Doctor checks; M10 Phase 2a (O8): Settings holds platform settings, the team and the Activity log; 2b: names of mockups x-*
     await openTab(page, "doctors");
     const gopal = page.getByTestId("doctor-row").filter({ hasText: "Dr Gopal (synthetic)" });
     await expect(gopal.getByTestId("doctor-checks")).toHaveText("4 of 6 checks done");

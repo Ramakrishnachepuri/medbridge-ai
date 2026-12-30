@@ -9,7 +9,7 @@ import { btnPrimary, Field, inputCls, Notice } from "./ui/kit";
 import { HttpClient } from "./http";
 import { ReviewSignIn } from "./ReviewSignIn";
 import { LegalLinks } from "./legal/LegalView";
-import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle } from "./signinRoutes";
+import { adminSectionFrom, DEST_TITLE, hrefFor, pageAfterGoogle, pageForApply } from "./signinRoutes";
 import { ApiError, type Me, type Ws, WS_LABEL } from "./types";
 import { NoAccess, SwitchableWorkspace } from "./WorkspaceView";
 import { AccountSecurityCtx, httpAccountSecurity } from "./shell/accountSecurity";
@@ -19,13 +19,16 @@ import { OfflineGate } from "./offline/OfflineGate";
 import { clearOfflineData } from "./offline/register";
 import { StepUpHost } from "./auth/StepUp";
 import { IntegrationsCtx } from "./auth/extrasLogic";
-import { httpAccounts, type SignInOptions } from "./auth/accountsApi";
+import { httpAccounts, type JoinIntent, type SignInOptions } from "./auth/accountsApi";
+import { applyHash } from "./shell/applyIntent";
 import { AuthFlow } from "./auth/AuthScreens";
 import { googleReturn, inviteFromHash, pageInvite } from "./auth/authErrors";
 import { emailLinkFromHash } from "./auth/emailLink";
 import { SetupAccount, setupTokenFrom } from "./auth/SetupAccount";
 import { rememberLang, storedLang } from "./shell/prefs";
 import type { Lang } from "./shell/i18n";
+import { deviceOffline, wakeable, withWake } from "./wake";
+import { st } from "./signinText";
 
 type Step = "email" | "code" | "mfa" | "ready";
 
@@ -67,23 +70,48 @@ export function WorkspaceSignIn({ client, ws, onDone, resumed = false, go }: { c
   });
   // read before AuthFlow clears the query: this page was opened by Google's return
   const [fromGoogle] = useState(() => googleReturn(window.location.search) !== null);
-  const signedIn = async () => {
+  const signedIn = async (apply?: JoinIntent) => {
     const me = client.takeMe?.() ?? (await client.me()); // login latency: the sign-in answer already said who this is
+    // GAPS (a), P3-5: back from Google with a doctor or clinic journey (answered back by the server): the application
+    // opens by itself on this page or on the person's own page without an admin section (signinRoutes.pageForApply)
+    if (fromGoogle && (apply === "doctor" || apply === "clinic")) {
+      const page = pageForApply(me, ws);
+      if (window.location.pathname.endsWith(page)) {
+        window.history.replaceState(null, "", window.location.pathname + applyHash(apply)); // read once by the workspace
+        return onDone(me);
+      }
+      return (go ?? ((u: string) => window.location.assign(u)))((__REVIEW_ENV__ ? page : `.${page}`) + applyHash(apply));
+    }
     const href = fromGoogle ? pageAfterGoogle(me, ws) : undefined;
     if (href) return (go ?? ((u: string) => window.location.assign(u)))(__REVIEW_ENV__ ? href : `.${href}`); // the session continues there (refresh cookie)
     onDone(me);
   };
+  // P2 (assessment sections 12 and 17, "wake on workspace pages"): as on the common sign-in page, a free API that is
+  // still waking up (a gateway page, no connection, no answer in time) is asked again for about a minute while the page
+  // says MedBridge is waking up, then Try again. Only a real answer decides which sign-in shows. Review: one try.
+  const [wake, setWake] = useState<"no" | "waking" | "failed">("no");
+  const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
-    accounts.options().then(
-      (o) => live && setOpts(o && o.password_sign_in === true ? o : null),
-      () => live && setOpts(null),
+    const ask = __REVIEW_ENV__ ? accounts.options() : withWake(() => accounts.options(), { live: () => live, onWaking: () => live && setWake("waking") });
+    ask.then(
+      (o) => live && (setWake("no"), setOpts(o && o.password_sign_in === true ? o : null)),
+      // offline (M9 WP-O): no wake and no Try again; the page draws its offline sign-in as before P2
+      (e: unknown) => live && (!__REVIEW_ENV__ && wakeable(e) && !deviceOffline() ? setWake("failed") : (setWake("no"), setOpts(null))),
     );
     return () => {
       live = false;
     };
-  }, [accounts]);
-  if (opts === undefined && !resumed) return <SessionCheck />;
+  }, [accounts, round]);
+  if (opts === undefined && !resumed && wake === "failed") {
+    return (
+      <div className="mx-auto grid max-w-[460px] gap-3" data-testid="ws-wake-failed">
+        <Notice kind="error">{st(lang, "wakeFailed")}</Notice>
+        <button type="button" className={btnPrimary} onClick={() => (setWake("waking"), setRound((r) => r + 1))} data-testid="ws-wake-retry">{st(lang, "wakeRetry")}</button>
+      </div>
+    );
+  }
+  if (opts === undefined && !resumed) return <SessionCheck waking={wake === "waking" ? st(lang, "wakeUp") : undefined} />;
   if (setup && opts) return <SetupAccount api={client} token={setup} lang={lang} onLang={setLang} onDone={() => setSetup(null)} />;
   if (opts && !resumed) {
     return (
@@ -195,11 +223,14 @@ export function SignIn({ client, ws, onDone, resumed = false }: { client: HttpCl
 }
 
 /** While the page checks for a session to continue (one or two quick calls after a load). */
-export function SessionCheck() {
+export function SessionCheck({ waking }: { waking?: string } = {}) {
   return (
-    <p className="mx-auto max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
-      Checking your sign-in...
-    </p>
+    <>
+      <p className="mx-auto max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="session-check">
+        Checking your sign-in...
+      </p>
+      {waking ? <p className="mx-auto mt-2 max-w-[460px] text-[15px] text-muted" role="status" aria-live="polite" data-testid="ws-waking">{waking}</p> : null}
+    </>
   );
 }
 

@@ -14,6 +14,10 @@ slip a health detail in. Sender name: "MedBridge".
 * none: nothing is sent; a feature that needs email is off (flags.py refuses registration without one).
 
 Outside prod only synthetic addresses (@example.test) are accepted, like every other adapter.
+
+F0 (2026-12-28): the provider-specific delivery (the Resend HTTP call and its error mapping, the capture store) is
+behind the MessageSender interface in providers/email_sender.py, with identical behaviour; templates, budgets,
+refunds, audit rows and the shared client stay here.
 """
 
 from __future__ import annotations
@@ -22,14 +26,13 @@ import logging
 import os
 import re
 import threading
-import time
-import uuid
 from dataclasses import dataclass, field
 
 import httpx
 
 from .db import tx
 from .flags import Flags
+from .providers.email_sender import CaptureSender, EmailUnavailable, ResendSender
 
 log = logging.getLogger("medbridge.saas.mailer")
 RESEND_URL = "https://api.resend.com/emails"
@@ -220,6 +223,20 @@ TEMPLATES: dict[str, tuple[str, str]] = {
         "अगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।\nये ईमेल बंद करने के लिए: {optout}",
     ),
 }
+# Message a Doctor (D41): a new message. Fixed words only: never a name, a doctor, a clinic, a medicine, a value or
+# any message text. The link opens the app (no id in it). TE and HI need a human review before real patients.
+TEMPLATES["message_new"] = (
+    "You have a new message on MedBridge",
+    "You have a new message on MedBridge. Sign in to read it: {link}\n\nIf you did not expect this, you can ignore this email.",
+)
+TEMPLATES["message_new_te"] = (
+    "మీకు MedBridge లో కొత్త సందేశం వచ్చింది",
+    "మీకు MedBridge లో కొత్త సందేశం వచ్చింది. చదవడానికి సైన్ ఇన్ చేయండి: {link}\n\nమీరు దీన్ని ఊహించకపోతే, ఈ ఈమెయిల్‌ను పట్టించుకోకండి.",
+)
+TEMPLATES["message_new_hi"] = (
+    "आपके लिए MedBridge पर एक नया संदेश है",
+    "आपके लिए MedBridge पर एक नया संदेश है। पढ़ने के लिए साइन इन करें: {link}\n\nअगर आपको इसकी उम्मीद नहीं थी, तो इस ईमेल को अनदेखा करें।",
+)
 # M14: Telugu and Hindi recovery emails (key + "_te" / "_hi"; same parameters as the English one)
 LANGS = ("en", "te", "hi")
 LOCALIZED = (
@@ -236,6 +253,8 @@ LOCALIZED = (
     "platform_admin_setup",
     "member_invite",
     "member_invite_existing",
+    "message_new",
+    "account_deletion_notice",
 )
 for _l in ("te", "hi"):
     _s, _b, _ign = _RESET_CODE_L[_l]
@@ -345,6 +364,31 @@ TEMPLATES["account_changed_hi"] = (
 )
 
 
+# GAPS (d), P43-20 and P42-28: the notice that a platform admin asked to delete the account (grace period, how to keep
+# it). Only the number of days: no name, no clinic, no health information, no link.
+TEMPLATES["account_deletion_notice"] = (
+    "Your MedBridge account will be deleted",
+    "A MedBridge platform admin has asked to delete your MedBridge account. Your account is paused from now on, and you cannot sign in.\n"
+    "It will be deleted after {days} days. After that, it cannot be brought back.\n"
+    "If you want to keep your account, contact MedBridge support before then and the deletion will be cancelled.\n"
+    "This email does not contain any health information.",
+)
+TEMPLATES["account_deletion_notice_te"] = (
+    "మీ MedBridge ఖాతా తొలగించబడుతుంది",
+    "MedBridge ప్లాట్‌ఫారమ్ అడ్మిన్ మీ MedBridge ఖాతాను తొలగించమని అభ్యర్థించారు. ఇప్పటి నుండి మీ ఖాతా నిలిపివేయబడింది, మీరు సైన్ ఇన్ చేయలేరు.\n"
+    "{days} రోజుల తర్వాత ఇది తొలగించబడుతుంది. ఆ తర్వాత దాన్ని తిరిగి పొందలేరు.\n"
+    "మీ ఖాతాను ఉంచుకోవాలనుకుంటే, అంతకు ముందే MedBridge సపోర్ట్‌ను సంప్రదించండి, తొలగింపు రద్దు చేయబడుతుంది.\n"
+    "ఈ ఇమెయిల్‌లో ఎలాంటి ఆరోగ్య సమాచారం లేదు.",
+)
+TEMPLATES["account_deletion_notice_hi"] = (
+    "आपका MedBridge खाता हटाया जाएगा",
+    "MedBridge प्लेटफ़ॉर्म एडमिन ने आपका MedBridge खाता हटाने का अनुरोध किया है। अब से आपका खाता रोक दिया गया है और आप साइन इन नहीं कर सकते।\n"
+    "{days} दिन बाद इसे हटा दिया जाएगा। उसके बाद इसे वापस नहीं लाया जा सकता।\n"
+    "अगर आप अपना खाता रखना चाहते हैं, तो उससे पहले MedBridge सहायता से संपर्क करें, हटाना रद्द कर दिया जाएगा।\n"
+    "इस ईमेल में कोई स्वास्थ्य जानकारी नहीं है।",
+)
+
+
 def localized(template: str, lang: str | None) -> str:
     """The template in the person's language (en, te, hi); English when there is no version in that language."""
     key = f"{template}_{lang}"
@@ -372,7 +416,9 @@ TEMPLATE_PARAMS: dict[str, frozenset[str]] = {
     "platform_admin_setup": frozenset({"link", "hours"}),
     "member_invite": frozenset({"link", "days", "clinic", "role"}),
     "member_invite_existing": frozenset({"link", "days", "clinic", "role"}),
+    "account_deletion_notice": frozenset({"days"}),
     "appointment_update": frozenset({"kind", "when", "link"}),
+    "message_new": frozenset({"link"}),
     "rx_ready": frozenset({"link", "optout"}),
     "rx_ready_te": frozenset({"link", "optout"}),
     "rx_ready_hi": frozenset({"link", "optout"}),
@@ -394,16 +440,9 @@ CHANGES = {
 }
 ALL_CHANGE_TEXTS = frozenset(CHANGES.values()) | {v for d in CHANGES_L.values() for v in d.values()}
 APPOINTMENT_KINDS = {"booked": "booked", "changed": "changed", "cancelled": "cancelled"}
-AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values())
+AUTH_TEMPLATES = frozenset(TEMPLATES) - {"appointment_update"} - set(RX_TEMPLATES.values()) - {"message_new", "message_new_te", "message_new_hi"}
 # the only extra headers a caller may add (RFC 8058 one-click unsubscribe), each a single https URL line
 EXTRA_HEADERS = frozenset({"List-Unsubscribe", "List-Unsubscribe-Post"})
-
-
-class EmailUnavailable(RuntimeError):
-    def __init__(self, code: str, detail: str = ""):
-        super().__init__(code)
-        self.code = code
-        self.detail = detail or code  # e.g. "timeout" for an email_failed that timed out (audit only)
 
 
 def render(template: str, params: dict) -> tuple[str, str]:
@@ -588,11 +627,7 @@ class Mailer:
             raise EmailUnavailable("bad_headers")
         day = self._take_quota(priority)
         if self.flags.email_sender == "capture":
-            mid = "cap_" + uuid.uuid4().hex[:16]
-            with self._lock:
-                self.captured.append({"id": mid, "to": to, "template": template, "subject": subject, "text": text, "params": dict(params), "headers": headers, "at": time.time()})
-                del self.captured[:-300]
-            return mid
+            return CaptureSender(self.captured, self._lock).capture(to, template, subject, text, params, headers)
         try:
             return self._resend(to, subject, text, headers)
         except EmailUnavailable as e:
@@ -616,31 +651,12 @@ class Mailer:
             return c
 
     def _resend(self, to: str, subject: str, text: str, headers: dict | None = None) -> str:
+        """The Resend sender (providers/email_sender.py) over this process's shared client; the key is read at send
+        time and never logged."""
         key = os.environ.get("RESEND_API_KEY", "").strip()
         if not key:
             raise EmailUnavailable("email_off")
-        try:
-            r = self._client().post(
-                self.flags.resend_url or RESEND_URL,
-                headers={"Authorization": f"Bearer {key}", "Idempotency-Key": uuid.uuid4().hex, "User-Agent": "MedBridge"},
-                json={"from": self.flags.email_from, "to": [to], "subject": subject, "text": text, **({"headers": headers} if headers else {})},
-            )
-        except httpx.TimeoutException as e:
-            log.warning("resend send timed out: %s", e.__class__.__name__)  # never the key, never the address
-            raise EmailUnavailable("email_failed", "timeout") from None
-        except httpx.HTTPError as e:
-            log.warning("resend send failed: %s", e.__class__.__name__)  # never the key, never the address
-            raise EmailUnavailable("email_failed") from None
-        if r.status_code == 429:
-            log.warning("resend send refused: rate or daily limit")
-            raise EmailUnavailable("email_busy", "resend_429")
-        if r.status_code >= 300:
-            log.warning("resend send refused: status %s", r.status_code)
-            raise EmailUnavailable("email_failed", f"status_{r.status_code}")
-        try:
-            return str(r.json().get("id") or "")[:100] or "resend"
-        except ValueError:
-            return "resend"
+        return ResendSender().deliver(self._client(), self.flags.resend_url or RESEND_URL, self.flags.email_from, to, subject, text, headers, key)
 
     def latest(self, to: str) -> dict | None:
         with self._lock:

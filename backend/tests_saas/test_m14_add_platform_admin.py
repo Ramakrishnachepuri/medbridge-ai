@@ -48,7 +48,7 @@ def test_second_admin_gets_setup_link_signs_in_and_must_add_authenticator(prod_d
         h = sign_in_and_enrol(c, SECOND)  # asserts enrol_required before anything else
         me = c.get("/api/v2/me", headers={"Authorization": h["Authorization"]}).json()
         assert me["aal"] == "aal2" and [m.get("role", m.get("role_code")) for m in me["memberships"]] == ["platform_admin"]
-    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 2}
+    assert bootstrap.status(prod_db) == {"platform_tenant": True, "platform_admins": 2, "protected_admins": 0}  # P4.2 (0058): status also counts protected admins
     with _db(prod_db) as conn:
         uid, synth, lang = conn.execute("SELECT id, is_synthetic, language::text FROM mb.users WHERE email = %s", (SECOND,)).fetchone()
         assert synth is False and lang == "te"

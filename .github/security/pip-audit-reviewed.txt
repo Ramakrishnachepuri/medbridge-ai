@@ -1,0 +1,3 @@
+# Reviewed Python advisories (P5.S). One per line: <vulnerability id> | <package> | reason | reviewed on
+# The CI step passes each id to pip-audit --ignore-vuln; any other known vulnerability fails the job.
+# Empty on 2026-12-29: requirements-saas.txt, requirements-saas-dev.txt and backend/requirements-hosted.txt had none.

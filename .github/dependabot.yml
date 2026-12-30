@@ -1,0 +1,19 @@
+# P5.S (owner D37): weekly dependency update checks, $0 (GitHub Dependabot). Takes effect once this file is on the
+# default branch; Dependabot alerts and CodeQL default setup are turned on in the repository settings by the owner.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

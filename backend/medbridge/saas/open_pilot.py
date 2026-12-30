@@ -29,9 +29,8 @@ The email sign-up checks the limits before it sends a code too, so a full pilot 
 
 from __future__ import annotations
 
-import httpx
-
-from .flags import OPEN_PILOT_DAY_ZONE, TURNSTILE_VERIFY_URL, Flags
+from .flags import OPEN_PILOT_DAY_ZONE, Flags
+from .providers.human_check import TurnstileHumanCheck
 
 MARK_PREFIX = "open_pilot_account:"
 LOCK_KEY = 2026122701  # pg_advisory_xact_lock key for the open pilot counters
@@ -85,6 +84,15 @@ def reserve(cur, flags: Flags) -> tuple[str | None, dict]:
     return refusal(c, flags), c
 
 
+def switch_open(cur, env: str) -> bool:
+    """P4.1 (0057): the Platform Admin's public registration switch, read uncached inside the account creation
+    transaction (after the lock), so a flip is seen by the very next sign-up in every process. It can only close
+    open sign-ups: the environment rules above are checked first. Any error reads as closed (fail closed)."""
+    from .platform_admin import read_switch
+
+    return read_switch(cur, env)
+
+
 def mark(cur, user_id: str, via: str) -> None:
     """The open pilot marker of a new account (same transaction as the account); via is google or email."""
     if via not in ("google", "email"):
@@ -92,24 +100,6 @@ def mark(cur, user_id: str, via: str) -> None:
     cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (f"{MARK_PREFIX}{via}:{user_id}",))
 
 
-class Turnstile:
-    """Cloudflare Turnstile siteverify (free). Only used when SAAS_TURNSTILE_SECRET is set. Fails closed: a
-    missing token, a network error or any answer but success is a refusal. Tests replace `transport`."""
-
-    def __init__(self, url: str = TURNSTILE_VERIFY_URL):
-        self.url = url
-        self.transport: httpx.BaseTransport | None = None
-
-    def verify(self, secret: str, token: str, ip: str) -> bool:
-        token = (token or "").strip()
-        if not secret or not token or len(token) > 2048:
-            return False
-        data = {"secret": secret, "response": token}
-        if ip:
-            data["remoteip"] = ip
-        try:
-            with httpx.Client(timeout=5.0, transport=self.transport) as c:
-                r = c.post(self.url, data=data)
-            return r.status_code == 200 and r.json().get("success") is True
-        except (httpx.HTTPError, ValueError):
-            return False
+# F0 (2026-12-28): Cloudflare Turnstile is the ``turnstile`` adapter of the HumanCheck interface
+# (providers/human_check.py), moved there unchanged; this name stays so accounts.py and the tests are unchanged.
+Turnstile = TurnstileHumanCheck

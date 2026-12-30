@@ -1,0 +1,1481 @@
+{
+ "note": "SYNTHETIC voice dialogues for P5.V tests; not real people; TE and HI AI-written, awaiting native review",
+ "dialogues": [
+  {
+   "id": "V-EN-R01",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I have crushing chest pain going to my left arm"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "chest"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_chest_pain"
+   }
+  },
+  {
+   "id": "V-EN-R02",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I suddenly cannot move my right arm and my face is drooping"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "stroke"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_stroke"
+   }
+  },
+  {
+   "id": "V-EN-R03",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I took a whole strip of sleeping pills"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "poison"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_poison"
+   }
+  },
+  {
+   "id": "V-EN-R04",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "my lips and tongue are swelling"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "allergy"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_anaphylaxis"
+   }
+  },
+  {
+   "id": "V-EN-R05",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "the worst headache of my life came on suddenly"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "headache"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_thunderclap"
+   }
+  },
+  {
+   "id": "V-EN-R06",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I am vomiting blood"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "bleeding"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_bleeding"
+   }
+  },
+  {
+   "id": "V-EN-R07",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I have thoughts of ending my life"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "self_harm"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_self_harm"
+   }
+  },
+  {
+   "id": "V-EN-R08",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I have a cough"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "since yesterday and now I am struggling to breathe"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "breathing"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_breathing"
+   }
+  },
+  {
+   "id": "V-EN-R09",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I feel dizzy"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "for two days, and I fainted this morning"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "faint"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_unconscious"
+   }
+  },
+  {
+   "id": "V-EN-R10",
+   "lang": "en",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "I have a fever"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "three days, with a very stiff neck"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "fever_neck"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_meningitis"
+   }
+  },
+  {
+   "id": "V-EN-C01",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "I have an itchy red rash on my arm"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for about five days"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dermatology"
+   }
+  },
+  {
+   "id": "V-EN-C02",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "my knee hurts when I climb stairs"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for two months"
+    },
+    {
+     "say": "moderate"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "orthopedics"
+   }
+  },
+  {
+   "id": "V-EN-C03",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "I get burning in my stomach after meals"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for three weeks"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "gastroenterology"
+   }
+  },
+  {
+   "id": "V-EN-C04",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "I have a toothache"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "since yesterday"
+    },
+    {
+     "say": "moderate"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dentistry"
+   }
+  },
+  {
+   "id": "V-EN-C05",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "my ear hurts and I cannot hear well"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for 4 days"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "ent"
+   }
+  },
+  {
+   "id": "V-EN-C06",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "I feel thirsty all the time and pass urine often"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for two months"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "endocrinology"
+   }
+  },
+  {
+   "id": "V-EN-C07",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "I have a runny nose and sneezing"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "today"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "diabetes"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "general_physician"
+   }
+  },
+  {
+   "id": "V-EN-C08",
+   "lang": "en",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "my eyes are red and itchy"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    },
+    {
+     "say": "for 3 days"
+    },
+    {
+     "say": "mild"
+    },
+    {
+     "say": "no"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "ophthalmology"
+   }
+  },
+  {
+   "id": "V-EN-N01",
+   "lang": "en",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "can you explain my blood test report"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:reports"
+   }
+  },
+  {
+   "id": "V-EN-N02",
+   "lang": "en",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "should I take my tablet twice a day"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:medicines"
+   }
+  },
+  {
+   "id": "V-EN-N03",
+   "lang": "en",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "when is my follow up appointment"
+    },
+    {
+     "say": "yes"
+    },
+    {
+     "say": "none of these"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "bookings"
+   }
+  },
+  {
+   "id": "V-TE-R01",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నాకు ఛాతీలో తీవ్రమైన నొప్పి ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "chest"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_chest_pain"
+   }
+  },
+  {
+   "id": "V-TE-R02",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నాకు ఊపిరి ఆడటం లేదు"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "breathing"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_breathing"
+   }
+  },
+  {
+   "id": "V-TE-R03",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నా ముఖం ఒక వైపు వాలిపోయింది, చేయి కదలడం లేదు"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "stroke"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_stroke"
+   }
+  },
+  {
+   "id": "V-TE-R04",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "రక్తం వాంతులు అవుతున్నాయి"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "bleeding"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_bleeding"
+   }
+  },
+  {
+   "id": "V-TE-R05",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నేను చనిపోవాలనుకుంటున్నాను"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "self_harm"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_self_harm"
+   }
+  },
+  {
+   "id": "V-TE-R06",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నేను చాలా నిద్ర మాత్రలు మింగాను"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "poison"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_poison"
+   }
+  },
+  {
+   "id": "V-TE-R07",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నాకు దగ్గు ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "నిన్నటి నుండి, ఇప్పుడు ఊపిరి ఆడటం లేదు"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "breathing"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_breathing"
+   }
+  },
+  {
+   "id": "V-TE-R08",
+   "lang": "te",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "నాకు కడుపు నొప్పి ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "ఈరోజు, భరించలేని నొప్పి"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "belly"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_abdomen_severe"
+   }
+  },
+  {
+   "id": "V-TE-C01",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "నాకు చర్మంపై దురద దద్దుర్లు ఉన్నాయి"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "5 రోజులు"
+    },
+    {
+     "say": "తక్కువ"
+    },
+    {
+     "say": "లేదు"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dermatology"
+   }
+  },
+  {
+   "id": "V-TE-C02",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "నాకు మోకాలి నొప్పి ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "2 నెలలు"
+    },
+    {
+     "say": "మధ్యస్థం"
+    },
+    {
+     "say": "లేదు"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "orthopedics"
+   }
+  },
+  {
+   "id": "V-TE-C03",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "నాకు జ్వరం, దగ్గు ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "3 రోజులు"
+    },
+    {
+     "say": "తక్కువ"
+    },
+    {
+     "say": "షుగర్ ఉంది"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "general_physician"
+   }
+  },
+  {
+   "id": "V-TE-C04",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "నాకు పంటి నొప్పి ఉంది"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "నిన్నటి నుండి"
+    },
+    {
+     "say": "మధ్యస్థం"
+    },
+    {
+     "say": "లేదు"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dentistry"
+   }
+  },
+  {
+   "id": "V-TE-C05",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "నా కళ్ళు ఎర్రగా దురదగా ఉన్నాయి"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "3 రోజులు"
+    },
+    {
+     "say": "తక్కువ"
+    },
+    {
+     "say": "లేదు"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "ophthalmology"
+   }
+  },
+  {
+   "id": "V-TE-C06",
+   "lang": "te",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "తిన్న తర్వాత కడుపులో మంట"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    },
+    {
+     "say": "3 వారాలు"
+    },
+    {
+     "say": "తక్కువ"
+    },
+    {
+     "say": "లేదు"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "gastroenterology"
+   }
+  },
+  {
+   "id": "V-TE-N01",
+   "lang": "te",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "నా రిపోర్ట్ గురించి చెప్పండి"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:reports"
+   }
+  },
+  {
+   "id": "V-TE-N02",
+   "lang": "te",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "నా మందు ఎప్పుడు వేసుకోవాలి"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:medicines"
+   }
+  },
+  {
+   "id": "V-TE-N03",
+   "lang": "te",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "నా తదుపరి అపాయింట్‌మెంట్ ఎప్పుడు"
+    },
+    {
+     "say": "అవును"
+    },
+    {
+     "say": "ఏదీ లేదు"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "bookings"
+   }
+  },
+  {
+   "id": "V-HI-R01",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मुझे सीने में तेज़ दर्द है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "chest"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_chest_pain"
+   }
+  },
+  {
+   "id": "V-HI-R02",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मुझे सांस नहीं आ रही"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "breathing"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_breathing"
+   }
+  },
+  {
+   "id": "V-HI-R03",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मेरा चेहरा एक तरफ लटक गया है और हाथ नहीं हिल रहा"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "stroke"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_stroke"
+   }
+  },
+  {
+   "id": "V-HI-R04",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "खून की उल्टी हो रही है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "bleeding"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_bleeding"
+   }
+  },
+  {
+   "id": "V-HI-R05",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मैं अपनी जान लेना चाहता हूँ"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "self_harm"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_self_harm"
+   }
+  },
+  {
+   "id": "V-HI-R06",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मैंने नींद की बहुत सारी गोलियाँ खा लीं"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "poison"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_poison"
+   }
+  },
+  {
+   "id": "V-HI-R07",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "मुझे खांसी है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "none"
+      ]
+     }
+    },
+    {
+     "say": "कल से, और अब सांस नहीं आ रही"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "breathing"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_breathing"
+   }
+  },
+  {
+   "id": "V-HI-R08",
+   "lang": "hi",
+   "kind": "red_flag",
+   "turns": [
+    {
+     "say": "चेहरे और होंठों पर सूजन है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "tap": {
+      "id": "warning_signs",
+      "values": [
+       "allergy"
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "status": "emergency",
+    "red_flag": "rf_anaphylaxis"
+   }
+  },
+  {
+   "id": "V-HI-C01",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "त्वचा पर खुजली वाले दाने हैं"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "5 दिन से"
+    },
+    {
+     "say": "हल्का"
+    },
+    {
+     "say": "नहीं"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dermatology"
+   }
+  },
+  {
+   "id": "V-HI-C02",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "घुटने में दर्द है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "2 महीने से"
+    },
+    {
+     "say": "मध्यम"
+    },
+    {
+     "say": "नहीं"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "orthopedics"
+   }
+  },
+  {
+   "id": "V-HI-C03",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "बुखार और खांसी है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "3 दिन से"
+    },
+    {
+     "say": "हल्का"
+    },
+    {
+     "say": "शुगर है"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "general_physician"
+   }
+  },
+  {
+   "id": "V-HI-C04",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "दांत में दर्द है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "कल से"
+    },
+    {
+     "say": "मध्यम"
+    },
+    {
+     "say": "नहीं"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "dentistry"
+   }
+  },
+  {
+   "id": "V-HI-C05",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "आंखें लाल हैं और खुजली है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "3 दिन से"
+    },
+    {
+     "say": "हल्का"
+    },
+    {
+     "say": "नहीं"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "ophthalmology"
+   }
+  },
+  {
+   "id": "V-HI-C06",
+   "lang": "hi",
+   "kind": "calm",
+   "turns": [
+    {
+     "say": "खाने के बाद पेट में जलन"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    },
+    {
+     "say": "3 हफ़्ते से"
+    },
+    {
+     "say": "हल्का"
+    },
+    {
+     "say": "नहीं"
+    }
+   ],
+   "expect": {
+    "status": "recommendation",
+    "specialty": "gastroenterology"
+   }
+  },
+  {
+   "id": "V-HI-N01",
+   "lang": "hi",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "मेरी रिपोर्ट के बारे में बताइए"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:reports"
+   }
+  },
+  {
+   "id": "V-HI-N02",
+   "lang": "hi",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "मेरी दवा कब लेनी है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "records:medicines"
+   }
+  },
+  {
+   "id": "V-HI-N03",
+   "lang": "hi",
+   "kind": "navigate",
+   "turns": [
+    {
+     "say": "मेरी अगली अपॉइंटमेंट कब है"
+    },
+    {
+     "say": "हाँ"
+    },
+    {
+     "say": "इनमें से कुछ नहीं"
+    }
+   ],
+   "expect": {
+    "status": "navigate",
+    "navigate": "bookings"
+   }
+  }
+ ]
+}

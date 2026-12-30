@@ -1,6 +1,7 @@
 // M5 Patient and Family workspace: one interface, two adapters. HttpPatient talks to the FastAPI routes
 // (backend/medbridge/saas/patient.py); PglitePatient (demo only) calls the same pt_* / fam_* database
 // functions inside PGlite. The database functions decide who may see or do what.
+import type { RecordsApi } from "../records/api";
 
 export type Lang = "en" | "te" | "hi";
 
@@ -360,6 +361,9 @@ export interface PatientApi {
   readonly offline: boolean;
   /** P5.5 connected history (optional: the demo client does not serve it). available() reads GET /auth/options. */
   history?: { available(): Promise<boolean>; get(pid: string): Promise<ConnectedHistory> };
+  /** P5.L My Health Records library (records.py, flag SAAS_FLAG_RECORDS_LIBRARY): set only by the HTTP client; the
+   *  demo keeps its six Records rows. The screens show the library only when GET /patient/{pid}/storage answers. */
+  readonly library?: RecordsApi;
   /** M10 track RX (optional: the demo client does not serve it) */
   rxEmail?(pid: string): Promise<RxEmailPref>;
   setRxEmail?(pid: string, on: boolean, language: string): Promise<RxEmailPref>;
@@ -396,6 +400,23 @@ export interface PatientApi {
   rebook(apptId: string, b: BookIn, key: string): Promise<Appointment>;
   ask(question: string, lang: Lang, opts?: AskOpts): Promise<AskAnswer>;
   emergency(): Promise<EmergencyNumbers>;
+  /** P5.2 Which Doctor (optional: the demo client does not serve it). Available only when GET /auth/options says
+   * which_doctor, so a build with the flag off never asks a route that answers 404. */
+  whichDoctorAvailable?(): Promise<boolean>;
+  whichDoctorOptions?(lang: Lang): Promise<import("./whichDoctor/types").WdOptions>;
+  whichDoctor?(pid: string, body: import("./whichDoctor/types").WdRequest, key: string): Promise<import("./whichDoctor/types").WdCard>;
+  whichDoctorOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;
+  /** P5.V Voice Health Assistant (optional). Available only when GET /auth/options says voice_assistant. */
+  voiceAvailable?(): Promise<boolean>;
+  voiceOptions?(lang: Lang): Promise<import("./voiceAssistant/types").VaOptions>;
+  /** P5.4 Upload Prescription and Scan Medicine (optional: the demo client does not serve them). True only when GET
+   * /auth/options says medicine_reads and records_library, so a build with the flag off shows neither Home tile. */
+  medicineReadsAvailable?(): Promise<boolean>;
+  voiceTurn?(pid: string, body: import("./voiceAssistant/types").VaTurnIn): Promise<import("./voiceAssistant/types").VaTurn>;
+  voiceFinish?(pid: string, body: { state: import("./voiceAssistant/types").VaState; language: string }, key: string): Promise<import("./voiceAssistant/types").VaFinish>;
+  voiceOutcome?(pid: string, sessionId: string, outcome: "booked" | "dismissed"): Promise<{ id: string; outcome: string }>;
+  voiceSummarySave?(pid: string, sessionId: string, body: { consent: true; state: import("./voiceAssistant/types").VaState; language: string }): Promise<import("./voiceAssistant/types").VaSummary>;
+  voiceSummaryDelete?(pid: string, sessionId: string): Promise<import("./voiceAssistant/types").VaSummary>;
 }
 
 /** Family scopes a patient can share (the same list as family_links.scopes in 0001). */
@@ -403,5 +424,5 @@ export const SHARE_SCOPES = ["view_summary", "view_reports", "view_medicines", "
 
 /** M7: six patient tabs. Consents and access history live on Privacy; Health Passport and My Care
  * Journey live inside My health records (nothing was removed, see m7/FEATURE-INVENTORY.md). */
-export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy" | "account";
+export type PatientTab = "home" | "bookings" | "records" | "ask" | "sharing" | "privacy" | "account" | "messages" | "credits";
 export const PATIENT_TABS: PatientTab[] = ["home", "bookings", "records", "ask", "sharing", "privacy"];

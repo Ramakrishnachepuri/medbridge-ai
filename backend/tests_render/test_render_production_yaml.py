@@ -33,6 +33,11 @@ FLAGS_OFF = {
     "SAAS_FLAG_EMAIL_NOTIFICATIONS": "off",
     "SAAS_FLAG_RX_PUBLIC_VERIFY": "off",
     "SAAS_FLAG_RESEND_WEBHOOKS": "off",
+    # P4.3: Platform Admin test-data deletion and retention sweep, pinned off
+    "SAAS_FLAG_ADMIN_DELETION": "off",
+    # GAPS: real-user account deletion with a grace period, and the retention job runner, pinned off
+    "SAAS_FLAG_ACCOUNT_DELETION": "off",
+    "SAAS_FLAG_JOB_SCHEDULER": "off",
     "PROD_VERIFICATION_ACCOUNTS": "off",
     # UAT fix track C (D5 extension, owner approved 2026-12-19): the verification write window, pinned off
     "PROD_VERIFICATION_WRITES": "off",
@@ -53,6 +58,21 @@ FLAGS_OFF = {
     "SAAS_FLAG_MEDICINE_READS": "off",
     # P5.5: connected medical history (timeline and trends), pinned off
     "SAAS_FLAG_CONNECTED_HISTORY": "off",
+    # P5.2 (owner approval 2026-12-28 s6): Which Doctor to Consult?, rules awaiting clinician review, pinned off
+    "SAAS_FLAG_WHICH_DOCTOR": "off",
+    # P5.V (owner approval 2026-12-28 s7): Voice Health Assistant, same rules awaiting clinician review, pinned off
+    "SAAS_FLAG_VOICE_ASSISTANT": "off",
+    # P5.L (owner rule): My Health Records library, pinned off
+    "SAAS_FLAG_RECORDS_LIBRARY": "off",
+    # Message a Doctor (owner rule): messaging and its email copy, pinned off
+    "SAAS_FLAG_MESSAGING": "off",
+    "SAAS_FLAG_MESSAGING_EMAIL": "off",
+    # P5.C (owner rule): credits, real payments and referral rewards, pinned off
+    "SAAS_FLAG_CREDITS": "off",
+    "SAAS_FLAG_REAL_PAYMENTS": "off",
+    "SAAS_FLAG_REFERRALS": "off",
+    # AI model evaluation track (owner, 2026-12-29): the OpenAI model adapter, ready but disabled, pinned off
+    "SAAS_FLAG_AI_OPENAI": "off",
 }
 # M13 Blueprint fix: owner-set in Render, never pinned (a sync keeps all four together). Not a value in the yaml.
 OWNER_SET = ("SAAS_FLAG_GOOGLE_SIGNIN", "SAAS_GOOGLE_SIGNIN_REDIRECT_URI", "SAAS_GOOGLE_CLIENT_ID", "SAAS_GOOGLE_CLIENT_SECRET")

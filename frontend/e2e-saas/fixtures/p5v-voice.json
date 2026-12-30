@@ -1,0 +1,1318 @@
+{
+ "note": "Real dialogue output (medical/voice_dialogue.py, kb p52.symptoms.v1+acc.redflag_lexicon.v2) on synthetic words; doctors are synthetic. Regenerate with scripts/p5v/make_e2e_fixtures.py.",
+ "options": {
+  "en": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": true,
+   "on_device_only": false,
+   "slow_rate": 0.75,
+   "hello": "Hello. Tell me in your own words what is troubling you, or ask about a report, a medicine or a follow-up visit.",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  },
+  "te": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "te",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": true,
+   "on_device_only": false,
+   "slow_rate": 0.75,
+   "hello": "నమస్కారం. మిమ్మల్ని ఏమి ఇబ్బంది పెడుతోందో మీ మాటల్లో చెప్పండి, లేదా రిపోర్ట్, మందు లేదా తదుపరి సందర్శన గురించి అడగండి.",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  },
+  "hi": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "hi",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": true,
+   "on_device_only": false,
+   "slow_rate": 0.75,
+   "hello": "नमस्ते। अपने शब्दों में बताइए कि आपको क्या परेशानी है, या किसी रिपोर्ट, दवा या अगली मुलाकात के बारे में पूछिए।",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  }
+ },
+ "options_real": {
+  "en": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": false,
+   "on_device_only": true,
+   "slow_rate": 0.75,
+   "hello": "Hello. Tell me in your own words what is troubling you, or ask about a report, a medicine or a follow-up visit.",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  },
+  "te": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "te",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": false,
+   "on_device_only": true,
+   "slow_rate": 0.75,
+   "hello": "నమస్కారం. మిమ్మల్ని ఏమి ఇబ్బంది పెడుతోందో మీ మాటల్లో చెప్పండి, లేదా రిపోర్ట్, మందు లేదా తదుపరి సందర్శన గురించి అడగండి.",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  },
+  "hi": {
+   "enabled": true,
+   "schema": "p5v.voice_turn.v1",
+   "language": "hi",
+   "languages": [
+    "en",
+    "te",
+    "hi"
+   ],
+   "speech": {
+    "stt": "browser",
+    "tts": "browser",
+    "audio_to_server": false,
+    "audio_stored": false,
+    "adapters": [
+     {
+      "name": "browser",
+      "status": "working",
+      "runs_on": "device",
+      "personal_data": true,
+      "enabled": true,
+      "note": "on-device only for real accounts; typing fallback",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "mock",
+      "status": "mock",
+      "runs_on": "test",
+      "personal_data": false,
+      "enabled": true,
+      "note": "recorded EN, TE, HI transcripts; dev and test only",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "sarvam",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "first choice for Telugu and Hindi (D31)",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "deepgram",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "google",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     },
+     {
+      "name": "azure",
+      "status": "needs_paid_activation",
+      "runs_on": "vendor",
+      "personal_data": false,
+      "enabled": false,
+      "note": "",
+      "languages": [
+       "en",
+       "te",
+       "hi"
+      ]
+     }
+    ]
+   },
+   "synthetic_account": false,
+   "on_device_only": true,
+   "slow_rate": 0.75,
+   "hello": "नमस्ते। अपने शब्दों में बताइए कि आपको क्या परेशानी है, या किसी रिपोर्ट, दवा या अगली मुलाकात के बारे में पूछिए।",
+   "max_utterance": 400,
+   "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+   "review_status": "awaiting clinician review"
+  }
+ },
+ "calm_en": [
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "confirm",
+   "say": "I understood: \"I have an itchy red rash on my arm\". Is that right?",
+   "question": {
+    "id": "confirm",
+    "text": "I understood: \"{words}\". Is that right?",
+    "choices": [
+     {
+      "id": "yes",
+      "text": "Yes, that is right"
+     },
+     {
+      "id": "no",
+      "text": "No, say again"
+     }
+    ],
+    "multi": false
+   },
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 0,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": false,
+    "duration": null,
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": "confirm",
+    "turns": 1
+   },
+   "emergency": null
+  },
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "warning_signs",
+   "say": "Do you have any of these warning signs? Tap any that apply, or say none of these.",
+   "question": {
+    "id": "warning_signs",
+    "text": "Do you have any of these warning signs? Tap any that apply, or say none of these.",
+    "choices": [
+     {
+      "id": "chest",
+      "text": "Chest pain, pressure or heaviness"
+     },
+     {
+      "id": "breathing",
+      "text": "Trouble breathing, or cannot speak in full sentences"
+     },
+     {
+      "id": "stroke",
+      "text": "Face drooping, arm or leg weakness, or trouble speaking"
+     },
+     {
+      "id": "vision",
+      "text": "Sudden loss of sight"
+     },
+     {
+      "id": "headache",
+      "text": "A sudden, very severe headache"
+     },
+     {
+      "id": "faint",
+      "text": "Fainting, a seizure, or not waking up properly"
+     },
+     {
+      "id": "bleeding",
+      "text": "Heavy bleeding, vomiting blood or black stools"
+     },
+     {
+      "id": "belly",
+      "text": "Sudden or severe pain in the belly"
+     },
+     {
+      "id": "allergy",
+      "text": "Swelling of the face, lips or throat"
+     },
+     {
+      "id": "fever_neck",
+      "text": "Fever with a stiff neck, confusion or a rash that does not fade"
+     },
+     {
+      "id": "self_harm",
+      "text": "Thoughts of harming yourself"
+     },
+     {
+      "id": "poison",
+      "text": "An overdose or poisoning"
+     },
+     {
+      "id": "back_bladder",
+      "text": "Back pain with numbness between the legs, or new trouble controlling urine or stools"
+     },
+     {
+      "id": "testicle",
+      "text": "Sudden or severe pain or swelling in a testicle"
+     },
+     {
+      "id": "sugar",
+      "text": "Diabetes with vomiting, drowsiness, confusion, or a very high or very low sugar"
+     },
+     {
+      "id": "sepsis",
+      "text": "Fever or shivering with confusion, very fast breathing, or cold, blotchy skin"
+     },
+     {
+      "id": "head_injury",
+      "text": "A head injury with vomiting, drowsiness, confusion or blacking out"
+     },
+     {
+      "id": "baby_fever",
+      "text": "A baby under 3 months with a fever or feeling hot"
+     },
+     {
+      "id": "seizure",
+      "text": "A seizure (fit) now, or a first seizure"
+     },
+     {
+      "id": "ectopic",
+      "text": "A late period or positive pregnancy test with one-sided belly pain, bleeding or fainting"
+     },
+     {
+      "id": "pregnancy",
+      "text": "In pregnancy: bleeding, fluid leaking, severe pain or the baby moving less"
+     },
+     {
+      "id": "none",
+      "text": "None of these"
+     }
+    ],
+    "multi": true
+   },
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 1,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": false,
+    "duration": null,
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": "warning_signs",
+    "turns": 2
+   },
+   "emergency": null
+  },
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "duration",
+   "say": "How long have you had this?",
+   "question": {
+    "id": "duration",
+    "text": "How long have you had this?",
+    "choices": [
+     {
+      "id": "today",
+      "text": "Today"
+     },
+     {
+      "id": "days_1_3",
+      "text": "1 to 3 days"
+     },
+     {
+      "id": "days_4_7",
+      "text": "4 to 7 days"
+     },
+     {
+      "id": "weeks_1_2",
+      "text": "1 to 2 weeks"
+     },
+     {
+      "id": "weeks_2_4",
+      "text": "2 to 4 weeks"
+     },
+     {
+      "id": "months_1_3",
+      "text": "1 to 3 months"
+     },
+     {
+      "id": "over_3_months",
+      "text": "More than 3 months"
+     }
+    ],
+    "multi": false
+   },
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 1,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": true,
+    "duration": null,
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": "duration",
+    "turns": 3
+   },
+   "emergency": null
+  },
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "severity",
+   "say": "How bad is it: mild, moderate or severe?",
+   "question": {
+    "id": "severity",
+    "text": "How bad is it: mild, moderate or severe?",
+    "choices": [
+     {
+      "id": "mild",
+      "text": "Mild"
+     },
+     {
+      "id": "moderate",
+      "text": "Moderate"
+     },
+     {
+      "id": "severe",
+      "text": "Severe"
+     }
+    ],
+    "multi": false
+   },
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 1,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": true,
+    "duration": "days_4_7",
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": "severity",
+    "turns": 4
+   },
+   "emergency": null
+  },
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "history",
+   "say": "Do you have a long-term condition such as diabetes, high blood pressure or heart disease? Say which, or say no.",
+   "question": {
+    "id": "history",
+    "text": "Do you have a long-term condition such as diabetes, high blood pressure or heart disease? Say which, or say no.",
+    "choices": [
+     {
+      "id": "diabetes",
+      "text": "Diabetes"
+     },
+     {
+      "id": "hypertension",
+      "text": "High blood pressure"
+     },
+     {
+      "id": "heart_disease",
+      "text": "Heart disease"
+     },
+     {
+      "id": "kidney_disease",
+      "text": "Kidney disease"
+     },
+     {
+      "id": "asthma_copd",
+      "text": "Asthma or COPD"
+     },
+     {
+      "id": "thyroid",
+      "text": "Thyroid problem"
+     },
+     {
+      "id": "blood_thinner",
+      "text": "Taking a blood thinner"
+     },
+     {
+      "id": "none",
+      "text": "None of these"
+     }
+    ],
+    "multi": true
+   },
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 1,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": true,
+    "duration": "days_4_7",
+    "severity": "mild",
+    "history": [],
+    "history_done": false,
+    "pending": "history",
+    "turns": 5
+   },
+   "emergency": null
+  },
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "en",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": {
+    "schema": "p52.which_doctor.v1",
+    "status": "recommendation",
+    "emergency": null,
+    "specialty": {
+     "code": "dermatology",
+     "label": "Dermatology"
+    },
+    "alternative": {
+     "code": "general_physician",
+     "label": "General Physician"
+    },
+    "gp_first": false,
+    "urgency": {
+     "tier": "routine",
+     "text": "A routine visit is fine."
+    },
+    "urgency_floor": null,
+    "why": [
+     "You described a rash, itching or a skin problem.",
+     "A dermatologist looks after the skin, hair and nails."
+    ],
+    "matched": [
+     {
+      "rule_id": "skin",
+      "label": "a rash, itching or a skin problem"
+     }
+    ],
+    "next_steps": [
+     "Book a routine visit with the suggested doctor.",
+     "Carry the documents listed below.",
+     "Note when it started and how often it happens.",
+     "If it gets worse, see a doctor sooner."
+    ],
+    "questions": [
+     "What could be causing this?",
+     "Do I need any tests?",
+     "Which warning signs mean I should come back sooner?",
+     "What can I avoid that may make this worse?",
+     "Do I need to see a specialist?"
+    ],
+    "documents": [
+     "Photos of how it looked when it was worst",
+     "A list of the medicines you take now"
+    ],
+    "follow_up": [],
+    "directory_specialties": [
+     "Dermatology"
+    ],
+    "book_specialty": "dermatology",
+    "rule_ids": [
+     "skin"
+    ],
+    "red_flags": [],
+    "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+    "review_status": "awaiting clinician review",
+    "language": "en",
+    "translation_note": null,
+    "foot_line": "Suggested by MedBridge rules. Not a doctor's opinion.",
+    "review_note": "These rules are awaiting review by a clinician.",
+    "input_notes": [],
+    "model": null,
+    "duration_days": 5
+   },
+   "navigate": null,
+   "status": "recommendation",
+   "step": "done",
+   "say": "Thank you. Here is what I suggest. This is information, not a diagnosis. Dermatology. A routine visit is fine.",
+   "question": null,
+   "state": {
+    "utterances": [
+     "I have an itchy red rash on my arm"
+    ],
+    "confirmed": 1,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": true,
+    "duration": "days_4_7",
+    "severity": "mild",
+    "history": [],
+    "history_done": true,
+    "pending": null,
+    "turns": 6
+   },
+   "emergency": null
+  }
+ ],
+ "calm_en_finish": {
+  "schema": "p52.which_doctor.v1",
+  "status": "recommendation",
+  "emergency": null,
+  "specialty": {
+   "code": "dermatology",
+   "label": "Dermatology"
+  },
+  "alternative": {
+   "code": "general_physician",
+   "label": "General Physician"
+  },
+  "gp_first": false,
+  "urgency": {
+   "tier": "routine",
+   "text": "A routine visit is fine."
+  },
+  "urgency_floor": null,
+  "why": [
+   "You described a rash, itching or a skin problem.",
+   "A dermatologist looks after the skin, hair and nails."
+  ],
+  "matched": [
+   {
+    "rule_id": "skin",
+    "label": "a rash, itching or a skin problem"
+   }
+  ],
+  "next_steps": [
+   "Book a routine visit with the suggested doctor.",
+   "Carry the documents listed below.",
+   "Note when it started and how often it happens.",
+   "If it gets worse, see a doctor sooner."
+  ],
+  "questions": [
+   "What could be causing this?",
+   "Do I need any tests?",
+   "Which warning signs mean I should come back sooner?",
+   "What can I avoid that may make this worse?",
+   "Do I need to see a specialist?"
+  ],
+  "documents": [
+   "Photos of how it looked when it was worst",
+   "A list of the medicines you take now"
+  ],
+  "follow_up": [],
+  "directory_specialties": [
+   "Dermatology"
+  ],
+  "book_specialty": "dermatology",
+  "rule_ids": [
+   "skin"
+  ],
+  "red_flags": [],
+  "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+  "review_status": "awaiting clinician review",
+  "language": "en",
+  "translation_note": null,
+  "foot_line": "Suggested by MedBridge rules. Not a doctor's opinion.",
+  "review_note": "These rules are awaiting review by a clinician.",
+  "input_notes": [],
+  "model": null,
+  "session_id": "50000000-0000-0000-0000-0000000000a1",
+  "emergency_guidance": null,
+  "say": "Thank you. Here is what I suggest. This is information, not a diagnosis. Dermatology. A routine visit is fine.",
+  "doctors": [
+   {
+    "id": "40000000-0000-0000-0000-0000000000d1",
+    "display_name": "Dr Lakshmi (synthetic)",
+    "specialties": [
+     "Dermatology"
+    ],
+    "languages": [
+     "en",
+     "te"
+    ],
+    "cities": [
+     "Hyderabad"
+    ],
+    "organisation": "Synthetic Skin Clinic",
+    "next_slot": "2027-01-04T04:30:00Z",
+    "synthetic": true,
+    "label": null,
+    "modes": [
+     "video",
+     "in_person"
+    ],
+    "bookable": true
+   }
+  ],
+  "doctors_fallback": false,
+  "synthetic_only": true
+ },
+ "chest_hi": [
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "hi",
+   "input_notes": [],
+   "red_flags": [
+    "rf_chest_pain"
+   ],
+   "urgency_floor": "emergency",
+   "card": {
+    "schema": "p52.which_doctor.v1",
+    "status": "emergency",
+    "emergency": {
+     "show_first": true,
+     "warning_signs": [
+      "सीने में दर्द या दबाव"
+     ]
+    },
+    "specialty": {
+     "code": "emergency_medicine",
+     "label": "आपातकालीन चिकित्सा"
+    },
+    "alternative": {
+     "code": "cardiology",
+     "label": "कार्डियोलॉजी"
+    },
+    "gp_first": false,
+    "urgency": {
+     "tier": "emergency",
+     "text": "अभी आपातकालीन इलाज लें।"
+    },
+    "urgency_floor": "emergency",
+    "why": [
+     "आपने जो बताया उसमें से कुछ चेतावनी संकेत हो सकते हैं। पहले आपातकालीन इलाज लें।",
+     "चेतावनी संकेत: सीने में दर्द या दबाव।",
+     "आपातकालीन डॉक्टर इसका तुरंत इलाज कर सकते हैं। इसे क्लिनिक की मुलाकात तक नहीं टालना चाहिए।"
+    ],
+    "matched": [
+     {
+      "rule_id": "rf_chest_pain",
+      "label": "सीने में दर्द या दबाव"
+     }
+    ],
+    "next_steps": [
+     "सबसे पहले ऊपर दी गई आपातकालीन सलाह मानें।",
+     "हो सके तो अपनी दवाओं की सूची और रिपोर्ट साथ ले जाएँ।",
+     "आपातकालीन इलाज के बाद नीचे सुझाए गए डॉक्टर से दोबारा मिलने का समय बुक करें।"
+    ],
+    "questions": [
+     "इसकी वजह क्या हो सकती है?",
+     "क्या मुझे कोई जांच करानी होगी?",
+     "कौन से चेतावनी संकेत दिखें तो मुझे जल्दी वापस आना चाहिए?",
+     "इसके बाद मुझे किस डॉक्टर से दोबारा मिलना चाहिए?",
+     "क्या मुझे ईसीजी या दिल की जांच करानी चाहिए?"
+    ],
+    "documents": [
+     "अस्पताल से छुट्टी का कोई सारांश (डिस्चार्ज समरी)",
+     "अभी ली जा रही दवाओं की सूची"
+    ],
+    "follow_up": [],
+    "directory_specialties": [
+     "Cardiology",
+     "Cardiologist"
+    ],
+    "book_specialty": "cardiology",
+    "rule_ids": [
+     "rf_chest_pain"
+    ],
+    "red_flags": [
+     "rf_chest_pain"
+    ],
+    "kb_version": "p52.symptoms.v1+acc.redflag_lexicon.v2",
+    "review_status": "awaiting clinician review",
+    "language": "hi",
+    "translation_note": "यह हिंदी पाठ AI की मदद से लिखा गया है; चिकित्सा अनुवादक की समीक्षा बाकी है।",
+    "foot_line": "MedBridge के नियमों पर आधारित सुझाव। यह डॉक्टर की राय नहीं है।",
+    "review_note": "ये नियम अभी डॉक्टर की समीक्षा का इंतज़ार कर रहे हैं।",
+    "input_notes": [],
+    "model": null,
+    "duration_days": null
+   },
+   "navigate": null,
+   "status": "emergency",
+   "step": "emergency",
+   "say": "यह आपातकाल हो सकता है। अभी मदद लें। अभी 112 (राष्ट्रीय आपातकालीन नंबर) या 108 (एम्बुलेंस) पर कॉल करें। किसी ऐप या चैट के जवाब का इंतज़ार न करें। अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो टेली-मानस 14416 पर कॉल करें। हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।",
+   "warning_signs": [
+    "सीने में दर्द या दबाव"
+   ],
+   "question": null,
+   "state": {
+    "utterances": [
+     "मुझे सीने में तेज़ दर्द है"
+    ],
+    "confirmed": 0,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": false,
+    "duration": null,
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": null,
+    "turns": 1
+   },
+   "emergency": {
+    "text": "यह आपातकाल हो सकता है। अभी मदद लें। अभी 112 (राष्ट्रीय आपातकालीन नंबर) या 108 (एम्बुलेंस) पर कॉल करें। किसी ऐप या चैट के जवाब का इंतज़ार न करें। अगर आपके मन में आत्महत्या या खुद को चोट पहुँचाने के विचार हैं, तो टेली-मानस 14416 पर कॉल करें। हो सके तो पास के किसी व्यक्ति को अपने साथ रहने के लिए कहें।",
+    "numbers": [
+     "112",
+     "108",
+     "14416"
+    ],
+    "country": "IN",
+    "warning_signs": [
+     "सीने में दर्द या दबाव"
+    ]
+   }
+  }
+ ],
+ "typed_te": [
+  {
+   "schema": "p5v.voice_turn.v1",
+   "language": "te",
+   "input_notes": [],
+   "red_flags": [],
+   "urgency_floor": null,
+   "card": null,
+   "navigate": null,
+   "status": "listening",
+   "step": "confirm",
+   "say": "\"నాకు మోకాలి నొప్పి ఉంది\" అని అర్థమైంది. ఇది సరైనదేనా?",
+   "question": {
+    "id": "confirm",
+    "text": "\"{words}\" అని అర్థమైంది. ఇది సరైనదేనా?",
+    "choices": [
+     {
+      "id": "yes",
+      "text": "అవును, సరైనదే"
+     },
+     {
+      "id": "no",
+      "text": "కాదు, మళ్ళీ చెబుతాను"
+     }
+    ],
+    "multi": false
+   },
+   "state": {
+    "utterances": [
+     "నాకు మోకాలి నొప్పి ఉంది"
+    ],
+    "confirmed": 0,
+    "topic": "symptoms",
+    "warning_signs": [],
+    "no_warning_signs": false,
+    "duration": null,
+    "severity": null,
+    "history": [],
+    "history_done": false,
+    "pending": "confirm",
+    "turns": 1
+   },
+   "emergency": null
+  }
+ ]
+}

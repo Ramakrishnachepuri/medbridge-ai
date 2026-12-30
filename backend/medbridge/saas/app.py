@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import time
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
+import psycopg
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
@@ -24,6 +24,8 @@ from . import client_ip, cookies, fieldcrypt, stepup
 from . import flags as m10_flags
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, RequestScope, pool_clear, tx
+from .logredact import RedactingFilter  # noqa: F401 - kept importable from app (P5.S moved it)
+from .logredact import install as _install_log_redaction
 from .settings import SaasSettings, get_saas_settings
 
 WORKSPACES = ("patient", "family", "doctor", "admin")
@@ -40,27 +42,11 @@ FAMILY_SCOPES = {
     "join_consult",
     "receive_notifications",
     "ask_ai_on_behalf",
+    "message_doctors",  # Message a Doctor 0062: a family member writes to the person's doctors only with this
 }
 CONSENT_PURPOSES = {"health_record_storage", "family_sharing", "telemedicine_consult"}
 NOTICE_VERSION = "2026-12-m1"  # English notices (unchanged); other languages: see notice_version()
 AI_NOTICE_MARK = "AI-written, not medically or legally reviewed"
-
-_REDACT = [
-    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
-    (re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"), "[token]"),
-    (re.compile(r"(?<!\d)\d{6}(?!\d)"), "[code]"),
-]
-
-
-class RedactingFilter(logging.Filter):
-    """N2: names, emails, one-time codes and tokens never reach logs."""
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        for rx, rep in _REDACT:
-            msg = rx.sub(rep, msg)
-        record.msg, record.args = msg, ()
-        return True
 
 
 class Problem(CommitAndRaise):
@@ -150,6 +136,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
         h.addFilter(RedactingFilter())
     logging.getLogger("medbridge").addFilter(RedactingFilter())
+    _install_log_redaction()  # P5.S row 10.22: every record, any logger or handler, redacted at creation
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
     local_docs = s.env in ("dev", "test", "local")
     # M9 revoke (0024): a database restored from a backup is sealed until scripts/review-replay.sh has
@@ -250,7 +237,26 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     @app.exception_handler(Problem)
     async def _problem(_: Request, e: Problem):
-        return JSONResponse({"error": e.code, "message": e.message}, status_code=e.status)
+        # P5.L: a refusal may name a safe id (the file already in the library), never content
+        return JSONResponse({"error": e.code, "message": e.message, **(getattr(e, "extra", None) or {})}, status_code=e.status)
+
+    def _protected_refused(request: Request) -> None:
+        route = getattr(request.scope.get("route"), "path", "") or ""
+        with tx("mb_auth") as cur:
+            cur.execute(
+                "INSERT INTO mb.audit_log (tenant_id, actor_user_id, action, entity_type, entity_id, outcome, details) VALUES (%s, NULL, 'protected.refused', 'route', NULL, 'denied', %s::jsonb)",
+                (PLATFORM_TENANT, json.dumps({"route": route[:120], "method": request.method})),
+            )
+
+    @app.exception_handler(psycopg.errors.RaiseException)
+    async def _db_refused(request: Request, e: psycopg.errors.RaiseException):
+        """GAPS (b): a write the owner-id lock refused in the database (0058, 0070: "protected: ...") on a path that did
+        not check first is answered 409 protected_account and audited (outcome denied, the route only, never values).
+        Any other database refusal is not handled here and fails as before."""
+        if not str(e.diag.message_primary or "").startswith("protected:"):
+            raise e
+        await run_in_threadpool(_protected_refused, request)
+        return JSONResponse({"error": "protected_account", "message": "This account is protected. It can only be changed from the owner's terminal."}, status_code=409)
 
     @app.exception_handler(AuthError)
     async def _auth(_: Request, e: AuthError):
@@ -633,6 +639,16 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             ws = sorted(r["permission_code"].split(".")[1] for r in cur.fetchall())
             cur.execute("SELECT display_name FROM users WHERE id = %s", (p.user_id,))
             name = cur.fetchone()["display_name"]
+            # P3 (assessment section 6, item 2): the person's own roles paused by their clinic, so the workspace list can
+            # say "Paused for this role" instead of the role silently missing. Names only; it opens nothing (memberships
+            # and workspaces above stay active-only, and the server still checks every request). The clinic's name shows only where
+            # the tenant row is still readable to this person (tenants RLS); otherwise it is empty.
+            cur.execute(
+                "SELECT coalesce(t.name, '') AS tenant_name, m.role_code FROM memberships m LEFT JOIN LATERAL (SELECT name FROM tenants WHERE id = m.tenant_id) t ON true"
+                " WHERE m.user_id = %s AND m.status = 'suspended' AND m.role_code IN ('patient','family_member','doctor','tenant_admin') ORDER BY 1, 2",
+                (p.user_id,),
+            )
+            paused = cur.fetchall()
         mfa_needed = any(m["requires_mfa"] for m in ms)
         return {
             "user_id": p.user_id,
@@ -642,6 +658,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             "mfa_satisfied": (not mfa_needed) or p.aal == "aal2",
             "workspaces": ws,
             "memberships": [{"tenant_id": str(m["tenant_id"]), "tenant_name": m["tenant_name"], "tenant_kind": m["kind"], "role": m["role_code"], "scope": m["scope"]} for m in ms],
+            "suspended_roles": [{"tenant_name": r["tenant_name"], "role": r["role_code"]} for r in paused],
         }
 
     @app.get("/api/v2/workspaces/{ws}")
@@ -674,6 +691,13 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
                 out["appointments"] = cur.fetchall()
                 cur.execute("SELECT count(*) AS n FROM memberships WHERE tenant_id = %s", (c.tenant_id,))
                 out["member_count"] = cur.fetchone()["n"]
+            feats = []
+            if flags.messaging and ws in ("patient", "doctor"):
+                feats.append("messaging")  # Message a Doctor (0062): the web app shows its screens only then
+            if flags.credits and ws in ("patient", "family"):
+                feats.append("credits")  # P5.C (0064 to 0066): My Credits and Subscription only then
+            if feats:
+                out["features"] = feats
             audit(cur, c, f"workspace.{ws}.open", "workspace", ws)
             return out
 
@@ -1050,6 +1074,43 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import pilot
 
     pilot.register(app, pilot.Helpers(s=s, flags=flags, provider=provider, principal=principal, context=context, require_mfa=require_mfa, step_up=step_up))
+
+    # ---------------- P4.1: Platform Admin dashboards (lists, registration switch, provider status) ----------------
+    from . import platform_admin
+
+    platform_admin.register(app, platform_admin.Helpers(s=s, flags=flags, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
+    # ---------------- P5.2: Which Doctor to Consult? (flag off by default; migration 0063) ----------------
+    from . import guidance_api
+
+    guidance_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
+
+    # ---------------- P5.V: Voice Health Assistant (flag off by default; migration 0069) ----------------
+    from . import voice_api
+
+    voice_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
+
+    # ---------------- P5.L: My Health Records library (flag, off by default; migration 0060) ----------------
+    from . import records
+
+    records.register(app, records.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity))
+
+    # ---------------- Message a Doctor (flag, off by default; migration 0062) ----------------
+    from . import messaging
+
+    messaging.register(
+        app,
+        messaging.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, fresh=fresh_identity, mailer=mailer, env_for=patient_helpers.booking_env),
+    )
+    # ---------------- GAPS (d): real-user account deletion with a grace period (SAAS_FLAG_ACCOUNT_DELETION, off) ----------------
+    from . import account_deletion
+
+    account_deletion.register(app, account_deletion.Helpers(s=s, flags=flags, mailer=mailer, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
+    # ---------------- P5.C credits, plans and payments (flag, off by default; migrations 0064 to 0066) ----------------
+    from . import credits as credits_mod
+
+    credits_mod.register(app, credits_mod.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, step_up=step_up))
 
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")

@@ -4,6 +4,11 @@
 // widget (one new token per render or reset, with expiry and error controls) and a fake server holding the
 // production Turnstile rule (a step that can create an account needs a token never seen before).
 // Expected words are written out in English on purpose, so the same file runs unchanged on 4a35085 (before logs).
+// P2 (2026-12-28) updates, each at least as strict: with doctor and clinic onboarding on, "New to MedBridge? Get started"
+// opens the role chooser first (openPatientSignUp checks it and picks the patient journey); Send a new code now waits
+// out its 60 s countdown (passMinute checks the countdown words and the disabled link before the clock moves on, with
+// a fake clock for Date and setInterval only); Work with Us has one "Start your doctor application" link
+// (apply-start-link) to the dedicated screen instead of the two Apply with Google / Apply with email links.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,7 +88,7 @@ const OPEN: SignInOptions = {
   google_calendar: false,
   invite_pilot: true,
   open_pilot: true,
-  open_pilot_until: "Tue 2027-01-26 12:00 PM CST (UTC-06:00)",
+  open_pilot_until: new Date(Date.UTC(2027, 0, 26, 18, 0)).toISOString(),
   turnstile: true,
   email_code_signin: true,
   professional_onboarding: true,
@@ -133,6 +138,24 @@ async function mountFlow(search: string, opt: Parameters<typeof server>[0] = {},
   await flush();
   return { ...s, navigate };
 }
+/** P2: Get started opens the role chooser (onboarding on); the patient journey is picked first and Continue opens the sign-up. */
+async function openPatientSignUp() {
+  await click("auth-create");
+  expect(q("auth-start-screen")).not.toBeNull();
+  expect(q("auth-start-patient")!.getAttribute("aria-checked")).toBe("true");
+  await click("auth-start-continue");
+  expect(q("auth-create-screen")).not.toBeNull();
+}
+/** P2: Send a new code waits 60 s after a code went out (countdown words, disabled), then works. */
+async function passMinute(id = "auth-resend") {
+  expect(disabled(id)).toBe(true);
+  expect(q(id)!.textContent).toMatch(/^Send a new code in (1:00|0:5\d)$/);
+  await act(async () => void vi.advanceTimersByTime(61_000));
+  await flush();
+  expect(disabled(id)).toBe(false);
+  expect(q(id)!.textContent).toBe("Send a new code");
+}
+const fakeClock = () => vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
 async function fillCreate(email = "asha.typo@example.test") {
   await type("auth-name", "Asha Person");
   await type("auth-create-email", email);
@@ -142,11 +165,13 @@ async function fillCreate(email = "asha.typo@example.test") {
 
 describe("P1 D1, D5: patient email sign-up, Send a new code and Change address", () => {
   it("Send a new code re-sends for this sign-up with no new check; the full typed address shows; nothing says the check failed", async () => {
+    fakeClock();
     const s = await mountFlow("");
-    await click("auth-create");
+    await openPatientSignUp();
     await fillCreate();
     await click("auth-create-submit");
     expect(q("auth-sent-to")!.textContent).toContain("asha.typo@example.test"); // D5: a typo is visible
+    await passMinute();
     await click("auth-resend");
     expect(s.calls.map((c) => [c.path, c.turnstile])).toEqual([
       ["/auth/register/start", "fresh-1"],
@@ -161,7 +186,7 @@ describe("P1 D1, D5: patient email sign-up, Send a new code and Change address",
 
   it("Wrong address? Change it goes back with the fields kept; the check runs again and the new start is accepted", async () => {
     const s = await mountFlow("");
-    await click("auth-create");
+    await openPatientSignUp();
     await fillCreate("asha.tpyo@example.test");
     await click("auth-create-submit");
     await click("auth-change-address");
@@ -179,7 +204,7 @@ describe("P1 D1, D5: patient email sign-up, Send a new code and Change address",
 
   it("D4: a code email that did not go out keeps the person on the form with honest words, never the code screen", async () => {
     await mountFlow("", { sendFails: true });
-    await click("auth-create");
+    await openPatientSignUp();
     await fillCreate();
     await click("auth-create-submit");
     expect(q("auth-verify-screen")).toBeNull();
@@ -190,7 +215,7 @@ describe("P1 D1, D5: patient email sign-up, Send a new code and Change address",
 describe("P1 D2, D3: the check is reset after each use and buttons wait for it", () => {
   it("a Google press (cancelled at Google) then Create account: each press carries its own fresh token", async () => {
     const s = await mountFlow("");
-    await click("auth-create");
+    await openPatientSignUp();
     await click("auth-terms");
     await click("auth-google");
     await type("auth-create-email", "repro2@example.test");
@@ -204,7 +229,7 @@ describe("P1 D2, D3: the check is reset after each use and buttons wait for it",
   it("before the check finishes, Google and Create account wait with a visible line; then they work", async () => {
     W.defer = true;
     const s = await mountFlow("");
-    await click("auth-create");
+    await openPatientSignUp();
     await fillCreate();
     expect(disabled("auth-google")).toBe(true);
     expect(disabled("auth-create-submit")).toBe(true);
@@ -219,7 +244,7 @@ describe("P1 D2, D3: the check is reset after each use and buttons wait for it",
 
   it("an expired token refreshes by itself; a widget error resets once by itself, then says so with Try again", async () => {
     await mountFlow("");
-    await click("auth-create");
+    await openPatientSignUp();
     const before = W.resets;
     await act(async () => lastCb()["expired-callback"]());
     await flush();
@@ -243,7 +268,7 @@ describe("P1 D2, D3: the check is reset after each use and buttons wait for it",
 
   it("a refused check says to press Try again; Try again repeats the step with the new token", async () => {
     const s = await mountFlow("", { refuseNext: 1 });
-    await click("auth-create");
+    await openPatientSignUp();
     await fillCreate();
     await click("auth-create-submit");
     expect(q("auth-error")!.textContent).toBe("The automatic check did not work. Please press Try again.");
@@ -270,6 +295,7 @@ describe("P1 D7, D8: Work with Us and Partner with Us carry the check", () => {
   }
 
   it("Apply with email (join=doctor&with=email): Send a new code re-sends with no check, and the screen has no staff invitation line", async () => {
+    fakeClock();
     const s = await mountFlow("?join=doctor&with=email");
     expect(q("auth-turnstile")).not.toBeNull();
     expect(text()).not.toContain("Doctors and clinic staff join by invitation");
@@ -277,6 +303,7 @@ describe("P1 D7, D8: Work with Us and Partner with Us carry the check", () => {
     await type("auth-create-password", "pw-0123456789x");
     await click("auth-terms");
     await click("auth-create-submit");
+    await passMinute();
     await click("auth-resend");
     expect(s.calls.map((c) => [c.path, c.turnstile])).toEqual([
       ["/auth/register/start", "fresh-1"],
@@ -353,7 +380,7 @@ describe("P1 D9, D10: cold start", () => {
     expect(q("auth-signin")).not.toBeNull();
   });
 
-  it("Work with Us: a 502 page while the API wakes no longer says applications are closed; the Google and email buttons come", async () => {
+  it("Work with Us: a 502 page while the API wakes no longer says applications are closed; the start button comes", async () => {
     vi.useFakeTimers();
     let n = 0;
     const fetcher = vi.fn(async () => (++n <= 1 ? html502() : json(200, { ...OPEN, applications: { doctor: false, clinic: false } })));
@@ -367,7 +394,7 @@ describe("P1 D9, D10: cold start", () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(2_000)));
     await flush();
     expect(q("apply-google")).not.toBeNull();
-    expect(q("apply-google-link")!.getAttribute("href")).toBe("/signin.html?join=doctor");
+    expect(q("apply-start-link")!.getAttribute("href")).toBe("/signin.html?join=doctor");
     expect(q("apply-closed")).toBeNull();
   });
 
@@ -388,6 +415,6 @@ describe("P1 D9, D10: cold start", () => {
     expect(q("apply-wake-failed")).not.toBeNull();
     up = true;
     await click("apply-wake-retry");
-    expect(q("apply-google-link")!.getAttribute("href")).toBe("/signin.html?join=clinic");
+    expect(q("apply-start-link")!.getAttribute("href")).toBe("/signin.html?join=clinic");
   });
 });

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
@@ -50,6 +51,12 @@ SCOPE_TEXT = {
     "en": "MedBridge cannot advise on doses, medicine changes, diagnosis or prescriptions. Please ask your doctor or pharmacist.",
     "te": "మోతాదు, మందుల మార్పు, రోగ నిర్ధారణ లేదా ప్రిస్క్రిప్షన్ గురించి MedBridge సలహా ఇవ్వదు. దయచేసి మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడగండి.",
     "hi": "MedBridge खुराक, दवा बदलने, बीमारी पहचानने या पर्चे के बारे में सलाह नहीं दे सकता। कृपया अपने डॉक्टर या फार्मासिस्ट से पूछें।",
+}
+# P5.C: the Ask library answer needs credits and the person has none left (or reached their family limit)
+CREDITS_TEXT = {
+    "en": "You have no credits left for library answers right now. Your credits renew each month.",
+    "te": "లైబ్రరీ సమాధానాల కోసం ఇప్పుడు మీ వద్ద క్రెడిట్లు లేవు. మీ క్రెడిట్లు ప్రతి నెలా తిరిగి వస్తాయి.",
+    "hi": "अभी लाइब्रेरी उत्तरों के लिए आपके पास क्रेडिट नहीं बचे हैं। आपके क्रेडिट हर महीने फिर से मिलते हैं।",
 }
 NOT_COVERED_TEXT = {
     "en": "The MedlinePlus library here does not cover this question. Please ask your doctor.",
@@ -457,6 +464,30 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             h.sched.rebooked(c, aid, r)
         return r
 
+    @app.post("/api/v2/patient/appointments/{aid}/reschedule")
+    def reschedule(aid: str, body: BookIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
+        """Message a Doctor milestone (0062): move a confirmed future visit to another open time of the same doctor.
+        pt_reschedule checks the rules and calls pt_rebook (cancel and book in one transaction; the key replays)."""
+        aid = _uuid(aid)
+        p = {
+            "slot_id": body.slot_id,
+            "idempotency_key": key_of(idempotency_key),
+            "consent": body.consent,
+            "language": _lang(body.language),
+            "share_reports": body.share_reports,
+            "share_medicines": body.share_medicines,
+        }
+        with tx("mb_app", c.db()) as cur:
+            cur.execute("SELECT patient_id::text FROM appointments WHERE id = %s", (aid,))
+            row = cur.fetchone()
+            blob = reason_blob(row["patient_id"], body.reason) if row else None
+            if h.sched and h.sched.slot_is_busy(str(body.slot_id)):
+                raise Problem(409, "slot_busy", "This time is no longer free. Please choose another time.")
+            r = run(cur, c, "appointment.reschedule", "pt_reschedule(%s, %s, %s::jsonb, %s)", (env_for(c.p.email), aid, json.dumps(p), blob))
+        if h.sched and not r.get("replayed"):
+            h.sched.rebooked(c, aid, r)
+        return r
+
     # ---------------- Ask MedBridge (privacy guard first) ----------------
     def ask_country(cur, choice: str | None = None) -> str | None:
         """The asker's confirmed country for emergency numbers: the one they confirmed on the Ask screen
@@ -476,7 +507,7 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
         return {"country": got, "numbers": emergency.numbers(got)}
 
     @app.post("/api/v2/patient/ask")
-    def ask(body: AskIn, c: Ctx = ctx_dep):
+    def ask(body: AskIn, c: Ctx = ctx_dep, idempotency_key: str = Header(default="")):
         from ..safety import check as safety_check
         from .ask_library import followup_question
 
@@ -516,7 +547,28 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             follow = followup_question(q, earlier)
             if follow:
                 q = follow
-            res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur, body.country))
+            # P5.C (SAAS_FLAG_CREDITS): a library answer costs credits from the live price list; everything above
+            # (emergency guidance, out-of-scope and private answers, the pilot notice) never does. A failed or
+            # uncovered answer is refunded automatically. Flag off: nothing is charged.
+            cr = getattr(app.state, "credits", None)
+            charge = None
+            if cr is not None and cr.on:
+                from .credits import NEVER_BLOCKED_NOTE, CreditsProblem
+
+                try:
+                    charge = cr.charge(c.db(), "ask_library", None, (idempotency_key or "").strip()[:100] or f"ask-{uuid.uuid4().hex}")
+                except CreditsProblem as e:
+                    h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": e.code, "ai_used": False})
+                    return {**base, "kind": e.code, "private": False, "ai_used": False, "answer": CREDITS_TEXT[lang] + " " + NEVER_BLOCKED_NOTE[lang], "citations": []}
+            try:
+                res = clinical_ai.ask(q, patient_lang=lang, country=ask_country(cur, body.country))
+            except Exception:
+                if charge:
+                    cr.refund(c.db(), charge, "failed")
+                raise
+            if charge and (res.get("route") == "fixed" or not res.get("covered")):
+                cr.refund(c.db(), charge, "not_covered")
+                charge = {**charge, "refunded": True}
             if res.get("route") == "fixed":  # fixed pregnancy guidance (v1.1.1 text): no AI and no search
                 h.audit(cur, c, "assistant.ask", "assistant", None, details={"kind": "guidance", "ai_used": False})
                 return {**base, "kind": "guidance", "private": False, "ai_used": False, "answer": res["answer"], "citations": res["citations"]}
@@ -547,4 +599,5 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             "answer": res["answer"] if res["covered"] else NOT_COVERED_TEXT[lang],
             "citations": res["citations"],
             "retrieval": res["retrieval"],
+            **({"credits": {"charged": 0 if charge.get("refunded") else charge.get("charged", 0), "refunded": bool(charge.get("refunded"))}} if charge else {}),
         }

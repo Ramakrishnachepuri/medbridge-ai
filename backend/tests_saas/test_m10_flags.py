@@ -58,6 +58,8 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "video_fallback": "none",
         "applications": {"doctor": False, "clinic": False},  # M12 Work with Us / Partner with Us forms
         "professional_onboarding": False,  # M13 Google-first doctor and clinic onboarding
+        "which_doctor": False,  # P5.2 Which Doctor to Consult? (SAAS_FLAG_WHICH_DOCTOR, off by default)
+        "voice_assistant": False,  # P5.V Voice Health Assistant (SAAS_FLAG_VOICE_ASSISTANT, off by default)
         "professional_onboarding_until": None,  # M14: the end of an open onboarding window (none while it is off)
         "patient_signup_window": False,  # M14: the allow-listed patient sign-up test window (production only)
         "invite_pilot": False,  # M15: the invite-only pilot (production only)
@@ -66,6 +68,9 @@ def test_with_every_flag_off_the_new_routes_are_404_and_options_say_off(m10):  #
         "turnstile": False,  # optional Cloudflare Turnstile on open sign-up
         "email_code_signin": False,  # pilot: a code emailed at every sign-in (production only, 2026-12-27)
         "connected_history": False,  # P5.5 connected medical history (SAAS_FLAG_CONNECTED_HISTORY, off)
+        "records_library": False,  # P5.L My Health Records library (SAAS_FLAG_RECORDS_LIBRARY)
+        "medicine_reads": False,  # P5.4 Upload Prescription and Scan Medicine (SAAS_FLAG_MEDICINE_READS, off, pinned off)
+        "credits": False,  # P5.C credits, plans and payments (SAAS_FLAG_CREDITS)
     }
     for method, path, body in NEW_ROUTES:
         r = c.request(method, path, json=body)

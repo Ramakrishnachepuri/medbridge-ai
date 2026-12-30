@@ -35,6 +35,7 @@ export const FAM_TEXT = Object.freeze({
   notAllowed: ["{who} has not allowed this", "{who} దీనికి అనుమతించలేదు", "{who} ने इसकी अनुमति नहीं दी"],
   noVisit: ["No visit booked", "సందర్శన బుక్ కాలేదు", "कोई मुलाक़ात बुक नहीं"],
   addReportFor: ["Add a report for {who}", "{who} కోసం రిపోర్ట్ జోడించండి", "{who} के लिए रिपोर्ट जोड़ें"],
+  messageFor: ["Message doctors for {who}", "{who} తరఫున డాక్టర్లకు సందేశం", "{who} की ओर से डॉक्टरों को संदेश"],
   bookFor: ["Book a visit for {who}", "{who} కోసం సందర్శన బుక్ చేయండి", "{who} के लिए मुलाक़ात बुक करें"],
   stopHelping: ["Stop helping {who}", "{who} కు సహాయం ఆపండి", "{who} की मदद बंद करें"],
   stopTitle: ["Stop helping {who}?", "{who} కు సహాయం ఆపాలా?", "{who} की मदद बंद करें?"],

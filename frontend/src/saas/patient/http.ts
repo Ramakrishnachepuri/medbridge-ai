@@ -1,6 +1,9 @@
 // HttpPatient: the M5 Patient and Family screens against the FastAPI API (/api/v2/patient, /family, /directory).
 import type { HttpClient } from "../http";
+import { HttpRecords } from "../records/api";
 import type { AccessHistory, Appointment, ConnectedHistory, AskAnswer, AskOpts, BookIn, EmergencyNumbers, ConsentRow, Directory, FamilyLink, Grant, Lang, PatientApi, PatientHome, Person, Profile, Records, ReportIn, RxEmailPref, Slot, ValueFix } from "./types";
+import type { WdCard, WdOptions, WdRequest } from "./whichDoctor/types";
+import type { VaFinish, VaOptions, VaState, VaSummary, VaTurn, VaTurnIn } from "./voiceAssistant/types";
 
 const e = encodeURIComponent;
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
@@ -8,7 +11,11 @@ type Items<T> = { items: T[] };
 
 export class HttpPatient implements PatientApi {
   readonly offline = false;
-  constructor(private h: HttpClient) {}
+  /** P5.L My Health Records library (404 on every route while the flag is off) */
+  readonly library: HttpRecords;
+  constructor(private h: HttpClient) {
+    this.library = new HttpRecords(h);
+  }
   // P5.5 connected history: shown only while the server turns it on (GET /auth/options connected_history)
   readonly history = {
     available: async () => {
@@ -113,5 +120,48 @@ export class HttpPatient implements PatientApi {
   }
   emergency() {
     return this.h.request<EmergencyNumbers>("GET", "/patient/emergency");
+  }
+  // P5.2 Which Doctor: the routes exist only with SAAS_FLAG_WHICH_DOCTOR on, which GET /auth/options reports
+  async whichDoctorAvailable() {
+    const o = await this.h.request<{ which_doctor?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.which_doctor === true;
+  }
+  whichDoctorOptions(language: Lang) {
+    return this.h.request<WdOptions>("GET", `/patient/which-doctor/options?language=${e(language)}`, undefined, PLATFORM);
+  }
+  whichDoctor(pid: string, body: WdRequest, key: string) {
+    return this.h.send<WdCard>("POST", `/patient/${e(pid)}/which-doctor`, body, PLATFORM, { "Idempotency-Key": key });
+  }
+  whichDoctorOutcome(pid: string, sessionId: string, outcome: "booked" | "dismissed") {
+    return this.h.request<{ id: string; outcome: string }>("POST", `/patient/${e(pid)}/which-doctor/${e(sessionId)}/outcome`, { outcome }, PLATFORM);
+  }
+  // P5.V Voice Health Assistant: the routes exist only with SAAS_FLAG_VOICE_ASSISTANT on, which GET /auth/options reports
+  async voiceAvailable() {
+    const o = await this.h.request<{ voice_assistant?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.voice_assistant === true;
+  }
+  // P5.4 Upload Prescription and Scan Medicine: served only with SAAS_FLAG_MEDICINE_READS on and the records library on
+  // (the files are kept there), both of which GET /auth/options reports
+  async medicineReadsAvailable() {
+    const o = await this.h.request<{ medicine_reads?: boolean; records_library?: boolean }>("GET", "/auth/options").catch(() => null);
+    return o?.medicine_reads === true && o?.records_library === true;
+  }
+  voiceOptions(language: Lang) {
+    return this.h.request<VaOptions>("GET", `/patient/voice/options?language=${e(language)}`, undefined, PLATFORM);
+  }
+  voiceTurn(pid: string, body: VaTurnIn) {
+    return this.h.request<VaTurn>("POST", `/patient/${e(pid)}/voice/turn`, body, PLATFORM);
+  }
+  voiceFinish(pid: string, body: { state: VaState; language: string }, key: string) {
+    return this.h.send<VaFinish>("POST", `/patient/${e(pid)}/voice/finish`, body, PLATFORM, { "Idempotency-Key": key });
+  }
+  voiceOutcome(pid: string, sessionId: string, outcome: "booked" | "dismissed") {
+    return this.h.request<{ id: string; outcome: string }>("POST", `/patient/${e(pid)}/voice/${e(sessionId)}/outcome`, { outcome }, PLATFORM);
+  }
+  voiceSummarySave(pid: string, sessionId: string, body: { consent: true; state: VaState; language: string }) {
+    return this.h.request<VaSummary>("POST", `/patient/${e(pid)}/voice/${e(sessionId)}/summary`, body, PLATFORM);
+  }
+  voiceSummaryDelete(pid: string, sessionId: string) {
+    return this.h.request<VaSummary>("DELETE", `/patient/${e(pid)}/voice/${e(sessionId)}/summary`, undefined, PLATFORM);
   }
 }

@@ -27,6 +27,16 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                                     with resend also RESEND_API_KEY); only with the patient's consent
     SAAS_FLAG_RX_PUBLIC_VERIFY    off | on          public prescription check from the QR code (no sign-in)
     SAAS_FLAG_RESEND_WEBHOOKS     off | on          Resend delivery status webhook (needs RESEND_WEBHOOK_SECRET, whsec_...)
+    SAAS_FLAG_ADMIN_DELETION      off | on          P4.3: Platform Admin "Delete test data" (verified test accounts only) and
+                                                    "Run retention sweep" (off by default; every check stays in the database)
+    SAAS_FLAG_ACCOUNT_DELETION    off | on          GAPS (d): Platform Admin deletion of a real user's account with a grace
+                                                    period, cancel during it, notice email (off by default; not on review)
+    SAAS_ACCOUNT_DELETION_GRACE_DAYS  grace period of that deletion in days (default 30, 7 to 90)
+    SAAS_FLAG_JOB_SCHEDULER       off | on          GAPS (c): the retention job runner (python -m medbridge.saas.jobs run-due);
+                                                    refused on production whatever this says (review stack only)
+    SAAS_PROTECTED_ADMIN_IDS      GAPS (b): the owner's protected platform admin user ids (UUIDs, comma separated, at
+                                                    most 2; no address). The API refuses every change to them as the
+                                                    database lock does; the bootstrap protect command protects exactly these
     SAAS_RX_EMAIL_DAILY_CAP       prescription emails a day (default 30) inside the shared Resend Free cap
     SAAS_RESEND_API_URL           dev, test and local review e2e only: a loopback fake Resend (http://127.0.0.1:<port>)
     SAAS_FLAG_REAL_PATIENT_ONBOARDING off | on      production only (OFF until the clinical, legal, privacy and
@@ -34,6 +44,17 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   production by any path (public or invited registration, Google, a patient
                                   invitation). Staff invitations (clinic admins, doctors) still work. Dev, test
                                   and review keep their synthetic patients.
+    P5.2 (guidance_api.py, migration 0063):
+    SAAS_FLAG_WHICH_DOCTOR        off | on          Which Doctor to Consult? for patients and family members: rules only,
+                                  no model, red flags first. While its rules await clinician review it answers only
+                                  synthetic accounts; a real account gets the emergency check and nothing else.
+                                  Pinned off in render.production.yaml.
+    P5.V (voice_api.py, migration 0069):
+    SAAS_FLAG_VOICE_ASSISTANT     off | on          Voice Health Assistant for patients and family members: the Which Doctor
+                                  rules one spoken turn at a time, red flags first on every turn; speech runs in the
+                                  browser (on-device only for real accounts), typing always works; no audio is sent
+                                  to or stored by MedBridge; a consultation summary is saved only with consent.
+                                  Pinned off in render.production.yaml.
     M12 (UI/UX release; applications.py, migration 0052):
     SAAS_FLAG_DOCTOR_APPLICATIONS off | on          the public "Work with Us" doctor application form
     SAAS_FLAG_CLINIC_APPLICATIONS off | on          the public "Partner with Us" clinic registration and enquiry form
@@ -130,6 +151,35 @@ review sign-in (password + authenticator, review.py) is unchanged.
     PROD_VERIFICATION_WRITES_UNTIL ISO time with a zone, in the future and at most 24 hours away. After it the
                                   running API refuses verification writes and a restart is refused.
 
+    P5.L (owner approval 2026-12-28 19:37 CST; records.py, migration 0060):
+    SAAS_FLAG_RECORDS_LIBRARY     off | on          My Health Records library (upload, folders, search, download,
+                                  sharing with a doctor, bin). Off: every library route answers 404. On production it
+                                  also needs SAAS_BLOB_ADAPTER=postgres_sealed set explicitly (the production default
+                                  stays device_only until the owner approves the deployment), else start-up fails.
+    SAAS_RECORDS_UPLOADS_PER_HOUR files one account may add in an hour (default 60, 1 to 1000)
+
+    Message a Doctor (owner approval 2026-12-28 19:37 CST, D41; messaging.py, migration 0062):
+    SAAS_FLAG_MESSAGING           off | on          patients message verified doctors who take messages; doctors
+                                  reply from an inbox. Off: every messaging route answers 404.
+    SAAS_FLAG_MESSAGING_EMAIL     off | on          one email copy with fixed neutral words for a new message (never
+                                  content or medical information), at most one per conversation and side an hour
+    SAAS_MESSAGING_PER_DAY        messages one person may send in a day (default 20, 1 to 500)
+    SAAS_MESSAGING_DOCTOR_PER_DAY messages one doctor may send in a day (default 200, 1 to 2000)
+    SAAS_MESSAGING_THREADS_PER_DAY new conversations one person may start in a day (default 5, 1 to 100)
+    SAAS_MESSAGING_PRICE_CENTS    the paid-messaging hook; 0 in the pilot (D41). Any other value needs paid
+                                  activation and start-up refuses it while the messaging flag is on.
+
+    P5.C credits, plans and payments (owner approval 2026-12-28 19:37 CST, section 10; credits.py, migrations
+    0064 to 0066, numbers provisional until merge):
+    SAAS_FLAG_CREDITS             off | on          AI usage credits: balance, history, free plans (individual and
+                                  family), promo codes, deductions with automatic refunds, expiry, Platform Admin
+                                  pricing with approval. Off: every credits, admin pricing and payment webhook route
+                                  answers 404 and nothing is charged anywhere. Every price is 0 in the pilot.
+    SAAS_FLAG_REAL_PAYMENTS       off               real payments and paid plans. Needs paid activation (a payment
+                                  account, keys, terms, the owner's pricing approval): start-up refuses on.
+    SAAS_FLAG_REFERRALS           off               referral rewards (the framework exists, disabled). Start-up
+                                  refuses on until the owner approves a referral campaign.
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
@@ -213,6 +263,11 @@ class Flags:
     email_notifications: bool = False
     rx_public_verify: bool = False
     resend_webhooks: bool = False
+    admin_deletion: bool = False  # P4.3 SAAS_FLAG_ADMIN_DELETION (off by default)
+    account_deletion: bool = False  # GAPS (d) SAAS_FLAG_ACCOUNT_DELETION (off by default)
+    account_deletion_grace_days: int = 30  # GAPS (d) SAAS_ACCOUNT_DELETION_GRACE_DAYS
+    job_scheduler: bool = False  # GAPS (c) SAAS_FLAG_JOB_SCHEDULER (off by default; never production)
+    protected_admin_ids: tuple[str, ...] = ()  # GAPS (b) SAAS_PROTECTED_ADMIN_IDS
     rx_email_daily_cap: int = 30
     resend_url: str = "https://api.resend.com/emails"
     registration_approval: str = field(default="", repr=False)
@@ -220,6 +275,8 @@ class Flags:
     verification_writes: bool = False  # D5 extension: PROD_VERIFICATION_WRITES (production only, off, needs the above)
     verification_writes_until: float = 0.0  # PROD_VERIFICATION_WRITES_UNTIL as a UTC epoch (0 = not set)
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
+    which_doctor: bool = False  # P5.2 SAAS_FLAG_WHICH_DOCTOR (off by default; pinned off on production)
+    voice_assistant: bool = False  # P5.V SAAS_FLAG_VOICE_ASSISTANT (off by default; pinned off on production)
     doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
     clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
     professional_onboarding: bool = False  # M13 SAAS_FLAG_PROFESSIONAL_ONBOARDING (off by default)
@@ -239,6 +296,15 @@ class Flags:
     email_daily_budget: int = 90
     email_staff_reserve: int = 15
     email_monthly_guard: int = 2700
+    records_library: bool = False  # P5.L SAAS_FLAG_RECORDS_LIBRARY (off by default)
+    records_uploads_per_hour: int = 60
+    messaging: bool = False  # Message a Doctor SAAS_FLAG_MESSAGING (off by default)
+    messaging_email: bool = False
+    messaging_per_day: int = 20
+    messaging_doctor_per_day: int = 200
+    messaging_threads_per_day: int = 5
+    messaging_price_cents: int = 0
+    credits: bool = False  # P5.C SAAS_FLAG_CREDITS (off by default)
 
     @property
     def platform_admin_locked(self) -> bool:
@@ -349,6 +415,11 @@ class Flags:
             "turnstile": self.open_pilot_on and self.turnstile,
             # pilot: every sign-in needs a code emailed to the account (an authenticator or passkey also works)
             "email_code_signin": self.email_code_signin,
+            # P5.L: the web app asks GET /patient/{pid}/storage only when the library is served (a flag-off probe
+            # would answer 404, which a browser reports as a console error)
+            "records_library": self.records_library,
+            # P5.C: the web app asks the credits routes only when credits are on (no flag-off 404 in the console)
+            "credits": self.credits,
             "passkeys": {"enabled": self.passkeys, "rp_id": self.webauthn_rp_id if self.passkeys else None},
             "google_calendar": self.google_calendar,
             "google_meet": self.google_calendar and self.google_meet,
@@ -357,6 +428,13 @@ class Flags:
             "professional_onboarding": self.onboarding_open,
             # P5.5: the connected medical history (timeline and trends) on My health records
             "connected_history": self.connected_history,
+            # P5.2: Which Doctor to Consult? is served (the web app shows its Home tile only then; no probe of a 404 route)
+            "which_doctor": self.which_doctor,
+            # P5.V: the Voice Health Assistant is served (Home tile and the Which Doctor voice hook only then)
+            "voice_assistant": self.voice_assistant,
+            # P5.4: medicine reads are served (the web app shows Upload Prescription and Scan Medicine on Home only then,
+            # and only with records_library on, where the files are kept)
+            "medicine_reads": self.medicine_reads,
             # M14: when the open window ends (never the allow-list); the post-production checks read it
             "professional_onboarding_until": _iso(self.onboarding_until) if self.onboarding_open and self.onboarding_until and not self.invite_pilot else None,
         }
@@ -494,6 +572,28 @@ def _budget(ints, on: bool) -> dict:
     if reserve >= daily:
         raise FlagError("SAAS_EMAIL_STAFF_RESERVE must be smaller than SAAS_EMAIL_DAILY_BUDGET")
     return {"email_daily_budget": daily, "email_staff_reserve": reserve, "email_monthly_guard": guard}
+
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+def protected_ids(raw: str) -> tuple[str, ...]:
+    """GAPS (b): SAAS_PROTECTED_ADMIN_IDS, the owner's protected platform admin user ids (never an address)."""
+    ids = tuple(sorted({x.strip().lower() for x in raw.split(",") if x.strip()}))
+    if any(not _UUID.match(x) for x in ids):
+        raise FlagError("SAAS_PROTECTED_ADMIN_IDS must be user ids (UUIDs), comma separated")
+    if len(ids) > 2:
+        raise FlagError("SAAS_PROTECTED_ADMIN_IDS takes at most the two platform admin accounts")
+    return ids
+
+
+def _credits_flag() -> bool:
+    """P5.C: credits may be on; real payments and referral rewards need the owner's paid activation (fail closed)."""
+    if _bool("SAAS_FLAG_REAL_PAYMENTS"):
+        raise FlagError("SAAS_FLAG_REAL_PAYMENTS needs paid activation (payment account, keys, terms and the owner's pricing approval); it stays off in the pilot")
+    if _bool("SAAS_FLAG_REFERRALS"):
+        raise FlagError("SAAS_FLAG_REFERRALS needs the owner's approval of a referral campaign; it stays off in the pilot")
+    return _bool("SAAS_FLAG_CREDITS")
 
 
 def load(env: str) -> Flags:
@@ -690,6 +790,11 @@ def load(env: str) -> Flags:
         email_notifications=email_notifications,
         rx_public_verify=rx_verify,
         resend_webhooks=webhooks,
+        admin_deletion=_bool("SAAS_FLAG_ADMIN_DELETION"),
+        account_deletion=_bool("SAAS_FLAG_ACCOUNT_DELETION"),
+        account_deletion_grace_days=ints("SAAS_ACCOUNT_DELETION_GRACE_DAYS", 30, 7, 90),
+        job_scheduler=_bool("SAAS_FLAG_JOB_SCHEDULER"),
+        protected_admin_ids=protected_ids(g("SAAS_PROTECTED_ADMIN_IDS", "")),
         rx_email_daily_cap=ints("SAAS_RX_EMAIL_DAILY_CAP", 30, 0, 1000),
         resend_url=resend_url,
         registration_approval=approval,
@@ -697,6 +802,8 @@ def load(env: str) -> Flags:
         verification_writes=v_writes,
         verification_writes_until=v_until,
         real_patient_onboarding=real_patients,
+        which_doctor=_bool("SAAS_FLAG_WHICH_DOCTOR"),
+        voice_assistant=_bool("SAAS_FLAG_VOICE_ASSISTANT"),
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
         professional_onboarding=onboarding_on or pilot_on,  # M15: the pilot opens Apply with Google (pilot list only)
@@ -713,5 +820,14 @@ def load(env: str) -> Flags:
         email_code_signin=email_codes,
         medicine_reads=_bool("SAAS_FLAG_MEDICINE_READS"),
         connected_history=_bool("SAAS_FLAG_CONNECTED_HISTORY"),
+        records_library=_bool("SAAS_FLAG_RECORDS_LIBRARY"),
+        records_uploads_per_hour=ints("SAAS_RECORDS_UPLOADS_PER_HOUR", 60, 1, 1000),
+        messaging=_bool("SAAS_FLAG_MESSAGING"),
+        messaging_email=_bool("SAAS_FLAG_MESSAGING_EMAIL"),
+        messaging_per_day=ints("SAAS_MESSAGING_PER_DAY", 20, 1, 500),
+        messaging_doctor_per_day=ints("SAAS_MESSAGING_DOCTOR_PER_DAY", 200, 1, 2000),
+        messaging_threads_per_day=ints("SAAS_MESSAGING_THREADS_PER_DAY", 5, 1, 100),
+        messaging_price_cents=ints("SAAS_MESSAGING_PRICE_CENTS", 0, 0, 10_000_000),
+        credits=_credits_flag(),
         **_budget(ints, email_codes),
     )

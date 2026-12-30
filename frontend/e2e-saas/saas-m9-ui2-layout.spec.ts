@@ -187,7 +187,8 @@ test("demo bar is one slim bar on desktop and still says the data is made up; la
     await page.setViewportSize(size);
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
     await expect(page.getByTestId("landing-hero-note")).toBeVisible();
-    await expect(page.getByTestId("landing-hero-partner")).toBeVisible(); // M12: the audience cards became each section's button
+    await expect(page.getByTestId("landing-hero-start")).toBeVisible(); // P2: one Get started in the hero (Work with Us / Partner with Us moved to the journey cards)
+    await expect(page.getByTestId("landing-journey-clinic-cta")).toBeAttached();
     await expect(page.getByTestId("landing-pricing")).toHaveCount(0); // M13: the Pricing "Coming soon" card is gone
     await expect(page.getByTestId("landing-safety")).toBeAttached();
     await expect(page.getByTestId("landing-signin")).toBeVisible();

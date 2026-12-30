@@ -89,7 +89,10 @@ describe("joining with Google from signin.html?join=", () => {
     const api = fakeAccounts();
     await signin(api, OPTS(), "?join=doctor");
     expect(q("auth-join")?.dataset.join).toBe("doctor");
-    expect(q("auth-join")!.textContent).toContain("Apply to join MedBridge as a doctor");
+    // P2 (mockup 05): the dedicated doctor screen; its title is the page heading, and it has no password sign-in,
+    // no Forgot password and no patient sign-up (owner section 4: too many options on one screen)
+    expect(el!.querySelector("h1")!.textContent).toBe("Apply to join MedBridge as a doctor");
+    for (const id of ["auth-password", "auth-email", "auth-forgot", "auth-create", "auth-submit"]) expect(q(id), id).toBeNull();
     const button = q("auth-join")!.querySelector("button:not([role=checkbox])") as HTMLButtonElement;
     await act(async () => button.click());
     expect(api.googleStart).not.toHaveBeenCalled();
@@ -106,7 +109,7 @@ describe("joining with Google from signin.html?join=", () => {
     await act(async () => {});
     expect(api.googleSignIn).toHaveBeenCalledWith("credential", "", true, "clinic");
   });
-  it("M16 UAT-03: Apply with email sends the intent (an applicant account, never a patient), Google there too", async () => {
+  it("M16 UAT-03: Apply with email sends the intent (an applicant account, never a patient); Google was on the step before (P2)", async () => {
     const registerStart = vi.fn(async () => ({ flow_id: "f1", expires_in: 600, message: "" }));
     const api = fakeAccounts({ registerStart } as Partial<AccountsApi>);
     await signin(api, OPTS({ registration: "off" }), "?join=clinic");

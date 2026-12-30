@@ -19,6 +19,8 @@ export interface Me {
   mfa_satisfied: boolean;
   workspaces: Ws[];
   memberships: Membership[];
+  /** P3: the person's own roles paused by a clinic (names only; they open nothing). Absent on older servers and the demo. */
+  suspended_roles?: { tenant_name?: string; role: string }[];
 }
 export interface Consent {
   id: string;
@@ -40,6 +42,8 @@ export interface WorkspaceHome {
   patients?: { patient_id: string; scopes: string[]; valid_until: string; source: string }[];
   appointments?: { id: string; doctor_name: string; mode: string; status: string; kind: string; starts_at: string }[];
   member_count?: number;
+  /** Optional parts this server has turned on (Message a Doctor: "messaging"). Absent: none. */
+  features?: string[];
 }
 export type Area = "reports" | "medicines" | "appointments";
 export interface AreaResult {

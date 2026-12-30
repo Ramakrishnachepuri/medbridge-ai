@@ -1,4 +1,4 @@
-// M9 parity (#3, #26): two small choices this device remembers, and nothing else.
+// M9 parity (#3, #26): small choices this device remembers, and nothing else (P5.3 adds the third, large text).
 // * The workspace language: the key holds only "en", "te" or "hi". Anything else stored there is ignored
 //   and removed, so the key can never carry a token, a name or a health detail.
 // * The country the person confirmed for emergency numbers (v1.1.1 lib/country.ts: the time zone only
@@ -11,6 +11,8 @@ import type { Lang } from "./i18n";
 
 export const LANG_KEY = "mb.lang";
 export const COUNTRY_KEY = "mb.country";
+/** P5.3 (8.2): the large-text choice of this device; the key holds only "large" (absent means normal text). */
+export const TEXT_KEY = "mb.textsize";
 export const LANGS: readonly Lang[] = ["en", "te", "hi"];
 export const COUNTRIES: readonly string[] = Object.keys(table.countries);
 export type CountryChoice = string; // a code in COUNTRIES, or "other"
@@ -19,7 +21,7 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 const subscribe = (f: () => void) => {
   listeners.add(f);
-  const onStorage = (e: StorageEvent) => (e.key === LANG_KEY || e.key === COUNTRY_KEY) && f();
+  const onStorage = (e: StorageEvent) => (e.key === LANG_KEY || e.key === COUNTRY_KEY || e.key === TEXT_KEY) && f();
   if (typeof window !== "undefined") window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(f);
@@ -55,6 +57,15 @@ export const isCountryChoice = (v: unknown): v is CountryChoice => typeof v === 
 export const storedLang = (): Lang | null => read(LANG_KEY, isLang) as Lang | null;
 export function rememberLang(l: Lang) {
   if (isLang(l)) write(LANG_KEY, l);
+}
+
+/** P5.3 (8.2): larger text and buttons on this device (elderly-friendly mode). Only the value "large" is ever kept. */
+export const storedLargeText = (): boolean => read(TEXT_KEY, (v) => v === "large") === "large";
+export function rememberLargeText(on: boolean) {
+  write(TEXT_KEY, on ? "large" : null);
+}
+export function useLargeText(): boolean {
+  return useSyncExternalStore(subscribe, storedLargeText, () => false);
 }
 
 /** The country this device confirmed ("other" = confirmed none of the list), or null when not confirmed. */

@@ -62,11 +62,15 @@ test.describe("M13: Google-first doctor and clinic onboarding", () => {
     await page.goto("./#work-with-us");
     await expect(page.getByTestId("apply-google")).toBeVisible();
     await expect(page.getByTestId("apply-closed")).toHaveCount(0);
-    await page.getByTestId("apply-google-link").click();
+    // P2 (2026-12-28): one start button to the dedicated doctor screen, whose title is now the page heading (h1);
+    // that screen has no password sign-in form (stricter: checked here)
+    await page.getByTestId("apply-start-link").click();
     await expect(page).toHaveURL(/signin\.html\?join=doctor$/);
     const join = page.getByTestId("auth-join");
     await expect(join).toBeVisible();
-    await expect(join.getByRole("heading", { level: 2 })).toHaveText("Apply to join MedBridge as a doctor");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Apply to join MedBridge as a doctor");
+    await expect(page.getByTestId("auth-password")).toHaveCount(0);
+    await expect(page.getByTestId("auth-forgot")).toHaveCount(0);
     await join.getByRole("button", { name: "Continue with Google" }).click();
     await expect(page.getByText("Please tick that you agree first.")).toBeVisible();
     expect(calls.filter((c) => c.path === "/auth/google/start")).toEqual([]);

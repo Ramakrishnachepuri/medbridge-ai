@@ -85,7 +85,7 @@ describe("voice input", () => {
 });
 
 describe("read aloud", () => {
-  const synth = (voices: { lang: string }[]) => {
+  const synth = (voices: { lang: string; localService?: boolean }[]) => {
     const s = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => voices };
     (window as unknown as W).speechSynthesis = s;
     (globalThis as unknown as W).SpeechSynthesisUtterance = class {
@@ -104,7 +104,7 @@ describe("read aloud", () => {
   });
 
   it("speaks with the Hindi voice, and the same button stops it", async () => {
-    const s = synth([{ lang: "en-US" }, { lang: "hi-IN" }]);
+    const s = synth([{ lang: "en-US", localService: true }, { lang: "hi-IN", localService: true }]);
     await render(createElement(SpeakButton, { text: "नमस्ते", lang: "hi" }));
     await act(async () => q("speak")!.click());
     const u = s.speak.mock.calls[0][0] as { text: string; lang: string; voice: { lang: string } };
@@ -115,11 +115,27 @@ describe("read aloud", () => {
   });
 
   it("says when there is no voice for Telugu instead of reading in another language", async () => {
-    const s = synth([{ lang: "en-US" }]);
+    const s = synth([{ lang: "en-US", localService: true }]);
     await render(createElement(SpeakButton, { text: "నమస్తే", lang: "te" }));
     await act(async () => q("speak")!.click());
     expect(s.speak).not.toHaveBeenCalled();
     expect(q("speak-msg")!.textContent).toBe(VT.no_voice.te);
+  });
+
+  it("P5.3: never uses a voice that is not on the device, English included (the words would go to a speech service)", async () => {
+    const s = synth([{ lang: "en-IN", localService: false }, { lang: "hi-IN" }]);
+    await render(createElement(SpeakButton, { text: "Your report", lang: "en" }));
+    await act(async () => q("speak")!.click());
+    expect(s.speak).not.toHaveBeenCalled();
+    expect(q("speak-msg")!.textContent).toBe(VT.no_voice.en);
+  });
+
+  it("P5.3: picks the device voice over a network voice of the same language", async () => {
+    const s = synth([{ lang: "hi-IN", localService: false }, { lang: "hi-IN", localService: true }]);
+    await render(createElement(SpeakButton, { text: "नमस्ते", lang: "hi" }));
+    await act(async () => q("speak")!.click());
+    const u = s.speak.mock.calls[0][0] as { voice: { localService: boolean } };
+    expect(u.voice.localService).toBe(true);
   });
 
   it("picks the closest device voice", () => {

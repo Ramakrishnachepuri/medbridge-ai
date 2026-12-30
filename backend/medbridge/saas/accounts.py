@@ -704,6 +704,10 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                 if refused:
                     P._audit(cur, "pilot.open_signup", None, "denied", {"reason": refused, "kind": kind, "via": via, **c})
                     raise fail(refused, 429, op.TEXT[refused])
+                if not op.switch_open(cur, S.env):
+                    # P4.1: the Platform Admin closed public registration (the environment still allows it)
+                    P._audit(cur, "pilot.open_signup", None, "denied", {"reason": "open_pilot_closed", "switch": "off", "kind": kind, "via": via})
+                    raise fail("open_pilot_closed", 403, op.TEXT["open_pilot_closed"])
             cur.execute(
                 "INSERT INTO mb.users (id, idp_subject, email, display_name, is_synthetic) VALUES (%s, %s, %s, %s, %s)",
                 # M14: an account made in the production patient sign-up test window is a test account
@@ -754,8 +758,14 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
 
     # ================================================== public options (always on; describes the flags)
     @app.get("/api/v2/auth/options")
-    def options():
-        return F.public_view()
+    def options(request: Request):
+        view = F.public_view()
+        if view.get("open_pilot"):
+            # P4.1: the Platform Admin's registration switch (cached 15 s for this page; sign-ups re-read it)
+            cached = getattr(request.app.state, "registration_switch_cached", None)
+            if cached is None or not cached():
+                view.update({"open_pilot": False, "open_pilot_until": None, "turnstile": False})
+        return view
 
     if S.env in ("dev", "test") and F.email_sender == "capture":
 
@@ -970,6 +980,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             turnstile_check(body.turnstile, ip, open_kind)
             with tx("mb_auth") as cur:
                 c = op.counts(cur)
+                switch_on = op.switch_open(cur, S.env)
+            if not switch_on:  # P4.1: closed by the Platform Admin's switch: no code is emailed
+                raise open_refused("open_pilot_closed", {"kind": open_kind, "via": "email", "step": "start", "switch": "off"})
             refused = op.refusal(c, F)
             if refused:
                 raise open_refused(refused, {"kind": open_kind, "via": "email", "step": "start", **c})
@@ -1419,6 +1432,12 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             if not allowed:
                 P._audit(cur, "staff.reset", c.p.user_id, "denied", {"target": target})
                 raise fail("not_found", 404, "not_found")
+            # GAPS (b): one of the owner's protected platform admin accounts (database lock or SAAS_PROTECTED_ADMIN_IDS)
+            # is never reset by another admin; only the owner's terminal can (bootstrap recover-platform-admin)
+            cur.execute("SELECT mb.is_protected_admin(%s) AS p", (target,))
+            if cur.fetchone()["p"] or target in F.protected_admin_ids:
+                P._audit(cur, "staff.reset", c.p.user_id, "denied", {"target": target, "reason": "protected_account"})
+                raise fail("protected_account", 409, "This account is protected. It can only be changed from the owner's terminal.")
             cur.execute("DELETE FROM mb_auth.totp_factors WHERE user_id = %s", (target,))
             cur.execute("DELETE FROM mb_auth.passwords WHERE user_id = %s", (target,))
             cur.execute("UPDATE mb_auth.webauthn_credentials SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (target,))
@@ -1723,8 +1742,8 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             verifier, challenge = pkce_pair()
             aad = "goidc:" + sha(state).hex()
             cur.execute(
-                "INSERT INTO mb_auth.google_oidc_states (state_hash, binding_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent, expires_at)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, now() + interval '10 minutes')",
+                "INSERT INTO mb_auth.google_oidc_states (state_hash, binding_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent, journey, expires_at)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, now() + interval '10 minutes')",
                 (
                     sha(state),
                     sha(bind),
@@ -1734,6 +1753,9 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
                     body.accept_terms,
                     body.device_label[:80],
                     body.intent if (F.onboarding_open and body.intent) else None,
+                    # GAPS (a), P3-5: the Work with Us / Partner with Us page this sign-in started from, answered back
+                    # after Google so the workspace opens that application (never a role, never an account)
+                    body.intent or None,
                 ),
             )
             cur.execute("DELETE FROM mb_auth.google_oidc_states WHERE expires_at < now() - interval '1 day'")
@@ -1753,7 +1775,7 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             P._limit(cur, "google_ip", ip)
             cur.execute(
                 "UPDATE mb_auth.google_oidc_states SET used_at = now() WHERE state_hash = %s AND binding_hash = %s AND used_at IS NULL AND expires_at > now()"
-                " RETURNING state_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent",
+                " RETURNING state_hash, nonce_hash, verifier_enc, invite_enc, accept_terms, device_label, intent, journey",
                 (sha(body.state.strip()), sha(bind) if bind else b"\0"),
             )
             st = cur.fetchone()
@@ -1775,6 +1797,18 @@ def register(app: FastAPI, h: Helpers) -> AccountHooks:  # noqa: C901 - one plac
             raise fail("google_invalid", 401, bad)
         resp = google_outcome(claims, invite, bool(st["accept_terms"]), st["device_label"], ip, request, st["intent"] or "")
         resp.delete_cookie(GOOGLE_OIDC_COOKIE, path="/api/v2/auth/google")
+        return with_apply(resp, st["journey"])
+
+    def with_apply(resp: JSONResponse, journey: str | None) -> JSONResponse:
+        """GAPS (a), P3-5: add `apply` (doctor or clinic, from the one-time state only) to the callback answer, whatever
+        its step (a session, the second step, or link_required), so the page Google returns to opens that application
+        once the person is signed in, as after the email sign-in. Cookies set on the answer are kept."""
+        if journey not in ("doctor", "clinic"):
+            return resp
+        data = json.loads(bytes(resp.body))
+        data["apply"] = journey
+        resp.body = resp.render(data)
+        resp.headers["content-length"] = str(len(resp.body))
         return resp
 
     @when(F.google_signin, app.post("/api/v2/auth/google/link"))

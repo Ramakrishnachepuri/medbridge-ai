@@ -5,7 +5,7 @@
 // browsers); plain messages when the microphone is refused, nothing is heard, or there is no voice for
 // the language. Nothing is recorded or stored by MedBridge. In Chrome, speech typing is done by Google's
 // speech service, so the button says so; the typed text then goes through the same privacy guard as
-// anything typed. Read aloud runs on the device.
+// anything typed. Read aloud runs on the device: only voices the browser marks localService are used (P5.3).
 import { useEffect, useRef, useState } from "react";
 import { bQuiet } from "../clinical/brand";
 import type { Lang } from "../patient/types";
@@ -73,8 +73,10 @@ export function SpeakButton({ text, lang, testId = "speak" }: { text: string; la
       setSpeaking(false);
       return;
     }
-    const voice = voiceFor(s.getVoices(), lang);
-    if (!voice && lang !== "en") return setMsg(vt(lang, "no_voice"));
+    // P5.3 (8.5): on-device voices only, so the words read aloud never go to a speech service (a voice whose
+    // localService is not true may be a network voice); with no device voice for the language, the button says so
+    const voice = voiceFor(s.getVoices().filter((v) => v.localService === true), lang);
+    if (!voice) return setMsg(vt(lang, "no_voice"));
     const u = new SpeechSynthesisUtterance(text);
     u.lang = SPEECH_LANG[lang];
     if (voice) u.voice = voice;

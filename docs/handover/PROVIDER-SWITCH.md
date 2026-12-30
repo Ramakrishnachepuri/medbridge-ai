@@ -58,3 +58,11 @@ Static build: `VITE_API_BASE` (empty behind the nginx proxy, else the API URL) a
 | Render static to any static host | `npm run build:review` with `VITE_API_BASE`, copy headers and rewrites from `render.review.yaml` |
 | Render PostgreSQL to any PostgreSQL 16+ | export, restore, change `SAAS_DATABASE_URL` |
 | Two origins to one origin | use the nginx proxy layout; set `SAAS_COOKIE_SAMESITE=strict` |
+
+## 5. Paid providers (F0)
+
+Switching a service to a paid provider (database plan, document storage bucket, AI, OCR, speech, email, monitoring,
+backup, payments) follows the activation checklist and the per-service rollback in
+[PROVIDERS-F0.md](PROVIDERS-F0.md) section 4. Every F0 variable defaults to today's provider, so moving hosts needs
+none of them.
+

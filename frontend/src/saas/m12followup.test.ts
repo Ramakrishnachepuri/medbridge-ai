@@ -4,7 +4,7 @@
 //   b. the Applications card shows the consultation type in words ("In person and video"), not the stored code
 //   c. a new patient's footer reads the profile again once the first profile exists (same 112 or 108 line)
 //   d. the sign-in page fills the window (no white band under the card on 1440x900)
-//   e. the platform admin's Home says how many applications wait and opens them (Settings > Members kept)
+//   e. the platform admin's Home says how many applications wait and opens them (P4.1: their own Applications page)
 //   f. a staff account with no authenticator yet: Google is not linked silently; the enrol screen says what to do
 // Synthetic data only.
 import { act, createElement } from "react";
@@ -144,16 +144,19 @@ describe("d. sign-in page fills the window", () => {
 describe("e. platform admin Home: pending applications", () => {
   const O: Overview = { tenant: { id: "p1", name: "MedBridge platform", kind: "platform", status: "active", is_synthetic: true, parent_name: null }, roles: ["platform_admin"], platform: true, members: 2, open_invites: 0, clinics: 0, doctors: { verified: 0 }, appointments_today: 0, checked_in_today: 0, break_glass_waiting: 0, break_glass_to_review: 0, tenants: 1 };
   const rows = (n: number): ApplicationRow[] => Array.from({ length: n }, (_, i) => ({ id: `a${i}`, kind: "doctor", email: `d${i}@example.test`, details: {}, status: "pending", created_at: "2026-12-22" }));
-  it("a count card and a Needs you row that open Applications (Settings > Members)", async () => {
+  it("a count card and a Needs you row that open Applications (P4.1: Directory > Applications, not Platform team)", async () => {
     const onNav = vi.fn();
     const api: ApplicationsApi = { available: async () => true, list: vi.fn(async () => rows(2)), decide: async () => ({ next: null }) };
     await mount(createElement(AdminOverview, { o: O, lang: "en", onNav, apps: api, tenant: "p1" }));
     expect(q("kpi-applications")!.textContent).toContain("2");
     expect(q("adm-needs-applications")!.textContent).toContain("2 applications are waiting for you");
     await click("adm-needs-applications");
-    expect(onNav).toHaveBeenCalledWith("members");
-    await click("kpi-applications");
-    expect(onNav).toHaveBeenLastCalledWith("members");
+    expect(onNav).toHaveBeenCalledWith("applications");
+    expect(onNav).not.toHaveBeenCalledWith("members");
+    // the count card's button itself (its test id is on the wrapper, so press the button inside it)
+    await act(async () => q("kpi-applications")!.querySelector("button")!.click());
+    expect(onNav).toHaveBeenLastCalledWith("applications");
+    expect(onNav).toHaveBeenCalledTimes(2);
   });
   it("one waiting reads in the singular; none: a zero card and no row; forms off: no card at all", async () => {
     const one: ApplicationsApi = { available: async () => true, list: async () => rows(1), decide: async () => ({ next: null }) };

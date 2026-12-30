@@ -343,12 +343,31 @@ async function acceptNotice(page: Page, S: Awaited<ReturnType<typeof pilotApi>>)
   expect(S.calls.filter((c) => c.path === "/me/pilot/accept").map((c) => c.body)).toEqual([{ version: "pilot-2026-12-27" }]);
 }
 const err = (page: Page, text: string | RegExp) => expect(page.getByRole("alert").filter({ hasText: text }).first()).toBeVisible();
+// P2 (2026-12-28) updates, each at least as strict (listed in /workspace/work/mbsaas/p2-ui/REPORT.md): Get started opens
+// the role chooser first while doctors and clinics can apply (patientSignUp checks it and picks the patient journey);
+// Send a new code waits out a 60 s countdown (checked: disabled, its words, nothing sent), and the page's clock
+// (page.clock.install) moves on with the fake server's (later).
+async function patientSignUp(page: Page) {
+  await page.getByTestId("auth-create").click();
+  await expect(page.getByTestId("auth-start-screen")).toBeVisible();
+  await expect(page.getByTestId("auth-start-patient")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("auth-start-continue").click();
+  await expect(page.getByTestId("auth-create-screen")).toBeVisible();
+}
+async function later(page: Page, S: { advance(ms: number): void }, ms: number) {
+  S.advance(ms);
+  await page.clock.fastForward(ms);
+}
+async function countingDown(page: Page, testId: string) {
+  await expect(page.getByTestId(testId)).toBeDisabled();
+  await expect(page.getByTestId(testId)).toHaveText(/^Send a new code in (1:00|0:[0-5]\d)$/);
+}
 
 test.describe("Open pilot: registration", () => {
   test("a patient creates an account with email: the pilot note with the end date, the emailed code, then the pilot notice", async ({ page }) => {
     const S = await pilotApi(page);
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await expect(page.getByTestId("auth-open-pilot")).toContainText("until 2027-01-26 (IST)");
     await expect(page.getByTestId("auth-open-pilot")).toContainText("Use made-up information only");
     await page.getByTestId("auth-name").fill("Asha Synthetic");
@@ -373,7 +392,7 @@ test.describe("Open pilot: registration", () => {
   test("a patient creates an account with Google: terms first, Google, the emailed code, the pilot notice, patient only", async ({ page }) => {
     const S = await pilotApi(page, { googleEmail: "ravi.google@example.test" });
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await page.getByRole("button", { name: "Continue with Google" }).click();
     await expect(page.getByText("Please tick that you agree first.")).toBeVisible();
     expect(S.calls.filter((c) => c.path === "/auth/google/start")).toEqual([]);
@@ -437,7 +456,7 @@ test.describe("Open pilot: registration", () => {
   test("limits: full in total, full today (India day), too many from one network; nothing is emailed", async ({ page }) => {
     const S = await pilotApi(page, { total: 100 });
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     const fill = async (email: string) => {
       await page.getByTestId("auth-create-email").fill(email);
       await page.getByTestId("auth-create-password").fill(PASSWORD);
@@ -466,7 +485,7 @@ test.describe("Open pilot: registration", () => {
   test("after the end date: Create an account says invite only; a create screen left open is refused with the closed words", async ({ page }) => {
     const S = await pilotApi(page);
     await page.goto("./signin.html");
-    await page.getByTestId("auth-create").click();
+    await patientSignUp(page);
     await expect(page.getByTestId("auth-open-pilot")).toBeVisible();
     S.open = false; // the end time passes while the screen is open
     await page.getByTestId("auth-create-email").fill("late@example.test");
@@ -529,12 +548,14 @@ test.describe("Pilot email code sign-in", () => {
 
   test("a code older than 10 minutes is refused; a new one works", async ({ page }) => {
     const S = await pilotApi(page);
+    await page.clock.install();
     S.add("patient", "slow@example.test");
     await page.goto("./signin.html");
     await passwordStep(page, "slow@example.test");
     await codeScreen(page);
     const old = S.codeFor("slow@example.test");
-    S.advance(10 * MIN + 1000);
+    await countingDown(page, "auth-code-resend");
+    await later(page, S, 10 * MIN + 1000);
     await enterCode(page, old);
     await err(page, /expired|new code/i);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
@@ -565,21 +586,23 @@ test.describe("Pilot email code sign-in", () => {
 
   test("resend: no second email within 60 seconds, then a new code; at most 3 codes per 15 minutes", async ({ page }) => {
     const S = await pilotApi(page);
+    await page.clock.install();
     S.add("patient", "again@example.test");
     await page.goto("./signin.html");
     await passwordStep(page, "again@example.test");
     await codeScreen(page);
-    await askCode(page, "auth-code-resend", "/auth/login/email-code");
-    // login latency (2026-12-27): inside the minute the code already sent is still good: no second email
-    await expect(page.getByTestId("auth-code-resent")).toContainText("We sent you a code less than a minute ago.");
+    // P2: inside the minute Send a new code waits (countdown), so no second email can be asked for
+    await countingDown(page, "auth-code-resend");
+    expect(S.calls.filter((c) => c.path === "/auth/login/email-code")).toHaveLength(1);
     expect(S.mailbox).toHaveLength(1);
-    S.advance(61_000);
+    await later(page, S, 61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await expect(page.getByTestId("auth-code-resent")).toBeVisible();
-    S.advance(61_000);
+    await countingDown(page, "auth-code-resend");
+    await later(page, S, 61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
     expect(S.mailbox).toHaveLength(3);
-    S.advance(61_000);
+    await later(page, S, 61_000);
     await askCode(page, "auth-code-resend", "/auth/login/email-code");
     await err(page, "Too many");
     expect(S.mailbox).toHaveLength(3);

@@ -116,13 +116,14 @@ export function ApplyForm({ kind, lang, fetcher }: { kind: ApplyKind; lang: Lang
         ) : null}
         {withGoogle && !done ? (
           <div className="mb-4 grid gap-2 rounded-[12px] border border-[#e4dfe1] p-4" data-testid="apply-google">
-            <p className="m-0 text-[15px] text-[#5f6166]">{t("googleLead")}</p>
-            <a href={`/signin.html?join=${kind}`} className="inline-flex min-h-11 items-center justify-center rounded-[10px] bg-[#800020] px-4 text-[15px] font-semibold text-white hover:bg-[#6a001a]" data-testid="apply-google-link">{t("googleApply")}</a>
-            <a href={`/signin.html?join=${kind}&with=email`} className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-[#800020] px-4 text-[15px] font-semibold text-[#800020] hover:bg-[#f9eef1]" data-testid="apply-email-link">{t("emailApply")}</a>
+            {/* P2 (owner section 4/5, assessment decision 4): one primary button to the dedicated application screen,
+                which offers Google or email side by side (no Google-or-email choice twice) */}
+            <p className="m-0 text-[15px] text-[#5f6166]">{t("startLead")}</p>
+            <a href={`/signin.html?join=${kind}`} className="inline-flex min-h-12 items-center justify-center rounded-[10px] bg-[#800020] px-4 text-[16px] font-semibold text-white hover:bg-[#6a001a]" data-testid="apply-start-link">{t(kind === "doctor" ? "startDoctor" : "startClinic")}</a>
             {/* M17 UAT-08: someone already registered signs in with the existing sign-in (its own role routing) */}
             <p className="m-0 mt-1 text-center text-[15px] text-[#5f6166]" data-testid="apply-signin">
-              {t("alreadyRegistered")}{" "}
-              <a href="/signin.html" className="inline-flex min-h-11 items-center rounded-[6px] font-semibold text-[#800020] underline-offset-2 hover:underline" data-testid="apply-signin-link">{t("signInLink")}</a>
+              {t("appliedAlready")}{" "}
+              <a href="/signin.html" className="inline-flex min-h-11 items-center rounded-[6px] font-semibold text-[#800020] underline-offset-2 hover:underline" data-testid="apply-signin-link">{t("signInStatus")}</a>
             </p>
           </div>
         ) : null}
