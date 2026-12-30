@@ -3,21 +3,34 @@
 
 import collections
 import json
+import os
 from pathlib import Path
+
+# Input locations (synthetic sets). Override with these environment variables; the defaults are the paths the
+# 2026-12-29 benchmark used (see METHOD.md).
+HELDOUT4 = os.environ.get(
+    "MB_EVAL_HELDOUT4",
+    "/workspace/work/mb-p52/data/synthetic/which_doctor_heldout4.json",
+)
+VOICE = os.environ.get(
+    "MB_EVAL_VOICE", "/workspace/work/mb-p5v/data/synthetic/voice_transcripts.json"
+)
+P50_DOCS = os.environ.get(
+    "MB_EVAL_P50_DOCS", "/workspace/work/mbsaas/p5-0/dataset/full-720/documents.jsonl"
+)
+TERMS = os.environ.get(
+    "MB_EVAL_TERMS", "/workspace/work/mb-p5q/data/medical/terms_en.json"
+)
 
 OUT = Path(__file__).resolve().parents[1] / "sets"
 OUT.mkdir(exist_ok=True)
 H4 = json.load(
     open(
-        "/workspace/work/mb-p52/data/synthetic/which_doctor_heldout4.json",
+        HELDOUT4,
         encoding="utf-8",
     )
 )
-V = json.load(
-    open(
-        "/workspace/work/mb-p5v/data/synthetic/voice_transcripts.json", encoding="utf-8"
-    )
-)
+V = json.load(open(VOICE, encoding="utf-8"))
 tri = []
 for v in H4["items"]:
     assert v["synthetic"]
@@ -46,12 +59,7 @@ for d in V["dialogues"]:
 (OUT / "triage.jsonl").write_text(
     "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in tri), encoding="utf-8"
 )
-docs = [
-    json.loads(l)
-    for l in open(
-        "/workspace/work/mbsaas/p5-0/dataset/full-720/documents.jsonl", encoding="utf-8"
-    )
-]
+docs = [json.loads(l) for l in open(P50_DOCS, encoding="utf-8")]
 NO = {"prescription", "medicine_package"}
 by = collections.defaultdict(list)
 for d in docs:
@@ -68,9 +76,7 @@ for t in sorted(
 (OUT / "reports.jsonl").write_text(
     "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rep), encoding="utf-8"
 )
-T = json.load(
-    open("/workspace/work/mb-p5q/data/medical/terms_en.json", encoding="utf-8")
-)["terms"]
+T = json.load(open(TERMS, encoding="utf-8"))["terms"]
 bycat = collections.defaultdict(list)
 for t in T:
     bycat[t["category"]].append(t)
