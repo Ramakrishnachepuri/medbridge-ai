@@ -20,6 +20,7 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
+from . import untrusted
 from .settings import REPO_ROOT
 
 SCRIPTS_PATH = REPO_ROOT / "data" / "synthetic" / "consultations.json"
@@ -238,8 +239,10 @@ def check_note_numbers(note: dict, transcript: dict) -> dict:
 
 
 def build_note_messages(transcript: dict) -> list[dict]:
+    """P5.S row 10.9: the transcript is untrusted data, fenced with a per-call nonce; the system turn carries the rule.
+    The reply is still held to validate_soap and check_note_numbers."""
     lines = "\n".join(f"{s['speaker']}: {s.get('en') or s['text']}" for s in transcript["segments"])
-    return [{"role": "system", "content": NOTE_PROMPT}, {"role": "user", "content": lines}]
+    return [{"role": "system", "content": untrusted.system_with_rule(NOTE_PROMPT)}, {"role": "user", "content": untrusted.fence(lines, "consultation transcript")}]
 
 
 def parse_note_reply(text: str) -> dict:

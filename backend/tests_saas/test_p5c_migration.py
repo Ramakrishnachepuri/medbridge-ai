@@ -64,6 +64,18 @@ def _apply_before_0064(url: str) -> None:
                 conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (f"migrations/{f.name}", hashlib.sha256(body.encode()).hexdigest()))
 
 
+def _apply_p5c(url: str) -> list[str]:
+    """0064 to 0066 alone, applied and recorded the way migrate.py does it (later migrations of other milestones, such
+    as P5.S 0068, stay out of this schema comparison, as P5.C's own migrations stay out of test_mad_migration)."""
+    with psycopg.connect(url, autocommit=True, options="-c TimeZone=UTC") as conn:
+        for f in FILES:
+            body = (MIGRATIONS_DIR / f).read_text(encoding="utf-8")
+            with conn.transaction():
+                conn.execute(body)
+                conn.execute("INSERT INTO mb_meta.schema_migrations (version, checksum) VALUES (%s, %s)", (f"migrations/{f}", hashlib.sha256(body.encode()).hexdigest()))
+    return VERSIONS
+
+
 def _down(url: str, discard: bool = False) -> None:
     with psycopg.connect(url) as conn:  # one transaction, like psql -1
         if discard:
@@ -75,7 +87,7 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
     _apply_before_0064(blank_db)
     with psycopg.connect(blank_db, autocommit=True) as c:
         before, n_before = _snap(c), _tables(c)
-    assert migrate.apply(blank_db) == VERSIONS  # 0066 is the last migration on this branch (numbers are final at merge)
+    assert _apply_p5c(blank_db) == VERSIONS
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _tables(c) == n_before + 8  # only the eight planned tables
         mid = _snap(c)
@@ -87,7 +99,7 @@ def test_up_then_down_restores_the_schema_exactly_and_up_applies_again(blank_db)
         assert c.execute("SELECT count(*) FROM mb_meta.schema_migrations WHERE version = ANY(%s)", (VERSIONS,)).fetchone()[0] == 0
     for k in before:
         assert after[k] == before[k], (k, sorted(after[k] ^ before[k])[:10])
-    assert migrate.apply(blank_db) == VERSIONS
+    assert _apply_p5c(blank_db) == VERSIONS
     with psycopg.connect(blank_db, autocommit=True) as c:
         assert _snap(c) == mid
 

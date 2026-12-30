@@ -10,8 +10,11 @@ What it can and cannot prove:
   is not proof of deletion; the link check is what detects a deleted middle row.
 * Deleting or rewriting the newest rows (the tail), or rebuilding the whole chain: NOT detectable
   from inside the database. Only an anchor kept outside it (log shipping, WORM storage) detects it.
+* P5.S: ``--anchors FILE`` checks every signed anchor in the owner's anchor file (audit_anchor.py, key in
+  SAAS_AUDIT_ANCHOR_KEY): each head row must still exist with the same hash, and the rows up to it must still
+  number what the anchor counted (a deleted middle row or a cut tail behind an anchor fails).
 
-    python -m medbridge.saas.audit_verify [--anchor ID:HEX]   (uses SAAS_DATABASE_URL)
+    python -m medbridge.saas.audit_verify [--anchor ID:HEX] [--anchors FILE]   (uses SAAS_DATABASE_URL)
 """
 
 from __future__ import annotations
@@ -58,7 +61,16 @@ def v2_hash(r: dict) -> str:
     return hashlib.sha256("|".join(f"{len(v)}:{v}" for v in fields).encode()).hexdigest()
 
 
-def verify(conn: psycopg.Connection, anchor: tuple[int, str] | None = None) -> dict:
+def as_reader(conn: psycopg.Connection) -> psycopg.Connection:
+    """On a non-superuser owner (Render, Neon) FORCE RLS hides audit_log from the plain owner; read it as mb_definer
+    (0010), whose policies see every row, as the tests' owner connection does. A superuser reads it directly."""
+    with conn.cursor(row_factory=psycopg.rows.tuple_row) as cur:
+        if not cur.execute("SELECT rolsuper FROM pg_roles WHERE rolname = current_user").fetchone()[0]:
+            cur.execute("SET ROLE mb_definer")
+    return conn
+
+
+def verify(conn: psycopg.Connection, anchor: tuple[int, str] | None = None, anchors: list[dict] | None = None) -> dict:
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
         cur.execute(V2_SQL)
         rows = cur.fetchall()
@@ -79,6 +91,14 @@ def verify(conn: psycopg.Connection, anchor: tuple[int, str] | None = None) -> d
         hit = next((r for r in rows if r["id"] == anchor[0]), None)
         if not hit or hit["row_hash"] != anchor[1]:
             problems.append(f"anchor row {anchor[0]} missing or changed")
+    by_id = {r["id"]: r for r in rows}
+    for a in anchors or []:
+        hid = int(a["head_id"])
+        hit = by_id.get(hid)
+        if not hit or hit["row_hash"] != a["head_hash"]:
+            problems.append(f"anchor {a.get('id')}: head row {hid} missing or changed")
+        elif sum(1 for r in rows if r["id"] <= hid) != int(a["rows"]):
+            problems.append(f"anchor {a.get('id')}: rows up to {hid} no longer number {a['rows']}")
     return {"ok": not problems, "rows": len(rows), "problems": problems, "gaps": gaps, "head": (prev_id, prev_hash)}
 
 
@@ -87,13 +107,22 @@ def main() -> None:  # pragma: no cover
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--anchor", help="ID:HEX from an earlier run, kept outside the database")
+    ap.add_argument("--anchors", help="the signed anchor file kept outside the database (needs SAAS_AUDIT_ANCHOR_KEY)")
     a = ap.parse_args()
     anchor = None
     if a.anchor:
         i, h = a.anchor.split(":", 1)
         anchor = (int(i), h)
+    file_anchors, file_problems = [], []
+    if a.anchors:
+        from . import audit_anchor
+
+        file_anchors, file_problems = audit_anchor.load(a.anchors, audit_anchor.key_from_env())
     with psycopg.connect(get_saas_settings().database_url) as c:
-        res = verify(c, anchor)
+        res = verify(as_reader(c), anchor, file_anchors)
+    if file_problems:
+        res["problems"] = file_problems + res["problems"]
+        res["ok"] = False
     print(json.dumps(res, default=str, indent=1))
     sys.exit(0 if res["ok"] else 1)
 

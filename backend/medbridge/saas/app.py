@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -25,6 +24,8 @@ from . import client_ip, cookies, fieldcrypt, stepup
 from . import flags as m10_flags
 from .auth import PLATFORM_TENANT, AuthError, MockMailbox, Principal, make_provider
 from .db import CommitAndRaise, DbContext, RequestScope, pool_clear, tx
+from .logredact import RedactingFilter  # noqa: F401 - kept importable from app (P5.S moved it)
+from .logredact import install as _install_log_redaction
 from .settings import SaasSettings, get_saas_settings
 
 WORKSPACES = ("patient", "family", "doctor", "admin")
@@ -46,23 +47,6 @@ FAMILY_SCOPES = {
 CONSENT_PURPOSES = {"health_record_storage", "family_sharing", "telemedicine_consult"}
 NOTICE_VERSION = "2026-12-m1"  # English notices (unchanged); other languages: see notice_version()
 AI_NOTICE_MARK = "AI-written, not medically or legally reviewed"
-
-_REDACT = [
-    (re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"), "[email]"),
-    (re.compile(r"eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"), "[token]"),
-    (re.compile(r"(?<!\d)\d{6}(?!\d)"), "[code]"),
-]
-
-
-class RedactingFilter(logging.Filter):
-    """N2: names, emails, one-time codes and tokens never reach logs."""
-
-    def filter(self, record: logging.LogRecord) -> bool:
-        msg = record.getMessage()
-        for rx, rep in _REDACT:
-            msg = rx.sub(rep, msg)
-        record.msg, record.args = msg, ()
-        return True
 
 
 class Problem(CommitAndRaise):
@@ -152,6 +136,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
         h.addFilter(RedactingFilter())
     logging.getLogger("medbridge").addFilter(RedactingFilter())
+    _install_log_redaction()  # P5.S row 10.22: every record, any logger or handler, redacted at creation
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
     local_docs = s.env in ("dev", "test", "local")
     # M9 revoke (0024): a database restored from a backup is sealed until scripts/review-replay.sh has

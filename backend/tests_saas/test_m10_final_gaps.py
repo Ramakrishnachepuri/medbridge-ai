@@ -40,35 +40,52 @@ def move_to_today(owner, aid: str, minutes_ago: int) -> None:
 
 
 def on_clinic_day(owner, aid: str) -> bool:
-    """Whether a visit starts on today's calendar day in the clinic's zone (Asia/Kolkata), by the database clock."""
+    """Whether a visit starts on today's calendar day in its clinic's zone (as tenant_tz picks it), by the database clock."""
     owner.execute("RESET ROLE")
     return owner.execute(
-        "SELECT (s.starts_at AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date"
-        " FROM mb.slots s JOIN mb.appointments a ON a.slot_id = s.id WHERE a.id = %s",
+        "SELECT (s.starts_at AT TIME ZONE z.tz)::date = (now() AT TIME ZONE z.tz)::date"
+        " FROM mb.slots s JOIN mb.appointments a ON a.slot_id = s.id CROSS JOIN LATERAL (SELECT coalesce((SELECT c.timezone FROM mb.clinics c"
+        " WHERE c.tenant_id = a.tenant_id AND c.status = 'active' ORDER BY c.created_at, c.id LIMIT 1), 'Asia/Kolkata') AS tz) z WHERE a.id = %s",
         (aid,),
     ).fetchone()[0]
 
 
+@pytest.fixture
+def clinic_zone(owner):
+    """The clinic's zone for a test that reads "today" more than once: Asia/Kolkata, unless local midnight there is
+    less than 3 hours away, then America/Chicago (10.5 or 11.5 hours behind, so 09:30 to 16:30 there). No clock is
+    moved and nothing waits; the clinic day simply cannot roll over during the test, so every read sees the same day
+    (CI #384 crossed 00:00 India time between two dashboard reads of one test)."""
+    owner.execute("RESET ROLE")
+    hour = owner.execute("SELECT extract(hour FROM now() AT TIME ZONE 'Asia/Kolkata')::int").fetchone()[0]
+    zone = "Asia/Kolkata" if 3 <= hour < 21 else "America/Chicago"
+    old = owner.execute("SELECT id, timezone FROM mb.clinics WHERE tenant_id = %s", (T["clinic"],)).fetchall()
+    owner.execute("UPDATE mb.clinics SET timezone = %s WHERE tenant_id = %s", (zone, T["clinic"]))
+    yield zone
+    owner.execute("RESET ROLE")
+    for cid, tz in old:
+        owner.execute("UPDATE mb.clinics SET timezone = %s WHERE id = %s", (tz, cid))
+
+
 # ---------------------------------------------------------------- 1. clinic Home counts
-def test_clinic_home_counts_no_shows_and_open_times_today(login, owner):
+def test_clinic_home_counts_no_shows_and_open_times_today(login, owner, clinic_zone):
     adm = login("clinicadmin", T["clinic"], mfa=True)
     o = adm.get("/api/v2/admin/overview").json()
     assert o["no_show_today"] == 0 and isinstance(o["open_today"], int) and o["doctors_paused"] == 0
-    # a visit started 30 minutes ago: inside today in India unless it is the first 30 minutes of the day there
-    # (the old 00:45 cut expected 0 no-shows from 00:30 to 00:45 India time, when the visit is already today)
+    # a visit started 30 minutes ago: inside today, since the clinic's zone is at least 3 hours past midnight (clinic_zone)
     move_to_today(owner, APPT_ASHA, 30)
-    in_day = on_clinic_day(owner, APPT_ASHA)
+    assert on_clinic_day(owner, APPT_ASHA)
     assert adm.post(f"/api/v2/admin/appointments/{APPT_ASHA}/status", {"status": "no_show"}).status_code == 200
     o2 = adm.get("/api/v2/admin/overview").json()
-    assert o2["no_show_today"] == (1 if in_day else 0)
+    assert o2["no_show_today"] == 1
     # open times left today: an open future slot today counts, a past one does not
     owner.execute("RESET ROLE")
     owner.execute(
         "INSERT INTO mb.slots (tenant_id, doctor_id, clinic_id, starts_at, ends_at, mode, status)"
         " SELECT tenant_id, doctor_id, clinic_id, now() + interval '1 minute', now() + interval '21 minutes', mode, 'open' FROM mb.slots WHERE id = '12000000-0000-0000-0000-000000000001'"
     )
-    still_today = owner.execute("SELECT ((now() + interval '1 minute') AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date").fetchone()[0]
-    assert adm.get("/api/v2/admin/overview").json()["open_today"] == o2["open_today"] + (1 if still_today else 0)
+    assert owner.execute("SELECT ((now() + interval '1 minute') AT TIME ZONE %s)::date = (now() AT TIME ZONE %s)::date", (clinic_zone, clinic_zone)).fetchone()[0]
+    assert adm.get("/api/v2/admin/overview").json()["open_today"] == o2["open_today"] + 1
     # the other organisation's Home does not count this clinic's no-show; the platform has no clinic day
     org = login("orgadmin", T["orgclinic"], mfa=True).get("/api/v2/admin/overview").json()
     assert org["no_show_today"] == 0
@@ -231,7 +248,7 @@ def test_doctor_checks_waiting_and_done_lists(login):
     assert {d["tenant_id"] for d in own} == {T["clinic"]}
 
 
-def test_doctor_today_lists_waiting_and_done_visits_of_today_only(login, owner):
+def test_doctor_today_lists_waiting_and_done_visits_of_today_only(login, owner, clinic_zone):
     """Gap 5 as OPEN-ITEMS-TRACKER words it (the doctor's day): the dashboard carries today's own visits with
     their status, so Today splits them into still waiting and done. Another doctor never sees them."""
     farah = login("farah", T["clinic"], mfa=True)
@@ -240,18 +257,16 @@ def test_doctor_today_lists_waiting_and_done_visits_of_today_only(login, owner):
     # the seeded visit (the clinic's hour + 2 hours) is part of today exactly when it falls on the clinic's day
     # (CI #229 at 00:17 India time: it does; the old check expected it outside today before 00:45)
     assert (APPT_ASHA in {v["id"] for v in before}) is on_clinic_day(owner, APPT_ASHA)
+    # 30 minutes ago is inside today: the clinic's zone is at least 3 hours past midnight (clinic_zone), so the day
+    # cannot roll over between the reads below (CI #384 crossed 00:00 India time between them)
     move_to_today(owner, APPT_ASHA, 30)
-    in_day = on_clinic_day(owner, APPT_ASHA)  # 30 minutes ago is yesterday in the first 30 minutes of the day
+    assert on_clinic_day(owner, APPT_ASHA)
     today = {v["id"]: v for v in farah.get("/api/v2/doctor/dashboard").json()["today"]}
-    assert (APPT_ASHA in today) is in_day
-    if in_day:
-        assert today[APPT_ASHA]["status"] == "confirmed" and today[APPT_ASHA]["patient_id"] == P["asha"]
+    assert APPT_ASHA in today and today[APPT_ASHA]["status"] == "confirmed" and today[APPT_ASHA]["patient_id"] == P["asha"]
     adm = login("clinicadmin", T["clinic"], mfa=True)
     assert adm.post(f"/api/v2/admin/appointments/{APPT_ASHA}/status", {"status": "no_show"}).status_code == 200
     after = {v["id"]: v for v in farah.get("/api/v2/doctor/dashboard").json()["today"]}
-    assert (APPT_ASHA in after) is in_day
-    if in_day:
-        assert after[APPT_ASHA]["status"] == "no_show"
+    assert APPT_ASHA in after and after[APPT_ASHA]["status"] == "no_show"
     # a cancelled visit is not part of the day; another doctor (other clinic) never sees Farah's visits
     kiran = login("kiran", T["solo"], mfa=True).get("/api/v2/doctor/dashboard").json()["today"]
     assert APPT_ASHA not in {v["id"] for v in kiran}

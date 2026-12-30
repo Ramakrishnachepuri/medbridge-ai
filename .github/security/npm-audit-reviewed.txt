@@ -1,0 +1,4 @@
+# Reviewed npm advisories (P5.S). One per line: <GHSA id> | <package> | dev-only or shipped | reason | reviewed on
+# The CI gate (scripts/security/npm_audit_gate.py) fails on any high or critical advisory that is not listed here.
+# A shipped (production) dependency is never listed: it is fixed instead.
+GHSA-wp8c-jm64-5g84 | parse5 (via jsdom) | dev-only | test DOM for vitest; never shipped to a browser or server; fix needs jsdom 31 (semver major), planned with the next frontend tooling update | 2026-12-29
