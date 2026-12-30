@@ -464,8 +464,17 @@ def register(app: FastAPI, h: Helpers) -> RxNotify:  # noqa: C901 - one place fo
         "<h1 style='color:#800020;font-size:24px'>MedBridge</h1>{body}</body></html>"
     )
 
+    # SEC-06 (2026-12-30): the page sets its own CSP (the app default is the API's default-src 'none', which has no
+    # form-action and blocks the page's inline styles): inline styles only, the form posts back to this origin only,
+    # no base element, never framed. No script is allowed.
+    OPTOUT_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
     def optout_html(body: str, status: int = 200) -> HTMLResponse:
-        return HTMLResponse(OPTOUT_PAGE.format(body=body), status_code=status, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+        return HTMLResponse(
+            OPTOUT_PAGE.format(body=body),
+            status_code=status,
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "Content-Security-Policy": OPTOUT_CSP},
+        )
 
     @app.get("/api/v2/rx-email/optout")
     def optout_form(t: str = ""):

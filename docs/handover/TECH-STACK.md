@@ -78,7 +78,7 @@ Used only by the older v1 API (`backend/medbridge/main.py`), its tests in `backe
 | Package | Pinned version | Why |
 |---|---|---|
 | `fastapi` | 0.165.2 | v1 API |
-| `uvicorn` | 0.55.0 | Note: a different pin from the hosted file (0.41.0) |
+| `uvicorn` | 0.41.0 | Same pin as the hosted and SaaS files since 2026-12-29 (was 0.55.0) |
 | `python-multipart` | 0.0.34 | File uploads to `/api/reports/analyze` |
 | `pydantic` / `pydantic-settings` | 2.14.4 / 2.16.4 | Models and settings |
 | `httpx` | 0.29.0 | Medicine APIs, Ollama/OpenAI-compatible calls |
