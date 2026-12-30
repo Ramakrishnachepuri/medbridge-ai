@@ -10,6 +10,10 @@
 #   secret   REVIEW_JOB_DATABASE_URL  a review login that may SET ROLE mb_job (never the owner URL, never production);
 #                                     render.review.yaml closes the database to the internet (ipAllowList: []), so it
 #                                     also needs external access, which the review does not open today
+#   secret   REVIEW_AUDIT_ANCHOR_KEY  (optional, wire-ux 10.16) the owner-held audit anchor key, at least 32 characters,
+#                                     never the production key; without it the audit_anchor job is reported unavailable
+# Each run's signed audit anchor line (SAAS_AUDIT_ANCHOR_FILE) is uploaded as the artifact audit-anchor-<run id> and
+# kept 90 days; download and keep them with the owner's records (docs/handover/REVIEW-JOBS-SETUP.md).
 # $0: GitHub-hosted runner minutes (about 2 minutes a run).
 name: review-jobs
 on:
@@ -39,4 +43,14 @@ jobs:
           SAAS_ENV: review
           SAAS_FLAG_JOB_SCHEDULER: "on"
           SAAS_DATABASE_URL: ${{ secrets.REVIEW_JOB_DATABASE_URL }}
+          SAAS_AUDIT_ANCHOR_KEY: ${{ secrets.REVIEW_AUDIT_ANCHOR_KEY }}
+          SAAS_AUDIT_ANCHOR_FILE: ${{ runner.temp }}/audit-anchor/review-audit-anchors.jsonl
         run: python -m medbridge.saas.jobs run-due | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Keep the signed audit anchor
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 (pinned by SHA, as saas-sec pins)
+        with:
+          name: audit-anchor-${{ github.run_id }}
+          path: ${{ runner.temp }}/audit-anchor/review-audit-anchors.jsonl
+          retention-days: 90
+          if-no-files-found: warn
