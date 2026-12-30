@@ -11,6 +11,11 @@ import { CODE, mockApi, PERSONAS, TOTP } from "./mockApi";
 import { openTab } from "./nav";
 
 const PID = "20000000-0000-0000-0000-000000000001";
+// A box height as layout sees it: Firefox lays out in 1/60 px units but getBoundingClientRect returns float coordinates,
+// so a 44 px button lower on the page can read 43.99997 (CI #492). Snapping to the 1/60 px grid removes only that float
+// noise (under 1/120 px); a box one layout unit short of 44 px (Firefox 1/60, Chromium/WebKit 1/64) still fails.
+const layoutPx = (h: number) => Math.round(h * 60) / 60;
+
 const PLATFORM = "00000000-0000-0000-0000-000000000001";
 PERSONAS["platform.admin@example.test"] = {
   name: "Platform admin (synthetic)",
@@ -180,7 +185,7 @@ test.describe("P5.C credits, against the HTTP client", () => {
     const buy = page.getByTestId("cr-buy");
     await expect(buy).toBeDisabled();
     await expect(page.getByTestId("cr-payments-off")).toContainText("Payments are off during the pilot.");
-    expect((await buy.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(layoutPx((await buy.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
     await expect(page.getByTestId("cr-expiring")).toHaveText(["20 credits end on 1 February 2027"]);
     await expect(page.getByTestId("cr-never-item")).toHaveText(["Emergency guidance", "Safety information", "Opening your health records", "Booking a visit"]);
     await expect(page.getByTestId("cr-move-amount")).toHaveText(["-2", "+50"]);
@@ -223,7 +228,7 @@ test.describe("P5.C credits, against the HTTP client", () => {
     expect(Object.values(state.creates[0].config.plans).every((p) => p.price_paise === 0)).toBe(true);
     await expect(page.getByTestId("prc-waiting-3")).toBeVisible();
     await expect(page.getByTestId("prc-approve-3")).toHaveCount(0);
-    for (const b of await page.getByTestId("prc-admin").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (const b of await page.getByTestId("prc-admin").getByRole("button").all()) expect(layoutPx((await b.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   });
   test("a family member: no My credits entry and no credits request while credits are off", async ({ page }) => {
     const state = fresh(false);
