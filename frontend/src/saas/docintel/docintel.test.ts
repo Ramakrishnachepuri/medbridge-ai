@@ -80,11 +80,10 @@ describe("what a record offers", () => {
 describe("strings", () => {
   it("has every key in English, Telugu and Hindi, with no em or en dash", () => {
     for (const [k, v] of Object.entries(DIT)) {
-      expect(v.en, k).toBeTruthy();
-      if (k !== "langNote") {
-        expect(v.te, k).toBeTruthy();
-        expect(v.hi, k).toBeTruthy();
-      }
+      expect(v.te, k).toBeTruthy();
+      expect(v.hi, k).toBeTruthy();
+      if (k === "langNote") expect(v.en, k).toBe(""); // the review note is shown only in Telugu and Hindi
+      else expect(v.en, k).toBeTruthy();
       for (const s of Object.values(v)) expect(/[\u2013\u2014]/.test(s), k).toBe(false);
     }
     expect(dit("te", "langNote")).toContain("AI");
