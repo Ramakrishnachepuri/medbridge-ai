@@ -215,6 +215,9 @@ def normalise_text(text: str) -> str:
     # round 6: Indian digit grouping 2,45,000 or 1,50,000 (lakhs) -> 245000; before, the value was asked about and a
     # range written this way was not read
     text = re.sub(r"(?<![\d,.])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])", lambda m: m.group(0).replace(",", ""), text)
+    # round 7: "mg %" / "gm %" printed with a space is the unit mg% / gm% (before, the unit was read as "mg" and a
+    # critical glucose matched no alert rule)
+    text = re.sub(r"(?<![A-Za-z])(mgs?|gms?)[ \t]+%", r"\1%", text, flags=re.I)
     # thousands separators like 7,800 -> 7800 (never touch decimals)
     text = re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
     # stray OCR marks between columns ("5.3 _ H", "104 H = mg/dL")
@@ -233,6 +236,8 @@ _UNIT_FIXES = [
     (re.compile(r"^gms?/dl$", re.I), "g/dL"),
     (re.compile(r"^gms?%$", re.I), "g/dL"),
     (re.compile(r"^lakhs/cumm$", re.I), "lakh/cumm"),
+    # round 7: mg% (mg per 100 mL) = mg/dL
+    (re.compile(r"^mgs?\s?%$", re.I), "mg/dL"),
 ]
 
 

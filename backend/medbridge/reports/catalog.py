@@ -51,7 +51,9 @@ def _script_parts(n: str) -> list[str]:
 
 # Round 6: legacy Indian report spellings of the same unit (gm/dl and gm% are g/dL, i.e. g per 100 mL; lakhs/cumm;
 # ESR "mm/1st hr" is mm/hr). Compared equal, so a value in these units is read and the printed spelling is kept.
-_UNIT_SAME = {"gm/dl": "g/dl", "gms/dl": "g/dl", "gm%": "g/dl", "gms%": "g/dl", "lakhs/cumm": "lakh/cumm", "mm/1st": "mm/hr", "mm/1sthr": "mm/hr"}
+# Round 7: mg% (mg per 100 mL) is mg/dL (Indian reports print glucose, creatinine, urea, uric acid this way); before,
+# such a value was asked about, so a critical glucose or creatinine raised no urgency (found at held-out 9; fixed on dev10).
+_UNIT_SAME = {"gm/dl": "g/dl", "gms/dl": "g/dl", "gm%": "g/dl", "gms%": "g/dl", "lakhs/cumm": "lakh/cumm", "mm/1st": "mm/hr", "mm/1sthr": "mm/hr", "mg%": "mg/dl", "mgs%": "mg/dl"}
 
 
 def norm_unit(u: str) -> str:
@@ -87,6 +89,26 @@ def _alias_index() -> dict[str, str]:
     return idx
 
 
+_GLUCOSE = re.compile(r"\b(?:glucose|sugar)\b")
+_TIMING = (
+    ("glucose_random", re.compile(r"\brandom\b|\(\s*r\s*\)")),
+    ("glucose_fasting", re.compile(r"\bfasting\b|\(\s*f\s*\)")),
+    ("glucose_pp", re.compile(r"\bpp\b|\bpost\s*-?\s*prandial\b|\bpostprandial\b|\bpost\s+meal\b|\bafter\s+(?:food|meal)\b")),
+)
+
+
+def _glucose_timing(n: str) -> str | None:
+    """Round 7. A glucose name with its timing anywhere ("Blood Glucose (Random)", "Blood Sugar - Fasting", "Glucose,
+    Post Prandial") is the test of that timing. Before, the bracket was dropped and the rest ("blood glucose") was
+    matched by spelling to the post-meal test, so a random glucose of 512 got no emergency rule (held-out 9 mechanism;
+    fixed on dev10). Returns the test id, "" for a glucose name with no timing or more than one (never guessed by
+    spelling), or None when the name is not a glucose name."""
+    if not _GLUCOSE.search(n):
+        return None
+    hits = {tid for tid, rx in _TIMING if rx.search(n)}
+    return hits.pop() if len(hits) == 1 else ""
+
+
 def match_test(raw_name: str) -> LabTest | None:
     """Map a test name as printed on a report to a catalog entry (exact alias, then close match)."""
     idx = _alias_index()
@@ -98,6 +120,9 @@ def match_test(raw_name: str) -> LabTest | None:
     for c in candidates:
         if c and c in idx:
             return catalog()[idx[c]]
+    timed = _glucose_timing(n)
+    if timed is not None:
+        return catalog().get(timed) if timed else None
     close = difflib.get_close_matches(candidates[1] or n, list(idx), n=1, cutoff=0.88)
     return catalog()[idx[close[0]]] if close else None
 
