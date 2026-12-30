@@ -240,6 +240,14 @@ jobs:
     name: Playwright v2 part 2 (desktop WebKit, iPhone 13, iPad; APIs mocked)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     needs: [frontend]
     defaults:
       run:
@@ -258,7 +266,7 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: webkit
       - name: App end-to-end (local mode; desktop WebKit, iPhone 13, iPad)
@@ -278,6 +286,14 @@ jobs:
     name: Playwright remote-mode contract tests + sandboxed single-file preview (Chromium, Firefox, WebKit, Pixel, iPhone, iPad)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     needs: [frontend]
     defaults:
       run:
@@ -296,7 +312,7 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: chromium firefox webkit
       - name: Assistant against the API contract (mocked server; same six browsers)
@@ -514,6 +530,14 @@ jobs:
     name: Playwright SaaS M1, M2, M4, M5, M7 part 2 (same specs; desktop WebKit; plus M9-TZ fixed clocks and zones on desktop Chromium and Pixel 7)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     needs: [frontend]
     defaults:
       run:
@@ -534,7 +558,7 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: chromium webkit
       - name: SaaS M1+M2+M4+M5+M7 (desktop WebKit)
@@ -558,6 +582,14 @@ jobs:
     name: Playwright SaaS M1, M2, M4, M5, M7 part 3 (same specs; iPad)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     needs: [frontend]
     defaults:
       run:
@@ -578,7 +610,7 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: webkit
       - name: SaaS M1+M2+M4+M5+M7 (iPad)
@@ -599,6 +631,14 @@ jobs:
     name: Playwright SaaS M1, M2, M4, M5, M7 part 4 (same specs; iPhone 13)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     needs: [frontend]
     defaults:
       run:
@@ -619,7 +659,7 @@ jobs:
       - run: npm run build:demo-env
       - name: Bundle guard rejects role-switch code in a production check (negative control)
         run: "! node scripts/check-bundle.mjs dist-demoenv production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: webkit
       - name: SaaS M1+M2+M4+M5+M7 (iPhone 13)
@@ -1146,6 +1186,14 @@ jobs:
     name: Playwright review site (six browsers) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     services:
       postgres:
         image: postgres:16
@@ -1155,6 +1203,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      # Container job: setup-python installs the Ubuntu 24.04 build of Python into this directory instead of
+      # reusing the runner image's Ubuntu 26.04 build from the mounted tool cache.
+      AGENT_TOOLSDIRECTORY: /tmp/toolcache
       SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
       # M9 test isolation: the e2e harness (scripts/review-e2e-db.py, e2e-review/fixtures.ts) restores
       # review_e2e from a snapshot before EVERY test with this throwaway service login (CREATE/DROP
@@ -1165,6 +1216,11 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
+        run: |
+          setsid nohup node -e "const n=require('net');n.createServer(c=>{const s=n.connect(5432,'postgres');c.on('error',()=>s.destroy());s.on('error',()=>c.destroy());c.pipe(s);s.pipe(c)}).listen(5432,'127.0.0.1')" > /tmp/pg-forward.log 2>&1 < /dev/null &
+          for i in $(seq 1 30); do node -e "require('net').connect(5432,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && { echo "127.0.0.1:5432 -> postgres:5432 ready after ${i}s"; exit 0; }; sleep 1; done
+          cat /tmp/pg-forward.log; exit 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -1189,7 +1245,7 @@ jobs:
         run: VITE_API_BASE=http://127.0.0.1:8766 npm run build:review
       - name: Production builds carry no review code (negative control)
         run: "! node scripts/check-bundle.mjs dist-review production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: chromium firefox webkit
       - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
@@ -1222,6 +1278,14 @@ jobs:
     name: Playwright review site M10 final specs (integrations, legacy audit, Rx notify) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     services:
       postgres:
         image: postgres:16
@@ -1231,6 +1295,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      # Container job: setup-python installs the Ubuntu 24.04 build of Python into this directory instead of
+      # reusing the runner image's Ubuntu 26.04 build from the mounted tool cache.
+      AGENT_TOOLSDIRECTORY: /tmp/toolcache
       SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
       # M9 test isolation: the e2e harness (scripts/review-e2e-db.py, e2e-review/fixtures.ts) restores
       # review_e2e from a snapshot before EVERY test with this throwaway service login (CREATE/DROP
@@ -1241,6 +1308,11 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
+        run: |
+          setsid nohup node -e "const n=require('net');n.createServer(c=>{const s=n.connect(5432,'postgres');c.on('error',()=>s.destroy());s.on('error',()=>c.destroy());c.pipe(s);s.pipe(c)}).listen(5432,'127.0.0.1')" > /tmp/pg-forward.log 2>&1 < /dev/null &
+          for i in $(seq 1 30); do node -e "require('net').connect(5432,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && { echo "127.0.0.1:5432 -> postgres:5432 ready after ${i}s"; exit 0; }; sleep 1; done
+          cat /tmp/pg-forward.log; exit 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -1265,7 +1337,7 @@ jobs:
         run: VITE_API_BASE=http://127.0.0.1:8766 npm run build:review
       - name: Production builds carry no review code (negative control)
         run: "! node scripts/check-bundle.mjs dist-review production"
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: chromium firefox webkit
       - name: Review site end-to-end, per-page and common sign-in (desktop Chromium/Firefox/WebKit, Pixel 7, iPhone 13, iPad)
@@ -1445,6 +1517,14 @@ jobs:
     name: Playwright review Safari same-site (${{ matrix.layout }}; ${{ matrix.label }}) against a local API in review mode
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # CI-WEBKIT-STALL (int/CI-WEBKIT-STALL.md): the job runs inside the official Playwright image, pinned
+    # by digest, so the browsers and their system libraries come with the image and nothing is installed
+    # from an apt mirror at job time (`playwright install --with-deps webkit` stalled 24 min in #398, #420,
+    # #449). --user 1001 is the runner user (workspace owner; Firefox refuses root with a non-root HOME);
+    # --ipc=host gives Chromium the host shared memory. Test timeouts and the job limit are unchanged.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
+      options: --user 1001 --ipc=host
     services:
       postgres:
         image: postgres:16
@@ -1454,6 +1534,9 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     env:
+      # Container job: setup-python installs the Ubuntu 24.04 build of Python into this directory instead of
+      # reusing the runner image's Ubuntu 26.04 build from the mounted tool cache.
+      AGENT_TOOLSDIRECTORY: /tmp/toolcache
       SAAS_DATABASE_URL: postgresql://review_owner:ci-only-review@localhost:5432/review_e2e
       # M9 test isolation: the e2e harness restores review_e2e from a snapshot before EVERY test with this
       # throwaway service login (CREATE/DROP DATABASE). The API itself keeps the non-superuser owner above.
@@ -1463,6 +1546,11 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+      - name: Forward 127.0.0.1:5432 to the postgres service (container job; the e2e harness only accepts a local database)
+        run: |
+          setsid nohup node -e "const n=require('net');n.createServer(c=>{const s=n.connect(5432,'postgres');c.on('error',()=>s.destroy());s.on('error',()=>c.destroy());c.pipe(s);s.pipe(c)}).listen(5432,'127.0.0.1')" > /tmp/pg-forward.log 2>&1 < /dev/null &
+          for i in $(seq 1 30); do node -e "require('net').connect(5432,'127.0.0.1').on('connect',()=>process.exit(0)).on('error',()=>process.exit(1))" && { echo "127.0.0.1:5432 -> postgres:5432 ready after ${i}s"; exit 0; }; sleep 1; done
+          cat /tmp/pg-forward.log; exit 1
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -1485,7 +1573,7 @@ jobs:
       - run: npm ci
       - name: Review build (check-bundle review; same origin VITE_API_BASE=/ or the https API of the two-site layout)
         run: VITE_API_BASE=${{ matrix.layout == 'same-origin' && '/' || 'https://127.0.0.1:8776' }} npm run build:review
-      - uses: ./.github/actions/playwright-browsers
+      - uses: ./.github/actions/playwright-image
         with:
           browsers: ${{ matrix.install }}
       - name: Safari same-site end-to-end (${{ matrix.layout }}; ${{ matrix.label }})
