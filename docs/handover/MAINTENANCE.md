@@ -330,3 +330,18 @@ Runtime versions: Render reads `PYTHON_VERSION` (3.12.8) and `NODE_VERSION` (22)
 ## 17. Free-tier limits in short
 
 All $0: Render free web services sleep after 15 minutes (about a minute to wake) and share 750 instance hours and **5 GB of bandwidth a month** per workspace; Render free PostgreSQL (review) expires after 30 days; Neon Free (production) gives 100 CU-hours a month, 1 GB storage and 5 GB egress, with a 6-hour restore window and no scheduled backups; Resend Free sends 100 emails a day and 3,000 a month; an unverified Google OAuth app with sensitive scopes is capped at 100 users. The verified table with sources, what each limit means for MedBridge and the decided mitigations is [PRODUCTION-LIMITS.md](PRODUCTION-LIMITS.md).
+
+## 18. Keeping the docs current
+
+The product docs in the top-level `docs/` folder were generated or checked against the code at the release candidate (2026-12-29). Update them in the same pull request as the change that makes them wrong:
+
+| You changed | Update |
+|---|---|
+| A route (added, removed, renamed, new request or response field) | Regenerate [openapi.json](../openapi.json) and [openapi-flags-on.json](../openapi-flags-on.json) as in [SETUP-VSCODE.md](SETUP-VSCODE.md) section 12 (from `backend/`, `SAAS_ENV=test`, `app.openapi()` with the flags off, then on; no database needed), then the route tables in [api.md](../api.md) |
+| A migration (new table, column, policy, role or grant) | [database.md](../database.md): the schema and table counts, the module tables, relations, roles and grants and the migration chain. Count from a fresh database with every migration applied (`python -m medbridge.saas.migrate --reset --seed`), never by hand. A new table also changes the backup table count (section 15 step 6) |
+| An environment variable or flag | [SAAS-ENV.md](SAAS-ENV.md) (a row with default, environments and what it does) and section 14 above; a production pin also goes in `render.production.yaml` and its test |
+| A provider service or slot | [architecture.md](../architecture.md) (services and slots) and [PROVIDERS.md](PROVIDERS.md) |
+| A screen or journey a person can see | The matching guide: [user-guide.md](../user-guide.md), [doctor-guide.md](../doctor-guide.md), [clinic-admin-guide.md](../clinic-admin-guide.md) or [admin-guide.md](../admin-guide.md), and [troubleshooting.md](../troubleshooting.md) when the change adds an error a person can meet |
+| A dependency pin | Section 11 above and [TECH-STACK.md](TECH-STACK.md) |
+
+Rules: state measured numbers with the date and commit they were measured on; mark anything planned as intended, not live; keep the docs free of secrets, real patient data and production addresses; and check relative links after moving or renaming a file. Docs-only commits to `main` carry `[skip ci] [skip render]`, because a push to `main` redeploys the v1 site and API.
