@@ -32,7 +32,7 @@ jobs:
             echo "::error::Not confirmed. Run again and type RESTORE (capital letters) in the confirm box."
             exit 1
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Pick the export run
         id: pick
         env: { GH_TOKEN: "${{ github.token }}", RUN_ID: "${{ inputs.run_id }}" }
@@ -43,7 +43,7 @@ jobs:
           [ -n "$RUN_ID" ] || { echo "::error::No successful review-export run found (artifacts are kept 7 days)."; exit 1; }
           echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
           echo "Restoring the export from run $RUN_ID." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: review-db-export
           path: export

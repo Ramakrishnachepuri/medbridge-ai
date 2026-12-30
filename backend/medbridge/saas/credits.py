@@ -76,6 +76,15 @@ NEVER_BLOCKED_NOTE = {
     "te": "అత్యవసర మార్గదర్శనం, భద్రతా సమాచారం, మీ రికార్డులు మరియు బుకింగ్ కు క్రెడిట్లు ఎప్పుడూ అవసరం లేదు.",
     "hi": "आपातकालीन मार्गदर्शन, सुरक्षा जानकारी, आपके रिकॉर्ड और बुकिंग के लिए क्रेडिट कभी नहीं लगते।",
 }
+# SEC-08 (security assessment, 2026-12-30): wrong promo codes per person per hour before 429. Counted in the shared
+# limiter table (mb_auth.attempts) under a hashed user id only, so it holds across API processes.
+PROMO_FAIL_LIMIT = (10, 3600)
+
+
+def _promo_fail_bucket(user_id: str) -> str:
+    return "promo_fail:" + hashlib.sha256(("mb-promo:" + str(user_id)).encode()).hexdigest()[:24]
+
+
 PAYMENTS_OFF = "Buying credits and paid plans are not available during the pilot. Every price is 0."
 
 
@@ -291,7 +300,18 @@ def register(app: FastAPI, h: Helpers) -> Credits:  # noqa: C901 - one place for
 
     @when(app.post("/api/v2/promo/redeem"))
     def redeem(body: RedeemIn, c: Ctx = pw):
-        return call(c, "credits.promo.redeem", "mb.cr_promo_redeem(%s)", (body.code,))
+        bucket, (mx, window) = _promo_fail_bucket(c.p.user_id), PROMO_FAIL_LIMIT
+        with tx("mb_auth") as cur:
+            cur.execute("SELECT count(*) AS n FROM mb_auth.attempts WHERE bucket = %s AND created_at > now() - make_interval(secs => %s)", (bucket, window))
+            if cur.fetchone()["n"] >= mx:
+                raise Problem(429, "rate_limited", "Too many wrong codes. Please try again in an hour.")
+        try:
+            return call(c, "credits.promo.redeem", "mb.cr_promo_redeem(%s)", (body.code,))
+        except Problem as e:
+            if e.status == 404:  # a code that does not exist (or is not valid): one wrong guess for this person
+                with tx("mb_auth") as cur:
+                    cur.execute("INSERT INTO mb_auth.attempts (bucket) VALUES (%s)", (bucket,))
+            raise
 
     @when(app.get("/api/v2/referrals"))
     def referrals(c: Ctx = pw):

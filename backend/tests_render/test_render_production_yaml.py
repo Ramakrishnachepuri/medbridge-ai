@@ -58,6 +58,8 @@ FLAGS_OFF = {
     "SAAS_FLAG_MEDICINE_READS": "off",
     # P5.5: connected medical history (timeline and trends), pinned off
     "SAAS_FLAG_CONNECTED_HISTORY": "off",
+    # SEC-03 rollback safety: argon2id password writes and rehash on sign-in, pinned off until the release is stable
+    "SAAS_FLAG_ARGON2_REHASH": "off",
     # P5.2 (owner approval 2026-12-28 s6): Which Doctor to Consult?, rules awaiting clinician review, pinned off
     "SAAS_FLAG_WHICH_DOCTOR": "off",
     # P5.V (owner approval 2026-12-28 s7): Voice Health Assistant, same rules awaiting clinician review, pinned off
