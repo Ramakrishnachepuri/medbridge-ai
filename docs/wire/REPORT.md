@@ -71,6 +71,34 @@ render.production.yaml). Requirement by requirement: TRACEABILITY.md. Rollback: 
     without the fix).
 - Known 1 wrong comparison change (4.6): not attempted.
 
+## Firefox axe crash: test harness workaround (436d0a4)
+- Symptom: CI #476, desktop Firefox: saas-wire-docs.spec.ts:249 and :299 failed with "page.evaluate: Page crashed"
+  at the axe scan. Reproduced locally (the Firefox content process exits on signal 11).
+- Cause, upstream (not a MedBridge defect): Firefox before 163 crashes when one element's reflected ARIA element
+  property (ariaLabelledByElements, ariaDescribedByElements, ariaOwnsElements, ariaControlsElements,
+  ariaFlowToElements, ariaDetailsElements, ariaErrorMessageElements) is read from two JS worlds: a null pointer write in
+  Element::GetAttrAssociatedElementsForBindings. Playwright 1.65 ships Firefox 159 (build 1572) and reads the property
+  in its utility world while it resolves roles and names; axe-core 4.14 reads it in the page world. The record sheet and
+  the reading section use aria-labelledby, so the second read crashed the page.
+  - Mozilla bug 2090055 (fixed in Firefox 163, patch D340360): https://bugzilla.mozilla.org/show_bug.cgi?id=2090055
+  - Playwright issue (closed; "fixed in the next FF roll"): https://github.com/microsoft/playwright/issues/43967
+- Workaround (test only, frontend/e2e-saas/saas-wire-docs.spec.ts axeSerious): on Firefox the reflected properties
+  are deleted from the page world's Element.prototype before axe runs, so axe reads the same references from the
+  aria-* attributes (its fallback). Same rules, same tags, same assertion; no rule turned off; Chromium and WebKit
+  unchanged. The product sets aria-* attributes only and never reads or writes these properties.
+- Remove the workaround when the pinned Playwright ships Firefox 163 or later.
+- Same commit: saas-p5c-credits.spec.ts compares tap heights on Firefox's layout grid (rounded to 1/60 px): Firefox's
+  boundingBox returned 43.999969482421875 (44 - 2^-15) for a 44 px button; a box one layout unit short still fails.
+
+## Docker review stack: data/medical in the API image
+- CI #493 (436d0a4), job "Docker review stack": the API container exited at start with FileNotFoundError
+  /app/data/medical/medicine_lexicon.json. create_app imports doc_intel (this branch), whose medical modules read
+  data/medical/*.json at import; docker/saas-api.Dockerfile copied only data/synthetic and data/corpus.
+- Fix: the image also copies data/medical/ (392 KB, synthetic and project reference data only).
+  backend/tests_render/test_saas_api_image_data.py checks the Dockerfile copies it (fails without the fix).
+  Reproduced and verified locally by importing doc_intel from a copy laid out like the image, without and with it.
+  Render (render.production.yaml) deploys the whole repo and was not affected.
+
 ## CI
 Three consecutive green runs of ci.yml (28/28 jobs) are needed on the final saas-wire-docs SHA, which is the commit
 that adds this file. Recording the runs here would change that SHA, so they are recorded outside the repo in
