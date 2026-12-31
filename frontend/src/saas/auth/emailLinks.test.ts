@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { ApiError } from "../types";
 import { WorkspaceSignIn } from "../WorkspaceApp";
 import { NoAccess } from "../WorkspaceView";
+import { preloadWorkspace } from "../workspaceParts";
 import { pageAfterAccept } from "../signinRoutes";
 import { AuthFlow } from "./AuthScreens";
 import { AUTH_TEXT } from "./authText";
@@ -340,8 +341,10 @@ describe("accepting a clinic invitation on a workspace page", () => {
     const accept = vi.fn(async () => {});
     const admin = { myInvitations: async () => [{ id: "inv1", tenant_id: "t1", tenant_name: "Sunrise Clinic (synthetic)", role: "doctor", expires_at: "2026-12-26T00:00:00Z" }], acceptInvitation: accept };
     const go = { assign: vi.fn(), reload: vi.fn() };
+    await preloadWorkspace("admin"); // UAT P1: the admin screens' chunk, as admin.html starts it before the first paint
     await render(createElement(NoAccess, { ws: "admin", client: { admin } as never, go }));
-    await flush();
+    // UAT P1: the invitation list is in the admin screens' chunk (lazyPart.tsx); wait until it has drawn
+    expect(await until("my-invite-accept")).not.toBeNull();
     await press("my-invite-accept");
     await flush();
     expect(accept).toHaveBeenCalledWith("inv1");
@@ -351,8 +354,10 @@ describe("accepting a clinic invitation on a workspace page", () => {
   it("a clinic admin invitation accepted on admin.html reloads admin.html", async () => {
     const admin = { myInvitations: async () => [{ id: "inv2", tenant_id: "t1", tenant_name: "Sunrise Clinic (synthetic)", role: "tenant_admin", expires_at: "2026-12-26T00:00:00Z" }], acceptInvitation: async () => {} };
     const go = { assign: vi.fn(), reload: vi.fn() };
+    await preloadWorkspace("admin"); // UAT P1: the admin screens' chunk, as admin.html starts it before the first paint
     await render(createElement(NoAccess, { ws: "admin", client: { admin } as never, go }));
-    await flush();
+    // UAT P1: the invitation list is in the admin screens' chunk (lazyPart.tsx); wait until it has drawn
+    expect(await until("my-invite-accept")).not.toBeNull();
     await press("my-invite-accept");
     await flush();
     expect(go.reload).toHaveBeenCalledTimes(1);

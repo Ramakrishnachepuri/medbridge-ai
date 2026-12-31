@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REVEAL_MARGIN, ResultLine, reveal, useReveal, useRevealOnMount } from "../ui/reveal";
 import { ax, axs, type AXKey } from "./adText";
-import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, InitialsAvatar, Segmented, Sheet } from "../ds";
+import { BTN, BTN_SMALL, CARD, DsIcon, INPUT, Segmented, Sheet } from "../ds";
+import { Avatar } from "./Avatar";
 import { StepUpDialog } from "../clinical/DoctorClinical";
 import { Icon, type IconName } from "../clinical/Icon";
 import { ApiError } from "../types";
@@ -40,7 +41,6 @@ import {
   type Flag,
   type Flags,
   flagOptions,
-  initials,
   INVITE_ROLES,
   type Members,
   newKey,
@@ -84,10 +84,8 @@ function showFirstError(root: Element | null) {
 /** One list row of the mockups (.row): white, light border, 12 px corners. */
 const ROWBOX = "rounded-[12px] border border-[#e4dfe1] bg-white px-3.5 py-3";
 
-/** O6: people and organisations are shown as initials only, never a photo. */
-export function Avatar({ name, size = 42, light = false }: { name: string; size?: number; light?: boolean }) {
-  return <InitialsAvatar name={name} initials={initials(name)} size={size} light={light} testId="avatar" />;
-}
+/** O6: people and organisations are shown as initials only (admin/Avatar.tsx, re-exported for existing callers). */
+export { Avatar };
 
 /** A status tag (.tag in the mockups): green done, amber waiting or stopped, burgundy in progress. */
 function Chip({ children, tone = "brand", testId }: { children: React.ReactNode; tone?: "brand" | "ok" | "warn" | "muted"; testId?: string }) {
@@ -1301,7 +1299,7 @@ function SchedulesView({ api, t, lang }: { api: AdminApi; t: string; lang: Lang 
           <select className={HOURS_BOX} value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
             {[10, 15, 20, 30, 45, 60].map((m) => (
               <option key={m} value={m}>
-                {m} minutes
+                {ax(lang, "{n} minutes", { n: m })}
               </option>
             ))}
           </select>
@@ -1493,7 +1491,7 @@ function AnalyticsView({ api, t, lang, showTitle = false }: { api: AdminApi; t: 
         <select className={`${input} !w-auto`} value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={ax(lang, "Period")} data-testid="analytics-days">
           {[7, 30, 90, 365].map((d) => (
             <option key={d} value={d}>
-              Last {d} days
+              {ax(lang, "Last {d} days", { d })}
             </option>
           ))}
         </select>
@@ -1749,7 +1747,7 @@ function EmergencyAccessView({ api, t, lang }: { api: AdminApi; t: string; lang:
 }
 
 // ---------------------------------------------------------------- platform settings (was feature flags)
-const show = (v: unknown, lang: Lang = "en") => (v === null || v === undefined ? ax(lang, "Default") : typeof v === "boolean" ? (v ? ax(lang, "On") : ax(lang, "Off")) : (SERVICE_NAME[String(v)] ?? String(v)));
+const show = (v: unknown, lang: Lang = "en") => (v === null || v === undefined ? ax(lang, "Default") : typeof v === "boolean" ? (v ? ax(lang, "On") : ax(lang, "Off")) : (axs(lang, SERVICE_NAME[String(v)]) ?? String(v)));
 
 // adapter.email is read by no code (M17 UAT-09); registration.open_pilot is changed on the Accounts card only (P4.1)
 const HIDDEN_FLAG_KEYS = new Set(["adapter.email", "registration.open_pilot"]);
@@ -1813,10 +1811,10 @@ function FlagRow({ f, editable, onSet, onClear, lang = "en" }: { f: Flag; editab
         {editable ? (
           opts ? (
             <>
-              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={`${axs(lang, FEATURE_NAME[f.key]) ?? f.key}: choose`} data-testid="flag-select">
+              <select className={`${input} !w-auto`} value={v} onChange={(e) => setV(e.target.value)} aria-label={ax(lang, "{name}: choose", { name: axs(lang, FEATURE_NAME[f.key]) ?? f.key })} data-testid="flag-select">
                 {opts.map((o) => (
                   <option key={o} value={o}>
-                    {SERVICE_NAME[o] ?? o}
+                    {axs(lang, SERVICE_NAME[o]) ?? o}
                   </option>
                 ))}
               </select>

@@ -45,6 +45,12 @@ export const SLOW_MESSAGES = {
   hi: "MedBridge जवाब देने में बहुत समय ले रहा है। शायद यह शुरू हो रहा है। कृपया एक मिनट रुककर फिर से कोशिश करें।",
 } as const;
 
+export const GENERIC_MESSAGES = {
+  en: "Something went wrong. Please try again.",
+  te: "ఏదో తప్పు జరిగింది. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  hi: "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
+} as const;
+
 /** How long a read (GET) waits for an answer before it says so (a sleeping review API wakes in about a minute). */
 export const READ_TIMEOUT_MS = 60_000;
 
@@ -94,8 +100,11 @@ export function answerError(r: Response, data: Record<string, unknown> | null): 
     return new ApiError(r.status, "unavailable", UNAVAILABLE_MESSAGES[lang]);
   }
   if (r.ok) return null;
+  // UAT QA D1: the API writes its messages in English; a server-side failure (5xx) in Telugu or Hindi says what
+  // happened in the person's language instead of the server's English line (the error code is kept)
+  if (r.status >= 500 && lang !== "en") return new ApiError(r.status, String(data?.error ?? (gateway ? "unavailable" : "server_error")), gateway ? UNAVAILABLE_MESSAGES[lang] : SERVER_PROBLEM_MESSAGES[lang]);
   if (typeof data?.message === "string" && data.message) return new ApiError(r.status, String(data.error ?? "error"), data.message);
   if (gateway) return new ApiError(r.status, String(data?.error ?? "unavailable"), UNAVAILABLE_MESSAGES[lang]);
   if (r.status >= 500) return new ApiError(r.status, String(data?.error ?? "server_error"), SERVER_PROBLEM_MESSAGES[lang]);
-  return new ApiError(r.status, String(data?.error ?? "error"), "Something went wrong. Please try again.");
+  return new ApiError(r.status, String(data?.error ?? "error"), GENERIC_MESSAGES[lang]);
 }

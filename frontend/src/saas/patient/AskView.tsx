@@ -142,6 +142,7 @@ export function AskView({ api, lang, pid, name = "", bare = false, onBook }: { a
     const question = text.trim();
     if (question.length < 2 || busy) return;
     setErr(null);
+    setShort(false); // UAT QA D5: a suggested question also clears the "too short" line from an earlier empty Ask
     setQ("");
     const history = conversations.history(key);
     const { id, epoch } = conversations.start(key, question);

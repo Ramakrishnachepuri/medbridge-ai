@@ -106,7 +106,7 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
   // readers and as its tooltip); the toggle at the top widens it to icons and names.
   if (desktop)
     return (
-      <nav aria-label={label} className={`sticky top-0 flex max-h-screen flex-col gap-0.5 overflow-y-auto py-3.5 ${compact ? "items-center px-2" : "px-2.5"}`} data-testid="ws-nav" data-compact={compact ? "true" : undefined}>
+      <nav aria-label={label} className={`sticky top-[var(--mb-top,0px)] flex max-h-[calc(100vh-var(--mb-top,0px))] flex-col gap-0.5 overflow-y-auto py-3.5 ${compact ? "items-center px-2" : "px-2.5"}`} data-testid="ws-nav" data-compact={compact ? "true" : undefined}>
         {toggle}
         {items.map((n) => (
           <button key={n.id} type="button" title={compact ? n.label : n.purpose} aria-label={n.label} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`flex min-h-11 items-center rounded-[10px] py-2.5 text-left text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-[#800020] ${compact ? "w-12 min-w-11 justify-center px-0" : "gap-[11px] px-3"} ${isOn(n) ? "bg-[#f8edf0] font-bold text-[#800020]" : "font-medium text-[#1f1f22] hover:bg-[#faf5f6]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>

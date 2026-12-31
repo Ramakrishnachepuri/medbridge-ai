@@ -5,7 +5,7 @@
 // password + authenticator sign-in; other production builds must not.
 // usage: node scripts/check-bundle.mjs <distDir> production|demo|review [root-landing]
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const [dir, kind] = process.argv.slice(2);
 if (!dir || !["production", "demo", "review"].includes(kind)) {
@@ -115,6 +115,39 @@ if (kind === "production" || kind === "review") {
     if (kind === "review" && !files.includes("/index.html")) bad.push("review sw.js does not precache the common sign-in page");
   }
 } else if (sw) bad.push("demo build ships a service worker (sw.js)");
+// UAT P1 (2026-12-30): first-load script per workspace page. Every workspace page used to load every
+// workspace's screens (2.69 MB raw in one 1.90 MB shared chunk). First load = the page's module scripts and
+// everything they import statically; the screens of each workspace are separate chunks (src/saas/lazyPart.tsx).
+// The cap keeps the shell and the MedlinePlus corpus (Ask answers offline from it) with room to grow, and no
+// page may load another workspace's screens statically.
+const FIRST_LOAD_CAP = 2_000_000;
+const SCREEN_CHUNKS = { patient: ["PatientApp", "PatientWorkspace"], family: ["FamilyWorkspace"], doctor: ["DoctorWorkspace", "DoctorMessages"], admin: ["AdminWorkspace", "ClinicInsights"] };
+if ((kind === "production" || kind === "review") && hasPatient) {
+  const STATIC_IMPORT = /(?:\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:[\w$*{}\s,]+?\s*)from\s*)["'](\.{1,2}\/[^"']+?\.js)["']/g;
+  const firstLoad = (html) => {
+    const seen = new Set();
+    const visit = (p) => {
+      if (seen.has(p)) return;
+      seen.add(p);
+      const t = text.find(([f]) => f === p)?.[1];
+      if (t === undefined) return bad.push(`first-load script ${p} is missing`);
+      for (const m of t.matchAll(STATIC_IMPORT)) visit(join(dirname(p), m[1]));
+    };
+    for (const m of html.matchAll(/<script[^>]*type="module"[^>]*src="([^"]+)"|<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"/g)) visit(join(dir, (m[1] ?? m[2]).replace(/^\//, "")));
+    return [...seen];
+  };
+  for (const ws of Object.keys(SCREEN_CHUNKS)) {
+    const html = text.find(([f]) => f === join(dir, `${ws}.html`))?.[1];
+    if (html === undefined) continue;
+    const scripts = firstLoad(html);
+    const bytes = scripts.reduce((n, f) => n + statSync(f).size, 0);
+    if (bytes > FIRST_LOAD_CAP) bad.push(`${ws}.html first-load script is ${bytes} bytes, over the ${FIRST_LOAD_CAP} cap (UAT P1: each workspace's screens load as their own chunks)`);
+    for (const [other, names] of Object.entries(SCREEN_CHUNKS)) {
+      if (other === ws) continue;
+      for (const f of scripts) if (names.some((n) => basename(f).startsWith(`${n}-`))) bad.push(`${ws}.html loads the ${other} screens (${basename(f)}) on first load`);
+    }
+  }
+}
 if (bad.length) {
   console.error(`check-bundle (${kind}) FAILED:\n  ${bad.join("\n  ")}`);
   process.exit(1);
