@@ -1,6 +1,6 @@
 // M9 reports (UAT-03): the v1 report helpers (src/app/lib extract.ts, labs.ts, explain.ts) applied to
 // the SaaS records. Pure functions, unit tested in logic.test.ts. Nothing here talks to a server or an AI.
-import { matchTest } from "../../../demo/parse";
+import { matchTest, parseLine } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
 import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
@@ -207,6 +207,15 @@ export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
   });
   const count = new Map<string, number>();
   for (const r of kept) if (r.testId && r.value !== null) count.set(r.testId, (count.get(r.testId) ?? 0) + 1);
-  return kept.map((r) => (r.testId && r.value !== null && (count.get(r.testId) ?? 0) > 1 && !r.needsCheck ? { ...r, needsCheck: "check_duplicate" } : r));
+  return kept.map((r) => {
+    if (r.needsCheck || r.value === null) return r;
+    if (r.testId && (count.get(r.testId) ?? 0) > 1) return { ...r, needsCheck: "check_duplicate" };
+    // the report prints High or Low next to the value but the status worked out from its range differs (or is
+    // unknown): the person is asked to check, the status is never taken from either side silently
+    const printed = r.line ? parseLine(r.line)?.printed_flag : null;
+    const expected = printed === "H" ? "high" : printed === "L" ? "low" : null;
+    if (expected && r.flag !== expected) return { ...r, needsCheck: "check_flag" };
+    return r;
+  });
 }
 

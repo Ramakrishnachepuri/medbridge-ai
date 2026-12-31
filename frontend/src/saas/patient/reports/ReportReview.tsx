@@ -89,7 +89,7 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
                 <span className="font-semibold" data-testid="rv-flag">{r.markUnreadable ? t("flag_unreadable") : t(FLAG_KEY[r.flag])}</span>
               </div>
               {r.unreadable && r.value === null && !r.markUnreadable ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-unreadable-note">{t("unreadable")}</p> : null}
-              {r.needsCheck ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-check-note">{r.needsCheck === "check_duplicate" ? rt(lang, "checkDuplicate") : t("check_implausible")}</p> : null}
+              {r.needsCheck ? <p className="m-0 text-[15px] text-[#6b4600]" data-testid="rv-check-note">{r.needsCheck === "check_duplicate" ? rt(lang, "checkDuplicate") : r.needsCheck === "check_flag" ? rt(lang, "checkFlag") : t("check_implausible")}</p> : null}
               <div className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
                 <label className="col-span-2 grid gap-1 text-[14px] md:col-span-1">
                   {t("col_test")}

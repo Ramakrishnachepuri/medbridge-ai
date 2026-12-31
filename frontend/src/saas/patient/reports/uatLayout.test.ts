@@ -118,6 +118,16 @@ describe("tidyDraftRows", () => {
     const out = tidyDraftRows([row({ testId: "ferritin", unreadable: true, line: "Ferritin, Serum Panel" }), row({ value: 88, line: "Ferritin, Serum Panel 88 ng/mL 30-400" }), row({ testId: "tsh", unreadable: true, line: "TSH" })]);
     expect(out.map((r) => r.line)).toEqual(["Ferritin, Serum Panel 88 ng/mL 30-400", "TSH"]);
   });
+  it("a printed High or Low that the range does not confirm is asked about", () => {
+    const out = tidyDraftRows([
+      row({ testId: "glucose", value: 131, flag: "unknown", line: "Glucose 131 High 128 07/01/2026 mg/dL 70-99" }),
+      row({ testId: "alt", value: 61, flag: "high", line: "ALT 61 High IU/L 0-32" }),
+      row({ testId: "bun", value: 9, flag: "normal", line: "BUN 9 L mg/dL 6-20" }),
+    ]);
+    expect(out.map((r) => r.needsCheck)).toEqual(["check_flag", null, "check_flag"]);
+    for (const s of R_STRINGS.checkFlag) expect(s).not.toMatch(/[\u2013\u2014]/);
+  });
+
   it("a value already marked implausible keeps that note", () => {
     const out = tidyDraftRows([row({ testId: "wbc", value: 600, needsCheck: "check_implausible" }), row({ testId: "wbc", value: 6 })]);
     expect(out.map((r) => r.needsCheck)).toEqual(["check_implausible", "check_duplicate"]);
