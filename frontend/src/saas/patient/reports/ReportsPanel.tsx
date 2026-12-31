@@ -80,7 +80,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
       {res && res.at === undefined ? line : null}
       {canEdit && !draft && (part === "all" || part === "upload") ? (
         <UploadBox focus={focusUpload}>
-          <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
+          <ReportUpload lang={lang} sex={person.sex} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
         </UploadBox>
       ) : null}
       {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}

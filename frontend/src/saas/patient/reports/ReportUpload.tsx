@@ -18,7 +18,10 @@ import { rt } from "./text";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 
-export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void }) {
+/** WS3 (D1): the profile sex as the reader's "M" or "F" (any other answer, or none: not used). */
+export const readerSex = (sex: string | null | undefined): "M" | "F" | null => (sex === "female" ? "F" : sex === "male" ? "M" : null);
+
+export function ReportUpload({ lang, onDraft, onTypeInstead, sex = null }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void; sex?: string | null }) {
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cam, setCam] = useState(false);
@@ -31,7 +34,8 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
     setCam(false);
     setStage(tr("stage_reading", lang));
     try {
-      const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)));
+      // WS3 (D1): a page that prints no sex is read with the sex in this person's profile (ranges printed per sex)
+      const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)), { sex: readerSex(sex) });
       d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
       onDraft(d);
     } catch (e) {

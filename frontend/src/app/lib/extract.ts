@@ -4,7 +4,7 @@
 //   photo/screenshot -> tesseract.js OCR (lazy loaded, engine served from this site) -> line parser
 // Every value goes to a review step before it is saved. Values the OCR was unsure about are marked
 // unreadable and shown empty for the user to type, never guessed.
-import { cleanUnit, matchTest, normaliseText, parseLine, parseText } from "../../demo/parse";
+import { cleanUnit, matchTest, normaliseText, pageSex, parseLine, parseText, type Sex } from "../../demo/parse";
 import type { LabResult } from "../data/model";
 import { newId } from "../data/model";
 import { isValidIsoDate } from "../data/validate";
@@ -103,20 +103,37 @@ export function plausibility(rows: DraftRow[], catalog: Record<string, { plausib
   });
 }
 
-export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; ocrConfidence?: number | null }): Draft {
+// WS3 (owner decision D1, 2026-12-31: limited app/ edit, UAT triage RC3 and the per-sex finding):
+// * sex: each page is read with the patient's sex printed on that page (pageSex, as parseText and the server reader
+//   do); when a page prints none, the sex of the person the report is added for (their profile), when known. A range
+//   printed per sex then gets the right pair instead of Unknown; with neither, it stays as before (a status only when
+//   both sexes agree, never Normal by guess).
+// * a test name printed on its own line above its result (a panel heading such as "Hemoglobin A1c") no longer leaves
+//   an empty "could not read" row next to the real one: such a heading row is kept only when no line of the report
+//   gave that test a row.
+export function draftFromText(text: string, opts: { source: Draft["source"]; fileName: string; method: Draft["method"]; pages?: string[]; lineConfidence?: Map<string, number> | null; ocrConfidence?: number | null; sex?: Sex | null }): Draft {
   const { meta } = parseText(text, opts.pages);
   const rows: DraftRow[] = [];
-  const norm = normaliseText(text);
-  for (const ln of norm.split("\n")) {
-    const v = parseLine(ln);
-    if (v) {
-      const conf = opts.lineConfidence?.get(ln.replace(/\s+/g, " ").trim()) ?? null;
-      rows.push(rowFrom(v, conf, conf !== null && conf < 60));
-    } else {
-      const u = unreadableRow(ln);
-      if (u && !rows.some((r) => r.testId === u.testId)) rows.push(u);
+  const headings = new Set<string>();
+  const pageTexts = opts.pages?.length ? opts.pages.map(normaliseText) : [normaliseText(text)];
+  pageTexts.forEach((page, i) => {
+    const sex = pageSex(page) ?? opts.sex ?? null;
+    for (const ln of page.split("\n")) {
+      const v = parseLine(ln, i + 1, sex);
+      if (v) {
+        const conf = opts.lineConfidence?.get(ln.replace(/\s+/g, " ").trim()) ?? null;
+        rows.push(rowFrom(v, conf, conf !== null && conf < 60));
+      } else {
+        const u = unreadableRow(ln);
+        if (u && !rows.some((r) => r.testId === u.testId)) {
+          rows.push(u);
+          headings.add(u.id);
+        }
+      }
     }
-  }
+  });
+  const read = new Set(rows.filter((r) => !headings.has(r.id)).map((r) => r.testId));
+  for (let j = rows.length - 1; j >= 0; j--) if (headings.has(rows[j].id) && read.has(rows[j].testId)) rows.splice(j, 1);
   const d = normaliseDate(meta.report_date);
   return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method };
 }
@@ -223,7 +240,9 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
 }
 
 /** Reads a file into a draft for review. Throws ExtractError with a code the UI translates. */
-export async function extractFile(file: File, onProgress?: Progress): Promise<Draft> {
+/** opts.sex: the sex in the profile of the person the report is added for ("M" or "F"), used only for a page that
+ * prints none (WS3, D1). */
+export async function extractFile(file: File, onProgress?: Progress, opts: { sex?: Sex | null } = {}): Promise<Draft> {
   if (file.size === 0) throw new ExtractError("empty");
   if (file.size > MAX_MB * 1024 * 1024) throw new ExtractError("too_big");
   onProgress?.("reading");
@@ -238,7 +257,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       throw new ExtractError("pdf_damaged");
     }
     if (res.text.replace(/\s/g, "").length >= 40) {
-      const d = draftFromText(res.text, { source: "pdf", fileName: file.name, method: "pdf-text", pages: res.pages });
+      const d = draftFromText(res.text, { source: "pdf", fileName: file.name, method: "pdf-text", pages: res.pages, sex: opts.sex });
       if (d.rows.length) return d;
     }
     // no usable text layer: render the pages and read them with OCR
@@ -252,7 +271,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       r.lineConfidence.forEach((v, k) => lc.set(k, v));
       conf += r.confidence / canvases.length;
     }
-    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
+    const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf), sex: opts.sex });
     if (!d.rows.length) throw new ExtractError("no_values");
     return d;
   }
@@ -263,7 +282,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
     } catch (e) {
       throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
     }
-    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence) });
+    const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence), sex: opts.sex });
     if (!d.rows.length) throw new ExtractError("no_values");
     return d;
   }
