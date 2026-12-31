@@ -1,0 +1,24 @@
+SAMPLE REGIONAL MEDICAL CENTER, DEPARTMENT OF IMAGING (SYNTHETIC)
+Department of Radiology
+Patient Name : Sample Person      Age/Sex : 51 Y/M      UHID : SYN0001
+Ref. By : Dr. G. Example      Date : 02/12/2026
+
+CT CHEST WITH CONTRAST
+
+INDICATION:
+Chronic cough, former smoker.
+
+TECHNIQUE:
+Helical CT of the chest after intravenous contrast.
+
+FINDINGS:
+There is a 9 mm solid nodule in the right upper lobe.
+No pleural effusion. No pneumothorax.
+No mediastinal lymphadenopathy.
+
+IMPRESSION:
+9 mm solid right upper lobe nodule. Follow-up CT in 3 months is recommended per Fleischner guidelines.
+
+Dr. H. Example, MD (Radiodiagnosis)
+Consultant Radiologist
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

@@ -1,0 +1,17 @@
+APOLLO STYLE MULTISPECIALITY HOSPITALS (SYNTHETIC)
+Department of Pulmonology ~ Pulmonary Function Test
+SPIROMETRY REPORT
+Name : Test patient 01 Age = 46 Y Sex : Male
+Height : 168 cm Weight = 72 kd Ref Dr : Dr. A. Example
+predicted : GLI-2012 (Global Lung tnitiative)
+Parameter Pred LLN mM.Pre op red Post opred %Chg
+FVC (L) 03 .80 03.05 02.24 059 02.31 061 003
+FEVL (L) 93.10 02.45 01.38 045 01.52 049 010
+FEVI/FVC (%) 982 070 062 076 066 080 006
+PEFR (L/s) 07.90 05.60 03.90 049 04.30 054 010
+FEF25-75 (L/s) 93.40 02.00 00.90 026 01.10 032 022
+session quatity grade : A
+interpretation :
+Moderate obstructive airway disease with reduced Fvc. partial reversibility:
+Technician: 3. sample Dr. B. Example, MD (Pulm)
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

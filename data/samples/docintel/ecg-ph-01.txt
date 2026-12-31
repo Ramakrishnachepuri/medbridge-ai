@@ -1,0 +1,10 @@
+PHILIPS-STYLE 12-LEAD ECG REPORT (SYNTHETIC)
+Patient: SAMPLE, TEST   Age: 34   Gender: Male   Room: 4B
+Rate 46   PR 172   QRSD 104   QT 440   QTc 400
+--AXIS--   P 55   QRS 95   T 40
+Sinus bradycardia
+Right axis deviation
+Borderline ECG
+QTc calculated with Bazett formula
+Technician: S. Example   Requested by: Dr. E. Example
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

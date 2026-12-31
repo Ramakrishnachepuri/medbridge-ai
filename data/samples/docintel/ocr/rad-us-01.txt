@@ -1,0 +1,30 @@
+SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED, SYNTHETIC)
+Department of Radiology
+
+Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN000Q1
+Ref. By : Dr. G. Example Date : 02/12/2026
+
+ULTRASOUND ABDOMEN AND PELVIS (USG)
+
+CLINICAL HISTORY:
+
+Abdominal discomfort.
+
+OBSERVATIONS:
+
+Liver is normal in size with diffusely increased echotexture.
+
+Gall bladder is well distended, no calculi. CBD normal.
+
+Both kidneys normal in size and echotexture. No calculus or hydronephrosis.
+CONCLUSION:
+
+Grade I fatty liver.
+
+No other significant abnormality.
+
+Dr. H. Example, MD (Radiodiagnosis)
+
+Consultant Radiologist
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

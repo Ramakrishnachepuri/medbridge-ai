@@ -1,0 +1,19 @@
+SAMPLE PATHOLOGY LABORATORY (NABL, SYNTHETIC)
+HISTOPATHOLOGY REPORT
+Name: Sample Person   Age/Sex: 55/F   Lab No: HP-26-0001   Ref: Dr. J. Example
+
+Specimen: Core needle biopsy, left breast, 2 cores
+
+Gross Description:
+Received two grey white linear cores measuring 1.2 cm and 1.0 cm.
+
+Microscopic Description:
+Sections show infiltrating ducts and nests of atypical cells with moderate pleomorphism.
+
+Diagnosis:
+Invasive ductal carcinoma, left breast, Nottingham grade 2.
+
+Immunohistochemistry: ER positive, PR positive, HER2 equivocal (2+), advised FISH.
+
+Dr. K. Example, MD (Pathology)
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

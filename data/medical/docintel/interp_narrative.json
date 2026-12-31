@@ -1,0 +1,24 @@
+{
+  "version": "ws6.interp.narrative.v1-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "area": "NARRATIVE",
+  "citations": [
+    "National Accreditation Board for Hospitals and Healthcare Providers (NABH). Accreditation Standards for Hospitals, 5th edition (2020): COP and AAC chapters on discharge summary content.",
+    "College of American Pathologists. Cancer protocol templates (synoptic reporting of specimen, diagnosis, grade and stage)."
+  ],
+  "rules": {
+    "default_urgency_discharge": "follow_printed_follow_up",
+    "default_urgency_pathology": "discuss_with_treating_doctor",
+    "note": "Narrative documents are summarised only by quoting their own diagnosis and follow-up lines. Pathology diagnoses are never explained beyond the factual layer; the person is pointed to the treating doctor."
+  },
+  "text": {
+    "discharge_summary": {"en": "This summary lists the diagnoses, procedures and medicines from your hospital stay. Take it to your follow-up visit.", "te": "ఈ సారాంశంలో మీ ఆసుపత్రి బసలోని డయాగ్నోసిస్, ప్రొసీజర్స్, మందులు ఉన్నాయి. ఫాలో అప్ సందర్శనకు దీన్ని తీసుకెళ్ళండి.", "hi": "इस सारांश में आपकी अस्पताल भर्ती के निदान, प्रक्रियाएँ और दवाएँ हैं। फ़ॉलो अप पर इसे साथ ले जाएँ।"},
+    "discharge_follow_up": {"en": "Next step: follow the follow-up instruction printed on the summary.", "te": "తదుపరి అడుగు: సారాంశంపై ముద్రించిన ఫాలో అప్ సూచన పాటించండి.", "hi": "अगला कदम: सारांश पर छपे फ़ॉलो अप निर्देश का पालन करें।"},
+    "discharge_no_follow_up": {"en": "Next step: no follow-up date was found; ask the hospital or your doctor when to be seen again.", "te": "తదుపరి అడుగు: ఫాలో అప్ తేదీ కనిపించలేదు; మళ్ళీ ఎప్పుడు రావాలో ఆసుపత్రిని లేదా డాక్టర్‌ను అడగండి.", "hi": "अगला कदम: फ़ॉलो अप तारीख़ नहीं मिली; अस्पताल या डॉक्टर से पूछें कि दोबारा कब दिखाना है।"},
+    "discharge_meds_check": {"en": "Check the medicines against the paper. MedBridge copies them as written and does not change any dose.", "te": "మందులను కాగితంతో సరిచూడండి. MedBridge వాటిని రాసినట్లే కాపీ చేస్తుంది, ఏ మోతాదునూ మార్చదు.", "hi": "दवाओं को काग़ज़ से मिलाएँ। MedBridge उन्हें जैसा लिखा है वैसा ही उतारता है और कोई ख़ुराक नहीं बदलता।"},
+    "pathology": {"en": "This is a pathology report. Its diagnosis should be explained to you by the doctor treating you, who knows the full picture.", "te": "ఇది పాథాలజీ రిపోర్ట్. దీని డయాగ్నోసిస్‌ను పూర్తి వివరాలు తెలిసిన మీకు చికిత్స చేస్తున్న డాక్టర్ వివరించాలి.", "hi": "यह पैथोलॉजी रिपोर्ट है। इसका निदान आपका इलाज कर रहे डॉक्टर को समझाना चाहिए, जो पूरी स्थिति जानते हैं।"},
+    "pathology_next": {"en": "Next step: book a visit with the doctor who sent the specimen to discuss this report.", "te": "తదుపరి అడుగు: ఈ రిపోర్ట్ గురించి మాట్లాడటానికి స్పెసిమెన్ పంపిన డాక్టర్‌తో అపాయింట్‌మెంట్ తీసుకోండి.", "hi": "अगला कदम: इस रिपोर्ट पर बात के लिए नमूना भेजने वाले डॉक्टर से मुलाक़ात तय करें।"},
+    "urgency_follow": {"en": "Urgency: as printed in the follow-up instruction", "te": "అత్యవసరత: ఫాలో అప్ సూచనలో ముద్రించినట్లు", "hi": "तात्कालिकता: फ़ॉलो अप निर्देश में छपे अनुसार"},
+    "urgency_discuss": {"en": "Urgency: discuss with your treating doctor soon", "te": "అత్యవసరత: త్వరలో మీ డాక్టర్‌తో చర్చించండి", "hi": "तात्कालिकता: जल्द अपने डॉक्टर से चर्चा करें"}
+  }
+}

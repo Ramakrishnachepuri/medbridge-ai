@@ -1,0 +1,87 @@
+{
+  "version": "ws6.redflags.v1-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "note": "Printed words that always show the urgent-care message, for every account, before any clinical approval (emergency guidance is never gated). A phrase does not count when a negation word comes shortly before it in the same sentence (for example 'No pneumothorax'). A pseudo-negation such as 'no change in' or 'cannot be excluded' never cancels a phrase. When unsure, the message is shown.",
+  "negations": [
+    "no",
+    "not",
+    "without",
+    "negative for",
+    "no evidence of",
+    "no signs? of",
+    "ruled out",
+    "rules out",
+    "absence of",
+    "free of"
+  ],
+  "negation_window_words": 5,
+  "phrases": {
+    "ecg": [
+      "acute mi",
+      "acute myocardial infarction",
+      "acute infarct",
+      "stemi",
+      "st elevation myocardial infarction",
+      "st[- ]elevation",
+      "acute injury",
+      "injury current",
+      "acute ischemi[ac]",
+      "acute ischaemi[ac]",
+      "ventricular tachycardia",
+      "ventricular fibrillation",
+      "complete heart block",
+      "complete av block",
+      "third[- ]degree av block",
+      "3rd degree av block",
+      "critical value",
+      "\\*\\*\\*\\s*acute"
+    ],
+    "radiology": [
+      "tension pneumothorax",
+      "pneumothorax",
+      "pneumoperitoneum",
+      "free (intraperitoneal )?(air|gas)",
+      "intracranial (haemorrhage|hemorrhage|bleed)",
+      "subdural (haematoma|hematoma)",
+      "extradural (haematoma|hematoma)",
+      "subarachnoid (haemorrhage|hemorrhage)",
+      "acute (infarct|infarction|stroke)",
+      "midline shift",
+      "herniation",
+      "aortic dissection",
+      "pulmonary embol",
+      "ruptured",
+      "perforation",
+      "torsion",
+      "ectopic pregnancy",
+      "critical (finding|result)",
+      "urgent",
+      "communicated (to|with)",
+      "informed to"
+    ],
+    "discharge_summary": [],
+    "pathology": [],
+    "other_medical": [
+      "critical value",
+      "critical result"
+    ]
+  },
+  "message": {
+    "en": "This report contains words that can mean an emergency. If this is about you or someone with you now, seek emergency care immediately (in India call 112 or 108; in the US call 911). If your doctor has already seen this report and acted on it, follow their advice.",
+    "te": "ఈ రిపోర్ట్‌లో అత్యవసర పరిస్థితిని సూచించే పదాలు ఉన్నాయి. ఇది ఇప్పుడు మీకు లేదా మీతో ఉన్నవారికి సంబంధించినది అయితే వెంటనే అత్యవసర వైద్యం పొందండి (భారతదేశంలో 112 లేదా 108; అమెరికాలో 911). మీ డాక్టర్ ఇప్పటికే ఈ రిపోర్ట్ చూసి చర్య తీసుకుంటే, వారి సలహా పాటించండి.",
+    "hi": "इस रिपोर्ट में ऐसे शब्द हैं जो आपात स्थिति का संकेत हो सकते हैं। अगर यह अभी आपके या आपके साथ किसी के बारे में है, तो तुरंत आपातकालीन इलाज लें (भारत में 112 या 108; अमेरिका में 911)। अगर आपके डॉक्टर यह रिपोर्ट देखकर कदम उठा चुके हैं, तो उनकी सलाह मानें।"
+  },
+  "matched_label": {
+    "en": "Printed words found",
+    "te": "కనిపించిన ముద్రిత పదాలు",
+    "hi": "छपे हुए शब्द मिले"
+  },
+  "pseudo_negations": [
+    "no (significant |interval )?change",
+    "not changed",
+    "no (improvement|resolution|decrease|reduction)",
+    "not (resolved|improved|reduced)",
+    "cannot be (excluded|ruled out)",
+    "not (be )?(excluded|ruled out)"
+  ]
+}

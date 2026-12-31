@@ -1,0 +1,43 @@
+{
+  "version": "ws6.interp.ecg.v1-draft",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "area": "ECG",
+  "citations": [
+    "Kligfield P, Gettes LS, Bailey JJ, et al. Recommendations for the standardization and interpretation of the electrocardiogram: Part I. Circulation 2007;115:1306-1324.",
+    "Surawicz B, Childers R, Deal BJ, Gettes LS. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram: Part III, intraventricular conduction disturbances. Circulation 2009;119:e235-e240.",
+    "Rautaharju PM, Surawicz B, Gettes LS. AHA/ACCF/HRS recommendations for the standardization and interpretation of the electrocardiogram: Part IV, the ST segment, T and U waves, and the QT interval. Circulation 2009;119:e241-e250.",
+    "Mason JW, Ramseth DJ, Chanter DO, et al. Electrocardiographic reference ranges derived from 79,743 ambulatory subjects. J Electrocardiol 2007;40:228-234."
+  ],
+  "rules": {
+    "applies_to": "adults (18 years and over); paediatric reports are not interpreted",
+    "hr_bpm": {"low": 50, "high": 100},
+    "pr_ms": {"short": 120, "long": 200},
+    "qrs_ms": {"incomplete": 110, "wide": 120},
+    "qtc_ms": {"long_male": 450, "long_female": 460, "long_unknown_sex": 450, "marked": 500, "short": 390},
+    "axis_deg": {"left": -30, "right": 90},
+    "plausible": {"hr": [20, 300], "pr": [60, 400], "qrs": [40, 250], "qt": [200, 700], "qtc": [250, 700], "axis": [-180, 270]},
+    "note": "Flags compare the printed numbers with standard adult limits. The tracing itself is never interpreted. When sex is not printed the lower QTc limit (450 ms) is used so a long QTc is not missed."
+  },
+  "text": {
+    "within": {"en": "The printed heart rate and intervals are within standard adult limits.", "te": "ముద్రించిన హృదయ రేటు, ఇంటర్వల్స్ పెద్దవారి ప్రామాణిక పరిమితుల్లో ఉన్నాయి.", "hi": "छपी हृदय गति और अंतराल वयस्कों की मानक सीमाओं के भीतर हैं।"},
+    "hr_low": {"en": "Heart rate is below 50 beats a minute (slow heart rate, bradycardia). This can be normal in fit people; ask your doctor.", "te": "హృదయ రేటు నిమిషానికి 50 కంటే తక్కువ (నెమ్మదైన రేటు, బ్రాడీకార్డియా). ఫిట్‌గా ఉన్నవారిలో ఇది సాధారణం కావచ్చు; డాక్టర్‌ను అడగండి.", "hi": "हृदय गति 50 प्रति मिनट से कम है (धीमी गति, ब्रैडीकार्डिया)। फ़िट लोगों में यह सामान्य हो सकता है; डॉक्टर से पूछें।"},
+    "hr_high": {"en": "Heart rate is above 100 beats a minute (fast heart rate, tachycardia).", "te": "హృదయ రేటు నిమిషానికి 100 కంటే ఎక్కువ (వేగమైన రేటు, టాకీకార్డియా).", "hi": "हृदय गति 100 प्रति मिनट से ज़्यादा है (तेज़ गति, टैकीकार्डिया)।"},
+    "pr_long": {"en": "The PR interval is longer than 200 ms (a slow signal between the upper and lower chambers, first-degree AV block).", "te": "PR ఇంటర్వల్ 200 ms కంటే ఎక్కువ (పై, కింది గదుల మధ్య నెమ్మదైన సంకేతం, ఫస్ట్ డిగ్రీ AV బ్లాక్).", "hi": "PR अंतराल 200 ms से लंबा है (ऊपरी और निचले कक्षों के बीच धीमा संकेत, फ़र्स्ट डिग्री AV ब्लॉक)।"},
+    "pr_short": {"en": "The PR interval is shorter than 120 ms.", "te": "PR ఇంటర్వల్ 120 ms కంటే తక్కువ.", "hi": "PR अंतराल 120 ms से छोटा है।"},
+    "qrs_incomplete": {"en": "The QRS duration is 110 to 119 ms, slightly longer than usual.", "te": "QRS వ్యవధి 110 నుంచి 119 ms, సాధారణం కంటే కొంచెం ఎక్కువ.", "hi": "QRS अवधि 110 से 119 ms है, सामान्य से थोड़ी ज़्यादा।"},
+    "qrs_wide": {"en": "The QRS duration is 120 ms or more (a wide QRS, for example from a bundle branch block).", "te": "QRS వ్యవధి 120 ms లేదా ఎక్కువ (వెడల్పైన QRS, ఉదా. బండిల్ బ్రాంచ్ బ్లాక్ వల్ల).", "hi": "QRS अवधि 120 ms या ज़्यादा है (चौड़ा QRS, जैसे बंडल ब्रांच ब्लॉक से)।"},
+    "qtc_long": {"en": "The QTc is above the standard adult limit. Some medicines and low salts in the blood can lengthen it; tell your doctor about every medicine you take.", "te": "QTc పెద్దవారి ప్రామాణిక పరిమితి కంటే ఎక్కువ. కొన్ని మందులు, రక్తంలో లవణాలు తగ్గడం దీన్ని పెంచవచ్చు; మీరు వాడే ప్రతి మందు గురించి డాక్టర్‌కు చెప్పండి.", "hi": "QTc वयस्क मानक सीमा से ज़्यादा है। कुछ दवाएँ और ख़ून में लवण कम होना इसे बढ़ा सकते हैं; अपनी हर दवा के बारे में डॉक्टर को बताएँ।"},
+    "qtc_marked": {"en": "The QTc is 500 ms or more. Please contact your doctor today.", "te": "QTc 500 ms లేదా ఎక్కువ. దయచేసి ఈ రోజే మీ డాక్టర్‌ను సంప్రదించండి.", "hi": "QTc 500 ms या ज़्यादा है। कृपया आज ही डॉक्टर से संपर्क करें।"},
+    "qtc_short": {"en": "The QTc is 390 ms or less, shorter than usual.", "te": "QTc 390 ms లేదా తక్కువ, సాధారణం కంటే తక్కువ.", "hi": "QTc 390 ms या कम है, सामान्य से छोटा।"},
+    "axis_left": {"en": "The axis is more negative than -30 degrees (left axis deviation).", "te": "యాక్సిస్ -30 డిగ్రీల కంటే తక్కువ (లెఫ్ట్ యాక్సిస్ డీవియేషన్).", "hi": "एक्सिस -30 डिग्री से कम है (लेफ़्ट एक्सिस डेविएशन)।"},
+    "axis_right": {"en": "The axis is more than +90 degrees (right axis deviation).", "te": "యాక్సిస్ +90 డిగ్రీల కంటే ఎక్కువ (రైట్ యాక్సిస్ డీవియేషన్).", "hi": "एक्सिस +90 डिग्री से ज़्यादा है (राइट एक्सिस डेविएशन)।"},
+    "machine_note": {"en": "Machine statements marked unconfirmed have not yet been checked by a doctor.", "te": "అన్‌కన్‌ఫర్మ్‌డ్ అని ఉన్న యంత్ర వివరణలను ఇంకా డాక్టర్ సరిచూడలేదు.", "hi": "अनकन्फ़र्म्ड लिखे मशीन विवरण अभी डॉक्टर ने नहीं जाँचे हैं।"},
+    "specialist": {"en": "Specialist: a heart specialist (cardiologist), or your general physician first.", "te": "నిపుణుడు: గుండె నిపుణుడు (కార్డియాలజిస్ట్), లేదా ముందుగా మీ జనరల్ ఫిజిషియన్.", "hi": "विशेषज्ञ: दिल के विशेषज्ञ (कार्डियोलॉजिस्ट), या पहले आपके जनरल फ़िज़िशियन।"},
+    "next_routine": {"en": "Next step: show this ECG to your doctor at your next visit.", "te": "తదుపరి అడుగు: తదుపరి సందర్శనలో ఈ ECGని మీ డాక్టర్‌కు చూపించండి.", "hi": "अगला कदम: अगली मुलाक़ात में यह ECG डॉक्टर को दिखाएँ।"},
+    "next_soon": {"en": "Next step: book a visit within one to two weeks. Seek emergency care for chest pain, fainting or breathlessness.", "te": "తదుపరి అడుగు: ఒకటి రెండు వారాల్లో అపాయింట్‌మెంట్ తీసుకోండి. ఛాతీ నొప్పి, స్పృహ తప్పడం, ఆయాసం ఉంటే అత్యవసర వైద్యం పొందండి.", "hi": "अगला कदम: एक से दो हफ़्ते में मुलाक़ात तय करें। सीने में दर्द, बेहोशी या साँस फूलने पर आपातकालीन इलाज लें।"},
+    "next_today": {"en": "Next step: contact your doctor today.", "te": "తదుపరి అడుగు: ఈ రోజే మీ డాక్టర్‌ను సంప్రదించండి.", "hi": "अगला कदम: आज ही डॉक्टर से संपर्क करें।"},
+    "urgency_routine": {"en": "Urgency: routine", "te": "అత్యవసరత: సాధారణం", "hi": "तात्कालिकता: सामान्य"},
+    "urgency_soon": {"en": "Urgency: within one to two weeks", "te": "అత్యవసరత: ఒకటి రెండు వారాల్లో", "hi": "तात्कालिकता: एक से दो हफ़्ते में"},
+    "urgency_today": {"en": "Urgency: today", "te": "అత్యవసరత: ఈ రోజే", "hi": "तात्कालिकता: आज ही"}
+  }
+}

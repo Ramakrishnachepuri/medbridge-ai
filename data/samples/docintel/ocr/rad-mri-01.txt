@@ -1,0 +1,34 @@
+SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED, SYNTHETIC)
+Department of Radiology
+
+Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN000Q1
+Ref. By : Dr. G. Example Date : 02/12/2026
+
+MRI LEFT KNEE
+
+CLINICAL HISTORY:
+
+Knee pain after sports injury.
+
+TECHNIQUE:
+
+Multiplanar multisequence MRI of the left knee.
+
+FINDINGS:
+
+Complete tear of the anterior cruciate ligament.
+
+Grade II signal in the posterior horn of the medial meniscus.
+Mild joint effusion.
+
+IMPRESSION:
+
+Complete ACL tear.
+
+Grade II medial meniscus signal, not reaching the surface.
+
+Dr. H. Example, MD (Radiodiagnosis)
+
+Consultant Radiologist
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

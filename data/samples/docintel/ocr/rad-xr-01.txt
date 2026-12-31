@@ -1,0 +1,31 @@
+SAMPLE DIAGNOSTICS & IMAGING CENTRE (NABH ACCREDITED, SYNTHETIC)
+Department of Radiology
+
+Patient Name : Sample Person Age/Sex : 51 Y/M UHID : SYN000Q1
+Ref. By : Dr. G. Example Date : 02/12/2026
+
+X-RAY CHEST PA VIEW
+
+CLINICAL HISTORY:
+
+Cough for two weeks.
+
+TECHNIQUE:
+
+Single frontal view of the chest.
+
+FINDINGS:
+
+Both lung fields are clear. No consolidation, effusion or pneumothorax.
+Cardiac size is within normal limits. Both domes of diaphragm and CP angles are normal.
+Bony thorax is normal.
+
+IMPRESSION:
+
+Normal study.
+
+Dr. H. Example, MD (Radiodiagnosis)
+
+Consultant Radiologist
+
+SYNTHETIC TEST DOCUMENT - invented data, not a real patient

@@ -1,0 +1,17 @@
+APOLLO STYLE MULTISPECTALITY HOSPITALS (SYNTHETIC)
+Department of Pulmonology ~ Pulmonary Function Test
+SPIROMETRY REPORT
+Name : Test Patient 03 Age : 46 Y Sex : Female
+Height : 168 cm Weight : 72 kg Ref Dr : Dr. A. Example
+predicted : GLI-2012 (Global Lung Initiative)
+Parameter Pred LLN M.Pre spred
+FVC (L) 03.70 02.95 02.40 065
+FEV1 (L) 03.05 02.40 02.05 067
+FEVI/FVC (%) 082 070 085 104
+PEFR (L/s) 07.60 95.40 06.00 079
+FEF25-75 (L/s) 03.30 91.90 92.60 079
+Session quality grade : D
+Interpretation :
+Reduced Fvc with normal ratio, suggestive of restriction. Suggest Lung volumes -
+Technician: 3. Sample Dr. B. Example, Mp (Pulm)
+SYNTHETIC TEST DOCUMENT - invented data, not 4 real patient

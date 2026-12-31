@@ -1,0 +1,40 @@
+{
+  "version": "ws6.classifier.v1",
+  "review_status": "DRAFT FOR CLINICIAN REVIEW",
+  "note": "Document type evidence by words and layout. Each pattern is a case-insensitive regular expression; strong patterns score 3, weak score 1. Below min_score the type is other_medical (readable sections are still shown).",
+  "min_score": 4,
+  "types": {
+    "spirometry": {
+      "strong": ["\\bspirometry\\b", "pulmonary function", "lung function", "\\bfev1?\\s*[/%]\\s*fvc", "\\bpft\\b", "flow[- ]volume", "\\bbronchodilator", "\\bgli[- ]?2012\\b"],
+      "weak": ["\\bfvc\\b", "\\bfev ?1\\b", "\\bpefr?\\b", "\\bfef ?25", "\\blln\\b", "%\\s?pred", "z[- ]?score", "\\bpost\\b"]
+    },
+    "ecg": {
+      "strong": ["electrocardiogra", "\\b(ecg|ekg)\\b", "\\b12[- ]lead", "\\bqtc[bfh]?\\b", "\\bpr interval", "\\bqrs duration", "vent\\.? rate", "p-r-t axes"],
+      "weak": ["\\bqrsd?\\b", "sinus rhythm", "\\baxis\\b", "\\bbpm\\b", "\\bms\\b", "\\b25 ?mm/s"]
+    },
+    "radiology": {
+      "strong": ["\\bradiolog", "\\bx-?ray\\b", "\\bradiograph", "\\bct (scan|brain|chest|abdomen|head|thorax|pns|kub)", "computed tomography", "\\bmri\\b", "magnetic resonance", "ultraso(und|nography)", "\\busg\\b", "\\bhrct\\b", "\\bmammogra", "\\bdoppler\\b"],
+      "weak": ["\\bimpression\\b", "\\bfindings\\b", "\\btechnique\\b", "\\bcontrast\\b", "\\bview\\b", "\\bsagittal|axial|coronal\\b", "\\bechotexture|echogenic\\b", "\\bopacity|lesion\\b"]
+    },
+    "discharge_summary": {
+      "strong": ["discharge summary", "date of (admission|discharge)", "diagnosis (at|on) discharge", "(course|stay) in (the )?hospital", "hospital course", "condition (at|on) discharge", "(advice|medications?|treatment) (at|on) discharge", "discharge medications?"],
+      "weak": ["\\badmitted\\b", "\\bdischarged\\b", "\\bfollow[- ]?up\\b", "\\bip ?no\\b", "\\bward\\b", "\\bconsultant\\b"]
+    },
+    "pathology": {
+      "strong": ["histopatholog", "\\bbiopsy\\b", "\\bcytolog", "\\bfnac\\b", "gross (description|examination)", "microscopic (description|examination)", "immunohistochem", "\\bp?t[0-4][a-c]?\\s*n[0-3x]", "\\bgleason\\b"],
+      "weak": ["\\bspecimen\\b", "\\bmicroscopy\\b", "\\bmargins?\\b", "\\bgrade\\b", "\\bblock(s)?\\b", "\\bsections? show", "\\bmalignan", "\\bbenign\\b"]
+    },
+    "prescription": {
+      "strong": ["^\\s*(rx|℞)\\b", "\\b(tab|tablet|cap|capsule|syp|syrup|inj|injection)\\.?\\s+[a-z]", "\\b(od|bd|tds|tid|qid|hs|sos)\\b", "\\b\\d\\s*-\\s*\\d\\s*-\\s*\\d\\b", "\\b(once|twice|thrice) (a |daily|day)", "\\bsig\\b", "\\bdispense\\b", "\\brefills?\\b"],
+      "weak": ["\\bdr\\.?\\s", "\\breg(istration)?\\.? ?no", "\\bmg\\b", "\\bafter food|before food\\b", "\\bdays?\\b", "\\bprescri"]
+    },
+    "medicine_package": {
+      "strong": ["\\bbatch\\.? ?(no|number)", "\\bmfg\\.?\\s?(date|dt|lic)?", "\\bexp(iry)?\\.?\\s?(date|dt)?\\b", "\\bm\\.?r\\.?p\\b", "each (film[- ]coated )?(tablet|capsule|ml) contains", "manufactured by|mfd\\.? by|marketed by", "store (below|in a)", "schedule h\\b|\\brx only\\b"],
+      "weak": ["\\bstrip\\b", "\\bblister\\b", "keep out of (the )?reach", "\\bdosage\\b", "\\bi\\.?p\\.?\\b|\\bb\\.?p\\.?\\b|\\busp\\b"]
+    },
+    "lab": {
+      "strong": ["biological ref", "reference (range|interval)", "\\bref\\.? range\\b", "\\bhaemoglobin|hemoglobin\\b", "complete blood count|\\bcbc\\b", "lipid profile", "\\burine (routine|analysis)|urinalysis", "\\bg/dl\\b|\\bmg/dl\\b|mmol/l"],
+      "weak": ["\\bresult\\b", "\\bunits?\\b", "\\bsample\\b", "\\bmethod\\b", "\\btest name\\b", "\\bserum\\b"]
+    }
+  }
+}
