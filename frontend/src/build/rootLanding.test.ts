@@ -44,7 +44,7 @@ describe("production root = landing page, v1.1.1 at /records/", () => {
     expect(landingLinks(true, true).signIn).toBe("/");
     expect(read("vite.config.ts")).toContain('signin: "signin.html"');
     expect(read("signin.html")).toContain('src="/src/saas/signin-entry.tsx"');
-    for (const k of ["workWithUs", "partnerWithUs", "patientsCta"] as const) expect(LANDING_TEXT[k].every((x) => x.trim().length > 0), k).toBe(true);
+    for (const k of ["doctorCta", "clinicCta", "patientsCta"] as const) expect(LANDING_TEXT[k].every((x) => x.trim().length > 0), k).toBe(true);
     const src = read("src/saas/landing/Landing.tsx") + read("src/saas/landing/landingText.ts");
     expect(src).not.toMatch(/records\//);
   });

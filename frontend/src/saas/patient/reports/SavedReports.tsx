@@ -9,7 +9,6 @@ import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
-import { emergencyEdu } from "../emergency";
 import { SpeakButton } from "../../voice/voice";
 import { NextSteps, ReadResult } from "../v2/results";
 import { REPORT_NEXT, resultSpeech, rst } from "../v2/resultsText";
@@ -107,7 +106,7 @@ function rangeOf(v: ReportValue): string {
   return v.ref_text ?? "";
 }
 
-function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed, result }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void; result?: React.ReactNode }) {
+function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed, result }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void; result?: React.ReactNode }) {
   const [open, setOpen] = useState<"explain" | "fix" | null>(null);
   // M10 Phase 1 (FUNC-20): the explanation or the correction form opens in view
   const [opened, setOpened] = useState(0);
@@ -160,7 +159,8 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
           ) : null}
           {/* M9 parity #33: read the explanation aloud in the chosen language (v1.1.1 ReportDetail) */}
           <SpeakButton text={explainSpeech(v.name, ex, t)} lang={lang} testId="pa-explain-speak" />
-          <ReportSafety lang={lang} country={country} />
+          {/* WS2 (N1.4): no safety block inside each explanation any more; the results screen keeps one at its foot
+              (ReportsPanel) and the workspace footer carries the safety line with the emergency numbers */}
         </div>
       ) : null}
       {open === "fix" ? (
@@ -201,12 +201,14 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
   );
 }
 
-/** The safety lines under every explanation (v1 SafetyNote): learning only, no diagnosis or dosing, emergency numbers only for a confirmed country (none: no number; the country comes from ReportsPanel, the same one Ask MedBridge uses), and the AI-written language note in Telugu and Hindi. */
+/** WS2 (owner UAT 2026-12-31, N1.4): the one note at the foot of the results screen. The safety line and the emergency
+ * numbers are in the workspace footer (SafetyFooter), so this note says only what is particular to results: MedBridge
+ * does not diagnose or set doses, and (Telugu, Hindi) that the language was written with AI help. `country` is kept
+ * for the callers and the data attribute. */
 export function ReportSafety({ lang, country }: { lang: Lang; country: string | null }) {
   return (
-    <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety">
-      <span data-testid="pa-disclaimer">{tr("disclaimer_short", lang)} {rt(lang, "noDiagnosis")}</span>
-      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line" data-country={country ?? "unknown"}>{emergencyEdu(country, lang)}</span>
+    <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety" data-country={country ?? "unknown"}>
+      <span data-testid="pa-disclaimer">{rt(lang, "noDiagnosis")}</span>
       {lang !== "en" ? <span data-testid="pa-ai-language-note">{rt(lang, "langNote")}</span> : null}
     </p>
   );

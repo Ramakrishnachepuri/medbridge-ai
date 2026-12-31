@@ -1,322 +1,456 @@
-// M10 final (UI track): the Terms of Use and the Privacy Notice of the MedBridge SaaS, in plain words, in
-// English, Telugu and Hindi. English is the reference. These are drafts for the owner's legal review: that is
-// said in docs/legal/TERMS-DRAFT.md and PRIVACY-DRAFT.md (made from this file by scripts/legal-drafts.ts), never
-// on the screens. Telugu and Hindi were written with AI help and need a human translator before real patients.
-// Every sentence describes what MedBridge does today (patient/restoreText.ts pv_*, the landing page, the delete
-// flow). No compliance claim, no em or en dash, no technical words (legal.test.ts checks with the copy rules).
+// WS2 (owner UAT 2026-12-31, N2.1 and N2.2; owner decision D4): the six MedBridge policies shown from the footer of
+// the home page, every sign-in screen and the doctor and clinic forms: Terms and Conditions, Privacy Policy,
+// Cancellation and Refund Policy, Contact Us, Grievance Redressal, and Account and Data Deletion Policy.
+// * English is the full text and the reference. Telugu and Hindi show a short summary of each policy (written with AI
+//   help, marked for a native speaker's review) above the English text.
+// * Every page shows "Draft under legal review" until counsel signs off (D4). Points only the owner can give are
+//   written as [OWNER TO FILL: ...]; points counsel must decide are written as [COUNSEL TO CONFIRM: ...]. Nothing
+//   here claims that MedBridge meets a law, standard or certification. The open questions are listed in
+//   uat-prod/ws2/POLICIES-FOR-COUNSEL.md and in the review copies under docs/legal/ (made from this file by
+//   scripts/legal-drafts.ts; legal.test.ts fails when a copy is out of date).
+// * Each sentence about the product describes how MedBridge behaves today (the earlier Terms of Use and Privacy
+//   Notice of 2026-12-18, the delete and export flows, the AI features). No em or en dash; dates in words on screen.
 import { type Lang, pick, type T3 } from "../shell/i18n";
 
-export type LegalDoc = "terms" | "privacy";
-export const LEGAL_DOCS: readonly LegalDoc[] = ["terms", "privacy"];
+export type LegalDoc = "terms" | "privacy" | "refund" | "contact" | "grievance" | "deletion";
+/** The footer order (owner UAT 2026-12-31 item 2). */
+export const LEGAL_DOCS: readonly LegalDoc[] = ["terms", "privacy", "refund", "contact", "grievance", "deletion"];
 
 export interface LegalSection {
   id: string;
-  h: T3;
-  p: readonly T3[];
+  /** The heading (English). */
+  h: string;
+  /** The paragraphs (English; the reference text). */
+  p: readonly string[];
 }
 export interface LegalText {
   title: T3;
-  updated: T3;
-  intro: T3;
-  preview: T3;
+  /** One short paragraph: in English the opening line; in Telugu and Hindi the summary of the whole policy. */
+  summary: T3;
   sections: readonly LegalSection[];
 }
 
-/** The date both texts were last changed (shown as words, the same day in every language). */
-export const LEGAL_VERSION = "2026-12-18";
-const UPDATED: T3 = ["Last updated: 18 December 2026", "చివరిగా మార్చిన తేదీ: 18 డిసెంబర్ 2026", "पिछला बदलाव: 18 दिसंबर 2026"];
-const PREVIEW: T3 = [
-  "MedBridge is in preview and open by invitation only. The preview uses made-up people and data. Please do not enter real health information.",
-  "MedBridge ఇప్పుడు ప్రివ్యూలో ఉంది, ఆహ్వానం ఉన్నవారికి మాత్రమే. ప్రివ్యూలో కల్పిత వ్యక్తులు, కల్పిత డేటా మాత్రమే ఉంటాయి. దయచేసి నిజమైన ఆరోగ్య వివరాలు నమోదు చేయకండి.",
-  "MedBridge अभी प्रीव्यू में है और केवल निमंत्रण से खुलता है। प्रीव्यू में सिर्फ़ काल्पनिक लोग और डेटा हैं। कृपया असली स्वास्थ्य जानकारी न डालें।",
+/** The date the six drafts were last changed (shown in words, the same day in every language). */
+export const LEGAL_VERSION = "2026-12-31";
+export const UPDATED: T3 = ["Last updated: 31 December 2026", "చివరిగా మార్చిన తేదీ: 31 డిసెంబర్ 2026", "पिछला बदलाव: 31 दिसंबर 2026"];
+/** Owner decision D4: shown on every policy page until counsel signs off. */
+export const DRAFT_STATUS: T3 = ["Draft under legal review", "ముసాయిదా, న్యాయ సమీక్షలో ఉంది", "मसौदा, कानूनी समीक्षा में"];
+export const DRAFT_STATUS_LINE: T3 = [
+  "This policy is a draft under legal review. It may change before MedBridge is offered commercially.",
+  "ఈ విధానం న్యాయ సమీక్షలో ఉన్న ముసాయిదా. MedBridge వాణిజ్యపరంగా అందించే ముందు ఇది మారవచ్చు.",
+  "यह नीति कानूनी समीक्षा में एक मसौदा है। MedBridge के व्यावसायिक रूप से शुरू होने से पहले यह बदल सकती है।",
+];
+/** Telugu and Hindi only: the summary is not the policy; the English text below is. */
+export const SUMMARY_NOTE: T3 = [
+  "",
+  "ఇది సారాంశం మాత్రమే, AI సహాయంతో రాసింది, స్థానిక భాష నిపుణుల సమీక్ష కోసం వేచి ఉంది. పూర్తి విధానం కింద ఇంగ్లీష్‌లో ఉంది, అదే ప్రామాణికం.",
+  "यह केवल सारांश है, AI की मदद से लिखा गया है और मूल भाषी समीक्षा की प्रतीक्षा में है। पूरी नीति नीचे अंग्रेज़ी में है, वही मानक है।",
 ];
 
+const GRIEVANCE_OFFICER = "[OWNER TO FILL: name of the Grievance Officer]";
+const GRIEVANCE_EMAIL = "[OWNER TO FILL: grievance email address]";
+const SUPPORT_EMAIL = "[OWNER TO FILL: support email address]";
+const POSTAL = "[OWNER TO FILL: registered postal address in India]";
+const OPERATOR = "[OWNER TO FILL: legal name of the operator of MedBridge, its form (for example a private limited company) and its registration number]";
+
 export const TERMS: LegalText = {
-  title: ["Terms of Use", "వినియోగ నిబంధనలు", "उपयोग की शर्तें"],
-  updated: UPDATED,
-  intro: [
-    "These terms explain how you may use MedBridge. Please read them. By signing in, you agree to them.",
-    "MedBridge ను మీరు ఎలా ఉపయోగించవచ్చో ఈ నిబంధనలు వివరిస్తాయి. దయచేసి చదవండి. సైన్ ఇన్ చేస్తే, మీరు వీటికి ఒప్పుకున్నట్లే.",
-    "ये शर्तें बताती हैं कि आप MedBridge का उपयोग कैसे कर सकते हैं। कृपया इन्हें पढ़ें। साइन इन करके आप इन्हें मानते हैं।",
+  title: ["Terms and Conditions", "నిబంధనలు మరియు షరతులు", "नियम और शर्तें"],
+  summary: [
+    "These terms explain how you may use MedBridge. By creating an account or signing in, you agree to them.",
+    "MedBridgeను మీరు ఎలా ఉపయోగించవచ్చో ఈ నిబంధనలు వివరిస్తాయి. MedBridge ఆరోగ్య రికార్డులు, సందర్శనలు, కుటుంబ సంరక్షణకు సహాయం చేస్తుంది. ఇది డాక్టర్‌కు బదులు కాదు, అత్యవసర సేవ కాదు. AI ఫీచర్లు వివరణలు మాత్రమే ఇస్తాయి, రోగనిర్ధారణ చేయవు, మందులు సూచించవు. ప్రిస్క్రిప్షన్లు నమోదైన డాక్టర్ మాత్రమే సంతకం చేస్తారు. చెల్లింపులు ఇంకా ప్రారంభం కాలేదు.",
+    "ये शर्तें बताती हैं कि आप MedBridge का उपयोग कैसे कर सकते हैं। MedBridge स्वास्थ्य रिकॉर्ड, मुलाक़ात और परिवार की देखभाल में मदद करता है। यह डॉक्टर की जगह नहीं है और आपातकालीन सेवा नहीं है। AI सुविधाएँ केवल समझाती हैं, बीमारी तय नहीं करतीं और दवा नहीं लिखतीं। पर्चे पर केवल पंजीकृत डॉक्टर हस्ताक्षर करते हैं। भुगतान अभी शुरू नहीं हुए हैं।",
   ],
-  preview: PREVIEW,
   sections: [
     {
-      id: "what",
-      h: ["What MedBridge is", "MedBridge అంటే ఏమిటి", "MedBridge क्या है"],
+      id: "who",
+      h: "Who we are",
       p: [
-        [
-          "MedBridge helps patients, families, doctors and clinics keep health records, book visits and share information in one place.",
-          "రోగులు, కుటుంబాలు, డాక్టర్లు, క్లినిక్‌లు ఆరోగ్య రికార్డులు ఉంచుకోవడానికి, సందర్శనలు బుక్ చేయడానికి, సమాచారం పంచుకోవడానికి MedBridge ఒకే చోట సహాయం చేస్తుంది.",
-          "MedBridge मरीज़ों, परिवारों, डॉक्टरों और क्लिनिकों को एक ही जगह स्वास्थ्य रिकॉर्ड रखने, मुलाक़ात बुक करने और जानकारी साझा करने में मदद करता है।",
-        ],
-        [
-          "Health information in MedBridge is for learning. It is not medical advice and it does not replace your doctor.",
-          "MedBridge లోని ఆరోగ్య సమాచారం తెలుసుకోవడానికి మాత్రమే. ఇది వైద్య సలహా కాదు, మీ డాక్టర్‌కు బదులు కాదు.",
-          "MedBridge की स्वास्थ्य जानकारी सीखने के लिए है। यह चिकित्सा सलाह नहीं है और आपके डॉक्टर की जगह नहीं लेती।",
-        ],
+        `MedBridge is operated by ${OPERATOR}, with its registered office at ${POSTAL} ("MedBridge", "we", "us").`,
+        "In these terms, \"you\" means the person using MedBridge: a patient, a family member looking after someone, a doctor, or a member of a clinic's staff.",
+      ],
+    },
+    {
+      id: "what",
+      h: "What MedBridge is",
+      p: [
+        "MedBridge is a health software service. It helps patients and families keep health records in one place, book visits with clinics, share records with the family members and doctors they choose, and understand their reports. It helps doctors and clinics run their day, write notes and sign prescriptions.",
+        "MedBridge is not a hospital, a clinic or a medical practitioner. MedBridge explains health information and does not replace a doctor. Medical advice, diagnosis and treatment come only from the doctor you consult.",
+        "[COUNSEL TO CONFIRM: whether MedBridge is an intermediary under the Information Technology Act, 2000 for content that doctors, clinics and patients add, and the wording that follows from that.]",
       ],
     },
     {
       id: "emergency",
-      h: ["In an emergency", "అత్యవసర పరిస్థితిలో", "आपातकाल में"],
+      h: "Not for emergencies",
       p: [
-        [
-          "MedBridge is not an emergency service. If you or someone near you needs urgent help, call your local emergency number or go to the nearest hospital. Do not wait for a reply in MedBridge.",
-          "MedBridge అత్యవసర సేవ కాదు. మీకు లేదా మీ దగ్గర ఎవరికైనా వెంటనే సహాయం కావాలంటే, మీ ప్రాంత అత్యవసర నంబర్‌కు కాల్ చేయండి లేదా దగ్గరి ఆసుపత్రికి వెళ్ళండి. MedBridge లో సమాధానం కోసం ఎదురుచూడకండి.",
-          "MedBridge आपातकालीन सेवा नहीं है। अगर आपको या आपके पास किसी को तुरंत मदद चाहिए, तो अपने इलाक़े के आपातकालीन नंबर पर कॉल करें या पास के अस्पताल जाएँ। MedBridge में जवाब का इंतज़ार न करें।",
-        ],
+        "MedBridge is not an emergency service. If you or someone near you needs urgent help, call your local emergency number or go to the nearest hospital straight away. Do not wait for a reply in MedBridge.",
+      ],
+    },
+    {
+      id: "eligibility",
+      h: "Who can use MedBridge",
+      p: [
+        "You must be 18 or older to hold your own account. A parent or guardian can look after a profile for a child, and a family member can look after a profile for an adult who has agreed to it.",
+        "[COUNSEL TO CONFIRM: the age rule and the consent of a parent or lawful guardian for children's data under the Digital Personal Data Protection Act, 2023 and its Rules.]",
       ],
     },
     {
       id: "account",
-      h: ["Your account", "మీ ఖాతా", "आपका खाता"],
+      h: "Your account",
       p: [
-        [
-          "Keep your password and sign-in codes to yourself. If you think someone else used your account, sign out on your other devices from your profile and tell your clinic straight away.",
-          "మీ పాస్‌వర్డ్, సైన్ ఇన్ కోడ్‌లను ఎవరికీ చెప్పకండి. మీ ఖాతాను వేరెవరైనా వాడారని అనిపిస్తే, మీ ప్రొఫైల్ నుంచి ఇతర పరికరాల్లో సైన్ అవుట్ చేసి, వెంటనే మీ క్లినిక్‌కు చెప్పండి.",
-          "अपना पासवर्ड और साइन इन कोड किसी को न बताएँ। अगर लगे कि किसी और ने आपका खाता इस्तेमाल किया है, तो अपनी प्रोफ़ाइल से दूसरे डिवाइस पर साइन आउट करें और तुरंत अपने क्लिनिक को बताएँ।",
-        ],
+        "You sign in with Google or with a one-time code sent to your email. Doctors, clinic staff and our own team also enter a second code before they can open any patient's records.",
+        "Keep your sign-in codes to yourself. If you think someone else used your account, sign out of your other devices from your profile and tell us at the contact details on the Contact Us page.",
+        "The details you give us must be true and your own. Doctors must give their real medical registration, which our team checks before the doctor can see patients.",
       ],
     },
     {
-      id: "records",
-      h: ["Your records and who sees them", "మీ రికార్డులు, వాటిని ఎవరు చూస్తారు", "आपके रिकॉर्ड और उन्हें कौन देखता है"],
+      id: "ai",
+      h: "AI features",
       p: [
-        [
-          "You decide which family members can see your records, and what they can see. Sharing stays off until you turn it on. A doctor sees your records only for a visit you booked or a permission you gave.",
-          "మీ రికార్డులను ఏ కుటుంబ సభ్యులు చూడవచ్చో, ఏమి చూడవచ్చో మీరే నిర్ణయిస్తారు. మీరు ఆన్ చేసే వరకు పంచుకోవడం ఆఫ్‌లోనే ఉంటుంది. మీరు బుక్ చేసిన సందర్శన కోసం లేదా మీరు ఇచ్చిన అనుమతి కోసం మాత్రమే డాక్టర్ మీ రికార్డులు చూస్తారు.",
-          "कौन से परिवार वाले आपके रिकॉर्ड देख सकते हैं और क्या देख सकते हैं, यह आप तय करते हैं। जब तक आप चालू न करें, साझा करना बंद रहता है। डॉक्टर आपके रिकॉर्ड सिर्फ़ आपकी बुक की गई मुलाक़ात या आपकी दी गई अनुमति के लिए देखते हैं।",
-        ],
+        "Some MedBridge features use artificial intelligence: answers to general health questions in Ask MedBridge, plain-language explanations of report values, and drafts of visit notes that a doctor asks for.",
+        "AI features give explanations, not a diagnosis. They do not prescribe medicines or doses, and no AI output is ever a prescription. An AI answer can be incomplete or wrong; check anything important with your doctor.",
+        "For doctors: an AI draft is only a draft. The doctor reads, corrects and signs every note and prescription and stays responsible for it. The AI Medical Scribe is used only after the patient agrees.",
+        "We follow the limits of the Telemedicine Practice Guidelines of India (2020): AI and other software may support a registered medical practitioner but may not counsel patients or prescribe medicines on their own. [COUNSEL TO CONFIRM: the current version of the guidelines and any later rules that apply to AI in health care.]",
       ],
     },
     {
-      id: "doctors",
-      h: ["Doctors and clinics", "డాక్టర్లు, క్లినిక్‌లు", "डॉक्टर और क्लिनिक"],
+      id: "consultations",
+      h: "Consultations",
       p: [
-        [
-          "Doctors and clinics who use MedBridge are responsible for their own medical advice, notes and prescriptions. Visit times, fees and places are set by each clinic.",
-          "MedBridge ఉపయోగించే డాక్టర్లు, క్లినిక్‌లు తమ వైద్య సలహాలు, నోట్స్, ప్రిస్క్రిప్షన్లకు తామే బాధ్యులు. సందర్శన సమయాలు, ఫీజులు, స్థలాలు ప్రతి క్లినిక్ నిర్ణయిస్తుంది.",
-          "MedBridge इस्तेमाल करने वाले डॉक्टर और क्लिनिक अपनी चिकित्सा सलाह, नोट्स और पर्चों के लिए खुद ज़िम्मेदार हैं। मुलाक़ात का समय, फ़ीस और जगह हर क्लिनिक तय करता है।",
-        ],
-        [
-          "The AI Medical Scribe is used only after the patient agrees. A note it writes is a draft until the doctor checks and signs it.",
-          "రోగి ఒప్పుకున్న తర్వాతే AI మెడికల్ స్క్రైబ్ ఉపయోగిస్తారు. అది రాసిన నోట్ డాక్టర్ తనిఖీ చేసి సంతకం చేసే వరకు డ్రాఫ్ట్ మాత్రమే.",
-          "AI मेडिकल स्क्राइब सिर्फ़ मरीज़ की सहमति के बाद इस्तेमाल होता है। उसका लिखा नोट तब तक मसौदा है, जब तक डॉक्टर उसे जाँचकर हस्ताक्षर न करें।",
-        ],
+        "Doctors who see patients through MedBridge are registered medical practitioners checked by our team. They are responsible for their own medical advice, notes and prescriptions. [COUNSEL TO CONFIRM: whether doctors are independent of MedBridge or engaged by it, and the wording of this paragraph.]",
+        "Online consultations follow the Telemedicine Practice Guidelines (2020). A doctor may decide that you need to be seen in person, and may decline to prescribe online.",
+        "Visit times, places and fees are set by each clinic or doctor. Booking, changing and cancelling visits are explained in the Cancellation and Refund Policy.",
+      ],
+    },
+    {
+      id: "subscriptions",
+      h: "Subscriptions and payments",
+      p: [
+        "Payments are not active in MedBridge yet. Nobody is charged through MedBridge today, and any price shown is indicative only.",
+        "Before any paid plan, subscription or online consultation fee starts, we will publish its price, what it includes, how it renews and how to cancel it, and we will ask for your agreement before the first charge. [OWNER TO FILL: payment provider, plans and prices, when payments are activated.] [COUNSEL TO CONFIRM: consumer protection terms for subscriptions and automatic renewal.]",
       ],
     },
     {
       id: "use",
-      h: ["Using MedBridge fairly", "MedBridge ను సరిగ్గా ఉపయోగించడం", "MedBridge का सही इस्तेमाल"],
+      h: "Using MedBridge fairly",
       p: [
-        [
-          "Use MedBridge only for yourself, the people you look after, or your own patients. Do not try to open records you were not given, do not add harmful files, and do not try to break or overload MedBridge.",
-          "MedBridge ను మీ కోసం, మీరు చూసుకునే వారి కోసం, లేదా మీ స్వంత రోగుల కోసం మాత్రమే ఉపయోగించండి. మీకు ఇవ్వని రికార్డులు తెరవడానికి ప్రయత్నించకండి, హాని చేసే ఫైళ్ళు జోడించకండి, MedBridge ను పాడు చేయడానికి లేదా ఎక్కువ భారం వేయడానికి ప్రయత్నించకండి.",
-          "MedBridge सिर्फ़ अपने लिए, जिनकी आप देखभाल करते हैं उनके लिए, या अपने मरीज़ों के लिए इस्तेमाल करें। जो रिकॉर्ड आपको नहीं दिए गए उन्हें खोलने की कोशिश न करें, नुक़सान पहुँचाने वाली फ़ाइलें न जोड़ें, और MedBridge को बिगाड़ने या उस पर ज़्यादा बोझ डालने की कोशिश न करें।",
-        ],
+        "Use MedBridge only for yourself, the people you look after, or your own patients. Do not open records you were not given, upload harmful files, copy MedBridge, or try to break or overload it.",
+        "Do not use MedBridge to share content that is unlawful or that breaks someone else's privacy. We may remove such content and suspend an account that breaks these terms, as the law allows.",
+      ],
+    },
+    {
+      id: "data",
+      h: "Your records and your data",
+      p: [
+        "Your health records belong to you. How we keep, protect and share them is explained in the Privacy Policy, and how to delete them in the Account and Data Deletion Policy.",
       ],
     },
     {
       id: "limits",
-      h: ["When things go wrong", "ఏదైనా తప్పు జరిగితే", "जब कुछ गड़बड़ हो"],
+      h: "When things go wrong",
       p: [
-        [
-          "We work to keep MedBridge working and correct, but it may sometimes be slow, unavailable or wrong. Always check important health information with your doctor.",
-          "MedBridge సరిగ్గా పనిచేసేలా చూస్తాం, కానీ అప్పుడప్పుడు అది నెమ్మదిగా ఉండవచ్చు, అందుబాటులో లేకపోవచ్చు, లేదా తప్పు చూపించవచ్చు. ముఖ్యమైన ఆరోగ్య సమాచారాన్ని ఎప్పుడూ మీ డాక్టర్‌తో సరిచూసుకోండి.",
-          "हम MedBridge को ठीक और सही चलाने की कोशिश करते हैं, पर कभी कभी यह धीमा, बंद या गलत हो सकता है। ज़रूरी स्वास्थ्य जानकारी हमेशा अपने डॉक्टर से जाँच लें।",
-        ],
+        "We work to keep MedBridge available and correct, but it may sometimes be slow, unavailable or wrong.",
+        "[COUNSEL TO CONFIRM: the limitation of liability, the indemnity, and any warranty disclaimer, within what Indian law allows for a health service offered to consumers.]",
       ],
     },
     {
-      id: "ending",
-      h: ["Stopping and deleting", "ఆపడం, తొలగించడం", "बंद करना और मिटाना"],
+      id: "law",
+      h: "Law and disputes",
       p: [
-        [
-          "You can stop using MedBridge at any time and delete your data from Privacy in your profile. Some clinical records may have to be kept by your clinic; MedBridge explains each one before you delete. We may close an account that breaks these terms.",
-          "మీరు ఎప్పుడైనా MedBridge ఉపయోగించడం ఆపవచ్చు, మీ ప్రొఫైల్‌లోని ప్రైవసీ నుంచి మీ డేటాను తొలగించవచ్చు. కొన్ని వైద్య రికార్డులను మీ క్లినిక్ ఉంచుకోవలసి రావచ్చు; తొలగించే ముందు MedBridge ప్రతి దాన్నీ వివరిస్తుంది. ఈ నిబంధనలు పాటించని ఖాతాను మేము మూసివేయవచ్చు.",
-          "आप कभी भी MedBridge का इस्तेमाल बंद कर सकते हैं और अपनी प्रोफ़ाइल में प्राइवेसी से अपना डेटा मिटा सकते हैं। कुछ चिकित्सा रिकॉर्ड आपके क्लिनिक को रखने पड़ सकते हैं; मिटाने से पहले MedBridge हर एक के बारे में बताता है। इन शर्तों को तोड़ने वाला खाता हम बंद कर सकते हैं।",
-        ],
+        "These terms are governed by the laws of India. [COUNSEL TO CONFIRM: the courts with jurisdiction and whether disputes go first to the grievance process and then to mediation or arbitration.]",
+        "If you have a complaint, please use the Grievance Redressal page first; we answer within the times stated there.",
       ],
     },
     {
       id: "changes",
-      h: ["Changes and questions", "మార్పులు, ప్రశ్నలు", "बदलाव और सवाल"],
+      h: "Changes to these terms",
       p: [
-        [
-          "We may update these terms. The new date is shown at the top, and we tell you in MedBridge before an important change applies.",
-          "మేము ఈ నిబంధనలను మార్చవచ్చు. కొత్త తేదీ పైన కనిపిస్తుంది, ముఖ్యమైన మార్పు అమలయ్యే ముందు MedBridge లో మీకు తెలియజేస్తాం.",
-          "हम इन शर्तों को बदल सकते हैं। नई तारीख़ ऊपर दिखती है, और कोई बड़ा बदलाव लागू होने से पहले हम आपको MedBridge में बताते हैं।",
-        ],
-        [
-          "If you have a question about these terms, ask your clinic or the person who invited you to MedBridge.",
-          "ఈ నిబంధనల గురించి ప్రశ్న ఉంటే, మీ క్లినిక్‌ను లేదా మిమ్మల్ని MedBridge కు ఆహ్వానించిన వ్యక్తిని అడగండి.",
-          "इन शर्तों के बारे में कोई सवाल हो, तो अपने क्लिनिक से या जिसने आपको MedBridge पर बुलाया उनसे पूछें।",
-        ],
+        "We may update these terms. The new date is shown at the top, and we tell you in MedBridge before an important change applies.",
       ],
     },
   ],
 };
 
 export const PRIVACY: LegalText = {
-  title: ["Privacy Notice", "గోప్యతా నోటీసు", "निजता सूचना"],
-  updated: UPDATED,
-  intro: [
-    "This notice explains, in plain words, what information MedBridge keeps, why, who can see it and the choices you have.",
-    "MedBridge ఏ సమాచారం ఉంచుతుంది, ఎందుకు, దాన్ని ఎవరు చూడగలరు, మీకు ఉన్న ఎంపికలు ఏమిటి అనేవి ఈ నోటీసు సులభమైన మాటల్లో వివరిస్తుంది.",
-    "यह सूचना आसान शब्दों में बताती है कि MedBridge कौन सी जानकारी रखता है, क्यों रखता है, उसे कौन देख सकता है और आपके पास क्या विकल्प हैं।",
+  title: ["Privacy Policy", "గోప్యతా విధానం", "गोपनीयता नीति"],
+  summary: [
+    "This policy explains, in plain words, what personal and health information MedBridge keeps, why, who can see it, how long we keep it and the choices you have.",
+    "MedBridge ఏ వ్యక్తిగత, ఆరోగ్య సమాచారం ఉంచుతుంది, ఎందుకు, ఎవరు చూడగలరు, ఎంతకాలం ఉంచుతాం అనేది ఈ విధానం వివరిస్తుంది. మేము మీ సమాచారాన్ని అమ్మము, ప్రకటనలు చూపించము. మీరు అనుమతించిన కుటుంబ సభ్యులు, డాక్టర్లు మాత్రమే మీ రికార్డులు చూస్తారు. మీరు మీ రికార్డులను డౌన్‌లోడ్ చేయవచ్చు, సరిచేయవచ్చు, తొలగించవచ్చు, అనుమతిని వెనక్కి తీసుకోవచ్చు.",
+    "MedBridge कौन सी निजी और स्वास्थ्य जानकारी रखता है, क्यों, कौन देख सकता है और कितने समय तक रखते हैं, यह नीति यही बताती है। हम आपकी जानकारी नहीं बेचते और विज्ञापन नहीं दिखाते। आपके रिकॉर्ड सिर्फ़ आपकी अनुमति वाले परिवारजन और डॉक्टर देखते हैं। आप अपने रिकॉर्ड डाउनलोड कर सकते हैं, सुधार सकते हैं, हटा सकते हैं और अनुमति वापस ले सकते हैं।",
   ],
-  preview: PREVIEW,
   sections: [
     {
-      id: "keep",
-      h: ["What we keep", "మేము ఏమి ఉంచుతాం", "हम क्या रखते हैं"],
+      id: "fiduciary",
+      h: "Who is responsible for your data",
       p: [
-        [
-          "Your account details (name, email and language), the profiles you make, and the health records you or your doctor add: reports, medicines, visits, notes and prescriptions.",
-          "మీ ఖాతా వివరాలు (పేరు, ఈమెయిల్, భాష), మీరు తయారుచేసే ప్రొఫైల్స్, మీరు లేదా మీ డాక్టర్ జోడించే ఆరోగ్య రికార్డులు: రిపోర్టులు, మందులు, సందర్శనలు, నోట్స్, ప్రిస్క్రిప్షన్లు.",
-          "आपके खाते की जानकारी (नाम, ईमेल और भाषा), आपकी बनाई प्रोफ़ाइल, और आपके या आपके डॉक्टर के जोड़े गए स्वास्थ्य रिकॉर्ड: रिपोर्ट, दवाएँ, मुलाक़ातें, नोट्स और पर्चे।",
-        ],
+        `${OPERATOR} decides why and how your personal data is processed in MedBridge (the Data Fiduciary under the Digital Personal Data Protection Act, 2023). [COUNSEL TO CONFIRM: when a clinic adds its own patients' records, whether the clinic or MedBridge is the Data Fiduciary for those records, and how this policy should say it.]`,
+        `Questions about your data go to our Grievance Officer: ${GRIEVANCE_OFFICER}, ${GRIEVANCE_EMAIL}.`,
+      ],
+    },
+    {
+      id: "keep",
+      h: "What we keep",
+      p: [
+        "Account details: your name, email, language, the way you sign in, and for doctors their medical registration.",
+        "Health records you or your doctor add: reports and their values, medicines, visits, visit notes and prescriptions, and the profiles of the family members you look after.",
+        "Activity: when you sign in, and every time someone opens a patient's records, so that you can see it on your Privacy page.",
+        "Photos and PDFs of reports and prescriptions are read on your own device; the file is not uploaded. Only the values you check and save are kept.",
       ],
     },
     {
       id: "why",
-      h: ["Why we keep it", "ఎందుకు ఉంచుతాం", "क्यों रखते हैं"],
+      h: "Why we keep it",
       p: [
-        [
-          "Only to run MedBridge for you: to show your records on any device you sign in on, to book and run visits, to show the reminders you turned on, and to keep MedBridge safe.",
-          "మీ కోసం MedBridge నడపడానికి మాత్రమే: మీరు సైన్ ఇన్ చేసే ఏ పరికరంలోనైనా మీ రికార్డులు చూపించడానికి, సందర్శనలు బుక్ చేసి నడపడానికి, మీరు ఆన్ చేసిన రిమైండర్లు చూపించడానికి, MedBridge ను సురక్షితంగా ఉంచడానికి.",
-          "सिर्फ़ आपके लिए MedBridge चलाने के लिए: जिस भी डिवाइस पर आप साइन इन करें वहाँ आपके रिकॉर्ड दिखाने, मुलाक़ात बुक करने और चलाने, आपके चालू किए रिमाइंडर दिखाने, और MedBridge को सुरक्षित रखने के लिए।",
-        ],
-      ],
-    },
-    {
-      id: "files",
-      h: ["Photos and files", "ఫోటోలు, ఫైళ్ళు", "फ़ोटो और फ़ाइलें"],
-      p: [
-        [
-          "Photos and PDFs of reports and prescriptions are read on your own device. The file is not uploaded. Only the values you check and save are kept.",
-          "రిపోర్టులు, ప్రిస్క్రిప్షన్ల ఫోటోలు, PDF లు మీ స్వంత పరికరంలోనే చదువుతాం. ఫైల్ అప్‌లోడ్ కాదు. మీరు సరిచూసి సేవ్ చేసిన విలువలు మాత్రమే ఉంచుతాం.",
-          "रिपोर्ट और पर्चों की फ़ोटो और PDF आपके अपने डिवाइस पर ही पढ़ी जाती हैं। फ़ाइल अपलोड नहीं होती। सिर्फ़ वही मान रखे जाते हैं जो आप जाँचकर सेव करते हैं।",
-        ],
+        "Only to run MedBridge for you: to show your records on the devices you sign in on, to book and run visits, to send the reminders and emails you asked for, and to keep MedBridge safe and stop misuse.",
+        "We process your health data on the basis of your consent, which you give when you create your account and when you share records. You can withdraw a consent at any time from Privacy in your profile; this does not undo what was done before. [COUNSEL TO CONFIRM: the consent notice and the legitimate uses relied on under the Digital Personal Data Protection Act, 2023 and its Rules.]",
       ],
     },
     {
       id: "who",
-      h: ["Who can see your records", "మీ రికార్డులను ఎవరు చూడగలరు", "आपके रिकॉर्ड कौन देख सकता है"],
+      h: "Who can see your records",
       p: [
-        [
-          "You, and the people whose profiles you look after. Family members see only what you chose to share. A doctor sees your records only for a visit you booked or a permission you gave, and only for a limited time.",
-          "మీరు, మీరు చూసుకునే ప్రొఫైల్స్ ఉన్నవారు. కుటుంబ సభ్యులు మీరు పంచుకోవాలని ఎంచుకున్నది మాత్రమే చూస్తారు. మీరు బుక్ చేసిన సందర్శన కోసం లేదా మీరు ఇచ్చిన అనుమతి కోసం మాత్రమే, కొంత కాలం మాత్రమే డాక్టర్ మీ రికార్డులు చూస్తారు.",
-          "आप, और वे लोग जिनकी प्रोफ़ाइल आप संभालते हैं। परिवार वाले सिर्फ़ वही देखते हैं जो आपने साझा करना चुना। डॉक्टर आपके रिकॉर्ड सिर्फ़ आपकी बुक की गई मुलाक़ात या आपकी दी गई अनुमति के लिए, और थोड़े समय के लिए ही देखते हैं।",
-        ],
-        [
-          "Each time someone opens your records, it is listed on your Privacy page.",
-          "ఎవరైనా మీ రికార్డులు తెరిచిన ప్రతిసారీ, అది మీ ప్రైవసీ పేజీలో కనిపిస్తుంది.",
-          "जब भी कोई आपके रिकॉर्ड खोलता है, वह आपके प्राइवेसी पेज पर दिखता है।",
-        ],
+        "You, and the people whose profiles you look after. Family members see only what you chose to share. A doctor sees your records only for a visit you booked or a permission you gave, and only for a limited time.",
+        "Our own team cannot open your health records in ordinary work. Each time someone opens your records, it is listed on your Privacy page.",
       ],
     },
     {
       id: "ai",
-      h: ["AI and medicine look-ups", "AI, మందుల వెతుకులాట", "AI और दवा की खोज"],
+      h: "AI features",
       p: [
-        [
-          "Your name and your health records are not sent to any AI service. When you look up a medicine, only the medicine name is sent to public medicine websites, never who takes it.",
-          "మీ పేరు, మీ ఆరోగ్య రికార్డులు ఏ AI సేవకూ పంపము. మీరు ఒక మందు గురించి వెతికితే, మందు పేరు మాత్రమే ప్రజల కోసం ఉన్న మందుల వెబ్‌సైట్లకు వెళ్తుంది, అది ఎవరు వాడుతున్నారో ఎప్పుడూ కాదు.",
-          "आपका नाम और आपके स्वास्थ्य रिकॉर्ड किसी AI सेवा को नहीं भेजे जाते। जब आप कोई दवा खोजते हैं, तो सिर्फ़ दवा का नाम सार्वजनिक दवा वेबसाइटों को जाता है, यह कभी नहीं कि उसे कौन लेता है।",
-        ],
-        [
-          "The AI Medical Scribe is used only after the patient agrees, and the doctor checks and signs every note.",
-          "రోగి ఒప్పుకున్న తర్వాతే AI మెడికల్ స్క్రైబ్ ఉపయోగిస్తారు, ప్రతి నోట్‌ను డాక్టర్ తనిఖీ చేసి సంతకం చేస్తారు.",
-          "AI मेडिकल स्क्राइब सिर्फ़ मरीज़ की सहमति के बाद इस्तेमाल होता है, और हर नोट डॉक्टर जाँचकर हस्ताक्षर करते हैं।",
-        ],
-      ],
-    },
-    {
-      id: "protect",
-      h: ["How it is protected", "ఎలా కాపాడుతాం", "इसे कैसे सुरक्षित रखते हैं"],
-      p: [
-        [
-          "Names, notes and doctors' notes are stored locked with a secret key. Doctors and admins sign in with an extra code. Every opening of a record is written in an activity log that nobody can change.",
-          "పేర్లు, నోట్స్, డాక్టర్ల నోట్స్ రహస్య కీతో లాక్ చేసి నిల్వ చేస్తాం. డాక్టర్లు, అడ్మిన్‌లు అదనపు కోడ్‌తో సైన్ ఇన్ చేస్తారు. రికార్డు తెరిచిన ప్రతిసారీ, ఎవరూ మార్చలేని కార్యకలాపాల లాగ్‌లో రాస్తాం.",
-          "नाम, नोट्स और डॉक्टरों के नोट्स एक गुप्त चाबी से ताला लगाकर रखे जाते हैं। डॉक्टर और एडमिन एक अतिरिक्त कोड से साइन इन करते हैं। रिकॉर्ड हर बार खुलने पर ऐसे गतिविधि लॉग में लिखा जाता है जिसे कोई बदल नहीं सकता।",
-        ],
+        "Your name and your health records are not sent to any AI service. Ask MedBridge answers general health questions from a medical reference library, sometimes written with help from an AI model. When you look up a medicine, only the medicine name is sent to public medicine websites, never who takes it.",
+        "The AI Medical Scribe is used only after the patient agrees, and the doctor checks and signs every note. [COUNSEL TO CONFIRM: before any AI service outside MedBridge receives health data, the consent wording and the contract with that service.]",
       ],
     },
     {
       id: "share",
-      h: ["Sharing outside MedBridge", "MedBridge బయట పంచుకోవడం", "MedBridge के बाहर साझा करना"],
+      h: "Sharing and service providers",
       p: [
-        [
-          "We do not sell your information and we do not show advertising. We use hosting and email service providers to run MedBridge; they may handle your information only to provide that service.",
-          "మీ సమాచారాన్ని మేము అమ్మము, ప్రకటనలు చూపించము. MedBridge నడపడానికి హోస్టింగ్, ఈమెయిల్ సేవా సంస్థలను ఉపయోగిస్తాం; ఆ సేవ అందించడానికి మాత్రమే అవి మీ సమాచారాన్ని వాడవచ్చు.",
-          "हम आपकी जानकारी नहीं बेचते और विज्ञापन नहीं दिखाते। MedBridge चलाने के लिए हम होस्टिंग और ईमेल सेवा देने वालों का इस्तेमाल करते हैं; वे आपकी जानकारी सिर्फ़ वही सेवा देने के लिए इस्तेमाल कर सकते हैं।",
-        ],
+        "We do not sell your information and we do not show advertising.",
+        "We use service providers to run MedBridge: hosting and database, email delivery, Google sign-in for people who choose it, and a bot check on sign-up. They may handle your information only to provide that service to us. [OWNER TO FILL: the list of service providers and the countries where data is stored.] [COUNSEL TO CONFIRM: transfer of personal data outside India and the wording required.]",
+        "We share information with a public authority only when the law requires it.",
+      ],
+    },
+    {
+      id: "protect",
+      h: "How it is protected",
+      p: [
+        "Names, notes and doctors' notes are stored locked with a secret key. Doctors, clinic staff and admins sign in with an extra code. Important actions are written in an activity log that nobody can change.",
+        "If a personal data breach happens, we will inform the people affected and the authorities as the law requires. [COUNSEL TO CONFIRM: breach notice timelines under the Digital Personal Data Protection Rules and the CERT-In directions.]",
+      ],
+    },
+    {
+      id: "retention",
+      h: "How long we keep it",
+      p: [
+        "We keep your records while your account is open. When you delete your account, your data is removed as explained in the Account and Data Deletion Policy, except records that the law or a clinic must keep.",
+        "[COUNSEL TO CONFIRM: retention periods for clinical records, prescriptions, activity logs and backups, and the period after which an inactive account is erased.]",
+      ],
+    },
+    {
+      id: "rights",
+      h: "Your rights and choices",
+      p: [
+        "From Privacy in your profile you can download all your records, see who opened them, correct them, withdraw a consent, and delete parts of your records, one person, or your whole account.",
+        "You can also ask us for a summary of the data we hold about you, name someone to act for you if you die or cannot act, and make a complaint through the Grievance Redressal page. If you are not satisfied with our answer, you may complain to the Data Protection Board of India. [COUNSEL TO CONFIRM: how each right under the Digital Personal Data Protection Act, 2023 and its Rules is offered, and the response times.]",
       ],
     },
     {
       id: "device",
-      h: ["On your device", "మీ పరికరంలో", "आपके डिवाइस पर"],
+      h: "On your device",
       p: [
-        [
-          "MedBridge remembers your language and a few settings on this device. Your sign-in is kept in a secure cookie, and signing out ends it.",
-          "MedBridge ఈ పరికరంలో మీ భాషను, కొన్ని సెట్టింగ్‌లను గుర్తుంచుకుంటుంది. మీ సైన్ ఇన్ సురక్షితమైన కుకీలో ఉంటుంది, సైన్ అవుట్ చేస్తే అది ముగుస్తుంది.",
-          "MedBridge इस डिवाइस पर आपकी भाषा और कुछ सेटिंग याद रखता है। आपका साइन इन एक सुरक्षित कुकी में रहता है, और साइन आउट करने पर वह खत्म हो जाता है।",
-        ],
+        "MedBridge remembers your language and a few settings on this device. Your sign-in is kept in a secure cookie, and signing out ends it. We do not use advertising or tracking cookies.",
       ],
     },
     {
-      id: "choices",
-      h: ["Your choices", "మీ ఎంపికలు", "आपके विकल्प"],
+      id: "children",
+      h: "Children and family profiles",
       p: [
-        [
-          "From Privacy in your profile you can download all your records, see who opened them, withdraw a consent, and delete parts of your records, one person, or your whole account.",
-          "మీ ప్రొఫైల్‌లోని ప్రైవసీ నుంచి మీ రికార్డులన్నీ డౌన్‌లోడ్ చేయవచ్చు, వాటిని ఎవరు తెరిచారో చూడవచ్చు, ఒక అనుమతిని వెనక్కి తీసుకోవచ్చు, మీ రికార్డుల్లో కొంత భాగం, ఒక వ్యక్తి, లేదా మీ మొత్తం ఖాతా తొలగించవచ్చు.",
-          "अपनी प्रोफ़ाइल में प्राइवेसी से आप अपने सारे रिकॉर्ड डाउनलोड कर सकते हैं, देख सकते हैं कि उन्हें किसने खोला, कोई सहमति वापस ले सकते हैं, और अपने रिकॉर्ड का कुछ हिस्सा, एक व्यक्ति, या पूरा खाता मिटा सकते हैं।",
-        ],
-        [
-          "Deleting is immediate, except records a clinic must keep. MedBridge explains each of those, and why, before you delete.",
-          "తొలగించడం వెంటనే జరుగుతుంది, క్లినిక్ తప్పక ఉంచుకోవలసిన రికార్డులు తప్ప. తొలగించే ముందు MedBridge వాటిలో ప్రతి దాన్నీ, ఎందుకో వివరిస్తుంది.",
-          "मिटाना तुरंत होता है, सिवाय उन रिकॉर्ड के जो क्लिनिक को रखने ही होते हैं। मिटाने से पहले MedBridge उनमें से हर एक के बारे में और उसकी वजह बताता है।",
-        ],
-      ],
-    },
-    {
-      id: "family",
-      h: ["Children and family profiles", "పిల్లలు, కుటుంబ ప్రొఫైల్స్", "बच्चे और परिवार की प्रोफ़ाइल"],
-      p: [
-        [
-          "A parent or another family member can look after a profile for a child, or for an adult without a phone. Each person's records are kept apart.",
-          "తల్లిదండ్రులు లేదా మరో కుటుంబ సభ్యులు పిల్లల కోసం, లేదా ఫోన్ లేని పెద్దవారి కోసం ఒక ప్రొఫైల్ చూసుకోవచ్చు. ప్రతి ఒక్కరి రికార్డులు వేరుగా ఉంటాయి.",
-          "माता-पिता या परिवार का कोई और सदस्य किसी बच्चे के लिए, या बिना फ़ोन वाले किसी बड़े के लिए प्रोफ़ाइल संभाल सकता है। हर व्यक्ति के रिकॉर्ड अलग रहते हैं।",
-        ],
+        "A parent or lawful guardian can look after a profile for a child, and a family member for an adult without a phone who agrees to it. Each person's records are kept apart.",
       ],
     },
     {
       id: "changes",
-      h: ["Changes and questions", "మార్పులు, ప్రశ్నలు", "बदलाव और सवाल"],
+      h: "Changes to this policy",
+      p: ["When this policy changes, the new date is shown at the top, and we tell you in MedBridge before an important change applies."],
+    },
+  ],
+};
+
+export const REFUND: LegalText = {
+  title: ["Cancellation and Refund Policy", "రద్దు మరియు రీఫండ్ విధానం", "रद्दीकरण और रिफ़ंड नीति"],
+  summary: [
+    "This policy explains how to cancel visits and, once payments start, subscriptions, and when money is refunded.",
+    "సందర్శనలను ఎలా రద్దు చేయాలో, చెల్లింపులు మొదలైన తర్వాత సభ్యత్వాలను ఎలా రద్దు చేయాలో, డబ్బు ఎప్పుడు తిరిగి ఇస్తామో ఈ విధానం వివరిస్తుంది. ప్రస్తుతం MedBridgeలో చెల్లింపులు లేవు, కాబట్టి ఎవరి నుంచీ డబ్బు తీసుకోవడం లేదు. మీరు మీ సందర్శనలను MedBridgeలో ఉచితంగా రద్దు చేయవచ్చు లేదా మార్చవచ్చు.",
+    "यह नीति बताती है कि मुलाक़ात और, भुगतान शुरू होने के बाद, सदस्यता कैसे रद्द करें और पैसा कब वापस मिलता है। अभी MedBridge में भुगतान नहीं होते, इसलिए किसी से पैसा नहीं लिया जाता। आप अपनी मुलाक़ात MedBridge में बिना शुल्क रद्द कर सकते हैं या बदल सकते हैं।",
+  ],
+  sections: [
+    {
+      id: "now",
+      h: "Today: no payments",
       p: [
-        [
-          "When this notice changes, the new date is shown at the top. If you have a question about your information, ask your clinic or the person who invited you to MedBridge.",
-          "ఈ నోటీసు మారినప్పుడు, కొత్త తేదీ పైన కనిపిస్తుంది. మీ సమాచారం గురించి ప్రశ్న ఉంటే, మీ క్లినిక్‌ను లేదా మిమ్మల్ని MedBridge కు ఆహ్వానించిన వ్యక్తిని అడగండి.",
-          "यह सूचना बदलने पर नई तारीख़ ऊपर दिखती है। अपनी जानकारी के बारे में कोई सवाल हो, तो अपने क्लिनिक से या जिसने आपको MedBridge पर बुलाया उनसे पूछें।",
-        ],
+        "Payments are not active in MedBridge yet. Nobody is charged through MedBridge, so there is nothing to refund today.",
+      ],
+    },
+    {
+      id: "visits",
+      h: "Cancelling or changing a visit",
+      p: [
+        "You can cancel or change a booked visit from Visits in MedBridge. Please cancel as early as you can so that someone else can take the time.",
+        "A clinic or doctor may also cancel or move a visit; MedBridge tells you, and you can book another time.",
+        "Any fee for a visit paid directly to a clinic is refunded by that clinic under its own policy.",
+      ],
+    },
+    {
+      id: "paid",
+      h: "When payments start",
+      p: [
+        "Before any paid consultation or subscription starts, this policy will say: how to cancel a subscription and when the cancellation takes effect; whether a consultation fee is refunded when you cancel, when the doctor cancels, or when a consultation cannot take place for a technical reason; how long a refund takes and how it is paid back.",
+        "[OWNER TO FILL: cancellation windows, refund amounts and refund timelines.] [COUNSEL TO CONFIRM: the Consumer Protection Act, 2019 and the Consumer Protection (E-Commerce) Rules, 2020, and the payment provider's rules.]",
+      ],
+    },
+    {
+      id: "contact",
+      h: "Questions",
+      p: [`For a question about a cancellation or a refund, write to ${SUPPORT_EMAIL}. If you are not satisfied with our answer, use the Grievance Redressal page.`],
+    },
+  ],
+};
+
+export const CONTACT: LegalText = {
+  title: ["Contact Us", "మమ్మల్ని సంప్రదించండి", "संपर्क करें"],
+  summary: [
+    "How to reach MedBridge for help with your account, your records or a question about these policies.",
+    "మీ ఖాతా, మీ రికార్డులు లేదా ఈ విధానాల గురించి సహాయం కోసం MedBridgeను ఎలా సంప్రదించాలో ఇక్కడ ఉంది. అత్యవసర పరిస్థితిలో MedBridgeకు రాయకండి, మీ స్థానిక అత్యవసర నంబర్‌కు కాల్ చేయండి.",
+    "अपने खाते, अपने रिकॉर्ड या इन नीतियों के बारे में मदद के लिए MedBridge से कैसे संपर्क करें, यह यहाँ है। आपात स्थिति में MedBridge को न लिखें, अपने स्थानीय आपातकालीन नंबर पर कॉल करें।",
+  ],
+  sections: [
+    {
+      id: "help",
+      h: "Help with MedBridge",
+      p: [
+        `Email: ${SUPPORT_EMAIL}`,
+        "[OWNER TO FILL: support phone number, if any, and the days and hours when support answers, in India time.]",
+        "Please do not send health details by email unless we ask for them. We will never ask for your sign-in code.",
+      ],
+    },
+    {
+      id: "post",
+      h: "Postal address",
+      p: [`${OPERATOR}`, POSTAL],
+    },
+    {
+      id: "complaints",
+      h: "Complaints",
+      p: ["For a complaint, including about your personal data, please use the Grievance Redressal page so that it is tracked and answered within the stated times."],
+    },
+    {
+      id: "emergency",
+      h: "Emergencies",
+      p: ["MedBridge is not an emergency service. In an emergency call your local emergency number."],
+    },
+  ],
+};
+
+export const GRIEVANCE: LegalText = {
+  title: ["Grievance Redressal", "ఫిర్యాదుల పరిష్కారం", "शिकायत निवारण"],
+  summary: [
+    "How to make a complaint about MedBridge, including about content or your personal data, and how quickly we answer.",
+    "MedBridge గురించి, కంటెంట్ లేదా మీ వ్యక్తిగత డేటా గురించి ఫిర్యాదు ఎలా చేయాలో, మేము ఎంత త్వరగా స్పందిస్తామో ఇక్కడ ఉంది. మా ఫిర్యాదుల అధికారికి ఈమెయిల్ లేదా పోస్ట్ ద్వారా రాయవచ్చు. మా సమాధానంతో మీకు సంతృప్తి లేకపోతే, భారత డేటా రక్షణ బోర్డుకు ఫిర్యాదు చేయవచ్చు.",
+    "MedBridge के बारे में, किसी सामग्री या अपने निजी डेटा के बारे में शिकायत कैसे करें और हम कितनी जल्दी जवाब देते हैं, यह यहाँ है। आप हमारे शिकायत अधिकारी को ईमेल या डाक से लिख सकते हैं। हमारे जवाब से संतुष्ट न हों, तो भारत के डेटा संरक्षण बोर्ड में शिकायत कर सकते हैं।",
+  ],
+  sections: [
+    {
+      id: "officer",
+      h: "Grievance Officer",
+      p: [
+        `Name: ${GRIEVANCE_OFFICER}`,
+        `Email: ${GRIEVANCE_EMAIL}`,
+        `Address: ${POSTAL}`,
+        "[OWNER TO FILL: designation of the Grievance Officer and a phone number, if any.]",
+      ],
+    },
+    {
+      id: "how",
+      h: "How to complain",
+      p: [
+        "Write to the Grievance Officer with your name, the email you use in MedBridge, what happened and what you would like us to do. Please do not include health details we do not need.",
+        "We send you an acknowledgement with a reference so that you can follow your complaint.",
+      ],
+    },
+    {
+      id: "times",
+      h: "How quickly we answer",
+      p: [
+        "[OWNER TO FILL: response times. COUNSEL TO CONFIRM: the times required by the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021 (acknowledgement and resolution of complaints, and faster removal of certain content) and by the Digital Personal Data Protection Rules for complaints about personal data.]",
+      ],
+    },
+    {
+      id: "board",
+      h: "If you are not satisfied",
+      p: [
+        "If you are not satisfied with our answer to a complaint about your personal data, you may complain to the Data Protection Board of India after using this process. [COUNSEL TO CONFIRM: other forums, such as consumer commissions, and the wording.]",
       ],
     },
   ],
 };
 
-export const LEGAL: Readonly<Record<LegalDoc, LegalText>> = { terms: TERMS, privacy: PRIVACY };
+export const DELETION: LegalText = {
+  title: ["Account and Data Deletion Policy", "ఖాతా మరియు డేటా తొలగింపు విధానం", "खाता और डेटा हटाने की नीति"],
+  summary: [
+    "How to download your data, delete parts of it or close your account, and what MedBridge may have to keep.",
+    "మీ డేటాను ఎలా డౌన్‌లోడ్ చేయాలో, అందులో కొంత భాగాన్ని లేదా మొత్తం ఖాతాను ఎలా తొలగించాలో, MedBridge ఏమి ఉంచాల్సి రావచ్చో ఇక్కడ ఉంది. మీ ప్రొఫైల్‌లోని గోప్యత నుంచే ఇవన్నీ చేయవచ్చు. చట్టం లేదా క్లినిక్ ఉంచాల్సిన రికార్డులు ఉంటే, తొలగించే ముందే MedBridge ప్రతిదాన్ని వివరిస్తుంది.",
+    "अपना डेटा कैसे डाउनलोड करें, उसका कुछ हिस्सा या पूरा खाता कैसे हटाएँ और MedBridge को क्या रखना पड़ सकता है, यह यहाँ है। यह सब आप अपनी प्रोफ़ाइल में निजता से कर सकते हैं। अगर कानून या क्लिनिक को कोई रिकॉर्ड रखना हो, तो हटाने से पहले MedBridge हर एक के बारे में बताता है।",
+  ],
+  sections: [
+    {
+      id: "export",
+      h: "Download your data first",
+      p: ["From Privacy in your profile you can download all your records at any time, before or instead of deleting them."],
+    },
+    {
+      id: "how",
+      h: "How to delete",
+      p: [
+        "From Privacy in your profile you can delete parts of your records, the profile of one person you look after, or your whole account. MedBridge asks you to confirm before it deletes anything.",
+        `If you cannot sign in, write to ${SUPPORT_EMAIL} from the email of your account and we will help you, after checking that the request is yours.`,
+      ],
+    },
+    {
+      id: "when",
+      h: "What happens when you delete",
+      p: [
+        "Deleting is immediate in MedBridge: the deleted records no longer appear and nobody can open them.",
+        "Records that a clinic or the law requires to be kept, such as a prescription a doctor signed, are not deleted at once. MedBridge explains each of those, and why, before you delete.",
+        "Copies in our backups are removed when those backups expire. [COUNSEL TO CONFIRM: backup expiry period, retention periods for clinical records and activity logs, and the wording.]",
+      ],
+    },
+    {
+      id: "inactive",
+      h: "Inactive accounts",
+      p: ["[OWNER TO FILL AND COUNSEL TO CONFIRM: whether and when an account that has not been used is erased, and the notice we send before that under the Digital Personal Data Protection Rules.]"],
+    },
+    {
+      id: "help",
+      h: "Questions",
+      p: ["For a question about deletion, use the Contact Us page, or the Grievance Redressal page for a complaint."],
+    },
+  ],
+};
 
-/** The small words around the two texts (links, back, the other text). */
+export const LEGAL: Readonly<Record<LegalDoc, LegalText>> = { terms: TERMS, privacy: PRIVACY, refund: REFUND, contact: CONTACT, grievance: GRIEVANCE, deletion: DELETION };
+
+/** The small words around the policies (links, back, the other policies). */
 export const LEGAL_UI = Object.freeze({
   terms: TERMS.title,
   privacy: PRIVACY.title,
-  legalHeading: ["Terms and privacy", "నిబంధనలు, గోప్యత", "शर्तें और निजता"],
+  refund: REFUND.title,
+  contact: CONTACT.title,
+  grievance: GRIEVANCE.title,
+  deletion: DELETION.title,
+  legalHeading: ["Policies", "విధానాలు", "नीतियाँ"],
   backHome: ["Back to home", "హోమ్‌కు తిరిగి", "होम पर वापस"],
   contents: ["On this page", "ఈ పేజీలో", "इस पेज पर"],
   alsoRead: ["Also read", "ఇది కూడా చదవండి", "यह भी पढ़ें"],
+  fullText: ["Full policy (English)", "పూర్తి విధానం (ఇంగ్లీష్)", "पूरी नीति (अंग्रेज़ी)"],
   termsSub: ["How you may use MedBridge", "MedBridge ను ఎలా ఉపయోగించవచ్చు", "MedBridge का उपयोग कैसे करें"],
   privacySub: ["What we keep, who sees it, your choices", "మేము ఏమి ఉంచుతాం, ఎవరు చూస్తారు, మీ ఎంపికలు", "हम क्या रखते हैं, कौन देखता है, आपके विकल्प"],
 } satisfies Record<string, T3>);
@@ -324,13 +458,20 @@ export type LegalUiKey = keyof typeof LEGAL_UI;
 export const lt = (lang: Lang, k: LegalUiKey): string => pick(LEGAL_UI[k], lang);
 export const lp = (lang: Lang, t: T3): string => pick(t, lang);
 
-/** The hash on the public page (welcome.html) that opens each text. */
-export const LEGAL_HASH: Readonly<Record<LegalDoc, string>> = { terms: "#terms", privacy: "#privacy" };
-/** The text a page address opens, or null (any other hash is a section of the landing page). */
+/** The hash on the public page (welcome.html, and the site root in production) that opens each policy. */
+export const LEGAL_HASH: Readonly<Record<LegalDoc, string>> = {
+  terms: "#terms",
+  privacy: "#privacy",
+  refund: "#refund-policy",
+  contact: "#contact",
+  grievance: "#grievance",
+  deletion: "#data-deletion",
+};
+/** The policy a page address opens, or null (any other hash is a section of the home page). */
 export function legalFromHash(hash: string): LegalDoc | null {
-  return hash === LEGAL_HASH.terms ? "terms" : hash === LEGAL_HASH.privacy ? "privacy" : null;
+  return LEGAL_DOCS.find((d) => LEGAL_HASH[d] === hash) ?? null;
 }
-/** The address of a text, from any page of this site (the sign-in page, a workspace page, the landing page). */
+/** The address of a policy, from any page of this site (the sign-in page, a workspace page, the home page). */
 export function legalHref(doc: LegalDoc, base: string = import.meta.env?.BASE_URL ?? "/"): string {
   return `${base.endsWith("/") ? base : `${base}/`}welcome.html${LEGAL_HASH[doc]}`;
 }

@@ -18,7 +18,7 @@ import { isStepUpRoute } from "./auth/stepUpRoutes";
 import { ApplyForm } from "./landing/ApplyForm";
 import { APPLY_HASH, APPLY_TEXT, applyBody, applyErrorKey, applyFromHash, applyProblems } from "./landing/applyText";
 import Landing from "./landing/Landing";
-import { landingLinks, landingNav } from "./landing/landingText";
+import { landingNav } from "./landing/landingText";
 import { Applications, approvalWords, type ApplicationsApi } from "./admin/Applications";
 import { destinationsFor } from "./signinRoutes";
 
@@ -144,23 +144,21 @@ describe("landing page (items 1 and 2)", () => {
     expect(el!.textContent).not.toMatch(DASH);
   });
   it("nav fix: the header menu and the phone Menu go somewhere a person can see, with no Pricing item", async () => {
-    // live site 2026-12-22: For Patients, For Doctors, For Clinics, Pricing and About all scrolled to the same
-    // bottom position on a desktop window, so the menu looked broken
-    // P2: For Patients opens the patient sign-up (?start=patient; it has Sign in for an existing account)
-    for (const [root, signIn] of [[true, "/signin.html"], [false, "./signin.html"]] as const) {
-      const l = landingLinks(false, root);
-      expect(landingNav(l.signIn, l.patient)).toEqual([["navHome", "#top"], ["navPatients", `${signIn}?start=patient`], ["navDoctors", APPLY_HASH.doctor], ["navClinics", APPLY_HASH.clinic], ["navAbout", "#about"]]);
-    }
+    // live site 2026-12-22: the menu items all scrolled to one place; WS2 (owner UAT 2026-12-31): the doctor and clinic
+    // items opened the Work with Us / Partner with Us pages straight from the menu and read as broken. Every item now
+    // goes to a section of the page that exists on every build, and each section has its own working button.
+    expect(landingNav()).toEqual([["navHow", "#how"], ["navPatients", "#patients"], ["navDoctors", "#doctors"], ["navClinics", "#clinics"]]);
     await mount(createElement(Landing, { root: true }));
     for (const where of ["nav", "menu"]) {
       const items = [...el!.querySelectorAll<HTMLAnchorElement>(`[data-testid^="landing-${where}-nav"]`)].map((a) => [a.textContent, a.getAttribute("href")]);
-      expect(items, where).toEqual([["Home", "#top"], ["For Patients", "/signin.html?start=patient"], ["For Doctors", "#work-with-us"], ["For Clinics", "#partner-with-us"], ["About", "#about"]]);
+      expect(items, where).toEqual([["How it works", "#how"], ["For patients", "#patients"], ["For doctors", "#doctors"], ["For clinics", "#clinics"]]);
+      for (const [, h] of items) expect(el!.querySelector(h!), h!).not.toBeNull();
     }
     expect(el!.querySelector("header")!.textContent).not.toContain("Pricing");
     expect(q("landing-pricing")).toBeNull(); // M13 (owner 2026-12-23): the Pricing "Coming soon" card is gone
     expect(el!.textContent).not.toMatch(/Coming soon|Pricing/);
     expect(el!.querySelector("#top")).not.toBeNull();
-    expect(el!.querySelector("#about")).not.toBeNull();
+    expect(el!.querySelector("#how")).not.toBeNull(); // WS2: About is gone; How it works is the first menu item
   });
   it("nav fix: opening a form from a scrolled page starts the form at its top; Back to home returns to the top", async () => {
     const scrollTo = vi.fn();

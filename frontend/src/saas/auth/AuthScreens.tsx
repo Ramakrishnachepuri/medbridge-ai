@@ -8,7 +8,8 @@
 // "Create an account" shows only when registration is public, or with an invitation link in invite mode.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LegalLinks } from "../legal/LegalView";
-import { BrandMark, Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButton, Note, OrDivider, PasswordField, SuccessState, TextField } from "../ds/components";
+import { BrandMark as HomeBrandMark } from "../landing/HomeArt";
+import { Button, Checkbox, CodeField, DsIcon, GoogleButton, LinkButton, Note, OrDivider, PasswordField, SuccessState, TextField } from "../ds/components";
 import { type Lang } from "../shell/i18n";
 import { SIGNIN_LANGS } from "../signinText";
 import { ApiError } from "../types";
@@ -50,7 +51,8 @@ export function AuthLayout({ lang, onLang, heading, children, testId = "auth-scr
         ) : null}
         </div>
         <div className="grid justify-items-center">
-          <BrandMark size={60} />
+          {/* WS2: the same MedBridge mark as the home page (landing/HomeArt.tsx) */}
+          <HomeBrandMark size={56} />
           <div className="mt-2.5 text-center text-[28px] font-bold leading-tight text-[#800020]" data-testid="signin-brand">MedBridge</div>
         </div>
         <h1 id="auth-title" tabIndex={-1} className="mb-[18px] mt-4 text-center text-[22px] font-bold leading-tight text-[#1f1f22] outline-none">{heading}</h1>

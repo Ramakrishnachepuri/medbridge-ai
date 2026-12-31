@@ -14,6 +14,7 @@ import table from "../../../data/emergency.json";
 import { SafetyLine } from "./ds/components";
 import Landing from "./landing/Landing";
 import { LANDING_TEXT } from "./landing/landingText";
+import { publicSafetyLine } from "./safety/safetyText";
 import { emergencyEdu, emergencyNumbers, emergencyText, topicNote, usSourceNote } from "./patient/emergency";
 import { COUNTRY_KEY } from "./shell/prefs";
 
@@ -75,18 +76,21 @@ describe("landing page footer (nobody signed in)", () => {
     div.remove();
     return html.slice(html.indexOf("<footer"));
   };
-  // M14 (owner, 2026-12-23): the public landing page has no health disclaimer banner any more, on any device
-  // or language; the health screens keep theirs (SafetyFooter, the Ask answers). The legal links stay.
+  // M14 (owner, 2026-12-23) removed the landing disclaimer banner; WS2 (owner UAT 2026-12-31, N1.4) puts back exactly one
+  // concise safety line in the footer, the public one (safety/safetyText.ts): no "not medical advice", and no emergency
+  // number, whatever country the device chose (no country is known on a public page). The legal links stay.
   for (const l of LANGS) {
-    it(`has no disclaimer or emergency line, keeps the legal links, whatever country the device chose (${l})`, async () => {
+    it(`has exactly the one public safety line, no number and no old disclaimer, keeps the legal links, whatever country the device chose (${l})`, async () => {
       localStorage.setItem("mb.lang", l);
       for (const c of [null, "IN", "GB", "other"]) {
         if (c) localStorage.setItem(COUNTRY_KEY, c);
         else localStorage.removeItem(COUNTRY_KEY);
         const footer = await draw();
         expect(footer).not.toContain("landing-emergency");
-        expect(footer).not.toMatch(/not medical advice|emergency|వైద్య సలహా|अत्यावश्यक|आपात/i);
+        expect(footer).not.toMatch(/not medical advice|educational only|వైద్య సలహా కాదు|सलाह नहीं/i);
         expect(footer).not.toMatch(NUM);
+        expect((footer.match(/data-testid="landing-footer-safety"/g) ?? []).length).toBe(1);
+        expect(footer).toContain(publicSafetyLine(l));
         expect(footer).toContain('data-testid="landing-legal');
       }
       localStorage.removeItem(COUNTRY_KEY);
