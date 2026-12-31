@@ -393,7 +393,21 @@ def parse_meta(text: str) -> ReportMeta:
     return meta
 
 
-def parse_line(line: str, page: int = 1) -> LabValue | None:
+# UAT 2026-12-31 (saas-uat-triage, same rule as frontend/src/demo/parse.ts): reference labs print a performing-lab code
+# ("01", "02") in its own column between the test name and the result ("WBC 01 7.3 x10E3/uL 3.4-10.8"). The first number
+# was taken as the result, so every row read "01" with no unit and was flagged against the real range. A two-digit zero
+# padded number followed by the real result is that code and is skipped; a result in words after it ("Negative", "None
+# seen") has no number to read, so the row is left out. A previous result and its date printed before the unit are read
+# past. A second plain number right after the value with no unit leaves the row without a range (status asked).
+_LAB_CODE = re.compile(r"^0\d$")
+_AFTER_CODE_NUMBER = re.compile(r"^(?:[<>]=?\s?)?\d")
+_AFTER_CODE_WORD = re.compile(r"^(?:negative|positive|none|nil|absent|present|trace|not\s+detected|detected|normal|abnormal|clear|cloudy|yellow|amber|pale)\b", re.I)
+_RANGE_START = re.compile(rf"^{NUM}\s*(?:-|to)\s*{NUM}", re.I)
+_PREV_DATED = re.compile(rf"^(?:[<>]=?\s?)?{NUM}(?:\s+(?:H|L|High|Low))?\s+\d{{1,2}}[/.-]\d{{1,2}}[/.-]\d{{2,4}}\s+", re.I)
+_SECOND_NUMBER = re.compile(rf"^{NUM}(?!\s*(?:-|to)\s*\d)(?:\s|$)", re.I)
+
+
+def parse_line(line: str, page: int = 1, _code_skipped: bool = False) -> LabValue | None:
     line = re.sub(r"\s+", " ", line).strip()
     if len(line) < 4 or _SKIP.match(line) or _PLACEHOLDER.search(line) or medicine_line(line):
         return None
@@ -404,6 +418,19 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     if not m:
         return None
     name = m.group("name").strip(" .:-")
+    rest0 = (m.group("rest") or "").strip()
+    code_like = not _code_skipped and _LAB_CODE.match(m.group("value")) and not m.group("cmp") and not m.group("pflag") and re.search(r"[A-Za-z]", name)
+    if code_like and _AFTER_CODE_WORD.match(f"{m.group('unit') or ''} {rest0}".strip()):
+        return None
+    if code_like and not m.group("unit") and not m.group("pflag2"):
+        if _RANGE_START.match(rest0):
+            if _TWO_SIDED.search(_RANGE_START.sub("", rest0, count=1)):
+                return None  # "RBC 01 0-2 /hpf 0-2": a code and a result that is a range
+        elif _AFTER_CODE_NUMBER.match(rest0):
+            return parse_line(f"{name} {rest0}", page, True)
+    if not m.group("unit") and _PREV_DATED.match(rest0):
+        fw = m.group("pflag") or m.group("pflag2")
+        return parse_line(f"{name} {m.group('cmp') or ''}{m.group('value')}{' ' + fw if fw else ''} {_PREV_DATED.sub('', rest0, count=1)}", page, True)
     if _UNIT_IN_NAME.search(name) or re.search(r"\[[^\]]*\d[^\]]*\]", name):
         return None
     if any(_DAMAGED_TOKEN.search(t) for t in name.split()):
@@ -427,7 +454,8 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
         if fa:
             after, rest = fa.group(1), fa.group(2)
     signed = signed_quantity(name)
-    ref = parse_range(rest, signed=signed, value=float(m.group("value")))
+    ambiguous = not unit_raw and after is None and bool(_SECOND_NUMBER.match(rest))
+    ref = None if ambiguous else parse_range(rest, signed=signed, value=float(m.group("value")))
     # A line is only a result if the test is known, or if it carries a reference range
     # right after the unit (so lines like "Age: 34 years" or dates are not mistaken for results).
     # A dash glued to the value (phone 040-0000-1001, date 12-03-2026) is not the sign of a range bound.
@@ -438,8 +466,8 @@ def parse_line(line: str, page: int = 1) -> LabValue | None:
     if test is None and name_letters(name) < 2:
         return None
     unit = clean_unit(unit_raw)
-    if unit.lower() in ("to", "-"):
-        unit = ""
+    if unit.lower() in ("to", "-", "abnormal", "normal", "high", "low"):
+        unit = ""  # a range start, or a printed status word, is not a unit
     value_text = (m.group("cmp") or "") + m.group("value")
     pflag = m.group("pflag") or m.group("pflag2") or _flag_letter(after)
     try:
