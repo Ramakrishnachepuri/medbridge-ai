@@ -456,6 +456,12 @@ def _previous_from(line: str, lv, header_has_previous: bool) -> tuple[float, str
         last = next((t for t in reversed(toks) if t and _NUMLIKE.match(t) and re.search(r"\d", t)), None)
         if last is not None and misread_number(last):
             return _UNSURE
+        # WS4 4.6 (held-out SYN-0461): in the Previous column a number whose first digit was read as a letter
+        # ("l46" for 146) is a misread number, not a name such as B12. It is the last thing printed on the row, so
+        # the change is asked about and never drawn from the reference limit before it ("100" of "< 100").
+        end = next((t for t in reversed(toks) if t), None)
+        if end is not None and re.fullmatch(r"[lIO][\dOolISB]+(?:[.,][\dOolISB]+)?", end):
+            return _UNSURE
     m = re.search(r"\[previous\s+(\d+(?:\.\d+)?)\]|\bprev(?:ious)?\.?\s+(\d+(?:\.\d+)?)\s*$", line, re.I)
     if m:
         t = m.group(1) or m.group(2)
