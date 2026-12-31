@@ -1,0 +1,985 @@
+{
+ "pairs": {
+  "pre->premig": {
+   "tables": [
+    91,
+    91
+   ],
+   "migrations": [
+    42,
+    42
+   ],
+   "rows_total": [
+    326,
+    375
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {
+    "mb.audit_log": 9,
+    "mb.user_devices": 5,
+    "mb_auth.attempts": 15,
+    "mb_auth.otp_challenges": 5,
+    "mb_auth.refresh_tokens": 10,
+    "mb_auth.sessions": 5
+   },
+   "md5_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 226,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [
+    "mb.audit_log_id_seq",
+    "mb_auth.attempts_id_seq"
+   ],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [],
+   "role_flag_changes": [],
+   "functions": [
+    255,
+    255
+   ],
+   "triggers": [
+    110,
+    110
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "premig->post": {
+   "tables": [
+    91,
+    108
+   ],
+   "migrations": [
+    42,
+    56
+   ],
+   "rows_total": [
+    375,
+    394
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {
+    "mb.feature_flags": 1,
+    "mb.permissions": 1,
+    "mb.plan_features": 6,
+    "mb.plans": 1,
+    "mb.role_permissions": 1
+   },
+   "md5_changed_0056_tables": [
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 283,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [],
+   "role_flag_changes": [],
+   "functions": [
+    255,
+    404
+   ],
+   "triggers": [
+    110,
+    130
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "predown->down": {
+   "tables": [
+    108,
+    91
+   ],
+   "migrations": [
+    56,
+    42
+   ],
+   "rows_total": [
+    502,
+    483
+   ],
+   "rows_lost_or_altered_0056": {
+    "mb.feature_flags": 1,
+    "mb.permissions": 1,
+    "mb.plan_features": 6,
+    "mb.plans": 1,
+    "mb.role_permissions": 1
+   },
+   "rows_added_0056": {},
+   "md5_changed_0056_tables": [
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 226,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [],
+   "role_flag_changes": [],
+   "functions": [
+    404,
+    255
+   ],
+   "triggers": [
+    130,
+    110
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "premig->down": {
+   "tables": [
+    91,
+    91
+   ],
+   "migrations": [
+    42,
+    42
+   ],
+   "rows_total": [
+    375,
+    483
+   ],
+   "rows_lost_or_altered_0056": {
+    "mb_auth.refresh_tokens": 5
+   },
+   "rows_added_0056": {
+    "mb.audit_log": 18,
+    "mb.user_devices": 10,
+    "mb_auth.attempts": 30,
+    "mb_auth.otp_challenges": 10,
+    "mb_auth.refresh_tokens": 35,
+    "mb_auth.sessions": 10
+   },
+   "md5_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 226,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [
+    "mb.audit_log_id_seq",
+    "mb_auth.attempts_id_seq"
+   ],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [
+    "mb.access_grants",
+    "mb.ai_runs",
+    "mb.appointment_checkins",
+    "mb.appointments",
+    "mb.audit_log",
+    "mb.break_glass_sessions",
+    "mb.care_plan_items",
+    "mb.clinic_doctors",
+    "mb.clinic_record_retention",
+    "mb.clinic_settings",
+    "mb.clinical_notes",
+    "mb.clinics",
+    "mb.consent_notices",
+    "mb.consents",
+    "mb.deletion_requests",
+    "mb.deletion_tombstones",
+    "mb.doctor_verifications",
+    "mb.doctors",
+    "mb.documents",
+    "mb.encounter_attachments",
+    "mb.encounters",
+    "mb.family_links",
+    "mb.feature_flags",
+    "mb.flag_overrides",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.member_invitations",
+    "mb.memberships",
+    "mb.notification_outbox",
+    "mb.ocr_results",
+    "mb.onboarding_application_approvals",
+    "mb.onboarding_applications",
+    "mb.onboarding_documents",
+    "mb.onboarding_drafts",
+    "mb.patient_allergies",
+    "mb.patient_medications",
+    "mb.patient_problems",
+    "mb.patient_vitals",
+    "mb.patients",
+    "mb.payment_refunds",
+    "mb.payments",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.prescription_items",
+    "mb.prescriptions",
+    "mb.record_keep_marks",
+    "mb.recording_consents",
+    "mb.reminders",
+    "mb.report_values",
+    "mb.reports",
+    "mb.revocation_records",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb.schedule_exceptions",
+    "mb.schedules",
+    "mb.scribe_transcripts",
+    "mb.slots",
+    "mb.tenant_subscriptions",
+    "mb.tenants",
+    "mb.user_devices",
+    "mb.users",
+    "mb.webhook_events",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.review_accounts",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "policies_changed_existing": [
+    "mb.access_grants",
+    "mb.ai_runs",
+    "mb.appointment_checkins",
+    "mb.appointments",
+    "mb.audit_log",
+    "mb.break_glass_sessions",
+    "mb.care_plan_items",
+    "mb.clinic_doctors",
+    "mb.clinic_record_retention",
+    "mb.clinic_settings",
+    "mb.clinical_notes",
+    "mb.clinics",
+    "mb.consents",
+    "mb.deletion_requests",
+    "mb.deletion_tombstones",
+    "mb.doctor_verifications",
+    "mb.doctors",
+    "mb.documents",
+    "mb.encounter_attachments",
+    "mb.encounters",
+    "mb.family_links",
+    "mb.flag_overrides",
+    "mb.member_invitations",
+    "mb.memberships",
+    "mb.notification_outbox",
+    "mb.ocr_results",
+    "mb.onboarding_application_approvals",
+    "mb.onboarding_applications",
+    "mb.onboarding_documents",
+    "mb.onboarding_drafts",
+    "mb.patient_allergies",
+    "mb.patient_medications",
+    "mb.patient_problems",
+    "mb.patient_vitals",
+    "mb.patients",
+    "mb.payment_refunds",
+    "mb.payments",
+    "mb.prescription_items",
+    "mb.prescriptions",
+    "mb.record_keep_marks",
+    "mb.recording_consents",
+    "mb.reminders",
+    "mb.report_values",
+    "mb.reports",
+    "mb.revocation_records",
+    "mb.schedule_exceptions",
+    "mb.schedules",
+    "mb.scribe_transcripts",
+    "mb.slots",
+    "mb.tenant_subscriptions",
+    "mb.tenants",
+    "mb.user_devices",
+    "mb.users",
+    "mb.webhook_events",
+    "mb_auth.review_accounts"
+   ],
+   "roles_added_or_removed": [
+    "mb_backup"
+   ],
+   "role_flag_changes": [
+    "mb_backup"
+   ],
+   "functions": [
+    255,
+    255
+   ],
+   "triggers": [
+    110,
+    110
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "premig->restored": {
+   "tables": [
+    91,
+    91
+   ],
+   "migrations": [
+    42,
+    42
+   ],
+   "rows_total": [
+    375,
+    375
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {},
+   "md5_changed_0056_tables": [],
+   "count_changed_0056_tables": [],
+   "missing_0056_tables": [],
+   "fk_checked": 226,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [
+    "mb_backup"
+   ],
+   "role_flag_changes": [
+    "mb_backup"
+   ],
+   "functions": [
+    255,
+    255
+   ],
+   "triggers": [
+    110,
+    110
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "restored->restored-up": {
+   "tables": [
+    91,
+    108
+   ],
+   "migrations": [
+    42,
+    56
+   ],
+   "rows_total": [
+    375,
+    443
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {
+    "mb.audit_log": 9,
+    "mb.feature_flags": 1,
+    "mb.permissions": 1,
+    "mb.plan_features": 6,
+    "mb.plans": 1,
+    "mb.role_permissions": 1,
+    "mb.user_devices": 5,
+    "mb_auth.attempts": 15,
+    "mb_auth.otp_challenges": 5,
+    "mb_auth.refresh_tokens": 10,
+    "mb_auth.sessions": 5
+   },
+   "md5_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.feature_flags",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 283,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [
+    "mb.audit_log_id_seq",
+    "mb_auth.attempts_id_seq"
+   ],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [],
+   "role_flag_changes": [],
+   "functions": [
+    255,
+    404
+   ],
+   "triggers": [
+    110,
+    130
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "premig->failpartial": {
+   "tables": [
+    91,
+    99
+   ],
+   "migrations": [
+    42,
+    49
+   ],
+   "rows_total": [
+    375,
+    376
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {
+    "mb.feature_flags": 1
+   },
+   "md5_changed_0056_tables": [
+    "mb.feature_flags"
+   ],
+   "count_changed_0056_tables": [
+    "mb.feature_flags"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 255,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [
+    "mb_backup"
+   ],
+   "role_flag_changes": [
+    "mb_backup"
+   ],
+   "functions": [
+    255,
+    343
+   ],
+   "triggers": [
+    110,
+    118
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  },
+  "failpartial->failresumed": {
+   "tables": [
+    99,
+    108
+   ],
+   "migrations": [
+    49,
+    56
+   ],
+   "rows_total": [
+    376,
+    443
+   ],
+   "rows_lost_or_altered_0056": {},
+   "rows_added_0056": {
+    "mb.audit_log": 9,
+    "mb.permissions": 1,
+    "mb.plan_features": 6,
+    "mb.plans": 1,
+    "mb.role_permissions": 1,
+    "mb.user_devices": 5,
+    "mb_auth.attempts": 15,
+    "mb_auth.otp_challenges": 5,
+    "mb_auth.refresh_tokens": 10,
+    "mb_auth.sessions": 5
+   },
+   "md5_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "count_changed_0056_tables": [
+    "mb.audit_log",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.user_devices",
+    "mb_auth.attempts",
+    "mb_auth.otp_challenges",
+    "mb_auth.refresh_tokens",
+    "mb_auth.sessions"
+   ],
+   "missing_0056_tables": [],
+   "fk_checked": 283,
+   "fk_orphans_after": {},
+   "not_validated_after": [],
+   "sequences_changed": [
+    "mb.audit_log_id_seq",
+    "mb_auth.attempts_id_seq"
+   ],
+   "rls_changed_existing": [],
+   "tables_without_forced_rls_after": [
+    "mb.consent_notices",
+    "mb.feature_flags",
+    "mb.medicine_catalog",
+    "mb.medicine_interactions",
+    "mb.permissions",
+    "mb.plan_features",
+    "mb.plans",
+    "mb.role_permissions",
+    "mb.roles",
+    "mb_auth.attempts",
+    "mb_auth.doctor_video_links",
+    "mb_auth.email_quota",
+    "mb_auth.email_tokens",
+    "mb_auth.gcal_connections",
+    "mb_auth.gcal_events",
+    "mb_auth.gcal_states",
+    "mb_auth.google_identities",
+    "mb_auth.google_link_tickets",
+    "mb_auth.google_nonces",
+    "mb_auth.google_oidc_states",
+    "mb_auth.known_devices",
+    "mb_auth.login_flows",
+    "mb_auth.otp_challenges",
+    "mb_auth.passwords",
+    "mb_auth.pilot_accounts",
+    "mb_auth.recoveries",
+    "mb_auth.refresh_tokens",
+    "mb_auth.rx_email_settings",
+    "mb_auth.rx_links",
+    "mb_auth.rx_notifications",
+    "mb_auth.rx_verifications",
+    "mb_auth.rx_webhook_events",
+    "mb_auth.sessions",
+    "mb_auth.totp_factors",
+    "mb_auth.webauthn_challenges",
+    "mb_auth.webauthn_credentials"
+   ],
+   "acl_changed_existing": [],
+   "policies_changed_existing": [],
+   "roles_added_or_removed": [],
+   "role_flag_changes": [],
+   "functions": [
+    343,
+    404
+   ],
+   "triggers": [
+    118,
+    130
+   ],
+   "platform_admins": [
+    2,
+    2
+   ]
+  }
+ },
+ "api": {
+  "1-old-on-0056": {
+   "passed": 35,
+   "failed": 0
+  },
+  "2-rc-on-0070": {
+   "passed": 55,
+   "failed": 0
+  },
+  "3-old-on-0070-code-rollback": {
+   "passed": 55,
+   "failed": 0
+  },
+  "4-old-after-down": {
+   "passed": 55,
+   "failed": 0
+  },
+  "5-old-on-restored": {
+   "passed": 35,
+   "failed": 0
+  },
+  "6-old-on-partial-schema": {
+   "passed": 35,
+   "failed": 0
+  },
+  "7-rc-after-resume": {
+   "passed": 35,
+   "failed": 0
+  }
+ }
+}

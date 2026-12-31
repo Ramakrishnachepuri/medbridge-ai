@@ -1,0 +1,133 @@
+START Wed Dec 30 07:00:26 UTC 2026 RC=7e61937 (/workspace/work/mbsaas/rc-7e61937) OLD=4a35085
+== 0. production-shaped database at 0056 (4a35085 code, synthetic pilot-like seed)
+pg-start 1.5 s PG16 up on 56730, mb_owner + medbridge created
+old-migrate 1.0 s 4a35085 migrations 0001-0056 + synthetic seed as mb_owner: 48 migrations/0001_core_schema.sql seed/0006_platform_brand_name.sql EXIT 0 
+pre medbridge: tables 91, migrations 42 (last 0056), rows 326, FKs 226 orphans 0, not validated 0, sequences 2, RLS forced 55/91, roles 7, functions 255, triggers 110, platform admins 2 (0.08 s)
+== 1. existing functionality on 4a35085 before the upgrade (sessions issued here are reused later)
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+1-old-on-0056 passed 35 failed 0 in 0.6 s
+api-stop 2.0 s stopped
+== 2. pre-deploy backup (encrypted dump) and snapshot (template copy = Neon snapshot analogue)
+NOTICE:  database "medbridge_snap" does not exist, skipping
+snapshot 0.1 s template copy medbridge_snap (EXIT 0)
+backup 0.3 s pg_dump+encrypt 855808 bytes (EXIT 0)
+  [timed] bash rh.sh backup : 0.31 s EXIT 0
+premig medbridge: tables 91, migrations 42 (last 0056), rows 375, FKs 226 orphans 0, not validated 0, sequences 2, RLS forced 55/91, roles 7, functions 255, triggers 110, platform admins 2 (0.06 s)
+== 3. migration safety: 0057-0070 one transaction each, duration and locks on 0056 tables
+0057_p4_1_platform_admin_lists.sql: OK 0.012 s; locks on 0056 tables: feature_flags=RowExclusive, flag_overrides=AccessShare
+0058_p4_2_admin_lifecycle.sql: OK 0.012 s; locks on 0056 tables: audit_log=Share, memberships=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0059_p4_3_test_data_deletion.sql: OK 0.012 s; locks on 0056 tables: doctors=AccessShare, memberships=AccessShare, patients=AccessShare, tenants=ShareRowExclusive, users=ShareRowExclusive
+0060_p5l_records_library.sql: OK 0.021 s; locks on 0056 tables: access_grants=AccessExclusive, documents=AccessExclusive, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0061_p51_document_analyses.sql: OK 0.012 s; locks on 0056 tables: documents=ShareRowExclusive, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0062_mad_message_a_doctor.sql: OK 0.016 s; locks on 0056 tables: access_grants=ShareRowExclusive, doctors=AccessExclusive, family_links=AccessExclusive, memberships=AccessShare, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0063_p52_guidance_sessions.sql: OK 0.01 s; locks on 0056 tables: patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0064_p5c_credits_ledger.sql: OK 0.018 s; locks on 0056 tables: memberships=AccessShare, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0065_p5c_plans_pricing_promos.sql: OK 0.025 s; locks on 0056 tables: family_links=AccessExclusive, memberships=AccessShare, permissions=RowExclusive, plan_features=RowExclusive, plans=ShareRowExclusive, role_permissions=RowExclusive, roles=RowShare, tenants=ShareRowExclusive, users=ShareRowExclusive
+0066_p5c_payments_purpose.sql: OK 0.011 s; locks on 0056 tables: payments=AccessExclusive, users=ShareRowExclusive, webhook_events=AccessExclusive
+0067_p54_medicine_photo.sql: OK 0.009 s; locks on 0056 tables: documents=ShareRowExclusive, patient_medications=AccessExclusive, reminders=AccessShare
+0068_p5s_audit_anchors.sql: OK 0.01 s; locks on 0056 tables: tenants=ShareRowExclusive
+0069_p5v_voice_summary.sql: OK 0.006 s; locks on 0056 tables: none
+0070_gaps_owner_lock_deletion_jobs.sql: OK 0.01 s; locks on 0056 tables: memberships=AccessShare, roles=AccessShare, google_identities=ShareRowExclusive, google_oidc_states=AccessExclusive, passwords=ShareRowExclusive, totp_factors=ShareRowExclusive, webauthn_credentials=ShareRowExclusive
+TOTAL 0.2 s, applied 14
+  [timed] /workspace/.tools/venv/bin/python miglocks.py medbridge : 0.48 s EXIT 0
+post medbridge: tables 108, migrations 56 (last 0070), rows 394, FKs 283 orphans 0, not validated 0, sequences 4, RLS forced 72/108, roles 7, functions 404, triggers 130, platform admins 2 (0.11 s)
+== 3b. idempotency: the Render start command (RC migrate) on the upgraded database must apply nothing
+rc-migrate 0.4 s RC migrate on medbridge EXIT 0, applied 0
+  [timed] bash rh.sh rc-migrate : 0.41 s EXIT 0
+== 3c. backup role re-run (deploy step D1) and read-only verification SQL as mb_backup (step D2)
+verify-post-migration.sql as mb_backup EXIT 0
+== 4. backward compatibility + existing functionality on the RC (upgraded copy), reusing 4a35085 sessions
+api-rc 3.3 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+2-rc-on-0070 passed 55 failed 0 in 0.8 s
+prod-readonly-smoke.sh vs local RC: SMOKE passed 27 failed 0
+api-stop 2.0 s stopped
+== 5. rollback R1 (code only): 4a35085 on the 0070 schema, reusing RC sessions
+api-old 1.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+  [timed] bash rh.sh api-old : 1.08 s EXIT 0
+3-old-on-0070-code-rollback passed 55 failed 0 in 0.6 s
+api-stop 2.0 s stopped
+== 6. rollback R3 (down scripts 0070..0057), integrity, schema diff, 4a35085 after
+predown medbridge: tables 108, migrations 56 (last 0070), rows 502, FKs 283 orphans 0, not validated 0, sequences 4, RLS forced 72/108, roles 8, functions 404, triggers 130, platform admins 2 (0.11 s)
+0070_gaps_owner_lock_deletion_jobs EXIT 0 0.03 s
+0069_p5v_voice_summary EXIT 0 0.02 s
+0068_p5s_audit_anchors EXIT 0 0.02 s
+0067_p54_medicine_photo EXIT 0 0.02 s
+0064_0066_p5c_credits EXIT 0 0.04 s
+0063_p52_guidance_sessions EXIT 0 0.02 s
+0062_mad_message_a_doctor EXIT 0 0.03 s
+0061_p51_document_analyses EXIT 0 0.02 s
+0060_p5l_records_library EXIT 0 0.03 s
+0059_p4_3_test_data_deletion EXIT 0 0.03 s
+0058_p4_2_admin_lifecycle EXIT 0 0.03 s
+0057_p4_1_platform_admin_lists EXIT 0 0.02 s
+down 0.4 s down chain done
+  [timed] bash rh.sh down : 0.40 s EXIT 0
+down medbridge: tables 91, migrations 42 (last 0056), rows 483, FKs 226 orphans 0, not validated 0, sequences 2, RLS forced 55/91, roles 8, functions 255, triggers 110, platform admins 2 (0.06 s)
+SCHEMA DIFF lines (0056 snapshot vs after down): 156
+   of which not about mb_backup (D1 grants and policies, made after the snapshot): 4
+<     'research_deidentified'
+>     'research_deidentified',
+>     'records_sharing',
+>     'messaging'
+api-old 1.0 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+4-old-after-down passed 55 failed 0 in 0.6 s
+api-stop 2.0 s stopped
+== 6b. re-up after down (real RC migrate), proves the chain can be applied again
+rc-migrate 0.6 s RC migrate on medbridge EXIT 0, applied 14
+  [timed] bash rh.sh rc-migrate : 0.57 s EXIT 0
+reup medbridge: tables 108, migrations 56 (last 0070), rows 556, FKs 283 orphans 0, not validated 0, sequences 4, RLS forced 72/108, roles 8, functions 404, triggers 130, platform admins 2 (0.09 s)
+== 7. backup restoration (R5 path): decrypt + pg_restore into a new database, integrity, 4a35085 runs on it
+NOTICE:  database "medbridge_restored" does not exist, skipping
+restore 0.6 s decrypt + pg_restore EXIT 0
+  [timed] bash rh.sh restore : 0.59 s EXIT 0
+restored medbridge_restored: tables 91, migrations 42 (last 0056), rows 375, FKs 226 orphans 0, not validated 0, sequences 2, RLS forced 55/91, roles 8, functions 255, triggers 110, platform admins 2 (0.08 s)
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+5-old-on-restored passed 35 failed 0 in 0.6 s
+api-stop 2.0 s stopped
+== 7b. restored database upgraded by the RC (deploy after a restore)
+rc-migrate 0.6 s RC migrate on medbridge_restored EXIT 0, applied 14
+  [timed] bash rh.sh rc-migrate : 0.65 s EXIT 0
+restored-up medbridge_restored: tables 108, migrations 56 (last 0070), rows 443, FKs 283 orphans 0, not validated 0, sequences 4, RLS forced 72/108, roles 8, functions 404, triggers 130, platform admins 2 (0.21 s)
+== 8. failure mid-way: 0064 made to fail on a fresh 0056 copy
+0057_p4_1_platform_admin_lists.sql: OK 0.011 s; locks on 0056 tables: feature_flags=RowExclusive, flag_overrides=AccessShare
+0058_p4_2_admin_lifecycle.sql: OK 0.011 s; locks on 0056 tables: audit_log=Share, memberships=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0059_p4_3_test_data_deletion.sql: OK 0.011 s; locks on 0056 tables: doctors=AccessShare, memberships=AccessShare, patients=AccessShare, tenants=ShareRowExclusive, users=ShareRowExclusive
+0060_p5l_records_library.sql: OK 0.02 s; locks on 0056 tables: access_grants=AccessExclusive, documents=AccessExclusive, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0061_p51_document_analyses.sql: OK 0.012 s; locks on 0056 tables: documents=ShareRowExclusive, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0062_mad_message_a_doctor.sql: OK 0.016 s; locks on 0056 tables: access_grants=ShareRowExclusive, doctors=AccessExclusive, family_links=AccessExclusive, memberships=AccessShare, patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0063_p52_guidance_sessions.sql: OK 0.011 s; locks on 0056 tables: patients=ShareRowExclusive, tenants=ShareRowExclusive, users=ShareRowExclusive
+0064_p5c_credits_ledger.sql: FAILED division by zero 0.018 s; locks on 0056 tables: none
+TOTAL 0.124 s, applied 7
+miglocks with injected failure EXIT 3
+failpartial medbridge_fail: tables 99, migrations 49 (last 0063), rows 376, FKs 255 orphans 0, not validated 0, sequences 2, RLS forced 63/99, roles 8, functions 343, triggers 118, platform admins 2 (0.08 s)
+api-old 2.1 s /workspace/work/mb-assess start, health: {"status":"ok","env":"test","database":"ok"}
+6-old-on-partial-schema passed 35 failed 0 in 0.6 s
+api-stop 2.0 s stopped
+   RC start command on the partial schema after the cause is removed (unmodified files):
+rc-migrate 0.5 s RC migrate on medbridge_fail EXIT 0, applied 7
+  [timed] bash rh.sh rc-migrate : 0.54 s EXIT 0
+failresumed medbridge_fail: tables 108, migrations 56 (last 0070), rows 443, FKs 283 orphans 0, not validated 0, sequences 4, RLS forced 72/108, roles 8, functions 404, triggers 130, platform admins 2 (0.17 s)
+api-rc 2.1 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+7-rc-after-resume passed 35 failed 0 in 0.7 s
+api-stop 2.0 s stopped
+== 8b. refresh 403 root cause: RC API started WITHOUT SAAS_ALLOWED_ORIGINS (the earlier rehearsal set-up)
+api-rc 2.1 s /workspace/work/mbsaas/rc-7e61937 start, health: {"status":"ok","env":"test","database":"ok"}
+otp/start 429 {"error":"rate_limited","message":"Too many tries. Please wait a few minutes and try again."}
+api-stop 2.0 s stopped
+== 9. verdicts
+pre -> premig: 0056 rows lost or altered 0 , 0056 rows added 49 {'mb.audit_log': 9, 'mb.user_devices': 5, 'mb_auth.attempts': 15, 'mb_auth.otp_challenges': 5, 'mb_auth.refresh_tokens': 10, 'mb_auth.sessions': 5}; tables 91 -> 91, migrations 42 -> 42, 0056 tables with changed rows (md5) 6/91 ['mb.audit_log', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], changed counts ['mb.audit_log', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], missing none, FK orphans 0 of 226 FKs, not validated 0, sequences changed ['mb.audit_log_id_seq', 'mb_auth.attempts_id_seq'], RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- none, role flags changed none, platform admins [2, 2]
+premig -> post: 0056 rows lost or altered 0 , 0056 rows added 10 {'mb.feature_flags': 1, 'mb.permissions': 1, 'mb.plan_features': 6, 'mb.plans': 1, 'mb.role_permissions': 1}; tables 91 -> 108, migrations 42 -> 56, 0056 tables with changed rows (md5) 5/91 ['mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions'], changed counts ['mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions'], missing none, FK orphans 0 of 283 FKs, not validated 0, sequences changed none, RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- none, role flags changed none, platform admins [2, 2]
+predown -> down: 0056 rows lost or altered 10 {'mb.feature_flags': 1, 'mb.permissions': 1, 'mb.plan_features': 6, 'mb.plans': 1, 'mb.role_permissions': 1}, 0056 rows added 0 ; tables 108 -> 91, migrations 56 -> 42, 0056 tables with changed rows (md5) 5/91 ['mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions'], changed counts ['mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions'], missing none, FK orphans 0 of 226 FKs, not validated 0, sequences changed none, RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- none, role flags changed none, platform admins [2, 2]
+premig -> down: 0056 rows lost or altered 5 {'mb_auth.refresh_tokens': 5}, 0056 rows added 113 {'mb.audit_log': 18, 'mb.user_devices': 10, 'mb_auth.attempts': 30, 'mb_auth.otp_challenges': 10, 'mb_auth.refresh_tokens': 35, 'mb_auth.sessions': 10}; tables 91 -> 91, migrations 42 -> 42, 0056 tables with changed rows (md5) 6/91 ['mb.audit_log', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], changed counts ['mb.audit_log', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], missing none, FK orphans 0 of 226 FKs, not validated 0, sequences changed ['mb.audit_log_id_seq', 'mb_auth.attempts_id_seq'], RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 91 ['mb.access_grants', 'mb.ai_runs', 'mb.appointment_checkins', 'mb.appointments', 'mb.audit_log', 'mb.break_glass_sessions'], policies changed 55, roles +/- ['mb_backup'], role flags changed ['mb_backup'], platform admins [2, 2]
+premig -> restored: 0056 rows lost or altered 0 , 0056 rows added 0 ; tables 91 -> 91, migrations 42 -> 42, 0056 tables with changed rows (md5) 0/91 , changed counts none, missing none, FK orphans 0 of 226 FKs, not validated 0, sequences changed none, RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- ['mb_backup'], role flags changed ['mb_backup'], platform admins [2, 2]
+restored -> restored-up: 0056 rows lost or altered 0 , 0056 rows added 59 {'mb.audit_log': 9, 'mb.feature_flags': 1, 'mb.permissions': 1, 'mb.plan_features': 6, 'mb.plans': 1, 'mb.role_permissions': 1, 'mb.user_devices': 5, 'mb_auth.attempts': 15, 'mb_auth.otp_challenges': 5, 'mb_auth.refresh_tokens': 10, 'mb_auth.sessions': 5}; tables 91 -> 108, migrations 42 -> 56, 0056 tables with changed rows (md5) 11/91 ['mb.audit_log', 'mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], changed counts ['mb.audit_log', 'mb.feature_flags', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], missing none, FK orphans 0 of 283 FKs, not validated 0, sequences changed ['mb.audit_log_id_seq', 'mb_auth.attempts_id_seq'], RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- none, role flags changed none, platform admins [2, 2]
+premig -> failpartial: 0056 rows lost or altered 0 , 0056 rows added 1 {'mb.feature_flags': 1}; tables 91 -> 99, migrations 42 -> 49, 0056 tables with changed rows (md5) 1/91 ['mb.feature_flags'], changed counts ['mb.feature_flags'], missing none, FK orphans 0 of 255 FKs, not validated 0, sequences changed none, RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- ['mb_backup'], role flags changed ['mb_backup'], platform admins [2, 2]
+failpartial -> failresumed: 0056 rows lost or altered 0 , 0056 rows added 58 {'mb.audit_log': 9, 'mb.permissions': 1, 'mb.plan_features': 6, 'mb.plans': 1, 'mb.role_permissions': 1, 'mb.user_devices': 5, 'mb_auth.attempts': 15, 'mb_auth.otp_challenges': 5, 'mb_auth.refresh_tokens': 10, 'mb_auth.sessions': 5}; tables 99 -> 108, migrations 49 -> 56, 0056 tables with changed rows (md5) 10/91 ['mb.audit_log', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], changed counts ['mb.audit_log', 'mb.permissions', 'mb.plan_features', 'mb.plans', 'mb.role_permissions', 'mb.user_devices', 'mb_auth.attempts', 'mb_auth.otp_challenges', 'mb_auth.refresh_tokens', 'mb_auth.sessions'], missing none, FK orphans 0 of 283 FKs, not validated 0, sequences changed ['mb.audit_log_id_seq', 'mb_auth.attempts_id_seq'], RLS changed none, tables without forced RLS 36, ACL changed on 0056 tables 0 , policies changed 0, roles +/- none, role flags changed none, platform admins [2, 2]
+API smoke 1-old-on-0056: passed 35, failed 0
+API smoke 2-rc-on-0070: passed 55, failed 0
+API smoke 3-old-on-0070-code-rollback: passed 55, failed 0
+API smoke 4-old-after-down: passed 55, failed 0
+API smoke 5-old-on-restored: passed 35, failed 0
+API smoke 6-old-on-partial-schema: passed 35, failed 0
+API smoke 7-rc-after-resume: passed 35, failed 0
+DONE Wed Dec 30 07:01:19 UTC 2026

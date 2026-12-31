@@ -1,0 +1,256 @@
+70c70,72
+<     'research_deidentified'
+---
+>     'research_deidentified',
+>     'records_sharing',
+>     'messaging'
+7318a7321,7374
+> CREATE POLICY zz_backup_read ON mb.access_grants FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.ai_runs FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.appointment_checkins FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.appointments FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.audit_log FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.break_glass_sessions FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.care_plan_items FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.clinic_doctors FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.clinic_record_retention FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.clinic_settings FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.clinical_notes FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.clinics FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.consents FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.deletion_requests FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.deletion_tombstones FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.doctor_verifications FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.doctors FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.documents FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.encounter_attachments FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.encounters FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.family_links FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.flag_overrides FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.member_invitations FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.memberships FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.notification_outbox FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.ocr_results FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.onboarding_application_approvals FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.onboarding_applications FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.onboarding_documents FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.onboarding_drafts FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.patient_allergies FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.patient_medications FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.patient_problems FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.patient_vitals FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.patients FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.payment_refunds FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.payments FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.prescription_items FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.prescriptions FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.record_keep_marks FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.recording_consents FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.reminders FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.report_values FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.reports FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.revocation_records FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.schedule_exceptions FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.schedules FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.scribe_transcripts FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.slots FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.tenant_subscriptions FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.tenants FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.user_devices FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.users FOR SELECT TO mb_backup USING (true);
+> CREATE POLICY zz_backup_read ON mb.webhook_events FOR SELECT TO mb_backup USING (true);
+7374a7431
+> CREATE POLICY zz_backup_read ON mb_auth.review_accounts FOR SELECT TO mb_backup USING (true);
+7380a7438
+> GRANT USAGE ON SCHEMA mb TO mb_backup;
+7382a7441
+> GRANT USAGE ON SCHEMA mb_auth TO mb_backup;
+7384a7444
+> GRANT USAGE ON SCHEMA mb_meta TO mb_backup;
+7484a7545
+> GRANT SELECT ON TABLE mb.schedules TO mb_backup;
+7487a7549
+> GRANT SELECT ON TABLE mb.slots TO mb_backup;
+7522a7585
+> GRANT SELECT ON TABLE mb.audit_log TO mb_backup;
+7524a7588
+> GRANT SELECT ON TABLE mb.break_glass_sessions TO mb_backup;
+7557a7622
+> GRANT SELECT ON TABLE mb.users TO mb_backup;
+7580a7646
+> GRANT SELECT ON TABLE mb.appointments TO mb_backup;
+7633a7700
+> GRANT SELECT ON TABLE mb.patient_medications TO mb_backup;
+7732a7800
+> GRANT SELECT ON TABLE mb.access_grants TO mb_backup;
+7735a7804
+> GRANT SELECT ON TABLE mb.ai_runs TO mb_backup;
+7737a7807
+> GRANT SELECT ON TABLE mb.appointment_checkins TO mb_backup;
+7742a7813
+> GRANT SELECT ON SEQUENCE mb.audit_log_id_seq TO mb_backup;
+7744a7816
+> GRANT SELECT ON TABLE mb.care_plan_items TO mb_backup;
+7746a7819
+> GRANT SELECT ON TABLE mb.clinic_doctors TO mb_backup;
+7748a7822
+> GRANT SELECT ON TABLE mb.clinic_record_retention TO mb_backup;
+7750a7825
+> GRANT SELECT ON TABLE mb.clinic_settings TO mb_backup;
+7753a7829
+> GRANT SELECT ON TABLE mb.clinical_notes TO mb_backup;
+7755a7832
+> GRANT SELECT ON TABLE mb.clinics TO mb_backup;
+7759a7837
+> GRANT SELECT ON TABLE mb.consent_notices TO mb_backup;
+7762a7841
+> GRANT SELECT ON TABLE mb.consents TO mb_backup;
+7765a7845
+> GRANT SELECT ON TABLE mb.deletion_requests TO mb_backup;
+7767a7848
+> GRANT SELECT ON TABLE mb.deletion_tombstones TO mb_backup;
+7769a7851
+> GRANT SELECT ON TABLE mb.doctor_verifications TO mb_backup;
+7772a7855
+> GRANT SELECT ON TABLE mb.doctors TO mb_backup;
+7775a7859
+> GRANT SELECT ON TABLE mb.documents TO mb_backup;
+7777a7862
+> GRANT SELECT ON TABLE mb.encounter_attachments TO mb_backup;
+7780a7866
+> GRANT SELECT ON TABLE mb.encounters TO mb_backup;
+7783a7870
+> GRANT SELECT ON TABLE mb.family_links TO mb_backup;
+7787a7875
+> GRANT SELECT ON TABLE mb.feature_flags TO mb_backup;
+7789a7878
+> GRANT SELECT ON TABLE mb.flag_overrides TO mb_backup;
+7793a7883
+> GRANT SELECT ON TABLE mb.medicine_catalog TO mb_backup;
+7797a7888
+> GRANT SELECT ON TABLE mb.medicine_interactions TO mb_backup;
+7799a7891
+> GRANT SELECT ON TABLE mb.member_invitations TO mb_backup;
+7803a7896
+> GRANT SELECT ON TABLE mb.memberships TO mb_backup;
+7805a7899
+> GRANT SELECT ON TABLE mb.notification_outbox TO mb_backup;
+7807a7902
+> GRANT SELECT ON TABLE mb.ocr_results TO mb_backup;
+7808a7904
+> GRANT SELECT ON TABLE mb.onboarding_application_approvals TO mb_backup;
+7811a7908
+> GRANT SELECT ON TABLE mb.onboarding_applications TO mb_backup;
+7816a7914
+> GRANT SELECT ON TABLE mb.onboarding_documents TO mb_backup;
+7817a7916
+> GRANT SELECT ON TABLE mb.onboarding_drafts TO mb_backup;
+7819a7919
+> GRANT SELECT ON TABLE mb.patient_allergies TO mb_backup;
+7821a7922
+> GRANT SELECT ON TABLE mb.patient_problems TO mb_backup;
+7823a7925
+> GRANT SELECT ON TABLE mb.patient_vitals TO mb_backup;
+7826a7929
+> GRANT SELECT ON TABLE mb.patients TO mb_backup;
+7828a7932
+> GRANT SELECT ON TABLE mb.payment_refunds TO mb_backup;
+7830a7935
+> GRANT SELECT ON TABLE mb.payments TO mb_backup;
+7834a7940
+> GRANT SELECT ON TABLE mb.permissions TO mb_backup;
+7838a7945
+> GRANT SELECT ON TABLE mb.plan_features TO mb_backup;
+7842a7950
+> GRANT SELECT ON TABLE mb.plans TO mb_backup;
+7845a7954
+> GRANT SELECT ON TABLE mb.prescription_items TO mb_backup;
+7848a7958
+> GRANT SELECT ON TABLE mb.prescriptions TO mb_backup;
+7850a7961
+> GRANT SELECT ON TABLE mb.record_keep_marks TO mb_backup;
+7853a7965
+> GRANT SELECT ON TABLE mb.recording_consents TO mb_backup;
+7856a7969
+> GRANT SELECT ON TABLE mb.reminders TO mb_backup;
+7858a7972
+> GRANT SELECT ON TABLE mb.report_values TO mb_backup;
+7860a7975,7976
+> GRANT SELECT ON TABLE mb.reports TO mb_backup;
+> GRANT SELECT ON TABLE mb.revocation_records TO mb_backup;
+7864a7981
+> GRANT SELECT ON TABLE mb.role_permissions TO mb_backup;
+7869a7987
+> GRANT SELECT ON TABLE mb.roles TO mb_backup;
+7871a7990
+> GRANT SELECT ON TABLE mb.schedule_exceptions TO mb_backup;
+7874a7994
+> GRANT SELECT ON TABLE mb.scribe_transcripts TO mb_backup;
+7876a7997
+> GRANT SELECT ON TABLE mb.tenant_subscriptions TO mb_backup;
+7880a8002
+> GRANT SELECT ON TABLE mb.tenants TO mb_backup;
+7883a8006
+> GRANT SELECT ON TABLE mb.user_devices TO mb_backup;
+7891a8015
+> GRANT SELECT ON TABLE mb.webhook_events TO mb_backup;
+7893a8018
+> GRANT SELECT ON TABLE mb_auth.attempts TO mb_backup;
+7895a8021
+> GRANT SELECT ON SEQUENCE mb_auth.attempts_id_seq TO mb_backup;
+7897a8024
+> GRANT SELECT ON TABLE mb_auth.doctor_video_links TO mb_backup;
+7899a8027
+> GRANT SELECT ON TABLE mb_auth.email_quota TO mb_backup;
+7901a8030
+> GRANT SELECT ON TABLE mb_auth.email_tokens TO mb_backup;
+7903a8033
+> GRANT SELECT ON TABLE mb_auth.gcal_connections TO mb_backup;
+7905a8036
+> GRANT SELECT ON TABLE mb_auth.gcal_events TO mb_backup;
+7907a8039
+> GRANT SELECT ON TABLE mb_auth.gcal_states TO mb_backup;
+7909a8042
+> GRANT SELECT ON TABLE mb_auth.google_identities TO mb_backup;
+7911a8045
+> GRANT SELECT ON TABLE mb_auth.google_link_tickets TO mb_backup;
+7913a8048
+> GRANT SELECT ON TABLE mb_auth.google_nonces TO mb_backup;
+7915a8051
+> GRANT SELECT ON TABLE mb_auth.google_oidc_states TO mb_backup;
+7917a8054
+> GRANT SELECT ON TABLE mb_auth.known_devices TO mb_backup;
+7919a8057
+> GRANT SELECT ON TABLE mb_auth.login_flows TO mb_backup;
+7921a8060
+> GRANT SELECT ON TABLE mb_auth.otp_challenges TO mb_backup;
+7923a8063
+> GRANT SELECT ON TABLE mb_auth.passwords TO mb_backup;
+7925a8066
+> GRANT SELECT ON TABLE mb_auth.pilot_accounts TO mb_backup;
+7927a8069
+> GRANT SELECT ON TABLE mb_auth.recoveries TO mb_backup;
+7929a8072
+> GRANT SELECT ON TABLE mb_auth.refresh_tokens TO mb_backup;
+7931a8075
+> GRANT SELECT ON TABLE mb_auth.review_accounts TO mb_backup;
+7933a8078
+> GRANT SELECT ON TABLE mb_auth.rx_email_settings TO mb_backup;
+7935a8081
+> GRANT SELECT ON TABLE mb_auth.rx_links TO mb_backup;
+7937a8084
+> GRANT SELECT ON TABLE mb_auth.rx_notifications TO mb_backup;
+7939a8087
+> GRANT SELECT ON TABLE mb_auth.rx_verifications TO mb_backup;
+7941a8090
+> GRANT SELECT ON TABLE mb_auth.rx_webhook_events TO mb_backup;
+7943a8093
+> GRANT SELECT ON TABLE mb_auth.sessions TO mb_backup;
+7945a8096
+> GRANT SELECT ON TABLE mb_auth.totp_factors TO mb_backup;
+7947a8099
+> GRANT SELECT ON TABLE mb_auth.webauthn_challenges TO mb_backup;
+7949a8102
+> GRANT SELECT ON TABLE mb_auth.webauthn_credentials TO mb_backup;
+7951a8105
+> GRANT SELECT ON TABLE mb_meta.schema_migrations TO mb_backup;

@@ -1,0 +1,161 @@
+{
+ "db": "medbridge",
+ "inject": null,
+ "migrations": [
+  {
+   "file": "0057_p4_1_platform_admin_lists.sql",
+   "ok": true,
+   "seconds": 0.012,
+   "locks_on_existing_tables": {
+    "mb.flag_overrides": "AccessShareLock",
+    "mb.feature_flags": "RowExclusiveLock"
+   }
+  },
+  {
+   "file": "0058_p4_2_admin_lifecycle.sql",
+   "ok": true,
+   "seconds": 0.012,
+   "locks_on_existing_tables": {
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.memberships": "ShareRowExclusiveLock",
+    "mb.audit_log": "ShareLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0059_p4_3_test_data_deletion.sql",
+   "ok": true,
+   "seconds": 0.012,
+   "locks_on_existing_tables": {
+    "mb.doctors": "AccessShareLock",
+    "mb.patients": "AccessShareLock",
+    "mb.memberships": "AccessShareLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0060_p5l_records_library.sql",
+   "ok": true,
+   "seconds": 0.021,
+   "locks_on_existing_tables": {
+    "mb.access_grants": "AccessExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.documents": "AccessExclusiveLock"
+   }
+  },
+  {
+   "file": "0061_p51_document_analyses.sql",
+   "ok": true,
+   "seconds": 0.012,
+   "locks_on_existing_tables": {
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.documents": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0062_mad_message_a_doctor.sql",
+   "ok": true,
+   "seconds": 0.016,
+   "locks_on_existing_tables": {
+    "mb.memberships": "AccessShareLock",
+    "mb.access_grants": "ShareRowExclusiveLock",
+    "mb.doctors": "AccessExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.family_links": "AccessExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0063_p52_guidance_sessions.sql",
+   "ok": true,
+   "seconds": 0.01,
+   "locks_on_existing_tables": {
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0064_p5c_credits_ledger.sql",
+   "ok": true,
+   "seconds": 0.018,
+   "locks_on_existing_tables": {
+    "mb.memberships": "AccessShareLock",
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0065_p5c_plans_pricing_promos.sql",
+   "ok": true,
+   "seconds": 0.025,
+   "locks_on_existing_tables": {
+    "mb.roles": "RowShareLock",
+    "mb.role_permissions": "RowExclusiveLock",
+    "mb.permissions": "RowExclusiveLock",
+    "mb.plan_features": "RowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.memberships": "AccessShareLock",
+    "mb.plans": "ShareRowExclusiveLock",
+    "mb.family_links": "AccessExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0066_p5c_payments_purpose.sql",
+   "ok": true,
+   "seconds": 0.011,
+   "locks_on_existing_tables": {
+    "mb.webhook_events": "AccessExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.payments": "AccessExclusiveLock"
+   }
+  },
+  {
+   "file": "0067_p54_medicine_photo.sql",
+   "ok": true,
+   "seconds": 0.009,
+   "locks_on_existing_tables": {
+    "mb.reminders": "AccessShareLock",
+    "mb.patient_medications": "AccessExclusiveLock",
+    "mb.documents": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0068_p5s_audit_anchors.sql",
+   "ok": true,
+   "seconds": 0.01,
+   "locks_on_existing_tables": {
+    "mb.tenants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0069_p5v_voice_summary.sql",
+   "ok": true,
+   "seconds": 0.006,
+   "locks_on_existing_tables": {}
+  },
+  {
+   "file": "0070_gaps_owner_lock_deletion_jobs.sql",
+   "ok": true,
+   "seconds": 0.01,
+   "locks_on_existing_tables": {
+    "mb.roles": "AccessShareLock",
+    "mb.memberships": "AccessShareLock",
+    "mb_auth.webauthn_credentials": "ShareRowExclusiveLock",
+    "mb_auth.passwords": "ShareRowExclusiveLock",
+    "mb_auth.totp_factors": "ShareRowExclusiveLock",
+    "mb_auth.google_identities": "ShareRowExclusiveLock",
+    "mb_auth.google_oidc_states": "AccessExclusiveLock"
+   }
+  }
+ ],
+ "total_seconds": 0.2
+}

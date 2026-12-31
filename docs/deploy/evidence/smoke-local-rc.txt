@@ -1,0 +1,30 @@
+PASS API health ok, database ok, env test
+OPTIONS_KEYS applications,connected_history,credits,email_code_signin,google,google_calendar,google_meet,invite_pilot,medicine_reads,open_pilot,open_pilot_until,passkeys,password_reset,password_sign_in,patient_onboarding,patient_signup_window,professional_onboarding,professional_onboarding_until,records_library,registration,turnstile,video_fallback,voice_assistant,which_doctor
+OPTIONS_BAD none
+PASS auth/options answers JSON
+PASS auth/options: new features false, open_pilot as expected (off)
+PASS flag-off route /api/v2/threads answers 404
+PASS flag-off route /api/v2/messaging/doctors answers 404
+PASS flag-off route /api/v2/credits/balance answers 404
+PASS flag-off route /api/v2/subscriptions answers 404
+PASS flag-off route /api/v2/referrals answers 404
+PASS flag-off route /api/v2/patient/which-doctor/options answers 404
+PASS flag-off route /api/v2/patient/voice/options answers 404
+PASS flag-off route /api/v2/patient/00000000-0000-0000-0000-000000000000/folders answers 404
+PASS flag-off route /api/v2/patient/00000000-0000-0000-0000-000000000000/documents answers 404
+PASS flag-off route /api/v2/patient/00000000-0000-0000-0000-000000000000/storage answers 404
+PASS flag-off route /api/v2/doctor/shared-documents answers 404
+PASS anonymous /api/v2/me refused (401/403)
+PASS anonymous /api/v2/patient/profiles refused (401/403)
+PASS anonymous /api/v2/admin/platform/registration refused (401/403)
+PASS anonymous /api/v2/admin/platform/lists/accounts refused (401/403)
+PASS anonymous /api/v2/admin/platform/retention refused (401/403)
+PASS anonymous /api/v2/doctor/patients refused (401/403)
+PASS forged token refused on the new admin route
+PASS CORS preflight POST from http://127.0.0.1:4180 allowed
+PASS CORS preflight from https://evil.example refused (no allow-origin)
+PASS CORS preflight PATCH allowed = no
+PASS CORS preflight TRACE not allowed
+PASS refresh without cookie refused
+PASS refresh from a foreign Origin refused
+SMOKE passed 27 failed 0

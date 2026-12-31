@@ -1,0 +1,14 @@
+{
+ "a_origin_4180_no_allowlist": [
+  403,
+  "{\"error\":\"origin_not_allowed\",\"message\":\"This site may not call the API.\"}"
+ ],
+ "b_same_cookie_no_origin": [
+  200,
+  "tokens issued"
+ ],
+ "c_api_own_origin_no_allowlist": [
+  200,
+  "tokens issued"
+ ]
+}

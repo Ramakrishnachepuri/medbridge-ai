@@ -1,0 +1,93 @@
+{
+ "db": "medbridge_fail",
+ "inject": "0064",
+ "migrations": [
+  {
+   "file": "0057_p4_1_platform_admin_lists.sql",
+   "ok": true,
+   "seconds": 0.011,
+   "locks_on_existing_tables": {
+    "mb.flag_overrides": "AccessShareLock",
+    "mb.feature_flags": "RowExclusiveLock"
+   }
+  },
+  {
+   "file": "0058_p4_2_admin_lifecycle.sql",
+   "ok": true,
+   "seconds": 0.011,
+   "locks_on_existing_tables": {
+    "mb.audit_log": "ShareLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.memberships": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0059_p4_3_test_data_deletion.sql",
+   "ok": true,
+   "seconds": 0.011,
+   "locks_on_existing_tables": {
+    "mb.doctors": "AccessShareLock",
+    "mb.patients": "AccessShareLock",
+    "mb.memberships": "AccessShareLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0060_p5l_records_library.sql",
+   "ok": true,
+   "seconds": 0.02,
+   "locks_on_existing_tables": {
+    "mb.documents": "AccessExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.access_grants": "AccessExclusiveLock"
+   }
+  },
+  {
+   "file": "0061_p51_document_analyses.sql",
+   "ok": true,
+   "seconds": 0.012,
+   "locks_on_existing_tables": {
+    "mb.documents": "ShareRowExclusiveLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0062_mad_message_a_doctor.sql",
+   "ok": true,
+   "seconds": 0.016,
+   "locks_on_existing_tables": {
+    "mb.memberships": "AccessShareLock",
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.family_links": "AccessExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.doctors": "AccessExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock",
+    "mb.access_grants": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0063_p52_guidance_sessions.sql",
+   "ok": true,
+   "seconds": 0.011,
+   "locks_on_existing_tables": {
+    "mb.tenants": "ShareRowExclusiveLock",
+    "mb.users": "ShareRowExclusiveLock",
+    "mb.patients": "ShareRowExclusiveLock"
+   }
+  },
+  {
+   "file": "0064_p5c_credits_ledger.sql",
+   "ok": false,
+   "error": "division by zero",
+   "seconds": 0.018,
+   "locks_on_existing_tables": {}
+  }
+ ],
+ "total_seconds": 0.124
+}

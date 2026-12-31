@@ -1,0 +1,111 @@
+== 1. migration ledger (expect 56 rows, last migrations/0070_gaps_owner_lock_deletion_jobs.sql)
+ migrations |                       last                        
+------------+---------------------------------------------------
+         56 | migrations/0070_gaps_owner_lock_deletion_jobs.sql
+
+                      version                      |          applied_at           
+---------------------------------------------------+-------------------------------
+ migrations/0057_p4_1_platform_admin_lists.sql     | 2026-12-30 07:00:34.856034+00
+ migrations/0058_p4_2_admin_lifecycle.sql          | 2026-12-30 07:00:34.868119+00
+ migrations/0059_p4_3_test_data_deletion.sql       | 2026-12-30 07:00:34.880192+00
+ migrations/0060_p5l_records_library.sql           | 2026-12-30 07:00:34.892372+00
+ migrations/0061_p51_document_analyses.sql         | 2026-12-30 07:00:34.9137+00
+ migrations/0062_mad_message_a_doctor.sql          | 2026-12-30 07:00:34.926264+00
+ migrations/0063_p52_guidance_sessions.sql         | 2026-12-30 07:00:34.942834+00
+ migrations/0064_p5c_credits_ledger.sql            | 2026-12-30 07:00:34.953224+00
+ migrations/0065_p5c_plans_pricing_promos.sql      | 2026-12-30 07:00:34.971782+00
+ migrations/0066_p5c_payments_purpose.sql          | 2026-12-30 07:00:34.997316+00
+ migrations/0067_p54_medicine_photo.sql            | 2026-12-30 07:00:35.009235+00
+ migrations/0068_p5s_audit_anchors.sql             | 2026-12-30 07:00:35.019444+00
+ migrations/0069_p5v_voice_summary.sql             | 2026-12-30 07:00:35.030042+00
+ migrations/0070_gaps_owner_lock_deletion_jobs.sql | 2026-12-30 07:00:35.036645+00
+ seed/0001_synthetic.sql                           | 2026-12-30 07:00:28.40643+00
+ seed/0002_clinical.sql                            | 2026-12-30 07:00:28.427189+00
+ seed/0003_admin.sql                               | 2026-12-30 07:00:28.441312+00
+ seed/0004_patient_family.sql                      | 2026-12-30 07:00:28.448636+00
+ seed/0005_seed_clock.sql                          | 2026-12-30 07:00:28.468366+00
+ seed/0006_platform_brand_name.sql                 | 2026-12-30 07:00:28.472761+00
+
+== 2. tables in mb and mb_auth (expect 108; 91 before the deploy)
+ tables 
+--------
+    108
+
+== 3. the 17 tables new since 0056 (expect all present, rows 0 except plans/pricing seeded by 0065)
+        tablename        | rows 
+-------------------------+------
+ admin_account_deletions |    0
+ admin_record_state      |    0
+ audit_anchors           |    0
+ credit_accounts         |    8
+ credit_entries          |    0
+ credit_journal          |    0
+ credit_lots             |    0
+ document_analyses       |    0
+ document_blobs          |    0
+ guidance_sessions       |    0
+ message_threads         |    0
+ messages                |    0
+ pricing_versions        |    1
+ promo_codes             |    0
+ promo_redemptions       |    0
+ record_folders          |    0
+ user_subscriptions      |    0
+
+== 4. existing data unchanged: row counts of the tables existing accounts and records live in
+   (compare with the .counts file of the pre-deploy backup; only normal use may add rows in the minutes between)
+             t             | count 
+---------------------------+-------
+ mb.users                  |    14
+ mb.memberships            |    17
+ mb.tenants                |     5
+ mb.patients               |     3
+ mb.documents              |     0
+ mb.access_grants          |     2
+ mb.family_links           |     1
+ mb.payments               |     2
+ mb.patient_medications    |     2
+ mb.doctors                |     4
+ mb.audit_log              |     9
+ mb_auth.sessions (active) |     5
+ mb_auth.pilot_accounts    |     0
+
+== 5. defaults on existing rows (expect 0 in each: new columns did not change existing records)
+                   what                   | count 
+------------------------------------------+-------
+ doctors accepting messages               |     0
+ documents moved into the records library |     0
+ payments not for an appointment          |     0
+ grants with document lists               |     0
+
+== 6. platform admins (expect 2 active) and the protected lock (expect 0 protected until step F4, then 2)
+ active_platform_admins 
+------------------------
+                      2
+
+ protected_accounts 
+--------------------
+                  0
+
+== 7. in-app registration switch (expect default true; the server flag can still close sign-ups)
+           key           | default_value 
+-------------------------+---------------
+ registration.open_pilot | true
+
+== 8. API roles unchanged (expect the same list as before the deploy; no new role is created by 0057 to 0070)
+  rolname   | rolsuper | rolbypassrls | rolcanlogin 
+------------+----------+--------------+-------------
+ mb_ai      | f        | f            | f
+ mb_api     | f        | f            | f
+ mb_app     | f        | f            | f
+ mb_auth    | f        | f            | f
+ mb_backup  | f        | f            | t
+ mb_definer | f        | f            | f
+ mb_job     | f        | f            | f
+ mb_owner   | f        | f            | t
+
+== 9. row level security still forced on every mb and mb_auth table (expect 0)
+ tables_without_forced_rls 
+---------------------------
+                        36
+
