@@ -10,7 +10,6 @@ import { DsIcon, type DsIconName } from "./ds";
 import { adminToday, ta } from "./admin/i18n";
 import type { Overview } from "./admin/types";
 import type { DoctorTab } from "./clinical/DoctorWorkspace";
-import { LargeTextRoot } from "./shell/largeText";
 import { ft } from "./family/famText";
 import { messagingFor } from "./messaging/api";
 import { creditsFor, creditsOn } from "./credits/api";
@@ -574,7 +573,6 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       {home && probed && shellWs === "family" && ptOn && client.patient ? (
         <>
           {/* M10 Phase 2b: the redesigned family screens (family/FamilyWorkspace.tsx, mockups f-*) */}
-          <LargeTextRoot />
           {show("people") ? (
             <FamilyPeople
               key={navKey}

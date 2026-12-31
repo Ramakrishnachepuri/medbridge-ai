@@ -63,42 +63,83 @@ body {
   }
 }
 
-/* P5.3 (8.2): elderly-friendly large-text mode, only while a patient or family workspace is open and the person
-   chose Larger text (shell/largeText.tsx sets data-text-size="large" on the page root). Plain rules outside the
-   Tailwind layers, so they win over the fixed pixel sizes of the screens. Every size grows by about a fifth and
-   every button is at least 52 px tall; the Home modules go to two columns on phones so the labels stay whole. */
-html[data-text-size="large"] body {
-  font-size: 20px;
+/* WS3 (N5.1, N5.2; owner decision D7, 2026-12-31): the text size of this device, three steps A-, A, A+
+   (shell/textSize.tsx sets data-text-size="small" or "large" on the page root while any workspace is open;
+   Default sets nothing). One scale, --mb-ts, applies to every fixed pixel size of the screens, so headings, labels
+   and buttons grow or shrink together; Large also raises the root size, so the rem spacing (padding, gaps, the
+   44 px touch targets) grows with the text and the alignment stays the same. Small never goes below the 14 px floor
+   (D-L3) and never shrinks spacing, so every target stays at least 44 px. Plain rules outside the Tailwind layers,
+   so they win over the fixed pixel sizes. Generated from the text-[Npx] classes in src (WS3 textSize.test.ts checks
+   that every such class has its rule). */
+html[data-text-size="small"] {
+  --mb-ts: 0.9;
 }
-html[data-text-size="large"] .text-\[13px\] {
-  font-size: 16px;
+html[data-text-size="large"] {
+  --mb-ts: 1.2;
+  font-size: 112.5%;
 }
-html[data-text-size="large"] .text-\[14px\] {
-  font-size: 17px;
+html[data-text-size] body {
+  font-size: max(14px, calc(16px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[15px\] {
-  font-size: 18px;
+html[data-text-size] .text-\[11px\] {
+  font-size: max(min(11px, 14px), calc(11px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[16px\] {
-  font-size: 19px;
+html[data-text-size] .text-\[12px\] {
+  font-size: max(min(12px, 14px), calc(12px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[17px\] {
-  font-size: 20px;
+html[data-text-size] .text-\[13\.5px\] {
+  font-size: max(min(13.5px, 14px), calc(13.5px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[18px\] {
-  font-size: 21px;
+html[data-text-size] .text-\[13px\] {
+  font-size: max(min(13px, 14px), calc(13px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[19px\],
-html[data-text-size="large"] .text-\[20px\] {
-  font-size: 23px;
+html[data-text-size] .text-\[14\.5px\] {
+  font-size: max(min(14.5px, 14px), calc(14.5px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[21px\],
-html[data-text-size="large"] .text-\[22px\] {
-  font-size: 25px;
+html[data-text-size] .text-\[14px\] {
+  font-size: max(min(14px, 14px), calc(14px * var(--mb-ts)));
 }
-html[data-text-size="large"] .text-\[24px\],
-html[data-text-size="large"] .text-\[26px\] {
-  font-size: 28px;
+html[data-text-size] .text-\[15\.5px\] {
+  font-size: max(min(15.5px, 14px), calc(15.5px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[15px\] {
+  font-size: max(min(15px, 14px), calc(15px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[16px\] {
+  font-size: max(min(16px, 14px), calc(16px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[17px\] {
+  font-size: max(min(17px, 14px), calc(17px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[18px\] {
+  font-size: max(min(18px, 14px), calc(18px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[19px\] {
+  font-size: max(min(19px, 14px), calc(19px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[20px\] {
+  font-size: max(min(20px, 14px), calc(20px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[21px\] {
+  font-size: max(min(21px, 14px), calc(21px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[22px\] {
+  font-size: max(min(22px, 14px), calc(22px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[23px\] {
+  font-size: max(min(23px, 14px), calc(23px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[24px\] {
+  font-size: max(min(24px, 14px), calc(24px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[26px\] {
+  font-size: max(min(26px, 14px), calc(26px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[28px\] {
+  font-size: max(min(28px, 14px), calc(28px * var(--mb-ts)));
+}
+html[data-text-size] .text-\[32px\] {
+  font-size: max(min(32px, 14px), calc(32px * var(--mb-ts)));
 }
 html[data-text-size="large"] button,
 html[data-text-size="large"] [role="button"],
@@ -109,17 +150,59 @@ html[data-text-size="large"] input:not([type="checkbox"]):not([type="radio"]) {
 html[data-text-size="large"] [data-testid="pa-tiles"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-/* the responsive sizes grow too (found by the P5.3 e2e on desktop Chromium: Home tile labels are xl:text-[17px]) */
-@media (min-width: 48rem) {
-  html[data-text-size="large"] .md\:text-\[16px\] {
-    font-size: 19px;
+/* long words (Telugu and Hindi compounds, e-mail addresses) wrap inside their box at Large instead of pushing the
+   page wider than a 320 px phone */
+html[data-text-size="large"] [data-workspace] :where(p, li, dd, dt, h1, h2, h3, h4, label, span, button, a) {
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40rem) {
+  html[data-text-size] .sm\:text-\[13px\] {
+    font-size: max(min(13px, 14px), calc(13px * var(--mb-ts)));
   }
-  html[data-text-size="large"] .md\:text-\[18px\] {
-    font-size: 21px;
+  html[data-text-size] .sm\:text-\[14px\] {
+    font-size: max(min(14px, 14px), calc(14px * var(--mb-ts)));
+  }
+  html[data-text-size] .sm\:text-\[16px\] {
+    font-size: max(min(16px, 14px), calc(16px * var(--mb-ts)));
+  }
+}
+@media (min-width: 48rem) {
+  html[data-text-size] .md\:text-\[15px\] {
+    font-size: max(min(15px, 14px), calc(15px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[16px\] {
+    font-size: max(min(16px, 14px), calc(16px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[17px\] {
+    font-size: max(min(17px, 14px), calc(17px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[18px\] {
+    font-size: max(min(18px, 14px), calc(18px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[24px\] {
+    font-size: max(min(24px, 14px), calc(24px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[26px\] {
+    font-size: max(min(26px, 14px), calc(26px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[28px\] {
+    font-size: max(min(28px, 14px), calc(28px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[30px\] {
+    font-size: max(min(30px, 14px), calc(30px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[34px\] {
+    font-size: max(min(34px, 14px), calc(34px * var(--mb-ts)));
+  }
+  html[data-text-size] .md\:text-\[40px\] {
+    font-size: max(min(40px, 14px), calc(40px * var(--mb-ts)));
   }
 }
 @media (min-width: 80rem) {
-  html[data-text-size="large"] .xl\:text-\[17px\] {
-    font-size: 20px;
+  html[data-text-size] .xl\:text-\[17px\] {
+    font-size: max(min(17px, 14px), calc(17px * var(--mb-ts)));
+  }
+  html[data-text-size] .xl\:text-\[46px\] {
+    font-size: max(min(46px, 14px), calc(46px * var(--mb-ts)));
   }
 }

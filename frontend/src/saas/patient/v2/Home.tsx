@@ -19,7 +19,7 @@ import { latestReport, medicinesToday } from "./logic";
 import { Screen } from "./ui";
 import { vt } from "./text";
 import { type ModuleId, moduleLabel, visibleModules } from "./modules";
-import { LargeTextSwitch } from "../../shell/largeText";
+import { TextSizeControl } from "../../shell/textSize";
 
 export interface HomeModuleHooks {
   /** P5.4: Upload Prescription is served. */
@@ -88,7 +88,7 @@ export function HomeScreen({ api, pid, lang, onNav, onVisit, prescription = fals
   const tiles = (
     <>
       <div className="mb-3">
-        <LargeTextSwitch lang={lang} testId="pa-large-text" />
+        <TextSizeControl lang={lang} testId="pa-text-size" />
       </div>
       <Tiles testId="pa-tiles">
         {shown.map((m) => <Tile key={m.id} icon={m.icon} label={moduleLabel(m, lang)} onClick={go[m.id]} testId={m.testId} />)}

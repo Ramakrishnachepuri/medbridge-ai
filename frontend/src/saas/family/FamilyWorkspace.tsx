@@ -9,7 +9,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BackHeader, Button, Chip, EmptyState, InitialsAvatar, LoadingState, Note, Row, Rows, SectionHeader, Sheet, Tag } from "../ds";
 import { DsIcon } from "../ds";
-import { LargeTextSwitch } from "../shell/largeText";
+import { TextSizeControl } from "../shell/textSize";
+import { openProfileSettings } from "../shell/RolesSheet";
+import { rt3 } from "../shell/rolesText";
 import { BookingsView, RecordsView } from "../patient/PatientWorkspace";
 import { useAction, useLoad } from "../patient/hooks";
 import { istText, localText } from "../patient/logic";
@@ -302,7 +304,11 @@ export function FamilyProfile({ name, lang, onLang, tenantId, onSignOut, credits
           {langs.map(([id, label]) => <Chip key={id} lang={id} on={lang === id} onClick={() => onLang(id)} testId={`fam-lang-${id}`}>{label}</Chip>)}
         </div>
       </section>
-      <LargeTextSwitch lang={lang} testId="fam-large-text" />
+      <TextSizeControl lang={lang} testId="fam-text-size" />
+      {/* WS3 (N4.1): My roles opens Profile and settings (the initials in the top bar open the same sheet) */}
+      <Rows>
+        <Row icon="users" title={rt3(lang, "rolesButton")} sub={rt3(lang, "rolesRowSub")} onClick={openProfileSettings} testId="fam-profile-roles" />
+      </Rows>
       {credits ? (
         <Rows>
           <Row icon="star" title={ct(lang, "tile")} sub={ct(lang, "lead")} onClick={() => setCrOpen(true)} testId="fam-profile-credits" />

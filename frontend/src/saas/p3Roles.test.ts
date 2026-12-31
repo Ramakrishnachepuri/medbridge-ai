@@ -13,7 +13,7 @@ import { isStepUpRoute } from "./auth/stepUpRoutes";
 import type { Mine, MyApplication, OnboardingApi } from "./onboarding/api";
 import { applyHash, applyKindFrom, dropApplyIntent, peekApplyIntent } from "./shell/applyIntent";
 import { roleRows } from "./shell/roles";
-import { RolesButton } from "./shell/RolesSheet";
+import { OPEN_PROFILE_EVENT, openProfileSettings, ProfileSettingsButton } from "./shell/RolesSheet";
 import { ROLES_TEXT, rt3 } from "./shell/rolesText";
 import { WorkspaceSwitcher } from "./shell/WorkspaceShell";
 import { ApiError, type Me, type Membership } from "./types";
@@ -127,13 +127,14 @@ describe("P3 apply intent (Work with Us / Partner with Us with an existing accou
   });
 });
 
-describe("P3 My roles and Switch workspace", () => {
+describe("P3 My roles (WS3 N4.1: in Profile and settings) and Switch workspace", () => {
   it("one workspace: My roles lists it, the applications, and Apply opens the form of that kind", async () => {
     const onApply = vi.fn();
     const a = api(mine([app("clinic", "pending")]));
-    await draw(createElement(RolesButton, { me: me([PT]), current: "patient", api: a, lang: "en", onApply }));
+    await draw(createElement(ProfileSettingsButton, { me: me([PT]), current: "patient", api: a, lang: "en", onApply, desktop: false, badgeName: "Patient" }));
     expect(a.mine).not.toHaveBeenCalled(); // read only when the list opens
-    await click("ws-roles-button");
+    expect(q("ws-roles-button")).toBeNull(); // WS3 (N4.1): no My roles button of its own any more
+    await click("ws-profile-button");
     await flush();
     expect(a.mine).toHaveBeenCalledTimes(1);
     expect(q("ws-role-patient")!.dataset.state).toBe("open");
@@ -141,28 +142,76 @@ describe("P3 My roles and Switch workspace", () => {
     expect(q("ws-roles-family")).not.toBeNull();
     await click("ws-role-apply-doctor-action");
     expect(onApply).toHaveBeenCalledWith("doctor");
-    expect(q("ws-roles-menu")).toBeNull(); // the sheet closes
+    expect(q("ws-profile-menu")).toBeNull(); // the sheet closes
+  });
+  it("Profile and settings: the profile pages open the same sheet (My roles row), with the name and role words for screen readers", async () => {
+    await draw(createElement(ProfileSettingsButton, { me: me([PT]), current: "patient", api: api(mine([])), lang: "en", onApply: vi.fn(), desktop: false, badgeName: "Patient" }));
+    const b = q("ws-profile-button")!;
+    expect(b.textContent).toContain("Profile and settings");
+    expect(b.textContent).toContain("Asha (synthetic)");
+    expect(b.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(b.className).toContain("min-h-11");
+    expect(b.className).toContain("min-w-11");
+    expect(OPEN_PROFILE_EVENT).toBe("mb:open-profile");
+    await act(async () => openProfileSettings());
+    await flush();
+    expect(q("ws-profile-menu")).not.toBeNull();
+    expect(q("ws-roles")!.textContent).toContain(rt3("en", "rolesButton"));
+  });
+  it("two workspaces: Profile and settings opens the other workspace from its row; the current one is marked open", async () => {
+    const onSwitch = vi.fn();
+    await draw(createElement(ProfileSettingsButton, { me: me([PT, DR]), current: "patient", api: api(mine([])), lang: "en", onApply: vi.fn(), onSwitch, desktop: true, badgeName: "Patient" }));
+    await click("ws-profile-button");
+    await flush();
+    expect(q("ws-role-patient")!.dataset.state).toBe("open");
+    expect(q("ws-role-patient-open")).toBeNull();
+    await click("ws-role-doctor-open");
+    expect(onSwitch).toHaveBeenCalledWith("doctor");
+    expect(q("ws-profile-menu")).toBeNull();
+  });
+  it("applications could not be read: the error says so and Try again reads them once more (N17.4)", async () => {
+    const mineFn = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(mine([]));
+    await draw(createElement(ProfileSettingsButton, { me: me([PT]), current: "patient", api: { mine: mineFn } as unknown as OnboardingApi, lang: "hi", onApply: vi.fn(), desktop: false, badgeName: "Patient" }));
+    await click("ws-profile-button");
+    await flush();
+    expect(q("ws-roles-error")!.textContent).toBe(rt3("hi", "loadFailed"));
+    expect(q("ws-roles-retry")!.textContent).toBe(rt3("hi", "tryAgain"));
+    await click("ws-roles-retry");
+    await flush();
+    expect(mineFn).toHaveBeenCalledTimes(2);
+    expect(q("ws-roles-error")).toBeNull();
   });
   it("applications closed on the server: a plain line, no Apply buttons; Telugu and Hindi words", async () => {
-    await draw(createElement(RolesButton, { me: me([PT]), current: "patient", api: api(new ApiError(404, "not_found", "")), lang: "te", onApply: vi.fn() }));
-    expect(q("ws-roles-button")!.textContent).toContain(rt3("te", "rolesButton"));
-    await click("ws-roles-button");
+    await draw(createElement(ProfileSettingsButton, { me: me([PT]), current: "patient", api: api(new ApiError(404, "not_found", "")), lang: "te", onApply: vi.fn(), desktop: false, badgeName: "Patient" }));
+    expect(q("ws-profile-button")!.textContent).toContain(rt3("te", "profileButton"));
+    await click("ws-profile-button");
     await flush();
+    expect(q("ws-roles")!.textContent).toContain(rt3("te", "rolesButton"));
     expect(q("ws-roles-closed")!.textContent).toBe(rt3("te", "closedNote"));
     expect(document.querySelector('[data-testid$="-action"]')).toBeNull();
   });
-  it("two workspaces: Switch workspace keeps its rows and adds the application rows under Other roles", async () => {
+  it("two workspaces: Switch workspace keeps its rows and points to Profile and settings for the applications (WS3 N4.1)", async () => {
     const onApply = vi.fn();
     const onSwitch = vi.fn();
-    await draw(createElement(WorkspaceSwitcher, { me: me([PT, DR]), current: "patient", onSwitch, lang: "hi", rolesApi: api(mine([app("clinic", "rejected")])), onApply }));
+    const a = api(mine([app("clinic", "rejected")]));
+    await draw(createElement(WorkspaceSwitcher, { me: me([PT, DR]), current: "patient", onSwitch, lang: "hi", rolesApi: a, onApply }));
     await click("switch-workspace-button");
     await flush();
     expect(q("switch-to-doctor")).not.toBeNull();
+    expect(q("ws-role-apply-clinic")).toBeNull();
+    expect(q("switch-roles-in-profile")!.textContent).toBe(rt3("hi", "rolesInProfile"));
+    expect(a.mine).not.toHaveBeenCalled();
+    expect(onSwitch).not.toHaveBeenCalled();
+  });
+  it("two workspaces: the application rows (state and Apply again) are in Profile and settings", async () => {
+    const onApply = vi.fn();
+    await draw(createElement(ProfileSettingsButton, { me: me([PT, DR]), current: "patient", api: api(mine([app("clinic", "rejected")])), lang: "hi", onApply, onSwitch: vi.fn(), desktop: false, badgeName: "Patient" }));
+    await click("ws-profile-button");
+    await flush();
     expect(q("ws-role-apply-clinic-state")!.textContent).toBe(rt3("hi", "stRejected"));
     expect(q("ws-role-apply-clinic-action")!.textContent).toBe(rt3("hi", "applyAgain"));
     await click("ws-role-apply-clinic-action");
     expect(onApply).toHaveBeenCalledWith("clinic");
-    expect(onSwitch).not.toHaveBeenCalled();
   });
   it("no Switch workspace and no rows for one workspace without the roles API (the in-browser demo)", async () => {
     await draw(createElement(WorkspaceSwitcher, { me: me([PT]), current: "patient", onSwitch: vi.fn() }));

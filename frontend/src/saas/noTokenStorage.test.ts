@@ -89,9 +89,10 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(src).toMatch(/export const TEXT_KEY = "mb\.textsize";/); // P5.3: the large-text choice
     // read() and write() are only ever called with those three keys, and a value is stored only after its check
     expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY|TEXT_KEY)$/.test(c))).toEqual([]);
-    // P5.3: the large-text key holds only the fixed word "large" (or nothing), never a value from outside
-    expect(src).toMatch(/write\(TEXT_KEY, on \? "large" : null\);/);
-    expect(src).toMatch(/read\(TEXT_KEY, \(v\) => v === "large"\)/);
+    // WS3 (D7): the text-size key holds only the fixed words "small" or "large" (or nothing), never a value from outside
+    expect(src).toMatch(/write\(TEXT_KEY, size === "small" \? "small" : size === "large" \? "large" : null\);/);
+    expect(src).toMatch(/const isStoredSize = \(v: string\) => v === "small" \|\| v === "large";/);
+    expect(src).toMatch(/read\(TEXT_KEY, isStoredSize\)/);
     expect(src).toMatch(/if \(isLang\(l\)\) write\(LANG_KEY, l\);/);
     expect(src).toMatch(/write\(COUNTRY_KEY, c !== null && isCountryChoice\(c\) \? c : null\);/);
     expect(src).not.toMatch(/token|csrf|refresh|bearer|session/i);

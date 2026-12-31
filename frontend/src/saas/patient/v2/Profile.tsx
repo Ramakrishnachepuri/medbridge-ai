@@ -3,6 +3,9 @@
 // emergency numbers, Family and sharing, Privacy, Other devices, Try with sample reports, Sign out. Family
 // and sharing and Privacy are their own pages (tabs "sharing" and "privacy" of the Profile group).
 import { useContext, useEffect, useState } from "react";
+import { TextSizeControl } from "../../shell/textSize";
+import { openProfileSettings } from "../../shell/RolesSheet";
+import { rt3 } from "../../shell/rolesText";
 import { Button, InitialsAvatar, Row, Rows, Sheet, StatusLine } from "../../ds";
 import type { Key } from "../../../app/i18n/strings";
 import { AccountSecurityCtx } from "../../shell/accountSecurity";
@@ -106,7 +109,10 @@ export function ProfileTab({ api, people, pid, lang, setLang, tenantId, onPick, 
           ]}
         </Rows>
         <H2>{vt(lang, "settings")}</H2>
+        {/* WS3 (N5.1, N4.1): the text size (A-, A, A+) and My roles, also in the Profile and settings sheet of the top bar */}
+        <div className="mb-3"><TextSizeControl lang={lang} testId="pa-profile-text-size" /></div>
         <Rows>
+          <Row icon="users" title={rt3(lang, "rolesButton")} sub={rt3(lang, "rolesRowSub")} onClick={openProfileSettings} testId="pa-profile-roles" />
           <Row icon="globe" title={vt(lang, "language")} sub={LANG_NAME[lang]} onClick={() => setSheet(true)} testId="pa-profile-language" />
           <Row icon="alert" title={vt(lang, "country")} sub={country ? `${countryName(country, lang)} · ${emergencyNumbers(country).join(", ")}` : vt(lang, "countryNone")} onClick={() => nav.push({ id: "country" })} testId="pa-profile-country" />
           <div data-nav-open="sharing"><Row icon="users" title={vt(lang, "familySharing")} onClick={() => onNav("sharing")} testId="pa-profile-sharing" /></div>
