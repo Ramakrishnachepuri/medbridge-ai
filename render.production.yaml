@@ -321,6 +321,11 @@ services:
       # medicine services. Baked in at build time.
       - key: VITE_API_BASE
         value: "/"
+      # WS3 (N3.1, PLAN D5, $0): the country suggestion for the emergency numbers is read from the API host directly
+      # (through the /api rewrite the API refuses the edge country header). Adds only this origin to connect-src.
+      # Baked in at build time; takes effect at the next web deploy (owner-approved window).
+      - key: VITE_DETECT_ORIGIN
+        value: https://medbridge-saas-api.onrender.com
     headers:
       - path: /*
         name: X-Robots-Tag

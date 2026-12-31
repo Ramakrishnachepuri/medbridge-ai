@@ -106,8 +106,15 @@ export class HttpClient implements SaasClient {
     return (await this.call<{ country: string | null }>("GET", "/emergency/service")).country ?? null;
   }
 
-  /** M16 UAT-02: a suggested country from the edge (GET /emergency/detect, CF-IPCountry; public, nothing stored). */
+  /** M16 UAT-02: a suggested country from the edge (GET /emergency/detect, CF-IPCountry; public, nothing stored).
+   * WS3 (N3.1, PLAN D5, $0): through the web site's /api rewrite the API refuses the header (the edge saw Render's
+   * address, not the visitor's), so with VITE_DETECT_ORIGIN set (the API host, e.g. https://medbridge-saas-api.onrender.com)
+   * the browser asks the API host directly: a plain GET, no cookie, no custom header (no preflight; the API's CORS
+   * already allows the web origin). Any failure falls back to the same-origin call, which may answer null; the
+   * person still confirms or changes the country before any number is shown. */
   async detectCountry(): Promise<string | null> {
+    const direct = await detectDirect(detectOrigin());
+    if (direct !== undefined) return direct;
     return (await this.call<{ country: string | null }>("GET", "/emergency/detect")).country ?? null;
   }
 
@@ -310,5 +317,34 @@ export class HttpClient implements SaasClient {
   }
   async exportRecord(patientId: string) {
     return JSON.stringify(await this.call<unknown>("GET", `/patients/${encodeURIComponent(patientId)}/fhir`), null, 2);
+  }
+}
+
+/** WS3 (N3.1): the API host for the country suggestion, from the build (VITE_DETECT_ORIGIN); null when unset, not
+ * https (localhost allowed for tests), or the page's own origin. */
+export function detectOrigin(raw: string | undefined = import.meta.env.VITE_DETECT_ORIGIN as string | undefined, here: string = typeof location !== "undefined" ? location.origin : ""): string | null {
+  const v = (raw ?? "").trim();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    if (u.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(u.hostname)) return null;
+    return u.origin === here ? null : u.origin;
+  } catch {
+    return null;
+  }
+}
+
+/** One direct GET of /api/v2/emergency/detect on the API host: the two-letter code, null when the API has none, or
+ * undefined when it could not be asked (no origin, network, timeout, a refusal or an unexpected answer). */
+export async function detectDirect(origin: string | null, f: typeof fetch = fetch, ms = 5000): Promise<string | null | undefined> {
+  if (!origin) return undefined;
+  try {
+    const r = await f(`${origin}/api/v2/emergency/detect`, { method: "GET", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(ms) });
+    if (!r.ok) return undefined;
+    const c = ((await r.json()) as { country?: unknown }).country;
+    if (c === null) return null;
+    return typeof c === "string" && /^[A-Z]{2}$/.test(c) ? c : undefined;
+  } catch {
+    return undefined;
   }
 }
