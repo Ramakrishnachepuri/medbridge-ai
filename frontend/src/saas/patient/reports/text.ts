@@ -20,6 +20,11 @@ const S = {
   takePhoto: ["Take photo", "ఫోటో తీయండి", "फ़ोटो लें"],
   tipsTitle: ["Tips for a clear report", "స్పష్టమైన రిపోర్ట్ కోసం సూచనలు", "साफ़ रिपोर्ट के लिए सुझाव"],
   tipsBody: ["Keep the report flat and well lit. Make sure the text is readable.", "రిపోర్ట్‌ను చదునుగా, మంచి వెలుతురులో ఉంచండి. అక్షరాలు చదవగలిగేలా ఉండాలి.", "रिपोर्ट को सीधा और अच्छी रोशनी में रखें। ध्यान रखें कि लिखावट पढ़ी जा सके।"],
+  pagesNotRead: [
+    "This file has {total} pages. Only the first {read} were read on this device, so pages {next} to {total} are not in this reading. Please check those pages yourself in the original.",
+    "ఈ ఫైల్‌లో {total} పేజీలు ఉన్నాయి. ఈ పరికరంలో మొదటి {read} పేజీలు మాత్రమే చదివాము, కాబట్టి {next} నుంచి {total} వరకు పేజీలు ఈ చదువులో లేవు. ఆ పేజీలను అసలు పత్రంలో మీరే చూడండి.",
+    "इस फ़ाइल में {total} पेज हैं। इस डिवाइस पर सिर्फ़ पहले {read} पेज पढ़े गए, इसलिए पेज {next} से {total} तक इस पढ़ाई में नहीं हैं। कृपया वे पेज मूल दस्तावेज़ में खुद देखें।",
+  ],
   samplesNote: ["Made-up reports to try the reader. Nothing is added to your records unless you press Save.", "రీడర్‌ను ప్రయత్నించడానికి కల్పిత రిపోర్టులు. మీరు సేవ్ నొక్కితేనే మీ రికార్డుల్లో చేరుతాయి.", "रीडर आज़माने के लिए बनावटी रिपोर्ट। सहेजें दबाने पर ही आपके रिकॉर्ड में जुड़ेंगी।"],
   webcam: ["Use this computer's camera", "ఈ కంప్యూటర్ కెమెరా వాడండి", "इस कंप्यूटर का कैमरा इस्तेमाल करें"],
   cameraHint: [

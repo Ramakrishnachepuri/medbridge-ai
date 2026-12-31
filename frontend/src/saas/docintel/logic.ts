@@ -84,3 +84,20 @@ export function unsureLines(lineConfidence: Map<string, number> | null | undefin
   });
   return out;
 }
+
+/**
+ * 8.5: the words read aloud for a report reading, in the screen's language: the urgency as given (never lowered), the
+ * type found, then each value with its status, and an unclear value only as "not clear" (never a number). The same
+ * words the screen shows; the existing SpeakButton reads them with an on-device voice.
+ */
+export function reportSpeech(lang: Lang, r: ReportReading): string {
+  if (r.status === "failed") return dit(lang, r.failure_code === "not_a_written_report" ? "picture" : "failed");
+  const parts: string[] = [];
+  const uk = urgencyKey(urgencyOf(r));
+  if (uk) parts.push(dit(lang, uk));
+  if (r.type) parts.push(`${dit(lang, "typeFound")}: ${r.type.label}.`);
+  for (const m of r.measurements ?? []) {
+    parts.push(isUnclear(m) ? `${m.name}: ${dit(lang, "unclear")}.` : `${m.name}: ${valueText(m)}, ${dit(lang, statusKey(m.status))}.`);
+  }
+  return parts.join(" ");
+}

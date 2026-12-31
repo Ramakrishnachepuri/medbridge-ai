@@ -62,6 +62,11 @@ export const DIT = {
     te: "ఈ పత్రాన్ని సురక్షితంగా చదవలేకపోయాం, కాబట్టి ఏమీ చూపించడం లేదు. మీరే చదవండి లేదా మీ డాక్టర్‌ను అడగండి.",
     hi: "यह दस्तावेज़ सुरक्षित रूप से पढ़ा नहीं जा सका, इसलिए कुछ नहीं दिखाया गया। खुद पढ़ें या अपने डॉक्टर से पूछें।",
   },
+  pagesNotRead: {
+    en: "This file has {total} pages. Only the first {read} were read on this device, so pages {next} to {total} are not in this reading. Please check those pages yourself in the original.",
+    te: "ఈ ఫైల్‌లో {total} పేజీలు ఉన్నాయి. ఈ పరికరంలో మొదటి {read} పేజీలు మాత్రమే చదివాము, కాబట్టి {next} నుంచి {total} వరకు పేజీలు ఈ చదువులో లేవు. ఆ పేజీలను అసలు పత్రంలో మీరే చూడండి.",
+    hi: "इस फ़ाइल में {total} पेज हैं। इस डिवाइस पर सिर्फ़ पहले {read} पेज पढ़े गए, इसलिए पेज {next} से {total} तक इस पढ़ाई में नहीं हैं। कृपया वे पेज मूल दस्तावेज़ में खुद देखें।",
+  },
   noText: {
     en: "We could not find written text in this file. It stays in your records.",
     te: "ఈ ఫైల్‌లో రాసిన అక్షరాలు కనిపించలేదు. ఇది మీ రికార్డుల్లో ఉంటుంది.",

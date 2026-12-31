@@ -23,7 +23,17 @@ export type Draft = {
   rows: DraftRow[];
   ocrConfidence: number | null;
   method: "pdf-text" | "pdf-ocr" | "ocr" | "manual";
+  /** 1.4: set when a photographed PDF had more pages than are read on the device, so the screen says so. */
+  pagesNotRead?: PagesNotRead;
 };
+
+/** 1.4: photographed PDF pages read on the device, one at a time (a safe limit for phones); never a silent stop. */
+export const MAX_OCR_PAGES = 12;
+export type PagesNotRead = { read: number; total: number };
+/** The pages left unread when a file has more than `max` pages, or null when every page is read. */
+export function pagesNotRead(total: number, max = MAX_OCR_PAGES): PagesNotRead | null {
+  return total > max ? { read: max, total } : null;
+}
 
 export class ExtractError extends Error {
   constructor(public code: "empty" | "too_big" | "unsupported" | "pdf_damaged" | "pdf_too_many_pages" | "no_values" | "ocr_failed" | "image_damaged", message?: string) {
@@ -242,19 +252,20 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       if (d.rows.length) return d;
     }
     // no usable text layer: render the pages and read them with OCR
-    const canvases = await renderPdf(await file.arrayBuffer(), 3);
     let text = "";
     const lc = new Map<string, number>();
-    let conf = 0;
-    for (const c of canvases) {
+    const confs: number[] = [];
+    const total = await ocrPdfPages(await file.arrayBuffer(), MAX_OCR_PAGES, async (c) => {
       const r = await ocrImage(c, onProgress);
       text += r.text + "\n";
       r.lineConfidence.forEach((v, k) => lc.set(k, v));
-      conf += r.confidence / canvases.length;
-    }
+      confs.push(r.confidence);
+    });
+    const conf = confs.length ? confs.reduce((a, b) => a + b, 0) / confs.length : 0;
     const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
     if (!d.rows.length) throw new ExtractError("no_values");
-    return d;
+    const unread = pagesNotRead(total);
+    return unread ? { ...d, pagesNotRead: unread } : d;
   }
   if (kind === "png" || kind === "jpeg" || kind === "webp") {
     let r;
@@ -270,25 +281,34 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
   throw new ExtractError("unsupported");
 }
 
-async function renderPdf(data: ArrayBuffer, maxPages: number): Promise<HTMLCanvasElement[]> {
+/**
+ * Renders a PDF's pages one at a time (up to `maxPages`) and hands each to `onPage` before the next is drawn, so only
+ * one page picture is held at once. Returns the PDF's total page count, so the caller can say which pages were not read.
+ */
+export async function ocrPdfPages(data: ArrayBuffer, maxPages: number, onPage: (c: HTMLCanvasElement) => Promise<void>): Promise<number> {
   const m = await import("pdfjs-dist");
   const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
   m.GlobalWorkerOptions.workerSrc = worker.default;
   // pdf.js 6 destroys a document through its loading task (PDFDocumentProxy.destroy was removed).
   const task = m.getDocument({ data: new Uint8Array(data) });
-  const doc = await task.promise;
-  const out: HTMLCanvasElement[] = [];
-  for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
-    const page = await doc.getPage(i);
-    const vp = page.getViewport({ scale: 2 });
-    const c = document.createElement("canvas");
-    c.width = vp.width;
-    c.height = vp.height;
-    await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
-    out.push(c);
+  try {
+    const doc = await task.promise;
+    for (let i = 1; i <= Math.min(doc.numPages, maxPages); i++) {
+      const page = await doc.getPage(i);
+      const vp = page.getViewport({ scale: 2 });
+      const c = document.createElement("canvas");
+      c.width = vp.width;
+      c.height = vp.height;
+      await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+      await onPage(c);
+      c.width = 0;
+      c.height = 0;
+      page.cleanup();
+    }
+    return doc.numPages;
+  } finally {
+    await task.destroy();
   }
-  await task.destroy();
-  return out;
 }
 
 /** Duplicate check against saved reports of the same profile. */

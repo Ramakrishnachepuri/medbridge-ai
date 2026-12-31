@@ -140,8 +140,10 @@ test("7.12, 7.13: a Platform Admin sees plans and what they include, changes one
   const ctx = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL });
   const p2 = await ctx.newPage();
   await openCredits(p2);
-  await expect(p2.getByTestId("cr-move").first()).toContainText("Changed by MedBridge support");
-  await expect(p2.getByTestId("cr-move-amount").first()).toHaveText("+7");
+  // Asha's welcome credits are granted on her first visit, after the change, so the change is not the newest line
+  const change = p2.getByTestId("cr-move").filter({ hasText: "Changed by MedBridge support" });
+  await expect(change).toHaveCount(1);
+  await expect(change.getByTestId("cr-move-amount")).toHaveText("+7");
   await ctx.close();
   expect(errors).toEqual([]);
 });

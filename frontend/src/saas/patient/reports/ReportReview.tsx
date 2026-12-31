@@ -64,6 +64,11 @@ export function ReportReview({ api, pid, lang, draft, saved, onSaved, onCancel }
       <p className="m-0 text-[15px]">{t("review_intro")}</p>
       {draft.fileName ? <p className="m-0 text-[14px] text-muted" data-testid="rep-review-file">{draft.fileName}</p> : null}
       {draft.ocrConfidence !== null ? <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" data-testid="rep-ocr-note">{t("review_ocr_note", { conf: draft.ocrConfidence })}</p> : null}
+      {draft.pagesNotRead ? (
+        <p className="m-0 rounded-[10px] bg-[#fff4df] p-2 text-[15px] text-[#6b4600]" role="status" data-testid="rep-pages-not-read">
+          {rt(lang, "pagesNotRead").split("{total}").join(String(draft.pagesNotRead.total)).split("{read}").join(String(draft.pagesNotRead.read)).split("{next}").join(String(draft.pagesNotRead.read + 1))}
+        </p>
+      ) : null}
       {formErr ? <p ref={errRef} tabIndex={-1} className={`m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger outline-none ${REVEAL_MARGIN}`} role="alert" data-testid="rep-review-error">{formErr}</p> : null}
       <div className="grid gap-2 md:grid-cols-2">
         {/* Pilot UAT-13: content-start, so the date's check line or error never stretches the Lab box beside it */}
