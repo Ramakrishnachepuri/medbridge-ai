@@ -259,6 +259,11 @@ export interface ClinicalApi {
   record(t: string, pid: string): Promise<PatientRecord>;
   /** P5.V (6.9): consented voice summaries the person shared (dates only); null when the voice feature is off (absent in the demo). */
   voiceSummaries?(t: string, pid: string): Promise<VoiceSummaryItem[] | null>;
+  /** wire-ux (2.13): files patients shared with this doctor from their records library (GET /doctor/shared-documents,
+   * audited on the server, active consented grants only); null when the library is not served (absent in the demo). */
+  sharedDocuments?(t: string): Promise<SharedGrant[] | null>;
+  /** wire-ux (2.13): one shared file (GET /documents/{id}/content through the grant; each open is audited). */
+  sharedDocumentContent?(t: string, docId: string, download?: boolean): Promise<Blob>;
   /** P5.V (6.9): read one consented voice summary (audited on the server; absent in the demo). */
   voiceSummary?(t: string, pid: string, sid: string): Promise<{ id: string; text: string; summary_consent_at: string | null; language: string }>;
   openEncounter(t: string, pid: string, mode: string, appointmentId?: string | null): Promise<string>;
@@ -320,6 +325,27 @@ export interface MyHours {
 }
 
 /** P5.V (6.9): one consented voice summary in the doctor's list (no text; the text is read one at a time). */
+/** wire-ux (2.13): one active sharing of library files with this doctor (records.py shared_with_me). */
+export interface SharedGrant {
+  grant_id: string;
+  patient_id: string;
+  valid_until: string;
+  documents: SharedDoc[];
+}
+export interface SharedDoc {
+  id: string;
+  patient_id: string;
+  folder_key: string | null;
+  mime: string;
+  bytes: number;
+  page_count: number | null;
+  doc_date: string | null;
+  uploaded_at: string;
+  title: string;
+  hospital: string;
+  doctor: string;
+}
+
 export interface VoiceSummaryItem {
   id: string;
   created_at: string;

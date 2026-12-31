@@ -16,6 +16,8 @@ import { type WdKey, wt } from "./text";
 import type { WdCard, WdOptions, WdVoiceHook } from "./types";
 import { ReadResult } from "../v2/results";
 import { answerSpeech } from "./speech";
+import { clearWdPrefill, peekWdPrefill } from "./fromReport";
+import { fmtDay } from "../../shell/format";
 
 const DURATION_KEY: Record<string, WdKey> = {
   today: "d_today",
@@ -31,7 +33,10 @@ const SEVERITY_KEY: Record<string, WdKey> = { mild: "s_mild", moderate: "s_moder
 export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { api: PatientApi; pid: string; lang: Lang; onNav: (t: PatientTab, sub?: string) => void; onBack: () => void; voice?: WdVoiceHook }) {
   const [opts, setOpts] = useState<WdOptions | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [form, setForm] = useState<WdForm>(EMPTY_FORM);
+  // wire-ux 5.7: a saved report's card hands over its out-of-range values (and its analysis id when it has one)
+  const [pre, setPre] = useState(() => peekWdPrefill(pid));
+  const [form, setForm] = useState<WdForm>(() => (pre ? { ...EMPTY_FORM, text: pre.text } : EMPTY_FORM));
+  useEffect(() => clearWdPrefill(), []);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -60,7 +65,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
     setBusy(true);
     setErr(null);
     try {
-      setCard(await api.whichDoctor(pid, toRequest(form, lang), k));
+      setCard(await api.whichDoctor(pid, toRequest(form, lang, pre?.analysis_id), k));
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -75,6 +80,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
     setKey(null);
     setCard(null);
     setTried(false);
+    setPre(null);
     setForm(EMPTY_FORM);
   };
 
@@ -87,6 +93,7 @@ export function WhichDoctorScreen({ api, pid, lang, onNav, onBack, voice }: { ap
           loadErr ? <p className="m-0 text-[#a3262a]" role="alert" data-testid="wd-load-error">{loadErr}</p> : <LoadingState lang={lang} />
         ) : (
           <div className="grid gap-5" data-testid="wd-form">
+            {pre && pre.text ? <Note icon="file" testId="wd-from-report">{wt(lang, "fromReportNote", { date: fmtDay(pre.date) })}</Note> : null}
             <label className="grid gap-2">
               <span className="text-[16px] font-semibold text-[#1f1f22]">{wt(lang, "describe")}</span>
               <textarea className={`${input} min-h-24 py-2`} maxLength={opts.max_text} value={form.text} onChange={(e) => change({ ...form, text: e.target.value })} placeholder={wt(lang, "placeholder")} data-testid="wd-text" />

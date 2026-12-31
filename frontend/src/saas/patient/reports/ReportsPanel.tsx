@@ -48,8 +48,18 @@ function UploadBox({ focus, children }: { focus: boolean; children: React.ReactN
 /** M10 Phase 2b (O5): which part a screen shows; "all" is the one-page view the family workspace keeps. */
 export type ReportsPart = "all" | "list" | "upload" | "trend";
 
-export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false, part = "all", flash, onSaved, onCancelled }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean; part?: ReportsPart; flash?: string; onSaved?: (msg: string) => void; onCancelled?: () => void }) {
+export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focusUpload = false, part = "all", flash, onSaved, onCancelled, onWhichDoctor }: { api: PatientApi; pid: string; lang: Lang; reports: Report[]; canEdit: boolean; onChanged: () => void; focusUpload?: boolean; part?: ReportsPart; flash?: string; onSaved?: (msg: string) => void; onCancelled?: () => void; onWhichDoctor?: (rep: Report) => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
+  // wire-ux 5.7: each saved report offers Which Doctor only when the server serves it (GET /auth/options which_doctor)
+  const [wd, setWd] = useState(false);
+  useEffect(() => {
+    if (!onWhichDoctor || !api.whichDoctorAvailable) return;
+    let live = true;
+    api.whichDoctorAvailable().then((on) => live && setWd(on), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api, onWhichDoctor]);
   // M10 Phase 1 (FUNC-08): the result is shown where it happened (a corrected value: at that value;
   // otherwise at the top of this panel, next to where the review was) and brought into view.
   // M10 Phase 2b: a report saved on the Upload screen opens the list of reports with its message (flash)
@@ -74,7 +84,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
         </UploadBox>
       ) : null}
       {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}
-      {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} /> : null}
+      {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} onWhichDoctor={wd ? onWhichDoctor : undefined} /> : null}
       {part === "all" || part === "trend" ? <ReportTrends reports={reports} lang={lang} /> : null}
       <ReportSafety lang={lang} country={country} />
     </div>

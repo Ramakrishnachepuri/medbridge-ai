@@ -66,6 +66,8 @@ export interface Report {
   /** patient_entered (typed), device_ocr_confirmed (read on the device and confirmed), sample_data (seeded, made up). */
   label: string;
   values: ReportValue[];
+  /** wire-ux 5.7: the document analysis this report came from, once saas-wire-docs serves analyses (may be absent). */
+  analysis_id?: string | null;
 }
 export interface Medicine {
   id: string;

@@ -3,7 +3,7 @@
 import type { HttpClient } from "../http";
 import { httpStepUpEmail } from "../shell/stepUpEmail";
 import { normalizeClinical, normalizeNote, normalizePatient, normalizeRecord } from "./shape";
-import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, Soap, TimelineItem, Transcript, VoiceSummaryItem } from "./types";
+import type { AskResult, Check, ClinicalApi, Dashboard, DoctorPatient, JoinInfo, Med, MyHours, Note, PatientClinical, PatientRecord, Rx, RxNotifyStatus, RxVerification, SharedGrant, Soap, TimelineItem, Transcript, VoiceSummaryItem } from "./types";
 
 const e = encodeURIComponent;
 export class HttpClinical implements ClinicalApi {
@@ -44,6 +44,16 @@ export class HttpClinical implements ClinicalApi {
     if (o?.voice_assistant !== true) return null;
     const r = await this.h.request<{ items: VoiceSummaryItem[] }>("GET", `/doctor/patients/${e(pid)}/voice-summaries`, undefined, t);
     return Array.isArray(r.items) ? r.items : [];
+  }
+  // wire-ux (2.13): the library routes exist only with SAAS_FLAG_RECORDS_LIBRARY on, which GET /auth/options reports
+  async sharedDocuments(t: string) {
+    const o = await this.h.request<{ records_library?: boolean }>("GET", "/auth/options").catch(() => null);
+    if (o?.records_library !== true) return null;
+    const r = await this.h.request<{ items: SharedGrant[] }>("GET", "/doctor/shared-documents", undefined, t);
+    return Array.isArray(r.items) ? r.items : [];
+  }
+  sharedDocumentContent(t: string, docId: string, download = false) {
+    return this.h.file(`/documents/${e(docId)}/content${download ? "?download=1" : ""}`, t);
   }
   voiceSummary(t: string, pid: string, sid: string) {
     return this.h.request<{ id: string; text: string; summary_consent_at: string | null; language: string }>("GET", `/doctor/patients/${e(pid)}/voice-summaries/${e(sid)}`, undefined, t);

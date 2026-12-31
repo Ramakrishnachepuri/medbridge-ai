@@ -23,6 +23,7 @@ import type { OnboardingApi, OnboardKind } from "../onboarding/api";
 import { RolesButton, RolesSection } from "./RolesSheet";
 import { rt3 } from "./rolesText";
 import { offlineAllowed } from "../offline/rules";
+import { NEXT_LABEL, nextStepOf } from "./nextSteps";
 
 // M12 follow-up (2026-12-22): the workspace top bar says "MedBridge" in every build (owner standing rule: MedBridge only
 // in the SaaS UI). The frozen src/app brandName keeps "MedBridge AI" for the legacy /records/ (v1.1.1) page only.
@@ -211,6 +212,20 @@ export interface ShellProps {
   onApply?: (kind: OnboardKind) => void;
   /** P3: drawn in place of the page heading and content while set (the Add a role page). */
   overlay?: React.ReactNode;
+  /** wire-ux 8.6: GET /auth/options says next_steps (SAAS_FLAG_NEXT_STEPS); one next-step line under each tab. */
+  nextSteps?: boolean;
+}
+
+/** wire-ux 8.6: the tab's one next-step line (words only), when the server turns the lines on. */
+function NextStep({ ws, tab, lang }: { ws: ShellWs; tab: string; lang: Lang }) {
+  const line = nextStepOf(ws, tab, lang);
+  if (!line) return null;
+  return (
+    <p className="m-0 flex items-start gap-2 rounded-[12px] border border-[#e6d3d8] bg-[#fbf6f7] px-3 py-2 text-[15px] leading-[1.5] text-[#1f1f22]" data-testid="ws-next-step" data-ws={ws} data-tab={tab}>
+      <span className="font-semibold text-[#800020]">{pick(NEXT_LABEL, lang)}:</span>
+      <span>{line}</span>
+    </p>
+  );
 }
 
 export function WorkspaceShell(p: ShellProps) {
@@ -347,6 +362,7 @@ export function WorkspaceShell(p: ShellProps) {
             <>
               {entry?.children && !entry.noSwitch && cur && !p.hideSubNav ? <SubNav entry={entry} current={cur.id} onTab={p.onTab} /> : null}
               {heading ? <PageHeader title={heading.title} purpose={heading.purpose} /> : null}
+              {p.nextSteps && cur ? <NextStep ws={p.ws} tab={cur.id} lang={p.lang} /> : null}
               {/* M9 WP-O: offline, everything here that needs the network is disabled (Ask stays) */}
               <OfflineGate allow={offlineAllowed(p.ws, p.tab)} lang={p.lang}>{p.children}</OfflineGate>
             </>

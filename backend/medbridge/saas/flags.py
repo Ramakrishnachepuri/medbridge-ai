@@ -55,6 +55,11 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   browser (on-device only for real accounts), typing always works; no audio is sent
                                   to or stored by MedBridge; a consultation summary is saved only with consent.
                                   Pinned off in render.production.yaml.
+    wire-ux 8.6 (no route, no migration):
+    SAAS_FLAG_NEXT_STEPS          off | on          one plain "next step" line under each tab of the five workspaces
+                                  (patient, family, doctor, clinic admin, platform admin) in English, Telugu or Hindi.
+                                  Words only, drawn by the web app when auth/options says next_steps. Pinned off in
+                                  render.production.yaml until the Telugu and Hindi lines have a native review.
     M12 (UI/UX release; applications.py, migration 0052):
     SAAS_FLAG_DOCTOR_APPLICATIONS off | on          the public "Work with Us" doctor application form
     SAAS_FLAG_CLINIC_APPLICATIONS off | on          the public "Partner with Us" clinic registration and enquiry form
@@ -297,6 +302,7 @@ class Flags:
     real_patient_onboarding: bool = False  # SAAS_FLAG_REAL_PATIENT_ONBOARDING (production only, off by default)
     which_doctor: bool = False  # P5.2 SAAS_FLAG_WHICH_DOCTOR (off by default; pinned off on production)
     voice_assistant: bool = False  # P5.V SAAS_FLAG_VOICE_ASSISTANT (off by default; pinned off on production)
+    next_steps: bool = False  # wire-ux 8.6 SAAS_FLAG_NEXT_STEPS (off by default; pinned off on production)
     doctor_applications: bool = False  # M12 SAAS_FLAG_DOCTOR_APPLICATIONS (off by default)
     clinic_applications: bool = False  # M12 SAAS_FLAG_CLINIC_APPLICATIONS (off by default)
     professional_onboarding: bool = False  # M13 SAAS_FLAG_PROFESSIONAL_ONBOARDING (off by default)
@@ -457,6 +463,8 @@ class Flags:
             "which_doctor": self.which_doctor,
             # P5.V: the Voice Health Assistant is served (Home tile and the Which Doctor voice hook only then)
             "voice_assistant": self.voice_assistant,
+            # wire-ux 8.6: one next-step line under each workspace tab (words only; the web app draws them only then)
+            "next_steps": self.next_steps,
             # P5.4: medicine reads are served (the web app shows Upload Prescription and Scan Medicine on Home only then,
             # and only with records_library on, where the files are kept)
             "medicine_reads": self.medicine_reads,
@@ -831,6 +839,7 @@ def load(env: str) -> Flags:
         real_patient_onboarding=real_patients,
         which_doctor=_bool("SAAS_FLAG_WHICH_DOCTOR"),
         voice_assistant=_bool("SAAS_FLAG_VOICE_ASSISTANT"),
+        next_steps=_bool("SAAS_FLAG_NEXT_STEPS"),
         doctor_applications=_bool("SAAS_FLAG_DOCTOR_APPLICATIONS"),
         clinic_applications=_bool("SAAS_FLAG_CLINIC_APPLICATIONS"),
         professional_onboarding=onboarding_on or pilot_on,  # M15: the pilot opens Apply with Google (pilot list only)

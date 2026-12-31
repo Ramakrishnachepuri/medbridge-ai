@@ -14,6 +14,8 @@ import { SpeakButton } from "../../voice/voice";
 import { NextSteps, ReadResult } from "../v2/results";
 import { REPORT_NEXT, resultSpeech, rst } from "../v2/resultsText";
 import { REVEAL_MARGIN, useReveal } from "../../ui/reveal";
+import { outOfRange } from "../whichDoctor/fromReport";
+import { wt } from "../whichDoctor/text";
 
 const FLAG_EN: Record<string, string> = { high: "High", low: "Low", normal: "In range", unknown: "No range" };
 const FLAG_KEY = { high: "flag_high", low: "flag_low", normal: "flag_normal", unknown: "flag_unknown" } as const;
@@ -25,7 +27,7 @@ function Chip({ children, t, testId }: { children: React.ReactNode; t: keyof typ
 
 const labelText = (label: string, lang: Lang) => rt(lang, label === "sample_data" ? "sample" : label === "patient_entered" ? "typed" : "read");
 
-export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged, here }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string, at?: string) => void; here?: (at: string) => React.ReactNode }) {
+export function SavedReports({ api, lang, reports, person, country, canEdit, onChanged, here, onWhichDoctor }: { api: PatientApi; lang: Lang; reports: Report[]; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onChanged: (msg: string, at?: string) => void; here?: (at: string) => React.ReactNode; onWhichDoctor?: (rep: Report) => void }) {
   const [removing, setRemoving] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const all = toV1(reports);
@@ -52,6 +54,7 @@ export function SavedReports({ api, lang, reports, person, country, canEdit, onC
             {/* P5.3 (8.5, 8.6): the report's result read aloud on the device, and plain next steps */}
             <NextSteps lang={lang} items={REPORT_NEXT.map((k) => rst(lang, k))} testId="pa-report-next" />
             <span className="justify-self-start"><ReadResult lang={lang} text={resultSpeech(lang, [`${fmtDay(rep.report_date)}${rep.lab_name ? `, ${rep.lab_name}` : ""}`, tr("summary_counts", lang, countsOf(rep))], REPORT_NEXT.map((k) => rst(lang, k)))} testId="pa-report-speak" /></span>
+            {onWhichDoctor ? <WhichDoctorCard lang={lang} rep={rep} onOpen={() => onWhichDoctor(rep)} /> : null}
             {canEdit ? (
               removing === rep.id ? (
                 <span className="flex flex-wrap items-center gap-2" role="alertdialog" aria-label={rt(lang, "removeReport")} data-testid="pa-report-remove-confirm">
@@ -83,6 +86,19 @@ export function SavedReports({ api, lang, reports, person, country, canEdit, onC
         ))}
       </ul>
     </>
+  );
+}
+
+/** wire-ux 5.7: "Which doctor to consult?" on a saved report; the button opens Which Doctor with the values outside
+ * their range filled in, and the person still answers the warning-signs checklist there. */
+function WhichDoctorCard({ lang, rep, onOpen }: { lang: Lang; rep: Report; onOpen: () => void }) {
+  const n = outOfRange(rep).length;
+  return (
+    <div className="grid gap-2 rounded-[10px] border border-brand-200 bg-brand-50 p-3" data-testid="pa-report-wd" data-out={n}>
+      <p className="m-0 text-[15px] font-semibold">{wt(lang, "fromReportTitle")}</p>
+      <p className="m-0 text-[15px]" data-testid="pa-report-wd-lead">{n === 0 ? wt(lang, "fromReportNone") : n === 1 ? wt(lang, "fromReportOne") : wt(lang, "fromReportSome", { n })}</p>
+      <button type="button" className={`${bPrimary} justify-self-start`} onClick={onOpen} data-testid="pa-report-wd-open">{wt(lang, "fromReportButton")}</button>
+    </div>
   );
 }
 

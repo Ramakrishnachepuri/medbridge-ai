@@ -28,6 +28,7 @@ import { CalendarReconnectNotice } from "../auth/AccountExtras";
 import { amendBodyOf, canAmend, currentNoteOf, openAmendmentOf, SCRIPTS } from "./logic";
 import type { ClinicalApi, Dashboard, DoctorPatient, JoinInfo, MyHours, Note, PatientRecord, Soap, Transcript } from "./types";
 import { CLINIC_TZ, daysFromToday } from "../shell/zone";
+import { SharedFiles } from "./SharedFiles";
 
 export type DoctorTab = "today" | "appointments" | "patients" | "consultations" | "scribe" | "notes" | "prescriptions" | "followups" | "documents";
 
@@ -792,6 +793,9 @@ function FollowUpsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
 
 function DocumentsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; tenant: string; empty: string; lang?: Lang }) {
   return (
+    <>
+    {/* wire-ux (2.13): library files patients shared with this doctor (only when the library is served) */}
+    <SharedFiles api={api} tenant={tenant} lang={lang} />
     <PerPatient lang={lang} api={api} tenant={tenant} testId="docs-patient" empty={empty} title={(p) => dx(lang, "Reports from {name}", { name: p.name })} render={(rec) => {
       if (!rec.areas.reports) return <p className="m-0 pb-2 text-[15px] text-[#5f6166]" data-testid="docs-not-shared">{dx(lang, "This patient has not shared reports with you.")}</p>;
       return rec.reports?.length ? (
@@ -808,6 +812,7 @@ function DocumentsView({ api, tenant, empty, lang = "en" }: { api: ClinicalApi; 
         </ul>
       ) : <p className="m-0 pb-2 text-[15px] text-[#5f6166]">{dx(lang, "No reports yet.")}</p>;
     }} />
+    </>
   );
 }
 

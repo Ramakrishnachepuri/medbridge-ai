@@ -4,6 +4,7 @@ the typed confirmation RESTORE. CI (.github/workflows/ci.yml) pushes saas-review
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -74,3 +75,19 @@ def test_review_jobs_scheduler_is_pinned_off_and_review_only():
     text = (WF / "review-jobs.yml").read_text(encoding="utf-8")
     assert "PROD" not in text.replace("production", "") and "OWNER_DATABASE_URL" not in text
     assert wf["permissions"] == {"contents": "read"}
+
+
+def test_review_jobs_passes_the_anchor_key_and_file_and_keeps_the_anchor():
+    """wire-ux 10.16: the audit_anchor job gets the owner-held key and a file, and each run's anchor is uploaded."""
+    wf = load("review-jobs.yml")
+    steps = wf["jobs"]["run-due"]["steps"]
+    run = next(s for s in steps if s.get("name") == "Run the due jobs (review only)")
+    assert run["env"]["SAAS_AUDIT_ANCHOR_KEY"] == "${{ secrets.REVIEW_AUDIT_ANCHOR_KEY }}"
+    anchor = run["env"]["SAAS_AUDIT_ANCHOR_FILE"]
+    assert anchor.startswith("${{ runner.temp }}/") and anchor.endswith(".jsonl")
+    keep = next(s for s in steps if s.get("name") == "Keep the signed audit anchor")
+    assert re.fullmatch(r"actions/upload-artifact@[0-9a-f]{40}", keep["uses"]) and keep["if"] == "always()"
+    assert keep["with"]["if-no-files-found"] == "warn"
+    assert keep["with"]["path"] == anchor and keep["with"]["retention-days"] == 90
+    assert keep["with"]["name"] == "audit-anchor-${{ github.run_id }}"
+    assert steps.index(keep) == steps.index(run) + 1

@@ -68,6 +68,28 @@ export const WD = Object.freeze({
   again: ["Start again", "మళ్ళీ మొదలుపెట్టండి", "फिर से शुरू करें"],
   instructionsIgnored: ["Only your symptoms were used; other instructions in the text were ignored.", "మీ లక్షణాలే వాడాం; రాసినదానిలోని ఇతర సూచనలు పట్టించుకోలేదు.", "सिर्फ़ आपके लक्षण इस्तेमाल हुए; लिखे गए दूसरे निर्देश नहीं माने गए।"],
   notSaved: ["Your words are not saved. Only the suggestion's codes are kept.", "మీరు రాసిన మాటలు సేవ్ కావు. సూచన కోడ్‌లు మాత్రమే ఉంచుతాం.", "आपके शब्द सेव नहीं होते। सिर्फ़ सुझाव के कोड रखे जाते हैं।"],
+  fromReportTitle: ["Which doctor to consult?", "ఏ డాక్టర్‌ను సంప్రదించాలి?", "किस डॉक्टर से सलाह लें?"],
+  fromReportSome: [
+    "{n} values on this report are outside the range. See which kind of doctor can help and how soon. You answer a few safety questions first.",
+    "ఈ రిపోర్టులో {n} విలువలు పరిధి దాటి ఉన్నాయి. ఏ రకమైన డాక్టర్ సహాయం చేయగలరో, ఎంత త్వరగా చూపించాలో తెలుసుకోండి. ముందుగా కొన్ని భద్రతా ప్రశ్నలకు జవాబు ఇస్తారు.",
+    "इस रिपोर्ट में {n} मान सीमा से बाहर हैं। देखें कि किस तरह के डॉक्टर मदद कर सकते हैं और कितनी जल्दी। पहले आप कुछ सुरक्षा सवालों के जवाब देंगे।",
+  ],
+  fromReportOne: [
+    "1 value on this report is outside the range. See which kind of doctor can help and how soon. You answer a few safety questions first.",
+    "ఈ రిపోర్టులో 1 విలువ పరిధి దాటి ఉంది. ఏ రకమైన డాక్టర్ సహాయం చేయగలరో, ఎంత త్వరగా చూపించాలో తెలుసుకోండి. ముందుగా కొన్ని భద్రతా ప్రశ్నలకు జవాబు ఇస్తారు.",
+    "इस रिपोर्ट में 1 मान सीमा से बाहर है। देखें कि किस तरह के डॉक्टर मदद कर सकते हैं और कितनी जल्दी। पहले आप कुछ सुरक्षा सवालों के जवाब देंगे।",
+  ],
+  fromReportNone: [
+    "No values on this report are outside the range. If you still feel unwell, you can check which kind of doctor to see.",
+    "ఈ రిపోర్టులో ఏ విలువా పరిధి దాటలేదు. అయినా మీకు బాగోలేకపోతే, ఏ రకమైన డాక్టర్‌ను కలవాలో చూడవచ్చు.",
+    "इस रिपोर्ट में कोई मान सीमा से बाहर नहीं है। फिर भी तबीयत ठीक न लगे तो देख सकते हैं कि किस तरह के डॉक्टर को दिखाएँ।",
+  ],
+  fromReportButton: ["Check which doctor", "ఏ డాక్టరో చూడండి", "कौन सा डॉक्टर, देखें"],
+  fromReportNote: [
+    "We filled in the values outside the range from your report of {date}. Add how you feel if you like, then answer the warning-signs questions.",
+    "{date} నాటి మీ రిపోర్టు నుండి పరిధి దాటిన విలువలను నింపాం. కావాలంటే మీకు ఎలా ఉందో జోడించండి, తర్వాత హెచ్చరిక సంకేతాల ప్రశ్నలకు జవాబు ఇవ్వండి.",
+    "{date} की आपकी रिपोर्ट से सीमा से बाहर के मान भर दिए हैं। चाहें तो बताइए कि आप कैसा महसूस करते हैं, फिर चेतावनी के संकेतों वाले सवालों के जवाब दें।",
+  ],
 } satisfies Record<string, T3>);
 
 export type WdKey = keyof typeof WD;
