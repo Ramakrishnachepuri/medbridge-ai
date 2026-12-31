@@ -93,7 +93,7 @@ export function VisitsTab({ api, pid, lang, initial, onNav, family = false }: { 
     const a = appts?.find((x) => x.id === s.appt.id) ?? s.appt;
     return <VisitDetail api={api} lang={lang} a={a} onBack={nav.back} onPrepare={() => onNav("records", "visit")} onChange={() => rebook(a)} onCancelled={() => (reloadA(), reloadD(), nav.reset([{ id: "list", flash: vt(lang, "cancelledOk") }]))} />;
   }
-  if (s.id === "doctors") return <Doctors lang={lang} dir={dir} err={dErr} groups={groups} onBack={nav.back} onBook={(g) => openTimes(g)} startSpec={handOff?.spec} />;
+  if (s.id === "doctors") return <Doctors lang={lang} dir={dir} err={dErr} onRetry={reloadD} groups={groups} onBack={nav.back} onBook={(g) => openTimes(g)} startSpec={handOff?.spec} />;
   if (s.id === "places") return <Places lang={lang} g={s.g} onBack={nav.back} onPick={(d) => nav.push({ id: "times", doctor: d, rebookOf: s.rebookOf, canChange: true })} />;
   if (s.id === "times") {
     const place = "organisation" in s.doctor ? placeOf(s.doctor) : s.doctor.place;
@@ -243,8 +243,19 @@ function VisitDetail({ api, lang, a, onBack, onPrepare, onChange, onCancelled }:
   );
 }
 
+/** WS3 (N17.4): a list that could not load says what happened (the server's or the network's plain words) and
+ * offers Try again; the words keep the role alert and the pa-error test id. */
+function LoadError({ lang, err, onRetry, boxed = false }: { lang: Lang; err: string; onRetry?: () => void; boxed?: boolean }) {
+  return (
+    <div className="grid gap-2 justify-items-start">
+      <p className={`m-0 text-[15px] text-[#a3262a] ${boxed ? "rounded-[10px] bg-[#fbeaea] p-3" : ""}`} role="alert" data-testid="pa-error">{err}</p>
+      {onRetry ? <Button kind="secondary" onClick={onRetry} testId="pa-error-retry">{vt(lang, "tryAgain")}</Button> : null}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- p-book-1-doctor
-function Doctors({ lang, dir, err, groups, onBack, onBook, startSpec }: { lang: Lang; dir: Directory | null; err: string | null; groups: DoctorGroup<DirectoryDoctor>[]; onBack: () => void; onBook: (g: DoctorGroup<DirectoryDoctor>) => void; startSpec?: string[] }) {
+function Doctors({ lang, dir, err, onRetry, groups, onBack, onBook, startSpec }: { lang: Lang; dir: Directory | null; err: string | null; onRetry?: () => void; groups: DoctorGroup<DirectoryDoctor>[]; onBack: () => void; onBook: (g: DoctorGroup<DirectoryDoctor>) => void; startSpec?: string[] }) {
   const [q, setQ] = useState("");
   const [chip, setChip] = useState("");
   const specialties = [...new Set((dir?.items ?? []).flatMap((d) => d.specialties))].sort();
@@ -267,7 +278,8 @@ function Doctors({ lang, dir, err, groups, onBack, onBook, startSpec }: { lang: 
       </div>
       {dir?.synthetic_only ? <Hint className="!mt-0 mb-3" testId="dir-synthetic-note">{pt(lang, "dirSynthetic")}</Hint> : null}
       {!dir ? (
-        err ? <p className="m-0 text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <LoadingState lang={lang} />
+        // WS3 (N17.4): the error offers the way out (Try again), not only the words
+        err ? <LoadError lang={lang} err={err} onRetry={onRetry} /> : <LoadingState lang={lang} />
       ) : groups.length === 0 ? (
         // WS3 (N15.2): no verified doctor at all, so no word or choice can help: say why and what to do next
         <EmptyState icon="steth" text={vt(lang, "noVerifiedDoctors")} action={vt(lang, "backToVisits")} onAction={onBack} testId="dir-empty-none" />
@@ -340,7 +352,7 @@ function Places({ lang, g, onBack, onPick }: { lang: Lang; g: DoctorGroup<Direct
 
 // ---------------------------------------------------------------- p-book-3-time
 function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPick }: { api: PatientApi; lang: Lang; doctorId: string; doctorName: string; place: string; canChange: boolean; onBack: () => void; onPick: (s: Slot) => void }) {
-  const [slots, err] = useLoad<Slot[]>(() => api.slots(doctorId, 14), [api, doctorId]);
+  const [slots, err, reloadSlots] = useLoad<Slot[]>(() => api.slots(doctorId, 14), [api, doctorId]);
   const strip = useMemo(() => dateStrip(slots ?? []), [slots]);
   const [day, setDay] = useState<string | null>(null);
   const cur = day ?? strip.find((d) => d.count > 0)?.day ?? null;
@@ -360,7 +372,7 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
     <Screen title={vt(lang, "pickTime")} onBack={onBack} lang={lang} testId="pa-picker" tab="bookings">
       <ActionRow lead={<InitialsAvatar name={doctorName} />} title={doctorName} sub={place} end={canChange ? <button type="button" className={`inline-flex min-h-11 items-center px-1 text-[15px] font-semibold text-[#800020] hover:underline ${FOCUS}`} onClick={onBack} data-testid="pa-times-change">{vt(lang, "change")}</button> : undefined} />
       {!slots ? (
-        <div className="mt-4">{err ? <p className="m-0 rounded-[10px] bg-[#fbeaea] p-3 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <div data-testid="pa-slots-loading"><LoadingState text={pt(lang, "loadingTimes")} lang={lang} testId="pa-slots-loading-line" /></div>}</div>
+        <div className="mt-4">{err ? <LoadError lang={lang} err={err} onRetry={reloadSlots} boxed /> : <div data-testid="pa-slots-loading"><LoadingState text={pt(lang, "loadingTimes")} lang={lang} testId="pa-slots-loading-line" /></div>}</div>
       ) : !slots.length ? (
         <div className="mt-4 grid gap-3">
           <Note testId="pa-no-slots">{vt(lang, "noTimesHere")}</Note>

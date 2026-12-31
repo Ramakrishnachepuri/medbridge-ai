@@ -279,6 +279,28 @@ describe("booking (p-book-1 to p-book-5, O11)", () => {
     await click(q("dir-empty-none-action"));
     expect(q("pa-directory")).toBeNull();
   });
+  it("WS3 N17.4: the doctor list and the times that could not load say so and Try again loads them again", async () => {
+    let n = 0;
+    const directory = vi.fn(async () => {
+      if (n++ === 0) throw new Error("We could not reach MedBridge. Check your connection.");
+      return { items: [doctor("f1", "Dr Farah (synthetic)", null)], drafts: [], synthetic_only: true };
+    });
+    let m = 0;
+    const slots = vi.fn(async () => {
+      if (m++ === 0) throw new Error("We could not reach MedBridge. Check your connection.");
+      return [];
+    });
+    await render(createElement(VisitsTab, { api: patientApi({ directory, slots }), pid: PID, lang: "hi", initial: "book", onNav: () => undefined }));
+    expect(q("pa-error")!.textContent).toContain("connection");
+    expect(q("pa-error-retry")!.textContent).toBe("फिर से कोशिश करें");
+    await click(q("pa-error-retry"));
+    expect(q("pa-error")).toBeNull();
+    expect(qa("pa-doctor")).toHaveLength(1);
+    await click(qa("pa-doctor-times")[0]);
+    expect(q("pa-error")!.textContent).toContain("connection");
+    await click(q("pa-error-retry"));
+    expect(q("pa-no-slots")).not.toBeNull();
+  });
   it("WS3 N15.2: a search with no match offers Show all doctors, which clears the search", async () => {
     await render(createElement(VisitsTab, { api: patientApi(), pid: PID, lang: "en", initial: "book", onNav: () => undefined }));
     const box = q("dir-search")!.querySelector("input") ?? (q("dir-search") as HTMLInputElement);
