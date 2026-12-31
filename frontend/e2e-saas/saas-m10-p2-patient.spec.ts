@@ -31,7 +31,7 @@ eachSize(() => {
     for (const id of ["pa-quick-report", "pa-tile-records", "pa-quick-medicines", "pa-quick-book"]) await expectInView(page.getByTestId(id));
     await expect(page.getByTestId("pa-tile-ask")).toHaveCount(0);
     await expect(page.getByTestId("pa-quick-share")).toHaveCount(0);
-    await expectInView(page.getByTestId("pa-large-text"));
+    await expectInView(page.getByTestId("pa-text-size")); // WS3: A-, A, A+ replace the Larger text switch
     await expect(page.getByTestId("pa-next-row")).toContainText("Dr Farah (synthetic)");
     await expect(page.getByTestId("pa-recent-head")).toContainText("Recent reports");
     await expect(page.getByTestId("pa-meds-today-head")).toContainText("Medicines today");
