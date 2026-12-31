@@ -6,6 +6,8 @@
 // * Pilot notice: shown until 26 January 2027, 12:00 CST (18:00 UTC, the end of the open pilot), then never again; the
 //   person can dismiss it, and this browser remembers that (a plain flag, nothing personal).
 
+import { rememberPilotNoticeDismissed, storedPilotNoticeDismissed } from "../shell/prefs";
+
 export type HomeVariant = "A" | "B";
 
 const norm = (v: string | null | undefined): HomeVariant | null => {
@@ -26,31 +28,13 @@ export function homeVariant(search: string, built: string | undefined = import.m
 
 /** 2027-01-26 12:00 CST (UTC-06:00) = 18:00 UTC: owner decision D3. */
 export const PILOT_NOTICE_UNTIL = Date.UTC(2027, 0, 26, 18, 0, 0);
-export const PILOT_NOTICE_KEY = "mb.home.pilotNoticeDismissed";
+export { PILOT_NOTICE_KEY } from "../shell/prefs";
 
 /** Whether the pilot notice shows: before the end of the pilot and not dismissed in this browser. */
 export function pilotNoticeVisible(now: number, dismissed: boolean): boolean {
   return now < PILOT_NOTICE_UNTIL && !dismissed;
 }
 
-export function readDismissed(store: Pick<Storage, "getItem"> | null = safeStore()): boolean {
-  try {
-    return store?.getItem(PILOT_NOTICE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-export function writeDismissed(store: Pick<Storage, "setItem"> | null = safeStore()): void {
-  try {
-    store?.setItem(PILOT_NOTICE_KEY, "1");
-  } catch {
-    /* private mode: the notice simply comes back next time */
-  }
-}
-function safeStore(): Storage | null {
-  try {
-    return typeof window !== "undefined" ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
+/** The dismissed flag lives with the device's other small choices (shell/prefs.ts, the one pinned localStorage file). */
+export const readDismissed = (): boolean => storedPilotNoticeDismissed();
+export const writeDismissed = (): void => rememberPilotNoticeDismissed();

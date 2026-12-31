@@ -37,8 +37,8 @@ type Shot = { name: string; widths: number[]; w: number; h: number };
 const SHOT = {
   consult: { name: "consult", widths: [480, 800, 1200], w: 1200, h: 900 },
   family: { name: "family", widths: [480, 800], w: 800, h: 600 },
-  patient: { name: "app-patient", widths: [640, 1280], w: 1280, h: 600 },
-  doctor: { name: "app-doctor", widths: [640, 1280], w: 1280, h: 600 },
+  patient: { name: "app-patient", widths: [640, 1280], w: 1280, h: 560 },
+  doctor: { name: "app-doctor", widths: [640, 1280], w: 1280, h: 560 },
   phone: { name: "app-patient-phone", widths: [390, 780], w: 780, h: 1300 },
 } satisfies Record<string, Shot>;
 
@@ -201,14 +201,14 @@ export default function Landing({ review = false, root = false }: { review?: boo
       ) : null}
       <header className="sticky top-0 z-30 border-b border-[#ece7e9] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
         <div className="mx-auto flex min-h-[68px] max-w-[1200px] items-center gap-3 px-4 py-2 max-[359px]:gap-1.5 max-[359px]:px-2.5 md:px-8">
-          <a href="#top" className={`flex min-h-11 items-center rounded-[10px] ${FOCUS}`} aria-label={t("homeLabel")} data-testid="landing-brand"><BrandWordmark size={32} /></a>
+          <a href="#top" className={`flex min-h-11 items-center rounded-[10px] ${FOCUS}`} aria-label={t("homeLabel")} data-testid="landing-brand"><BrandWordmark size={32} compact /></a>
           <nav aria-label="MedBridge" className="ml-8 hidden items-center gap-1 lg:flex" data-testid="landing-nav">
             {nav.map(([k, h]) => (
               <a key={k} href={h} data-testid={`landing-nav-${k}`} className={`inline-flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-medium text-[#3a3c40] hover:bg-[#f7f2f4] hover:text-[#800020] ${EASE} ${FOCUS}`}>{t(k)}</a>
             ))}
           </nav>
           <span className="ml-auto flex items-center gap-2 max-[359px]:gap-1">
-            <label className={`relative inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border border-[#d9d2d5] bg-white pl-2.5 pr-1 text-[#4a4c51] hover:border-[#800020] focus-within:ring-2 focus-within:ring-[#800020] focus-within:ring-offset-2 ${EASE}`}>
+            <label className={`relative inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border border-[#d9d2d5] bg-white pl-2.5 pr-1 max-[359px]:gap-1 max-[359px]:pl-2 text-[#4a4c51] hover:border-[#800020] focus-within:ring-2 focus-within:ring-[#800020] focus-within:ring-offset-2 ${EASE}`}>
               <HomeIcon name="globe" size={18} />
               <select className="min-h-11 cursor-pointer appearance-none bg-transparent pr-2 text-[15px] font-semibold text-[#1f1f22] outline-none max-sm:max-w-[84px]" value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label={t("language")} data-testid="landing-lang">
                 <option value="en">English</option>
@@ -216,7 +216,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
                 <option value="hi">हिंदी</option>
               </select>
             </label>
-            <a href={links.signIn} className={`${BTN_OUTLINE} max-sm:px-3`} data-testid="landing-signin">{t("signIn")}</a>
+            <a href={links.signIn} className={`${BTN_OUTLINE} max-sm:px-3 max-[359px]:px-2`} data-testid="landing-signin">{t("signIn")}</a>
           </span>
         </div>
         <details ref={menuRef} className="border-t border-[#f0ebed] bg-white px-4 lg:hidden" data-testid="landing-menu">
@@ -335,14 +335,13 @@ export default function Landing({ review = false, root = false }: { review?: boo
         <div className="mx-auto grid max-w-[1200px] gap-5 px-4 py-10 md:px-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <span className="grid gap-2">
-              <BrandWordmark size={28} />
+              <a href="#top" className={`flex min-h-11 w-fit items-center rounded-[10px] ${FOCUS}`} aria-label={t("homeLabel")} data-testid="landing-brand"><BrandWordmark size={28} /></a>
               <span className="text-[15px] text-[#4a4c51]">{t("footerLine")}</span>
             </span>
           </div>
           <LegalLinks lang={lang} testId="landing-legal" className="justify-start border-t border-[#f0ebed] pt-4" />
           {/* WS2 (N1.4): the home page's one safety line */}
           <p className="m-0 text-[14px] leading-relaxed text-[#5f6166]" role="note" data-testid="landing-footer-safety">{publicSafetyLine(lang)}</p>
-          {lang !== "en" ? <p className="m-0 text-[14px] text-[#5f6166]" data-testid="landing-ai-note">{t("aiNote")}</p> : null}
         </div>
       </footer>
     </div>

@@ -24,7 +24,9 @@ test.describe("P2 home page (section 2, decision 6, mockup 01)", () => {
     await page.goto("./");
     await expect(page.getByTestId("landing-status")).toHaveAttribute("data-state", "open");
     await expect(page.getByTestId("landing-status")).toHaveText("Pilot open: anyone can create a test account until 2027-01-26 (IST).");
-    await expect(page.getByTestId("landing-pilot-note")).toHaveText("Use made-up information only. Never enter real medical details during the pilot.");
+    // WS2 (owner D3 2026-12-31): the separate pilot line became the one small dismissible pilot notice at the top,
+    // which ends by itself on 2027-01-26 (checked with a fixed clock in saas-ws2-frontdoor.spec.ts)
+    await expect(page.getByTestId("landing-pilot-note")).toHaveCount(0);
     await expect(page.locator("body")).not.toContainText(/invitation/i);
     await expect(page.locator("a, button").filter({ hasText: /^Sign in$/ })).toHaveCount(1);
     await expect(page.getByTestId("landing-signin")).toBeInViewport();
@@ -39,7 +41,8 @@ test.describe("P2 home page (section 2, decision 6, mockup 01)", () => {
       await tall(page, id);
     }
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await expect(page.locator("img")).toHaveCount(0); // initials, no photos
+    // WS2 (owner D2 2026-12-31): real product screens and two licensed photos, all served by this site
+    for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
     await expect(page.locator("body")).not.toContainText(/[\u2013\u2014]|HIPAA|DPDP|ABDM/);
   });
 

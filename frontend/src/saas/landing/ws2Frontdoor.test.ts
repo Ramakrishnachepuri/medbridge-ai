@@ -39,13 +39,15 @@ describe("home page options (D2) and the pilot notice (D3)", () => {
     expect(pilotNoticeVisible(Date.parse("2027-01-26T17:59:59Z"), false)).toBe(true);
     expect(pilotNoticeVisible(Date.parse("2027-01-26T18:00:00Z"), false)).toBe(false);
     expect(pilotNoticeVisible(Date.parse("2026-12-31T21:40:00Z"), true)).toBe(false);
-    const m = new Map<string, string>();
-    const store = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
-    expect(readDismissed(store)).toBe(false);
-    writeDismissed(store);
-    expect(m.get(PILOT_NOTICE_KEY)).toBe("1");
-    expect(readDismissed(store)).toBe(true);
-    expect(readDismissed({ getItem: () => { throw new Error("blocked"); } })).toBe(false);
+    // the flag is kept by shell/prefs.ts (the pinned localStorage file, noTokenStorage.test.ts) and holds only "1"
+    localStorage.removeItem(PILOT_NOTICE_KEY);
+    expect(readDismissed()).toBe(false);
+    writeDismissed();
+    expect(localStorage.getItem(PILOT_NOTICE_KEY)).toBe("1");
+    expect(readDismissed()).toBe(true);
+    localStorage.setItem(PILOT_NOTICE_KEY, "anything else");
+    expect(readDismissed()).toBe(false);
+    expect(localStorage.getItem(PILOT_NOTICE_KEY)).toBeNull(); // never kept
   });
   it("every home page word in EN, TE and HI, clean copy, no dashes", () => {
     for (const [k, t] of Object.entries(LANDING_TEXT)) {
@@ -171,13 +173,13 @@ describe("the home page as drawn (A and B)", () => {
     expect(q("landing-pilot-notice")).toBeNull();
     vi.useRealTimers();
   });
-  it("Telugu and Hindi: the whole page in the chosen script, with the AI-translation note", async () => {
+  it("Telugu and Hindi: the whole page in the chosen script, no AI-written notice in ordinary navigation (M10 O10)", async () => {
     for (const [l, re] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/]] as const) {
       localStorage.setItem("mb.lang", l);
       await draw();
       expect(q("landing-title")!.textContent).toMatch(re);
       expect(q("landing-footer-safety")!.textContent).toBe(publicSafetyLine(l));
-      expect(q("landing-ai-note")).not.toBeNull();
+      expect(q("landing-ai-note")).toBeNull();
       act(() => root.unmount());
       root = createRoot(div);
     }

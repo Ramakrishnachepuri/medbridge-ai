@@ -1,0 +1,207 @@
+// WS2 front door (owner UAT 2026-12-31 items 1 and 2; owner approval 15:32 CST; home page brief 15:41 CST) end to end on
+// the production build (dist-demo, built with Cloudflare's published TEST site key as in the CI e2e-saas jobs; Turnstile
+// ON with the local stand-in of authStandIn.ts, never bypassed). Desktop Chromium and Pixel 7 (the "chromium" and
+// "mobile" projects); synthetic @example.test people only.
+// * Home page options A (default) and B (?home=b): one Sign in, one Get started, how it works, real screens and the
+//   licensed photos, the pilot notice (dismissible), the six footer links and the one safety line; EN, TE, HI.
+// * Link check: every link on the home page (header, Menu, hero, sections, footer) goes somewhere that exists: an
+//   in-page section, a policy page, the doctor and clinic pages, or a same-origin page that answers 200 and draws.
+// * Every policy page shows "Draft under legal review"; the sign-in page carries the six links and still signs in.
+// * axe: 0 WCAG 2.0/2.1 A and AA violations on the home page (A and B, EN/TE/HI), a policy page and the sign-in page.
+import { expect, type Page, test } from "@playwright/test";
+import { acceptNotice, api, emailCode, fillCreate, googleCode, PAGE, PASSWORD, press, ready } from "./authStandIn";
+import { axeViolations } from "./axe";
+
+test.use({ bypassCSP: true }); // axe is injected as a script (axe.ts); the page's own behaviour is unchanged
+
+const LEGAL: [string, string][] = [
+  ["terms", "Terms and Conditions"],
+  ["privacy", "Privacy Policy"],
+  ["refund", "Cancellation and Refund Policy"],
+  ["contact", "Contact Us"],
+  ["grievance", "Grievance Redressal"],
+  ["deletion", "Account and Data Deletion Policy"],
+];
+const SAFETY = "MedBridge explains health information and does not replace a doctor. In an emergency call your local emergency number.";
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+async function tall(page: Page, testId: string) {
+  const b = (await page.getByTestId(testId).first().boundingBox())!;
+  expect(b.height, `${testId} touch height`).toBeGreaterThanOrEqual(44);
+}
+async function noAxe(page: Page, where: string) {
+  const v = await axeViolations(page);
+  expect(v.map((x) => `${x.impact} ${x.id}: ${x.targets.join(" ")}`), where).toEqual([]);
+}
+async function loadImages(page: Page) {
+  // the pictures below the first screen are lazy: scroll through once so every one shown loads (a phone hides the
+  // small phone frame of the hero), then back to the top
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 500) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 60));
+    }
+    window.scrollTo(0, 0);
+  });
+  await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length > 0).every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
+}
+
+test.describe("WS2 home page options", () => {
+  for (const [variant, q] of [["A", ""], ["B", "?home=b"]] as const) {
+    test(`option ${variant}: one Sign in and one Get started, the three steps, real screens and photos, six links, one safety line, axe 0`, async ({ page }) => {
+      await api(page);
+      await page.goto(`./${q}`);
+      await expect(page.getByTestId("landing")).toHaveAttribute("data-variant", variant);
+      await expect(page.locator("a, button").filter({ hasText: /^Sign in$/ })).toHaveCount(1);
+      await expect(page.locator("a, button").filter({ hasText: /Get started/ })).toHaveCount(1);
+      await expect(page.locator("a, button").filter({ hasText: /Google|email code/i })).toHaveCount(0);
+      await expect(page.getByTestId("landing-signin")).toBeInViewport();
+      await expect(page.getByTestId("landing-hero-start")).toBeInViewport();
+      await expect(page.getByTestId("landing-step")).toHaveCount(3);
+      await expect(page.getByTestId("landing-footer-safety")).toHaveCount(1);
+      await expect(page.getByTestId("landing-footer-safety")).toHaveText(SAFETY);
+      await expect(page.locator("body")).not.toContainText(/Educational only|not medical advice|Powered by|RSPRS|MedBridge AI|HIPAA|DPDP|ABDM|complian|[\u2013\u2014]/i);
+      for (const [d, name] of LEGAL) await expect(page.getByTestId(`landing-legal-${d}`)).toHaveText(name);
+      await loadImages(page);
+      for (const id of ["landing-signin", "landing-hero-start", "landing-lang", "landing-journey-patient-cta", "landing-journey-doctor-cta", "landing-journey-clinic-cta", "landing-legal-terms"]) {
+        await page.getByTestId(id).scrollIntoViewIfNeeded();
+        await tall(page, id);
+      }
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      await noAxe(page, `home ${variant} en`);
+      for (const [lang, re] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/]] as const) {
+        await page.getByTestId("landing-lang").selectOption(lang);
+        await expect(page.getByTestId("landing-title")).toHaveText(re);
+        await expect(page.locator("html")).toHaveAttribute("lang", lang);
+        expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await noAxe(page, `home ${variant} ${lang}`);
+      }
+    });
+  }
+
+  test("the pilot notice: shown once, dismissed with one press, gone after a reload", async ({ page }) => {
+    await api(page);
+    await page.clock.setFixedTime(new Date("2026-12-31T21:45:00Z"));
+    await page.goto("./");
+    await expect(page.getByTestId("landing-pilot-notice")).toContainText("Pilot until 26 January 2027");
+    await tall(page, "landing-pilot-dismiss");
+    await page.getByTestId("landing-pilot-dismiss").click();
+    await expect(page.getByTestId("landing-pilot-notice")).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await expect(page.getByTestId("landing-pilot-notice")).toHaveCount(0);
+  });
+
+  test("after 2027-01-26 12:00 CST the pilot notice is gone by itself", async ({ page }) => {
+    await api(page);
+    await page.clock.setFixedTime(new Date("2027-01-26T18:00:30Z"));
+    await page.goto("./");
+    await expect(page.getByTestId("landing")).toBeVisible();
+    await expect(page.getByTestId("landing-pilot-notice")).toHaveCount(0);
+  });
+});
+
+test.describe("WS2 link check", () => {
+  for (const q of ["", "?home=b"]) {
+    test(`every link on the home page${q ? " (option B)" : ""} goes somewhere that exists`, async ({ page }) => {
+      await api(page);
+      await page.goto(`./${q}`);
+      await expect(page.getByTestId("landing")).toBeVisible();
+      const hrefs = [...new Set(await page.locator("a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")!)))];
+      expect(hrefs.length).toBeGreaterThan(12);
+      for (const h of hrefs) {
+        if (h.startsWith("#")) {
+          if (h === "#top") continue;
+          if (h === "#work-with-us" || h === "#partner-with-us") continue; // opened below
+          expect(await page.locator(h).count(), h).toBe(1);
+          continue;
+        }
+        const u = new URL(h, page.url());
+        expect(u.origin, h).toBe(new URL(page.url()).origin);
+        if (u.hash && u.pathname.endsWith("welcome.html")) continue; // policy pages, opened below
+        const r = await page.request.get(u.href);
+        expect(r.status(), h).toBe(200);
+      }
+      // the menu (desktop bar, or the phone Menu) moves to each section, and the section is in view
+      const menu = page.getByTestId("landing-nav");
+      const viaMenu = await menu.isVisible();
+      for (const [k, id] of [["navHow", "landing-how"], ["navPatients", "landing-patients"], ["navDoctors", "landing-doctors"], ["navClinics", "landing-clinics"]] as const) {
+        if (!viaMenu) {
+          await page.getByTestId("landing-menu").locator("summary").click();
+          await page.getByTestId(`landing-menu-${k}`).click();
+        } else await page.getByTestId(`landing-nav-${k}`).click();
+        await expect(page.getByTestId(id)).toBeInViewport();
+      }
+      // the doctor and clinic buttons: the Work with Us / Partner with Us pages when the server offers no professional
+      // onboarding with Google, else the sign-in page's own first step; both draw, both lead back home
+      for (const who of ["doctor", "clinic"] as const) {
+        await page.getByTestId(`landing-journey-${who}-cta`).click();
+        await expect(page.getByTestId("auth-page").or(page.getByTestId("apply-page")).or(page.locator("main")).first()).toBeVisible();
+        await expect(page.locator("body")).not.toContainText(/not found|cannot get/i);
+        await page.goBack();
+        await expect(page.getByTestId("landing")).toBeVisible();
+      }
+      for (const h of ["#work-with-us", "#partner-with-us"]) {
+        await page.goto(`./${q}${h}`);
+        await expect(page.getByTestId("landing")).toHaveCount(0);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      }
+    });
+  }
+
+  test("every footer link opens its policy, marked 'Draft under legal review', with Back to home; axe 0", async ({ page }) => {
+    await api(page);
+    await page.goto("./");
+    for (const [d, name] of LEGAL) {
+      await page.getByTestId(`landing-legal-${d}`).click();
+      await expect(page.getByTestId("legal-page")).toHaveAttribute("data-doc", d);
+      await expect(page.getByTestId("legal-title")).toHaveText(name);
+      await expect(page.getByTestId("legal-status")).toHaveText("Draft under legal review");
+      await expect(page.getByTestId("legal-footer-safety")).toHaveText(SAFETY);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      if (d === "privacy" || d === "grievance") await noAxe(page, `policy ${d}`);
+      await page.getByTestId("legal-back").click();
+      await expect(page.getByTestId("landing")).toBeVisible();
+    }
+    await page.goto("./welcome.html#grievance");
+    await page.getByTestId("legal-lang").selectOption("hi");
+    await expect(page.getByTestId("legal-status")).toHaveText("मसौदा, कानूनी समीक्षा में");
+    await expect(page.getByTestId("legal-summary-note")).toBeVisible();
+    await expect(page.getByTestId("legal-full")).toHaveAttribute("lang", "en");
+    await noAxe(page, "policy grievance hi");
+  });
+});
+
+test.describe("WS2 sign-in still works", () => {
+  test("Sign in from the home page: the six links on the sign-in page, then email, the code, the workspace", async ({ page }) => {
+    const S = await api(page);
+    S.add("patient", "pat.ws2@example.test");
+    await page.goto("./");
+    await page.getByTestId("landing-signin").click();
+    await expect(page).toHaveURL(/\/signin\.html$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sign in");
+    for (const [d, name] of LEGAL) await expect(page.getByTestId(`signin-legal-${d}`)).toHaveText(name);
+    await noAxe(page, "sign-in");
+    await page.getByTestId("auth-email").fill("pat.ws2@example.test");
+    await page.getByTestId("auth-password").fill(PASSWORD);
+    await page.getByTestId("auth-submit").click();
+    await googleCode(page, S, "pat.ws2@example.test");
+    await expect(page).toHaveURL(PAGE.patient);
+  });
+
+  test("Get started: the patient account with the Turnstile check (not bypassed), the code, the pilot notice, the workspace", async ({ page }) => {
+    const S = await api(page);
+    await page.goto("./");
+    await page.getByTestId("landing-hero-start").click();
+    await expect(page).toHaveURL(/\/signin\.html\?start$/);
+    await page.getByTestId("auth-start-continue").click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Create your patient account");
+    await ready(page); // the Turnstile widget (local stand-in) gave its token; the server checks it (single use)
+    await fillCreate(page, "asha.ws2@example.test");
+    await press(page, "auth-create-submit", "/auth/register/start");
+    expect(S.siteverify.length).toBeGreaterThan(0);
+    await emailCode(page, S, "asha.ws2@example.test");
+    await expect(page).toHaveURL(PAGE.patient);
+    await acceptNotice(page);
+    expect(S.accounts.get("asha.ws2@example.test")).toMatchObject({ kind: "patient" });
+  });
+});

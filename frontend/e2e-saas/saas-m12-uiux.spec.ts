@@ -48,38 +48,43 @@ async function api(page: Page, o: { forms?: boolean; signedIn?: string } = {}) {
 }
 
 async function openMenu(page: Page) {
-  const desktop = (page.viewportSize()?.width ?? 0) >= 1280;
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1024; // WS2: the desktop menu shows from 1024 px (lg)
   // opens the phone Menu if it is closed (a second press on Menu would close it again)
   if (!desktop && (await page.getByTestId("landing-menu").getAttribute("open")) === null) await page.getByTestId("landing-menu").locator("summary").click();
   return desktop ? page.getByTestId("landing-nav") : page.getByTestId("landing-menu");
 }
 
 test.describe("M12 landing: every link and button works, each audience said once", () => {
-  test("nav fix: every menu item visibly moves the person (Home, For Patients, For Doctors, For Clinics, About), no Pricing item", async ({ page }) => {
-    // live site 2026-12-22: on a desktop window For Patients, For Doctors, For Clinics, Pricing and About all
-    // scrolled to the same bottom position, so after the first press nothing moved. toBeInViewport alone passed
-    // (the three cards are side by side), so each step here also checks the movement the person sees.
+  test("nav fix: every menu item visibly moves the person (How it works, For patients, For doctors, For clinics), no Pricing item", async ({ page }) => {
+    // live site 2026-12-22: the menu items all scrolled to one place; WS2 (owner UAT 2026-12-31): the doctor and clinic
+    // items opened their forms straight from the menu and read as broken. Each item now moves the person to its section
+    // (each step checks the movement the person sees), and the section's own button opens the form (next test).
     await api(page);
     await page.goto("./");
     const y = () => page.evaluate(() => Math.round(window.scrollY));
     const nav0 = await openMenu(page);
-    await expect(nav0.getByRole("link")).toHaveText(["Home", "For Patients", "For Doctors", "For Clinics", "About"]);
+    await expect(nav0.getByRole("link")).toHaveText(["How it works", "For patients", "For doctors", "For clinics"]);
     await expect(page.locator("header").getByRole("link", { name: "Pricing" })).toHaveCount(0);
-    // About: from the top, the page scrolls down to the About section
-    await page.evaluate(() => window.scrollTo(0, 0));
-    expect(await y()).toBe(0);
-    await (await openMenu(page)).getByRole("link", { name: "About", exact: true }).click();
-    await expect.poll(y).toBeGreaterThan(0);
-    await expect(page.getByTestId("landing-about")).toBeInViewport();
-    await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
-    // Home: from there, back to the very top
-    await (await openMenu(page)).getByRole("link", { name: "Home", exact: true }).click();
+    let last = 0;
+    for (const [name, id] of [["How it works", "landing-how"], ["For patients", "landing-patients"], ["For doctors", "landing-doctors"], ["For clinics", "landing-clinics"]] as const) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect.poll(y).toBe(0);
+      await (await openMenu(page)).getByRole("link", { name, exact: true }).click();
+      await expect.poll(y).toBeGreaterThan(0);
+      await expect(page.getByTestId(id)).toBeInViewport();
+      await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
+      const now = await y();
+      expect(now, name).toBeGreaterThanOrEqual(last); // each section is further down the page than the one before
+      last = now;
+    }
+    // the brand returns to the very top
+    await page.getByTestId("landing-brand").first().click(); // the header logo (the footer logo is checked in saas-m12-navfix)
     await expect.poll(y).toBe(0);
     await expect(page.getByTestId("landing-title")).toBeInViewport();
-    // For Doctors and For Clinics: their forms open, from a scrolled page, at the form's top
-    for (const [name, id] of [["For Doctors", "apply-doctor"], ["For Clinics", "apply-clinic"]] as const) {
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await (await openMenu(page)).getByRole("link", { name, exact: true }).click();
+    // the doctor and clinic forms still open at their own top from a scrolled page (the section buttons and #work-with-us)
+    for (const [cta, id] of [["landing-journey-doctor-cta", "apply-doctor"], ["landing-journey-clinic-cta", "apply-clinic"]] as const) {
+      await page.getByTestId(cta).scrollIntoViewIfNeeded();
+      await page.getByTestId(cta).click();
       await expect(page.getByTestId(id)).toBeVisible();
       await expect(page.getByTestId("landing")).toHaveCount(0);
       await expect(page.getByTestId("apply-back-home")).toBeInViewport();
@@ -88,10 +93,10 @@ test.describe("M12 landing: every link and button works, each audience said once
       await expect(page.getByTestId("landing-title")).toBeInViewport();
       await expect.poll(y).toBe(0);
     }
-    // For Patients: P2 (owner 2026-12-28, section 2) the patient journey (signin.html?start=patient). This server has
-    // sign-up off, so that screen says accounts are by invitation and offers Sign in (no dead end), which opens the
-    // common sign-in page
-    await (await openMenu(page)).getByRole("link", { name: "For Patients", exact: true }).click();
+    // For patients: the section's button is the patient journey (signin.html?start=patient). This server has sign-up off,
+    // so that screen says accounts are by invitation and offers Sign in (no dead end), which opens the common sign-in page
+    await page.getByTestId("landing-journey-patient-cta").scrollIntoViewIfNeeded();
+    await page.getByTestId("landing-journey-patient-cta").click();
     await expect(page).toHaveURL(/\/signin\.html\?start=patient$/);
     await expect(page.getByTestId("auth-invite-only")).toBeVisible();
     await page.getByTestId("auth-to-signin").click();
@@ -127,7 +132,9 @@ test.describe("M12 landing: every link and button works, each audience said once
   test("hero: Get started, one Sign in (header), the doctor and clinic journeys; burgundy and white, MedBridge alone, no sideways scroll", async ({ page }) => {
     await api(page);
     await page.goto("./");
-    expect(await page.locator("header > div").first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
+    // WS2 (owner D2 2026-12-31, premium redesign): a white header bar; burgundy is the main button (Get started)
+    expect(await page.locator("header").first().evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^(rgba?\(255, 255, 255|oklab\(0\.99\d* 0\.0000\d+ 0\.0000\d+)/); // white (Tailwind 4 writes white/95 in oklab)
+    expect(await page.getByTestId("landing-hero-start").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
     await expect(page.locator("body")).not.toContainText(/RSPRS|Powered by|MedBridge AI|[\u2013\u2014]/);
     expect(await pageOverflow(page)).toBeLessThanOrEqual(0);
     await expect(page.getByTestId("landing-hero-start")).toHaveAttribute("href", "/signin.html?start");

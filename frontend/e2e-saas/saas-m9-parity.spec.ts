@@ -40,10 +40,11 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     await expect(page.getByTestId("landing")).toBeVisible();
     await expect(page).toHaveTitle(/MedBridge/);
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
-    // P2: the hero's Get started and the three journey cards replace the hero's Work with Us / Partner with Us buttons
-    for (const id of ["landing-hero-start", "landing-journeys", "landing-patients", "landing-doctors", "landing-clinics", "landing-safety", "landing-about"]) await expect(page.getByTestId(id)).toBeAttached();
+    // WS2 (2026-12-31): Get started in the hero, how it works, one section per audience with its button, and trust
+    for (const id of ["landing-hero-start", "landing-how", "landing-patients", "landing-doctors", "landing-clinics", "landing-safety", "landing-footer-safety"]) await expect(page.getByTestId(id)).toBeAttached();
     await expect(page.getByTestId("landing-signin")).toHaveAttribute("href", /.+/);
-    expect(await page.locator("img").count()).toBe(0);
+    // WS2 (owner brief 15:41 CST): real product screens and two licensed photos, all from this site
+    for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
     await noEmDash(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     await page.getByTestId("landing-lang").selectOption("te");
@@ -86,25 +87,25 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
         // once, next to the question box; the page footer with the same three is not drawn under it again
         const line = page.getByTestId("pa-ask-emergency-line");
         await expect(line).toHaveAttribute("data-country", "IN");
-        await expect(line).toHaveText("Educational only, not medical advice. In an emergency, call 112 or 108 straight away.");
+        await expect(line).toHaveText("MedBridge explains health information and does not replace a doctor. In an emergency, call 112 or 108 straight away."); // WS2 N1.4: the one safety line
         await expect(page.getByTestId("ws-footer-safety")).toHaveCount(0);
         await expect(page.getByTestId("ws-footer-country-picker")).toHaveCount(0);
         await expect(page.getByTestId("country-picker")).toHaveCount(1);
-        await expect(page.getByText("Educational only, not medical advice.")).toHaveCount(1);
+        await expect(page.getByText("MedBridge explains health information and does not replace a doctor.")).toHaveCount(1);
         continue;
       }
       const f = page.getByTestId("ws-footer-safety");
       await expect(f).toHaveAttribute("data-country", "IN"); // Asha's profile: in India
-      await expect(f).toContainText("Educational only, not medical advice.");
+      await expect(f).toContainText("MedBridge explains health information and does not replace a doctor."); // WS2 N1.4
       await expect(page.getByTestId("ws-footer-emergency")).toContainText("112");
       await expect(page.getByTestId("ws-footer-emergency")).toHaveText("In an emergency, call 112 or 108 straight away."); // data/emergency.json, IN
     }
     await page.getByTestId("pa-lang").selectOption("hi");
-    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveText("यह केवल जानकारी के लिए है, डॉक्टर की सलाह नहीं।");
+    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveText("MedBridge स्वास्थ्य जानकारी समझाता है, डॉक्टर की जगह नहीं लेता।");
     await page.getByTestId("demo-ws-family").click();
     await expect(page.getByTestId("ws-family")).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId("ws-footer-safety")).toBeVisible();
-    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveText("यह केवल जानकारी के लिए है, डॉक्टर की सलाह नहीं।"); // family keeps it
+    await expect(page.getByTestId("ws-footer-disclaimer")).toHaveText("MedBridge स्वास्थ्य जानकारी समझाता है, डॉक्टर की जगह नहीं लेता।"); // family keeps it
     // M16 UAT-02 (owner, 2026-12-24; replaces the UAT 2026-12-19 service-country line): a doctor's line follows
     // the country the person confirmed on this device, never India by default and never the language
     await page.evaluate(() => localStorage.setItem("mb.country", "GB"));

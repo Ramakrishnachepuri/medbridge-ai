@@ -39,20 +39,17 @@ export function LegalArticle({ doc, lang, onOther, testId = `legal-${doc}` }: { 
           </section>
         ))}
       </div>
-      <div className="mt-2 grid gap-1 border-t border-[#e4dfe1] pt-4 text-[15px]">
+      {/* inside Profile only: the public page has the same six links in its footer */}
+      {onOther ? <div className="mt-2 grid gap-1 border-t border-[#e4dfe1] pt-4 text-[15px]">
         <span className="text-[#5f6166]">{lt(lang, "alsoRead")}:</span>
         <ul className="m-0 flex list-none flex-wrap gap-x-4 p-0">
           {others.map((o) => (
             <li key={o}>
-              {onOther ? (
-                <button type="button" onClick={() => onOther(o)} className={LINK} data-testid={`legal-open-${o}`}>{lt(lang, o)}</button>
-              ) : (
-                <a href={legalHref(o)} className={LINK} data-testid={`legal-open-${o}`}>{lt(lang, o)}</a>
-              )}
+              <button type="button" onClick={() => onOther(o)} className={LINK} data-testid={`legal-open-${o}`}>{lt(lang, o)}</button>
             </li>
           ))}
         </ul>
-      </div>
+      </div> : null}
     </article>
   );
 }

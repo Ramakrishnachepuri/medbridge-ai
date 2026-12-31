@@ -65,13 +65,15 @@ async function expectLandingOnly(page: Page) {
 }
 
 test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.1.1 at /records/", () => {
-  test("/ shows the landing page: burgundy bar, MedBridge alone, noindex, no v1.1.1 form and no link to it", async ({ page }) => {
+  test("/ shows the landing page: white bar with the burgundy Get started, MedBridge alone, noindex, no v1.1.1 form and no link to it", async ({ page }) => {
     await page.goto("./");
     await expectLandingOnly(page);
     await expect(page).toHaveTitle("MedBridge: Your health, connected for life");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    const bar = await page.locator("header > div").first().evaluate((e) => getComputedStyle(e).backgroundColor);
-    expect(bar).toBe("rgb(128, 0, 32)"); // #800020
+    // WS2 (owner D2 2026-12-31, premium redesign): a white header bar; burgundy #800020 is the main button (Get started)
+    const bar = await page.locator("header").first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(bar).toMatch(/^(rgba?\(255, 255, 255|oklab\(0\.99\d* 0\.0000\d+ 0\.0000\d+)/); // white (Tailwind 4 writes white/95 in oklab)
+    expect(await page.getByTestId("landing-hero-start").evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(128, 0, 32)");
     // an old v1.1.1 bookmark (/#/reports, /#/data) also opens the landing page, never the app
     for (const h of ["#/reports", "#/data", "#/welcome"]) {
       await page.goto(`./${h}`);

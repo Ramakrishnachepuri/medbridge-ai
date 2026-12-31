@@ -19,12 +19,13 @@ export function BrandMark({ size = 34, light = false }: { size?: number; light?:
   );
 }
 
-/** The mark and the name "MedBridge" (the brand is the name alone, no tagline). */
-export function BrandWordmark({ light = false, size = 34 }: { light?: boolean; size?: number }) {
+/** The mark and the name "MedBridge" (the brand is the name alone, no tagline). compact: a smaller name on the
+ * narrowest phones (under 360 px), so the header's language choice and Sign in still fit at 320 px. */
+export function BrandWordmark({ light = false, size = 34, compact = false }: { light?: boolean; size?: number; compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5" data-testid="brand-wordmark">
+    <span className={`inline-flex items-center gap-2.5 ${compact ? "max-[359px]:gap-1.5" : ""}`} data-testid="brand-wordmark">
       <BrandMark size={size} light={light} />
-      <span className={`text-[21px] font-[650] leading-none tracking-[-0.02em] ${light ? "text-white" : "text-[#1f1f22]"}`}>
+      <span className={`text-[21px] ${compact ? "max-[359px]:text-[17px]" : ""} font-[650] leading-none tracking-[-0.02em] ${light ? "text-white" : "text-[#1f1f22]"}`}>
         Med<span className={light ? "text-white" : "text-[#800020]"}>Bridge</span>
       </span>
     </span>

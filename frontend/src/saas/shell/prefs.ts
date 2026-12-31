@@ -13,6 +13,8 @@ export const LANG_KEY = "mb.lang";
 export const COUNTRY_KEY = "mb.country";
 /** P5.3 (8.2): the large-text choice of this device; the key holds only "large" (absent means normal text). */
 export const TEXT_KEY = "mb.textsize";
+/** WS2 (owner decision D3, 2026-12-31): the home page's pilot notice was dismissed on this device; the key holds only "1". */
+export const PILOT_NOTICE_KEY = "mb.home.pilotNoticeDismissed";
 export const LANGS: readonly Lang[] = ["en", "te", "hi"];
 export const COUNTRIES: readonly string[] = Object.keys(table.countries);
 export type CountryChoice = string; // a code in COUNTRIES, or "other"
@@ -66,6 +68,12 @@ export function rememberLargeText(on: boolean) {
 }
 export function useLargeText(): boolean {
   return useSyncExternalStore(subscribe, storedLargeText, () => false);
+}
+
+/** WS2: whether this device dismissed the home page's pilot notice. Only the fixed value "1" is ever kept. */
+export const storedPilotNoticeDismissed = (): boolean => read(PILOT_NOTICE_KEY, (v) => v === "1") === "1";
+export function rememberPilotNoticeDismissed() {
+  write(PILOT_NOTICE_KEY, "1");
 }
 
 /** The country this device confirmed ("other" = confirmed none of the list), or null when not confirmed. */

@@ -109,7 +109,9 @@ describe("WS2: the six policies", () => {
       expect(en).toContain("Draft under legal review");
       expect((en.match(/<h2 /g) ?? []).length).toBe(LEGAL[doc].sections.length);
       expect(en).not.toContain('data-testid="legal-summary-note"');
-      for (const o of LEGAL_DOCS.filter((x) => x !== doc)) expect(en).toContain(`data-testid="legal-open-${o}"`);
+      expect(en).not.toContain("legal-open-"); // the public page has the six links in its footer
+      const inProfile = renderToStaticMarkup(createElement(LegalArticle, { doc, lang: "en", onOther: () => undefined }));
+      for (const o of LEGAL_DOCS.filter((x) => x !== doc)) expect(inProfile).toContain(`data-testid="legal-open-${o}"`);
       expect(en).not.toMatch(/text-\[1[0-3](\.\d+)?px\]/);
       for (const lang of ["te", "hi"] as const) {
         const h = renderToStaticMarkup(createElement(LegalArticle, { doc, lang }));

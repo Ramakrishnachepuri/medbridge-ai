@@ -75,7 +75,7 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(src).not.toMatch(/token|csrf|refresh|bearer|password|access/i);
   });
 
-  it("shell/prefs.ts: localStorage only, for the keys mb.lang, mb.country and mb.textsize only, with checked values", () => {
+  it("shell/prefs.ts: localStorage only, for the keys mb.lang, mb.country, mb.textsize and mb.home.pilotNoticeDismissed only, with checked values", () => {
     const src = code(readFileSync(PREFS, "utf8"));
     expect(src).not.toMatch(/\b(sessionStorage|indexedDB|IDBFactory|document\.cookie|caches)\b/);
     expect(src.match(/localStorage\.\w+\([^)]*\)/g)).toEqual([
@@ -87,12 +87,17 @@ describe("no auth token in browser storage (DEC-7)", () => {
     expect(src).toMatch(/export const LANG_KEY = "mb\.lang";/);
     expect(src).toMatch(/export const COUNTRY_KEY = "mb\.country";/);
     expect(src).toMatch(/export const TEXT_KEY = "mb\.textsize";/); // P5.3: the large-text choice
+    expect(src).toMatch(/export const PILOT_NOTICE_KEY = "mb\.home\.pilotNoticeDismissed";/); // WS2: the pilot notice was dismissed
     // read() and write() are only ever called with those three keys, and a value is stored only after its check
-    expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY|TEXT_KEY)$/.test(c))).toEqual([]);
+    expect(src.match(/\b(read|write)\((\w+)/g)?.filter((c) => !/^(read|write)\((key|LANG_KEY|COUNTRY_KEY|TEXT_KEY|PILOT_NOTICE_KEY)$/.test(c))).toEqual([]);
     // P5.3: the large-text key holds only the fixed word "large" (or nothing), never a value from outside
     expect(src).toMatch(/write\(TEXT_KEY, on \? "large" : null\);/);
     expect(src).toMatch(/read\(TEXT_KEY, \(v\) => v === "large"\)/);
     expect(src).toMatch(/if \(isLang\(l\)\) write\(LANG_KEY, l\);/);
+    // WS2: the pilot notice key holds only the fixed value "1"
+    expect(src).toMatch(/write\(PILOT_NOTICE_KEY, "1"\);/);
+    expect(src).toMatch(/read\(PILOT_NOTICE_KEY, \(v\) => v === "1"\)/);
+    expect(src.match(/\b(read|write)\(PILOT_NOTICE_KEY[^;]*/g)).toHaveLength(2);
     expect(src).toMatch(/write\(COUNTRY_KEY, c !== null && isCountryChoice\(c\) \? c : null\);/);
     expect(src).not.toMatch(/token|csrf|refresh|bearer|session/i);
   });
