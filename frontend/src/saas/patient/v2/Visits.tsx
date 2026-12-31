@@ -268,8 +268,12 @@ function Doctors({ lang, dir, err, groups, onBack, onBook, startSpec }: { lang: 
       {dir?.synthetic_only ? <Hint className="!mt-0 mb-3" testId="dir-synthetic-note">{pt(lang, "dirSynthetic")}</Hint> : null}
       {!dir ? (
         err ? <p className="m-0 text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <LoadingState lang={lang} />
+      ) : groups.length === 0 ? (
+        // WS3 (N15.2): no verified doctor at all, so no word or choice can help: say why and what to do next
+        <EmptyState icon="steth" text={vt(lang, "noVerifiedDoctors")} action={vt(lang, "backToVisits")} onAction={onBack} testId="dir-empty-none" />
       ) : shown.length === 0 ? (
-        <EmptyState icon="search" text={vt(lang, "noDoctors")} testId="dir-empty" />
+        // WS3 (N15.2): nothing matches the search or chip: one press clears them
+        <EmptyState icon="search" text={vt(lang, "noDoctors")} action={vt(lang, "showAllDoctors")} onAction={() => (setQ(""), setChip(""))} testId="dir-empty" />
       ) : (
         <Rows>
           {shown.map((g) => (
@@ -358,7 +362,11 @@ function Times({ api, lang, doctorId, doctorName, place, canChange, onBack, onPi
       {!slots ? (
         <div className="mt-4">{err ? <p className="m-0 rounded-[10px] bg-[#fbeaea] p-3 text-[15px] text-[#a3262a]" role="alert" data-testid="pa-error">{err}</p> : <div data-testid="pa-slots-loading"><LoadingState text={pt(lang, "loadingTimes")} lang={lang} testId="pa-slots-loading-line" /></div>}</div>
       ) : !slots.length ? (
-        <div className="mt-4"><Note testId="pa-no-slots">{vt(lang, "noTimesHere")}</Note></div>
+        <div className="mt-4 grid gap-3">
+          <Note testId="pa-no-slots">{vt(lang, "noTimesHere")}</Note>
+          {/* WS3 (N15.2): the way out, not only the words */}
+          <span><Button kind="secondary" onClick={onBack} testId="pa-no-slots-back">{vt(lang, "chooseOtherDoctor")}</Button></span>
+        </div>
       ) : (
         <>
           <H2>{cur ? dayParts(cur, lang).month : ""}</H2>

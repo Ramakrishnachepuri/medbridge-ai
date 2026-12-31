@@ -105,6 +105,9 @@ export const P41 = Object.freeze({
     reactivate: "Reactivate",
     archive: "Archive",
     unarchive: "Unarchive",
+    // WS3 (N16.2): one line per action that says what it does and how to undo it (TE/HI: native review)
+    helpTitle: "What each action does",
+    help: { suspend: "Pauses this record: sign-in stops and open sessions end. Nothing is deleted. Reactivate undoes it.", reactivate: "Ends a suspension: sign-in works again. Nothing else changes.", archive: "Hides the record from the usual lists, for records no longer in use. Nothing is deleted. Unarchive undoes it.", unarchive: "Brings an archived record back to its usual list." },
     close: "Close",
     protectedLine: "Protected account. It can only be changed from the owner's terminal.",
     selfLine: "This is your own account. The other platform admin can change it.",
@@ -257,6 +260,9 @@ const P41_TE: P41Text = Object.freeze({
     reactivate: "మళ్లీ యాక్టివ్ చేయండి",
     archive: "ఆర్కైవ్ చేయండి",
     unarchive: "ఆర్కైవ్ నుండి తీయండి",
+    // WS3 (N16.2): one line per action that says what it does and how to undo it (TE/HI: native review)
+    helpTitle: "ప్రతి చర్య ఏమి చేస్తుంది",
+    help: { suspend: "ఈ రికార్డును నిలిపివేస్తుంది: సైన్ ఇన్ ఆగిపోతుంది, తెరిచిన సెషన్‌లు ముగుస్తాయి. ఏదీ తొలగించబడదు. మళ్లీ యాక్టివ్ చేస్తే మునుపటిలా అవుతుంది.", reactivate: "నిలిపివేతను ముగిస్తుంది: సైన్ ఇన్ మళ్లీ పనిచేస్తుంది. ఇంకేమీ మారదు.", archive: "వాడుకలో లేని రికార్డును సాధారణ జాబితాల నుండి దాచుతుంది. ఏదీ తొలగించబడదు. ఆర్కైవ్ నుండి తీస్తే మునుపటిలా అవుతుంది.", unarchive: "ఆర్కైవ్ చేసిన రికార్డును దాని సాధారణ జాబితాకు తిరిగి తెస్తుంది." },
     close: "మూసివేయండి",
     protectedLine: "రక్షిత ఖాతా. యజమాని టెర్మినల్ నుండి మాత్రమే దీన్ని మార్చగలరు.",
     selfLine: "ఇది మీ సొంత ఖాతా. మరో ప్లాట్‌ఫారమ్ అడ్మిన్ దీన్ని మార్చగలరు.",
@@ -405,6 +411,9 @@ const P41_HI: P41Text = Object.freeze({
     reactivate: "फिर से सक्रिय करें",
     archive: "संग्रहित करें",
     unarchive: "संग्रह से निकालें",
+    // WS3 (N16.2): one line per action that says what it does and how to undo it (TE/HI: native review)
+    helpTitle: "हर कार्रवाई क्या करती है",
+    help: { suspend: "इस रिकॉर्ड को रोकता है: साइन इन बंद होता है और खुले सेशन खत्म होते हैं। कुछ भी हटाया नहीं जाता। फिर से सक्रिय करने पर पहले जैसा हो जाता है।", reactivate: "रोक हटाता है: साइन इन फिर से काम करता है। और कुछ नहीं बदलता।", archive: "जो रिकॉर्ड अब काम में नहीं है उसे सामान्य सूचियों से छिपाता है। कुछ भी हटाया नहीं जाता। आर्काइव से निकालने पर पहले जैसा हो जाता है।", unarchive: "आर्काइव किए गए रिकॉर्ड को उसकी सामान्य सूची में वापस लाता है।" },
     close: "बंद करें",
     protectedLine: "सुरक्षित खाता। इसे केवल मालिक के टर्मिनल से बदला जा सकता है।",
     selfLine: "यह आपका अपना खाता है। दूसरे प्लैटफ़ॉर्म एडमिन इसे बदल सकते हैं।",

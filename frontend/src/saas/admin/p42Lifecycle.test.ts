@@ -197,6 +197,24 @@ describe("P4.2 row panel and reason dialog", () => {
     expect(document.activeElement).toBe(menu);
   });
 
+  it("WS3 N16.2: the open panel says what each of its actions does and how to undo it, in EN, TE and HI", async () => {
+    for (const lang of ["en", "te", "hi"] as const) {
+      const { api } = fake("accounts", [acct("u1", "suspended")]);
+      await mount(createElement(PlatformListView, { api, t: "p1", kind: "accounts", title: "Accounts", testId: "p41-accounts", stepApi: STEP, canChange: true, lang }));
+      await press(q("p42-accounts-menu", rowOf("accounts", "u1"))!);
+      const L = P41_TABLES[lang].life;
+      expect(q("p42-accounts-help")!.textContent).toContain(L.helpTitle);
+      expect(q("p42-accounts-help-reactivate")!.textContent).toBe(`${L.reactivate}: ${L.help.reactivate}`);
+      expect(q("p42-accounts-help-archive")!.textContent).toBe(`${L.archive}: ${L.help.archive}`);
+      expect(q("p42-accounts-help-suspend")).toBeNull(); // only the actions this row has
+      for (const h of Object.values(L.help)) expect(h).not.toMatch(/[\u2013\u2014]/);
+      expect(new Set(Object.values(L.help)).size).toBe(4);
+    }
+    // Suspend and Archive never say they delete; only Delete test data does (p43Copy deleteHelp)
+    expect(P41.life.help.suspend).toContain("Nothing is deleted");
+    expect(P41.life.help.archive).toContain("Nothing is deleted");
+  });
+
   it("a fresh answer for the same list keeps the open panel and the ticks of rows still on it (e2e: late search answer)", async () => {
     const { api, calls } = fake("accounts", [acct("u1", "suspended"), acct("u2", "suspended")]);
     await mount(createElement(PlatformListView, { api, t: "p1", kind: "accounts", title: "Accounts", testId: "p41-accounts", stepApi: STEP, canChange: true }));
