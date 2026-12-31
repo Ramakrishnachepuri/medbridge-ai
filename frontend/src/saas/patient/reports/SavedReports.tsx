@@ -42,12 +42,14 @@ export function SavedReports({ api, lang, reports, person, country, canEdit, onC
               {rep.lab_name ? `, ${rep.lab_name}` : ""}
               <Chip t={rep.label === "sample_data" ? "warn" : "muted"} testId="pa-report-label">{labelText(rep.label, lang)}</Chip>
             </span>
-            <p className="m-0 text-[15px]" data-testid="pa-report-summary">{tr("summary_counts", lang, countsOf(rep))}</p>
+            <ReportSummary lang={lang} rep={rep} country={country} />
             <details open className="grid gap-2" data-testid="pa-report-detail">
               <summary className="min-h-11 cursor-pointer py-2 text-[15px] font-semibold text-brand-600">{rt(lang, "results")}</summary>
+              {/* WS3 (N8.1, N8.2): every result shows its meaning without a click, normal results too */}
+              <p className="m-0 text-[14px] text-muted" data-testid="pa-report-explain-note">{rt(lang, "explainEach")}</p>
               <ul className="m-0 grid list-none gap-2 p-0">
                 {rep.values.map((v, i) => (
-                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} country={country} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"), `value:${v.id}`)} result={v.id ? here?.(`value:${v.id}`) : null} />
+                  <ValueRow key={v.id ?? i} api={api} lang={lang} v={v} rep={rep} i={i} all={all} person={person} canEdit={canEdit && !!v.id} onFixed={() => onChanged(rt(lang, "fixedOk"), `value:${v.id}`)} result={v.id ? here?.(`value:${v.id}`) : null} />
                 ))}
               </ul>
             </details>
@@ -102,23 +104,60 @@ function WhichDoctorCard({ lang, rep, onOpen }: { lang: Lang; rep: Report; onOpe
   );
 }
 
+/** WS3 (N8.1): the report's summary, from the saved values and existing words only: the counts (v1 summary_counts),
+ * the values outside the range printed on the report with their status words, the values to check, and the safety
+ * lines once per report. No new clinical sentence. */
+function ReportSummary({ lang, rep, country }: { lang: Lang; rep: Report; country: string | null }) {
+  const out = rep.values.filter((v) => !v.unreadable && (v.flag === "high" || v.flag === "low"));
+  const check = rep.values.filter((v) => v.unreadable);
+  const word = (f: "high" | "low") => (lang === "en" ? FLAG_EN[f] : tr(FLAG_KEY[f], lang));
+  return (
+    <section className="grid gap-2 rounded-[10px] border border-brand-200 bg-white p-3" aria-label={rt(lang, "summaryTitle")} data-testid="pa-report-overview">
+      <h4 className="m-0 text-[16px] font-semibold">{rt(lang, "summaryTitle")}</h4>
+      <p className="m-0 text-[15px]" data-testid="pa-report-summary">{tr("summary_counts", lang, countsOf(rep))}</p>
+      {out.length ? (
+        <div data-testid="pa-report-outside">
+          <p className="m-0 text-[15px] font-semibold">{rt(lang, "summaryOutside")}</p>
+          <ul className="m-0 list-disc pl-5 text-[15px]">
+            {out.map((v, i) => (
+              <li key={v.id ?? i} data-testid="pa-report-outside-item">{`${v.name}: ${`${v.value_text} ${v.unit}`.trim()}, ${word(v.flag as "high" | "low")}`}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {check.length ? (
+        <div data-testid="pa-report-check">
+          <p className="m-0 text-[15px] font-semibold">{rt(lang, "summaryCheck")}</p>
+          <ul className="m-0 list-disc pl-5 text-[15px]">
+            {check.map((v, i) => (
+              <li key={v.id ?? i}>{`${v.name}: ${rt(lang, "unreadableNotGuessed")}`}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      <ReportSafety lang={lang} country={country} />
+    </section>
+  );
+}
+
 function rangeOf(v: ReportValue): string {
   if (v.ref_low !== null || v.ref_high !== null) return `${v.ref_low ?? ""} to ${v.ref_high ?? ""} ${v.unit}`.trim();
   return v.ref_text ?? "";
 }
 
-function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed, result }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; country: string | null; canEdit: boolean; onFixed: () => void; result?: React.ReactNode }) {
-  const [open, setOpen] = useState<"explain" | "fix" | null>(null);
+function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed, result }: { api: PatientApi; lang: Lang; v: ReportValue; rep: Report; i: number; all: ReturnType<typeof toV1>; person: { name: string; sex: "female" | "male" | "other" | null }; canEdit: boolean; onFixed: () => void; result?: React.ReactNode }) {
+  const [open, setOpen] = useState<"fix" | null>(null);
   // M10 Phase 1 (FUNC-20): the explanation or the correction form opens in view
   const [opened, setOpened] = useState(0);
   const panelRef = useReveal<HTMLDivElement>(open ? `${open}:${opened}` : null, { focus: false });
-  const toggle = (w: "explain" | "fix") => (setOpen(open === w ? null : w), setOpened((n) => n + 1));
+  const toggle = (w: "fix") => (setOpen(open === w ? null : w), setOpened((n) => n + 1));
   const [fix, setFix] = useState<ValueFix>(() => fixOf(v));
   const [err, setErr] = useState<string | null>(null);
   const t = (k: Parameters<typeof tr>[0], x?: Record<string, string | number>) => tr(k, lang, x);
   const flagText = v.unreadable ? (lang === "en" ? "Unreadable" : t("flag_unreadable")) : lang === "en" ? FLAG_EN[v.flag] : t(FLAG_KEY[v.flag]);
   const range = rangeOf(v);
-  const raw = open === "explain" ? explainResult(toLabResult(v, rep.id, i), { id: rep.id, date: rep.report_date }, all.map((r) => ({ ...r, profileId: "", lab: "", patientName: "", source: "manual", fileName: "", createdAt: "" })), person, lang) : null;
+  // WS3 (N8.1, N8.2): the existing v1 explanation (wording unchanged) for every value, shown without a click
+  const raw = !v.unreadable ? explainResult(toLabResult(v, rep.id, i), { id: rep.id, date: rep.report_date }, all.map((r) => ({ ...r, profileId: "", lab: "", patientName: "", source: "manual", fileName: "", createdAt: "" })), person, lang) : null;
   const pd = (x: string) => plainDates(x, lang);
   const ex = raw ? { ...raw, meaning: raw.meaning.map(pd), previous: raw.previous ? pd(raw.previous) : null, questions: raw.questions.map(pd) } : null;
   const num = (s: string) => (s.trim() === "" ? null : Number(s));
@@ -131,12 +170,11 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
         <span data-testid="pa-flag"><Chip t={tone(v.flag, v.unreadable)}>{flagText}</Chip></span>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "explain"} onClick={() => toggle("explain")} data-testid="pa-value-explain">{rt(lang, "explain")}</button>
         {canEdit ? <button type="button" className={`${bQuiet} min-h-11 px-3 text-[15px]`} aria-expanded={open === "fix"} onClick={() => (setFix(fixOf(v)), setErr(null), toggle("fix"))} data-testid="pa-value-correct">{rt(lang, "correct")}</button> : null}
       </div>
       {result}
       {ex ? (
-        <div ref={panelRef} className={`grid gap-2 rounded-[10px] bg-brand-50 p-3 text-[15px] leading-[1.55] ${REVEAL_MARGIN}`} lang={lang} data-testid="pa-explain">
+        <div className="grid gap-2 rounded-[10px] bg-brand-50 p-3 text-[15px] leading-[1.55]" lang={lang} data-testid="pa-explain">
           <div>
             <h4 className="m-0 text-[15px] font-semibold">{t("ex_what")}</h4>
             <p className="m-0" data-testid="pa-explain-what">{ex.what ?? t("ex_not_in_list")}</p>
@@ -160,7 +198,6 @@ function ValueRow({ api, lang, v, rep, i, all, person, country, canEdit, onFixed
           ) : null}
           {/* M9 parity #33: read the explanation aloud in the chosen language (v1.1.1 ReportDetail) */}
           <SpeakButton text={explainSpeech(v.name, ex, t)} lang={lang} testId="pa-explain-speak" />
-          <ReportSafety lang={lang} country={country} />
         </div>
       ) : null}
       {open === "fix" ? (

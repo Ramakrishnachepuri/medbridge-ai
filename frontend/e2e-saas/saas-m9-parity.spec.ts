@@ -204,17 +204,17 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     let n = 0;
     for (const [lang, rec, script] of [["en", "en-IN", /What it measures/], ["te", "te-IN", /[\u0c00-\u0c7f]/], ["hi", "hi-IN", /[\u0900-\u097f]/]] as const) {
       await page.getByTestId("pa-lang").selectOption(lang);
-      const explain = page.getByTestId("pa-value-explain").first();
-      if ((await explain.getAttribute("aria-expanded")) !== "true") await explain.click();
-      await expect(page.getByTestId("pa-explain")).toBeVisible();
-      await page.getByTestId("pa-explain-speak").click();
-      await expect(page.getByTestId("pa-explain-speak")).toHaveAttribute("aria-pressed", "true");
+      // WS3 N8.1: every explanation is shown without a click; the first one is read aloud
+      await expect(page.getByTestId("pa-value-explain")).toHaveCount(0);
+      await expect(page.getByTestId("pa-explain").first()).toBeVisible();
+      await page.getByTestId("pa-explain-speak").first().click();
+      await expect(page.getByTestId("pa-explain-speak").first()).toHaveAttribute("aria-pressed", "true");
       const s = await spoken(page);
       expect(s.spoken).toHaveLength(++n);
       expect(s.spoken[n - 1].lang).toBe(rec);
       expect(s.spoken[n - 1].text).toMatch(script);
-      await page.getByTestId("pa-explain-speak").click(); // Stop
-      await expect(page.getByTestId("pa-explain-speak")).toHaveAttribute("aria-pressed", "false");
+      await page.getByTestId("pa-explain-speak").first().click(); // Stop
+      await expect(page.getByTestId("pa-explain-speak").first()).toHaveAttribute("aria-pressed", "false");
     }
   });
 

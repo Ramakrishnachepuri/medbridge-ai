@@ -131,9 +131,11 @@ eachSize(() => {
     // FUNC-08: Report saved, in view
     await pressAndSee(page.getByTestId("rv-save"), page.getByTestId("pa-reports-ok").filter({ hasText: "Report saved" }));
     await expect(page.getByTestId("pa-rec-reports")).toBeVisible(); // saved: back on Reports with its message
-    // FUNC-20: an explanation opens in view (the last value of the newest report, near the fold)
+    // FUNC-20: the correction form opens in view (the last value of the newest report, near the fold); WS3 N8.1: its
+    // explanation is already on the page, no button to press
     const last = page.getByTestId("pa-report").first().getByTestId("pa-value").last();
-    await pressAndSee(last.getByTestId("pa-value-explain"), last.getByTestId("pa-explain"));
+    await expect(last.getByTestId("pa-value-explain")).toHaveCount(0);
+    await expect(last.getByTestId("pa-explain")).toHaveCount(1);
     await pressAndSee(last.getByTestId("pa-value-correct"), last.getByTestId("pa-fix"));
     // FUNC-08: Correction saved, at the value (a real change: an unchanged value is refused, "Nothing was changed.")
     const fixValue = last.getByTestId("fix-value");

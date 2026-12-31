@@ -86,7 +86,8 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
       {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}
       {reports.length && (part === "all" || part === "list") ? <SavedReports api={api} lang={lang} reports={reports} person={person} country={country} canEdit={canEdit} onChanged={(m, at) => (setOk(m, at), onChanged())} here={here} onWhichDoctor={wd ? onWhichDoctor : undefined} /> : null}
       {part === "all" || part === "trend" ? <ReportTrends reports={reports} lang={lang} /> : null}
-      <ReportSafety lang={lang} country={country} />
+      {/* WS3 (N8.1): with the list shown, each report's summary carries the safety lines once */}
+      {reports.length && (part === "all" || part === "list") ? null : <ReportSafety lang={lang} country={country} />}
     </div>
   );
 }

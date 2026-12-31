@@ -79,8 +79,8 @@ test.describe("M9 integration: new Home, restored Records, report upload and the
 
     // explanation safety line: the confirmed country's numbers (India), never a hard-coded list
     const hb = saved.getByTestId("pa-value").filter({ hasText: "HbA1c" });
-    await hb.getByTestId("pa-value-explain").click();
-    const line = hb.getByTestId("pa-emergency-line");
+    await expect(hb.getByTestId("pa-explain")).toBeVisible(); // WS3 N8.1: shown without a click
+    const line = saved.getByTestId("pa-report-overview").getByTestId("pa-emergency-line"); // once per report
     await expect(line).toHaveAttribute("data-country", "IN");
     await expect(line).toContainText("108");
     await expect(line).not.toContainText("911");

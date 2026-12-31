@@ -165,16 +165,18 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     await expect(tsh2.getByTestId("pa-flag")).toHaveText("High");
     await expect(tsh2.getByTestId("pa-value-corrected")).toBeVisible();
 
-    // explanations in English, Telugu and Hindi, with the safety lines
+    // explanations in English, Telugu and Hindi, shown without a click (WS3 N8.1), with the safety lines once per report
     const hb = report(page, "2026-06-18").getByTestId("pa-value").filter({ hasText: "HbA1c" });
-    await hb.getByTestId("pa-value-explain").click();
+    const safe = report(page, "2026-06-18").getByTestId("pa-report-overview");
+    await expect(hb.getByTestId("pa-value-explain")).toHaveCount(0);
+    await expect(hb.getByTestId("pa-explain")).toBeVisible();
     await expect(hb.getByTestId("pa-explain-meaning")).toContainText("This is above the range printed on your report.");
     await expect(hb.getByTestId("pa-explain-previous")).toContainText("6.1");
-    await expect(hb.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
+    await expect(safe.getByTestId("pa-disclaimer")).toContainText("does not diagnose");
     // emergency numbers only for a confirmed country (v1.1.1 rule; SaaS: Asha's own profile says in India, as Ask MedBridge)
-    await expect(hb.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");
-    await expect(hb.getByTestId("pa-emergency-line")).not.toContainText("911");
-    await expect(hb.getByTestId("pa-ai-language-note")).toHaveCount(0);
+    await expect(safe.getByTestId("pa-emergency-line")).toHaveText("In an emergency, call 112 or 108 straight away.");
+    await expect(safe.getByTestId("pa-emergency-line")).not.toContainText("911");
+    await expect(safe.getByTestId("pa-ai-language-note")).toHaveCount(0);
     await plainCopy(page);
     for (const [lang, high, script] of [
       ["te", "ఇది మీ రిపోర్ట్‌లో ఇచ్చిన రేంజ్ కంటే ఎక్కువ.", /[\u0C00-\u0C7F]/],
@@ -182,11 +184,12 @@ test.describe("M9 reports: upload, OCR on the device, review, save, trends, expl
     ] as const) {
       await page.getByTestId("pa-lang").selectOption(lang);
       const h = report(page, "2026-06-18").getByTestId("pa-value").filter({ hasText: "HbA1c" });
-      if (!(await h.getByTestId("pa-explain").isVisible())) await h.getByTestId("pa-value-explain").click();
+      const hs = report(page, "2026-06-18").getByTestId("pa-report-overview");
+      await expect(h.getByTestId("pa-explain")).toBeVisible();
       await expect(h.getByTestId("pa-explain-meaning")).toContainText(high);
       await expect(h.getByTestId("pa-explain-what")).toHaveText(script);
-      await expect(h.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language
-      await expect(h.getByTestId("pa-ai-language-note")).toContainText("AI");
+      await expect(hs.getByTestId("pa-emergency-line")).toContainText("108"); // India, in that language
+      await expect(hs.getByTestId("pa-ai-language-note")).toContainText("AI");
     }
     await page.getByTestId("pa-lang").selectOption("en");
     await expect(page.getByTestId("pa-report")).toHaveCount(3);
