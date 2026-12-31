@@ -178,7 +178,7 @@ describe("WS4 My credits", () => {
       "GET /credits/balance": () => bal({ plan, plan_kind: plan === "b2c_free" ? "individual" : "family", account: "user", members }),
       "GET /credits/transactions?limit=50": { items: [] },
       "GET /subscriptions": () => sub(plan),
-      "POST /subscriptions": (b) => ((plan = (b as { plan_code: string }).plan_code), sub(plan)),
+      "POST /subscriptions": (b: unknown) => ((plan = (b as { plan_code: string }).plan_code), sub(plan)),
     });
     await act(async () => root.render(createElement(MyCredits, { api: new CreditsApi(t, T), lang: "en" })));
     await flush();
@@ -211,7 +211,7 @@ describe("WS4 Platform Admin plans, promo codes and credit changes", () => {
     expect(calls.map((c) => c.path)).toEqual(["/auth/options"]);
   });
   it("lists plans with what they include; saving a plan keeps the price 0", async () => {
-    const { t, calls } = fake({ ...ADMIN, "POST /admin/plans": (b) => b });
+    const { t, calls } = fake({ ...ADMIN, "POST /admin/plans": (b: unknown) => b });
     await act(async () => root.render(createElement(CreditsAdmin, { api: new CreditsAdminApi(t), t: T, lang: "en" })));
     await flush();
     expect(qa("pln-feature").map((e) => e.textContent)).toEqual(["AI credits: on", "Family sharing (people): off"]);
@@ -231,7 +231,7 @@ describe("WS4 Platform Admin plans, promo codes and credit changes", () => {
     const { t, calls } = fake({
       ...ADMIN,
       "GET /admin/promos": () => ({ items: promos }),
-      "POST /admin/promos": (b) => {
+      "POST /admin/promos": (b: unknown) => {
         if (first) return (first = false), new ApiError(403, "step_up_required", "A fresh code is needed.");
         const x = b as { code: string; credits?: number; active?: boolean };
         promos.splice(0, 1, { id: "1", code: x.code, kind: "promo", credits: 10, expiry_days: 90, max_redemptions: 100, redeemed: 0, valid_until: null, active: x.active ?? true, created_at: "" });

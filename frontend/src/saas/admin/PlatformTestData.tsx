@@ -251,6 +251,8 @@ export function RetentionCard({ api, t, stepApi, lang = "en" }: { api: PlatformA
               [T.sweepKept, String(v.kept), "p43-retention-kept"],
               [T.sweepNext, v.next_end ? dayWords(v.next_end, lang) : T.sweepNone, "p43-retention-next"],
               [T.sweepLast, v.last_run ? p41Stamp(v.last_run, lang) : T.sweepNever, "p43-retention-last"],
+              // WS4 10.16: the $0 production trigger is this button, once a month (the job runner refuses production)
+              [T.sweepEvery, nextMonthly(v.last_run) ? dayWords(nextMonthly(v.last_run)!, lang) : T.sweepDueNow, "p43-retention-every"],
             ] as const
           ).map(([k, val, id]) => (
             <div key={id} className="flex flex-wrap justify-between gap-x-3">
@@ -262,6 +264,7 @@ export function RetentionCard({ api, t, stepApi, lang = "en" }: { api: PlatformA
           ))}
         </dl>
       ) : null}
+      <p className="m-0 text-[14.5px] text-[#5f6166]" data-testid="p43-retention-manual">{T.sweepManual}</p>
       {done ? (
         <p className="m-0 font-semibold text-[#1d6b3a]" role="status" data-testid="p43-retention-done">
           {done}
@@ -304,4 +307,12 @@ export function RetentionCard({ api, t, stepApi, lang = "en" }: { api: PlatformA
       {dialog}
     </section>
   );
+}
+
+/** WS4 10.16: the day the next monthly sweep is due (30 days after the last one), or null when none ran or it is due. */
+export function nextMonthly(lastRun: string | null | undefined, now: number = Date.now()): string | null {
+  const t = lastRun ? Date.parse(lastRun) : NaN;
+  if (Number.isNaN(t)) return null;
+  const due = t + 30 * 86_400_000;
+  return due > now ? new Date(due).toISOString().slice(0, 10) : null;
 }

@@ -1,0 +1,25 @@
+# WS4 10.12 (AUDIT-162: "a once-a-day read-only health check from GitHub Actions that emails the owner on failure"):
+# GET-only checks of production (scripts/prod/daily-health.sh): API health and database, the web page and the /api
+# rewrite. No account, no cookie, no secret, nothing written. The alert is GitHub's own email for a failed scheduled
+# run, sent to the person who last changed this schedule (the owner): $0, no new service.
+# NOT ACTIVE until all three hold, so nothing runs from this branch:
+#   1. GitHub runs a schedule only from the default branch (main); this file does nothing on a feature branch;
+#   2. the job runs only when the repository variable PROD_HEALTH_DAILY is exactly "on" (unset today);
+#   3. the owner merges it in an approved window (PLAN D10) and sets the variable.
+# Cost: one run a day wakes the free API once and reads the database once (under 1 Neon CU-hour a month); about one
+# GitHub-hosted runner minute a run. Never a keep-warm: once a day, never more often.
+name: prod-health-daily
+on:
+  schedule:
+    - cron: "30 3 * * *" # 03:30 UTC (09:00 IST, 21:30 CST the day before)
+permissions: { contents: read }
+concurrency: { group: prod-health-daily, cancel-in-progress: false }
+jobs:
+  health:
+    if: ${{ vars.PROD_HEALTH_DAILY == 'on' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Read-only production health (GET only)
+        run: bash scripts/prod/daily-health.sh

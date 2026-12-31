@@ -35,6 +35,8 @@ backend/.fastembed_cache/
 frontend/src/demo-env/pglite-assets/
 frontend/dist-demoenv/
 frontend/dist-review/
+frontend/dist-prodcfg/
+frontend/test-results-prodcfg/
 frontend/.review-e2e/
 frontend/dist-localdemo/
 frontend/dist-localtry/
