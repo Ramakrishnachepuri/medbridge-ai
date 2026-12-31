@@ -191,3 +191,22 @@ export function explainSpeech(name: string, ex: { what: string | null; meaning: 
     .filter(Boolean)
     .join("\n");
 }
+
+/** UAT 2026-12-31 (saas-uat-triage): tidies the rows the v1 reader hands back before the review. A panel name printed
+ * on its own line above its result ("Hemoglobin A1c", then "Hemoglobin A1c 01 6.0 High % 4.8-5.6") gave an empty
+ * "could not read" row next to the real one, so the same test showed twice. An empty row is dropped when a row with a
+ * value has the same test or starts with the same printed name. Two rows with values for the same test (a blood WBC and
+ * a urine WBC, or a test printed twice) both stay and are marked to be checked, never merged or chosen between. */
+export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
+  const withValue = rows.filter((r) => r.value !== null);
+  const norm = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
+  const kept = rows.filter((r) => {
+    if (r.value !== null || !r.unreadable) return true;
+    const head = norm(r.line);
+    return !withValue.some((v) => (r.testId !== null && v.testId === r.testId) || (head.length > 0 && norm(v.line).startsWith(head)));
+  });
+  const count = new Map<string, number>();
+  for (const r of kept) if (r.testId && r.value !== null) count.set(r.testId, (count.get(r.testId) ?? 0) + 1);
+  return kept.map((r) => (r.testId && r.value !== null && (count.get(r.testId) ?? 0) > 1 && !r.needsCheck ? { ...r, needsCheck: "check_duplicate" } : r));
+}
+
