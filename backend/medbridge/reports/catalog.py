@@ -123,8 +123,21 @@ def match_test(raw_name: str) -> LabTest | None:
     timed = _glucose_timing(n)
     if timed is not None:
         return catalog().get(timed) if timed else None
-    close = difflib.get_close_matches(candidates[1] or n, list(idx), n=1, cutoff=0.88)
+    probe = candidates[1] or n
+    close = difflib.get_close_matches(probe, list(idx), n=1, cutoff=0.88)
+    if close and _short_token_changed(probe, close[0]):
+        return None
     return catalog()[idx[close[0]]] if close else None
+
+
+def _short_token_changed(name: str, alias: str) -> bool:
+    """A close spelling match is refused when it swaps a letter in a short word (4 characters or fewer, same length),
+    because short words on a report are abbreviations where one letter is a different test: "Total WBC Count" was
+    matched to "total rbc count" and a white cell count was read as red cells (wire-docs synthetic dev finding); the
+    same holds for HDL/LDL, ALT/AST, T3/T4. A dropped or added letter ("Platelet Cont") and long words ("hemoglobn")
+    keep their spelling tolerance. An unmatched name is asked about, never guessed."""
+    a, b = name.split(), alias.split()
+    return len(a) == len(b) and any(x != y and len(x) == len(y) <= 4 for x, y in zip(a, b))
 
 
 def unit_known(test: LabTest, unit: str) -> bool:

@@ -13,6 +13,7 @@ from medbridge.hosted import pregnancy  # noqa: E402
 from medbridge.hosted.lang import NOTICES, offline_english_query  # noqa: E402
 from medbridge.medicines.assistant import interactions, medicine_view  # noqa: E402
 from medbridge.reports.analyze import analyze_bytes  # noqa: E402
+from medbridge.reports.parse import parse_text  # noqa: E402
 from medbridge.safety import check  # noqa: E402
 
 cases = json.loads((ROOT / "backend/evals/cases.json").read_text())
@@ -78,6 +79,14 @@ ref["pregnancy"] = {
     "note": {lang: NOTICES["pregnancy_fixed"][lang] for lang in ("en", "te", "hi")},
     "sources": [[pregnancy.SOURCE_TITLE, pregnancy.SOURCE_URL], [pregnancy.FEVER_TITLE, pregnancy.FEVER_URL]],
 }
+# Round 6: reference ranges printed per sex (the page's printed sex picks the pair; no sex: a status only when both
+# sexes agree). Synthetic pages in data/samples/sex-ranges.json, read as single pages by the Python reader.
+sex_pages = json.loads((ROOT / "data/samples/sex-ranges.json").read_text(encoding="utf-8"))["pages"]
+ref["sex_ranges"] = [[[v.raw_name, v.name, v.value, v.unit, v.ref.text if v.ref else None, v.flag] for v in parse_text(p)[1]] for p in sex_pages]
+# saas-reader-fix: a close spelling match never swaps a letter inside a short word (WBC/RBC, HDL/LDL); synthetic
+# pages in data/samples/close-match.json, read as single pages by the Python reader.
+close_pages = json.loads((ROOT / "data/samples/close-match.json").read_text(encoding="utf-8"))["pages"]
+ref["close_match"] = [[[v.raw_name, v.name, v.value, v.unit, v.ref.text if v.ref else None, v.flag] for v in parse_text(p)[1]] for p in close_pages]
 out = ROOT / "frontend/scripts/parity-reference.json"
 out.write_text(json.dumps(ref, indent=1, ensure_ascii=False), encoding="utf-8")
 print(f"wrote {out.relative_to(ROOT)}: {len(reports)} reports, {len(texts)} safety texts, {len(meds)} medicines, {len(preg_q)} pregnancy questions")
