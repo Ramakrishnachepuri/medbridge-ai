@@ -21,7 +21,29 @@ export interface CreditBalance {
   never_blocked: string[];
   free: boolean;
   pricing_version: number;
-  payments?: string;
+  payments?: string | PaymentsInfo;
+  /** the plan's features (ai_credits, family_pool with its people limit, messaging_paid) */
+  entitlements?: Record<string, { enabled: boolean; limit: number | null }>;
+  /** WS4 7.11: the people linked to this person (family links they own) and their monthly limits on a family plan */
+  members?: FamilyMemberLimit[];
+}
+export interface PaymentsInfo {
+  adapter: string;
+  status: string;
+  real_payments: boolean;
+  prices: string;
+}
+export interface FamilyMemberLimit {
+  link_id: string;
+  patient_id: string;
+  relationship: string | null;
+  limit: number | null;
+  used: number;
+}
+export interface PromoResult {
+  credits: number;
+  expires_at: string;
+  balance: number;
 }
 export interface CreditMove {
   id: string;
@@ -42,13 +64,14 @@ export interface PlanInfo {
   price_paise: number;
   monthly_allowance: number | null;
   members: number | null;
+  features?: Record<string, { enabled: boolean; limit: number | null }>;
 }
 export interface Subscription {
   current: { plan_code: string; kind: string; status: string; price_paise: number; started_at?: string };
   plans: PlanInfo[];
   free: boolean;
   paid_plans: boolean;
-  payments?: string;
+  payments?: string | PaymentsInfo;
 }
 export interface PricingConfig {
   currency: string;
@@ -118,6 +141,14 @@ export class CreditsApi {
   subscription() {
     return this.t.request<Subscription>("GET", "/subscriptions", undefined, this.tenant);
   }
+  /** WS4 7.7: a promo code adds credits once per person (404 not valid, 409 used, 429 too many wrong codes). */
+  redeem(code: string) {
+    return this.t.request<PromoResult>("POST", "/promo/redeem", { code }, this.tenant);
+  }
+  /** WS4 7.11: choose a free plan; on a family plan, the monthly limit of each linked person (null is no limit). */
+  choosePlan(plan_code: string, member_limits?: Record<string, number | null>) {
+    return this.t.request<Subscription>("POST", "/subscriptions", member_limits ? { plan_code, member_limits } : { plan_code }, this.tenant);
+  }
 }
 
 /** A credits client for this client and tenant, or undefined when the client cannot make HTTP calls (demo). */
@@ -140,5 +171,74 @@ export class PricingApi {
   }
   approve(tenant: string, id: string) {
     return this.t.request<{ id: string; version: number; status: string; retired: number | null }>("POST", `/admin/pricing/versions/${encodeURIComponent(id)}/approve`, undefined, tenant);
+  }
+}
+
+// ---------------- WS4 7.12, 7.13: Platform Admin plans, promo codes and credit changes ----------------
+export interface AdminPlan {
+  code: string;
+  name: string;
+  is_public: boolean;
+  price_paise: number | null;
+  in_live_price_list: boolean;
+  features: Record<string, { enabled: boolean; limit: number | null }>;
+}
+export interface AdminPlanIn {
+  code: string;
+  name: string;
+  is_public: boolean;
+  price_paise: 0;
+  features: Record<string, { enabled: boolean; limit: number | null }>;
+}
+export interface AdminPromo {
+  id: string;
+  code: string;
+  kind: "promo" | "referral";
+  credits: number;
+  expiry_days: number;
+  max_redemptions: number;
+  redeemed: number;
+  valid_until: string | null;
+  active: boolean;
+  created_at: string;
+}
+export interface AdminPromoIn {
+  code: string;
+  credits?: number;
+  expiry_days?: number;
+  max_redemptions?: number;
+  valid_until?: string | null;
+  active?: boolean;
+  kind?: "promo";
+}
+export type AdjustReason = "goodwill" | "correction" | "support" | "test";
+export const ADJUST_REASONS: readonly AdjustReason[] = ["goodwill", "correction", "support", "test"];
+
+/** The part of the HTTP client the credit change needs: a call with an Idempotency-Key header (HttpClient.send). */
+export interface SendTransport extends Transport {
+  send<T>(method: string, path: string, body: unknown, tenantId: string, headers: Record<string, string>): Promise<T>;
+}
+
+/** Platform Admin plans, promo codes and credit changes (every change asks for a fresh authenticator code). */
+export class CreditsAdminApi {
+  constructor(private t: SendTransport) {}
+  available(): Promise<boolean> {
+    return creditsOn(this.t);
+  }
+  async plans(tenant: string): Promise<AdminPlan[]> {
+    return (await this.t.request<{ items: AdminPlan[] }>("GET", "/admin/plans", undefined, tenant)).items;
+  }
+  setPlan(tenant: string, p: AdminPlanIn) {
+    return this.t.request<AdminPlan>("POST", "/admin/plans", p, tenant);
+  }
+  async promos(tenant: string): Promise<AdminPromo[]> {
+    return (await this.t.request<{ items: AdminPromo[] }>("GET", "/admin/promos", undefined, tenant)).items;
+  }
+  setPromo(tenant: string, p: AdminPromoIn) {
+    return this.t.request<AdminPromo>("POST", "/admin/promos", p, tenant);
+  }
+  /** Add (a positive number) or remove (negative) credits; the key makes a repeated press count once. */
+  adjust(tenant: string, user_id: string, credits: number, reason: AdjustReason, key: string) {
+    return this.t.send<{ journal_id: string; balance: number }>("POST", "/admin/credits/adjust", { user_id, credits, reason }, tenant, { "Idempotency-Key": key });
   }
 }

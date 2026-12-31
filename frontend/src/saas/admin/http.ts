@@ -6,7 +6,7 @@ import type { AppDocument, ApplicationRow, EmailUsage, OpenPilotSummary, PilotRo
 import { httpStepUpEmail } from "../shell/stepUpEmail";
 import type { AccountActivity, AccountDetails, LifecycleResult, PlatformListResult, ProviderStatusView, RegistrationView } from "./platformModel";
 import type { PlatformAdminApiP43, RetentionView, TestDeleteResult, TestPreview } from "./p43Model";
-import { PricingApi } from "../credits/api";
+import { CreditsAdminApi, PricingApi } from "../credits/api";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
 
 const e = encodeURIComponent;
@@ -21,9 +21,12 @@ export class HttpAdmin implements AdminApi {
   constructor(private h: HttpClient) {
     this.onboarding = new HttpOnboarding(h);
     this.pricing = new PricingApi(h);
+    this.creditsAdmin = new CreditsAdminApi(h);
   }
   /** P5.C: Platform Admin pricing (drawn only while GET /auth/options says credits are on). */
   readonly pricing: PricingApi;
+  /** WS4 7.12, 7.13: plans, promo codes and credit changes (drawn only while credits are on). */
+  readonly creditsAdmin: CreditsAdminApi;
   /** M13: the signed-in person's own doctor or clinic application (404 when the server does not offer it). */
   readonly onboarding: HttpOnboarding;
   // M10 Phase 2b: the admin side of "staff reset through an admin" (backend accounts.py, flag accounts + email)
