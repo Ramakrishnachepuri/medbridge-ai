@@ -146,8 +146,8 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
       row.confidence = round(Math.min(0.4, c.base), 2);
       row.note = row.note ?? "reader_unsure";
     }
-    // an uncertain row keeps the numbers only to show them as printed; they are never used for interpretation
-    if (row.status === "uncertain" && (row.note === "no_header" || row.note === "columns_do_not_match")) row.values = {};
+    // an uncertain row keeps no numbers: the screen shows its line as printed, for the person to check against the paper
+    if (row.status === "uncertain") row.values = {};
     rows.push(row);
   }
   const fields: Field[] = [];

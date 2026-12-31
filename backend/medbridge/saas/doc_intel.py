@@ -57,6 +57,7 @@ from ..medical.pipeline import analyze_report
 from ..medical.terms import term_base
 from . import analysis_history, doc_analyses, medicine_reads, providers, replay
 from .auth import PLATFORM_TENANT
+from .clinical_gate import approved_on
 from .db import tx
 from .flags import Flags
 from .providers import blob_store
@@ -305,6 +306,14 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             raise Problem(404, "not_found", "That reading was not found.")
         res = row.pop("result", None) or {}
         row["read"] = res.get("read")
+        # CA-1 (the missing real-account check): medicine information (uses, side effects, interactions) reaches a real
+        # account only once MEDICINES is approved by the pharmacist (pack P1); the names and doses as printed always do
+        if row["read"] and not (synthetic_account(c) or approved_on(app, "MEDICINES")):
+            rd = dict(row["read"])
+            rd["items"] = [{k: v for k, v in (it or {}).items() if k != "info"} for it in rd.get("items") or []]
+            rd.pop("interactions", None)
+            row["read"] = rd
+            row["info_note"] = "awaiting_pharmacist_review"
         row["original"] = {"document_id": row.get("document_id"), "content": f"/api/v2/documents/{row.get('document_id')}/content"}
         return row
 
@@ -377,7 +386,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
             if reads_on:
                 return medicine_view(c, aid)
             raise Problem(404, "not_found", "That reading was not found.")
-        return public_report(row, lang, synthetic_account(c))
+        # CA-1: the 14 answers for a real account once REPORTS is clinically approved
+        return public_report(row, lang, synthetic_account(c) or approved_on(app, "REPORTS"))
 
     if analysis_on:
 

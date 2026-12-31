@@ -117,6 +117,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     s = settings or get_saas_settings()
     # M10 Phase 3: feature flags (all OFF by default) and the account email sender. A bad flag stops the start.
     flags = m10_flags.load(s.env)
+    # CA-1 (WS6): clinical approvals per area; a value that does not match the reviewed files stops the start
+    from . import clinical_gate
+
+    clinical_approvals = clinical_gate.load()
     clearance = None
     if s.env == "prod" and s.auth_provider == "local":
         # PROD-B1: MedBridge's own sign-in on production only with every safeguard on (prod_guard.py).
@@ -1085,6 +1089,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # ---------------- P5.2: Which Doctor to Consult? (flag off by default; migration 0063) ----------------
     from . import guidance_api
 
+    app.state.clinical_approvals = clinical_approvals  # CA-1: read by guidance, voice and document intelligence
     guidance_api.register(app, guidance_api.Helpers(s=s, flags=flags, context=context, audit=audit))
 
     # ---------------- P5.V: Voice Health Assistant (flag off by default; migration 0069) ----------------
@@ -1101,6 +1106,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     from . import doc_intel
 
     doc_intel.register(app, doc_intel.Helpers(s=s, flags=flags, context=context, audit=audit))
+    clinical_gate.register(app, clinical_approvals, clinical_gate.Helpers(context=context, audit=audit))
 
     # ---------------- Message a Doctor (flag, off by default; migration 0062) ----------------
     from . import messaging

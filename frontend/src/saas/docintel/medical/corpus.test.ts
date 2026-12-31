@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { explain, interpretive, readMedicalDocument } from "./index";
 import { interpretEcg } from "./interpEcg";
 import { interpretSpirometry } from "./interpSpirometry";
+import { parityView } from "./parity";
 import { pr, scoreDoc, type Truth } from "./score";
 
 const DIR = `${import.meta.dirname}/../../../../../data/samples/docintel`;
@@ -77,5 +78,18 @@ describe("WS6 overall accuracy (clean text)", () => {
     }
     expect(pr(tot)).toEqual({ precision: 1, recall: 1 });
     expect(tot.tp).toBeGreaterThan(250);
+  });
+});
+
+describe("WS6 golden readings (the server port is held to these)", () => {
+  it("parity.json is the current device engine output", () => {
+    const P = JSON.parse(readFileSync(`${DIR}/parity.json`, "utf8")).docs as Record<string, unknown>;
+    for (const [name, want] of Object.entries(P)) {
+      const ocr = name.startsWith("ocr/");
+      const id = name.replace(/^ocr\//, "").replace(/\.txt$/, "").replace(/-(angled|lowq)$/, "");
+      const d = readMedicalDocument(readFileSync(`${DIR}/${name}`, "utf8"), ocr ? { source: "ocr", ocrConfidence: 80, handwritten: GT[id]?.handwritten } : { source: "pdf-text", handwritten: GT[id]?.handwritten });
+      expect(JSON.parse(JSON.stringify(parityView(d))), name).toEqual(want);
+    }
+    expect(Object.keys(P).length).toBeGreaterThan(60);
   });
 });
