@@ -19,6 +19,8 @@ import { openDoctors, openRecords } from "./patient";
 const DEMO = `http://127.0.0.1:${Number(process.env.E2E_DEMOENV_PORT ?? 4179)}/`;
 test.use({ baseURL: DEMO, bypassCSP: true });
 const SHOTS = process.env.WS3_SHOTS;
+/** The My roles heading in Profile and settings (rolesText.ts rolesButton). */
+const MY_ROLES = { en: "My roles", te: "నా పాత్రలు", hi: "मेरी भूमिकाएँ" } as const;
 
 type Lang = "en" | "te" | "hi";
 type Ws = { name: string; id: "patient" | "family" | "doctor" | "admin"; persona?: string; who?: RegExp; lang: string; ready: string };
@@ -101,7 +103,7 @@ test.describe("WS3 text size and Profile and settings in every workspace (N5.1, 
       expect(await page.evaluate(() => localStorage.getItem("mb.textsize"))).toBeNull();
     });
 
-    test(`${ws.name}: at Large on a 320 px screen nothing scrolls sideways or is cut, English, Telugu and Hindi; axe clean`, async ({ page }, info) => {
+    test(`${ws.name}: at Large on a 320 px screen nothing scrolls sideways or is cut, and A-, A, A+ and My roles work in Profile, English, Telugu and Hindi; axe clean`, async ({ page }, info) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.addInitScript(() => localStorage.setItem("mb.textsize", "large"));
       await start(page, ws);
@@ -112,9 +114,26 @@ test.describe("WS3 text size and Profile and settings in every workspace (N5.1, 
         expect(await pageOverflow(page), `${lang} overflow`).toBeLessThanOrEqual(0);
         expect(await cutButtons(page), `${lang} cut buttons`).toEqual([]);
         expect(await axeViolations(page), lang).toEqual([]);
+        await expect(page.getByTestId("ws-roles-button"), `${lang} no header roles button`).toHaveCount(0);
         await openProfile(page);
         expect(await pageOverflow(page), `${lang} sheet overflow`).toBeLessThanOrEqual(0);
+        // My roles sits in Profile and settings in this language, and its list loaded without an error
+        await expect(page.getByTestId("ws-roles").getByRole("heading")).toHaveText(MY_ROLES[lang]);
+        await expect(page.getByTestId("ws-roles-list")).not.toHaveAttribute("data-load", /^(loading|error)$/);
+        await expect(page.getByTestId("ws-roles-error")).toHaveCount(0);
+        // A-, A, A+ each take effect in this language; Large is left on for the next language
+        await expect(page.getByTestId("ws-text-size").getByRole("radio")).toHaveText(["A-", "A", "A+"]);
         for (const s of ["small", "default", "large"]) await at44(page.getByTestId(`ws-text-size-${s}`), `${lang} step ${s}`);
+        await page.getByTestId("ws-text-size-small").click();
+        await expect(page.getByTestId("ws-text-size-small")).toHaveAttribute("aria-checked", "true");
+        await expect(page.locator("html")).toHaveAttribute("data-text-size", "small");
+        await page.getByTestId("ws-text-size-default").click();
+        await expect(page.getByTestId("ws-text-size-default")).toHaveAttribute("aria-checked", "true");
+        await expect(page.locator("html")).not.toHaveAttribute("data-text-size", /.+/);
+        await page.getByTestId("ws-text-size-large").click();
+        await expect(page.getByTestId("ws-text-size-large")).toHaveAttribute("aria-checked", "true");
+        await expect(page.locator("html")).toHaveAttribute("data-text-size", "large");
+        expect(await pageOverflow(page), `${lang} sheet overflow after A+`).toBeLessThanOrEqual(0);
         await shot(page, info, `${ws.name}-320-large-${lang}-profile`);
         await closeSheet(page);
       }
