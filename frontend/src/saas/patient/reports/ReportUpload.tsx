@@ -15,6 +15,7 @@ import { canUseCamera } from "./camera";
 import { CameraCapture } from "./CameraCapture";
 import { SAMPLE_REPORTS, sampleLabel, tidyDraftRows } from "./logic";
 import { rt } from "./text";
+import { MadeUpOnly } from "../../tester/Tester";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 
@@ -92,6 +93,7 @@ export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {} }: {
   return (
     <div className="grid gap-3" data-testid="rep-upload">
       <h2 className="sr-only">{rt(lang, "addTitle")}</h2>
+      <MadeUpOnly lang={lang} />
       <input ref={pdfIn} type="file" className="sr-only" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" onChange={pick} aria-label={rt(lang, "pdf")} data-testid="rep-file-pdf" />
       <input ref={photoIn} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={pick} aria-label={rt(lang, "photo")} data-testid="rep-file-photo" />
       {/* capture="environment" opens the back camera on iPhone and Android; desktop browsers show a file picker */}

@@ -19,6 +19,7 @@ import { Answer } from "../whichDoctor/WhichDoctor";
 import { canFinish, choiceOf, cleanUtterance, EMPTY_STATE, navTarget, rateOf, toggleChoice } from "./logic";
 import { vat } from "./text";
 import type { VaFinish, VaOptions, VaTurn } from "./types";
+import { NotApproved } from "../../tester/Tester";
 
 type Line = { who: "you" | "assistant"; text: string };
 export type VaEngines = { stt: SpeechToText | null; tts: TextToSpeech | null };
@@ -207,6 +208,7 @@ export function VoiceAssistantScreen({ api, pid, lang, onNav, onBack, engines }:
           loadErr ? <p className="m-0 text-[#a3262a]" role="alert" data-testid="va-load-error">{loadErr}</p> : <LoadingState lang={lang} />
         ) : (
           <div className="grid gap-5" data-testid="va-body" data-step={turn?.step ?? "listen"} data-status={turn?.status ?? "listening"}>
+            <NotApproved lang={lang} />
             {em ? (
               <section className="rounded-[16px] border-2 border-[#a3262a] bg-[#fbeaea] p-4" role="alert" data-testid="va-emergency">
                 <h2 className="m-0 text-[22px] font-bold text-[#a3262a]">{vat(lang, "emTitle")}</h2>

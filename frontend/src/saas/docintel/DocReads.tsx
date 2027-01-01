@@ -14,6 +14,7 @@ import { mrt, type MrtKey } from "../patient/medReadText";
 import type { DocIntelApi, MedicineReading, ReadRow, Reading, ReportReading, Served } from "./api";
 import { changeText, confidencePct, errorKey, isHandwritten, isUnclear, offerFor, sourceText, statusKey, urgencyKey, urgencyOf, valueText } from "./logic";
 import { dit } from "./text";
+import { NotApproved } from "../tester/Tester";
 
 export interface DocReadsProps {
   intel: DocIntelApi;
@@ -130,6 +131,7 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
   const ms = r.measurements ?? [];
   return (
     <div className="grid gap-3" data-testid="dr-report">
+      <NotApproved lang={lang} />
       {uk === "emergency" ? <div role="alert"><Note alert icon="shield" testId="dr-emergency">{dit(lang, "emergency")}</Note></div> : null}
       {r.type ? (
         <p className="m-0 text-[15px]" data-testid="dr-type">

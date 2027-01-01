@@ -23,6 +23,7 @@ import type { MedicineIn, MedicineList, MedicineRow, RestoreApi } from "./restor
 import type { Lang } from "./types";
 import { ApiError } from "../types";
 import { reveal, REVEAL_MARGIN, useRevealOnMount } from "../ui/reveal";
+import { MadeUpOnly, NotApproved } from "../tester/Tester";
 
 const blank = (): MedicineIn => ({ name: "", strength: "", instructions: "", times: [], start_on: "", end_on: "", notes: "", origin: "typed" });
 const RX_ERR: Record<RxErrorCode, Key> = {
@@ -56,6 +57,7 @@ function MedicineInfoScreen({ api, m, lang, onBack }: { api: RestoreApi; m: Medi
         </h2>
       </div>
       <div className="grid gap-4 text-[16px] leading-[1.55] text-[#1f1f22]" data-testid="med-info">
+        <NotApproved lang={lang} />
         {q.brand ? <p className="m-0 text-[15px] text-[#5f6166]" data-testid="med-brand-note">{v1(lang, "med_brand_note", { brand: cap(q.brand), generic: q.generic })}</p> : null}
         {q.usName ? <p className="m-0 text-[15px] text-[#5f6166]">{v1(lang, "med_us_note", { generic: q.generic, us: q.usName })}</p> : null}
         {!q.query ? <p className="m-0" data-testid="med-not-found">{ui("med_not_found", lang)} {v1(lang, "med_us_sources")}</p> : null}
@@ -205,6 +207,7 @@ function RxScan({ lang, onAdd }: { lang: Lang; onAdd: (ms: MedicineIn[]) => Prom
         </button>
       ) : null}
       <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" capture="environment" className="sr-only" tabIndex={-1} aria-label={v1(lang, "add_med_rx")} data-testid="rx-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) void read(f); e.target.value = ""; }} />
+      <MadeUpOnly lang={lang} />
       {!rows ? <p className="m-0 text-[14px] text-[#5f6166]">{v1(lang, "rx_intro")}</p> : null}
       {stage ? <p className="m-0 text-[15px]" role="status" data-testid="rx-stage">{stage}</p> : null}
       {error ? <p className="m-0 rounded-[10px] bg-danger-soft p-2 text-[15px] text-danger" role="alert" data-testid="rx-error" data-code={error}>{v1(lang, RX_ERR[error])}</p> : null}

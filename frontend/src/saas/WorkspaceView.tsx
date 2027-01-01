@@ -45,6 +45,9 @@ import { rt3 } from "./shell/rolesText";
 import { PageHeader } from "./shell/WorkspaceShell";
 import { SelfDoctorCard } from "./admin/SelfDoctor";
 import { Button } from "./ds/components";
+import { TesterContext } from "./tester/context";
+import { TesterBanner } from "./tester/Tester";
+import { type TesterInfo, testerInfo } from "./tester/text";
 
 /** The language picker's test ids, kept per page from M2 (doctor), M4 (admin) and M5 (patient, family). */
 const LANG_IDS: Record<Ws, { bar: string; select: string; note: string }> = {
@@ -293,6 +296,15 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
   const crApi = useMemo(() => (crOn && tenant ? creditsFor(client, tenant) : undefined), [crOn, client, tenant]);
   // wire-ux 8.6: the next-step line under each tab, only when GET /auth/options says next_steps (off by default)
   const [nsOn, setNsOn] = useState(false);
+  // Named testers (0071): GET /auth/options says tester only for a named tester; the banner and labels follow it
+  const [tester, setTester] = useState<TesterInfo>({ tester: false, until: null });
+  useEffect(() => {
+    let live = true;
+    testerInfo(client).then((x) => live && setTester(x), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [client]);
   useEffect(() => {
     let live = true;
     nextStepsOn(client).then((x) => live && setNsOn(x), () => undefined);
@@ -402,6 +414,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
               ? { title: ta(lang, "platformOverview"), purpose: adminToday(lang, now) }
               : undefined;
   return (
+    <TesterContext.Provider value={tester.tester}>
     <WorkspaceShell
       me={me}
       ws={shellWs}
@@ -423,7 +436,16 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       // UX review: the Ask page carries its own disclaimer, emergency line and country picker next to the question
       // box, so the page footer (the same three) is not drawn under it a second time
       footer={shellWs === "patient" && tab === "ask" ? undefined : <SafetyFooter api={shellWs === "patient" || shellWs === "family" ? client.patient : undefined} lang={lang} staff={shellWs !== "patient" && shellWs !== "family"} serviceCountry={serviceCountry} detect={detectCountry} profiles={people?.length ?? home?.profiles?.length ?? 0} />}
-      extraHeader={extraHeader}
+      extraHeader={
+        tester.tester ? (
+          <>
+            <TesterBanner lang={lang} until={tester.until} />
+            {extraHeader}
+          </>
+        ) : (
+          extraHeader
+        )
+      }
       heading={shellWs === "patient" && ptOn ? null : heading}
       hideSubNav={shellWs === "doctor" && Boolean(clinOn) && (tab === "consultations" || (tab === "patients" && drChart))}
       rolesApi={rolesApi}
@@ -668,6 +690,7 @@ export function WorkspaceView({ client, me, ws, healthToolsHref, onSignOut, extr
       ) : null}
       </RestoreCtx.Provider>
     </WorkspaceShell>
+    </TesterContext.Provider>
   );
 }
 

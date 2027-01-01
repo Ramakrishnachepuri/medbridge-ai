@@ -8,6 +8,7 @@ import type { AccountActivity, AccountDetails, LifecycleResult, PlatformListResu
 import type { PlatformAdminApiP43, RetentionView, TestDeleteResult, TestPreview } from "./p43Model";
 import { PricingApi } from "../credits/api";
 import type { AdminApi, Analytics, CancelReason, AuditFilter, AuditRow, BreakGlass, ChainCheck, Checks, Clinic, ClinicIn, Doctor, DoctorProfileIn, FeatureRequest, Flags, Json, Members, MyInvitation, OpenTimesResult, Overview, Payment, Queue, Schedules, ScheduleIn, Subscription, TenantIn, TenantRow } from "./types";
+import type { TesterRow, TestersApi, TestersView } from "../tester/adminText";
 
 const e = encodeURIComponent;
 const qs = (f: AuditFilter) =>
@@ -61,6 +62,12 @@ export class HttpAdmin implements AdminApi {
       return { items: r.items, open_pilot: r.open_pilot, email: r.email ?? null };
     },
     pilotRevoke: (t: string, id: string) => this.h.request<{ ok: boolean }>("POST", `/admin/pilot/accounts/${e(id)}/revoke`, { reason: "" }, t),
+  };
+  // Named testers (0071): Platform Admin add, list and revoke
+  readonly testers: TestersApi = {
+    list: (t) => this.h.request<TestersView>("GET", "/admin/platform/testers", undefined, t),
+    add: (t, email, reason, expiresAt) => this.h.request<TesterRow>("POST", "/admin/platform/testers", { email, reason, ...(expiresAt ? { expires_at: expiresAt } : {}) }, t),
+    revoke: (t, id, reason) => this.h.request<TesterRow>("POST", `/admin/platform/testers/${e(id)}/revoke`, { reason }, t),
   };
   // P4.1: Platform Admin lists (server-side search, status, sort, paging), registration switch, provider status
   readonly platform: PlatformAdminApiP43 = {
