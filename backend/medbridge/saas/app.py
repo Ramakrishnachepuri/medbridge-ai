@@ -324,7 +324,9 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             # Every header the web app sends. M9: Idempotency-Key (book, rebook, refund) was missing, so a
             # cross-origin browser refused those POSTs at the preflight ("Failed to fetch"). The list is
             # checked against the frontend sources by tests_saas/test_m9_cors_frontend.py.
-            allow_headers=["Authorization", "Content-Type", "X-MB-Tenant", "X-MB-Break-Glass", cookies.CSRF_HEADER, "Idempotency-Key"],
+            # WS4: X-MB-Meta (record upload details) and X-MB-Query (record search words) from records/api.ts were
+            # missing, so a cross-origin upload or search failed at the preflight ("We couldn't reach MedBridge").
+            allow_headers=["Authorization", "Content-Type", "X-MB-Tenant", "X-MB-Break-Glass", cookies.CSRF_HEADER, "Idempotency-Key", "X-MB-Meta", "X-MB-Query"],
             max_age=600,
         )
 
