@@ -35,7 +35,8 @@ function FieldRow({ f, lang }: { f: Field; lang: Lang }) {
 function SpiroTable({ rows, lang }: { rows: SpiroRow[]; lang: Lang }) {
   const cols = COL_ORDER.filter((c) => rows.some((r) => r.status === "read" && r.values[c] !== undefined));
   return (
-    <div className="overflow-x-auto" data-testid="di-spiro">
+    // a phone can scroll the table sideways: the region takes keyboard focus so it can be scrolled without a pointer (axe scrollable-region-focusable)
+    <div className="overflow-x-auto rounded-[6px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500" data-testid="di-spiro" role="region" aria-label={ui(lang, "results")} tabIndex={0}>
       <table className="w-full border-collapse text-[14.5px]">
         <caption className="sr-only">{ui(lang, "results")}</caption>
         <thead>

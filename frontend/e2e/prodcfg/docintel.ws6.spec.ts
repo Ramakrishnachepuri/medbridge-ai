@@ -121,16 +121,29 @@ test("scan report, discharge summary, prescription and medicine pack each get th
   await shot(page, info, "ws6", "medicine-pack-photo");
 });
 
-test("handwritten prescription photo: marked handwritten, each medicine read or marked Check on paper", async ({ page }, info) => {
+test("handwritten prescription photo: each medicine either read exactly as written or shown as printed with Check on paper, never a wrong value", async ({ page }, info) => {
+  // the device marks a prescription "handwritten" only when the OCR confidence is low (below 55); a clear cursive
+  // photo reads with higher confidence, so what matters here is that nothing shown as read differs from the paper
+  const truth = [
+    { name: "Amlodipine", strength: "5 mg", frequency: "1-0-0" },
+    { name: "Telmisartan", strength: "40 mg", frequency: "0-0-1" },
+  ];
   await openUpload(page);
   await upload(page, "rx-hand-01.png", "rep-file-photo");
   await expect(page.getByTestId("di-result")).toHaveAttribute("data-type", "prescription");
-  await expect(page.getByTestId("di-handwritten")).toBeVisible();
   await expect(page.getByTestId("rep-extract-error")).toHaveCount(0);
   const items = page.getByTestId("di-items").getByTestId("di-item");
   expect(await items.count()).toBeGreaterThan(0);
   for (const it of await items.all()) {
-    if ((await it.getAttribute("data-status")) === "uncertain") await expect(it.getByTestId("di-check")).toBeVisible();
+    if ((await it.getAttribute("data-status")) === "uncertain") {
+      await expect(it.getByTestId("di-check")).toBeVisible();
+      continue;
+    }
+    const text = (await it.innerText()).replace(/\s+/g, " ");
+    const t = truth.find((x) => text.includes(x.name));
+    expect(t, `a medicine shown as read is on the paper: ${text}`).toBeTruthy();
+    expect(text).toContain(t!.strength);
+    expect(text).toContain(t!.frequency);
   }
   await expect(page.getByTestId("di-items")).toContainText("never works out a dose");
   await axeClean(page);
