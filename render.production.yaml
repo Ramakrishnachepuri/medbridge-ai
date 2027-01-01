@@ -284,6 +284,13 @@ services:
         value: "off"
       - key: SAAS_FLAG_REFERRALS
         value: "off"
+      # Named testers (0071, backend/medbridge/saas/testers.py; owner approval 2027-01-01 15:45 CST): master switch for
+      # the named testers a platform admin adds (at most 5, two-step sign-in on, expiry). On: those accounts alone
+      # see the restricted features (made-up patient data only); every other account is unchanged. Pinned off until
+      # the owner approves the change; turning it on also needs SAAS_BLOB_ADAPTER=postgres_sealed for the records
+      # library, document analysis and medicine reads (left out for testers without it).
+      - key: SAAS_NAMED_TESTERS
+        value: "off"
       # D5 (owner decision, OFF): the six read-only MedBridge Verification Clinic accounts for the
       # authenticated post-production checks (backend/medbridge/saas/verification.py). Stays off unless
       # the owner approves D5 and runs the one-time create script.

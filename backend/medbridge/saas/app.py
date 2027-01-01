@@ -113,14 +113,24 @@ def _uuid(v: str) -> str:
         raise Problem(404, "not_found") from e
 
 
-def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None = None) -> FastAPI:
+def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None = None, _tester: dict | None = None) -> FastAPI:
     s = settings or get_saas_settings()
     # M10 Phase 3: feature flags (all OFF by default) and the account email sender. A bad flag stops the start.
-    flags = m10_flags.load(s.env)
+    # Named testers (0071, testers.py): `_tester` builds the tester app beside the normal one (tester flags, every CA-1
+    # area shown, the normal app's provider and mailer). Only create_app itself passes it.
+    from . import testers as named_testers
+
+    tester_mode = _tester is not None
+    base_flags = m10_flags.load(s.env)
+    testers_master = named_testers.master_on()
+    flags = _tester["flags"] if tester_mode else base_flags
     # CA-1 (WS6): clinical approvals per area; a value that does not match the reviewed files stops the start
     from . import clinical_gate
 
     clinical_approvals = clinical_gate.load()
+    base_clinical_public = clinical_approvals.public()
+    if tester_mode:
+        clinical_approvals = _tester["approvals"]
     clearance = None
     if s.env == "prod" and s.auth_provider == "local":
         # PROD-B1: MedBridge's own sign-in on production only with every safeguard on (prod_guard.py).
@@ -129,17 +139,18 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
         from . import prod_guard
 
         clearance = prod_guard.require(s, flags, os.environ)
-    provider = make_provider(s, mailbox, clearance)
+    provider = _tester["provider"] if tester_mode else make_provider(s, mailbox, clearance)
     from . import verification
 
     # D5 (owner decision, off): the six MedBridge Verification Clinic accounts, read-only, production only.
     verify_on = s.env == "prod" and flags.verification_accounts
     from .mailer import Mailer
 
-    mailer = Mailer(flags, s.env)
-    for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
-        h.addFilter(RedactingFilter())
-    logging.getLogger("medbridge").addFilter(RedactingFilter())
+    mailer = _tester["mailer"] if tester_mode else Mailer(flags, s.env)
+    if not tester_mode:  # the normal app installs the log redaction once
+        for h in logging.getLogger().handlers + logging.getLogger("medbridge").handlers:
+            h.addFilter(RedactingFilter())
+        logging.getLogger("medbridge").addFilter(RedactingFilter())
     _install_log_redaction()  # P5.S row 10.22: every record, any logger or handler, redacted at creation
     # M9 (tracker 11): the API schema and docs only on local dev/test servers, never on review or prod.
     local_docs = s.env in ("dev", "test")  # "local" removed in RC: SaasSettings (frozen) refuses any env outside ENVIRONMENTS
@@ -394,7 +405,11 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     def principal(authorization: str = Header(default="")) -> Principal:
         if not authorization.lower().startswith("bearer "):
             raise Problem(401, "unauthenticated")
-        return provider.authenticate(authorization[7:].strip())
+        p = provider.authenticate(authorization[7:].strip())
+        if tester_mode and not named_testers.tester_access(testers_master, p.user_id, p.aal):
+            # the tester app re-checks every request: access revoked or expired since the dispatcher's cached answer
+            raise Problem(403, "tester_access_ended", "Tester access has ended. Please reload the page.")
+        return p
 
     def context(p: Principal = Depends(principal), x_mb_tenant: str = Header(default=""), x_mb_break_glass: str = Header(default="")) -> Ctx:
         tenant = _uuid(x_mb_tenant) if x_mb_tenant else PLATFORM_TENANT
@@ -665,6 +680,7 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
             "workspaces": ws,
             "memberships": [{"tenant_id": str(m["tenant_id"]), "tenant_name": m["tenant_name"], "tenant_kind": m["kind"], "role": m["role_code"], "scope": m["scope"]} for m in ms],
             "suspended_roles": [{"tenant_name": r["tenant_name"], "role": r["role_code"]} for r in paused],
+            **({"tester": True, "tester_until": named_testers.until(p.user_id)} if tester_mode else {}),
         }
 
     @app.get("/api/v2/workspaces/{ws}")
@@ -1125,6 +1141,10 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
 
     credits_mod.register(app, credits_mod.Helpers(s=s, flags=flags, context=context, audit=audit, require_mfa=require_mfa, step_up=step_up))
 
+    # ---------------- named testers (0071; master switch SAAS_NAMED_TESTERS, off by default, pinned off) ----------------
+    tester_cache = _tester["cache"] if tester_mode else (named_testers.Cache() if testers_master else None)
+    named_testers.register(app, named_testers.Helpers(s=s, master=testers_master, cache=tester_cache, context=context, require_mfa=require_mfa, step_up=step_up, audit=audit))
+
     # ---------------- admin ----------------
     @app.get("/api/v2/admin/appointments")
     def admin_appointments(c: Ctx = Depends(context)):
@@ -1139,4 +1159,21 @@ def create_app(settings: SaasSettings | None = None, mailbox: MockMailbox | None
     # Login latency (2026-12-27): added last, so it is the outermost layer: one database connection per request
     # (db.RequestScope), opened by the first tx() and reused by every later tx() of the same request.
     app.add_middleware(RequestScope)
+    if tester_mode:
+        app.state.tester_mode = True
+        app.state.base_clinical_public = base_clinical_public
+        app.state.tester_options = named_testers.options_hook(base_flags, _tester["features"], provider, testers_master)
+    elif testers_master:
+        # Named testers: the tester app beside this one, and the dispatcher as the outermost layer (added after
+        # RequestScope). Only a verified tester's two-step bearer request goes there; everything else stays here.
+        tflags, left_out = named_testers.tester_flags(flags, s)
+        feats = tuple(k for k in named_testers.TESTER_FEATURES if getattr(tflags, k))
+        tester_app = create_app(
+            s,
+            mailbox,
+            _tester={"flags": tflags, "approvals": named_testers.tester_approvals(), "provider": provider, "mailer": mailer, "cache": tester_cache, "features": feats},
+        )
+        app.state.tester_app = tester_app
+        app.state.tester_left_out = left_out
+        app.add_middleware(named_testers.TesterDispatch, tester_app=tester_app, cache=tester_cache, secret=s.jwt_secret, env=s.env)
     return app
