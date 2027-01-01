@@ -130,7 +130,9 @@ test.describe("WS3 text size and Profile and settings in every workspace (N5.1, 
     await expect(page.getByTestId("ws-role-patient")).toHaveAttribute("data-state", "open");
     await shot(page, info, "patient-profile-roles-en");
     await closeSheet(page);
-    await start(page, WORKSPACES[1]);
+    // the demo is already started in this browser, so the family workspace opens directly
+    await page.goto("./#/w/family");
+    await expect(page.getByTestId("ws-nav")).toBeVisible({ timeout: 45_000 });
     await openTab(page, "profile");
     await expect(page.getByTestId("fam-text-size")).toBeVisible();
     await page.getByTestId("fam-profile-roles").click();
@@ -143,11 +145,13 @@ test.describe("WS3 report explanations without a click (N8.1, N8.2)", () => {
   test("a report read from a sample file and saved: every readable value explained, the summary block once; EN, TE, HI; axe clean", async ({ page }, info) => {
     await start(page, WORKSPACES[0]);
     await openRecords(page, "upload");
-    await page.getByTestId("rep-sample-sita-2026-06-18.pdf").click();
+    // the December 2025 sample has values in range as well as outside it, so N8.2 (normal values too) is checked
+    await page.getByTestId("rep-sample-sita-2025-12-12.pdf").click();
     await expect(page.getByTestId("rv-save")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("rv-save").click();
     await expect(page.getByTestId("pa-reports-ok").filter({ hasText: "Report saved" })).toBeVisible();
-    const rep = page.getByTestId("pa-report").first();
+    const rep = page.locator('[data-testid="pa-report"][data-date="2025-12-12"]');
+    await expect(rep).toHaveCount(1);
     for (const lang of ["en", "te", "hi"] as const) {
       if (lang !== "en") await setLang(page, WORKSPACES[0], lang);
       await expect(page.getByTestId("pa-value-explain")).toHaveCount(0);
@@ -173,7 +177,8 @@ test.describe("WS3 report explanations without a click (N8.1, N8.2)", () => {
     // a normal value is explained too (N8.2)
     await setLang(page, WORKSPACES[0], "en");
     const normal = rep.getByTestId("pa-value").filter({ has: page.getByTestId("pa-flag").filter({ hasText: "In range" }) });
-    if (await normal.count()) await expect(normal.first().getByTestId("pa-explain-meaning")).toContainText(/within the range printed on your report/i);
+    expect(await normal.count(), "the sample report has an in-range value").toBeGreaterThan(0);
+    await expect(normal.first().getByTestId("pa-explain-meaning")).toContainText(/within the range printed on your report/i);
   });
 });
 
@@ -188,7 +193,9 @@ test.describe("WS3 booking empty states (N15.2) and admin action help (N16.2)", 
     await expect(page.getByTestId("dir-empty")).toHaveCount(0);
     await expect(page.getByTestId("pa-doctor").first()).toBeVisible();
     await expect(page.getByTestId("dir-search")).toHaveValue("");
-    // Vijayawada has no open times in the seed (saas-m10-results-in-view)
+    // Dr Farah's Vijayawada place has no open times in the seed (saas-m10-results-in-view)
+    await page.getByTestId("pa-doctor").filter({ hasText: "Dr Farah" }).getByTestId("pa-doctor-times").click();
+    await expect(page.getByTestId("pa-doctor-place")).toHaveCount(2);
     await page.getByTestId("pa-doctor-place").filter({ hasText: "Vijayawada" }).getByRole("button").first().click();
     await expect(page.getByTestId("pa-no-slots")).toBeVisible();
     await at44(page.getByTestId("pa-no-slots-back"), "Choose another doctor");

@@ -126,13 +126,15 @@ export function WorkspaceNav({ items, current, onTab, label, lang = "en", compac
         {bar.map((n) => (
           <button key={n.id} type="button" aria-label={barName(n)} aria-current={isOn(n) ? "page" : undefined} onClick={() => open(n)} className={`${slot} ${isOn(n) ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid={`ws-nav-${n.id}`} data-nav-item={n.id} data-nav-children={kids(n)}>
             <ShellIcon name={n.icon} size={24} />
-            <span className="max-w-full whitespace-nowrap">{n.short}</span>
+            {/* WS3 (N5.2): a word wider than its fifth of a narrow phone (320 px, or Large text) goes on to a second
+                line instead of being cut; the 14 px floor (D-L3) stays */}
+            <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{n.short}</span>
           </button>
         ))}
         {rest.length ? (
           <button type="button" aria-expanded={more} aria-controls="ws-more" onClick={() => setMore((m) => !m)} className={`${slot} ${inMore || more ? "font-bold text-[#800020]" : "font-medium text-[#5f6166]"}`} data-testid="ws-nav-more">
             <ShellIcon name="more" size={24} />
-            <span className="whitespace-nowrap">{ts(lang, "more")}</span>
+            <span className="max-w-full text-center hyphens-auto [overflow-wrap:anywhere]">{ts(lang, "more")}</span>
           </button>
         ) : null}
       </div>
