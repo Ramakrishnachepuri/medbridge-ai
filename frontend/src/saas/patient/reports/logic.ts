@@ -1,6 +1,6 @@
 // M9 reports (UAT-03): the v1 report helpers (src/app/lib extract.ts, labs.ts, explain.ts) applied to
 // the SaaS records. Pure functions, unit tested in logic.test.ts. Nothing here talks to a server or an AI.
-import { matchTest } from "../../../demo/parse";
+import { matchTest, parseLine } from "../../../demo/parse";
 import type { LabResult } from "../../../app/data/model";
 import { emptyRow, type Draft, type DraftRow } from "../../../app/lib/extract";
 import { buildTrends, flagFor, type Trend } from "../../../app/lib/labs";
@@ -191,3 +191,31 @@ export function explainSpeech(name: string, ex: { what: string | null; meaning: 
     .filter(Boolean)
     .join("\n");
 }
+
+/** UAT 2026-12-31 (saas-uat-triage): tidies the rows the v1 reader hands back before the review. A panel name printed
+ * on its own line above its result ("Hemoglobin A1c", then "Hemoglobin A1c 01 6.0 High % 4.8-5.6") gave an empty
+ * "could not read" row next to the real one, so the same test showed twice. An empty row is dropped when a row with a
+ * value has the same test or starts with the same printed name. Two rows with values for the same test (a blood WBC and
+ * a urine WBC, or a test printed twice) both stay and are marked to be checked, never merged or chosen between. */
+export function tidyDraftRows(rows: DraftRow[]): DraftRow[] {
+  const withValue = rows.filter((r) => r.value !== null);
+  const norm = (x: string) => x.replace(/\s+/g, " ").trim().toLowerCase();
+  const kept = rows.filter((r) => {
+    if (r.value !== null || !r.unreadable) return true;
+    const head = norm(r.line);
+    return !withValue.some((v) => (r.testId !== null && v.testId === r.testId) || (head.length > 0 && norm(v.line).startsWith(head)));
+  });
+  const count = new Map<string, number>();
+  for (const r of kept) if (r.testId && r.value !== null) count.set(r.testId, (count.get(r.testId) ?? 0) + 1);
+  return kept.map((r) => {
+    if (r.needsCheck || r.value === null) return r;
+    if (r.testId && (count.get(r.testId) ?? 0) > 1) return { ...r, needsCheck: "check_duplicate" };
+    // the report prints High or Low next to the value but the status worked out from its range differs (or is
+    // unknown): the person is asked to check, the status is never taken from either side silently
+    const printed = r.line ? parseLine(r.line)?.printed_flag : null;
+    const expected = printed === "H" ? "high" : printed === "L" ? "low" : null;
+    if (expected && r.flag !== expected) return { ...r, needsCheck: "check_flag" };
+    return r;
+  });
+}
+
