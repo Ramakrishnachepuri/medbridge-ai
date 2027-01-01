@@ -11,6 +11,7 @@ a profile a tester creates is marked as made-up data; 0071 goes down and up agai
 
 from __future__ import annotations
 
+import time
 import uuid
 from pathlib import Path
 
@@ -18,7 +19,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
-from medbridge.saas import testers
+from medbridge.saas import testers, totp
 from medbridge.saas.app import create_app
 
 from .conftest import P, Session, U
@@ -390,3 +391,116 @@ def test_0071_down_refuses_while_a_tester_is_open_then_round_trips(db_url, owner
         with c.transaction():
             c.execute(MIGRATION.read_text())
         assert shape(c) == up_shape
+
+
+# ------------------------------------------------------------------ medicine information for testers' made-up data
+
+RX = (ROOT / "data" / "samples" / "docintel" / "rx-in-01.txt").read_text(encoding="utf-8")
+MADE_UP = {"kind": "dependent", "name": "Made Up Mother", "dob": "", "age": 70, "relationship": "mother", "language": "en"}
+
+
+def _rx_read(s: Session, pid: str) -> dict:
+    r = up(s, pdf(f"Synthetic prescription {uuid.uuid4().hex[:8]}"), pid=pid, folder="printed_prescriptions", source_kind="prescription_printed")
+    assert r.status_code == 201, r.text
+    m = s.post(f"/api/v2/documents/{r.json()['id']}/medicine-reads", {"pages": [RX]}, headers={"Idempotency-Key": "mr-" + uuid.uuid4().hex[:16]})
+    assert m.status_code == 201, m.text
+    return m.json()
+
+
+def _info(body: dict, generic: str) -> dict | None:
+    for it in body["read"]["items"]:
+        if ((it.get("fields") or {}).get("generic") or {}).get("value") == generic:
+            return it.get("info")
+    raise AssertionError(f"{generic} not read")
+
+
+def _stored(owner, aid: str) -> tuple[str, str | None, str | None, str | None]:
+    owner.execute("RESET ROLE")
+    return owner.execute("SELECT data_class, provider, model, kb_version FROM mb.document_analyses WHERE id = %s", (aid,)).fetchone()
+
+
+def _no_model(monkeypatch) -> list[str]:
+    """Any model or external AI call during the test is recorded (and fails the test)."""
+    calls: list[str] = []
+    from medbridge.medical import pipeline
+    from medbridge.saas.providers import openai_model
+
+    def boom(name):
+        def f(*a, **k):
+            calls.append(name)
+            raise AssertionError(f"model path reached: {name}")
+
+        return f
+
+    monkeypatch.setattr(pipeline, "guard_model_use", boom("pipeline.guard_model_use"))
+    monkeypatch.setattr(openai_model.OpenAIChatModel, "__init__", boom("openai_model.OpenAIChatModel"))
+    return calls
+
+
+def test_a_tester_gets_the_built_in_medicine_reference_on_a_made_up_profile_and_nothing_goes_to_ai(db_url, monkeypatch, owner):
+    _real(owner, "asha", "ravi")
+    _env(monkeypatch)
+    calls = _no_model(monkeypatch)
+    with TestClient(create_app()) as tc:
+        a = _admin(tc)
+        asha = Session(tc, "asha").mfa()
+        assert _add(a, "asha.patient@example.test").status_code == 201
+        r = asha.post("/api/v2/patient/profiles", MADE_UP, headers={"Idempotency-Key": "pf-" + uuid.uuid4().hex[:16]})
+        assert r.status_code == 201, r.text
+        made = r.json()["id"]
+        owner.execute("RESET ROLE")
+        assert owner.execute("SELECT tester_made FROM mb.patients WHERE id = %s", (made,)).fetchone()[0] is True
+        body = _rx_read(asha, made)
+        para = _info(body, "Paracetamol")
+        assert para and not para.get("unavailable") and "synthetic_reference" in para["sources"]  # the built-in reference
+        assert "info_note" not in body and body["read"]["interactions"] is not None
+        dc, provider, model, kb = _stored(owner, body["id"])
+        assert dc == "personal" and provider is None and model is None and "synthetic_reference" in kb  # data class stays personal
+        # the same tester on a profile that is not made up (Asha's own, made before she was a tester): today's sources only
+        old = _rx_read(asha, ASHA)
+        assert (_info(old, "Paracetamol") or {}).get("unavailable") is True
+        assert "synthetic_reference" not in (_stored(owner, old["id"])[3] or "")
+        # a real non-tester on the same server: today's production behaviour (records library and reads are off)
+        ravi = Session(tc, "ravi").mfa()
+        r = up(ravi, pdf("Synthetic prescription"), pid=RAVI, folder="printed_prescriptions", source_kind="prescription_printed")
+        assert r.status_code == 404
+    assert calls == []
+
+
+def test_made_up_profile_gets_no_synthetic_reference_once_tester_access_ends_or_with_the_switch_off(db_url, monkeypatch, owner):
+    _real(owner, "asha", "ravi")
+    _env(monkeypatch)
+    with TestClient(create_app()) as tc:
+        a = _admin(tc)
+        asha = Session(tc, "asha").mfa()
+        tid = _add(a, "asha.patient@example.test").json()["id"]
+        made = asha.post("/api/v2/patient/profiles", MADE_UP, headers={"Idempotency-Key": "pf-" + uuid.uuid4().hex[:16]}).json()["id"]
+        assert a.post(f"/api/v2/admin/platform/testers/{tid}/revoke", {"reason": "UAT finished for now"}).status_code == 200
+    # the profile stays marked made up, but the normal app never uses the synthetic reference (switch on, access ended)
+    secret, step = asha.secret, asha.last_step
+    _env(monkeypatch, SAAS_FLAG_RECORDS_LIBRARY="on", SAAS_FLAG_MEDICINE_READS="on")
+    with TestClient(create_app()) as tc:
+        asha = Session(tc, "asha")
+        asha.secret, asha.last_step = secret, step
+        while totp.current_step() < step:  # a new authenticator code (a code is never accepted twice)
+            time.sleep(0.5)
+        asha.mfa()
+        step = asha.last_step
+        body = _rx_read(asha, made)
+        assert body["info_note"] == "awaiting_pharmacist_review"
+        assert "synthetic_reference" not in (_stored(owner, body["id"])[3] or "")
+        # a real non-tester on the same server with the features on for everyone: names and doses only, as today
+        ravi = Session(tc, "ravi").mfa()
+        rb = _rx_read(ravi, RAVI)
+        assert rb["info_note"] == "awaiting_pharmacist_review" and all("info" not in it for it in rb["read"]["items"])
+        assert "synthetic_reference" not in (_stored(owner, rb["id"])[3] or "")
+    _env(monkeypatch, master=False, SAAS_FLAG_RECORDS_LIBRARY="on", SAAS_FLAG_MEDICINE_READS="on")
+    with TestClient(create_app()) as tc:
+        asha = Session(tc, "asha")
+        asha.secret, asha.last_step = secret, step
+        while totp.current_step() < step:  # a new authenticator code (a code is never accepted twice)
+            time.sleep(0.5)
+        asha.mfa()
+        step = asha.last_step
+        body = _rx_read(asha, made)
+        assert "synthetic_reference" not in (_stored(owner, body["id"])[3] or "")

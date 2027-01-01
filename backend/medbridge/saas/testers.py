@@ -16,6 +16,14 @@ outermost layer of the normal app, sends a request to the tester app only for a 
 token; every other request (every other account, and every request without a bearer token) stays in the normal app.
 Inside the tester app every authenticated request checks tester_access again in the database.
 
+Made-up data (tester_made profiles): inside the tester app, medicine reads on a tester_made profile may use the built-in
+synthetic medicine reference (local data, no network, no model; doc_intel.tester_made_profile). The data class stays
+personal.
+
+Memory (2027-01-01, local, production switches as pinned): the API with the master switch on (both apps) used about
+5 MB more resident memory than with it off (83.7 MB against 78.6 MB after 600 requests), far under Render's 512 MB, so
+the second app copy is kept (REPORT.md).
+
 Never overridden for a tester: real payments and referrals, admin and account deletion, the job scheduler, email
 (messaging email, prescription emails, the mailer and its budgets), security controls (MFA, Turnstile, rate limits in
 PostgreSQL, CSP and headers) and external AI (a tester account is a real account: its data class stays personal, so

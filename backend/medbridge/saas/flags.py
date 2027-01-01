@@ -205,6 +205,22 @@ review sign-in (password + authenticator, review.py) is unchanged.
                                   build without argon2id (4a35085) locks out every account rehashed since (they would
                                   need a password reset), so the safe order is: turn the flag off, then roll back.
 
+    Named testers (0071; owner approval 2027-01-01; medbridge.saas.testers; read by testers.master_on, not by Flags):
+    SAAS_NAMED_TESTERS            off | on          off (default, pinned off in render.production.yaml). Off: nothing is
+                                  built and the API is today's API; the Platform Admin list of named testers can still be
+                                  prepared. on: a second app is built from the same code with the restricted features on
+                                  (records library, document analysis, medicine reads, connected history, Which Doctor,
+                                  voice, messaging at price 0, credits, next steps) and every CA-1 clinical area shown.
+                                  Only a request with a verified two-step (aal2) bearer token of an open, unexpired named
+                                  tester (mb.named_testers; active account with two-step sign-in on) goes there; every
+                                  other request stays in the normal app, unchanged. The tester app checks tester access
+                                  again on every request. On a tester's made-up (tester_made) profile, medicine reads may
+                                  use the built-in synthetic medicine reference (local data). Never changed for a tester:
+                                  real payments and referrals, admin and account deletion, the job scheduler, email, the
+                                  security controls, and AI (the data class stays personal, so no model or external AI).
+                                  The library features need SAAS_BLOB_ADAPTER=postgres_sealed; without it they are left
+                                  out for testers and the API still starts. Rollback: set it off and restart.
+
 A bad value fails closed: the API refuses to start (FlagError) instead of guessing.
 """
 
