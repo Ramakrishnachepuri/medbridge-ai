@@ -66,11 +66,11 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
     const box = await how.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(how.getByRole("heading", { level: 2 })).toHaveText("यह कैसे काम करता है");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(safety.getByRole("heading", { level: 2 })).toHaveText("మీ రికార్డులను మేము ఎలా కాపాడతాం");
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     expect(outside).toEqual([]);
   });
 
@@ -96,13 +96,13 @@ test.describe("M12 follow-up: the landing page, every visible control", () => {
   test("language: English, Telugu and Hindi change the page and are kept", async ({ page }) => {
     await api(page);
     await page.goto("./");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("మీ ఆరోగ్యం, జీవితాంతం అనుసంధానంగా");
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
     await page.reload();
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("Your health, connected for life");
   });
 

@@ -1,5 +1,7 @@
 // WS2 (owner UAT 2026-12-31 items 1 and 2, the 15:32 CST approval and the 15:41 CST home page brief): the front door.
-// Two layouts (A default, B) chosen by the build or ?home= for the owner's review; one Sign in and one Get started;
+// One layout, option A (the owner's choice, 2026-12-31 17:33 CST; option B and ?home= removed), with option B's real
+// product screens as See MedBridge in action; the hero photo from four licensed candidates (one-line switch); the
+// language listbox in each language's own script; one Sign in and one Get started;
 // the one pilot notice until 2027-01-26 12:00 CST (D3); the one safety line; the six policy links; every menu item and
 // every link going somewhere that exists; self-hosted, small, licensed images; and the regression tests of each change
 // to the frozen frontend/src/app (owner decision D1, 2026-12-31).
@@ -11,7 +13,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Landing from "./Landing";
-import { homeVariant, PILOT_NOTICE_KEY, PILOT_NOTICE_UNTIL, pilotNoticeVisible, readDismissed, writeDismissed } from "./homeOptions";
+import { availabilityNotice, COMMERCIAL_NOTICE_APPROVED, COMMERCIAL_NOTICE_DRAFT, PILOT_NOTICE_KEY, PILOT_NOTICE_UNTIL, pilotNoticeVisible, readDismissed, writeDismissed } from "./homeOptions";
+import { HERO_CANDIDATES, HERO_PHOTO, HERO_TALL_WIDTHS, HERO_WIDE_WIDTHS, secondPhoto } from "./heroPhoto";
+import { iconStroke } from "./HomeArt";
+import { LANGUAGE_NAMES } from "./LanguageMenu";
 import { LANDING_TEXT } from "./landingText";
 import { LEGAL_DOCS, LEGAL_HASH } from "../legal/legalText";
 import { SAFETY_TEXT, PUBLIC_EMERGENCY, publicSafetyLine } from "../safety/safetyText";
@@ -24,14 +29,20 @@ const read = (p: string) => readFileSync(resolve(FE, p), "utf8");
 const DASH = /[\u2013\u2014]/;
 
 describe("home page options (D2) and the pilot notice (D3)", () => {
-  it("A by default; the build's VITE_HOME_VARIANT; ?home= for the owner's review; anything else is A", () => {
-    expect(homeVariant("", undefined)).toBe("A");
-    expect(homeVariant("", "B")).toBe("B");
-    expect(homeVariant("", "b")).toBe("B");
-    expect(homeVariant("?home=b", undefined)).toBe("B");
-    expect(homeVariant("?home=A", "B")).toBe("A");
-    expect(homeVariant("?home=zzz", undefined)).toBe("A");
-    expect(homeVariant("?home=<script>", "x")).toBe("A");
+  it("option A is the only layout: no VITE_HOME_VARIANT, no ?home= switch, no option B code left (owner 17:33 CST)", () => {
+    for (const f of ["src/saas/landing/Landing.tsx", "src/saas/landing/homeOptions.ts"]) {
+      const src = read(f);
+      expect(src, f).not.toMatch(/VITE_HOME_VARIANT|homeVariant|variant === "B"|\?home=/);
+    }
+  });
+  it("after the pilot only an owner-approved availability line may show; the draft is marked as a placeholder", () => {
+    const after = Date.parse("2027-01-26T18:00:00Z");
+    expect(availabilityNotice(Date.parse("2027-01-26T17:59:00Z"), false)).toBe("pilot");
+    expect(availabilityNotice(Date.parse("2027-01-26T17:59:00Z"), true)).toBeNull();
+    expect(COMMERCIAL_NOTICE_APPROVED).toBe(false); // flips only with the owner's written approval
+    expect(availabilityNotice(after, false)).toBeNull();
+    expect(availabilityNotice(after, false, true)).toBe("commercial");
+    for (const line of COMMERCIAL_NOTICE_DRAFT) expect(line.startsWith("[OWNER TO APPROVE]")).toBe(true);
   });
   it("the pilot notice ends at 2027-01-26 12:00 CST (18:00 UTC) and can be dismissed", () => {
     expect(new Date(PILOT_NOTICE_UNTIL).toISOString()).toBe("2027-01-26T18:00:00.000Z");
@@ -90,7 +101,7 @@ describe("the one safety line (N1.4, 15.1)", () => {
   });
 });
 
-describe("the home page as drawn (A and B)", () => {
+describe("the home page as drawn (option A)", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let div: HTMLDivElement;
   let root: Root;
@@ -115,10 +126,10 @@ describe("the home page as drawn (A and B)", () => {
     await act(async () => root.render(createElement(Landing, { root: true })));
   };
 
-  for (const v of ["A", "B"] as const) {
-    it(`option ${v}: one Sign in, one Get started, no other sign-in button; a real screen and a licensed photo; six footer links; one safety line`, async () => {
-      await draw(v === "B" ? "?home=b" : "");
-      expect(q("landing")!.dataset.variant).toBe(v);
+  for (const search of ["", "?home=b"]) {
+    it(`${search || "no query"}: option A, one Sign in, one Get started, no other sign-in button; real screens and licensed photos; six footer links; one safety line`, async () => {
+      await draw(search);
+      expect(q("landing")!.dataset.variant).toBeUndefined(); // one layout: ?home=b changes nothing
       const signIns = all("a").filter((a) => /sign in/i.test(a.textContent ?? ""));
       expect(signIns.map((a) => a.dataset.testid)).toEqual(["landing-signin"]);
       expect(signIns[0].getAttribute("href")).toBe("/signin.html");
@@ -128,8 +139,12 @@ describe("the home page as drawn (A and B)", () => {
       expect(all("a, button").filter((b) => /google|email code|code/i.test(b.textContent ?? ""))).toEqual([]); // Google and email code buttons live on the sign-in page only
       expect(all('[data-testid="landing-step"]')).toHaveLength(3);
       expect(q("landing-shot-patient")).not.toBeNull();
-      expect(q("landing-photo-consult")).not.toBeNull();
-      expect(q("landing-photo-family")).not.toBeNull();
+      expect(q("landing-shot-doctor")).not.toBeNull();
+      expect(q("landing-shot-phone")).not.toBeNull(); // option B's product screens, now See MedBridge in action
+      expect(div.querySelector("#landing-screens-title")!.textContent).toBe("See MedBridge in action");
+      expect(q("landing-photo-hero")!.closest("picture")!.dataset.photo).toBe(HERO_PHOTO);
+      expect(q("landing-photo-second")!.closest("picture")!.dataset.photo).toBe(secondPhoto(HERO_PHOTO));
+      expect(q("landing-policies-draft")!.textContent).toMatch(/draft under legal review/i);
       for (const d of LEGAL_DOCS) expect(q(`landing-legal-${d}`)!.getAttribute("href")).toBe(`/welcome.html${LEGAL_HASH[d]}`);
       expect(all('[data-testid="landing-footer-safety"]')).toHaveLength(1);
       expect(div.textContent).not.toMatch(/Educational only|not medical advice|Powered by|RSPRS|MedBridge AI|HIPAA|DPDP|ABDM|complian/i);
@@ -146,7 +161,7 @@ describe("the home page as drawn (A and B)", () => {
       const imgs = all("img") as HTMLImageElement[];
       expect(imgs.length).toBeGreaterThan(3);
       for (const im of imgs) {
-        expect(im.getAttribute("src")).toMatch(/^\/home\/[a-z-]+-\d+\.webp$/);
+        expect(im.getAttribute("src")).toMatch(/^\/home\/[a-z0-9-]+-\d+\.webp$/);
         expect(im.getAttribute("width")).toMatch(/^\d+$/);
         expect(im.getAttribute("alt")!.length).toBeGreaterThan(10);
       }
@@ -185,21 +200,69 @@ describe("the home page as drawn (A and B)", () => {
     }
     await act(async () => root.render(createElement(Landing, { root: true })));
   });
+  it("the language listbox: native names, ARIA listbox, keyboard and pointer, remembered on this device", async () => {
+    await draw();
+    const btn = q("landing-lang") as HTMLButtonElement;
+    expect(btn.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(btn.getAttribute("aria-expanded")).toBe("false");
+    expect(btn.textContent).toContain("English");
+    const key = (el: Element, k: string) => act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })));
+    key(btn, "ArrowDown");
+    const list = q("landing-lang-list")!;
+    expect(list.getAttribute("role")).toBe("listbox");
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    expect(all('[role="option"]').map((o) => o.textContent)).toEqual(["English", "తెలుగు", "हिन्दी"]);
+    expect(q("landing-lang-option-en")!.getAttribute("aria-selected")).toBe("true");
+    expect(list.getAttribute("aria-activedescendant")).toBe(q("landing-lang-option-en")!.id);
+    key(list, "ArrowDown");
+    expect(list.getAttribute("aria-activedescendant")).toBe(q("landing-lang-option-te")!.id);
+    key(list, "Enter");
+    expect(q("landing-lang-list")).toBeNull();
+    expect(q("landing-lang")!.dataset.value).toBe("te");
+    expect(localStorage.getItem("mb.lang")).toBe("te");
+    expect(document.activeElement).toBe(q("landing-lang"));
+    // Escape closes without a change; End and a click choose
+    key(q("landing-lang")!, "ArrowUp");
+    key(q("landing-lang-list")!, "Escape");
+    expect(q("landing-lang-list")).toBeNull();
+    expect(q("landing-lang")!.dataset.value).toBe("te");
+    await act(async () => q("landing-lang")!.click());
+    await act(async () => q("landing-lang-option-hi")!.click());
+    expect(q("landing-lang")!.dataset.value).toBe("hi");
+    expect(localStorage.getItem("mb.lang")).toBe("hi");
+    expect(q("landing-title")!.textContent).toMatch(/[\u0900-\u097F]/);
+  });
 });
 
 describe("home page images: self-hosted, licensed, small", () => {
-  const files = ["consult-480", "consult-800", "consult-1200", "family-480", "family-800", "app-patient-640", "app-patient-1280", "app-doctor-640", "app-doctor-1280", "app-patient-phone-390", "app-patient-phone-780"];
-  it("each picture in AVIF and WebP under public/home, none over 40 kB, all of them under 500 kB", () => {
-    let total = 0;
-    for (const f of files)
-      for (const ext of ["avif", "webp"]) {
-        const p = resolve(FE, `public/home/${f}.${ext}`);
-        expect(existsSync(p), p).toBe(true);
-        const size = statSync(p).size;
-        expect(size, p).toBeLessThan(40_000);
-        total += size;
-      }
-    expect(total).toBeLessThan(500_000);
+  const screens = ["app-patient-640", "app-patient-1280", "app-doctor-640", "app-doctor-1280", "app-patient-phone-390", "app-patient-phone-780"];
+  const heroes = Object.keys(HERO_CANDIDATES).flatMap((c) => [...HERO_WIDE_WIDTHS.map((w) => `hero-${c}-wide-${w}`), ...HERO_TALL_WIDTHS.map((w) => `hero-${c}-tall-${w}`)]);
+  const size = (f: string, ext: string) => {
+    const p = resolve(FE, `public/home/${f}.${ext}`);
+    expect(existsSync(p), p).toBe(true);
+    return statSync(p).size;
+  };
+  it("product screens in AVIF and WebP, none over 40 kB; hero photos (4 candidates, 16:9 and 4:5) none over 60 kB", () => {
+    for (const ext of ["avif", "webp"]) {
+      for (const f of screens) expect(size(f, ext), f).toBeLessThan(40_000);
+      for (const f of heroes) expect(size(f, ext), f).toBeLessThanOrEqual(60_000);
+    }
+  });
+  it("what one visit downloads stays small: the chosen hero (one size), the second photo and the screens, under 250 kB in AVIF", () => {
+    const visit = [`hero-${HERO_PHOTO}-wide-1280`, `hero-${secondPhoto(HERO_PHOTO)}-wide-800`, "app-patient-1280", "app-doctor-1280", "app-patient-phone-780"];
+    expect(visit.reduce((n, f) => n + size(f, "avif"), 0)).toBeLessThan(250_000);
+  });
+  it("the photographs from the earlier set (consult, family) are gone; every candidate has alt text in EN, TE and HI", () => {
+    expect(existsSync(resolve(FE, "public/home/consult-800.webp"))).toBe(false);
+    expect(existsSync(resolve(FE, "public/home/family-800.webp"))).toBe(false);
+    for (const c of Object.values(HERO_CANDIDATES)) for (const a of c.alt) expect(a.length).toBeGreaterThan(10);
+    expect(new Set(Object.values(HERO_CANDIDATES).map((c) => c.visit)).size).toBe(2);
+    for (const c of Object.keys(HERO_CANDIDATES) as (keyof typeof HERO_CANDIDATES)[]) expect(HERO_CANDIDATES[secondPhoto(c)].visit).not.toBe(HERO_CANDIDATES[c].visit);
+  });
+  it("one icon stroke on screen (1.75 px) at every size; the language names in their own scripts", () => {
+    for (const s of [16, 20, 24]) expect(Math.abs((iconStroke(s) * s) / 24 - 1.75)).toBeLessThan(0.01);
+    expect(read("src/saas/landing/Landing.tsx")).not.toMatch(/<HomeIcon[^>]*stroke=/);
+    expect(LANGUAGE_NAMES).toEqual({ en: "English", te: "తెలుగు", hi: "हिन्दी" });
   });
   it("no image comes from another site (the CSP allows images from this site only)", () => {
     const l = read("src/saas/landing/Landing.tsx");

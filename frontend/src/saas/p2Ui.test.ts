@@ -167,12 +167,10 @@ describe("P2 home page status line (decision 6)", () => {
     for (const [lang, i] of [["te", 1], ["hi", 2]] as const) {
       localStorage.setItem("mb.lang", lang);
       await landing(vi.fn(async () => json(200, OPEN)));
-      if (q("landing-lang") && (q("landing-lang") as HTMLSelectElement).value !== lang) {
-        await act(async () => {
-          const s = q("landing-lang") as HTMLSelectElement;
-          s.value = lang;
-          s.dispatchEvent(new Event("change", { bubbles: true }));
-        });
+      // WS2 (owner 17:33 CST): the language is a listbox button now (data-value), not a <select>
+      if (q("landing-lang") && q("landing-lang")!.dataset.value !== lang) {
+        await act(async () => q("landing-lang")!.click());
+        await act(async () => q(`landing-lang-option-${lang}`)!.click());
       }
       expect(q("landing-status")!.textContent).toBe(LANDING_TEXT.statusOpen[i].replace("{date}", "2027-01-26 (IST)"));
       expect(q("landing-hero-start")!.textContent).toBe(LANDING_TEXT.getStarted[i]);

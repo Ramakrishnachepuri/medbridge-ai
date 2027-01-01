@@ -47,10 +47,10 @@ test.describe("M9 parity: v1.1.1 features on the integrated build", () => {
     for (const src of await page.locator("img").evaluateAll((l) => l.map((i) => (i as HTMLImageElement).getAttribute("src")))) expect(src).toMatch(/^\/home\//);
     await noEmDash(page);
     expect(await overflow(page)).toBeLessThanOrEqual(0);
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-ai-note")).toHaveCount(0); // M10 O10: no AI-written notice in ordinary navigation
     await page.reload();
-    await expect(page.getByTestId("landing-lang")).toHaveValue("te");
+    await expect(page.getByTestId("landing-lang")).toHaveAttribute("data-value", "te"); // WS2 17:33 CST: language listbox
     await expect(page.locator("html")).toHaveAttribute("lang", "te");
   });
 

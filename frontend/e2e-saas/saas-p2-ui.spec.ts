@@ -73,11 +73,11 @@ test.describe("P2 home page (section 2, decision 6, mockup 01)", () => {
     await api(page);
     await page.goto("./");
     await expect(page.getByTestId("landing-status")).toHaveAttribute("data-state", "open");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-hero-start")).toHaveText("ప్రారంభించండి");
     await expect(page.getByTestId("landing-status")).toHaveText("పైలట్ తెరిచి ఉంది: 2027-01-26 (IST) వరకు ఎవరైనా పరీక్ష ఖాతా తెరవవచ్చు.");
     await expect(page.getByTestId("landing-journey-patient-cta")).toHaveText("రోగి ఖాతా తెరవండి");
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-hero-start")).toHaveText("शुरू करें");
     await expect(page.getByTestId("landing-journey-clinic-cta")).toHaveText("अपना क्लिनिक पंजीकृत करें");
     await expect(page.locator("a, button").filter({ hasText: /^साइन इन$/ })).toHaveCount(1);

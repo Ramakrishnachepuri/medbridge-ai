@@ -134,7 +134,7 @@ function suite(viewport: { width: number; height: number }) {
     await expect(page.getByTestId("landing-title")).toBeVisible({ timeout: 30_000 });
     const found: string[] = [];
     for (const lang of ["en", "te", "hi"]) {
-      await page.getByTestId("landing-lang").selectOption(lang);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${lang}`).click(); // WS2 17:33 CST: language listbox
       for (const p of await problemsOnWholePage(page)) found.push(`${lang}: ${p}`);
     }
     expect(found).toEqual([]);

@@ -2,12 +2,14 @@
 // the production build (dist-demo, built with Cloudflare's published TEST site key as in the CI e2e-saas jobs; Turnstile
 // ON with the local stand-in of authStandIn.ts, never bypassed). Desktop Chromium and Pixel 7 (the "chromium" and
 // "mobile" projects); synthetic @example.test people only.
-// * Home page options A (default) and B (?home=b): one Sign in, one Get started, how it works, real screens and the
-//   licensed photos, the pilot notice (dismissible), the six footer links and the one safety line; EN, TE, HI.
+// * Home page option A, the only layout since the owner's choice (2026-12-31 17:33 CST; ?home=b changes nothing): one
+//   Sign in, one Get started, how it works, See MedBridge in action (option B's real screens), the licensed hero photo
+//   (16:9 from 768 px, 4:5 on phones), the language listbox (English, తెలుగు, हिन्दी; keyboard and pointer), the pilot
+//   notice (dismissible), the six footer links (draft under legal review) and the one safety line; EN, TE, HI.
 // * Link check: every link on the home page (header, Menu, hero, sections, footer) goes somewhere that exists: an
 //   in-page section, a policy page, the doctor and clinic pages, or a same-origin page that answers 200 and draws.
 // * Every policy page shows "Draft under legal review"; the sign-in page carries the six links and still signs in.
-// * axe: 0 WCAG 2.0/2.1 A and AA violations on the home page (A and B, EN/TE/HI), a policy page and the sign-in page.
+// * axe: 0 WCAG 2.0/2.1 A and AA violations on the home page (option A, EN/TE/HI), a policy page and the sign-in page.
 import { expect, type Page, test } from "@playwright/test";
 import { acceptNotice, api, emailCode, fillCreate, googleCode, PAGE, PASSWORD, press, ready } from "./authStandIn";
 import { axeViolations } from "./axe";
@@ -45,12 +47,22 @@ async function loadImages(page: Page) {
   await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.getClientRects().length > 0).every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
 }
 
-test.describe("WS2 home page options", () => {
-  for (const [variant, q] of [["A", ""], ["B", "?home=b"]] as const) {
+async function chooseLang(page: Page, lang: string) {
+  // WS2 (owner 17:33 CST): the language is an ARIA listbox (button + options), not a <select>
+  await page.getByTestId("landing-lang").click();
+  await page.getByTestId(`landing-lang-option-${lang}`).click();
+}
+
+test.describe("WS2 home page (option A)", () => {
+  for (const [variant, q] of [["A", ""], ["A (old ?home=b link)", "?home=b"]] as const) {
     test(`option ${variant}: one Sign in and one Get started, the three steps, real screens and photos, six links, one safety line, axe 0`, async ({ page }) => {
       await api(page);
       await page.goto(`./${q}`);
-      await expect(page.getByTestId("landing")).toHaveAttribute("data-variant", variant);
+      await expect(page.getByTestId("landing")).not.toHaveAttribute("data-variant", /.*/);
+      await expect(page.locator("#landing-screens-title")).toHaveText("See MedBridge in action");
+      await expect(page.getByTestId("landing-shot-patient")).toHaveCount(1);
+      await expect(page.getByTestId("landing-shot-doctor")).toHaveCount(1);
+      await expect(page.getByTestId("landing-policies-draft")).toHaveText("Policies: draft under legal review");
       await expect(page.locator("a, button").filter({ hasText: /^Sign in$/ })).toHaveCount(1);
       await expect(page.locator("a, button").filter({ hasText: /Get started/ })).toHaveCount(1);
       await expect(page.locator("a, button").filter({ hasText: /Google|email code/i })).toHaveCount(0);
@@ -67,16 +79,61 @@ test.describe("WS2 home page options", () => {
         await tall(page, id);
       }
       expect(await overflow(page)).toBeLessThanOrEqual(0);
+      // nothing in the header is cut off at the right edge (a clipped header does not show as page overflow)
+      const edge = async () => {
+        const vw = page.viewportSize()!.width;
+        for (const id of ["landing-lang", "landing-signin"]) {
+          const b = (await page.getByTestId(id).boundingBox())!;
+          expect(b.x + b.width, `${id} inside the screen`).toBeLessThanOrEqual(vw);
+        }
+      };
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await edge();
       await noAxe(page, `home ${variant} en`);
+      // the hero photo: candidate 1, the 16:9 crop from 768 px, the 4:5 crop on a phone; loaded, not from another site
+      const hero = page.getByTestId("landing-photo-hero");
+      const src = await hero.evaluate((i: HTMLImageElement) => i.currentSrc);
+      expect(src).toMatch(new RegExp(`/home/hero-c1-${(page.viewportSize()!.width >= 768) ? "wide" : "tall"}-\\d+\\.(avif|webp)$`));
+      const box = (await hero.boundingBox())!;
+      expect(Math.abs(box.width / box.height - ((page.viewportSize()!.width >= 768) ? 16 / 9 : 4 / 5))).toBeLessThan(0.02);
       for (const [lang, re] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/]] as const) {
-        await page.getByTestId("landing-lang").selectOption(lang);
+        await chooseLang(page, lang);
         await expect(page.getByTestId("landing-title")).toHaveText(re);
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
+        await edge();
         await noAxe(page, `home ${variant} ${lang}`);
       }
     });
   }
+
+  test("the language listbox: own-script names, keyboard (arrows, Enter, Escape), axe 0 while open, remembered after a reload", async ({ page }) => {
+    await api(page);
+    await page.goto("./");
+    const btn = page.getByTestId("landing-lang");
+    await expect(btn).toHaveAttribute("aria-haspopup", "listbox");
+    await btn.focus();
+    await page.keyboard.press("ArrowDown");
+    const list = page.getByRole("listbox");
+    await expect(list).toBeVisible();
+    await expect(page.getByRole("option")).toHaveText(["English", "తెలుగు", "हिन्दी"]);
+    await expect(page.getByRole("option", { name: "English" })).toHaveAttribute("aria-selected", "true");
+    await noAxe(page, "language list open");
+    for (const id of ["en", "te", "hi"]) await tall(page, `landing-lang-option-${id}`);
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
+    await expect(list).toHaveCount(0);
+    await expect(btn).toBeFocused();
+    await expect(btn).toHaveAttribute("data-value", "hi");
+    await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(btn).toHaveAttribute("data-value", "hi");
+    await page.reload();
+    await expect(page.getByTestId("landing-lang")).toHaveAttribute("data-value", "hi");
+    await expect(page.getByTestId("landing-title")).toHaveText(/[\u0900-\u097F]/);
+  });
 
   test("the pilot notice: shown once, dismissed with one press, gone after a reload", async ({ page }) => {
     await api(page);
@@ -101,8 +158,8 @@ test.describe("WS2 home page options", () => {
 });
 
 test.describe("WS2 link check", () => {
-  for (const q of ["", "?home=b"]) {
-    test(`every link on the home page${q ? " (option B)" : ""} goes somewhere that exists`, async ({ page }) => {
+  for (const q of [""]) {
+    test(`every link on the home page goes somewhere that exists`, async ({ page }) => {
       await api(page);
       await page.goto(`./${q}`);
       await expect(page.getByTestId("landing")).toBeVisible();

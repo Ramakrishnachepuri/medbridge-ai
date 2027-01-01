@@ -735,7 +735,7 @@ test("70-75 M13 landing in English, Telugu and Hindi on desktop and phone", asyn
       const ctx = dev === "phone" ? await phone(browser) : await fresh(browser);
       const page = await ctx.newPage();
       await page.goto(`${DEMO_ORIGIN}/`);
-      await page.getByTestId("landing-lang").selectOption(lang);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${lang}`).click(); // WS2 17:33 CST: language listbox
       await expect(page.locator("html")).toHaveAttribute("lang", lang).catch(() => undefined);
       await expect(page.getByTestId("landing-how")).toBeVisible(); // WS2: How it works replaced the care story
       await expect(page.getByTestId("landing-safety")).toBeAttached();

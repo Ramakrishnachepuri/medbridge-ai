@@ -1,6 +1,6 @@
 // M9 public landing page words in English, Telugu and Hindi. WS2 (owner UAT 2026-12-31 and the 15:41 CST homepage
 // brief): a simpler commercial home page: one Sign in (header), one Get started (hero), a short value proposition,
-// how it works in three steps, real product screens, one line per audience, what protects records today, one safety
+// how it works in three steps, real product screens (See MedBridge in action, option A only since 17:33 CST), one line per audience, what protects records today, one safety
 // line in the footer and one small pilot notice (until 26 January 2027, owner decision D3). The story, About and
 // status-line clutter is gone. English is the reference; Telugu and Hindi were written with AI help and are NOT yet
 // reviewed by a native speaker. No compliance claims, no em or en dashes, no technical words (copy rules).
@@ -36,13 +36,12 @@ export const LANDING_TEXT = Object.freeze({
   step2: ["Add a lab report or prescription from your phone. MedBridge shows the values in plain words, next to their normal range.", "మీ ఫోన్ నుంచి ల్యాబ్ రిపోర్ట్ లేదా ప్రిస్క్రిప్షన్ జోడించండి. MedBridge విలువలను వాటి సాధారణ పరిధి పక్కన సరళమైన మాటల్లో చూపిస్తుంది.", "अपने फ़ोन से लैब रिपोर्ट या पर्चा जोड़ें। MedBridge मान उनकी सामान्य सीमा के साथ आसान शब्दों में दिखाता है।"],
   step3Title: ["Share and book", "పంచుకోండి, బుక్ చేయండి", "साझा करें और बुक करें"],
   step3: ["Let family help with care, give your doctor the history before the visit, and book your next appointment.", "సంరక్షణలో కుటుంబం సహాయం చేసేలా అనుమతించండి, సందర్శనకు ముందే డాక్టర్‌కు చరిత్ర ఇవ్వండి, తదుపరి అపాయింట్‌మెంట్ బుక్ చేయండి.", "देखभाल में परिवार को मदद करने दें, मुलाक़ात से पहले डॉक्टर को पूरा ब्योरा दें और अगली मुलाक़ात बुक करें।"],
-  screensTitle: ["See MedBridge at work", "MedBridge పనిచేసే విధానం చూడండి", "MedBridge को काम करते देखें"],
+  // WS2 (owner 17:33 CST): option B's real product screens, now a section further down option A
+  screensTitle: ["See MedBridge in action", "MedBridgeను పనిలో చూడండి", "MedBridge को काम करते देखें"],
   screensLead: ["Real MedBridge screens, shown with made-up example data.", "నిజమైన MedBridge స్క్రీన్‌లు, కల్పిత ఉదాహరణ డేటాతో.", "MedBridge की असली स्क्रीन, बनावटी उदाहरण डेटा के साथ।"],
   shotPatient: ["A patient's home screen on a computer", "కంప్యూటర్‌లో రోగి హోమ్ స్క్రీన్", "कंप्यूटर पर मरीज़ की होम स्क्रीन"],
   shotPhone: ["The same home screen on a phone", "అదే హోమ్ స్క్రీన్ ఫోన్‌లో", "वही होम स्क्रीन फ़ोन पर"],
   shotDoctor: ["A doctor's day at a glance", "ఒక్క చూపులో డాక్టర్ రోజు", "एक नज़र में डॉक्टर का दिन"],
-  photoConsult: ["A doctor talking with an older patient at her desk", "తన డెస్క్ వద్ద వృద్ధ రోగితో మాట్లాడుతున్న డాక్టర్", "अपनी मेज़ पर एक बुज़ुर्ग मरीज़ से बात करती डॉक्टर"],
-  photoFamily: ["A grandfather and his grandson with their doctor", "తమ డాక్టర్‌తో తాతయ్య, మనవడు", "अपनी डॉक्टर के साथ दादा और पोता"],
   audienceTitle: ["Built for everyone in care", "సంరక్షణలో ఉన్న అందరి కోసం", "देखभाल से जुड़े हर व्यक्ति के लिए"],
   forPatientsTitle: ["For patients and families", "రోగులు, కుటుంబాల కోసం", "मरीज़ों और परिवारों के लिए"],
   forPatientsLead: [
@@ -103,6 +102,7 @@ export const LANDING_TEXT = Object.freeze({
   footerLine: ["Health records, visits and family care, in one place.", "ఆరోగ్య రికార్డులు, సందర్శనలు, కుటుంబ సంరక్షణ, ఒకే చోట.", "स्वास्थ्य रिकॉर्ड, मुलाक़ातें और परिवार की देखभाल, एक ही जगह।"],
   // Owner decision D3 (2026-12-31): one small notice while the open pilot runs, hidden after 26 January 2027, 12:00 CST
   pilotNotice: ["Pilot until 26 January 2027: please use made-up information only, never real medical details.", "26 జనవరి 2027 వరకు పైలట్: దయచేసి కల్పిత సమాచారం మాత్రమే వాడండి, నిజమైన వైద్య వివరాలు ఎప్పుడూ వద్దు.", "26 जनवरी 2027 तक पायलट: कृपया केवल बनावटी जानकारी डालें, असली मेडिकल विवरण कभी नहीं।"],
+  policiesDraft: ["Policies: draft under legal review", "విధానాలు: ముసాయిదా, న్యాయ సమీక్షలో ఉన్నాయి", "नीतियाँ: मसौदा, कानूनी समीक्षा में"],
   dismiss: ["Dismiss this notice", "ఈ నోటీసును మూసివేయండి", "यह सूचना बंद करें"],
   // M10 Phase 1 (FUNC-22): the review build has no sign-up (invitation only), so it offers Sign in alone
   inviteOnly: ["This preview is by invitation only. Sign in with the account you were invited with.", "ఈ ప్రివ్యూ ఆహ్వానం ద్వారా మాత్రమే. మీకు ఆహ్వానం వచ్చిన ఖాతాతో సైన్ ఇన్ చేయండి.", "यह प्रीव्यू केवल निमंत्रण से है। जिस खाते से आपको निमंत्रण मिला है, उससे साइन इन करें।"],

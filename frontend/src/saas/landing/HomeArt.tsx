@@ -32,7 +32,7 @@ export function BrandWordmark({ light = false, size = 34, compact = false }: { l
   );
 }
 
-export type HomeIconName = "account" | "report" | "share" | "steth" | "clinic" | "family" | "shieldkey" | "badge" | "lock" | "log" | "calendar" | "check" | "arrow" | "close" | "globe" | "menu";
+export type HomeIconName = "account" | "report" | "share" | "steth" | "clinic" | "family" | "shieldkey" | "badge" | "lock" | "log" | "calendar" | "check" | "arrow" | "close" | "globe" | "menu" | "chevron";
 
 const PATHS: Record<HomeIconName, ReactNode> = {
   // a person with a plus: create your account
@@ -61,11 +61,17 @@ const PATHS: Record<HomeIconName, ReactNode> = {
   close: (<path d="M6 6l12 12M18 6 6 18" />),
   globe: (<><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5s1.1-5.9 3.6-8.5z" /></>),
   menu: (<path d="M4 7h16M4 12h16M4 17h16" />),
+  chevron: (<path d="m6 9 6 6 6-6" />),
 };
 
-export function HomeIcon({ name, size = 24, stroke = 1.7, className = "" }: { name: HomeIconName; size?: number; stroke?: number; className?: string }) {
+/** WS2 refinement (owner 2026-12-31 17:33 CST): every line icon draws the same 1.75 px stroke on screen, whatever its
+ * size (the stroke is set in the 24-unit drawing grid, so it is scaled back by the icon's size). No per-use stroke. */
+export const ICON_STROKE_PX = 1.75;
+export const iconStroke = (size: number): number => Math.round(((ICON_STROKE_PX * 24) / size) * 100) / 100;
+
+export function HomeIcon({ name, size = 24, className = "" }: { name: HomeIconName; size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`} data-icon={name}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={iconStroke(size)} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`} data-icon={name}>
       {PATHS[name]}
     </svg>
   );

@@ -139,17 +139,17 @@ eachSize((size) => {
       await expect(page.getByTestId("landing-menu")).not.toHaveAttribute("open", "");
     }
     await expectInView(page.getByTestId("landing-clinics"));
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-title")).toHaveText("आपकी सेहत, हमेशा जुड़ी हुई");
     await expect(page.getByTestId("landing-ai-note")).toHaveCount(0);
     await noSideways(page);
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     // M14 (owner, 2026-12-23; WS2 one safety line in the footer): no health disclaimer banner on the public landing page (desktop and phones,
     // English, Telugu and Hindi, whatever country this device chose); the legal links stay in the footer
     await page.evaluate(() => localStorage.setItem("mb.country", "IN"));
     await page.reload();
     for (const l of ["en", "te", "hi"]) {
-      await page.getByTestId("landing-lang").selectOption(l);
+      await page.getByTestId("landing-lang").click(); await page.getByTestId(`landing-lang-option-${l}`).click(); // WS2 17:33 CST: language listbox
       await expect(page.getByTestId("landing-emergency")).toHaveCount(0);
       const foot = await page.locator("footer").innerText();
       // WS2 (owner UAT 2026-12-31, N1.4): still no disclaimer banner and no country numbers, but the footer carries the
@@ -158,7 +158,7 @@ eachSize((size) => {
       await expect(page.getByTestId("landing-footer-safety")).toHaveCount(1);
       await expect(page.getByTestId("landing-legal-terms")).toBeVisible();
     }
-    await page.getByTestId("landing-lang").selectOption("en");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-en").click(); // WS2 17:33 CST: language listbox
     await page.evaluate(() => localStorage.removeItem("mb.country"));
   });
 });

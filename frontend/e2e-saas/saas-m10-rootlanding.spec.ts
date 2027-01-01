@@ -111,10 +111,10 @@ test.describe("D1 (2026-12-20): the site root is the MedBridge landing page; v1.
       await expect(page.getByTestId("signin-email")).toBeVisible();
     }
     await page.goto("./");
-    await page.getByTestId("landing-lang").selectOption("te");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-te").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-hero-start")).toHaveText("ప్రారంభించండి");
     await expect(page.getByTestId("landing-journey-doctor-cta")).toHaveText("డాక్టర్‌గా దరఖాస్తు చేయండి");
-    await page.getByTestId("landing-lang").selectOption("hi");
+    await page.getByTestId("landing-lang").click(); await page.getByTestId("landing-lang-option-hi").click(); // WS2 17:33 CST: language listbox
     await expect(page.getByTestId("landing-journey-clinic-cta")).toHaveText("अपना क्लिनिक पंजीकृत करें");
     await expect(page.getByTestId("landing-status")).toHaveText("अभी नए खाते बंद हैं। अगर आपका खाता पहले से है, तो कृपया साइन इन करें।");
   });
