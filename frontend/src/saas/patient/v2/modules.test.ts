@@ -118,7 +118,10 @@ describe("text size A-, A, A+ (8.2; WS3 N5.1, owner decision D7)", () => {
     expect(steps.map((b) => b.getAttribute("role"))).toEqual(["radio", "radio", "radio"]);
     expect(steps.map((b) => b.textContent)).toEqual(["A-", "A", "A+"]);
     expect(steps.map((b) => b.getAttribute("aria-label"))).toEqual(["Small text", "Default text", "Large text"]);
-    for (const b of steps) expect(b.className).toContain("min-h-11"), expect(b.className).toContain("min-w-11");
+    for (const b of steps) {
+      expect(b.className).toContain("min-h-11");
+      expect(b.className).toContain("min-w-11");
+    }
     expect(steps.map((b) => b.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
     expect(document.documentElement.dataset.textSize).toBeUndefined();
     await act(async () => q("ts-large")!.click());

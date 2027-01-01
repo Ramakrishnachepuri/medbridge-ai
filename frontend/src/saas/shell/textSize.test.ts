@@ -24,7 +24,7 @@ describe("text size scale (index.css)", () => {
     expect(used.size).toBeGreaterThan(20);
     const missing = [...used].filter((c) => !CSS.includes(`html[data-text-size] ${esc(c)} {`));
     expect(missing).toEqual([]);
-  });
+  }, 30_000); // walks every file under src; a cold shared disk can take longer than the 5 s default
   it("one scale: Small 0.9 with the 14 px floor and no smaller spacing; Large 1.2 with the rem spacing raised", () => {
     expect(CSS).toMatch(/html\[data-text-size="small"\] \{\s*--mb-ts: 0\.9;\s*\}/);
     expect(CSS).toMatch(/html\[data-text-size="large"\] \{\s*--mb-ts: 1\.2;\s*font-size: 112\.5%;\s*\}/);
@@ -38,7 +38,10 @@ describe("text size words", () => {
   it("English, Telugu and Hindi for every string, no em or en dash, three fixed marks", () => {
     for (const [k, v] of Object.entries(TEXT_SIZE)) {
       expect(v, k).toHaveLength(3);
-      for (const s of v) expect(s.trim().length, k).toBeGreaterThan(0), expect(s, k).not.toMatch(/[\u2013\u2014]/);
+      for (const s of v) {
+        expect(s.trim().length, k).toBeGreaterThan(0);
+        expect(s, k).not.toMatch(/[\u2013\u2014]/);
+      }
       expect(new Set(v).size, k).toBe(3);
     }
     expect(Object.values(TEXT_SIZE_MARK)).toEqual(["A-", "A", "A+"]);

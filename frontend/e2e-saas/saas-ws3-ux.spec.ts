@@ -130,6 +130,16 @@ test.describe("WS3 text size and Profile and settings in every workspace (N5.1, 
     await expect(page.getByTestId("ws-role-patient")).toHaveAttribute("data-state", "open");
     await shot(page, info, "patient-profile-roles-en");
     await closeSheet(page);
+    // the same My roles row in Telugu and Hindi (local review screenshots)
+    for (const lang of ["te", "hi"] as const) {
+      await setLang(page, WORKSPACES[0], lang);
+      await page.getByTestId("pa-profile-roles").click();
+      await expect(page.getByTestId("ws-profile-menu")).toBeVisible();
+      expect(await axeViolations(page), lang).toEqual([]);
+      await shot(page, info, `patient-profile-roles-${lang}`);
+      await closeSheet(page);
+    }
+    await setLang(page, WORKSPACES[0], "en");
     // the demo is already started in this browser, so the family workspace opens directly
     await page.goto("./#/w/family");
     await expect(page.getByTestId("ws-nav")).toBeVisible({ timeout: 45_000 });
@@ -200,6 +210,17 @@ test.describe("WS3 booking empty states (N15.2) and admin action help (N16.2)", 
     await expect(page.getByTestId("pa-no-slots")).toBeVisible();
     await at44(page.getByTestId("pa-no-slots-back"), "Choose another doctor");
     expect(await axeViolations(page)).toEqual([]);
+    await shot(page, info, "booking-no-times-en");
+    // the same empty state in Telugu and Hindi: its words and its way out stay, axe clean
+    for (const lang of ["te", "hi"] as const) {
+      await setLang(page, WORKSPACES[0], lang);
+      await expect(page.getByTestId("pa-no-slots")).toBeVisible();
+      await expect(page.getByTestId("pa-no-slots-back")).not.toBeEmpty();
+      await at44(page.getByTestId("pa-no-slots-back"), `Choose another doctor (${lang})`);
+      expect(await axeViolations(page), lang).toEqual([]);
+      await shot(page, info, `booking-no-times-${lang}`);
+    }
+    await setLang(page, WORKSPACES[0], "en");
     await page.getByTestId("pa-no-slots-back").click();
     await expect(page.getByTestId("pa-no-slots")).toHaveCount(0);
   });

@@ -88,7 +88,10 @@ describe("report summary block (N8.1)", () => {
   it("new words: three languages, no em or en dash", () => {
     for (const k of ["summaryTitle", "summaryOutside", "summaryCheck", "explainEach"] as const) {
       expect(R_STRINGS[k]).toHaveLength(3);
-      for (const s of R_STRINGS[k]) expect(s.length).toBeGreaterThan(0), expect(s).not.toMatch(/[\u2013\u2014]/);
+      for (const s of R_STRINGS[k]) {
+        expect(s.length).toBeGreaterThan(0);
+        expect(s).not.toMatch(/[\u2013\u2014]/);
+      }
     }
   });
 });
