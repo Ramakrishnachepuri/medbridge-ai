@@ -50,6 +50,7 @@ import psycopg
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, Field
 
+from ..medical import docintel
 from ..medical import medicines as meds
 from ..medical.doctype import detect
 from ..medical.history import history_match
@@ -153,7 +154,7 @@ def comparison(measurements: list[dict], previous: list[dict], unsure_names: lis
     return out
 
 
-def public_report(row: dict, lang: str, synthetic: bool) -> dict:
+def public_report(row: dict, lang: str, synthetic: bool, approved: dict | None = None) -> dict:
     """What the screen shows of a stored report analysis. Real accounts get the facts (type, values with their source,
     unclear parts, comparison, urgency) and not the explanations, which await clinician review."""
     res = row.get("result") or {}
@@ -175,6 +176,12 @@ def public_report(row: dict, lang: str, synthetic: bool) -> dict:
         answers_note=None if synthetic else "awaiting_clinician_review",
         review_status="draft_awaiting_clinician_review",
     )
+    # WS6: the structured reading (spirometry, ECG, radiology, discharge, pathology, other) with its factual layer and
+    # red-flag line for everyone, and the interpretive layer only for an area approved for this account (CA-1)
+    di = res.get("docintel")
+    if di:
+        out["docintel"] = di
+        out["docintel_explain"] = docintel.explain(di, lang, approved or {})
     return out
 
 
@@ -387,7 +394,10 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 return medicine_view(c, aid)
             raise Problem(404, "not_found", "That reading was not found.")
         # CA-1: the 14 answers for a real account once REPORTS is clinically approved
-        return public_report(row, lang, synthetic_account(c) or approved_on(app, "REPORTS"))
+        synth = synthetic_account(c)
+        ca = getattr(app.state, "clinical_approvals", None)
+        approved = ca.for_account(synth) if ca is not None else {a: synth for a in ("SPIROMETRY", "ECG", "RADIOLOGY", "NARRATIVE")}
+        return public_report(row, lang, synth or approved_on(app, "REPORTS"), approved)
 
     if analysis_on:
 
@@ -476,6 +486,8 @@ def register(app: FastAPI, h: Helpers) -> None:  # noqa: C901 - one place for th
                 "comparison": comparison(a.extraction.measurements, previous, list(a.extraction.previous_unsure)),
                 "compared_with": len(previous),
                 "numbers": {"checked": a.numbers_checked, "ungrounded": a.numbers_ungrounded},
+                # WS6: the structured reading of the same text (rules only, same engine as the device)
+                "docintel": docintel.read_medical_document("\n".join(pages), source="server" if engine != "tesseract_device" else "ocr", uncertain_lines=unsure or None),
             }
             status = a.status
             meta.update(unclear_count=a.unclear_count, urgency=tier, kb_version=((a.answers or {}).get("provenance") or {}).get("kb_version"))
