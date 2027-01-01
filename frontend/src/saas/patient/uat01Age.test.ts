@@ -4,8 +4,8 @@
 // empty; it follows every change of the date of birth, and the saved age is the one worked out from it. Synthetic data.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
-import { ageFromDob } from "../../app/lib/age";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ageYearsUnchecked as ageFromDob } from "../shell/age";
 import { blankProfile, ProfileForm } from "./ProfileSection";
 import type { ProfileIn, RestoreApi } from "./restoreTypes";
 
@@ -78,5 +78,37 @@ describe.each(["self", "dependent"] as const)("UAT-01 age from the date of birth
     await mount(kind, [], { dob: "2000-03-01", age: 3 });
     expect(q("prof-age")!.value).toBe(String(ageFromDob("2000-03-01")));
     expect(q("prof-age")!.readOnly).toBe(true);
+  });
+});
+
+// CI #528 (2027-01-01 13:51 CST): the form counted the age on the device's date and the database on India's, so a
+// birthday in India that was still tomorrow on the device showed 56 in the form and 57 once saved. The clock is
+// pinned at that moment: the form now shows and saves the age the database works out (shell/age.ts).
+describe("UAT-01 age at the India date line (clock pinned at 2027-01-01T19:51Z, 2 January in India)", () => {
+  afterEach(() => vi.useRealTimers());
+  it.each(["self", "dependent"] as const)("a %s profile born 1970-01-02 shows and saves 57, as mb.pt_age does", async (kind) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-01T19:51:00Z"));
+    const created: ProfileIn[] = [];
+    await mount(kind, created);
+    await type("prof-dob", "1970-01-02");
+    expect(q("prof-age")!.value).toBe("57");
+    expect(q("prof-age-from-dob")!.textContent).toContain("57");
+    await act(async () => q<HTMLButtonElement>("prof-save")!.click());
+    await flush();
+    expect(created.at(-1)?.age).toBe(57);
+    expect(created.at(-1)?.dob).toBe("1970-01-02");
+  });
+  it("a date of birth that is today in India is accepted and gives 0", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-01T19:51:00Z"));
+    const created: ProfileIn[] = [];
+    await mount("dependent", created);
+    await type("prof-dob", "2027-01-02");
+    expect(q("prof-age")!.value).toBe("0");
+    await act(async () => q<HTMLButtonElement>("prof-save")!.click());
+    await flush();
+    expect(q("prof-err-dob")).toBeNull();
+    expect(created.at(-1)?.age).toBe(0);
   });
 });

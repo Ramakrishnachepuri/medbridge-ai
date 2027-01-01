@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { accounts, claimCode } from "./creds";
 import { openTab } from "../e2e-saas/nav";
+import { ageYearsUnchecked } from "../src/saas/shell/age";
 
 const ASHA = "asha.patient@example.test";
 
@@ -28,15 +29,15 @@ async function reloadSignedIn(page: Page) {
   await expect(hdr.or(si).first()).toBeVisible({ timeout: 60_000 });
   if (await si.isVisible()) await signIn(page); else await ready(page);
 }
-// the age the browser itself works out (device local date), the same rule as src/app/lib/age.ts
-const ageIn = (page: Page, dob: string) =>
-  page.evaluate((d) => { const [y, m, dd] = d.split("-").map(Number); const n = new Date(); let a = n.getFullYear() - y; if (n.getMonth() + 1 < m || (n.getMonth() + 1 === m && n.getDate() < dd)) a -= 1; return a; }, dob);
+// the expected age, worked out with the one rule the form and the API share (src/saas/shell/age.ts: whole years
+// on the calendar day in India, the day mb.pt_age counts on), never with the device's own date (CI #528)
+const ageIn = (dob: string) => ageYearsUnchecked(dob);
 
 async function checkAgeBehaviour(page: Page) {
   const dob = page.getByTestId("prof-dob"), age = page.getByTestId("prof-age");
   // (1) a valid DOB fills Age, read-only
   await dob.fill("1990-05-15");
-  const a1 = await ageIn(page, "1990-05-15");
+  const a1 = ageIn("1990-05-15");
   await expect(age).toHaveValue(String(a1));
   await expect(age).toHaveAttribute("readonly", "");
   await expect(age).toHaveAttribute("data-from-dob", "true");
@@ -46,7 +47,7 @@ async function checkAgeBehaviour(page: Page) {
   await expect(age).toHaveValue(String(a1));
   // (2) a changed DOB recalculates
   await dob.fill("2000-12-31");
-  const a2 = await ageIn(page, "2000-12-31");
+  const a2 = ageIn("2000-12-31");
   expect(a2).not.toBe(a1);
   await expect(age).toHaveValue(String(a2));
   await expect(age).toHaveAttribute("readonly", "");
@@ -58,7 +59,7 @@ async function checkAgeBehaviour(page: Page) {
   await expect(age).toHaveValue("47");
   // (4) DOB back on: the DOB age wins over the typed one
   await dob.fill("1985-08-20");
-  const a3 = await ageIn(page, "1985-08-20");
+  const a3 = ageIn("1985-08-20");
   await expect(age).toHaveValue(String(a3));
   await expect(age).toHaveAttribute("readonly", "");
   return a3;
@@ -114,7 +115,7 @@ test("UAT-01 family member profile: add and edit, same Age behaviour, saved age 
   await expect(page.getByTestId("prof-dob")).toHaveValue("1985-08-20", { timeout: 30_000 });
   await expect(page.getByTestId("prof-age")).toHaveValue(String(a3));
   await page.getByTestId("prof-dob").fill("1970-01-02");
-  const a4 = await ageIn(page, "1970-01-02");
+  const a4 = ageIn("1970-01-02");
   await expect(page.getByTestId("prof-age")).toHaveValue(String(a4));
   await expect(page.getByTestId("prof-age")).toHaveAttribute("readonly", "");
   await page.getByTestId("prof-save").click();

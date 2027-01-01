@@ -5,7 +5,7 @@
 // the database). The database (0020) decides who may read or change a profile.
 import { useContext, useState } from "react";
 import { validateProfile } from "../../app/data/validate";
-import { computedAge } from "../../app/lib/age";
+import { ageClock, ageYears } from "../shell/age";
 import type { Key } from "../../app/i18n/strings";
 import { bDanger, bPrimary, bQuiet, input } from "../clinical/brand";
 import { Avatar } from "../admin/Avatar";
@@ -27,9 +27,9 @@ export function profileInit(full: ProfileFull): { init: ProfileIn; unreadable?: 
   return name || notes ? { init, unreadable: { name, notes } } : { init };
 }
 
-/** Client checks with the v1 validator (app/data/validate.ts); the database checks again. */
-export function profileErrors(p: ProfileIn): Record<string, Key> {
-  const e = validateProfile({ name: p.name, age: p.age, dob: p.dob || null, relationship: p.relationship, language: p.language, sex: p.sex || null, conditions: p.conditions, notes: p.notes });
+/** Client checks with the v1 validator (app/data/validate.ts) on the India day (shell/age.ts); the database checks again. */
+export function profileErrors(p: ProfileIn, now: Date = new Date()): Record<string, Key> {
+  const e = validateProfile({ name: p.name, age: p.age, dob: p.dob || null, relationship: p.relationship, language: p.language, sex: p.sex || null, conditions: p.conditions, notes: p.notes }, ageClock(now));
   const out: Record<string, Key> = {};
   for (const [k, v] of Object.entries(e)) if (v) out[k] = v as Key;
   if (p.kind === "dependent" && p.relationship === "self") out.relationship = "err_relationship";
@@ -43,7 +43,7 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
   const [errs, setErrs] = useState<Record<string, Key>>({});
   const [fail, setFail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const age = computedAge(f.dob);
+  const age = ageYears(f.dob);
   const err = (k: string) => (errs[k] ? <span role="alert" className="text-[15px] text-danger" data-testid={`prof-err-${k}`}>{v1(lang, errs[k])}</span> : null);
   const opt = <span className="font-normal text-muted">({v1(lang, "optional")})</span>;
   const save = async () => {
@@ -93,7 +93,7 @@ export function ProfileForm({ api, lang, init, pid, onSaved, onCancel, first = f
           date of birth's help line or a label on two lines never stretches the other box; content-start keeps the
           boxes at their own height where the columns stack (phones) or subgrid is missing. */}
       <div className={PAIR3}>
-        <label className={CELL3}><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => { const dob = e.target.value; const a = computedAge(dob); setF({ ...f, dob, age: a !== null ? a : f.age }); }} data-testid="prof-dob" />
+        <label className={CELL3}><span className="font-semibold">{v1(lang, "f_dob")}</span><input type="date" className={input} value={f.dob} aria-invalid={!!errs.dob} onChange={(e) => { const dob = e.target.value; const a = ageYears(dob); setF({ ...f, dob, age: a !== null ? a : f.age }); }} data-testid="prof-dob" />
           {age !== null || errs.dob ? <span className="grid content-start gap-1">{age !== null ? <span id="prof-age-from-dob" className="text-[14px] text-muted" data-testid="prof-age-from-dob">{v1(lang, "age_from_dob", { n: age })}</span> : null}{err("dob")}</span> : null}</label>
         <label className={CELL3}><span className="font-semibold">{rt(lang, "prof_or_age")}</span>{/* M16 UAT-01: filled in and read-only while the date of birth is valid; typed by hand only without one */}
           <input inputMode="numeric" className={`${input}${age !== null ? " bg-[#f6f4f5]" : ""}`} value={age !== null ? String(age) : (f.age ?? "")} readOnly={age !== null} aria-readonly={age !== null} aria-describedby={age !== null ? "prof-age-from-dob" : undefined} aria-invalid={!!errs.age} onChange={(e) => age === null && setF({ ...f, age: e.target.value.trim() === "" ? null : Number(e.target.value) })} data-testid="prof-age" data-from-dob={age !== null ? "true" : "false"} />{err("age")}</label>
