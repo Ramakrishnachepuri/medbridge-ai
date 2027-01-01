@@ -121,6 +121,14 @@ export class HttpPatient implements PatientApi {
   emergency() {
     return this.h.request<EmergencyNumbers>("GET", "/patient/emergency");
   }
+  // WS6 CA-1: per area, whether this account may see the interpretive layer (synthetic accounts: every area; real
+  // accounts: the clinically approved areas only). Any failure means none: the factual layer and urgent lines still show.
+  async clinicalApprovals() {
+    const o = await this.h.request<{ areas?: Record<string, boolean> }>("GET", "/clinical/approvals").catch(() => null);
+    const out: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(o?.areas ?? {})) out[k.toUpperCase()] = v === true;
+    return out;
+  }
   // P5.2 Which Doctor: the routes exist only with SAAS_FLAG_WHICH_DOCTOR on, which GET /auth/options reports
   async whichDoctorAvailable() {
     const o = await this.h.request<{ which_doctor?: boolean }>("GET", "/auth/options").catch(() => null);

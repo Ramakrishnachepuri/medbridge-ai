@@ -151,9 +151,9 @@ export function extractSpirometry(lines: string[], c: Ctx): { rows: SpiroRow[]; 
     rows.push(row);
   }
   const fields: Field[] = [];
-  const g = firstMatch(lines, /\b(?:quality|session|test|fev1|fvc)?\s*grade\s*[:\-]?\s*([A-FU])\b/i);
+  const g = firstMatch(lines, /\b(?:quality|session|test|fev1|fvc)?\s*grade\s*[:-]?\s*([A-FU])\b/i);
   fields.push(field("quality_grade", g ? g.m[1].toUpperCase() : null, g?.line ?? null, c));
-  const grades = lines.flatMap((l) => [...flat(l).matchAll(/\bgrade\s*[:\-]?\s*([A-FU])\b/gi)].map((m) => m[1].toUpperCase()));
+  const grades = lines.flatMap((l) => [...flat(l).matchAll(/\bgrade\s*[:-]?\s*([A-FU])\b/gi)].map((m) => m[1].toUpperCase()));
   if (grades.length > 1) fields[fields.length - 1].value = [...new Set(grades)].join(", ");
   const eq = firstMatch(lines, /\b(GLI[- ]?2012|GLI[- ]?Global|GLI\b|NHANES\s?III|Knudson(?:\s?\d{4})?|ECSC(?:\/ERS)?|ERS\s?93|Hankinson|Crapo|Polgar|Vijayan|Udwadia|Jain)\b/i);
   fields.push(field("reference_equation", eq ? eq.m[1] : null, eq?.line ?? null, c));
@@ -165,7 +165,7 @@ const STOP_RE = /^(synthetic test document|dr\.?\s|signature|technician|technolo
 export function printedInterpretation(lines: string[], c: Ctx): Field {
   for (let i = 0; i < lines.length; i++) {
     const l = flat(lines[i]);
-    const m = l.match(/^(interpretation|impression|conclusion|comments?|remarks?|diagnosis|summary)\s*(?:[:\-]+\s*|$)(.*)$/i);
+    const m = l.match(/^(interpretation|impression|conclusion|comments?|remarks?|diagnosis|summary)\s*(?:[:-]+\s*|$)(.*)$/i);
     if (!m) continue;
     const parts = [m[2]].filter((x) => x.trim());
     for (let j = i + 1; j < lines.length && parts.length < 4; j++) {
@@ -190,7 +190,7 @@ export function sexOf(lines: string[]): "male" | "female" | null {
 }
 
 export function ageOf(lines: string[]): number | null {
-  const m = firstMatch(lines, /\bage\s*[:\-]?\s*(\d{1,3})\b/i) ?? firstMatch(lines, /\b(\d{1,3})\s*(?:y|yrs?|years?)\b/i);
+  const m = firstMatch(lines, /\bage\s*[:-]?\s*(\d{1,3})\b/i) ?? firstMatch(lines, /\b(\d{1,3})\s*(?:y|yrs?|years?)\b/i);
   return m ? parseInt(m.m[1], 10) : null;
 }
 
@@ -254,7 +254,7 @@ export function extractEcg(lines: string[], c: Ctx): { fields: Field[]; statemen
   for (const l of L) {
     if (!l || statements.includes(l)) continue;
     if (/\b\d{2,3}\s*(ms|bpm)\b/i.test(l) || /^(name|id|pid|age|sex|dob|date|time|ref|referred|requested|loc|room|order|technician|device|speed|filter)\b/i.test(l)) continue;
-    if (STATEMENT_RE.test(l) && l.length <= 160) statements.push(l.replace(/^(impression|interpretation|conclusion|diagnosis)\s*[:\-]+\s*/i, ""));
+    if (STATEMENT_RE.test(l) && l.length <= 160) statements.push(l.replace(/^(impression|interpretation|conclusion|diagnosis)\s*[:-]+\s*/i, ""));
   }
   const pi = printedInterpretation(lines, c);
   fields.push(statements.length ? field("printed_interpretation", statements.join(" | "), statements[0], c) : pi);
@@ -270,7 +270,7 @@ export const RADIOLOGY_SECTIONS: SectionSpec[] = [
   { key: "clinical_history", re: /^(clinical (?:history|details|information|indication|data|notes)|history|indications?|reason for (?:study|exam(?:ination)?|referral)|clinical profile|c\/o)\b/i },
   { key: "technique", re: /^(technique|procedure|protocol|method|scan parameters|views?)\b/i },
   { key: "comparison", re: /^(comparison|compared with|prior (?:study|studies))\b/i },
-  { key: "findings", re: /^(findings|observations?|description|report(?= *[:\-]| *$))\b/i },
+  { key: "findings", re: /^(findings|observations?|description|report(?= *[:-]| *$))\b/i },
   { key: "impression", re: /^(impression|conclusions?|opinion|summary|diagnosis|final impression|ultrasound diagnosis)\b/i },
   { key: "recommendation", re: /^(recommendations?|advice|suggest(?:ion|ed)?|follow[- ]?up)\b/i },
 ];
@@ -312,10 +312,10 @@ export function sections(lines: string[], specs: SectionSpec[], c: Ctx): { secti
     const m = spec ? l.match(spec.re)! : null;
     // a heading: the words alone, or followed by ":" or "-", or in capitals
     const after = m ? l.slice(m[0].length) : "";
-    const isHeading = !!m && (/^\s*[:\-]+/.test(after) || after.trim() === "");
+    const isHeading = !!m && (/^\s*[:-]+/.test(after) || after.trim() === "");
     if (spec && isHeading) {
       close();
-      cur = { key: spec.key, heading: m![0].trim(), parts: [after.replace(/^\s*[:\-]+\s*/, "")].filter((x) => x.trim()), unsure: isUnsure(raw, c.unsure) };
+      cur = { key: spec.key, heading: m![0].trim(), parts: [after.replace(/^\s*[:-]+\s*/, "")].filter((x) => x.trim()), unsure: isUnsure(raw, c.unsure) };
       continue;
     }
     if (SIGN_RE.test(l)) {
@@ -400,7 +400,7 @@ function rxItem(line: string, c: Ctx, hand: boolean): RxItem | null {
   const du = body.match(DUR_RE);
   const ins = body.match(INSTR_RE);
   const cut = [st?.index, fq?.index, du?.index, ins?.index].filter((x): x is number => typeof x === "number");
-  let name = (cut.length ? body.slice(0, Math.min(...cut)) : body).replace(FORM_WORD_RE, "").replace(/[\s,;:\-]+$/, "").trim();
+  let name = (cut.length ? body.slice(0, Math.min(...cut)) : body).replace(FORM_WORD_RE, "").replace(/[\s,;:-]+$/, "").trim();
   if (!name || !/[a-z]{3}/i.test(name)) name = "";
   const unsure = hand || isUnsure(line, c.unsure);
   // a dose pattern with a digit other than 0 or 1 (1-0-9 is a misread 1-0-0), or a number with an unknown unit (20 mM),
@@ -429,7 +429,7 @@ export function extractRx(lines: string[], c: Ctx, hand: boolean): RxItem[] {
     if (!it) continue;
     // the next line may carry the instructions as written ("Sig: take 1 capsule three times daily for 7 days", "1-0-1 x 5 days")
     const next = flat(lines[i + 1] ?? "");
-    const sig = next.match(/^(?:sig|directions?|instructions?)\s*[:.\-]?\s*(.+)$/i);
+    const sig = next.match(/^(?:sig|directions?|instructions?)\s*[:.-]?\s*(.+)$/i);
     const bare = !FORM_RE.test(next) && !FORM_WORD_RE.test(next) && (FREQ_RE.test(next) || DUR_RE.test(next)) && next.length < 80;
     if (sig || bare) {
       const t = sig ? sig[1] : next;
@@ -461,7 +461,7 @@ export function extractPackage(lines: string[], c: Ctx): Field[] {
     compLine = L[compIdx];
   }
   // the brand is the most prominent line, which a text read cannot tell for sure: always for the person to confirm
-  const nameLine = L.slice(0, Math.max(1, compIdx >= 0 ? compIdx : 6)).find((l) => /^[A-Za-z][A-Za-z0-9 \-]{2,40}$/.test(l) && !/(rx only|schedule|manufactured|marketed|store|keep|warning|batch|mfg|exp|m\.?r\.?p|tablets? ip|each)/i.test(l)) ?? null;
+  const nameLine = L.slice(0, Math.max(1, compIdx >= 0 ? compIdx : 6)).find((l) => /^[A-Za-z][A-Za-z0-9 -]{2,40}$/.test(l) && !/(rx only|schedule|manufactured|marketed|store|keep|warning|batch|mfg|exp|m\.?r\.?p|tablets? ip|each)/i.test(l)) ?? null;
   return [
     field("brand", nameLine, nameLine, c, { status: "uncertain", note: "confirm_name" }),
     field("composition", comp, compLine, c),

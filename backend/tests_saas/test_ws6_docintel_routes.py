@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from medbridge.saas import clinical_gate
 from medbridge.saas.app import create_app
 
-from .conftest import U, Session
+from .conftest import Session, U
 from .p5l_helpers import pdf, up
 
 CORPUS = Path(__file__).resolve().parents[2] / "data" / "samples" / "docintel"

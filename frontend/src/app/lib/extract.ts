@@ -23,10 +23,17 @@ export type Draft = {
   rows: DraftRow[];
   ocrConfidence: number | null;
   method: "pdf-text" | "pdf-ocr" | "ocr" | "manual";
+  /** WS6: the text that was read, so a document that is not a lab report can be read by its own reader */
+  text?: string;
 };
 
 export class ExtractError extends Error {
-  constructor(public code: "empty" | "too_big" | "unsupported" | "pdf_damaged" | "pdf_too_many_pages" | "no_values" | "ocr_failed" | "image_damaged", message?: string) {
+  constructor(
+    public code: "empty" | "too_big" | "unsupported" | "pdf_damaged" | "pdf_too_many_pages" | "no_values" | "ocr_failed" | "image_damaged",
+    message?: string,
+    /** WS6: with no_values, the text that was read (a spirometry, ECG or scan report has no lab rows but has findings) */
+    public read?: { text: string; method: Draft["method"]; ocrConfidence: number | null },
+  ) {
     super(message ?? code);
   }
 }
@@ -118,7 +125,7 @@ export function draftFromText(text: string, opts: { source: Draft["source"]; fil
     }
   }
   const d = normaliseDate(meta.report_date);
-  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method };
+  return { source: opts.source, fileName: opts.fileName, patientName: meta.patient ?? "", date: d.iso, dateRaw: meta.report_date ?? "", dateUncertain: d.uncertain, lab: meta.lab ?? "", rows, ocrConfidence: opts.ocrConfidence ?? null, method: opts.method, text };
 }
 
 export function emptyRow(): DraftRow {
@@ -207,7 +214,9 @@ export async function ocrImage(image: Blob | HTMLCanvasElement, onProgress?: Pro
   currentProgress = onProgress;
   onProgress?.("ocr", 0);
   try {
-    const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, {}, { text: true, blocks: true }));
+    // WS6: rotateAuto straightens a photo taken at an angle (tesseract measures the text lines' slope first); an
+    // angled photo otherwise splits numbers ("03 .80") and misreads digits, which the readers then have to withhold
+    const { data } = await withTimeout(OCR_RUN_MS, w.recognize(image as Blob, { rotateAuto: true }, { text: true, blocks: true }));
     const lineConfidence = new Map<string, number>();
     for (const b of data.blocks ?? [])
       for (const p of b.paragraphs)
@@ -237,9 +246,13 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       if (e instanceof PdfError && /more than/.test(e.message)) throw new ExtractError("pdf_too_many_pages");
       throw new ExtractError("pdf_damaged");
     }
-    if (res.text.replace(/\s/g, "").length >= 40) {
+    const chars = res.text.replace(/\s/g, "").length;
+    if (chars >= 40) {
       const d = draftFromText(res.text, { source: "pdf", fileName: file.name, method: "pdf-text", pages: res.pages });
       if (d.rows.length) return d;
+      // WS6: a full text layer with no lab rows is a different kind of report (spirometry, ECG, scan, discharge
+      // summary): reading the same page again with OCR gives the same words, so its own reader gets the text now
+      if (chars >= 200) throw new ExtractError("no_values", undefined, { text: res.text, method: "pdf-text", ocrConfidence: null });
     }
     // no usable text layer: render the pages and read them with OCR
     const canvases = await renderPdf(await file.arrayBuffer(), 3);
@@ -253,7 +266,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       conf += r.confidence / canvases.length;
     }
     const d = draftFromText(text, { source: "pdf", fileName: file.name, method: "pdf-ocr", lineConfidence: lc, ocrConfidence: Math.round(conf) });
-    if (!d.rows.length) throw new ExtractError("no_values");
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text, method: "pdf-ocr", ocrConfidence: Math.round(conf) });
     return d;
   }
   if (kind === "png" || kind === "jpeg" || kind === "webp") {
@@ -264,7 +277,7 @@ export async function extractFile(file: File, onProgress?: Progress): Promise<Dr
       throw new ExtractError(/image|decode|read/i.test(String(e)) ? "image_damaged" : "ocr_failed", String(e));
     }
     const d = draftFromText(r.text, { source: "image", fileName: file.name, method: "ocr", lineConfidence: r.lineConfidence, ocrConfidence: Math.round(r.confidence) });
-    if (!d.rows.length) throw new ExtractError("no_values");
+    if (!d.rows.length) throw new ExtractError("no_values", undefined, { text: r.text, method: "ocr", ocrConfidence: Math.round(r.confidence) });
     return d;
   }
   throw new ExtractError("unsupported");

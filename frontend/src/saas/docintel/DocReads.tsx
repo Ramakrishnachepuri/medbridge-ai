@@ -5,6 +5,7 @@
 // compares with earlier stored results, and for a prescription or a medicine photo lists the medicines to check and
 // add. Uncertain readings are never shown as confirmed, and the urgency is shown as given (never lowered).
 // Earlier readings of the same record are listed so they can be opened again (11.2).
+import { DocResult } from "./medical/DocResult";
 import { useEffect, useState } from "react";
 import { Button, Checkbox, LoadingState, Note, SectionHeader, Tag, TextField } from "../ds";
 import type { Lang } from "../shell/i18n";
@@ -137,6 +138,8 @@ function ReportView({ r, lang, manage, onConfirm }: { r: ReportReading; lang: La
         </p>
       ) : null}
       {uk && uk !== "emergency" ? <p className="m-0 text-[15px] font-semibold" data-testid="dr-urgency">{dit(lang, uk)}</p> : null}
+      {/* WS6: a document that is not a lab report shows its structured reading (the same card as the upload screen) */}
+      {r.docintel && r.docintel.type !== "lab" && r.docintel_explain ? <DocResult doc={r.docintel} exp={r.docintel_explain} lang={lang} where="library" /> : null}
       <div>
         <h3 className="m-0 mb-1 text-[15px] font-semibold">{dit(lang, "values")}</h3>
         <ul className="m-0 grid list-none gap-1.5 p-0" data-testid="dr-values">

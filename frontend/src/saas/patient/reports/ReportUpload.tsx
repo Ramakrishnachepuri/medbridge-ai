@@ -18,8 +18,14 @@ import { rt } from "./text";
 
 const SHOW_SAMPLES = __DEMO_ENV__ || __REVIEW_ENV__;
 
-export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void }) {
+type DocIntel = typeof import("../../docintel/medical/lazy");
+type Shown = { mod: DocIntel; doc: import("../../docintel/medical/types").MedDoc; lab: Draft | null };
+
+export function ReportUpload({ lang, onDraft, onTypeInstead, approvals = {} }: { lang: Lang; onDraft: (d: Draft) => void; onTypeInstead: () => void; approvals?: Record<string, boolean> }) {
   const [stage, setStage] = useState<string | null>(null);
+  // WS6: a spirometry, ECG, scan report, discharge summary, pathology report, prescription or medicine pack gets its
+  // structured result card (read on this device) instead of the lab review or a "no values" message
+  const [shown, setShown] = useState<Shown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [cam, setCam] = useState(false);
   const pdfIn = useRef<HTMLInputElement>(null);
@@ -30,13 +36,22 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
     setError(null);
     setCam(false);
     setStage(tr("stage_reading", lang));
+    setShown(null);
     try {
       const d = await extractFile(file, (s, pct) => setStage(s === "ocr" ? tr("stage_ocr", lang, { pct: pct ?? 0 }) : tr(`stage_${s}` as Key, lang)));
       d.rows = tidyDraftRows(plausibility(d.rows, catalog()));
-      onDraft(d);
+      const mod = await import("../../docintel/medical/lazy");
+      const r = mod.routeUpload(d.text, d.rows.length, { source: d.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: d.ocrConfidence });
+      if (r.kind === "doc") setShown({ mod, doc: r.doc, lab: r.alsoLab ? d : null });
+      else onDraft(d);
     } catch (e) {
-      // a file with no blood test values (for example a spirometry report) says what is read and what is not
-      setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
+      // a file with no blood test values: its own reader (spirometry, ECG, scan, discharge, prescription, other);
+      // only a file with no readable text at all says what is read and what is not
+      const read = e instanceof ExtractError && e.code === "no_values" ? e.read : undefined;
+      const mod = read ? await import("../../docintel/medical/lazy").catch(() => null) : null;
+      const r = mod && read ? mod.routeUpload(read.text, 0, { source: read.method === "pdf-text" ? "pdf-text" : "ocr", ocrConfidence: read.ocrConfidence }) : null;
+      if (mod && r?.kind === "doc") setShown({ mod, doc: r.doc, lab: null });
+      else setError(e instanceof ExtractError && e.code === "no_values" ? rt(lang, "noValuesHelp") : tr(e instanceof ExtractError ? (`err_${e.code}` as Key) : "err_ocr_failed", lang));
     } finally {
       setStage(null);
     }
@@ -66,6 +81,14 @@ export function ReportUpload({ lang, onDraft, onTypeInstead }: { lang: Lang; onD
   // site turns cameras off) the photo file picker opens instead, so a photo can always be added.
   const fine = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
   const webcam = fine && canUseCamera();
+  if (shown) {
+    const { DocResult, explain } = shown.mod;
+    return (
+      <div className="grid gap-3" data-testid="rep-upload">
+        <DocResult doc={shown.doc} exp={explain(shown.doc, lang, approvals)} lang={lang} where="device" onStartAgain={() => setShown(null)} onAsLab={shown.lab ? () => onDraft(shown.lab!) : undefined} />
+      </div>
+    );
+  }
   return (
     <div className="grid gap-3" data-testid="rep-upload">
       <h2 className="sr-only">{rt(lang, "addTitle")}</h2>

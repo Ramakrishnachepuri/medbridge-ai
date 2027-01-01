@@ -40,3 +40,5 @@ frontend/dist-localdemo/
 frontend/dist-localtry/
 frontend/test-results-demo/
 .try-logs/
+frontend/dist-prodcfg/
+frontend/test-results-prodcfg/

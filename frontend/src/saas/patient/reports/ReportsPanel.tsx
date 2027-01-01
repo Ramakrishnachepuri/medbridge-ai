@@ -68,6 +68,16 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
   const line = res ? <ResultLine ok={res.msg} seq={res.seq} okId="pa-reports-ok" errId="pa-reports-error" /> : null;
   const here = (at: string) => (res?.at === at ? line : null);
   const person = usePerson(api, pid);
+  // WS6 CA-1: the areas whose explanations this account may see (asked once; none until the answer comes)
+  const [approvals, setApprovals] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (!api.clinicalApprovals) return;
+    let live = true;
+    api.clinicalApprovals().then((a) => live && setApprovals(a), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [api]);
   const country = useEmergencyCountry(api); // the same confirmed country as Ask MedBridge (GET emergency, emergency.country_for)
   const done = (msg: string) => {
     if (onSaved) return (onChanged(), onSaved(msg));
@@ -80,7 +90,7 @@ export function ReportsPanel({ api, pid, lang, reports, canEdit, onChanged, focu
       {res && res.at === undefined ? line : null}
       {canEdit && !draft && (part === "all" || part === "upload") ? (
         <UploadBox focus={focusUpload}>
-          <ReportUpload lang={lang} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
+          <ReportUpload lang={lang} approvals={approvals} onDraft={(d) => (setOk(null), setDraft(d))} onTypeInstead={() => setDraft(manualDraft())} />
         </UploadBox>
       ) : null}
       {canEdit && draft && (part === "all" || part === "upload") ? <ReportReview api={api} pid={pid} lang={lang} draft={draft} saved={reports} onSaved={done} onCancel={() => (onCancelled ? onCancelled() : setDraft(null))} /> : null}

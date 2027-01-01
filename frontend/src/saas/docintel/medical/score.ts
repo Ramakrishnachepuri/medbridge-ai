@@ -29,14 +29,21 @@ export function scoreDoc(doc: MedDoc, t: Truth): Score {
   const s: Score = { tp: 0, fp: 0, fn: 0, wrong: [] };
   const hit = (ok: boolean, sure: boolean, what: string) => {
     if (sure && ok) s.tp++;
-    else if (sure && !ok) (s.fp++, s.fn++, s.wrong.push(what));
+    else if (sure && !ok) {
+      s.fp++;
+      s.fn++;
+      s.wrong.push(what);
+    }
     else s.fn++;
   };
   for (const [k, v] of Object.entries(t.fields ?? {})) {
     const f = doc.fields.find((x) => x.key === k);
     if (v === null) {
       // the truth is "not printed": a sure value would be invented
-      if (f && f.status === "read" && f.value) (s.fp++, s.wrong.push(`${k}=${f.value}`));
+      if (f && f.status === "read" && f.value) {
+        s.fp++;
+        s.wrong.push(`${k}=${f.value}`);
+      }
       continue;
     }
     const sure = !!f && f.status === "read" && f.value !== null;

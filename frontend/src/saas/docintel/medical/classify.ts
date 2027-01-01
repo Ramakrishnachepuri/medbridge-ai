@@ -28,7 +28,7 @@ function layout(lines: string[]): Record<string, number> {
   if (spiroRows >= 2) bump("spirometry", 3 + Math.min(3, spiroRows - 2));
   const ecgRows = rows.filter((l) => /\b(pr|qrsd?|qt|qtc[bfh]?|vent\.? rate|rate)\b[^0-9]{0,20}\d{2,3}\s*(ms|bpm)?/i.test(l)).length;
   if (ecgRows >= 3) bump("ecg", 4);
-  const sectioned = rows.filter((l) => /^(findings|impression|conclusion|technique|clinical (history|details|indication))\b\s*[:\-]?/i.test(l)).length;
+  const sectioned = rows.filter((l) => /^(findings|impression|conclusion|technique|clinical (history|details|indication))\b\s*[:-]?/i.test(l)).length;
   if (sectioned >= 2) bump("radiology", 2);
   const labRows = rows.filter((l) => /\d+(\.\d+)?\s*(g\/dl|mg\/dl|mmol\/l|iu\/l|u\/l|%|cells|\/cumm|x10)/i.test(l) && /\d+(\.\d+)?\s*-\s*\d+(\.\d+)?/.test(l)).length;
   if (labRows >= 3) bump("lab", 4 + Math.min(4, labRows - 3));

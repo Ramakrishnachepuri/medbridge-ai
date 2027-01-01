@@ -44,7 +44,10 @@ function factKeys(doc: MedDoc): string[] {
   if (doc.spirometry.some((r) => r.values.z !== undefined)) have.add("zscore");
   if (doc.spirometry.some((r) => r.values.post !== undefined)) have.add("pre_post");
   if (doc.fields.some((f) => f.key === "admission_date" || f.key === "discharge_date")) have.add("admission_discharge_dates");
-  if (doc.items.length) (have.add("rx_medicine"), have.add("rx_frequency"));
+  if (doc.items.length) {
+    have.add("rx_medicine");
+    have.add("rx_frequency");
+  }
   if (doc.type === "medicine_package") have.add("package");
   if (doc.type === "other_medical") have.add("section");
   return (FACT_KEYS[doc.type] ?? []).filter((k) => have.has(k));
