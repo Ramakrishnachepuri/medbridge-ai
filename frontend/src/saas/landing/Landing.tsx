@@ -221,7 +221,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
           </div>
         </div>
       ) : null}
-      <header className="sticky top-0 z-30 border-b border-[#ece7e9] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+      <header className="sticky top-0 z-30 border-b border-[#ece7e9] bg-white">
         <div className={`${WRAP} flex min-h-[72px] items-center gap-4 py-2 max-sm:gap-2 max-[359px]:px-2`}>
           <a href="#top" className={`flex min-h-11 items-center rounded-[8px] ${FOCUS}`} aria-label={t("homeLabel")} data-testid="landing-brand"><BrandWordmark size={32} compact /></a>
           <nav aria-label="MedBridge" className="ml-8 hidden items-center gap-1 lg:flex" data-testid="landing-nav">

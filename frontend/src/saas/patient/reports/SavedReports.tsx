@@ -9,6 +9,8 @@ import { fmtDay } from "../../shell/format";
 import type { Lang, PatientApi, Report, ReportValue, ValueFix } from "../types";
 import { countsOf, explainSpeech, fixOf, plainDates, toLabResult, toV1 } from "./logic";
 import { rt } from "./text";
+import { emergencyEdu } from "../emergency";
+import { safetyText } from "../../safety/safetyText";
 import { SpeakButton } from "../../voice/voice";
 import { NextSteps, ReadResult } from "../v2/results";
 import { REPORT_NEXT, resultSpeech, rst } from "../v2/resultsText";
@@ -159,8 +161,8 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed, result 
           ) : null}
           {/* M9 parity #33: read the explanation aloud in the chosen language (v1.1.1 ReportDetail) */}
           <SpeakButton text={explainSpeech(v.name, ex, t)} lang={lang} testId="pa-explain-speak" />
-          {/* WS2 (N1.4): no safety block inside each explanation any more; the results screen keeps one at its foot
-              (ReportsPanel) and the workspace footer carries the safety line with the emergency numbers */}
+          {/* WS2 (N1.4): no safety block inside each explanation any more; the results screen keeps exactly one,
+              with the disclaimer and the confirmed country's emergency line, at its foot (ReportsPanel) */}
         </div>
       ) : null}
       {open === "fix" ? (
@@ -201,14 +203,16 @@ function ValueRow({ api, lang, v, rep, i, all, person, canEdit, onFixed, result 
   );
 }
 
-/** WS2 (owner UAT 2026-12-31, N1.4): the one note at the foot of the results screen. The safety line and the emergency
- * numbers are in the workspace footer (SafetyFooter), so this note says only what is particular to results: MedBridge
- * does not diagnose or set doses, and (Telugu, Hindi) that the language was written with AI help. `country` is kept
- * for the callers and the data attribute. */
+/** WS2 (owner UAT 2026-12-31, N1.4; CI #529 fix): the one safety notice of a results screen, drawn once at its foot
+ * (ReportsPanel), never inside each explanation. It keeps the patient-safety wording: the one safety line and that
+ * MedBridge does not diagnose or set doses (pa-disclaimer), the emergency line with the confirmed country's numbers
+ * (pa-emergency-line, data-country; no country: no number, the same country as Ask MedBridge), and (Telugu, Hindi)
+ * that the language was written with AI help. */
 export function ReportSafety({ lang, country }: { lang: Lang; country: string | null }) {
   return (
     <p className="m-0 grid gap-1 text-[14px] leading-[1.5] text-muted" role="note" data-testid="pa-report-safety" data-country={country ?? "unknown"}>
-      <span data-testid="pa-disclaimer">{rt(lang, "noDiagnosis")}</span>
+      <span data-testid="pa-disclaimer">{safetyText(lang)} {rt(lang, "noDiagnosis")}</span>
+      <span className="font-semibold text-brand-600" data-testid="pa-emergency-line" data-country={country ?? "unknown"}>{emergencyEdu(country, lang)}</span>
       {lang !== "en" ? <span data-testid="pa-ai-language-note">{rt(lang, "langNote")}</span> : null}
     </p>
   );

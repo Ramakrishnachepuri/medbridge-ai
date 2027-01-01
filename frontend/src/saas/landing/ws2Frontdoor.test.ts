@@ -11,6 +11,7 @@ import { resolve } from "node:path";
 import { createElement } from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Landing from "./Landing";
 import { availabilityNotice, COMMERCIAL_NOTICE_APPROVED, COMMERCIAL_NOTICE_DRAFT, PILOT_NOTICE_KEY, PILOT_NOTICE_UNTIL, pilotNoticeVisible, readDismissed, writeDismissed } from "./homeOptions";
@@ -21,6 +22,7 @@ import { LANDING_TEXT } from "./landingText";
 import { LEGAL_DOCS, LEGAL_HASH } from "../legal/legalText";
 import { SAFETY_TEXT, PUBLIC_EMERGENCY, publicSafetyLine } from "../safety/safetyText";
 import { EDUCATIONAL } from "../patient/emergency";
+import { ReportSafety } from "../patient/reports/SavedReports";
 import { STRINGS, tr } from "../../app/i18n/strings";
 import { copyProblems } from "../shell/copy";
 
@@ -98,6 +100,32 @@ describe("the one safety line (N1.4, 15.1)", () => {
     expect((r.match(/<ReportSafety /g) ?? []).length).toBe(0);
     expect(read("src/saas/patient/reports/ReportsPanel.tsx")).toContain("<ReportSafety lang={lang} country={country} />");
     expect(r).not.toContain('tr("disclaimer_short"');
+  });
+  it("CI #529: the results notice keeps the safety wording: the one safety line, does not diagnose, and the confirmed country's emergency line", () => {
+    const html = renderToStaticMarkup(createElement(ReportSafety, { lang: "en", country: "IN" }));
+    expect((html.match(/data-testid="pa-report-safety"/g) ?? []).length).toBe(1);
+    expect((html.match(/data-testid="pa-disclaimer"/g) ?? []).length).toBe(1);
+    expect((html.match(/data-testid="pa-emergency-line"/g) ?? []).length).toBe(1);
+    expect(html).toContain(SAFETY_TEXT[0]);
+    expect(html).toContain("does not diagnose");
+    expect(html).toMatch(/data-testid="pa-emergency-line" data-country="IN">In an emergency, call 112 or 108 straight away\.</);
+    expect(html).not.toContain("911");
+    expect(html).not.toMatch(/Not medical advice|Educational only/i);
+    const none = renderToStaticMarkup(createElement(ReportSafety, { lang: "en", country: null }));
+    expect(none).toContain('data-country="unknown"');
+    expect(none.replace(/<[^>]+>/g, " ")).not.toMatch(/\d/); // no number without a confirmed country
+    for (const l of ["te", "hi"] as const) {
+      const h = renderToStaticMarkup(createElement(ReportSafety, { lang: l, country: "IN" }));
+      expect(h).toContain(SAFETY_TEXT[l === "te" ? 1 : 2]);
+      expect(h).toContain("108");
+      expect(h).toContain('data-testid="pa-ai-language-note"');
+    }
+  });
+  it("CI #529: the home page header bar is solid white (M10 O7), never see-through", () => {
+    const l = read("src/saas/landing/Landing.tsx");
+    const cls = l.match(/<header className="([^"]+)"/)?.[1] ?? "";
+    expect(cls.split(/\s+/)).toContain("bg-white");
+    expect(cls).not.toMatch(/bg-white\/\d|backdrop/);
   });
 });
 
