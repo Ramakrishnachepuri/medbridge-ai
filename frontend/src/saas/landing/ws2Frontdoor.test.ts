@@ -1,12 +1,12 @@
 // WS2 (owner UAT 2026-12-31 items 1 and 2, the 15:32 CST approval and the 15:41 CST home page brief): the front door.
 // One layout, option A (the owner's choice, 2026-12-31 17:33 CST; option B and ?home= removed), with option B's real
-// product screens as See MedBridge in action; the hero photo from four licensed candidates (one-line switch); the
+// product screens as See MedBridge in action; the original consultation photograph as the hero (restored 2027-01-01); the
 // language listbox in each language's own script; one Sign in and one Get started;
 // the one pilot notice until 2027-01-26 12:00 CST (D3); the one safety line; the six policy links; every menu item and
 // every link going somewhere that exists; self-hosted, small, licensed images; and the regression tests of each change
 // to the frozen frontend/src/app (owner decision D1, 2026-12-31).
 // @vitest-environment jsdom
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { createElement } from "react";
 import { act } from "react";
@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Landing from "./Landing";
 import { availabilityNotice, COMMERCIAL_NOTICE_APPROVED, COMMERCIAL_NOTICE_DRAFT, PILOT_NOTICE_KEY, PILOT_NOTICE_UNTIL, pilotNoticeVisible, readDismissed, writeDismissed } from "./homeOptions";
-import { HERO_CANDIDATES, HERO_PHOTO, HERO_TALL_WIDTHS, HERO_WIDE_WIDTHS, secondPhoto } from "./heroPhoto";
+import { HERO_PHOTO, HOME_PHOTOS, REMOVED_PHOTO_PREFIX, SECOND_PHOTO } from "./heroPhoto";
 import { iconStroke } from "./HomeArt";
 import { LANGUAGE_NAMES } from "./LanguageMenu";
 import { LANDING_TEXT } from "./landingText";
@@ -143,7 +143,7 @@ describe("the home page as drawn (option A)", () => {
       expect(q("landing-shot-phone")).not.toBeNull(); // option B's product screens, now See MedBridge in action
       expect(div.querySelector("#landing-screens-title")!.textContent).toBe("See MedBridge in action");
       expect(q("landing-photo-hero")!.closest("picture")!.dataset.photo).toBe(HERO_PHOTO);
-      expect(q("landing-photo-second")!.closest("picture")!.dataset.photo).toBe(secondPhoto(HERO_PHOTO));
+      expect(q("landing-photo-second")!.closest("picture")!.dataset.photo).toBe(SECOND_PHOTO);
       expect(q("landing-policies-draft")!.textContent).toMatch(/draft under legal review/i);
       for (const d of LEGAL_DOCS) expect(q(`landing-legal-${d}`)!.getAttribute("href")).toBe(`/welcome.html${LEGAL_HASH[d]}`);
       expect(all('[data-testid="landing-footer-safety"]')).toHaveLength(1);
@@ -236,28 +236,32 @@ describe("the home page as drawn (option A)", () => {
 
 describe("home page images: self-hosted, licensed, small", () => {
   const screens = ["app-patient-640", "app-patient-1280", "app-doctor-640", "app-doctor-1280", "app-patient-phone-390", "app-patient-phone-780"];
-  const heroes = Object.keys(HERO_CANDIDATES).flatMap((c) => [...HERO_WIDE_WIDTHS.map((w) => `hero-${c}-wide-${w}`), ...HERO_TALL_WIDTHS.map((w) => `hero-${c}-tall-${w}`)]);
+  const photos = Object.values(HOME_PHOTOS).flatMap((p) => p.widths.map((w) => `${p.id}-${w}`));
   const size = (f: string, ext: string) => {
     const p = resolve(FE, `public/home/${f}.${ext}`);
     expect(existsSync(p), p).toBe(true);
     return statSync(p).size;
   };
-  it("product screens in AVIF and WebP, none over 40 kB; hero photos (4 candidates, 16:9 and 4:5) none over 60 kB", () => {
+  it("product screens and the two photographs in AVIF and WebP, none over 40 kB", () => {
     for (const ext of ["avif", "webp"]) {
       for (const f of screens) expect(size(f, ext), f).toBeLessThan(40_000);
-      for (const f of heroes) expect(size(f, ext), f).toBeLessThanOrEqual(60_000);
+      for (const f of photos) expect(size(f, ext), f).toBeLessThan(40_000);
     }
   });
-  it("what one visit downloads stays small: the chosen hero (one size), the second photo and the screens, under 250 kB in AVIF", () => {
-    const visit = [`hero-${HERO_PHOTO}-wide-1280`, `hero-${secondPhoto(HERO_PHOTO)}-wide-800`, "app-patient-1280", "app-doctor-1280", "app-patient-phone-780"];
-    expect(visit.reduce((n, f) => n + size(f, "avif"), 0)).toBeLessThan(250_000);
+  it("what one visit downloads stays small: the hero (largest size), the second photo and the screens, under 150 kB in AVIF", () => {
+    const visit = [`${HERO_PHOTO}-1200`, `${SECOND_PHOTO}-800`, "app-patient-1280", "app-doctor-1280", "app-patient-phone-780"];
+    expect(visit.reduce((n, f) => n + size(f, "avif"), 0)).toBeLessThan(150_000);
   });
-  it("the photographs from the earlier set (consult, family) are gone; every candidate has alt text in EN, TE and HI", () => {
-    expect(existsSync(resolve(FE, "public/home/consult-800.webp"))).toBe(false);
-    expect(existsSync(resolve(FE, "public/home/family-800.webp"))).toBe(false);
-    for (const c of Object.values(HERO_CANDIDATES)) for (const a of c.alt) expect(a.length).toBeGreaterThan(10);
-    expect(new Set(Object.values(HERO_CANDIDATES).map((c) => c.visit)).size).toBe(2);
-    for (const c of Object.keys(HERO_CANDIDATES) as (keyof typeof HERO_CANDIDATES)[]) expect(HERO_CANDIDATES[secondPhoto(c)].visit).not.toBe(HERO_CANDIDATES[c].visit);
+  it("the hero is the restored consultation photograph, the second photo the family visit; the Pexels candidates are gone; alt text in EN, TE and HI", () => {
+    expect(HERO_PHOTO).toBe("consult");
+    expect(SECOND_PHOTO).toBe("family");
+    expect(readdirSync(resolve(FE, "public/home")).filter((f) => f.startsWith(REMOVED_PHOTO_PREFIX))).toEqual([]);
+    expect(read("src/saas/landing/Landing.tsx")).not.toMatch(/hero-c\d/);
+    for (const p of Object.values(HOME_PHOTOS)) {
+      expect(p.alt).toHaveLength(3);
+      for (const a of p.alt) expect(a.length).toBeGreaterThan(10);
+      expect(p.w / p.h).toBeCloseTo(4 / 3, 2);
+    }
   });
   it("one icon stroke on screen (1.75 px) at every size; the language names in their own scripts", () => {
     for (const s of [16, 20, 24]) expect(Math.abs((iconStroke(s) * s) / 24 - 1.75)).toBeLessThan(0.01);

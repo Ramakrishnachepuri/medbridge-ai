@@ -57,7 +57,8 @@ async function expectLandingOnly(page: Page) {
   for (const id of ["start-personal", "start-demo", "service-grid", "nav-home", "logo", "hero", "prof-first", "data-page"]) await expect(page.getByTestId(id), id).toHaveCount(0);
   await expect(page.locator("form")).toHaveCount(0);
   await expect(page.locator("input, textarea")).toHaveCount(0);
-  await expect(page.locator("select")).toHaveCount(1); // the language choice only
+  await expect(page.locator("select")).toHaveCount(0); // WS2 17:33 CST: the language choice is a listbox button now
+  await expect(page.locator('[aria-haspopup="listbox"]')).toHaveCount(1); // the language choice only
   const hrefs = await page.locator("a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
   expect(hrefs.filter((h) => /records/i.test(h)), "no link to the v1.1.1 page").toEqual([]);
   expect(await page.content()).not.toMatch(/records\//i);

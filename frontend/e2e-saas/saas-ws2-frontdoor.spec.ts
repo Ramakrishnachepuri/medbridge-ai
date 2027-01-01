@@ -4,8 +4,9 @@
 // "mobile" projects); synthetic @example.test people only.
 // * Home page option A, the only layout since the owner's choice (2026-12-31 17:33 CST; ?home=b changes nothing): one
 //   Sign in, one Get started, how it works, See MedBridge in action (option B's real screens), the licensed hero photo
-//   (16:9 from 768 px, 4:5 on phones), the language listbox (English, తెలుగు, हिन्दी; keyboard and pointer), the pilot
-//   notice (dismissible), the six footer links (draft under legal review) and the one safety line; EN, TE, HI.
+//   (the original consultation photograph, restored 2027-01-01, 4:3 at every width), the language listbox (English,
+//   తెలుగు, हिन्दी; keyboard and pointer), the pilot notice (dismissible), the six footer links (draft under legal
+//   review) and the one safety line; EN, TE, HI.
 // * Link check: every link on the home page (header, Menu, hero, sections, footer) goes somewhere that exists: an
 //   in-page section, a policy page, the doctor and clinic pages, or a same-origin page that answers 200 and draws.
 // * Every policy page shows "Draft under legal review"; the sign-in page carries the six links and still signs in.
@@ -90,12 +91,16 @@ test.describe("WS2 home page (option A)", () => {
       await page.evaluate(() => window.scrollTo(0, 0));
       await edge();
       await noAxe(page, `home ${variant} en`);
-      // the hero photo: candidate 1, the 16:9 crop from 768 px, the 4:5 crop on a phone; loaded, not from another site
+      // the hero photo (owner 2027-01-01 13:25 CST): the restored consultation photograph, 4:3 at every width, decoded,
+      // from this site; the second photo is the family visit; no Pexels candidate is requested
       const hero = page.getByTestId("landing-photo-hero");
       const src = await hero.evaluate((i: HTMLImageElement) => i.currentSrc);
-      expect(src).toMatch(new RegExp(`/home/hero-c1-${(page.viewportSize()!.width >= 768) ? "wide" : "tall"}-\\d+\\.(avif|webp)$`));
+      expect(src).toMatch(/\/home\/consult-\d+\.(avif|webp)$/);
+      expect(await hero.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
       const box = (await hero.boundingBox())!;
-      expect(Math.abs(box.width / box.height - ((page.viewportSize()!.width >= 768) ? 16 / 9 : 4 / 5))).toBeLessThan(0.02);
+      expect(Math.abs(box.width / box.height - 4 / 3)).toBeLessThan(0.02);
+      await expect(page.getByTestId("landing-photo-second")).toHaveAttribute("src", /\/home\/family-\d+\.webp$/);
+      expect(await page.locator('img[src*="hero-c"], source[srcset*="hero-c"]').count()).toBe(0);
       for (const [lang, re] of [["te", /[\u0C00-\u0C7F]/], ["hi", /[\u0900-\u097F]/]] as const) {
         await chooseLang(page, lang);
         await expect(page.getByTestId("landing-title")).toHaveText(re);

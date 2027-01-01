@@ -1,7 +1,7 @@
 // The public MedBridge home page (welcome.html; the site root index.html in the production build, owner decision D1 of
 // 2026-12-20). WS2 (owner UAT 2026-12-31 item 1, the 15:32 CST approval, the 15:41 CST brief and the 17:33 CST choice
 // of option A): a simple, premium commercial home page in one layout:
-//   a photo hero (Indian patients and doctors; heroPhoto.ts, candidate 1 until the owner picks) with a real phone screen,
+//   a photo hero (the doctor-patient consultation photograph restored 2027-01-01; heroPhoto.ts) with a real phone screen,
 //   then how it works, See MedBridge in action (option B's real product screens), the audiences and what protects
 //   records.
 // One Sign in (header) and one Get started (hero); one small dismissible pilot notice until 2027-01-26 12:00 CST (D3),
@@ -24,7 +24,7 @@ import { LegalLinks, LegalPage } from "../legal/LegalView";
 import { type PublicOptions, type RegStatus, readOptionsAwake, statusOf } from "./status";
 import { BrandWordmark, HomeIcon, type HomeIconName } from "./HomeArt";
 import { COMMERCIAL_NOTICE_DRAFT, availabilityNotice, readDismissed, writeDismissed } from "./homeOptions";
-import { HERO_CANDIDATES, HERO_PHOTO, HERO_TALL_WIDTHS, HERO_WIDE_WIDTHS, type HeroId, secondPhoto } from "./heroPhoto";
+import { HERO_PHOTO, HOME_PHOTOS, type PhotoId, SECOND_PHOTO } from "./heroPhoto";
 import { LanguageMenu } from "./LanguageMenu";
 import { publicSafetyLine } from "../safety/safetyText";
 
@@ -68,25 +68,24 @@ function Picture({ shot, alt, sizes, eager = false, className = "", testId }: { 
   );
 }
 
-/** A photograph from heroPhoto.ts: 16:9 from 768 px up (tablet and desktop), 4:5 on phones; or always 16:9 (wideOnly). */
-function Photo({ id, lang, sizes, eager = false, wideOnly = false, className = "", testId }: { id: HeroId; lang: Lang; sizes: string; eager?: boolean; wideOnly?: boolean; className?: string; testId?: string }) {
-  const set = (shape: "wide" | "tall", ext: string) => (shape === "wide" ? HERO_WIDE_WIDTHS : HERO_TALL_WIDTHS).map((w) => `${img(`hero-${id}-${shape}-${w}.${ext}`)} ${w}w`).join(", ");
-  const wideMedia = wideOnly ? undefined : "(min-width: 768px)";
+/** A photograph from heroPhoto.ts (4:3, self-hosted in AVIF and WebP at several widths); lazy unless it is the hero. */
+function Photo({ id, lang, sizes, eager = false, className = "", testId }: { id: PhotoId; lang: Lang; sizes: string; eager?: boolean; className?: string; testId?: string }) {
+  const p = HOME_PHOTOS[id];
+  const set = (ext: string) => p.widths.map((w) => `${img(`${id}-${w}.${ext}`)} ${w}w`).join(", ");
+  const mid = p.widths[Math.min(1, p.widths.length - 1)];
   return (
     <picture data-photo={id}>
-      <source media={wideMedia} type="image/avif" srcSet={set("wide", "avif")} sizes={sizes} />
-      <source media={wideMedia} type="image/webp" srcSet={set("wide", "webp")} sizes={sizes} />
-      {wideOnly ? null : <source type="image/avif" srcSet={set("tall", "avif")} sizes="92vw" />}
-      {wideOnly ? null : <source type="image/webp" srcSet={set("tall", "webp")} sizes="92vw" />}
+      <source type="image/avif" srcSet={set("avif")} sizes={sizes} />
+      <source type="image/webp" srcSet={set("webp")} sizes={sizes} />
       <img
-        src={img(`hero-${id}-wide-800.webp`)}
-        alt={pick(HERO_CANDIDATES[id].alt, lang)}
-        width={1280}
-        height={720}
+        src={img(`${id}-${mid}.webp`)}
+        alt={pick(p.alt, lang)}
+        width={p.w}
+        height={p.h}
         loading={eager ? "eager" : "lazy"}
         decoding={eager ? "sync" : "async"}
         {...(eager ? { fetchPriority: "high" as const } : {})}
-        className={`block w-full object-cover ${wideOnly ? "aspect-video" : "aspect-[4/5] md:aspect-video"} ${className}`}
+        className={`block aspect-[4/3] w-full object-cover ${className}`}
         data-testid={testId}
       />
     </picture>
@@ -323,7 +322,7 @@ export default function Landing({ review = false, root = false }: { review?: boo
             {sectionHead("landing-audience-title", "audienceTitle")}
             <div className="mt-12 grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
               <div className="overflow-hidden rounded-[24px]">
-                <Photo id={secondPhoto(HERO_PHOTO)} lang={lang} sizes="(min-width: 1024px) 560px, 92vw" wideOnly className="lg:h-full" testId="landing-photo-second" />
+                <Photo id={SECOND_PHOTO} lang={lang} sizes="(min-width: 1024px) 560px, 92vw" className="lg:h-full" testId="landing-photo-second" />
               </div>
               {audience("patients", "family", "forPatientsTitle", "forPatientsLead", ["forPatients1", "forPatients2", "forPatients4"], "patientsCta", links.patient, "patient")}
             </div>
